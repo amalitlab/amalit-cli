@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/spf13/pflag"
+
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
 )
@@ -51,7 +53,7 @@ func TestTaskCreateDryRunSingleSendsOnlyThePreview3820(t *testing.T) {
 	if strings.Contains(string(call.RawVars), `"title"`) {
 		t.Fatalf("the preview takes only the fields that decide the match: %s", call.RawVars)
 	}
-	for _, want := range []string{"dry run: nothing was created", "A snapshot", "without match: true leaves the task unassigned", "would pick Georgia (claude), live", "eligible, ranked after the pick: Hana", "out: Ivo: NAME_EXCLUDED (the task excludes it by name)"} {
+	for _, want := range []string{"dry run: nothing was created", "A snapshot", "without --match (match: true) this stays unassigned; the pick is the automatic match's", "would pick Georgia (claude), live", "eligible, ranked after the pick: Hana", "out: Ivo: NAME_EXCLUDED (the task excludes it by name)"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("text lacks %q:\n%s", want, out)
 		}
@@ -75,7 +77,7 @@ func TestTaskCreateDryRunBatchDistinctShowsTakenAndRefusal3820(t *testing.T) {
 	if !v.DistinctAssignees || len(v.Tasks) != 2 || !strings.Contains(string(v.Tasks[1]), `"blockedByPositions":[1]`) {
 		t.Fatalf("distinct flag and positions must reach the preview: %+v", v)
 	}
-	for _, want := range []string{"out: Georgia: TAKEN_IN_BATCH (another task of this call has it) by task 1", "REFUSED at task 2 (NOBODY_FREE", "all or none"} {
+	for _, want := range []string{"out: Georgia: TAKEN_IN_BATCH (taken by task 1)\n", "REFUSED at task 2 (NOBODY_FREE (no eligible worker is free for work))", "all or none"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("text lacks %q:\n%s", want, out)
 		}
@@ -185,9 +187,8 @@ func TestTaskCreateDryRunMatchRequestedAndNamed3820(t *testing.T) {
 	}
 }
 
-// Every field the preview takes is a field of a create (plus the batch item's blockedByPositions),
-// so the decode in previewItemFromTask drops nothing a create would send that decides the match
-// (blind F6). A match-deciding field added to the preview but not to the create fails here.
+// Every top-level key the preview takes is a create key (plus the batch item's
+// blockedByPositions), so the preview never asks for a field a create cannot send (blind F6). A match-deciding field added to the preview but not to the create fails here.
 func TestPreviewItemKeysAreCreateKeys3820(t *testing.T) {
 	keys := func(v any) map[string]bool {
 		out := map[string]bool{}
@@ -259,9 +260,113 @@ func TestTaskCreateDryRunNoMatchText4268(t *testing.T) {
 	if len(lines) < 3 || !reflect.DeepEqual(lines[:3], want) {
 		t.Fatalf("head lines = %q, want %q", lines, want)
 	}
-	for _, w := range []string{"to get a match, loosen a requirement or wait for a worker to finish", "out: Georgia: taken by task 1", "out: Ivo: HOLDS_TASK (it already holds a task)"} {
+	for _, w := range []string{"to get a match, change what the out: lines name", "out: Georgia: taken by task 1", "out: Ivo: HOLDS_TASK (it already holds a task)"} {
 		if !strings.Contains(out, w) {
 			t.Errorf("text lacks %q:\n%s", w, out)
+		}
+	}
+}
+
+// Nobody would match and no match was asked for: the text says the create leaves the
+// task unassigned, and never names a pick there is none of.
+func TestTaskCreateDryRunNoMatchWithoutMatchFlag4268(t *testing.T) {
+	r := dryRunResponses3820()
+	r["AgentTaskMatchPreview"] = `{"data":{"previewAgentTaskMatch":{"takenAt":"t","refusal":null,"items":[{"position":1,"named":false,"failureReason":"NO_ROLE","pick":null,"candidates":[]}]}}}`
+	_, out, err := runTeamTask(t, r, "team", "task", "create", "x", "--dry-run")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range []string{"no match: NO_ROLE (no worker has a role the task asks for)", "to get a match, loosen the task's requirements", "without --match (match: true) a real create leaves this unassigned for the automatic match\n"} {
+		if !strings.Contains(out, w) {
+			t.Errorf("text lacks %q:\n%s", w, out)
+		}
+	}
+	for _, no := range []string{"pick is", "would pick", "out: lines"} {
+		if strings.Contains(out, no) {
+			t.Errorf("there is no pick and no candidate, but the text says %q:\n%s", no, out)
+		}
+	}
+}
+
+// Every skip reason the schema has, and every failure reason it documents, has a gloss.
+func TestTaskCreateDryRunEveryReasonIsGlossed4268(t *testing.T) {
+	codes := []string{"NO_ROLE", "REQUIREMENTS_EXCLUDED", "NOBODY_FREE", "STOP_SIGNAL", "TEAM_POOL_EMPTY"}
+	for _, r := range gen.AllAgentTaskMatchSkipReason {
+		codes = append(codes, string(r))
+	}
+	for _, code := range codes {
+		r := dryRunResponses3820()
+		r["AgentTaskMatchPreview"] = `{"data":{"previewAgentTaskMatch":{"takenAt":"t","refusal":null,"items":[{"position":1,"named":false,"failureReason":"` + code + `","pick":null,"candidates":[]}]}}}`
+		_, out, err := runTeamTask(t, r, "team", "task", "create", "x", "--dry-run")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(out, "no match: "+code+" (") {
+			t.Errorf("%s has no gloss:\n%s", code, out)
+		}
+	}
+}
+
+// Every flag of `task create` is classified for a dry run, so a new one cannot be
+// ignored silently: it decides the match, is named as ignored, is refused, or steers the run.
+func TestTaskCreateDryRunClassifiesEveryFlag4268(t *testing.T) {
+	decides := strings.Fields("assignee blocked-by exclude-worker family-in family-not-in match min-tier model-group-in model-group-not-in owner parent priority require-role team family model-group model-group-not effort model tier")
+	ignored := strings.Fields("close-session description end-condition external-id finish-by finish-with-child is-project no-close-session project properties ref source start-by tag")
+	other := strings.Fields("batch-file distinct-assignees dry-run instruction schedule status help")
+	known := map[string]bool{}
+	for _, n := range append(append(decides, ignored...), other...) {
+		known[n] = true
+	}
+	f, _ := testFactory(t)
+	cmd, _, err := NewRootCmd(f).Find([]string{"team", "task", "create"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd.LocalFlags().VisitAll(func(fl *pflag.Flag) {
+		if !known[fl.Name] {
+			t.Errorf("--%s is not classified for --dry-run", fl.Name)
+		}
+	})
+	args := []string{"team", "task", "create", "x", "--dry-run", "--close-session"}
+	writeTeamBinding(t)
+	srv, _ := attnServer(t, dryRunResponses3820())
+	setTeamBindingServer(t, srv.URL)
+	f, _ = testFactory(t)
+	errOut := &strings.Builder{}
+	f.IOStreams.ErrOut = errOut
+	root := NewRootCmd(f)
+	root.SetArgs(append([]string{"--server", srv.URL}, args...))
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(errOut.String(), "note: --close-session has no effect on a dry run") {
+		t.Errorf("stderr %q", errOut.String())
+	}
+}
+
+// Fewer answers than tasks is refused, not read as "no match asked".
+func TestTaskCreateDryRunShortAnswerIsRefused4268(t *testing.T) {
+	r := dryRunResponses3820()
+	r["AgentTaskMatchPreview"] = `{"data":{"previewAgentTaskMatch":{"takenAt":"t","refusal":null,"items":[]}}}`
+	_, out, err := runTeamTask(t, r, "team", "task", "create", "x", "--dry-run")
+	if exitCodeFor(err) != 2 || !strings.Contains(errText(err), "nothing was created") || out != "" {
+		t.Fatalf("err=%v exit=%d out=%q", err, exitCodeFor(err), out)
+	}
+}
+
+// A backlog task is never matched, so the text says so instead of offering a pick as
+// the automatic match's (single create and batch item).
+func TestTaskCreateDryRunBacklogSaysNeverMatched4268(t *testing.T) {
+	r := dryRunResponses3820()
+	r["AgentTaskMatchPreview"] = `{"data":{"previewAgentTaskMatch":{"takenAt":"t","refusal":null,"items":[{"position":1,"named":false,"failureReason":null,"pick":{"name":"Kim","workerId":"w","family":"codex","live":true,"needsHostStart":false},"candidates":[]}]}}}`
+	p := writeBatch1565(t, `[{"task":{"title":"a","status":"BACKLOG"}}]`)
+	for _, args := range [][]string{{"x", "--status", "backlog"}, {"--batch-file", p}} {
+		_, out, err := runTeamTask(t, r, append([]string{"team", "task", "create", "--dry-run"}, args...)...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(out, "a backlog task is not matched until it is made ready") || strings.Contains(out, "automatic match's") {
+			t.Errorf("%v:\n%s", args, out)
 		}
 	}
 }
