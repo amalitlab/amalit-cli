@@ -13,6 +13,7 @@ func TestGeneratorReadsPastShape(t *testing.T) {
 		"nested template":             "const a = `Path${d ? ` under ${d}/*` : ''}`;",
 		"nested template tags":        "const a = `<ul>${xs.map((x) => `<li>${x}</li>`).join('')}</ul>`;",
 		"braces in ${}":               "const a = `${f({ k: { j: 1 } }, '}')} /* ${g(() => { return `}`; })}`;",
+		"object in ${}":               "const a = `${pick({ a: 1 }, `/*`)}`;",
 		"template over lines":         "const a = `one ${\n  b ? `/*` : ''\n} two`;",
 		"regex after if":              "if (x) /a\\/*b/.test(y);",
 		"regex after while":           "while (next()) /[/*]/.exec(s);",
@@ -41,11 +42,16 @@ func TestGeneratorReadsPastShape(t *testing.T) {
 	}
 }
 
-// A commented opener right after a non-null assertion's division is a comment.
-func TestGeneratorCommentAfterNonNullDivision(t *testing.T) {
-	root := fixture(t)
-	write(t, root, "src/mcp/server.ts", "const a = size! / 2; /*\nserver.tool('hadron_commented', 'd', {}, h);\n*/\n")
-	if got := generate(t, root); slices.Contains(got, "hadron_commented") {
-		t.Errorf("a commented opener is listed: %v", got)
+// A commented opener after a division is a comment: a / read as a regex would
+// swallow the comment's opening marker.
+func TestGeneratorCommentAfterDivision(t *testing.T) {
+	for _, value := range []string{"size!", "(b + c)", "f()!", "list[0]!", "i++", "i--", "f(z)"} {
+		t.Run(value, func(t *testing.T) {
+			root := fixture(t)
+			write(t, root, "src/mcp/server.ts", "const a = "+value+" / 2; /*\nserver.tool('hadron_commented', 'd', {}, h);\n*/\n")
+			if got := generate(t, root); slices.Contains(got, "hadron_commented") {
+				t.Errorf("a commented opener is listed: %v", got)
+			}
+		})
 	}
 }
