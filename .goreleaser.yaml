@@ -99,7 +99,7 @@ homebrew_casks:
       name: homebrew-amalit-cli
       token: '{{ .Env.HOMEBREW_TAP_TOKEN }}'
     homepage: https://us.amalit.ai
-    description: CLI for the Hadron AI-memory platform
+    description: CLI for the Amalit AI-memory platform
     # The cask is pushed to amalitlab/homebrew-amalit-cli on every release
     # via the HOMEBREW_TAP_TOKEN repo secret (a token with write access to that
     # repo;
