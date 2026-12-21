@@ -16,7 +16,7 @@ import (
 )
 
 // `chat config show` and `chat doctor` are the READ-ONLY half of #477: a
-// .hadron/config.json that points at the wrong chat goes stale silently,
+// .amalit/config.json that points at the wrong chat goes stale silently,
 // because read and post accept whatever it resolves to. These say what that is
 // and where each value came from. Neither writes config, posts, or creates a
 // Channel — the writer is a separately gated residual on #477.
@@ -31,6 +31,9 @@ type configFileDTO struct {
 	Status  string             `json:"status"`
 	Problem *string            `json:"problem"`
 	Skipped []skippedConfigDTO `json:"skipped"`
+	// AlsoPresent lists the other config file at the used file's level, which
+	// is not used (.amalit/ shadows .hadron/ whole-file, cli#4209).
+	AlsoPresent []string `json:"alsoPresent"`
 }
 
 type skippedConfigDTO struct {
@@ -105,12 +108,12 @@ const lifecycleNotProvided = "not-provided"
 func newCmdConfig(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "config <command>",
-		Short: "Inspect or set the chat coordinates in flags, env and .hadron/config.json",
+		Short: "Inspect or set the chat coordinates in flags, env and .amalit/config.json",
 		Long: `Inspect which chat "chat read" and "chat post" would use from here. This
 group inspects ("show") and writes only the chat coordinates ("set"). The coordinates are the
 address of the chat room (a node URN, or a memory plus a message location); set
 them with --node, the AMALIT_CHAT_NODE env var, or "chat": {"node": …} in
-.hadron/config.json. See "chat config show".`,
+.amalit/config.json. See "chat config show".`,
 	}
 	cmd.AddCommand(newCmdConfigShow(f))
 	cmd.AddCommand(newCmdConfigSet(f))
@@ -133,7 +136,7 @@ func newCmdConfigShow(f *cmdutil.Factory) *cobra.Command {
 		Use:   "show",
 		Short: "Show the chat `chat read|post` would use, and where each value came from",
 		Long: `Show the chat coordinates ` + "`chat read`" + ` and ` + "`chat post`" + ` would resolve from
-here, offline: which .hadron/config.json was found (nearest ancestor), every
+here, offline: which .amalit/config.json (or the .hadron/ fallback) was found (nearest ancestor; both at one level: .amalit/ is used and the other listed), every
 supplied coordinate with its source (flag, env, config) and whether it won, and
 the legacy handle/identity/role values, which have NO effect on a post.
 
@@ -165,7 +168,7 @@ func buildShow(node, memory, messagesLoc string) (configShowDTO, Coords, error) 
 	c, tr, err := resolveCoordsTraced(pc, node, memory, messagesLoc)
 
 	dto := configShowDTO{
-		Config:     configFileDTO{Status: cf.Status, Skipped: []skippedConfigDTO{}},
+		Config:     configFileDTO{Status: cf.Status, Skipped: []skippedConfigDTO{}, AlsoPresent: []string{}},
 		Inputs:     []coordInputDTO{},
 		Deprecated: []deprecatedInputDTO{},
 	}
@@ -175,6 +178,7 @@ func buildShow(node, memory, messagesLoc string) (configShowDTO, Coords, error) 
 	if cf.Problem != "" {
 		dto.Config.Problem = &cf.Problem
 	}
+	dto.Config.AlsoPresent = append(dto.Config.AlsoPresent, cf.AlsoPresent...)
 	for _, s := range cf.Skipped {
 		dto.Config.Skipped = append(dto.Config.Skipped, skippedConfigDTO(s))
 	}
@@ -206,11 +210,14 @@ func buildShow(node, memory, messagesLoc string) (configShowDTO, Coords, error) 
 func writeShow(w io.Writer, dto configShowDTO) {
 	switch {
 	case dto.Config.Path == nil:
-		fmt.Fprintln(w, "config: no .hadron/config.json in this directory or any parent")
+		fmt.Fprintln(w, "config: no .amalit/config.json or .amalit/config.json in this directory or any parent")
 	case dto.Config.Status == "malformed":
 		fmt.Fprintf(w, "config: %s (MALFORMED — read and post ignore it: %s)\n", *dto.Config.Path, *dto.Config.Problem)
 	default:
 		fmt.Fprintf(w, "config: %s\n", *dto.Config.Path)
+	}
+	for _, p := range dto.Config.AlsoPresent {
+		fmt.Fprintf(w, "  also present, not used (.amalit/ wins over .hadron/): %s\n", output.SafeCell(p))
 	}
 	for _, s := range dto.Config.Skipped {
 		fmt.Fprintf(w, "  skipped (unreadable): %s — %s\n", s.Path, s.Reason)

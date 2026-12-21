@@ -16,6 +16,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/config"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/repoconfig"
 )
 
 // configSetDTO is the --json shape of `chat config set` (#477). Only the keys
@@ -36,7 +37,7 @@ func newCmdConfigSet(f *cmdutil.Factory) *cobra.Command {
 	var node, memory, messagesLoc string
 	cmd := &cobra.Command{
 		Use:   "set (--node REF | -m MEMORY --messages-loc LOC)",
-		Short: "Write the chat coordinates into the nearest .hadron/config.json",
+		Short: "Write the chat coordinates into the nearest per-repo config.json",
 		Long: `Write the chat coordinates "chat read" and "chat post" resolve from the project
 config: --node (chat.node), or the two-field form -m/--memory (chat.memory)
 and/or --messages-loc (chat.messagesLoc). --node cannot be combined with the
@@ -44,9 +45,10 @@ two-field flags.
 
 It edits ONLY the keys you name. Every other key in the file — appKey and any
 other secret included — is kept byte for byte, in its original order, and is
-never printed. It writes the nearest .hadron/config.json found from here
-(the file "chat config show" reports); if there is none, it creates
-./.hadron/config.json. The change is atomic (temp file + rename), and an
+never printed. It writes the nearest .amalit/config.json found from here, or the
+.hadron/config.json of a repo that has only that (the file "chat config show"
+reports; an existing .hadron/ repo keeps being written to .hadron/); where there
+is no config.json at all, it creates ./.amalit/config.json. The change is atomic (temp file + rename), and an
 existing file is first copied to config.json.bak.
 
 It refuses, writing nothing, when the file is not valid JSON, is not an object,
@@ -142,7 +144,7 @@ func applyConfigSet(sets []configSetItem) (configSetDTO, error) {
 		if err != nil {
 			return dto, exitcode.Newf(exitcode.Usage, "cannot resolve the working directory: %v", err)
 		}
-		path = filepath.Join(wd, ".hadron", "config.json")
+		path = repoconfig.NewPath(wd)
 		if _, err := os.Lstat(path); err == nil {
 			return dto, exitcode.Newf(exitcode.Usage, "%s exists but cannot be read — nothing written", path)
 		}

@@ -55,7 +55,7 @@ listing full of them still exits 0. (A usage, auth or not-found error
 exits non-zero as everywhere else.) ` + "`coding preflight lint`" + ` is the
 command whose exit code reflects findings.
 
-Under --route-model leaf (or preflightRouteModel in .hadron/config.json) the
+Under --route-model leaf (or preflightRouteModel in .amalit/config.json) the
 routes are the edges INTO the router, one row per leaf with a model column:
 ` + "`leaf`" + ` for a leaf-owned edge, ` + "`legacy`" + ` for a route only the router owns. A
 node with both is one ` + "`leaf`" + ` row. The default, mirrored, lists the router's
@@ -113,7 +113,7 @@ outgoing routes as before.`,
 	// -m is OPTIONAL since #551, and the comment #533 left here is why this one
 	// replaces it rather than sitting beside it: it said "there is no fallback",
 	// which was true when written and is the exact sentence the fallback
-	// falsifies. There are now four sources (flag, .hadron/config.json, the
+	// falsifies. There are now four sources (flag, .amalit/config.json, the
 	// configured memory, the repository name), and codingScope reports which one
 	// answered.
 	return cmd

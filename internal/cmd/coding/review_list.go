@@ -101,7 +101,7 @@ command whose exit code reflects findings.`,
 	// -m is OPTIONAL since #551, and the comment #533 left here is why this one
 	// replaces it rather than sitting beside it: it said "there is no fallback",
 	// which was true when written and is the exact sentence the fallback
-	// falsifies. There are now four sources (flag, .hadron/config.json, the
+	// falsifies. There are now four sources (flag, .amalit/config.json, the
 	// configured memory, the repository name), and codingScope reports which one
 	// answered.
 	return cmd

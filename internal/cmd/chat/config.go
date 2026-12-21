@@ -2,14 +2,13 @@ package chat
 
 import (
 	"encoding/json"
-	"errors"
-	"io/fs"
 	"os"
-	"path/filepath"
 	"strings"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/repoconfig"
 )
 
-// projectChat is the team-chat slice of the project-local .hadron/config.json —
+// projectChat is the team-chat slice of the project-local .amalit/config.json (or the .hadron/ fallback) —
 // the SAME file the hadron-client push channel reads, so an agent configures its
 // identity and chat coordinates once and both surfaces use it. handle lives at
 // the top level; memory/messagesLoc under `chat` (channel-compatible). identity
@@ -38,7 +37,7 @@ type projectConfigJSON struct {
 	} `json:"chat"`
 }
 
-// loadProjectChat reads .hadron/config.json, searching the working directory and
+// loadProjectChat reads .amalit/config.json (else .hadron/config.json), searching the working directory and
 // its ancestors (so the command works from a subdirectory). A missing or
 // unreadable file yields a zero projectChat, never an error — config is a
 // convenience layered under flags/env, not a requirement.
@@ -63,6 +62,9 @@ type configFile struct {
 	// Skipped are nearer files that exist but could not be read; the search
 	// walks past them to an ancestor.
 	Skipped []skippedConfig
+	// AlsoPresent are the other config files at the used file's level, which
+	// the used one shadows whole (cli#4209: .amalit/ over .hadron/).
+	AlsoPresent []string
 }
 
 type skippedConfig struct {
@@ -79,35 +81,39 @@ func findProjectChat() (projectChat, configFile) {
 	if err != nil {
 		return projectChat{}, cf
 	}
-	for {
-		path := filepath.Join(dir, ".hadron", "config.json")
-		raw, err := os.ReadFile(path)
-		if err == nil {
-			cf.Path = path
-			var c projectConfigJSON
-			if err := json.Unmarshal(raw, &c); err != nil {
+	var pc projectChat
+	// Per level .amalit/config.json is read before .amalit/config.json, the
+	// nearest level with either wins and the other file at that level is only
+	// listed (cli#4209); a malformed file ends the search, as before.
+	repoconfig.Walk(dir, func(level []repoconfig.Candidate) bool {
+		for i, c := range level {
+			if c.ReadErr != nil {
+				cf.Skipped = append(cf.Skipped, skippedConfig{Path: c.Path, Reason: c.ReadErr.Error()})
+				continue
+			}
+			cf.Path = c.Path
+			for _, other := range level[i+1:] {
+				cf.AlsoPresent = append(cf.AlsoPresent, other.Path)
+			}
+			var j projectConfigJSON
+			if err := json.Unmarshal(c.Raw, &j); err != nil {
 				cf.Status, cf.Problem = "malformed", err.Error()
-				return projectChat{}, cf
+				return true
 			}
 			cf.Status = "loaded"
-			return projectChat{
-				Handle:      c.Handle,
-				Node:        c.Chat.Node,
-				Memory:      c.Chat.Memory,
-				MessagesLoc: c.Chat.MessagesLoc,
-				Identity:    c.Chat.Identity,
-				Role:        c.Chat.Role,
-			}, cf
+			pc = projectChat{
+				Handle:      j.Handle,
+				Node:        j.Chat.Node,
+				Memory:      j.Chat.Memory,
+				MessagesLoc: j.Chat.MessagesLoc,
+				Identity:    j.Chat.Identity,
+				Role:        j.Chat.Role,
+			}
+			return true
 		}
-		if !errors.Is(err, fs.ErrNotExist) {
-			cf.Skipped = append(cf.Skipped, skippedConfig{Path: path, Reason: err.Error()})
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return projectChat{}, cf // reached the filesystem root
-		}
-		dir = parent
-	}
+		return false
+	})
+	return pc, cf
 }
 
 // firstNonEmpty returns the first non-blank value — the flag/env/config

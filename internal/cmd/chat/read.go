@@ -36,7 +36,7 @@ func newCmdRead(f *cmdutil.Factory) *cobra.Command {
 Pass --since <seq> to get only messages after that seq; omit it (or --since 0)
 for the whole history. The response's nextSince is the seq to pass next turn.
 With no --node (or -m + --messages-loc) it reads the configured chat: flag,
-then AMALIT_CHAT_*, then "chat" in .hadron/config.json, a node URN beating the
+then AMALIT_CHAT_*, then "chat" in .amalit/config.json, a node URN beating the
 two-field form; "chat config show" prints which one is in use and "chat doctor"
 checks it. This command does not change any stored read position; for recent-only or
 mentions-me reads, mark-read and waiting on your own team chat, use
