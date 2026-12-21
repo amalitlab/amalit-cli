@@ -30,7 +30,7 @@ func describedWorker4244(act string) string {
 }
 
 // runStdin4244 is runManage1846 with standard input.
-func runStdin4244(t *testing.T, responses map[string]string, stdin string, argv ...string) (*[]attnCall, string, string, error) {
+func runStdin4244(t *testing.T, responses map[string]string, stdin string, argv ...string) (*[]attnCall, string, error) {
 	t.Helper()
 	srv, calls := attnServer(t, responses)
 	f, out := testFactory(t)
@@ -38,7 +38,7 @@ func runStdin4244(t *testing.T, responses map[string]string, stdin string, argv 
 	root := NewRootCmd(f)
 	root.SetArgs(append([]string{"--server", srv.URL}, argv...))
 	err := root.Execute()
-	return calls, out.String(), f.IOStreams.ErrOut.(*strings.Builder).String(), err
+	return calls, out.String(), err
 }
 
 func actFile4244(t *testing.T, content string) string {
@@ -89,7 +89,7 @@ func TestDescribedActFileIsSentUnchanged4244(t *testing.T) {
 		}
 	})
 	t.Run("create from standard input", func(t *testing.T) {
-		calls, _, _, err := runStdin4244(t, resp, words, createDescribed4244("--act-file", "-")...)
+		calls, _, err := runStdin4244(t, resp, words, createDescribed4244("--act-file", "-")...)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -107,7 +107,7 @@ func TestDescribedActFileIsSentUnchanged4244(t *testing.T) {
 		}
 	})
 	t.Run("request from standard input", func(t *testing.T) {
-		calls, _, _, err := runStdin4244(t, map[string]string{"TeamCreateGrant": `{"data":{"createGrant":` + describedWorker4244(words) + `}}`}, words, requestDescribed4244("--act-file", "-")...)
+		calls, _, err := runStdin4244(t, map[string]string{"TeamCreateGrant": `{"data":{"createGrant":` + describedWorker4244(words) + `}}`}, words, requestDescribed4244("--act-file", "-")...)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -127,7 +127,7 @@ func TestDescribedActFileRefusals4244(t *testing.T) {
 		want  string
 	}{
 		{"both --values and --act-file", createDescribed4244("--act-file", ok, "--values", `{"act":"x"}`), "", "--values"},
-		{"another action", append([]string{"team", "grant", "create", "--app", "acme.com:eng", "--action", "node.read", "--reason", "r", "--holder-id", "wkr1", "--act-file", ok}), "", "act.described"},
+		{"another action", []string{"team", "grant", "create", "--app", "acme.com:eng", "--action", "node.read", "--reason", "r", "--holder-id", "wkr1", "--act-file", ok}, "", "act.described"},
 		{"request another action", []string{"team", "grant", "request", "--action", "node.read", "--reason", "r", "--holder-id", "wkr1", "--act-file", ok}, "", "act.described"},
 		{"invalid UTF-8 file", createDescribed4244("--act-file", actFile4244(t, "ab\xffcd")), "", "UTF-8"},
 		{"invalid UTF-8 on stdin", createDescribed4244("--act-file", "-"), "ab\xc3(", "UTF-8"},
@@ -136,7 +136,7 @@ func TestDescribedActFileRefusals4244(t *testing.T) {
 		{"empty flag", createDescribed4244("--act-file", ""), "", "--act-file"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			calls, out, _, err := runStdin4244(t, map[string]string{"TeamCreateGrant": `{"data":{"createGrant":` + described4244("x") + `}}`}, tc.stdin, tc.argv...)
+			calls, out, err := runStdin4244(t, map[string]string{"TeamCreateGrant": `{"data":{"createGrant":` + described4244("x") + `}}`}, tc.stdin, tc.argv...)
 			var ee *exitcode.CodedError
 			if err == nil || !errors.As(err, &ee) || ee.Code != exitcode.Usage {
 				t.Fatalf("err %v, want exit 2", err)
@@ -161,7 +161,7 @@ func TestDescribedValuesStillWorks4244(t *testing.T) {
 	if got := sentValues4244(t, calls); got != `{"act":"x"}` {
 		t.Fatalf("values %s", got)
 	}
-	_, _, _, err = runStdin4244(t, resp, `{"act":"x"}`, createDescribed4244("--values", "-")...)
+	_, _, err = runStdin4244(t, resp, `{"act":"x"}`, createDescribed4244("--values", "-")...)
 	if err == nil {
 		t.Fatal("--values - must not read standard input")
 	}

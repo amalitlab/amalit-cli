@@ -157,8 +157,16 @@ page (an unbound worktree is refused instead, see above).`, Example: "  amalit t
 			if e := table.Flush(); e != nil {
 				return e
 			}
-			_, e := fmt.Fprintf(w, "total: %d; offset: %d; limit: %d\n", dto.Total, offset, limit)
-			return e
+			if _, e := fmt.Fprintf(w, "total: %d; offset: %d; limit: %d\n", dto.Total, offset, limit); e != nil {
+				return e
+			}
+			for _, g := range dto.Items {
+				if g.Action == describedAction {
+					_, e := io.WriteString(w, describedNote)
+					return e
+				}
+			}
+			return nil
 		})
 	}}
 	list.Flags().IntVar(&limit, "limit", 20, "page size, 0..200; 0 prints only the total count")
@@ -188,13 +196,7 @@ not visible here.
 		}
 		dto := workerGrantFrom(resp.Grant)
 		return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-			names := workerGrantNames
-			for i, v := range dto.cells() {
-				if _, e := fmt.Fprintf(w, "%s: %s\n", names[i], output.SafeCell(v)); e != nil {
-					return e
-				}
-			}
-			return nil
+			return writeGrantFields(w, workerGrantNames, dto.cells(), dto.Action)
 		})
 	}}
 	group.AddCommand(newCmdAppGrant(f, false), newCmdAppGrant(f, true), list, get, newCmdTeamGrantUse(f), newCmdTeamGrantRequest(f), newCmdTeamGrantCreate(f), newCmdTeamGrantAppList(f), newCmdTeamGrantAppWorkerList(f), newCmdTeamGrantRevoke(f), newCmdTeamGrantWithdraw(f), newCmdTeamGrantRequestSignature(f), newCmdTeamGrantRequestSelectionSignature(f), newCmdTeamGrantSigningRequest(f), newCmdTeamGrantActions(f), newCmdTeamGrantAction(f))
