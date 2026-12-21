@@ -43440,6 +43440,112 @@ type ChatToolChoiceForResponse struct {
 // GetChatToolChoiceFor returns ChatToolChoiceForResponse.ChatToolChoiceFor, and is useful for accessing the field via an interface.
 func (v *ChatToolChoiceForResponse) GetChatToolChoiceFor() ChatToolChoice { return v.ChatToolChoiceFor }
 
+// amalit-cli#4233 F1: the result every runChatTurn document selects, once, so the
+// command maps one generated type instead of one per document.
+type ChatTurnResultFields struct {
+	// The persisted turn; a lost response is recovered by sending the same clientKey again.
+	TurnId string        `json:"turnId"`
+	State  ChatTurnState `json:"state"`
+	// True when this answer is the stored turn for a clientKey already used, and no model call was made.
+	Replayed bool `json:"replayed"`
+	// The assistant message the turn wrote, the messageId judgeChatReply takes.
+	AssistantMessageId *string `json:"assistantMessageId"`
+	// Why the turn is FAILED or UNKNOWN: LLM_CALL_FAILED, LLM_OUTCOME_UNKNOWN, INVALID_MODEL_RESPONSE, QUOTA_EXCEEDED, DEADLINE_EXCEEDED, TURN_ABANDONED, or the code processChatResponse refused the reply with.
+	ErrorCode *string `json:"errorCode"`
+	// The applied reply, as processChatResponse returns it. Null unless APPLIED, and null on a replay after the chat's memory was encrypted.
+	Response *ChatTurnResultFieldsResponseChatResponseResult `json:"response"`
+}
+
+// GetTurnId returns ChatTurnResultFields.TurnId, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFields) GetTurnId() string { return v.TurnId }
+
+// GetState returns ChatTurnResultFields.State, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFields) GetState() ChatTurnState { return v.State }
+
+// GetReplayed returns ChatTurnResultFields.Replayed, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFields) GetReplayed() bool { return v.Replayed }
+
+// GetAssistantMessageId returns ChatTurnResultFields.AssistantMessageId, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFields) GetAssistantMessageId() *string { return v.AssistantMessageId }
+
+// GetErrorCode returns ChatTurnResultFields.ErrorCode, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFields) GetErrorCode() *string { return v.ErrorCode }
+
+// GetResponse returns ChatTurnResultFields.Response, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFields) GetResponse() *ChatTurnResultFieldsResponseChatResponseResult {
+	return v.Response
+}
+
+// ChatTurnResultFieldsResponseChatResponseResult includes the requested fields of the GraphQL type ChatResponseResult.
+type ChatTurnResultFieldsResponseChatResponseResult struct {
+	ChatEnded bool `json:"chatEnded"`
+	// Conversation completed by this turn's explicit goal_reached flag, or null. hrn:node:hadronmemory.com:specs:cor:cht:030:02
+	ConversationCompleted *string `json:"conversationCompleted"`
+	ConversationHandoff   *string `json:"conversationHandoff"`
+	// Whether this turn returned the chat from a detour to the conversation and stage the most recent active detour left. False when a completion rule fired instead, or routing was skipped. hrn:node:hadronmemory.com:specs:cor:cht:030:02
+	DetourReturned bool    `json:"detourReturned"`
+	DisplayMessage string  `json:"displayMessage"`
+	NewStageName   *string `json:"newStageName"`
+	OffTrackReason *string `json:"offTrackReason"`
+	OnTrack        bool    `json:"onTrack"`
+	// The stage name the turn asked for that is not one of the conversation's stages (hrn:node:hadronmemory.com:specs:cor:cht:030:02). The chat did not move; the turn is recorded. Null when the name was accepted or none was given, and null when routingSkipped: the rejection was judged against a stage list the chat has since left.
+	RejectedNextStage *string `json:"rejectedNextStage"`
+	// Routing edits were skipped because a concurrent turn moved the chat from the decision's origin (its conversation or its stage). The turn's routing claims are cleared with them: completion, handoff, stage transition, detour return and rejectedNextStage all read as unset. hrn:node:hadronmemory.com:specs:cor:cht:030:02
+	RoutingSkipped    bool `json:"routingSkipped"`
+	StageTransitioned bool `json:"stageTransitioned"`
+}
+
+// GetChatEnded returns ChatTurnResultFieldsResponseChatResponseResult.ChatEnded, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFieldsResponseChatResponseResult) GetChatEnded() bool { return v.ChatEnded }
+
+// GetConversationCompleted returns ChatTurnResultFieldsResponseChatResponseResult.ConversationCompleted, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFieldsResponseChatResponseResult) GetConversationCompleted() *string {
+	return v.ConversationCompleted
+}
+
+// GetConversationHandoff returns ChatTurnResultFieldsResponseChatResponseResult.ConversationHandoff, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFieldsResponseChatResponseResult) GetConversationHandoff() *string {
+	return v.ConversationHandoff
+}
+
+// GetDetourReturned returns ChatTurnResultFieldsResponseChatResponseResult.DetourReturned, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFieldsResponseChatResponseResult) GetDetourReturned() bool {
+	return v.DetourReturned
+}
+
+// GetDisplayMessage returns ChatTurnResultFieldsResponseChatResponseResult.DisplayMessage, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFieldsResponseChatResponseResult) GetDisplayMessage() string {
+	return v.DisplayMessage
+}
+
+// GetNewStageName returns ChatTurnResultFieldsResponseChatResponseResult.NewStageName, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFieldsResponseChatResponseResult) GetNewStageName() *string {
+	return v.NewStageName
+}
+
+// GetOffTrackReason returns ChatTurnResultFieldsResponseChatResponseResult.OffTrackReason, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFieldsResponseChatResponseResult) GetOffTrackReason() *string {
+	return v.OffTrackReason
+}
+
+// GetOnTrack returns ChatTurnResultFieldsResponseChatResponseResult.OnTrack, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFieldsResponseChatResponseResult) GetOnTrack() bool { return v.OnTrack }
+
+// GetRejectedNextStage returns ChatTurnResultFieldsResponseChatResponseResult.RejectedNextStage, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFieldsResponseChatResponseResult) GetRejectedNextStage() *string {
+	return v.RejectedNextStage
+}
+
+// GetRoutingSkipped returns ChatTurnResultFieldsResponseChatResponseResult.RoutingSkipped, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFieldsResponseChatResponseResult) GetRoutingSkipped() bool {
+	return v.RoutingSkipped
+}
+
+// GetStageTransitioned returns ChatTurnResultFieldsResponseChatResponseResult.StageTransitioned, and is useful for accessing the field via an interface.
+func (v *ChatTurnResultFieldsResponseChatResponseResult) GetStageTransitioned() bool {
+	return v.StageTransitioned
+}
+
 // #1418: where a server-owned chat turn or judge stands; persisted before the model call.
 type ChatTurnState string
 
@@ -77608,6 +77714,201 @@ func (v *HostWorkerViewHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowReg
 	return v.LostAt
 }
 
+// HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage includes the requested fields of the GraphQL type HostWorkerViewPage.
+// The GraphQL type's documentation follows.
+//
+// #6367 — one page of the host-by-worker view.
+type HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage struct {
+	Total   int                                                                          `json:"total"`
+	HasMore bool                                                                         `json:"hasMore"`
+	Items   []*HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow `json:"items"`
+}
+
+// GetTotal returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage.Total, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage) GetTotal() int { return v.Total }
+
+// GetHasMore returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage.HasMore, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage) GetHasMore() bool { return v.HasMore }
+
+// GetItems returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage.Items, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage) GetItems() []*HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow {
+	return v.Items
+}
+
+// HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow includes the requested fields of the GraphQL type HostWorkerViewRow.
+// The GraphQL type's documentation follows.
+//
+// #6367 — one worker of the App (not retired) and the hosts that run it (hrn:node:hadronmemory.com:specs:cor:agt:070:01).
+// placedHosts are the hosts the platform placed the worker on; registeredOnly are hosts whose registration lists the
+// worker without a placement (a host running a worker nobody placed, or a lapsed, lost or removed host that lists it: a
+// removed host has no placement left and shows only here). Each list is bounded at 50 hosts in hostId order; its total is
+// the real count and its truncated flag says the list was cut.
+type HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow struct {
+	WorkerId                string                                                                                                                 `json:"workerId"`
+	WorkerName              string                                                                                                                 `json:"workerName"`
+	PlacedHosts             []*HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost        `json:"placedHosts"`
+	PlacedHostsTotal        int                                                                                                                    `json:"placedHostsTotal"`
+	PlacedHostsTruncated    bool                                                                                                                   `json:"placedHostsTruncated"`
+	RegisteredOnly          []*HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost `json:"registeredOnly"`
+	RegisteredOnlyTotal     int                                                                                                                    `json:"registeredOnlyTotal"`
+	RegisteredOnlyTruncated bool                                                                                                                   `json:"registeredOnlyTruncated"`
+}
+
+// GetWorkerId returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.WorkerId, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetWorkerId() string {
+	return v.WorkerId
+}
+
+// GetWorkerName returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.WorkerName, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetWorkerName() string {
+	return v.WorkerName
+}
+
+// GetPlacedHosts returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.PlacedHosts, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetPlacedHosts() []*HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost {
+	return v.PlacedHosts
+}
+
+// GetPlacedHostsTotal returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.PlacedHostsTotal, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetPlacedHostsTotal() int {
+	return v.PlacedHostsTotal
+}
+
+// GetPlacedHostsTruncated returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.PlacedHostsTruncated, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetPlacedHostsTruncated() bool {
+	return v.PlacedHostsTruncated
+}
+
+// GetRegisteredOnly returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.RegisteredOnly, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetRegisteredOnly() []*HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost {
+	return v.RegisteredOnly
+}
+
+// GetRegisteredOnlyTotal returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.RegisteredOnlyTotal, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetRegisteredOnlyTotal() int {
+	return v.RegisteredOnlyTotal
+}
+
+// GetRegisteredOnlyTruncated returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow.RegisteredOnlyTruncated, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow) GetRegisteredOnlyTruncated() bool {
+	return v.RegisteredOnlyTruncated
+}
+
+// HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost includes the requested fields of the GraphQL type HostWorkerViewPlacedHost.
+// The GraphQL type's documentation follows.
+//
+// #6367 — a host a worker is placed on. workdir and family are the placement's. live is as hostRegistrations derives it now;
+// lostAt is the stored lost time (stamped by the lost-host sweep and by host removal, cleared by a refresh), returned as is:
+// a host whose lapse window has passed but the sweep has not stamped reads live false and lostAt null. A placed host that
+// never registered reads live false with no refreshedAt.
+type HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost struct {
+	HostId      string  `json:"hostId"`
+	Label       string  `json:"label"`
+	Workdir     string  `json:"workdir"`
+	Family      string  `json:"family"`
+	Live        bool    `json:"live"`
+	RefreshedAt *string `json:"refreshedAt"`
+	LostAt      *string `json:"lostAt"`
+}
+
+// GetHostId returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.HostId, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetHostId() string {
+	return v.HostId
+}
+
+// GetLabel returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.Label, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetLabel() string {
+	return v.Label
+}
+
+// GetWorkdir returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.Workdir, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetWorkdir() string {
+	return v.Workdir
+}
+
+// GetFamily returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.Family, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetFamily() string {
+	return v.Family
+}
+
+// GetLive returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.Live, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetLive() bool {
+	return v.Live
+}
+
+// GetRefreshedAt returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.RefreshedAt, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetRefreshedAt() *string {
+	return v.RefreshedAt
+}
+
+// GetLostAt returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost.LostAt, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowPlacedHostsHostWorkerViewPlacedHost) GetLostAt() *string {
+	return v.LostAt
+}
+
+// HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost includes the requested fields of the GraphQL type HostWorkerViewRegisteredHost.
+// The GraphQL type's documentation follows.
+//
+// #6367 — a host whose registration lists the worker where it is not placed. family is the one the host listed; live and lostAt as on a placed host.
+type HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost struct {
+	HostId      string  `json:"hostId"`
+	Label       string  `json:"label"`
+	Family      string  `json:"family"`
+	Live        bool    `json:"live"`
+	RefreshedAt string  `json:"refreshedAt"`
+	LostAt      *string `json:"lostAt"`
+}
+
+// GetHostId returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.HostId, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetHostId() string {
+	return v.HostId
+}
+
+// GetLabel returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.Label, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetLabel() string {
+	return v.Label
+}
+
+// GetFamily returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.Family, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetFamily() string {
+	return v.Family
+}
+
+// GetLive returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.Live, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetLive() bool {
+	return v.Live
+}
+
+// GetRefreshedAt returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.RefreshedAt, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetRefreshedAt() string {
+	return v.RefreshedAt
+}
+
+// GetLostAt returns HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost.LostAt, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRowRegisteredOnlyHostWorkerViewRegisteredHost) GetLostAt() *string {
+	return v.LostAt
+}
+
+// HostWorkerViewNoUrnResponse is returned by HostWorkerViewNoUrn on success.
+type HostWorkerViewNoUrnResponse struct {
+	// #6367 — which host runs which worker, and which hosts are lost, in one read (hrn:node:hadronmemory.com:specs:cor:agt:070:01).
+	// `hostSetup` has the placements but no liveness, `hostRegistrations` the liveness but no placements, `agentTeamHosts`
+	// hosts without workers; this joins them per worker. One row per worker of the App that is not retired and is placed on a
+	// host or listed by any registration of the App (live, lapsed, lost or removed), in `workerId` order, paged as every list
+	// is (hrn:node:hadronmemory.com:specs:cor:api:120:04): `limit` defaults to 20, 0 returns the count only, a negative
+	// limit is 0 and a limit over 200 is served as 200 (never refused); `offset` below 0 is 0; `total` is the real count.
+	// Each row's two host lists are bounded at 50 hosts in `hostId` order, with the real total and a `truncated` flag.
+	// Whoever reads the App's tasks and events, the App's own key included. A host key reads only its own host (the read names
+	// none): the rows naming that host, and a worker's other hosts are not shown to it; a key whose `host:operate` was
+	// revoked is refused `FORBIDDEN`. A host key's read, a refused one included, is recorded as one use (hrn:node:hadronmemory.com:specs:cor:agt:070:07), `count` the worker rows returned. Reads only; it changes no placement.
+	HostWorkerView *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage `json:"hostWorkerView"`
+}
+
+// GetHostWorkerView returns HostWorkerViewNoUrnResponse.HostWorkerView, and is useful for accessing the field via an interface.
+func (v *HostWorkerViewNoUrnResponse) GetHostWorkerView() *HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPage {
+	return v.HostWorkerView
+}
+
 // HostWorkerViewResponse is returned by HostWorkerView on success.
 type HostWorkerViewResponse struct {
 	// #6367 — which host runs which worker, and which hosts are lost, in one read (hrn:node:hadronmemory.com:specs:cor:agt:070:01).
@@ -110307,113 +110608,96 @@ func (v *RunChatTurnOptionsResponse) GetRunChatTurn() *RunChatTurnOptionsRunChat
 //
 // #1418: the result of runChatTurn.
 type RunChatTurnOptionsRunChatTurnChatTurnResult struct {
-	// The persisted turn; a lost response is recovered by sending the same clientKey again.
-	TurnId string        `json:"turnId"`
-	State  ChatTurnState `json:"state"`
-	// True when this answer is the stored turn for a clientKey already used, and no model call was made.
-	Replayed bool `json:"replayed"`
-	// The assistant message the turn wrote, the messageId judgeChatReply takes.
-	AssistantMessageId *string `json:"assistantMessageId"`
-	// Why the turn is FAILED or UNKNOWN: LLM_CALL_FAILED, LLM_OUTCOME_UNKNOWN, INVALID_MODEL_RESPONSE, QUOTA_EXCEEDED, DEADLINE_EXCEEDED, TURN_ABANDONED, or the code processChatResponse refused the reply with.
-	ErrorCode *string `json:"errorCode"`
-	// The applied reply, as processChatResponse returns it. Null unless APPLIED, and null on a replay after the chat's memory was encrypted.
-	Response *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult `json:"response"`
+	ChatTurnResultFields `json:"-"`
 }
 
 // GetTurnId returns RunChatTurnOptionsRunChatTurnChatTurnResult.TurnId, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) GetTurnId() string { return v.TurnId }
+func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) GetTurnId() string {
+	return v.ChatTurnResultFields.TurnId
+}
 
 // GetState returns RunChatTurnOptionsRunChatTurnChatTurnResult.State, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) GetState() ChatTurnState { return v.State }
+func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) GetState() ChatTurnState {
+	return v.ChatTurnResultFields.State
+}
 
 // GetReplayed returns RunChatTurnOptionsRunChatTurnChatTurnResult.Replayed, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) GetReplayed() bool { return v.Replayed }
+func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) GetReplayed() bool {
+	return v.ChatTurnResultFields.Replayed
+}
 
 // GetAssistantMessageId returns RunChatTurnOptionsRunChatTurnChatTurnResult.AssistantMessageId, and is useful for accessing the field via an interface.
 func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) GetAssistantMessageId() *string {
-	return v.AssistantMessageId
+	return v.ChatTurnResultFields.AssistantMessageId
 }
 
 // GetErrorCode returns RunChatTurnOptionsRunChatTurnChatTurnResult.ErrorCode, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) GetErrorCode() *string { return v.ErrorCode }
+func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) GetErrorCode() *string {
+	return v.ChatTurnResultFields.ErrorCode
+}
 
 // GetResponse returns RunChatTurnOptionsRunChatTurnChatTurnResult.Response, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) GetResponse() *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult {
-	return v.Response
+func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) GetResponse() *ChatTurnResultFieldsResponseChatResponseResult {
+	return v.ChatTurnResultFields.Response
 }
 
-// RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult includes the requested fields of the GraphQL type ChatResponseResult.
-type RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult struct {
-	ChatEnded bool `json:"chatEnded"`
-	// Conversation completed by this turn's explicit goal_reached flag, or null. hrn:node:hadronmemory.com:specs:cor:cht:030:02
-	ConversationCompleted *string `json:"conversationCompleted"`
-	ConversationHandoff   *string `json:"conversationHandoff"`
-	// Whether this turn returned the chat from a detour to the conversation and stage the most recent active detour left. False when a completion rule fired instead, or routing was skipped. hrn:node:hadronmemory.com:specs:cor:cht:030:02
-	DetourReturned bool    `json:"detourReturned"`
-	DisplayMessage string  `json:"displayMessage"`
-	NewStageName   *string `json:"newStageName"`
-	OffTrackReason *string `json:"offTrackReason"`
-	OnTrack        bool    `json:"onTrack"`
-	// The stage name the turn asked for that is not one of the conversation's stages (hrn:node:hadronmemory.com:specs:cor:cht:030:02). The chat did not move; the turn is recorded. Null when the name was accepted or none was given, and null when routingSkipped: the rejection was judged against a stage list the chat has since left.
-	RejectedNextStage *string `json:"rejectedNextStage"`
-	// Routing edits were skipped because a concurrent turn moved the chat from the decision's origin (its conversation or its stage). The turn's routing claims are cleared with them: completion, handoff, stage transition, detour return and rejectedNextStage all read as unset. hrn:node:hadronmemory.com:specs:cor:cht:030:02
-	RoutingSkipped    bool `json:"routingSkipped"`
-	StageTransitioned bool `json:"stageTransitioned"`
+func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*RunChatTurnOptionsRunChatTurnChatTurnResult
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.RunChatTurnOptionsRunChatTurnChatTurnResult = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.ChatTurnResultFields)
+	if err != nil {
+		return err
+	}
+	return nil
 }
 
-// GetChatEnded returns RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult.ChatEnded, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult) GetChatEnded() bool {
-	return v.ChatEnded
+type __premarshalRunChatTurnOptionsRunChatTurnChatTurnResult struct {
+	TurnId string `json:"turnId"`
+
+	State ChatTurnState `json:"state"`
+
+	Replayed bool `json:"replayed"`
+
+	AssistantMessageId *string `json:"assistantMessageId"`
+
+	ErrorCode *string `json:"errorCode"`
+
+	Response *ChatTurnResultFieldsResponseChatResponseResult `json:"response"`
 }
 
-// GetConversationCompleted returns RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult.ConversationCompleted, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult) GetConversationCompleted() *string {
-	return v.ConversationCompleted
+func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
 }
 
-// GetConversationHandoff returns RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult.ConversationHandoff, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult) GetConversationHandoff() *string {
-	return v.ConversationHandoff
-}
+func (v *RunChatTurnOptionsRunChatTurnChatTurnResult) __premarshalJSON() (*__premarshalRunChatTurnOptionsRunChatTurnChatTurnResult, error) {
+	var retval __premarshalRunChatTurnOptionsRunChatTurnChatTurnResult
 
-// GetDetourReturned returns RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult.DetourReturned, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult) GetDetourReturned() bool {
-	return v.DetourReturned
-}
-
-// GetDisplayMessage returns RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult.DisplayMessage, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult) GetDisplayMessage() string {
-	return v.DisplayMessage
-}
-
-// GetNewStageName returns RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult.NewStageName, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult) GetNewStageName() *string {
-	return v.NewStageName
-}
-
-// GetOffTrackReason returns RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult.OffTrackReason, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult) GetOffTrackReason() *string {
-	return v.OffTrackReason
-}
-
-// GetOnTrack returns RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult.OnTrack, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult) GetOnTrack() bool {
-	return v.OnTrack
-}
-
-// GetRejectedNextStage returns RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult.RejectedNextStage, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult) GetRejectedNextStage() *string {
-	return v.RejectedNextStage
-}
-
-// GetRoutingSkipped returns RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult.RoutingSkipped, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult) GetRoutingSkipped() bool {
-	return v.RoutingSkipped
-}
-
-// GetStageTransitioned returns RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult.StageTransitioned, and is useful for accessing the field via an interface.
-func (v *RunChatTurnOptionsRunChatTurnChatTurnResultResponseChatResponseResult) GetStageTransitioned() bool {
-	return v.StageTransitioned
+	retval.TurnId = v.ChatTurnResultFields.TurnId
+	retval.State = v.ChatTurnResultFields.State
+	retval.Replayed = v.ChatTurnResultFields.Replayed
+	retval.AssistantMessageId = v.ChatTurnResultFields.AssistantMessageId
+	retval.ErrorCode = v.ChatTurnResultFields.ErrorCode
+	retval.Response = v.ChatTurnResultFields.Response
+	return &retval, nil
 }
 
 // RunChatTurnResponse is returned by RunChatTurn on success.
@@ -110557,113 +110841,96 @@ func (v *RunChatTurnRetrievalResponse) GetRunChatTurn() *RunChatTurnRetrievalRun
 //
 // #1418: the result of runChatTurn.
 type RunChatTurnRetrievalRunChatTurnChatTurnResult struct {
-	// The persisted turn; a lost response is recovered by sending the same clientKey again.
-	TurnId string        `json:"turnId"`
-	State  ChatTurnState `json:"state"`
-	// True when this answer is the stored turn for a clientKey already used, and no model call was made.
-	Replayed bool `json:"replayed"`
-	// The assistant message the turn wrote, the messageId judgeChatReply takes.
-	AssistantMessageId *string `json:"assistantMessageId"`
-	// Why the turn is FAILED or UNKNOWN: LLM_CALL_FAILED, LLM_OUTCOME_UNKNOWN, INVALID_MODEL_RESPONSE, QUOTA_EXCEEDED, DEADLINE_EXCEEDED, TURN_ABANDONED, or the code processChatResponse refused the reply with.
-	ErrorCode *string `json:"errorCode"`
-	// The applied reply, as processChatResponse returns it. Null unless APPLIED, and null on a replay after the chat's memory was encrypted.
-	Response *RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult `json:"response"`
+	ChatTurnResultFields `json:"-"`
 }
 
 // GetTurnId returns RunChatTurnRetrievalRunChatTurnChatTurnResult.TurnId, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRetrievalRunChatTurnChatTurnResult) GetTurnId() string { return v.TurnId }
+func (v *RunChatTurnRetrievalRunChatTurnChatTurnResult) GetTurnId() string {
+	return v.ChatTurnResultFields.TurnId
+}
 
 // GetState returns RunChatTurnRetrievalRunChatTurnChatTurnResult.State, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRetrievalRunChatTurnChatTurnResult) GetState() ChatTurnState { return v.State }
+func (v *RunChatTurnRetrievalRunChatTurnChatTurnResult) GetState() ChatTurnState {
+	return v.ChatTurnResultFields.State
+}
 
 // GetReplayed returns RunChatTurnRetrievalRunChatTurnChatTurnResult.Replayed, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRetrievalRunChatTurnChatTurnResult) GetReplayed() bool { return v.Replayed }
+func (v *RunChatTurnRetrievalRunChatTurnChatTurnResult) GetReplayed() bool {
+	return v.ChatTurnResultFields.Replayed
+}
 
 // GetAssistantMessageId returns RunChatTurnRetrievalRunChatTurnChatTurnResult.AssistantMessageId, and is useful for accessing the field via an interface.
 func (v *RunChatTurnRetrievalRunChatTurnChatTurnResult) GetAssistantMessageId() *string {
-	return v.AssistantMessageId
+	return v.ChatTurnResultFields.AssistantMessageId
 }
 
 // GetErrorCode returns RunChatTurnRetrievalRunChatTurnChatTurnResult.ErrorCode, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRetrievalRunChatTurnChatTurnResult) GetErrorCode() *string { return v.ErrorCode }
+func (v *RunChatTurnRetrievalRunChatTurnChatTurnResult) GetErrorCode() *string {
+	return v.ChatTurnResultFields.ErrorCode
+}
 
 // GetResponse returns RunChatTurnRetrievalRunChatTurnChatTurnResult.Response, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRetrievalRunChatTurnChatTurnResult) GetResponse() *RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult {
-	return v.Response
+func (v *RunChatTurnRetrievalRunChatTurnChatTurnResult) GetResponse() *ChatTurnResultFieldsResponseChatResponseResult {
+	return v.ChatTurnResultFields.Response
 }
 
-// RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult includes the requested fields of the GraphQL type ChatResponseResult.
-type RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult struct {
-	ChatEnded bool `json:"chatEnded"`
-	// Conversation completed by this turn's explicit goal_reached flag, or null. hrn:node:hadronmemory.com:specs:cor:cht:030:02
-	ConversationCompleted *string `json:"conversationCompleted"`
-	ConversationHandoff   *string `json:"conversationHandoff"`
-	// Whether this turn returned the chat from a detour to the conversation and stage the most recent active detour left. False when a completion rule fired instead, or routing was skipped. hrn:node:hadronmemory.com:specs:cor:cht:030:02
-	DetourReturned bool    `json:"detourReturned"`
-	DisplayMessage string  `json:"displayMessage"`
-	NewStageName   *string `json:"newStageName"`
-	OffTrackReason *string `json:"offTrackReason"`
-	OnTrack        bool    `json:"onTrack"`
-	// The stage name the turn asked for that is not one of the conversation's stages (hrn:node:hadronmemory.com:specs:cor:cht:030:02). The chat did not move; the turn is recorded. Null when the name was accepted or none was given, and null when routingSkipped: the rejection was judged against a stage list the chat has since left.
-	RejectedNextStage *string `json:"rejectedNextStage"`
-	// Routing edits were skipped because a concurrent turn moved the chat from the decision's origin (its conversation or its stage). The turn's routing claims are cleared with them: completion, handoff, stage transition, detour return and rejectedNextStage all read as unset. hrn:node:hadronmemory.com:specs:cor:cht:030:02
-	RoutingSkipped    bool `json:"routingSkipped"`
-	StageTransitioned bool `json:"stageTransitioned"`
+func (v *RunChatTurnRetrievalRunChatTurnChatTurnResult) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*RunChatTurnRetrievalRunChatTurnChatTurnResult
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.RunChatTurnRetrievalRunChatTurnChatTurnResult = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.ChatTurnResultFields)
+	if err != nil {
+		return err
+	}
+	return nil
 }
 
-// GetChatEnded returns RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult.ChatEnded, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult) GetChatEnded() bool {
-	return v.ChatEnded
+type __premarshalRunChatTurnRetrievalRunChatTurnChatTurnResult struct {
+	TurnId string `json:"turnId"`
+
+	State ChatTurnState `json:"state"`
+
+	Replayed bool `json:"replayed"`
+
+	AssistantMessageId *string `json:"assistantMessageId"`
+
+	ErrorCode *string `json:"errorCode"`
+
+	Response *ChatTurnResultFieldsResponseChatResponseResult `json:"response"`
 }
 
-// GetConversationCompleted returns RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult.ConversationCompleted, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult) GetConversationCompleted() *string {
-	return v.ConversationCompleted
+func (v *RunChatTurnRetrievalRunChatTurnChatTurnResult) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
 }
 
-// GetConversationHandoff returns RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult.ConversationHandoff, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult) GetConversationHandoff() *string {
-	return v.ConversationHandoff
-}
+func (v *RunChatTurnRetrievalRunChatTurnChatTurnResult) __premarshalJSON() (*__premarshalRunChatTurnRetrievalRunChatTurnChatTurnResult, error) {
+	var retval __premarshalRunChatTurnRetrievalRunChatTurnChatTurnResult
 
-// GetDetourReturned returns RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult.DetourReturned, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult) GetDetourReturned() bool {
-	return v.DetourReturned
-}
-
-// GetDisplayMessage returns RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult.DisplayMessage, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult) GetDisplayMessage() string {
-	return v.DisplayMessage
-}
-
-// GetNewStageName returns RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult.NewStageName, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult) GetNewStageName() *string {
-	return v.NewStageName
-}
-
-// GetOffTrackReason returns RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult.OffTrackReason, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult) GetOffTrackReason() *string {
-	return v.OffTrackReason
-}
-
-// GetOnTrack returns RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult.OnTrack, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult) GetOnTrack() bool {
-	return v.OnTrack
-}
-
-// GetRejectedNextStage returns RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult.RejectedNextStage, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult) GetRejectedNextStage() *string {
-	return v.RejectedNextStage
-}
-
-// GetRoutingSkipped returns RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult.RoutingSkipped, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult) GetRoutingSkipped() bool {
-	return v.RoutingSkipped
-}
-
-// GetStageTransitioned returns RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult.StageTransitioned, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult) GetStageTransitioned() bool {
-	return v.StageTransitioned
+	retval.TurnId = v.ChatTurnResultFields.TurnId
+	retval.State = v.ChatTurnResultFields.State
+	retval.Replayed = v.ChatTurnResultFields.Replayed
+	retval.AssistantMessageId = v.ChatTurnResultFields.AssistantMessageId
+	retval.ErrorCode = v.ChatTurnResultFields.ErrorCode
+	retval.Response = v.ChatTurnResultFields.Response
+	return &retval, nil
 }
 
 // RunChatTurnRunChatTurnChatTurnResult includes the requested fields of the GraphQL type ChatTurnResult.
@@ -110671,113 +110938,96 @@ func (v *RunChatTurnRetrievalRunChatTurnChatTurnResultResponseChatResponseResult
 //
 // #1418: the result of runChatTurn.
 type RunChatTurnRunChatTurnChatTurnResult struct {
-	// The persisted turn; a lost response is recovered by sending the same clientKey again.
-	TurnId string        `json:"turnId"`
-	State  ChatTurnState `json:"state"`
-	// True when this answer is the stored turn for a clientKey already used, and no model call was made.
-	Replayed bool `json:"replayed"`
-	// The assistant message the turn wrote, the messageId judgeChatReply takes.
-	AssistantMessageId *string `json:"assistantMessageId"`
-	// Why the turn is FAILED or UNKNOWN: LLM_CALL_FAILED, LLM_OUTCOME_UNKNOWN, INVALID_MODEL_RESPONSE, QUOTA_EXCEEDED, DEADLINE_EXCEEDED, TURN_ABANDONED, or the code processChatResponse refused the reply with.
-	ErrorCode *string `json:"errorCode"`
-	// The applied reply, as processChatResponse returns it. Null unless APPLIED, and null on a replay after the chat's memory was encrypted.
-	Response *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult `json:"response"`
+	ChatTurnResultFields `json:"-"`
 }
 
 // GetTurnId returns RunChatTurnRunChatTurnChatTurnResult.TurnId, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResult) GetTurnId() string { return v.TurnId }
+func (v *RunChatTurnRunChatTurnChatTurnResult) GetTurnId() string {
+	return v.ChatTurnResultFields.TurnId
+}
 
 // GetState returns RunChatTurnRunChatTurnChatTurnResult.State, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResult) GetState() ChatTurnState { return v.State }
+func (v *RunChatTurnRunChatTurnChatTurnResult) GetState() ChatTurnState {
+	return v.ChatTurnResultFields.State
+}
 
 // GetReplayed returns RunChatTurnRunChatTurnChatTurnResult.Replayed, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResult) GetReplayed() bool { return v.Replayed }
+func (v *RunChatTurnRunChatTurnChatTurnResult) GetReplayed() bool {
+	return v.ChatTurnResultFields.Replayed
+}
 
 // GetAssistantMessageId returns RunChatTurnRunChatTurnChatTurnResult.AssistantMessageId, and is useful for accessing the field via an interface.
 func (v *RunChatTurnRunChatTurnChatTurnResult) GetAssistantMessageId() *string {
-	return v.AssistantMessageId
+	return v.ChatTurnResultFields.AssistantMessageId
 }
 
 // GetErrorCode returns RunChatTurnRunChatTurnChatTurnResult.ErrorCode, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResult) GetErrorCode() *string { return v.ErrorCode }
+func (v *RunChatTurnRunChatTurnChatTurnResult) GetErrorCode() *string {
+	return v.ChatTurnResultFields.ErrorCode
+}
 
 // GetResponse returns RunChatTurnRunChatTurnChatTurnResult.Response, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResult) GetResponse() *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult {
-	return v.Response
+func (v *RunChatTurnRunChatTurnChatTurnResult) GetResponse() *ChatTurnResultFieldsResponseChatResponseResult {
+	return v.ChatTurnResultFields.Response
 }
 
-// RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult includes the requested fields of the GraphQL type ChatResponseResult.
-type RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult struct {
-	ChatEnded bool `json:"chatEnded"`
-	// Conversation completed by this turn's explicit goal_reached flag, or null. hrn:node:hadronmemory.com:specs:cor:cht:030:02
-	ConversationCompleted *string `json:"conversationCompleted"`
-	ConversationHandoff   *string `json:"conversationHandoff"`
-	// Whether this turn returned the chat from a detour to the conversation and stage the most recent active detour left. False when a completion rule fired instead, or routing was skipped. hrn:node:hadronmemory.com:specs:cor:cht:030:02
-	DetourReturned bool    `json:"detourReturned"`
-	DisplayMessage string  `json:"displayMessage"`
-	NewStageName   *string `json:"newStageName"`
-	OffTrackReason *string `json:"offTrackReason"`
-	OnTrack        bool    `json:"onTrack"`
-	// The stage name the turn asked for that is not one of the conversation's stages (hrn:node:hadronmemory.com:specs:cor:cht:030:02). The chat did not move; the turn is recorded. Null when the name was accepted or none was given, and null when routingSkipped: the rejection was judged against a stage list the chat has since left.
-	RejectedNextStage *string `json:"rejectedNextStage"`
-	// Routing edits were skipped because a concurrent turn moved the chat from the decision's origin (its conversation or its stage). The turn's routing claims are cleared with them: completion, handoff, stage transition, detour return and rejectedNextStage all read as unset. hrn:node:hadronmemory.com:specs:cor:cht:030:02
-	RoutingSkipped    bool `json:"routingSkipped"`
-	StageTransitioned bool `json:"stageTransitioned"`
+func (v *RunChatTurnRunChatTurnChatTurnResult) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*RunChatTurnRunChatTurnChatTurnResult
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.RunChatTurnRunChatTurnChatTurnResult = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.ChatTurnResultFields)
+	if err != nil {
+		return err
+	}
+	return nil
 }
 
-// GetChatEnded returns RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult.ChatEnded, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult) GetChatEnded() bool {
-	return v.ChatEnded
+type __premarshalRunChatTurnRunChatTurnChatTurnResult struct {
+	TurnId string `json:"turnId"`
+
+	State ChatTurnState `json:"state"`
+
+	Replayed bool `json:"replayed"`
+
+	AssistantMessageId *string `json:"assistantMessageId"`
+
+	ErrorCode *string `json:"errorCode"`
+
+	Response *ChatTurnResultFieldsResponseChatResponseResult `json:"response"`
 }
 
-// GetConversationCompleted returns RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult.ConversationCompleted, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult) GetConversationCompleted() *string {
-	return v.ConversationCompleted
+func (v *RunChatTurnRunChatTurnChatTurnResult) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
 }
 
-// GetConversationHandoff returns RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult.ConversationHandoff, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult) GetConversationHandoff() *string {
-	return v.ConversationHandoff
-}
+func (v *RunChatTurnRunChatTurnChatTurnResult) __premarshalJSON() (*__premarshalRunChatTurnRunChatTurnChatTurnResult, error) {
+	var retval __premarshalRunChatTurnRunChatTurnChatTurnResult
 
-// GetDetourReturned returns RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult.DetourReturned, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult) GetDetourReturned() bool {
-	return v.DetourReturned
-}
-
-// GetDisplayMessage returns RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult.DisplayMessage, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult) GetDisplayMessage() string {
-	return v.DisplayMessage
-}
-
-// GetNewStageName returns RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult.NewStageName, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult) GetNewStageName() *string {
-	return v.NewStageName
-}
-
-// GetOffTrackReason returns RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult.OffTrackReason, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult) GetOffTrackReason() *string {
-	return v.OffTrackReason
-}
-
-// GetOnTrack returns RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult.OnTrack, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult) GetOnTrack() bool {
-	return v.OnTrack
-}
-
-// GetRejectedNextStage returns RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult.RejectedNextStage, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult) GetRejectedNextStage() *string {
-	return v.RejectedNextStage
-}
-
-// GetRoutingSkipped returns RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult.RoutingSkipped, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult) GetRoutingSkipped() bool {
-	return v.RoutingSkipped
-}
-
-// GetStageTransitioned returns RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult.StageTransitioned, and is useful for accessing the field via an interface.
-func (v *RunChatTurnRunChatTurnChatTurnResultResponseChatResponseResult) GetStageTransitioned() bool {
-	return v.StageTransitioned
+	retval.TurnId = v.ChatTurnResultFields.TurnId
+	retval.State = v.ChatTurnResultFields.State
+	retval.Replayed = v.ChatTurnResultFields.Replayed
+	retval.AssistantMessageId = v.ChatTurnResultFields.AssistantMessageId
+	retval.ErrorCode = v.ChatTurnResultFields.ErrorCode
+	retval.Response = v.ChatTurnResultFields.Response
+	return &retval, nil
 }
 
 // RunServedPromptAppRun includes the requested fields of the GraphQL type AppRun.
@@ -169568,6 +169818,22 @@ func (v *__HostWorkerViewInput) GetLimit() *int { return v.Limit }
 // GetOffset returns __HostWorkerViewInput.Offset, and is useful for accessing the field via an interface.
 func (v *__HostWorkerViewInput) GetOffset() *int { return v.Offset }
 
+// __HostWorkerViewNoUrnInput is used internally by genqlient
+type __HostWorkerViewNoUrnInput struct {
+	AppRef string `json:"appRef"`
+	Limit  *int   `json:"limit"`
+	Offset *int   `json:"offset"`
+}
+
+// GetAppRef returns __HostWorkerViewNoUrnInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__HostWorkerViewNoUrnInput) GetAppRef() string { return v.AppRef }
+
+// GetLimit returns __HostWorkerViewNoUrnInput.Limit, and is useful for accessing the field via an interface.
+func (v *__HostWorkerViewNoUrnInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __HostWorkerViewNoUrnInput.Offset, and is useful for accessing the field via an interface.
+func (v *__HostWorkerViewNoUrnInput) GetOffset() *int { return v.Offset }
+
 // __ImpersonationSessionInput is used internally by genqlient
 type __ImpersonationSessionInput struct {
 	Ref string `json:"ref"`
@@ -209386,6 +209652,72 @@ func HostWorkerView(
 	return data_, err_
 }
 
+// The query executed by HostWorkerViewNoUrn.
+const HostWorkerViewNoUrn_Operation = `
+query HostWorkerViewNoUrn ($appRef: String!, $limit: Int, $offset: Int) {
+	hostWorkerView(appRef: $appRef, limit: $limit, offset: $offset) {
+		total
+		hasMore
+		items {
+			workerId
+			workerName
+			placedHosts {
+				hostId
+				label
+				workdir
+				family
+				live
+				refreshedAt
+				lostAt
+			}
+			placedHostsTotal
+			placedHostsTruncated
+			registeredOnly {
+				hostId
+				label
+				family
+				live
+				refreshedAt
+				lostAt
+			}
+			registeredOnlyTotal
+			registeredOnlyTruncated
+		}
+	}
+}
+`
+
+// amalit-cli#4235: the same read without workerUrn (hadron-server#7227), the retry for a server that
+// has hostWorkerView (#6367/#6664) but rejects the document that asks for workerUrn.
+func HostWorkerViewNoUrn(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	limit *int,
+	offset *int,
+) (data_ *HostWorkerViewNoUrnResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "HostWorkerViewNoUrn",
+		Query:  HostWorkerViewNoUrn_Operation,
+		Variables: &__HostWorkerViewNoUrnInput{
+			AppRef: appRef,
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &HostWorkerViewNoUrnResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by ImpersonationSession.
 const ImpersonationSession_Operation = `
 query ImpersonationSession ($ref: ID!) {
@@ -221379,24 +221711,27 @@ func RouterRegister(
 const RunChatTurn_Operation = `
 mutation RunChatTurn ($chatId: String!, $userMessage: String!, $clientKey: String!) {
 	runChatTurn(chatId: $chatId, userMessage: $userMessage, clientKey: $clientKey) {
-		turnId
-		state
-		replayed
-		assistantMessageId
-		errorCode
-		response {
-			chatEnded
-			conversationCompleted
-			conversationHandoff
-			detourReturned
-			displayMessage
-			newStageName
-			offTrackReason
-			onTrack
-			rejectedNextStage
-			routingSkipped
-			stageTransitioned
-		}
+		... ChatTurnResultFields
+	}
+}
+fragment ChatTurnResultFields on ChatTurnResult {
+	turnId
+	state
+	replayed
+	assistantMessageId
+	errorCode
+	response {
+		chatEnded
+		conversationCompleted
+		conversationHandoff
+		detourReturned
+		displayMessage
+		newStageName
+		offTrackReason
+		onTrack
+		rejectedNextStage
+		routingSkipped
+		stageTransitioned
 	}
 }
 `
@@ -221438,24 +221773,27 @@ func RunChatTurn(
 const RunChatTurnOptions_Operation = `
 mutation RunChatTurnOptions ($chatId: String!, $userMessage: String, $clientKey: String!, $aiConfigChoice: String) {
 	runChatTurn(chatId: $chatId, userMessage: $userMessage, clientKey: $clientKey, aiConfigChoice: $aiConfigChoice) {
-		turnId
-		state
-		replayed
-		assistantMessageId
-		errorCode
-		response {
-			chatEnded
-			conversationCompleted
-			conversationHandoff
-			detourReturned
-			displayMessage
-			newStageName
-			offTrackReason
-			onTrack
-			rejectedNextStage
-			routingSkipped
-			stageTransitioned
-		}
+		... ChatTurnResultFields
+	}
+}
+fragment ChatTurnResultFields on ChatTurnResult {
+	turnId
+	state
+	replayed
+	assistantMessageId
+	errorCode
+	response {
+		chatEnded
+		conversationCompleted
+		conversationHandoff
+		detourReturned
+		displayMessage
+		newStageName
+		offTrackReason
+		onTrack
+		rejectedNextStage
+		routingSkipped
+		stageTransitioned
 	}
 }
 `
@@ -221502,24 +221840,27 @@ func RunChatTurnOptions(
 const RunChatTurnRetrieval_Operation = `
 mutation RunChatTurnRetrieval ($chatId: String!, $userMessage: String, $clientKey: String!, $aiConfigChoice: String, $retrievalQuery: String!) {
 	runChatTurn(chatId: $chatId, userMessage: $userMessage, clientKey: $clientKey, aiConfigChoice: $aiConfigChoice, retrievalQuery: $retrievalQuery) {
-		turnId
-		state
-		replayed
-		assistantMessageId
-		errorCode
-		response {
-			chatEnded
-			conversationCompleted
-			conversationHandoff
-			detourReturned
-			displayMessage
-			newStageName
-			offTrackReason
-			onTrack
-			rejectedNextStage
-			routingSkipped
-			stageTransitioned
-		}
+		... ChatTurnResultFields
+	}
+}
+fragment ChatTurnResultFields on ChatTurnResult {
+	turnId
+	state
+	replayed
+	assistantMessageId
+	errorCode
+	response {
+		chatEnded
+		conversationCompleted
+		conversationHandoff
+		detourReturned
+		displayMessage
+		newStageName
+		offTrackReason
+		onTrack
+		rejectedNextStage
+		routingSkipped
+		stageTransitioned
 	}
 }
 `

@@ -157,8 +157,8 @@ func TestSessionListDashesAnAbsentRole(t *testing.T) {
 	var row []string
 	for _, l := range lines[1:] {
 		if strings.Contains(l, "s-bare") {
-			// cli#4234: the WORKER cell of this agent-only row reads "agent agt1", two words; keep it one field.
-			row = strings.Fields(strings.Replace(l, "agent agt1", "agent:agt1", 1))
+			// cli#4271: the cell is one word ("agent:agt1"), so a whitespace split needs no workaround.
+			row = strings.Fields(l)
 		}
 	}
 	if row == nil {

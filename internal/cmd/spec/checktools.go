@@ -185,7 +185,7 @@ exits 0.`,
 
 			if err := output.Write(f.IOStreams, f.JSON, findings, func(w io.Writer) error {
 				if len(findings) == 0 {
-					fmt.Fprintf(w, "✓ no unregistered hadron_*/amalit_* tool references (checked against %d registered tools%s)\n", len(registered), retiredSkipNote(retired, "; "))
+					fmt.Fprintln(w, cleanReport(registered, retired))
 					return nil
 				}
 				t := output.NewTable(w, "CITATION", "KIND", "LOCATION", "DETAIL")
@@ -220,6 +220,12 @@ exits 0.`,
 	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by amalit spec use, then the active memory)")
 	cmd.Flags().StringVar(&prefix, "prefix", "", "restrict to a citation prefix (that node + its descendants)")
 	return cmd
+}
+
+// cleanReport is the text of a run with no findings.
+func cleanReport(registered map[string]bool, retired int) string {
+	return fmt.Sprintf("✓ no unregistered hadron_*/amalit_* tool references (checked against %d registered tools%s)",
+		toolCount(registered), retiredSkipNote(retired, "; "))
 }
 
 // retiredSkipNote says how many retired specs the scan skipped ("1 retired spec skipped"), led by
@@ -268,12 +274,34 @@ func checkToolField(loc, field, text string, registered, ignored map[string]bool
 	return out
 }
 
-// listed reports whether a name is in the set under either tool prefix.
+// listed reports whether a name is in the set under either tool prefix. It is
+// symmetric, so an amalit_X citation passes as soon as hadron_X is registered,
+// before the server has renamed X (cli#4250).
 func listed(set map[string]bool, name string) bool {
-	for _, p := range [][2]string{{oldToolPrefix, newToolPrefix}, {newToolPrefix, oldToolPrefix}} {
-		if rest, ok := strings.CutPrefix(name, p[0]); ok && set[p[1]+rest] {
-			return true
+	other, ok := otherSpelling(name)
+	return set[name] || ok && set[other]
+}
+
+// otherSpelling swaps a tool name's prefix; ok is false for a name with neither.
+func otherSpelling(name string) (other string, ok bool) {
+	if rest, found := strings.CutPrefix(name, oldToolPrefix); found {
+		return newToolPrefix + rest, true
+	}
+	if rest, found := strings.CutPrefix(name, newToolPrefix); found {
+		return oldToolPrefix + rest, true
+	}
+	return "", false
+}
+
+// toolCount counts the tools in a manifest: one registered under both prefixes
+// is one tool.
+func toolCount(set map[string]bool) int {
+	n := 0
+	for name := range set {
+		rest, renamed := strings.CutPrefix(name, newToolPrefix)
+		if !renamed || !set[oldToolPrefix+rest] {
+			n++
 		}
 	}
-	return set[name]
+	return n
 }

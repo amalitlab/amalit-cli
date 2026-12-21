@@ -55,7 +55,7 @@ A row that could not be posted waits in `hadron-pii-queue.json` (0600) beside th
 - Nothing runs between tool calls, so queued rows are sent, or dropped at 4 hours, at the next call. Rows are sent under the session they happened in, and the server refuses a session that has ended. So what a session leaves queued when it ends is not delivered: the worker's next session in that worktree drops it, and its GAP row counts it. Rows of another App, worker or server are dropped and logged, and not counted.
 - A request that timed out may have been stored, and the retry then stores it twice. The server has no idempotency key for it.
 - While the list cannot be read, the last one read still applies. If none was ever read, calls are not checked, and the log says so.
-- If another process holds the queue's lock for those 2 s, the missed rows are lost; the log says how many.
+- If another process holds the queue's lock for those 2 s, the run writes its missed rows to a file of its own (`hadron-pii-missed-*.json`, 0600, no lock needed), and the next run that gets the lock takes them into the queue (cli#4254). A run that dies between saving the queue and removing that file leaves it to be taken in again, so a row can be stored twice. Nothing bounds these files while the lock stays held. A queue that cannot be read or written for another reason still loses the rows, and the log says how many.
 - The installed line needs a POSIX shell. It was not tested with Codex on Windows.
 - Matching is inside the 5 s: a patch that names thousands of files under a long list may not be checked whole. The log says how many paths were not.
 - A pre-tool payload over 64 MiB is not checked; the log says so.

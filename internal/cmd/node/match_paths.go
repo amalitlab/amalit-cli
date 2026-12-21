@@ -3,6 +3,7 @@ package node
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -49,15 +50,17 @@ func newCmdMatchPaths(f *cmdutil.Factory) *cobra.Command {
 properties.appliesWhen.changedPathGlobs, match any of the paths, in loc order,
 with the patterns that matched. Paths are relative to the repository root. Give
 them as arguments, or "-" to read them from stdin, one per line (blank lines are
-ignored).
+ignored; with "-" on a terminal a hint on stderr says to end with Ctrl-D).
+Write a path without a leading "/" or "./".
 
 In a pattern "*" matches within one "/" segment, "**" as a whole segment matches
 any number of segments, "?" matches one character other than "/", and every
 other character matches itself, case-sensitive over the whole path. Only the
 patterns are judged: --json returns appliesWhen exactly as stored.
 
--m names the memory (an id or a fully qualified memory URN). --parent <loc or
-node URN> limits the search to that node and its subtree. A node whose stored
+-m names the memory (an id or a fully qualified memory URN) and is required.
+--parent <loc or node URN> limits the search to that node and its subtree; an
+empty value is refused (omit --parent to search the whole memory). A node whose stored
 patterns are unusable is listed as skipped, with the reason, and does not fail
 the call. A memory you cannot read is answered like one that does not exist.
 
@@ -66,15 +69,20 @@ refuses a path that is empty, longer than 1024 characters or starts with "/" or
 "./", more than 1000 nodes carrying patterns in the searched scope, and patterns
 too costly to match.
 
---json prints {matches: [{urn, loc, name, patterns, appliesWhen,
+The text table shows each match's URN: an inherited row keeps its base
+address. --json prints {matches: [{urn, loc, name, patterns, appliesWhen,
 inheritedFrom?}], skipped: [{urn, loc, reason}]}.`,
 		Example: `  amalit node match-paths -m hrn:mem:acme.com:kb lib/a/b.dart
   git diff --name-only | amalit node match-paths -m acme.com:kb --parent review -`,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if strings.TrimSpace(memory) == "" {
+			memory = strings.TrimSpace(memory)
+			if memory == "" {
 				return exitcode.Newf(exitcode.Usage, "-m/--memory is required")
 			}
-			paths, err := matchPathArgs(f.IOStreams.In, args)
+			if cmd.Flags().Changed("parent") && strings.TrimSpace(parent) == "" {
+				return exitcode.Newf(exitcode.Usage, "--parent must name a node (a loc or a node URN); omit --parent to search the whole memory")
+			}
+			paths, err := matchPathArgs(f.IOStreams, args)
 			if err != nil {
 				return err
 			}
@@ -126,7 +134,10 @@ inheritedFrom?}], skipped: [{urn, loc, reason}]}.`,
 
 // matchPathArgs expands a "-" argument to the lines of stdin. It stops reading
 // once the list is over the cap, which the caller refuses.
-func matchPathArgs(in io.Reader, args []string) ([]string, error) {
+// A blank line is skipped; any other line is kept exactly as read. A line over
+// the scanner's limit is the caller's input (exit 2); any other read error is
+// not (exit 1). On a terminal a one-line hint on stderr says what is awaited.
+func matchPathArgs(streams *output.IOStreams, args []string) ([]string, error) {
 	paths := []string{}
 	readStdin := false
 	for _, a := range args {
@@ -138,14 +149,21 @@ func matchPathArgs(in io.Reader, args []string) ([]string, error) {
 			return nil, exitcode.Newf(exitcode.Usage, `"-" reads stdin and may be given once`)
 		}
 		readStdin = true
-		sc := bufio.NewScanner(in)
+		if streams.IsInputTerminal() {
+			fmt.Fprintln(streams.ErrOut, "reading paths from stdin, one per line; end with Ctrl-D")
+		}
+		sc := bufio.NewScanner(streams.In)
 		for sc.Scan() && len(paths) <= maxMatchPaths {
-			if line := strings.TrimSuffix(sc.Text(), "\r"); line != "" {
+			// ScanLines already drops a trailing "\r".
+			if line := sc.Text(); strings.TrimSpace(line) != "" {
 				paths = append(paths, line)
 			}
 		}
 		if err := sc.Err(); err != nil {
-			return nil, exitcode.Newf(exitcode.Usage, "reading paths from stdin: %v", err)
+			if errors.Is(err, bufio.ErrTooLong) {
+				return nil, exitcode.Newf(exitcode.Usage, "reading paths from stdin: a line is longer than 64 KB")
+			}
+			return nil, exitcode.Newf(exitcode.Error, "reading paths from stdin: %v", err)
 		}
 	}
 	return paths, nil
@@ -157,13 +175,13 @@ func renderMatchPaths(w io.Writer, d matchPathsDTO) error {
 			return err
 		}
 	} else {
-		t := output.NewTable(w, "LOC", "NAME", "PATTERNS", "INHERITED FROM")
+		t := output.NewTable(w, "LOC", "NAME", "URN", "PATTERNS", "INHERITED FROM")
 		for _, m := range d.Matches {
 			from := "-"
 			if m.InheritedFrom != nil {
 				from = m.InheritedFrom.AgentURN
 			}
-			t.Row(output.SafeCell(m.Loc), output.SafeCell(m.Name), output.SafeCell(strings.Join(m.Patterns, ", ")), output.SafeCell(from))
+			t.Row(output.SafeCell(m.Loc), output.SafeCell(m.Name), output.SafeCell(m.URN), output.SafeCell(strings.Join(m.Patterns, ", ")), output.SafeCell(from))
 		}
 		if err := t.Flush(); err != nil {
 			return err

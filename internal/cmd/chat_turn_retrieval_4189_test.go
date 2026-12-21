@@ -95,3 +95,75 @@ func TestChatTurnRetrievalQueryOlderServer4189(t *testing.T) {
 		t.Error("want one request and no fallback")
 	}
 }
+
+// amalit-cli#4233 (F4, and the combined-refusal pin).
+
+// The server's limit is 512 UTF-16 code units: 256 emoji are exactly that and must be sent.
+func TestChatTurnRetrievalQueryEmojiBoundary4233(t *testing.T) {
+	q := strings.Repeat("😀", 256)
+	url, captured, count := mgCountingGraphQL(t, ct4189Responses())
+	if _, err := mgRun(t, url, "chat", "turn", "c", "--message", "m", "--client-key", "k", "--retrieval-query", q); err != nil {
+		t.Fatal(err)
+	}
+	ct3737Want(t, captured[ct4189Op], map[string]any{"chatId": "c", "clientKey": "k", "userMessage": "m", "retrievalQuery": q})
+	if count(ct4189Op) != 1 {
+		t.Error("want one request")
+	}
+}
+
+// Under --json the older-server refusal is the same refusal: exit 1, the one message, nothing else sent.
+func TestChatTurnRetrievalQueryOlderServerJSON4233(t *testing.T) {
+	url, _, count := mgCountingGraphQL(t, map[string]string{ct4189Op: `{"errors":[` + ct4189UnknownArg + `]}`, "RunChatTurn": ct3671Turn, ctOptionsOp: ct3737Welcome})
+	out, err := mgRun(t, url, "chat", "turn", "c", "--message", "m", "--client-key", "k", "--retrieval-query", "x", "--json")
+	if err == nil || exitCodeFor(err) != exitcode.Error || err.Error() != ct4189Unsupported {
+		t.Fatalf("got %v", err)
+	}
+	if strings.TrimSpace(out) != "" {
+		t.Errorf("no turn result may print, got %q", out)
+	}
+	if count(ct4189Op) != 1 || count("RunChatTurn")+count(ctOptionsOp) != 0 {
+		t.Error("want one request and no fallback")
+	}
+}
+
+// An older server refuses every unknown argument at once; the combined refusal is still the retrieval one.
+func TestChatTurnRetrievalQueryOlderServerCombined4233(t *testing.T) {
+	choice := `{"message":"Unknown argument \"aiConfigChoice\" on field \"Mutation.runChatTurn\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}`
+	nullable := `{"message":"Variable \"$userMessage\" of type \"String\" used in position expecting type \"String!\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}`
+	url, _, count := mgCountingGraphQL(t, map[string]string{ct4189Op: `{"errors":[` + ct4189UnknownArg + `,` + choice + `,` + nullable + `]}`})
+	_, err := mgRun(t, url, "chat", "turn", "c", "--welcome", "--ai-config-choice", "default", "--client-key", "k", "--retrieval-query", "x")
+	if err == nil || exitCodeFor(err) != exitcode.Error || err.Error() != ct4189Unsupported {
+		t.Fatalf("got %v", err)
+	}
+	if count(ct4189Op) != 1 {
+		t.Error("want one request")
+	}
+}
+
+// --welcome and --message are exclusive even with a retrieval query: exit 2, nothing sent.
+func TestChatTurnRetrievalQueryWelcomeAndMessage4233(t *testing.T) {
+	url, _, count := mgCountingGraphQL(t, ct4189Responses())
+	_, err := mgRun(t, url, "chat", "turn", "c", "--welcome", "--message", "m", "--client-key", "k", "--retrieval-query", "x")
+	if err == nil || exitCodeFor(err) != exitcode.Usage || !strings.Contains(err.Error(), "exactly one of --welcome and --message") {
+		t.Fatalf("got %v", err)
+	}
+	if count(ct4189Op)+count(ctOptionsOp)+count("RunChatTurn") != 0 {
+		t.Error("nothing may be sent")
+	}
+}
+
+// F2: help, the flag usage, the refusal and agentic-usage.md all count the same unit.
+func TestChatTurnRetrievalQueryUnitAgrees4233(t *testing.T) {
+	url, _, _ := mgCountingGraphQL(t, ct4189Responses())
+	help, err := mgRun(t, url, "chat", "turn", "--help")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(help, "512 UTF-16 code units") || strings.Contains(help, "512 characters") {
+		t.Errorf("help must say 512 UTF-16 code units, not characters:\n%s", help)
+	}
+	_, err = mgRun(t, url, "chat", "turn", "c", "--message", "m", "--client-key", "k", "--retrieval-query", strings.Repeat("a", 513))
+	if err == nil || !strings.Contains(err.Error(), "512 UTF-16 code units") {
+		t.Errorf("the refusal must name the unit, got %v", err)
+	}
+}

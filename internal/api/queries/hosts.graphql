@@ -295,3 +295,37 @@ query HostWorkerView($appRef: String!, $limit: Int, $offset: Int) {
     }
   }
 }
+
+# amalit-cli#4235: the same read without workerUrn (hadron-server#7227), the retry for a server that
+# has hostWorkerView (#6367/#6664) but rejects the document that asks for workerUrn.
+query HostWorkerViewNoUrn($appRef: String!, $limit: Int, $offset: Int) {
+  hostWorkerView(appRef: $appRef, limit: $limit, offset: $offset) {
+    total
+    hasMore
+    items {
+      workerId
+      workerName
+      placedHosts {
+        hostId
+        label
+        workdir
+        family
+        live
+        refreshedAt
+        lostAt
+      }
+      placedHostsTotal
+      placedHostsTruncated
+      registeredOnly {
+        hostId
+        label
+        family
+        live
+        refreshedAt
+        lostAt
+      }
+      registeredOnlyTotal
+      registeredOnlyTruncated
+    }
+  }
+}

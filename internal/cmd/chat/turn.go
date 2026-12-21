@@ -94,9 +94,9 @@ call. A turn with neither option works against any server.
 --retrieval-query is optional: what the turn's one search of the chat's
 memories looks for. Without it the server searches with the message, and a
 welcome runs no search. The server does not rewrite the query; it searches once,
-before the model call. It is sent as given, at most 512 characters (a longer one
-exits 2 before any request); an empty value runs no search. A server without the
-argument refuses it: exit 1 with "This server does not support a retrieval query
+before the model call. It is sent as given, at most 512 UTF-16 code units (an
+emoji counts as two; a longer one exits 2 before any request); an empty value
+runs no search. A server without the argument refuses it: exit 1 with "This server does not support a retrieval query
 on a chat turn; upgrade the server and try again." and nothing else is sent.
 
 <chat-id> is the chatbot chat's own id, from the application that holds it, not
@@ -112,8 +112,8 @@ run the same command with the SAME key: a turn the server already stored comes
 back (replayed) with no second model call, and if the server stored none, that
 run makes the call. A new key is a new attempt and can spend again.
 Reusing a key with a different --message is ignored: the stored turn comes back
-(replayed). The same holds for a different --welcome or --ai-config-choice. That
-is current server behaviour, not a rule.
+(replayed). The same holds for a different --welcome, --ai-config-choice or
+--retrieval-query. That is current server behaviour, not a rule.
 
 Text output also names the routing facts that are set (chat ended, stage,
 completion, handoff, detour return, off track, rejected stage, routing
@@ -147,7 +147,7 @@ Another turn of this chat in flight is refused with CHAT_TURN_BUSY, exit 5.`,
 			queryGiven := cmd.Flags().Changed("retrieval-query")
 			// The server's limit counts UTF-16 code units.
 			if n := len(utf16.Encode([]rune(retrievalQuery))); n > maxRetrievalQuery {
-				return exitcode.Newf(exitcode.Usage, "--retrieval-query must be at most %d characters, got %d", maxRetrievalQuery, n)
+				return exitcode.Newf(exitcode.Usage, "--retrieval-query must be at most %d UTF-16 code units, got %d", maxRetrievalQuery, n)
 			}
 			client, err := f.SlowGraphQLClient(modelCallTimeout)
 			if err != nil {
@@ -174,14 +174,7 @@ Another turn of this chat in flight is refused with CHAT_TURN_BUSY, exit 5.`,
 				if r == nil {
 					return noResult(f)
 				}
-				dto = turnDTO{TurnID: r.TurnId, State: string(r.State), Replayed: r.Replayed,
-					AssistantMessageID: r.AssistantMessageId, ErrorCode: r.ErrorCode}
-				if v := r.Response; v != nil {
-					dto.Response = &turnResponseDTO{ChatEnded: v.ChatEnded, ConversationCompleted: v.ConversationCompleted,
-						ConversationHandoff: v.ConversationHandoff, DetourReturned: v.DetourReturned, DisplayMessage: v.DisplayMessage,
-						NewStageName: v.NewStageName, OffTrackReason: v.OffTrackReason, OnTrack: v.OnTrack,
-						RejectedNextStage: v.RejectedNextStage, RoutingSkipped: v.RoutingSkipped, StageTransitioned: v.StageTransitioned}
-				}
+				dto = turnFromResult(&r.ChatTurnResultFields)
 			case !welcome && !choiceGiven:
 				// Neither option: the operation every server has answered since #3671.
 				resp, err := gen.RunChatTurn(cmd.Context(), client, args[0], message, clientKey)
@@ -192,14 +185,7 @@ Another turn of this chat in flight is refused with CHAT_TURN_BUSY, exit 5.`,
 				if r == nil {
 					return noResult(f)
 				}
-				dto = turnDTO{TurnID: r.TurnId, State: string(r.State), Replayed: r.Replayed,
-					AssistantMessageID: r.AssistantMessageId, ErrorCode: r.ErrorCode}
-				if v := r.Response; v != nil {
-					dto.Response = &turnResponseDTO{ChatEnded: v.ChatEnded, ConversationCompleted: v.ConversationCompleted,
-						ConversationHandoff: v.ConversationHandoff, DetourReturned: v.DetourReturned, DisplayMessage: v.DisplayMessage,
-						NewStageName: v.NewStageName, OffTrackReason: v.OffTrackReason, OnTrack: v.OnTrack,
-						RejectedNextStage: v.RejectedNextStage, RoutingSkipped: v.RoutingSkipped, StageTransitioned: v.StageTransitioned}
-				}
+				dto = turnFromResult(&r.ChatTurnResultFields)
 			default:
 				resp, err := gen.RunChatTurnOptions(cmd.Context(), client, args[0], userMessage, clientKey, choice)
 				if err != nil {
@@ -212,14 +198,7 @@ Another turn of this chat in flight is refused with CHAT_TURN_BUSY, exit 5.`,
 				if r == nil {
 					return noResult(f)
 				}
-				dto = turnDTO{TurnID: r.TurnId, State: string(r.State), Replayed: r.Replayed,
-					AssistantMessageID: r.AssistantMessageId, ErrorCode: r.ErrorCode}
-				if v := r.Response; v != nil {
-					dto.Response = &turnResponseDTO{ChatEnded: v.ChatEnded, ConversationCompleted: v.ConversationCompleted,
-						ConversationHandoff: v.ConversationHandoff, DetourReturned: v.DetourReturned, DisplayMessage: v.DisplayMessage,
-						NewStageName: v.NewStageName, OffTrackReason: v.OffTrackReason, OnTrack: v.OnTrack,
-						RejectedNextStage: v.RejectedNextStage, RoutingSkipped: v.RoutingSkipped, StageTransitioned: v.StageTransitioned}
-				}
+				dto = turnFromResult(&r.ChatTurnResultFields)
 			}
 			if err := output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error { return writeTurn(w, dto) }); err != nil {
 				return err
@@ -231,7 +210,7 @@ Another turn of this chat in flight is refused with CHAT_TURN_BUSY, exit 5.`,
 	cmd.Flags().BoolVar(&welcome, "welcome", false, "ask the server to greet the chat instead of sending a message (give this or --message)")
 	cmd.Flags().StringVar(&clientKey, "client-key", "", "your key for this turn, 1-200 characters (required; reuse it only to recover this turn)")
 	cmd.Flags().StringVar(&aiConfigChoice, "ai-config-choice", "", `the AI config for this turn: "default" or an App-owned config id, sent as given (the server validates it)`)
-	cmd.Flags().StringVar(&retrievalQuery, "retrieval-query", "", "what the turn's one memory search looks for, sent as given, at most 512 characters (default: the message)")
+	cmd.Flags().StringVar(&retrievalQuery, "retrieval-query", "", "what the turn's one memory search looks for, sent as given, at most 512 UTF-16 code units (default: the message)")
 	_ = cmd.MarkFlagRequired("client-key")
 	return cmd
 }
@@ -507,4 +486,18 @@ func writeJudge(w io.Writer, d judgeDTO) error {
 		}
 	}
 	return nil
+}
+
+// turnFromResult maps the one result every runChatTurn document selects
+// (the ChatTurnResultFields fragment) to the --json shape.
+func turnFromResult(r *gen.ChatTurnResultFields) turnDTO {
+	dto := turnDTO{TurnID: r.TurnId, State: string(r.State), Replayed: r.Replayed,
+		AssistantMessageID: r.AssistantMessageId, ErrorCode: r.ErrorCode}
+	if v := r.Response; v != nil {
+		dto.Response = &turnResponseDTO{ChatEnded: v.ChatEnded, ConversationCompleted: v.ConversationCompleted,
+			ConversationHandoff: v.ConversationHandoff, DetourReturned: v.DetourReturned, DisplayMessage: v.DisplayMessage,
+			NewStageName: v.NewStageName, OffTrackReason: v.OffTrackReason, OnTrack: v.OnTrack,
+			RejectedNextStage: v.RejectedNextStage, RoutingSkipped: v.RoutingSkipped, StageTransitioned: v.StageTransitioned}
+	}
+	return dto
 }

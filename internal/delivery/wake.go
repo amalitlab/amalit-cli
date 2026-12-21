@@ -349,7 +349,9 @@ func renderTask(t *TaskReason) string {
 			}
 			ref = h + ", " + string(short)
 		}
-		if t.Title == "" {
+		// A title that is blank, or only spaces and controls, says nothing: the
+		// line leaves it out as it does an absent one (cli#4220 F6).
+		if strings.TrimSpace(oneLine(t.Title)) == "" {
 			return fmt.Sprintf("%s %s (%s)", TaskPrefix, oneLine(t.Event), ref)
 		}
 		return fmt.Sprintf("%s %s: %s (%s)", TaskPrefix, oneLine(t.Event), oneLine(t.Title), ref)

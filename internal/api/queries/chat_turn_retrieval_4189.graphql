@@ -12,23 +12,6 @@ mutation RunChatTurnRetrieval(
   $retrievalQuery: String!
 ) {
   runChatTurn(chatId: $chatId, userMessage: $userMessage, clientKey: $clientKey, aiConfigChoice: $aiConfigChoice, retrievalQuery: $retrievalQuery) {
-    turnId
-    state
-    replayed
-    assistantMessageId
-    errorCode
-    response {
-      chatEnded
-      conversationCompleted
-      conversationHandoff
-      detourReturned
-      displayMessage
-      newStageName
-      offTrackReason
-      onTrack
-      rejectedNextStage
-      routingSkipped
-      stageTransitioned
-    }
+    ...ChatTurnResultFields
   }
 }

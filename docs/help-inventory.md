@@ -64,7 +64,7 @@ section between the markers.
 | `comment resolve` |  |  | y | #1051 | 36aa953c9385 | Gemma | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991347301), [step 3](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991684298) |
 | `decision` |  |  | n | #1051 | 6991ad50570d |  | unread |  |
 | `edge` | edges |  | y | #1051 | 508a6e0a40d3 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508430204), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1221#issuecomment-6508892415) |
-| `edge create` | add |  | y | #1051 | 578c0ab2bbef |  | unread |  |
+| `edge create` | add |  | y | #1051 | 25fcfc4f465d |  | unread |  |
 | `edge get` |  |  | y | #1051 | 82ee53d008b8 |  | unread |  |
 | `edge list` | ls |  | y | #1051 | 8700ef42e76a |  | unread |  |
 | `edge rm` | delete |  | y | #1051 | f45af007dbc5 |  | unread |  |
@@ -137,7 +137,7 @@ section between the markers.
 | `node get` |  |  | y | #1051 | 889d21a874f8 |  | unread |  |
 | `node import` |  |  | y | #1051 | 1b5baaf273c3 |  | unread |  |
 | `node list` | ls |  | y | #1051 | e4ce1af14a2a |  | unread |  |
-| `node match-paths` |  |  | y | #1051 | 5f32fa3e59de |  | unread |  |
+| `node match-paths` |  |  | y | #1051 | b22bccd6d9a8 |  | unread |  |
 | `node merge` |  |  | y | #1051 | cf2d07e52444 |  | unread |  |
 | `node move` | mv |  | y | #1051 | 8b0439026d3c | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
 | `node next` |  |  | y | #1051 | eaebcc1ee673 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
@@ -430,7 +430,7 @@ section between the markers.
 | `app reinstall` |  |  | y | #1053 | 40bf437bfeb5 |  | unread |  |
 | `app set-active` | use |  | y | #1053 | 657e4e06b4e6 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `app uninstall` |  |  | y | #1053 | aa4c5db1b1c7 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
-| `app update` |  |  | y | #1053 | 51596d3045b4 |  | unread |  |
+| `app update` |  |  | y | #1053 | 755c39395e72 |  | unread |  |
 | `app user` |  |  | n | #1053 | ea7e762b5bdf | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `app user create` |  |  | y | #1053 | 4c5f42449f02 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
 | `app whoami` |  |  | y | #1053 | 93a6b509d86b | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
@@ -468,13 +468,13 @@ section between the markers.
 | `task use` |  |  | y | #1053 | 54eb0fa78801 |  | unread |  |
 | `ticker` |  |  | n | #1053 | 33982f88ebdf | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
 | `ticker apply-templates` |  |  | y | #1053 | d401629ef21d |  | unread |  |
-| `ticker create` |  |  | y | #1053 | 5634f03ecef5 |  | unread |  |
+| `ticker create` |  |  | y | #1053 | c20e0f160cb9 |  | unread |  |
 | `ticker delete` |  |  | n | #1053 | 1400b08005f1 |  | unread |  |
 | `ticker get` |  |  | y | #1053 | 72bb0d0efd68 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
 | `ticker list` | ls |  | y | #1053 | 358a4653a640 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
 | `ticker subscribe` |  |  | y | #1053 | 332e469b2ed6 |  | unread |  |
 | `ticker unsubscribe` |  |  | y | #1053 | 714d009641b4 |  | unread |  |
-| `ticker update` |  |  | y | #1053 | 8001d284a0ee |  | unread |  |
+| `ticker update` |  |  | y | #1053 | 17ba76abe1c8 |  | unread |  |
 | `web-poll` | web-polls |  | n | #1053 | 187880392829 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
 | `web-poll cancel` |  |  | y | #1053 | 6d3016ab1549 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
 | `web-poll list` | ls |  | y | #1053 | abb732229fa1 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
@@ -516,7 +516,7 @@ section between the markers.
 | `chat read` | pull |  | y | #1054 | 6f25a09ecc69 |  | unread |  |
 | `chat served-prompts` |  |  | y | #1054 | 4bd9a18033e9 |  | unread |  |
 | `chat tool-choice` |  |  | y | #1054 | 2ece255a79e9 |  | unread |  |
-| `chat turn` |  |  | y | #1054 | c8033fa126ef |  | unread |  |
+| `chat turn` |  |  | y | #1054 | 403724955c57 |  | unread |  |
 | `conversation` |  |  | n | #1054 | bf069c461e38 |  | unread |  |
 | `conversation history` |  |  | y | #1054 | 74ab5f1be44d |  | unread |  |
 | `conversation list` | ls |  | y | #1054 | 935f3cb3cc39 |  | unread |  |
@@ -602,7 +602,7 @@ section between the markers.
 | `team host sweep-runs` |  |  | y | #1054 | d0e4a7805255 |  | unread |  |
 | `team host unassign` |  |  | y | #1054 | d9ec3fbad056 |  | unread |  |
 | `team host up` |  |  | y | #1054 | 97ec25125a64 |  | unread |  |
-| `team host workers` |  |  | y | #1054 | 82263080cfeb |  | unread |  |
+| `team host workers` |  |  | y | #1054 | 9290ede3c47d |  | unread |  |
 | `team init` |  |  | y | #1054 | 8c9706c1bc53 |  | unread |  |
 | `team metrics` |  |  | y | #1054 | d973a0a6f278 |  | unread |  |
 | `team pause` |  |  | y | #1054 | 238330b81978 |  | unread |  |
@@ -634,7 +634,7 @@ section between the markers.
 | `team session boot-prompt` |  |  | y | #1054 | ceed854fdeda |  | unread |  |
 | `team session end` |  |  | y | #1054 | 28bb0831272b |  | unread |  |
 | `team session install-pii-hook` |  |  | y | #1054 | ff314f207f12 |  | unread |  |
-| `team session list` | ls |  | y | #1054 | 5c3679808a1e |  | unread |  |
+| `team session list` | ls |  | y | #1054 | 905c59782d89 |  | unread |  |
 | `team session log` |  |  | y | #1054 | 05b4f334484f |  | unread |  |
 | `team session outcome` |  |  | y | #1054 | 4356db8ae304 |  | unread |  |
 | `team session record-pii-access` |  |  | y | #1054 | 8097cbaba6d1 |  | unread |  |
