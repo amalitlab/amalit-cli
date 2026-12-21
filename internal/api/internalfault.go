@@ -293,3 +293,23 @@ type headerCaptureKey struct{}
 // request a MakeRequest call is making, so MakeRequest can attach X-Request-Id
 // to a failure.
 type headerCapture struct{ h http.Header }
+
+// chainedError renders rebuilt but keeps cause on the chain.
+type chainedError struct {
+	rebuilt error
+	cause   error
+}
+
+func (e *chainedError) Error() string   { return e.rebuilt.Error() }
+func (e *chainedError) Unwrap() []error { return []error{e.rebuilt, e.cause} }
+
+// KeepingCause returns rebuilt (its text and exit code win: it is found first on
+// the chain) with cause still reachable by errors.As, so the --json envelope
+// reads the fault's serverCode and requestId even though a command re-worded the
+// message (cli#4300; flattening with %s or %v dropped both).
+func KeepingCause(rebuilt, cause error) error {
+	if rebuilt == nil || cause == nil {
+		return rebuilt
+	}
+	return &chainedError{rebuilt: rebuilt, cause: cause}
+}

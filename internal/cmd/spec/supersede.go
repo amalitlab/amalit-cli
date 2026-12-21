@@ -408,9 +408,9 @@ reminder only then; it never edits the register).`,
 					if code != exitcode.Unavailable {
 						outcome = "ended in an internal error"
 					}
-					return exitcode.Newf(code,
+					return api.KeepingCause(exitcode.Newf(code,
 						"creating %s "+outcome+" (%v), so it may have been created; no retirement was requested. Before rerunning, check `amalit spec get <replacement> -m <memory>` (a fresh node can take a minute to resolve). If it exists, do NOT rerun as-is (that would allocate another replacement): retire to it with `amalit spec supersede <citation> --by <replacement> -m <memory>`. Only if it still does not exist after a minute, rerun",
-						replacementName(toLoc != "", newSeq), mapped)
+						replacementName(toLoc != "", newSeq), mapped), mapped)
 				}
 				return mapped
 			}

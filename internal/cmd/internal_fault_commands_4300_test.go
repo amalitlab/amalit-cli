@@ -23,6 +23,10 @@ type faultRow4300 struct {
 	stdin   string
 	args    []string
 	want    []string // every one must appear in the error text plus stderr
+	// partialJSON marks a command that, with --json, prints its partial-success
+	// result on stdout instead of an error envelope (agent create --install-into
+	// has its own pin of install.status; a USE client's signingRequest is null).
+	partialJSON bool
 }
 
 func runFaultRow4300(t *testing.T, row faultRow4300) {
@@ -58,6 +62,45 @@ func runFaultRow4300(t *testing.T, row faultRow4300) {
 			t.Errorf("%s: missing %q in %q", row.name, w, text)
 		}
 	}
+	if !row.partialJSON {
+		assertFaultEnvelope4300(t, row)
+	}
+}
+
+// assertFaultEnvelope4300 runs the row again with --json and reads the error
+// envelope: the fault's serverCode and requestId must survive the command's
+// own wording (the issue's acceptance: a rebuilt message that drops the cause
+// chain loses both).
+func assertFaultEnvelope4300(t *testing.T, row faultRow4300) {
+	t.Helper()
+	s := newOpServer(t, func(op string) (int, string) {
+		if op == row.failing {
+			return 500, fault4300Envelope
+		}
+		if body, found := row.ok[op]; found {
+			return 200, body
+		}
+		return 0, ""
+	})
+	f, out := testFactory(t)
+	f.IOStreams.In = strings.NewReader(row.stdin)
+	f.IOStreams.ErrOut = &strings.Builder{}
+	root := NewRootCmd(f)
+	root.SetArgs(append(append([]string{}, row.args...), "--server", s.url, "--json"))
+	err := root.Execute()
+	if err == nil {
+		t.Fatalf("%s --json: want a failure", row.name)
+	}
+	renderError(f, err)
+	var env struct {
+		Error map[string]any `json:"error"`
+	}
+	if e := json.Unmarshal([]byte(out.String()), &env); e != nil {
+		t.Fatalf("%s --json: envelope: %v\n%q", row.name, e, out.String())
+	}
+	if env.Error["serverCode"] != "INTERNAL_SERVER_ERROR" || env.Error["requestId"] != fault4300ID {
+		t.Errorf("%s --json: serverCode/requestId lost from the envelope: %v\n%s", row.name, env.Error, out.String())
+	}
 }
 
 func TestCommandTableInternalFaultUnknownOutcome4300(t *testing.T) {
@@ -85,9 +128,10 @@ func TestCommandTableInternalFaultUnknownOutcome4300(t *testing.T) {
 			args: []string{"secret", "client", "issue", "s1", "--reason", "r"},
 			want: []string{"a pending read client may exist"}},
 		{name: "secret client issue USE, signing request", failing: "TeamRequestGrantSignature",
-			ok:   map[string]string{"IssueSecretReadClient": clientIssued2631},
-			args: []string{"secret", "client", "issue", "s1", "--reason", "r", "--mode", "USE", "--binding-prefix", "https://api.example.com/", "--binding-header", "Authorization", "--app-holder"},
-			want: []string{"a signing request may exist"}},
+			ok:          map[string]string{"IssueSecretReadClient": clientIssued2631},
+			args:        []string{"secret", "client", "issue", "s1", "--reason", "r", "--mode", "USE", "--binding-prefix", "https://api.example.com/", "--binding-header", "Authorization", "--app-holder"},
+			partialJSON: true,
+			want:        []string{"a signing request may exist"}},
 		{name: "agent compile", failing: "CompileAgentBootPrompt",
 			args: []string{"agent", "compile", "a1"},
 			want: []string{"the outcome is unknown", "check the compiled node"}},
@@ -106,9 +150,10 @@ func TestCommandTableInternalFaultUnknownOutcome4300(t *testing.T) {
 			args: []string{"agent", "clone", "source-alias", "--to", "target-org"},
 			want: []string{"clone outcome unknown", "check the target organization's Agents"}},
 		{name: "agent create --install-into", failing: "InstallAgentIntoApp",
-			ok:   map[string]string{"CreateAgent": `{"data":{"createAgent":` + agentJSON + `}}`},
-			args: []string{"agent", "create", "--org", "acme.com", "--name", "Support Bot", "--install-into", "hrn:app:acme.com:eng-team"},
-			want: []string{"UNKNOWN", "do not re-run `agent create`"}},
+			ok:          map[string]string{"CreateAgent": `{"data":{"createAgent":` + agentJSON + `}}`},
+			args:        []string{"agent", "create", "--org", "acme.com", "--name", "Support Bot", "--install-into", "hrn:app:acme.com:eng-team"},
+			partialJSON: true,
+			want:        []string{"UNKNOWN", "do not re-run `agent create`"}},
 	}
 	for _, row := range rows {
 		t.Run(row.name, func(t *testing.T) { runFaultRow4300(t, row) })

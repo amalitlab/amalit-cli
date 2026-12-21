@@ -405,7 +405,7 @@ func issueError(err error) error {
 	if code := exitcode.FromError(mapped); code == exitcode.Unavailable || api.IsInternalFaultOnWrite(mapped) {
 		// cli#4300: an internal fault after the sent write is the same unknown outcome (exit 1 kept).
 		msg := mapped.Error() + "; a pending read client may exist: check `amalit secret client list` before issuing again"
-		return api.WithServerCode(exitcode.Newf(code, "%s", msg), err)
+		return api.KeepingCause(api.WithServerCode(exitcode.Newf(code, "%s", msg), err), mapped)
 	}
 	return mapped
 }
@@ -452,7 +452,7 @@ func signingStepError(err error, grantID, clientID string) error {
 		// Asking again is safe for a pending grant, so name that, never resend.
 		msg += fmt.Sprintf("; a signing request may exist: run `amalit team grant request-signature %s` to ask again", output.SafeCell(grantID))
 	}
-	return withoutClientID(api.WithServerCode(exitcode.Newf(exitcode.FromError(mapped), "%s", msg), err), err, clientID)
+	return withoutClientID(api.KeepingCause(api.WithServerCode(exitcode.Newf(exitcode.FromError(mapped), "%s", msg), err), mapped), err, clientID)
 }
 
 // pollSigning re-reads the signing request until its state is not OPEN or the

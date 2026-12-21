@@ -1881,12 +1881,12 @@ func installCreatedAgent(ctx context.Context, client graphql.Client, appRef, age
 // instruction is to look before acting.
 func installIncompleteError(cause error, agentID string) error {
 	if code := exitcode.FromError(cause); code == exitcode.Unavailable || api.IsInternalFaultOnWrite(cause) {
-		return exitcode.Newf(code,
+		return api.KeepingCause(exitcode.Newf(code,
 			"agent was CREATED; whether it was installed into the --install-into App (the ref given is not shown) is UNKNOWN: %v\n"+
 				"The agent exists — do not re-run `agent create`, it would make a second one.\n"+
 				"Check before retrying: amalit app agent list <app-ref>\n"+
 				"If it is not there: amalit app agent add <app-ref> %s",
-			cause, agentID)
+			cause, agentID), cause)
 	}
 	return exitcode.Newf(exitcode.FromError(cause),
 		"agent was CREATED but NOT installed into the --install-into App (the ref given is not shown): %v\n"+

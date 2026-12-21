@@ -28,10 +28,14 @@ func (r *RawResult) UnknownOutcome() bool {
 	if !r.Mutation {
 		return false
 	}
+	// The FIRST substantive error decides, as it does for the exit code (Err):
+	// a refusal followed by a secondary internal error is still a refusal.
 	for _, e := range r.Errors {
-		if c, _ := e.Extensions["code"].(string); c == InternalServerErrorCode {
-			return true
+		c, _ := e.Extensions["code"].(string)
+		if strings.TrimSpace(e.Message) == "" && c == "" {
+			continue
 		}
+		return c == InternalServerErrorCode
 	}
 	return false
 }
