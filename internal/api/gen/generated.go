@@ -6120,6 +6120,138 @@ func (v *AgentTaskCancelResponse) GetCancelAgentTask() *AgentTaskCancelCancelAge
 	return v.CancelAgentTask
 }
 
+// AgentTaskCarriedAgentTask includes the requested fields of the GraphQL type AgentTask.
+// The GraphQL type's documentation follows.
+//
+// One piece of work a team App has assigned, or wants assigned
+// (hrn:node:hadronmemory.com:specs:cor:agt:050:01). The platform records who holds it, since when and how it
+// ended; it never reads what the work is. Readable by the App's participants,
+// workers acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+type AgentTaskCarriedAgentTask struct {
+	Id string `json:"id"`
+	// Set only on a finished task.
+	Result *AgentTaskCarriedAgentTaskResult `json:"result"`
+}
+
+// GetId returns AgentTaskCarriedAgentTask.Id, and is useful for accessing the field via an interface.
+func (v *AgentTaskCarriedAgentTask) GetId() string { return v.Id }
+
+// GetResult returns AgentTaskCarriedAgentTask.Result, and is useful for accessing the field via an interface.
+func (v *AgentTaskCarriedAgentTask) GetResult() *AgentTaskCarriedAgentTaskResult { return v.Result }
+
+// AgentTaskCarriedAgentTaskResult includes the requested fields of the GraphQL type AgentTaskResult.
+// The GraphQL type's documentation follows.
+//
+// A finished task's result (hrn:node:hadronmemory.com:specs:cor:agt:050:01).
+type AgentTaskCarriedAgentTaskResult struct {
+	// #3672: on a carried finish, the person's words exactly as the carrying worker quoted them (hrn:node:hadronmemory.com:specs:cor:agt:050:08). Null for every other finish. The platform checks that words were given, not that they are exact.
+	CarriedWords *string `json:"carriedWords"`
+	// #3672: on a carried finish, the worker that carried the person's words. Null for every other finish.
+	CarriedBy *AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty `json:"carriedBy"`
+}
+
+// GetCarriedWords returns AgentTaskCarriedAgentTaskResult.CarriedWords, and is useful for accessing the field via an interface.
+func (v *AgentTaskCarriedAgentTaskResult) GetCarriedWords() *string { return v.CarriedWords }
+
+// GetCarriedBy returns AgentTaskCarriedAgentTaskResult.CarriedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskCarriedAgentTaskResult) GetCarriedBy() *AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty {
+	return v.CarriedBy
+}
+
+// AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty includes the requested fields of the GraphQL type AgentTaskParty.
+// The GraphQL type's documentation follows.
+//
+// A task's owner, assignee or audit actor, as a sanitized projection: the
+// Worker's name and URN, or the person's handle. Never the User object, so a
+// task never exposes another person's account fields.
+type AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty struct {
+	AgentTaskPartyFields `json:"-"`
+}
+
+// GetId returns AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty.Id, and is useful for accessing the field via an interface.
+func (v *AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) GetId() string {
+	return v.AgentTaskPartyFields.Id
+}
+
+// GetKind returns AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty.Kind, and is useful for accessing the field via an interface.
+func (v *AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) GetKind() AgentTaskPartyKind {
+	return v.AgentTaskPartyFields.Kind
+}
+
+// GetName returns AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty.Name, and is useful for accessing the field via an interface.
+func (v *AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) GetName() *string {
+	return v.AgentTaskPartyFields.Name
+}
+
+// GetUrn returns AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty.Urn, and is useful for accessing the field via an interface.
+func (v *AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) GetUrn() *string {
+	return v.AgentTaskPartyFields.Urn
+}
+
+func (v *AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentTaskPartyFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty struct {
+	Id string `json:"id"`
+
+	Kind AgentTaskPartyKind `json:"kind"`
+
+	Name *string `json:"name"`
+
+	Urn *string `json:"urn"`
+}
+
+func (v *AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) __premarshalJSON() (*__premarshalAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty, error) {
+	var retval __premarshalAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty
+
+	retval.Id = v.AgentTaskPartyFields.Id
+	retval.Kind = v.AgentTaskPartyFields.Kind
+	retval.Name = v.AgentTaskPartyFields.Name
+	retval.Urn = v.AgentTaskPartyFields.Urn
+	return &retval, nil
+}
+
+// AgentTaskCarriedResponse is returned by AgentTaskCarried on success.
+type AgentTaskCarriedResponse struct {
+	// #1705 — one agent task, or null when it does not exist or the caller may
+	// not read it (no existence oracle). Readers: the App's participants, workers
+	// acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+	AgentTask *AgentTaskCarriedAgentTask `json:"agentTask"`
+}
+
+// GetAgentTask returns AgentTaskCarriedResponse.AgentTask, and is useful for accessing the field via an interface.
+func (v *AgentTaskCarriedResponse) GetAgentTask() *AgentTaskCarriedAgentTask { return v.AgentTask }
+
 // AgentTaskClearWaitingClearAgentTaskWaitingAgentTask includes the requested fields of the GraphQL type AgentTask.
 // The GraphQL type's documentation follows.
 //
@@ -9725,6 +9857,492 @@ var AllAgentTaskFindingSeverity = []AgentTaskFindingSeverity{
 	AgentTaskFindingSeverityP2,
 	AgentTaskFindingSeverityP3,
 	AgentTaskFindingSeverityNote,
+}
+
+// AgentTaskFinishCarriedFinishAgentTask includes the requested fields of the GraphQL type AgentTask.
+// The GraphQL type's documentation follows.
+//
+// One piece of work a team App has assigned, or wants assigned
+// (hrn:node:hadronmemory.com:specs:cor:agt:050:01). The platform records who holds it, since when and how it
+// ended; it never reads what the work is. Readable by the App's participants,
+// workers acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+type AgentTaskFinishCarriedFinishAgentTask struct {
+	AgentTaskFields `json:"-"`
+	// Set only on a finished task.
+	Carried *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResult `json:"carried"`
+}
+
+// GetCarried returns AgentTaskFinishCarriedFinishAgentTask.Carried, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetCarried() *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResult {
+	return v.Carried
+}
+
+// GetPriority returns AgentTaskFinishCarriedFinishAgentTask.Priority, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetPriority() int { return v.AgentTaskFields.Priority }
+
+// GetBlocked returns AgentTaskFinishCarriedFinishAgentTask.Blocked, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetBlocked() bool { return v.AgentTaskFields.Blocked }
+
+// GetBlockedBy returns AgentTaskFinishCarriedFinishAgentTask.BlockedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetBlockedBy() *AgentTaskFieldsBlockedByAgentTaskDependencyPage {
+	return v.AgentTaskFields.BlockedBy
+}
+
+// GetBlocks returns AgentTaskFinishCarriedFinishAgentTask.Blocks, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetBlocks() *AgentTaskFieldsBlocksAgentTaskDependencyPage {
+	return v.AgentTaskFields.Blocks
+}
+
+// GetId returns AgentTaskFinishCarriedFinishAgentTask.Id, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetId() string { return v.AgentTaskFields.Id }
+
+// GetHandle returns AgentTaskFinishCarriedFinishAgentTask.Handle, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetHandle() string { return v.AgentTaskFields.Handle }
+
+// GetTaskNumber returns AgentTaskFinishCarriedFinishAgentTask.TaskNumber, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetTaskNumber() string {
+	return v.AgentTaskFields.TaskNumber
+}
+
+// GetAppId returns AgentTaskFinishCarriedFinishAgentTask.AppId, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetAppId() string { return v.AgentTaskFields.AppId }
+
+// GetTitle returns AgentTaskFinishCarriedFinishAgentTask.Title, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetTitle() string { return v.AgentTaskFields.Title }
+
+// GetDescription returns AgentTaskFinishCarriedFinishAgentTask.Description, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetDescription() *string {
+	return v.AgentTaskFields.Description
+}
+
+// GetStatus returns AgentTaskFinishCarriedFinishAgentTask.Status, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetStatus() AgentTaskStatus {
+	return v.AgentTaskFields.Status
+}
+
+// GetQueued returns AgentTaskFinishCarriedFinishAgentTask.Queued, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetQueued() bool { return v.AgentTaskFields.Queued }
+
+// GetWaitingOnChildren returns AgentTaskFinishCarriedFinishAgentTask.WaitingOnChildren, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetWaitingOnChildren() bool {
+	return v.AgentTaskFields.WaitingOnChildren
+}
+
+// GetOwner returns AgentTaskFinishCarriedFinishAgentTask.Owner, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetOwner() *AgentTaskFieldsOwnerAgentTaskParty {
+	return v.AgentTaskFields.Owner
+}
+
+// GetAssignee returns AgentTaskFinishCarriedFinishAgentTask.Assignee, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetAssignee() *AgentTaskFieldsAssigneeAgentTaskParty {
+	return v.AgentTaskFields.Assignee
+}
+
+// GetAssignedBy returns AgentTaskFinishCarriedFinishAgentTask.AssignedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetAssignedBy() *AgentTaskFieldsAssignedByAgentTaskParty {
+	return v.AgentTaskFields.AssignedBy
+}
+
+// GetCreatedBy returns AgentTaskFinishCarriedFinishAgentTask.CreatedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetCreatedBy() *AgentTaskFieldsCreatedByAgentTaskParty {
+	return v.AgentTaskFields.CreatedBy
+}
+
+// GetIsProject returns AgentTaskFinishCarriedFinishAgentTask.IsProject, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetIsProject() bool {
+	return v.AgentTaskFields.IsProject
+}
+
+// GetParentTaskId returns AgentTaskFinishCarriedFinishAgentTask.ParentTaskId, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetParentTaskId() *string {
+	return v.AgentTaskFields.ParentTaskId
+}
+
+// GetTags returns AgentTaskFinishCarriedFinishAgentTask.Tags, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetTags() []string { return v.AgentTaskFields.Tags }
+
+// GetSource returns AgentTaskFinishCarriedFinishAgentTask.Source, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetSource() *string { return v.AgentTaskFields.Source }
+
+// GetExternalId returns AgentTaskFinishCarriedFinishAgentTask.ExternalId, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetExternalId() *string {
+	return v.AgentTaskFields.ExternalId
+}
+
+// GetReferences returns AgentTaskFinishCarriedFinishAgentTask.References, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetReferences() []*AgentTaskFieldsReferencesAgentTaskReference {
+	return v.AgentTaskFields.References
+}
+
+// GetHandBack returns AgentTaskFinishCarriedFinishAgentTask.HandBack, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetHandBack() *AgentTaskFieldsHandBackAgentTaskHandBack {
+	return v.AgentTaskFields.HandBack
+}
+
+// GetMatchFailure returns AgentTaskFinishCarriedFinishAgentTask.MatchFailure, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetMatchFailure() *AgentTaskFieldsMatchFailureAgentTaskMatchFailure {
+	return v.AgentTaskFields.MatchFailure
+}
+
+// GetStartBy returns AgentTaskFinishCarriedFinishAgentTask.StartBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetStartBy() *string {
+	return v.AgentTaskFields.StartBy
+}
+
+// GetFinishBy returns AgentTaskFinishCarriedFinishAgentTask.FinishBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetFinishBy() *string {
+	return v.AgentTaskFields.FinishBy
+}
+
+// GetCreatedAt returns AgentTaskFinishCarriedFinishAgentTask.CreatedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetCreatedAt() string {
+	return v.AgentTaskFields.CreatedAt
+}
+
+// GetUpdatedAt returns AgentTaskFinishCarriedFinishAgentTask.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetUpdatedAt() *string {
+	return v.AgentTaskFields.UpdatedAt
+}
+
+// GetStartedAt returns AgentTaskFinishCarriedFinishAgentTask.StartedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetStartedAt() *string {
+	return v.AgentTaskFields.StartedAt
+}
+
+// GetFinishedAt returns AgentTaskFinishCarriedFinishAgentTask.FinishedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetFinishedAt() *string {
+	return v.AgentTaskFields.FinishedAt
+}
+
+// GetCancelledAt returns AgentTaskFinishCarriedFinishAgentTask.CancelledAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetCancelledAt() *string {
+	return v.AgentTaskFields.CancelledAt
+}
+
+// GetCloseSessionWhenDone returns AgentTaskFinishCarriedFinishAgentTask.CloseSessionWhenDone, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetCloseSessionWhenDone() bool {
+	return v.AgentTaskFields.CloseSessionWhenDone
+}
+
+// GetRunSettings returns AgentTaskFinishCarriedFinishAgentTask.RunSettings, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetRunSettings() *AgentTaskFieldsRunSettingsAgentTaskRunSettings {
+	return v.AgentTaskFields.RunSettings
+}
+
+// GetAppliedRunSettings returns AgentTaskFinishCarriedFinishAgentTask.AppliedRunSettings, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetAppliedRunSettings() *AgentTaskFieldsAppliedRunSettingsAgentTaskAppliedRunSettings {
+	return v.AgentTaskFields.AppliedRunSettings
+}
+
+// GetRequirements returns AgentTaskFinishCarriedFinishAgentTask.Requirements, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetRequirements() *AgentTaskFieldsRequirementsAgentTaskRequirements {
+	return v.AgentTaskFields.Requirements
+}
+
+// GetResult returns AgentTaskFinishCarriedFinishAgentTask.Result, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetResult() *AgentTaskFieldsResultAgentTaskResult {
+	return v.AgentTaskFields.Result
+}
+
+// GetProperties returns AgentTaskFinishCarriedFinishAgentTask.Properties, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetProperties() *json.RawMessage {
+	return v.AgentTaskFields.Properties
+}
+
+func (v *AgentTaskFinishCarriedFinishAgentTask) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*AgentTaskFinishCarriedFinishAgentTask
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.AgentTaskFinishCarriedFinishAgentTask = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentTaskFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalAgentTaskFinishCarriedFinishAgentTask struct {
+	Carried *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResult `json:"carried"`
+
+	Priority int `json:"priority"`
+
+	Blocked bool `json:"blocked"`
+
+	BlockedBy *AgentTaskFieldsBlockedByAgentTaskDependencyPage `json:"blockedBy"`
+
+	Blocks *AgentTaskFieldsBlocksAgentTaskDependencyPage `json:"blocks"`
+
+	Id string `json:"id"`
+
+	Handle string `json:"handle"`
+
+	TaskNumber string `json:"taskNumber"`
+
+	AppId string `json:"appId"`
+
+	Title string `json:"title"`
+
+	Description *string `json:"description"`
+
+	Status AgentTaskStatus `json:"status"`
+
+	Queued bool `json:"queued"`
+
+	WaitingOnChildren bool `json:"waitingOnChildren"`
+
+	Owner *AgentTaskFieldsOwnerAgentTaskParty `json:"owner"`
+
+	Assignee *AgentTaskFieldsAssigneeAgentTaskParty `json:"assignee"`
+
+	AssignedBy *AgentTaskFieldsAssignedByAgentTaskParty `json:"assignedBy"`
+
+	CreatedBy *AgentTaskFieldsCreatedByAgentTaskParty `json:"createdBy"`
+
+	IsProject bool `json:"isProject"`
+
+	ParentTaskId *string `json:"parentTaskId"`
+
+	Tags []string `json:"tags"`
+
+	Source *string `json:"source"`
+
+	ExternalId *string `json:"externalId"`
+
+	References []*AgentTaskFieldsReferencesAgentTaskReference `json:"references"`
+
+	HandBack *AgentTaskFieldsHandBackAgentTaskHandBack `json:"handBack"`
+
+	MatchFailure *AgentTaskFieldsMatchFailureAgentTaskMatchFailure `json:"matchFailure"`
+
+	StartBy *string `json:"startBy"`
+
+	FinishBy *string `json:"finishBy"`
+
+	CreatedAt string `json:"createdAt"`
+
+	UpdatedAt *string `json:"updatedAt"`
+
+	StartedAt *string `json:"startedAt"`
+
+	FinishedAt *string `json:"finishedAt"`
+
+	CancelledAt *string `json:"cancelledAt"`
+
+	CloseSessionWhenDone bool `json:"closeSessionWhenDone"`
+
+	RunSettings *AgentTaskFieldsRunSettingsAgentTaskRunSettings `json:"runSettings"`
+
+	AppliedRunSettings *AgentTaskFieldsAppliedRunSettingsAgentTaskAppliedRunSettings `json:"appliedRunSettings"`
+
+	Requirements *AgentTaskFieldsRequirementsAgentTaskRequirements `json:"requirements"`
+
+	Result *AgentTaskFieldsResultAgentTaskResult `json:"result"`
+
+	Properties *json.RawMessage `json:"properties"`
+}
+
+func (v *AgentTaskFinishCarriedFinishAgentTask) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *AgentTaskFinishCarriedFinishAgentTask) __premarshalJSON() (*__premarshalAgentTaskFinishCarriedFinishAgentTask, error) {
+	var retval __premarshalAgentTaskFinishCarriedFinishAgentTask
+
+	retval.Carried = v.Carried
+	retval.Priority = v.AgentTaskFields.Priority
+	retval.Blocked = v.AgentTaskFields.Blocked
+	retval.BlockedBy = v.AgentTaskFields.BlockedBy
+	retval.Blocks = v.AgentTaskFields.Blocks
+	retval.Id = v.AgentTaskFields.Id
+	retval.Handle = v.AgentTaskFields.Handle
+	retval.TaskNumber = v.AgentTaskFields.TaskNumber
+	retval.AppId = v.AgentTaskFields.AppId
+	retval.Title = v.AgentTaskFields.Title
+	retval.Description = v.AgentTaskFields.Description
+	retval.Status = v.AgentTaskFields.Status
+	retval.Queued = v.AgentTaskFields.Queued
+	retval.WaitingOnChildren = v.AgentTaskFields.WaitingOnChildren
+	retval.Owner = v.AgentTaskFields.Owner
+	retval.Assignee = v.AgentTaskFields.Assignee
+	retval.AssignedBy = v.AgentTaskFields.AssignedBy
+	retval.CreatedBy = v.AgentTaskFields.CreatedBy
+	retval.IsProject = v.AgentTaskFields.IsProject
+	retval.ParentTaskId = v.AgentTaskFields.ParentTaskId
+	retval.Tags = v.AgentTaskFields.Tags
+	retval.Source = v.AgentTaskFields.Source
+	retval.ExternalId = v.AgentTaskFields.ExternalId
+	retval.References = v.AgentTaskFields.References
+	retval.HandBack = v.AgentTaskFields.HandBack
+	retval.MatchFailure = v.AgentTaskFields.MatchFailure
+	retval.StartBy = v.AgentTaskFields.StartBy
+	retval.FinishBy = v.AgentTaskFields.FinishBy
+	retval.CreatedAt = v.AgentTaskFields.CreatedAt
+	retval.UpdatedAt = v.AgentTaskFields.UpdatedAt
+	retval.StartedAt = v.AgentTaskFields.StartedAt
+	retval.FinishedAt = v.AgentTaskFields.FinishedAt
+	retval.CancelledAt = v.AgentTaskFields.CancelledAt
+	retval.CloseSessionWhenDone = v.AgentTaskFields.CloseSessionWhenDone
+	retval.RunSettings = v.AgentTaskFields.RunSettings
+	retval.AppliedRunSettings = v.AgentTaskFields.AppliedRunSettings
+	retval.Requirements = v.AgentTaskFields.Requirements
+	retval.Result = v.AgentTaskFields.Result
+	retval.Properties = v.AgentTaskFields.Properties
+	return &retval, nil
+}
+
+// AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResult includes the requested fields of the GraphQL type AgentTaskResult.
+// The GraphQL type's documentation follows.
+//
+// A finished task's result (hrn:node:hadronmemory.com:specs:cor:agt:050:01).
+type AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResult struct {
+	// #3672: on a carried finish, the person's words exactly as the carrying worker quoted them (hrn:node:hadronmemory.com:specs:cor:agt:050:08). Null for every other finish. The platform checks that words were given, not that they are exact.
+	CarriedWords *string `json:"carriedWords"`
+	// #3672: on a carried finish, the worker that carried the person's words. Null for every other finish.
+	CarriedBy *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty `json:"carriedBy"`
+}
+
+// GetCarriedWords returns AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResult.CarriedWords, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResult) GetCarriedWords() *string {
+	return v.CarriedWords
+}
+
+// GetCarriedBy returns AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResult.CarriedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResult) GetCarriedBy() *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty {
+	return v.CarriedBy
+}
+
+// AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty includes the requested fields of the GraphQL type AgentTaskParty.
+// The GraphQL type's documentation follows.
+//
+// A task's owner, assignee or audit actor, as a sanitized projection: the
+// Worker's name and URN, or the person's handle. Never the User object, so a
+// task never exposes another person's account fields.
+type AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty struct {
+	AgentTaskPartyFields `json:"-"`
+}
+
+// GetId returns AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty.Id, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) GetId() string {
+	return v.AgentTaskPartyFields.Id
+}
+
+// GetKind returns AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty.Kind, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) GetKind() AgentTaskPartyKind {
+	return v.AgentTaskPartyFields.Kind
+}
+
+// GetName returns AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty.Name, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) GetName() *string {
+	return v.AgentTaskPartyFields.Name
+}
+
+// GetUrn returns AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty.Urn, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) GetUrn() *string {
+	return v.AgentTaskPartyFields.Urn
+}
+
+func (v *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentTaskPartyFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalAgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty struct {
+	Id string `json:"id"`
+
+	Kind AgentTaskPartyKind `json:"kind"`
+
+	Name *string `json:"name"`
+
+	Urn *string `json:"urn"`
+}
+
+func (v *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) __premarshalJSON() (*__premarshalAgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty, error) {
+	var retval __premarshalAgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty
+
+	retval.Id = v.AgentTaskPartyFields.Id
+	retval.Kind = v.AgentTaskPartyFields.Kind
+	retval.Name = v.AgentTaskPartyFields.Name
+	retval.Urn = v.AgentTaskPartyFields.Urn
+	return &retval, nil
+}
+
+// AgentTaskFinishCarriedResponse is returned by AgentTaskFinishCarried on success.
+type AgentTaskFinishCarriedResponse struct {
+	// #1705 — finish a started task with its result: its assignee only
+	// (hrn:node:hadronmemory.com:specs:cor:agt:050:08). A pending task is refused: start it first. Refusals as
+	// startAgentTask, plus BAD_USER_INPUT for an outcome that is not one word. #2652 (outcome set,
+	// hrn:node:hadronmemory.com:specs:cor:agt:050:30): a team may close the outcomes its tasks finish with, as the
+	// node schema:task-outcomes in the Team Agent's system memory, found through its base chain, with data
+	// {"outcomes": [...]} holding 1 to 100 one-word outcomes. With a set, an outcome outside it (matched exactly,
+	// case-sensitive) is TASK_OUTCOME_NOT_IN_SET, and the refusal does not list the set. A set that exists but is
+	// malformed, or two installed Team Agents when either carries the node, is TASK_OUTCOME_SET_UNUSABLE, refusing
+	// every finish. Both are judged after the assignee and status checks and before any write or event: the task
+	// stays started. With no set, any one word is accepted. The set is read only at finish.
+	// #5036: a task bound as a PR review seat (pr seat) with no verdict recorded at its assigned head is refused with
+	// SEAT_VERDICT_REQUIRED, whose message names amalit team pr verdict; record the verdict, then finish. Exempt: a
+	// seat never bound, a seat superseded by a later seat, and a task finished with outcome failed or cancelled (any
+	// case). Judged at the assigned head of the seat, not the current frozen head of the build task, after the assignee and status
+	// checks and before any write or event: the task stays started. Rule: the team memory
+	// coordination:pr-finishing (Finishing a review seat).
+	// #3672 (hrn:node:hadronmemory.com:specs:cor:agt:050:08 exception, ruling 0241): a CARRIED finish. A worker of the
+	// task's App that is not its assignee may finish a task assigned to a PERSON by quoting that person's words in
+	// result.carriedWords; the task keeps the words and the carrying worker (AgentTaskResult.carriedWords, carriedBy).
+	// A pending task is started and finished in that one act, both events naming the carrier
+	// (hrn:node:hadronmemory.com:specs:cor:agt:050:02); a blocked one is refused TASK_BLOCKED. Every other check above
+	// applies, and a refusal leaves the task as it was. Refused TASK_NOT_ASSIGNEE as before: a task assigned to a worker
+	// or to no one, a caller acting as a person, and missing or blank words. The assignee giving carriedWords is
+	// BAD_USER_INPUT. A carried finish never activates a grant.
+	FinishAgentTask *AgentTaskFinishCarriedFinishAgentTask `json:"finishAgentTask"`
+}
+
+// GetFinishAgentTask returns AgentTaskFinishCarriedResponse.FinishAgentTask, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedResponse) GetFinishAgentTask() *AgentTaskFinishCarriedFinishAgentTask {
+	return v.FinishAgentTask
 }
 
 // AgentTaskFinishFinishAgentTask includes the requested fields of the GraphQL type AgentTask.
@@ -157559,6 +158177,14 @@ func (v *__AgentTaskCancelInstructedInput) GetInstruction() *ActInstructionInput
 	return v.Instruction
 }
 
+// __AgentTaskCarriedInput is used internally by genqlient
+type __AgentTaskCarriedInput struct {
+	Id string `json:"id"`
+}
+
+// GetId returns __AgentTaskCarriedInput.Id, and is useful for accessing the field via an interface.
+func (v *__AgentTaskCarriedInput) GetId() string { return v.Id }
+
 // __AgentTaskClearWaitingInput is used internally by genqlient
 type __AgentTaskClearWaitingInput struct {
 	TaskRef string `json:"taskRef"`
@@ -157702,6 +158328,18 @@ func (v *__AgentTaskFindingDispositionsInput) GetLimit() int { return v.Limit }
 
 // GetOffset returns __AgentTaskFindingDispositionsInput.Offset, and is useful for accessing the field via an interface.
 func (v *__AgentTaskFindingDispositionsInput) GetOffset() int { return v.Offset }
+
+// __AgentTaskFinishCarriedInput is used internally by genqlient
+type __AgentTaskFinishCarriedInput struct {
+	TaskId string                `json:"taskId"`
+	Result *AgentTaskResultInput `json:"result,omitempty"`
+}
+
+// GetTaskId returns __AgentTaskFinishCarriedInput.TaskId, and is useful for accessing the field via an interface.
+func (v *__AgentTaskFinishCarriedInput) GetTaskId() string { return v.TaskId }
+
+// GetResult returns __AgentTaskFinishCarriedInput.Result, and is useful for accessing the field via an interface.
+func (v *__AgentTaskFinishCarriedInput) GetResult() *AgentTaskResultInput { return v.Result }
 
 // __AgentTaskFinishInput is used internally by genqlient
 type __AgentTaskFinishInput struct {
@@ -176650,6 +177288,54 @@ func AgentTaskCancelInstructed(
 	return data_, err_
 }
 
+// The query executed by AgentTaskCarried.
+const AgentTaskCarried_Operation = `
+query AgentTaskCarried ($id: ID!) {
+	agentTask(ref: $id) {
+		id
+		result {
+			carriedWords
+			carriedBy {
+				... AgentTaskPartyFields
+			}
+		}
+	}
+}
+fragment AgentTaskPartyFields on AgentTaskParty {
+	id
+	kind
+	name
+	urn
+}
+`
+
+// cli#3761: the carried words and carrier of a finished task, read on their own for the same reason (`task get`
+// asks it only of a task that has a result, and takes a server that lacks the fields as having none).
+func AgentTaskCarried(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	id string,
+) (data_ *AgentTaskCarriedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentTaskCarried",
+		Query:  AgentTaskCarried_Operation,
+		Variables: &__AgentTaskCarriedInput{
+			Id: id,
+		},
+	}
+
+	data_ = &AgentTaskCarriedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by AgentTaskClearWaiting.
 const AgentTaskClearWaiting_Operation = `
 mutation AgentTaskClearWaiting ($taskRef: ID!) {
@@ -177801,6 +178487,164 @@ func AgentTaskFinish(
 	}
 
 	data_ = &AgentTaskFinishResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by AgentTaskFinishCarried.
+const AgentTaskFinishCarried_Operation = `
+mutation AgentTaskFinishCarried ($taskId: ID!, $result: AgentTaskResultInput!) {
+	finishAgentTask(taskRef: $taskId, result: $result) {
+		... AgentTaskFields
+		carried: result {
+			carriedWords
+			carriedBy {
+				... AgentTaskPartyFields
+			}
+		}
+	}
+}
+fragment AgentTaskFields on AgentTask {
+	priority
+	blocked
+	blockedBy(limit: 20, offset: 0) {
+		total
+		hasMore
+		items {
+			... AgentTaskDependencyFields
+		}
+	}
+	blocks(limit: 20, offset: 0) {
+		total
+		hasMore
+		items {
+			... AgentTaskDependencyFields
+		}
+	}
+	id
+	handle
+	taskNumber
+	appId
+	title
+	description
+	status
+	queued
+	waitingOnChildren
+	owner {
+		... AgentTaskPartyFields
+	}
+	assignee {
+		... AgentTaskPartyFields
+	}
+	assignedBy {
+		... AgentTaskPartyFields
+	}
+	createdBy {
+		... AgentTaskPartyFields
+	}
+	isProject
+	parentTaskId
+	tags
+	source
+	externalId
+	references {
+		kind
+		target
+		label
+	}
+	handBack {
+		code
+		text
+		handedBackAt
+	}
+	matchFailure {
+		reason
+		failedAt
+	}
+	startBy
+	finishBy
+	createdAt
+	updatedAt
+	startedAt
+	finishedAt
+	cancelledAt
+	closeSessionWhenDone
+	runSettings {
+		family
+		model
+		tier
+		effort
+	}
+	appliedRunSettings {
+		family
+		model
+		effort
+	}
+	requirements {
+		minTier
+		role
+		roles
+		teamWorkerId
+		familyIn
+		familyNotIn
+		modelGroupIn
+		modelGroupNotIn
+		excludeWorkerIds
+	}
+	result {
+		outcome
+		summary
+		evidence
+		workedFromRoleTaskRefs {
+			nodeId
+			urn
+			revision
+		}
+	}
+	properties
+}
+fragment AgentTaskPartyFields on AgentTaskParty {
+	id
+	kind
+	name
+	urn
+}
+fragment AgentTaskDependencyFields on AgentTask {
+	id
+	handle
+	title
+	status
+}
+`
+
+// cli#3761 (hadron-server#3672 / #6637, cor:agt:050:08, ruling 0241): a worker of the task's App that is not the
+// assignee finishes a task assigned to a PERSON by quoting that person's words. The words go in their own document,
+// and the shared AgentTaskFields stays as it was, so a server without the field still serves every other task
+// command; this one is refused before it runs, and finishes nothing. `carried` is the same result read back with the
+// words and the worker that carried them.
+func AgentTaskFinishCarried(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	taskId string,
+	result *AgentTaskResultInput,
+) (data_ *AgentTaskFinishCarriedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentTaskFinishCarried",
+		Query:  AgentTaskFinishCarried_Operation,
+		Variables: &__AgentTaskFinishCarriedInput{
+			TaskId: taskId,
+			Result: result,
+		},
+	}
+
+	data_ = &AgentTaskFinishCarriedResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

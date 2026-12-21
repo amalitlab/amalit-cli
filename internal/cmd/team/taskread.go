@@ -211,6 +211,11 @@ original values.`,
 			if err != nil {
 				return err
 			}
+			if base.Result != nil {
+				if err := readCarried(cmd.Context(), client, taskId, base.Result); err != nil {
+					return err
+				}
+			}
 			detail := taskDetailDTO{taskDTO: base}
 			if knownFinishWithChild {
 				detail.FinishWithChild = boolPtr(resp.AgentTask.FinishWithChild)
@@ -260,6 +265,26 @@ original values.`,
 	cmd.Flags().IntVar(&clonesLimit, "clones-limit", 20, "clones page size (the server caps it at 200)")
 	cmd.Flags().IntVar(&clonesOffset, "clones-offset", 0, "offset into the clones page")
 	return cmd
+}
+
+// readCarried adds the carried words and the carrier to a finished task's result (cli#3761). They are read on their
+// own, only for a task that has a result, so the fields the shared task read asks for do not change and a server
+// without them still serves every task command: its refusal of this read, by validation, means no task of it has
+// been finished by a carrier, and the result reads as it always did. Any other refusal is the read's failure.
+func readCarried(ctx context.Context, client graphql.Client, taskID string, result *taskResultDTO) error {
+	resp, err := gen.AgentTaskCarried(ctx, client, taskID)
+	if err != nil {
+		if api.IsCarriedReadUnsupported(err) {
+			return nil
+		}
+		return mapTaskError(err)
+	}
+	if resp == nil || resp.AgentTask == nil || resp.AgentTask.Result == nil {
+		return nil
+	}
+	r := resp.AgentTask.Result
+	setCarried(result, r.CarriedWords, partyDTO(r.CarriedBy))
+	return nil
 }
 
 // taskDetailDTO is `task get`'s --json shape: the task plus its clone links
@@ -502,6 +527,9 @@ func renderTaskDetail(w io.Writer, task taskDTO) error {
 			}
 		}
 		if err := workedFromLines(w, task.Result, "    "); err != nil {
+			return err
+		}
+		if err := carriedLines(w, task.Result, "    "); err != nil {
 			return err
 		}
 	}

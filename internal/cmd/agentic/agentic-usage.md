@@ -8228,6 +8228,28 @@ existing installMethod/importer provider fields. A participant's ability to
 see a served identity does not grant access to the compiled content.
 
 
+### Finishing a person's task as a carrier (cli#3761, cor:agt:050:08, ruling 0241)
+
+`team task finish <task> --outcome <word> --carried-words <text>` lets a worker of
+the task's App that is not the assignee finish a task assigned to a PERSON by
+quoting that person's words. The words are required (blank exits 2 before any
+request) and are sent exactly as given, never trimmed. A pending task is started
+and finished in that one call, so do not `task start` it first; a blocked one
+exits 5 (TASK_BLOCKED). A task assigned to a worker or to no one, or a finish with
+no words by someone who is not the assignee, exits 8 (TASK_NOT_ASSIGNEE; the
+refusal now names `--carried-words`); the assignee giving words exits 2
+(BAD_USER_INPUT). A carried finish never activates a grant, and cannot be
+combined with `--findings-file` (exit 2, nothing sent). It needs a server released
+on or after 2026-12-15: an older one is refused with exit 2 and nothing is
+finished, while every other finish and read keeps working. A finish without the
+flag sends and prints what it did before.
+
+The receipt, `team task get` and `--json` show the words and the worker that
+carried them: `result.carriedWords` (the string as stored) and `result.carriedBy`
+(`{id, kind, name, urn}`), both absent on a result nobody carried. `task get`
+reads them with one narrow query, only for a task that has a result; a server
+without the fields reads as it always did.
+
 ### Immutable task result findings (cli#1550)
 
 `team task finish <task> --outcome <word> --findings-file <path|->` records findings
