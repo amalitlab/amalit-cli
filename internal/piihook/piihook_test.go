@@ -1244,3 +1244,48 @@ func TestAFailedRemovalIsLoggedWithoutAPath(t *testing.T) {
 		t.Fatalf("log %q", log)
 	}
 }
+
+// A sent marker a killed run left as a temporary file is applied before the cap
+// on files, like any marker.
+func TestAnOldSentMarkerTemporaryFileIsAppliedFirst(t *testing.T) {
+	f := newFake(t)
+	f.read("x")
+	f.err = errors.New("down")
+	f.read("d/a")
+	id := f.stored(t).Rows[0].ID
+	for i := range maxAside + 20 {
+		f.putAside(t, fmt.Sprintf("hadron-pii-missed-%03d.json", i), queue{Rows: []waiting{f.waitingRow(fmt.Sprintf("d/m%d", i), 0)}})
+	}
+	f.putAside(t, "hadron-pii-sent-k.tmp", queue{Done: []int{id}})
+	old := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(filepath.Join(f.Dir, "hadron-pii-sent-k.tmp"), old, old); err != nil {
+		t.Fatal(err)
+	}
+	f.pass(time.Hour, nil)
+	f.read("x")
+	for _, r := range f.rows {
+		if r.Path == "d/a" {
+			t.Fatal("d/a was sent again")
+		}
+	}
+}
+
+// Files that cannot be read do not use up the cap on files.
+func TestUnreadableFilesDoNotUseUpTheCap(t *testing.T) {
+	f := newFake(t)
+	f.read("x")
+	f.err = errors.New("down")
+	for i := range maxAside + 5 {
+		if err := os.Mkdir(filepath.Join(f.Dir, fmt.Sprintf("hadron-pii-missed-0%03d.json", i)), 0o700); err != nil { // cannot be read as a file
+			t.Fatal(err)
+		}
+	}
+	f.putAside(t, "hadron-pii-missed-z.json", queue{Rows: []waiting{f.waitingRow("d/last", time.Minute)}})
+	f.read("x")
+	for _, w := range f.stored(t).Rows {
+		if w.Row.Path == "d/last" {
+			return
+		}
+	}
+	t.Fatal("d/last was not taken in")
+}

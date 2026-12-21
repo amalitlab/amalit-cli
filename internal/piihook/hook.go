@@ -227,8 +227,15 @@ func (h *Hook) takeIn(ctx context.Context, s store, q *queue) {
 	// A temporary file is of a run that was killed: what it set aside is taken
 	// in, and what it saved of the queue or the cache is superseded.
 	names := s.aside()
+	var markers int // how many of names are markers, which go first
+	for markers < len(names) && strings.HasPrefix(names[markers], sentPrefix) {
+		markers++
+	}
 	for _, name := range s.stale() {
-		if strings.HasPrefix(name, asidePrefix) || strings.HasPrefix(name, sentPrefix) {
+		if strings.HasPrefix(name, sentPrefix) {
+			names = slices.Insert(names, markers, name)
+			markers++
+		} else if strings.HasPrefix(name, asidePrefix) {
 			names = append(names, name)
 		} else if err := removeFile(s.path(name)); err != nil {
 			s.log("%s was left by a killed run and could not be removed (%v)", name, cause(err))
@@ -244,17 +251,18 @@ func (h *Hook) takeIn(ctx context.Context, s store, q *queue) {
 		if files >= maxAside || ctx.Err() != nil {
 			break // the next run takes in the rest; markers come first
 		}
-		files++
 		var a queue
 		if err := s.read(name, &a); err != nil {
 			var pe *fs.PathError
 			if errors.As(err, &pe) {
-				continue
+				continue // an unreadable file does not use up the cap
 			}
+			files++
 			s.log("a file of set-aside rows was damaged and was discarded")
 			q.Taken = append(q.Taken, name)
 			continue
 		}
+		files++
 		q.Taken = append(q.Taken, name)
 		if !h.owns(&a) {
 			s.log("dropped %d unsent row(s) of another App, worker or server", len(a.Rows))
