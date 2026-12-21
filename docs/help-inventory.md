@@ -772,9 +772,9 @@ section between the markers.
 | `skill lint` |  |  | y | #1055 | 79f2fe2ed988 |  | unread |  |
 | `skill plugin` |  |  | y | #1055 | bdcc788a309c |  | unread |  |
 | `skill status` |  |  | y | #1055 | e726b7e7bc9c |  | unread |  |
-| `spec` | specs |  | n | #1055 | 89311f0f1471 |  | unread |  |
+| `spec` | specs |  | n | #1055 | f7cfcc95602f |  | unread |  |
 | `spec backlinks` |  |  | y | #1055 | 6271eb47a89b |  | unread |  |
-| `spec check-tools` |  |  | y | #1055 | 258734f01348 |  | unread |  |
+| `spec check-tools` |  |  | y | #1055 | 63e109b56b2c |  | unread |  |
 | `spec citations` | check-citations |  | y | #1055 | ebe8a55d3cb2 |  | unread |  |
 | `spec describe` | desc |  | y | #1055 | ce45ca7f64a1 |  | unread |  |
 | `spec document` |  |  | y | #1055 | 6209d8bd77bd |  | unread |  |

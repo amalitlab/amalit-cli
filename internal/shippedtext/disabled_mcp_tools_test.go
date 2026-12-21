@@ -71,7 +71,16 @@ func loadDisabled(t *testing.T) *regexp.Regexp {
 			t.Fatalf("duplicate name %q in testdata", line)
 		}
 		seen[line] = true
-		names = append(names, regexp.QuoteMeta(line))
+		// cli#4250: the list is kept in the hadron_ spelling; a disabled tool is
+		// disabled under either prefix.
+		rest, ok := strings.CutPrefix(line, "hadron_")
+		if !ok {
+			rest, ok = strings.CutPrefix(line, "amalit_")
+		}
+		if !ok {
+			t.Fatalf("testdata name %q has neither tool prefix", line)
+		}
+		names = append(names, regexp.QuoteMeta(rest))
 	}
 	if err := sc.Err(); err != nil {
 		t.Fatalf("read testdata: %v", err)
@@ -79,7 +88,7 @@ func loadDisabled(t *testing.T) *regexp.Regexp {
 	if len(names) != wantDisabledCount {
 		t.Fatalf("testdata lists %d tool names, want exactly %d (plan mcp-team-cut, ruling M5-R1)", len(names), wantDisabledCount)
 	}
-	return regexp.MustCompile(`\b(?:` + strings.Join(names, "|") + `)\b`)
+	return regexp.MustCompile(`\b(?:hadron|amalit)_(?:` + strings.Join(names, "|") + `)\b`)
 }
 
 // unscannedPaths are the only paths the walk skips outright, each exact and
@@ -336,6 +345,10 @@ func TestGuardCatchesADisabledName(t *testing.T) {
 		{"hadron_get_node", false},
 		{"hadron_create_task", false},
 		{"hadron_team_chat_read_extra", false},
+		// cli#4250: a disabled name is disabled under either prefix.
+		{"call amalit_team_chat_read now", true},
+		{"`amalit_task_create`", true},
+		{"amalit_get_node", false},
 	} {
 		if got := re.MatchString(tc.in); got != tc.want {
 			t.Errorf("MatchString(%q) = %v, want %v", tc.in, got, tc.want)
