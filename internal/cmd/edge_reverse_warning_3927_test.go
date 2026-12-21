@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 )
@@ -74,12 +75,18 @@ func TestEdgeAddPrintsTheReverseLinkWarning3927(t *testing.T) {
 }
 
 func TestEdgeAddJSONCarriesTheWarning3927(t *testing.T) {
-	out, stderr, err := runEdgeAdd3927(t, okEdge3927(`{"warnings":[`+reverseWarning3927("createEdge")+`]}`), "--json")
+	warned := okEdge3927(`{"warnings":[` + reverseWarning3927("createEdge") + `]}`)
+	_, textErr, err := runEdgeAdd3927(t, warned)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(stderr, "warning:") {
-		t.Errorf("--json keeps the advice in the document, not on stderr: %q", stderr)
+	out, stderr, err := runEdgeAdd3927(t, warned, "--json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// cli#4222: the same stderr line as text mode, as nodewarnings.go does; the document is unchanged.
+	if stderr == "" || stderr != textErr {
+		t.Errorf("--json stderr = %q, want the text-mode line %q", stderr, textErr)
 	}
 	var dto struct {
 		ID       string `json:"id"`
@@ -105,12 +112,11 @@ func TestEdgeAddJSONCarriesTheWarning3927(t *testing.T) {
 // an empty array, never null, and nothing on stderr.
 func TestEdgeAddWithoutAWarningHasAnEmptyArray3927(t *testing.T) {
 	for name, body := range map[string]string{
-		"no extensions":  okEdge3927(""),
-		"empty list":     okEdge3927(`{"warnings":[]}`),
-		"other root":     okEdge3927(`{"warnings":[` + reverseWarning3927("updateEdge") + `]}`),
-		"malformed":      okEdge3927(`{"warnings":[null,{"path":"createEdge","code":7,"text":"bad"}]}`),
-		"not a list":     okEdge3927(`{"warnings":"nope"}`),
-		"no edgeUrn key": okEdge3927(`{"warnings":[{"path":"createEdge","code":"future.code","text":"Future advice"}]}`),
+		"no extensions": okEdge3927(""),
+		"empty list":    okEdge3927(`{"warnings":[]}`),
+		"other root":    okEdge3927(`{"warnings":[` + reverseWarning3927("updateEdge") + `]}`),
+		"malformed":     okEdge3927(`{"warnings":[null,{"path":"createEdge","code":7,"text":"bad"}]}`),
+		"not a list":    okEdge3927(`{"warnings":"nope"}`),
 	} {
 		t.Run(name, func(t *testing.T) {
 			out, stderr, err := runEdgeAdd3927(t, body, "--json")
@@ -125,17 +131,6 @@ func TestEdgeAddWithoutAWarningHasAnEmptyArray3927(t *testing.T) {
 			if !present || string(w) == "null" {
 				t.Fatalf("warnings must be present and never null: %s", out)
 			}
-			if name == "no edgeUrn key" {
-				// An unknown code with no URN is shown verbatim, URN null.
-				var items []map[string]any
-				if err := json.Unmarshal(w, &items); err != nil || len(items) != 1 || items[0]["code"] != "future.code" {
-					t.Fatalf("unknown code must pass through: %s", w)
-				}
-				if v, has := items[0]["edgeUrn"]; !has || v != nil {
-					t.Errorf("edgeUrn must be present and null: %s", w)
-				}
-				return
-			}
 			if string(w) != "[]" {
 				t.Errorf("warnings = %s, want []", w)
 			}
@@ -143,6 +138,83 @@ func TestEdgeAddWithoutAWarningHasAnEmptyArray3927(t *testing.T) {
 				t.Errorf("stderr = %q", stderr)
 			}
 		})
+	}
+}
+
+// An unknown code with no edgeUrn is passed through: URN null under --json, and no link on the stderr line.
+func TestEdgeAddWarningWithoutALink4218(t *testing.T) {
+	body := okEdge3927(`{"warnings":[{"path":"createEdge","code":"future.code","text":"Future advice"}]}`)
+	out, _, err := runEdgeAdd3927(t, body, "--json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var dto struct {
+		Warnings []map[string]any `json:"warnings"`
+	}
+	if err := json.Unmarshal([]byte(out), &dto); err != nil || len(dto.Warnings) != 1 || dto.Warnings[0]["code"] != "future.code" {
+		t.Fatalf("unknown code must pass through: %s", out)
+	}
+	if v, has := dto.Warnings[0]["edgeUrn"]; !has || v != nil {
+		t.Errorf("edgeUrn must be present and null: %s", out)
+	}
+	_, stderr, err := runEdgeAdd3927(t, body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stderr != "warning: [future.code] Future advice\n" {
+		t.Errorf("stderr = %q", stderr)
+	}
+}
+
+// An empty edgeUrn names no link, so the line must not offer one.
+func TestEdgeAddWarningWithAnEmptyLink4218(t *testing.T) {
+	_, stderr, err := runEdgeAdd3927(t, okEdge3927(`{"warnings":[{"path":"createEdge","code":"future.code","text":"Future advice","edgeUrn":""}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stderr != "warning: [future.code] Future advice\n" {
+		t.Errorf("stderr = %q", stderr)
+	}
+}
+
+func TestEdgeAddSeveralWarningsAndAHostileCode4218(t *testing.T) {
+	_, stderr, err := runEdgeAdd3927(t, okEdge3927(`{"warnings":[{"path":"createEdge","code":"first\u001b[31m\nforged","text":"One"},{"path":"createEdge","code":"second.code","text":"Two"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSuffix(stderr, "\n"), "\n")
+	if len(lines) != 2 || strings.ContainsRune(stderr, 0x1b) || !strings.HasSuffix(lines[0], "One") || lines[1] != "warning: [second.code] Two" {
+		t.Errorf("stderr = %q", stderr)
+	}
+}
+
+type brokenWriter4218 struct{}
+
+func (brokenWriter4218) Write([]byte) (int, error) { return 0, errors.New("broken pipe") }
+
+// The edge is already created when the receipt is written: a failed write must not take the advice with it.
+func TestEdgeAddKeepsTheWarningWhenTheReceiptFails4218(t *testing.T) {
+	for _, mode := range [][]string{nil, {"--json"}} {
+		s := newOpServer(t, func(op string) (int, string) {
+			switch op {
+			case "ResolveUrn":
+				return 200, `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`
+			case "CreateEdgeMarked":
+				return 200, okEdge3927(`{"warnings":[` + reverseWarning3927("createEdge") + `]}`)
+			}
+			return 0, ""
+		})
+		f, _ := testFactory(t)
+		errOut := &strings.Builder{}
+		f.IOStreams.Out, f.IOStreams.ErrOut = brokenWriter4218{}, errOut
+		root := NewRootCmd(f)
+		root.SetArgs(append([]string{"edge", "add", "--from", "a.com::m::x", "--to", "a.com::m::y", "--name", "contrasts-with", "--server", s.url}, mode...))
+		if err := root.Execute(); err == nil {
+			t.Errorf("%v: a failed receipt write must still fail", mode)
+		}
+		if !strings.Contains(errOut.String(), "warning: ["+reverseCode3927+"]") {
+			t.Errorf("%v: stderr = %q", mode, errOut.String())
+		}
 	}
 }
 

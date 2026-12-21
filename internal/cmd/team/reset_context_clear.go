@@ -185,7 +185,13 @@ func clearHelperDepsFor(f *cmdutil.Factory, loc bindingLoc) clearHelperDeps {
 func recordClearResult(loc bindingLoc) func(resetStatus) error {
 	return func(st resetStatus) error {
 		return withBindingLockAt(loc, func(h cacheHandle) error {
-			if req, ok, _ := readClearRequest(loc); ok {
+			req, ok, rerr := h.readClearRequest()
+			if rerr != nil {
+				// Whose request it is cannot be told: leave it, and write nothing over it. The caller discards a failed
+				// record (the request stands and --status says so), so the error is returned for it to see, not hidden.
+				return rerr
+			}
+			if ok {
 				if req.SessionID != st.SessionID || !req.StartedAt.Equal(st.StartedAt) {
 					// Another helper's request (a newer reset, after this helper outlived its deadline): neither its
 					// checkpoint nor its request is this helper's to take or remove, and --status keeps answering for it.
@@ -194,6 +200,11 @@ func recordClearResult(loc bindingLoc) func(resetStatus) error {
 				if req.Checkpoint != "" {
 					st.Checkpoint = req.Checkpoint
 				}
+			} else if prev, perr := h.readHelperRecord(); perr == nil && prev.StartedAt.After(st.StartedAt) {
+				// The newer helper already finished and removed its request: its record stands. "Newer" is the wall-clock
+				// start the requests carry (UTC, one machine, one worktree), so a clock stepped back between two resets
+				// can keep an older record; the next reset writes a fresh one, so it costs one stale status, nothing more.
+				return nil
 			}
 			if err := writeHandleJSON(h, resetStatusFile, st); err != nil {
 				return err
@@ -259,6 +270,12 @@ func removeClearRequest(loc bindingLoc) error {
 
 func readClearRequest(loc bindingLoc) (clearRequest, bool, error) {
 	raw, err := os.ReadFile(filepath.Join(loc.dir, resetRequestFile)) // #nosec G304 -- beside the binding
+	return decodeClearRequest(raw, err)
+}
+
+// decodeClearRequest reads what a read of the request file gave: absent is (zero, false, nil); anything else that is
+// not a request is an error.
+func decodeClearRequest(raw []byte, err error) (clearRequest, bool, error) {
 	if errors.Is(err, fs.ErrNotExist) {
 		return clearRequest{}, false, nil
 	}
@@ -270,6 +287,16 @@ func readClearRequest(loc bindingLoc) (clearRequest, bool, error) {
 		return clearRequest{}, false, fmt.Errorf("the clear request is not readable: %w", err)
 	}
 	return req, true, nil
+}
+
+// decodeHelperRecord reads what a read of the helper's record gave (the record as written, with no reading of the request;
+// readResetStatus is what became of the last clear: the request first, then this record).
+func decodeHelperRecord(raw []byte, err error) (resetStatus, error) {
+	if err != nil {
+		return resetStatus{}, err
+	}
+	var st resetStatus
+	return st, json.Unmarshal(raw, &st)
 }
 
 // readResetStatus is what became of the last clear: the helper's record, "pending" while its request stands
@@ -361,12 +388,17 @@ func startClear(ctx context.Context, f *cmdutil.Factory, o shedOptions, d resetC
 		return
 	}
 	req := clearRequest{Version: 1, SessionID: b.SessionID, WorkerID: b.WorkerID, Checkpoint: *d.Node, Handle: o.clearHandle, Worktree: worktree, StartedAt: o.now().UTC()}
-	switch launchClear(ctx, loc, req, o.now) {
+	reportClearLaunch(f.IOStreams.ErrOut, launchClear(ctx, loc, req, o.now), fail)
+}
+
+// reportClearLaunch says on stderr what became of a launch, as the agent must read it.
+func reportClearLaunch(errOut io.Writer, r clearLaunch, fail func(string)) {
+	switch r {
 	case clearStandingHelper:
 		// One helper per worktree: a second would type a second clear into the same terminal.
-		_, _ = fmt.Fprintln(f.IOStreams.ErrOut, "amalit: team session reset-context: a clear is already pending for this worktree; no second helper was started, and the pending clear now takes this checkpoint. End your turn. If nothing has cleared after a few minutes, `amalit team session reset-context --status` says what became of it; or type /clear yourself (/new for Codex), then run `amalit team session boot-prompt` and follow it.")
+		_, _ = fmt.Fprintln(errOut, "amalit: team session reset-context: a clear is already pending for this worktree; no second helper was started, and the pending clear now takes this checkpoint. End your turn. If nothing has cleared after a few minutes, `amalit team session reset-context --status` says what became of it; or type /clear yourself (/new for Codex), then run `amalit team session boot-prompt` and follow it.")
 	case clearStandingHelperUnmoved:
-		_, _ = fmt.Fprintln(f.IOStreams.ErrOut, "amalit: team session reset-context: a clear is already pending for this worktree; no second helper was started, but the pending request could not be updated, so `--status` still names the earlier checkpoint (the cleared context takes this one, the latest registered). End your turn. If nothing has cleared after a few minutes, type /clear yourself (/new for Codex), then run `amalit team session boot-prompt` and follow it.")
+		_, _ = fmt.Fprintln(errOut, "amalit: team session reset-context: a clear is already pending for this worktree; no second helper was started, but the pending request could not be updated, so `--status` still names the earlier checkpoint (the cleared context takes this one, the latest registered). End your turn. If nothing has cleared after a few minutes, type /clear yourself (/new for Codex), then run `amalit team session boot-prompt` and follow it.")
 	case clearRequestNotWritten:
 		fail("the clear helper could not be started (its request could not be written)")
 	case clearHelperNotStarted:
@@ -390,7 +422,7 @@ const (
 func launchClear(ctx context.Context, loc bindingLoc, req clearRequest, now func() time.Time) clearLaunch {
 	result := clearRequestNotWritten
 	lockErr := withBindingLockAt(loc, func(h cacheHandle) error {
-		if prev, ok, _ := readClearRequest(loc); ok && helperStands(prev, now()) {
+		if prev, ok, _ := h.readClearRequest(); ok && helperStands(prev, now()) {
 			// The cleared context takes the checkpoint registered LAST (`take-checkpoint`), so the pending request, and
 			// so --status, follows it.
 			prev.Checkpoint = req.Checkpoint
@@ -530,4 +562,17 @@ func printResetStatus(ctx context.Context, f *cmdutil.Factory) error {
 		_, e := fmt.Fprintln(w, line)
 		return e
 	})
+}
+
+// readClearRequest and readHelperRecord on the handle: the same reads for a caller that holds the lock. They go
+// through the lock's handle (for a plain directory, the directory that was secured, #3876), so the decision is made
+// on the directory the write goes to, not on whatever the path names by then.
+func (h cacheHandle) readClearRequest() (clearRequest, bool, error) {
+	raw, err := h.readFile(resetRequestFile)
+	return decodeClearRequest(raw, err)
+}
+
+func (h cacheHandle) readHelperRecord() (resetStatus, error) {
+	raw, err := h.readFile(resetStatusFile)
+	return decodeHelperRecord(raw, err)
 }

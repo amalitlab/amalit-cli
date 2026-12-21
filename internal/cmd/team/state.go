@@ -772,6 +772,15 @@ func (h cacheHandle) readBinding() (*binding, error) {
 	return readBindingAt(h.path(bindingFileName))
 }
 
+// readFile reads name beside the binding: through root when the cache is a plain directory's (the directory that was
+// secured), by path for a worktree's git dir, as readBinding does.
+func (h cacheHandle) readFile(name string) ([]byte, error) {
+	if h.root != nil {
+		return h.root.ReadFile(name)
+	}
+	return os.ReadFile(h.path(name)) // #nosec G304 -- derived from the worktree's git dir
+}
+
 // writeAtomic replaces name with data through a same-directory temp file and a
 // rename, as config.WriteFileAtomic does by path.
 func (h cacheHandle) writeAtomic(name string, data []byte) error {

@@ -44,7 +44,7 @@ func TestConversationHistoryMarkForYou4176(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, "\n  sent by Intake Bot for you\n") || strings.Count(out, "sent by") != 1 {
+	if !strings.Contains(out, " · sent by Intake Bot for you\n") || strings.Count(out, "sent by") != 1 {
 		t.Fatalf("want one 'for you' line under the marked message only:\n%s", out)
 	}
 	mark4176NoLeak(t, out)
@@ -55,7 +55,7 @@ func TestConversationHistoryMarkForSomeone4176(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, "\n  sent by Intake Bot for someone\n") || strings.Contains(out, "for a member") {
+	if !strings.Contains(out, " · sent by Intake Bot for someone\n") || strings.Contains(out, "for a member") {
 		t.Fatalf("want 'for someone':\n%s", out)
 	}
 	mark4176NoLeak(t, out)
@@ -72,7 +72,7 @@ func TestConversationHistoryMarkAppUnreadable4176(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if !strings.Contains(out, "\n  "+want+"\n") {
+				if !strings.Contains(out, " · "+want+"\n") {
 					t.Fatalf("want %q:\n%s", want, out)
 				}
 				mark4176NoLeak(t, out)
@@ -86,7 +86,7 @@ func TestConversationHistoryMarkCallerUnreadableIsSomeone4176(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, "\n  sent by Intake Bot for someone\n") {
+	if !strings.Contains(out, " · sent by Intake Bot for someone\n") {
 		t.Fatalf("an unreadable caller id must not read as 'for you':\n%s", out)
 	}
 }
@@ -184,7 +184,7 @@ func TestConversationHistoryMarkSitsUnderItsMessage4176(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, "[2] user t2\nmarked\n  sent by Intake Bot for you\n\n") {
+	if !strings.Contains(out, "[2] user t2 · sent by Intake Bot for you\n  marked\n\n") {
 		t.Fatalf("the mark must follow its own message's content directly:\n%q", out)
 	}
 }

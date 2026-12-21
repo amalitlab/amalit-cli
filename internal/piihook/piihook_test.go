@@ -264,6 +264,7 @@ func TestParallelCallsLoseNothingAndSendNothingTwice(t *testing.T) {
 		wg.Wait()
 	}
 	parallel(20, "a")
+	f.read("x") // takes in what a call set aside while the queue was locked
 	if q := f.stored(t); len(q.Rows) != 20 || q.Gap.Count != 20 {
 		t.Fatalf("queued %d rows, gap %d", len(q.Rows), q.Gap.Count)
 	}
@@ -274,7 +275,13 @@ func TestParallelCallsLoseNothingAndSendNothingTwice(t *testing.T) {
 		return access(ctx, r)
 	}
 	parallel(8, "b")
-	f.read("x")
+	// One run sends a bounded part, and fewer on a slow machine.
+	for range 20 {
+		f.read("x")
+		if q := f.stored(t); q.empty() {
+			break
+		}
+	}
 	seen := map[string]int{}
 	for _, r := range f.rows {
 		seen[r.Path]++
@@ -544,7 +551,8 @@ func TestTheLastListAppliesWhileItCannotBeRead(t *testing.T) {
 
 func TestDamagedFilesAreReplaced(t *testing.T) {
 	f := newFake(t)
-	for _, name := range []string{cacheFile, queueFile} {
+	const aside = "hadron-pii-missed-1.json"
+	for _, name := range []string{cacheFile, queueFile, aside} {
 		if err := os.WriteFile(filepath.Join(f.Dir, name), []byte("{"), 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -555,6 +563,9 @@ func TestDamagedFilesAreReplaced(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(f.Dir, queueFile)); !os.IsNotExist(err) {
 		t.Fatalf("the damaged queue is still there: %v", err)
+	}
+	if names := f.files(t); len(names) != 0 {
+		t.Fatalf("the damaged file is still there: %v", names)
 	}
 }
 
@@ -602,16 +613,109 @@ func TestOneRunIsBoundedWhileTheFilesAreLocked(t *testing.T) {
 			if err := lk.Lock(); err != nil {
 				t.Fatal(err)
 			}
-			defer func() { _ = lk.Unlock() }()
+			defer func() {
+				_ = lk.Unlock()
+				f.read("x")
+				if q := f.stored(t); len(q.Rows) != 6 || q.Gap.Count != 6 {
+					t.Errorf("after the lock: %d rows, gap %d", len(q.Rows), q.Gap.Count)
+				}
+			}()
 			start := time.Now()
 			f.Record(context.Background(), Call{Tool: "Read", Cwd: "/wt", Paths: []string{"d/1", "d/2", "d/3", "d/4", "d/5", "d/6"}})
 			if took := time.Since(start); took > 8*time.Second {
 				t.Errorf("took %v", took)
 			}
-			if log := f.logged(t); !strings.Contains(log, "6 access row(s) were lost") {
+			if log := f.logged(t); !strings.Contains(log, "6 access row(s) were set aside") || strings.Contains(log, "were lost") {
 				t.Errorf("log = %s", log)
 			}
 		})
+	}
+}
+
+// held records one access while another process holds the queue's lock for
+// longer than the hook waits (cli#4254).
+func (f *fake) held(t *testing.T, path string) {
+	t.Helper()
+	lk := flock.New(filepath.Join(f.Dir, lockFile))
+	if err := lk.Lock(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = lk.Unlock() }()
+	f.read(path)
+}
+
+// files are the names in the hook's directory that hold missed rows.
+func (f *fake) files(t *testing.T) (names []string) {
+	t.Helper()
+	all, err := os.ReadDir(f.Dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range all {
+		if strings.HasPrefix(e.Name(), "hadron-pii-missed-") {
+			names = append(names, e.Name())
+		}
+	}
+	return names
+}
+
+// cli#4254: a lock held past the wait does not lose the access. It is sent once
+// the lock is free, and counted in the gap row, whether the post failed for now
+// or for good.
+func TestAContendedLockLosesNoAccess(t *testing.T) {
+	if testing.Short() {
+		t.Skip("waits for a lock")
+	}
+	for name, c := range map[string]struct {
+		err  error
+		rows int
+	}{
+		"the server is down":          {errors.New("down"), 1},
+		"the server refuses for good": {&Refusal{Code: "BAD_USER_INPUT"}, 0},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			f := newFake(t)
+			f.read("x") // reads the list while the files are free
+			f.err = c.err
+			f.held(t, "d/a")
+			files := f.files(t)
+			if len(files) != 1 {
+				t.Fatalf("set aside: %v; log %q", files, f.logged(t))
+			}
+			if fi, err := os.Stat(filepath.Join(f.Dir, files[0])); err != nil || fi.Mode().Perm() != 0o600 {
+				t.Fatalf("%v %v", fi, err)
+			}
+			f.pass(time.Hour, nil)
+			f.read("x")
+			if len(f.rows) != c.rows || len(f.gaps) != 1 || f.gaps[0].Count != 1 {
+				t.Fatalf("rows %v gaps %v", f.rows, f.gaps)
+			}
+			f.read("x")
+			if len(f.rows) != c.rows || len(f.gaps) != 1 || len(f.files(t)) != 0 {
+				t.Fatalf("sent again: rows %v gaps %v files %v", f.rows, f.gaps, f.files(t))
+			}
+		})
+	}
+}
+
+// What was set aside follows the queue's rule: another worker never sends it.
+func TestWhatWasSetAsideIsNotSentByAnotherWorker(t *testing.T) {
+	if testing.Short() {
+		t.Skip("waits for a lock")
+	}
+	f := newFake(t)
+	f.read("x")
+	f.err = errors.New("down")
+	f.held(t, "d/a")
+	f.pass(time.Hour, nil)
+	f.WorkerID, f.SessionID = "w2", "s2"
+	f.read("x")
+	if len(f.rows) != 0 || len(f.gaps) != 0 || len(f.files(t)) != 0 {
+		t.Fatalf("rows %v gaps %v files %v", f.rows, f.gaps, f.files(t))
+	}
+	if !strings.Contains(f.logged(t), "another App, worker or server") {
+		t.Fatalf("log %q", f.logged(t))
 	}
 }
 

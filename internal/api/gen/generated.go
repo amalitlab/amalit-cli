@@ -18201,6 +18201,186 @@ func (v *AgentTaskListUnresolvedResponse) GetAgentTasksPage() *AgentTaskListUnre
 	return v.AgentTasksPage
 }
 
+// AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreview includes the requested fields of the GraphQL type AgentTaskMatchPreview.
+// The GraphQL type's documentation follows.
+//
+// #6431 (hrn:node:hadronmemory.com:specs:cor:agt:060:10): a snapshot of who a match on request would pick. Not stored; a later create can pick another worker.
+type AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreview struct {
+	// When the snapshot was taken.
+	TakenAt string `json:"takenAt"`
+	// With distinctAssignees, the first task whose failed match would refuse the whole real call (TASK_MATCH_FAILED), which then creates nothing. Null when it would go through, and always null without distinctAssignees, where a failed match only marks its own task.
+	Refusal *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewRefusal `json:"refusal"`
+	// One answer per task of the call, in list order.
+	Items []*AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem `json:"items"`
+}
+
+// GetTakenAt returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreview.TakenAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreview) GetTakenAt() string {
+	return v.TakenAt
+}
+
+// GetRefusal returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreview.Refusal, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreview) GetRefusal() *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewRefusal {
+	return v.Refusal
+}
+
+// GetItems returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreview.Items, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreview) GetItems() []*AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem {
+	return v.Items
+}
+
+// AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem includes the requested fields of the GraphQL type AgentTaskMatchPreviewItem.
+type AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem struct {
+	// The task's 1-based position.
+	Position int `json:"position"`
+	// True for a task that names its assignee: nothing is matched, so pick and failureReason are null and candidates is empty.
+	Named bool `json:"named"`
+	// Why the match would fail, as in AgentTaskMatchFailure.reason. Null when there is a pick.
+	FailureReason *string `json:"failureReason"`
+	// The worker the match would pick, or null when it would fail.
+	Pick *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick `json:"pick"`
+	// Every other candidate: the App's workers of the asked roles, within the team when one is named; retired ones too when none is.
+	Candidates []*AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate `json:"candidates"`
+}
+
+// GetPosition returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem.Position, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem) GetPosition() int {
+	return v.Position
+}
+
+// GetNamed returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem.Named, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem) GetNamed() bool {
+	return v.Named
+}
+
+// GetFailureReason returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem.FailureReason, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem) GetFailureReason() *string {
+	return v.FailureReason
+}
+
+// GetPick returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem.Pick, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem) GetPick() *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick {
+	return v.Pick
+}
+
+// GetCandidates returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem.Candidates, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItem) GetCandidates() []*AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate {
+	return v.Candidates
+}
+
+// AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate includes the requested fields of the GraphQL type AgentTaskMatchPreviewCandidate.
+type AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate struct {
+	Name     string `json:"name"`
+	WorkerId string `json:"workerId"`
+	// Free and eligible now, but ranked after the pick (or left because the creator is under a stop signal). It then has no reason.
+	Eligible bool `json:"eligible"`
+	// Every reason it is out, in the enum's declared order. HOLDS_TASK counts the tasks that other items of this call would give it
+	// when distinctAssignees is not set. Empty on an eligible candidate, and on one that is out for a condition no value names.
+	Reasons []AgentTaskMatchSkipReason `json:"reasons"`
+	// With TAKEN_IN_BATCH, the position of the task that has it (a named assignee may stand later in the list). Null otherwise.
+	TakenByPosition *int `json:"takenByPosition"`
+}
+
+// GetName returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate.Name, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate) GetName() string {
+	return v.Name
+}
+
+// GetWorkerId returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate.WorkerId, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate) GetWorkerId() string {
+	return v.WorkerId
+}
+
+// GetEligible returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate.Eligible, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate) GetEligible() bool {
+	return v.Eligible
+}
+
+// GetReasons returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate.Reasons, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate) GetReasons() []AgentTaskMatchSkipReason {
+	return v.Reasons
+}
+
+// GetTakenByPosition returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate.TakenByPosition, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemCandidatesAgentTaskMatchPreviewCandidate) GetTakenByPosition() *int {
+	return v.TakenByPosition
+}
+
+// AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick includes the requested fields of the GraphQL type AgentTaskMatchPreviewPick.
+type AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick struct {
+	Name     string `json:"name"`
+	WorkerId string `json:"workerId"`
+	// The model family it would run the task as.
+	Family string `json:"family"`
+	// It has a live session now.
+	Live bool `json:"live"`
+	// It has no open session, so a host would start it (hrn:node:hadronmemory.com:specs:cor:agt:070:08).
+	NeedsHostStart bool `json:"needsHostStart"`
+}
+
+// GetName returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick.Name, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick) GetName() string {
+	return v.Name
+}
+
+// GetWorkerId returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick.WorkerId, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick) GetWorkerId() string {
+	return v.WorkerId
+}
+
+// GetFamily returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick.Family, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick) GetFamily() string {
+	return v.Family
+}
+
+// GetLive returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick.Live, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick) GetLive() bool {
+	return v.Live
+}
+
+// GetNeedsHostStart returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick.NeedsHostStart, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewItemsAgentTaskMatchPreviewItemPickAgentTaskMatchPreviewPick) GetNeedsHostStart() bool {
+	return v.NeedsHostStart
+}
+
+// AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewRefusal includes the requested fields of the GraphQL type AgentTaskMatchPreviewRefusal.
+type AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewRefusal struct {
+	// The task's 1-based position.
+	Position int `json:"position"`
+	// The match's failure reason, as in AgentTaskMatchFailure.reason.
+	Reason string `json:"reason"`
+}
+
+// GetPosition returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewRefusal.Position, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewRefusal) GetPosition() int {
+	return v.Position
+}
+
+// GetReason returns AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewRefusal.Reason, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreviewRefusal) GetReason() string {
+	return v.Reason
+}
+
+// AgentTaskMatchPreviewResponse is returned by AgentTaskMatchPreview on success.
+type AgentTaskMatchPreviewResponse struct {
+	// #6431 (hrn:node:hadronmemory.com:specs:cor:agt:060:10, a preview of the match; Proposed): who createAgentTask(match: true), or a
+	// createAgentTasks call whose tasks ask for a match, would pick, and why every other candidate is out. It writes nothing: no task,
+	// event, mark, reservation or assignment, and it waits for none. The answer is a SNAPSHOT at takenAt and is not stored: a create
+	// a moment later can pick another worker. It is not the one attempt of a match on request.
+	//
+	// tasks (1 to 25) and distinctAssignees mean what they mean on createAgentTasks; one task previews a single create. A task that
+	// names no assignee is matched; one that does only takes its worker. The gates and refusals are the create's, in the create's
+	// order, each with extensions.position: an App you may not create in is APP_NOT_FOUND, like an absent one, and nothing about the
+	// roster is read before every task passed. A failed match is not a refusal: every task is answered, and refusal says whether the
+	// real call would be refused. TEAM_READ_BUSY (retryable) when the store is too busy to answer in time.
+	PreviewAgentTaskMatch *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreview `json:"previewAgentTaskMatch"`
+}
+
+// GetPreviewAgentTaskMatch returns AgentTaskMatchPreviewResponse.PreviewAgentTaskMatch, and is useful for accessing the field via an interface.
+func (v *AgentTaskMatchPreviewResponse) GetPreviewAgentTaskMatch() *AgentTaskMatchPreviewPreviewAgentTaskMatchAgentTaskMatchPreview {
+	return v.PreviewAgentTaskMatch
+}
+
 // Why a failed match skipped a candidate (#3816, V21). Closed and additive: values are added, never renamed.
 // FAMILY_UNAVAILABLE: none of the worker's families that the task allows is available in the App (all of its families, when the task allows none of them).
 // STOP_SIGNAL names a matcher condition V21 lacked. There is no value for a bound, quiet worker: hadron-server#3815 removes that exclusion.
@@ -95275,6 +95455,56 @@ func (v *PreviewAgentScheduleResponse) GetPreviewAgentSchedule() *PreviewAgentSc
 	return v.PreviewAgentSchedule
 }
 
+// #6431 (hrn:node:hadronmemory.com:specs:cor:agt:060:10): one task of previewAgentTaskMatch: the fields of a create that decide its
+// match, or whether the create is refused. Each means what it means on CreateAgentTaskInput and CreateAgentTasksItemInput.
+type PreviewAgentTaskMatchItemInput struct {
+	// Name it to preview a batch some of whose tasks name their assignee: the task is not matched, and its worker is taken.
+	Assignee *AgentTaskPartyInput `json:"assignee,omitempty"`
+	// A task with an open blocker cannot be matched, so it is refused BAD_USER_INPUT, as on a create.
+	BlockedBy            []string             `json:"blockedBy,omitempty"`
+	BlockedByPositions   []int                `json:"blockedByPositions,omitempty"`
+	CloseSessionWhenDone *bool                `json:"closeSessionWhenDone,omitempty"`
+	Owner                *AgentTaskPartyInput `json:"owner,omitempty"`
+	ParentTaskRef        *string              `json:"parentTaskRef,omitempty"`
+	// Never changes the pick; needs the assigner authority, as on a create.
+	Priority     *int                        `json:"priority,omitempty"`
+	Requirements *AgentTaskRequirementsInput `json:"requirements,omitempty"`
+	RunSettings  *AgentTaskRunSettingsInput  `json:"runSettings,omitempty"`
+}
+
+// GetAssignee returns PreviewAgentTaskMatchItemInput.Assignee, and is useful for accessing the field via an interface.
+func (v *PreviewAgentTaskMatchItemInput) GetAssignee() *AgentTaskPartyInput { return v.Assignee }
+
+// GetBlockedBy returns PreviewAgentTaskMatchItemInput.BlockedBy, and is useful for accessing the field via an interface.
+func (v *PreviewAgentTaskMatchItemInput) GetBlockedBy() []string { return v.BlockedBy }
+
+// GetBlockedByPositions returns PreviewAgentTaskMatchItemInput.BlockedByPositions, and is useful for accessing the field via an interface.
+func (v *PreviewAgentTaskMatchItemInput) GetBlockedByPositions() []int { return v.BlockedByPositions }
+
+// GetCloseSessionWhenDone returns PreviewAgentTaskMatchItemInput.CloseSessionWhenDone, and is useful for accessing the field via an interface.
+func (v *PreviewAgentTaskMatchItemInput) GetCloseSessionWhenDone() *bool {
+	return v.CloseSessionWhenDone
+}
+
+// GetOwner returns PreviewAgentTaskMatchItemInput.Owner, and is useful for accessing the field via an interface.
+func (v *PreviewAgentTaskMatchItemInput) GetOwner() *AgentTaskPartyInput { return v.Owner }
+
+// GetParentTaskRef returns PreviewAgentTaskMatchItemInput.ParentTaskRef, and is useful for accessing the field via an interface.
+func (v *PreviewAgentTaskMatchItemInput) GetParentTaskRef() *string { return v.ParentTaskRef }
+
+// GetPriority returns PreviewAgentTaskMatchItemInput.Priority, and is useful for accessing the field via an interface.
+func (v *PreviewAgentTaskMatchItemInput) GetPriority() *int { return v.Priority }
+
+// GetRequirements returns PreviewAgentTaskMatchItemInput.Requirements, and is useful for accessing the field via an interface.
+func (v *PreviewAgentTaskMatchItemInput) GetRequirements() *AgentTaskRequirementsInput {
+	return v.Requirements
+}
+
+// GetRunSettings returns PreviewAgentTaskMatchItemInput.RunSettings, and is useful for accessing the field via an interface.
+func (v *PreviewAgentTaskMatchItemInput) GetRunSettings() *AgentTaskRunSettingsInput {
+	return v.RunSettings
+}
+
 // PreviewAutomationResponse is returned by PreviewAutomation on success.
 type PreviewAutomationResponse struct {
 	// #1719: review exact automation graph bytes and digest. triggerRef is the trigger row ID; MANUAL uses the origin AppRun ID. Only its run-as user or the manager of an App-only trigger may preview.
@@ -162625,6 +162855,22 @@ func (v *__AgentTaskListUnresolvedInput) GetTagsAny() []string { return v.TagsAn
 // GetText returns __AgentTaskListUnresolvedInput.Text, and is useful for accessing the field via an interface.
 func (v *__AgentTaskListUnresolvedInput) GetText() *string { return v.Text }
 
+// __AgentTaskMatchPreviewInput is used internally by genqlient
+type __AgentTaskMatchPreviewInput struct {
+	AppRef            string                            `json:"appRef"`
+	DistinctAssignees *bool                             `json:"distinctAssignees,omitempty"`
+	Tasks             []*PreviewAgentTaskMatchItemInput `json:"tasks,omitempty"`
+}
+
+// GetAppRef returns __AgentTaskMatchPreviewInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__AgentTaskMatchPreviewInput) GetAppRef() string { return v.AppRef }
+
+// GetDistinctAssignees returns __AgentTaskMatchPreviewInput.DistinctAssignees, and is useful for accessing the field via an interface.
+func (v *__AgentTaskMatchPreviewInput) GetDistinctAssignees() *bool { return v.DistinctAssignees }
+
+// GetTasks returns __AgentTaskMatchPreviewInput.Tasks, and is useful for accessing the field via an interface.
+func (v *__AgentTaskMatchPreviewInput) GetTasks() []*PreviewAgentTaskMatchItemInput { return v.Tasks }
+
 // __AgentTaskParkInput is used internally by genqlient
 type __AgentTaskParkInput struct {
 	TaskId string `json:"taskId"`
@@ -185072,6 +185318,73 @@ func AgentTaskListUnresolvedCursor(
 	}
 
 	data_ = &AgentTaskListUnresolvedCursorResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by AgentTaskMatchPreview.
+const AgentTaskMatchPreview_Operation = `
+query AgentTaskMatchPreview ($appRef: ID!, $distinctAssignees: Boolean, $tasks: [PreviewAgentTaskMatchItemInput!]!) {
+	previewAgentTaskMatch(appRef: $appRef, distinctAssignees: $distinctAssignees, tasks: $tasks) {
+		takenAt
+		refusal {
+			position
+			reason
+		}
+		items {
+			position
+			named
+			failureReason
+			pick {
+				name
+				workerId
+				family
+				live
+				needsHostStart
+			}
+			candidates {
+				name
+				workerId
+				eligible
+				reasons
+				takenByPosition
+			}
+		}
+	}
+}
+`
+
+// cli#3820 (hadron-server#6431, cor:agt:060:10): `team task create --dry-run`.
+// Read-only: the server answers who the matcher would pick for each task and why
+// every other candidate is out, and writes nothing. $distinctAssignees is
+// omitempty like the create's, so an unset flag sends no key at all; so are the
+// item fields below: the server asks for assigner authority when priority or
+// blockedBy is merely PRESENT, so an unset one must be absent, not null (local F1).
+func AgentTaskMatchPreview(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	distinctAssignees *bool,
+	tasks []*PreviewAgentTaskMatchItemInput,
+) (data_ *AgentTaskMatchPreviewResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentTaskMatchPreview",
+		Query:  AgentTaskMatchPreview_Operation,
+		Variables: &__AgentTaskMatchPreviewInput{
+			AppRef:            appRef,
+			DistinctAssignees: distinctAssignees,
+			Tasks:             tasks,
+		},
+	}
+
+	data_ = &AgentTaskMatchPreviewResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

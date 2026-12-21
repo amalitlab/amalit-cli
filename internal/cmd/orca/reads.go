@@ -75,7 +75,7 @@ func (g graphReads) Workers(ctx context.Context) ([]Worker, error) {
 }
 
 func (g graphReads) Subscriptions(ctx context.Context) (map[string][]terminalstatus.Ticker, error) {
-	resp, err := gen.ListTickers(ctx, ticker.Optional(g.client), g.app)
+	resp, err := gen.ListTickers(ctx, ticker.WithoutNewerEventFields(g.client), g.app)
 	if err != nil {
 		return nil, api.MapError(err)
 	}

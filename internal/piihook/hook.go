@@ -8,6 +8,8 @@ package piihook
 import (
 	"context"
 	"errors"
+	"io/fs"
+	"os"
 	"time"
 
 	"github.com/gofrs/flock"
@@ -101,7 +103,10 @@ func (h *Hook) Record(ctx context.Context, c Call) {
 		for _, p := range paths {
 			rows = append(rows, Row{SessionID: h.SessionID, Harness: h.Harness, Tool: c.Tool, Path: p, Revision: list.Revision})
 		}
-		h.post(ctx, s, rows)
+		// With the queue locked there is nothing to gain from waiting for it again.
+		if !h.post(ctx, s, rows) {
+			return
+		}
 	}
 	h.drain(ctx, s)
 }
@@ -164,17 +169,54 @@ func (h *Hook) owns(q *queue) bool {
 // queue changes the queue of this server, App and worker. One another left in
 // the same worktree is dropped: its rows are not this session's to send.
 func (h *Hook) queue(ctx context.Context, s store, fn func(*queue)) error {
-	return s.changeQueue(ctx, func(q *queue) {
+	return s.changeQueue(ctx, func(q *queue) func() {
 		if !h.owns(q) && !q.empty() {
 			s.log("dropped %d unsent row(s) of another App, worker or server", len(q.Rows))
 			*q = queue{}
 		}
 		q.Server, q.AppID, q.WorkerID = h.Server, h.AppID, h.WorkerID
+		taken := h.takeIn(s, q)
 		if n := q.trim(h.Now()); n > 0 {
 			s.log("dropped %d unsent row(s): over %s old or over %d rows", n, MissedRowRetryWindow, maxQueuedRows)
 		}
 		fn(q)
+		// Only now that the queue holds them: a run that dies before this
+		// takes them in again, which counts twice rather than not at all.
+		return func() {
+			for _, name := range taken {
+				_ = os.Remove(s.path(name))
+			}
+		}
 	})
+}
+
+// takeIn adds to q what runs set aside while it was locked, after what it
+// holds already: a drain removes the row it sent from the front. It returns the
+// files that are done with.
+func (h *Hook) takeIn(s store, q *queue) (done []string) {
+	for _, name := range s.aside() {
+		var a queue
+		if err := s.read(name, &a); err != nil {
+			var io *fs.PathError
+			if !errors.As(err, &io) {
+				s.log("a file of set-aside rows was damaged and was discarded")
+				done = append(done, name)
+			}
+			continue
+		}
+		done = append(done, name)
+		if !h.owns(&a) {
+			s.log("dropped %d unsent row(s) of another App, worker or server", len(a.Rows))
+			continue
+		}
+		for _, w := range a.Rows {
+			q.NextID++
+			w.ID = q.NextID
+			q.Rows = append(q.Rows, w)
+		}
+		q.Gap.merge(a.Gap)
+	}
+	return done
 }
 
 // waits reports whether the queue is inside its backoff. A time further off
@@ -203,8 +245,9 @@ func (h *Hook) save(ctx context.Context, s store, fn func(*queue)) error {
 	return h.queue(context.WithoutCancel(ctx), s, fn)
 }
 
-// post sends the rows of one call, and queues those it could not send.
-func (h *Hook) post(ctx context.Context, s store, rows []Row) {
+// post sends the rows of one call, and queues those it could not send. It
+// reports false when the queue stayed locked and they were set aside.
+func (h *Hook) post(ctx context.Context, s store, rows []Row) bool {
 	type miss struct {
 		at    time.Time
 		row   Row
@@ -234,9 +277,9 @@ func (h *Hook) post(ctx context.Context, s store, rows []Row) {
 		missed = append(missed, m)
 	}
 	if len(missed) == 0 {
-		return
+		return true
 	}
-	err := h.save(ctx, s, func(q *queue) {
+	add := func(q *queue) {
 		for _, m := range missed {
 			q.Gap.add(m.at)
 			if m.retry {
@@ -244,6 +287,9 @@ func (h *Hook) post(ctx context.Context, s store, rows []Row) {
 				q.Rows = append(q.Rows, waiting{ID: q.NextID, At: m.at, Row: m.row})
 			}
 		}
+	}
+	err := h.save(ctx, s, func(q *queue) {
+		add(q)
 		if n := q.trim(h.Now()); n > 0 {
 			s.log("dropped %d unsent row(s): over %s old or over %d rows", n, MissedRowRetryWindow, maxQueuedRows)
 		}
@@ -251,16 +297,25 @@ func (h *Hook) post(ctx context.Context, s store, rows []Row) {
 			q.failed(down, h.Now())
 		}
 	})
+	if errors.Is(err, errLocked) {
+		a := queue{Server: h.Server, AppID: h.AppID, WorkerID: h.WorkerID}
+		add(&a)
+		if err = s.setAside(a); err == nil {
+			s.log("%d access row(s) were set aside: the queue was locked", len(missed))
+			return false
+		}
+	}
 	if err != nil {
 		s.log("%d access row(s) were lost: the queue could not be saved", len(missed))
 	}
+	return true
 }
 
 // drain sends what waits, oldest first, and then the gap row. One process does
 // it at a time, so no row is sent twice.
 func (h *Hook) drain(ctx context.Context, s store) {
 	var q queue
-	if s.read(queueFile, &q) == nil && q.empty() {
+	if s.read(queueFile, &q) == nil && q.empty() && len(s.aside()) == 0 {
 		return
 	}
 	lk := flock.New(s.path(drainFile), flock.SetPermissions(0o600))

@@ -11,12 +11,16 @@ import (
 // because a running turn read as idle lets delivery type into a working agent.
 
 // proseRows are rows that must not read as a running timer. The first two are
-// quoted from the issue; the third has the issue's shape ("(3b and 3c)" for the
-// paren-digit half, a digit and an "s" elsewhere) and is red on the old match.
+// quoted from the issue. The third is captured: a wrapped prose line from a
+// Claude worker's screen on orca1 (Hugo's scan of 150 live screens, cli#4228
+// item 3), with "(3b and 3c)" for the paren-digit half and "9 s" in "#7099
+// stays" for the digit-and-s half; it is red on the old match. The scanner
+// passed it through squash, so the original screen's whitespace is not
+// preserved.
 var proseRows = map[string]string{
 	"31 passed, 1 skipped": "  - Branch: CI is green (31 passed, 1 skipped). The branch is not behind main, and its head is the one reviewed.",
 	"(1472 s) prose":       "  - The replay took (1472 s) end to end on the shared host.",
-	"(3b and 3c)":          "  - Slices (3b and 3c) were merged as one change, 2 skipped by design.",
+	"(3b and 3c)":          "logan/7099-otel-3a branch. #7099 stays open for the database-span and metrics slices (3b and 3c), which are on hold under",
 }
 
 // claudeProseScreen is a completed turn: reply prose, an optional completion

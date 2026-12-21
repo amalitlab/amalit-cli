@@ -3,11 +3,13 @@ package edge
 // Edge-create advice (cli#3927, hadron-server#378; cor:dmo:060:03): createEdge may
 // SUCCEED with the warning edge.create.reverse-exists when an edge with the same
 // name already points the other way. The warning's own `edgeUrn` field names that
-// existing link. Text mode prints it on stderr after the unchanged receipt;
-// --json adds an always-present `warnings` array beside the edge (`[]` when the
-// server sent none, an older one included). The server's code and text are shown
-// verbatim, unknown codes included; the exit code is unchanged, and a refused
-// create shows no warning, because nothing is shown after an error.
+// existing link. Both modes print it on stderr after the unchanged receipt, as
+// nodewarnings.go does (cli#4222); --json also has an always-present `warnings`
+// array beside the edge (`[]` when the server sent none, an older one included).
+// Unknown codes are shown too. The array carries the server's code and text as
+// sent; the stderr line passes them through output.SafeCell. The exit code is
+// unchanged, and a refused create shows no warning, because nothing is shown
+// after a refusal.
 
 import (
 	"fmt"
@@ -48,7 +50,7 @@ func edgeWarningsFor(sink *api.WarningSink, key string) []edgeWarningDTO {
 func writeEdgeWarnings(f *cmdutil.Factory, warnings []edgeWarningDTO) {
 	for _, w := range warnings {
 		line := fmt.Sprintf("warning: [%s] %s", output.SafeCell(w.Code), output.SafeCell(w.Text))
-		if w.EdgeURN != nil {
+		if w.EdgeURN != nil && *w.EdgeURN != "" {
 			line += fmt.Sprintf(" (existing link: %s)", output.SafeCell(*w.EdgeURN))
 		}
 		_, _ = fmt.Fprintln(f.IOStreams.ErrOut, line)

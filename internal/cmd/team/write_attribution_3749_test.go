@@ -2,6 +2,7 @@ package team
 
 import (
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/vektah/gqlparser/v2"
@@ -40,5 +41,36 @@ func TestEveryClaimTakingMutationCarriesTheSession3749(t *testing.T) {
 	}
 	if doors < 10 {
 		t.Fatalf("found %d claim-taking mutations: the derivation reads nothing", doors)
+	}
+}
+
+// cli#4212: a mutation the server judges differently for a worker session (the passkey-confirmed doors answer
+// PASSKEY_CONFIRMATION_UNAVAILABLE / WORKER_SESSION) must carry the session, or the server sees the holder and stages
+// a request for them. Derived from the snapshot's own descriptions, so a door that gains the sentence fails until listed.
+func TestEveryPasskeyConfirmedDoorCarriesTheSession4212(t *testing.T) {
+	raw, err := os.ReadFile("../../../schema/schema.graphql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	schema, gerr := gqlparser.LoadSchema(&ast.Source{Name: "schema.graphql", Input: string(raw)})
+	if gerr != nil {
+		t.Fatal(gerr)
+	}
+	doors := 0
+	for _, field := range schema.Mutation.Fields {
+		if !strings.Contains(field.Description, "PASSKEY_CONFIRMATION_UNAVAILABLE") {
+			continue
+		}
+		doors++
+		if !appLessWriteField(field.Name) {
+			t.Errorf("%s answers PASSKEY_CONFIRMATION_UNAVAILABLE but is not an App-less door (appLessWriteField)", field.Name)
+		}
+		if !authoredWriteField(field.Name) {
+			t.Errorf("%s answers PASSKEY_CONFIRMATION_UNAVAILABLE to a worker session but is not in authoredWriteField", field.Name)
+		}
+	}
+	// 5 = createUserApiKey, deleteUser, addOrgMember, updateOrgMember, createUserInvitation (the snapshot at cli#4212).
+	if doors < 5 {
+		t.Fatalf("found %d passkey-confirmed doors, want at least 5: the derivation reads nothing", doors)
 	}
 }
