@@ -481,12 +481,18 @@ const (
 )
 
 var (
-	// spinnerClock (cli#4196): the elapsed timer a running spinner draws as the
-	// FIRST thing inside its parenthesis, units attached to their digits:
-	// "(12s · …)", "(5m 55s · ↓ 15.6k tokens)", "(1h 2m 3s)". Prose that merely
-	// holds a "(" + digit and a digit + "s" somewhere ("(31 passed, 1 skipped)",
-	// "(1472 s)") is not a timer.
-	spinnerClock  = regexp.MustCompile(`[（(]\s*(?:\d+h\s*)?(?:\d+m\s*)?\d+s\b`)
+	// spinnerClock (cli#4196): the elapsed timer a running spinner draws inside
+	// its parenthesis, units attached to their digits and the whole token
+	// delimited: "(12s · …)", "(5m 55s · ↓ 15.6k tokens)", "(1h 2m 3s)",
+	// "(12.5s)", "(2 agents · 12s)". The parenthesis still opens on a digit, as
+	// it always did (a row such as "(running a hook · 0s)" stays unrecognized,
+	// pinned by the manual-mode fixtures), but the timer may follow other
+	// tokens, so a client that puts one before it is still running. Prose
+	// that merely holds a "(" + digit and a digit + "s" somewhere
+	// ("(31 passed, 1 skipped)", "(1472 s)") is not a timer. A parenthesis
+	// that really holds a timer-shaped token in prose ("(30s timeout)") still
+	// reads as running: the failure we accept is busy, never idle.
+	spinnerClock  = regexp.MustCompile(`[（(](?:\d[^()（）]*?\b)?(?:\d+h\s*)?(?:\d+m\s*)?\d+(?:\.\d+)?s\b`)
 	spinnerDone   = regexp.MustCompile(`(?i)done`)
 	spinnerWorked = regexp.MustCompile(`(?i)worked for`)
 	callingTool   = regexp.MustCompile(`(?i)^calling [a-z]`)
