@@ -414,3 +414,12 @@ func TestMemorySourceNamesTheFolderThatAnswered4209(t *testing.T) {
 		}
 	}
 }
+
+func TestConfigFileLabel4209(t *testing.T) {
+	if got := configFileLabel("/r/.hadron/config.json"); got != ".hadron/config.json" {
+		t.Errorf("hadron: %q", got)
+	}
+	if got := configFileLabel("/r/.amalit/config.json"); got != ".amalit/config.json" {
+		t.Errorf("amalit: %q", got)
+	}
+}

@@ -510,3 +510,12 @@ func reportMemorySource(f *cmdutil.Factory, rm resolvedMemory) {
 	}
 	fmt.Fprintf(f.IOStreams.ErrOut, "using memory %s (%s)\n", rm.raw, rm.source)
 }
+
+// configFileLabel names the per-repo config that answered: .hadron/config.json
+// when it came from the fallback folder, else .amalit/config.json (cli#4209).
+func configFileLabel(file string) string {
+	if file != "" && filepath.Base(filepath.Dir(file)) == repoconfig.LegacyDir {
+		return ".hadron/config.json"
+	}
+	return ".amalit/config.json"
+}

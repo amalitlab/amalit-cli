@@ -57,7 +57,7 @@ func resolveRouteModel(cmd *cobra.Command, flagValue string) (routeModel, error)
 		return "", exitcode.Newf(exitcode.Usage, "%s does not parse, so %s cannot be read: %v", cfg.Path, routeModelConfigKey, cfg.Err)
 	}
 	if cfg.RouteModel != "" {
-		return parseRouteModel(cfg.RouteModel, routeModelConfigKey+" in .amalit/config.json")
+		return parseRouteModel(cfg.RouteModel, routeModelConfigKey+" in "+configFileLabel(cfg.File))
 	}
 	return modelMirrored, nil
 }

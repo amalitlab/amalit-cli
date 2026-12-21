@@ -164,10 +164,10 @@ func resolveCoordsTraced(pc projectChat, nodeFlag, memoryFlag, messagesLocFlag s
 		return Coords{Memory: memory, MessagesLoc: loc}, tr, nil
 	}
 	if memoryAt < 0 {
-		return Coords{}, tr, exitcode.Newf(exitcode.Usage, "no chat — pass --node <message-parent-urn>, or -m/--memory + --messages-loc; or set them (chat.node, or chat.memory + chat.messagesLoc) in .amalit/config.json")
+		return Coords{}, tr, exitcode.Newf(exitcode.Usage, "no chat — pass --node <message-parent-urn>, or -m/--memory + --messages-loc; or set them (chat.node, or chat.memory + chat.messagesLoc) in the repo's config.json (.amalit/, or .hadron/ in a repo that has only that)")
 	}
 	if locAt < 0 {
-		return Coords{}, tr, exitcode.Newf(exitcode.Usage, "no message location — pass --messages-loc <prefix> (or use --node <urn>), set AMALIT_CHAT_MESSAGES_LOC, or add chat.messagesLoc to .amalit/config.json")
+		return Coords{}, tr, exitcode.Newf(exitcode.Usage, "no message location — pass --messages-loc <prefix> (or use --node <urn>), set AMALIT_CHAT_MESSAGES_LOC, or add chat.messagesLoc to the repo's config.json (.amalit/, or .hadron/ in a repo that has only that)")
 	}
 	tr.Inputs[memoryAt].Used, tr.Inputs[locAt].Used = true, true
 	tr.Form = "memory+messagesLoc"
