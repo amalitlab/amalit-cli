@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -497,11 +498,52 @@ func TestUnreadableRequestIsNotRemovedByAHelperRecord4252(t *testing.T) {
 		t.Fatal(err)
 	}
 	st := resetStatus{Version: 1, SessionID: "sess-1", Checkpoint: cpOne, StartedAt: time.Now().UTC(), Outcome: resetCleared}
-	if err := recordClearResult(loc)(st); err != nil {
-		t.Fatal(err)
+	if err := recordClearResult(loc)(st); err == nil {
+		t.Fatal("a request that cannot be read is an error the caller can see, not a silent success")
 	}
 	if _, err := os.Stat(path); err != nil {
 		t.Fatalf("a request that cannot be read is left where it is: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(loc.dir, resetStatusFile)); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("nothing is written over a request that cannot be read: %v", err)
+	}
+}
+
+// The branch with no request standing: the helper's record is written unless the stored one is from a LATER start.
+func TestRecordWithNoRequestWritesUnlessTheStoredRecordIsNewer4252(t *testing.T) {
+	now := time.Now().UTC()
+	for _, tc := range []struct {
+		name   string
+		stored *resetStatus
+		want   string
+	}{
+		{"no record yet", nil, resetCleared},
+		{"an older stored record", &resetStatus{Version: 1, SessionID: "sess-1", Checkpoint: cpOne, StartedAt: now.Add(-time.Hour), Outcome: resetTimeout}, resetCleared},
+		{"the same start", &resetStatus{Version: 1, SessionID: "sess-1", Checkpoint: cpOne, StartedAt: now, Outcome: resetTimeout}, resetCleared},
+		{"a later stored record", &resetStatus{Version: 1, SessionID: "sess-1", Checkpoint: cpTwo, StartedAt: now.Add(time.Hour), Outcome: resetTimeout}, resetTimeout},
+	} {
+		loc := bindingLoc{dir: t.TempDir()}
+		if tc.stored != nil {
+			if err := writeResetStatus(loc, *tc.stored); err != nil {
+				t.Fatal(err)
+			}
+		}
+		st := resetStatus{Version: 1, SessionID: "sess-1", Checkpoint: cpOne, StartedAt: now, Outcome: resetCleared}
+		if err := recordClearResult(loc)(st); err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		if got, _ := readResetStatus(loc); got.Outcome != tc.want {
+			t.Errorf("%s: outcome %q, want %q", tc.name, got.Outcome, tc.want)
+		}
+	}
+}
+
+// A missing request is not an error: it is the helper's normal path.
+func TestMissingRequestIsNotAnErrorForTheHelperRecord4252(t *testing.T) {
+	loc := bindingLoc{dir: t.TempDir()}
+	st := resetStatus{Version: 1, SessionID: "sess-1", Checkpoint: cpOne, StartedAt: time.Now().UTC(), Outcome: resetCleared}
+	if err := recordClearResult(loc)(st); err != nil {
+		t.Fatalf("no request is the normal path: %v", err)
 	}
 }
 

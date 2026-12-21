@@ -187,8 +187,9 @@ func recordClearResult(loc bindingLoc) func(resetStatus) error {
 		return withBindingLockAt(loc, func(h cacheHandle) error {
 			req, ok, rerr := readClearRequest(loc)
 			if rerr != nil {
-				// Whose request it is cannot be told: leave it, and write nothing over it.
-				return nil
+				// Whose request it is cannot be told: leave it, and write nothing over it. The caller discards a failed
+				// record (the request stands and --status says so), so the error is returned for it to see, not hidden.
+				return rerr
 			}
 			if ok {
 				if req.SessionID != st.SessionID || !req.StartedAt.Equal(st.StartedAt) {
