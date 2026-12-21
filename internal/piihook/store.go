@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/gofrs/flock"
@@ -21,6 +22,9 @@ const (
 	logFile   = "hadron-pii-access.log"
 	lockFile  = "hadron-pii-access.lock"
 	drainFile = "hadron-pii-drain.lock"
+	// asidePattern names what a run could not put in the queue because it was
+	// locked: one file per run, so that writing it needs no lock.
+	asidePattern = "hadron-pii-missed-*"
 	// maxLog starts the log again once it is this long.
 	maxLog = 256 << 10
 )
@@ -96,6 +100,9 @@ type store struct {
 
 func (s store) path(name string) string { return filepath.Join(s.dir, name) }
 
+// errLocked says another process kept the files for as long as a run waits.
+var errLocked = errors.New("the hook's files are locked")
+
 // locked runs fn while this process alone changes the files: a harness runs the
 // hooks of parallel tool calls at the same time. It waits for the others until
 // ctx ends, at most lockWait.
@@ -105,7 +112,7 @@ func (s store) locked(ctx context.Context, fn func() error) error {
 	lk := flock.New(s.path(lockFile), flock.SetPermissions(0o600))
 	ok, err := lk.TryLockContext(ctx, 5*time.Millisecond)
 	if err != nil || !ok {
-		return errors.New("the hook's files are locked")
+		return errLocked
 	}
 	defer func() { _ = lk.Unlock() }()
 	return fn()
@@ -126,22 +133,59 @@ func (s store) read(name string, v any) error {
 
 // write replaces a file whole, so a reader never sees half of it.
 func (s store) write(name string, v any) error {
+	tmp, err := s.temp(name+".*.tmp", v)
+	if err != nil {
+		return err
+	}
+	return rename(tmp, s.path(name))
+}
+
+// temp writes v to a new file of the pattern and returns its path.
+func (s store) temp(pattern string, v any) (string, error) {
 	b, err := json.Marshal(v)
 	if err != nil {
-		return err
+		return "", err
 	}
-	f, err := os.CreateTemp(s.dir, name+".*.tmp") // created 0600
+	f, err := os.CreateTemp(s.dir, pattern) // created 0600
 	if err != nil {
-		return err
+		return "", err
 	}
 	_, err = f.Write(b)
-	if err = errors.Join(err, f.Close()); err == nil {
-		err = os.Rename(f.Name(), s.path(name))
-	}
-	if err != nil {
+	if err = errors.Join(err, f.Close()); err != nil {
 		_ = os.Remove(f.Name())
+		return "", err
+	}
+	return f.Name(), nil
+}
+
+// rename moves tmp to name, or removes it when it cannot.
+func rename(tmp, name string) error {
+	err := os.Rename(tmp, name)
+	if err != nil {
+		_ = os.Remove(tmp)
 	}
 	return err
+}
+
+// setAside keeps a queue's additions in a file of their own, which the next run
+// that holds the lock takes in. The file has its name only once it is whole.
+func (s store) setAside(q queue) error {
+	tmp, err := s.temp(asidePattern+".tmp", q)
+	if err != nil {
+		return err
+	}
+	return rename(tmp, strings.TrimSuffix(tmp, ".tmp")+".json")
+}
+
+// aside lists what was set aside and not yet taken in.
+func (s store) aside() (names []string) {
+	entries, _ := os.ReadDir(s.dir)
+	for _, e := range entries {
+		if ok, _ := filepath.Match(asidePattern+".json", e.Name()); ok {
+			names = append(names, e.Name())
+		}
+	}
+	return names
 }
 
 func (s store) readCache() (c cache) {
@@ -160,8 +204,8 @@ func (s store) changeCache(ctx context.Context, fn func(*cache)) {
 }
 
 // changeQueue runs fn on the queue and saves it, or removes the file once
-// nothing is left in it.
-func (s store) changeQueue(ctx context.Context, fn func(*queue)) error {
+// nothing is left in it. What fn returns runs once that is done, still locked.
+func (s store) changeQueue(ctx context.Context, fn func(*queue) (saved func())) error {
 	return s.locked(ctx, func() error {
 		var q queue
 		if err := s.read(queueFile, &q); err != nil {
@@ -172,14 +216,16 @@ func (s store) changeQueue(ctx context.Context, fn func(*queue)) error {
 			q = queue{}
 			s.log("the queue file was damaged and was discarded")
 		}
-		fn(&q)
+		saved := fn(&q)
 		if q.empty() {
 			if err := os.Remove(s.path(queueFile)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 				return err
 			}
-			return nil
+		} else if err := s.write(queueFile, q); err != nil {
+			return err
 		}
-		return s.write(queueFile, q)
+		saved()
+		return nil
 	})
 }
 

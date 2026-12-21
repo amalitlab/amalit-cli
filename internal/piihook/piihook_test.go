@@ -551,7 +551,8 @@ func TestTheLastListAppliesWhileItCannotBeRead(t *testing.T) {
 
 func TestDamagedFilesAreReplaced(t *testing.T) {
 	f := newFake(t)
-	for _, name := range []string{cacheFile, queueFile} {
+	const aside = "hadron-pii-missed-1.json"
+	for _, name := range []string{cacheFile, queueFile, aside} {
 		if err := os.WriteFile(filepath.Join(f.Dir, name), []byte("{"), 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -562,6 +563,9 @@ func TestDamagedFilesAreReplaced(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(f.Dir, queueFile)); !os.IsNotExist(err) {
 		t.Fatalf("the damaged queue is still there: %v", err)
+	}
+	if names := f.files(t); len(names) != 0 {
+		t.Fatalf("the damaged file is still there: %v", names)
 	}
 }
 
