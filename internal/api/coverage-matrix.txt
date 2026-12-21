@@ -730,7 +730,6 @@ Mutation.updateApp(teamDarkWindowSeconds)  gap #3912
 Mutation.updateEdge(type)  gap #4150
 Mutation.updateMemory(orgRef)  excluded not-a-capability: updateMemory accepts only the memory's current organization and refuses any other with USE_TRANSFER_MEMORY_OWNERSHIP; moving a memory is `memory transfer` (transferMemoryOwnership); Proposed class unruled under #1334 (33-row review)
 Mutation.updateNode(input.edges.type)  gap #4150
-Mutation.updateNodes(input.authoredWith)  gap #4129
 Mutation.updateReviewNode(input.edges.type)  gap #4150
 Mutation.updateSpecNode(input.edges.type)  gap #4150
 Mutation.updateTaskNode(input.edges.type)  gap #4150
