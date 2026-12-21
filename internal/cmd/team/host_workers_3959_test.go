@@ -30,6 +30,13 @@ import (
 
 func hostWorkersRun(t *testing.T, server string, args ...string) (string, error) {
 	t.Helper()
+	out, _, err := hostWorkersRunBoth(t, server, args...)
+	return out, err
+}
+
+// hostWorkersRunBoth is hostWorkersRun that also returns stderr.
+func hostWorkersRunBoth(t *testing.T, server string, args ...string) (string, string, error) {
+	t.Helper()
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	if err := os.MkdirAll(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "amalit"), 0o700); err != nil {
 		t.Fatalf("the test config dir: %v", err)
@@ -37,14 +44,14 @@ func hostWorkersRun(t *testing.T, server string, args ...string) (string, error)
 	f := cmdutil.NewFactory()
 	f.ServerFlag = server
 	f.AppFlag = "hrn:app:acme.com:ops"
-	io, out, _ := output.Test()
+	io, out, errOut := output.Test()
 	f.IOStreams = io
 	root := &cobra.Command{Use: "host", SilenceUsage: true, SilenceErrors: true}
 	root.PersistentFlags().BoolVar(&f.JSON, "json", false, "")
 	root.AddCommand(newCmdTeamHostWorkers(f))
 	root.SetArgs(append([]string{"workers"}, args...))
 	err := root.Execute()
-	return out.String(), err
+	return out.String(), errOut.String(), err
 }
 
 func workersPageBody(items []string, total int, hasMore bool) string {
@@ -80,18 +87,40 @@ func regHost(id string, live bool, refreshed, lost string) string {
 	return fmt.Sprintf(`{"hostId":%q,"label":"%s label","family":"glm","live":%t,"refreshedAt":%q,"lostAt":%s}`, id, id, live, refreshed, l)
 }
 
-// cellsOf splits one rendered table line into its cells (two or more spaces apart).
-func cellsOf(line string) []string {
-	return regexp.MustCompile(`\s{2,}`).Split(strings.TrimSpace(line), -1)
-}
-
-// lineWith returns the first line of out that contains sub, or "".
-func lineWith(out, sub string) string {
-	for _, l := range strings.Split(out, "\n") {
-		if strings.Contains(l, sub) {
-			return l
+// tableCell returns the cell under column of the table row whose first cell is exactly host. Tables
+// are space-padded, so a column runs from its header's start to the next header's start; the row is
+// found by its first cell, never by a prefix match (a host "h-1" is not "h-10").
+func tableCell(t *testing.T, out, host, column string) string {
+	t.Helper()
+	lines := strings.Split(out, "\n")
+	for i, l := range lines {
+		if !strings.HasPrefix(l, "HOST") || !strings.Contains(l, column) {
+			continue
+		}
+		heads := regexp.MustCompile(`\S+`).FindAllStringIndex(l, -1)
+		start, end := strings.Index(l, column), len(l)
+		for _, h := range heads {
+			if h[0] > start && h[0] < end {
+				end = h[0]
+			}
+		}
+		for _, r := range lines[i+1:] {
+			if r == "" || strings.HasPrefix(r, "HOST") {
+				break // the end of this table
+			}
+			if !strings.HasPrefix(r, host) || (len(r) > len(host) && r[len(host)] != ' ') {
+				continue
+			}
+			if len(r) < start {
+				return ""
+			}
+			if end > len(r) {
+				end = len(r)
+			}
+			return strings.TrimSpace(r[start:end])
 		}
 	}
+	t.Fatalf("no row for host %q under %q in:\n%s", host, column, out)
 	return ""
 }
 
@@ -134,19 +163,16 @@ func TestHostWorkersTextTellsTheStatesApart(t *testing.T) {
 		}
 	}
 	// Each host with ITS state: "live" is also a substring of "not live", so a bare Contains would pass
-	// a table that printed every host as not live (amalit-cli#4235 item 2). The cells of the host's own
-	// line are compared; STATE is the 5th cell of a placed row (after WORKDIR) and the 4th of the other.
-	for host, want := range map[string][2]string{
-		"h-live":   {"live", "5"},
-		"h-lost":   {"lost 2026-12-20T05:00:00Z", "5"},
-		"h-window": {"not live, window passed, no lost time", "5"},
-		"h-never":  {"not live, never registered", "5"},
-		"h-reg":    {"not live, window passed, no lost time", "4"},
+	// a table that printed every host as not live. The STATE cell of the host's own row is compared.
+	for host, want := range map[string]string{
+		"h-live":   "live",
+		"h-lost":   "lost 2026-12-20T05:00:00Z",
+		"h-window": "not live, window passed, no lost time",
+		"h-never":  "not live, never registered",
+		"h-reg":    "not live, window passed, no lost time",
 	} {
-		cells := cellsOf(lineWith(out, host+" "))
-		idx := int(want[1][0] - '0')
-		if len(cells) < idx || cells[idx-1] != want[0] {
-			t.Errorf("host %s: STATE cell must be %q, line cells %q", host, want[0], cells)
+		if got := tableCell(t, out, host, "STATE"); got != want {
+			t.Errorf("host %s: STATE cell = %q, want %q", host, got, want)
 		}
 	}
 	if strings.Contains(strings.ToLower(out), "unplaced") {

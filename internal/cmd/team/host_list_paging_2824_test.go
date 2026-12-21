@@ -57,8 +57,9 @@ import (
 )
 
 type hostListCall struct {
-	op   string
-	vars map[string]json.RawMessage
+	op    string
+	vars  map[string]json.RawMessage
+	query string // the document text, for tests that pin what was asked
 }
 
 // hostListPageFake serves the paged query (and the text mode's App label
@@ -74,11 +75,12 @@ func hostListPageFake(t *testing.T, bodies map[string][]string) (string, func() 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			OperationName string                     `json:"operationName"`
+			Query         string                     `json:"query"`
 			Variables     map[string]json.RawMessage `json:"variables"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		mu.Lock()
-		calls = append(calls, hostListCall{body.OperationName, body.Variables})
+		calls = append(calls, hostListCall{op: body.OperationName, vars: body.Variables, query: body.Query})
 		q := bodies[body.OperationName]
 		resp := `{"errors":[{"message":"unexpected operation"}]}`
 		if len(q) > 0 {
