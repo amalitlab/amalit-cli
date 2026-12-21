@@ -88,8 +88,8 @@ hadron spec link <from-citation> <to-citation> -m <memory> [--label "…"] [--dr
 - ~~The `add-spec` skill still says "add cross-refs by hand"; once `spec link`
   lands that guidance is stale.~~ **Done 2026-08-05** — but it sat stale for
   seven weeks after `spec link` shipped, because a corpus edit has no CI to
-  catch it. The source node is `hrn:node:hadronmemory.com:core:tasks:mint-spec`
-  (the URN recorded here originally, `hadronmemory.com::core::skills:add-spec`,
+  catch it. The source node is `hrn:node:us.amalit.ai:core:tasks:mint-spec`
+  (the URN recorded here originally, `us.amalit.ai::core::skills:add-spec`,
   was already wrong); edit the node, then re-export the skill.
 - `spec edit` (#41 item 1, the `$EDITOR` affordance) is the remaining write-side
   gap, tracked in its own PR.

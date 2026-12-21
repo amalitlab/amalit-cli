@@ -77,7 +77,7 @@ func TestWakesPageToExhaustionWithTheHostKeyAndMapReasons(t *testing.T) {
 		if c.op != "DueWakes" || c.auth != "Bearer hk_host_key" || c.session != "" {
 			t.Fatalf("call %d: %+v", i, c)
 		}
-		if string(c.vars["appRef"]) != `"hrn:app:hadronmemory.com:team"` || string(c.vars["first"]) != "200" {
+		if string(c.vars["appRef"]) != `"hrn:app:us.amalit.ai:team"` || string(c.vars["first"]) != "200" {
 			t.Fatalf("call %d vars %s", i, c.vars)
 		}
 		// hadron-cli#1629 reverses #1178's "no accepts": the poller now

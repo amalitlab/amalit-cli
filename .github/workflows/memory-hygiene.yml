@@ -24,7 +24,7 @@ name: Memory hygiene
 #
 # Setup: add a repo secret HADRON_TOKEN — a token with read access to the
 # memory (`amalit auth token create`). Optionally set the repo variables
-# HADRON_MEMORY (default hadronmemory.com::hadron-cli) and HADRON_SERVER (the
+# HADRON_MEMORY (default us.amalit.ai::hadron-cli) and HADRON_SERVER (the
 # CLI reads that env var directly). Without the secret the job no-ops with a
 # notice, so forks and unconfigured clones stay green.
 #
@@ -46,7 +46,7 @@ jobs:
     env:
       AMALIT_TOKEN: ${{ secrets.HADRON_TOKEN }}
       AMALIT_SERVER: ${{ vars.HADRON_SERVER }}
-      MEMORY: ${{ vars.HADRON_MEMORY || 'hadronmemory.com::hadron-cli' }}
+      MEMORY: ${{ vars.HADRON_MEMORY || 'us.amalit.ai::hadron-cli' }}
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6

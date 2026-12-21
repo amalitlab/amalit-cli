@@ -15,7 +15,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-const platformTemplates = "hrn:mem:hadronmemory.com:specs-engineer-system"
+const platformTemplates = "hrn:mem:us.amalit.ai:specs-engineer-system"
 
 var frameH1 = regexp.MustCompile(`(?m)^# ([A-Za-z]+) Spec: (.+)\r?$`)
 var frameHeading = regexp.MustCompile(`(?m)^## (.+?)\r?$`)
@@ -234,7 +234,7 @@ func lintFrames(cmd *cobra.Command, client graphql.Client, mem string, nodes []s
 					}
 					templates[typ] = t
 				}
-				if cmdutil.CanonicalMemoryRef(mem) != "hrn:mem:hadronmemory.com:specs" {
+				if !cmdutil.IsPlatformSpecsMemory(mem) {
 					fs = append(fs, frameBasics(n)...)
 				}
 				fs = append(fs, lintFrame(n, t)...)

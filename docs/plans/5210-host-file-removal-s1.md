@@ -8,7 +8,7 @@ throwaway test database. Nothing here carries a token, key or personal data; out
 answer the question.
 
 **What is not measured.** Nothing in this note is a macOS result. On 2026-12-15 Holger ruled
-([QKI](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:questions:QKI), option C) to
+([QKI](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:questions:QKI), option C) to
 **close the macOS half of U5 as not measured**; the macOS halves of U1 and U4 needed the same steps and are in the same
 state. What Hugo did run on a Mac, and why it settles nothing about Orca on macOS, is under "What was measured on a Mac".
 The Mac steps at the end stay as how to measure later. The reboot proof of U4 on Linux is not run (orca1 is the live team

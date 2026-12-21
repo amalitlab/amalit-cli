@@ -25,12 +25,12 @@ it settled on merged `main`; the codes are retired rather than merely unthrown
 and tests documenting their retirement).
 
 Re-measured here the same way the blocker was found — by running it, not by
-reading it — against `hadronmemory.com:experiments`, a knowledge-class memory:
+reading it — against `us.amalit.ai:experiments`, a knowledge-class memory:
 
 ```
-$ hadron channel create jonas-367-probe -m hrn:mem:hadronmemory.com:experiments \
+$ hadron channel create jonas-367-probe -m hrn:mem:us.amalit.ai:experiments \
     --loc chats:jonas-367-probe
-address   hrn:node:hadronmemory.com:experiments:chats:jonas-367-probe
+address   hrn:node:us.amalit.ai:experiments:chats:jonas-367-probe
 
 $ hadron channel post <address> "probe" --session <worker-session>
 ✓ posted #1 as Jonas
@@ -128,7 +128,7 @@ is **not** best-effort: without a Channel there is nothing to post to.
 @ada ruled **(a)**: deprecate `--identity` / `--role`, do not ask for a server
 envelope argument. Measured basis, corrected: the envelope IS used — 15/15
 messages carry `data.role` and 9/15 carry `data.identity` in
-`hadronmemory.com:experiments` — but only there, last written 2026-08-13, and
+`us.amalit.ai:experiments` — but only there, last written 2026-08-13, and
 the values (`"Claude Opus 5"`, `"Backend Engineer"`) are **exactly what the
 Worker model derives**. Superseded, not unused.
 
@@ -233,7 +233,7 @@ pinned by a test.
 handle with no dash parses correctly under both the right rule and the wrong
 one. Only a dashed handle separates them — and those are ordinary, since a
 worker name with a space slugs to one. Captured as
-[`findings:handing-a-format-to-the-server-makes-the-clients-parser-wrong`](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-cli:findings:handing-a-format-to-the-server-makes-the-clients-parser-wrong).
+[`findings:handing-a-format-to-the-server-makes-the-clients-parser-wrong`](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-cli:findings:handing-a-format-to-the-server-makes-the-clients-parser-wrong).
 
 ## 6. What is NOT in this slice
 

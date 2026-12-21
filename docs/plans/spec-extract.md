@@ -19,7 +19,7 @@ convention guard. A transcription slip silently corrupts a node, and the
 field→entity edge direction/label has to be reverse-engineered from neighbors.
 
 The motivating walkthrough (the issue) extracted `cor:dmo:020:04 — Node type`
-out of the `cor:dmo:060:02 — Node` entity spec in `hadronmemory.com::specs`.
+out of the `cor:dmo:060:02 — Node` entity spec in `us.amalit.ai::specs`.
 That extraction is already live (done by hand), so its shape is the spec for
 this command:
 
@@ -56,14 +56,14 @@ Examples:
 
 ```
 # Pipe the moved chunk in; allocate the next rule under 020.
-hadron spec get cor:dmo:060:02 -m hadronmemory.com::specs --body-only \
+hadron spec get cor:dmo:060:02 -m us.amalit.ai::specs --body-only \
   | sed -n '/## Node type/,/## /p' \
-  | hadron spec extract cor:dmo:060:02 -m hadronmemory.com::specs \
+  | hadron spec extract cor:dmo:060:02 -m us.amalit.ai::specs \
       --to-feature 020 --title "Node type" --content - \
       --ref-label "documents the nodeType field of Node"
 
 # Preview the allocation + edges without writing.
-hadron spec extract cor:dmo:060:02 -m hadronmemory.com::specs \
+hadron spec extract cor:dmo:060:02 -m us.amalit.ai::specs \
   --to-feature 020 --rule 04 --title "Node type" --dry-run
 ```
 

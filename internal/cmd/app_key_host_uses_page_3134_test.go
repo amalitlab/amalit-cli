@@ -12,7 +12,7 @@ import (
 )
 
 // cli#3134: --host-uses reads AppKey.hostUsesPage, so a partial list never reads
-// as the whole one (hrn:node:hadronmemory.com:specs:cor:api:120:04).
+// as the whole one (hrn:node:us.amalit.ai:specs:cor:api:120:04).
 
 // hostUsesRun3134 runs the plain and the instructed operation.
 func hostUsesRun3134(t *testing.T, name string, srv *httptest.Server, args ...string) keyRun {

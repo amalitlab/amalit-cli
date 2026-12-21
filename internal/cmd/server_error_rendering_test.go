@@ -28,7 +28,7 @@ func TestServerRefusalPrintsTheServerSentenceOnly(t *testing.T) {
 	f.IOStreams.ErrOut = errOut
 
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"team", "worker", "ls", "--app", "hrn:app:hadronmemory.com:hadron-dev-team", "--server", gql.URL})
+	root.SetArgs([]string{"team", "worker", "ls", "--app", "hrn:app:us.amalit.ai:hadron-dev-team", "--server", gql.URL})
 	err := root.Execute()
 	if err == nil {
 		t.Fatal("a refusal must fail")
@@ -63,7 +63,7 @@ func TestServerRefusalJSONEnvelopeCarriesTheSameCleanMessage(t *testing.T) {
 	f.JSON = true
 
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"team", "worker", "ls", "--app", "hrn:app:hadronmemory.com:hadron-dev-team", "--server", gql.URL, "--json"})
+	root.SetArgs([]string{"team", "worker", "ls", "--app", "hrn:app:us.amalit.ai:hadron-dev-team", "--server", gql.URL, "--json"})
 	err := root.Execute()
 	if err == nil {
 		t.Fatal("a refusal must fail")

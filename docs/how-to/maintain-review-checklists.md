@@ -42,7 +42,7 @@ membership prefix follows it.
 ## See the checklist
 
 ```sh
-amalit coding review list -m hrn:mem:hadronmemory.com:hadron-cli
+amalit coding review list -m hrn:mem:us.amalit.ai:hadron-cli
 ```
 
 ```
@@ -76,8 +76,8 @@ everywhere else). `lint` is the command whose exit code reflects findings.
 The router has the same pair:
 
 ```sh
-amalit coding preflight list -m hrn:mem:hadronmemory.com:dev
-amalit coding preflight list -m hrn:mem:hadronmemory.com:dev --broken   # dead routes only
+amalit coding preflight list -m hrn:mem:us.amalit.ai:dev
+amalit coding preflight list -m hrn:mem:us.amalit.ai:dev --broken   # dead routes only
 ```
 
 ## Add a check

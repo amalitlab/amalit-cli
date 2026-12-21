@@ -1540,7 +1540,7 @@ func TestNodeGetMemoryFlagMultiColonLoc(t *testing.T) {
 	})
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"node", "get", "cor:acl:010:01", "-m", "hadronmemory.com::specs", "--server", gql.URL})
+	root.SetArgs([]string{"node", "get", "cor:acl:010:01", "-m", "us.amalit.ai::specs", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -1548,7 +1548,7 @@ func TestNodeGetMemoryFlagMultiColonLoc(t *testing.T) {
 		Urn string `json:"urn"`
 	}
 	_ = json.Unmarshal(captured["ResolveUrn"], &vars)
-	if vars.Urn != "hrn:node:hadronmemory.com:specs:cor:acl:010:01" {
+	if vars.Urn != "hrn:node:us.amalit.ai:specs:cor:acl:010:01" {
 		t.Errorf("a multi-colon loc with -m must join verbatim, got %q", vars.Urn)
 	}
 }

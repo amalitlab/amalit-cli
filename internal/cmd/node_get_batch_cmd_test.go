@@ -14,7 +14,7 @@ import (
 // batchNodeJSON is one node in the nodeBatch projection.
 func batchNodeJSON(id, loc string) string {
 	return `{"id":"` + id + `","urn":"hrn:node:acme.com:kb:` + loc + `",
-		"portalUrl":"https://hadronmemory.com/app/u/hrn:node:acme.com:kb:` + loc + `",
+		"portalUrl":"https://us.amalit.ai/app/u/hrn:node:acme.com:kb:` + loc + `",
 		"memoryId":"mem1","loc":"` + loc + `","name":"` + loc + `",
 		"alias":null,"nodeType":"info","objectType":null,"isRunnable":false,"description":null,
 		"abstract":null,"abstractOriginHash":null,"tags":[],"seq":null,"data":null,"properties":null,
@@ -310,7 +310,7 @@ func TestNodeGetBatchCarriesURNAndPortalURL(t *testing.T) {
 	}
 	for _, want := range []string{
 		"urn: hrn:node:acme.com:kb:alpha",
-		"URL: https://hadronmemory.com/app/u/hrn:node:acme.com:kb:alpha",
+		"URL: https://us.amalit.ai/app/u/hrn:node:acme.com:kb:alpha",
 		"urn: hrn:node:acme.com:kb:beta",
 	} {
 		if !strings.Contains(out.String(), want) {

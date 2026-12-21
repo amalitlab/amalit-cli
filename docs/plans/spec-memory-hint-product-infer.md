@@ -1,10 +1,10 @@
 # Spec memory hints + product inference (#99 item 4)
 
-Two friction points hit while scoping a lint in `hadronmemory.com::specs`.
+Two friction points hit while scoping a lint in `us.amalit.ai::specs`.
 
 ## 4a — memory-not-found is a dead end
 
-**Problem.** A wrong `-m hadronmemory.com::platform-specs` resolved to
+**Problem.** A wrong `-m us.amalit.ai::platform-specs` resolved to
 `memory "…" not found`, full stop — no hint that the real memory is `::specs`.
 
 **Design.** `lookupSpecMemory` already has every `myMemories` entry in hand when

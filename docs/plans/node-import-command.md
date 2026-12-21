@@ -188,7 +188,7 @@ Pinned at two levels:
 ## Verification
 
 - `make build`, `go test ./...`, `golangci-lint run`: green.
-- Live smoke against `hadronmemory.com:dev`: the export→import→get round-trip
+- Live smoke against `us.amalit.ai:dev`: the export→import→get round-trip
   above; an update (re-import a tweaked file) lands as `updated`; `--with-edges`
   wires a real edge and is idempotent on a second run; a file pointing at a
   missing target reports `unwiredEdges` and exits 0.

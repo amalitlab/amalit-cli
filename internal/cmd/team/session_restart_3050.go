@@ -1,7 +1,7 @@
 package team
 
 // `team session restart` — the dark-session restart door (hadron-cli#3050 over
-// hadron-server#4930, hrn:node:hadronmemory.com:specs:cor:agt:070:08 S4a and
+// hadron-server#4930, hrn:node:us.amalit.ai:specs:cor:agt:070:08 S4a and
 // cor:acl:140:02). The calling worker — through its own bound session, holding
 // a live worker.session.restart grant that names the target — ends the target's
 // dark open session and starts it again, in one transaction, with no person in

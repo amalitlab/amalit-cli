@@ -41,7 +41,7 @@ var checkKinds = map[string]gen.MemoryValidationCheck{
 // the current body is not the one the abstract was written against, whether or
 // not the difference touches anything the abstract says (and it stays silent on
 // a body edited and then restored byte-for-byte). Measured over the 271-node
-// hadronmemory.com::specs corpus, the flag carries essentially no signal about
+// us.amalit.ai::specs corpus, the flag carries essentially no signal about
 // whether the abstract still describes the body (Cohen's d = 0.01 at the rule
 // tier against embedding similarity), so overstating it here would send people
 // rewriting 176 abstracts that mostly do not need it. See hadron-cli#352.
@@ -142,10 +142,10 @@ on listed problem findings only, never on informational ones). A corpus
 that has never been audited will light up, and a check that fires on most of
 the memory on day one teaches people to ignore the whole report — so gate CI
 deliberately, and preferably on a narrowed --check.`,
-		Example: `  amalit memory validate hrn:mem:hadronmemory.com:specs
-  amalit memory validate hrn:mem:hadronmemory.com:specs --check broken-ref --check embed-failed
-  amalit memory validate hrn:mem:hadronmemory.com:specs --json
-  amalit memory validate hrn:mem:hadronmemory.com:specs --check broken-ref --fail-on-findings`,
+		Example: `  amalit memory validate hrn:mem:us.amalit.ai:specs
+  amalit memory validate hrn:mem:us.amalit.ai:specs --check broken-ref --check embed-failed
+  amalit memory validate hrn:mem:us.amalit.ai:specs --json
+  amalit memory validate hrn:mem:us.amalit.ai:specs --check broken-ref --fail-on-findings`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			want, err := parseChecks(checks)

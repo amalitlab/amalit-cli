@@ -9,10 +9,10 @@
 
 Issue #217 supplies a "Lightweight Spec Writing Guide" (from Codex) and asks us
 to (1) compare it with our authoring instructions
-(`hrn:node:hadronmemory.com::core::tasks:mint-spec`, the source of the
+(`hrn:node:us.amalit.ai::core::tasks:mint-spec`, the source of the
 `add-spec` skill), (2) fold in what's missing, (3) add a **scenarios / user
 stories** section — the owner "felt this would be helpful for humans to
-understand the specs" — and (4) go through the `hadronmemory.com::specs` corpus
+understand the specs" — and (4) go through the `us.amalit.ai::specs` corpus
 adding user stories where they help.
 
 Mapping the Codex shape onto our rubric, everything lines up 1:1 (What It
@@ -68,5 +68,5 @@ ordering (definition → scenarios → rule) and that flows omit them.
 ## Change — corpus
 
 User stories backfilled into the actor-heavy specs in
-`hadronmemory.com::specs` (auth / acl / api / cht / int) where they clarify
+`us.amalit.ai::specs` (auth / acl / api / cht / int) where they clarify
 intent, using the same `As a <actor>, …` / `Scenarios:` forms.

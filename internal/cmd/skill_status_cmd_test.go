@@ -19,7 +19,7 @@ import (
 // of the classes that came back.
 
 const statusNodeID = "01a0099f949d76a9baf3a16527485475"
-const statusSourceURN = "hrn:node:hadronmemory.com:core:tasks:example"
+const statusSourceURN = "hrn:node:us.amalit.ai:core:tasks:example"
 
 // skillPlanResp builds a SkillPlan response with one entry. class is written
 // verbatim so a test can send `null` — the shape a parse failure arrives in.
@@ -154,7 +154,7 @@ func TestSkillStatusParseFailureIsNotRenderedAsAClass(t *testing.T) {
 
 	out, captured, err := runSkillStatus(t, map[string]string{
 		"SkillPlan": skillPlanResp("null", "true", ""),
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--to", root, "--json")
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--to", root, "--json")
 	if err != nil {
 		t.Fatalf("status errored: %v\n%s", err, out)
 	}
@@ -210,7 +210,7 @@ func TestSkillStatusParseFailureIsVisibleInTheTable(t *testing.T) {
 	writeUnparseableSkill(t, root, "example")
 	out, _, err := runSkillStatus(t, map[string]string{
 		"SkillPlan": skillPlanResp("null", "true", ""),
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--to", root)
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--to", root)
 	if err != nil {
 		t.Fatalf("status errored: %v\n%s", err, out)
 	}
@@ -256,7 +256,7 @@ func TestSkillStatusSendsFileFactsThatMatchAnUntouchedFile(t *testing.T) {
 
 	out, captured, err := runSkillStatus(t, map[string]string{
 		"SkillPlan": skillPlanResp(`"current"`, "false", ""),
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--to", root, "--json")
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--to", root, "--json")
 	if err != nil {
 		t.Fatalf("status errored: %v\n%s", err, out)
 	}
@@ -299,7 +299,7 @@ func TestSkillStatusLocalEditMakesFileHashDivergeFromHeader(t *testing.T) {
 
 	_, captured, err := runSkillStatus(t, map[string]string{
 		"SkillPlan": skillPlanResp(`"locally-edited"`, "false", ""),
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--to", root, "--json")
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--to", root, "--json")
 	if err != nil {
 		t.Fatalf("status errored: %v", err)
 	}
@@ -331,7 +331,7 @@ func TestSkillStatusIgnoresAFileItDidNotGenerate(t *testing.T) {
 
 	_, captured, err := runSkillStatus(t, map[string]string{
 		"SkillPlan": `{"data":{"skillPlan":{"scanned":0,"judged":0,"entries":[],"orphans":[]}}}`,
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--to", root, "--json")
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--to", root, "--json")
 	if err != nil {
 		t.Fatalf("status errored: %v", err)
 	}
@@ -346,10 +346,10 @@ func TestSkillStatusStrictIsWhatTurnsDriftIntoAnExitCode(t *testing.T) {
 	writeSkillFile(t, root, "hadron-example")
 	responses := map[string]string{"SkillPlan": skillPlanResp(`"stale"`, "false", "")}
 
-	if _, _, err := runSkillStatus(t, responses, "-m", "hrn:mem:hadronmemory.com:core", "--to", root); exitCodeFor(err) != exitcode.OK {
+	if _, _, err := runSkillStatus(t, responses, "-m", "hrn:mem:us.amalit.ai:core", "--to", root); exitCodeFor(err) != exitcode.OK {
 		t.Fatalf("drift without --strict must exit 0, got %v", err)
 	}
-	_, _, err := runSkillStatus(t, responses, "-m", "hrn:mem:hadronmemory.com:core", "--to", root, "--strict")
+	_, _, err := runSkillStatus(t, responses, "-m", "hrn:mem:us.amalit.ai:core", "--to", root, "--strict")
 	if got := exitCodeFor(err); got != exitcode.Conflict {
 		t.Fatalf("drift under --strict: exit = %d, want %d", got, exitcode.Conflict)
 	}
@@ -362,7 +362,7 @@ func TestSkillStatusStrictExitsZeroWhenEverythingIsCurrent(t *testing.T) {
 	writeSkillFile(t, root, "hadron-example")
 	_, _, err := runSkillStatus(t, map[string]string{
 		"SkillPlan": skillPlanResp(`"current"`, "false", ""),
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--to", root, "--strict")
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--to", root, "--strict")
 	if got := exitCodeFor(err); got != exitcode.OK {
 		t.Fatalf("a current corpus under --strict: exit = %d, want 0", got)
 	}
@@ -372,10 +372,10 @@ func TestSkillStatusStrictExitsZeroWhenEverythingIsCurrent(t *testing.T) {
 func TestSkillStatusErrorFindingExitsConflictWithoutStrict(t *testing.T) {
 	root := t.TempDir()
 	finding := `[{"rule":"skill-name-invalid","severity":"error","message":"not kebab-case","urn":"` +
-		statusSourceURN + `","memory":"hrn:mem:hadronmemory.com:core"}]`
+		statusSourceURN + `","memory":"hrn:mem:us.amalit.ai:core"}]`
 	_, _, err := runSkillStatus(t, map[string]string{
 		"SkillPlan": skillPlanResp(`"current"`, "false", finding),
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--to", root)
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--to", root)
 	if got := exitCodeFor(err); got != exitcode.Conflict {
 		t.Fatalf("exit = %d, want %d (Conflict) for an error finding", got, exitcode.Conflict)
 	}
@@ -388,7 +388,7 @@ func TestSkillStatusOrphanCountsAsDriftUnderStrict(t *testing.T) {
 	resp := `{"data":{"skillPlan":{"scanned":0,"judged":0,"entries":[],"orphans":[{"dirName":"gone","nodeId":null,"sourceUrn":"` +
 		statusSourceURN + `"}]}}}`
 	out, _, err := runSkillStatus(t, map[string]string{"SkillPlan": resp},
-		"-m", "hrn:mem:hadronmemory.com:core", "--to", root, "--strict")
+		"-m", "hrn:mem:us.amalit.ai:core", "--to", root, "--strict")
 	if got := exitCodeFor(err); got != exitcode.Conflict {
 		t.Fatalf("exit = %d, want %d for an orphan under --strict", got, exitcode.Conflict)
 	}
@@ -404,7 +404,7 @@ func TestSkillStatusMissingRootIsNotAnError(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), "never-created")
 	out, captured, err := runSkillStatus(t, map[string]string{
 		"SkillPlan": `{"data":{"skillPlan":{"scanned":0,"judged":0,"entries":[],"orphans":[]}}}`,
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--to", missing)
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--to", missing)
 	if err != nil {
 		t.Fatalf("a missing root must not error: %v\n%s", err, out)
 	}
@@ -421,7 +421,7 @@ func TestSkillStatusMissingRootIsNotAnError(t *testing.T) {
 func TestSkillStatusEmptyPlanReportsWhatWasInScope(t *testing.T) {
 	out, _, err := runSkillStatus(t, map[string]string{
 		"SkillPlan": `{"data":{"skillPlan":{"scanned":7,"judged":0,"entries":[],"orphans":[]}}}`,
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--to", t.TempDir())
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--to", t.TempDir())
 	if err != nil {
 		t.Fatalf("status errored: %v", err)
 	}
@@ -436,7 +436,7 @@ func TestSkillStatusEmptyPlanReportsWhatWasInScope(t *testing.T) {
 // --all expands to the explicit memory refs this CLI means by it, rather than
 // omitting the field and inheriting the server's own definition of "all".
 func TestSkillStatusAllSendsExplicitMemoryRefs(t *testing.T) {
-	memories := `{"data":{"memories":{"total":1,"items":[{"id":"mem1","urn":"hrn:mem:hadronmemory.com:core","name":"Core","shortDescription":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org1","organization":{"skillPrefix":"hadron-"},"isEncrypted":false,"maxRevCount":null,"updatedAt":"2026-06-11T00:00:00Z"}]}}}`
+	memories := `{"data":{"memories":{"total":1,"items":[{"id":"mem1","urn":"hrn:mem:us.amalit.ai:core","name":"Core","shortDescription":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org1","organization":{"skillPrefix":"hadron-"},"isEncrypted":false,"maxRevCount":null,"updatedAt":"2026-06-11T00:00:00Z"}]}}}`
 	shared := `{"data":{"memories":{"total":0,"items":[]}}}`
 	_, captured, err := runSkillStatus(t, map[string]string{
 		"Memories": memories, "MemoriesSharedWithMe": shared,
@@ -447,7 +447,7 @@ func TestSkillStatusAllSendsExplicitMemoryRefs(t *testing.T) {
 	}
 	input := sentInput(t, captured)
 	mems, _ := input["memories"].([]any)
-	if len(mems) != 1 || mems[0] != "hrn:mem:hadronmemory.com:core" {
+	if len(mems) != 1 || mems[0] != "hrn:mem:us.amalit.ai:core" {
 		t.Errorf("--all did not send the listed memories explicitly: %v", input["memories"])
 	}
 }
@@ -457,7 +457,7 @@ func TestSkillStatusAllSendsExplicitMemoryRefs(t *testing.T) {
 func TestSkillStatusSendsHostVerbatim(t *testing.T) {
 	_, captured, err := runSkillStatus(t, map[string]string{
 		"SkillPlan": `{"data":{"skillPlan":{"scanned":0,"judged":0,"entries":[],"orphans":[]}}}`,
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--to", t.TempDir())
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--to", t.TempDir())
 	if err != nil {
 		t.Fatalf("status errored: %v", err)
 	}
@@ -473,7 +473,7 @@ func TestSkillStatusSendsHostVerbatim(t *testing.T) {
 func TestSkillStatusOmitsForce(t *testing.T) {
 	_, captured, err := runSkillStatus(t, map[string]string{
 		"SkillPlan": `{"data":{"skillPlan":{"scanned":0,"judged":0,"entries":[],"orphans":[]}}}`,
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--to", t.TempDir())
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--to", t.TempDir())
 	if err != nil {
 		t.Fatalf("status errored: %v", err)
 	}
@@ -491,7 +491,7 @@ func TestSkillStatusSelectorIsRequiredAndExclusive(t *testing.T) {
 		args []string
 	}{
 		{"neither", []string{"--to", t.TempDir()}},
-		{"both", []string{"--all", "-m", "hrn:mem:hadronmemory.com:core", "--to", t.TempDir()}},
+		{"both", []string{"--all", "-m", "hrn:mem:us.amalit.ai:core", "--to", t.TempDir()}},
 		{"empty memory", []string{"-m", "  ", "--to", t.TempDir()}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -568,7 +568,7 @@ func TestSkillStatusNeverHashesAFileWithNoId(t *testing.T) {
 
 			_, captured, err := runSkillStatus(t, map[string]string{
 				"SkillPlan": skillPlanResp(`"unhashed"`, "false", ""),
-			}, "-m", "hrn:mem:hadronmemory.com:core", "--to", root, "--json")
+			}, "-m", "hrn:mem:us.amalit.ai:core", "--to", root, "--json")
 			if err != nil {
 				t.Fatalf("status errored: %v", err)
 			}
@@ -604,7 +604,7 @@ func TestSkillStatusSendsTheDirectoryNotTheStoredName(t *testing.T) {
 		`","nodeId":"` + statusNodeID + `","name":"hadron-example","class":"renamed","parseFailure":false,` +
 		`"movedFrom":"the-old-directory","findings":[]}],"orphans":[]}}}`
 	out, captured, err := runSkillStatus(t, map[string]string{"SkillPlan": resp},
-		"-m", "hrn:mem:hadronmemory.com:core", "--to", root)
+		"-m", "hrn:mem:us.amalit.ai:core", "--to", root)
 	if err != nil {
 		t.Fatalf("status errored: %v\n%s", err, out)
 	}
@@ -638,7 +638,7 @@ func TestSkillStatusUnreadableFileIsReportedButNotSent(t *testing.T) {
 
 	out, captured, err := runSkillStatus(t, map[string]string{
 		"SkillPlan": `{"data":{"skillPlan":{"scanned":0,"judged":0,"entries":[],"orphans":[]}}}`,
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--to", root)
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--to", root)
 	if err != nil {
 		t.Fatalf("status errored: %v\n%s", err, out)
 	}
@@ -668,7 +668,7 @@ func TestSkillStatusUnattributableFileIsReportedButNotSent(t *testing.T) {
 	}
 	out, captured, err := runSkillStatus(t, map[string]string{
 		"SkillPlan": `{"data":{"skillPlan":{"scanned":0,"judged":0,"entries":[],"orphans":[]}}}`,
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--to", root, "--strict")
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--to", root, "--strict")
 	if got := exitCodeFor(err); got != exitcode.Conflict {
 		t.Fatalf("an unparseable file is drift: exit = %d, want %d", got, exitcode.Conflict)
 	}
@@ -756,7 +756,7 @@ func TestSkillStatusEmptyAllScopeIsNotSentAsEveryMemory(t *testing.T) {
 
 // Proof the guard above is not vacuous: a NON-empty --all really does send.
 func TestSkillStatusNonEmptyAllScopeIsSent(t *testing.T) {
-	memories := `{"data":{"memories":{"total":1,"items":[{"id":"mem1","urn":"hrn:mem:hadronmemory.com:core","name":"Core","shortDescription":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org1","organization":{"skillPrefix":"hadron-"},"isEncrypted":false,"maxRevCount":null,"updatedAt":"2026-06-11T00:00:00Z"}]}}}`
+	memories := `{"data":{"memories":{"total":1,"items":[{"id":"mem1","urn":"hrn:mem:us.amalit.ai:core","name":"Core","shortDescription":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org1","organization":{"skillPrefix":"hadron-"},"isEncrypted":false,"maxRevCount":null,"updatedAt":"2026-06-11T00:00:00Z"}]}}}`
 	_, captured, err := runSkillStatus(t, map[string]string{
 		"Memories": memories, "MemoriesSharedWithMe": `{"data":{"memories":{"total":0,"items":[]}}}`,
 		"SkillPlan": `{"data":{"skillPlan":{"scanned":0,"judged":0,"entries":[],"orphans":[]}}}`,
@@ -793,7 +793,7 @@ func TestSkillStatusRefusesASymbolicRootForAHostWithoutOne(t *testing.T) {
 func TestSkillStatusAllowsAnExplicitDirForAnyHost(t *testing.T) {
 	_, captured, err := runSkillStatus(t, map[string]string{
 		"SkillPlan": `{"data":{"skillPlan":{"scanned":0,"judged":0,"entries":[],"orphans":[]}}}`,
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--host", "codex", "--to", t.TempDir())
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--host", "codex", "--to", t.TempDir())
 	if err != nil {
 		t.Fatalf("an explicit --to <dir> must work for any host: %v", err)
 	}
@@ -885,18 +885,18 @@ func TestSkillStatusStrictPromotesWarningFindings(t *testing.T) {
 	root := t.TempDir()
 	writeSkillFile(t, root, "hadron-example")
 	warning := `[{"rule":"skill-description-no-trigger","severity":"warning","message":"no use-when phrasing","urn":"` +
-		statusSourceURN + `","memory":"hrn:mem:hadronmemory.com:core"}]`
+		statusSourceURN + `","memory":"hrn:mem:us.amalit.ai:core"}]`
 	// `current` class, so the ONLY thing that can fail the gate is the warning.
 	responses := func() map[string]string {
 		return map[string]string{"SkillPlan": skillPlanResp(`"current"`, "false", warning)}
 	}
 
 	// Without --strict a warning alone is exit 0, exactly as in skill lint.
-	if _, _, err := runSkillStatus(t, responses(), "-m", "hrn:mem:hadronmemory.com:core", "--to", root); exitCodeFor(err) != exitcode.OK {
+	if _, _, err := runSkillStatus(t, responses(), "-m", "hrn:mem:us.amalit.ai:core", "--to", root); exitCodeFor(err) != exitcode.OK {
 		t.Fatalf("a warning alone must exit 0 without --strict, got %v", err)
 	}
 	// With --strict it is promoted.
-	_, _, err := runSkillStatus(t, responses(), "-m", "hrn:mem:hadronmemory.com:core", "--to", root, "--strict")
+	_, _, err := runSkillStatus(t, responses(), "-m", "hrn:mem:us.amalit.ai:core", "--to", root, "--strict")
 	if got := exitCodeFor(err); got != exitcode.Conflict {
 		t.Fatalf("--strict did not promote a warning finding: exit = %d, want %d", got, exitcode.Conflict)
 	}
@@ -920,7 +920,7 @@ func TestSkillStatusFollowsASymlinkedSkillDirectory(t *testing.T) {
 
 	_, captured, err := runSkillStatus(t, map[string]string{
 		"SkillPlan": skillPlanResp(`"current"`, "false", ""),
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--to", root, "--json")
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--to", root, "--json")
 	if err != nil {
 		t.Fatalf("status errored: %v", err)
 	}
@@ -947,7 +947,7 @@ func TestSkillStatusIgnoresAPlainFileInTheSkillsRoot(t *testing.T) {
 	}
 	out, captured, err := runSkillStatus(t, map[string]string{
 		"SkillPlan": `{"data":{"skillPlan":{"scanned":0,"judged":0,"entries":[],"orphans":[]}}}`,
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--to", root, "--json")
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--to", root, "--json")
 	if err != nil {
 		t.Fatalf("status errored: %v\n%s", err, out)
 	}
@@ -972,7 +972,7 @@ func TestSkillStatusIgnoresAPlainFileInTheSkillsRoot(t *testing.T) {
 func TestSkillStatusStrictPromotesTheRenderedSeverityToo(t *testing.T) {
 	root := t.TempDir()
 	warning := `[{"rule":"skill-description-no-trigger","severity":"warning","message":"no use-when phrasing","urn":"` +
-		statusSourceURN + `","memory":"hrn:mem:hadronmemory.com:core"}]`
+		statusSourceURN + `","memory":"hrn:mem:us.amalit.ai:core"}]`
 	severities := func(t *testing.T, out string) []string {
 		t.Helper()
 		var dto struct {
@@ -994,7 +994,7 @@ func TestSkillStatusStrictPromotesTheRenderedSeverityToo(t *testing.T) {
 
 	out, _, _ := runSkillStatus(t, map[string]string{
 		"SkillPlan": skillPlanResp(`"current"`, "false", warning),
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--to", root, "--json", "--strict")
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--to", root, "--json", "--strict")
 	if got := severities(t, out); len(got) != 1 || got[0] != "error" {
 		t.Errorf("--strict did not promote the rendered severity: %v", got)
 	}
@@ -1002,7 +1002,7 @@ func TestSkillStatusStrictPromotesTheRenderedSeverityToo(t *testing.T) {
 	// constant.
 	out2, _, err := runSkillStatus(t, map[string]string{
 		"SkillPlan": skillPlanResp(`"current"`, "false", warning),
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--to", root, "--json")
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--to", root, "--json")
 	if err != nil {
 		t.Fatalf("status errored: %v", err)
 	}
@@ -1027,7 +1027,7 @@ func TestSkillStatusPluginTargetFiltersNothing(t *testing.T) {
 			`","organizationId":"org1","organization":{"skillPrefix":null},"isEncrypted":false,"maxRevCount":null,"updatedAt":"2026-06-11T00:00:00Z"}`
 	}
 	listing := `{"data":{"memories":{"total":2,"items":[` +
-		mem("mem1", "hrn:mem:hadronmemory.com:core", "PUBLIC") + `,` +
+		mem("mem1", "hrn:mem:us.amalit.ai:core", "PUBLIC") + `,` +
 		mem("mem2", "hrn:mem:micromentor.org:mmdata", "ORGANIZATION") + `]}}}`
 	responses := func() map[string]string {
 		return map[string]string{
@@ -1099,7 +1099,7 @@ func TestSkillStatusNeverSendsHeaderHashForAnUnparseableNoIdFile(t *testing.T) {
 
 	_, captured, err := runSkillStatus(t, map[string]string{
 		"SkillPlan": skillPlanResp("null", "true", ""),
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--to", root, "--json")
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--to", root, "--json")
 	if err != nil {
 		t.Fatalf("status errored: %v", err)
 	}
@@ -1145,7 +1145,7 @@ func TestSkillStatusSendsTheHeaderRevisionOnlyWhenPresent(t *testing.T) {
 
 	out, captured, err := runSkillStatus(t, map[string]string{
 		"SkillPlan": skillPlanResp(`"current"`, "false", ""),
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--to", root, "--json")
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--to", root, "--json")
 	if err != nil {
 		t.Fatalf("status errored: %v\n%s", err, out)
 	}

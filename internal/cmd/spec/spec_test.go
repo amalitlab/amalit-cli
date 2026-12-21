@@ -262,11 +262,11 @@ func TestMemoryURNFromFlag(t *testing.T) {
 // double-colon all canonicalize, while a bare PK passes through untouched.
 func TestCanonicalMemoryURN(t *testing.T) {
 	cases := map[string]string{
-		"hadronmemory.com::specs":            "hadronmemory.com::specs",
-		"hadronmemory.com:specs":             "hadronmemory.com::specs",
-		"hrn:memory:hadronmemory.com::specs": "hadronmemory.com::specs",
-		"urn:memory:hadronmemory.com::specs": "hadronmemory.com::specs",
-		"019e60180d4d788f831b4dca603a88f1":   "019e60180d4d788f831b4dca603a88f1",
+		"us.amalit.ai::specs":              "us.amalit.ai::specs",
+		"us.amalit.ai:specs":               "us.amalit.ai::specs",
+		"hrn:memory:us.amalit.ai::specs":   "us.amalit.ai::specs",
+		"urn:memory:us.amalit.ai::specs":   "us.amalit.ai::specs",
+		"019e60180d4d788f831b4dca603a88f1": "019e60180d4d788f831b4dca603a88f1",
 	}
 	for in, want := range cases {
 		if got := canonicalMemoryURN(in); got != want {
@@ -292,12 +292,12 @@ func TestResolveSpecMemoryRejectsEmptyRef(t *testing.T) {
 
 func TestResolveSpecMemoryAcceptsCanonicalForms(t *testing.T) {
 	cases := map[string]string{
-		"hadronmemory.com::specs":                                "hadronmemory.com::specs",
-		"hadronmemory.com:specs":                                 "hadronmemory.com::specs",
-		"hrn:memory:hadronmemory.com::specs":                     "hadronmemory.com::specs",
-		"urn:memory:hadronmemory.com::specs":                     "hadronmemory.com::specs",
-		"hadronmemory.com::coach:agent:app-mem:runbook":          "hadronmemory.com::coach:agent:app-mem:runbook",
-		"hrn:memory:hadronmemory.com::coach:agent:app-mem:specs": "hadronmemory.com::coach:agent:app-mem:specs",
+		"us.amalit.ai::specs":                                "us.amalit.ai::specs",
+		"us.amalit.ai:specs":                                 "us.amalit.ai::specs",
+		"hrn:memory:us.amalit.ai::specs":                     "us.amalit.ai::specs",
+		"urn:memory:us.amalit.ai::specs":                     "us.amalit.ai::specs",
+		"us.amalit.ai::coach:agent:app-mem:runbook":          "us.amalit.ai::coach:agent:app-mem:runbook",
+		"hrn:memory:us.amalit.ai::coach:agent:app-mem:specs": "us.amalit.ai::coach:agent:app-mem:specs",
 	}
 	for ref, want := range cases {
 		got, err := resolveSpecMemoryURN(nil, nil, ref)
@@ -312,9 +312,9 @@ func TestResolveSpecMemoryAcceptsCanonicalForms(t *testing.T) {
 
 func TestResolveSpecMemoryRejectsMalformedSeparatedRefs(t *testing.T) {
 	for _, ref := range []string{
-		"hadronmemory.com:::specs",
-		"hadronmemory.com::specs::extra",
-		"hrn:memory:hadronmemory.com::specs::extra",
+		"us.amalit.ai:::specs",
+		"us.amalit.ai::specs::extra",
+		"hrn:memory:us.amalit.ai::specs::extra",
 	} {
 		if _, err := resolveSpecMemoryURN(nil, nil, ref); err == nil {
 			t.Errorf("resolveSpecMemoryURN(%q) should reject malformed separated refs", ref)
@@ -327,17 +327,17 @@ func TestResolveSpecMemoryRejectsMalformedSeparatedRefs(t *testing.T) {
 // org's lone "specs" memory (#99 item 4).
 func TestMemorySuggestion(t *testing.T) {
 	avail := []string{
-		"hadronmemory.com::specs",
-		"hadronmemory.com::notes",
+		"us.amalit.ai::specs",
+		"us.amalit.ai::notes",
 		"acme.com::specs",
 	}
-	if got := memorySuggestion("hadronmemory.com:platform-specs", avail); !strings.Contains(got, `did you mean "hadronmemory.com::specs"?`) {
+	if got := memorySuggestion("us.amalit.ai:platform-specs", avail); !strings.Contains(got, `did you mean "us.amalit.ai::specs"?`) {
 		t.Errorf("expected single-spec-memory suggestion; got %q", got)
 	}
 	// Same org, multiple candidates, ref not spec-y → list the org's memories.
-	multi := []string{"hadronmemory.com::specs", "hadronmemory.com::notes"}
-	got := memorySuggestion("hadronmemory.com:archive", multi)
-	if !strings.Contains(got, "available:") || !strings.Contains(got, "hadronmemory.com::notes") {
+	multi := []string{"us.amalit.ai::specs", "us.amalit.ai::notes"}
+	got := memorySuggestion("us.amalit.ai:archive", multi)
+	if !strings.Contains(got, "available:") || !strings.Contains(got, "us.amalit.ai::notes") {
 		t.Errorf("expected available-list suggestion; got %q", got)
 	}
 	// Nothing to suggest.

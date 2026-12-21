@@ -7,8 +7,8 @@ import (
 )
 
 func TestC5SkillLintConsumesOnlyProviderBrokenIncludeWarning(t *testing.T) {
-	good := skillNode(nodeID, "mem1", "hrn:node:hadronmemory.com:core:tasks:x", "tasks:x", true, `{"exports":{"claudeSkill":{"name":"hadron-x","description":"Use when testing.","enable":true}}}`, `"Body with a broken include."`)
-	plan := skillLintPlan(skillLintEntry(nodeID, skillLintFinding("hrn:node:hadronmemory.com:core:tasks:x", "hrn:mem:hadronmemory.com:core", "skill-include-broken", "warning", "Provider says one include could not be resolved")))
+	good := skillNode(nodeID, "mem1", "hrn:node:us.amalit.ai:core:tasks:x", "tasks:x", true, `{"exports":{"claudeSkill":{"name":"hadron-x","description":"Use when testing.","enable":true}}}`, `"Body with a broken include."`)
+	plan := skillLintPlan(skillLintEntry(nodeID, skillLintFinding("hrn:node:us.amalit.ai:core:tasks:x", "hrn:mem:us.amalit.ai:core", "skill-include-broken", "warning", "Provider says one include could not be resolved")))
 	responses := map[string]string{"GetMemory": skillMemOrg, "FindNodes": listOf(nodeID), "NodeBatch": batchOf(good), "SkillLintPlan": plan}
 	out, err := runSkillLint(t, responses, "--node", nodeID, "--json")
 	if err != nil {
@@ -24,7 +24,7 @@ func TestC5SkillLintConsumesOnlyProviderBrokenIncludeWarning(t *testing.T) {
 }
 
 func TestC5SkillLintNoNoticeHeuristicAndNoWidenedNodeSelection(t *testing.T) {
-	good := skillNode(nodeID, "mem1", "hrn:node:hadronmemory.com:core:tasks:x", "tasks:x", true, `{"exports":{"claudeSkill":{"name":"hadron-x","description":"Use when testing.","enable":true}}}`, `"The literal text [include unavailable] is an author's example."`)
+	good := skillNode(nodeID, "mem1", "hrn:node:us.amalit.ai:core:tasks:x", "tasks:x", true, `{"exports":{"claudeSkill":{"name":"hadron-x","description":"Use when testing.","enable":true}}}`, `"The literal text [include unavailable] is an author's example."`)
 	for _, plan := range []string{skillLintPlan(skillLintEntry(nodeID)), skillLintPlan(
 		skillLintEntry(nodeID),
 		skillLintEntry("other-id", skillLintFinding("concealed-other-urn", "mem1", "skill-include-broken", "warning", "unselected sentinel")))} {
@@ -40,7 +40,7 @@ func TestC5SkillLintNoNoticeHeuristicAndNoWidenedNodeSelection(t *testing.T) {
 }
 
 func TestC5ProviderLintErrorsNeverReportClean(t *testing.T) {
-	good := skillNode(nodeID, "mem1", "hrn:node:hadronmemory.com:core:tasks:x", "tasks:x", true, `{"exports":{"claudeSkill":{"name":"hadron-x","description":"Use when testing."}}}`, `"Body."`)
+	good := skillNode(nodeID, "mem1", "hrn:node:us.amalit.ai:core:tasks:x", "tasks:x", true, `{"exports":{"claudeSkill":{"name":"hadron-x","description":"Use when testing."}}}`, `"Body."`)
 	for _, plan := range []string{`{"data":{"skillPlan":null}}`, `{"data":{"skillPlan":{"entries":null}}}`, gqlErrorJSON("FORBIDDEN")} {
 		out, err := runSkillLint(t, map[string]string{"GetMemory": skillMemOrg, "NodeBatch": batchOf(good), "SkillLintPlan": plan}, "--node", nodeID, "--json")
 		if err == nil || strings.TrimSpace(out) == "[]" {
@@ -50,7 +50,7 @@ func TestC5ProviderLintErrorsNeverReportClean(t *testing.T) {
 }
 
 func TestC5HumanOutputAndProviderFailureNeverClaimPartialLint(t *testing.T) {
-	good := skillNode(nodeID, "mem1", "hrn:node:hadronmemory.com:core:tasks:x", "tasks:x", false, `{"exports":{"claudeSkill":{"name":"hadron-x","description":"Use when testing."}}}`, `"Body."`)
+	good := skillNode(nodeID, "mem1", "hrn:node:us.amalit.ai:core:tasks:x", "tasks:x", false, `{"exports":{"claudeSkill":{"name":"hadron-x","description":"Use when testing."}}}`, `"Body."`)
 	warning := skillLintPlan(skillLintEntry(nodeID,
 		skillLintFinding("source1", "mem1", "skill-not-runnable", "error", "server runnable check"),
 		skillLintFinding("source1", "mem1", "skill-include-broken", "warning", "include check warning")))
@@ -69,7 +69,7 @@ func TestC5HumanOutputAndProviderFailureNeverClaimPartialLint(t *testing.T) {
 // cli#1171: the fixture helper must not write into its caller's map — a
 // shared fixture reused across calls would otherwise silently gain a plan.
 func TestRunSkillLintDoesNotMutateCallerFixture(t *testing.T) {
-	good := skillNode(nodeID, "mem1", "hrn:node:hadronmemory.com:core:tasks:x", "tasks:x", true, `{"exports":{"claudeSkill":{"name":"hadron-x","description":"Use when testing."}}}`, `"Body."`)
+	good := skillNode(nodeID, "mem1", "hrn:node:us.amalit.ai:core:tasks:x", "tasks:x", true, `{"exports":{"claudeSkill":{"name":"hadron-x","description":"Use when testing."}}}`, `"Body."`)
 	responses := map[string]string{"GetMemory": skillMemOrg, "NodeBatch": batchOf(good)}
 	if _, err := runSkillLint(t, responses, "--node", nodeID, "--json"); err != nil {
 		t.Fatal(err)
@@ -84,8 +84,8 @@ func TestRunSkillLintDoesNotMutateCallerFixture(t *testing.T) {
 // visible decision, not drift.
 func TestC5ProviderRowsKeepServerOrderBeforeUnavailable(t *testing.T) {
 	const id2 = "01a0a5ba59a377d2a01a8ea32ae98196"
-	bad := skillNode(nodeID, "mem1", "hrn:node:hadronmemory.com:core:tasks:x", "tasks:x", true, `{"exports":{"claudeSkill":{"name":"Bad_Name","description":"Use when testing."}}}`, `"Body."`)
-	ok := skillNode(id2, "mem1", "hrn:node:hadronmemory.com:core:tasks:y", "tasks:y", true, `{"exports":{"claudeSkill":{"name":"hadron-y","description":"Use when testing."}}}`, `"Body."`)
+	bad := skillNode(nodeID, "mem1", "hrn:node:us.amalit.ai:core:tasks:x", "tasks:x", true, `{"exports":{"claudeSkill":{"name":"Bad_Name","description":"Use when testing."}}}`, `"Body."`)
+	ok := skillNode(id2, "mem1", "hrn:node:us.amalit.ai:core:tasks:y", "tasks:y", true, `{"exports":{"claudeSkill":{"name":"hadron-y","description":"Use when testing."}}}`, `"Body."`)
 	batch := `{"data":{"nodeBatch":{"truncated":false,"omitted":[],"unavailable":["gone-node"],"nodes":[` + bad + `,` + ok + `]}}}`
 	// The provider answers id2 BEFORE nodeID, and "zzz" before "aaa": neither
 	// order is alphabetical nor the selection order. The error on id2 also
@@ -119,9 +119,9 @@ func TestC5SkillLintAllScopesProviderPlanToTheSelectedNodesMemories(t *testing.T
 	memory := func(id, urn string) string {
 		return `{"id":"` + id + `","urn":"` + urn + `","name":"` + id + `","shortDescription":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org1","organization":{"skillPrefix":"hadron-"},"isEncrypted":false,"maxRevCount":null,"updatedAt":"2026-06-11T00:00:00Z"}`
 	}
-	good := skillNode(nodeID, "mem1", "hrn:node:hadronmemory.com:core:tasks:x", "tasks:x", true, `{"exports":{"claudeSkill":{"name":"hadron-x","description":"Use when testing."}}}`, `"Body."`)
+	good := skillNode(nodeID, "mem1", "hrn:node:us.amalit.ai:core:tasks:x", "tasks:x", true, `{"exports":{"claudeSkill":{"name":"hadron-x","description":"Use when testing."}}}`, `"Body."`)
 	gql, captured := captureGraphQL(t, map[string]string{
-		"Memories":             `{"data":{"memories":{"total":2,"items":[` + memory("mem1", "hrn:mem:hadronmemory.com:core") + `,` + memory("mem2", "hrn:mem:hadronmemory.com:other") + `]}}}`,
+		"Memories":             `{"data":{"memories":{"total":2,"items":[` + memory("mem1", "hrn:mem:us.amalit.ai:core") + `,` + memory("mem2", "hrn:mem:us.amalit.ai:other") + `]}}}`,
 		"MemoriesSharedWithMe": `{"data":{"memories":{"total":0,"items":[]}}}`,
 		"FindNodes":            listOf(nodeID),
 		"NodeBatch":            batchOf(good),

@@ -162,8 +162,8 @@ also take a revision URN (hrn:noderev:...), passed to the server as written.
 20 are listed unless --limit
 says otherwise. stderr says "showing a-b of N" with the real total and, when
 more exist, "more: --offset N"; --offset pages on. --limit 0 only counts.`,
-		Example: `  amalit node revision list hrn:node:hadronmemory.com:dev:start-here
-  amalit node revision list start-here -m hrn:mem:hadronmemory.com:dev --limit 5 --json`,
+		Example: `  amalit node revision list hrn:node:us.amalit.ai:dev:start-here
+  amalit node revision list start-here -m hrn:mem:us.amalit.ai:dev --limit 5 --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if limit < 0 {

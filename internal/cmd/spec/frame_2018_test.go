@@ -19,7 +19,7 @@ func TestLintFrameBasics2018(t *testing.T) {
 	body := "# Rule Spec: A rule\n\n- **Status:** Proposed\n"
 	abs := "A rule."
 	n := specNode{Loc: "cor:acl:140:04", NodeType: "info", Name: "Rule: A rule", Role: &role, Tags: []string{"spec"}, Content: &body, Abstract: &abs}
-	fs := lintNode(n, "hadronmemory.com::specs")
+	fs := lintNode(n, "us.amalit.ai::specs")
 	for _, rule := range []string{"frame-name", "frame-tags"} {
 		if !hasRule(fs, rule) {
 			t.Errorf("missing %s: %+v", rule, fs)
@@ -88,7 +88,7 @@ func TestFrameTemplateDriven2018(t *testing.T) {
 
 func TestFrameReadsRawTemplatesAndLinkLabels2018(t *testing.T) {
 	source, _, node := frameFixture2018(t)
-	body := *node.Content + "\n[[cor:acl:140:05|cor:acl:140:05]]\n[[hrn:node:hadronmemory.com:specs:cor:acl:140:05|Rule: Other]]\n"
+	body := *node.Content + "\n[[cor:acl:140:05|cor:acl:140:05]]\n[[hrn:node:us.amalit.ai:specs:cor:acl:140:05|Rule: Other]]\n"
 	node.Content = &body
 	calls := []string{}
 	client := corpusReadClient(func(req *graphql.Request, resp *graphql.Response) error {
@@ -101,9 +101,9 @@ func TestFrameReadsRawTemplatesAndLinkLabels2018(t *testing.T) {
 		calls = append(calls, v.Ref)
 		n := &gen.GetSpecNodeRawNode{}
 		switch v.Ref {
-		case "hrn:node:hadronmemory.com:specs-engineer-system:authoring:rule:template":
+		case "hrn:node:us.amalit.ai:specs-engineer-system:authoring:rule:template":
 			n.Content = &source
-		case "hrn:node:hadronmemory.com:specs:cor:acl:140:05":
+		case "hrn:node:us.amalit.ai:specs:cor:acl:140:05":
 			n.Name = "Rule: Other [cor:acl:140:05]"
 		default:
 			t.Fatalf("unexpected reference %s", v.Ref)
@@ -113,7 +113,7 @@ func TestFrameReadsRawTemplatesAndLinkLabels2018(t *testing.T) {
 	})
 	cmd := &cobra.Command{}
 	cmd.SetContext(context.Background())
-	fs, err := lintFrames(cmd, client, "hrn:mem:hadronmemory.com:specs", []specNode{node})
+	fs, err := lintFrames(cmd, client, "hrn:mem:us.amalit.ai:specs", []specNode{node})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +125,7 @@ func TestFrameReadsRawTemplatesAndLinkLabels2018(t *testing.T) {
 	}
 	// A denied template read must be an error, never an empty/clean report.
 	denied := corpusReadClient(func(*graphql.Request, *graphql.Response) error { return errors.New("fixture template denied") })
-	if _, err := lintFrames(cmd, denied, "hrn:mem:hadronmemory.com:specs", []specNode{node}); err == nil {
+	if _, err := lintFrames(cmd, denied, "hrn:mem:us.amalit.ai:specs", []specNode{node}); err == nil {
 		t.Fatal("failed template returned clean")
 	}
 }
@@ -153,7 +153,7 @@ func TestFrameUnreadableTemplateRefuses2018(t *testing.T) {
 			})
 			cmd := &cobra.Command{}
 			cmd.SetContext(context.Background())
-			fs, err := lintFrames(cmd, client, "hrn:mem:hadronmemory.com:specs", []specNode{node})
+			fs, err := lintFrames(cmd, client, "hrn:mem:us.amalit.ai:specs", []specNode{node})
 			if exitcode.FromError(err) != exitcode.Unavailable {
 				t.Fatalf("unreadable template must refuse Unavailable: findings=%+v err=%v", fs, err)
 			}
@@ -180,7 +180,7 @@ func TestFrameInvalidRoleDoesNotAbort2018(t *testing.T) {
 			})
 			cmd := &cobra.Command{}
 			cmd.SetContext(context.Background())
-			fs, err := lintFrames(cmd, client, "hrn:mem:hadronmemory.com:specs", []specNode{bad, next})
+			fs, err := lintFrames(cmd, client, "hrn:mem:us.amalit.ai:specs", []specNode{bad, next})
 			if err != nil {
 				t.Fatalf("one bad role aborted corpus: %v", err)
 			}
@@ -202,7 +202,7 @@ func TestFrameHistoricalLinksStillChecked2018(t *testing.T) {
 	for _, retired := range []bool{false, true} {
 		t.Run(fmt.Sprintf("retired=%v", retired), func(t *testing.T) {
 			role := "spec.rule"
-			body := "Legacy body. [[cor:acl:140:05|wrong]] [link](https://example.test/app/u/hrn:node:hadronmemory.com:specs:cor:acl:140:05)"
+			body := "Legacy body. [[cor:acl:140:05|wrong]] [link](https://example.test/app/u/hrn:node:us.amalit.ai:specs:cor:acl:140:05)"
 			n := specNode{Loc: "cor:acl:140:04", Role: &role, Content: &body, UpdatedAt: "2026-10-03T12:00:00Z"}
 			if retired {
 				n.Tags = []string{supersededTag}
@@ -215,7 +215,7 @@ func TestFrameHistoricalLinksStillChecked2018(t *testing.T) {
 			})
 			cmd := &cobra.Command{}
 			cmd.SetContext(context.Background())
-			fs, err := lintFrames(cmd, client, "hrn:mem:hadronmemory.com:specs", []specNode{n, target})
+			fs, err := lintFrames(cmd, client, "hrn:mem:us.amalit.ai:specs", []specNode{n, target})
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -295,8 +295,8 @@ request. Pass --revision from a prior node read to refuse if the node changed
 since you saw it. The request ends exactly once: completed, declined,
 withdrawn, expired, or stale when the title, abstract or content changes.
 Follow it with ` + "`node signing-request get <id>`" + `.`,
-		Example: `  amalit node sign hrn:node:hadronmemory.com:dev:decisions:dk-001 --revision 7
-  amalit node sign decisions:dk-001 -m hrn:mem:hadronmemory.com:dev --signer <user-id> --json`,
+		Example: `  amalit node sign hrn:node:us.amalit.ai:dev:decisions:dk-001 --revision 7
+  amalit node sign decisions:dk-001 -m hrn:mem:us.amalit.ai:dev --signer <user-id> --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if cmd.Flags().Changed("revision") && revision < 1 {
@@ -368,8 +368,8 @@ not v3, UNAVAILABLE when its inputs cannot be read). The server's state is
 shown unchanged. It then exits 5 after printing unless the roll-up state is
 CURRENT and there are no integrity problems, or if any record is HASH_MISMATCH
 or UNSUPPORTED_VERSION.`,
-		Example: `  amalit node signatures hrn:node:hadronmemory.com:dev:decisions:dk-001
-  amalit node signatures decisions:dk-001 -m hrn:mem:hadronmemory.com:dev --check --json`,
+		Example: `  amalit node signatures hrn:node:us.amalit.ai:dev:decisions:dk-001
+  amalit node signatures decisions:dk-001 -m hrn:mem:us.amalit.ai:dev --check --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()
@@ -532,9 +532,9 @@ requests on that page. Each OPEN row's ceremony link follows the table as
 "<id> ceremony: <url>" (an ended row prints none); --json adds ceremonyUrl on
 every row, and hasMore and nextCursor (null when there is no further
 page) beside requests.`,
-		Example: `  amalit node signing-request list hrn:node:hadronmemory.com:dev:decisions:dk-001
-  amalit node signing-request list decisions:dk-001 -m hrn:mem:hadronmemory.com:dev --state open --json
-  amalit node signing-request list decisions:dk-001 -m hrn:mem:hadronmemory.com:dev --state open --after <next cursor from the previous page>`,
+		Example: `  amalit node signing-request list hrn:node:us.amalit.ai:dev:decisions:dk-001
+  amalit node signing-request list decisions:dk-001 -m hrn:mem:us.amalit.ai:dev --state open --json
+  amalit node signing-request list decisions:dk-001 -m hrn:mem:us.amalit.ai:dev --state open --after <next cursor from the previous page>`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var statePtr *gen.SigningRequestState

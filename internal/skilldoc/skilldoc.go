@@ -65,7 +65,7 @@ var descriptionMarkupRE = regexp.MustCompile(`<[^>]+>`)
 // HostClaudeSkill and HostCodexSkill are the skill hosts, each named by its
 // D12 key under `exports`, verbatim. There is ONE renderer: Codex reads the
 // same SKILL.md shape as Claude (measured on codex-cli 0.153.0,
-// hrn:node:hadronmemory.com:hadron-cli:reference:codex-skill-host), so what
+// hrn:node:us.amalit.ai:hadron-cli:reference:codex-skill-host), so what
 // differs per host is data — its limits and whether the retired keys alias to
 // it — and lives in Hosts. hadron-server's registry (src/lib/skilldoc/hosts.ts)
 // carries the same rows; the cross-host matrix

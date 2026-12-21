@@ -220,7 +220,7 @@ hadron node export acme.com:kb:findings:flaky-ci          # markdown to stdout
 ## Verification
 
 - `make build`, `go test ./...`, `golangci-lint run`: green.
-- Live smoke against `hadronmemory.com:dev`: export a known node to md and to
+- Live smoke against `us.amalit.ai:dev`: export a known node to md and to
   json; eyeball frontmatter (recomputed `contentHash`, `abstract`, inline
   `nodes:` edges); confirm `node export X | node import -m <X-mem> -` recreates
   X (the joint round-trip — co-developed with the import PR).

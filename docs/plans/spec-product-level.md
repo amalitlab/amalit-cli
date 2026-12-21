@@ -25,7 +25,7 @@ boundary — one `::specs` memory per product.
 
 That breaks when **one memory holds specs for multiple products** — exactly
 Hadron dogfooding its own multi-product corpus (`cli`, `srv`, `por`, …) in
-`hadronmemory.com::platform-specs`. `module` is overloaded: is `cha` the CLI's
+`us.amalit.ai::platform-specs`. `module` is overloaded: is `cha` the CLI's
 `chat` command group or the server's chat subsystem?
 
 Two coupled changes fix it:
@@ -38,7 +38,7 @@ Two coupled changes fix it:
 - `micromentor.org::platform-specs` — a populated **flat** 4-level corpus
   (`mat`/`msg`/`acc`, feature contract `msg:010:00`). Must keep working
   **unchanged** → flat stays the default and is fully backward compatible.
-- `hadronmemory.com::platform-specs` — **empty/greenfield**. The product scheme
+- `us.amalit.ai::platform-specs` — **empty/greenfield**. The product scheme
   debuts here, so there is **no data migration anywhere**.
 
 ## Decisions (settled with the user)

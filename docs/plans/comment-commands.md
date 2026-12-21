@@ -2,7 +2,7 @@
 
 Adds `hadron comment` for governed feedback beside a target node. The commands
 implement the server contract at
-`hrn:node:hadronmemory.com:hadron-server:design:comment-nodes-contract` and
+`hrn:node:us.amalit.ai:hadron-server:design:comment-nodes-contract` and
 `cor:dmo:110:04–05`, including DAB (resolved-thread replies do not reopen).
 `search --comments-only` implements the merged server #1608 search filter.
 

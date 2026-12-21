@@ -1,6 +1,6 @@
 # cli#1962: the reconcile pass and `task release` (design as built)
 
-Part of source-agnostic task intake (decision `hrn:node:hadronmemory.com:hadron-dev-team-shared:decisions:2026-11-12-source-agnostic-task-intake`,
+Part of source-agnostic task intake (decision `hrn:node:us.amalit.ai:hadron-dev-team-shared:decisions:2026-11-12-source-agnostic-task-intake`,
 items 6 and 7). Spec: `cor:agt:120` (D4 minimal write-back), `cor:agt:120:02` (release, V87 Proposed),
 `cor:agt:120:04` (the adapter contract). Gate: cli#1962 CHECKED (AT0.6982, FIT AT0.6982.1 COMPLIANT).
 Builds on cli#1961 (585bd9d6) and the server's `agentTaskExternalIdChanges` / `releaseAgentTaskExternalId` (hadron-server#4084, ab3de2e0e).

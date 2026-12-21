@@ -145,7 +145,7 @@ Live, against prd with the dev binary (read-only):
 | --- | --- |
 | `--app hadron-dev-team` | exit 2, the new message, no request |
 | `--app acme.com:a:b` | exit 2, "does not name an App" |
-| `--app hadronmemory.com:hadron-dev-team`, `…::…`, `hrn:app:…`, `urn:app:…::…` | exit 0, scope line shows `hrn:app:hadronmemory.com:hadron-dev-team (from --app)` |
+| `--app us.amalit.ai:hadron-dev-team`, `…::…`, `hrn:app:…`, `urn:app:…::…` | exit 0, scope line shows `hrn:app:us.amalit.ai:hadron-dev-team (from --app)` |
 | `--app <32-hex id>` | exit 0, same scope line |
 | `app agent list hadron-dev-team` | exit 2, `<app-ref> "hadron-dev-team" …` |
 

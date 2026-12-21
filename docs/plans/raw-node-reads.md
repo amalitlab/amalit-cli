@@ -2,7 +2,7 @@
 
 > **Status: built.** Written 2026-09-26 by Jonas, from Vera's report in team
 > chat #1987 and the finding
-> `hrn:node:hadronmemory.com:hadron-cli:findings:node-get-renders-mustache-so-cli-round-trips-strip-placeholders`.
+> `hrn:node:us.amalit.ai:hadron-cli:findings:node-get-renders-mustache-so-cli-round-trips-strip-placeholders`.
 
 ## What was verified before changing anything
 

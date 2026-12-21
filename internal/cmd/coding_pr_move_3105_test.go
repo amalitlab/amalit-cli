@@ -94,7 +94,7 @@ func TestTeamPRIsAHiddenAlias3105(t *testing.T) {
 // rootHookRefusal3105: the root's PersistentPreRunE reads --unlock passphrase flags before anything
 // is sent; a pr path that shadowed it would let this run reach the server instead of refusing.
 func TestTeamPRAliasKeepsTheRootHook3105(t *testing.T) {
-	const task = "hrn:agenttask:hadronmemory.com:team:AT0.7"
+	const task = "hrn:agenttask:us.amalit.ai:team:AT0.7"
 	for _, group := range [][]string{{"coding", "pr"}, {"team", "pr"}} {
 		r := runPRPath3105(t, group, "PRFreeze", `{"data":{}}`, "freeze", task, prHead1664, "--unlock-passphrase-file", "/nonexistent/passphrase")
 		if r.code == 0 || r.calls != 0 {
@@ -140,7 +140,7 @@ func runPRPath3105(t *testing.T, group []string, op, reply string, args ...strin
 // worker-session header, variables), byte-identical stdout and equal exit codes on both paths; the
 // note is on the old path's stderr only, as exactly one extra leading line naming that verb.
 func TestTeamPRAliasMatchesCodingPR3105(t *testing.T) {
-	const task = "hrn:agenttask:hadronmemory.com:team:AT0.7"
+	const task = "hrn:agenttask:us.amalit.ai:team:AT0.7"
 	receipt := func(field string) string {
 		return `{"data":{"` + field + `":{"task":{"id":"t1","handle":"AT0.7","status":"STARTED"},"action":{"code":"pr.ready","state":"WITHHELD","taskLoc":null,"taskUrn":null}}}}`
 	}

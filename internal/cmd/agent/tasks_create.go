@@ -19,7 +19,7 @@ import (
 // roleTaskTemplateRef is the node that holds the role-task body template. `--template` reads it with an
 // ordinary node read (hadron-server#4864 dropped its server-side template read), the way `spec new` scaffolds
 // from a spec node.
-const roleTaskTemplateRef = "hrn:node:hadronmemory.com:agent-team-system:tasks:add-role-task"
+const roleTaskTemplateRef = "hrn:node:us.amalit.ai:agent-team-system:tasks:add-role-task"
 
 // roleTaskEdgeDTO is the tasks-index edge the server wrote with the node.
 type roleTaskEdgeDTO struct {

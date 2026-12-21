@@ -212,7 +212,7 @@ trail rather than a bug.
 
 ## Verification
 
-Against the live server, **read-only**: `asset list -m hadronmemory.com::specs`
+Against the live server, **read-only**: `asset list -m us.amalit.ai::specs`
 returns cleanly, and every usage error exits 2 — missing `-m` on `list` and
 `upload`, a bare id without `-m` on `url`, a node URN passed as an asset ref, a
 directory or missing file passed to `upload`, `rm` without `--yes`, and `link`
@@ -286,7 +286,7 @@ The issue asked only for "non-zero".
 
 The malware path was verified end to end against **prd** with the EICAR test
 string — the industry-standard harmless scanner probe — uploading to
-`hadronmemory.com::experiments`. That is what produced the exact wire envelope
+`us.amalit.ai::experiments`. That is what produced the exact wire envelope
 the fakes now replay. `SCAN_PENDING` could not be produced on demand (it needs
 the scanner to be unavailable at upload time), so it is covered by unit and
 command tests only.
