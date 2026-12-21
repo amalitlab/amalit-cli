@@ -157,3 +157,25 @@ func TestRunningTurnRowsStayBusy(t *testing.T) {
 		}
 	}
 }
+
+// A running row that holds "done" as a whole word ("npm run done") is not read
+// as a timer, and it is not idle proof either: IdleProof reads it unknown,
+// never idle (cli#4274). The accepted failure is the unknown reading; the one
+// that must never happen is typing into a working agent.
+func TestRunningRowWithWholeWordDoneReadsUnknownNeverIdle(t *testing.T) {
+	for _, row := range []string{
+		"✻ Working… (12s · Bash(npm run done))",
+		"✳ Churning (2 agents · 45s) done compiling",
+	} {
+		if spinnerTimer(squash(row)) {
+			t.Errorf("row with a whole-word done read as a running timer: %q", row)
+		}
+		live, reason := IdleProof([]string{"  earlier output", row, rule, "❯ ", rule, claudeHint}, "claude")
+		if live == Idle {
+			t.Errorf("%q read idle (%s): a running row must never be idle proof", row, reason)
+		}
+		if live != Unknown {
+			t.Errorf("%q read %s %s, want unknown", row, live, reason)
+		}
+	}
+}
