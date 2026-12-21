@@ -80,7 +80,7 @@ query DueWakes($appRef: String!, $first: Int!, $accepts: [WakeKind!]!,
         kind
         ticker { id name lastTickAt anchorAt cadenceSeconds }
         task {
-          eventId chainIndex event id handle title questionCode
+          eventId chainIndex event eventType id handle title questionCode
           alarm { type subjectWorker { id name } }
         }
         action { code state taskLoc taskUrn }
@@ -207,7 +207,7 @@ fragment DueWakesPageFields on DueWakePage {
         kind
         tickDueAt
         ticker { id name }
-        task { id handle title event chainIndex eventId }
+        task { id handle title event eventType chainIndex eventId }
         stop { eventId signalId level notice interrupt }
       }
     }
