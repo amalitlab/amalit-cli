@@ -430,7 +430,7 @@ section between the markers.
 | `app reinstall` |  |  | y | #1053 | 40bf437bfeb5 |  | unread |  |
 | `app set-active` | use |  | y | #1053 | 657e4e06b4e6 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `app uninstall` |  |  | y | #1053 | aa4c5db1b1c7 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
-| `app update` |  |  | y | #1053 | e84205dccab6 |  | unread |  |
+| `app update` |  |  | y | #1053 | 51596d3045b4 |  | unread |  |
 | `app user` |  |  | n | #1053 | ea7e762b5bdf | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `app user create` |  |  | y | #1053 | 4c5f42449f02 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
 | `app whoami` |  |  | y | #1053 | 93a6b509d86b | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
@@ -772,9 +772,9 @@ section between the markers.
 | `skill lint` |  |  | y | #1055 | 79f2fe2ed988 |  | unread |  |
 | `skill plugin` |  |  | y | #1055 | bdcc788a309c |  | unread |  |
 | `skill status` |  |  | y | #1055 | e726b7e7bc9c |  | unread |  |
-| `spec` | specs |  | n | #1055 | 89311f0f1471 |  | unread |  |
+| `spec` | specs |  | n | #1055 | f7cfcc95602f |  | unread |  |
 | `spec backlinks` |  |  | y | #1055 | 6271eb47a89b |  | unread |  |
-| `spec check-tools` |  |  | y | #1055 | 258734f01348 |  | unread |  |
+| `spec check-tools` |  |  | y | #1055 | 63e109b56b2c |  | unread |  |
 | `spec citations` | check-citations |  | y | #1055 | ebe8a55d3cb2 |  | unread |  |
 | `spec describe` | desc |  | y | #1055 | ce45ca7f64a1 |  | unread |  |
 | `spec document` |  |  | y | #1055 | 6209d8bd77bd |  | unread |  |
