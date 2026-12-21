@@ -19,6 +19,9 @@ type ResponseWarning struct {
 	Code     string
 	Text     string
 	Register *WarningRegister // nil when the server sent none (a caller with no Agent)
+	// EdgeURN is the existing link a warning is about (edge.create.reverse-exists,
+	// hadron-server#378), in the warning's own field; nil when the server sent none.
+	EdgeURN *string
 }
 
 // WarningRegister says where the App's register maps a warning's code:
@@ -111,7 +114,8 @@ func (s *WarningSink) For(path string) []ResponseWarning {
 // collectWarnings files a successful response's extensions.warnings in the
 // context's sink, if it has one. The decode is tolerant: a carrier that is
 // not a list, or an entry without a string path, code and text, is skipped,
-// and a register without a string state is dropped from its warning. Nothing
+// a register without a string state is dropped from its warning, and an
+// edgeUrn that is not a string is dropped the same way. Nothing
 // here can fail the request.
 func collectWarnings(ctx context.Context, req *graphql.Request, extensions map[string]any) {
 	sink, _ := ctx.Value(warningSinkKey{}).(*WarningSink)
@@ -131,7 +135,7 @@ func collectWarnings(ctx context.Context, req *graphql.Request, extensions map[s
 		if !okPath || !okCode || !okText || (keys != nil && !keys[path]) {
 			continue
 		}
-		w := ResponseWarning{Path: path, Code: code, Text: text}
+		w := ResponseWarning{Path: path, Code: code, Text: text, EdgeURN: optionalString(entry["edgeUrn"])}
 		if reg, _ := entry["register"].(map[string]any); reg != nil {
 			if state, ok := reg["state"].(string); ok {
 				w.Register = &WarningRegister{State: state, TaskLoc: optionalString(reg["taskLoc"]), TaskURN: optionalString(reg["taskUrn"])}
