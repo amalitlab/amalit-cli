@@ -171,10 +171,10 @@ func skipString(q string, i int) int {
 // skipSpace skips white space, commas and # comments (all insignificant in GraphQL).
 func skipSpace(q string, i int) int {
 	for i < len(q) {
-		switch {
-		case q[i] == ' ' || q[i] == '\t' || q[i] == '\r' || q[i] == '\n' || q[i] == ',':
+		switch q[i] {
+		case ' ', '\t', '\r', '\n', ',':
 			i++
-		case q[i] == '#':
+		case '#':
 			for i < len(q) && q[i] != '\n' {
 				i++
 			}
