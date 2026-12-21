@@ -127,8 +127,12 @@ func TestEdgeAddWithoutAWarningHasAnEmptyArray3927(t *testing.T) {
 			}
 			if name == "no edgeUrn key" {
 				// An unknown code with no URN is shown verbatim, URN null.
-				if !strings.Contains(string(w), `"future.code"`) || !strings.Contains(string(w), `"edgeUrn":null`) {
-					t.Errorf("unknown code must pass through with a null edgeUrn: %s", w)
+				var items []map[string]any
+				if err := json.Unmarshal(w, &items); err != nil || len(items) != 1 || items[0]["code"] != "future.code" {
+					t.Fatalf("unknown code must pass through: %s", w)
+				}
+				if v, has := items[0]["edgeUrn"]; !has || v != nil {
+					t.Errorf("edgeUrn must be present and null: %s", w)
 				}
 				return
 			}
