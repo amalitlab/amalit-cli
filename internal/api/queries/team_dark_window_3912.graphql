@@ -1,0 +1,6 @@
+# cli#3912 (hadron-server#4531, cor:agt:050:34): the App's own dark-team window in
+# seconds, read back as TeamHealth.windowSeconds. This is the only document that names
+# teamDarkWindowSeconds, so every other app update stays valid on an older server.
+mutation SetAppTeamDarkWindow($ref: ID!, $teamDarkWindowSeconds: Int!) {
+  updateApp(ref: $ref, teamDarkWindowSeconds: $teamDarkWindowSeconds) { id urn name sessionTimeoutSeconds }
+}

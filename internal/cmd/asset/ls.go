@@ -254,7 +254,7 @@ the server's refusal (BAD_USER_INPUT, exit 2). An older server does not take
 	cmd.Flags().BoolVar(&includeDeleted, "include-deleted", false, "include soft-deleted assets (restorable within the retention window)")
 	cmd.Flags().IntVar(&limit, "limit", 0, "maximum assets to fetch in one page (default: all)")
 	cmd.Flags().IntVar(&offset, "offset", 0, "pagination offset (implies a single page)")
-	cmd.Flags().StringSliceVar(&sortFlags, "sort", nil, "order by field[:asc|desc], repeatable or comma-separated; fields: "+strings.Join(assetSortFields(), ", ")+" (unset: server order)")
+	cmd.Flags().StringArrayVar(&sortFlags, "sort", nil, "order by field[:asc|desc], repeatable or comma-separated; fields: "+strings.Join(assetSortFields(), ", ")+" (unset: server order)")
 	return cmd
 }
 
