@@ -38,7 +38,7 @@ SageMaker in prod, with the same mandatory task-instruction prefixes
 was ported faithfully from `hadron-server/src/lib/chunking.ts` (structure-aware
 on `#`/`##`/`###`, 512-token sections, 64-token overlap, 4 chars/token).
 
-- **Index** — all 271 real abstracts from `hadronmemory.com::specs`.
+- **Index** — all 271 real abstracts from `us.amalit.ai::specs`.
 - **Gold set** — the 69 rule-tier specs with an abstract ≥1000 chars and ≥4
   sentences (room to manipulate).
 - **Queries** — 476 conversational questions, one generated per abstract
@@ -173,7 +173,7 @@ brevity, because that is what the data supports:
 
 ## Effect on the corpus
 
-`hadron spec lint --all -m hadronmemory.com::specs` → 19 `abstract-length`
+`hadron spec lint --all -m us.amalit.ai::specs` → 19 `abstract-length`
 warnings out of 180 rule- and flow-tier specs (10.6%).
 
 | threshold | flagged | verdict |
@@ -208,7 +208,7 @@ The harness is not vendored (it needs a GPU and a model pull), but it is small:
 
 ```bash
 ollama pull nomic-embed-text
-hadron spec get --prefix cor -m hadronmemory.com::specs --json > specs.json
+hadron spec get --prefix cor -m us.amalit.ai::specs --json > specs.json
 ```
 
 Embed with `search_document: ` / `search_query: ` prefixes, L2-normalise, dot.
@@ -272,7 +272,7 @@ worth printing. The citation half of the title is stripped first, so a loc like
 ### Measured before shipping
 
 **Both corpora are clean** — zero `abstract-length` findings in
-`hadronmemory.com:specs` and `micromentor.org:platform-specs` — so the new error
+`us.amalit.ai:specs` and `micromentor.org:platform-specs` — so the new error
 tier fires on nothing today and cannot break CI on landing.
 `cor:agt:020:03` is now 1564 characters; someone distilled it after the issue was
 filed, which is also how the measurement harness got proved before its clean

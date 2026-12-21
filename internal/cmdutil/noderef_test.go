@@ -213,10 +213,10 @@ func TestLocsThatACUIDShapedRuleWouldSwallow(t *testing.T) {
 // memory (hrn:node:acme.com:kb:hrn:node:…), which then resolves to nothing.
 func TestIsQualifiedNodeRef(t *testing.T) {
 	qualified := []string{
-		"hrn:node:hadronmemory.com:dev:conventions:output-contract",
-		"urn:node:hadronmemory.com:dev:conventions:output-contract",
-		"hadronmemory.com::dev::conventions:output-contract",
-		"hadronmemory.com::dev::start-here",
+		"hrn:node:us.amalit.ai:dev:conventions:output-contract",
+		"urn:node:us.amalit.ai:dev:conventions:output-contract",
+		"us.amalit.ai::dev::conventions:output-contract",
+		"us.amalit.ai::dev::start-here",
 	}
 	for _, ref := range qualified {
 		if !IsQualifiedNodeRef(ref) {

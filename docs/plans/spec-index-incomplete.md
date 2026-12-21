@@ -22,7 +22,7 @@ children, can the linter check that it routes to **all** of them? Two readings
 were proposed: the child's citation appears in the parent's abstract, or the
 child's subject is named there.
 
-Both were implemented and run against `hrn:mem:hadronmemory.com:specs` before
+Both were implemented and run against `hrn:mem:us.amalit.ai:specs` before
 either shipped. That run reported **72 findings across 15 index nodes, every one
 N/N** — including `cor:dmo:060`, the node nominated as the model of a *correct*
 routing index. Shipping it would have put 72 warnings on a corpus that had been
@@ -116,7 +116,7 @@ which a corpus-wide lint cannot spend.
 not assumed from the schema (`review:a-recommended-field-must-be-seen-carrying-a-value`,
 whose occurrence was a `total` that is null on the live server while every fake
 fills it in). The drift clause renders only when both timestamps parse, and the
-21:07 live run against `hrn:mem:hadronmemory.com:specs` printed it — *"edited
+21:07 live run against `hrn:mem:us.amalit.ai:specs` printed it — *"edited
 since this index was last written"* on `cor:acl:100` — off a real `nodeBatch`
 response, which no fixture was involved in.
 
@@ -127,7 +127,7 @@ indexes as empty**. That failure occurred three times during this work, twice
 before any code shipped:
 
 Measured over the 293 module- and feature-tier child-edges of a single snapshot
-(`hrn:mem:hadronmemory.com:specs`, 2026-09-17 21:07, before the repairs below):
+(`hrn:mem:us.amalit.ai:specs`, 2026-09-17 21:07, before the repairs below):
 
 | matcher | cited | gaps | parents warned |
 | --- | --- | --- | --- |
@@ -138,7 +138,7 @@ Measured over the 293 module- and feature-tier child-edges of a single snapshot
 **Form 1 — the full citation** (`cor:agt:020:09`), matched after any
 non-identifier character, **including `:` and `/`**. That looseness is the
 corpus's own convention: the module tier links by URN —
-`[**010 Memory access**](hrn:node:hadronmemory.com:specs:cor:acl:010)` — so the
+`[**010 Memory access**](hrn:node:us.amalit.ai:specs:cor:acl:010)` — so the
 citation's only appearance is inside the link target, preceded by a colon.
 Requiring a word boundary in front took module-tier coverage from 76/81 to
 **12/81**.
@@ -184,7 +184,7 @@ entry" is the fuzzy check that was rejected.
 
 ## Effect on the corpus
 
-Run against a snapshot of `hrn:mem:hadronmemory.com:specs` taken at 21:07 on
+Run against a snapshot of `hrn:mem:us.amalit.ai:specs` taken at 21:07 on
 2026-09-17, the shipped rule reported **8 parents**: `cor:agt`, `cor:agt:010`,
 `cor:api:040`, `cor:api:050`, `cor:cht`, `cor:int:030`, `cor:int:040`,
 `cor:sec` — between 1 and 3 uncited children each, both drift classes present.

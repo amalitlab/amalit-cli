@@ -18,7 +18,8 @@ hard cut, in one PR with the remaining org-rename items. Release v2.0.0.
 | bundled Claude plugin `hadron-cli`, skill `use-hadron-cli` | `amalit-cli`, `use-amalit-cli` |
 
 Kept, because the server owns them: the product name Hadron, `hrn:` URNs,
-the `hadronmemory.com` domain, the `x-hadron-memory-keys` header, the
+the `hadronmemory.com` domain (renamed to `us.amalit.ai` afterwards, #4193),
+the `x-hadron-memory-keys` header, the
 `hadron_*` MCP tool names, `hadron-server` and the server's `HADRON_*` enum
 values and codes.
 

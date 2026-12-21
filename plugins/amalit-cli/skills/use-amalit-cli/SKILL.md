@@ -81,7 +81,7 @@ reflected in the exit code.
 
 ## Server / App context
 
-Default server is `https://srv.hadronmemory.com`; override with
+Default server is `https://api-us.amalit.ai`; override with
 `--server <url>` or `amalit config set server <url>`. Most calls need no App
 context; set one with `amalit app use <urn>` or per-call `--app <urn>` only
 when the deployment requires it.

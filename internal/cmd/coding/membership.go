@@ -31,7 +31,7 @@ import "strings"
 //     would never have surfaced.
 //   - Accepting the `review` tag as an ALTERNATIVE to the prefix admits
 //     findings nodes, which carry the tag because they are review-relevant.
-//     Across micromentor.org::mmdata and hadronmemory.com::hadron-portal, every
+//     Across micromentor.org::mmdata and us.amalit.ai::hadron-portal, every
 //     node tagged `review` outside the prefix is a finding and every real check
 //     is inside it, so the tag contributes nothing but noise.
 //

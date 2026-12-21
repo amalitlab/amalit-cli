@@ -142,10 +142,10 @@ Exit codes: an ERROR finding exits 5, as in skill lint. Drift and warnings
 alone exit 0 — so a CI gate is an explicit --strict, which exits 5 on any
 drift, any parse failure, any orphan, a scope that resolved to no memory, and
 (as skill lint does) any WARNING finding.`,
-		Example: `  amalit skill status -m hrn:mem:hadronmemory.com:core
+		Example: `  amalit skill status -m hrn:mem:us.amalit.ai:core
   amalit skill status --all --json
-  amalit skill status -m hrn:mem:hadronmemory.com:core --host codexSkill --to ~/.agents/skills
-  amalit skill status -m hrn:mem:hadronmemory.com:core --to plugin --strict   # a CI gate names its memories; --all makes the token's reach the selection`,
+  amalit skill status -m hrn:mem:us.amalit.ai:core --host codexSkill --to ~/.agents/skills
+  amalit skill status -m hrn:mem:us.amalit.ai:core --to plugin --strict   # a CI gate names its memories; --all makes the token's reach the selection`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if err := sel.validateNoNode(); err != nil {

@@ -31,7 +31,7 @@ func withPortalURL(url string) string {
 // `node get` prints no URL line yet; that gap is #515.)
 func TestTeamWorkerGetPrintsPortalURL(t *testing.T) {
 	teamGitDir(t)
-	const url = "https://hadronmemory.com/app/u/hrn:worker:acme.com:eng-team:iris"
+	const url = "https://us.amalit.ai/app/u/hrn:worker:acme.com:eng-team:iris"
 	gql, _ := captureGraphQL(t, map[string]string{
 		"GetWorker":       `{"data":{"worker":` + withPortalURL(url) + `}}`,
 		"TeamAppIdentity": teamAppIdentityJSON,
@@ -82,7 +82,7 @@ func TestTeamWorkerGetOmitsAnAbsentPortalURL(t *testing.T) {
 			if strings.Contains(out.String(), "URL:") {
 				t.Errorf("an absent link must render nothing at all:\n%s", out.String())
 			}
-			// Never a guess. hadronmemory.com is the origin a fallback would
+			// Never a guess. us.amalit.ai is the origin a fallback would
 			// most plausibly reach for, and the point of the field is that the
 			// client does not know it.
 			if strings.Contains(out.String(), "http") {
@@ -102,7 +102,7 @@ func TestTeamWorkerGetOmitsAnAbsentPortalURL(t *testing.T) {
 // entity is something every consumer then has to special-case.
 func TestTeamWorkerPortalURLInJSONOnBothSurfaces(t *testing.T) {
 	teamGitDir(t)
-	const url = "https://hadronmemory.com/app/u/hrn:worker:acme.com:eng-team:iris"
+	const url = "https://us.amalit.ai/app/u/hrn:worker:acme.com:eng-team:iris"
 	withURL := withPortalURL(url)
 
 	t.Run("get", func(t *testing.T) {
@@ -171,7 +171,7 @@ func TestTeamWorkerPortalURLInJSONOnBothSurfaces(t *testing.T) {
 // rather than drifted into.
 func TestTeamWorkerListTableHasNoURLColumn(t *testing.T) {
 	teamGitDir(t)
-	const url = "https://hadronmemory.com/app/u/hrn:worker:acme.com:eng-team:iris"
+	const url = "https://us.amalit.ai/app/u/hrn:worker:acme.com:eng-team:iris"
 	gql, _ := captureGraphQL(t, map[string]string{
 		"WorkersRoster": `{"data":{"workers":{"total":1,"items":[` +
 			withPortalURL(url) + `]}}}`,
@@ -199,7 +199,7 @@ func TestTeamWorkerListTableHasNoURLColumn(t *testing.T) {
 // below tells this worker to sign what it publishes with a clickable URN.
 func TestTeamSessionStartReceiptCarriesThePortalURL(t *testing.T) {
 	teamGitDir(t)
-	const url = "https://hadronmemory.com/app/u/hrn:worker:acme.com:eng-team:iris"
+	const url = "https://us.amalit.ai/app/u/hrn:worker:acme.com:eng-team:iris"
 	gql, _ := captureGraphQL(t, map[string]string{
 		"GetWorker":        `{"data":{"worker":` + withPortalURL(url) + `}}`,
 		"TeamSessionsPage": `{"data":{"sessionsPage":{"total":0,"hasMore":false,"items":[]}}}`,

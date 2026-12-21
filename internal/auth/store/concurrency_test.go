@@ -19,7 +19,7 @@ func TestFileStoreTightensLoosePerms(t *testing.T) {
 	if err := os.WriteFile(authPath, []byte(`{"hosts":{}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := (File{}).Set("hadronmemory.com", "hdr_user_x"); err != nil {
+	if err := (File{}).Set("us.amalit.ai", "hdr_user_x"); err != nil {
 		t.Fatal(err)
 	}
 	fi, err := os.Stat(authPath)

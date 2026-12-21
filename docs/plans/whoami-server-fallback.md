@@ -88,7 +88,7 @@ treat it as fatal, and the message no longer mentions a worktree the caller does
 not have.
 
 That near-miss is itself captured:
-[`findings:a-sandbox-override-can-make-a-test-measure-the-sandbox`](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-cli:findings:a-sandbox-override-can-make-a-test-measure-the-sandbox).
+[`findings:a-sandbox-override-can-make-a-test-measure-the-sandbox`](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-cli:findings:a-sandbox-override-can-make-a-test-measure-the-sandbox).
 
 ## 6. `--json` — additive only
 

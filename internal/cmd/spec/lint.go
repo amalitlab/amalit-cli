@@ -75,14 +75,14 @@ func newCmdLint(f *cmdutil.Factory) *cobra.Command {
 		Long: fmt.Sprintf(`Validate one spec, a subtree, a product, a module, or the whole
 corpus against the structural and stability rules. Lint is structural: it
 checks content sections for the Hadron platform corpus (or with --frame),
-reading type templates from hrn:mem:hadronmemory.com:specs-engineer-system.
+reading type templates from hrn:mem:us.amalit.ai:specs-engineer-system.
 Unreadable or malformed templates fail the check; no template lists are cached
 or copied into the CLI. Other corpora retain their own structural checks. It
 does not judge factual correctness or replace the independent spec review.
 Outside the platform corpus or explicit --frame, it does not check a spec's content sections, which depend on its type.
 Content checks live in each corpus's own authoring framework — its review
 checks and review tasks (for the Hadron platform corpus,
-hrn:mem:hadronmemory.com:specs-engineer-system).
+hrn:mem:us.amalit.ai:specs-engineer-system).
 Names may be human-readable; they need not start with the citation.
 
 Governance requires a "spec" or "spec.*" role. A "spec" tag alone gets only
@@ -163,7 +163,7 @@ clean result, and everything else still runs.`, abstractSoftMax, abstractHardMax
 		Example: `  amalit spec lint msg:010:02 -m hrn:mem:micromentor.org:platform-specs
   amalit spec lint --prefix msg:010 -m hrn:mem:micromentor.org:platform-specs
   amalit spec lint --module msg -m hrn:mem:micromentor.org:platform-specs
-  amalit spec lint --product cli -m hrn:mem:hadronmemory.com:platform-specs
+  amalit spec lint --product cli -m hrn:mem:us.amalit.ai:platform-specs
   amalit spec lint --all -m hrn:mem:micromentor.org:platform-specs --strict`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -339,7 +339,7 @@ clean result, and everything else still runs.`, abstractSoftMax, abstractHardMax
 			if vw := vectorIndexWarning(cmd, client, memURN); vw != nil {
 				findings = append(findings, *vw)
 			}
-			if frame || cmdutil.CanonicalMemoryRef(memURN) == "hrn:mem:hadronmemory.com:specs" {
+			if frame || cmdutil.IsPlatformSpecsMemory(memURN) {
 				extra, err := lintFrames(cmd, client, memURN, append(append([]specNode{}, nodes...), frameUngoverned...))
 				if err != nil {
 					return err
@@ -419,7 +419,7 @@ clean result, and everything else still runs.`, abstractSoftMax, abstractHardMax
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&frame, "frame", false, "also check the platform authoring frame, reading type templates from specs-engineer-system (automatic for hadronmemory.com:specs)")
+	cmd.Flags().BoolVar(&frame, "frame", false, "also check the platform authoring frame, reading type templates from specs-engineer-system (automatic for us.amalit.ai:specs)")
 	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (defaults to the memory set by amalit spec use, then the active memory)")
 	cmd.Flags().StringVar(&prefixFlag, "prefix", "", "lint every spec under this citation prefix (that node + its descendants, e.g. a feature: msg:010)")
 	cmd.Flags().StringVar(&product, "product", "", "lint every spec under this product")
@@ -483,7 +483,7 @@ func lintReadNode(n specNode, memURN string) []lintFindingDTO {
 // abstract-length advisory is the only check still tiered by legacy depth.
 func lintNode(n specNode, memURN string) []lintFindingDTO {
 	var fs []lintFindingDTO
-	if cmdutil.CanonicalMemoryRef(memURN) == "hrn:mem:hadronmemory.com:specs" {
+	if cmdutil.IsPlatformSpecsMemory(memURN) {
 		fs = append(fs, frameBasics(n)...)
 	}
 	add := func(rule, sev, msg string) {

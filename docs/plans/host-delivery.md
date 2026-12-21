@@ -498,7 +498,7 @@ Delivery state (records, locks) lives beside `state_file`. That is where C2's
 
 One Orca scratch terminal in a throwaway, unregistered worktree, with Claude
 Code 2.1.303 and then Codex CLI 0.163.0: 7 min 28 s, torn down (evidence
-node `hrn:node:hadronmemory.com:hadron-dev-team-joshua:work:cli907-scratch-terminal-evidence-2026-10-18`;
+node `hrn:node:us.amalit.ai:hadron-dev-team-joshua:work:cli907-scratch-terminal-evidence-2026-10-18`;
 the captures pinned under `internal/orcaterm/testdata/scratch-2026-10-18`).
 What it changed:
 

@@ -100,3 +100,21 @@ func NodeURN(memory, loc string) string {
 	}
 	return nodeURN
 }
+
+// platformSpecsMemories are the platform law corpus's memory URNs: the
+// renamed root and the one a server that has not moved yet still emits. A
+// check that names only one would silently stop applying against the other
+// (the frame lint, #4193 review).
+var platformSpecsMemories = []string{"hrn:mem:us.amalit.ai:specs", "hrn:mem:hadronmemory.com:specs"}
+
+// IsPlatformSpecsMemory reports whether ref names the platform specs corpus,
+// under either root.
+func IsPlatformSpecsMemory(ref string) bool {
+	canon := CanonicalMemoryRef(ref)
+	for _, m := range platformSpecsMemories {
+		if canon == m {
+			return true
+		}
+	}
+	return false
+}

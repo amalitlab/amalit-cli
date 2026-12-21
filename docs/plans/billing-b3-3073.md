@@ -3,7 +3,7 @@
 Server: `correctUsageCosts` and the side-by-side cost reads (hadron-server#5024,
 merged as hadron-server#5587) and the `CREDITS_EXHAUSTED` launch refusal
 (hadron-server#5023). Plan:
-`hrn:node:hadronmemory.com:hadron-server:design:subscription-billing-plan`,
+`hrn:node:us.amalit.ai:hadron-server:design:subscription-billing-plan`,
 section 8, slice B3. Rule consumed: `cor:dmo:170:06` (a correction is a separate
 record; histories show the original and the correction side by side). No new
 citation. Rulings 1–5 are the gate's, on the issue.

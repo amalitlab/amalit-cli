@@ -55,7 +55,7 @@ off the same parent, some of them carrying a ` + "`review`" + ` tag.
 
 Errors exit 5; --strict promotes warnings to errors too.`,
 		Example: `  amalit coding review lint -m hrn:mem:micromentor.org:mmdata
-  amalit coding review lint -m hrn:mem:hadronmemory.com:hadron-portal --json
+  amalit coding review lint -m hrn:mem:us.amalit.ai:hadron-portal --json
   amalit coding review lint -m hrn:mem:micromentor.org:mmdata --fix --yes`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {

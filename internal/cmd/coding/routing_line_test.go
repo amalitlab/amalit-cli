@@ -10,7 +10,7 @@ import (
 // The three live router shapes, verbatim in structure. Each one resolves
 // differently, which is the whole reason the planner refuses to guess.
 
-// flatRouter is hadronmemory.com::hadron-cli: one unheaded bullet list with
+// flatRouter is us.amalit.ai::hadron-cli: one unheaded bullet list with
 // prose on both sides. Unambiguous.
 const flatRouter = `# Preflight
 
@@ -22,7 +22,7 @@ Tech memory for the ` + "`amalit`" + ` CLI. Read this node, then follow the link
 House rule: when you uncover a new gotcha, add a node for it AND a routing line above.
 `
 
-// sectionedRouter is hadronmemory.com::dev: many headed sections, most of them
+// sectionedRouter is us.amalit.ai::dev: many headed sections, most of them
 // carrying routing bullets. Needs --section.
 const sectionedRouter = `# Preflight — start here
 

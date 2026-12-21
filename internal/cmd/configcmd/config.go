@@ -22,7 +22,7 @@ are local to this machine and user, not stored on the server, and every later
 amalit command uses them until you change them.
 
 The keys:
-  server       the Hadron server to talk to (default https://srv.hadronmemory.com)
+  server       the Hadron server to talk to (default https://api-us.amalit.ai)
   app          default App sent with requests (none by default)
   memory       default memory for commands that take -m/--memory
   spec_memory  default memory for 'amalit spec' commands
@@ -52,12 +52,12 @@ func newCmdGet(f *cmdutil.Factory) *cobra.Command {
 org, scope or skills.installPrompt ('amalit config --help' explains each).
 
 A key that was never set prints an empty line, except server, which prints
-the default (https://srv.hadronmemory.com), and skills.installPrompt (true). It prints the saved value only: the
+the default (https://api-us.amalit.ai), and skills.installPrompt (true). It prints the saved value only: the
 AMALIT_SERVER environment variable and the --server flag are not applied. An
 unknown key is refused with the list of known keys (exit 2).
 
 --json prints one object with the key and its value as a string:
-{"server": "https://srv.hadronmemory.com"}.`,
+{"server": "https://api-us.amalit.ai"}.`,
 		Example: `  amalit config get server
   amalit config get app --json`,
 		Args: cobra.ExactArgs(1),

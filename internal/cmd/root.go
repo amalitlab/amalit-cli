@@ -109,7 +109,7 @@ Getting started:
   amalit search "<words>"    find notes across them
 
 Which server, App and memory a command uses: by default the hosted server
-(https://srv.hadronmemory.com) and no App. A setting saved with
+(https://api-us.amalit.ai) and no App. A setting saved with
 'amalit config set' (or 'app set-active', 'memory set-active', 'org use',
 'scope use') applies to every later command until you change it, including
 the saved org and search scope; 'amalit config list' shows them. The

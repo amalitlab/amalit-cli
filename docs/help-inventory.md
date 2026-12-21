@@ -66,7 +66,7 @@ section between the markers.
 | `edge` | edges |  | y | #1051 | 508a6e0a40d3 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508430204), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1221#issuecomment-6508892415) |
 | `edge create` | add |  | y | #1051 | 4da5cd79e11d |  | unread |  |
 | `edge get` |  |  | y | #1051 | 82ee53d008b8 |  | unread |  |
-| `edge list` | ls |  | y | #1051 | c9cb24f00851 |  | unread |  |
+| `edge list` | ls |  | y | #1051 | 8700ef42e76a |  | unread |  |
 | `edge rm` | delete |  | y | #1051 | f45af007dbc5 |  | unread |  |
 | `edge update` |  |  | y | #1051 | 2803ea409061 |  | unread |  |
 | `find` |  |  | y | #1051 | 48f89035a995 |  | unread |  |
@@ -103,10 +103,10 @@ section between the markers.
 | `memory member rm` | remove |  | y | #1051 | 50319f75def9 |  | unread |  |
 | `memory member set-role` |  |  | y | #1051 | 7b1b1f69b06e |  | unread |  |
 | `memory merge` |  |  | y | #1051 | fc4d20ab599f | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2565#issuecomment-7001730520) |
-| `memory reembed-failed` |  |  | y | #1051 | 1e3af8d6064f | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
+| `memory reembed-failed` |  |  | y | #1051 | 8d7570c20bf0 |  | unread |  |
 | `memory rm` | delete |  | y | #1051 | 2bc3669ce24b | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
 | `memory set` | create, new, add |  | y | #1051 | 185ac90cd707 |  | unread |  |
-| `memory set-active` | use |  | y | #1051 | 8ad8397e9ddc | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
+| `memory set-active` | use |  | y | #1051 | 287ed17dfa07 |  | unread |  |
 | `memory share` | shares |  | y | #1051 | 6f58180ef370 |  | unread |  |
 | `memory share create` |  |  | y | #1051 | a4ce159516eb |  | unread |  |
 | `memory share list` | ls |  | y | #1051 | e39ff0e2dbf2 |  | unread |  |
@@ -123,20 +123,20 @@ section between the markers.
 | `memory sync set-token` |  |  | y | #1051 | 1d3ec29b1755 |  | unread |  |
 | `memory transfer` |  |  | y | #1051 | 0c2b3bad510e | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
 | `memory usage` |  |  | y | #1051 | 5e46f42c2182 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory validate` | audit, check |  | y | #1051 | 5bf8bab747fe | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
+| `memory validate` | audit, check |  | y | #1051 | 0b63ff0d4119 |  | unread |  |
 | `memory verify` |  |  | y | #1051 | 248076c53c9a | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2565#issuecomment-7001730520) |
 | `node` | nodes |  | y | #1051 | 4205340ab0f2 |  | unread |  |
-| `node approve` |  |  | y | #1051 | ff8a516aa3ac |  | unread |  |
+| `node approve` |  |  | y | #1051 | dcad08bf1e87 |  | unread |  |
 | `node authoring-check` |  |  | y | #1051 | cb9605fb37a4 |  | unread |  |
 | `node check-schema` |  |  | y | #1051 | 88b5138a2bd9 |  | unread |  |
 | `node clone` |  |  | y | #1051 | 4cc60475b77b | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
 | `node create` | add |  | y | #1051 | 8222ae770123 |  | unread |  |
 | `node delete` | rm |  | y | #1051 | 4853df40dfeb | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
-| `node edge-removals` |  |  | y | #1051 | 90d78a267cc1 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
+| `node edge-removals` |  |  | y | #1051 | 01544871f123 |  | unread |  |
 | `node export` |  |  | y | #1051 | b6c1399ae6a4 |  | unread |  |
-| `node get` |  |  | y | #1051 | 8fdcad5e53f7 |  | unread |  |
+| `node get` |  |  | y | #1051 | 889d21a874f8 |  | unread |  |
 | `node import` |  |  | y | #1051 | 1b5baaf273c3 |  | unread |  |
-| `node list` | ls |  | y | #1051 | 2e5ebe18aac1 |  | unread |  |
+| `node list` | ls |  | y | #1051 | e4ce1af14a2a |  | unread |  |
 | `node merge` |  |  | y | #1051 | cf2d07e52444 |  | unread |  |
 | `node move` | mv |  | y | #1051 | 8b0439026d3c | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
 | `node next` |  |  | y | #1051 | eaebcc1ee673 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
@@ -144,7 +144,7 @@ section between the markers.
 | `node provenance` |  |  | y | #1051 | 1543d77efa34 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
 | `node recovery` |  |  | y | #1051 | b127b7e912ff | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
 | `node recovery get` |  |  | y | #1051 | b2077b5c1b1a | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
-| `node recovery graph` |  |  | y | #1051 | 48d773e13d27 | Dorian | pass | [Dorian LOCAL #3573](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-3:reviews:hadron-cli-3573:dorian-local-471095c8) |
+| `node recovery graph` |  |  | y | #1051 | 48d773e13d27 | Dorian | pass | [Dorian LOCAL #3573](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-3:reviews:hadron-cli-3573:dorian-local-471095c8) |
 | `node recovery list` | ls |  | y | #1051 | cf0461391826 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
 | `node restore` |  |  | y | #1051 | c24e9d22aee8 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
 | `node revision` | revisions, rev |  | y | #1051 | 7b20e52f9c4c | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
@@ -152,14 +152,14 @@ section between the markers.
 | `node revision delete` | rm |  | y | #1051 | 9a0bc901b31c |  | unread |  |
 | `node revision get` | show |  | y | #1051 | 494d356a1f04 |  | unread |  |
 | `node revision label` |  |  | y | #1051 | 63f3d3adf287 |  | unread |  |
-| `node revision list` | ls |  | y | #1051 | 8387813727c7 |  | unread |  |
+| `node revision list` | ls |  | y | #1051 | b3f88c23dbd9 |  | unread |  |
 | `node revision restore` |  |  | y | #1051 | a8877545cf8f |  | unread |  |
 | `node set-properties` |  |  | y | #1051 | b364a9d6982d |  | unread |  |
-| `node sign` |  |  | y | #1051 | dbd0c509e974 |  | unread |  |
-| `node signatures` |  |  | y | #1051 | 01a82f78cab5 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
+| `node sign` |  |  | y | #1051 | fd01b93d0ecb |  | unread |  |
+| `node signatures` |  |  | y | #1051 | 2312dd6646be |  | unread |  |
 | `node signing-request` | signing-requests |  | n | #1051 | 8cb83d65c2f2 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
 | `node signing-request get` |  |  | y | #1051 | 4d9e764f772c | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2565#issuecomment-7001730520) |
-| `node signing-request list` | ls |  | y | #1051 | 1a9268ffd12e | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2565#issuecomment-7001730520) |
+| `node signing-request list` | ls |  | y | #1051 | 1f7d5f38734e |  | unread |  |
 | `node signing-request withdraw` |  |  | n | #1051 | ea55f0428cc5 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2565#issuecomment-7001730520) |
 | `node update` |  |  | y | #1051 | 650acce6bfa8 |  | unread |  |
 | `node update-batch` |  |  | y | #1051 | 0d4f1e8f41d8 |  | unread |  |
@@ -197,73 +197,73 @@ section between the markers.
 <!-- group:1052 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `access` |  |  | y | #1052 | 820191d3e58a | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
+| `access` |  |  | y | #1052 | 820191d3e58a | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `access check` |  |  | y | #1052 | 830cc2cca234 |  | unread |  |
 | `admin` |  |  | y | #1052 | 38f99abaa4a8 |  | unread |  |
 | `admin impersonation` |  |  | n | #1052 | ec7c1b86588a | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `admin impersonation get` |  |  | y | #1052 | 15d93cecd907 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `admin impersonation list` | ls |  | y | #1052 | 818e2d776bd3 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `admin purge-tombstones` |  |  | y | #1052 | 3819edbfa0b6 |  | unread |  |
-| `auth` |  |  | n | #1052 | b563c75839cd | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
+| `auth` |  |  | n | #1052 | b563c75839cd | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `auth grants` |  |  | y | #1052 | 53e144d86517 |  | unread |  |
-| `auth impersonate` |  |  | y | #1052 | 13f833b73ae6 | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
+| `auth impersonate` |  |  | y | #1052 | 13f833b73ae6 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `auth login` |  |  | y | #1052 | 9acbd0535595 |  | unread |  |
-| `auth logout` |  |  | y | #1052 | d50045aa4b73 | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
+| `auth logout` |  |  | y | #1052 | d50045aa4b73 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `auth passkey` |  |  | n | #1052 | e8862d3e07b3 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `auth passkey list` | ls |  | y | #1052 | 9d1eca69dfa0 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `auth passkey revoke-page` |  |  | y | #1052 | 46997e191bf5 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `auth status` |  |  | y | #1052 | 11bdc3000bf6 |  | unread |  |
-| `auth token` |  |  | n | #1052 | 14f2d28565fb | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
+| `auth token` |  |  | n | #1052 | 14f2d28565fb | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `auth token create` |  |  | y | #1052 | 1d7f0174d87f |  | unread |  |
 | `auth token delete` |  |  | y | #1052 | 5b9b679a6074 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `auth token hide` |  |  | y | #1052 | 9d69178b9bdc | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `auth token list` | ls |  | y | #1052 | bf44eb283ee0 |  | unread |  |
-| `auth token revoke` |  |  | y | #1052 | 58a6586dc1c4 | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
+| `auth token revoke` |  |  | y | #1052 | 58a6586dc1c4 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `auth token unhide` |  |  | y | #1052 | 255d866ae9bb | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `auth token validate` |  |  | y | #1052 | 2cbc3cb6dc68 | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `auth whoami` |  |  | y | #1052 | f08544868902 | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
+| `auth token validate` |  |  | y | #1052 | 2cbc3cb6dc68 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
+| `auth whoami` |  |  | y | #1052 | f08544868902 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `grant` | grants |  | y | #1052 | 02f41a1f296f |  | unread |  |
 | `grant create` |  |  | y | #1052 | 74988455038f |  | unread |  |
 | `grant get` |  |  | y | #1052 | a615c0dd67b4 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `grant list` | ls |  | y | #1052 | ae1580db4dc5 | Charles | pass | [re-read](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7003187025) |
-| `grant revoke` | rm |  | y | #1052 | 7afaf259218d | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
+| `grant revoke` | rm |  | y | #1052 | 7afaf259218d | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `org` | orgs, organization |  | y | #1052 | a1c9ff6aea67 |  | unread |  |
-| `org create` |  |  | y | #1052 | 80ff45a33d86 | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `org get` |  |  | y | #1052 | bd967efb09e8 | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
+| `org create` |  |  | y | #1052 | 80ff45a33d86 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
+| `org get` |  |  | y | #1052 | bd967efb09e8 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `org github` |  |  | y | #1052 | 0f3141375c3c |  | unread |  |
 | `org github link` |  |  | y | #1052 | 0ac2e0967357 |  | unread |  |
 | `org github set-app` |  |  | y | #1052 | 2d0a04b32499 |  | unread |  |
 | `org github unlink` |  |  | y | #1052 | d208a567dcb6 |  | unread |  |
-| `org invite` | invitation, invitations |  | y | #1052 | b56b050c4a19 | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: opening says link but workflow delivers a slug/code |
+| `org invite` | invitation, invitations |  | y | #1052 | b56b050c4a19 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: opening says link but workflow delivers a slug/code |
 | `org invite accept` |  |  | y | #1052 | 229323c0b7e5 |  | unread |  |
 | `org invite create` |  |  | y | #1052 | 1bfbd2b7cbf7 |  | unread |  |
-| `org invite show` | get |  | y | #1052 | 154227ac6e7a | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: explicit sign-in requirement for public slug-holder read would help |
-| `org list` | ls |  | y | #1052 | 7bbfe9db3fa5 | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
+| `org invite show` | get |  | y | #1052 | 154227ac6e7a | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: explicit sign-in requirement for public slug-holder read would help |
+| `org list` | ls |  | y | #1052 | 7bbfe9db3fa5 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `org member` | members |  | y | #1052 | 8571416e4a3e |  | unread |  |
 | `org member add` |  |  | y | #1052 | 43377f794e1d |  | unread |  |
-| `org member list` | ls |  | y | #1052 | 2c55d2c3e27d | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
+| `org member list` | ls |  | y | #1052 | 2c55d2c3e27d | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `org member rm` | remove |  | y | #1052 | 0fb22a3f679f |  | unread |  |
 | `org member set-role` |  |  | y | #1052 | 5363a224c07a |  | unread |  |
-| `org public` | discover |  | y | #1052 | a8a338f6a262 | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: activated/output/not-found exit guidance could be clearer |
+| `org public` | discover |  | y | #1052 | a8a338f6a262 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: activated/output/not-found exit guidance could be clearer |
 | `org resend-sender` |  |  | y | #1052 | 8d71e2b98d6a | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `org resend-sender create` |  |  | y | #1052 | 1ad506b73d1a | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `org resend-sender get` |  |  | y | #1052 | 3e9a783bceda |  | unread |  |
 | `org resend-sender list` | ls |  | y | #1052 | 5eeb120a9257 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `org resend-sender rm` | delete |  | y | #1052 | 64fc256609f9 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `org resend-sender update` |  |  | y | #1052 | 4edf0e098e9c | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `org rm` | delete |  | y | #1052 | 74f2f0ad87aa | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `org set-active` | use |  | y | #1052 | 494e4cf154fb | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: read-back/representative success output would help |
+| `org rm` | delete |  | y | #1052 | 74f2f0ad87aa | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
+| `org set-active` | use |  | y | #1052 | 494e4cf154fb | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: read-back/representative success output would help |
 | `org signing` |  |  | y | #1052 | 4e6ff64844b9 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `org signing get` |  |  | y | #1052 | e4581bcaba84 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `org signing off` |  |  | y | #1052 | 75820b8da7b6 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `org signing on` |  |  | y | #1052 | 0f88637b139f |  | unread |  |
 | `org signing preview` |  |  | y | #1052 | 1839b12fa37e |  | unread |  |
-| `org update` |  |  | y | #1052 | f91b8a13143a | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: empty-field/result guidance could be clearer; rename/authority/effects clear |
+| `org update` |  |  | y | #1052 | f91b8a13143a | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: empty-field/result guidance could be clearer; rename/authority/effects clear |
 | `policy` |  |  | y | #1052 | f0177023d8b4 | Charles | pass | [re-read](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7003187025) |
 | `policy explain` |  |  | y | #1052 | bc23bbdd7eb2 | Charles | pass | [re-read](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7003187025) |
 | `policy set` |  |  | y | #1052 | 56613eed33f9 | Charles | pass | [re-read](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7003187025) |
-| `profile` | me |  | y | #1052 | 0b2e58575a3a | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `profile set` |  |  | y | #1052 | 5dcde7430135 | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: ordinary taken-handle recovery could be clearer; legacy-handle server2868 separate |
+| `profile` | me |  | y | #1052 | 0b2e58575a3a | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
+| `profile set` |  |  | y | #1052 | 5dcde7430135 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: ordinary taken-handle recovery could be clearer; legacy-handle server2868 separate |
 | `secret` | secrets |  | y | #1052 | af793f63027a |  | unread |  |
 | `secret change` |  |  | n | #1052 | bc1f65dc87f5 |  | unread |  |
 | `secret change get` |  |  | y | #1052 | 261cd18d7deb |  | unread |  |
@@ -277,16 +277,16 @@ section between the markers.
 | `secret events` |  |  | y | #1052 | 47a91f740102 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `secret exec` |  |  | y | #1052 | 67033ef2c7cc |  | unread |  |
 | `secret get` |  |  | y | #1052 | fbbe96501880 |  | unread |  |
-| `secret list` | ls |  | y | #1052 | 7bfcb8e5b22c | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
+| `secret list` | ls |  | y | #1052 | 7bfcb8e5b22c | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `secret protect` |  |  | y | #1052 | 8a3f5c03c2aa |  | unread |  |
 | `secret reveal` |  |  | y | #1052 | 20d6abc90f10 |  | unread |  |
 | `secret rm` | delete |  | y | #1052 | 937422890b5b |  | unread |  |
 | `secret set` |  |  | y | #1052 | 189a65c8a09d |  | unread |  |
 | `secret update` |  |  | y | #1052 | 7892fb617dba |  | unread |  |
 | `secret versions` |  |  | y | #1052 | b62bc167fe63 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `ticket` | tickets |  | y | #1052 | 87e20725f770 | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `ticket list` | ls |  | y | #1052 | 833aabb9c72b | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `ticket mint` |  |  | y | #1052 | 82dae14623d9 | Cameron | pass | [Cameron f740a50](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: make expiry timezone requirement explicit; count-cap P3 CLOSED |
+| `ticket` | tickets |  | y | #1052 | 87e20725f770 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
+| `ticket list` | ls |  | y | #1052 | 833aabb9c72b | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
+| `ticket mint` |  |  | y | #1052 | 82dae14623d9 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: make expiry timezone requirement explicit; count-cap P3 CLOSED |
 | `user` | users |  | y | #1052 | 4cddd9660a4e |  | unread |  |
 | `user delete` |  |  | y | #1052 | c03eaf9f3c2b |  | unread |  |
 | `user get` |  |  | y | #1052 | a29517322a8f |  | unread |  |
@@ -341,7 +341,7 @@ section between the markers.
 | `agent set-base` |  |  | n | #1053 | f9fa2ced370d |  | unread |  |
 | `agent set-boot-prompt` |  |  | y | #1053 | 49f642a31ed8 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `agent subscription` |  |  | n | #1053 | 82d1c0f15c9d |  | unread |  |
-| `agent subscription add` |  |  | y | #1053 | f38de57297e2 |  | unread |  |
+| `agent subscription add` |  |  | y | #1053 | 51296ec10fd0 |  | unread |  |
 | `agent subscription list` | ls |  | y | #1053 | 143c5b26c1e9 |  | unread |  |
 | `agent subscription revoke` |  |  | y | #1053 | 6ba25eb24fe1 |  | unread |  |
 | `agent tasks` |  |  | n | #1053 | 2964a5b55d04 |  | unread |  |
@@ -489,29 +489,29 @@ section between the markers.
 <!-- group:1054 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `channel` | channels |  | n | #1054 | d0953b4ef33a | Cameron | pass | [pass 3](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `channel create` |  |  | y | #1054 | 06ce327c1516 | Cameron | pass | [pass 3](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `channel get` |  |  | y | #1054 | 63fe59a89302 | Cameron | pass | [pass 3](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `channel list` | ls |  | y | #1054 | 85f9e284944b | Cameron | pass | [pass 3](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `channel mark-read` |  |  | y | #1054 | 9cf09515a0be | Cameron | pass | [pass 3](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
+| `channel` | channels |  | n | #1054 | d0953b4ef33a | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
+| `channel create` |  |  | y | #1054 | 06ce327c1516 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
+| `channel get` |  |  | y | #1054 | 63fe59a89302 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
+| `channel list` | ls |  | y | #1054 | 85f9e284944b | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
+| `channel mark-read` |  |  | y | #1054 | 9cf09515a0be | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
 | `channel post` |  |  | y | #1054 | 81ff8d4efef5 |  | unread |  |
 | `channel read` |  |  | y | #1054 | 36bc6e1ec34f |  | unread |  |
-| `channel read-state` |  |  | y | #1054 | e7da361b32a0 | Cameron | pass | [pass 3](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `channel register` |  |  | n | #1054 | 3fa2e07b4816 | Cameron | pass | [pass 3](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `channel register add` |  |  | y | #1054 | 1e22676138fd | Cameron | pass | [pass 3](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `channel register list` | ls |  | y | #1054 | 8f89bc7129a5 | Cameron | pass | [pass 3](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `channel register rm` | delete |  | y | #1054 | d018a8c4d772 | Cameron | pass | [pass 3](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `channel register set` |  |  | y | #1054 | 97996bae4647 | Cameron | pass | [pass 3](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `channel rm` | delete |  | y | #1054 | ad4341d26bbd | Cameron | pass | [pass 3](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
+| `channel read-state` |  |  | y | #1054 | e7da361b32a0 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
+| `channel register` |  |  | n | #1054 | 3fa2e07b4816 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
+| `channel register add` |  |  | y | #1054 | 1e22676138fd | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
+| `channel register list` | ls |  | y | #1054 | 8f89bc7129a5 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
+| `channel register rm` | delete |  | y | #1054 | d018a8c4d772 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
+| `channel register set` |  |  | y | #1054 | 97996bae4647 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
+| `channel rm` | delete |  | y | #1054 | ad4341d26bbd | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
 | `channel search` |  |  | y | #1054 | 2385ec9a1e72 |  | unread |  |
-| `channel update` |  |  | y | #1054 | 312a609ad5d7 | Cameron | pass | [pass 3](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
+| `channel update` |  |  | y | #1054 | 312a609ad5d7 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
 | `chat` |  |  | n | #1054 | 9faba699eab6 |  | unread |  |
-| `chat config` |  |  | n | #1054 | e6e38705dbed | Cameron | pass | [pass 3](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
+| `chat config` |  |  | n | #1054 | e6e38705dbed | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
 | `chat config set` |  |  | y | #1054 | 3450e3994fe0 |  | unread |  |
-| `chat config show` |  |  | y | #1054 | 2bb4b63631e4 | Cameron | pass | [pass 3](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `chat doctor` |  |  | y | #1054 | 8d4f28576d23 | Cameron | pass | [pass 3](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
+| `chat config show` |  |  | y | #1054 | 2bb4b63631e4 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
+| `chat doctor` |  |  | y | #1054 | 8d4f28576d23 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
 | `chat judge` |  |  | y | #1054 | a36eb31c71cf |  | unread |  |
-| `chat post` |  |  | y | #1054 | cbbebbc9c369 | Cameron | pass | [pass 3](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
+| `chat post` |  |  | y | #1054 | cbbebbc9c369 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
 | `chat read` | pull |  | y | #1054 | 6f25a09ecc69 |  | unread |  |
 | `chat served-prompts` |  |  | y | #1054 | 4bd9a18033e9 |  | unread |  |
 | `chat tool-choice` |  |  | y | #1054 | 2ece255a79e9 |  | unread |  |
@@ -579,7 +579,7 @@ section between the markers.
 | `team host availability` |  |  | y | #1054 | d6d924d6540a |  | unread |  |
 | `team host doctor` |  |  | y | #1054 | 4407a1d85c5c |  | unread |  |
 | `team host hosts` |  |  | y | #1054 | 054436d4558d |  | unread |  |
-| `team host import` |  |  | y | #1054 | 2bc87da5d631 |  | unread |  |
+| `team host import` |  |  | y | #1054 | a970a9a23f5d |  | unread |  |
 | `team host issue` |  |  | y | #1054 | 98b8b385af8f |  | unread |  |
 | `team host join` |  |  | y | #1054 | a0379c03890a |  | unread |  |
 | `team host leave` |  |  | y | #1054 | cd806c233ad2 |  | unread |  |
@@ -726,9 +726,9 @@ section between the markers.
 | `team worker retire` |  |  | y | #1054 | 7360863a5496 |  | unread |  |
 | `team worker rm` | delete |  | y | #1054 | f556abea6fa9 |  | unread |  |
 | `team worker served-prompt` |  |  | y | #1054 | ff2a10fc29fe |  | unread |  |
-| `team worker set-boot-prompt` |  |  | y | #1054 | 232e8336186a | Clark | pass | [pass 2](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:clark-slice2-pass2-c9adec39), [delta](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:clark-slice2-delta-a5ca87de) |
-| `team worker set-reports-to` |  |  | y | #1054 | f5f617720681 | Clark | pass | [pass 2](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:clark-slice2-pass2-c9adec39), [delta](https://hadronmemory.com/app/u/hrn:node:hadronmemory.com:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:clark-slice2-delta-a5ca87de) |
-| `team worker terminal-title` |  |  | y | #1054 | b64d1ca92ada |  | unread |  |
+| `team worker set-boot-prompt` |  |  | y | #1054 | 232e8336186a | Clark | pass | [pass 2](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:clark-slice2-pass2-c9adec39), [delta](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:clark-slice2-delta-a5ca87de) |
+| `team worker set-reports-to` |  |  | y | #1054 | f5f617720681 | Clark | pass | [pass 2](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:clark-slice2-pass2-c9adec39), [delta](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:clark-slice2-delta-a5ca87de) |
+| `team worker terminal-title` |  |  | y | #1054 | 05d85deb713d |  | unread |  |
 | `team worker update` |  |  | y | #1054 | 5c3fbf7d1eb5 |  | unread |  |
 <!-- group:1054 end -->
 
@@ -746,57 +746,57 @@ section between the markers.
 | `coding pr seat` |  |  | y | #1055 | 9dc038e9cb25 |  | unread |  |
 | `coding pr verdict` |  |  | y | #1055 | 87819ad6a388 |  | unread |  |
 | `coding pr withdraw` |  |  | y | #1055 | 01a70e3590f5 |  | unread |  |
-| `coding preflight` |  |  | n | #1055 | 9f34b6a6da70 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
+| `coding preflight` |  |  | n | #1055 | 9f34b6a6da70 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
 | `coding preflight create` | add |  | y | #1055 | 167722d46c4f |  | unread |  |
-| `coding preflight lint` | check, validate |  | y | #1055 | b5ef3b6f5754 |  | unread |  |
-| `coding preflight list` | ls |  | y | #1055 | 5e8d164c3f9c |  | unread |  |
+| `coding preflight lint` | check, validate |  | y | #1055 | 29f53dd12f09 |  | unread |  |
+| `coding preflight list` | ls |  | y | #1055 | 08d7a4601312 |  | unread |  |
 | `coding preflight route` |  |  | y | #1055 | 0646c1a8833a |  | unread |  |
-| `coding review` |  |  | n | #1055 | 839f94e1d969 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
+| `coding review` |  |  | n | #1055 | 839f94e1d969 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
 | `coding review create` | add |  | y | #1055 | fc7e1d7be2e5 |  | unread |  |
-| `coding review lint` | check, validate |  | y | #1055 | 906b19c3e7f5 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `coding review list` | ls |  | y | #1055 | 8826dff66e75 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `coding review run` |  |  | y | #1055 | 81a89fcd9377 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `scope` | scopes, lens |  | n | #1055 | 15afc631c3eb | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `scope create` |  |  | y | #1055 | af301696c31a | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `scope explain` |  |  | y | #1055 | 17745584d26c | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `scope get` |  |  | y | #1055 | 28f9f2dc6f56 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `scope list` | ls |  | y | #1055 | 50aaab943983 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `scope rm` | delete |  | y | #1055 | 7e80b807a8c5 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `scope set-active` | use |  | y | #1055 | 261eecd2cacf | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `scope update` |  |  | y | #1055 | dd7210788ecd | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
+| `coding review lint` | check, validate |  | y | #1055 | 69e2e3a1b074 |  | unread |  |
+| `coding review list` | ls |  | y | #1055 | 6799a6e0e5c1 |  | unread |  |
+| `coding review run` |  |  | y | #1055 | 81a89fcd9377 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
+| `scope` | scopes, lens |  | n | #1055 | 15afc631c3eb | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
+| `scope create` |  |  | y | #1055 | af301696c31a | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
+| `scope explain` |  |  | y | #1055 | 17745584d26c | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
+| `scope get` |  |  | y | #1055 | 28f9f2dc6f56 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
+| `scope list` | ls |  | y | #1055 | 50aaab943983 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
+| `scope rm` | delete |  | y | #1055 | 7e80b807a8c5 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
+| `scope set-active` | use |  | y | #1055 | 261eecd2cacf | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
+| `scope update` |  |  | y | #1055 | dd7210788ecd | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
 | `skill` | skills |  | n | #1055 | 2ba0c413bdc0 |  | unread |  |
-| `skill export` |  |  | y | #1055 | 9cf5e9378e50 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `skill lint` |  |  | y | #1055 | d9d5534150d7 |  | unread |  |
+| `skill export` |  |  | y | #1055 | 9cf5e9378e50 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
+| `skill lint` |  |  | y | #1055 | 79f2fe2ed988 |  | unread |  |
 | `skill plugin` |  |  | y | #1055 | bdcc788a309c |  | unread |  |
-| `skill status` |  |  | y | #1055 | e99f82bbf482 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
+| `skill status` |  |  | y | #1055 | e726b7e7bc9c |  | unread |  |
 | `spec` | specs |  | n | #1055 | 89311f0f1471 |  | unread |  |
 | `spec backlinks` |  |  | y | #1055 | 6271eb47a89b |  | unread |  |
-| `spec check-tools` |  |  | y | #1055 | 8b72b3fbf1a1 |  | unread |  |
-| `spec citations` | check-citations |  | y | #1055 | 1438377c2034 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `spec describe` | desc |  | y | #1055 | 430f58b76b74 |  | unread |  |
+| `spec check-tools` |  |  | y | #1055 | 258734f01348 |  | unread |  |
+| `spec citations` | check-citations |  | y | #1055 | ebe8a55d3cb2 |  | unread |  |
+| `spec describe` | desc |  | y | #1055 | ce45ca7f64a1 |  | unread |  |
 | `spec document` |  |  | y | #1055 | 6209d8bd77bd |  | unread |  |
 | `spec edit` |  |  | y | #1055 | 42b4d8d7b58d |  | unread |  |
 | `spec extract` |  |  | y | #1055 | 029e0b5d201f |  | unread |  |
 | `spec find` |  |  | y | #1055 | 9540a1e291ba |  | unread |  |
 | `spec get` |  |  | y | #1055 | 58466f776c64 |  | unread |  |
-| `spec grep` |  |  | y | #1055 | bf063124bfde | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `spec import` |  |  | n | #1055 | 6e424853beb5 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `spec import code` |  |  | n | #1055 | addba8b8aa18 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `spec import spec-kit` |  |  | n | #1055 | 0a997717da48 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `spec label-report` |  |  | y | #1055 | 0975f40c25a8 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass3 |
-| `spec ledger` |  |  | y | #1055 | 440c3aef23df |  | unread |  |
+| `spec grep` |  |  | y | #1055 | e2118ab497d5 |  | unread |  |
+| `spec import` |  |  | n | #1055 | 6e424853beb5 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
+| `spec import code` |  |  | n | #1055 | addba8b8aa18 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
+| `spec import spec-kit` |  |  | n | #1055 | 0a997717da48 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
+| `spec label-report` |  |  | y | #1055 | 0975f40c25a8 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass3 |
+| `spec ledger` |  |  | y | #1055 | 81e605297688 |  | unread |  |
 | `spec link` |  |  | y | #1055 | b91048fdc45f |  | unread |  |
-| `spec lint` | check, validate |  | y | #1055 | ffd31deb3bf5 |  | unread |  |
+| `spec lint` | check, validate |  | y | #1055 | ada50928043f |  | unread |  |
 | `spec list` | ls |  | y | #1055 | 7db9631e1e5f |  | unread |  |
-| `spec new` | scaffold |  | y | #1055 | 648fc02edcde |  | unread |  |
-| `spec register` | reg |  | y | #1055 | d1d07996dd0f | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
+| `spec new` | scaffold |  | y | #1055 | 6542b249013e |  | unread |  |
+| `spec register` | reg |  | y | #1055 | d1d07996dd0f | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
 | `spec renumber` |  |  | y | #1055 | f26582cf7c93 |  | unread |  |
-| `spec replace` |  |  | y | #1055 | fc883b7e0680 |  | unread |  |
+| `spec replace` |  |  | y | #1055 | d5fa9677714b |  | unread |  |
 | `spec rescind` |  |  | y | #1055 | a242e6e5e327 |  | unread |  |
 | `spec reserve` |  |  | y | #1055 | a9c3916ad90e |  | unread |  |
 | `spec supersede` |  |  | y | #1055 | f1a9b4086a9f |  | unread |  |
 | `spec unresolved` |  |  | y | #1055 | 0d4defd78439 |  | unread |  |
-| `spec use` | set-active |  | y | #1055 | d3fa014484b5 | Cloe | pass | hrn:node:hadronmemory.com:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
+| `spec use` | set-active |  | y | #1055 | 656347fff09e |  | unread |  |
 <!-- group:1055 end -->
 
 ## Group: root help and utility commands (#1056)
@@ -804,16 +804,16 @@ section between the markers.
 <!-- group:1056 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `(root)` |  |  | n | #1056 | 5b59bc5cee1d |  | unread |  |
+| `(root)` |  |  | n | #1056 | edbd31cd6402 |  | unread |  |
 | `agentic-usage` |  |  | y | #1056 | 821e3ba45f78 | Gil | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1056#issuecomment-6991356354), [step 3](https://github.com/hadron-memory/hadron-cli/issues/1056#issuecomment-6991617179) |
 | `api` |  |  | y | #1056 | 7cfbe63fd420 |  | unread |  |
 | `completion` |  | generated | n | #1056 | 4ea8fd5adb83 | Gil | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1056#issuecomment-6991356354), [step 3](https://github.com/hadron-memory/hadron-cli/issues/1056#issuecomment-6991617179) |
-| `config` |  |  | n | #1056 | e1e346c5feed | Gil | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1056#issuecomment-6991356354), [step 3](https://github.com/hadron-memory/hadron-cli/issues/1056#issuecomment-6991617179) |
-| `config get` |  |  | y | #1056 | e912d49d0fe5 |  | unread |  |
+| `config` |  |  | n | #1056 | 117de6fe9d21 |  | unread |  |
+| `config get` |  |  | y | #1056 | ff9d6166aa7a |  | unread |  |
 | `config list` | ls |  | y | #1056 | 80a2b350e21a |  | unread |  |
 | `config set` |  |  | y | #1056 | 9d833c9c5245 |  | unread |  |
 | `help` |  | generated | y | #1056 | 0c08ef1cab1a | Gil | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1056#issuecomment-6991356354), [step 3](https://github.com/hadron-memory/hadron-cli/issues/1056#issuecomment-6991617179) |
-| `server-info` | serverinfo |  | y | #1056 | 809cb540ad57 |  | unread |  |
+| `server-info` | serverinfo |  | y | #1056 | 878e4416d243 |  | unread |  |
 | `upgrade` |  |  | y | #1056 | d9c7236125ea |  | unread |  |
 | `version` |  |  | y | #1056 | b82e0747cf70 |  | unread |  |
 <!-- group:1056 end -->

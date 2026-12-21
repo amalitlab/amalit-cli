@@ -62,7 +62,7 @@ is marked with ` + "`preflight route --cross-memory`" + ` (the edge's data carri
 {"crossMemory": true}); lint skips only that one warning for it, and every other
 rule still applies to a marked route.`,
 		Example: `  amalit coding preflight lint -m hrn:mem:micromentor.org:mmdata
-  amalit coding preflight lint -m hrn:mem:hadronmemory.com:dev --json --strict`,
+  amalit coding preflight lint -m hrn:mem:us.amalit.ai:dev --json --strict`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			mem, err := codingScope(cmd, f, memory)

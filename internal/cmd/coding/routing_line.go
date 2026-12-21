@@ -19,8 +19,8 @@ import (
 // Where the line goes is NOT guessable in general, and the three live routers
 // prove it:
 //
-//	hadronmemory.com::hadron-cli  one flat bullet list, no headings  → unambiguous
-//	hadronmemory.com::dev         ~10 headed sections, most with     → needs --section
+//	us.amalit.ai::hadron-cli  one flat bullet list, no headings  → unambiguous
+//	us.amalit.ai::dev         ~10 headed sections, most with     → needs --section
 //	                              routing bullets
 //	micromentor.org::mm-app       NO routing bullets at all — the    → needs --no-body-line
 //	                              edge list IS the router

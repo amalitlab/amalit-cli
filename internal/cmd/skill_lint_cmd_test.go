@@ -19,7 +19,7 @@ import (
 // Fixtures for `amalit skill lint`. Memory mem1 is org-owned with a prefix;
 // mem2 is org-owned WITHOUT one; mem3 is user-owned (no org at all).
 const (
-	skillMemOrg      = `{"data":{"memory":{"id":"mem1","urn":"hrn:mem:hadronmemory.com:core","name":"Core","class":"knowledge","visibility":"PUBLIC","organizationId":"org1","organization":{"skillPrefix":"hadron-"},"isEncrypted":false,"tags":[],"maxRevCount":null,"createdAt":"2026-06-11T00:00:00Z","updatedAt":"2026-06-11T00:00:00Z"}}}`
+	skillMemOrg      = `{"data":{"memory":{"id":"mem1","urn":"hrn:mem:us.amalit.ai:core","name":"Core","class":"knowledge","visibility":"PUBLIC","organizationId":"org1","organization":{"skillPrefix":"hadron-"},"isEncrypted":false,"tags":[],"maxRevCount":null,"createdAt":"2026-06-11T00:00:00Z","updatedAt":"2026-06-11T00:00:00Z"}}}`
 	skillMemNoPrefix = `{"data":{"memory":{"id":"mem2","urn":"hrn:mem:acme.com:ops","name":"Ops","class":"knowledge","visibility":"ORGANIZATION","organizationId":"org2","organization":{"skillPrefix":null},"isEncrypted":false,"tags":[],"maxRevCount":null,"createdAt":"2026-06-11T00:00:00Z","updatedAt":"2026-06-11T00:00:00Z"}}}`
 	skillMemUser     = `{"data":{"memory":{"id":"mem3","urn":"hrn:mem:holger:assistant","name":"Assistant","class":"personal","visibility":null,"organizationId":null,"organization":null,"isEncrypted":false,"tags":[],"maxRevCount":null,"createdAt":"2026-06-11T00:00:00Z","updatedAt":"2026-06-11T00:00:00Z"}}}`
 )
@@ -165,11 +165,11 @@ func findingRules(t *testing.T, out string) map[string]string {
 }
 
 func TestSkillLintCleanCorpusExitsZero(t *testing.T) {
-	good := skillNode("n1", "mem1", "hrn:node:hadronmemory.com:core:tasks:create-release-tag", "tasks:create-release-tag", true,
+	good := skillNode("n1", "mem1", "hrn:node:us.amalit.ai:core:tasks:create-release-tag", "tasks:create-release-tag", true,
 		`{"exports":{"claudeSkill":{"name":"hadron-create-release-tag","description":"Use when the user says 'cut a release'."}}}`, `"# Cut\n\nSteps."`)
 	out, err := runSkillLint(t, map[string]string{
 		"GetMemory": skillMemOrg, "FindNodes": listOf("n1"), "NodeBatch": batchOf(good),
-	}, "-m", "hrn:mem:hadronmemory.com:core")
+	}, "-m", "hrn:mem:us.amalit.ai:core")
 	if err != nil {
 		t.Fatalf("clean corpus errored: %v\n%s", err, out)
 	}
@@ -182,10 +182,10 @@ func TestSkillLintReportsFindingsAndExitsConflict(t *testing.T) {
 	long := strings.Repeat("x", 1100)
 	// Retired top-level key, not runnable, description over the cap, and a
 	// stored name that COLLIDES with the fork below.
-	bad := skillNode("n1", "mem1", "hrn:node:hadronmemory.com:core:tasks:start-worker-session-desktop", "tasks:start-worker-session-desktop", false,
+	bad := skillNode("n1", "mem1", "hrn:node:us.amalit.ai:core:tasks:start-worker-session-desktop", "tasks:start-worker-session-desktop", false,
 		`{"claudeSkill":{"name":"hadron-start-worker","description":"Use when `+long+`","enable":true}}`, `"# Body"`)
 	// D12: a collision is two nodes STORING one name — the locs need not match.
-	fork := skillNode("n2", "mem1", "hrn:node:hadronmemory.com:core:tasks:swd-copy", "tasks:swd-copy", true,
+	fork := skillNode("n2", "mem1", "hrn:node:us.amalit.ai:core:tasks:swd-copy", "tasks:swd-copy", true,
 		`{"exports":{"claudeSkill":{"name":"hadron-start-worker","description":"Use when x","enable":true}}}`, `"# Body"`)
 	plan := skillLintPlan(
 		skillLintEntry("n1",
@@ -196,7 +196,7 @@ func TestSkillLintReportsFindingsAndExitsConflict(t *testing.T) {
 		skillLintEntry("n2", skillLintFinding("urn:n2", "mem1", "skill-name-collision", "error", "server collision")))
 	out, err := runSkillLint(t, map[string]string{
 		"GetMemory": skillMemOrg, "FindNodes": listOf("n1", "n2"), "NodeBatch": batchOf(bad, fork), "SkillLintPlan": plan,
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--json")
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--json")
 	if got := exitCodeFor(err); got != exitcode.Conflict {
 		t.Fatalf("exit = %d, want %d (Conflict); err=%v\n%s", got, exitcode.Conflict, err, out)
 	}
@@ -216,16 +216,16 @@ func TestSkillLintReportsFindingsAndExitsConflict(t *testing.T) {
 func TestSkillLintStrictPromotesWarnings(t *testing.T) {
 	// Only a warning: legacy key, everything else clean. Without --strict that
 	// is exit 0; with it, the warning becomes an error and exits 5.
-	n := skillNode("n1", "mem1", "hrn:node:hadronmemory.com:core:tasks:a", "tasks:a", true,
+	n := skillNode("n1", "mem1", "hrn:node:us.amalit.ai:core:tasks:a", "tasks:a", true,
 		`{"claudeSkill":{"name":"hadron-a","description":"Use when a."}}`, `"# A"`)
 	responses := map[string]string{
 		"GetMemory": skillMemOrg, "FindNodes": listOf("n1"), "NodeBatch": batchOf(n),
 		"SkillLintPlan": skillLintPlan(skillLintEntry("n1", skillLintFinding("urn:n1", "mem1", "skill-legacy-key", "warning", "server legacy key"))),
 	}
-	if _, err := runSkillLint(t, responses, "-m", "hrn:mem:hadronmemory.com:core"); exitCodeFor(err) != exitcode.OK {
+	if _, err := runSkillLint(t, responses, "-m", "hrn:mem:us.amalit.ai:core"); exitCodeFor(err) != exitcode.OK {
 		t.Fatalf("warning-only corpus should exit 0, got %v", err)
 	}
-	out, err := runSkillLint(t, responses, "-m", "hrn:mem:hadronmemory.com:core", "--strict", "--json")
+	out, err := runSkillLint(t, responses, "-m", "hrn:mem:us.amalit.ai:core", "--strict", "--json")
 	if exitCodeFor(err) != exitcode.Conflict {
 		t.Fatalf("--strict should exit 5, got %v\n%s", err, out)
 	}
@@ -301,7 +301,7 @@ func TestSkillLintAllIncludesEveryMemoryClass(t *testing.T) {
 	// Codex on #589: a nil memories filter excludes agent-system memories by
 	// default, so a task declared in one was never scanned while --all
 	// reported a clean corpus. Assert the filter on the wire.
-	memories := `{"data":{"memories":{"total":1,"items":[{"id":"mem1","urn":"hrn:mem:hadronmemory.com:core","name":"Core","shortDescription":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org1","organization":{"skillPrefix":"hadron-"},"isEncrypted":false,"maxRevCount":null,"updatedAt":"2026-06-11T00:00:00Z"}]}}}`
+	memories := `{"data":{"memories":{"total":1,"items":[{"id":"mem1","urn":"hrn:mem:us.amalit.ai:core","name":"Core","shortDescription":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org1","organization":{"skillPrefix":"hadron-"},"isEncrypted":false,"maxRevCount":null,"updatedAt":"2026-06-11T00:00:00Z"}]}}}`
 	shared := `{"data":{"memories":{"total":0,"items":[]}}}`
 	gql, captured := captureGraphQL(t, map[string]string{
 		"Memories": memories, "MemoriesSharedWithMe": shared, "FindNodes": listOf(), "NodeBatch": batchOf(),
@@ -422,11 +422,11 @@ func TestSkillLintRefusesAmbiguousSelector(t *testing.T) {
 }
 
 func TestSkillLintNodeRefShapes(t *testing.T) {
-	good := skillNode(nodeID, "mem1", "hrn:node:hadronmemory.com:core:tasks:a", "tasks:a", true,
+	good := skillNode(nodeID, "mem1", "hrn:node:us.amalit.ai:core:tasks:a", "tasks:a", true,
 		`{"exports":{"claudeSkill":{"name":"hadron-a","description":"Use when a."}}}`, `"# A"`)
 	responses := map[string]string{"GetMemory": skillMemOrg, "NodeBatch": batchOf(good)}
 	// A fully-qualified URN and a raw id both reach the batch read.
-	for _, ref := range []string{"hrn:node:hadronmemory.com:core:tasks:a", "urn:node:hadronmemory.com:core:tasks:a", "hadronmemory.com::core::tasks:a", nodeID} {
+	for _, ref := range []string{"hrn:node:us.amalit.ai:core:tasks:a", "urn:node:us.amalit.ai:core:tasks:a", "us.amalit.ai::core::tasks:a", nodeID} {
 		if _, err := runSkillLint(t, responses, "--node", ref); exitCodeFor(err) != exitcode.OK {
 			t.Errorf("--node %q: exit %d, want 0 (%v)", ref, exitCodeFor(err), err)
 		}
@@ -434,7 +434,7 @@ func TestSkillLintNodeRefShapes(t *testing.T) {
 	// A bare loc (with or without colons), an empty token, or a
 	// scheme-prefixed ref of another KIND, is refused client-side as a usage
 	// error, before any request.
-	for _, ref := range []string{"tasks:a", "core::tasks:a", "start-here", "", "hrn:mem:hadronmemory.com:core", "hrn:app:hadronmemory.com:hadron-dev-team"} {
+	for _, ref := range []string{"tasks:a", "core::tasks:a", "start-here", "", "hrn:mem:us.amalit.ai:core", "hrn:app:us.amalit.ai:hadron-dev-team"} {
 		if _, err := runSkillLint(t, map[string]string{}, "--node", ref); exitCodeFor(err) != exitcode.Usage {
 			t.Errorf("--node %q: exit %d, want 2 (Usage)", ref, exitCodeFor(err))
 		}
@@ -445,12 +445,12 @@ func TestSkillLintOneNodeInTwoSpellingsLintsOnce(t *testing.T) {
 	// Copilot on #589, round 4: id + URN name one node; the batch returns it
 	// twice and the result must be de-duplicated by node id, or it collides
 	// with itself.
-	good := skillNode(nodeID, "mem1", "hrn:node:hadronmemory.com:core:tasks:a", "tasks:a", true,
+	good := skillNode(nodeID, "mem1", "hrn:node:us.amalit.ai:core:tasks:a", "tasks:a", true,
 		`{"exports":{"claudeSkill":{"name":"hadron-a","description":"Use when a.","enable":true}}}`, `"# A"`)
 	gql, _ := captureGraphQL(t, map[string]string{"SkillLintPlan": skillLintPlan(skillLintEntry(nodeID)), "GetMemory": skillMemOrg, "NodeBatch": batchOf(good, good)})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"skill", "lint", "--node", nodeID, "--node", "hrn:node:hadronmemory.com:core:tasks:a", "--json", "--server", gql.URL})
+	root.SetArgs([]string{"skill", "lint", "--node", nodeID, "--node", "hrn:node:us.amalit.ai:core:tasks:a", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("two spellings: %v\n%s", err, out.String())
 	}
@@ -462,7 +462,7 @@ func TestSkillLintOneNodeInTwoSpellingsLintsOnce(t *testing.T) {
 func TestSkillLintRepeatedNodeRefLintsOnce(t *testing.T) {
 	// Copilot on #589: a --node named twice must not be read twice, or
 	// LintCollisions reports a node colliding with itself.
-	good := skillNode(nodeID, "mem1", "hrn:node:hadronmemory.com:core:tasks:a", "tasks:a", true,
+	good := skillNode(nodeID, "mem1", "hrn:node:us.amalit.ai:core:tasks:a", "tasks:a", true,
 		`{"exports":{"claudeSkill":{"name":"hadron-a","description":"Use when a.","enable":true}}}`, `"# A"`)
 	gql, captured := captureGraphQL(t, map[string]string{"SkillLintPlan": skillLintPlan(skillLintEntry(nodeID)), "GetMemory": skillMemOrg, "NodeBatch": batchOf(good)})
 	f, out := testFactory(t)
@@ -482,11 +482,11 @@ func TestSkillLintRepeatedNodeRefLintsOnce(t *testing.T) {
 func TestSkillLintCleanCorpusJSONIsAnEmptyArray(t *testing.T) {
 	// Asserted on the raw text: a decode cannot tell `[]` from `null`
 	// (review:stable-json-dto).
-	good := skillNode("n1", "mem1", "hrn:node:hadronmemory.com:core:tasks:a", "tasks:a", true,
+	good := skillNode("n1", "mem1", "hrn:node:us.amalit.ai:core:tasks:a", "tasks:a", true,
 		`{"exports":{"claudeSkill":{"name":"hadron-a","description":"Use when a."}}}`, `"# A"`)
 	out, err := runSkillLint(t, map[string]string{
 		"GetMemory": skillMemOrg, "FindNodes": listOf("n1"), "NodeBatch": batchOf(good),
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--json")
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -498,11 +498,11 @@ func TestSkillLintCleanCorpusJSONIsAnEmptyArray(t *testing.T) {
 func TestSkillLintMalformedDeclarationIsReported(t *testing.T) {
 	// The discovery predicate lists the node (the key exists); Declared reads
 	// it as undeclared. It must be a finding, not a silent skip.
-	bad := skillNode("n1", "mem1", "hrn:node:hadronmemory.com:core:tasks:a", "tasks:a", true, `{"skill":"yes"}`, `"# A"`)
+	bad := skillNode("n1", "mem1", "hrn:node:us.amalit.ai:core:tasks:a", "tasks:a", true, `{"skill":"yes"}`, `"# A"`)
 	out, err := runSkillLint(t, map[string]string{
 		"GetMemory": skillMemOrg, "FindNodes": listOf("n1"), "NodeBatch": batchOf(bad),
 		"SkillLintPlan": skillLintPlan(skillLintEntry("n1", skillLintFinding("urn:n1", "mem1", "skill-declaration-malformed", "error", "server malformed declaration"))),
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--json")
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--json")
 	if exitCodeFor(err) != exitcode.Conflict {
 		t.Fatalf("malformed declaration should exit 5, got %v\n%s", err, out)
 	}
@@ -512,12 +512,12 @@ func TestSkillLintMalformedDeclarationIsReported(t *testing.T) {
 }
 
 func TestSkillLintUnavailableNodeIsReportedNotDropped(t *testing.T) {
-	good := skillNode("n1", "mem1", "hrn:node:hadronmemory.com:core:tasks:a", "tasks:a", true,
+	good := skillNode("n1", "mem1", "hrn:node:us.amalit.ai:core:tasks:a", "tasks:a", true,
 		`{"exports":{"claudeSkill":{"name":"hadron-a","description":"Use when a."}}}`, `"# A"`)
 	batch := `{"data":{"nodeBatch":{"truncated":false,"omitted":[],"unavailable":["n2"],"nodes":[` + good + `]}}}`
 	out, err := runSkillLint(t, map[string]string{
 		"GetMemory": skillMemOrg, "FindNodes": listOf("n1", "n2"), "NodeBatch": batch,
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--json")
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--json")
 	if exitCodeFor(err) != exitcode.OK {
 		t.Fatalf("an unavailable node is a warning, not an error: %v\n%s", err, out)
 	}
@@ -589,16 +589,16 @@ func TestSkillLintCodexOverLimitIsReported_MatrixP11(t *testing.T) {
 	if props == nil {
 		t.Fatal("matrix has no L01; P11 has nothing to run against")
 	}
-	n := skillNode("n1", "mem1", "hrn:node:hadronmemory.com:core:tasks:demo", "tasks:demo", true, propsJSON(t, props), `"# Demo\n\nSteps."`)
+	n := skillNode("n1", "mem1", "hrn:node:us.amalit.ai:core:tasks:demo", "tasks:demo", true, propsJSON(t, props), `"# Demo\n\nSteps."`)
 	out, err := runSkillLint(t, map[string]string{
 		"GetMemory": skillMemOrg, "FindNodes": listOf("n1"), "NodeBatch": batchOf(n),
-		"SkillLintPlan:codexSkill": skillLintPlan(skillLintEntry("n1", skillLintFinding("hrn:node:hadronmemory.com:core:tasks:demo", "mem1", "skill-description-too-long", "error", "Codex description cap"))),
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--json")
+		"SkillLintPlan:codexSkill": skillLintPlan(skillLintEntry("n1", skillLintFinding("hrn:node:us.amalit.ai:core:tasks:demo", "mem1", "skill-description-too-long", "error", "Codex description cap"))),
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--json")
 	if got := exitCodeFor(err); got != exitcode.Conflict {
 		t.Fatalf("exit = %d, want %d (Conflict): the over-limit Codex description must be an error\n%s", got, exitcode.Conflict, out)
 	}
 	rows := lintRows(t, out)
-	want := []string{"hrn:node:hadronmemory.com:core:tasks:demo codexSkill"}
+	want := []string{"hrn:node:us.amalit.ai:core:tasks:demo codexSkill"}
 	if got := rowsFor(rows, "skill-description-too-long"); !reflect.DeepEqual(got, want) {
 		t.Fatalf("skill-description-too-long rows = %v, want %v\n%s", got, want, out)
 	}
@@ -608,11 +608,11 @@ func TestSkillLintCodexOverLimitIsReported_MatrixP11(t *testing.T) {
 }
 
 func TestSkillLintCodexOnlyDeclarationIsLintedAndCounted(t *testing.T) {
-	n := skillNode("n1", "mem1", "hrn:node:hadronmemory.com:core:tasks:demo", "tasks:demo", true,
+	n := skillNode("n1", "mem1", "hrn:node:us.amalit.ai:core:tasks:demo", "tasks:demo", true,
 		`{"exports":{"codexSkill":{"name":"hadron-demo","description":"Use when demoing.","enable":true}}}`, `"# Demo"`)
 	out, err := runSkillLint(t, map[string]string{
 		"GetMemory": skillMemOrg, "FindNodes": listOf("n1"), "NodeBatch": batchOf(n),
-	}, "-m", "hrn:mem:hadronmemory.com:core")
+	}, "-m", "hrn:mem:us.amalit.ai:core")
 	if err != nil {
 		t.Fatalf("clean Codex-only declaration errored: %v\n%s", err, out)
 	}
@@ -626,26 +626,26 @@ func TestSkillLintCodexOnlyDeclarationIsLintedAndCounted(t *testing.T) {
 func TestSkillLintCapsAreIndependentPerHost(t *testing.T) {
 	// A 65-character Codex name fails Codex's cap; Claude's declaration beside
 	// it is clean, so only Codex reports it.
-	n := skillNode("n1", "mem1", "hrn:node:hadronmemory.com:core:tasks:demo", "tasks:demo", true,
+	n := skillNode("n1", "mem1", "hrn:node:us.amalit.ai:core:tasks:demo", "tasks:demo", true,
 		`{"exports":{"claudeSkill":{"name":"hadron-demo","description":"Use when demoing."},"codexSkill":{"name":"`+strings.Repeat("a", 65)+`","description":"Use when demoing."}}}`, `"# Demo"`)
 	out, _ := runSkillLint(t, map[string]string{
 		"GetMemory": skillMemOrg, "FindNodes": listOf("n1"), "NodeBatch": batchOf(n),
-		"SkillLintPlan:codexSkill": skillLintPlan(skillLintEntry("n1", skillLintFinding("hrn:node:hadronmemory.com:core:tasks:demo", "mem1", "skill-name-invalid", "error", "Codex name cap"))),
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--json")
-	want := []string{"hrn:node:hadronmemory.com:core:tasks:demo codexSkill"}
+		"SkillLintPlan:codexSkill": skillLintPlan(skillLintEntry("n1", skillLintFinding("hrn:node:us.amalit.ai:core:tasks:demo", "mem1", "skill-name-invalid", "error", "Codex name cap"))),
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--json")
+	want := []string{"hrn:node:us.amalit.ai:core:tasks:demo codexSkill"}
 	if got := rowsFor(lintRows(t, out), "skill-name-invalid"); !reflect.DeepEqual(got, want) {
 		t.Fatalf("skill-name-invalid rows = %v, want %v\n%s", got, want, out)
 	}
 }
 
 func TestSkillLintLegacyAliasWarnsForClaudeOnly(t *testing.T) {
-	n := skillNode("n1", "mem1", "hrn:node:hadronmemory.com:core:tasks:demo", "tasks:demo", true,
+	n := skillNode("n1", "mem1", "hrn:node:us.amalit.ai:core:tasks:demo", "tasks:demo", true,
 		`{"skill":{"name":"hadron-demo","description":"Use when demoing."},"exports":{"codexSkill":{"name":"hadron-demo","description":"Use when demoing."}}}`, `"# Demo"`)
 	out, _ := runSkillLint(t, map[string]string{
 		"GetMemory": skillMemOrg, "FindNodes": listOf("n1"), "NodeBatch": batchOf(n),
-		"SkillLintPlan:claudeSkill": skillLintPlan(skillLintEntry("n1", skillLintFinding("hrn:node:hadronmemory.com:core:tasks:demo", "mem1", "skill-legacy-key", "warning", "Claude legacy key"))),
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--json")
-	want := []string{"hrn:node:hadronmemory.com:core:tasks:demo claudeSkill"}
+		"SkillLintPlan:claudeSkill": skillLintPlan(skillLintEntry("n1", skillLintFinding("hrn:node:us.amalit.ai:core:tasks:demo", "mem1", "skill-legacy-key", "warning", "Claude legacy key"))),
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--json")
+	want := []string{"hrn:node:us.amalit.ai:core:tasks:demo claudeSkill"}
 	if got := rowsFor(lintRows(t, out), "skill-legacy-key"); !reflect.DeepEqual(got, want) {
 		t.Fatalf("skill-legacy-key rows = %v, want %v\n%s", got, want, out)
 	}
@@ -654,13 +654,13 @@ func TestSkillLintLegacyAliasWarnsForClaudeOnly(t *testing.T) {
 func TestSkillLintNodeLevelFindingIsOneRowNamingEveryHost(t *testing.T) {
 	// Not runnable, declared for both hosts: one finding about the NODE,
 	// reported by both hosts' judgment, is one row, not two.
-	n := skillNode("n1", "mem1", "hrn:node:hadronmemory.com:core:tasks:demo", "tasks:demo", false,
+	n := skillNode("n1", "mem1", "hrn:node:us.amalit.ai:core:tasks:demo", "tasks:demo", false,
 		`{"exports":{"claudeSkill":{"name":"hadron-demo","description":"Use when demoing."},"codexSkill":{"name":"hadron-demo","description":"Use when demoing."}}}`, `"# Demo"`)
 	out, _ := runSkillLint(t, map[string]string{
 		"GetMemory": skillMemOrg, "FindNodes": listOf("n1"), "NodeBatch": batchOf(n),
-		"SkillLintPlan": skillLintPlan(skillLintEntry("n1", skillLintFinding("hrn:node:hadronmemory.com:core:tasks:demo", "mem1", "skill-not-runnable", "error", "server runnable check"))),
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--json")
-	want := []string{"hrn:node:hadronmemory.com:core:tasks:demo claudeSkill,codexSkill"}
+		"SkillLintPlan": skillLintPlan(skillLintEntry("n1", skillLintFinding("hrn:node:us.amalit.ai:core:tasks:demo", "mem1", "skill-not-runnable", "error", "server runnable check"))),
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--json")
+	want := []string{"hrn:node:us.amalit.ai:core:tasks:demo claudeSkill,codexSkill"}
 	if got := rowsFor(lintRows(t, out), "skill-not-runnable"); !reflect.DeepEqual(got, want) {
 		t.Fatalf("skill-not-runnable rows = %v, want %v\n%s", got, want, out)
 	}
@@ -669,17 +669,17 @@ func TestSkillLintNodeLevelFindingIsOneRowNamingEveryHost(t *testing.T) {
 func TestSkillLintCollisionsArePerHost(t *testing.T) {
 	// Two nodes share a Codex name and keep distinct Claude names: a Codex
 	// collision on both members, and none for Claude.
-	a := skillNode("n1", "mem1", "hrn:node:hadronmemory.com:core:tasks:a", "tasks:a", true,
+	a := skillNode("n1", "mem1", "hrn:node:us.amalit.ai:core:tasks:a", "tasks:a", true,
 		`{"exports":{"claudeSkill":{"name":"hadron-a","description":"Use when a."},"codexSkill":{"name":"hadron-x","description":"Use when x.","enable":true}}}`, `"# A"`)
-	b := skillNode("n2", "mem1", "hrn:node:hadronmemory.com:core:tasks:b", "tasks:b", true,
+	b := skillNode("n2", "mem1", "hrn:node:us.amalit.ai:core:tasks:b", "tasks:b", true,
 		`{"exports":{"claudeSkill":{"name":"hadron-b","description":"Use when b."},"codexSkill":{"name":"hadron-x","description":"Use when x.","enable":true}}}`, `"# B"`)
 	out, _ := runSkillLint(t, map[string]string{
 		"GetMemory": skillMemOrg, "FindNodes": listOf("n1", "n2"), "NodeBatch": batchOf(a, b),
 		"SkillLintPlan:codexSkill": skillLintPlan(
-			skillLintEntry("n1", skillLintFinding("hrn:node:hadronmemory.com:core:tasks:a", "mem1", "skill-name-collision", "error", "Codex collision")),
-			skillLintEntry("n2", skillLintFinding("hrn:node:hadronmemory.com:core:tasks:b", "mem1", "skill-name-collision", "error", "Codex collision"))),
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--json")
-	want := []string{"hrn:node:hadronmemory.com:core:tasks:a codexSkill", "hrn:node:hadronmemory.com:core:tasks:b codexSkill"}
+			skillLintEntry("n1", skillLintFinding("hrn:node:us.amalit.ai:core:tasks:a", "mem1", "skill-name-collision", "error", "Codex collision")),
+			skillLintEntry("n2", skillLintFinding("hrn:node:us.amalit.ai:core:tasks:b", "mem1", "skill-name-collision", "error", "Codex collision"))),
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--json")
+	want := []string{"hrn:node:us.amalit.ai:core:tasks:a codexSkill", "hrn:node:us.amalit.ai:core:tasks:b codexSkill"}
 	if got := rowsFor(lintRows(t, out), "skill-name-collision"); !reflect.DeepEqual(got, want) {
 		t.Fatalf("skill-name-collision rows = %v, want %v\n%s", got, want, out)
 	}
@@ -690,17 +690,17 @@ func TestSkillLintCollisionsArePerHost(t *testing.T) {
 // a MALFORMED unknown key never blocks the valid Claude declaration beside it
 // (matrix L07 / D16, as the command renders it). Warnings alone exit 0.
 func TestSkillLintReportsAnUnknownHostKeyOnceWithNoHost(t *testing.T) {
-	n := skillNode("n1", "mem1", "hrn:node:hadronmemory.com:core:tasks:a", "tasks:a", true,
+	n := skillNode("n1", "mem1", "hrn:node:us.amalit.ai:core:tasks:a", "tasks:a", true,
 		`{"exports":{"claudeSkill":{"name":"hadron-a","description":"Use when a.","enable":true},"codex":"yes"}}`, `"# A"`)
 	out, err := runSkillLint(t, map[string]string{
 		"GetMemory": skillMemOrg, "FindNodes": listOf("n1"), "NodeBatch": batchOf(n),
-		"SkillLintPlan": skillLintUnknownPlan("n1", skillLintFinding("hrn:node:hadronmemory.com:core:tasks:a", "mem1", "skill-unknown-host-key", "warning", "server unknown host")),
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--json")
+		"SkillLintPlan": skillLintUnknownPlan("n1", skillLintFinding("hrn:node:us.amalit.ai:core:tasks:a", "mem1", "skill-unknown-host-key", "warning", "server unknown host")),
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--json")
 	if err != nil {
 		t.Fatalf("a warning alone must not fail the run: %v\n%s", err, out)
 	}
 	rows := lintRows(t, out)
-	if got, want := rowsFor(rows, "skill-unknown-host-key"), []string{"hrn:node:hadronmemory.com:core:tasks:a "}; !reflect.DeepEqual(got, want) {
+	if got, want := rowsFor(rows, "skill-unknown-host-key"), []string{"hrn:node:us.amalit.ai:core:tasks:a "}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("unknown-host-key rows = %q, want %q (one row, no host)\n%s", got, want, out)
 	}
 	for _, r := range rows {
@@ -714,14 +714,14 @@ func TestSkillLintReportsAnUnknownHostKeyOnceWithNoHost(t *testing.T) {
 }
 
 func TestSkillLintReportsServerOnlyHostAsNotJudgedWarning(t *testing.T) {
-	known := skillNode("n1", "mem1", "hrn:node:hadronmemory.com:core:tasks:a", "tasks:a", true,
+	known := skillNode("n1", "mem1", "hrn:node:us.amalit.ai:core:tasks:a", "tasks:a", true,
 		`{"exports":{"claudeSkill":{"name":"hadron-a","description":"Use when a."}}}`, `"# A"`)
-	future := skillNode("n2", "mem1", "hrn:node:hadronmemory.com:core:tasks:b", "tasks:b", true,
+	future := skillNode("n2", "mem1", "hrn:node:us.amalit.ai:core:tasks:b", "tasks:b", true,
 		`{"exports":{"futureHost":{"name":"hadron-b","description":"Use when b."}}}`, `"# B"`)
-	plan := skillLintPlan(skillLintEntry("n1", skillLintFinding("hrn:node:hadronmemory.com:core:tasks:a", "mem1", "skill-content-has-template", "warning", "known warning")))
+	plan := skillLintPlan(skillLintEntry("n1", skillLintFinding("hrn:node:us.amalit.ai:core:tasks:a", "mem1", "skill-content-has-template", "warning", "known warning")))
 	out, err := runSkillLint(t, map[string]string{
 		"GetMemory": skillMemOrg, "FindNodes": listOf("n1", "n2"), "NodeBatch": batchOf(known, future), "SkillLintPlan": plan,
-	}, "-m", "hrn:mem:hadronmemory.com:core", "--json")
+	}, "-m", "hrn:mem:us.amalit.ai:core", "--json")
 	if exitCodeFor(err) != exitcode.OK {
 		t.Fatalf("a server-only host must not block lint, got %v\n%s", err, out)
 	}
@@ -746,10 +746,10 @@ func TestSkillLintHumanSummaryCountsMalformedAndUnknownDeclarations(t *testing.T
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			n := skillNode("n1", "mem1", "hrn:node:hadronmemory.com:core:tasks:a", "tasks:a", true, fixture.properties, `"# A"`)
+			n := skillNode("n1", "mem1", "hrn:node:us.amalit.ai:core:tasks:a", "tasks:a", true, fixture.properties, `"# A"`)
 			out, _ := runSkillLint(t, map[string]string{
 				"GetMemory": skillMemOrg, "FindNodes": listOf("n1"), "NodeBatch": batchOf(n), "SkillLintPlan": fixture.plan,
-			}, "-m", "hrn:mem:hadronmemory.com:core")
+			}, "-m", "hrn:mem:us.amalit.ai:core")
 			if !strings.Contains(out, "1 finding(s) across 1 skill-declaring node(s)") {
 				t.Fatalf("summary undercounted the declaration subject:\n%s", out)
 			}
@@ -760,9 +760,9 @@ func TestSkillLintHumanSummaryCountsMalformedAndUnknownDeclarations(t *testing.T
 func TestSkillLintReportsServerVerdictInsteadOfLocal(t *testing.T) {
 	// The local judge rejects Bad_Name. The server is the one judge and returns
 	// a different finding; the local verdict must not survive beside it.
-	n := skillNode(nodeID, "mem1", "hrn:node:hadronmemory.com:core:tasks:a", "tasks:a", true,
+	n := skillNode(nodeID, "mem1", "hrn:node:us.amalit.ai:core:tasks:a", "tasks:a", true,
 		`{"exports":{"claudeSkill":{"name":"Bad_Name","description":"Use when a."}}}`, `"# A"`)
-	plan := `{"data":{"skillPlan":{"scanned":1,"judged":1,"entries":[{"nodeId":"` + nodeID + `","urn":"hrn:node:hadronmemory.com:core:tasks:a","findings":[{"rule":"skill-server-verdict","severity":"error","message":"the server judged this declaration","urn":"hrn:node:hadronmemory.com:core:tasks:a","memory":"hrn:mem:hadronmemory.com:core"}]}],"unrecognized":[]}}}`
+	plan := `{"data":{"skillPlan":{"scanned":1,"judged":1,"entries":[{"nodeId":"` + nodeID + `","urn":"hrn:node:us.amalit.ai:core:tasks:a","findings":[{"rule":"skill-server-verdict","severity":"error","message":"the server judged this declaration","urn":"hrn:node:us.amalit.ai:core:tasks:a","memory":"hrn:mem:us.amalit.ai:core"}]}],"unrecognized":[]}}}`
 	out, err := runSkillLint(t, map[string]string{
 		"GetMemory": skillMemOrg, "NodeBatch": batchOf(n), "SkillLintPlan": plan,
 	}, "--node", nodeID, "--json")
@@ -779,12 +779,12 @@ func TestSkillLintReportsServerVerdictInsteadOfLocal(t *testing.T) {
 }
 
 func TestSkillLintKeepsTextJSONGroupingAndIncludeFindings(t *testing.T) {
-	n := skillNode(nodeID, "mem1", "hrn:node:hadronmemory.com:core:tasks:a", "tasks:a", true,
+	n := skillNode(nodeID, "mem1", "hrn:node:us.amalit.ai:core:tasks:a", "tasks:a", true,
 		`{"exports":{"claudeSkill":{"name":"hadron-a","description":"Use when a."},"codexSkill":{"name":"hadron-a","description":"Use when a."},"futureHost":{"name":"hadron-b","description":"Use when b."}}}`, `"# A"`)
-	plan := `{"data":{"skillPlan":{"scanned":1,"judged":1,"entries":[{"nodeId":"` + nodeID + `","urn":"hrn:node:hadronmemory.com:core:tasks:a","findings":[` +
-		`{"rule":"skill-server-verdict","severity":"error","message":"server judgment","urn":"hrn:node:hadronmemory.com:core:tasks:a","memory":"hrn:mem:hadronmemory.com:core"},` +
-		`{"rule":"skill-include-broken","severity":"warning","message":"include judgment","urn":"hrn:node:hadronmemory.com:core:tasks:a","memory":"hrn:mem:hadronmemory.com:core"}]}],` +
-		`"unrecognized":[{"nodeId":"` + nodeID + `","findings":[{"rule":"skill-unknown-host-key","severity":"warning","message":"unknown host","urn":"hrn:node:hadronmemory.com:core:tasks:a","memory":"hrn:mem:hadronmemory.com:core"}]}]}}}`
+	plan := `{"data":{"skillPlan":{"scanned":1,"judged":1,"entries":[{"nodeId":"` + nodeID + `","urn":"hrn:node:us.amalit.ai:core:tasks:a","findings":[` +
+		`{"rule":"skill-server-verdict","severity":"error","message":"server judgment","urn":"hrn:node:us.amalit.ai:core:tasks:a","memory":"hrn:mem:us.amalit.ai:core"},` +
+		`{"rule":"skill-include-broken","severity":"warning","message":"include judgment","urn":"hrn:node:us.amalit.ai:core:tasks:a","memory":"hrn:mem:us.amalit.ai:core"}]}],` +
+		`"unrecognized":[{"nodeId":"` + nodeID + `","findings":[{"rule":"skill-unknown-host-key","severity":"warning","message":"unknown host","urn":"hrn:node:us.amalit.ai:core:tasks:a","memory":"hrn:mem:us.amalit.ai:core"}]}]}}}`
 	responses := map[string]string{"GetMemory": skillMemOrg, "NodeBatch": batchOf(n), "SkillLintPlan": plan}
 	out, err := runSkillLint(t, responses, "--node", nodeID, "--json")
 	if exitCodeFor(err) != exitcode.Conflict {
@@ -816,7 +816,7 @@ func TestSkillLintKeepsTextJSONGroupingAndIncludeFindings(t *testing.T) {
 }
 
 func TestSkillLintPlanRefusalDoesNotFallBackToLocal(t *testing.T) {
-	n := skillNode(nodeID, "mem1", "hrn:node:hadronmemory.com:core:tasks:a", "tasks:a", true,
+	n := skillNode(nodeID, "mem1", "hrn:node:us.amalit.ai:core:tasks:a", "tasks:a", true,
 		`{"exports":{"claudeSkill":{"name":"Bad_Name","description":"Use when a."}}}`, `"# A"`)
 	out, err := runSkillLint(t, map[string]string{
 		"GetMemory": skillMemOrg, "NodeBatch": batchOf(n), "SkillLintPlan": gqlErrorJSON("FORBIDDEN"),
@@ -830,7 +830,7 @@ func TestSkillLintPlanRefusalDoesNotFallBackToLocal(t *testing.T) {
 }
 
 func TestSkillLintUnreachableServerFailsWithoutLocalLint(t *testing.T) {
-	n := skillNode(nodeID, "mem1", "hrn:node:hadronmemory.com:core:tasks:a", "tasks:a", true,
+	n := skillNode(nodeID, "mem1", "hrn:node:us.amalit.ai:core:tasks:a", "tasks:a", true,
 		`{"exports":{"claudeSkill":{"name":"Bad_Name","description":"Use when a."}}}`, `"# A"`)
 	// The hijack/EOF deliberately removes the completed-response ordering that
 	// ordinarily synchronizes a recording handler with the test's reads.

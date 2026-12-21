@@ -1078,7 +1078,7 @@ func pageBranch(nodes []*api.ListNode, prefix string, limit, offset int) []*api.
 // the governed spec role (#1201). Never the loc's shape (#708).
 //
 // The tag is the legacy marker. Measured on 2026-09-24 over both production
-// spec corpora (hadronmemory.com:specs, 369 nodes; micromentor.org:specs, 229),
+// spec corpora (us.amalit.ai:specs, 369 nodes; micromentor.org:specs, 229),
 // it marks exactly the nodes the old citation-shape filter kept — no spec
 // untagged, no tagged node that was not a spec — while the role alone marks 1
 // of 219 Micromentor specs. The role is accepted as well because it is what the

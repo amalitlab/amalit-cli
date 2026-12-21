@@ -27,7 +27,7 @@ Resolution order for a spec command's memory: the -m/--memory flag, then
 AMALIT_SPEC_MEMORY / this spec_memory default, then the global active memory
 (amalit memory set-active). This is separate from the global default so
 switching your working memory does not change your spec corpus.`,
-		Example: `  amalit spec use hrn:mem:hadronmemory.com:specs
+		Example: `  amalit spec use hrn:mem:us.amalit.ai:specs
   amalit spec use ""  # clear the spec default`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

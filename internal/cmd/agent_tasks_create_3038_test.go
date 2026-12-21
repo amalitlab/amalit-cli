@@ -279,7 +279,7 @@ func TestAgentTasksCreateTemplateRefusesJSONAndArguments3038(t *testing.T) {
 	// proof the read goes where it is pointed: runRoleTask2990 passes it, and the fake server
 	// answers the read.
 	content := "# Add a task to a role\n\n## Template\n\n```markdown\n# <Task name>\n```\n"
-	resp := map[string]string{"GetNode": `{"data":{"node":{"id":"t1","loc":"tasks:add-role-task","urn":"hrn:node:hadronmemory.com:agent-team-system:tasks:add-role-task","name":"Add a task to a role","content":` + jsonText(content) + `}}}`}
+	resp := map[string]string{"GetNode": `{"data":{"node":{"id":"t1","loc":"tasks:add-role-task","urn":"hrn:node:us.amalit.ai:agent-team-system:tasks:add-role-task","name":"Add a task to a role","content":` + jsonText(content) + `}}}`}
 	ok := runRoleTask2990(t, resp, "--template", "--app", "acme.com:eng")
 	if ok.err != nil || !strings.Contains(ok.out, "# <Task name>") {
 		t.Errorf("--template --app still prints the template: err %v out %q", ok.err, ok.out)
@@ -354,7 +354,7 @@ func TestAgentTasksCreateHelpAndAgenticUsageSayWhichGlobalsApply3085(t *testing.
 // refused (they are the global read-context flags), so none of them produces the --template refusal.
 func TestAgentTasksCreateTemplateAcceptsTheGlobalReadContextFlags3085(t *testing.T) {
 	content := "# Add a task to a role\n\n## Template\n\n```markdown\n# <Task name>\n```\n"
-	resp := map[string]string{"GetNode": `{"data":{"node":{"id":"t1","loc":"tasks:add-role-task","urn":"hrn:node:hadronmemory.com:agent-team-system:tasks:add-role-task","name":"Add a task to a role","content":` + jsonText(content) + `}}}`}
+	resp := map[string]string{"GetNode": `{"data":{"node":{"id":"t1","loc":"tasks:add-role-task","urn":"hrn:node:us.amalit.ai:agent-team-system:tasks:add-role-task","name":"Add a task to a role","content":` + jsonText(content) + `}}}`}
 	for _, args := range [][]string{
 		{"--template", "--app", "acme.com:eng"},
 		{"--template", "--unlock", "acme.com:secrets"},

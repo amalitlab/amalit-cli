@@ -215,7 +215,7 @@ first attempt at that harness measured nothing at all, because an unquoted
 `$P=(--prefix …)` does not word-split in zsh, so every case reported the same
 row count. A verification that cannot vary is not a verification.
 
-Live, against `hrn:mem:hadronmemory.com:hadron-dev-team-shared`:
+Live, against `hrn:mem:us.amalit.ai:hadron-dev-team-shared`:
 
 ```
 --where '{"path":["authorName"],"exists":true}'                 -> 0 hits + the note on stderr
