@@ -26,12 +26,15 @@
 # stays. Two shapes of the helper are read, lexically and exhaustively:
 #   (const|let) <alias> = <HELPER>(…)      then   <alias>(  '<tool>', …
 #   <HELPER>(…)(  '<tool>', …                       (the direct form)
-# Supported source layout (what the extractor can and cannot see): the quoted
-# name is the opener's first argument, on the opener line or the line right after
-# it. A comment or blank line of its own between the opener and its name, or a
-# name built by an expression, is NOT read (the disabled-helper reader also reads
-# only one opener per line); scripts cannot detect
-# that, so the cross-check is the printed disabled set (GEN_TOOLS_PRINT_DISABLED=1)
+# Supported source layout. For server.tool( the quoted name is the first
+# argument, on the opener line or the next line with code on it; comments are
+# skipped, and an opener inside a comment or a string is not one (cli#4291). The
+# extractor reads enough TypeScript to tell comments, strings and regex literals
+# apart, not all of it, and fails on a file that ends inside a comment or a
+# template string. The disabled-helper reader is simpler:
+# one opener per line, with the name on that line or the next. A name built by an
+# expression is read by neither. Scripts cannot detect every miss, so the
+# cross-check is the printed disabled set (GEN_TOOLS_PRINT_DISABLED=1)
 # against internal/shippedtext/testdata/disabled_mcp_tools.txt at the deployed SHA.
 # The generator refuses (exit 2) when the helper is not found or disables
 # nothing: a quiet empty disabled set would silently re-list every disabled tool.
@@ -139,20 +142,58 @@ HEADER
 
 # Byte collation is part of the generated artifact, independent of caller locale.
 {
-  # MCP tools: the name is the first argument to server.tool(, on the opener's
-  # line or, when nothing but comments follow the opener, on the next line. No
-  # other quoted name is one (cli#4266). Every non-test module under the MCP
-  # directories is read, nested ones included, because registration is split
+  # MCP tools: the name is the first argument to server.tool( (cli#4266); the
+  # source layout read is described at the top. Every non-test module under the
+  # MCP directories is read, nested ones included, because registration is split
   # across modules (hadron-cli#901). Test files register fixtures, not tools.
-  # Single or double quotes and digits in the name are accepted. A failing
-  # pipeline fails the generator; an empty result is caught downstream by the
-  # embed-sanity test and the drift diff.
+  # A failing pipeline fails the generator; an empty result is caught downstream
+  # by the embed-sanity test and the drift diff.
   find "${mcp[@]}" -type f -name '*.ts' ! -name '*.test.ts' -print0 \
     | xargs -0 awk '
-      # Drops the block comments str starts with.
-      function uncommented(str) {
-        while (sub(/^[[:space:]]*\/\*([^*]|\*+[^*\/])*\*+\//, "", str)) {}
-        return str
+      # Splits a line into code (the line without its comments) and mask (code
+      # with the inside of every string blanked, so that an opener is only found
+      # in code). A block comment and a template string carry over to the next
+      # line. A regex literal is blanked like a string.
+      function scan(line,   i, n, c, two, len) {
+        code = ""; mask = ""
+        n = length(line)
+        for (i = 1; i <= n; i++) {
+          c = substr(line, i, 1)
+          two = substr(line, i, 2)
+          if (block) {
+            if (two == "*/") { block = 0; i++ }
+          } else if (c == "\\") {
+            code = code two
+            mask = mask (length(two) == 2 ? "__" : "_")
+            i++
+          } else if (quote != "") {
+            code = code c
+            if (c == quote) { quote = ""; mask = mask c } else mask = mask "_"
+          } else if (two == "//") {
+            break
+          } else if (two == "/*") {
+            block = 1; i++
+            code = code " "; mask = mask " "
+          } else if (c == "/" && (len = regex(substr(line, i)))) {
+            code = code substr(line, i, len)
+            mask = mask sprintf("%" len "s", "")
+            i += len - 1
+          } else {
+            if (c == "\047" || c == "\"" || c == "`") quote = c
+            code = code c; mask = mask c
+          }
+        }
+        if (quote != "`") quote = ""
+      }
+      # The length of the regex literal str starts with, or 0 for a division: a
+      # regex follows an operator, an opening bracket, return or nothing, and
+      # closes on its own line.
+      function regex(str,   before) {
+        before = mask
+        sub(/[[:space:]]+$/, "", before)
+        if (before !~ /(^|[-(,=:!&|?{};+*%<>~^[]|return)$/) return 0
+        if (match(str, /^\/(\\.|\[(\\.|[^]\\])*\]|[^\/\\[])+\//)) return RLENGTH
+        return 0
       }
       # Prints the tool name str starts with.
       function leading(str,   m) {
@@ -162,16 +203,30 @@ HEADER
           print m
         }
       }
-      FNR == 1 { pending = 0 }
+      # A file that ends inside a comment or a template string was not followed,
+      # and the registrations after that point would be missing.
+      function closed() {
+        if (file != "" && (block || quote != "")) {
+          print "gen-tools-manifest: unclosed comment or template string in " file > "/dev/stderr"
+          failed = 1
+        }
+        block = 0; quote = ""; pending = 0
+      }
+      FNR == 1 { closed(); file = FILENAME }
       {
-        if (pending) { leading(uncommented($0)); pending = 0 }
-        rest = $0
-        while (match(rest, /server\.tool\(/)) {
-          rest = uncommented(substr(rest, RSTART + RLENGTH))
-          if (rest ~ /^[[:space:]]*(\/\/.*)?$/) pending = 1
+        scan($0)
+        if (pending && code !~ /^[[:space:]]*$/) { leading(code); pending = 0 }
+        at = 0
+        while (match(substr(mask, at + 1), /server\.tool\(/)) {
+          start = at + RSTART
+          at = start + RLENGTH - 1
+          if (start > 1 && substr(mask, start - 1, 1) ~ /[A-Za-z0-9_$]/) continue
+          rest = substr(code, at + 1)
+          if (rest ~ /^[[:space:]]*$/) pending = 1
           else leading(rest)
         }
       }
+      END { closed(); exit failed }
     ' \
     | LC_ALL=C sort -u | LC_ALL=C comm -23 - <(printf '%s\n' "$disabled")
 

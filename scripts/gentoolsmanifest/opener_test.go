@@ -180,3 +180,25 @@ func TestGeneratorFailsOnAnUnclosedComment(t *testing.T) {
 		}
 	}
 }
+
+// A regex literal may hold a quote, a backtick or a comment marker. None of
+// them opens anything, and a division is not a regex.
+func TestGeneratorRegexLiterals(t *testing.T) {
+	root := fixture(t)
+	write(t, root, "src/mcp/server.ts", "const a = /Invalid\\s+`[^`]+`/i;\n"+
+		"const b = [/[/*]+/g, /don't \\/* stop/];\n"+
+		"server.tool('hadron_after_regexes', 'd', {}, h);\n"+
+		"if (x) return /\"/.test(y) ? 1 : total / 2; // server.tool('hadron_in_a_comment')\n"+
+		"const c = width / 2 /* half */ / 3;\n"+
+		"server.tool('hadron_after_divisions', 'd', {}, h);\n")
+
+	got := generate(t, root)
+	for _, n := range []string{"hadron_after_regexes", "hadron_after_divisions"} {
+		if !slices.Contains(got, n) {
+			t.Errorf("registered tool %s missing: %v", n, got)
+		}
+	}
+	if slices.Contains(got, "hadron_in_a_comment") {
+		t.Errorf("a commented opener is listed: %v", got)
+	}
+}
