@@ -259,7 +259,13 @@ func authoredWriteField(field string) bool {
 		// #871 over server #1876 (cor:agt:070:05): a bound worker issues as
 		// itself (the worker its target reports to); `--as-person` sends
 		// none, for the target's holder or the App's manager.
-		"issueHostOperation":
+		"issueHostOperation",
+		// cli#4212 (ruling QTL = carry): the passkey-confirmed doors. The server
+		// answers a worker session PASSKEY_CONFIRMATION_UNAVAILABLE / WORKER_SESSION
+		// and stages nothing; without the session it saw the holder and staged a
+		// request for them. Calls that are no passkey act (a MEMBER role, say) are
+		// judged as the holder either way. Outside a worktree, nothing changes.
+		"createUserApiKey", "deleteUser", "addOrgMember", "updateOrgMember", "createUserInvitation":
 		return true
 	default:
 		return false
