@@ -46,7 +46,7 @@ func newCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 		policyFile            string
 		clearDescription, yes bool
 		clearPolicy           bool
-		timeout               int
+		timeout, darkWindow   int
 	)
 	cmd := &cobra.Command{
 		Use:   "update <app-ref>",
@@ -71,6 +71,12 @@ policy at all, so an older server keeps working. The server owns who may set
 it (the App's owner, or an org ADMIN for an org-owned App) and the shape; see
 which layer denies an action with amalit policy explain.
 
+--team-dark-window-seconds sets how long the whole team may be silent before
+it counts as dark: 600 to 86400 seconds, 1800 by default (see amalit team dark,
+which shows the App's window). The value is sent as given; the server rules on
+the range and on who may set it (whoever manages the App). It is written as its
+own request, before the other settings.
+
 Only the flags you pass are sent; every other field keeps its stored value.
 description can also be CLEARED, with a separate explicit
 flag (--clear-description); name and the timeout have
@@ -87,7 +93,8 @@ before trying again.`,
   amalit app update acme.com:support --session-timeout-seconds 3600
   amalit app update acme.com:support --clear-description --yes
   amalit app update acme.com:support --policy-file app-policy.json --yes
-  amalit app update acme.com:support --clear-policy --yes`,
+  amalit app update acme.com:support --clear-policy --yes
+  amalit app update acme.com:support --team-dark-window-seconds 3600 --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			fl := cmd.Flags()
@@ -163,6 +170,10 @@ before trying again.`,
 			if limitsPlan != nil {
 				changed = append(changed, limitsPlan.Names()...)
 			}
+			setDarkWindow := fl.Changed("team-dark-window-seconds")
+			if setDarkWindow {
+				changed = append(changed, "teamDarkWindowSeconds")
+			}
 			if len(changed) == 0 {
 				return exitcode.Newf(exitcode.Usage, "nothing to update: pass a setting flag or a true --clear-* flag")
 			}
@@ -203,15 +214,33 @@ before trying again.`,
 			// rest of this command unsent.
 			var limitsOut chatlimits.Limits
 			var limitsApp *gen.SetAppChatTurnLimitsUpdateApp
-			limitsWritten := false
+			var written []string // what earlier requests of this command already stored
+			var darkApp *gen.SetAppTeamDarkWindowUpdateApp
 			limitsHidden := false // the reply held limits this CLI cannot show: no "none set" over them (#4172)
-			// One update can be two requests. When the later one fails, say the limits were
+			// One update can be several requests. When a later one fails, say what was
 			// already written, so a failed command is not read as "nothing changed".
 			fail := func(e error) error {
-				if limitsWritten {
-					fmt.Fprintln(f.IOStreams.ErrOut, "note: the chat turn limits were already written before this failure; the remaining changes may not have been applied")
+				if len(written) > 0 {
+					verb := "was"
+					if len(written) > 1 || limitsApp != nil {
+						verb = "were"
+					}
+					fmt.Fprintf(f.IOStreams.ErrOut, "note: %s %s already written before this failure; the remaining changes may not have been applied\n", strings.Join(written, " and "), verb)
 				}
 				return e
+			}
+			// writeFailed words the failure of a sent mutation.
+			writeFailed := func(err error) error {
+				if errors.Is(err, errNoUpdatedApp) {
+					// The request was sent and answered without an error but with no
+					// App: whether it applied is unknown, so nothing is claimed.
+					return fail(exitcode.New(exitcode.Unavailable, fmt.Errorf("app update outcome unknown (sent once, not retried; read the App back before retrying): %w", err)))
+				}
+				mapped := api.MapError(err)
+				if exitcode.FromError(mapped) == exitcode.Unavailable {
+					return fail(exitcode.New(exitcode.Unavailable, fmt.Errorf("app update outcome unknown (sent once, not retried; read the App back before retrying): %w", mapped)))
+				}
+				return fail(mapped)
 			}
 			if limitsPlan != nil {
 				cur, err := gen.GetAppChatTurnLimits(cmd.Context(), client, appRef)
@@ -243,7 +272,19 @@ before trying again.`,
 					limitsHidden = chatlimits.Hidden(*resp.UpdateApp.ChatTurnLimits)
 				}
 				limitsApp = resp.UpdateApp
-				limitsWritten = true
+				written = append(written, "the chat turn limits")
+			}
+			// cli#3912: its own document, so no other update names the argument.
+			if setDarkWindow {
+				resp, err := gen.SetAppTeamDarkWindow(cmd.Context(), client, appRef, darkWindow)
+				if err == nil && resp.UpdateApp == nil {
+					err = errNoUpdatedApp
+				}
+				if err != nil {
+					return writeFailed(err)
+				}
+				darkApp = resp.UpdateApp
+				written = append(written, "the dark-team window")
 			}
 			var dto updateAppDTO
 			dto.ChatTurnLimits = limitsOut
@@ -254,7 +295,12 @@ before trying again.`,
 			if limitsPlan != nil {
 				otherChanges -= len(limitsPlan.Names())
 			}
-			if otherChanges == 0 {
+			if setDarkWindow {
+				otherChanges--
+			}
+			if otherChanges == 0 && darkApp != nil {
+				dto.ID, dto.URN, dto.Name, dto.SessionTimeoutSeconds = darkApp.Id, darkApp.Urn, darkApp.Name, darkApp.SessionTimeoutSeconds
+			} else if otherChanges == 0 {
 				// Only chat limits were asked for, and they are written.
 				dto.ID, dto.URN, dto.Name, dto.SessionTimeoutSeconds = limitsApp.Id, limitsApp.Urn, limitsApp.Name, limitsApp.SessionTimeoutSeconds
 			} else if policyJSON != nil {
@@ -297,17 +343,8 @@ before trying again.`,
 					}
 				}
 			}
-			if errors.Is(err, errNoUpdatedApp) {
-				// The request was sent and answered without an error but with no
-				// App: whether it applied is unknown, so nothing is claimed.
-				return fail(exitcode.New(exitcode.Unavailable, fmt.Errorf("app update outcome unknown (sent once, not retried; read the App back before retrying): %w", err)))
-			}
 			if err != nil {
-				mapped := api.MapError(err)
-				if exitcode.FromError(mapped) == exitcode.Unavailable {
-					return fail(exitcode.New(exitcode.Unavailable, fmt.Errorf("app update outcome unknown (sent once, not retried; read the App back before retrying): %w", mapped)))
-				}
-				return fail(mapped)
+				return writeFailed(err)
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				if _, err := fmt.Fprintf(w, "✓ Updated App %s (%s)\n", appRef, strings.Join(changed, ", ")); err != nil {
@@ -330,6 +367,7 @@ before trying again.`,
 	fl.StringVar(&policyFile, "policy-file", "", "path to a JSON file holding the App's action-policy link, e.g. {\"allow\":[\"run.execute\"]}; null is refused (use --clear-policy)")
 	fl.BoolVar(&clearPolicy, "clear-policy", false, "remove the App's action-policy link (sends null)")
 	fl.IntVar(&timeout, "session-timeout-seconds", 0, "the session timeout in seconds (the server validates the value)")
+	fl.IntVar(&darkWindow, "team-dark-window-seconds", 0, "seconds the whole team may be silent before it is dark: 600 to 86400, default 1800 (the server validates the value)")
 	chatLimits.Register(cmd, "App")
 	fl.BoolVar(&yes, "yes", false, "skip the confirmation prompt")
 	cmdutil.RetireFlags(cmd, "an installed Agent's boot prompt is now a node: write the source in the App install memory (role boot-prompt, amalit node update), compile it with `amalit app agent compile`, then have the App's manager approve the compiled node with `amalit node approve <compiled-node-ref>`",

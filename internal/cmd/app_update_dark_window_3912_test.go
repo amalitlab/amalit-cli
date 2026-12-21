@@ -111,3 +111,18 @@ func TestAppUpdateDarkWindowHelpNamesRangeAndDefault3912(t *testing.T) {
 		}
 	}
 }
+
+// `team dark` shows whatever window the server answers for the App.
+func TestTeamDarkShowsThePerAppWindow3912(t *testing.T) {
+	health := strings.Replace(darkHealth3093(false, "", "[]"), `"windowSeconds":1800`, `"windowSeconds":3600`, 1)
+	gql, _ := captureGraphQL(t, darkResponses3093(health))
+	f, out := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"team", "dark", "--app", darkApp3093, "--server", gql.URL})
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "window: 3600s") {
+		t.Errorf("out = %q", out.String())
+	}
+}

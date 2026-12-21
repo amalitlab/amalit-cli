@@ -115528,6 +115528,62 @@ type SetAppSweepModeSetAppSweepMode struct {
 // GetSweepMode returns SetAppSweepModeSetAppSweepMode.SweepMode, and is useful for accessing the field via an interface.
 func (v *SetAppSweepModeSetAppSweepMode) GetSweepMode() SweepMode { return v.SweepMode }
 
+// SetAppTeamDarkWindowResponse is returned by SetAppTeamDarkWindow on success.
+type SetAppTeamDarkWindowResponse struct {
+	// Update an App.
+	//
+	// Accepts the entity's ID or URN. An uninstalled App is kept read-only
+	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:21): this refuses it with
+	// APP_UNINSTALLED, for every field, after the access gate, writing nothing.
+	//
+	// Auth: ADMIN on the owning organization, the person who owns the App, or a platform ADMIN/OWNER. On a person's App the
+	// AI arguments (aiProvider, aiModel, aiApiKey) are its owner's alone: a platform admin is refused them and clears with
+	// clearAppAIConfig (#1734, hrn:node:hadronmemory.com:specs:cor:dmo:050:12).
+	UpdateApp *SetAppTeamDarkWindowUpdateApp `json:"updateApp"`
+}
+
+// GetUpdateApp returns SetAppTeamDarkWindowResponse.UpdateApp, and is useful for accessing the field via an interface.
+func (v *SetAppTeamDarkWindowResponse) GetUpdateApp() *SetAppTeamDarkWindowUpdateApp {
+	return v.UpdateApp
+}
+
+// SetAppTeamDarkWindowUpdateApp includes the requested fields of the GraphQL type App.
+// The GraphQL type's documentation follows.
+//
+// A runtime caller identity owned by exactly one Organization or User. It owns
+// long-lived App Keys and installs Agents through the AppAgent N:M join: one
+// App may install many Agents, and one Agent may be installed in many Apps.
+// The singular agentId / agent fields below are soft-deprecated convenience
+// reads of the first install, not a direct foreign key.
+//
+// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
+// AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
+// identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
+// surfaces, sweepMode and attachedMemories are nullable. The owner and an owner-role member keep their own reads.
+type SetAppTeamDarkWindowUpdateApp struct {
+	Id                    string `json:"id"`
+	Urn                   string `json:"urn"`
+	Name                  string `json:"name"`
+	SessionTimeoutSeconds *int   `json:"sessionTimeoutSeconds"`
+}
+
+// GetId returns SetAppTeamDarkWindowUpdateApp.Id, and is useful for accessing the field via an interface.
+func (v *SetAppTeamDarkWindowUpdateApp) GetId() string { return v.Id }
+
+// GetUrn returns SetAppTeamDarkWindowUpdateApp.Urn, and is useful for accessing the field via an interface.
+func (v *SetAppTeamDarkWindowUpdateApp) GetUrn() string { return v.Urn }
+
+// GetName returns SetAppTeamDarkWindowUpdateApp.Name, and is useful for accessing the field via an interface.
+func (v *SetAppTeamDarkWindowUpdateApp) GetName() string { return v.Name }
+
+// GetSessionTimeoutSeconds returns SetAppTeamDarkWindowUpdateApp.SessionTimeoutSeconds, and is useful for accessing the field via an interface.
+func (v *SetAppTeamDarkWindowUpdateApp) GetSessionTimeoutSeconds() *int {
+	return v.SessionTimeoutSeconds
+}
+
 // SetAssetPublicLinkInstructedResponse is returned by SetAssetPublicLinkInstructed on success.
 type SetAssetPublicLinkInstructedResponse struct {
 	// #1667 — switch an asset's anonymous public link on or off. Only whoever
@@ -169057,6 +169113,18 @@ func (v *__SetAppSweepModeInput) GetMode() SweepMode { return v.Mode }
 // GetInstruction returns __SetAppSweepModeInput.Instruction, and is useful for accessing the field via an interface.
 func (v *__SetAppSweepModeInput) GetInstruction() *ActInstructionInput { return v.Instruction }
 
+// __SetAppTeamDarkWindowInput is used internally by genqlient
+type __SetAppTeamDarkWindowInput struct {
+	Ref                   string `json:"ref"`
+	TeamDarkWindowSeconds int    `json:"teamDarkWindowSeconds"`
+}
+
+// GetRef returns __SetAppTeamDarkWindowInput.Ref, and is useful for accessing the field via an interface.
+func (v *__SetAppTeamDarkWindowInput) GetRef() string { return v.Ref }
+
+// GetTeamDarkWindowSeconds returns __SetAppTeamDarkWindowInput.TeamDarkWindowSeconds, and is useful for accessing the field via an interface.
+func (v *__SetAppTeamDarkWindowInput) GetTeamDarkWindowSeconds() int { return v.TeamDarkWindowSeconds }
+
 // __SetAssetPublicLinkInput is used internally by genqlient
 type __SetAssetPublicLinkInput struct {
 	AssetRef string `json:"assetRef"`
@@ -219138,6 +219206,48 @@ func SetAppSweepMode(
 	}
 
 	data_ = &SetAppSweepModeResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by SetAppTeamDarkWindow.
+const SetAppTeamDarkWindow_Operation = `
+mutation SetAppTeamDarkWindow ($ref: ID!, $teamDarkWindowSeconds: Int!) {
+	updateApp(ref: $ref, teamDarkWindowSeconds: $teamDarkWindowSeconds) {
+		id
+		urn
+		name
+		sessionTimeoutSeconds
+	}
+}
+`
+
+// cli#3912 (hadron-server#4531, cor:agt:050:34): the App's own dark-team window in
+// seconds, read back as TeamHealth.windowSeconds. This is the only document that names
+// teamDarkWindowSeconds, so every other app update stays valid on an older server.
+func SetAppTeamDarkWindow(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+	teamDarkWindowSeconds int,
+) (data_ *SetAppTeamDarkWindowResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "SetAppTeamDarkWindow",
+		Query:  SetAppTeamDarkWindow_Operation,
+		Variables: &__SetAppTeamDarkWindowInput{
+			Ref:                   ref,
+			TeamDarkWindowSeconds: teamDarkWindowSeconds,
+		},
+	}
+
+	data_ = &SetAppTeamDarkWindowResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
