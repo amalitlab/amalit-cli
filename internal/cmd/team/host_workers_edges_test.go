@@ -6,9 +6,11 @@ package team
 
 import (
 	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
@@ -24,12 +26,23 @@ func opNames(cs []hostListCall) []string {
 	return out
 }
 
+// withoutWorkerUrn renders a page body as a server without workerUrn sends it, and fails the test if
+// the field is still in it (a replacement that matched nothing would leave the fixture lying).
+func withoutWorkerUrn(t *testing.T, s string) string {
+	t.Helper()
+	out := strings.ReplaceAll(s, `"workerUrn":null,`, "")
+	if strings.Contains(out, "workerUrn") {
+		t.Fatalf("the fixture still carries workerUrn: %s", out)
+	}
+	return out
+}
+
 // Every shape retries exactly once, then keeps asking the field-less document: a two-page drain is
 // HostWorkerView (rejected), then the field-less document for page one and for page two.
 func TestHostWorkersRetriesWithoutWorkerUrn(t *testing.T) {
 	rowA := workerRow("w1", "Jonas", "", []string{placedHost("h1", true, "2026-12-21T01:00:00Z", "")}, 1, false, nil, 0, false)
 	rowB := workerRow("w2", "Ada", "", nil, 0, false, []string{regHost("h2", false, "2026-12-19T00:00:00Z", "")}, 1, false)
-	noURN := func(s string) string { return strings.ReplaceAll(s, `"workerUrn":null,`, "") }
+	noURN := func(s string) string { return withoutWorkerUrn(t, s) }
 	t.Run("drain", func(t *testing.T) {
 		server, calls := hostListPageFake(t, map[string][]string{
 			"HostWorkerView":      {workerUrnRejected},
@@ -102,10 +115,13 @@ func TestHostWorkersTextNeutralisesControlCharacters(t *testing.T) {
 	if strings.ContainsAny(out, "\x1b\r\x07\x00\x08\u0085") {
 		t.Errorf("a control character reached the text output: %q", out)
 	}
-	for _, kept := range []string{"red", "forged", "row", "nul", "bs", "c1"} {
-		if !strings.Contains(out, kept) {
-			t.Errorf("neutralising keeps the visible text, %q is gone:\n%s", kept, out)
-		}
+	// Each control character becomes one space and the visible text around it stays, in the worker's
+	// name and in the host's cells.
+	if want := "worker: x [31mred forged row  nul bs c1\n"; !strings.Contains(out, want) {
+		t.Errorf("the neutralised worker name must read %q:\n%s", want, out)
+	}
+	if got, want := tableCell(t, out, "h-ctl", "LABEL"), "x [31mred forged row  nul bs c1"; got != want {
+		t.Errorf("the neutralised label = %q, want %q", got, want)
 	}
 	for _, l := range strings.Split(out, "\n") {
 		if strings.HasPrefix(strings.TrimSpace(l), "forged") {
@@ -161,11 +177,8 @@ func TestHostWorkersRegisteredOnlyLiveAndLost(t *testing.T) {
 // another's call sequence.
 func TestHostWorkersNullRowIsSkippedAndNamed(t *testing.T) {
 	row := workerRow("w1", "Jonas", "", nil, 0, false, nil, 0, false)
-	one := func(items []string, total int, more bool) string {
-		return workersPageBody(items, total, more)
-	}
 	t.Run("text", func(t *testing.T) {
-		server, _ := hostListPageFake(t, map[string][]string{"HostWorkerView": {one([]string{"null", row}, 5, true)}, "TeamAppIdentity": {workersLabel}})
+		server, _ := hostListPageFake(t, map[string][]string{"HostWorkerView": {workersPageBody([]string{"null", row}, 5, true)}, "TeamAppIdentity": {workersLabel}})
 		out, err := hostWorkersRun(t, server, "--limit", "2")
 		if err != nil {
 			t.Fatal(err)
@@ -175,7 +188,7 @@ func TestHostWorkersNullRowIsSkippedAndNamed(t *testing.T) {
 		}
 	})
 	t.Run("json", func(t *testing.T) {
-		server, _ := hostListPageFake(t, map[string][]string{"HostWorkerView": {one([]string{"null", row}, 5, true)}})
+		server, _ := hostListPageFake(t, map[string][]string{"HostWorkerView": {workersPageBody([]string{"null", row}, 5, true)}})
 		jsonOut, err := hostWorkersRun(t, server, "--limit", "2", "--json")
 		if err != nil {
 			t.Fatal(err)
@@ -186,7 +199,7 @@ func TestHostWorkersNullRowIsSkippedAndNamed(t *testing.T) {
 		}
 	})
 	t.Run("only nulls", func(t *testing.T) {
-		server, _ := hostListPageFake(t, map[string][]string{"HostWorkerView": {one([]string{"null"}, 1, false)}, "TeamAppIdentity": {workersLabel}})
+		server, _ := hostListPageFake(t, map[string][]string{"HostWorkerView": {workersPageBody([]string{"null"}, 1, false)}, "TeamAppIdentity": {workersLabel}})
 		out, err := hostWorkersRun(t, server, "--limit", "1")
 		if err != nil || !strings.Contains(out, "no workers on this page (total 1; 1 null row skipped)") {
 			t.Errorf("a page of only null rows says so, with no nested parentheses: %v\n%s", err, out)
@@ -209,50 +222,117 @@ func TestHostWorkersMoreWithNoRowsServedIsSaid(t *testing.T) {
 		t.Errorf("no continue hint without a served row:\n%s", out)
 	}
 	jsonOut, err := hostWorkersRun(t, server, "--offset", "40", "--json")
-	if err != nil || !strings.Contains(jsonOut, `"hasMore": true`) || !strings.Contains(jsonOut, `"nextOffset": null`) {
-		t.Errorf("--json keeps hasMore true and a null nextOffset: %v\n%s", err, jsonOut)
+	var page hostWorkerPageDTO
+	if err != nil || json.Unmarshal([]byte(jsonOut), &page) != nil || !page.HasMore || page.NextOffset != nil || len(page.Items) != 0 {
+		t.Errorf("--json keeps hasMore true, no items and a null nextOffset: %v\n%s", err, jsonOut)
 	}
 }
 
-// A server without workerUrn is read, and text mode says so on stderr (the URN column is simply
-// absent otherwise); --json stays clean. The field-less request really lacks the field.
+// A server without workerUrn is read in both modes, and text mode says so on stderr (the URN is
+// simply absent otherwise); --json stays clean. The note keeps its meaning without a tracker id. The
+// field-less request really lacks the field.
 func TestHostWorkersWithoutWorkerUrnIsSaidOnStderr(t *testing.T) {
-	row := strings.ReplaceAll(workerRow("w1", "Jonas", "", nil, 0, false, nil, 0, false), `"workerUrn":null,`, "")
-	if strings.Contains(row, "workerUrn") {
-		t.Fatal("the fixture row must not carry workerUrn")
+	const note = "note: this server does not return worker URNs; showing workers without them"
+	row := withoutWorkerUrn(t, workerRow("w1", "Jonas", "", nil, 0, false, nil, 0, false))
+	for _, mode := range []struct {
+		name string
+		args []string
+	}{{"drain", nil}, {"single page", []string{"--limit", "5"}}} {
+		for _, format := range []struct {
+			name     string
+			args     []string
+			wantNote bool
+		}{{"text", nil, true}, {"json", []string{"--json"}, false}} {
+			t.Run(mode.name+" "+format.name, func(t *testing.T) {
+				server, calls := hostListPageFake(t, map[string][]string{
+					"HostWorkerView":      {workerUrnRejected},
+					"HostWorkerViewNoUrn": {workersPageBody([]string{row}, 1, false)},
+					"TeamAppIdentity":     {workersLabel},
+				})
+				out, errOut, err := hostWorkersRunBoth(t, server, append(append([]string{}, mode.args...), format.args...)...)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if has := strings.Contains(errOut, note+"\n"); has != format.wantNote {
+					t.Errorf("stderr has the note = %v, want %v: %q", has, format.wantNote, errOut)
+				}
+				if strings.Contains(errOut, "hadron-server#") || strings.Contains(out, "note:") {
+					t.Errorf("no tracker id on stderr and nothing of the note on stdout: stderr %q stdout %q", errOut, out)
+				}
+				seen := calls()
+				var asked, askedNoUrn string
+				for _, c := range seen {
+					switch c.op {
+					case "HostWorkerView":
+						asked = c.query
+					case "HostWorkerViewNoUrn":
+						askedNoUrn = c.query
+					}
+				}
+				if !strings.Contains(asked, "workerUrn") || askedNoUrn == "" || strings.Contains(askedNoUrn, "workerUrn") {
+					t.Errorf("the first document asks workerUrn and the retry does not:\n%s\n---\n%s", asked, askedNoUrn)
+				}
+			})
+		}
 	}
-	for _, asJSON := range []bool{false, true} {
-		server, calls := hostListPageFake(t, map[string][]string{
-			"HostWorkerView":      {workerUrnRejected},
-			"HostWorkerViewNoUrn": {workersPageBody([]string{row}, 1, false)},
-			"TeamAppIdentity":     {workersLabel},
-		})
-		args := []string{}
-		if asJSON {
-			args = append(args, "--json")
+}
+
+// amalit-cli#4286: a null host entry is named in the field-less path too, since it is the same
+// conversion.
+func TestHostWorkersNullHostEntryWithoutWorkerUrn(t *testing.T) {
+	row := withoutWorkerUrn(t, workerRow("w1", "Jonas", "", []string{"null", placedHost("h1", true, "2026-12-21T01:00:00Z", "")}, 2, false, []string{"null", regHost("h2", true, "2026-12-21T01:00:00Z", "")}, 2, false))
+	server, _ := hostListPageFake(t, map[string][]string{"HostWorkerView": {workerUrnRejected}, "HostWorkerViewNoUrn": {workersPageBody([]string{row}, 1, false)}, "TeamAppIdentity": {workersLabel}})
+	out, err := hostWorkersRun(t, server)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"placed: 2 (1 null entry skipped)", "lists the worker, no placement: 2 (1 null entry skipped)"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("text must contain %q:\n%s", want, out)
 		}
-		out, errOut, err := hostWorkersRunBoth(t, server, args...)
-		if err != nil {
-			t.Fatal(err)
-		}
-		note := "note: this server does not return worker URNs (hadron-server#7227); showing workers without them"
-		if got := strings.Contains(errOut, note); got == asJSON {
-			t.Errorf("json=%v: stderr note present=%v, want %v: %q", asJSON, got, !asJSON, errOut)
-		}
-		if strings.Contains(out, "note:") {
-			t.Errorf("the note goes to stderr, never stdout: %q", out)
-		}
-		var asked, askedNoUrn string
-		for _, c := range calls() {
-			switch c.op {
-			case "HostWorkerView":
-				asked = c.query
-			case "HostWorkerViewNoUrn":
-				askedNoUrn = c.query
-			}
-		}
-		if !strings.Contains(asked, "workerUrn") || askedNoUrn == "" || strings.Contains(askedNoUrn, "workerUrn") {
-			t.Errorf("the first document asks workerUrn and the retry does not:\n%s\n---\n%s", asked, askedNoUrn)
+	}
+}
+
+type fakePlaced struct{}
+
+func (fakePlaced) GetHostId() string       { return "h" }
+func (fakePlaced) GetLabel() string        { return "l" }
+func (fakePlaced) GetWorkdir() string      { return "/w" }
+func (fakePlaced) GetFamily() string       { return "f" }
+func (fakePlaced) GetLive() bool           { return true }
+func (fakePlaced) GetRefreshedAt() *string { r := "r"; return &r }
+func (fakePlaced) GetLostAt() *string      { l := "lost"; return &l }
+
+type fakeRegistered struct{ fakePlaced }
+
+func (fakeRegistered) GetRefreshedAt() string { return "r" }
+
+func TestHostWorkerConversionsCopyEveryField(t *testing.T) {
+	r, l := "r", "lost"
+	if got, want := placedDTO(fakePlaced{}), (hostWorkerPlacedDTO{HostID: "h", Label: "l", Workdir: "/w", Family: "f", Live: true, RefreshedAt: &r, LostAt: &l}); !reflect.DeepEqual(got, want) {
+		t.Errorf("placedDTO = %+v, want %+v", got, want)
+	}
+	if got, want := registeredDTO(fakeRegistered{}), (hostWorkerRegisteredDTO{HostID: "h", Label: "l", Family: "f", Live: true, RefreshedAt: "r", LostAt: &l}); !reflect.DeepEqual(got, want) {
+		t.Errorf("registeredDTO = %+v, want %+v", got, want)
+	}
+	// Null entries are counted and skipped, in order; the result is never nil.
+	a, b := &fakePlaced{}, &fakePlaced{}
+	out, nulls := mapHosts([]*fakePlaced{a, nil, b, nil}, placedDTO)
+	if len(out) != 2 || nulls != 2 {
+		t.Errorf("mapHosts = %d rows, %d nulls", len(out), nulls)
+	}
+	if out, nulls := mapHosts[fakePlaced, hostWorkerPlacedDTO](nil, placedDTO); out == nil || nulls != 0 {
+		t.Errorf("an empty list maps to an empty, non-nil slice: %v %d", out, nulls)
+	}
+}
+
+// amalit-cli#4286: the dead end (hasMore with no rows served) is in the help, and its exit status stays 0.
+func TestHostWorkersHelpNamesTheDeadEnd(t *testing.T) {
+	cmd := newCmdTeamHostWorkers(cmdutil.NewFactory())
+	help := strings.Join(strings.Fields(cmd.Long), " ") // the help wraps lines
+	for _, want := range []string{"more exist but none is served", "no offset to continue from", "exit status stays 0"} {
+		if !strings.Contains(help, want) {
+			t.Errorf("help must say %q:\n%s", want, cmd.Long)
 		}
 	}
 }
@@ -273,8 +353,8 @@ func TestHostWorkersRetryOnlyForWorkerUrnAlone(t *testing.T) {
 			if err == nil {
 				t.Fatal("the rejection must surface")
 			}
-			if n := len(workersCalls(calls())) + len(opNamesOf(calls(), "HostWorkerViewNoUrn")); n != 1 {
-				t.Errorf("no retry: %d requests", n)
+			if got := strings.Join(opNames(calls()), ","); got != "HostWorkerView" {
+				t.Errorf("no retry: requests = %s", got)
 			}
 		})
 	}
@@ -292,16 +372,6 @@ func TestHostWorkersRetryOnlyForWorkerUrnAlone(t *testing.T) {
 			t.Errorf("exactly one retry, got %s", got)
 		}
 	})
-}
-
-func opNamesOf(cs []hostListCall, op string) []hostListCall {
-	out := []hostListCall{}
-	for _, c := range cs {
-		if c.op == op {
-			out = append(out, c)
-		}
-	}
-	return out
 }
 
 // The default drain refuses a hasMore that stops progressing rather than spinning or printing part.
@@ -342,5 +412,26 @@ func TestHostWorkersNullHostEntryIsNamed(t *testing.T) {
 	jsonOut, err := hostWorkersRun(t, server, "--json")
 	if err != nil || strings.Contains(jsonOut, "skipped") || strings.Contains(jsonOut, "Nulls") {
 		t.Errorf("--json keeps its shape: %v\n%s", err, jsonOut)
+	}
+}
+
+// The no-URN note is written before the data and its write error is returned: with stderr broken on
+// a server without workerUrn, the text-mode command fails (exit 1) instead of ignoring the error;
+// --json writes no note, so it is unaffected (amalit-cli#4286, LOCAL F1/F2).
+func TestHostWorkersNoUrnNoteWriteErrorFailsTheCommand(t *testing.T) {
+	row := withoutWorkerUrn(t, workerRow("w1", "Jonas", "", nil, 0, false, nil, 0, false))
+	broken := func(f *cmdutil.Factory) { f.IOStreams.ErrOut = brokenWriter{} }
+	for name, args := range map[string][]string{"text": nil, "json": {"--json"}} {
+		t.Run(name, func(t *testing.T) {
+			server, _ := hostListPageFake(t, map[string][]string{
+				"HostWorkerView":      {workerUrnRejected},
+				"HostWorkerViewNoUrn": {workersPageBody([]string{row}, 1, false)},
+				"TeamAppIdentity":     {workersLabel},
+			})
+			_, _, err := hostWorkersRunWith(t, server, broken, args...)
+			if (err != nil) != (name == "text") {
+				t.Errorf("%s: err = %v", name, err)
+			}
+		})
 	}
 }
