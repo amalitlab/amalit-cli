@@ -95,11 +95,10 @@ one refuses it. Without --sort no sort is sent.`,
 					return exitcode.Newf(exitcode.Error, "server returned no work-items page")
 				}
 				total = r.TeamWorkItems.Total
-				for _, row := range r.TeamWorkItems.Items {
-					if row == nil {
-						return exitcode.Newf(exitcode.Error, "server returned an empty work-item row")
-					}
-					rows = append(rows, row.TeamWorkItemFields)
+				if rows, err = collectWorkItemRows(r.TeamWorkItems.Items, func(i *gen.TeamWorkItemsByWorkerTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) gen.TeamWorkItemFields {
+					return i.TeamWorkItemFields
+				}); err != nil {
+					return err
 				}
 			} else {
 				// Sorted: the twin document carries `sort`, so a server that predates the
@@ -113,11 +112,10 @@ one refuses it. Without --sort no sort is sent.`,
 					return exitcode.Newf(exitcode.Error, "server returned no work-items page")
 				}
 				total = r.TeamWorkItems.Total
-				for _, row := range r.TeamWorkItems.Items {
-					if row == nil {
-						return exitcode.Newf(exitcode.Error, "server returned an empty work-item row")
-					}
-					rows = append(rows, row.TeamWorkItemFields)
+				if rows, err = collectWorkItemRows(r.TeamWorkItems.Items, func(i *gen.TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) gen.TeamWorkItemFields {
+					return i.TeamWorkItemFields
+				}); err != nil {
+					return err
 				}
 			}
 			dto := sessionWorkPageDTO{Total: total, Items: []sessionWorkItemDTO{}}
@@ -144,6 +142,20 @@ one refuses it. Without --sort no sort is sent.`,
 	cmd.Flags().IntVar(&offset, "offset", 0, "matching rows to skip")
 	cmd.Flags().StringArrayVar(&sortFlag, "sort", nil, "order by field[:asc|desc], repeatable or comma-separated; fields: "+strings.Join(workItemSortFields(), ", ")+" (unset: the server's order)")
 	return cmd
+}
+
+// collectWorkItemRows copies a page's rows into the shared fragment type. The
+// plain and sorted documents generate distinct item types, so the caller names
+// the fragment accessor; a null row is refused, never skipped (cli#4228).
+func collectWorkItemRows[T any](items []*T, fields func(*T) gen.TeamWorkItemFields) ([]gen.TeamWorkItemFields, error) {
+	var rows []gen.TeamWorkItemFields
+	for _, row := range items {
+		if row == nil {
+			return nil, exitcode.Newf(exitcode.Error, "server returned an empty work-item row")
+		}
+		rows = append(rows, fields(row))
+	}
+	return rows, nil
 }
 
 // workItemSortFields lists the keys of the generated TeamWorkItemSortField enum.
