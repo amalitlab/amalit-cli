@@ -22,11 +22,15 @@ func TestOrgMemberRmHelpSelfRemoval4018(t *testing.T) {
 		"someone else still needs a role":  "Removing someone else needs ADMIN or OWNER in the org;",
 		"the self door is for a person":    "Removing yourself needs you to be signed in as yourself and a current member of the org.",
 		"callers it is closed to":          "A worker session, an impersonation session, an App key or an App run is not you:",
-		"they are judged as any caller":    "it is judged like any other caller, so it needs ADMIN or OWNER in the org, even to remove its own user.",
+		"they are judged as any caller":    "it is judged like any other caller, so it needs ADMIN or OWNER in the org, whichever member it removes.",
 	} {
 		if !strings.Contains(help, want) {
 			t.Errorf("%s: help lacks %q:\n%s", name, want, out.String())
 		}
+	}
+	// cli#4225: an App key has no user of its own, so no sentence may say a caller removes "its own user".
+	if strings.Contains(help, "its own user") {
+		t.Errorf("the help still says a caller removes its own user (an App key has none):\n%s", out.String())
 	}
 	// The old line promised only "You may remove yourself", which says nothing of a plain member.
 	if strings.Contains(help, "You may remove yourself.") {
