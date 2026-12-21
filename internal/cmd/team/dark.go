@@ -57,7 +57,8 @@ episode and records the team.dark alarm (see "team events"); this command only
 reads that state.
 
 It prints dark (yes or no); for an open episode its start, as the server sent
-it, and how long it has lasted; the window in seconds; and one line per worker,
+it, and how long it has lasted; the App's window in seconds (1800 unless
+"amalit app update --team-dark-window-seconds" set another); and one line per worker,
 in the server's order: name, role, and the age in seconds of its oldest wake
 that is due and unacknowledged ("-" when it has none). The
 duration uses this computer's clock, for display only. The answer carries

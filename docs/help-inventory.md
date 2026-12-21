@@ -64,7 +64,7 @@ section between the markers.
 | `comment resolve` |  |  | y | #1051 | 36aa953c9385 | Gemma | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991347301), [step 3](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991684298) |
 | `decision` |  |  | n | #1051 | 6991ad50570d |  | unread |  |
 | `edge` | edges |  | y | #1051 | 508a6e0a40d3 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508430204), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1221#issuecomment-6508892415) |
-| `edge create` | add |  | y | #1051 | 4da5cd79e11d |  | unread |  |
+| `edge create` | add |  | y | #1051 | 578c0ab2bbef |  | unread |  |
 | `edge get` |  |  | y | #1051 | 82ee53d008b8 |  | unread |  |
 | `edge list` | ls |  | y | #1051 | 8700ef42e76a |  | unread |  |
 | `edge rm` | delete |  | y | #1051 | f45af007dbc5 |  | unread |  |
@@ -429,7 +429,7 @@ section between the markers.
 | `app reinstall` |  |  | y | #1053 | 40bf437bfeb5 |  | unread |  |
 | `app set-active` | use |  | y | #1053 | 657e4e06b4e6 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `app uninstall` |  |  | y | #1053 | aa4c5db1b1c7 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
-| `app update` |  |  | y | #1053 | edcf2df255ce |  | unread |  |
+| `app update` |  |  | y | #1053 | e84205dccab6 |  | unread |  |
 | `app user` |  |  | n | #1053 | ea7e762b5bdf | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `app user create` |  |  | y | #1053 | 4c5f42449f02 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
 | `app whoami` |  |  | y | #1053 | 93a6b509d86b | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
@@ -517,7 +517,7 @@ section between the markers.
 | `chat tool-choice` |  |  | y | #1054 | 2ece255a79e9 |  | unread |  |
 | `chat turn` |  |  | y | #1054 | 2edb9b328805 |  | unread |  |
 | `conversation` |  |  | n | #1054 | bf069c461e38 |  | unread |  |
-| `conversation history` |  |  | y | #1054 | aaf4a1f5a838 |  | unread |  |
+| `conversation history` |  |  | y | #1054 | 74ab5f1be44d |  | unread |  |
 | `conversation list` | ls |  | y | #1054 | 935f3cb3cc39 |  | unread |  |
 | `team` |  |  | n | #1054 | e5c614796c32 |  | unread |  |
 | `team alarm` |  |  | y | #1054 | 5aa569083d16 |  | unread |  |
@@ -541,7 +541,7 @@ section between the markers.
 | `team chat read` | pull |  | y | #1054 | 0843fa4b4ecf |  | unread |  |
 | `team chat search` |  |  | y | #1054 | 3c64f7dc0e8b |  | unread |  |
 | `team composition` |  |  | n | #1054 | 490901233349 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7005203564) |
-| `team dark` |  |  | y | #1054 | 0d0a8a6aec9b |  | unread |  |
+| `team dark` |  |  | y | #1054 | ee22574def5c |  | unread |  |
 | `team delivery-settings` |  |  | n | #1054 | ac38f52772c4 |  | unread |  |
 | `team delivery-settings get` |  |  | n | #1054 | b3ae8291b30d |  | unread |  |
 | `team delivery-settings set` |  |  | y | #1054 | 0674d37ed094 |  | unread |  |
