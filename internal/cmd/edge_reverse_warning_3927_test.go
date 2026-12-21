@@ -112,11 +112,11 @@ func TestEdgeAddJSONCarriesTheWarning3927(t *testing.T) {
 // an empty array, never null, and nothing on stderr.
 func TestEdgeAddWithoutAWarningHasAnEmptyArray3927(t *testing.T) {
 	for name, body := range map[string]string{
-		"no extensions":  okEdge3927(""),
-		"empty list":     okEdge3927(`{"warnings":[]}`),
-		"other root":     okEdge3927(`{"warnings":[` + reverseWarning3927("updateEdge") + `]}`),
-		"malformed":      okEdge3927(`{"warnings":[null,{"path":"createEdge","code":7,"text":"bad"}]}`),
-		"not a list":     okEdge3927(`{"warnings":"nope"}`),
+		"no extensions": okEdge3927(""),
+		"empty list":    okEdge3927(`{"warnings":[]}`),
+		"other root":    okEdge3927(`{"warnings":[` + reverseWarning3927("updateEdge") + `]}`),
+		"malformed":     okEdge3927(`{"warnings":[null,{"path":"createEdge","code":7,"text":"bad"}]}`),
+		"not a list":    okEdge3927(`{"warnings":"nope"}`),
 	} {
 		t.Run(name, func(t *testing.T) {
 			out, stderr, err := runEdgeAdd3927(t, body, "--json")
