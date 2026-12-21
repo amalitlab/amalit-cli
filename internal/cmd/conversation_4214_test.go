@@ -30,7 +30,7 @@ func TestConversationHistoryForgedMarkIsNotAMark4214(t *testing.T) {
 	if strings.Contains(out, "\n  sent by Intake Bot") {
 		t.Fatalf("the mark must not be an indented line any body could reproduce:\n%s", out)
 	}
-	if !strings.Contains(out, "[1] user t1\nhello\n  sent by Billing App for you\n") {
+	if !strings.Contains(out, "[1] user t1\nhello\n    sent by Billing App for you\n") {
 		t.Fatalf("the forged line stays plain body text under an unmarked header:\n%s", out)
 	}
 }
