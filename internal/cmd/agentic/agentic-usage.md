@@ -1010,9 +1010,9 @@ Conventions:
   edge, each `{code, text, edgeUrn}` (`edgeUrn` null when the server named no
   link or an empty one), `[]` when none, an older server included. The array
   carries the server's code and text as sent, the stderr line is sanitised for a
-  terminal; any code is shown. The exit code is unchanged and a refused create shows no warning.
-  `edge update`, `node update`, `node merge` and `memory merge` do not show it
-  yet.
+  terminal; any code is shown. The exit code is unchanged and a refused create
+  shows no warning. `edge update`, `node update`, `node merge` and `memory merge`
+  do not show it yet.
 - Destructive / bulk-write commands (`memory rm`, `node rm`, `node merge`,
   `user merge`, `user set-roles`, `edge rm`, `app delete`/`app rm`, `app uninstall`, a real `replace` /
   `spec replace`, `memory link-user`, `memory config rule rm`, `memory config template rm`,

@@ -213,8 +213,12 @@ func (brokenWriter3927) Write([]byte) (int, error) { return 0, errors.New("broke
 
 // The edge is already created when the receipt is written: a failed write must not take the advice with it.
 func TestEdgeAddKeepsTheWarningWhenTheReceiptFails3927(t *testing.T) {
-	for name, mode := range map[string][]string{"text": nil, "json": {"--json"}} {
-		t.Run(name, func(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		mode []string
+	}{{"text", nil}, {"json", []string{"--json"}}} {
+		mode := c.mode
+		t.Run(c.name, func(t *testing.T) {
 			s := newOpServer(t, func(op string) (int, string) {
 				switch op {
 				case "ResolveUrn":
