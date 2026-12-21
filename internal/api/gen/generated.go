@@ -3629,7 +3629,7 @@ func (v *AgentSubscriptionsPageResponse) GetAgentSubscriptionsPage() *AgentSubsc
 // AgentSystemMemoryMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type AgentSystemMemoryMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -6120,6 +6120,138 @@ func (v *AgentTaskCancelResponse) GetCancelAgentTask() *AgentTaskCancelCancelAge
 	return v.CancelAgentTask
 }
 
+// AgentTaskCarriedAgentTask includes the requested fields of the GraphQL type AgentTask.
+// The GraphQL type's documentation follows.
+//
+// One piece of work a team App has assigned, or wants assigned
+// (hrn:node:hadronmemory.com:specs:cor:agt:050:01). The platform records who holds it, since when and how it
+// ended; it never reads what the work is. Readable by the App's participants,
+// workers acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+type AgentTaskCarriedAgentTask struct {
+	Id string `json:"id"`
+	// Set only on a finished task.
+	Result *AgentTaskCarriedAgentTaskResult `json:"result"`
+}
+
+// GetId returns AgentTaskCarriedAgentTask.Id, and is useful for accessing the field via an interface.
+func (v *AgentTaskCarriedAgentTask) GetId() string { return v.Id }
+
+// GetResult returns AgentTaskCarriedAgentTask.Result, and is useful for accessing the field via an interface.
+func (v *AgentTaskCarriedAgentTask) GetResult() *AgentTaskCarriedAgentTaskResult { return v.Result }
+
+// AgentTaskCarriedAgentTaskResult includes the requested fields of the GraphQL type AgentTaskResult.
+// The GraphQL type's documentation follows.
+//
+// A finished task's result (hrn:node:hadronmemory.com:specs:cor:agt:050:01).
+type AgentTaskCarriedAgentTaskResult struct {
+	// #3672: on a carried finish, the person's words exactly as the carrying worker quoted them (hrn:node:hadronmemory.com:specs:cor:agt:050:08). Null for every other finish. The platform checks that words were given, not that they are exact.
+	CarriedWords *string `json:"carriedWords"`
+	// #3672: on a carried finish, the worker that carried the person's words. Null for every other finish.
+	CarriedBy *AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty `json:"carriedBy"`
+}
+
+// GetCarriedWords returns AgentTaskCarriedAgentTaskResult.CarriedWords, and is useful for accessing the field via an interface.
+func (v *AgentTaskCarriedAgentTaskResult) GetCarriedWords() *string { return v.CarriedWords }
+
+// GetCarriedBy returns AgentTaskCarriedAgentTaskResult.CarriedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskCarriedAgentTaskResult) GetCarriedBy() *AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty {
+	return v.CarriedBy
+}
+
+// AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty includes the requested fields of the GraphQL type AgentTaskParty.
+// The GraphQL type's documentation follows.
+//
+// A task's owner, assignee or audit actor, as a sanitized projection: the
+// Worker's name and URN, or the person's handle. Never the User object, so a
+// task never exposes another person's account fields.
+type AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty struct {
+	AgentTaskPartyFields `json:"-"`
+}
+
+// GetId returns AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty.Id, and is useful for accessing the field via an interface.
+func (v *AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) GetId() string {
+	return v.AgentTaskPartyFields.Id
+}
+
+// GetKind returns AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty.Kind, and is useful for accessing the field via an interface.
+func (v *AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) GetKind() AgentTaskPartyKind {
+	return v.AgentTaskPartyFields.Kind
+}
+
+// GetName returns AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty.Name, and is useful for accessing the field via an interface.
+func (v *AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) GetName() *string {
+	return v.AgentTaskPartyFields.Name
+}
+
+// GetUrn returns AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty.Urn, and is useful for accessing the field via an interface.
+func (v *AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) GetUrn() *string {
+	return v.AgentTaskPartyFields.Urn
+}
+
+func (v *AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentTaskPartyFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty struct {
+	Id string `json:"id"`
+
+	Kind AgentTaskPartyKind `json:"kind"`
+
+	Name *string `json:"name"`
+
+	Urn *string `json:"urn"`
+}
+
+func (v *AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *AgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) __premarshalJSON() (*__premarshalAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty, error) {
+	var retval __premarshalAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty
+
+	retval.Id = v.AgentTaskPartyFields.Id
+	retval.Kind = v.AgentTaskPartyFields.Kind
+	retval.Name = v.AgentTaskPartyFields.Name
+	retval.Urn = v.AgentTaskPartyFields.Urn
+	return &retval, nil
+}
+
+// AgentTaskCarriedResponse is returned by AgentTaskCarried on success.
+type AgentTaskCarriedResponse struct {
+	// #1705 — one agent task, or null when it does not exist or the caller may
+	// not read it (no existence oracle). Readers: the App's participants, workers
+	// acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+	AgentTask *AgentTaskCarriedAgentTask `json:"agentTask"`
+}
+
+// GetAgentTask returns AgentTaskCarriedResponse.AgentTask, and is useful for accessing the field via an interface.
+func (v *AgentTaskCarriedResponse) GetAgentTask() *AgentTaskCarriedAgentTask { return v.AgentTask }
+
 // AgentTaskClearWaitingClearAgentTaskWaitingAgentTask includes the requested fields of the GraphQL type AgentTask.
 // The GraphQL type's documentation follows.
 //
@@ -7977,7 +8109,7 @@ func (v *AgentTaskCreateInstructedCreateAgentTaskMatchSkippedAgentTaskSkippedCan
 type AgentTaskCreateInstructedResponse struct {
 	// #1705 — create an agent task (hrn:node:hadronmemory.com:specs:cor:agt:050:06 root, :07 child). Writes
 	// task.created, and task.assigned when an assignee is named. A worker acts
-	// through its session (X-Hadron-Session); a person acts as themselves.
+	// through its session (X-Amalit-Session); a person acts as themselves.
 	// A root task's creator may name its owner at creation — any participating
 	// worker or person (#1757, hrn:node:hadronmemory.com:specs:cor:agt:050:01, ruled 2026-10-11).
 	// Typed refusals: TASK_NOT_FOUND (a parent the caller cannot read, or in
@@ -8024,7 +8156,7 @@ func (v *AgentTaskCreateInstructedResponse) GetCreateAgentTask() *AgentTaskCreat
 type AgentTaskCreateResponse struct {
 	// #1705 — create an agent task (hrn:node:hadronmemory.com:specs:cor:agt:050:06 root, :07 child). Writes
 	// task.created, and task.assigned when an assignee is named. A worker acts
-	// through its session (X-Hadron-Session); a person acts as themselves.
+	// through its session (X-Amalit-Session); a person acts as themselves.
 	// A root task's creator may name its owner at creation — any participating
 	// worker or person (#1757, hrn:node:hadronmemory.com:specs:cor:agt:050:01, ruled 2026-10-11).
 	// Typed refusals: TASK_NOT_FOUND (a parent the caller cannot read, or in
@@ -9725,6 +9857,492 @@ var AllAgentTaskFindingSeverity = []AgentTaskFindingSeverity{
 	AgentTaskFindingSeverityP2,
 	AgentTaskFindingSeverityP3,
 	AgentTaskFindingSeverityNote,
+}
+
+// AgentTaskFinishCarriedFinishAgentTask includes the requested fields of the GraphQL type AgentTask.
+// The GraphQL type's documentation follows.
+//
+// One piece of work a team App has assigned, or wants assigned
+// (hrn:node:hadronmemory.com:specs:cor:agt:050:01). The platform records who holds it, since when and how it
+// ended; it never reads what the work is. Readable by the App's participants,
+// workers acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+type AgentTaskFinishCarriedFinishAgentTask struct {
+	AgentTaskFields `json:"-"`
+	// Set only on a finished task.
+	Carried *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResult `json:"carried"`
+}
+
+// GetCarried returns AgentTaskFinishCarriedFinishAgentTask.Carried, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetCarried() *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResult {
+	return v.Carried
+}
+
+// GetPriority returns AgentTaskFinishCarriedFinishAgentTask.Priority, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetPriority() int { return v.AgentTaskFields.Priority }
+
+// GetBlocked returns AgentTaskFinishCarriedFinishAgentTask.Blocked, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetBlocked() bool { return v.AgentTaskFields.Blocked }
+
+// GetBlockedBy returns AgentTaskFinishCarriedFinishAgentTask.BlockedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetBlockedBy() *AgentTaskFieldsBlockedByAgentTaskDependencyPage {
+	return v.AgentTaskFields.BlockedBy
+}
+
+// GetBlocks returns AgentTaskFinishCarriedFinishAgentTask.Blocks, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetBlocks() *AgentTaskFieldsBlocksAgentTaskDependencyPage {
+	return v.AgentTaskFields.Blocks
+}
+
+// GetId returns AgentTaskFinishCarriedFinishAgentTask.Id, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetId() string { return v.AgentTaskFields.Id }
+
+// GetHandle returns AgentTaskFinishCarriedFinishAgentTask.Handle, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetHandle() string { return v.AgentTaskFields.Handle }
+
+// GetTaskNumber returns AgentTaskFinishCarriedFinishAgentTask.TaskNumber, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetTaskNumber() string {
+	return v.AgentTaskFields.TaskNumber
+}
+
+// GetAppId returns AgentTaskFinishCarriedFinishAgentTask.AppId, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetAppId() string { return v.AgentTaskFields.AppId }
+
+// GetTitle returns AgentTaskFinishCarriedFinishAgentTask.Title, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetTitle() string { return v.AgentTaskFields.Title }
+
+// GetDescription returns AgentTaskFinishCarriedFinishAgentTask.Description, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetDescription() *string {
+	return v.AgentTaskFields.Description
+}
+
+// GetStatus returns AgentTaskFinishCarriedFinishAgentTask.Status, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetStatus() AgentTaskStatus {
+	return v.AgentTaskFields.Status
+}
+
+// GetQueued returns AgentTaskFinishCarriedFinishAgentTask.Queued, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetQueued() bool { return v.AgentTaskFields.Queued }
+
+// GetWaitingOnChildren returns AgentTaskFinishCarriedFinishAgentTask.WaitingOnChildren, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetWaitingOnChildren() bool {
+	return v.AgentTaskFields.WaitingOnChildren
+}
+
+// GetOwner returns AgentTaskFinishCarriedFinishAgentTask.Owner, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetOwner() *AgentTaskFieldsOwnerAgentTaskParty {
+	return v.AgentTaskFields.Owner
+}
+
+// GetAssignee returns AgentTaskFinishCarriedFinishAgentTask.Assignee, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetAssignee() *AgentTaskFieldsAssigneeAgentTaskParty {
+	return v.AgentTaskFields.Assignee
+}
+
+// GetAssignedBy returns AgentTaskFinishCarriedFinishAgentTask.AssignedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetAssignedBy() *AgentTaskFieldsAssignedByAgentTaskParty {
+	return v.AgentTaskFields.AssignedBy
+}
+
+// GetCreatedBy returns AgentTaskFinishCarriedFinishAgentTask.CreatedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetCreatedBy() *AgentTaskFieldsCreatedByAgentTaskParty {
+	return v.AgentTaskFields.CreatedBy
+}
+
+// GetIsProject returns AgentTaskFinishCarriedFinishAgentTask.IsProject, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetIsProject() bool {
+	return v.AgentTaskFields.IsProject
+}
+
+// GetParentTaskId returns AgentTaskFinishCarriedFinishAgentTask.ParentTaskId, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetParentTaskId() *string {
+	return v.AgentTaskFields.ParentTaskId
+}
+
+// GetTags returns AgentTaskFinishCarriedFinishAgentTask.Tags, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetTags() []string { return v.AgentTaskFields.Tags }
+
+// GetSource returns AgentTaskFinishCarriedFinishAgentTask.Source, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetSource() *string { return v.AgentTaskFields.Source }
+
+// GetExternalId returns AgentTaskFinishCarriedFinishAgentTask.ExternalId, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetExternalId() *string {
+	return v.AgentTaskFields.ExternalId
+}
+
+// GetReferences returns AgentTaskFinishCarriedFinishAgentTask.References, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetReferences() []*AgentTaskFieldsReferencesAgentTaskReference {
+	return v.AgentTaskFields.References
+}
+
+// GetHandBack returns AgentTaskFinishCarriedFinishAgentTask.HandBack, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetHandBack() *AgentTaskFieldsHandBackAgentTaskHandBack {
+	return v.AgentTaskFields.HandBack
+}
+
+// GetMatchFailure returns AgentTaskFinishCarriedFinishAgentTask.MatchFailure, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetMatchFailure() *AgentTaskFieldsMatchFailureAgentTaskMatchFailure {
+	return v.AgentTaskFields.MatchFailure
+}
+
+// GetStartBy returns AgentTaskFinishCarriedFinishAgentTask.StartBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetStartBy() *string {
+	return v.AgentTaskFields.StartBy
+}
+
+// GetFinishBy returns AgentTaskFinishCarriedFinishAgentTask.FinishBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetFinishBy() *string {
+	return v.AgentTaskFields.FinishBy
+}
+
+// GetCreatedAt returns AgentTaskFinishCarriedFinishAgentTask.CreatedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetCreatedAt() string {
+	return v.AgentTaskFields.CreatedAt
+}
+
+// GetUpdatedAt returns AgentTaskFinishCarriedFinishAgentTask.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetUpdatedAt() *string {
+	return v.AgentTaskFields.UpdatedAt
+}
+
+// GetStartedAt returns AgentTaskFinishCarriedFinishAgentTask.StartedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetStartedAt() *string {
+	return v.AgentTaskFields.StartedAt
+}
+
+// GetFinishedAt returns AgentTaskFinishCarriedFinishAgentTask.FinishedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetFinishedAt() *string {
+	return v.AgentTaskFields.FinishedAt
+}
+
+// GetCancelledAt returns AgentTaskFinishCarriedFinishAgentTask.CancelledAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetCancelledAt() *string {
+	return v.AgentTaskFields.CancelledAt
+}
+
+// GetCloseSessionWhenDone returns AgentTaskFinishCarriedFinishAgentTask.CloseSessionWhenDone, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetCloseSessionWhenDone() bool {
+	return v.AgentTaskFields.CloseSessionWhenDone
+}
+
+// GetRunSettings returns AgentTaskFinishCarriedFinishAgentTask.RunSettings, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetRunSettings() *AgentTaskFieldsRunSettingsAgentTaskRunSettings {
+	return v.AgentTaskFields.RunSettings
+}
+
+// GetAppliedRunSettings returns AgentTaskFinishCarriedFinishAgentTask.AppliedRunSettings, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetAppliedRunSettings() *AgentTaskFieldsAppliedRunSettingsAgentTaskAppliedRunSettings {
+	return v.AgentTaskFields.AppliedRunSettings
+}
+
+// GetRequirements returns AgentTaskFinishCarriedFinishAgentTask.Requirements, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetRequirements() *AgentTaskFieldsRequirementsAgentTaskRequirements {
+	return v.AgentTaskFields.Requirements
+}
+
+// GetResult returns AgentTaskFinishCarriedFinishAgentTask.Result, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetResult() *AgentTaskFieldsResultAgentTaskResult {
+	return v.AgentTaskFields.Result
+}
+
+// GetProperties returns AgentTaskFinishCarriedFinishAgentTask.Properties, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTask) GetProperties() *json.RawMessage {
+	return v.AgentTaskFields.Properties
+}
+
+func (v *AgentTaskFinishCarriedFinishAgentTask) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*AgentTaskFinishCarriedFinishAgentTask
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.AgentTaskFinishCarriedFinishAgentTask = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentTaskFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalAgentTaskFinishCarriedFinishAgentTask struct {
+	Carried *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResult `json:"carried"`
+
+	Priority int `json:"priority"`
+
+	Blocked bool `json:"blocked"`
+
+	BlockedBy *AgentTaskFieldsBlockedByAgentTaskDependencyPage `json:"blockedBy"`
+
+	Blocks *AgentTaskFieldsBlocksAgentTaskDependencyPage `json:"blocks"`
+
+	Id string `json:"id"`
+
+	Handle string `json:"handle"`
+
+	TaskNumber string `json:"taskNumber"`
+
+	AppId string `json:"appId"`
+
+	Title string `json:"title"`
+
+	Description *string `json:"description"`
+
+	Status AgentTaskStatus `json:"status"`
+
+	Queued bool `json:"queued"`
+
+	WaitingOnChildren bool `json:"waitingOnChildren"`
+
+	Owner *AgentTaskFieldsOwnerAgentTaskParty `json:"owner"`
+
+	Assignee *AgentTaskFieldsAssigneeAgentTaskParty `json:"assignee"`
+
+	AssignedBy *AgentTaskFieldsAssignedByAgentTaskParty `json:"assignedBy"`
+
+	CreatedBy *AgentTaskFieldsCreatedByAgentTaskParty `json:"createdBy"`
+
+	IsProject bool `json:"isProject"`
+
+	ParentTaskId *string `json:"parentTaskId"`
+
+	Tags []string `json:"tags"`
+
+	Source *string `json:"source"`
+
+	ExternalId *string `json:"externalId"`
+
+	References []*AgentTaskFieldsReferencesAgentTaskReference `json:"references"`
+
+	HandBack *AgentTaskFieldsHandBackAgentTaskHandBack `json:"handBack"`
+
+	MatchFailure *AgentTaskFieldsMatchFailureAgentTaskMatchFailure `json:"matchFailure"`
+
+	StartBy *string `json:"startBy"`
+
+	FinishBy *string `json:"finishBy"`
+
+	CreatedAt string `json:"createdAt"`
+
+	UpdatedAt *string `json:"updatedAt"`
+
+	StartedAt *string `json:"startedAt"`
+
+	FinishedAt *string `json:"finishedAt"`
+
+	CancelledAt *string `json:"cancelledAt"`
+
+	CloseSessionWhenDone bool `json:"closeSessionWhenDone"`
+
+	RunSettings *AgentTaskFieldsRunSettingsAgentTaskRunSettings `json:"runSettings"`
+
+	AppliedRunSettings *AgentTaskFieldsAppliedRunSettingsAgentTaskAppliedRunSettings `json:"appliedRunSettings"`
+
+	Requirements *AgentTaskFieldsRequirementsAgentTaskRequirements `json:"requirements"`
+
+	Result *AgentTaskFieldsResultAgentTaskResult `json:"result"`
+
+	Properties *json.RawMessage `json:"properties"`
+}
+
+func (v *AgentTaskFinishCarriedFinishAgentTask) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *AgentTaskFinishCarriedFinishAgentTask) __premarshalJSON() (*__premarshalAgentTaskFinishCarriedFinishAgentTask, error) {
+	var retval __premarshalAgentTaskFinishCarriedFinishAgentTask
+
+	retval.Carried = v.Carried
+	retval.Priority = v.AgentTaskFields.Priority
+	retval.Blocked = v.AgentTaskFields.Blocked
+	retval.BlockedBy = v.AgentTaskFields.BlockedBy
+	retval.Blocks = v.AgentTaskFields.Blocks
+	retval.Id = v.AgentTaskFields.Id
+	retval.Handle = v.AgentTaskFields.Handle
+	retval.TaskNumber = v.AgentTaskFields.TaskNumber
+	retval.AppId = v.AgentTaskFields.AppId
+	retval.Title = v.AgentTaskFields.Title
+	retval.Description = v.AgentTaskFields.Description
+	retval.Status = v.AgentTaskFields.Status
+	retval.Queued = v.AgentTaskFields.Queued
+	retval.WaitingOnChildren = v.AgentTaskFields.WaitingOnChildren
+	retval.Owner = v.AgentTaskFields.Owner
+	retval.Assignee = v.AgentTaskFields.Assignee
+	retval.AssignedBy = v.AgentTaskFields.AssignedBy
+	retval.CreatedBy = v.AgentTaskFields.CreatedBy
+	retval.IsProject = v.AgentTaskFields.IsProject
+	retval.ParentTaskId = v.AgentTaskFields.ParentTaskId
+	retval.Tags = v.AgentTaskFields.Tags
+	retval.Source = v.AgentTaskFields.Source
+	retval.ExternalId = v.AgentTaskFields.ExternalId
+	retval.References = v.AgentTaskFields.References
+	retval.HandBack = v.AgentTaskFields.HandBack
+	retval.MatchFailure = v.AgentTaskFields.MatchFailure
+	retval.StartBy = v.AgentTaskFields.StartBy
+	retval.FinishBy = v.AgentTaskFields.FinishBy
+	retval.CreatedAt = v.AgentTaskFields.CreatedAt
+	retval.UpdatedAt = v.AgentTaskFields.UpdatedAt
+	retval.StartedAt = v.AgentTaskFields.StartedAt
+	retval.FinishedAt = v.AgentTaskFields.FinishedAt
+	retval.CancelledAt = v.AgentTaskFields.CancelledAt
+	retval.CloseSessionWhenDone = v.AgentTaskFields.CloseSessionWhenDone
+	retval.RunSettings = v.AgentTaskFields.RunSettings
+	retval.AppliedRunSettings = v.AgentTaskFields.AppliedRunSettings
+	retval.Requirements = v.AgentTaskFields.Requirements
+	retval.Result = v.AgentTaskFields.Result
+	retval.Properties = v.AgentTaskFields.Properties
+	return &retval, nil
+}
+
+// AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResult includes the requested fields of the GraphQL type AgentTaskResult.
+// The GraphQL type's documentation follows.
+//
+// A finished task's result (hrn:node:hadronmemory.com:specs:cor:agt:050:01).
+type AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResult struct {
+	// #3672: on a carried finish, the person's words exactly as the carrying worker quoted them (hrn:node:hadronmemory.com:specs:cor:agt:050:08). Null for every other finish. The platform checks that words were given, not that they are exact.
+	CarriedWords *string `json:"carriedWords"`
+	// #3672: on a carried finish, the worker that carried the person's words. Null for every other finish.
+	CarriedBy *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty `json:"carriedBy"`
+}
+
+// GetCarriedWords returns AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResult.CarriedWords, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResult) GetCarriedWords() *string {
+	return v.CarriedWords
+}
+
+// GetCarriedBy returns AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResult.CarriedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResult) GetCarriedBy() *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty {
+	return v.CarriedBy
+}
+
+// AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty includes the requested fields of the GraphQL type AgentTaskParty.
+// The GraphQL type's documentation follows.
+//
+// A task's owner, assignee or audit actor, as a sanitized projection: the
+// Worker's name and URN, or the person's handle. Never the User object, so a
+// task never exposes another person's account fields.
+type AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty struct {
+	AgentTaskPartyFields `json:"-"`
+}
+
+// GetId returns AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty.Id, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) GetId() string {
+	return v.AgentTaskPartyFields.Id
+}
+
+// GetKind returns AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty.Kind, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) GetKind() AgentTaskPartyKind {
+	return v.AgentTaskPartyFields.Kind
+}
+
+// GetName returns AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty.Name, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) GetName() *string {
+	return v.AgentTaskPartyFields.Name
+}
+
+// GetUrn returns AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty.Urn, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) GetUrn() *string {
+	return v.AgentTaskPartyFields.Urn
+}
+
+func (v *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentTaskPartyFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalAgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty struct {
+	Id string `json:"id"`
+
+	Kind AgentTaskPartyKind `json:"kind"`
+
+	Name *string `json:"name"`
+
+	Urn *string `json:"urn"`
+}
+
+func (v *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *AgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty) __premarshalJSON() (*__premarshalAgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty, error) {
+	var retval __premarshalAgentTaskFinishCarriedFinishAgentTaskCarriedAgentTaskResultCarriedByAgentTaskParty
+
+	retval.Id = v.AgentTaskPartyFields.Id
+	retval.Kind = v.AgentTaskPartyFields.Kind
+	retval.Name = v.AgentTaskPartyFields.Name
+	retval.Urn = v.AgentTaskPartyFields.Urn
+	return &retval, nil
+}
+
+// AgentTaskFinishCarriedResponse is returned by AgentTaskFinishCarried on success.
+type AgentTaskFinishCarriedResponse struct {
+	// #1705 — finish a started task with its result: its assignee only
+	// (hrn:node:hadronmemory.com:specs:cor:agt:050:08). A pending task is refused: start it first. Refusals as
+	// startAgentTask, plus BAD_USER_INPUT for an outcome that is not one word. #2652 (outcome set,
+	// hrn:node:hadronmemory.com:specs:cor:agt:050:30): a team may close the outcomes its tasks finish with, as the
+	// node schema:task-outcomes in the Team Agent's system memory, found through its base chain, with data
+	// {"outcomes": [...]} holding 1 to 100 one-word outcomes. With a set, an outcome outside it (matched exactly,
+	// case-sensitive) is TASK_OUTCOME_NOT_IN_SET, and the refusal does not list the set. A set that exists but is
+	// malformed, or two installed Team Agents when either carries the node, is TASK_OUTCOME_SET_UNUSABLE, refusing
+	// every finish. Both are judged after the assignee and status checks and before any write or event: the task
+	// stays started. With no set, any one word is accepted. The set is read only at finish.
+	// #5036: a task bound as a PR review seat (pr seat) with no verdict recorded at its assigned head is refused with
+	// SEAT_VERDICT_REQUIRED, whose message names amalit team pr verdict; record the verdict, then finish. Exempt: a
+	// seat never bound, a seat superseded by a later seat, and a task finished with outcome failed or cancelled (any
+	// case). Judged at the assigned head of the seat, not the current frozen head of the build task, after the assignee and status
+	// checks and before any write or event: the task stays started. Rule: the team memory
+	// coordination:pr-finishing (Finishing a review seat).
+	// #3672 (hrn:node:hadronmemory.com:specs:cor:agt:050:08 exception, ruling 0241): a CARRIED finish. A worker of the
+	// task's App that is not its assignee may finish a task assigned to a PERSON by quoting that person's words in
+	// result.carriedWords; the task keeps the words and the carrying worker (AgentTaskResult.carriedWords, carriedBy).
+	// A pending task is started and finished in that one act, both events naming the carrier
+	// (hrn:node:hadronmemory.com:specs:cor:agt:050:02); a blocked one is refused TASK_BLOCKED. Every other check above
+	// applies, and a refusal leaves the task as it was. Refused TASK_NOT_ASSIGNEE as before: a task assigned to a worker
+	// or to no one, a caller acting as a person, and missing or blank words. The assignee giving carriedWords is
+	// BAD_USER_INPUT. A carried finish never activates a grant.
+	FinishAgentTask *AgentTaskFinishCarriedFinishAgentTask `json:"finishAgentTask"`
+}
+
+// GetFinishAgentTask returns AgentTaskFinishCarriedResponse.FinishAgentTask, and is useful for accessing the field via an interface.
+func (v *AgentTaskFinishCarriedResponse) GetFinishAgentTask() *AgentTaskFinishCarriedFinishAgentTask {
+	return v.FinishAgentTask
 }
 
 // AgentTaskFinishFinishAgentTask includes the requested fields of the GraphQL type AgentTask.
@@ -21519,7 +22137,8 @@ type AgentTaskRejectResponse struct {
 	// the matcher (hrn:node:hadronmemory.com:specs:cor:agt:050:02). The optional reason text is trimmed and limited to
 	// 2,000 characters; it stays on the task. The event carries only the code. Worker owner, creator and root owner
 	// recipients are woken once except the rejecting worker; people read the event and task. Unknown tasks, other assignees and ended tasks are
-	// refused with TASK_NOT_FOUND, TASK_NOT_ASSIGNEE and TASK_ENDED respectively.
+	// refused with TASK_NOT_FOUND, TASK_NOT_ASSIGNEE and TASK_ENDED respectively. A task whose ancestry is a cycle, or more than
+	// 32 ancestors deep (legacy or corrupted data), is refused with TASK_ANCESTRY_INVALID; nothing changes on that refusal.
 	RejectAgentTask *AgentTaskRejectRejectAgentTask `json:"rejectAgentTask"`
 }
 
@@ -32879,7 +33498,7 @@ func (v *AppNodesPageResponse) GetAppNodesPage() *AppNodesPageAppNodesPageNodePa
 // AppPiiAccessListAppPiiAccessList includes the requested fields of the GraphQL type AppPiiAccessList.
 // The GraphQL type's documentation follows.
 //
-// The personal-data paths and tools an App's managers watch. Hadron ships no default: an App without a list has revision 0
+// The personal-data paths and tools an App's managers watch. Amalit ships no default: an App without a list has revision 0
 // and no entries, and its hooks record nothing.
 type AppPiiAccessListAppPiiAccessList struct {
 	// Goes up by one with each replace. An access entry names the revision it matched under.
@@ -35963,7 +36582,7 @@ func (v *AssignHostWorkerInput) GetWorker() string { return v.Worker }
 // AttachMemoryToAppAttachMemoryToAppMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type AttachMemoryToAppAttachMemoryToAppMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -36076,7 +36695,7 @@ func (v *AttachableMemoriesAttachableMemoriesMemoriesPage) GetItems() []*Attacha
 // AttachableMemoriesAttachableMemoriesMemoriesPageItemsMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type AttachableMemoriesAttachableMemoriesMemoriesPageItemsMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -41089,7 +41708,7 @@ func (v *ChannelMemory) GetMemory() *ChannelMemoryMemory { return v.Memory }
 // ChannelMemoryMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type ChannelMemoryMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -45353,7 +45972,7 @@ func (v *CloneAgentWithGrantReportResponse) GetCloneAgentWithGrantReport() *Clon
 // CloneMemoryCloneMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type CloneMemoryCloneMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -52551,7 +53170,7 @@ func (v *CreateAppKeyResponse) GetCreateAppKey() *CreateAppKeyCreateAppKeyAppKey
 // CreateAppMemoryCreateAppMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type CreateAppMemoryCreateAppMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -55013,7 +55632,7 @@ func (v *CreateMemoryConfigTemplateResponse) GetCreateMemoryConfigTemplate() *Cr
 // CreateMemoryCreateMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type CreateMemoryCreateMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -55078,7 +55697,7 @@ func (v *CreateMemoryCreateMemory) GetUpdatedAt() string { return v.UpdatedAt }
 // CreateMemoryInAppCreateMemoryInAppMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type CreateMemoryInAppCreateMemoryInAppMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -55418,7 +56037,7 @@ func (v *CreateMemorySubscriptionCreateMemorySubscription) GetOrganization() *Cr
 // CreateMemorySubscriptionCreateMemorySubscriptionOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type CreateMemorySubscriptionCreateMemorySubscriptionOrganization struct {
 	Id   string `json:"id"`
 	Name string `json:"name"`
@@ -55452,7 +56071,7 @@ func (v *CreateMemorySubscriptionResponse) GetCreateMemorySubscription() *Create
 // CreateMemoryWithSlugCreateMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type CreateMemoryWithSlugCreateMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -56176,7 +56795,7 @@ func (v *CreateObjectResponse) GetCreateObject() json.RawMessage { return v.Crea
 // CreateOrganizationCreateOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type CreateOrganizationCreateOrganization struct {
 	OrgFields `json:"-"`
 }
@@ -57725,8 +58344,8 @@ func (v *CreateSecretResponse) GetCreateSecret() *CreateSecretCreateSecret { ret
 // CreateSlackConnectionCreateSlackConnection includes the requested fields of the GraphQL type SlackConnection.
 // The GraphQL type's documentation follows.
 //
-// One Slack workspace install of the Hadron Slack app (spec 043).
-// Org-owned, workspace granularity: defaultAppId names the Hadron App that
+// One Slack workspace install of the Amalit Slack app (spec 043).
+// Org-owned, workspace granularity: defaultAppId names the Amalit App that
 // serves /hadron commands from this workspace. The bot + app tokens live
 // ENCRYPTED IN THE TOOL (hadrontool-slack) — they are write-only inputs on
 // createSlackConnection and no field here ever returns them.
@@ -58348,7 +58967,7 @@ func (v *CreateTeamRoleResponse) GetCreateTeamRole() *CreateTeamRoleCreateTeamRo
 // CreateTelegramConnectionCreateTelegramConnection includes the requested fields of the GraphQL type TelegramConnection.
 // The GraphQL type's documentation follows.
 //
-// One Telegram bot registered for a Hadron App (#597). APP-owned: one active
+// One Telegram bot registered for an Amalit App (#597). APP-owned: one active
 // connection per App, so the bot a person messages names the App. The bot
 // token lives ENCRYPTED IN THE TOOL (hadrontool-telegram): it is a write-only
 // input on createTelegramConnection and no field here ever returns it.
@@ -61267,7 +61886,7 @@ func (v *DriveReadFile) GetWebLink() *string { return v.WebLink }
 // DryRunMemoryIdentityMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type DryRunMemoryIdentityMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -63616,7 +64235,7 @@ var AllEmbeddingSource = []EmbeddingSource{
 // EncryptMemoryEncryptMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type EncryptMemoryEncryptMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -63670,10 +64289,10 @@ type EncryptMemoryResponse struct {
 	// material is ever in the error.
 	//
 	// The secret travels beside the operation, never in it (hrn:node:hadronmemory.com:specs:cor:sec:040:04, #1796).
-	// The strict owner sends exactly one of dataKey or passphrase in an x-hadron-memory-keys entry
+	// The strict owner sends exactly one of dataKey or passphrase in an x-amalit-memory-keys entry
 	// naming this memory; on a first encryption that entry establishes the verifier, and it counts only
 	// when encryptMemory is the operation's sole root field. The owning App sends its key in
-	// x-hadron-operation-key, for completion only.
+	// x-amalit-operation-key, for completion only.
 	//
 	// Accepts the entity's ID or URN.
 	EncryptMemory *EncryptMemoryEncryptMemory `json:"encryptMemory"`
@@ -64858,7 +65477,7 @@ func (v *EnsureAppMemberResponse) GetEnsureAppMember() *EnsureAppMemberEnsureApp
 // ExtractParentNodeToMemoryExtractParentNodeToMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type ExtractParentNodeToMemoryExtractParentNodeToMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -66585,7 +67204,7 @@ func (v *GetAppSharedMemoryApp) GetSharedMemory() *GetAppSharedMemoryAppSharedMe
 // GetAppSharedMemoryAppSharedMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type GetAppSharedMemoryAppSharedMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -67455,7 +68074,7 @@ func (v *GetInvitationResponse) GetInvitation() *GetInvitationInvitationPublicIn
 // GetMemoryDetailMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type GetMemoryDetailMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -67573,7 +68192,7 @@ func (v *GetMemoryDetailMemory) GetVectorIndex() json.RawMessage { return v.Vect
 // GetMemoryDetailNoVectorIndexMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type GetMemoryDetailNoVectorIndexMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -67719,7 +68338,7 @@ func (v *GetMemoryDetailResponse) GetMemory() *GetMemoryDetailMemory { return v.
 // GetMemoryMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type GetMemoryMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -68498,7 +69117,7 @@ func (v *GetNodeLiveNodeIndexTruncated) GetOmittedChunks() int { return v.Omitte
 // GetNodeLiveNodeMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type GetNodeLiveNodeMemory struct {
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
 	// emitted by safeCanonicalUrn/emitEntityUrnV2 from the stored urn — so a v1
@@ -68957,7 +69576,7 @@ func (v *GetNodeNodeIndexTruncated) GetOmittedChunks() int { return v.OmittedChu
 // GetNodeNodeMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type GetNodeNodeMemory struct {
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
 	// emitted by safeCanonicalUrn/emitEntityUrnV2 from the stored urn — so a v1
@@ -69127,7 +69746,7 @@ func (v *GetObjectResponse) GetObject() *json.RawMessage { return v.Object }
 // GetOrganizationOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type GetOrganizationOrganization struct {
 	OrgFields `json:"-"`
 }
@@ -77619,7 +78238,7 @@ func (v *ImpersonationSessionFieldsAdminUser) GetName() *string { return v.Name 
 // ImpersonationSessionFieldsOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type ImpersonationSessionFieldsOrganization struct {
 	Id   string `json:"id"`
 	Urn  string `json:"urn"`
@@ -78405,7 +79024,7 @@ var AllInstallGrantSkipReason = []InstallGrantSkipReason{
 // InstallMemoryInstallMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type InstallMemoryInstallMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -78643,7 +79262,7 @@ func (v *IntakeClaimTaskCreateAgentTaskAssigneeAgentTaskParty) GetUrn() *string 
 type IntakeClaimTaskResponse struct {
 	// #1705 — create an agent task (hrn:node:hadronmemory.com:specs:cor:agt:050:06 root, :07 child). Writes
 	// task.created, and task.assigned when an assignee is named. A worker acts
-	// through its session (X-Hadron-Session); a person acts as themselves.
+	// through its session (X-Amalit-Session); a person acts as themselves.
 	// A root task's creator may name its owner at creation — any participating
 	// worker or person (#1757, hrn:node:hadronmemory.com:specs:cor:agt:050:01, ruled 2026-10-11).
 	// Typed refusals: TASK_NOT_FOUND (a parent the caller cannot read, or in
@@ -80403,7 +81022,7 @@ func (v *LeaveAppResponse) GetLeaveApp() *LeaveAppLeaveAppLeaveAppPayload { retu
 // LinkGithubAppLinkGithubAppOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type LinkGithubAppLinkGithubAppOrganization struct {
 	OrgGithubFields `json:"-"`
 }
@@ -80501,7 +81120,7 @@ func (v *LinkGithubAppResponse) GetLinkGithubApp() *LinkGithubAppLinkGithubAppOr
 // LinkMemoryToUserLinkMemoryToUserMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type LinkMemoryToUserLinkMemoryToUserMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -80570,7 +81189,7 @@ func (v *LinkMemoryToUserLinkMemoryToUserMemory) GetUpdatedAt() string { return 
 // LinkMemoryToUserResponse is returned by LinkMemoryToUser on success.
 type LinkMemoryToUserResponse struct {
 	// Link this App's live plaintext anonymous memory to a real user.
-	// Providing x-hadron-operation-key in the request header claims private
+	// Providing x-amalit-operation-key in the request header claims private
 	// ownership and encrypts live nodes; remaining fields and history complete
 	// in bounded passes. Only one key-consuming operation may use the header
 	// per request; a second is BAD_UNLOCK_INPUT. After a committed claim,
@@ -83036,7 +83655,7 @@ func (v *MemoriesMemoriesMemoriesPage) GetItems() []*MemoriesMemoriesMemoriesPag
 // MemoriesMemoriesMemoriesPageItemsMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MemoriesMemoriesMemoriesPageItemsMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -83158,7 +83777,7 @@ func (v *MemoriesSharedWithMeMemoriesMemoriesPage) GetItems() []*MemoriesSharedW
 // MemoriesSharedWithMeMemoriesMemoriesPageItemsMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MemoriesSharedWithMeMemoriesMemoriesPageItemsMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -83747,7 +84366,7 @@ func (v *MemoryAssetsSortedResponse) GetMemoryAssets() *MemoryAssetsSortedMemory
 // MemoryAttachmentsMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MemoryAttachmentsMemory struct {
 	Id string `json:"id"`
 	// #5276 — the Apps this memory is attached to, one row per link ('attachMemoryToApp'), so its owner and its organization's
@@ -85664,8 +86283,10 @@ func (v *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser) __
 // MemoryMemberListResponse is returned by MemoryMemberList on success.
 type MemoryMemberListResponse struct {
 	// #6784 — a group memory's member list, paged (default 20, above 200 served as 200) in createdAt then userId order.
-	// The audience is exactly Memory.members: a current member, an ADMIN or OWNER of the organization that owns the
-	// memory (a person's own credential: not an App key, a run or an impersonation), a platform ADMIN or OWNER.
+	// The audience is that of Memory.members: a current member, an ADMIN or OWNER of the organization that owns the
+	// memory (a person's own credential: not an App key, a run or an impersonation), a platform ADMIN or OWNER. A member
+	// or a platform ADMIN or OWNER must also be able to open the memory's record (an impersonation bound to one
+	// organization does not list another organization's memory); the organization ADMIN or OWNER arm needs no more.
 	// A missing, deleted or unreadable memory answers MEMORY_NOT_FOUND alike; a memory of another class the caller can
 	// open answers an empty page. MemoryMember.memory applies the memory's own gate, so it may be null for this caller.
 	MemoryMembers *MemoryMemberListMemoryMembersMemoryMembersPage `json:"memoryMembers"`
@@ -85703,7 +86324,7 @@ var AllMemoryMemberRole = []MemoryMemberRole{
 // MemoryMembersMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MemoryMembersMemory struct {
 	Id string `json:"id"`
 	// 023-app-shape US4: team membership rows on this memory. Non-empty
@@ -85850,7 +86471,7 @@ var AllMemoryShareRole = []MemoryShareRole{
 // MemorySharesMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MemorySharesMemory struct {
 	Id string `json:"id"`
 	// True only when the caller is the strict owner of this personal memory (the same rule `shares` applies); false for everyone else, including impersonation and platform admins. Answers whether the caller may read the share list; do not use it to offer share changes.
@@ -86007,7 +86628,7 @@ func (v *MemorySharesResponse) GetMemory() *MemorySharesMemory { return v.Memory
 // MemorySubscriptionsMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MemorySubscriptionsMemory struct {
 	Id            string                                                      `json:"id"`
 	Subscriptions []*MemorySubscriptionsMemorySubscriptionsMemorySubscription `json:"subscriptions"`
@@ -86048,7 +86669,7 @@ func (v *MemorySubscriptionsMemorySubscriptionsMemorySubscription) GetOrganizati
 // MemorySubscriptionsMemorySubscriptionsMemorySubscriptionOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type MemorySubscriptionsMemorySubscriptionsMemorySubscriptionOrganization struct {
 	Id   string `json:"id"`
 	Name string `json:"name"`
@@ -86087,7 +86708,7 @@ func (v *MemorySubscriptionsResponse) GetMemory() *MemorySubscriptionsMemory { r
 // MemorySyncPrerequisitesMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MemorySyncPrerequisitesMemory struct {
 	Source      *string `json:"source"`
 	IsEncrypted bool    `json:"isEncrypted"`
@@ -86251,7 +86872,7 @@ func (v *MergeMemoriesInput) GetTarget() string { return v.Target }
 // MergeMemoriesMergeMemoriesMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MergeMemoriesMergeMemoriesMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -89346,7 +89967,7 @@ type NodeEdgeInput struct {
 	// (<memory-urn>:<loc>), or a short loc resolved within the source
 	// node's memory.
 	TargetRef string `json:"targetRef"`
-	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the edge's type, a free string. Omit it for relation; next is reserved for flow routing, which nothing routes on yet. Trimmed; an empty string is BAD_USER_INPUT.
+	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the edge's type, a free string. Omit it for relation; next is reserved for flow routing, which nothing routes on yet. Trimmed; an empty string, or one over 64 characters (#6933), is BAD_USER_INPUT.
 	Type *string `json:"type"`
 }
 
@@ -89856,7 +90477,7 @@ func (v *NodeExportMetaNode) GetMemory() *NodeExportMetaNodeMemory { return v.Me
 // NodeExportMetaNodeMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type NodeExportMetaNodeMemory struct {
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
 	// emitted by safeCanonicalUrn/emitEntityUrnV2 from the stored urn — so a v1
@@ -93331,7 +93952,7 @@ var AllNodeValidationTaskSetState = []NodeValidationTaskSetState{
 // OrgAgentGrantsOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type OrgAgentGrantsOrganization struct {
 	// 008-agent-installation: this org's grants for using/bundling Agents.
 	// Resolvable to ADMIN/OWNER of the org only.
@@ -93593,7 +94214,7 @@ func (v *OrgBootPromptSigningResponse) GetOrgBootPromptSigning() *OrgBootPromptS
 // OrgFields includes the GraphQL fields of Organization requested by the fragment OrgFields.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type OrgFields struct {
 	Id   string `json:"id"`
 	Urn  string `json:"urn"`
@@ -93625,7 +94246,7 @@ func (v *OrgFields) GetUpdatedAt() string { return v.UpdatedAt }
 // OrgGithubFields includes the GraphQL fields of Organization requested by the fragment OrgGithubFields.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type OrgGithubFields struct {
 	Id                     string  `json:"id"`
 	Urn                    string  `json:"urn"`
@@ -93652,7 +94273,7 @@ func (v *OrgGithubFields) GetHasGithubAppPrivateKey() bool { return v.HasGithubA
 // OrgMembersOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type OrgMembersOrganization struct {
 	Id      string                                    `json:"id"`
 	Members []*OrgMembersOrganizationMembersOrgMember `json:"members"`
@@ -93859,7 +94480,7 @@ func (v *OrganizationsOrganizationsOrganizationsPage) GetItems() []*Organization
 // OrganizationsOrganizationsOrganizationsPageItemsOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type OrganizationsOrganizationsOrganizationsPageItemsOrganization struct {
 	OrgFields `json:"-"`
 }
@@ -96600,6 +97221,11 @@ type PublishAgentImportResponse struct {
 	// licence refusal is MissingGrantError, and only a PUBLIC Agent of
 	// another org with no grant is answered with "Subscribe to it first".
 	//
+	// A parent Agent with no organization (a user-owned Agent) cannot import
+	// (#7667; built as, not ruled: the licence model is organization-to-organization):
+	// refused with AGENT_IMPORT_USER_PARENT_UNSUPPORTED, after the read and
+	// definition gates, and nothing is written. It is not FORBIDDEN: nobody may.
+	//
 	// Accepts the entity's ID or URN for both Agent ids.
 	PublishAgentImport *PublishAgentImportPublishAgentImport `json:"publishAgentImport"`
 }
@@ -96738,7 +97364,7 @@ func (v *PublishAgentImportWithGrantReportPublishAgentImportWithGrantReportPubli
 
 // PublishAgentImportWithGrantReportResponse is returned by PublishAgentImportWithGrantReport on success.
 type PublishAgentImportWithGrantReportResponse struct {
-	// Publish an import and report visible install grant requests (#5525).
+	// Publish an import and report visible install grant requests (#5525). Refuses exactly as publishAgentImport does, including AGENT_IMPORT_USER_PARENT_UNSUPPORTED for a user-owned parent (#7667).
 	PublishAgentImportWithGrantReport *PublishAgentImportWithGrantReportPublishAgentImportWithGrantReportPublishAgentImportWithGrantReportPayload `json:"publishAgentImportWithGrantReport"`
 }
 
@@ -106236,7 +106862,7 @@ func (v *RequestNodeSignatureResponse) GetRequestNodeSignature() *RequestNodeSig
 type ResendSenderFields struct {
 	Id             string `json:"id"`
 	OrganizationId string `json:"organizationId"`
-	// Fixed sender identity, e.g. Hadron Agent <agent@example.com>; Resend enforces verification.
+	// Fixed sender identity, e.g. Amalit Agent <agent@example.com>; Resend enforces verification.
 	From    string `json:"from"`
 	Enabled bool   `json:"enabled"`
 	// Whether an encrypted API key is stored; the key is never returned.
@@ -107264,7 +107890,7 @@ func (v *ResolveCommentThreadResponse) GetResolveCommentThread() *ResolveComment
 // ResolveUrnResolveUrnUrnResolution includes the requested fields of the GraphQL type UrnResolution.
 // The GraphQL type's documentation follows.
 //
-// Result of resolving a Hadron URN to the ids a client needs to navigate to
+// Result of resolving an Amalit URN to the ids a client needs to navigate to
 // the resource's canonical page. Powers the portal's /app/u/<urn> redirect
 // route (hadron-portal#262).
 //
@@ -107299,7 +107925,7 @@ func (v *ResolveUrnResolveUrnUrnResolution) GetMemoryId() *string { return v.Mem
 
 // ResolveUrnResponse is returned by ResolveUrn on success.
 type ResolveUrnResponse struct {
-	// Resolve a fully-qualified, `hrn:<type>:`-prefixed Hadron URN (legacy `urn:` scheme also accepted) to the ids
+	// Resolve a fully-qualified, `hrn:<type>:`-prefixed Amalit URN (legacy `urn:` scheme also accepted) to the ids
 	// needed to reach its canonical page. Missing or inaccessible targets normally return null.
 	// Ambiguous legacy node references can instead refuse with extensions.code AmbiguousLegacyUrnError.
 	//
@@ -109250,7 +109876,8 @@ type RevokeAgentSubscriptionResponse struct {
 	// org. Side effect: empty personal Memory of (user, agent) is hard-
 	// deleted; non-empty is retained with userMemoryOfAgentId preserved.
 	//
-	// userRef and agentRef accept what their argument descriptions list (the user as an id, email, handle or URN; the Agent as an id or URN).
+	// userRef and agentRef accept what their argument descriptions list (the user as an id, handle or URN; the Agent as an id or URN).
+	// A user with no subscription to the Agent answers NOT_FOUND.
 	RevokeAgentSubscription *RevokeAgentSubscriptionRevokeAgentSubscription `json:"revokeAgentSubscription"`
 }
 
@@ -111110,7 +111737,7 @@ func (v *ScopeExplainScopeExplainScopeExplanation) GetShadowed() []*ScopeExplain
 // ScopeExplainScopeExplainScopeExplanationMemoriesMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type ScopeExplainScopeExplainScopeExplanationMemoriesMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -111405,7 +112032,7 @@ func (v *ScopeExplainScopeExplainScopeExplanationShadowedScope) __premarshalJSON
 // ScopeExplainScopeExplainScopeExplanationWinnerMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type ScopeExplainScopeExplainScopeExplanationWinnerMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -111541,7 +112168,7 @@ func (v *ScopeMemoriesMemoriesScopeMemoryEntry) GetMemory() *ScopeMemoriesMemori
 // ScopeMemoriesMemoriesScopeMemoryEntryMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type ScopeMemoriesMemoriesScopeMemoryEntryMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -116957,7 +117584,7 @@ func (v *SetAppPiiAccessListResponse) GetSetAppPiiAccessList() *SetAppPiiAccessL
 // SetAppPiiAccessListSetAppPiiAccessList includes the requested fields of the GraphQL type AppPiiAccessList.
 // The GraphQL type's documentation follows.
 //
-// The personal-data paths and tools an App's managers watch. Hadron ships no default: an App without a list has revision 0
+// The personal-data paths and tools an App's managers watch. Amalit ships no default: an App without a list has revision 0
 // and no entries, and its hooks record nothing.
 type SetAppPiiAccessListSetAppPiiAccessList struct {
 	AppId string `json:"appId"`
@@ -117701,7 +118328,7 @@ func (v *SetMemorySourceTokenResponse) GetSetMemorySourceToken() *SetMemorySourc
 // SetMemorySourceTokenSetMemorySourceTokenMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type SetMemorySourceTokenSetMemorySourceTokenMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -120591,8 +121218,8 @@ func (v *SlackConnectionResponse) GetSlackConnection() *SlackConnectionSlackConn
 // SlackConnectionSlackConnection includes the requested fields of the GraphQL type SlackConnection.
 // The GraphQL type's documentation follows.
 //
-// One Slack workspace install of the Hadron Slack app (spec 043).
-// Org-owned, workspace granularity: defaultAppId names the Hadron App that
+// One Slack workspace install of the Amalit Slack app (spec 043).
+// Org-owned, workspace granularity: defaultAppId names the Amalit App that
 // serves /hadron commands from this workspace. The bot + app tokens live
 // ENCRYPTED IN THE TOOL (hadrontool-slack) — they are write-only inputs on
 // createSlackConnection and no field here ever returns them.
@@ -120683,8 +121310,8 @@ func (v *SlackConnectionsSlackConnectionsSlackConnectionsPage) GetItems() []*Sla
 // SlackConnectionsSlackConnectionsSlackConnectionsPageItemsSlackConnection includes the requested fields of the GraphQL type SlackConnection.
 // The GraphQL type's documentation follows.
 //
-// One Slack workspace install of the Hadron Slack app (spec 043).
-// Org-owned, workspace granularity: defaultAppId names the Hadron App that
+// One Slack workspace install of the Amalit Slack app (spec 043).
+// Org-owned, workspace granularity: defaultAppId names the Amalit App that
 // serves /hadron commands from this workspace. The bot + app tokens live
 // ENCRYPTED IN THE TOOL (hadrontool-slack) — they are write-only inputs on
 // createSlackConnection and no field here ever returns them.
@@ -121103,7 +121730,7 @@ func (v *SpecLintBatchNodeBatchNodeBatchResult) GetNodes() []*SpecLintBatchNodeB
 type SpecLintBatchNodeBatchNodeBatchResultNodesNode struct {
 	Id  string `json:"id"`
 	Loc string `json:"loc"`
-	// #5109 (server half of hadron-cli#3127) — spec content lint, computed on read from this node's stored text and never stored: a Rule spec with no Why We Need This Rule section, or an empty one, is an ERROR; a sentence above the divider line that restricts something and gives no reason (no because, so that, since or why in its paragraph, and no link to a ruling or a Why section) is a WARNING that names the sentence. A node that is not a spec, and a retired one, have no findings; an empty list is a real answer. Null means the node's text was not loaded for this read. Read under the node's own read gate; at most 200 findings.
+	// #5109 (server half of hadron-cli#3127) — spec content lint, computed on read from this node's stored text and never stored: a Rule spec with no Why We Need This Rule section, or an empty one, is an ERROR; a body that ends inside an unterminated raw-HTML construct or an open code fence is an ERROR; a body too long to check for that, or reached after the request had spent its time on other specs, is a WARNING that says it was not checked; a sentence above the divider line that restricts something and gives no reason (no because, so that, since or why in its paragraph, and no link to a ruling or a Why section) is a WARNING that names the sentence. A node that is not a spec, and a retired one, have no findings; an empty list is a real answer. Null means the node's text was not loaded for this read. Read under the node's own read gate; at most 200 findings.
 	SpecLint []*SpecLintBatchNodeBatchNodeBatchResultNodesNodeSpecLintSpecLintFinding `json:"specLint"`
 }
 
@@ -121125,7 +121752,7 @@ func (v *SpecLintBatchNodeBatchNodeBatchResultNodesNode) GetSpecLint() []*SpecLi
 type SpecLintBatchNodeBatchNodeBatchResultNodesNodeSpecLintSpecLintFinding struct {
 	// The spec's citation (its loc).
 	Citation string `json:"citation"`
-	// 1-based line of the sentence's paragraph or of the Why heading; null when there is none.
+	// 1-based line of the sentence's paragraph, of the Why heading, or of the unterminated construct (when the body holds that line once; an open code fence has none); null when there is none.
 	Line    *int         `json:"line"`
 	Message string       `json:"message"`
 	Rule    SpecLintRule `json:"rule"`
@@ -121207,6 +121834,10 @@ func (v *SpecLintBatchResponse) GetNodeBatch() *SpecLintBatchNodeBatchNodeBatchR
 type SpecLintRule string
 
 const (
+	// #7388 — the end of the spec body was not checked, so BODY_END_UNTERMINATED is unknown for it: the body is too long, or the request had already spent its time on other specs (read alone, the spec is checked). A WARNING.
+	SpecLintRuleBodyEndNotChecked SpecLintRule = "BODY_END_NOT_CHECKED"
+	// #7388 (hrn:node:hadronmemory.com:specs:cor:spc:030:02) — the spec body ends inside an unterminated raw-HTML construct or an open code fence, which would swallow the next part of the assembled document. An ERROR.
+	SpecLintRuleBodyEndUnterminated SpecLintRule = "BODY_END_UNTERMINATED"
 	// A sentence restricts something and gives no reason in its paragraph or through a link to a ruling or a Why section.
 	SpecLintRuleLimitWithoutReason SpecLintRule = "LIMIT_WITHOUT_REASON"
 	// A Rule spec has the section, but it is empty or only whitespace.
@@ -121216,6 +121847,8 @@ const (
 )
 
 var AllSpecLintRule = []SpecLintRule{
+	SpecLintRuleBodyEndNotChecked,
+	SpecLintRuleBodyEndUnterminated,
 	SpecLintRuleLimitWithoutReason,
 	SpecLintRuleRuleWhyEmpty,
 	SpecLintRuleRuleWhyMissing,
@@ -121237,7 +121870,7 @@ var AllSpecLintSeverity = []SpecLintSeverity{
 // SpecMemoryMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type SpecMemoryMemory struct {
 	Id string `json:"id"`
 }
@@ -121655,7 +122288,7 @@ type StartAgentSessionResponse struct {
 	// Multi-user-agent session lifecycle (renamed to avoid collision with
 	// the developer/guided startSession and endSession mutations).
 	// Supply a base64-encoded 32-byte key beside the operation through the
-	// x-hadron-operation-key header when identifyUserMethod is SECRET.
+	// x-amalit-operation-key header when identifyUserMethod is SECRET.
 	// The key is verified for an existing encrypted memory and held only
 	// after the new session commits; USER_ID mode rejects key supply.
 	// Only one key-consuming operation may use the header in a request;
@@ -121672,7 +122305,7 @@ type StartAgentSessionResponse struct {
 	// An externalUserId this App has no end user for, while its createUserPermission
 	// is not IMPLICIT, is refused USER_NOT_FOUND (#6607): one code and one message
 	// per policy for every kind of miss (never used, deleted, another App's, a
-	// Hadron account's id, handle or email), never quoting the value sent. Under
+	// Amalit account's id, handle or email), never quoting the value sent. Under
 	// EXPLICIT the message advises createAppUser first or allowing implicit
 	// creation; under DENY it says this App does not create users. The App Key,
 	// Agent and operation-key checks answer first, and a refused call writes nothing
@@ -121851,6 +122484,9 @@ type StartImpersonationResponse struct {
 	// read gates remain applicable. Every mutation except
 	// stopImpersonation is rejected. Every request re-validates the session
 	// row, so stopping it (or demoting the admin) kills the token immediately.
+	// userRef is a user id, handle or hrn:user:<handle> URN; an email is refused
+	// (URN_NOT_QUALIFIED). The caller's authority is judged before the target is
+	// looked up.
 	StartImpersonation *StartImpersonationStartImpersonationStartImpersonationResult `json:"startImpersonation"`
 }
 
@@ -121915,7 +122551,7 @@ func (v *StartImpersonationStartImpersonationStartImpersonationResultSessionImpe
 // StartImpersonationStartImpersonationStartImpersonationResultSessionImpersonationSessionOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type StartImpersonationStartImpersonationStartImpersonationResultSessionImpersonationSessionOrganization struct {
 	Id   string `json:"id"`
 	Name string `json:"name"`
@@ -123112,7 +123748,7 @@ func (v *SyncMemoryResponse) GetSyncMemory() *SyncMemorySyncMemory { return v.Sy
 // SyncMemorySyncMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type SyncMemorySyncMemory struct {
 	SyncStatus   SyncStatus `json:"syncStatus"`
 	SyncError    *string    `json:"syncError"`
@@ -129043,7 +129679,7 @@ func (v *TeamDueWakesResponse) GetDueWakes() *TeamDueWakesDueWakesDueWakePage { 
 // TeamExternalTasksReportReportExternalTasksExternalTasksReport includes the requested fields of the GraphQL type ExternalTasksReport.
 // The GraphQL type's documentation follows.
 //
-// #4937 — whether work exists outside Hadron for an App, as its manager last reported it (hrn:node:hadronmemory.com:specs:cor:agt:050:31).
+// #4937 — whether work exists outside Amalit for an App, as its manager last reported it (hrn:node:hadronmemory.com:specs:cor:agt:050:31).
 type TeamExternalTasksReportReportExternalTasksExternalTasksReport struct {
 	AppId string `json:"appId"`
 	// True: external tasks exist. False: none. Null: the App has never reported, so its lead cadence alarm does not exist.
@@ -129069,7 +129705,7 @@ func (v *TeamExternalTasksReportReportExternalTasksExternalTasksReport) GetRepor
 
 // TeamExternalTasksReportResponse is returned by TeamExternalTasksReport on success.
 type TeamExternalTasksReportResponse struct {
-	// #4937 — report whether work exists OUTSIDE Hadron for the App (GitHub issues and the like; hrn:node:hadronmemory.com:specs:cor:agt:050:31).
+	// #4937 — report whether work exists OUTSIDE Amalit for the App (GitHub issues and the like; hrn:node:hadronmemory.com:specs:cor:agt:050:31).
 	// Until an App's first report the lead cadence alarm does not exist for it; once the latest report says true it does. Whoever manages
 	// the App only (hrn:node:hadronmemory.com:specs:cor:dmo:050:12): a participant who does not manage it gets APP_MANAGER_REQUIRED, a caller
 	// who cannot see the App gets the missing App's answer. There is no staleness rule: the latest report counts however old it is. A report
@@ -130054,8 +130690,8 @@ func (v *TeamHeldWorkersHeldWorkersWorkersPageItemsWorker) GetHasLiveSession() *
 // TeamHeldWorkersResponse is returned by TeamHeldWorkers on success.
 type TeamHeldWorkersResponse struct {
 	// Workers CURRENTLY held by userRef across Apps the caller may inspect
-	// (#1344), oldest casting first. userRef accepts a user id, handle, URN, or
-	// email. Missing users, no holds, and holds confined to unreadable Apps all
+	// (#1344), oldest casting first. userRef accepts a user id, handle or URN; an
+	// email is refused (URN_NOT_QUALIFIED). Missing users, no holds, and holds confined to unreadable Apps all
 	// return the same empty page; total and pagination are computed only after
 	// the App authorization filter.
 	//
@@ -131154,7 +131790,7 @@ func (v *TeamHostUnassignResponse) GetUnassignHostWorker() *bool { return v.Unas
 // TeamMemoryAppMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type TeamMemoryAppMemory struct {
 	Id string `json:"id"`
 	// The App this memory is scoped to. Required for app-class memories.
@@ -136822,12 +137458,14 @@ const (
 	TeamRosterStateAssignedNotStarted TeamRosterState = "ASSIGNED_NOT_STARTED"
 	// Free for work (hrn:node:hadronmemory.com:specs:cor:agt:060:05), including an unbound worker a live host can launch, which the matcher assigns to, and a bound worker whose session is open but quiet, which the matcher also assigns to, reaching it through that session (see liveSession).
 	TeamRosterStateAvailable TeamRosterState = "AVAILABLE"
-	// Unbound, and no live host registration lists it.
+	// Unbound, and no live host registration lists it. Current emitted spelling until clients support UNBOUND.
 	TeamRosterStateNotLaunchable TeamRosterState = "NOT_LAUNCHABLE"
 	// Bound, but its session reported no model family, so it can't be matched until one is given (hrn:node:hadronmemory.com:specs:cor:agt:060:04).
 	TeamRosterStateNoFamily TeamRosterState = "NO_FAMILY"
 	// Its own availability record, or every model family it can run as, says unavailable now (hrn:node:hadronmemory.com:specs:cor:agt:060:01); a stall mark included (hrn:node:hadronmemory.com:specs:cor:agt:060:07).
 	TeamRosterStateUnavailable TeamRosterState = "UNAVAILABLE"
+	// No live session and no live host registers the worker (hrn:node:hadronmemory.com:specs:cor:agt:050:22). Reserved for a later emission switch; the server currently emits NOT_LAUNCHABLE.
+	TeamRosterStateUnbound TeamRosterState = "UNBOUND"
 	// The assignee of a started task with open children (hrn:node:hadronmemory.com:specs:cor:agt:050:04).
 	TeamRosterStateWaiting TeamRosterState = "WAITING"
 	// The assignee of a started task.
@@ -136842,6 +137480,7 @@ var AllTeamRosterState = []TeamRosterState{
 	TeamRosterStateNotLaunchable,
 	TeamRosterStateNoFamily,
 	TeamRosterStateUnavailable,
+	TeamRosterStateUnbound,
 	TeamRosterStateWaiting,
 	TeamRosterStateWorking,
 	TeamRosterStateYourMove,
@@ -142732,7 +143371,7 @@ func (v *TelegramConnectionResponse) GetTelegramConnection() *TelegramConnection
 // TelegramConnectionTelegramConnection includes the requested fields of the GraphQL type TelegramConnection.
 // The GraphQL type's documentation follows.
 //
-// One Telegram bot registered for a Hadron App (#597). APP-owned: one active
+// One Telegram bot registered for an Amalit App (#597). APP-owned: one active
 // connection per App, so the bot a person messages names the App. The bot
 // token lives ENCRYPTED IN THE TOOL (hadrontool-telegram): it is a write-only
 // input on createTelegramConnection and no field here ever returns it.
@@ -142821,7 +143460,7 @@ func (v *TelegramConnectionsTelegramConnectionsTelegramConnectionsPage) GetItems
 // TelegramConnectionsTelegramConnectionsTelegramConnectionsPageItemsTelegramConnection includes the requested fields of the GraphQL type TelegramConnection.
 // The GraphQL type's documentation follows.
 //
-// One Telegram bot registered for a Hadron App (#597). APP-owned: one active
+// One Telegram bot registered for an Amalit App (#597). APP-owned: one active
 // connection per App, so the bot a person messages names the App. The bot
 // token lives ENCRYPTED IN THE TOOL (hadrontool-telegram): it is a write-only
 // input on createTelegramConnection and no field here ever returns it.
@@ -144572,7 +145211,7 @@ func (v *UnlinkGithubAppResponse) GetUnlinkGithubApp() *UnlinkGithubAppUnlinkGit
 // UnlinkGithubAppUnlinkGithubAppOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type UnlinkGithubAppUnlinkGithubAppOrganization struct {
 	OrgGithubFields `json:"-"`
 }
@@ -150490,7 +151129,7 @@ func (v *UpdateMemorySubscriptionUpdateMemorySubscription) GetOrganization() *Up
 // UpdateMemorySubscriptionUpdateMemorySubscriptionOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type UpdateMemorySubscriptionUpdateMemorySubscriptionOrganization struct {
 	Id   string `json:"id"`
 	Name string `json:"name"`
@@ -150511,7 +151150,7 @@ func (v *UpdateMemorySubscriptionUpdateMemorySubscriptionOrganization) GetUrn() 
 // UpdateMemoryUpdateMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type UpdateMemoryUpdateMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -152366,7 +153005,7 @@ func (v *UpdateOrgGithubAppResponse) GetUpdateOrgGithubApp() *UpdateOrgGithubApp
 // UpdateOrgGithubAppUpdateOrgGithubAppOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type UpdateOrgGithubAppUpdateOrgGithubAppOrganization struct {
 	OrgGithubFields `json:"-"`
 }
@@ -152632,7 +153271,7 @@ func (v *UpdateOrganizationResponse) GetUpdateOrganization() *UpdateOrganization
 // UpdateOrganizationUpdateOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type UpdateOrganizationUpdateOrganization struct {
 	OrgFields `json:"-"`
 }
@@ -156753,7 +157392,7 @@ func (v *UserOrganizationMembershipsResponse) GetAuthContext() *UserOrganization
 // UserOrganizationMembershipsUser includes the requested fields of the GraphQL type User.
 type UserOrganizationMembershipsUser struct {
 	Id string `json:"id"`
-	// Live organization memberships, visible only to the person and platform admins. Empty under impersonation, App keys, runs and worker sessions. Unpaged, ordered by membership creation.
+	// Live organization memberships, visible only to the person and platform admins. Empty for anyone else, and under impersonation, App keys, runs and worker sessions; `organizationMembershipsWithheld` tells such an empty list from a person with no organizations. Unpaged, ordered by membership creation.
 	OrganizationMemberships []*UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembership `json:"organizationMemberships"`
 }
 
@@ -156787,7 +157426,7 @@ func (v *UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationM
 // UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembershipOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembershipOrganization struct {
 	Id   string `json:"id"`
 	Urn  string `json:"urn"`
@@ -159959,7 +160598,9 @@ var AllWorkerTerminalPrompt = []WorkerTerminalPrompt{
 type WorkerTerminalReason string
 
 const (
-	WorkerTerminalReasonBareShell          WorkerTerminalReason = "bare_shell"
+	WorkerTerminalReasonBareShell WorkerTerminalReason = "bare_shell"
+	// #6402 (hadron-cli#3782): the host is holding a chat delivery because the prompt holds a draft; like every reason, it is accepted with locked or dark.
+	WorkerTerminalReasonDraftHeld          WorkerTerminalReason = "draft_held"
 	WorkerTerminalReasonGuardrailTriggered WorkerTerminalReason = "guardrail_triggered"
 	WorkerTerminalReasonMenuOrQuestion     WorkerTerminalReason = "menu_or_question"
 	WorkerTerminalReasonModelAtCapacity    WorkerTerminalReason = "model_at_capacity"
@@ -159978,6 +160619,7 @@ const (
 
 var AllWorkerTerminalReason = []WorkerTerminalReason{
 	WorkerTerminalReasonBareShell,
+	WorkerTerminalReasonDraftHeld,
 	WorkerTerminalReasonGuardrailTriggered,
 	WorkerTerminalReasonMenuOrQuestion,
 	WorkerTerminalReasonModelAtCapacity,
@@ -161398,6 +162040,14 @@ func (v *__AgentTaskCancelInstructedInput) GetInstruction() *ActInstructionInput
 	return v.Instruction
 }
 
+// __AgentTaskCarriedInput is used internally by genqlient
+type __AgentTaskCarriedInput struct {
+	Id string `json:"id"`
+}
+
+// GetId returns __AgentTaskCarriedInput.Id, and is useful for accessing the field via an interface.
+func (v *__AgentTaskCarriedInput) GetId() string { return v.Id }
+
 // __AgentTaskClearWaitingInput is used internally by genqlient
 type __AgentTaskClearWaitingInput struct {
 	TaskRef string `json:"taskRef"`
@@ -161541,6 +162191,18 @@ func (v *__AgentTaskFindingDispositionsInput) GetLimit() int { return v.Limit }
 
 // GetOffset returns __AgentTaskFindingDispositionsInput.Offset, and is useful for accessing the field via an interface.
 func (v *__AgentTaskFindingDispositionsInput) GetOffset() int { return v.Offset }
+
+// __AgentTaskFinishCarriedInput is used internally by genqlient
+type __AgentTaskFinishCarriedInput struct {
+	TaskId string                `json:"taskId"`
+	Result *AgentTaskResultInput `json:"result,omitempty"`
+}
+
+// GetTaskId returns __AgentTaskFinishCarriedInput.TaskId, and is useful for accessing the field via an interface.
+func (v *__AgentTaskFinishCarriedInput) GetTaskId() string { return v.TaskId }
+
+// GetResult returns __AgentTaskFinishCarriedInput.Result, and is useful for accessing the field via an interface.
+func (v *__AgentTaskFinishCarriedInput) GetResult() *AgentTaskResultInput { return v.Result }
 
 // __AgentTaskFinishInput is used internally by genqlient
 type __AgentTaskFinishInput struct {
@@ -180673,6 +181335,54 @@ func AgentTaskCancelInstructed(
 	return data_, err_
 }
 
+// The query executed by AgentTaskCarried.
+const AgentTaskCarried_Operation = `
+query AgentTaskCarried ($id: ID!) {
+	agentTask(ref: $id) {
+		id
+		result {
+			carriedWords
+			carriedBy {
+				... AgentTaskPartyFields
+			}
+		}
+	}
+}
+fragment AgentTaskPartyFields on AgentTaskParty {
+	id
+	kind
+	name
+	urn
+}
+`
+
+// cli#3761: the carried words and carrier of a finished task, read on their own for the same reason (`task get`
+// asks it only of a task that has a result, and takes a server that lacks the fields as having none).
+func AgentTaskCarried(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	id string,
+) (data_ *AgentTaskCarriedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentTaskCarried",
+		Query:  AgentTaskCarried_Operation,
+		Variables: &__AgentTaskCarriedInput{
+			Id: id,
+		},
+	}
+
+	data_ = &AgentTaskCarriedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by AgentTaskClearWaiting.
 const AgentTaskClearWaiting_Operation = `
 mutation AgentTaskClearWaiting ($taskRef: ID!) {
@@ -181824,6 +182534,164 @@ func AgentTaskFinish(
 	}
 
 	data_ = &AgentTaskFinishResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by AgentTaskFinishCarried.
+const AgentTaskFinishCarried_Operation = `
+mutation AgentTaskFinishCarried ($taskId: ID!, $result: AgentTaskResultInput!) {
+	finishAgentTask(taskRef: $taskId, result: $result) {
+		... AgentTaskFields
+		carried: result {
+			carriedWords
+			carriedBy {
+				... AgentTaskPartyFields
+			}
+		}
+	}
+}
+fragment AgentTaskFields on AgentTask {
+	priority
+	blocked
+	blockedBy(limit: 20, offset: 0) {
+		total
+		hasMore
+		items {
+			... AgentTaskDependencyFields
+		}
+	}
+	blocks(limit: 20, offset: 0) {
+		total
+		hasMore
+		items {
+			... AgentTaskDependencyFields
+		}
+	}
+	id
+	handle
+	taskNumber
+	appId
+	title
+	description
+	status
+	queued
+	waitingOnChildren
+	owner {
+		... AgentTaskPartyFields
+	}
+	assignee {
+		... AgentTaskPartyFields
+	}
+	assignedBy {
+		... AgentTaskPartyFields
+	}
+	createdBy {
+		... AgentTaskPartyFields
+	}
+	isProject
+	parentTaskId
+	tags
+	source
+	externalId
+	references {
+		kind
+		target
+		label
+	}
+	handBack {
+		code
+		text
+		handedBackAt
+	}
+	matchFailure {
+		reason
+		failedAt
+	}
+	startBy
+	finishBy
+	createdAt
+	updatedAt
+	startedAt
+	finishedAt
+	cancelledAt
+	closeSessionWhenDone
+	runSettings {
+		family
+		model
+		tier
+		effort
+	}
+	appliedRunSettings {
+		family
+		model
+		effort
+	}
+	requirements {
+		minTier
+		role
+		roles
+		teamWorkerId
+		familyIn
+		familyNotIn
+		modelGroupIn
+		modelGroupNotIn
+		excludeWorkerIds
+	}
+	result {
+		outcome
+		summary
+		evidence
+		workedFromRoleTaskRefs {
+			nodeId
+			urn
+			revision
+		}
+	}
+	properties
+}
+fragment AgentTaskPartyFields on AgentTaskParty {
+	id
+	kind
+	name
+	urn
+}
+fragment AgentTaskDependencyFields on AgentTask {
+	id
+	handle
+	title
+	status
+}
+`
+
+// cli#3761 (hadron-server#3672 / #6637, cor:agt:050:08, ruling 0241): a worker of the task's App that is not the
+// assignee finishes a task assigned to a PERSON by quoting that person's words. The words go in their own document,
+// and the shared AgentTaskFields stays as it was, so a server without the field still serves every other task
+// command; this one is refused before it runs, and finishes nothing. `carried` is the same result read back with the
+// words and the worker that carried them.
+func AgentTaskFinishCarried(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	taskId string,
+	result *AgentTaskResultInput,
+) (data_ *AgentTaskFinishCarriedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentTaskFinishCarried",
+		Query:  AgentTaskFinishCarried_Operation,
+		Variables: &__AgentTaskFinishCarriedInput{
+			TaskId: taskId,
+			Result: result,
+		},
+	}
+
+	data_ = &AgentTaskFinishCarriedResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

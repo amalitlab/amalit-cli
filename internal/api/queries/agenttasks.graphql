@@ -209,6 +209,30 @@ mutation AgentTaskFinish(
   }
 }
 
+# cli#3761 (hadron-server#3672 / #6637, cor:agt:050:08, ruling 0241): a worker of the task's App that is not the
+# assignee finishes a task assigned to a PERSON by quoting that person's words. The words go in their own document,
+# and the shared AgentTaskFields stays as it was, so a server without the field still serves every other task
+# command; this one is refused before it runs, and finishes nothing. `carried` is the same result read back with the
+# words and the worker that carried them.
+mutation AgentTaskFinishCarried(
+  $taskId: ID!
+  $result: AgentTaskResultInput!
+) {
+  finishAgentTask(taskRef: $taskId, result: $result) {
+    ...AgentTaskFields
+    carried: result { carriedWords carriedBy { ...AgentTaskPartyFields } }
+  }
+}
+
+# cli#3761: the carried words and carrier of a finished task, read on their own for the same reason (`task get`
+# asks it only of a task that has a result, and takes a server that lacks the fields as having none).
+query AgentTaskCarried($id: ID!) {
+  agentTask(ref: $id) {
+    id
+    result { carriedWords carriedBy { ...AgentTaskPartyFields } }
+  }
+}
+
 # @genqlient(for: "AgentTaskHandBackInput.text", omitempty: true)
 mutation AgentTaskHandBack(
   $taskRef: ID!

@@ -54,8 +54,13 @@ func spawnClearHelper(_ context.Context, _ clearRequest) (int, error) {
 }
 
 // pidAlive: the pid names a running process (a process of another user still exists, so EPERM counts; a zombie does
-// not where /proc says so: on macOS, which has no /proc, an unreaped zombie still reads as alive until the age rule).
-func pidAlive(pid int) bool {
+// not where /proc says so). On macOS, which has no /proc, an unreaped zombie still reads as alive until the age rule:
+// helperStands (reset_context_clear.go) calls a helper dead once its request is older than clearHelperDeadline
+// (15 minutes), whatever the process table says.
+func pidAlive(pid int) bool { return pidAliveIn(pid, "/proc") }
+
+// pidAliveIn is pidAlive with the process table's root named, so a test can stand in for /proc.
+func pidAliveIn(pid int, procRoot string) bool {
 	if pid <= 0 {
 		return false
 	}
@@ -64,8 +69,8 @@ func pidAlive(pid int) bool {
 		return false
 	}
 	// A process that has exited but not been reaped (no init that reaps, as in a container) still answers kill(0):
-	// where /proc says it is a zombie, it is not a running helper.
-	if raw, rerr := os.ReadFile(filepath.Join("/proc", strconv.Itoa(pid), "stat")); rerr == nil { // #nosec G304 -- /proc/<pid>/stat
+	// where /proc says it has exited, it is not a running helper.
+	if raw, rerr := os.ReadFile(filepath.Join(procRoot, strconv.Itoa(pid), "stat")); rerr == nil { // #nosec G304 -- /proc/<pid>/stat
 		if procStateIsDead(procStateOf(string(raw))) {
 			return false
 		}

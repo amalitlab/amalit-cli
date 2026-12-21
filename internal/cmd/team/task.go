@@ -1329,19 +1329,31 @@ Who may: `+taskAssignerDoc+`.`,
 // ---- finish ---------------------------------------------------------------
 
 func newCmdTeamTaskFinish(f *cmdutil.Factory) *cobra.Command {
-	var outcome, summary, evidence, findingsFile string
+	var outcome, summary, evidence, findingsFile, carriedWords string
 	var workedFrom []string
 	cmd := &cobra.Command{
 		Use:   "finish <taskId> --outcome <word>",
 		Short: "Finish a started task with its result",
-		Long: `Finish a STARTED task with its result: its assignee only.
+		Long: `Finish a STARTED task with its result: its assignee only, except that a worker of the task's App may finish a task assigned to a person by quoting that person's words with --carried-words.
 FINISHED is an end state, and the tasks it blocked stop waiting for it.
 
 --outcome is one word, up to 64 letters, digits, underscores, hyphens or dots,
 e.g. succeeded or failed. --summary (one line) and --evidence (a URL or node
 URN) are optional; they are the place for a written account of the work.
 
-Refusals: a PENDING task exits 5 ("start it first"): run ` + "`task start`" + `,
+--carried-words <text> finishes a task assigned to a PERSON as another worker of
+the task's App, with that person's words. The words are kept exactly as given and are required: blank is refused before anything is sent.
+The task keeps them with the worker that carried them, and both show on the
+receipt, on ` + "`task get`" + ` and in --json as result.carriedWords and result.carriedBy.
+A pending task is started and finished in that one act; a blocked one exits 5.
+A task assigned to a worker or to no one, and the words missing, exit 8
+(TASK_NOT_ASSIGNEE); the assignee giving words exits 2. A carried finish never
+activates a grant. --carried-words cannot be combined with --findings-file (exit 2,
+nothing sent). It needs a server released on or after ` + api.CarriedFinishServerFloor + `: an older
+one is refused with exit 2 and nothing is finished, while every other finish and
+read goes on working. Omitting the flag keeps the request and output as they were.
+
+Refusals: a PENDING task exits 5 ("start it first"; not so for a carried finish): run ` + "`task start`" + `,
 then finish. A review-seat task with no verdict recorded exits 5
 (SEAT_VERDICT_REQUIRED): record it with ` + "`coding pr verdict`" + ` while the task is
 started, then finish (a seat never bound, a superseded one, and outcome failed or
@@ -1391,7 +1403,8 @@ and in --json as result.workedFromRoleTaskRefs [{nodeId, urn, revision}].`,
 		Example: `  amalit team task finish AT0.7 --outcome succeeded --summary "Login redirect fixed" --evidence https://github.com/acme/app/pull/9
   amalit team task finish AT0.8 --outcome failed --summary "Cannot reproduce on staging"
   amalit team task finish AT0.7 --outcome changes-requested --findings-file findings.json
-  amalit team task finish AT0.9 --outcome succeeded --worked-from hrn:node:acme.com:eng-system:tasks:build-it --worked-from hrn:node:acme.com:eng-system:tasks:review-it`,
+  amalit team task finish AT0.9 --outcome succeeded --worked-from hrn:node:acme.com:eng-system:tasks:build-it --worked-from hrn:node:acme.com:eng-system:tasks:review-it
+  amalit team task finish AT0.12 --outcome succeeded --carried-words "Ship it, but not before the Friday freeze. - Ana"   # a person's task, with their words`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -1412,6 +1425,13 @@ and in --json as result.workedFromRoleTaskRefs [{nodeId, urn, revision}].`,
 			refs, err := workedFromRefs(workedFrom)
 			if err != nil {
 				return err
+			}
+			carried := cmd.Flags().Changed("carried-words")
+			if carried && strings.TrimSpace(carriedWords) == "" {
+				return exitcode.Newf(exitcode.Usage, "--carried-words: the person's words are required and may not be blank; nothing was sent")
+			}
+			if carried && cmd.Flags().Changed("findings-file") {
+				return exitcode.Newf(exitcode.Usage, "--carried-words cannot be combined with --findings-file; nothing was sent")
 			}
 			var findings []*gen.AgentTaskFindingInput
 			withFindings := cmd.Flags().Changed("findings-file")
@@ -1435,14 +1455,36 @@ and in --json as result.workedFromRoleTaskRefs [{nodeId, urn, revision}].`,
 				WorkedFromRoleTaskRefs: refs,
 			}
 			mctx, sink := api.WithWarningSink(ctx)
-			resp, err := gen.AgentTaskFinish(mctx, client, taskId, &result)
-			if err != nil {
-				return mapTaskError(err)
+			var fields gen.AgentTaskFields
+			var carriedBy *taskPartyDTO
+			var carriedText *string
+			if carried {
+				// Exactly as given: the words are the person's, not ours to trim. Their own document, so an older
+				// server refuses this one and nothing else (cli#3761).
+				result.CarriedWords = &carriedWords
+				resp, err := gen.AgentTaskFinishCarried(mctx, client, taskId, &result)
+				if err != nil {
+					if api.IsCarriedFinishUnsupported(err) {
+						return exitcode.Newf(exitcode.Usage, "this server does not support finishing a task with a person's words (--carried-words) yet (it needs server %s or later); nothing was finished", api.CarriedFinishServerFloor)
+					}
+					return mapFinishError(err)
+				}
+				fields = resp.FinishAgentTask.AgentTaskFields
+				if c := resp.FinishAgentTask.Carried; c != nil {
+					carriedText, carriedBy = c.CarriedWords, partyDTO(c.CarriedBy)
+				}
+			} else {
+				resp, err := gen.AgentTaskFinish(mctx, client, taskId, &result)
+				if err != nil {
+					return mapFinishError(err)
+				}
+				fields = resp.FinishAgentTask.AgentTaskFields
 			}
-			task, err := taskDTOFromWrite(resp.FinishAgentTask.AgentTaskFields)
+			task, err := taskDTOFromWrite(fields)
 			if err != nil {
 				return err
 			}
+			setCarried(task.Result, carriedText, carriedBy)
 			return writeTaskMutation(f, task, taskWarningsFor(sink, "finishAgentTask"), func(w io.Writer) error {
 				out := ""
 				if task.Result != nil {
@@ -1456,16 +1498,26 @@ and in --json as result.workedFromRoleTaskRefs [{nodeId, urn, revision}].`,
 						return err
 					}
 				}
+				if err := carriedLines(w, task.Result, "  "); err != nil {
+					return err
+				}
 				return workedFromLines(w, task.Result, "  ")
 			})
 		},
 	}
+	cmd.Flags().StringVar(&carriedWords, "carried-words", "", "finish a task assigned to a person with their words, quoted exactly (required and not blank; needs a server from "+api.CarriedFinishServerFloor+")")
 	cmd.Flags().StringVar(&outcome, "outcome", "", "one-word result, e.g. succeeded or failed (required)")
 	cmd.Flags().StringVar(&summary, "summary", "", "one-line result summary")
 	cmd.Flags().StringVar(&evidence, "evidence", "", "URL or node URN backing the result")
 	cmd.Flags().StringVar(&findingsFile, "findings-file", "", "JSON findings array file, or - for piped stdin (needs a server from 2026-11-24)")
 	cmd.Flags().StringArrayVar(&workedFrom, "worked-from", nil, "role task node id or URN you followed; repeat for each, at most 10 (live, runnable, readable, no repeats)")
 	return cmd
+}
+
+// mapFinishError is mapTaskError for a finish: a refusal for not being the assignee also names the carried finish,
+// the one way a worker that is not the assignee may finish a task (a person's, with their words).
+func mapFinishError(err error) error {
+	return mapTaskErrorHint(err, "TASK_NOT_ASSIGNEE", "to finish a task assigned to a person as another worker of the App, quote their words with --carried-words (see `task finish --help`)")
 }
 
 // maxWorkedFrom is the server's cap on workedFromRoleTaskRefs (cor:agt:050:30).

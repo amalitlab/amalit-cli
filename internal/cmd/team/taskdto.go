@@ -64,6 +64,11 @@ type taskResultDTO struct {
 	// WorkedFromRoleTaskRefs (cli#2514, hadron-server#4414) are the role tasks the assignee followed, as the
 	// server stored them. omitempty: a result finished without any keeps the shape it always had.
 	WorkedFromRoleTaskRefs []taskRoleTaskRefDTO `json:"workedFromRoleTaskRefs,omitempty"`
+	// CarriedWords and CarriedBy (cli#3761, ruling 0241) are the person's words as the carrying worker quoted them,
+	// and that worker, when a worker of the App finished a task assigned to a person. omitempty: every other result
+	// keeps the shape it always had.
+	CarriedWords *string       `json:"carriedWords,omitempty"`
+	CarriedBy    *taskPartyDTO `json:"carriedBy,omitempty"`
 }
 
 // taskRoleTaskRefDTO is one stored role-task reference: the node, its URN and the revision it was at.
@@ -278,6 +283,41 @@ func workedFromLines(w io.Writer, r *taskResultDTO, indent string) error {
 		}
 	}
 	return nil
+}
+
+// setCarried records the carried words and the carrier on a result. A result without words (the server answers null,
+// and blank is none) keeps its shape.
+func setCarried(r *taskResultDTO, words *string, by *taskPartyDTO) {
+	if r == nil || words == nil || *words == "" {
+		return
+	}
+	r.CarriedWords = words
+	r.CarriedBy = by
+}
+
+// carriedLines renders the carried words for a human, as the person said them and under the worker that carried them;
+// nothing when there are none. Controls are neutralised, --json keeps the words exactly.
+func carriedLines(w io.Writer, r *taskResultDTO, indent string) error {
+	if r == nil || r.CarriedWords == nil {
+		return nil
+	}
+	who := "(unnamed)"
+	if p := r.CarriedBy; p != nil {
+		switch {
+		case p.Name != nil && *p.Name != "":
+			who = output.SafeCell(*p.Name)
+		case p.Urn != nil && *p.Urn != "":
+			who = output.SafeCell(*p.Urn)
+		default:
+			who = output.SafeCell(p.ID)
+		}
+		who += " (" + strings.ToLower(output.SafeCell(p.Kind)) + ")"
+	}
+	if _, err := fmt.Fprintf(w, "%scarried by: %s, with the person's words:\n", indent, who); err != nil {
+		return err
+	}
+	_, err := fmt.Fprintf(w, "%s  %s\n", indent, output.SafeBlock(*r.CarriedWords, 20000, indent+"  "))
+	return err
 }
 
 // roleTaskRefsInvalidMessage is the one answer for every refused --worked-from reference: the server gives the
@@ -606,7 +646,11 @@ var taskErrorCodes = []string{
 // mapTaskError is api.MapError for the task commands: the server owns range,
 // state, authority and cycle decisions, so its public code is preserved beside
 // the mapped message, and the human message is made terminal-safe.
-func mapTaskError(err error) error {
+func mapTaskError(err error) error { return mapTaskErrorHint(err, "", "") }
+
+// mapTaskErrorHint is mapTaskError that, when the server answered hintCode, ends the refusal with hint: a fixed
+// sentence of ours naming the way through (cli#3761: the finish refusal for a stranger names --carried-words).
+func mapTaskErrorHint(err error, hintCode, hint string) error {
 	mapped := api.MapError(err)
 	if mapped == nil {
 		return nil
@@ -635,6 +679,9 @@ func mapTaskError(err error) error {
 		}
 		if prefix != "" {
 			inner = fmt.Errorf("%s: %w", prefix, inner)
+		}
+		if hintCode != "" && api.HasErrorCode(err, hintCode) {
+			inner = fmt.Errorf("%w — %s", inner, hint)
 		}
 		return &exitcode.CodedError{Code: coded.Code, Err: safeTaskError{inner}}
 	}
