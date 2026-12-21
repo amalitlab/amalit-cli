@@ -56,11 +56,13 @@ func TestStringSliceSortFlagsReportsThem4202(t *testing.T) {
 	persistent.PersistentFlags().StringSliceVar(&s, "sort", nil, "")
 	array := &cobra.Command{Use: "array"}
 	array.Flags().StringArrayVar(&s, "sort", nil, "")
-	group.AddCommand(local, persistent, array)
+	named := &cobra.Command{Use: "named"}
+	named.Flags().StringSliceVar(&s, "sort-by", nil, "")
+	group.AddCommand(local, named, persistent, array)
 	root.AddCommand(group)
 
 	bad, seen := stringSliceSortFlags(root)
-	if want := []string{"x group local", "x group persistent"}; !reflect.DeepEqual(bad, want) || seen != 3 {
-		t.Errorf("bad = %v (seen %d), want %v (seen 3)", bad, seen, want)
+	if want := []string{"x group local", "x group named", "x group persistent"}; !reflect.DeepEqual(bad, want) || seen != 4 {
+		t.Errorf("bad = %v (seen %d), want %v (seen 4)", bad, seen, want)
 	}
 }
