@@ -20,7 +20,8 @@ import (
 )
 
 // edgeWarningDTO is one warning as --json shows it. EdgeURN has no omitempty:
-// null says the server named no link.
+// null says the server named no link, and an empty edgeUrn counts as none
+// (cli#4246).
 type edgeWarningDTO struct {
 	Code    string  `json:"code"`
 	Text    string  `json:"text"`
@@ -39,7 +40,11 @@ type edgeAddDTO struct {
 func edgeWarningsFor(sink *api.WarningSink, key string) []edgeWarningDTO {
 	out := []edgeWarningDTO{}
 	for _, w := range sink.For(key) {
-		out = append(out, edgeWarningDTO{Code: w.Code, Text: w.Text, EdgeURN: w.EdgeURN})
+		urn := w.EdgeURN
+		if urn != nil && *urn == "" {
+			urn = nil
+		}
+		out = append(out, edgeWarningDTO{Code: w.Code, Text: w.Text, EdgeURN: urn})
 	}
 	return out
 }
