@@ -421,7 +421,8 @@ reason, free workers ranked after the pick as eligible, and, with --batch-file
 position the real call would be refused. It checks only the fields that decide
 the match (roles, family, tier, names, assignee, blockers), not the title or
 references. The answer is a snapshot: a real create a moment later can pick
-another worker. A server without the match preview refuses it; nothing is created.
+another worker. Exit 0 whatever the answer: in --json, pick is null when nobody
+would match. A server without the match preview refuses it; nothing is created.
 
 Several at once: --batch-file <path|-> creates 1 to 25 tasks in one call, all or
 none (a path, or - for piped stdin). The file is a JSON array; each item is
@@ -484,6 +485,14 @@ warnings list.` + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
 			return cobra.ExactArgs(1)(cmd, args)
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if dryRun {
+				// cli#3820: a dry run writes nothing, so a flag that only matters to a write is refused first.
+				for _, name := range []string{"schedule", "instruction"} {
+					if cmd.Flags().Changed(name) {
+						return exitcode.Newf(exitcode.Usage, "--dry-run does not combine with --%s: a dry run writes nothing", name)
+					}
+				}
+			}
 			if cmd.Flags().Changed("batch-file") && cmd.Flags().Changed("instruction") {
 				return errNoTaskInstructionForBatch
 			}
@@ -726,20 +735,17 @@ warnings list.` + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
 				}
 			}
 			if dryRun {
-				// cli#3820: the preview reads; it never creates. These flags only matter to a write.
-				for _, name := range []string{"schedule", "instruction"} {
-					if cmd.Flags().Changed(name) {
-						return exitcode.Newf(exitcode.Usage, "--dry-run does not combine with --%s: a dry run writes nothing", name)
-					}
-				}
 				if input.AppRef == nil {
 					return exitcode.Newf(exitcode.Usage, "--dry-run needs the App the task would be created in: pass --app or run in a bound worktree")
 				}
-				item, err := dryRunItemFromInput(&input)
+				item, ask, err := dryRunItemFromInput(&input)
 				if err != nil {
 					return err
 				}
-				return runTaskDryRun(ctx, f, *input.AppRef, nil, []*gen.PreviewAgentTaskMatchItemInput{item}, mapTaskError)
+				for _, name := range dryRunIgnoredFlags(cmd) {
+					fmt.Fprintf(f.IOStreams.ErrOut, "note: --%s has no effect on a dry run (it does not decide the match)\n", name)
+				}
+				return runTaskDryRun(ctx, f, *input.AppRef, nil, []*gen.PreviewAgentTaskMatchItemInput{item}, []dryRunAsk{ask}, mapTaskError)
 			}
 			mctx, sink := api.WithWarningSink(ctx)
 			var fields gen.AgentTaskFields
@@ -917,7 +923,7 @@ warnings list.` + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
 	cmd.Flags().BoolVar(&noCloseSession, "no-close-session", false, "finishing or cancelling does not ask the assignee to end its worker session (the default)")
 	cmd.Flags().StringVar(&properties, "properties", "", "the task's own JSON object, or @file")
 	cmd.Flags().StringVar(&batchFile, "batch-file", "", "create 1-25 tasks in one call from a JSON array of {task, blockedByPositions} items (a path, or - for piped stdin); not with the single-create flags")
-	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "ask who the matcher would pick, and why each other worker is out, without creating anything (a read; works with --batch-file and --distinct-assignees; the answer is a snapshot)")
+	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "show who the matcher would pick, without creating anything")
 	cmd.Flags().BoolVar(&distinctAssignees, "distinct-assignees", false, "with --batch-file: every task that asks for a match goes to a different worker; any failed match refuses the whole call, naming the task and the reason")
 	return cmd
 }
