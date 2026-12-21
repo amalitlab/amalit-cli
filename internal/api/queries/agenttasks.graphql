@@ -1614,6 +1614,11 @@ mutation TeamStallScheduleSetNoWaiting($appRef: ID!, $input: AgentTaskStallSched
 # Read-only: the server answers who the matcher would pick for each task and why
 # every other candidate is out, and writes nothing. $distinctAssignees is
 # omitempty like the create's, so an unset flag sends no key at all.
+# @genqlient(for: "PreviewAgentTaskMatchItemInput.blockedBy", omitempty: true)
+# @genqlient(for: "PreviewAgentTaskMatchItemInput.blockedByPositions", omitempty: true)
+# @genqlient(for: "PreviewAgentTaskMatchItemInput.closeSessionWhenDone", omitempty: true)
+# @genqlient(for: "PreviewAgentTaskMatchItemInput.parentTaskRef", omitempty: true)
+# @genqlient(for: "PreviewAgentTaskMatchItemInput.priority", omitempty: true)
 query AgentTaskMatchPreview(
   $appRef: ID!
   # @genqlient(omitempty: true)
