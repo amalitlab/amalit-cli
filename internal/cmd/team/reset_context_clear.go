@@ -200,7 +200,7 @@ func recordClearResult(loc bindingLoc) func(resetStatus) error {
 				if req.Checkpoint != "" {
 					st.Checkpoint = req.Checkpoint
 				}
-			} else if prev, perr := readStatusFile(loc); perr == nil && prev.StartedAt.After(st.StartedAt) {
+			} else if prev, perr := readHelperRecord(loc); perr == nil && prev.StartedAt.After(st.StartedAt) {
 				// The newer helper already finished and removed its request: its record stands.
 				return nil
 			}
@@ -281,8 +281,9 @@ func readClearRequest(loc bindingLoc) (clearRequest, bool, error) {
 	return req, true, nil
 }
 
-// readStatusFile is the helper's record as written, with no reading of the request.
-func readStatusFile(loc bindingLoc) (resetStatus, error) {
+// readHelperRecord is the helper's record as written, with no reading of the request (readResetStatus is what
+// became of the last clear: the request first, then this record).
+func readHelperRecord(loc bindingLoc) (resetStatus, error) {
 	raw, err := os.ReadFile(filepath.Join(loc.dir, resetStatusFile)) // #nosec G304 -- beside the binding
 	if err != nil {
 		return resetStatus{}, err
@@ -555,3 +556,8 @@ func printResetStatus(ctx context.Context, f *cmdutil.Factory) error {
 		return e
 	})
 }
+
+// readClearRequest and readHelperRecord on the handle: the same reads, for a caller that holds the lock.
+func (h cacheHandle) readClearRequest() (clearRequest, bool, error) { return readClearRequest(h.loc) }
+
+func (h cacheHandle) readHelperRecord() (resetStatus, error) { return readHelperRecord(h.loc) }

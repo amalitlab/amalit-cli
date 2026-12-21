@@ -130,3 +130,6 @@ func procStateOf(stat string) byte {
 
 // procStateIsDead: the process has exited (Z zombie, X dead; x is the pre-3.14 kernels' dead).
 func procStateIsDead(st byte) bool { return st == 'Z' || st == 'X' || st == 'x' }
+
+// pidAliveIn is pidAlive with the process table's root named, so a test can stand in for /proc.
+func pidAliveIn(pid int, _ string) bool { return pidAlive(pid) }
