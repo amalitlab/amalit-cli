@@ -213,9 +213,9 @@ role it has now: the request carries no role, so a role changed in the meantime
 is not overwritten.
 
 ` + endTimeHelp + `
-Without --role this needs a server that treats the role as optional (hadron-server#7258);
-an older server refuses the call, and then --role (the role the share has) is
-the way to change the end time.`,
+Without --role this needs a server that treats the role as optional; an older
+server refuses the call, and then --role (the role the share has) is the way to
+change the end time.`,
 		Example: `  amalit memory share set-role hrn:mem:jane:notes --grantee usr_789 --role writer
   amalit memory share set-role hrn:mem:jane:notes --grantee usr_789 --ends-at 2027-01-31T17:00:00Z
   amalit memory share set-role hrn:mem:jane:notes --grantee usr_789 --clear-ends-at

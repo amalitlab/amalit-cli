@@ -111,7 +111,7 @@ section between the markers.
 | `memory share create` |  |  | y | #1051 | a4ce159516eb |  | unread |  |
 | `memory share list` | ls |  | y | #1051 | e39ff0e2dbf2 |  | unread |  |
 | `memory share rm` | revoke, delete |  | y | #1051 | cba00defc01a | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory share set-role` |  |  | y | #1051 | 777bba802ead |  | unread |  |
+| `memory share set-role` |  |  | y | #1051 | 6932569ea408 |  | unread |  |
 | `memory subscription` | subscriptions, sub |  | y | #1051 | 9c865ea88812 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
 | `memory subscription create` |  |  | y | #1051 | 77d84d1b4f8a | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
 | `memory subscription list` | ls |  | y | #1051 | aef7b41e804f | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
