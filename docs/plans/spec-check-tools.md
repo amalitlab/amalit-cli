@@ -96,7 +96,7 @@ reproducible). It reads two lexical shapes in every non-test `src/mcp` module â€
 opener, and subtracts that disabled set from the **MCP** registry before the runner
 union. The runner tool `hadron_task_create` therefore stays, through the runner
 registry. A registration is only the first argument of `server.tool(` (cli#4266),
-which may be on the next line; no other quoted name is read as registered.
+which may be on the next line with code (cli#4291); no other quoted name is read as registered.
 
 The generator refuses (exit 2) when the helper is not found or disables nothing, so a
 rename or reversal on the server fails the nightly drift check instead of silently
