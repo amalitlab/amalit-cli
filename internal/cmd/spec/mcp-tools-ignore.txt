@@ -1,6 +1,6 @@
-# Known hadron_* identifiers that are NOT tools but legitimately appear in spec
+# Known hadron_* / amalit_* identifiers that are NOT tools but legitimately appear in spec
 # prose — so `amalit spec check-tools` must not flag them. HAND-MAINTAINED (not
-# generated): add an entry, with a reason, when a real non-tool hadron_* token
+# generated): add an entry, with a reason, when a real non-tool token
 # is a false positive. Keep it minimal — a genuinely-unregistered tool reference
 # should be fixed in the spec, not silenced here.
 #
@@ -10,6 +10,7 @@
 # name is listed here instead of being flagged. The list is global: a future spec
 # that cites one of these as a LIVE tool is not flagged either (known residual).
 #
+# An entry covers both prefixes: hadron_x also ignores amalit_x (cli#4250).
 # Blank lines and #-comments are ignored; one identifier per line.
 
 hadron_token      # the web sign-in cookie (cor:aut) — a credential, not a tool

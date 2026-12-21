@@ -169,7 +169,7 @@ schema-check:
 # hadron-server checkout — the union of the MCP + runner tool registries that
 # `amalit spec check-tools` embeds. Regenerate whenever server tools are added,
 # removed, or renamed. The hand-maintained internal/cmd/spec/mcp-tools-ignore.txt
-# (known non-tool hadron_* identifiers) is separate and NOT touched here.
+# (known non-tool hadron_* / amalit_* identifiers) is separate and NOT touched here.
 # Same redirect hazard as `schema`, and found by looking rather than by being
 # bitten: a failing generator here emptied the manifest `spec check-tools`
 # embeds, which would then report every server tool as missing.
