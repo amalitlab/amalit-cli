@@ -738,14 +738,14 @@ warnings list.` + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
 				if input.AppRef == nil {
 					return exitcode.Newf(exitcode.Usage, "--dry-run needs the App the task would be created in: pass --app or run in a bound worktree")
 				}
-				item, matched, err := dryRunItemFromInput(&input)
+				item, ask, err := dryRunItemFromInput(&input)
 				if err != nil {
 					return err
 				}
 				for _, name := range dryRunIgnoredFlags(cmd) {
 					fmt.Fprintf(f.IOStreams.ErrOut, "note: --%s has no effect on a dry run (it does not decide the match)\n", name)
 				}
-				return runTaskDryRun(ctx, f, *input.AppRef, nil, []*gen.PreviewAgentTaskMatchItemInput{item}, []bool{matched}, mapTaskError)
+				return runTaskDryRun(ctx, f, *input.AppRef, nil, []*gen.PreviewAgentTaskMatchItemInput{item}, []dryRunAsk{ask}, mapTaskError)
 			}
 			mctx, sink := api.WithWarningSink(ctx)
 			var fields gen.AgentTaskFields

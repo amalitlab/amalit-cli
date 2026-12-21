@@ -8,5 +8,6 @@ Design as built. Server half: hadron-server#6431 (the issue) and #6633 (the merg
 - `--schedule` and `--instruction` are write-only and exit 2 with `--dry-run`. `TEAM_READ_BUSY` exits 7. A server without the query exits 2 saying nothing was created.
 - Reasons "another role" and "no open session" are not printed: they do not exist (the spec review's deltas on the issue); an unbound worker with no host is `NO_FAMILY`, and a launchable one is a pick that `needsHostStart`.
 - Whether the create would match at all: the preview has no `match` field, so each item carries `matchRequested` (the task's `match: true`); when false the text says a real create leaves the task unassigned for the automatic match, and the pick is who that match would pick.
-- Exit status: 0 whatever the answer; `pick` is null in `--json` when nobody would match. Text glosses each reason code; `--json` keeps the bare code.
-- Flags that do not decide the match (`--start-by`, `--tag`, ...) are named on stderr as ignored.
+- Exit status: 0 whatever the answer; `pick` is null in `--json` when nobody would match. Text glosses each skip reason in the schema's enum and each documented failure reason (a test pins both); `--json` keeps the bare code.
+- Flags that do not decide the match (`--start-by`, `--tag`, ...) are named on stderr as ignored; a test requires every `task create` flag to be classified.
+- Known limit: the preview is a query, so it carries no worker session, and a bound worker's child-task preview (`parentTaskRef`) is refused `TASK_NOT_ASSIGNEE` though the create is not. Open: cli#4310.
