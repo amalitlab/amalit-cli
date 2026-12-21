@@ -34193,6 +34193,21 @@ func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTempl
 	return v.TickerFields.RegisterTaskLoc
 }
 
+// GetEventReasons returns ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) GetEventReasons() []string {
+	return v.TickerFields.EventReasons
+}
+
+// GetEventTag returns ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) GetEventTag() *string {
+	return v.TickerFields.EventTag
+}
+
+// GetEventAssigneeRole returns ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) GetEventAssigneeRole() *string {
+	return v.TickerFields.EventAssigneeRole
+}
+
 func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -34258,6 +34273,12 @@ type __premarshalApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTic
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) MarshalJSON() ([]byte, error) {
@@ -34291,6 +34312,9 @@ func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTempl
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -34489,6 +34513,21 @@ func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentT
 	return v.TickerFields.RegisterTaskLoc
 }
 
+// GetEventReasons returns ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) GetEventReasons() []string {
+	return v.TickerFields.EventReasons
+}
+
+// GetEventTag returns ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) GetEventTag() *string {
+	return v.TickerFields.EventTag
+}
+
+// GetEventAssigneeRole returns ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) GetEventAssigneeRole() *string {
+	return v.TickerFields.EventAssigneeRole
+}
+
 func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -34554,6 +34593,12 @@ type __premarshalApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApp
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) MarshalJSON() ([]byte, error) {
@@ -34587,6 +34632,9 @@ func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentT
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -48359,6 +48407,8 @@ type ConversationHistoryChatHistoryChatMessage struct {
 	Role      string `json:"role"`
 	Content   string `json:"content"`
 	CreatedAt string `json:"createdAt"`
+	// #7051: set when an organization App's key sent this message for a person, with no one signed in. Null on a message a signed-in person sent and on one the platform wrote (a runChatTurn reply).
+	SentByApp *ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp `json:"sentByApp"`
 }
 
 // GetSeq returns ConversationHistoryChatHistoryChatMessage.Seq, and is useful for accessing the field via an interface.
@@ -48372,6 +48422,32 @@ func (v *ConversationHistoryChatHistoryChatMessage) GetContent() string { return
 
 // GetCreatedAt returns ConversationHistoryChatHistoryChatMessage.CreatedAt, and is useful for accessing the field via an interface.
 func (v *ConversationHistoryChatHistoryChatMessage) GetCreatedAt() string { return v.CreatedAt }
+
+// GetSentByApp returns ConversationHistoryChatHistoryChatMessage.SentByApp, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryChatHistoryChatMessage) GetSentByApp() *ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp {
+	return v.SentByApp
+}
+
+// ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp includes the requested fields of the GraphQL type ChatSentByApp.
+// The GraphQL type's documentation follows.
+//
+// #7051 (QPX answered B): the mark on a chat message an App's key wrote for a person: the App that sent it and the person
+// it acted for. The person is not the message's author: createdBy stays empty. Written by the server only, never by a client,
+// and it carries no key id.
+type ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp struct {
+	AppId     string `json:"appId"`
+	ForUserId string `json:"forUserId"`
+}
+
+// GetAppId returns ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp.AppId, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp) GetAppId() string {
+	return v.AppId
+}
+
+// GetForUserId returns ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp.ForUserId, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp) GetForUserId() string {
+	return v.ForUserId
+}
 
 // ConversationHistoryResponse is returned by ConversationHistory on success.
 type ConversationHistoryResponse struct {
@@ -48412,6 +48488,105 @@ type ConversationHistoryResponse struct {
 func (v *ConversationHistoryResponse) GetChatHistory() []*ConversationHistoryChatHistoryChatMessage {
 	return v.ChatHistory
 }
+
+// ConversationHistoryUnmarkedChatHistoryChatMessage includes the requested fields of the GraphQL type ChatMessage.
+// The GraphQL type's documentation follows.
+//
+// One chat message in history, as returned by chatHistory.
+type ConversationHistoryUnmarkedChatHistoryChatMessage struct {
+	Seq       *int   `json:"seq"`
+	Role      string `json:"role"`
+	Content   string `json:"content"`
+	CreatedAt string `json:"createdAt"`
+}
+
+// GetSeq returns ConversationHistoryUnmarkedChatHistoryChatMessage.Seq, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryUnmarkedChatHistoryChatMessage) GetSeq() *int { return v.Seq }
+
+// GetRole returns ConversationHistoryUnmarkedChatHistoryChatMessage.Role, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryUnmarkedChatHistoryChatMessage) GetRole() string { return v.Role }
+
+// GetContent returns ConversationHistoryUnmarkedChatHistoryChatMessage.Content, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryUnmarkedChatHistoryChatMessage) GetContent() string { return v.Content }
+
+// GetCreatedAt returns ConversationHistoryUnmarkedChatHistoryChatMessage.CreatedAt, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryUnmarkedChatHistoryChatMessage) GetCreatedAt() string { return v.CreatedAt }
+
+// ConversationHistoryUnmarkedResponse is returned by ConversationHistoryUnmarked on success.
+type ConversationHistoryUnmarkedResponse struct {
+	// Message history for a saved chat. Returns plain role/content pairs
+	// suitable for feeding back into an LLM.
+	//
+	// limit bounds the transcript to its MOST RECENT messages (default 20),
+	// and they are returned oldest-first. Stated because it was not: the window
+	// used to be taken from the other end, so a chat longer than the limit
+	// returned its opening forever (#1111), and a client author had no written
+	// contract to check that against. Contract: cor:cht:050:01.
+	//
+	// beforeSeq (#1116) pages BACKWARD: only messages with seq strictly LESS
+	// than it are considered, and the window then returns the newest "limit"
+	// of those -- the page immediately preceding the cursor, still oldest-first.
+	// It is the mirror of teamChatMessages' sinceSeq: pass the OLDEST seq you
+	// hold, as you would pass the newest to page forward. Omit it for the tail.
+	//
+	// There is no total -- the field returns the page and nothing else. A
+	// page SHORTER than the limit is a truthful end-of-data under that cursor,
+	// and only here: this resolver applies every filter inside the query and
+	// never drops a row after the database take, so the take IS the page. Do
+	// not carry the same-looking inference to reads that overfetch and
+	// post-filter; there a short page can still mean rows were removed.
+	// Two boundaries worth knowing before you build on it:
+	// - A message with NO seq is older than every numbered one
+	// (cor:cht:050:02), so every cursor includes such messages. They are
+	// reachable, but they cannot themselves BE a cursor -- a legacy chat
+	// holding more counterless messages than one page cannot be paged
+	// through them. Only pre-#919 transcripts are affected.
+	// - seq is unique going forward but NOT on pre-#919 rows. Where two
+	// legacy messages share a seq, a cursor at that value excludes both,
+	// so paging can skip the sibling. See #992 for the underlying gap.
+	ChatHistory []*ConversationHistoryUnmarkedChatHistoryChatMessage `json:"chatHistory"`
+}
+
+// GetChatHistory returns ConversationHistoryUnmarkedResponse.ChatHistory, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryUnmarkedResponse) GetChatHistory() []*ConversationHistoryUnmarkedChatHistoryChatMessage {
+	return v.ChatHistory
+}
+
+// ConversationMarkAppApp includes the requested fields of the GraphQL type App.
+// The GraphQL type's documentation follows.
+//
+// A runtime caller identity owned by exactly one Organization or User. It owns
+// long-lived App Keys and installs Agents through the AppAgent N:M join: one
+// App may install many Agents, and one Agent may be installed in many Apps.
+// The singular agentId / agent fields below are soft-deprecated convenience
+// reads of the first install, not a direct foreign key.
+//
+// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
+// AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
+// identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
+// surfaces, sweepMode and attachedMemories are nullable. The owner and an owner-role member keep their own reads.
+type ConversationMarkAppApp struct {
+	Name string `json:"name"`
+}
+
+// GetName returns ConversationMarkAppApp.Name, and is useful for accessing the field via an interface.
+func (v *ConversationMarkAppApp) GetName() string { return v.Name }
+
+// ConversationMarkAppResponse is returned by ConversationMarkApp on success.
+type ConversationMarkAppResponse struct {
+	// Fetch an App (member of the App's org, or platform ADMIN — the myApps
+	// exposure bar; #473 relaxed this from org ADMIN for read parity with the
+	// list).
+	//
+	// 'ref' accepts the entity's ID or URN.
+	App *ConversationMarkAppApp `json:"app"`
+}
+
+// GetApp returns ConversationMarkAppResponse.App, and is useful for accessing the field via an interface.
+func (v *ConversationMarkAppResponse) GetApp() *ConversationMarkAppApp { return v.App }
 
 // CorrectUsageCostsCorrectUsageCostsCorrectUsageCostsResult includes the requested fields of the GraphQL type CorrectUsageCostsResult.
 type CorrectUsageCostsCorrectUsageCostsCorrectUsageCostsResult struct {
@@ -58293,6 +58468,17 @@ func (v *CreateTickerCreateTicker) GetRegisterTaskLoc() *string {
 	return v.TickerFields.RegisterTaskLoc
 }
 
+// GetEventReasons returns CreateTickerCreateTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *CreateTickerCreateTicker) GetEventReasons() []string { return v.TickerFields.EventReasons }
+
+// GetEventTag returns CreateTickerCreateTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *CreateTickerCreateTicker) GetEventTag() *string { return v.TickerFields.EventTag }
+
+// GetEventAssigneeRole returns CreateTickerCreateTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *CreateTickerCreateTicker) GetEventAssigneeRole() *string {
+	return v.TickerFields.EventAssigneeRole
+}
+
 func (v *CreateTickerCreateTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -58358,6 +58544,12 @@ type __premarshalCreateTickerCreateTicker struct {
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *CreateTickerCreateTicker) MarshalJSON() ([]byte, error) {
@@ -58391,6 +58583,9 @@ func (v *CreateTickerCreateTicker) __premarshalJSON() (*__premarshalCreateTicker
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -61500,6 +61695,8 @@ type DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReason s
 	// 0, or the alarm chain position woken.
 	ChainIndex int           `json:"chainIndex"`
 	Event      TaskWakeEvent `json:"event"`
+	// #6311 — for EVENT, the event type the subscription names, e.g. task.finished or assignment.matched; null for every other event. A code only: never the event's text (hrn:node:hadronmemory.com:specs:cor:agt:080:23).
+	EventType *string `json:"eventType"`
 	// The task's id (for CHILD_FINISHED and CHILD_CANCELLED, the child's).
 	Id string `json:"id"`
 	// The task's handle, e.g. AT3.405: an alias for the id, printed first in the nudge (hrn:node:hadronmemory.com:specs:cor:agt:050:01).
@@ -61525,6 +61722,11 @@ func (v *DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReas
 // GetEvent returns DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReason.Event, and is useful for accessing the field via an interface.
 func (v *DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReason) GetEvent() TaskWakeEvent {
 	return v.Event
+}
+
+// GetEventType returns DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReason.EventType, and is useful for accessing the field via an interface.
+func (v *DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReason) GetEventType() *string {
+	return v.EventType
 }
 
 // GetId returns DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReason.Id, and is useful for accessing the field via an interface.
@@ -62317,6 +62519,8 @@ type DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTaskDueTaskReason struct {
 	// The task's title, for the nudge text.
 	Title string        `json:"title"`
 	Event TaskWakeEvent `json:"event"`
+	// #6311 — for EVENT, the event type the subscription names, e.g. task.finished or assignment.matched; null for every other event. A code only: never the event's text (hrn:node:hadronmemory.com:specs:cor:agt:080:23).
+	EventType *string `json:"eventType"`
 	// 0, or the alarm chain position woken.
 	ChainIndex int `json:"chainIndex"`
 	// The event delivered; acknowledging the wake records delivery on it.
@@ -62341,6 +62545,11 @@ func (v *DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTaskDueTaskReason) GetTi
 // GetEvent returns DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTaskDueTaskReason.Event, and is useful for accessing the field via an interface.
 func (v *DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTaskDueTaskReason) GetEvent() TaskWakeEvent {
 	return v.Event
+}
+
+// GetEventType returns DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTaskDueTaskReason.EventType, and is useful for accessing the field via an interface.
+func (v *DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTaskDueTaskReason) GetEventType() *string {
+	return v.EventType
 }
 
 // GetChainIndex returns DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTaskDueTaskReason.ChainIndex, and is useful for accessing the field via an interface.
@@ -70241,6 +70450,15 @@ func (v *GetTickerTicker) GetTickCode() string { return v.TickerFields.TickCode 
 // GetRegisterTaskLoc returns GetTickerTicker.RegisterTaskLoc, and is useful for accessing the field via an interface.
 func (v *GetTickerTicker) GetRegisterTaskLoc() *string { return v.TickerFields.RegisterTaskLoc }
 
+// GetEventReasons returns GetTickerTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *GetTickerTicker) GetEventReasons() []string { return v.TickerFields.EventReasons }
+
+// GetEventTag returns GetTickerTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *GetTickerTicker) GetEventTag() *string { return v.TickerFields.EventTag }
+
+// GetEventAssigneeRole returns GetTickerTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *GetTickerTicker) GetEventAssigneeRole() *string { return v.TickerFields.EventAssigneeRole }
+
 func (v *GetTickerTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -70306,6 +70524,12 @@ type __premarshalGetTickerTicker struct {
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *GetTickerTicker) MarshalJSON() ([]byte, error) {
@@ -70339,6 +70563,9 @@ func (v *GetTickerTicker) __premarshalJSON() (*__premarshalGetTickerTicker, erro
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -81041,6 +81268,21 @@ func (v *ListTickersPageTickersPageTickerPageItemsTicker) GetRegisterTaskLoc() *
 	return v.TickerFields.RegisterTaskLoc
 }
 
+// GetEventReasons returns ListTickersPageTickersPageTickerPageItemsTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *ListTickersPageTickersPageTickerPageItemsTicker) GetEventReasons() []string {
+	return v.TickerFields.EventReasons
+}
+
+// GetEventTag returns ListTickersPageTickersPageTickerPageItemsTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *ListTickersPageTickersPageTickerPageItemsTicker) GetEventTag() *string {
+	return v.TickerFields.EventTag
+}
+
+// GetEventAssigneeRole returns ListTickersPageTickersPageTickerPageItemsTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *ListTickersPageTickersPageTickerPageItemsTicker) GetEventAssigneeRole() *string {
+	return v.TickerFields.EventAssigneeRole
+}
+
 func (v *ListTickersPageTickersPageTickerPageItemsTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -81106,6 +81348,12 @@ type __premarshalListTickersPageTickersPageTickerPageItemsTicker struct {
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *ListTickersPageTickersPageTickerPageItemsTicker) MarshalJSON() ([]byte, error) {
@@ -81139,6 +81387,9 @@ func (v *ListTickersPageTickersPageTickerPageItemsTicker) __premarshalJSON() (*_
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -81225,6 +81476,17 @@ func (v *ListTickersTickersTicker) GetRegisterTaskLoc() *string {
 	return v.TickerFields.RegisterTaskLoc
 }
 
+// GetEventReasons returns ListTickersTickersTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *ListTickersTickersTicker) GetEventReasons() []string { return v.TickerFields.EventReasons }
+
+// GetEventTag returns ListTickersTickersTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *ListTickersTickersTicker) GetEventTag() *string { return v.TickerFields.EventTag }
+
+// GetEventAssigneeRole returns ListTickersTickersTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *ListTickersTickersTicker) GetEventAssigneeRole() *string {
+	return v.TickerFields.EventAssigneeRole
+}
+
 func (v *ListTickersTickersTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -81290,6 +81552,12 @@ type __premarshalListTickersTickersTicker struct {
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *ListTickersTickersTicker) MarshalJSON() ([]byte, error) {
@@ -81323,6 +81591,9 @@ func (v *ListTickersTickersTicker) __premarshalJSON() (*__premarshalListTickersT
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -116146,6 +116417,62 @@ type SetAppSweepModeSetAppSweepMode struct {
 // GetSweepMode returns SetAppSweepModeSetAppSweepMode.SweepMode, and is useful for accessing the field via an interface.
 func (v *SetAppSweepModeSetAppSweepMode) GetSweepMode() SweepMode { return v.SweepMode }
 
+// SetAppTeamDarkWindowResponse is returned by SetAppTeamDarkWindow on success.
+type SetAppTeamDarkWindowResponse struct {
+	// Update an App.
+	//
+	// Accepts the entity's ID or URN. An uninstalled App is kept read-only
+	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:21): this refuses it with
+	// APP_UNINSTALLED, for every field, after the access gate, writing nothing.
+	//
+	// Auth: ADMIN on the owning organization, the person who owns the App, or a platform ADMIN/OWNER. On a person's App the
+	// AI arguments (aiProvider, aiModel, aiApiKey) are its owner's alone: a platform admin is refused them and clears with
+	// clearAppAIConfig (#1734, hrn:node:hadronmemory.com:specs:cor:dmo:050:12).
+	UpdateApp *SetAppTeamDarkWindowUpdateApp `json:"updateApp"`
+}
+
+// GetUpdateApp returns SetAppTeamDarkWindowResponse.UpdateApp, and is useful for accessing the field via an interface.
+func (v *SetAppTeamDarkWindowResponse) GetUpdateApp() *SetAppTeamDarkWindowUpdateApp {
+	return v.UpdateApp
+}
+
+// SetAppTeamDarkWindowUpdateApp includes the requested fields of the GraphQL type App.
+// The GraphQL type's documentation follows.
+//
+// A runtime caller identity owned by exactly one Organization or User. It owns
+// long-lived App Keys and installs Agents through the AppAgent N:M join: one
+// App may install many Agents, and one Agent may be installed in many Apps.
+// The singular agentId / agent fields below are soft-deprecated convenience
+// reads of the first install, not a direct foreign key.
+//
+// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
+// AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
+// identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
+// surfaces, sweepMode and attachedMemories are nullable. The owner and an owner-role member keep their own reads.
+type SetAppTeamDarkWindowUpdateApp struct {
+	Id                    string `json:"id"`
+	Urn                   string `json:"urn"`
+	Name                  string `json:"name"`
+	SessionTimeoutSeconds *int   `json:"sessionTimeoutSeconds"`
+}
+
+// GetId returns SetAppTeamDarkWindowUpdateApp.Id, and is useful for accessing the field via an interface.
+func (v *SetAppTeamDarkWindowUpdateApp) GetId() string { return v.Id }
+
+// GetUrn returns SetAppTeamDarkWindowUpdateApp.Urn, and is useful for accessing the field via an interface.
+func (v *SetAppTeamDarkWindowUpdateApp) GetUrn() string { return v.Urn }
+
+// GetName returns SetAppTeamDarkWindowUpdateApp.Name, and is useful for accessing the field via an interface.
+func (v *SetAppTeamDarkWindowUpdateApp) GetName() string { return v.Name }
+
+// GetSessionTimeoutSeconds returns SetAppTeamDarkWindowUpdateApp.SessionTimeoutSeconds, and is useful for accessing the field via an interface.
+func (v *SetAppTeamDarkWindowUpdateApp) GetSessionTimeoutSeconds() *int {
+	return v.SessionTimeoutSeconds
+}
+
 // SetAssetPublicLinkInstructedResponse is returned by SetAssetPublicLinkInstructed on success.
 type SetAssetPublicLinkInstructedResponse struct {
 	// #1667 — switch an asset's anonymous public link on or off. Only whoever
@@ -118211,6 +118538,11 @@ func (v *SetWorkerWakeSettingsInstructedSetWorkerWakeSettings) GetDormant() bool
 	return v.WorkerWakeSettingsFields.Dormant
 }
 
+// GetOptOuts returns SetWorkerWakeSettingsInstructedSetWorkerWakeSettings.OptOuts, and is useful for accessing the field via an interface.
+func (v *SetWorkerWakeSettingsInstructedSetWorkerWakeSettings) GetOptOuts() []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion {
+	return v.WorkerWakeSettingsFields.OptOuts
+}
+
 func (v *SetWorkerWakeSettingsInstructedSetWorkerWakeSettings) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -118248,6 +118580,8 @@ type __premarshalSetWorkerWakeSettingsInstructedSetWorkerWakeSettings struct {
 	EffectiveCadenceSeconds *int `json:"effectiveCadenceSeconds"`
 
 	Dormant bool `json:"dormant"`
+
+	OptOuts []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion `json:"optOuts"`
 }
 
 func (v *SetWorkerWakeSettingsInstructedSetWorkerWakeSettings) MarshalJSON() ([]byte, error) {
@@ -118267,6 +118601,7 @@ func (v *SetWorkerWakeSettingsInstructedSetWorkerWakeSettings) __premarshalJSON(
 	retval.Subscriptions = v.WorkerWakeSettingsFields.Subscriptions
 	retval.EffectiveCadenceSeconds = v.WorkerWakeSettingsFields.EffectiveCadenceSeconds
 	retval.Dormant = v.WorkerWakeSettingsFields.Dormant
+	retval.OptOuts = v.WorkerWakeSettingsFields.OptOuts
 	return &retval, nil
 }
 
@@ -118321,6 +118656,11 @@ func (v *SetWorkerWakeSettingsSetWorkerWakeSettings) GetDormant() bool {
 	return v.WorkerWakeSettingsFields.Dormant
 }
 
+// GetOptOuts returns SetWorkerWakeSettingsSetWorkerWakeSettings.OptOuts, and is useful for accessing the field via an interface.
+func (v *SetWorkerWakeSettingsSetWorkerWakeSettings) GetOptOuts() []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion {
+	return v.WorkerWakeSettingsFields.OptOuts
+}
+
 func (v *SetWorkerWakeSettingsSetWorkerWakeSettings) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -118358,6 +118698,8 @@ type __premarshalSetWorkerWakeSettingsSetWorkerWakeSettings struct {
 	EffectiveCadenceSeconds *int `json:"effectiveCadenceSeconds"`
 
 	Dormant bool `json:"dormant"`
+
+	OptOuts []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion `json:"optOuts"`
 }
 
 func (v *SetWorkerWakeSettingsSetWorkerWakeSettings) MarshalJSON() ([]byte, error) {
@@ -118377,6 +118719,7 @@ func (v *SetWorkerWakeSettingsSetWorkerWakeSettings) __premarshalJSON() (*__prem
 	retval.Subscriptions = v.WorkerWakeSettingsFields.Subscriptions
 	retval.EffectiveCadenceSeconds = v.WorkerWakeSettingsFields.EffectiveCadenceSeconds
 	retval.Dormant = v.WorkerWakeSettingsFields.Dormant
+	retval.OptOuts = v.WorkerWakeSettingsFields.OptOuts
 	return &retval, nil
 }
 
@@ -140273,6 +140616,12 @@ type TickerFields struct {
 	TickCode string `json:"tickCode"`
 	// The readable Team Agent register entry's loc, without resolving any worker's task; null on absence, refusal or read failure (hrn:node:hadronmemory.com:specs:cor:agt:080:01).
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+	// #6311: the task and assignment event codes that wake a subscribed worker, canonical task:<type> and assignment:<type> strings (for example task:finished, task:waiting.set, assignment:matched); empty when none. A code retired since it was stored still reads back and never matches (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed).
+	EventReasons []string `json:"eventReasons"`
+	// #6311: with eventReasons, only a task carrying this tag wakes; null = any task.
+	EventTag *string `json:"eventTag"`
+	// #6311: with eventReasons, only a task whose current assignee holds this role wakes (case-insensitive); null = any task.
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 // GetId returns TickerFields.Id, and is useful for accessing the field via an interface.
@@ -140334,6 +140683,15 @@ func (v *TickerFields) GetTickCode() string { return v.TickCode }
 
 // GetRegisterTaskLoc returns TickerFields.RegisterTaskLoc, and is useful for accessing the field via an interface.
 func (v *TickerFields) GetRegisterTaskLoc() *string { return v.RegisterTaskLoc }
+
+// GetEventReasons returns TickerFields.EventReasons, and is useful for accessing the field via an interface.
+func (v *TickerFields) GetEventReasons() []string { return v.EventReasons }
+
+// GetEventTag returns TickerFields.EventTag, and is useful for accessing the field via an interface.
+func (v *TickerFields) GetEventTag() *string { return v.EventTag }
+
+// GetEventAssigneeRole returns TickerFields.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *TickerFields) GetEventAssigneeRole() *string { return v.EventAssigneeRole }
 
 // TickerFieldsApp includes the requested fields of the GraphQL type App.
 // The GraphQL type's documentation follows.
@@ -140411,7 +140769,7 @@ type TickerInput struct {
 	// #6311: limit eventReasons to tasks whose current assignee holds this role (case-insensitive). Needs eventReasons.
 	EventAssigneeRole *string `json:"eventAssigneeRole,omitempty"`
 	// #6311: task and assignment event codes that wake a subscribed worker, exact task:<type> or assignment:<type> strings over every task event type and the two assignment types (for example task:finished, task:edited, assignment:matched); anything else is refused. Every subscriber is woken once per event, for a caller who may read the App's tasks (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed). Absent on create = none; on update, absent = unchanged and an empty list removes them. A ticker may carry event codes alone.
-	EventReasons []string `json:"eventReasons,omitempty"`
+	EventReasons *gqltypes.EventReasons `json:"eventReasons,omitempty"`
 	// #6311: limit eventReasons to tasks carrying this tag (1 to 64 characters, exact). Needs eventReasons.
 	EventTag   *string          `json:"eventTag,omitempty"`
 	Name       string           `json:"name"`
@@ -140440,7 +140798,7 @@ func (v *TickerInput) GetEnabled() *bool { return v.Enabled }
 func (v *TickerInput) GetEventAssigneeRole() *string { return v.EventAssigneeRole }
 
 // GetEventReasons returns TickerInput.EventReasons, and is useful for accessing the field via an interface.
-func (v *TickerInput) GetEventReasons() []string { return v.EventReasons }
+func (v *TickerInput) GetEventReasons() *gqltypes.EventReasons { return v.EventReasons }
 
 // GetEventTag returns TickerInput.EventTag, and is useful for accessing the field via an interface.
 func (v *TickerInput) GetEventTag() *string { return v.EventTag }
@@ -140472,7 +140830,7 @@ type TickerPatch struct {
 	// #6311: limit eventReasons to tasks whose current assignee holds this role (case-insensitive). Needs eventReasons.
 	EventAssigneeRole *string `json:"eventAssigneeRole,omitempty"`
 	// #6311: task and assignment event codes that wake a subscribed worker, exact task:<type> or assignment:<type> strings over every task event type and the two assignment types (for example task:finished, task:edited, assignment:matched); anything else is refused. Every subscriber is woken once per event, for a caller who may read the App's tasks (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed). Absent on create = none; on update, absent = unchanged and an empty list removes them. A ticker may carry event codes alone.
-	EventReasons []string `json:"eventReasons,omitempty"`
+	EventReasons *gqltypes.EventReasons `json:"eventReasons,omitempty"`
 	// #6311: limit eventReasons to tasks carrying this tag (1 to 64 characters, exact). Needs eventReasons.
 	EventTag   *string          `json:"eventTag,omitempty"`
 	Name       *string          `json:"name,omitempty"`
@@ -140513,7 +140871,7 @@ func (v *TickerPatch) GetEnabled() *bool { return v.Enabled }
 func (v *TickerPatch) GetEventAssigneeRole() *string { return v.EventAssigneeRole }
 
 // GetEventReasons returns TickerPatch.EventReasons, and is useful for accessing the field via an interface.
-func (v *TickerPatch) GetEventReasons() []string { return v.EventReasons }
+func (v *TickerPatch) GetEventReasons() *gqltypes.EventReasons { return v.EventReasons }
 
 // GetEventTag returns TickerPatch.EventTag, and is useful for accessing the field via an interface.
 func (v *TickerPatch) GetEventTag() *string { return v.EventTag }
@@ -151898,6 +152256,19 @@ func (v *UpdateTickerInstructedUpdateTicker) GetRegisterTaskLoc() *string {
 	return v.TickerFields.RegisterTaskLoc
 }
 
+// GetEventReasons returns UpdateTickerInstructedUpdateTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *UpdateTickerInstructedUpdateTicker) GetEventReasons() []string {
+	return v.TickerFields.EventReasons
+}
+
+// GetEventTag returns UpdateTickerInstructedUpdateTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *UpdateTickerInstructedUpdateTicker) GetEventTag() *string { return v.TickerFields.EventTag }
+
+// GetEventAssigneeRole returns UpdateTickerInstructedUpdateTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *UpdateTickerInstructedUpdateTicker) GetEventAssigneeRole() *string {
+	return v.TickerFields.EventAssigneeRole
+}
+
 func (v *UpdateTickerInstructedUpdateTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -151963,6 +152334,12 @@ type __premarshalUpdateTickerInstructedUpdateTicker struct {
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *UpdateTickerInstructedUpdateTicker) MarshalJSON() ([]byte, error) {
@@ -151996,6 +152373,9 @@ func (v *UpdateTickerInstructedUpdateTicker) __premarshalJSON() (*__premarshalUp
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -152081,6 +152461,17 @@ func (v *UpdateTickerUpdateTicker) GetRegisterTaskLoc() *string {
 	return v.TickerFields.RegisterTaskLoc
 }
 
+// GetEventReasons returns UpdateTickerUpdateTicker.EventReasons, and is useful for accessing the field via an interface.
+func (v *UpdateTickerUpdateTicker) GetEventReasons() []string { return v.TickerFields.EventReasons }
+
+// GetEventTag returns UpdateTickerUpdateTicker.EventTag, and is useful for accessing the field via an interface.
+func (v *UpdateTickerUpdateTicker) GetEventTag() *string { return v.TickerFields.EventTag }
+
+// GetEventAssigneeRole returns UpdateTickerUpdateTicker.EventAssigneeRole, and is useful for accessing the field via an interface.
+func (v *UpdateTickerUpdateTicker) GetEventAssigneeRole() *string {
+	return v.TickerFields.EventAssigneeRole
+}
+
 func (v *UpdateTickerUpdateTicker) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -152146,6 +152537,12 @@ type __premarshalUpdateTickerUpdateTicker struct {
 	TickCode string `json:"tickCode"`
 
 	RegisterTaskLoc *string `json:"registerTaskLoc"`
+
+	EventReasons []string `json:"eventReasons"`
+
+	EventTag *string `json:"eventTag"`
+
+	EventAssigneeRole *string `json:"eventAssigneeRole"`
 }
 
 func (v *UpdateTickerUpdateTicker) MarshalJSON() ([]byte, error) {
@@ -152179,6 +152576,9 @@ func (v *UpdateTickerUpdateTicker) __premarshalJSON() (*__premarshalUpdateTicker
 	retval.UpdatedAt = v.TickerFields.UpdatedAt
 	retval.TickCode = v.TickerFields.TickCode
 	retval.RegisterTaskLoc = v.TickerFields.RegisterTaskLoc
+	retval.EventReasons = v.TickerFields.EventReasons
+	retval.EventTag = v.TickerFields.EventTag
+	retval.EventAssigneeRole = v.TickerFields.EventAssigneeRole
 	return &retval, nil
 }
 
@@ -157074,6 +157474,8 @@ type WorkerWakeSettingsFields struct {
 	EffectiveCadenceSeconds *int `json:"effectiveCadenceSeconds"`
 	// None of the worker's sessions has had activity within the App's dormancy period (hrn:node:hadronmemory.com:specs:cor:agt:080:07). A dormant worker is never woken.
 	Dormant bool `json:"dormant"`
+	// #6311 (hrn:node:hadronmemory.com:specs:cor:agt:080:20): the tickers the worker has opted out of, live ones: a ticker its role Agent's list supplies that it ended for itself.
+	OptOuts []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion `json:"optOuts"`
 }
 
 // GetWorker returns WorkerWakeSettingsFields.Worker, and is useful for accessing the field via an interface.
@@ -157097,6 +157499,65 @@ func (v *WorkerWakeSettingsFields) GetEffectiveCadenceSeconds() *int {
 
 // GetDormant returns WorkerWakeSettingsFields.Dormant, and is useful for accessing the field via an interface.
 func (v *WorkerWakeSettingsFields) GetDormant() bool { return v.Dormant }
+
+// GetOptOuts returns WorkerWakeSettingsFields.OptOuts, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFields) GetOptOuts() []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion {
+	return v.OptOuts
+}
+
+// WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion includes the requested fields of the GraphQL type WorkerTickerExclusion.
+// The GraphQL type's documentation follows.
+//
+// #5899 — a worker's own opt-out from a ticker. An ended one stays as history.
+type WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion struct {
+	Id          string                                                      `json:"id"`
+	Ticker      *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker `json:"ticker"`
+	CreatedAt   string                                                      `json:"createdAt"`
+	EndedAt     *string                                                     `json:"endedAt"`
+	EndedReason *string                                                     `json:"endedReason"`
+}
+
+// GetId returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion.Id, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion) GetId() string { return v.Id }
+
+// GetTicker returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion.Ticker, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion) GetTicker() *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker {
+	return v.Ticker
+}
+
+// GetCreatedAt returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion.CreatedAt, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion) GetCreatedAt() string {
+	return v.CreatedAt
+}
+
+// GetEndedAt returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion.EndedAt, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion) GetEndedAt() *string { return v.EndedAt }
+
+// GetEndedReason returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion.EndedReason, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion) GetEndedReason() *string {
+	return v.EndedReason
+}
+
+// WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker includes the requested fields of the GraphQL type Ticker.
+// The GraphQL type's documentation follows.
+//
+// #1747 — a named wake schedule owned by one team App (hrn:node:hadronmemory.com:specs:cor:agt:080:01). Its URN is hrn:ticker:ROOT:APP-SLUG:SLUG,
+// computed from the App and the permanent slug. Ticks are computed, not stored; nothing reads a ticker until due wakes ship.
+type WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker struct {
+	Id string `json:"id"`
+	// The canonical URN. Null when it cannot be composed.
+	Urn  *string `json:"urn"`
+	Name string  `json:"name"`
+}
+
+// GetId returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker.Id, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker) GetId() string { return v.Id }
+
+// GetUrn returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker.Urn, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker) GetUrn() *string { return v.Urn }
+
+// GetName returns WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker.Name, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusionTicker) GetName() string { return v.Name }
 
 // WorkerWakeSettingsFieldsSubscriptionsTickerSubscription includes the requested fields of the GraphQL type TickerSubscription.
 // The GraphQL type's documentation follows.
@@ -157260,6 +157721,11 @@ func (v *WorkerWakeSettingsWorkerWakeSettings) GetDormant() bool {
 	return v.WorkerWakeSettingsFields.Dormant
 }
 
+// GetOptOuts returns WorkerWakeSettingsWorkerWakeSettings.OptOuts, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsWorkerWakeSettings) GetOptOuts() []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion {
+	return v.WorkerWakeSettingsFields.OptOuts
+}
+
 func (v *WorkerWakeSettingsWorkerWakeSettings) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -157297,6 +157763,8 @@ type __premarshalWorkerWakeSettingsWorkerWakeSettings struct {
 	EffectiveCadenceSeconds *int `json:"effectiveCadenceSeconds"`
 
 	Dormant bool `json:"dormant"`
+
+	OptOuts []*WorkerWakeSettingsFieldsOptOutsWorkerTickerExclusion `json:"optOuts"`
 }
 
 func (v *WorkerWakeSettingsWorkerWakeSettings) MarshalJSON() ([]byte, error) {
@@ -157316,6 +157784,7 @@ func (v *WorkerWakeSettingsWorkerWakeSettings) __premarshalJSON() (*__premarshal
 	retval.Subscriptions = v.WorkerWakeSettingsFields.Subscriptions
 	retval.EffectiveCadenceSeconds = v.WorkerWakeSettingsFields.EffectiveCadenceSeconds
 	retval.Dormant = v.WorkerWakeSettingsFields.Dormant
+	retval.OptOuts = v.WorkerWakeSettingsFields.OptOuts
 	return &retval, nil
 }
 
@@ -161916,6 +162385,30 @@ func (v *__ConversationHistoryInput) GetLimit() int { return v.Limit }
 
 // GetBeforeSeq returns __ConversationHistoryInput.BeforeSeq, and is useful for accessing the field via an interface.
 func (v *__ConversationHistoryInput) GetBeforeSeq() *int { return v.BeforeSeq }
+
+// __ConversationHistoryUnmarkedInput is used internally by genqlient
+type __ConversationHistoryUnmarkedInput struct {
+	ChatId    string `json:"chatId"`
+	Limit     int    `json:"limit"`
+	BeforeSeq *int   `json:"beforeSeq,omitempty"`
+}
+
+// GetChatId returns __ConversationHistoryUnmarkedInput.ChatId, and is useful for accessing the field via an interface.
+func (v *__ConversationHistoryUnmarkedInput) GetChatId() string { return v.ChatId }
+
+// GetLimit returns __ConversationHistoryUnmarkedInput.Limit, and is useful for accessing the field via an interface.
+func (v *__ConversationHistoryUnmarkedInput) GetLimit() int { return v.Limit }
+
+// GetBeforeSeq returns __ConversationHistoryUnmarkedInput.BeforeSeq, and is useful for accessing the field via an interface.
+func (v *__ConversationHistoryUnmarkedInput) GetBeforeSeq() *int { return v.BeforeSeq }
+
+// __ConversationMarkAppInput is used internally by genqlient
+type __ConversationMarkAppInput struct {
+	AppRef string `json:"appRef"`
+}
+
+// GetAppRef returns __ConversationMarkAppInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__ConversationMarkAppInput) GetAppRef() string { return v.AppRef }
 
 // __CorrectUsageCostsInput is used internally by genqlient
 type __CorrectUsageCostsInput struct {
@@ -169694,6 +170187,18 @@ func (v *__SetAppSweepModeInput) GetMode() SweepMode { return v.Mode }
 
 // GetInstruction returns __SetAppSweepModeInput.Instruction, and is useful for accessing the field via an interface.
 func (v *__SetAppSweepModeInput) GetInstruction() *ActInstructionInput { return v.Instruction }
+
+// __SetAppTeamDarkWindowInput is used internally by genqlient
+type __SetAppTeamDarkWindowInput struct {
+	Ref                   string `json:"ref"`
+	TeamDarkWindowSeconds int    `json:"teamDarkWindowSeconds"`
+}
+
+// GetRef returns __SetAppTeamDarkWindowInput.Ref, and is useful for accessing the field via an interface.
+func (v *__SetAppTeamDarkWindowInput) GetRef() string { return v.Ref }
+
+// GetTeamDarkWindowSeconds returns __SetAppTeamDarkWindowInput.TeamDarkWindowSeconds, and is useful for accessing the field via an interface.
+func (v *__SetAppTeamDarkWindowInput) GetTeamDarkWindowSeconds() int { return v.TeamDarkWindowSeconds }
 
 // __SetAssetPublicLinkInput is used internally by genqlient
 type __SetAssetPublicLinkInput struct {
@@ -187495,6 +188000,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -187574,6 +188082,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -192508,6 +193019,10 @@ query ConversationHistory ($chatId: String!, $limit: Int!, $beforeSeq: Int) {
 		role
 		content
 		createdAt
+		sentByApp {
+			appId
+			forUserId
+		}
 	}
 }
 `
@@ -192530,6 +193045,87 @@ func ConversationHistory(
 	}
 
 	data_ = &ConversationHistoryResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by ConversationHistoryUnmarked.
+const ConversationHistoryUnmarked_Operation = `
+query ConversationHistoryUnmarked ($chatId: String!, $limit: Int!, $beforeSeq: Int) {
+	chatHistory(chatId: $chatId, limit: $limit, beforeSeq: $beforeSeq) {
+		seq
+		role
+		content
+		createdAt
+	}
+}
+`
+
+// The same window without the mark, for a server that predates ChatMessage.sentByApp
+// (hadron-server#7206): `conversation history` re-runs it once when the validator
+// refuses `sentByApp` (cli#4176). Delete it, and that fallback, once no supported
+// server predates #7206.
+func ConversationHistoryUnmarked(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	chatId string,
+	limit int,
+	beforeSeq *int,
+) (data_ *ConversationHistoryUnmarkedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "ConversationHistoryUnmarked",
+		Query:  ConversationHistoryUnmarked_Operation,
+		Variables: &__ConversationHistoryUnmarkedInput{
+			ChatId:    chatId,
+			Limit:     limit,
+			BeforeSeq: beforeSeq,
+		},
+	}
+
+	data_ = &ConversationHistoryUnmarkedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by ConversationMarkApp.
+const ConversationMarkApp_Operation = `
+query ConversationMarkApp ($appRef: ID!) {
+	app(ref: $appRef) {
+		name
+	}
+}
+`
+
+// The name of the App that sent a marked message, read with the caller's own
+// credential and nothing else (cli#4176): the read gate is app(ref:)'s.
+func ConversationMarkApp(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+) (data_ *ConversationMarkAppResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "ConversationMarkApp",
+		Query:  ConversationMarkApp_Operation,
+		Variables: &__ConversationMarkAppInput{
+			AppRef: appRef,
+		},
+	}
+
+	data_ = &ConversationMarkAppResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -196602,6 +197198,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -198882,6 +199481,7 @@ query DueWakes ($appRef: String!, $first: Int!, $accepts: [WakeKind!]!, $after: 
 					eventId
 					chainIndex
 					event
+					eventType
 					id
 					handle
 					title
@@ -203067,6 +203667,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -207180,6 +207783,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -207249,6 +207855,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -219993,6 +220602,48 @@ func SetAppSweepMode(
 	return data_, err_
 }
 
+// The mutation executed by SetAppTeamDarkWindow.
+const SetAppTeamDarkWindow_Operation = `
+mutation SetAppTeamDarkWindow ($ref: ID!, $teamDarkWindowSeconds: Int!) {
+	updateApp(ref: $ref, teamDarkWindowSeconds: $teamDarkWindowSeconds) {
+		id
+		urn
+		name
+		sessionTimeoutSeconds
+	}
+}
+`
+
+// cli#3912 (hadron-server#4531, cor:agt:050:34): the App's own dark-team window in
+// seconds, read back as TeamHealth.windowSeconds. This is the only document that names
+// teamDarkWindowSeconds, so every other app update stays valid on an older server.
+func SetAppTeamDarkWindow(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+	teamDarkWindowSeconds int,
+) (data_ *SetAppTeamDarkWindowResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "SetAppTeamDarkWindow",
+		Query:  SetAppTeamDarkWindow_Operation,
+		Variables: &__SetAppTeamDarkWindowInput{
+			Ref:                   ref,
+			TeamDarkWindowSeconds: teamDarkWindowSeconds,
+		},
+	}
+
+	data_ = &SetAppTeamDarkWindowResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by SetAssetPublicLink.
 const SetAssetPublicLink_Operation = `
 mutation SetAssetPublicLink ($assetRef: ID!, $enabled: Boolean!) {
@@ -220856,6 +221507,17 @@ fragment WorkerWakeSettingsFields on WorkerWakeSettings {
 	}
 	effectiveCadenceSeconds
 	dormant
+	optOuts {
+		id
+		ticker {
+			id
+			urn
+			name
+		}
+		createdAt
+		endedAt
+		endedReason
+	}
 }
 `
 
@@ -220915,6 +221577,17 @@ fragment WorkerWakeSettingsFields on WorkerWakeSettings {
 	}
 	effectiveCadenceSeconds
 	dormant
+	optOuts {
+		id
+		ticker {
+			id
+			urn
+			name
+		}
+		createdAt
+		endedAt
+		endedReason
+	}
 }
 `
 
@@ -224209,6 +224882,7 @@ fragment DueWakesPageFields on DueWakePage {
 				handle
 				title
 				event
+				eventType
 				chainIndex
 				eventId
 			}
@@ -224316,6 +224990,7 @@ fragment DueWakesPageFields on DueWakePage {
 				handle
 				title
 				event
+				eventType
 				chainIndex
 				eventId
 			}
@@ -224420,6 +225095,7 @@ fragment DueWakesPageFields on DueWakePage {
 				handle
 				title
 				event
+				eventType
 				chainIndex
 				eventId
 			}
@@ -224523,6 +225199,7 @@ fragment DueWakesPageFields on DueWakePage {
 				handle
 				title
 				event
+				eventType
 				chainIndex
 				eventId
 			}
@@ -233507,6 +234184,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -233574,6 +234254,9 @@ fragment TickerFields on Ticker {
 	updatedAt
 	tickCode
 	registerTaskLoc
+	eventReasons
+	eventTag
+	eventAssigneeRole
 }
 `
 
@@ -235073,6 +235756,17 @@ fragment WorkerWakeSettingsFields on WorkerWakeSettings {
 	}
 	effectiveCadenceSeconds
 	dormant
+	optOuts {
+		id
+		ticker {
+			id
+			urn
+			name
+		}
+		createdAt
+		endedAt
+		endedReason
+	}
 }
 `
 

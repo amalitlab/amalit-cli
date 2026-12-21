@@ -107,7 +107,9 @@ are not added in the call. The command prints a link and
 says it is pending and exits 5; open the link and approve with your passkey
 (amalit never completes it). With no passkey registered it says to register one
 first (exit 8); a worker session, an App key, a run or an impersonation cannot
-confirm (exit 2). --json errors carry serverCode, requestId and ceremonyUrl. Any
+confirm: the server refuses with PASSKEY_CONFIRMATION_UNAVAILABLE and its reason, nothing is staged and no
+link is offered (exit 8). --json errors carry serverCode, requestId and ceremonyUrl (and reason
+when the server refused it). Any
 other role is added in the call, as before.`,
 		Example: `  amalit user search alice
   amalit org member add acme.com --user alice@acme.com --role CONTRIBUTOR`,
@@ -159,8 +161,9 @@ confirmation is on, the role is not changed in the call. The
 command prints a link and says it is pending and exits 5; open the link and
 approve with your passkey (amalit never completes it). With no passkey
 registered it says to register one first (exit 8); a worker session, an App key,
-a run or an impersonation cannot confirm (exit 2). --json errors carry
-serverCode, requestId and ceremonyUrl. Any other role change is made in the
+a run or an impersonation cannot confirm: the server refuses with
+PASSKEY_CONFIRMATION_UNAVAILABLE and its reason, nothing is staged and no link is offered (exit 8).
+--json errors carry serverCode, requestId and ceremonyUrl (and reason when the server refused it). Any other role change is made in the
 call, as before.`,
 		Example: `  amalit org member list acme.com
   amalit org member set-role acme.com --user alice@acme.com --role ADMIN`,
@@ -198,10 +201,16 @@ func newCmdMemberRm(f *cmdutil.Factory) *cobra.Command {
 		Use:     "rm <org> --user <user>",
 		Aliases: []string{"remove"},
 		Short:   "Remove a user from an organization",
-		Long: `Remove a member from an organization. Needs ADMIN or OWNER in the org;
-removing an OWNER needs an OWNER (or a platform admin), and an ADMIN is
-refused (exit 8). You may remove yourself. The org's last OWNER cannot be
-removed.
+		Long: `Remove a member from an organization. Any member may remove themselves,
+whatever their role, except the org's last OWNER, which the server refuses
+(exit 5). Removing someone else needs ADMIN or OWNER in the org; removing an
+OWNER needs an OWNER (or a platform admin), and an ADMIN is refused (exit 8).
+
+Removing yourself needs you to be signed in as yourself and a current member
+of the org. A worker session, an impersonation session, an App key or an App
+run is not you: it is judged like any other caller, so it needs ADMIN or OWNER
+in the org, whichever member it removes. So is someone who is no longer a
+member.
 
 The member loses the access their membership gave them, at once. The
 invitations they sent are revoked. App grants they hold in the org's Apps are
@@ -216,7 +225,8 @@ or hrn:user:<handle>. On a terminal it asks for confirmation; in a script or
 agent pass --yes, or it refuses with exit 2.`,
 		Example: `  amalit org member list acme.com
   amalit org member rm acme.com --user alice@acme.com
-  amalit org member rm acme.com --user alice@acme.com --yes`,
+  amalit org member rm acme.com --user alice@acme.com --yes
+  amalit org member rm acme.com --user me@acme.com --yes   # leave the org yourself`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, err := f.GraphQLClient()

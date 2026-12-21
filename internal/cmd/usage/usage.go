@@ -295,7 +295,7 @@ printing any rows. Nothing is recorded and no model or provider is called.`,
 	cmd.Flags().StringVar(&appKey, "app-key", "", "an App key id (the ID column of amalit app key list <app-ref>): that key's events (only for its App's manager or the key itself); passed to the server unchanged")
 	cmd.Flags().IntVar(&limit, "limit", 20, "page size (0-200; 0 counts only)")
 	cmd.Flags().IntVar(&offset, "offset", 0, "rows to skip (nonnegative)")
-	cmd.Flags().StringSliceVar(&sortFlag, "sort", nil, "order by field[:asc|desc], repeatable or comma-separated; fields: createdAt, model, type (unset: newest first)")
+	cmd.Flags().StringArrayVar(&sortFlag, "sort", nil, "order by field[:asc|desc], repeatable or comma-separated; fields: createdAt, model, type (unset: newest first)")
 	return cmd
 }
 

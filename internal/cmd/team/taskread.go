@@ -900,7 +900,7 @@ ageFrom; --tree changes text only.`,
 	cmd.Flags().IntVar(&limit, "limit", taskListDefaultLimit, "page size (the server caps it at 200)")
 	cmd.Flags().IntVar(&offset, "offset", 0, "page offset")
 	cmd.Flags().StringVar(&after, "after", "", "continue after this cursor, as printed by the previous page (never with --offset)")
-	cmd.Flags().StringSliceVar(&sortFlags, "sort", nil, "order by field[:asc|desc], repeatable or comma-separated; fields: "+strings.Join(taskSortFields(), ", ")+" (unset: server order); pages by --offset, never with --after or --team")
+	cmd.Flags().StringArrayVar(&sortFlags, "sort", nil, "order by field[:asc|desc], repeatable or comma-separated; fields: "+strings.Join(taskSortFields(), ", ")+" (unset: server order); pages by --offset, never with --after or --team")
 	cmd.Flags().StringVar(&team, "team", "", "a coordinator's team view: bare for the bound worker, or --team=worker:<ref>")
 	cmd.Flags().Lookup("team").NoOptDefVal = teamFlagBound
 	cmd.Flags().BoolVar(&tree, "tree", false, "with --team: render parent/child trees")
