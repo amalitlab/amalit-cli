@@ -467,13 +467,13 @@ section between the markers.
 | `task use` |  |  | y | #1053 | 54eb0fa78801 |  | unread |  |
 | `ticker` |  |  | n | #1053 | 33982f88ebdf | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
 | `ticker apply-templates` |  |  | y | #1053 | d401629ef21d |  | unread |  |
-| `ticker create` |  |  | y | #1053 | d1293ab5d9e9 |  | unread |  |
+| `ticker create` |  |  | y | #1053 | 5634f03ecef5 |  | unread |  |
 | `ticker delete` |  |  | n | #1053 | 1400b08005f1 |  | unread |  |
 | `ticker get` |  |  | y | #1053 | 72bb0d0efd68 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
 | `ticker list` | ls |  | y | #1053 | 358a4653a640 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
 | `ticker subscribe` |  |  | y | #1053 | 332e469b2ed6 |  | unread |  |
 | `ticker unsubscribe` |  |  | y | #1053 | 714d009641b4 |  | unread |  |
-| `ticker update` |  |  | y | #1053 | 2a0c8ba214aa |  | unread |  |
+| `ticker update` |  |  | y | #1053 | 8001d284a0ee |  | unread |  |
 | `web-poll` | web-polls |  | n | #1053 | 187880392829 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
 | `web-poll cancel` |  |  | y | #1053 | 6d3016ab1549 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
 | `web-poll list` | ls |  | y | #1053 | abb732229fa1 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
@@ -704,7 +704,7 @@ section between the markers.
 | `team usage uninstall` |  |  | y | #1054 | cb67dc9e6bee | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
 | `team utilization` |  |  | y | #1054 | 1ca1d9134576 |  | unread |  |
 | `team wake-settings` |  |  | n | #1054 | 83a5df96829c |  | unread |  |
-| `team wake-settings get` |  |  | y | #1054 | 90eb4f607a40 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7008185278) |
+| `team wake-settings get` |  |  | y | #1054 | 45b0226911fb |  | unread |  |
 | `team wake-settings set` |  |  | y | #1054 | 4b720b8933c0 |  | unread |  |
 | `team wakes` |  |  | n | #1054 | 1ca78180bc95 |  | unread |  |
 | `team wakes ack` |  |  | y | #1054 | 8199079aa340 |  | unread |  |
