@@ -90,15 +90,30 @@ func regHost(id string, live bool, refreshed, lost string) string {
 // tableCell returns the cell under column of the table row whose first cell is exactly host. Tables
 // are space-padded, so a column runs from its header's start to the next header's start; the row is
 // found by its first cell, never by a prefix match (a host "h-1" is not "h-10").
+//
+// Assumptions, checked or documented rather than silent: the column name is ONE word (a name with a
+// space is refused), it is matched as a whole header word, and offsets are bytes, so the cells of the
+// table under test must be ASCII (the fixtures are; a wide rune would shift every later column).
 func tableCell(t *testing.T, out, host, column string) string {
 	t.Helper()
+	if strings.ContainsAny(column, " \t") {
+		t.Fatalf("tableCell reads single-word headers; %q has a space", column)
+	}
 	lines := strings.Split(out, "\n")
 	for i, l := range lines {
-		if !strings.HasPrefix(l, "HOST") || !strings.Contains(l, column) {
+		if !strings.HasPrefix(l, "HOST") {
 			continue
 		}
 		heads := regexp.MustCompile(`\S+`).FindAllStringIndex(l, -1)
-		start, end := strings.Index(l, column), len(l)
+		start, end := -1, len(l)
+		for _, h := range heads {
+			if l[h[0]:h[1]] == column {
+				start = h[0]
+			}
+		}
+		if start < 0 {
+			continue
+		}
 		for _, h := range heads {
 			if h[0] > start && h[0] < end {
 				end = h[0]
