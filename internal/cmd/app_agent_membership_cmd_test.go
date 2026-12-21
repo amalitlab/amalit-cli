@@ -22,7 +22,7 @@ func TestAppAgentAddInstallsIntoAnExistingApp(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{"InstallAgentIntoApp": installResp})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"app", "agent", "add", "ama:app:acme.com:eng-team",
+	root.SetArgs([]string{"app", "agent", "add", "hrn:app:acme.com:eng-team",
 		"ama:agent:acme.com:iris", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
@@ -94,7 +94,7 @@ func TestAppAgentRemove(t *testing.T) {
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"app", "agent", "remove", "ama:app:acme.com:eng-team",
+	root.SetArgs([]string{"app", "agent", "remove", "hrn:app:acme.com:eng-team",
 		"ama:agent:acme.com:iris", "--yes", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)

@@ -245,7 +245,7 @@ func validateMemoryRef(ref string) error {
 	return exitcode.Newf(exitcode.Usage, "invalid memory reference (the value given is not shown) — %s", memoryRefGuidance)
 }
 
-const memoryRefGuidance = "expected a memory id or a URN: ama:mem:<root>:<slug> (canonical), the <root>::<slug> / <root>:<slug> short forms, or the legacy ama:memory: prefix"
+const memoryRefGuidance = "expected a memory id or a URN: ama:mem:<root>:<slug> (canonical), the <root>::<slug> / <root>:<slug> short forms, or the legacy ama:memory: form (hrn: and urn: are read alike)"
 
 // notFoundMemory is the shared "no memory" error, naming the accepted forms so a
 // rejected short form isn't mistaken for a genuinely-absent memory (#108).

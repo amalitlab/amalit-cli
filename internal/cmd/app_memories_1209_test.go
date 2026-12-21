@@ -48,7 +48,7 @@ func TestAppMemories1209TextNamesSourcesAndAdvisoryWrite(t *testing.T) {
 	url, captured, _ := appMemoriesFake(t, appMemoryScopeResp)
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"app", "memories", "ama:app:acme.com:eng-team", "--server", url})
+	root.SetArgs([]string{"app", "memories", "hrn:app:acme.com:eng-team", "--server", url})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -102,7 +102,7 @@ func TestAppMemories1209JSONIsThePagePlusAdditiveFields(t *testing.T) {
 	url, _, order := appMemoriesFake(t, appMemoryScopeResp)
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"app", "memories", "ama:app:acme.com:eng-team", "--json", "--server", url})
+	root.SetArgs([]string{"app", "memories", "hrn:app:acme.com:eng-team", "--json", "--server", url})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -164,7 +164,7 @@ func TestAppMemories1209PagingReachesVariablesAndContinues(t *testing.T) {
 	url, captured, _ := appMemoriesFake(t, full)
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"app", "memories", "ama:app:acme.com:eng-team", "--limit", "2", "--offset", "2", "--server", url})
+	root.SetArgs([]string{"app", "memories", "hrn:app:acme.com:eng-team", "--limit", "2", "--offset", "2", "--server", url})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -203,7 +203,7 @@ func TestAppMemories1209RefusalSurfaces(t *testing.T) {
 	url, _, _ := appMemoriesFake(t, `{"errors":[{"message":"You do not have access to this App","extensions":{"code":"FORBIDDEN"}}],"data":null}`)
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"app", "memories", "ama:app:acme.com:eng-team", "--server", url})
+	root.SetArgs([]string{"app", "memories", "hrn:app:acme.com:eng-team", "--server", url})
 	err := root.Execute()
 	if code := exitCodeFor(err); code != exitcode.Forbidden {
 		t.Errorf("exit %d, want Forbidden; err %v", code, err)
@@ -219,7 +219,7 @@ func TestAppMemories1209EmptyPageRendersEmptyArray(t *testing.T) {
 	url, _, _ := appMemoriesFake(t, `{"data":{"appMemoryScope":{"total":0,"items":[]}}}`)
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"app", "memories", "ama:app:acme.com:eng-team", "--json", "--server", url})
+	root.SetArgs([]string{"app", "memories", "hrn:app:acme.com:eng-team", "--json", "--server", url})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -248,7 +248,7 @@ func TestAppMemories1209MalformedPageIsRefusedNotEmpty(t *testing.T) {
 			url, _, _ := appMemoriesFake(t, resp)
 			f, out := testFactory(t)
 			root := NewRootCmd(f)
-			root.SetArgs([]string{"app", "memories", "ama:app:acme.com:eng-team", "--json", "--server", url})
+			root.SetArgs([]string{"app", "memories", "hrn:app:acme.com:eng-team", "--json", "--server", url})
 			err := root.Execute()
 			if code := exitCodeFor(err); code != exitcode.Error {
 				t.Errorf("exit %d, want Error; err %v", code, err)

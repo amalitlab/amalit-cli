@@ -21,7 +21,7 @@ func TestAppAgentListReadsTheAppAgentJoin(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{"AppAgentInstallationRoster": appRosterResp})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"app", "agent", "list", "ama:app:acme.com:support", "--json", "--server", gql.URL})
+	root.SetArgs([]string{"app", "agent", "list", "hrn:app:acme.com:support", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}

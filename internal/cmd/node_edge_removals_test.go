@@ -301,7 +301,7 @@ func TestNodeEdgeRemovalsBareLocWithMemoryReachesQueryResolved(t *testing.T) {
 		"ResolveUrn":       `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`,
 		"NodeEdgeRemovals": edgeRemovalsTwoRows,
 	})
-	if err := runEdgeRemovalsArgs(t, gql.URL, "start-here", "-m", "ama:mem:acme.com:kb"); err != nil {
+	if err := runEdgeRemovalsArgs(t, gql.URL, "start-here", "-m", "hrn:mem:acme.com:kb"); err != nil {
 		t.Fatalf("node edge-removals <loc> -m: %v", err)
 	}
 	var resolve struct {

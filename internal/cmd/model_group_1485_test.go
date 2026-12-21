@@ -101,7 +101,7 @@ func TestModelGroupSetWithNoPatternSendsAnExplicitEmptyList(t *testing.T) {
 		args            []string
 	}{
 		{"agent", "SetAgentModelGroup", "setAgentModelGroup", []string{"agent", "model-group", "set", "agt1", "parked"}},
-		{"app", "SetAppModelGroup", "setAppModelGroup", []string{"app", "model-group", "set", "ama:app:acme.com:eng", "parked"}},
+		{"app", "SetAppModelGroup", "setAppModelGroup", []string{"app", "model-group", "set", "hrn:app:acme.com:eng", "parked"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -201,7 +201,7 @@ func TestModelGroupListsRenderEmptyAsArray(t *testing.T) {
 		args           []string
 	}{
 		{"agent", "AgentModelGroups", `{"data":{"agentModelGroups":[]}}`, []string{"agent", "model-group", "list", "agt1"}},
-		{"app", "EffectiveModelGroups", `{"data":{"effectiveModelGroups":[]}}`, []string{"app", "model-group", "list", "ama:app:acme.com:eng"}},
+		{"app", "EffectiveModelGroups", `{"data":{"effectiveModelGroups":[]}}`, []string{"app", "model-group", "list", "hrn:app:acme.com:eng"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -275,7 +275,7 @@ func TestModelGroupDeleteAndClearConfirm(t *testing.T) {
 		wantKey         string
 	}{
 		{"agent delete", "DeleteAgentModelGroup", "deleteAgentModelGroup", []string{"agent", "model-group", "delete", "agt1", "parked"}, "agent"},
-		{"app clear", "DeleteAppModelGroup", "deleteAppModelGroup", []string{"app", "model-group", "clear", "ama:app:acme.com:eng", "parked"}, "app"},
+		{"app clear", "DeleteAppModelGroup", "deleteAppModelGroup", []string{"app", "model-group", "clear", "hrn:app:acme.com:eng", "parked"}, "app"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name+" without --yes sends nothing", func(t *testing.T) {
@@ -319,8 +319,8 @@ func TestModelGroupWritesForwardRefusalsUnchanged(t *testing.T) {
 	}{
 		{"FORBIDDEN", exitcode.Forbidden, "SetAgentModelGroup", []string{"agent", "model-group", "set", "agt1", "g", "--pattern", "x"}},
 		{"AGENT_NOT_FOUND", exitcode.NotFound, "AgentModelGroups", []string{"agent", "model-group", "list", "agt1"}},
-		{"APP_MANAGER_REQUIRED", exitcode.Forbidden, "SetAppModelGroup", []string{"app", "model-group", "set", "ama:app:acme.com:eng", "g"}},
-		{"APP_NOT_FOUND", exitcode.NotFound, "EffectiveModelGroups", []string{"app", "model-group", "list", "ama:app:acme.com:eng"}},
+		{"APP_MANAGER_REQUIRED", exitcode.Forbidden, "SetAppModelGroup", []string{"app", "model-group", "set", "hrn:app:acme.com:eng", "g"}},
+		{"APP_NOT_FOUND", exitcode.NotFound, "EffectiveModelGroups", []string{"app", "model-group", "list", "hrn:app:acme.com:eng"}},
 		{"BAD_USER_INPUT", exitcode.Usage, "SetAgentModelGroup", []string{"agent", "model-group", "set", "agt1", "bad name!"}},
 	}
 	for _, tc := range cases {

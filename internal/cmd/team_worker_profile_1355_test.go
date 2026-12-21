@@ -86,7 +86,8 @@ func runWorkerGet(t *testing.T, worker, names string, args ...string) (string, *
 }
 
 func TestWorkerGetProfileByURNIsDirectAndHonest(t *testing.T) {
-	for _, ref := range []string{"ama:worker:acme.com:eng-team:iris", profileHexID} {
+	// cli#4311: a worker URN in any of the three schemes is direct (no roster scan).
+	for _, ref := range []string{"ama:worker:acme.com:eng-team:iris", "hrn:worker:acme.com:eng-team:iris", "urn:worker:acme.com:eng-team:iris", profileHexID} {
 		t.Run(ref, func(t *testing.T) {
 			// --app is given on purpose: an ambient scope must not trigger a
 			// roster scan or an App lookup for a self-contained reference.

@@ -64,7 +64,7 @@ and node locs change, URN references among the moved nodes will break.
 			root, slug, ok := cmdutil.MemoryParts(targetURN)
 			if !ok {
 				return exitcode.Newf(exitcode.Usage,
-					"<targetUrn> must be a fully-qualified memory URN, hrn:mem:<root>:<slug>")
+					"<targetUrn> must be a fully-qualified memory URN, ama:mem:<root>:<slug>")
 			}
 			// Canonical flat v2 on the wire — see clone.go; verified live against
 			// extractParentNodeToMemory the same way.
@@ -133,7 +133,7 @@ func resolveExtractParentRef(cmd *cobra.Command, client graphql.Client, memory, 
 		!urnlib.HasSchemePrefix(ref) {
 		if strings.Contains(ref, ":") {
 			return "", exitcode.Newf(exitcode.Usage,
-				"the node reference is not a fully-qualified node URN (the value given is not shown) — expected hrn:node:<root>:<slug>:<loc>, or pass -m hrn:mem:<root>:<slug> with a bare loc (or a node id)")
+				"the node reference is not a fully-qualified node URN (the value given is not shown) — expected ama:node:<root>:<slug>:<loc>, or pass -m ama:mem:<root>:<slug> with a bare loc (or a node id)")
 		}
 		return ref, nil
 	}

@@ -283,7 +283,7 @@ func TestAppReads1057Refusals(t *testing.T) {
 	}
 }
 func TestAppReads1057InvalidRefNoHTTP(t *testing.T) {
-	for _, ref := range []string{"", "  ", "bare-name", "ama:node:acme.com:kb:x"} {
+	for _, ref := range []string{"", "  ", "bare-name", "hrn:node:acme.com:kb:x"} {
 		for _, keys := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%v/%s", keys, ref), func(t *testing.T) {
 				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { t.Error("invalid ref reached HTTP") }))

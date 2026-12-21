@@ -40,7 +40,7 @@ func TestChatReadAcceptsV2NodeURN(t *testing.T) {
 	})
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"chat", "read", "--node", "ama:node:acme.com:tc:chats:api:messages", "--json", "--server", gql.URL})
+	root.SetArgs([]string{"chat", "read", "--node", "hrn:node:acme.com:tc:chats:api:messages", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -78,7 +78,7 @@ func TestChatReadExcludesTheMessageParentContainer(t *testing.T) {
 	// --since 0 is the full-history read a new session does on its first turn —
 	// the only one that surfaces the container (a nil seq is dropped by
 	// --since <n>, which is why this was easy to miss).
-	root.SetArgs([]string{"chat", "read", "--node", "ama:node:acme.com:tc:chats:api:messages",
+	root.SetArgs([]string{"chat", "read", "--node", "hrn:node:acme.com:tc:chats:api:messages",
 		"--since", "0", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)

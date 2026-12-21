@@ -15,7 +15,7 @@ import (
 // nothing. Shipped text says attach / detach / attachment, never "link"
 // (D-2026-11-26-001, cor:dmo:060:22), and never says detaching revokes access.
 func detachArgs3277(extra ...string) []string {
-	return append([]string{"memory", "detach", "acme.com::kb", "--app", "ama:app:acme.com:coach"}, extra...)
+	return append([]string{"memory", "detach", "acme.com::kb", "--app", "hrn:app:acme.com:coach"}, extra...)
 }
 
 func TestMemoryDetachSendsOneMutationAndPrintsTheAnswer3277(t *testing.T) {

@@ -102,7 +102,7 @@ func TestMemoryReembedFailedJSONResolvesURN(t *testing.T) {
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"memory", "reembed-failed", "ama:mem:acme.com:kb", "--json", "--server", srv.URL})
+	root.SetArgs([]string{"memory", "reembed-failed", "hrn:mem:acme.com:kb", "--json", "--server", srv.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}

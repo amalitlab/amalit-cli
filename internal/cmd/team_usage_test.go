@@ -342,7 +342,7 @@ func TestTeamUsageShowComputesBurnRate(t *testing.T) {
 		`"not a record"`,
 	}
 	srv, _ := newUsageServer(t, `{"data":{"findObjects":{"objects":[`+strings.Join(objs, ",")+`],"total":6}}}`)
-	out, err := runUsage(t, srv.URL, "show", "-m", "ama:mem:acme.com:team", "--json")
+	out, err := runUsage(t, srv.URL, "show", "-m", "hrn:mem:acme.com:team", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -387,7 +387,7 @@ func TestTeamUsageShowComputesBurnRate(t *testing.T) {
 
 func TestTeamUsageShowEmptyIsAnEmptyList(t *testing.T) {
 	srv, _ := newUsageServer(t, noObjects)
-	out, err := runUsage(t, srv.URL, "show", "-m", "ama:mem:acme.com:team", "--json")
+	out, err := runUsage(t, srv.URL, "show", "-m", "hrn:mem:acme.com:team", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -474,7 +474,7 @@ func TestTeamUsageShowKeepsHostsApart(t *testing.T) {
 		`{"label":"primary","family":"claude","host":"h2","observedAt":"2090-10-31T19:00:00Z","fiveHourPct":90,"fiveHourResetsAt":"2090-10-31T21:20:00Z","workers":[],"workersConfigured":false,"schemaVersion":1}`,
 	}
 	srv, _ := newUsageServer(t, `{"data":{"findObjects":{"objects":[`+strings.Join(objs, ",")+`],"total":2}}}`)
-	out, err := runUsage(t, srv.URL, "show", "-m", "ama:mem:acme.com:team", "--json")
+	out, err := runUsage(t, srv.URL, "show", "-m", "hrn:mem:acme.com:team", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}

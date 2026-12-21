@@ -285,7 +285,7 @@ func TestMemorySyncPush2513RefForms(t *testing.T) {
 	if err := root.Execute(); exitCodeFor(err) != 2 || len(s.opsSeen()) != 0 {
 		t.Fatalf("err %v ops %v", err, s.opsSeen())
 	}
-	for _, in := range []string{"ama:mem:acme.com:kb", "acme.com::kb", "ama:memory:acme.com::kb"} {
+	for _, in := range []string{"hrn:mem:acme.com:kb", "acme.com::kb", "hrn:memory:acme.com::kb"} {
 		s := newPushStub(t, 200, `{"data":{"pushMemoryToGit":true}}`)
 		f, _ := testFactory(t)
 		root := NewRootCmd(f)

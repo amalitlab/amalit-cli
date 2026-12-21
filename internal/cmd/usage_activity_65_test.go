@@ -104,7 +104,7 @@ func TestUsageActivity65FlagsBucketsAndRefusal(t *testing.T) {
 	}
 }
 func TestUsageActivity65NodeAndArgumentParsing(t *testing.T) {
-	for _, node := range []string{"0123456789abcdef0123456789abcdef", "ama:node:acme.com:kb:a:b"} {
+	for _, node := range []string{"0123456789abcdef0123456789abcdef", "hrn:node:acme.com:kb:a:b"} {
 		_, stderr, code, calls, n := activity65Run(t, `{"data":{"usageEventsPage":{"total":0,"hasMore":false,"items":[]}}}`, "usage", "events", "--node", node)
 		if code != 0 || n != 1 {
 			t.Fatal(code, stderr)
@@ -145,7 +145,7 @@ func TestUsageActivity65RefusalAndMalformedBuckets(t *testing.T) {
 	if code != 1 || n != 1 || out != "" || !strings.Contains(stderr, "invalid usage-activity bucket") {
 		t.Fatal(code, n, out, stderr)
 	}
-	for _, node := range []string{"a:b:c", "ama:mem:acme.com:kb", "plain-loc"} {
+	for _, node := range []string{"a:b:c", "hrn:mem:acme.com:kb", "plain-loc"} {
 		_, _, code, _, n := activity65Run(t, `{}`, "usage", "events", "--node", node)
 		if code != 2 || n != 0 {
 			t.Fatal(node, code, n)

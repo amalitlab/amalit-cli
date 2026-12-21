@@ -71,7 +71,7 @@ func TestWorkerTerminalTitle1738(t *testing.T) {
 
 func TestWorkerTerminalTitleJSON1738(t *testing.T) {
 	fields := map[string]any{"name": "I[ris\n", "model": "\u202e[,]", "family": "glm", "role": nil, "teamPlacement": nil, "reportsTo": map[string]any{"id": "l", "name": "A,da", "urn": nil}, "reportsToRetired": true}
-	out, log, err := runTitle1738(t, `{"data":{"worker":`+titleWorker1738(t, fields)+`}}`, "ama:worker:acme.com:eng-team:iris", "--json")
+	out, log, err := runTitle1738(t, `{"data":{"worker":`+titleWorker1738(t, fields)+`}}`, "hrn:worker:acme.com:eng-team:iris", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}

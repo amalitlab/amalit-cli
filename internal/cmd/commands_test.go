@@ -2959,7 +2959,7 @@ func TestMemoryExtractAcceptsEverySpellingOfTargetURN(t *testing.T) {
 			})
 			f, _ := testFactory(t)
 			root := NewRootCmd(f)
-			root.SetArgs([]string{"memory", "extract", "ama:node:acme.com:kb:findings:auth", target,
+			root.SetArgs([]string{"memory", "extract", "hrn:node:acme.com:kb:findings:auth", target,
 				"--server", gql.URL, "--json"})
 			if err := root.Execute(); err != nil {
 				t.Fatalf("execute: %v", err)

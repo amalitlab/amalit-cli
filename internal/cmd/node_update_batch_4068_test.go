@@ -184,7 +184,7 @@ func TestNodeUpdateBatchUsageErrors4068(t *testing.T) {
 		{"blank tag", []string{ref4068a, "--reason", "r", "--tag", "x", "--tag", ""}, "--clear-tags"},
 		{"seq past int32", []string{ref4068a, "--reason", "r", "--seq", "2147483648"}, "--seq"},
 		{"seq below int32", []string{ref4068a, "--reason", "r", "--seq", "-2147483649"}, "--seq"},
-		{"wrong kind of URN", []string{"ama:mem:acme.com:kb", "--reason", "r", "--type", "info"}, "node URN"},
+		{"wrong kind of URN", []string{"hrn:mem:acme.com:kb", "--reason", "r", "--type", "info"}, "node URN"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -319,7 +319,7 @@ func TestNodeUpdateBatchFailedCall4068(t *testing.T) {
 // lookup included, as in `node get`.
 func TestNodeUpdateBatchBadRefSendsNothing4068(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{})
-	_, err := run4068(t, gql.URL, "ama:mem:acme.com:kb", "findings:a",
+	_, err := run4068(t, gql.URL, "hrn:mem:acme.com:kb", "findings:a",
 		"-m", "0123456789abcdef0123456789abcdef", "--type", "info", "--reason", "r")
 	if got := exitCodeFor(err); got != exitcode.Usage {
 		t.Fatalf("exit %d (%v), want %d", got, err, exitcode.Usage)

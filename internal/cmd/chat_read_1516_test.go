@@ -259,7 +259,7 @@ func executeChat1516(t *testing.T, server string, since int, asJSON bool) (strin
 	t.Helper()
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	args := []string{"chat", "read", "--node", "ama:node:acme.com:tc:chats:api:messages", "--since", strconv.Itoa(since), "--server", server}
+	args := []string{"chat", "read", "--node", "hrn:node:acme.com:tc:chats:api:messages", "--since", strconv.Itoa(since), "--server", server}
 	if asJSON {
 		args = append(args, "--json")
 	}

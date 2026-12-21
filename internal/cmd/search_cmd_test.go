@@ -261,7 +261,7 @@ func TestSearchScopePassesTheStringThrough(t *testing.T) {
 			gql, captured := captureGraphQL(t, map[string]string{"SearchNodes": searchScopedJSON})
 			f, _ := testFactory(t)
 			root := NewRootCmd(f)
-			root.SetArgs([]string{"search", "q", "--scope", want, "--app", "ama:app:acme.com:dev", "--json", "--server", gql.URL})
+			root.SetArgs([]string{"search", "q", "--scope", want, "--app", "hrn:app:acme.com:dev", "--json", "--server", gql.URL})
 			if err := root.Execute(); err != nil {
 				t.Fatalf("execute: %v", err)
 			}
@@ -302,7 +302,7 @@ func TestSearchDisclosesTheScopeItRanUnder(t *testing.T) {
 		gql, _ := captureGraphQL(t, map[string]string{"SearchNodes": searchScopedJSON})
 		f, out := testFactory(t)
 		root := NewRootCmd(f)
-		root.SetArgs([]string{"search", "q", "--scope", "research", "--app", "ama:app:acme.com:dev", "--json", "--server", gql.URL})
+		root.SetArgs([]string{"search", "q", "--scope", "research", "--app", "hrn:app:acme.com:dev", "--json", "--server", gql.URL})
 		if err := root.Execute(); err != nil {
 			t.Fatalf("execute: %v", err)
 		}
@@ -334,7 +334,7 @@ func TestSearchDisclosesTheScopeItRanUnder(t *testing.T) {
 			gql, _ := captureGraphQL(t, map[string]string{"SearchNodes": searchScopedJSON})
 			f, out := testFactory(t)
 			root := NewRootCmd(f)
-			args := []string{"search", "q", "--scope", "research", "--app", "ama:app:acme.com:dev", "--server", gql.URL}
+			args := []string{"search", "q", "--scope", "research", "--app", "hrn:app:acme.com:dev", "--server", gql.URL}
 			if mode == "long" {
 				args = append(args, "--long")
 			}
@@ -573,7 +573,7 @@ func TestSearchAppliesTheDefaultScopeAndSaysSo(t *testing.T) {
 		gql, captured := captureGraphQL(t, map[string]string{"SearchNodes": searchScopedJSON})
 		f, _ := seed(t)
 		root := NewRootCmd(f)
-		root.SetArgs([]string{"search", "q", "--app", "ama:app:acme.com:dev", "--json", "--server", gql.URL})
+		root.SetArgs([]string{"search", "q", "--app", "hrn:app:acme.com:dev", "--json", "--server", gql.URL})
 		if err := root.Execute(); err != nil {
 			t.Fatalf("execute: %v", err)
 		}
@@ -588,7 +588,7 @@ func TestSearchAppliesTheDefaultScopeAndSaysSo(t *testing.T) {
 		gql, _ := captureGraphQL(t, map[string]string{"SearchNodes": searchScopedJSON})
 		f, out := seed(t)
 		root := NewRootCmd(f)
-		root.SetArgs([]string{"search", "q", "--app", "ama:app:acme.com:dev", "--json", "--server", gql.URL})
+		root.SetArgs([]string{"search", "q", "--app", "hrn:app:acme.com:dev", "--json", "--server", gql.URL})
 		if err := root.Execute(); err != nil {
 			t.Fatalf("execute: %v", err)
 		}
@@ -609,7 +609,7 @@ func TestSearchAppliesTheDefaultScopeAndSaysSo(t *testing.T) {
 		gql, _ := captureGraphQL(t, map[string]string{"SearchNodes": searchScopedJSON})
 		f, out := seed(t)
 		root := NewRootCmd(f)
-		root.SetArgs([]string{"search", "q", "--app", "ama:app:acme.com:dev", "--server", gql.URL})
+		root.SetArgs([]string{"search", "q", "--app", "hrn:app:acme.com:dev", "--server", gql.URL})
 		if err := root.Execute(); err != nil {
 			t.Fatalf("execute: %v", err)
 		}

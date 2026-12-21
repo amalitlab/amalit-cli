@@ -62,9 +62,9 @@ func TestCompileEmptyResultIsExit1157(t *testing.T) {
 }
 
 func TestCompileInvalidAppRefZeroRequests1157(t *testing.T) {
-	for _, app := range []string{"ama:agent:acme.com:iris", "not an app", "acme.com"} {
+	for _, app := range []string{"hrn:agent:acme.com:iris", "not an app", "acme.com"} {
 		t.Run(app, func(t *testing.T) {
-			calls, out, err := runTeamTask(t, c1Responses(), "app", "agent", "compile", app, "ama:agent:acme.com:support-bot")
+			calls, out, err := runTeamTask(t, c1Responses(), "app", "agent", "compile", app, "hrn:agent:acme.com:support-bot")
 			if exitCodeFor(err) != 2 || len(*calls) != 0 || out != "" {
 				t.Fatalf("invalid App ref reached the server: %v calls=%v out=%q", err, *calls, out)
 			}

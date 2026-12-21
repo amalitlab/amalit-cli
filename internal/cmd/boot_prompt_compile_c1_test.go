@@ -21,7 +21,7 @@ var c1Commands = []struct {
 }{
 	{"agent", "CompileAgentBootPrompt", "compileAgentBootPrompt", []string{"agent", "compile", c1AgentRef}},
 	{"app", "CompileAppAgentBootPrompt", "compileAppAgentBootPrompt", []string{"app", "agent", "compile", c1AppRef, c1AgentRef}},
-	{"worker", "CompileWorkerBootPrompt", "compileWorkerBootPrompt", []string{"team", "worker", "compile", "ama:worker:acme.com:eng-team:iris"}},
+	{"worker", "CompileWorkerBootPrompt", "compileWorkerBootPrompt", []string{"team", "worker", "compile", "hrn:worker:acme.com:eng-team:iris"}},
 }
 
 func c1Responses() map[string]string {

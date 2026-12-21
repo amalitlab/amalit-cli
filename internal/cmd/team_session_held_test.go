@@ -88,7 +88,7 @@ func TestTeamSessionStartHeldRemedyIsRunnableWithoutAppScope(t *testing.T) {
 	})
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"team", "session", "start", "--as", "ama:worker:acme.com:eng-team:iris", "--server", gql.URL})
+	root.SetArgs([]string{"team", "session", "start", "--as", "hrn:worker:acme.com:eng-team:iris", "--server", gql.URL})
 	err := root.Execute()
 	if err == nil {
 		t.Fatal("a name held by someone else must refuse")

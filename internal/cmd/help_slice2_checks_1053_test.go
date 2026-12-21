@@ -239,13 +239,13 @@ func TestSlice2ReceiptsAndJSONKeysMatchTheHelp1053(t *testing.T) {
 	revKeys := []string{"revisionLoc", "label", "published", "createdAt"}
 	const revSent = `--json is {"revisionLoc", "label", "published", "createdAt"}`
 	cases := []tc{
-		{name: "revision publish", page: []string{"agent", "revision", "publish"}, args: []string{"agent", "revision", "publish", "ama:agent:acme.com:bot", "revisions:rev-7", "--version-label", "launch"},
+		{name: "revision publish", page: []string{"agent", "revision", "publish"}, args: []string{"agent", "revision", "publish", "hrn:agent:acme.com:bot", "revisions:rev-7", "--version-label", "launch"},
 			resp: rev("publishRevision", "revisions:rev-7"), whole: "✓ published revision revisions:rev-7 (label launch, published: true)\n",
 			quote: []string{`"✓ published revision <loc> (label <label>, published: <true|false>)"`}, keys: revKeys, sent: revSent},
-		{name: "revision restore", page: []string{"agent", "revision", "restore"}, args: []string{"agent", "revision", "restore", "ama:agent:acme.com:bot", "revisions:rev-5"},
+		{name: "revision restore", page: []string{"agent", "revision", "restore"}, args: []string{"agent", "revision", "restore", "hrn:agent:acme.com:bot", "revisions:rev-5"},
 			resp: rev("restoreRevision", "revisions:rev-5"), whole: "✓ restored revision revisions:rev-5 (label launch, published: true)\n",
 			quote: []string{`"✓ restored revision <loc> (label <label>, published: <true|false>)"`}, keys: revKeys, sent: revSent},
-		{name: "member roles", page: []string{"app", "member", "roles"}, args: []string{"app", "member", "roles", "--app", "ama:app:acme.com:team"},
+		{name: "member roles", page: []string{"app", "member", "roles"}, args: []string{"app", "member", "roles", "--app", "hrn:app:acme.com:team"},
 			resp:  map[string]string{"AppMemberRoles": `{"data":{"app":{"availableMemberRoles":["owner","member"]}}}`},
 			whole: "owner\nmember\n", quote: []string{"Prints one role per line", "--json is an array of role strings"}, array: true},
 		{name: "key scope revoke", page: []string{"app", "key", "scope", "revoke"}, args: []string{"app", "key", "scope", "revoke", "key1", "host:operate"},

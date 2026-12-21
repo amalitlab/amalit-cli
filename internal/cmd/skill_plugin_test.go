@@ -452,7 +452,7 @@ func TestSkillPluginNamesWhereAScopeNameResolved(t *testing.T) {
 	}, scope)
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"skill", "plugin", "--server", srv.URL, "--app", "ama:app:example.com:team", "--out", filepath.Join(h, "d"), "--scope", "research", "--dry-run"})
+	root.SetArgs([]string{"skill", "plugin", "--server", srv.URL, "--app", "hrn:app:example.com:team", "--out", filepath.Join(h, "d"), "--scope", "research", "--dry-run"})
 	if err := root.Execute(); err != nil {
 		t.Fatal(err)
 	}

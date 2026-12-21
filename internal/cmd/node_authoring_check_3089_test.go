@@ -115,7 +115,7 @@ func TestNodeAuthoringCheckHumanWording3089(t *testing.T) {
 		srv, _ := captureGraphQL(t, map[string]string{"NodeAuthoringCheck": response})
 		f, out := testFactory(t)
 		root := NewRootCmd(f)
-		root.SetArgs([]string{"node", "authoring-check", "ama:node:acme.com:kb:specs:x", "--server", srv.URL})
+		root.SetArgs([]string{"node", "authoring-check", "hrn:node:acme.com:kb:specs:x", "--server", srv.URL})
 		if err := root.Execute(); err != nil {
 			t.Fatal(err)
 		}
@@ -212,7 +212,7 @@ func TestNodeAuthoringCheckRoutesAndRendersEdges3089(t *testing.T) {
 			t.Errorf("%s: input = %v", ref, vars.Input)
 		}
 	}
-	captured, _, err := runAuthoringCheck3089(t, authoringCheckRefused3089, "ama:node:acme.com:kb:x", "--authored-with", "t1", "--authored-revision", "2147483648")
+	captured, _, err := runAuthoringCheck3089(t, authoringCheckRefused3089, "hrn:node:acme.com:kb:x", "--authored-with", "t1", "--authored-revision", "2147483648")
 	if err == nil || exitCodeFor(err) != 2 {
 		t.Errorf("out-of-range revision: err=%v", err)
 	}
@@ -226,7 +226,7 @@ func TestNodeAuthoringCheckRoutesAndRendersEdges3089(t *testing.T) {
 		srv, _ := captureGraphQL(t, map[string]string{"NodeAuthoringCheck": resp})
 		f, out := testFactory(t)
 		root := NewRootCmd(f)
-		root.SetArgs([]string{"node", "authoring-check", "ama:node:acme.com:kb:specs:x", "--server", srv.URL})
+		root.SetArgs([]string{"node", "authoring-check", "hrn:node:acme.com:kb:specs:x", "--server", srv.URL})
 		if err := root.Execute(); err != nil {
 			t.Fatal(err)
 		}

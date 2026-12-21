@@ -177,7 +177,7 @@ func TestMemoryCreateSendsSettings1340(t *testing.T) {
 // createMemoryInApp takes data, embedding source and vector index; the other
 // settings are refused there, never dropped.
 func TestMemoryCreateInAppSettings1340(t *testing.T) {
-	base := []string{"memory", "create", "--app", "ama:app:acme.com:coach", "--agent", "ama:agent:acme.com:a", "--class", "app", "--name", "R"}
+	base := []string{"memory", "create", "--app", "hrn:app:acme.com:coach", "--agent", "hrn:agent:acme.com:a", "--class", "app", "--name", "R"}
 	captured, out, err := run1340(t, set1340Responses, append(base, "--data", `{"k":1}`, "--embedding-source", "both", "--vector-index")...)
 	if err != nil {
 		t.Fatalf("execute: %v\n%s", err, out)
@@ -218,7 +218,7 @@ func TestMemoryDataFile1340(t *testing.T) {
 
 func TestMemoryMerge1340(t *testing.T) {
 	responses := map[string]string{"MergeMemories": `{"data":{"mergeMemories":` + mergedMemoryJSON + `}}`}
-	captured, out, err := run1340(t, responses, "memory", "merge", "acme.com:old-kb", "--into", "ama:mem:acme.com:kb",
+	captured, out, err := run1340(t, responses, "memory", "merge", "acme.com:old-kb", "--into", "hrn:mem:acme.com:kb",
 		"--field", "content", "--field", "TAGS", "--delete-source", "--yes", "--json")
 	if err != nil {
 		t.Fatalf("execute: %v\n%s", err, out)
@@ -343,7 +343,7 @@ func TestMemoryListOrgAndVisibility1340(t *testing.T) {
 
 func TestScopeListAppContext1340(t *testing.T) {
 	responses := map[string]string{"Scopes": `{"data":{"scopes":{"total":0,"items":[]}}}`}
-	captured, _, err := run1340(t, responses, "scope", "list", "--app-context", "ama:app:acme.com:coach", "--json")
+	captured, _, err := run1340(t, responses, "scope", "list", "--app-context", "hrn:app:acme.com:coach", "--json")
 	if err != nil {
 		t.Fatalf("execute: %v", err)
 	}
