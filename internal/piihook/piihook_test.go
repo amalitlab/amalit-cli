@@ -766,3 +766,274 @@ func TestOneCallRecordsAPathOnce(t *testing.T) {
 		t.Fatalf("rows %v", f.rows)
 	}
 }
+
+// putAside writes a set-aside file of rows, as a run that found the queue
+// locked would, named so that the names sort against the order of its rows.
+func (f *fake) putAside(t *testing.T, name string, q queue) {
+	t.Helper()
+	q.Server, q.AppID, q.WorkerID = f.Server, f.AppID, f.WorkerID
+	b, err := json.Marshal(q)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(f.Dir, name), b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func (f *fake) waitingRow(path string, ago time.Duration) waiting {
+	return waiting{At: f.at.Add(-ago), Row: Row{SessionID: "s1", Harness: "claude", Tool: "Read", Path: path, Revision: 3}}
+}
+
+// failRemoval makes the removal of the named files fail until the test ends.
+func failRemoval(t *testing.T, prefix string) {
+	t.Helper()
+	real := removeFile
+	removeFile = func(name string) error {
+		if strings.HasPrefix(filepath.Base(name), prefix) {
+			return errors.New("permission denied")
+		}
+		return real(name)
+	}
+	t.Cleanup(func() { removeFile = real })
+}
+
+// cli#4267: a taken-in file that cannot be removed is not taken in again: the
+// access is posted once and its gap counted once.
+func TestAFileThatCannotBeRemovedIsNotTakenInAgain(t *testing.T) {
+	f := newFake(t)
+	f.read("x")
+	f.putAside(t, "hadron-pii-missed-a.json", queue{Rows: []waiting{f.waitingRow("d/a", time.Minute)}, Gap: gap{Count: 1, First: f.at, Last: f.at}})
+	failRemoval(t, "hadron-pii-missed-")
+	for range 5 {
+		f.read("x")
+	}
+	n := 0
+	for _, r := range f.rows {
+		if r.Path == "d/a" {
+			n++
+		}
+	}
+	if n != 1 || len(f.gaps) != 1 || f.gaps[0].Count != 1 {
+		t.Fatalf("d/a sent %d times, gaps %v", n, f.gaps)
+	}
+	if !strings.Contains(f.logged(t), "could not be removed") {
+		t.Fatalf("no log line for the failed removal: %q", f.logged(t))
+	}
+	removeFile = os.Remove // it can be removed now
+	f.read("x")
+	if len(f.files(t)) != 0 || len(f.rows) != 1 {
+		t.Fatalf("files %v rows %v", f.files(t), f.rows)
+	}
+	if _, err := os.Stat(filepath.Join(f.Dir, queueFile)); !os.IsNotExist(err) {
+		t.Fatalf("the queue file stays once its names are gone: %v", err)
+	}
+}
+
+// cli#4267: a row the drain sent is not sent again because the queue was locked
+// when it was removed.
+func TestARowSentWhileTheQueueIsLockedIsNotSentAgain(t *testing.T) {
+	if testing.Short() {
+		t.Skip("waits for a lock")
+	}
+	f := newFake(t)
+	f.read("x")
+	f.err = errors.New("down")
+	f.read("d/a")
+	f.pass(time.Hour, nil)
+	access := f.Access
+	var lk *flock.Flock
+	f.Access = func(ctx context.Context, r Row) error {
+		err := access(ctx, r)
+		if lk == nil && err == nil {
+			lk = flock.New(filepath.Join(f.Dir, lockFile)) // held while the drain wants to remove the row
+			if err := lk.Lock(); err != nil {
+				t.Error(err)
+			}
+		}
+		return err
+	}
+	f.read("x")
+	if lk != nil {
+		_ = lk.Unlock()
+	}
+	f.read("x")
+	f.read("x")
+	seen := map[string]int{}
+	for _, r := range f.rows {
+		seen[r.Path]++
+	}
+	if seen["d/a"] != 1 || len(f.gaps) != 1 {
+		t.Fatalf("sent %v, gaps %v", seen, f.gaps)
+	}
+	if q := f.stored(t); !q.empty() || len(f.files(t)) != 0 {
+		t.Fatalf("left: %+v %v", q, f.files(t))
+	}
+}
+
+// cli#4267: a run killed before its rename leaves a temporary file. What a
+// set-aside one holds is taken in; the others are removed and logged; none stays.
+func TestAKilledRunsTemporaryFilesAreTakenInOrRemoved(t *testing.T) {
+	f := newFake(t)
+	f.read("x")
+	old := time.Now().Add(-time.Hour)
+	f.putAside(t, "hadron-pii-missed-k1.tmp", queue{Rows: []waiting{f.waitingRow("d/k", time.Minute)}, Gap: gap{Count: 1, First: f.at, Last: f.at}})
+	f.putAside(t, "hadron-pii-queue.json.k2.tmp", queue{Rows: []waiting{f.waitingRow("d/q", time.Minute)}})
+	f.putAside(t, "hadron-pii-access.json.k3.tmp", queue{})
+	if err := os.WriteFile(filepath.Join(f.Dir, "hadron-pii-missed-k4.tmp"), []byte(`{"rows":[`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	fresh := filepath.Join(f.Dir, "hadron-pii-missed-k5.tmp") // a live run may still be writing it
+	f.putAside(t, "hadron-pii-missed-k5.tmp", queue{Rows: []waiting{f.waitingRow("d/live", time.Minute)}})
+	for _, n := range []string{"hadron-pii-missed-k1.tmp", "hadron-pii-queue.json.k2.tmp", "hadron-pii-access.json.k3.tmp", "hadron-pii-missed-k4.tmp"} {
+		if err := os.Chtimes(filepath.Join(f.Dir, n), old, old); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f.read("x")
+	f.read("x")
+	if len(f.rows) != 1 || f.rows[0].Path != "d/k" || len(f.gaps) != 1 {
+		t.Fatalf("rows %v gaps %v", f.rows, f.gaps)
+	}
+	left, _ := filepath.Glob(filepath.Join(f.Dir, "hadron-pii-*.tmp"))
+	if len(left) != 1 || left[0] != fresh {
+		t.Fatalf("left %v", left)
+	}
+	if log := f.logged(t); !strings.Contains(log, "was damaged") || !strings.Contains(log, "killed while writing") {
+		t.Fatalf("log %q", log)
+	}
+}
+
+// cli#4267: files are taken in oldest row first whatever their names, so the
+// drain sends the oldest first and a bound drops the oldest.
+func TestSetAsideRowsAreTakenInOldestFirst(t *testing.T) {
+	f := newFake(t)
+	f.read("x")
+	f.err = errors.New("down")
+	f.putAside(t, "hadron-pii-missed-a.json", queue{Rows: []waiting{f.waitingRow("d/new", time.Minute)}, Gap: gap{Count: 1, First: f.at, Last: f.at}})
+	f.putAside(t, "hadron-pii-missed-b.json", queue{Rows: []waiting{f.waitingRow("d/old", time.Hour), f.waitingRow("d/mid", 30*time.Minute)}, Gap: gap{Count: 2, First: f.at, Last: f.at}})
+	f.putAside(t, "hadron-pii-missed-c.json", queue{Rows: []waiting{f.waitingRow("d/oldest", 2*time.Hour)}, Gap: gap{Count: 1, First: f.at, Last: f.at}})
+	f.read("x")
+	q := f.stored(t)
+	var got []string
+	ids := map[int]bool{}
+	for _, w := range q.Rows {
+		got = append(got, w.Row.Path)
+		ids[w.ID] = true
+	}
+	if want := "d/oldest d/old d/mid d/new"; strings.Join(got, " ") != want || len(ids) != 4 || q.Gap.Count != 4 {
+		t.Fatalf("rows %v, ids %v, gap %d", got, ids, q.Gap.Count)
+	}
+	f.pass(time.Minute, nil)
+	f.read("x")
+	var sent []string
+	for _, r := range f.rows {
+		sent = append(sent, r.Path)
+	}
+	if strings.Join(sent, " ") != "d/oldest d/old d/mid d/new" || len(f.gaps) != 1 || f.gaps[0].Count != 4 {
+		t.Fatalf("sent %v gaps %v", sent, f.gaps)
+	}
+}
+
+// cli#4267: the 1000-row bound drops the oldest, also of what was set aside.
+func TestTheBoundDropsTheOldestOfWhatWasSetAside(t *testing.T) {
+	f := newFake(t)
+	f.read("x")
+	f.err = errors.New("down")
+	var newer, older queue
+	for i := range 600 {
+		newer.Rows = append(newer.Rows, f.waitingRow(fmt.Sprintf("d/n%d", i), time.Duration(600-i)*time.Second))
+		older.Rows = append(older.Rows, f.waitingRow(fmt.Sprintf("d/o%d", i), time.Hour+time.Duration(600-i)*time.Second))
+	}
+	f.putAside(t, "hadron-pii-missed-a.json", newer)
+	f.putAside(t, "hadron-pii-missed-b.json", older)
+	f.read("x")
+	q := f.stored(t)
+	if len(q.Rows) != maxQueuedRows {
+		t.Fatalf("%d rows", len(q.Rows))
+	}
+	for _, w := range q.Rows {
+		if w.Row.Path == "d/o0" || w.Row.Path == "d/o1" {
+			t.Fatalf("kept %s, the oldest", w.Row.Path)
+		}
+	}
+	for _, w := range q.Rows {
+		if w.Row.Path == "d/n599" {
+			return
+		}
+	}
+	t.Fatal("dropped the newest")
+}
+
+// cli#4267: a set-aside row past the retry window is dropped, not sent.
+func TestASetAsideRowPastTheWindowIsNotSent(t *testing.T) {
+	f := newFake(t)
+	f.read("x")
+	f.putAside(t, "hadron-pii-missed-a.json", queue{Rows: []waiting{f.waitingRow("d/stale", MissedRowRetryWindow+time.Minute), f.waitingRow("d/ok", time.Minute)}, Gap: gap{Count: 2, First: f.at, Last: f.at}})
+	f.read("x")
+	if len(f.rows) != 1 || f.rows[0].Path != "d/ok" || len(f.gaps) != 1 || f.gaps[0].Count != 2 {
+		t.Fatalf("rows %v gaps %v", f.rows, f.gaps)
+	}
+}
+
+// cli#4267: a drain with no queue file still sends what was set aside, and a
+// file taken in while the queue cannot be saved stays for the next run.
+func TestSetAsideFilesAreSentWithNoQueueFileAndKeptWhenTheQueueCannotBeSaved(t *testing.T) {
+	f := newFake(t)
+	f.read("x")
+	f.putAside(t, "hadron-pii-missed-a.json", queue{Rows: []waiting{f.waitingRow("d/a", time.Minute)}, Gap: gap{Count: 1, First: f.at, Last: f.at}})
+	if err := os.Mkdir(filepath.Join(f.Dir, queueFile), 0o700); err != nil { // cannot be read or replaced as a file
+		t.Fatal(err)
+	}
+	f.read("x")
+	if len(f.files(t)) != 1 || len(f.rows) != 0 {
+		t.Fatalf("files %v rows %v", f.files(t), f.rows)
+	}
+	if err := os.Remove(filepath.Join(f.Dir, queueFile)); err != nil {
+		t.Fatal(err)
+	}
+	f.read("x")
+	if len(f.files(t)) != 0 || len(f.rows) != 1 || len(f.gaps) != 1 {
+		t.Fatalf("files %v rows %v gaps %v", f.files(t), f.rows, f.gaps)
+	}
+}
+
+// cli#4267: a run takes in
+// only so many files.
+func TestARunTakesInAtMostMaxAsideFilesAtATime(t *testing.T) {
+	f := newFake(t)
+	f.read("x")
+	f.err = errors.New("down")
+	for i := range 4*maxAside + 5 {
+		f.putAside(t, fmt.Sprintf("hadron-pii-missed-%03d.json", i), queue{Rows: []waiting{f.waitingRow(fmt.Sprintf("d/%d", i), time.Minute)}})
+	}
+	f.read("x")
+	if n := len(f.files(t)); n == 0 {
+		t.Fatal("one run took in every file")
+	}
+	for range 5 {
+		f.read("x")
+	}
+	if n := len(f.files(t)); n != 0 {
+		t.Fatalf("%d files left", n)
+	}
+	if q := f.stored(t); len(q.Rows) != 4*maxAside+5 {
+		t.Fatalf("%d rows", len(q.Rows))
+	}
+}
+
+// cli#4267: a lock file that cannot be opened is not another process holding
+// the lock: nothing is set aside, since no run could take it in, and it is logged.
+func TestAnUnopenableLockIsNotReportedAsHeld(t *testing.T) {
+	f := newFake(t)
+	f.read("x")
+	f.err = errors.New("down")
+	_ = os.Remove(filepath.Join(f.Dir, lockFile))
+	if err := os.Mkdir(filepath.Join(f.Dir, lockFile), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	f.read("d/a")
+	if len(f.files(t)) != 0 || !strings.Contains(f.logged(t), "were lost: the queue could not be saved") {
+		t.Fatalf("files %v log %q", f.files(t), f.logged(t))
+	}
+}

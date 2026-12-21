@@ -9,7 +9,8 @@ import (
 	"context"
 	"errors"
 	"io/fs"
-	"os"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/gofrs/flock"
@@ -169,54 +170,100 @@ func (h *Hook) owns(q *queue) bool {
 // queue changes the queue of this server, App and worker. One another left in
 // the same worktree is dropped: its rows are not this session's to send.
 func (h *Hook) queue(ctx context.Context, s store, fn func(*queue)) error {
-	return s.changeQueue(ctx, func(q *queue) func() {
+	return s.changeQueue(ctx, func(q *queue) func(*queue) bool {
 		if !h.owns(q) && !q.empty() {
 			s.log("dropped %d unsent row(s) of another App, worker or server", len(q.Rows))
-			*q = queue{}
+			*q = queue{Taken: q.Taken} // the files it took in are still not to be taken again
 		}
 		q.Server, q.AppID, q.WorkerID = h.Server, h.AppID, h.WorkerID
-		taken := h.takeIn(s, q)
+		h.takeIn(ctx, s, q)
 		if n := q.trim(h.Now()); n > 0 {
 			s.log("dropped %d unsent row(s): over %s old or over %d rows", n, MissedRowRetryWindow, maxQueuedRows)
 		}
 		fn(q)
-		// Only now that the queue holds them: a run that dies before this
-		// takes them in again, which counts twice rather than not at all.
-		return func() {
-			for _, name := range taken {
-				_ = os.Remove(s.path(name))
-			}
-		}
+		// Only now that the queue holds them, and names them in Taken: a run
+		// that dies before this takes them in again, which counts twice rather
+		// than not at all, and one that dies after it does not.
+		return func(q *queue) bool { return h.forget(s, q) }
 	})
 }
 
-// takeIn adds to q what runs set aside while it was locked, after what it
-// holds already: a drain removes the row it sent from the front. It returns the
-// files that are done with.
-func (h *Hook) takeIn(s store, q *queue) (done []string) {
-	for _, name := range s.aside() {
-		var a queue
-		if err := s.read(name, &a); err != nil {
-			var io *fs.PathError
-			if !errors.As(err, &io) {
-				s.log("a file of set-aside rows was damaged and was discarded")
-				done = append(done, name)
-			}
+// forget removes the files the queue has taken in and drops their names, and
+// the names of files that are gone. It reports whether it dropped any. A file
+// that cannot be removed keeps its name, and is not taken in again.
+func (h *Hook) forget(s store, q *queue) bool {
+	kept := q.Taken[:0:0]
+	for _, name := range q.Taken {
+		if err := removeFile(s.path(name)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			s.log("a file of set-aside rows could not be removed; its rows are not sent again")
+			kept = append(kept, name)
+		}
+	}
+	changed := len(kept) != len(q.Taken)
+	q.Taken = kept
+	return changed
+}
+
+// takeIn adds to q what runs set aside while it was locked, oldest first, so
+// that the oldest are what a bound drops: a drain removes the row it sent from
+// the front. It also applies what a drain set aside, and deals with the
+// temporary files a killed run left. A file is named in q.Taken from the moment
+// its rows are in q.
+func (h *Hook) takeIn(ctx context.Context, s store, q *queue) {
+	taken := map[string]bool{}
+	for _, name := range q.Taken {
+		taken[name] = true
+	}
+	// A temporary file is of a run that was killed: what it set aside is taken
+	// in, and what it saved of the queue or the cache is superseded.
+	names := s.aside()
+	for _, name := range s.stale() {
+		if strings.HasPrefix(name, strings.TrimSuffix(asidePattern, "*")) {
+			names = append(names, name)
+		} else if removeFile(s.path(name)) == nil {
+			s.log("removed a file a run was killed while writing")
+		}
+	}
+	added := false
+	for i, name := range names {
+		if taken[name] {
 			continue
 		}
-		done = append(done, name)
+		if i >= maxAside || ctx.Err() != nil {
+			break // the next run takes in the rest
+		}
+		var a queue
+		if err := s.read(name, &a); err != nil {
+			var pe *fs.PathError
+			if errors.As(err, &pe) {
+				continue
+			}
+			s.log("a file of set-aside rows was damaged and was discarded")
+			q.Taken = append(q.Taken, name)
+			continue
+		}
+		q.Taken = append(q.Taken, name)
 		if !h.owns(&a) {
 			s.log("dropped %d unsent row(s) of another App, worker or server", len(a.Rows))
 			continue
+		}
+		if len(a.Done) > 0 {
+			q.Rows = slices.DeleteFunc(q.Rows, func(w waiting) bool { return slices.Contains(a.Done, w.ID) })
+		}
+		if a.GapSent {
+			q.Sending = gap{}
 		}
 		for _, w := range a.Rows {
 			q.NextID++
 			w.ID = q.NextID
 			q.Rows = append(q.Rows, w)
+			added = true
 		}
 		q.Gap.merge(a.Gap)
 	}
-	return done
+	if added {
+		slices.SortStableFunc(q.Rows, func(x, y waiting) int { return x.At.Compare(y.At) })
+	}
 }
 
 // waits reports whether the queue is inside its backoff. A time further off
@@ -315,7 +362,7 @@ func (h *Hook) post(ctx context.Context, s store, rows []Row) bool {
 // it at a time, so no row is sent twice.
 func (h *Hook) drain(ctx context.Context, s store) {
 	var q queue
-	if s.read(queueFile, &q) == nil && q.empty() && len(s.aside()) == 0 {
+	if s.read(queueFile, &q) == nil && q.empty() && len(s.aside()) == 0 && len(s.stale()) == 0 {
 		return
 	}
 	lk := flock.New(s.path(drainFile), flock.SetPermissions(0o600))
@@ -374,6 +421,15 @@ func (h *Hook) drain(ctx context.Context, s store) {
 				now.Failures, now.RetryAt = 0, time.Time{}
 			}
 		}) != nil {
+			// It was sent, and the queue cannot say so now: the next run that
+			// holds the lock does, so that it is not sent again.
+			mark := queue{Server: h.Server, AppID: h.AppID, WorkerID: h.WorkerID, GapSent: len(q.Rows) == 0}
+			if len(q.Rows) > 0 {
+				mark.Done = []int{q.Rows[0].ID}
+			}
+			if err := s.setAside(mark); err != nil {
+				s.log("%s was sent and could not be marked as sent; it may be sent again", what)
+			}
 			return
 		}
 	}
