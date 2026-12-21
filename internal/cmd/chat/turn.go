@@ -6,6 +6,7 @@ import (
 	"math"
 	"strconv"
 	"time"
+	"unicode/utf16"
 	"unicode/utf8"
 
 	"github.com/spf13/cobra"
@@ -63,10 +64,10 @@ type judgeDTO struct {
 }
 
 func newCmdTurn(f *cmdutil.Factory) *cobra.Command {
-	var message, clientKey, aiConfigChoice string
+	var message, clientKey, aiConfigChoice, retrievalQuery string
 	var welcome bool
 	cmd := &cobra.Command{
-		Use:   "turn <chat-id> (--message <text> | --welcome) --client-key <key> [--ai-config-choice <choice>]",
+		Use:   "turn <chat-id> (--message <text> | --welcome) --client-key <key> [--ai-config-choice <choice>] [--retrieval-query <text>]",
 		Short: "Have the server run one turn of a chatbot chat",
 		Long: `Send one user message to a chatbot chat, or ask for its welcome, and have the
 server run the turn: it makes one model call with the chat's own AI config, which
@@ -89,6 +90,14 @@ validates it. It works with --message or --welcome. A server from before
 server does not support chat welcome or per-turn AI config choice; upgrade the
 server and try again." and sends nothing else, no plain turn and no direct model
 call. A turn with neither option works against any server.
+
+--retrieval-query is optional: what the turn's one search of the chat's
+memories looks for. Without it the server searches with the message, and a
+welcome runs no search. The server does not rewrite the query; it searches once,
+before the model call. It is sent as given, at most 512 characters (a longer one
+exits 2 before any request); an empty value runs no search. A server without the
+argument refuses it: exit 1 with "This server does not support a retrieval query
+on a chat turn; upgrade the server and try again." and nothing else is sent.
 
 <chat-id> is the chatbot chat's own id, from the application that holds it, not
 a team-chat Channel id or node URN. You need to be signed in as a person (not an
@@ -118,10 +127,11 @@ Another turn of this chat in flight is refused with CHAT_TURN_BUSY, exit 5.`,
 		Example: `  amalit chat turn chat_123 --message "What did we decide?" --client-key turn-2026-12-05-1
   amalit chat turn chat_123 --message "Again, shorter" --client-key turn-2 --json
   amalit chat turn chat_123 --welcome --client-key welcome-1
+  amalit chat turn chat_123 --message "And the price?" --client-key turn-4 --retrieval-query "pricing decisions"
   amalit chat turn chat_123 --message "Hi" --client-key turn-3 --ai-config-choice default`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireUTF8(args[0], map[string]string{"--message": message, "--client-key": clientKey, "--ai-config-choice": aiConfigChoice}); err != nil {
+			if err := requireUTF8(args[0], map[string]string{"--message": message, "--client-key": clientKey, "--ai-config-choice": aiConfigChoice, "--retrieval-query": retrievalQuery}); err != nil {
 				return err
 			}
 			// An omitted --message is not an empty one: the server judges a value
@@ -134,12 +144,45 @@ Another turn of this chat in flight is refused with CHAT_TURN_BUSY, exit 5.`,
 			if choiceGiven && aiConfigChoice == "" {
 				return exitcode.Newf(exitcode.Usage, "--ai-config-choice must not be empty: name \"default\" or an App-owned config id, or leave the flag out")
 			}
+			queryGiven := cmd.Flags().Changed("retrieval-query")
+			// The server's limit counts UTF-16 code units.
+			if n := len(utf16.Encode([]rune(retrievalQuery))); n > maxRetrievalQuery {
+				return exitcode.Newf(exitcode.Usage, "--retrieval-query must be at most %d characters, got %d", maxRetrievalQuery, n)
+			}
 			client, err := f.SlowGraphQLClient(modelCallTimeout)
 			if err != nil {
 				return err
 			}
 			var dto turnDTO
-			if !welcome && !choiceGiven {
+			var userMessage, choice *string
+			if messageGiven {
+				userMessage = &message
+			}
+			if choiceGiven {
+				choice = &aiConfigChoice
+			}
+			switch {
+			case queryGiven:
+				resp, err := gen.RunChatTurnRetrieval(cmd.Context(), client, args[0], userMessage, clientKey, choice, retrievalQuery)
+				if err != nil {
+					if api.IsChatTurnRetrievalUnsupported(err) {
+						return exitcode.Newf(exitcode.Error, "%s", unsupportedQuery)
+					}
+					return modelCallError(f, err)
+				}
+				r := resp.RunChatTurn
+				if r == nil {
+					return noResult(f)
+				}
+				dto = turnDTO{TurnID: r.TurnId, State: string(r.State), Replayed: r.Replayed,
+					AssistantMessageID: r.AssistantMessageId, ErrorCode: r.ErrorCode}
+				if v := r.Response; v != nil {
+					dto.Response = &turnResponseDTO{ChatEnded: v.ChatEnded, ConversationCompleted: v.ConversationCompleted,
+						ConversationHandoff: v.ConversationHandoff, DetourReturned: v.DetourReturned, DisplayMessage: v.DisplayMessage,
+						NewStageName: v.NewStageName, OffTrackReason: v.OffTrackReason, OnTrack: v.OnTrack,
+						RejectedNextStage: v.RejectedNextStage, RoutingSkipped: v.RoutingSkipped, StageTransitioned: v.StageTransitioned}
+				}
+			case !welcome && !choiceGiven:
 				// Neither option: the operation every server has answered since #3671.
 				resp, err := gen.RunChatTurn(cmd.Context(), client, args[0], message, clientKey)
 				if err != nil {
@@ -157,14 +200,7 @@ Another turn of this chat in flight is refused with CHAT_TURN_BUSY, exit 5.`,
 						NewStageName: v.NewStageName, OffTrackReason: v.OffTrackReason, OnTrack: v.OnTrack,
 						RejectedNextStage: v.RejectedNextStage, RoutingSkipped: v.RoutingSkipped, StageTransitioned: v.StageTransitioned}
 				}
-			} else {
-				var userMessage, choice *string
-				if messageGiven {
-					userMessage = &message
-				}
-				if choiceGiven {
-					choice = &aiConfigChoice
-				}
+			default:
 				resp, err := gen.RunChatTurnOptions(cmd.Context(), client, args[0], userMessage, clientKey, choice)
 				if err != nil {
 					if api.IsChatTurnOptionsUnsupported(err) {
@@ -195,6 +231,7 @@ Another turn of this chat in flight is refused with CHAT_TURN_BUSY, exit 5.`,
 	cmd.Flags().BoolVar(&welcome, "welcome", false, "ask the server to greet the chat instead of sending a message (give this or --message)")
 	cmd.Flags().StringVar(&clientKey, "client-key", "", "your key for this turn, 1-200 characters (required; reuse it only to recover this turn)")
 	cmd.Flags().StringVar(&aiConfigChoice, "ai-config-choice", "", `the AI config for this turn: "default" or an App-owned config id, sent as given (the server validates it)`)
+	cmd.Flags().StringVar(&retrievalQuery, "retrieval-query", "", "what the turn's one memory search looks for, sent as given, at most 512 characters (default: the message)")
 	_ = cmd.MarkFlagRequired("client-key")
 	return cmd
 }
@@ -268,6 +305,13 @@ rule.
 // gets back for --welcome or --ai-config-choice (cli#3737).
 const unsupportedOptions = "This server does not support chat welcome or per-turn AI config choice; upgrade the server and try again."
 
+// unsupportedQuery is what a server from before hadron-server#3951 gets back for
+// --retrieval-query.
+const unsupportedQuery = "This server does not support a retrieval query on a chat turn; upgrade the server and try again."
+
+// maxRetrievalQuery is the server's limit on retrievalQuery.
+const maxRetrievalQuery = 512
+
 // exitHelp is the shared result-state exit contract of turn and judge.
 const exitHelp = `EXIT CODES. The result is printed whatever its state, so the id is never lost:
 APPLIED 0; FAILED or UNKNOWN 1 (UNKNOWN is never success: the model may have
@@ -282,7 +326,7 @@ func requireUTF8(chatID string, flags map[string]string) error {
 	if !utf8.ValidString(chatID) {
 		return exitcode.Newf(exitcode.Usage, "<chat-id> is not valid UTF-8")
 	}
-	for _, name := range []string{"--message", "--message-id", "--criterion", "--client-key", "--ai-config-choice"} {
+	for _, name := range []string{"--message", "--message-id", "--criterion", "--client-key", "--ai-config-choice", "--retrieval-query"} {
 		if !utf8.ValidString(flags[name]) {
 			return exitcode.Newf(exitcode.Usage, "%s is not valid UTF-8", name)
 		}
