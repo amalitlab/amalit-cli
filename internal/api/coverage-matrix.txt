@@ -159,7 +159,7 @@ hostRegistrations  command team host list
 hostRegistrationsPage  command team host list
 hostSetup  command team host setup
 hostSweepRuns  command team host sweep-runs
-hostWorkerView  gap #3959
+hostWorkerView  command team host workers
 impersonationSession  command admin impersonation get
 impersonationSessions  command admin impersonation list
 installMemory  command node list
@@ -716,7 +716,6 @@ Mutation.createSpecNode(input.edges.type)  gap #4150
 Mutation.createTaskNode(input.edges.type)  gap #4150
 Mutation.mergeUsers(input.consentProof)  gap #1304
 Mutation.reportExternalTasks(instruction)  gap #3039: no --instruction flag; the gate scopes the command to a thin client with no holder claim
-Mutation.runChatTurn(retrievalQuery)  gap #4189
 Mutation.updateAgentMemoryRole(retrieval)  gap #1905
 Mutation.updateApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.updateApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)

@@ -363,7 +363,8 @@ configuration file, host.yaml, kept on that machine.
 By goal: make this machine a host and store its key, or give it up
 (` + "`join`" + `, ` + "`leave`" + `); read or change the platform's record of the hosts and
 their settings (` + "`hosts`" + `, ` + "`show`" + `, ` + "`set`" + `); see which hosts registered
-(` + "`list`" + `) and who runs what (` + "`setup`" + `); check
+(` + "`list`" + `), who runs what (` + "`setup`" + `) and which host runs which
+worker, lost hosts included (` + "`workers`" + `); check
 one host's configuration and registration (` + "`status`" + `); check that its workers'
 idle compaction is off (` + "`settings-check`" + `); check what this machine has for hosting
 workers, and whether it can run the ones assigned to a host (` + "`doctor`" + `); read or issue queued
@@ -386,6 +387,7 @@ only an optional reporting key. A host's server key is granted
 with ` + "`amalit app key scope grant <key-id> host:operate --host-id <host>`" + `.`,
 	}
 	cmd.AddCommand(newCmdTeamHostLs(f))
+	cmd.AddCommand(newCmdTeamHostWorkers(f))
 	cmd.AddCommand(newCmdTeamHostOps(f))
 	cmd.AddCommand(newCmdTeamHostIssue(f))
 	cmd.AddCommand(newCmdTeamHostMove(f))
