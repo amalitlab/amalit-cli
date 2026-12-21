@@ -257,3 +257,6 @@ func checkToolField(loc, field, text string, registered, ignored map[string]bool
 	}
 	return out
 }
+
+// listed reports whether a tool name is in the set.
+func listed(set map[string]bool, name string) bool { return set[name] }

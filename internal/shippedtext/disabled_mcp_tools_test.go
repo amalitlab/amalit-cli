@@ -336,6 +336,10 @@ func TestGuardCatchesADisabledName(t *testing.T) {
 		{"hadron_get_node", false},
 		{"hadron_create_task", false},
 		{"hadron_team_chat_read_extra", false},
+		// cli#4250: a disabled name is disabled under either prefix.
+		{"call amalit_team_chat_read now", true},
+		{"`amalit_task_create`", true},
+		{"amalit_get_node", false},
 	} {
 		if got := re.MatchString(tc.in); got != tc.want {
 			t.Errorf("MatchString(%q) = %v, want %v", tc.in, got, tc.want)
