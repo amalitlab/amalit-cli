@@ -40,7 +40,7 @@ const teamTaskPageLimit = 500
 // is not a page; refused rather than half-honoured.
 var teamListFlagConflicts = []string{"project", "assignee", "owner", "creator", "parent", "tag", "queued", "roots-only", "limit", "offset", "after",
 	"tag-any", "tag-all", "source", "external-id", "ref", "ref-kind", "overdue", "match-failed", "unresolved",
-	"created-after", "created-before", "started-after", "started-before", "finished-after", "finished-before"}
+	"created-after", "created-before", "started-after", "started-before", "finished-after", "finished-before", "sort"}
 
 // teamTaskDTO is one row of the team view: the plain task plus how it joined.
 // OwnerTeam / AssigneeTeam: "team" (a worker in the requested team), "outside"

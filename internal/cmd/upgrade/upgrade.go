@@ -45,9 +45,11 @@ const (
 	// older tap to move from.
 	brewTapCask = "amalitlab/amalit-cli/amalit"
 
-	lookupTimeout = 5 * time.Second
 	maxLookupBody = 1 << 20
 )
+
+// lookupTimeout bounds the latest-release lookup; a variable only so a test can shorten it.
+var lookupTimeout = 5 * time.Second
 
 // ReleaseAPIURL is GitHub's latest-release endpoint for this repository. A
 // variable only so tests can point the lookup at a fake server.
@@ -229,6 +231,50 @@ func plan(ctx context.Context, env Env) upgradeDTO {
 	dto.Options = append(dto.Options, opt)
 	dto.Commands = opt.Commands
 	return dto
+}
+
+// Version-check outcomes, as `team host run`'s cli-version event names them.
+const (
+	CheckCurrent  = "current"  // this build is the latest release or newer
+	CheckOutdated = "outdated" // a newer release exists
+	CheckUnknown  = "unknown"  // the latest release could not be read
+	CheckSkipped  = "skipped"  // not a release build: nothing was looked up
+)
+
+// VersionCheck is the answer of Check: one of the Check* outcomes, the running
+// version, and the latest release when it was read. Err is a short fixed
+// phrase from the lookup (never a response body), set only for CheckUnknown.
+type VersionCheck struct {
+	Outcome string
+	Current string
+	Latest  string
+	Err     string
+}
+
+// Check compares this build with the latest release, with the same lookup and
+// comparison plan() makes, so `amalit upgrade` and a caller of Check cannot
+// disagree. Only a release-pipeline build is compared: any other build (dev,
+// a checkout, go install) answers CheckSkipped without touching the network.
+// It never fails: what cannot be told is CheckUnknown.
+func Check(ctx context.Context, env Env) VersionCheck {
+	out := VersionCheck{Current: env.Version}
+	current, ok := releaseVersion(env.Version)
+	if !ok || env.Channel != ReleaseChannel {
+		out.Outcome = CheckSkipped
+		return out
+	}
+	latest, err := lookup(ctx, env)
+	if err != nil {
+		out.Outcome, out.Err = CheckUnknown, err.Error()
+		return out
+	}
+	out.Latest = latest
+	if compareVersions(current, latest) >= 0 {
+		out.Outcome = CheckCurrent
+	} else {
+		out.Outcome = CheckOutdated
+	}
+	return out
 }
 
 func lookup(ctx context.Context, env Env) (string, error) {

@@ -103,7 +103,9 @@ func runStartImpersonation(cmd *cobra.Command, f *cmdutil.Factory, userRef, org,
 	if err != nil {
 		return err
 	}
-	if authpkg.ResolveImpersonationToken(f.TokenStore(), server) != "" {
+	if existing, rerr := authpkg.ResolveImpersonationToken(f.TokenStore(), server); rerr != nil {
+		return rerr
+	} else if existing != "" {
 		return exitcode.Newf(exitcode.Usage,
 			"already impersonating — run `amalit auth impersonate --stop` first")
 	}

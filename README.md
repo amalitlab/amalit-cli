@@ -28,6 +28,11 @@ an optional convention that `spec new`'s allocation and contract flags still
 produce; nothing requires it. See
 [docs/how-to/maintain-product-specs.md](docs/how-to/maintain-product-specs.md).
 
+To receive a team's chat on a developer machine (macOS or Linux), with agents
+you start by hand that reset their own context in place (new, not yet run on a
+real Mac), see
+[docs/how-to/run-a-team-on-a-developer-machine.md](docs/how-to/run-a-team-on-a-developer-machine.md).
+
 ## Install
 
 ### Homebrew (macOS)
@@ -53,11 +58,13 @@ variables (now `AMALIT_*`). The first `amalit` command you run copies your
 [docs/how-to/move-from-hadron-to-amalit.md](docs/how-to/move-from-hadron-to-amalit.md).
 
 If you installed `hadron` with Homebrew, remove it and its tap, then install
-`amalit` as above. `brew tap` names the old tap `amalitlab/hadron-cli`.
+`amalit` as above. Untap the tap that `brew tap` lists for `hadron`: the name
+differs with when and from where you tapped it, so read it from that list.
 
 ```sh
+brew tap                       # lists the taps you have
 brew uninstall --cask hadron
-brew untap amalitlab/hadron-cli
+brew untap <the old tap from the list>
 ```
 
 ### Release archives (macOS, Linux, Windows)

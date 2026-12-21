@@ -2,6 +2,7 @@ package hostpoller
 
 import (
 	"context"
+	"os"
 	"strings"
 	"testing"
 )
@@ -74,6 +75,10 @@ func TestWorktreeRemoveStillRefusesAnIdleOrcaShell3752(t *testing.T) {
 
 // The real host wires worker.start to the start scan, not the remove scan.
 func TestExecHostOccupiedForStartIsTheStartScan3752(t *testing.T) {
+	// The scan reads /proc; a machine without it fails closed instead (pinned in occupancy_proc_4142_unix_test.go).
+	if _, err := os.ReadDir("/proc"); err != nil {
+		t.Skip("needs Linux /proc")
+	}
 	dir := t.TempDir()
 	got, err := ExecHost{}.OccupiedForStart(context.Background(), dir)
 	if err != nil || got != "" {

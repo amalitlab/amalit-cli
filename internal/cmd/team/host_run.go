@@ -710,6 +710,24 @@ terminal send carries text as one argument). It fails as too-long-to-type,
 is never truncated or acknowledged, and stays due. The server delivers the
 oldest message first, so it BLOCKS all later chat delivery to that worker.
 
+ON macOS, run with no --config:
+the host is delivery-only. It delivers chat messages and task wakes, says so
+once at start (event kind delivery-only), and does not launch, relaunch or
+stop agents: a worker.start or worker.end is reported FAILED with the leading
+code HOST_DELIVERY_ONLY, so start each worker's chat by hand in its worktree
+and bind it. worktree.remove refuses where it cannot tell whether a process
+works in the tree, the duplicate sweep reports needs-linux and closes no tab,
+and ` + "`host move`" + ` is refused. --config does not run on macOS: a host file
+names at least one worker, and every worker launches through Orca, which macOS
+refuses, so the file is refused naming the worker and launch_via. Any other OS
+that is not Linux refuses ` + "`host run`" + ` with no --config.
+
+At start, on either path, one event (kind cli-version) says whether this CLI
+is the latest release: outcome current, outdated, unknown (GitHub could not be
+read; the detail says why) or skipped (not a release build, nothing looked
+up). It is advice: it never stops the host, though with no route to GitHub it
+can delay the start by up to 5 seconds.
+
 --once runs a single poll and waits for what it collected. Events print one
 per line; --json prints each as a JSON object.`,
 		Example: `  amalit team host run --config host.yaml --once
@@ -747,6 +765,7 @@ per line; --json prints each as a JSON object.`,
 				return exitcode.Newf(exitcode.Usage, "%s: %v", configPath, err)
 			}
 			emit := hostEventPrinter(f)
+			emitVersionCheck(cmd.Context(), emit)
 			p := newConfigPoller(cfg, srv, state, key, emit)
 			if cfg.Delivery.Enabled {
 				wireDelivery(p, cfg, srv, emit)
@@ -928,11 +947,16 @@ type hostDeliveryDTO struct {
 	// budget-exhausted), null before one. BudgetExhaustedAt is set only
 	// while that read says the App's daily wake budget is spent. Dormant
 	// and Withheld are dueWakes' counts.
-	WakeRead          *string                 `json:"wakeRead"`
-	BudgetExhaustedAt *string                 `json:"budgetExhaustedAt"`
-	Dormant           int                     `json:"dormant"`
-	Withheld          int                     `json:"withheld"`
-	Workers           []hostDeliveryWorkerDTO `json:"workers"`
+	WakeRead          *string `json:"wakeRead"`
+	BudgetExhaustedAt *string `json:"budgetExhaustedAt"`
+	// WakeFailures and WakeFailingSince: the run of wake reads in a row that failed, and when it began (cli#4135).
+	// WakeReadWarning is true once the run reaches delivery.WakeFailureLimit; a read that answered clears all three.
+	WakeFailures     int                     `json:"wakeFailures"`
+	WakeFailingSince *string                 `json:"wakeFailingSince"`
+	WakeReadWarning  bool                    `json:"wakeReadWarning"`
+	Dormant          int                     `json:"dormant"`
+	Withheld         int                     `json:"withheld"`
+	Workers          []hostDeliveryWorkerDTO `json:"workers"`
 }
 
 type hostDeliveryWorkerDTO struct {
@@ -1056,6 +1080,12 @@ func hostDeliveryStatus(cfg *hostpoller.Config, now time.Time) hostDeliveryDTO {
 		d.BudgetExhaustedAt = &b
 	}
 	d.Dormant, d.Withheld = st.Dormant, st.Withheld
+	d.WakeFailures = st.WakeFailures
+	if st.WakeFailingSince != nil {
+		since := st.WakeFailingSince.UTC().Format(time.RFC3339)
+		d.WakeFailingSince = &since
+	}
+	d.WakeReadWarning = st.WakeFailures >= delivery.WakeFailureLimit
 	recs := &delivery.Records{Dir: filepath.Join(stateDir, "delivery", "records")}
 	wakes := &delivery.WakeRecords{Dir: filepath.Join(stateDir, "delivery", "wakes")}
 	for _, id := range sortedKeys(st.Workers) {
@@ -1133,6 +1163,13 @@ func writeHostDelivery(w io.Writer, d hostDeliveryDTO) {
 			wl += ", budget exhausted at " + *d.BudgetExhaustedAt
 		}
 		fmt.Fprintln(w, wl)
+	}
+	if d.WakeReadWarning {
+		since := "an unknown time"
+		if d.WakeFailingSince != nil {
+			since = *d.WakeFailingSince
+		}
+		fmt.Fprintf(w, "WARNING: %d wake reads in a row have failed since %s; due wakes are waiting and nothing is typed\n", d.WakeFailures, since)
 	}
 	for _, wk := range d.Workers {
 		unreported := ""

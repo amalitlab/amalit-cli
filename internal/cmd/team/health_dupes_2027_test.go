@@ -110,6 +110,11 @@ type health2027World struct {
 // health2027Setup builds the host config, worktree, fake orca and fake server.
 func health2027Setup(t *testing.T) *health2027World {
 	t.Helper()
+	// These worlds are Linux ones (a /proc census, tabs to close); the sweep's off-Linux skip is pinned apart
+	// (hadron-cli#4142), so a run on macOS poses as Linux here as it did before that skip existed.
+	oldGOOS := dupesGOOS
+	dupesGOOS = "linux"
+	t.Cleanup(func() { dupesGOOS = oldGOOS })
 	dir := t.TempDir()
 	w := &health2027World{dir: dir, state: `{"hostId":"own"}`}
 	// The sweep reads its notification binding from the process's ambient

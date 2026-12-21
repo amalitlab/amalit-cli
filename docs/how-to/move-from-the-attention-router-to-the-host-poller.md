@@ -174,6 +174,29 @@ The run log's `delivery-failed` line names the code: `reading wakes
 failed: bad-deliver-after` (or `bad-busy-deadline`). Report it to the
 server owner.
 
+A wake read that fails again and again is reported once the run reaches 10
+in a row (about five minutes at the default 30-second poll): the run log gets
+one `wake-read-failing` line for that failing episode, however long it lasts,
+and `team host status` prints `WARNING: N wake reads in a row have failed since
+<time>` (JSON `wakeFailures`, `wakeFailingSince`, `wakeReadWarning`). A read
+that answers ends the run and clears the warning, and a later run is reported
+again. A read the server answered with `WAKE_BUDGET_EXHAUSTED`, one
+refused by scope, and one cut off because the poller was shutting down are
+not failed reads and are not counted. A scope refusal in the middle of a run
+neither counts nor ends it. Due wakes wait while it lasts, so look at the
+server's health, not the host's.
+
+The run is kept in the poller's memory, not in a file. A poller restart in the
+middle of an episode starts the count again from zero, and the warning leaves
+`team host status` as soon as the new poller writes its first step. If the
+outage is still going, the 10 failures that follow are said once more as a new
+episode, so you may see a second `wake-read-failing` line for what is really
+one outage. While no poller is running (stopped or crashed), the status file
+keeps the last warning it wrote, with its original time, so that warning is only
+as current as the poller's last step: read it with `lastStepAt` and `stale`
+(both in `team host status --json`), and treat a stale one as "the poller has
+stopped", not "the reads are still failing".
+
 A refused or unconfirmed send leaves no record that holds the worker's later
 wakes or chat. Each pass judges the terminal afresh. So a run that keeps
 growing points at the terminal (a composer that won't clear or submit), not

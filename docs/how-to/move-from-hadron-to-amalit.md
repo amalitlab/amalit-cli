@@ -21,7 +21,9 @@ Every variable is now `AMALIT_*`: `AMALIT_TOKEN`, `AMALIT_SERVER`,
 as `HADRON_*` and its `AMALIT_*` name is unset, every command exits 2 before
 it runs and names the variables (never their values). Rename the variable in
 your shell profile, CI secrets mapping or service unit. With both set,
-`AMALIT_*` is read.
+`AMALIT_*` is read. A token you keep in `HADRON_TOKEN` to use several accounts
+becomes `AMALIT_TOKEN` (see [Several accounts](authentication.md#several-accounts));
+to use the browser login instead, unset it.
 
 ## 3. Run any command: your settings come along
 
@@ -53,11 +55,30 @@ logout` removes both.
 
 The copy is skipped. If that directory holds only `.lock` files (left by an
 earlier run of this repo's test suite, for example) and you want hadron's
-settings, remove it and run `amalit` again:
+settings, first look at what is in it:
 
 ```sh
 find ~/.config/amalit ~/.local/state/amalit -type f
 ```
+
+If that lists only `.lock` files, remove the directory and run `amalit` again.
+If it lists anything else (an `auth.json`, a `config.toml`), it is in use: do
+not remove it.
+
+```sh
+rm -r ~/.config/amalit
+```
+
+Do the same for `~/.local/state/amalit` if you want hadron's host state too.
+The two copies are separate, so each directory is skipped on its own.
+
+### If a copy fails part-way
+
+The settings copy and the state copy are separate. When one fails, the other
+may already be done, and `amalit` keeps that one: a directory is only put in
+place whole, so nothing is left half-copied. Fix the cause the message names
+and run `amalit` again. The second run skips each directory that is already
+there and copies the one that is not.
 
 ## 4. Scripts and hosts
 

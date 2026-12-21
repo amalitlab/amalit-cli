@@ -45,6 +45,11 @@ func TestAppReads1057(t *testing.T) {
 							fmt.Fprint(w, `{"data":{"app":{"selfJoin":null}}}`)
 							return
 						}
+						if req.OperationName == "GetAppChatTurnLimits" { // cli#3709: the limits are their own read
+							w.Header().Set("Content-Type", "application/json")
+							fmt.Fprint(w, `{"data":{"app":{"id":"app-id","chatTurnLimits":null},"chatTurnLimitMaximums":{}}}`)
+							return
+						}
 						if req.OperationName == "GetAppChatbotAiConfig" {
 							mu.Lock()
 							pinCalls++

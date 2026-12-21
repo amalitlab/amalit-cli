@@ -82,12 +82,12 @@ func deliveryFake(t *testing.T, bodies map[string][]string) (*hostServer, func()
 var deliveryNow = time.Date(2026, 10, 19, 12, 0, 0, 0, time.UTC)
 
 const batchPage1 = `{"data":{"deliveryBatches":{"batches":[{"id":"PROOF-1-SECRET","worker":{"id":"wkr1"},
- "text":"[amalit chat #5] Ada: hi","deliverAfter":"2026-10-19T11:58:00Z","busyDeadline":"2026-10-19T12:08:00Z",
+ "text":"[hadron chat #5] Ada: hi","deliverAfter":"2026-10-19T11:58:00Z","busyDeadline":"2026-10-19T12:08:00Z",
  "interrupt":false,"overflow":0,"ranges":[{"channel":{"id":"ch1"},"incarnation":2,"fromSeq":4,"throughSeq":5,"seqs":[5]}]}],
  "pageInfo":{"hasNextPage":true,"endCursor":"c1"}}}}`
 
 const batchPage2 = `{"data":{"deliveryBatches":{"batches":[{"id":"PROOF-2-SECRET","worker":{"id":"wkr2"},
- "text":"[amalit chat #9] Eli: yo","deliverAfter":"2026-10-19T11:59:00Z","busyDeadline":"2026-10-19T12:09:00Z",
+ "text":"[hadron chat #9] Eli: yo","deliverAfter":"2026-10-19T11:59:00Z","busyDeadline":"2026-10-19T12:09:00Z",
  "interrupt":false,"overflow":3,"ranges":[{"channel":{"id":"ch1"},"incarnation":2,"fromSeq":7,"throughSeq":9,"seqs":[7,9]},
  {"channel":{"id":"ch2"},"incarnation":1,"fromSeq":1,"throughSeq":1,"seqs":[1]}]}],
  "pageInfo":{"hasNextPage":false,"endCursor":"c2"}}}}`
@@ -102,7 +102,7 @@ func TestBatchesPageToExhaustionWithTheHostKeyAndNoSession(t *testing.T) {
 		t.Fatalf("batches %+v", got)
 	}
 	b := got[0]
-	if b.ID != "PROOF-1-SECRET" || b.WorkerID != "wkr1" || b.Text != "[amalit chat #5] Ada: hi" || b.Interrupt {
+	if b.ID != "PROOF-1-SECRET" || b.WorkerID != "wkr1" || b.Text != "[hadron chat #5] Ada: hi" || b.Interrupt {
 		t.Fatalf("batch %+v", b)
 	}
 	if !b.DeliverAfter.Equal(time.Date(2026, 10, 19, 11, 58, 0, 0, time.UTC)) || !b.BusyDeadline.Equal(time.Date(2026, 10, 19, 12, 8, 0, 0, time.UTC)) {

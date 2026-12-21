@@ -100,8 +100,13 @@ for an AI worker acting on its holder's say-so (described below).
 For WORKERS_STAFF and APP_MEMBERS, rm reads all of the App's grants and revokes
 every pending or active one of that action the holder has; an expired or spent
 grant already allows nothing and is left as it is. A grant that ends between
-the read and its revoke is not counted, and a stderr note names it and its
-state; a revoke that leaves a grant pending or active fails the command. For a
+the read and its revoke as WITHDRAWN, HOLDER_GONE, EXPIRED or SPENT is not
+counted, and a stderr note names it and its state; one revoked by someone else
+in that gap comes back REVOKED and is listed with the ones rm revoked, with no
+note. If a revoke is answered pending or active, rm keeps going: it tries every
+live grant and the earlier App grant, then fails (exit 1) naming each grant
+still live. A revoke the server refuses or that breaks off stops rm, since the
+next would meet the same fault; the failure names what it did not try. For a
 worker rm also revokes an App grant of the name given before the move to signed
 grants, if one is live; that row is printed as an App grant, never as a signed
 grant. A server that no longer knows the old name has no such row. When nothing
@@ -123,10 +128,18 @@ agent rather than a signed-in person.
 
 --holder says who holds it: worker (the default) or agent (WORKERS_STAFF and
 APP_MEMBERS only). Pass a worker as an id, URN or name in the App, and an Agent
-as an id or URN. For TICKER_SUBSCRIBE_WORKERS the worker goes to the server as
-given; for the other two it is read once, because a signed grant names its
-holder by id. --app selects the App; otherwise the configured App or the binding
-supplies it.
+as an id or URN. An Agent id (32 lowercase hex) is sent as it is, with no
+lookup, so a person who manages the App can name an Agent they cannot read. For
+rm the id is the holder id in the App's grant list ('amalit team grant app-list
+<app>', paged with --limit and --offset); for add, ask whoever manages that
+Agent. The server judges the App's management for every caller, never the
+Agent's read access; for add it also requires the Agent to be installed and
+licensed in this App, and refuses any other id with GRANT_HOLDER_NOT_ALLOWED
+(exit 8), the same answer for an id that names no Agent. For
+TICKER_SUBSCRIBE_WORKERS the worker goes to the server as given; for the other
+two it is read once, unless it is already an Agent id, because a signed grant
+names its holder by id. --app selects the App; otherwise the configured App or
+the binding supplies it.
 
 --json for TICKER_SUBSCRIBE_WORKERS prints the returned App grant: id, appId,
 workerId, name, grantedAt and revokedAt (null until revoked). For WORKERS_STAFF

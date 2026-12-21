@@ -57,6 +57,23 @@ server's data API, which refuses a key limited to `mcp`. If the server refuses
 `account` or grants a narrower scope, login fails with exit 1 and stores
 nothing. Use a portal token with `--with-token` (below) instead.
 
+### Several accounts
+
+`AMALIT_TOKEN` overrides the stored login, so it is how you act as a different
+account in one shell without signing out of the others:
+
+```sh
+AMALIT_TOKEN=hdr_user_… amalit memory list   # this one command, as that account
+export AMALIT_TOKEN=hdr_user_…               # this shell, until you unset it
+```
+
+Keep one token per account and set the variable per shell, or per directory with
+a tool such as direnv (`.envrc`: `export AMALIT_TOKEN=…`; do not commit it). The
+stored login from `amalit auth login` is the default for a shell where the
+variable is not set. Check which account a shell is using with
+`amalit auth whoami`. If you came from `hadron` and keep a token in
+`HADRON_TOKEN`, rename the variable; to use the stored login instead, unset it.
+
 ## 2. Host bootstrap (no browser / air-gapped)
 
 When there's no browser — CI images, air-gapped boxes, first-run setup — mint the

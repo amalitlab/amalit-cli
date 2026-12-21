@@ -1,7 +1,11 @@
 package cmd
 
 import (
+	"slices"
 	"strings"
+
+	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
@@ -28,6 +32,15 @@ var legacyEnvSuffixes = []string{
 	"ALLOW_FOREIGN_BINDING",
 	"HOST_KEY",
 }
+
+// legacyEnvExcluded are the old variables that are deliberately not guarded,
+// each with the reason; the contract (agentic-usage.md) names them too, and a
+// test fails when the two lists drift (#4143).
+//
+//	HADRON_PATH: not read by this CLI. It was the variable in the commands
+//	`upgrade` prints (now AMALIT_PATH), set by the person who runs them, and the
+//	printed commands fail loudly when it is unset.
+var legacyEnvExcluded = []string{"PATH"}
 
 // legacyEnvRefusal refuses to run while a HADRON_<suffix> above is set to a
 // value and its AMALIT_<suffix> has none, naming the variables and never their
@@ -57,9 +70,15 @@ func legacyEnvRefusal(lookup func(string) (string, bool)) error {
 	if len(found) == 1 {
 		subject, it = olds[0]+" is", "it"
 	}
+	// A token in the environment is how a person keeps several accounts, so the
+	// rename is right for them; someone who wants the browser login must unset it.
+	hint := ""
+	if slices.Contains(found, "TOKEN") {
+		hint = " To sign in with `amalit auth login` instead, unset HADRON_TOKEN (AMALIT_TOKEN overrides a stored login)."
+	}
 	return exitcode.Newf(exitcode.Usage,
-		"%s set, but this CLI is amalit since v2.0.0 and reads %s instead (hadron-cli#4130). Rename %s in your environment, then run the command again. Nothing was run",
-		subject, strings.Join(news, ", "), it)
+		"%s set, but this CLI is amalit since v2.0.0 and reads %s instead (hadron-cli#4130). Rename %s in your environment, then run the command again.%s Nothing was run",
+		subject, strings.Join(news, ", "), it, hint)
 }
 
 // argsWantJSON reports whether --json is among args before a "--", for an
@@ -78,27 +97,64 @@ func argsWantJSON(args []string) bool {
 
 // readsSettings reports whether the invocation reads the person's settings, so
 // that the old-variable refusal and the first-run copy apply to it. Help, the
-// version, the contract and shell completion do not read them. The command is
-// the first argument that is not a flag; a flag's value in that place reads as a
-// command, which fails safe: the checks run.
-func readsSettings(args []string) bool {
-	for _, a := range args {
-		switch a {
-		case "--":
+// version, the contract and shell completion do not read them.
+//
+// The command is the first argument that is neither a flag nor a flag's value.
+// A flag that takes a value is skipped together with that value, so
+// `--server version memory ls` is `memory ls` and reads settings, and
+// `--app -h memory ls` or `node create --name -h` is not a request for help.
+// Which flags take a value is read from the command cobra itself resolves for
+// the arguments: its own flags and the root's persistent ones, so a flag of a
+// subcommand counts as well as --server. A flag cobra does not know is read as
+// taking no value (#4143, #4158).
+func readsSettings(root *cobra.Command, args []string) bool {
+	leaf, _, err := root.Find(args)
+	if err != nil || leaf == nil {
+		leaf = root
+	}
+	locals, inherited := leaf.LocalFlags(), leaf.InheritedFlags()
+	takesValue := func(name string, short bool) bool {
+		if short {
+			return flagTakesValue(locals.ShorthandLookup(name)) || flagTakesValue(inherited.ShorthandLookup(name))
+		}
+		return flagTakesValue(locals.Lookup(name)) || flagTakesValue(inherited.Lookup(name))
+	}
+	command := false
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		switch {
+		case a == "--":
 			return true
-		case "--help", "-h", "--version":
+		case a == "--help" || a == "-h" || a == "--version":
 			return false
+		case strings.HasPrefix(a, "--"):
+			if name, _, joined := strings.Cut(a[2:], "="); !joined && takesValue(name, false) {
+				i++ // its value, whatever it spells
+			}
+		case strings.HasPrefix(a, "-") && len(a) > 1:
+			// A group of shorthands (-abc): a letter that takes a value ends the
+			// group, and the rest of the group is that value. Only when it is the
+			// last letter is the value the next argument.
+			for j := 1; j < len(a); j++ {
+				if takesValue(a[j:j+1], true) {
+					if j == len(a)-1 {
+						i++
+					}
+					break
+				}
+			}
+		case !command:
+			switch a {
+			case "version", "help", "completion", "agentic-usage", "__complete", "__completeNoDesc":
+				return false
+			}
+			command = true
 		}
 	}
-	for _, a := range args {
-		if strings.HasPrefix(a, "-") {
-			continue
-		}
-		switch a {
-		case "version", "help", "completion", "agentic-usage", "__complete", "__completeNoDesc":
-			return false
-		}
-		return true
-	}
-	return false
+	return command
+}
+
+// flagTakesValue reports whether f is a flag that reads the argument after it.
+func flagTakesValue(f *pflag.Flag) bool {
+	return f != nil && f.NoOptDefVal == "" && f.Value.Type() != "bool"
 }
