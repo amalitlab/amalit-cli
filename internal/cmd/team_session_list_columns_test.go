@@ -131,6 +131,8 @@ func TestSessionListDashesAnAbsentRole(t *testing.T) {
 	teamGitDir(t)
 	gql, _ := captureGraphQL(t, sessionRenderStubs(map[string]string{
 		"TeamSessionsPage": `{"data":{"sessionsPage":{"total":1,"hasMore":false,"items":[` + workerlessSessionJSON + `]}}}`,
+		// cli#4234: a session with an agent and no worker is an agent-only row, which looks its agent up; null = unreadable.
+		"SessionAgentLabel": `{"data":{"agent":null}}`,
 	}))
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
@@ -155,7 +157,8 @@ func TestSessionListDashesAnAbsentRole(t *testing.T) {
 	var row []string
 	for _, l := range lines[1:] {
 		if strings.Contains(l, "s-bare") {
-			row = strings.Fields(l)
+			// cli#4234: the WORKER cell of this agent-only row reads "agent agt1", two words; keep it one field.
+			row = strings.Fields(strings.Replace(l, "agent agt1", "agent:agt1", 1))
 		}
 	}
 	if row == nil {
@@ -176,6 +179,8 @@ func TestSessionListJSONGainsWorkerRole(t *testing.T) {
 	teamGitDir(t)
 	gql, _ := captureGraphQL(t, map[string]string{
 		"TeamSessionsPage": `{"data":{"sessionsPage":{"total":2,"hasMore":false,"items":[` + activeSessionJSON + `,` + workerlessSessionJSON + `]}}}`,
+		// cli#4234: a session with an agent and no worker is an agent-only row, which looks its agent up; null = unreadable.
+		"SessionAgentLabel": `{"data":{"agent":null}}`,
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
@@ -257,6 +262,8 @@ func TestSessionListSurfacesBindTimeRole(t *testing.T) {
 	bound := strings.Replace(activeSessionJSON, `"userId":"u-holger"`, `"role":"qa-engineer","userId":"u-holger"`, 1)
 	gql, _ := captureGraphQL(t, sessionRenderStubs(map[string]string{
 		"TeamSessionsPage": `{"data":{"sessionsPage":{"total":2,"hasMore":false,"items":[` + bound + `,` + workerlessSessionJSON + `]}}}`,
+		// cli#4234: a session with an agent and no worker is an agent-only row, which looks its agent up; null = unreadable.
+		"SessionAgentLabel": `{"data":{"agent":null}}`,
 	}))
 	f, out := testFactory(t)
 	root := NewRootCmd(f)

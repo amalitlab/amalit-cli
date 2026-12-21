@@ -34,8 +34,9 @@ type sessionWorkPageDTO struct {
 func newCmdSessionWorkItems(f *cmdutil.Factory) *cobra.Command {
 	var worker string
 	var limit, offset int
+	var sortFlag []string
 	cmd := &cobra.Command{
-		Use: "work-items --worker <ref> [--limit <n>] [--offset <n>]", Short: "Read one worker's worklog, including retired workers",
+		Use: "work-items --worker <ref> [--sort <field[:asc|desc]>] [--limit <n>] [--offset <n>]", Short: "Read one worker's worklog, including retired workers",
 		Long: `Read one worker's recorded work in the team App. The server resolves its
 name within the App, id or URN, including retired workers. Retirement ends a
 casting, not its history. It reads the worklog directly, not the roster or each session.
@@ -46,8 +47,15 @@ App scope comes from --app, the App context, or this worktree's binding.
 One server page is returned (default 50); --limit 0 asks for a count only.
 JSON is {total, items}; total is the server's count under the worker filter.
 Use the returned row count to advance --offset. A refusal never retries
-without the worker filter.`,
-		Example: "  amalit team session work-items --worker Iris --app acme.com:eng-team --json\n  # count only\n  amalit team session work-items --worker Iris --app acme.com:eng-team --limit 0",
+without the worker filter.
+
+--sort field[:asc|desc] orders the rows by action, at, kind, model or tool;
+repeat it or comma-separate it (--sort kind,at:desc) and the keys break ties
+in the order given. A row with no value for a text key sorts last either way.
+The server orders the rows and its answer is shown unchanged; a repeated field
+is the server's refusal. It needs a server that has the sort argument; an older
+one refuses it. Without --sort no sort is sent.`,
+		Example: "  amalit team session work-items --worker Iris --app acme.com:eng-team --json\n  # count only\n  amalit team session work-items --worker Iris --app acme.com:eng-team --limit 0\n  # newest first, then by kind\n  amalit team session work-items --worker Iris --app acme.com:eng-team --sort at:desc,kind",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if strings.TrimSpace(worker) == "" {
@@ -55,6 +63,14 @@ without the worker filter.`,
 			}
 			if limit < 0 || offset < 0 {
 				return exitcode.Newf(exitcode.Usage, "--limit and --offset must be non-negative")
+			}
+			sortKeys, err := cmdutil.ParseSortFlag(sortFlag, workItemSortFields())
+			if err != nil {
+				return err
+			}
+			var sortInputs []*gen.TeamWorkItemSortInput
+			for _, k := range sortKeys {
+				sortInputs = append(sortInputs, &gen.TeamWorkItemSortInput{Field: gen.TeamWorkItemSortField(k.Field), Direction: k.Direction})
 			}
 			b, err := readBindingOrNilWithApp(cmd.Context(), f)
 			if err != nil {
@@ -68,19 +84,44 @@ without the worker filter.`,
 			if err != nil {
 				return err
 			}
-			r, err := gen.TeamWorkItemsByWorker(cmd.Context(), c, scope.Ref, worker, nil, nil, nil, nil, &limit, &offset)
-			if err != nil {
-				return api.MapError(err)
-			}
-			if r == nil || r.TeamWorkItems == nil {
-				return exitcode.Newf(exitcode.Error, "server returned no work-items page")
-			}
-			dto := sessionWorkPageDTO{Total: r.TeamWorkItems.Total, Items: []sessionWorkItemDTO{}}
-			for _, row := range r.TeamWorkItems.Items {
-				if row == nil {
-					return exitcode.Newf(exitcode.Error, "server returned an empty work-item row")
+			var total int
+			var rows []gen.TeamWorkItemFields
+			if len(sortInputs) == 0 {
+				r, err := gen.TeamWorkItemsByWorker(cmd.Context(), c, scope.Ref, worker, nil, nil, nil, nil, &limit, &offset)
+				if err != nil {
+					return api.MapError(err)
 				}
-				v := row.TeamWorkItemFields
+				if r == nil || r.TeamWorkItems == nil {
+					return exitcode.Newf(exitcode.Error, "server returned no work-items page")
+				}
+				total = r.TeamWorkItems.Total
+				for _, row := range r.TeamWorkItems.Items {
+					if row == nil {
+						return exitcode.Newf(exitcode.Error, "server returned an empty work-item row")
+					}
+					rows = append(rows, row.TeamWorkItemFields)
+				}
+			} else {
+				// Sorted: the twin document carries `sort`, so a server that predates the
+				// argument refuses it and the refusal is shown. The rows stay in the
+				// server's order (cli#4126).
+				r, err := gen.TeamWorkItemsByWorkerSorted(cmd.Context(), c, scope.Ref, worker, &limit, &offset, sortInputs)
+				if err != nil {
+					return api.MapError(err)
+				}
+				if r == nil || r.TeamWorkItems == nil {
+					return exitcode.Newf(exitcode.Error, "server returned no work-items page")
+				}
+				total = r.TeamWorkItems.Total
+				for _, row := range r.TeamWorkItems.Items {
+					if row == nil {
+						return exitcode.Newf(exitcode.Error, "server returned an empty work-item row")
+					}
+					rows = append(rows, row.TeamWorkItemFields)
+				}
+			}
+			dto := sessionWorkPageDTO{Total: total, Items: []sessionWorkItemDTO{}}
+			for _, v := range rows {
 				dto.Items = append(dto.Items, sessionWorkItemDTO{NodeID: v.NodeId, SessionID: v.SessionId, WorkerID: v.WorkerId, WorkerName: v.WorkerName, Tool: v.Tool, Kind: v.Kind, Ref: v.Ref, Action: v.Action, At: v.At, Model: v.Model, Detail: v.Detail})
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
@@ -101,5 +142,15 @@ without the worker filter.`,
 	cmd.Flags().StringVar(&worker, "worker", "", "worker name within the App, id or URN; retired workers are included")
 	cmd.Flags().IntVar(&limit, "limit", 50, "maximum rows on this server page (0 is count only)")
 	cmd.Flags().IntVar(&offset, "offset", 0, "matching rows to skip")
+	cmd.Flags().StringArrayVar(&sortFlag, "sort", nil, "order by field[:asc|desc], repeatable or comma-separated; fields: "+strings.Join(workItemSortFields(), ", ")+" (unset: the server's order)")
 	return cmd
+}
+
+// workItemSortFields lists the keys of the generated TeamWorkItemSortField enum.
+func workItemSortFields() []string {
+	out := make([]string, 0, len(gen.AllTeamWorkItemSortField))
+	for _, f := range gen.AllTeamWorkItemSortField {
+		out = append(out, string(f))
+	}
+	return out
 }

@@ -68,7 +68,7 @@ func TestEmbeddedToolManifest(t *testing.T) {
 		t.Fatalf("embedded tool manifest looks empty/broken (%d entries)", len(reg))
 	}
 	for _, want := range []string{"hadron_get_node", "hadron_run_task", "hadron_read_secret"} {
-		if !reg[want] {
+		if !listed(reg, want) {
 			t.Errorf("manifest missing expected tool %q", want)
 		}
 	}
@@ -96,16 +96,16 @@ func TestEmbeddedToolManifestOmitsDisabledTeamTools(t *testing.T) {
 	}
 	for name := range disabled {
 		if name == "hadron_task_create" {
-			if !reg[name] {
+			if !listed(reg, name) {
 				t.Errorf("runner tool %q must stay in the manifest", name)
 			}
 			continue
 		}
-		if reg[name] {
+		if listed(reg, name) {
 			t.Errorf("disabled tool %q is still listed as a real tool", name)
 		}
 	}
-	if reg["hadron_team_chat_post"] {
+	if listed(reg, "hadron_team_chat_post") {
 		t.Error("hadron_team_chat_post is disabled and must not be in the manifest")
 	}
 }
@@ -120,7 +120,7 @@ func TestEmbeddedToolManifestHoldsSplitModuleTools(t *testing.T) {
 		"hadron_agent_tasks", "hadron_agent_processes", // agentDefinitionTools.ts
 		"hadron_get_signing_request", "hadron_request_signature", "hadron_withdraw_signing_request", // signingTools.ts, gated
 	} {
-		if !reg[want] {
+		if !listed(reg, want) {
 			t.Errorf("manifest missing registered split-module tool %q", want)
 		}
 	}

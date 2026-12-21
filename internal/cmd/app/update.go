@@ -72,10 +72,13 @@ it (the App's owner, or an org ADMIN for an org-owned App) and the shape; see
 which layer denies an action with amalit policy explain.
 
 --team-dark-window-seconds sets how long the whole team may be silent before
-it counts as dark: 600 to 86400 seconds, 1800 by default (see amalit team dark,
+it counts as dark: ` + cmdutil.DarkWindowRangeHelp + ` seconds, ` + cmdutil.DarkWindowDefaultHelp + ` by default (see amalit team dark,
 which shows the App's window). The value is sent as given; the server rules on
 the range and on who may set it (whoever manages the App). It is written as its
-own request, before the other settings.
+own request, before the other settings. A server older than 2026-12-15
+rejects that request before it runs (exit 2, the CLI and server schema versions
+are out of sync), so the window and the other settings are not written; chat
+limits, which go first, stay written and the command says so.
 
 Only the flags you pass are sent; every other field keeps its stored value.
 description can also be CLEARED, with a separate explicit
@@ -214,7 +217,8 @@ before trying again.`,
 			// rest of this command unsent.
 			var limitsOut chatlimits.Limits
 			var limitsApp *gen.SetAppChatTurnLimitsUpdateApp
-			var written []string // what earlier requests of this command already stored
+			var written []string   // what earlier requests of this command already stored
+			writtenPlural := false // whether the note's subject takes "were"
 			var darkApp *gen.SetAppTeamDarkWindowUpdateApp
 			limitsHidden := false // the reply held limits this CLI cannot show: no "none set" over them (#4172)
 			// One update can be several requests. When a later one fails, say what was
@@ -222,7 +226,7 @@ before trying again.`,
 			fail := func(e error) error {
 				if len(written) > 0 {
 					verb := "was"
-					if len(written) > 1 || limitsApp != nil {
+					if writtenPlural || len(written) > 1 {
 						verb = "were"
 					}
 					fmt.Fprintf(f.IOStreams.ErrOut, "note: %s %s already written before this failure; the remaining changes may not have been applied\n", strings.Join(written, " and "), verb)
@@ -272,7 +276,7 @@ before trying again.`,
 					limitsHidden = chatlimits.Hidden(*resp.UpdateApp.ChatTurnLimits)
 				}
 				limitsApp = resp.UpdateApp
-				written = append(written, "the chat turn limits")
+				written, writtenPlural = append(written, "the chat turn limits"), true
 			}
 			// cli#3912: its own document, so no other update names the argument.
 			if setDarkWindow {
@@ -367,7 +371,7 @@ before trying again.`,
 	fl.StringVar(&policyFile, "policy-file", "", "path to a JSON file holding the App's action-policy link, e.g. {\"allow\":[\"run.execute\"]}; null is refused (use --clear-policy)")
 	fl.BoolVar(&clearPolicy, "clear-policy", false, "remove the App's action-policy link (sends null)")
 	fl.IntVar(&timeout, "session-timeout-seconds", 0, "the session timeout in seconds (the server validates the value)")
-	fl.IntVar(&darkWindow, "team-dark-window-seconds", 0, "seconds the whole team may be silent before it is dark: 600 to 86400, default 1800 (the server validates the value)")
+	fl.IntVar(&darkWindow, "team-dark-window-seconds", 0, "seconds the whole team may be silent before it is dark: "+cmdutil.DarkWindowRangeHelp+", default "+cmdutil.DarkWindowDefaultHelp+" (the server validates the value)")
 	chatLimits.Register(cmd, "App")
 	fl.BoolVar(&yes, "yes", false, "skip the confirmation prompt")
 	cmdutil.RetireFlags(cmd, "an installed Agent's boot prompt is now a node: write the source in the App install memory (role boot-prompt, amalit node update), compile it with `amalit app agent compile`, then have the App's manager approve the compiled node with `amalit node approve <compiled-node-ref>`",

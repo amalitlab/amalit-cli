@@ -111,7 +111,7 @@ section between the markers.
 | `memory share create` |  |  | y | #1051 | a4ce159516eb |  | unread |  |
 | `memory share list` | ls |  | y | #1051 | e39ff0e2dbf2 |  | unread |  |
 | `memory share rm` | revoke, delete |  | y | #1051 | cba00defc01a | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory share set-role` |  |  | y | #1051 | 43541c2fda65 |  | unread |  |
+| `memory share set-role` |  |  | y | #1051 | 6932569ea408 |  | unread |  |
 | `memory subscription` | subscriptions, sub |  | y | #1051 | 9c865ea88812 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
 | `memory subscription create` |  |  | y | #1051 | 77d84d1b4f8a | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
 | `memory subscription list` | ls |  | y | #1051 | aef7b41e804f | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
@@ -430,7 +430,7 @@ section between the markers.
 | `app reinstall` |  |  | y | #1053 | 40bf437bfeb5 |  | unread |  |
 | `app set-active` | use |  | y | #1053 | 657e4e06b4e6 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `app uninstall` |  |  | y | #1053 | aa4c5db1b1c7 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
-| `app update` |  |  | y | #1053 | e84205dccab6 |  | unread |  |
+| `app update` |  |  | y | #1053 | 51596d3045b4 |  | unread |  |
 | `app user` |  |  | n | #1053 | ea7e762b5bdf | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
 | `app user create` |  |  | y | #1053 | 4c5f42449f02 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
 | `app whoami` |  |  | y | #1053 | 93a6b509d86b | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
@@ -634,7 +634,7 @@ section between the markers.
 | `team session boot-prompt` |  |  | y | #1054 | ceed854fdeda |  | unread |  |
 | `team session end` |  |  | y | #1054 | 28bb0831272b |  | unread |  |
 | `team session install-pii-hook` |  |  | y | #1054 | ff314f207f12 |  | unread |  |
-| `team session list` | ls |  | y | #1054 | 4859072cd9ac |  | unread |  |
+| `team session list` | ls |  | y | #1054 | 5c3679808a1e |  | unread |  |
 | `team session log` |  |  | y | #1054 | 05b4f334484f |  | unread |  |
 | `team session outcome` |  |  | y | #1054 | 4356db8ae304 |  | unread |  |
 | `team session record-pii-access` |  |  | y | #1054 | 8097cbaba6d1 |  | unread |  |
@@ -649,7 +649,7 @@ section between the markers.
 | `team session sync-model` |  |  | y | #1054 | b0f352101de9 |  | unread |  |
 | `team session take-checkpoint` |  |  | y | #1054 | d1a4aac8e204 |  | unread |  |
 | `team session whoami` |  |  | y | #1054 | 00a73535d633 |  | unread |  |
-| `team session work-items` |  |  | y | #1054 | a5e7816dbb34 |  | unread |  |
+| `team session work-items` |  |  | y | #1054 | 63ca5d344c53 |  | unread |  |
 | `team stall-schedule` |  |  | n | #1054 | b455646b2a61 |  | unread |  |
 | `team stall-schedule get` |  |  | n | #1054 | 6d5ea1c2d1e4 |  | unread |  |
 | `team stall-schedule set` |  |  | n | #1054 | 0a03f0a895d8 |  | unread |  |
@@ -772,9 +772,9 @@ section between the markers.
 | `skill lint` |  |  | y | #1055 | 79f2fe2ed988 |  | unread |  |
 | `skill plugin` |  |  | y | #1055 | bdcc788a309c |  | unread |  |
 | `skill status` |  |  | y | #1055 | e726b7e7bc9c |  | unread |  |
-| `spec` | specs |  | n | #1055 | 89311f0f1471 |  | unread |  |
+| `spec` | specs |  | n | #1055 | f7cfcc95602f |  | unread |  |
 | `spec backlinks` |  |  | y | #1055 | 6271eb47a89b |  | unread |  |
-| `spec check-tools` |  |  | y | #1055 | 258734f01348 |  | unread |  |
+| `spec check-tools` |  |  | y | #1055 | 63e109b56b2c |  | unread |  |
 | `spec citations` | check-citations |  | y | #1055 | ebe8a55d3cb2 |  | unread |  |
 | `spec describe` | desc |  | y | #1055 | ce45ca7f64a1 |  | unread |  |
 | `spec document` |  |  | y | #1055 | 6209d8bd77bd |  | unread |  |
