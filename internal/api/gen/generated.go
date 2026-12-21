@@ -141341,6 +141341,39 @@ func (v *TeamWorkItemLegacyFields) GetAt() string { return v.At }
 // GetDetail returns TeamWorkItemLegacyFields.Detail, and is useful for accessing the field via an interface.
 func (v *TeamWorkItemLegacyFields) GetDetail() *json.RawMessage { return v.Detail }
 
+// Sortable fields of teamWorkItems (#603). at is the record's creation time; kind, action, tool and model are text
+// stored on the record, and a record that has none (or an empty one) sorts last in both directions. Left out: workerName
+// and sessionId.
+type TeamWorkItemSortField string
+
+const (
+	TeamWorkItemSortFieldAction TeamWorkItemSortField = "action"
+	TeamWorkItemSortFieldAt     TeamWorkItemSortField = "at"
+	TeamWorkItemSortFieldKind   TeamWorkItemSortField = "kind"
+	TeamWorkItemSortFieldModel  TeamWorkItemSortField = "model"
+	TeamWorkItemSortFieldTool   TeamWorkItemSortField = "tool"
+)
+
+var AllTeamWorkItemSortField = []TeamWorkItemSortField{
+	TeamWorkItemSortFieldAction,
+	TeamWorkItemSortFieldAt,
+	TeamWorkItemSortFieldKind,
+	TeamWorkItemSortFieldModel,
+	TeamWorkItemSortFieldTool,
+}
+
+// One key of a TeamWorkItem sort: the field, and asc (default) or desc.
+type TeamWorkItemSortInput struct {
+	Direction *gqltypes.SortDirection `json:"direction,omitempty"`
+	Field     TeamWorkItemSortField   `json:"field"`
+}
+
+// GetDirection returns TeamWorkItemSortInput.Direction, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemSortInput) GetDirection() *gqltypes.SortDirection { return v.Direction }
+
+// GetField returns TeamWorkItemSortInput.Field, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemSortInput) GetField() TeamWorkItemSortField { return v.Field }
+
 // TeamWorkItemsByWorkerResponse is returned by TeamWorkItemsByWorker on success.
 type TeamWorkItemsByWorkerResponse struct {
 	// Read a team App's worklog (#947) — the provenance query: which sessions
@@ -141367,6 +141400,190 @@ type TeamWorkItemsByWorkerResponse struct {
 // GetTeamWorkItems returns TeamWorkItemsByWorkerResponse.TeamWorkItems, and is useful for accessing the field via an interface.
 func (v *TeamWorkItemsByWorkerResponse) GetTeamWorkItems() *TeamWorkItemsByWorkerTeamWorkItemsTeamWorkItemsPage {
 	return v.TeamWorkItems
+}
+
+// TeamWorkItemsByWorkerSortedResponse is returned by TeamWorkItemsByWorkerSorted on success.
+type TeamWorkItemsByWorkerSortedResponse struct {
+	// Read a team App's worklog (#947) — the provenance query: which sessions
+	// (and transcripts) produced this PR? Newest first, as a uniform
+	// { items, total } page. ref accepts ANY accepted spelling (URL, short form,
+	// canonical) and is matched tool-awarely: with tool 'github' (or none) it is
+	// normalized, so 'https://github.com/o/r/pull/371' and 'o/r#371' return the
+	// same records. An ownerless github ref such as cli#793 matches every
+	// readable canonical ref whose repository ends in cli and number is 793;
+	// it never selects one owner. With another tool ref matches the stored
+	// verbatim spelling; with no tool it matches either. sessionRef / tool / kind
+	// are equality filters; kind must be one of pr, issue, commit, branch, repo
+	// when given.
+	// limit defaults to 20 (cap 200); limit: 0 returns only total.
+	//
+	// Authorization: an AppMember of the App (any role), an org member with
+	// CONTRIBUTOR+ on the App's org, the owner of a user-owned App, or the
+	// App's own key (a pure App-key principal may READ its own App's worklog).
+	//
+	// appRef accepts the entity's ID or URN; sessionRef is the session id.
+	TeamWorkItems *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage `json:"teamWorkItems"`
+}
+
+// GetTeamWorkItems returns TeamWorkItemsByWorkerSortedResponse.TeamWorkItems, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedResponse) GetTeamWorkItems() *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage {
+	return v.TeamWorkItems
+}
+
+// TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage includes the requested fields of the GraphQL type TeamWorkItemsPage.
+type TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage struct {
+	Total int                                                                           `json:"total"`
+	Items []*TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem `json:"items"`
+}
+
+// GetTotal returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage.Total, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage) GetTotal() int { return v.Total }
+
+// GetItems returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage.Items, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPage) GetItems() []*TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem {
+	return v.Items
+}
+
+// TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem includes the requested fields of the GraphQL type TeamWorkItem.
+// The GraphQL type's documentation follows.
+//
+// One team-worklog record (#947) — an externally visible work milestone (a PR
+// opened, a branch pushed, an issue closed), append-only. The worklog is the
+// AUTHORITATIVE PR-session join (spec cor:agt:020:03); Session.prNumber is a
+// latest-wins display convenience. ref carries the ONE canonical spelling per
+// artifact (github: owner/repo#N, owner/repo@sha, owner/repo:branch,
+// owner/repo; owner/repo lowercased).
+type TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem struct {
+	TeamWorkItemFields `json:"-"`
+}
+
+// GetNodeId returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.NodeId, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetNodeId() string {
+	return v.TeamWorkItemFields.NodeId
+}
+
+// GetSessionId returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.SessionId, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetSessionId() string {
+	return v.TeamWorkItemFields.SessionId
+}
+
+// GetWorkerId returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.WorkerId, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetWorkerId() *string {
+	return v.TeamWorkItemFields.WorkerId
+}
+
+// GetWorkerName returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.WorkerName, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetWorkerName() string {
+	return v.TeamWorkItemFields.WorkerName
+}
+
+// GetTool returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.Tool, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetTool() string {
+	return v.TeamWorkItemFields.Tool
+}
+
+// GetKind returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.Kind, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetKind() string {
+	return v.TeamWorkItemFields.Kind
+}
+
+// GetRef returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.Ref, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetRef() string {
+	return v.TeamWorkItemFields.Ref
+}
+
+// GetAction returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.Action, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetAction() string {
+	return v.TeamWorkItemFields.Action
+}
+
+// GetAt returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.At, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetAt() string {
+	return v.TeamWorkItemFields.At
+}
+
+// GetDetail returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.Detail, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetDetail() *json.RawMessage {
+	return v.TeamWorkItemFields.Detail
+}
+
+// GetModel returns TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem.Model, and is useful for accessing the field via an interface.
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) GetModel() *string {
+	return v.TeamWorkItemFields.Model
+}
+
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamWorkItemFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem struct {
+	NodeId string `json:"nodeId"`
+
+	SessionId string `json:"sessionId"`
+
+	WorkerId *string `json:"workerId"`
+
+	WorkerName string `json:"workerName"`
+
+	Tool string `json:"tool"`
+
+	Kind string `json:"kind"`
+
+	Ref string `json:"ref"`
+
+	Action string `json:"action"`
+
+	At string `json:"at"`
+
+	Detail *json.RawMessage `json:"detail"`
+
+	Model *string `json:"model"`
+}
+
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem) __premarshalJSON() (*__premarshalTeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem, error) {
+	var retval __premarshalTeamWorkItemsByWorkerSortedTeamWorkItemsTeamWorkItemsPageItemsTeamWorkItem
+
+	retval.NodeId = v.TeamWorkItemFields.NodeId
+	retval.SessionId = v.TeamWorkItemFields.SessionId
+	retval.WorkerId = v.TeamWorkItemFields.WorkerId
+	retval.WorkerName = v.TeamWorkItemFields.WorkerName
+	retval.Tool = v.TeamWorkItemFields.Tool
+	retval.Kind = v.TeamWorkItemFields.Kind
+	retval.Ref = v.TeamWorkItemFields.Ref
+	retval.Action = v.TeamWorkItemFields.Action
+	retval.At = v.TeamWorkItemFields.At
+	retval.Detail = v.TeamWorkItemFields.Detail
+	retval.Model = v.TeamWorkItemFields.Model
+	return &retval, nil
 }
 
 // TeamWorkItemsByWorkerTeamWorkItemsTeamWorkItemsPage includes the requested fields of the GraphQL type TeamWorkItemsPage.
@@ -174582,6 +174799,30 @@ func (v *__TeamWorkItemsByWorkerInput) GetLimit() *int { return v.Limit }
 
 // GetOffset returns __TeamWorkItemsByWorkerInput.Offset, and is useful for accessing the field via an interface.
 func (v *__TeamWorkItemsByWorkerInput) GetOffset() *int { return v.Offset }
+
+// __TeamWorkItemsByWorkerSortedInput is used internally by genqlient
+type __TeamWorkItemsByWorkerSortedInput struct {
+	AppRef    string                   `json:"appRef"`
+	WorkerRef string                   `json:"workerRef"`
+	Limit     *int                     `json:"limit,omitempty"`
+	Offset    *int                     `json:"offset,omitempty"`
+	Sort      []*TeamWorkItemSortInput `json:"sort,omitempty"`
+}
+
+// GetAppRef returns __TeamWorkItemsByWorkerSortedInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__TeamWorkItemsByWorkerSortedInput) GetAppRef() string { return v.AppRef }
+
+// GetWorkerRef returns __TeamWorkItemsByWorkerSortedInput.WorkerRef, and is useful for accessing the field via an interface.
+func (v *__TeamWorkItemsByWorkerSortedInput) GetWorkerRef() string { return v.WorkerRef }
+
+// GetLimit returns __TeamWorkItemsByWorkerSortedInput.Limit, and is useful for accessing the field via an interface.
+func (v *__TeamWorkItemsByWorkerSortedInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __TeamWorkItemsByWorkerSortedInput.Offset, and is useful for accessing the field via an interface.
+func (v *__TeamWorkItemsByWorkerSortedInput) GetOffset() *int { return v.Offset }
+
+// GetSort returns __TeamWorkItemsByWorkerSortedInput.Sort, and is useful for accessing the field via an interface.
+func (v *__TeamWorkItemsByWorkerSortedInput) GetSort() []*TeamWorkItemSortInput { return v.Sort }
 
 // __TeamWorkItemsInput is used internally by genqlient
 type __TeamWorkItemsInput struct {
@@ -231334,6 +231575,67 @@ func TeamWorkItemsByWorker(
 	}
 
 	data_ = &TeamWorkItemsByWorkerResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by TeamWorkItemsByWorkerSorted.
+const TeamWorkItemsByWorkerSorted_Operation = `
+query TeamWorkItemsByWorkerSorted ($appRef: ID!, $workerRef: ID!, $limit: Int, $offset: Int, $sort: [TeamWorkItemSortInput!]!) {
+	teamWorkItems(workerRef: $workerRef, appRef: $appRef, limit: $limit, offset: $offset, sort: $sort) {
+		total
+		items {
+			... TeamWorkItemFields
+		}
+	}
+}
+fragment TeamWorkItemFields on TeamWorkItem {
+	nodeId
+	sessionId
+	workerId
+	workerName
+	tool
+	kind
+	ref
+	action
+	at
+	detail
+	model
+}
+`
+
+// cli#4126: TeamWorkItemsByWorker's twin with `sort` (teamWorkItems, #603), sent only
+// when --sort is given so the plain document stays byte-identical for servers that
+// predate the argument.
+func TeamWorkItemsByWorkerSorted(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	workerRef string,
+	limit *int,
+	offset *int,
+	sort []*TeamWorkItemSortInput,
+) (data_ *TeamWorkItemsByWorkerSortedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamWorkItemsByWorkerSorted",
+		Query:  TeamWorkItemsByWorkerSorted_Operation,
+		Variables: &__TeamWorkItemsByWorkerSortedInput{
+			AppRef:    appRef,
+			WorkerRef: workerRef,
+			Limit:     limit,
+			Offset:    offset,
+			Sort:      sort,
+		},
+	}
+
+	data_ = &TeamWorkItemsByWorkerSortedResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
