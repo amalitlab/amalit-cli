@@ -119,6 +119,33 @@ func TestAppUpdateWindowTransportFailureIsUnknown4230(t *testing.T) {
 	}
 }
 
+// A gateway's 5xx on the window write, with no GraphQL body, is an unknown
+// outcome too: sent once, and nothing follows (cli#4283).
+// Kills: reading a bodiless 5xx as a refusal, and a retry.
+func TestAppUpdateWindowGatewayErrorIsUnknown4283(t *testing.T) {
+	sent := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			_, _ = w.Write([]byte(`{"capabilities":[]}`))
+			return
+		}
+		sent++
+		w.WriteHeader(http.StatusBadGateway)
+		_, _ = w.Write([]byte("<html>Bad Gateway</html>"))
+	}))
+	t.Cleanup(srv.Close)
+	f, out := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"app", "update", appRef1058, "--team-dark-window-seconds", "900", "--name", "Desk", "--yes", "--server", srv.URL})
+	err := root.Execute()
+	if err == nil || exitCodeFor(err) != exitcode.Unavailable || !strings.Contains(err.Error(), "outcome unknown") || !strings.Contains(err.Error(), "HTTP 502") {
+		t.Fatalf("err %v", err)
+	}
+	if sent != 1 || strings.Contains(out.String(), "Updated") {
+		t.Errorf("sent %d requests, stdout %q", sent, out.String())
+	}
+}
+
 // One sentence about an older server, the same in the help and in the usage text
 // (cli#4249). 0.92.0 is the first server version bump after the argument merged.
 const darkWindowOlderServer4249 = "Needs a server at 0.92.0 or later; a server without the setting rejects that request " +
@@ -181,8 +208,9 @@ func TestAppUpdateDarkWindowHelp4230(t *testing.T) {
 
 // olderServer4249 validates each operation against the schema snapshot with
 // updateApp's teamDarkWindowSeconds taken out, as a server without the setting
-// would, and records the operations it was sent.
-func olderServer4249(t *testing.T, responses map[string]string) (*httptest.Server, *[]string) {
+// would, and records the operations it was sent. The refusal is answered with
+// refusalStatus: a server may send 200 or 400.
+func olderServer4249(t *testing.T, refusalStatus int, responses map[string]string) (*httptest.Server, *[]string) {
 	t.Helper()
 	sdl, err := os.ReadFile("../../schema/schema.graphql")
 	if err != nil {
@@ -221,6 +249,7 @@ func olderServer4249(t *testing.T, responses map[string]string) (*httptest.Serve
 			return
 		}
 		if errs := validator.Validate(schema, doc); len(errs) > 0 {
+			w.WriteHeader(refusalStatus)
 			_ = json.NewEncoder(w).Encode(map[string]any{"errors": []any{map[string]any{
 				"message":    errs[0].Message,
 				"extensions": map[string]any{"code": "GRAPHQL_VALIDATION_FAILED"},
@@ -236,20 +265,24 @@ func olderServer4249(t *testing.T, responses map[string]string) (*httptest.Serve
 // What the help promises of an older server: the chat limits are written, the
 // window is refused, and the other settings are never sent.
 func TestAppUpdateWindowOnAnOlderServer4249(t *testing.T) {
-	srv, sent := olderServer4249(t, combined4230(map[string]string{"UpdateApp": appUpdateOK1058}))
-	f, out := testFactory(t)
-	errOut := &strings.Builder{}
-	f.IOStreams.ErrOut = errOut
-	root := NewRootCmd(f)
-	root.SetArgs([]string{"app", "update", appRef1058, "--chat-limit", "requestMs=42", "--team-dark-window-seconds", "900", "--name", "Desk", "--yes", "--server", srv.URL})
-	err := root.Execute()
-	if err == nil || exitCodeFor(err) != exitcode.Usage || !strings.Contains(err.Error(), "teamDarkWindowSeconds") {
-		t.Fatalf("err %v", err)
-	}
-	if got, want := strings.Join(*sent, ","), "GetAppChatTurnLimits,SetAppChatTurnLimits,SetAppTeamDarkWindow"; got != want {
-		t.Errorf("sent %s, want %s", got, want)
-	}
-	if !strings.Contains(errOut.String(), "note: the chat turn limits were already written") || strings.Contains(out.String(), "Updated") {
-		t.Errorf("stderr %q stdout %q", errOut.String(), out.String())
+	for _, status := range []int{http.StatusOK, http.StatusBadRequest} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			srv, sent := olderServer4249(t, status, combined4230(map[string]string{"UpdateApp": appUpdateOK1058}))
+			f, out := testFactory(t)
+			errOut := &strings.Builder{}
+			f.IOStreams.ErrOut = errOut
+			root := NewRootCmd(f)
+			root.SetArgs([]string{"app", "update", appRef1058, "--chat-limit", "requestMs=42", "--team-dark-window-seconds", "900", "--name", "Desk", "--yes", "--server", srv.URL})
+			err := root.Execute()
+			if err == nil || exitCodeFor(err) != exitcode.Usage || !strings.Contains(err.Error(), "out of sync") || !strings.Contains(err.Error(), "teamDarkWindowSeconds") {
+				t.Fatalf("err %v", err)
+			}
+			if got, want := strings.Join(*sent, ","), "GetAppChatTurnLimits,SetAppChatTurnLimits,SetAppTeamDarkWindow"; got != want {
+				t.Errorf("sent %s, want %s", got, want)
+			}
+			if !strings.Contains(errOut.String(), "note: the chat turn limits were already written") || strings.Contains(out.String(), "Updated") {
+				t.Errorf("stderr %q stdout %q", errOut.String(), out.String())
+			}
+		})
 	}
 }
