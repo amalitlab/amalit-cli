@@ -71,9 +71,43 @@ func TestSpinnerTimerShapes(t *testing.T) {
 
 // Words that begin like a unit are not a timer: the unit ends at a word edge.
 func TestUnitMustEndAtAWordEdge(t *testing.T) {
-	for _, row := range []string{"  - (31 passed in 1.2s)", "  - (31 passed, 4s)", "  - (2 files changed in 3s)", "  - waited (10secs of output)", "  - (3 sessions, 2s3 left)", "  - (12 shards)"} {
+	for _, row := range []string{"  - waited (10secs of output)", "  - (3 sessions, 2s3 left)", "  - (12 shards)"} {
 		if spinnerTimer(squash(row)) {
 			t.Errorf("read as a timer: %q", row)
+		}
+	}
+}
+
+// A token before the timer counts only when a spinner separator (· or •) sits
+// between them: without one the parenthesis is prose. Longer timers and the
+// bullet separator are timers too.
+func TestTimerPrefixNeedsSeparator(t *testing.T) {
+	for _, row := range []string{"  - (31 passed in 1.2s)", "  - (31 passed, 4s)", "  - (2 files changed in 3s)"} {
+		if spinnerTimer(squash(row)) {
+			t.Errorf("read as a timer without a separator: %q", row)
+		}
+	}
+	for _, row := range []string{"✳ Churning (2 agents • 12s)", "✳ Churning (2 agents · 1m 3s)", "✳ Churning (3 tasks · 1h 2m 3s)"} {
+		if !spinnerTimer(squash(row)) {
+			t.Errorf("not read as a timer: %q", row)
+		}
+	}
+}
+
+// "done" ends a spinner only as a word (cli#4228): a running row that merely
+// contains one is still running.
+func TestDoneIsAWordNotASubstring(t *testing.T) {
+	for _, row := range []string{
+		"✻ Working… (12s · reading abandoned.go)",
+		"✻ Working… (12s · esc to interrupt) abandoned",
+		"✳ Churning (45s · undone)",
+		"✳ Churning (45s · condoned)",
+	} {
+		if !spinnerTimer(squash(row)) {
+			t.Errorf("running row with a word that contains done read as finished: %q", row)
+		}
+		if live, reason := IdleProof([]string{"  earlier output", row, rule, "❯ ", rule, claudeHint}, "claude"); live != Busy {
+			t.Errorf("%q read %s %s, want busy", row, live, reason)
 		}
 	}
 }
@@ -81,7 +115,7 @@ func TestUnitMustEndAtAWordEdge(t *testing.T) {
 // A finished turn's row that still carries a timer is not a running spinner:
 // the done and worked-for guards stay.
 func TestFinishedTimerRowIsNotRunning(t *testing.T) {
-	for _, row := range []string{"✻ Cooked (12s) · done", "Worked for (3s)"} {
+	for _, row := range []string{"✻ Cooked (12s) · done", "Worked for (3s)", "✻ Cooked (2 agents · 12s) · done", "✻ Cooked (12s) · Done."} {
 		if spinnerTimer(squash(row)) {
 			t.Errorf("finished row read as a running timer: %q", row)
 		}
