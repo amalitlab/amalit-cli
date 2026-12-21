@@ -142,7 +142,7 @@ one refuses it. Without --sort no sort is sent.`,
 	cmd.Flags().StringVar(&worker, "worker", "", "worker name within the App, id or URN; retired workers are included")
 	cmd.Flags().IntVar(&limit, "limit", 50, "maximum rows on this server page (0 is count only)")
 	cmd.Flags().IntVar(&offset, "offset", 0, "matching rows to skip")
-	cmd.Flags().StringSliceVar(&sortFlag, "sort", nil, "order by field[:asc|desc], repeatable or comma-separated; fields: "+strings.Join(workItemSortFields(), ", ")+" (unset: the server's order)")
+	cmd.Flags().StringArrayVar(&sortFlag, "sort", nil, "order by field[:asc|desc], repeatable or comma-separated; fields: "+strings.Join(workItemSortFields(), ", ")+" (unset: the server's order)")
 	return cmd
 }
 

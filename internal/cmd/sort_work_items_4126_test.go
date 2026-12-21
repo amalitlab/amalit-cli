@@ -106,3 +106,15 @@ func TestWorkItemsSortKeepsServerOrder4126(t *testing.T) {
 		t.Errorf("order %v total %d", got, page.Total)
 	}
 }
+
+// An empty --sort value is not an absent flag (cli#4191): exit 2, nothing sent,
+// alone or beside a real key.
+func TestWorkItemsEmptySortRefused4126(t *testing.T) {
+	for _, extra := range [][]string{{"--sort", ""}, {"--sort="}, {"--sort", "", "--sort", "kind"}} {
+		args := append(append([]string{}, workItems4126Args...), extra...)
+		_, stderr, code, _, ops := sort4126Run(t, func(string) string { return workItems4126Empty }, args...)
+		if code != exitcode.Usage || len(ops) != 0 {
+			t.Errorf("%q: code %d, calls %v, stderr %s", extra, code, ops, stderr)
+		}
+	}
+}
