@@ -677,7 +677,7 @@ section between the markers.
 | `team task progress` |  |  | y | #1054 | 7f741f0935e4 | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
 | `team task ready` |  |  | y | #1054 | d861302cdc89 | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
 | `team task reassign` |  |  | y | #1054 | 1624ec87c425 |  | unread |  |
-| `team task reject` |  |  | y | #1054 | 6d799f6c75d7 |  | unread |  |
+| `team task reject` |  |  | y | #1054 | bb47de823784 |  | unread |  |
 | `team task release` |  |  | y | #1054 | 0e864f911a32 |  | unread |  |
 | `team task remove-blocker` |  |  | y | #1054 | 73bba181ce9a | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |
 | `team task set-priority` |  |  | y | #1054 | 7a3e870f0e8d | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |

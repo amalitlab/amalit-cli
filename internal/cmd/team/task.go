@@ -1575,8 +1575,9 @@ func newCmdTeamTaskReject(f *cmdutil.Factory) *cobra.Command {
 		Long: `Refuse a PENDING or STARTED task back to its owner with a reason: its
 assignee only. This says "this task is wrong, its owner decides": the task is
 parked in the backlog with no assignee, it is not matched to anyone, and the
-worker that rejected it is not excluded from it. Its owner is told why. A
-pending or a started task can be rejected. To say "I can't do this, find
+worker that rejected it is not excluded from it. The server wakes the task's
+owner with the code; the text stays on the task, and ` + "`task get`" + ` does not show it
+yet (this command's own result does). A pending or a started task can be rejected. To say "I can't do this, find
 someone else" instead, use ` + "`team task hand-back`" + `: the task is queued again for the
 matcher and the returning worker is excluded (only a started task can be handed back).
 
@@ -1612,6 +1613,11 @@ its rejection {code, text, rejectedAt} and a warnings list.`,
 			resp, err := gen.AgentTaskReject(mctx, client, ref, &reason)
 			if err != nil {
 				return mapTaskError(err)
+			}
+			// A null answer without an error says nothing about whether the
+			// rejection took effect: the same refusal as a malformed one.
+			if resp == nil || resp.RejectAgentTask == nil {
+				return writeAnswerUncertain(errors.New("rejectAgentTask returned no task"), ref)
 			}
 			task, err := taskDTOFromWrite(resp.RejectAgentTask.AgentTaskFields)
 			if err != nil {

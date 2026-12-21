@@ -79,7 +79,7 @@ func TestTaskRejectRefusalMatrix3670(t *testing.T) {
 	for _, tc := range []struct {
 		code string
 		want int
-	}{{"TASK_NOT_FOUND", 4}, {"TASK_NOT_ASSIGNEE", 8}, {"TASK_ENDED", 5}, {"BAD_USER_INPUT", 2}} {
+	}{{"TASK_NOT_FOUND", 4}, {"TASK_NOT_ASSIGNEE", 8}, {"TASK_ENDED", 5}, {"APP_UNINSTALLED", 5}, {"BAD_USER_INPUT", 2}, {"SESSION_NOT_BOUND", 2}} {
 		for _, asJSON := range []bool{false, true} {
 			argv := []string{"team", "task", "reject", "AT0.7", "--code", "refused", "--text", strings.Repeat("x", 2001)}
 			if asJSON {
@@ -91,7 +91,9 @@ func TestTaskRejectRefusalMatrix3670(t *testing.T) {
 			if err == nil || exitCodeFor(err) != tc.want {
 				t.Fatalf("%s: exit = %v, want %d", tc.code, err, tc.want)
 			}
-			if !strings.Contains(err.Error(), "Refused by server") || !strings.Contains(err.Error(), tc.code) {
+			// The task codes lead the message; the two session/App codes keep the server's words and their exit class.
+			prefixed := strings.HasPrefix(tc.code, "TASK_") || tc.code == "BAD_USER_INPUT"
+			if !strings.Contains(err.Error(), "Refused by server") || (prefixed && !strings.Contains(err.Error(), tc.code)) {
 				t.Fatalf("%s: refusal not printed as the server gave it: %v", tc.code, err)
 			}
 			if strings.Contains(out, "rejected task") || strings.Contains(out, `"rejection"`) {
@@ -158,3 +160,35 @@ func TestTaskRejectHelpTellsTheTwoVerbsApart3670(t *testing.T) {
 // rejectResponses3670Plain is the table-driven shape the shared 1182 matrix
 // takes: the reject answer carries a rejection.
 func rejectResponses3670Plain() map[string]string { return rejectResponses3670(rejection3670) }
+
+// A pending task answers as a parked one, a null rejection prints no line, and
+// a control-laden text is made one-line and control-free in the human view.
+func TestTaskRejectPendingNullRejectionAndUnsafeText3670(t *testing.T) {
+	_, out, err := runTeamTask(t, rejectResponses3670(`null`), "team", "task", "reject", "AT0.7", "--code", "refused")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "rejected task") || strings.Contains(out, "Rejected:") {
+		t.Fatalf("null rejection: %q", out)
+	}
+	_, out, err = runTeamTask(t, rejectResponses3670(`{"code":"REFUSED","text":"a\u001b[31mred\nline","rejectedAt":"2026-12-21T05:00:00Z"}`), "team", "task", "reject", "AT0.7", "--code", "refused")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.ContainsAny(out, "\x1b") || strings.Count(out, "Rejected:") != 1 || strings.Contains(out, "red\nline") {
+		t.Fatalf("unsafe text reached the terminal: %q", out)
+	}
+}
+
+// A server that answers null without an error is not a rejection to report.
+func TestTaskRejectNullAnswerIsAnError3670(t *testing.T) {
+	r := taskResponses()
+	r["AgentTaskReject"] = `{"data":{"rejectAgentTask":null}}`
+	_, out, err := runTeamTask(t, r, "team", "task", "reject", "AT0.7", "--code", "refused")
+	if err == nil {
+		t.Fatalf("want an error, got %q", out)
+	}
+	if strings.Contains(out, "rejected task") {
+		t.Fatalf("reported a rejection: %q", out)
+	}
+}
