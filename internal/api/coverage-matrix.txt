@@ -296,7 +296,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 399: 374 command, 9 gap, 16 excluded
+[Mutation] 400: 374 command, 10 gap, 16 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -329,6 +329,7 @@ attachMemoryToApp  command memory attach
 authorizeContextResetStop  excluded host-protocol: the host-side stop authorization went with the removed reset handler (cli#3017); nothing claims or stops a reset, so the mutation is never sent
 beginAssetUploadV2  command asset upload
 beginMergeUsersConsent  gap #1304
+blankGrantUseNote  gap #4288
 calendarCreateEvent  command calendar event create
 calendarDeleteEvent  command calendar event delete
 calendarRespondToEvent  command calendar event respond
