@@ -44,8 +44,14 @@ chatbot chat id rather than the group's node-addressed team chat.
 
 ## Not built
 
-A retrieval-query flag: the schema has no such input (hadron-server#3951). The
-refusal and outcome shapes are Proposed in `cor:cht:020:01` and may change.
+The refusal and outcome shapes are Proposed in `cor:cht:020:01` and may change.
+
+## Retrieval query (cli#4189, hadron-server#3951)
+
+`--retrieval-query` is sent through a third document, `RunChatTurnRetrieval`,
+only when the flag is given. A server without the argument refuses any document
+that names it, variable omitted or not, so putting it on `RunChatTurnOptions`
+would have broken `--welcome` and `--ai-config-choice` there.
 
 No new citation: the rules are the server's, already in `cor:cht:020:01`; the
 exit codes are CLI choices documented in help and `agentic-usage.md`.
