@@ -4,8 +4,11 @@ package team
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 )
@@ -35,16 +38,61 @@ func helperEnv(environ []string) []string {
 // spawnClearHelper re-executes this CLI as the hidden helper, in its own session (it must outlive the agent's turn
 // and any signal to the agent's process group), with no input or output and the allowlisted environment. The
 // request is already beside the binding; nothing about it is on the command line.
-func spawnClearHelper(_ context.Context, _ clearRequest) error {
+func spawnClearHelper(_ context.Context, _ clearRequest) (int, error) {
 	exe, err := os.Executable()
 	if err != nil {
-		return err
+		return 0, err
 	}
 	cmd := exec.Command(exe, "team", "session", "reset-context", "--clear-helper") // #nosec G204 -- this binary, fixed arguments
 	cmd.Env = helperEnv(os.Environ())
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	if err := cmd.Start(); err != nil {
-		return err
+		return 0, err
 	}
-	return cmd.Process.Release()
+	pid := cmd.Process.Pid
+	return pid, cmd.Process.Release()
+}
+
+// pidAlive: the pid names a running process (a process of another user still exists, so EPERM counts).
+func pidAlive(pid int) bool {
+	if pid <= 0 {
+		return false
+	}
+	err := syscall.Kill(pid, 0)
+	return err == nil || errors.Is(err, syscall.EPERM)
+}
+
+// procStartToken is a value that changes when a pid is reused: field 22 of /proc/<pid>/stat on Linux (clock ticks
+// since boot), `ps -o lstart=` elsewhere (macOS). An error means the token cannot be read, never "dead".
+func procStartToken(pid int) (string, error) {
+	return startTokenFrom(pid, "/proc", func(pid int) ([]byte, error) {
+		return exec.Command("ps", "-o", "lstart=", "-p", strconv.Itoa(pid)).Output() // #nosec G204 -- fixed arguments, a pid
+	})
+}
+
+// startTokenFrom reads the Linux form under procRoot when it exists, and runs ps otherwise.
+func startTokenFrom(pid int, procRoot string, ps func(int) ([]byte, error)) (string, error) {
+	raw, err := os.ReadFile(filepath.Join(procRoot, strconv.Itoa(pid), "stat")) // #nosec G304 -- /proc/<pid>/stat
+	if err == nil {
+		// The command name (field 2) is parenthesised and may hold spaces and parentheses: fields count from the LAST ")".
+		s := string(raw)
+		i := strings.LastIndex(s, ")")
+		if i < 0 {
+			return "", errors.New("unexpected /proc stat format")
+		}
+		fields := strings.Fields(s[i+1:]) // field 3 onward
+		if len(fields) < 20 {
+			return "", errors.New("unexpected /proc stat format")
+		}
+		return "proc:" + fields[19], nil // field 22 is index 19 after fields 1 and 2
+	}
+	out, perr := ps(pid)
+	if perr != nil {
+		return "", perr
+	}
+	tok := strings.TrimSpace(string(out))
+	if tok == "" {
+		return "", errors.New("ps printed no start time")
+	}
+	return "ps:" + tok, nil
 }
