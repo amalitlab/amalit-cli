@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -204,24 +205,37 @@ func newCmdShareSetRole(f *cmdutil.Factory) *cobra.Command {
 	var grantee, role string
 	var end shareEndFlags
 	cmd := &cobra.Command{
-		Use:   "set-role <memoryRef> --grantee <user> --role <writer|reader>",
+		Use:   "set-role <memoryRef> --grantee <user> [--role <writer|reader>] [--ends-at <time>|--clear-ends-at]",
 		Short: "Change a share's role or end time",
-		Long: `Change the role of an existing share, and optionally its end time. --role is
-always required, so to change only the end time pass the role the share has.
+		Long: `Change the role of an existing share, its end time, or both. Give at least one
+of --role, --ends-at and --clear-ends-at. Without --role the share keeps the
+role it has now: the request carries no role, so a role changed in the meantime
+is not overwritten.
 
-` + endTimeHelp,
+` + endTimeHelp + `
+Without --role this needs a server that treats the role as optional (hadron-server#7258);
+an older server refuses the call, and then --role (the role the share has) is
+the way to change the end time.`,
 		Example: `  amalit memory share set-role hrn:mem:jane:notes --grantee usr_789 --role writer
-  amalit memory share set-role hrn:mem:jane:notes --grantee usr_789 --role reader --ends-at 2027-01-31T17:00:00Z
-  amalit memory share set-role hrn:mem:jane:notes --grantee usr_789 --role reader --clear-ends-at`,
+  amalit memory share set-role hrn:mem:jane:notes --grantee usr_789 --ends-at 2027-01-31T17:00:00Z
+  amalit memory share set-role hrn:mem:jane:notes --grantee usr_789 --clear-ends-at
+  amalit memory share set-role hrn:mem:jane:notes --grantee usr_789 --role reader --ends-at 2027-01-31T17:00:00Z`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			r, err := parseShareRole(role)
-			if err != nil {
-				return err
+			var r *gen.MemoryShareRole
+			if cmd.Flags().Changed("role") {
+				parsed, err := parseShareRole(role)
+				if err != nil {
+					return err
+				}
+				r = &parsed
 			}
 			endsAt, err := end.wire(cmd)
 			if err != nil {
 				return err
+			}
+			if r == nil && endsAt == nil {
+				return exitcode.Newf(exitcode.Usage, "nothing to change: give --role, --ends-at or --clear-ends-at")
 			}
 			client, err := f.GraphQLClient()
 			if err != nil {
@@ -237,6 +251,11 @@ always required, so to change only the end time pass the role the share has.
 			}
 			resp, err := gen.UpdateMemoryShareRole(cmd.Context(), client, memID, granteeID, r, endsAt)
 			if err != nil {
+				if r == nil && api.IsGraphQLValidationOnlyFor(err, "role") && strings.Contains(err.Error(), "required") {
+					// A server older than hadron-server#7258 requires the role. Nothing
+					// was written; the CLI does not fill one in from an earlier read.
+					return exitcode.Newf(exitcode.Usage, "this is an older server that still requires --role on share set-role; pass --role with the role the share has now to change only its end time")
+				}
 				return api.MapError(err)
 			}
 			if resp.UpdateMemoryShareRole == nil || resp.UpdateMemoryShareRole.MemoryShare == nil {
@@ -247,10 +266,9 @@ always required, so to change only the end time pass the role the share has.
 		},
 	}
 	cmd.Flags().StringVar(&grantee, "grantee", "", "grantee user (ID, email, handle, or hrn:user:<handle>) (required)")
-	cmd.Flags().StringVar(&role, "role", "", "new role: writer or reader (required)")
+	cmd.Flags().StringVar(&role, "role", "", "new role: writer or reader; omit to keep the share's role")
 	end.register(cmd)
 	_ = cmd.MarkFlagRequired("grantee")
-	_ = cmd.MarkFlagRequired("role")
 	return cmd
 }
 
