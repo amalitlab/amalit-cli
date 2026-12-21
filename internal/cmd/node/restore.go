@@ -63,8 +63,9 @@ ONE request. If the answer is lost, verify with 'amalit node recovery get' or
 			resp, err := gen.RestoreNode(cmd.Context(), client, ref)
 			if err != nil {
 				mapped := api.MapError(err)
-				if exitcode.FromError(mapped) == exitcode.Unavailable {
-					return exitcode.Newf(exitcode.Unavailable,
+				if code := exitcode.FromError(mapped); code == exitcode.Unavailable || api.IsInternalFaultOnWrite(mapped) {
+					// cli#4300: an internal fault after the sent write is the same unknown outcome; the exit code is kept.
+					return exitcode.Newf(code,
 						"%s\nThe restore may have been applied: verify with `amalit node recovery get` or `amalit node get` before running it again", mapped.Error())
 				}
 				return mapped

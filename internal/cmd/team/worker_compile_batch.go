@@ -278,9 +278,10 @@ func compileOne(ctx context.Context, client graphql.Client, dto *compileBatchDTO
 	case code == "BOOT_PROMPT_NO_SOURCE" || code == "BOOT_PROMPT_TARGET_RETIRED":
 		dto.Skipped = append(dto.Skipped, compileBatchRefusalDTO{Name: t.Name, ID: t.ID, URN: t.URN, Code: code, ExitCode: ec, Message: mapped.Error()})
 		return exitcode.OK
-	case code == "" && ec == exitcode.Unavailable:
+	case (code == "" && ec == exitcode.Unavailable) || api.IsInternalFaultOnWrite(mapped):
+		// cli#4300: an internal fault after the sent compile is the same unknown outcome; its exit code (1) is kept.
 		dto.Unknown = append(dto.Unknown, checkLostCompile(ctx, client, item, setPointer, ws.asWorker))
-		return exitcode.Unavailable
+		return ec
 	default:
 		if ec == exitcode.OK {
 			ec = exitcode.Error

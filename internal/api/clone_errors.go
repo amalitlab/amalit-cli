@@ -74,6 +74,18 @@ func MapCloneAgentError(err error) error {
 		}
 		return CloneOutcomeUnknownError(what)
 	}
+	// cli#4300: an internal fault after the sent clone is the same unknown
+	// outcome; the exit code (1, #898) and the request id are kept, and the
+	// details label stays the fault's. Only when the FIRST error is the fault:
+	// the first error is the clone's category, and a later one never overrides
+	// a refusal before it (cli#1264).
+	var sent *sentMutationError
+	if first := firstCloneError(err); first != nil && extensionCode(first) == InternalServerErrorCode && errors.As(err, &sent) {
+		if _, ok := classifyInternalFault(err); ok {
+			mapped = exitcode.New(exitcode.Error, fmt.Errorf(
+				"clone outcome unknown: %w. The clone may have been created; check the target organization's Agents (`amalit agent list --org <org>`) before cloning again. This command does not retry", mapped))
+		}
+	}
 	if e := firstCloneError(err); e != nil { // the first refusal is the exit category
 		var category int
 		switch extensionCode(e) {

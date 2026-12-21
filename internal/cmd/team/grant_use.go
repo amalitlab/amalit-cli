@@ -158,6 +158,11 @@ func grantUseError(err error, dataSeen bool) error {
 	why, ok := api.TransportCause(err)
 	if !ok {
 		why = api.MapError(err).Error()
+		// cli#4300: this door words the unknown outcome itself ("do not run this
+		// again yet"); the shared "before retrying" sentence would contradict it.
+		if fault, isFault := api.InternalFaultOf(api.MapError(err)); isFault {
+			why = api.InternalFaultMessage(fault.RequestID)
+		}
 	}
 	return grantUseNotConfirmed(why, err)
 }

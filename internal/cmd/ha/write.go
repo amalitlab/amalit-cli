@@ -32,8 +32,9 @@ func readToken(io *output.IOStreams, source string, given bool) (string, error) 
 // a server message that echoes it is redacted, so it reaches no output.
 func writeError(err error, check, token string) error {
 	mapped := api.MapErrorKeepingCode(err)
-	if exitcode.FromError(mapped) == exitcode.Unavailable {
-		mapped = exitcode.New(exitcode.Unavailable, fmt.Errorf("outcome unknown (sent once, not retried; run `%s` to see whether it applied before retrying): %w", check, mapped))
+	// cli#4300: an internal fault after the sent write is the same unknown outcome (exit 1 kept).
+	if code := exitcode.FromError(mapped); code == exitcode.Unavailable || api.IsInternalFaultOnWrite(mapped) {
+		mapped = exitcode.New(code, fmt.Errorf("outcome unknown (sent once, not retried; run `%s` to see whether it applied before retrying): %w", check, mapped))
 	}
 	if token == "" {
 		return mapped

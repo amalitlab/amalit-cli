@@ -411,5 +411,10 @@ func compileError(err error) error {
 		}
 		return exitcode.Newf(exitcode.Unavailable, "the outcome is unknown (%s); check the compiled node with node get before compiling again", cause)
 	}
+	if api.IsInternalFaultOnWrite(mapped) {
+		// cli#4300: an internal fault after the sent compile is the same unknown outcome; exit 1 stays (#898).
+		fault, _ := api.InternalFaultOf(mapped)
+		return exitcode.Newf(exitcode.Error, "the outcome is unknown (%s); check the compiled node with node get before compiling again", api.InternalFaultMessage(fault.RequestID))
+	}
 	return mapped
 }
