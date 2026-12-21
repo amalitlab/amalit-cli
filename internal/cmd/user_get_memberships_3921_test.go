@@ -40,6 +40,11 @@ func runUserGet3921(t *testing.T, responses map[string]string, args ...string) (
 	if _, ok := responses["GetUser"]; !ok {
 		responses["GetUser"] = `{"data":{"user":` + adaUser3921 + `}}`
 	}
+	// hadron-cli#4182: the command asks the flag's operation first. These tests drive the FALLBACK read of a server
+	// that predates the flag, so that operation is refused by validation unless a test answers it.
+	if _, ok := responses["UserOrganizationMembershipsWithheld"]; !ok {
+		responses["UserOrganizationMembershipsWithheld"] = withheldRefused4182
+	}
 	gql, captured := captureGraphQL(t, responses)
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
@@ -257,8 +262,9 @@ func TestOrganizationMembershipsIsRequestedByOneOperationOnly3921(t *testing.T) 
 	if len(sharedFragment) < 1 {
 		t.Errorf("expected the shared UserFields fragment in at least one operation, found %v", sharedFragment)
 	}
-	if len(selecting) != 1 || selecting[0] != "UserOrganizationMemberships" {
-		t.Errorf("exactly one operation requests organizationMemberships, got %v", selecting)
+	// cli#4182: the flag's operation and its fallback for a server without the flag, no other.
+	if len(selecting) != 2 || selecting[0] != "UserOrganizationMemberships" || selecting[1] != "UserOrganizationMembershipsWithheld" {
+		t.Errorf("exactly the two memberships operations request organizationMemberships, got %v", selecting)
 	}
 }
 
