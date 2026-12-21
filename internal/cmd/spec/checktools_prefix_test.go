@@ -23,3 +23,18 @@ func TestCheckToolFieldEitherPrefix4250(t *testing.T) {
 		t.Errorf("findings = %v, want %v", got, want)
 	}
 }
+
+// cli#4266 F8: listed is the oracle of the manifest tests, so it has its own.
+func TestListed(t *testing.T) {
+	set := map[string]bool{"hadron_old": true, "amalit_new": true}
+	for name, want := range map[string]bool{
+		"hadron_old": true, "amalit_old": true,
+		"hadron_new": true, "amalit_new": true,
+		"hadron_other": false, "amalit_other": false,
+		"old": false, "new": false, "": false,
+	} {
+		if got := listed(set, name); got != want {
+			t.Errorf("listed(%q) = %v, want %v", name, got, want)
+		}
+	}
+}
