@@ -3629,7 +3629,7 @@ func (v *AgentSubscriptionsPageResponse) GetAgentSubscriptionsPage() *AgentSubsc
 // AgentSystemMemoryMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type AgentSystemMemoryMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -7977,7 +7977,7 @@ func (v *AgentTaskCreateInstructedCreateAgentTaskMatchSkippedAgentTaskSkippedCan
 type AgentTaskCreateInstructedResponse struct {
 	// #1705 — create an agent task (hrn:node:hadronmemory.com:specs:cor:agt:050:06 root, :07 child). Writes
 	// task.created, and task.assigned when an assignee is named. A worker acts
-	// through its session (X-Hadron-Session); a person acts as themselves.
+	// through its session (X-Amalit-Session); a person acts as themselves.
 	// A root task's creator may name its owner at creation — any participating
 	// worker or person (#1757, hrn:node:hadronmemory.com:specs:cor:agt:050:01, ruled 2026-10-11).
 	// Typed refusals: TASK_NOT_FOUND (a parent the caller cannot read, or in
@@ -8024,7 +8024,7 @@ func (v *AgentTaskCreateInstructedResponse) GetCreateAgentTask() *AgentTaskCreat
 type AgentTaskCreateResponse struct {
 	// #1705 — create an agent task (hrn:node:hadronmemory.com:specs:cor:agt:050:06 root, :07 child). Writes
 	// task.created, and task.assigned when an assignee is named. A worker acts
-	// through its session (X-Hadron-Session); a person acts as themselves.
+	// through its session (X-Amalit-Session); a person acts as themselves.
 	// A root task's creator may name its owner at creation — any participating
 	// worker or person (#1757, hrn:node:hadronmemory.com:specs:cor:agt:050:01, ruled 2026-10-11).
 	// Typed refusals: TASK_NOT_FOUND (a parent the caller cannot read, or in
@@ -21339,7 +21339,8 @@ type AgentTaskRejectResponse struct {
 	// the matcher (hrn:node:hadronmemory.com:specs:cor:agt:050:02). The optional reason text is trimmed and limited to
 	// 2,000 characters; it stays on the task. The event carries only the code. Worker owner, creator and root owner
 	// recipients are woken once except the rejecting worker; people read the event and task. Unknown tasks, other assignees and ended tasks are
-	// refused with TASK_NOT_FOUND, TASK_NOT_ASSIGNEE and TASK_ENDED respectively.
+	// refused with TASK_NOT_FOUND, TASK_NOT_ASSIGNEE and TASK_ENDED respectively. A task whose ancestry is a cycle, or more than
+	// 32 ancestors deep (legacy or corrupted data), is refused with TASK_ANCESTRY_INVALID; nothing changes on that refusal.
 	RejectAgentTask *AgentTaskRejectRejectAgentTask `json:"rejectAgentTask"`
 }
 
@@ -32699,7 +32700,7 @@ func (v *AppNodesPageResponse) GetAppNodesPage() *AppNodesPageAppNodesPageNodePa
 // AppPiiAccessListAppPiiAccessList includes the requested fields of the GraphQL type AppPiiAccessList.
 // The GraphQL type's documentation follows.
 //
-// The personal-data paths and tools an App's managers watch. Hadron ships no default: an App without a list has revision 0
+// The personal-data paths and tools an App's managers watch. Amalit ships no default: an App without a list has revision 0
 // and no entries, and its hooks record nothing.
 type AppPiiAccessListAppPiiAccessList struct {
 	// Goes up by one with each replace. An access entry names the revision it matched under.
@@ -35783,7 +35784,7 @@ func (v *AssignHostWorkerInput) GetWorker() string { return v.Worker }
 // AttachMemoryToAppAttachMemoryToAppMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type AttachMemoryToAppAttachMemoryToAppMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -35896,7 +35897,7 @@ func (v *AttachableMemoriesAttachableMemoriesMemoriesPage) GetItems() []*Attacha
 // AttachableMemoriesAttachableMemoriesMemoriesPageItemsMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type AttachableMemoriesAttachableMemoriesMemoriesPageItemsMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -40909,7 +40910,7 @@ func (v *ChannelMemory) GetMemory() *ChannelMemoryMemory { return v.Memory }
 // ChannelMemoryMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type ChannelMemoryMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -45067,7 +45068,7 @@ func (v *CloneAgentWithGrantReportResponse) GetCloneAgentWithGrantReport() *Clon
 // CloneMemoryCloneMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type CloneMemoryCloneMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -52265,7 +52266,7 @@ func (v *CreateAppKeyResponse) GetCreateAppKey() *CreateAppKeyCreateAppKeyAppKey
 // CreateAppMemoryCreateAppMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type CreateAppMemoryCreateAppMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -54727,7 +54728,7 @@ func (v *CreateMemoryConfigTemplateResponse) GetCreateMemoryConfigTemplate() *Cr
 // CreateMemoryCreateMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type CreateMemoryCreateMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -54792,7 +54793,7 @@ func (v *CreateMemoryCreateMemory) GetUpdatedAt() string { return v.UpdatedAt }
 // CreateMemoryInAppCreateMemoryInAppMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type CreateMemoryInAppCreateMemoryInAppMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -55132,7 +55133,7 @@ func (v *CreateMemorySubscriptionCreateMemorySubscription) GetOrganization() *Cr
 // CreateMemorySubscriptionCreateMemorySubscriptionOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type CreateMemorySubscriptionCreateMemorySubscriptionOrganization struct {
 	Id   string `json:"id"`
 	Name string `json:"name"`
@@ -55166,7 +55167,7 @@ func (v *CreateMemorySubscriptionResponse) GetCreateMemorySubscription() *Create
 // CreateMemoryWithSlugCreateMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type CreateMemoryWithSlugCreateMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -55890,7 +55891,7 @@ func (v *CreateObjectResponse) GetCreateObject() json.RawMessage { return v.Crea
 // CreateOrganizationCreateOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type CreateOrganizationCreateOrganization struct {
 	OrgFields `json:"-"`
 }
@@ -57439,8 +57440,8 @@ func (v *CreateSecretResponse) GetCreateSecret() *CreateSecretCreateSecret { ret
 // CreateSlackConnectionCreateSlackConnection includes the requested fields of the GraphQL type SlackConnection.
 // The GraphQL type's documentation follows.
 //
-// One Slack workspace install of the Hadron Slack app (spec 043).
-// Org-owned, workspace granularity: defaultAppId names the Hadron App that
+// One Slack workspace install of the Amalit Slack app (spec 043).
+// Org-owned, workspace granularity: defaultAppId names the Amalit App that
 // serves /hadron commands from this workspace. The bot + app tokens live
 // ENCRYPTED IN THE TOOL (hadrontool-slack) — they are write-only inputs on
 // createSlackConnection and no field here ever returns them.
@@ -58062,7 +58063,7 @@ func (v *CreateTeamRoleResponse) GetCreateTeamRole() *CreateTeamRoleCreateTeamRo
 // CreateTelegramConnectionCreateTelegramConnection includes the requested fields of the GraphQL type TelegramConnection.
 // The GraphQL type's documentation follows.
 //
-// One Telegram bot registered for a Hadron App (#597). APP-owned: one active
+// One Telegram bot registered for an Amalit App (#597). APP-owned: one active
 // connection per App, so the bot a person messages names the App. The bot
 // token lives ENCRYPTED IN THE TOOL (hadrontool-telegram): it is a write-only
 // input on createTelegramConnection and no field here ever returns it.
@@ -60981,7 +60982,7 @@ func (v *DriveReadFile) GetWebLink() *string { return v.WebLink }
 // DryRunMemoryIdentityMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type DryRunMemoryIdentityMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -63330,7 +63331,7 @@ var AllEmbeddingSource = []EmbeddingSource{
 // EncryptMemoryEncryptMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type EncryptMemoryEncryptMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -63384,10 +63385,10 @@ type EncryptMemoryResponse struct {
 	// material is ever in the error.
 	//
 	// The secret travels beside the operation, never in it (hrn:node:hadronmemory.com:specs:cor:sec:040:04, #1796).
-	// The strict owner sends exactly one of dataKey or passphrase in an x-hadron-memory-keys entry
+	// The strict owner sends exactly one of dataKey or passphrase in an x-amalit-memory-keys entry
 	// naming this memory; on a first encryption that entry establishes the verifier, and it counts only
 	// when encryptMemory is the operation's sole root field. The owning App sends its key in
-	// x-hadron-operation-key, for completion only.
+	// x-amalit-operation-key, for completion only.
 	//
 	// Accepts the entity's ID or URN.
 	EncryptMemory *EncryptMemoryEncryptMemory `json:"encryptMemory"`
@@ -64572,7 +64573,7 @@ func (v *EnsureAppMemberResponse) GetEnsureAppMember() *EnsureAppMemberEnsureApp
 // ExtractParentNodeToMemoryExtractParentNodeToMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type ExtractParentNodeToMemoryExtractParentNodeToMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -66299,7 +66300,7 @@ func (v *GetAppSharedMemoryApp) GetSharedMemory() *GetAppSharedMemoryAppSharedMe
 // GetAppSharedMemoryAppSharedMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type GetAppSharedMemoryAppSharedMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -67169,7 +67170,7 @@ func (v *GetInvitationResponse) GetInvitation() *GetInvitationInvitationPublicIn
 // GetMemoryDetailMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type GetMemoryDetailMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -67287,7 +67288,7 @@ func (v *GetMemoryDetailMemory) GetVectorIndex() json.RawMessage { return v.Vect
 // GetMemoryDetailNoVectorIndexMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type GetMemoryDetailNoVectorIndexMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -67433,7 +67434,7 @@ func (v *GetMemoryDetailResponse) GetMemory() *GetMemoryDetailMemory { return v.
 // GetMemoryMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type GetMemoryMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -68212,7 +68213,7 @@ func (v *GetNodeLiveNodeIndexTruncated) GetOmittedChunks() int { return v.Omitte
 // GetNodeLiveNodeMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type GetNodeLiveNodeMemory struct {
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
 	// emitted by safeCanonicalUrn/emitEntityUrnV2 from the stored urn — so a v1
@@ -68671,7 +68672,7 @@ func (v *GetNodeNodeIndexTruncated) GetOmittedChunks() int { return v.OmittedChu
 // GetNodeNodeMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type GetNodeNodeMemory struct {
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
 	// emitted by safeCanonicalUrn/emitEntityUrnV2 from the stored urn — so a v1
@@ -68841,7 +68842,7 @@ func (v *GetObjectResponse) GetObject() *json.RawMessage { return v.Object }
 // GetOrganizationOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type GetOrganizationOrganization struct {
 	OrgFields `json:"-"`
 }
@@ -77333,7 +77334,7 @@ func (v *ImpersonationSessionFieldsAdminUser) GetName() *string { return v.Name 
 // ImpersonationSessionFieldsOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type ImpersonationSessionFieldsOrganization struct {
 	Id   string `json:"id"`
 	Urn  string `json:"urn"`
@@ -78119,7 +78120,7 @@ var AllInstallGrantSkipReason = []InstallGrantSkipReason{
 // InstallMemoryInstallMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type InstallMemoryInstallMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -78357,7 +78358,7 @@ func (v *IntakeClaimTaskCreateAgentTaskAssigneeAgentTaskParty) GetUrn() *string 
 type IntakeClaimTaskResponse struct {
 	// #1705 — create an agent task (hrn:node:hadronmemory.com:specs:cor:agt:050:06 root, :07 child). Writes
 	// task.created, and task.assigned when an assignee is named. A worker acts
-	// through its session (X-Hadron-Session); a person acts as themselves.
+	// through its session (X-Amalit-Session); a person acts as themselves.
 	// A root task's creator may name its owner at creation — any participating
 	// worker or person (#1757, hrn:node:hadronmemory.com:specs:cor:agt:050:01, ruled 2026-10-11).
 	// Typed refusals: TASK_NOT_FOUND (a parent the caller cannot read, or in
@@ -80117,7 +80118,7 @@ func (v *LeaveAppResponse) GetLeaveApp() *LeaveAppLeaveAppLeaveAppPayload { retu
 // LinkGithubAppLinkGithubAppOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type LinkGithubAppLinkGithubAppOrganization struct {
 	OrgGithubFields `json:"-"`
 }
@@ -80215,7 +80216,7 @@ func (v *LinkGithubAppResponse) GetLinkGithubApp() *LinkGithubAppLinkGithubAppOr
 // LinkMemoryToUserLinkMemoryToUserMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type LinkMemoryToUserLinkMemoryToUserMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -80284,7 +80285,7 @@ func (v *LinkMemoryToUserLinkMemoryToUserMemory) GetUpdatedAt() string { return 
 // LinkMemoryToUserResponse is returned by LinkMemoryToUser on success.
 type LinkMemoryToUserResponse struct {
 	// Link this App's live plaintext anonymous memory to a real user.
-	// Providing x-hadron-operation-key in the request header claims private
+	// Providing x-amalit-operation-key in the request header claims private
 	// ownership and encrypts live nodes; remaining fields and history complete
 	// in bounded passes. Only one key-consuming operation may use the header
 	// per request; a second is BAD_UNLOCK_INPUT. After a committed claim,
@@ -82750,7 +82751,7 @@ func (v *MemoriesMemoriesMemoriesPage) GetItems() []*MemoriesMemoriesMemoriesPag
 // MemoriesMemoriesMemoriesPageItemsMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MemoriesMemoriesMemoriesPageItemsMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -82872,7 +82873,7 @@ func (v *MemoriesSharedWithMeMemoriesMemoriesPage) GetItems() []*MemoriesSharedW
 // MemoriesSharedWithMeMemoriesMemoriesPageItemsMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MemoriesSharedWithMeMemoriesMemoriesPageItemsMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -83461,7 +83462,7 @@ func (v *MemoryAssetsSortedResponse) GetMemoryAssets() *MemoryAssetsSortedMemory
 // MemoryAttachmentsMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MemoryAttachmentsMemory struct {
 	Id string `json:"id"`
 	// #5276 — the Apps this memory is attached to, one row per link ('attachMemoryToApp'), so its owner and its organization's
@@ -85378,8 +85379,10 @@ func (v *MemoryMemberListMemoryMembersMemoryMembersPageItemsMemoryMemberUser) __
 // MemoryMemberListResponse is returned by MemoryMemberList on success.
 type MemoryMemberListResponse struct {
 	// #6784 — a group memory's member list, paged (default 20, above 200 served as 200) in createdAt then userId order.
-	// The audience is exactly Memory.members: a current member, an ADMIN or OWNER of the organization that owns the
-	// memory (a person's own credential: not an App key, a run or an impersonation), a platform ADMIN or OWNER.
+	// The audience is that of Memory.members: a current member, an ADMIN or OWNER of the organization that owns the
+	// memory (a person's own credential: not an App key, a run or an impersonation), a platform ADMIN or OWNER. A member
+	// or a platform ADMIN or OWNER must also be able to open the memory's record (an impersonation bound to one
+	// organization does not list another organization's memory); the organization ADMIN or OWNER arm needs no more.
 	// A missing, deleted or unreadable memory answers MEMORY_NOT_FOUND alike; a memory of another class the caller can
 	// open answers an empty page. MemoryMember.memory applies the memory's own gate, so it may be null for this caller.
 	MemoryMembers *MemoryMemberListMemoryMembersMemoryMembersPage `json:"memoryMembers"`
@@ -85417,7 +85420,7 @@ var AllMemoryMemberRole = []MemoryMemberRole{
 // MemoryMembersMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MemoryMembersMemory struct {
 	Id string `json:"id"`
 	// 023-app-shape US4: team membership rows on this memory. Non-empty
@@ -85564,7 +85567,7 @@ var AllMemoryShareRole = []MemoryShareRole{
 // MemorySharesMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MemorySharesMemory struct {
 	Id string `json:"id"`
 	// True only when the caller is the strict owner of this personal memory (the same rule `shares` applies); false for everyone else, including impersonation and platform admins. Answers whether the caller may read the share list; do not use it to offer share changes.
@@ -85721,7 +85724,7 @@ func (v *MemorySharesResponse) GetMemory() *MemorySharesMemory { return v.Memory
 // MemorySubscriptionsMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MemorySubscriptionsMemory struct {
 	Id            string                                                      `json:"id"`
 	Subscriptions []*MemorySubscriptionsMemorySubscriptionsMemorySubscription `json:"subscriptions"`
@@ -85762,7 +85765,7 @@ func (v *MemorySubscriptionsMemorySubscriptionsMemorySubscription) GetOrganizati
 // MemorySubscriptionsMemorySubscriptionsMemorySubscriptionOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type MemorySubscriptionsMemorySubscriptionsMemorySubscriptionOrganization struct {
 	Id   string `json:"id"`
 	Name string `json:"name"`
@@ -85801,7 +85804,7 @@ func (v *MemorySubscriptionsResponse) GetMemory() *MemorySubscriptionsMemory { r
 // MemorySyncPrerequisitesMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MemorySyncPrerequisitesMemory struct {
 	Source      *string `json:"source"`
 	IsEncrypted bool    `json:"isEncrypted"`
@@ -85965,7 +85968,7 @@ func (v *MergeMemoriesInput) GetTarget() string { return v.Target }
 // MergeMemoriesMergeMemoriesMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type MergeMemoriesMergeMemoriesMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -89060,7 +89063,7 @@ type NodeEdgeInput struct {
 	// (<memory-urn>:<loc>), or a short loc resolved within the source
 	// node's memory.
 	TargetRef string `json:"targetRef"`
-	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the edge's type, a free string. Omit it for relation; next is reserved for flow routing, which nothing routes on yet. Trimmed; an empty string is BAD_USER_INPUT.
+	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the edge's type, a free string. Omit it for relation; next is reserved for flow routing, which nothing routes on yet. Trimmed; an empty string, or one over 64 characters (#6933), is BAD_USER_INPUT.
 	Type *string `json:"type"`
 }
 
@@ -89570,7 +89573,7 @@ func (v *NodeExportMetaNode) GetMemory() *NodeExportMetaNodeMemory { return v.Me
 // NodeExportMetaNodeMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type NodeExportMetaNodeMemory struct {
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
 	// emitted by safeCanonicalUrn/emitEntityUrnV2 from the stored urn — so a v1
@@ -93045,7 +93048,7 @@ var AllNodeValidationTaskSetState = []NodeValidationTaskSetState{
 // OrgAgentGrantsOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type OrgAgentGrantsOrganization struct {
 	// 008-agent-installation: this org's grants for using/bundling Agents.
 	// Resolvable to ADMIN/OWNER of the org only.
@@ -93307,7 +93310,7 @@ func (v *OrgBootPromptSigningResponse) GetOrgBootPromptSigning() *OrgBootPromptS
 // OrgFields includes the GraphQL fields of Organization requested by the fragment OrgFields.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type OrgFields struct {
 	Id   string `json:"id"`
 	Urn  string `json:"urn"`
@@ -93339,7 +93342,7 @@ func (v *OrgFields) GetUpdatedAt() string { return v.UpdatedAt }
 // OrgGithubFields includes the GraphQL fields of Organization requested by the fragment OrgGithubFields.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type OrgGithubFields struct {
 	Id                     string  `json:"id"`
 	Urn                    string  `json:"urn"`
@@ -93366,7 +93369,7 @@ func (v *OrgGithubFields) GetHasGithubAppPrivateKey() bool { return v.HasGithubA
 // OrgMembersOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type OrgMembersOrganization struct {
 	Id      string                                    `json:"id"`
 	Members []*OrgMembersOrganizationMembersOrgMember `json:"members"`
@@ -93573,7 +93576,7 @@ func (v *OrganizationsOrganizationsOrganizationsPage) GetItems() []*Organization
 // OrganizationsOrganizationsOrganizationsPageItemsOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type OrganizationsOrganizationsOrganizationsPageItemsOrganization struct {
 	OrgFields `json:"-"`
 }
@@ -96264,6 +96267,11 @@ type PublishAgentImportResponse struct {
 	// licence refusal is MissingGrantError, and only a PUBLIC Agent of
 	// another org with no grant is answered with "Subscribe to it first".
 	//
+	// A parent Agent with no organization (a user-owned Agent) cannot import
+	// (#7667; built as, not ruled: the licence model is organization-to-organization):
+	// refused with AGENT_IMPORT_USER_PARENT_UNSUPPORTED, after the read and
+	// definition gates, and nothing is written. It is not FORBIDDEN: nobody may.
+	//
 	// Accepts the entity's ID or URN for both Agent ids.
 	PublishAgentImport *PublishAgentImportPublishAgentImport `json:"publishAgentImport"`
 }
@@ -96402,7 +96410,7 @@ func (v *PublishAgentImportWithGrantReportPublishAgentImportWithGrantReportPubli
 
 // PublishAgentImportWithGrantReportResponse is returned by PublishAgentImportWithGrantReport on success.
 type PublishAgentImportWithGrantReportResponse struct {
-	// Publish an import and report visible install grant requests (#5525).
+	// Publish an import and report visible install grant requests (#5525). Refuses exactly as publishAgentImport does, including AGENT_IMPORT_USER_PARENT_UNSUPPORTED for a user-owned parent (#7667).
 	PublishAgentImportWithGrantReport *PublishAgentImportWithGrantReportPublishAgentImportWithGrantReportPublishAgentImportWithGrantReportPayload `json:"publishAgentImportWithGrantReport"`
 }
 
@@ -105900,7 +105908,7 @@ func (v *RequestNodeSignatureResponse) GetRequestNodeSignature() *RequestNodeSig
 type ResendSenderFields struct {
 	Id             string `json:"id"`
 	OrganizationId string `json:"organizationId"`
-	// Fixed sender identity, e.g. Hadron Agent <agent@example.com>; Resend enforces verification.
+	// Fixed sender identity, e.g. Amalit Agent <agent@example.com>; Resend enforces verification.
 	From    string `json:"from"`
 	Enabled bool   `json:"enabled"`
 	// Whether an encrypted API key is stored; the key is never returned.
@@ -106928,7 +106936,7 @@ func (v *ResolveCommentThreadResponse) GetResolveCommentThread() *ResolveComment
 // ResolveUrnResolveUrnUrnResolution includes the requested fields of the GraphQL type UrnResolution.
 // The GraphQL type's documentation follows.
 //
-// Result of resolving a Hadron URN to the ids a client needs to navigate to
+// Result of resolving an Amalit URN to the ids a client needs to navigate to
 // the resource's canonical page. Powers the portal's /app/u/<urn> redirect
 // route (hadron-portal#262).
 //
@@ -106963,7 +106971,7 @@ func (v *ResolveUrnResolveUrnUrnResolution) GetMemoryId() *string { return v.Mem
 
 // ResolveUrnResponse is returned by ResolveUrn on success.
 type ResolveUrnResponse struct {
-	// Resolve a fully-qualified, `hrn:<type>:`-prefixed Hadron URN (legacy `urn:` scheme also accepted) to the ids
+	// Resolve a fully-qualified, `hrn:<type>:`-prefixed Amalit URN (legacy `urn:` scheme also accepted) to the ids
 	// needed to reach its canonical page. Missing or inaccessible targets normally return null.
 	// Ambiguous legacy node references can instead refuse with extensions.code AmbiguousLegacyUrnError.
 	//
@@ -108914,7 +108922,8 @@ type RevokeAgentSubscriptionResponse struct {
 	// org. Side effect: empty personal Memory of (user, agent) is hard-
 	// deleted; non-empty is retained with userMemoryOfAgentId preserved.
 	//
-	// userRef and agentRef accept what their argument descriptions list (the user as an id, email, handle or URN; the Agent as an id or URN).
+	// userRef and agentRef accept what their argument descriptions list (the user as an id, handle or URN; the Agent as an id or URN).
+	// A user with no subscription to the Agent answers NOT_FOUND.
 	RevokeAgentSubscription *RevokeAgentSubscriptionRevokeAgentSubscription `json:"revokeAgentSubscription"`
 }
 
@@ -110825,7 +110834,7 @@ func (v *ScopeExplainScopeExplainScopeExplanation) GetShadowed() []*ScopeExplain
 // ScopeExplainScopeExplainScopeExplanationMemoriesMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type ScopeExplainScopeExplainScopeExplanationMemoriesMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -111120,7 +111129,7 @@ func (v *ScopeExplainScopeExplainScopeExplanationShadowedScope) __premarshalJSON
 // ScopeExplainScopeExplainScopeExplanationWinnerMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type ScopeExplainScopeExplainScopeExplanationWinnerMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -111256,7 +111265,7 @@ func (v *ScopeMemoriesMemoriesScopeMemoryEntry) GetMemory() *ScopeMemoriesMemori
 // ScopeMemoriesMemoriesScopeMemoryEntryMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type ScopeMemoriesMemoriesScopeMemoryEntryMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -116672,7 +116681,7 @@ func (v *SetAppPiiAccessListResponse) GetSetAppPiiAccessList() *SetAppPiiAccessL
 // SetAppPiiAccessListSetAppPiiAccessList includes the requested fields of the GraphQL type AppPiiAccessList.
 // The GraphQL type's documentation follows.
 //
-// The personal-data paths and tools an App's managers watch. Hadron ships no default: an App without a list has revision 0
+// The personal-data paths and tools an App's managers watch. Amalit ships no default: an App without a list has revision 0
 // and no entries, and its hooks record nothing.
 type SetAppPiiAccessListSetAppPiiAccessList struct {
 	AppId string `json:"appId"`
@@ -117416,7 +117425,7 @@ func (v *SetMemorySourceTokenResponse) GetSetMemorySourceToken() *SetMemorySourc
 // SetMemorySourceTokenSetMemorySourceTokenMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type SetMemorySourceTokenSetMemorySourceTokenMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -120306,8 +120315,8 @@ func (v *SlackConnectionResponse) GetSlackConnection() *SlackConnectionSlackConn
 // SlackConnectionSlackConnection includes the requested fields of the GraphQL type SlackConnection.
 // The GraphQL type's documentation follows.
 //
-// One Slack workspace install of the Hadron Slack app (spec 043).
-// Org-owned, workspace granularity: defaultAppId names the Hadron App that
+// One Slack workspace install of the Amalit Slack app (spec 043).
+// Org-owned, workspace granularity: defaultAppId names the Amalit App that
 // serves /hadron commands from this workspace. The bot + app tokens live
 // ENCRYPTED IN THE TOOL (hadrontool-slack) — they are write-only inputs on
 // createSlackConnection and no field here ever returns them.
@@ -120398,8 +120407,8 @@ func (v *SlackConnectionsSlackConnectionsSlackConnectionsPage) GetItems() []*Sla
 // SlackConnectionsSlackConnectionsSlackConnectionsPageItemsSlackConnection includes the requested fields of the GraphQL type SlackConnection.
 // The GraphQL type's documentation follows.
 //
-// One Slack workspace install of the Hadron Slack app (spec 043).
-// Org-owned, workspace granularity: defaultAppId names the Hadron App that
+// One Slack workspace install of the Amalit Slack app (spec 043).
+// Org-owned, workspace granularity: defaultAppId names the Amalit App that
 // serves /hadron commands from this workspace. The bot + app tokens live
 // ENCRYPTED IN THE TOOL (hadrontool-slack) — they are write-only inputs on
 // createSlackConnection and no field here ever returns them.
@@ -120818,7 +120827,7 @@ func (v *SpecLintBatchNodeBatchNodeBatchResult) GetNodes() []*SpecLintBatchNodeB
 type SpecLintBatchNodeBatchNodeBatchResultNodesNode struct {
 	Id  string `json:"id"`
 	Loc string `json:"loc"`
-	// #5109 (server half of hadron-cli#3127) — spec content lint, computed on read from this node's stored text and never stored: a Rule spec with no Why We Need This Rule section, or an empty one, is an ERROR; a sentence above the divider line that restricts something and gives no reason (no because, so that, since or why in its paragraph, and no link to a ruling or a Why section) is a WARNING that names the sentence. A node that is not a spec, and a retired one, have no findings; an empty list is a real answer. Null means the node's text was not loaded for this read. Read under the node's own read gate; at most 200 findings.
+	// #5109 (server half of hadron-cli#3127) — spec content lint, computed on read from this node's stored text and never stored: a Rule spec with no Why We Need This Rule section, or an empty one, is an ERROR; a body that ends inside an unterminated raw-HTML construct or an open code fence is an ERROR; a body too long to check for that, or reached after the request had spent its time on other specs, is a WARNING that says it was not checked; a sentence above the divider line that restricts something and gives no reason (no because, so that, since or why in its paragraph, and no link to a ruling or a Why section) is a WARNING that names the sentence. A node that is not a spec, and a retired one, have no findings; an empty list is a real answer. Null means the node's text was not loaded for this read. Read under the node's own read gate; at most 200 findings.
 	SpecLint []*SpecLintBatchNodeBatchNodeBatchResultNodesNodeSpecLintSpecLintFinding `json:"specLint"`
 }
 
@@ -120840,7 +120849,7 @@ func (v *SpecLintBatchNodeBatchNodeBatchResultNodesNode) GetSpecLint() []*SpecLi
 type SpecLintBatchNodeBatchNodeBatchResultNodesNodeSpecLintSpecLintFinding struct {
 	// The spec's citation (its loc).
 	Citation string `json:"citation"`
-	// 1-based line of the sentence's paragraph or of the Why heading; null when there is none.
+	// 1-based line of the sentence's paragraph, of the Why heading, or of the unterminated construct (when the body holds that line once; an open code fence has none); null when there is none.
 	Line    *int         `json:"line"`
 	Message string       `json:"message"`
 	Rule    SpecLintRule `json:"rule"`
@@ -120922,6 +120931,10 @@ func (v *SpecLintBatchResponse) GetNodeBatch() *SpecLintBatchNodeBatchNodeBatchR
 type SpecLintRule string
 
 const (
+	// #7388 — the end of the spec body was not checked, so BODY_END_UNTERMINATED is unknown for it: the body is too long, or the request had already spent its time on other specs (read alone, the spec is checked). A WARNING.
+	SpecLintRuleBodyEndNotChecked SpecLintRule = "BODY_END_NOT_CHECKED"
+	// #7388 (hrn:node:hadronmemory.com:specs:cor:spc:030:02) — the spec body ends inside an unterminated raw-HTML construct or an open code fence, which would swallow the next part of the assembled document. An ERROR.
+	SpecLintRuleBodyEndUnterminated SpecLintRule = "BODY_END_UNTERMINATED"
 	// A sentence restricts something and gives no reason in its paragraph or through a link to a ruling or a Why section.
 	SpecLintRuleLimitWithoutReason SpecLintRule = "LIMIT_WITHOUT_REASON"
 	// A Rule spec has the section, but it is empty or only whitespace.
@@ -120931,6 +120944,8 @@ const (
 )
 
 var AllSpecLintRule = []SpecLintRule{
+	SpecLintRuleBodyEndNotChecked,
+	SpecLintRuleBodyEndUnterminated,
 	SpecLintRuleLimitWithoutReason,
 	SpecLintRuleRuleWhyEmpty,
 	SpecLintRuleRuleWhyMissing,
@@ -120952,7 +120967,7 @@ var AllSpecLintSeverity = []SpecLintSeverity{
 // SpecMemoryMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type SpecMemoryMemory struct {
 	Id string `json:"id"`
 }
@@ -121370,7 +121385,7 @@ type StartAgentSessionResponse struct {
 	// Multi-user-agent session lifecycle (renamed to avoid collision with
 	// the developer/guided startSession and endSession mutations).
 	// Supply a base64-encoded 32-byte key beside the operation through the
-	// x-hadron-operation-key header when identifyUserMethod is SECRET.
+	// x-amalit-operation-key header when identifyUserMethod is SECRET.
 	// The key is verified for an existing encrypted memory and held only
 	// after the new session commits; USER_ID mode rejects key supply.
 	// Only one key-consuming operation may use the header in a request;
@@ -121387,7 +121402,7 @@ type StartAgentSessionResponse struct {
 	// An externalUserId this App has no end user for, while its createUserPermission
 	// is not IMPLICIT, is refused USER_NOT_FOUND (#6607): one code and one message
 	// per policy for every kind of miss (never used, deleted, another App's, a
-	// Hadron account's id, handle or email), never quoting the value sent. Under
+	// Amalit account's id, handle or email), never quoting the value sent. Under
 	// EXPLICIT the message advises createAppUser first or allowing implicit
 	// creation; under DENY it says this App does not create users. The App Key,
 	// Agent and operation-key checks answer first, and a refused call writes nothing
@@ -121566,6 +121581,9 @@ type StartImpersonationResponse struct {
 	// read gates remain applicable. Every mutation except
 	// stopImpersonation is rejected. Every request re-validates the session
 	// row, so stopping it (or demoting the admin) kills the token immediately.
+	// userRef is a user id, handle or hrn:user:<handle> URN; an email is refused
+	// (URN_NOT_QUALIFIED). The caller's authority is judged before the target is
+	// looked up.
 	StartImpersonation *StartImpersonationStartImpersonationStartImpersonationResult `json:"startImpersonation"`
 }
 
@@ -121630,7 +121648,7 @@ func (v *StartImpersonationStartImpersonationStartImpersonationResultSessionImpe
 // StartImpersonationStartImpersonationStartImpersonationResultSessionImpersonationSessionOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type StartImpersonationStartImpersonationStartImpersonationResultSessionImpersonationSessionOrganization struct {
 	Id   string `json:"id"`
 	Name string `json:"name"`
@@ -122827,7 +122845,7 @@ func (v *SyncMemoryResponse) GetSyncMemory() *SyncMemorySyncMemory { return v.Sy
 // SyncMemorySyncMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type SyncMemorySyncMemory struct {
 	SyncStatus   SyncStatus `json:"syncStatus"`
 	SyncError    *string    `json:"syncError"`
@@ -128758,7 +128776,7 @@ func (v *TeamDueWakesResponse) GetDueWakes() *TeamDueWakesDueWakesDueWakePage { 
 // TeamExternalTasksReportReportExternalTasksExternalTasksReport includes the requested fields of the GraphQL type ExternalTasksReport.
 // The GraphQL type's documentation follows.
 //
-// #4937 — whether work exists outside Hadron for an App, as its manager last reported it (hrn:node:hadronmemory.com:specs:cor:agt:050:31).
+// #4937 — whether work exists outside Amalit for an App, as its manager last reported it (hrn:node:hadronmemory.com:specs:cor:agt:050:31).
 type TeamExternalTasksReportReportExternalTasksExternalTasksReport struct {
 	AppId string `json:"appId"`
 	// True: external tasks exist. False: none. Null: the App has never reported, so its lead cadence alarm does not exist.
@@ -128784,7 +128802,7 @@ func (v *TeamExternalTasksReportReportExternalTasksExternalTasksReport) GetRepor
 
 // TeamExternalTasksReportResponse is returned by TeamExternalTasksReport on success.
 type TeamExternalTasksReportResponse struct {
-	// #4937 — report whether work exists OUTSIDE Hadron for the App (GitHub issues and the like; hrn:node:hadronmemory.com:specs:cor:agt:050:31).
+	// #4937 — report whether work exists OUTSIDE Amalit for the App (GitHub issues and the like; hrn:node:hadronmemory.com:specs:cor:agt:050:31).
 	// Until an App's first report the lead cadence alarm does not exist for it; once the latest report says true it does. Whoever manages
 	// the App only (hrn:node:hadronmemory.com:specs:cor:dmo:050:12): a participant who does not manage it gets APP_MANAGER_REQUIRED, a caller
 	// who cannot see the App gets the missing App's answer. There is no staleness rule: the latest report counts however old it is. A report
@@ -129769,8 +129787,8 @@ func (v *TeamHeldWorkersHeldWorkersWorkersPageItemsWorker) GetHasLiveSession() *
 // TeamHeldWorkersResponse is returned by TeamHeldWorkers on success.
 type TeamHeldWorkersResponse struct {
 	// Workers CURRENTLY held by userRef across Apps the caller may inspect
-	// (#1344), oldest casting first. userRef accepts a user id, handle, URN, or
-	// email. Missing users, no holds, and holds confined to unreadable Apps all
+	// (#1344), oldest casting first. userRef accepts a user id, handle or URN; an
+	// email is refused (URN_NOT_QUALIFIED). Missing users, no holds, and holds confined to unreadable Apps all
 	// return the same empty page; total and pagination are computed only after
 	// the App authorization filter.
 	//
@@ -130869,7 +130887,7 @@ func (v *TeamHostUnassignResponse) GetUnassignHostWorker() *bool { return v.Unas
 // TeamMemoryAppMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type TeamMemoryAppMemory struct {
 	Id string `json:"id"`
 	// The App this memory is scoped to. Required for app-class memories.
@@ -136537,12 +136555,14 @@ const (
 	TeamRosterStateAssignedNotStarted TeamRosterState = "ASSIGNED_NOT_STARTED"
 	// Free for work (hrn:node:hadronmemory.com:specs:cor:agt:060:05), including an unbound worker a live host can launch, which the matcher assigns to, and a bound worker whose session is open but quiet, which the matcher also assigns to, reaching it through that session (see liveSession).
 	TeamRosterStateAvailable TeamRosterState = "AVAILABLE"
-	// Unbound, and no live host registration lists it.
+	// Unbound, and no live host registration lists it. Current emitted spelling until clients support UNBOUND.
 	TeamRosterStateNotLaunchable TeamRosterState = "NOT_LAUNCHABLE"
 	// Bound, but its session reported no model family, so it can't be matched until one is given (hrn:node:hadronmemory.com:specs:cor:agt:060:04).
 	TeamRosterStateNoFamily TeamRosterState = "NO_FAMILY"
 	// Its own availability record, or every model family it can run as, says unavailable now (hrn:node:hadronmemory.com:specs:cor:agt:060:01); a stall mark included (hrn:node:hadronmemory.com:specs:cor:agt:060:07).
 	TeamRosterStateUnavailable TeamRosterState = "UNAVAILABLE"
+	// No live session and no live host registers the worker (hrn:node:hadronmemory.com:specs:cor:agt:050:22). Reserved for a later emission switch; the server currently emits NOT_LAUNCHABLE.
+	TeamRosterStateUnbound TeamRosterState = "UNBOUND"
 	// The assignee of a started task with open children (hrn:node:hadronmemory.com:specs:cor:agt:050:04).
 	TeamRosterStateWaiting TeamRosterState = "WAITING"
 	// The assignee of a started task.
@@ -136557,6 +136577,7 @@ var AllTeamRosterState = []TeamRosterState{
 	TeamRosterStateNotLaunchable,
 	TeamRosterStateNoFamily,
 	TeamRosterStateUnavailable,
+	TeamRosterStateUnbound,
 	TeamRosterStateWaiting,
 	TeamRosterStateWorking,
 	TeamRosterStateYourMove,
@@ -142447,7 +142468,7 @@ func (v *TelegramConnectionResponse) GetTelegramConnection() *TelegramConnection
 // TelegramConnectionTelegramConnection includes the requested fields of the GraphQL type TelegramConnection.
 // The GraphQL type's documentation follows.
 //
-// One Telegram bot registered for a Hadron App (#597). APP-owned: one active
+// One Telegram bot registered for an Amalit App (#597). APP-owned: one active
 // connection per App, so the bot a person messages names the App. The bot
 // token lives ENCRYPTED IN THE TOOL (hadrontool-telegram): it is a write-only
 // input on createTelegramConnection and no field here ever returns it.
@@ -142536,7 +142557,7 @@ func (v *TelegramConnectionsTelegramConnectionsTelegramConnectionsPage) GetItems
 // TelegramConnectionsTelegramConnectionsTelegramConnectionsPageItemsTelegramConnection includes the requested fields of the GraphQL type TelegramConnection.
 // The GraphQL type's documentation follows.
 //
-// One Telegram bot registered for a Hadron App (#597). APP-owned: one active
+// One Telegram bot registered for an Amalit App (#597). APP-owned: one active
 // connection per App, so the bot a person messages names the App. The bot
 // token lives ENCRYPTED IN THE TOOL (hadrontool-telegram): it is a write-only
 // input on createTelegramConnection and no field here ever returns it.
@@ -144287,7 +144308,7 @@ func (v *UnlinkGithubAppResponse) GetUnlinkGithubApp() *UnlinkGithubAppUnlinkGit
 // UnlinkGithubAppUnlinkGithubAppOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type UnlinkGithubAppUnlinkGithubAppOrganization struct {
 	OrgGithubFields `json:"-"`
 }
@@ -150205,7 +150226,7 @@ func (v *UpdateMemorySubscriptionUpdateMemorySubscription) GetOrganization() *Up
 // UpdateMemorySubscriptionUpdateMemorySubscriptionOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type UpdateMemorySubscriptionUpdateMemorySubscriptionOrganization struct {
 	Id   string `json:"id"`
 	Name string `json:"name"`
@@ -150226,7 +150247,7 @@ func (v *UpdateMemorySubscriptionUpdateMemorySubscriptionOrganization) GetUrn() 
 // UpdateMemoryUpdateMemory includes the requested fields of the GraphQL type Memory.
 // The GraphQL type's documentation follows.
 //
-// A Hadron memory (git repo + branch settings).
+// An Amalit memory (git repo + branch settings).
 type UpdateMemoryUpdateMemory struct {
 	Id string `json:"id"`
 	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
@@ -152081,7 +152102,7 @@ func (v *UpdateOrgGithubAppResponse) GetUpdateOrgGithubApp() *UpdateOrgGithubApp
 // UpdateOrgGithubAppUpdateOrgGithubAppOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type UpdateOrgGithubAppUpdateOrgGithubAppOrganization struct {
 	OrgGithubFields `json:"-"`
 }
@@ -152347,7 +152368,7 @@ func (v *UpdateOrganizationResponse) GetUpdateOrganization() *UpdateOrganization
 // UpdateOrganizationUpdateOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type UpdateOrganizationUpdateOrganization struct {
 	OrgFields `json:"-"`
 }
@@ -156468,7 +156489,7 @@ func (v *UserOrganizationMembershipsResponse) GetAuthContext() *UserOrganization
 // UserOrganizationMembershipsUser includes the requested fields of the GraphQL type User.
 type UserOrganizationMembershipsUser struct {
 	Id string `json:"id"`
-	// Live organization memberships, visible only to the person and platform admins. Empty under impersonation, App keys, runs and worker sessions. Unpaged, ordered by membership creation.
+	// Live organization memberships, visible only to the person and platform admins. Empty for anyone else, and under impersonation, App keys, runs and worker sessions; `organizationMembershipsWithheld` tells such an empty list from a person with no organizations. Unpaged, ordered by membership creation.
 	OrganizationMemberships []*UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembership `json:"organizationMemberships"`
 }
 
@@ -156502,7 +156523,7 @@ func (v *UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationM
 // UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembershipOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
 //
-// A company or team that owns one or more Hadron memories.
+// A company or team that owns one or more Amalit memories.
 type UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembershipOrganization struct {
 	Id   string `json:"id"`
 	Urn  string `json:"urn"`
@@ -159674,7 +159695,9 @@ var AllWorkerTerminalPrompt = []WorkerTerminalPrompt{
 type WorkerTerminalReason string
 
 const (
-	WorkerTerminalReasonBareShell          WorkerTerminalReason = "bare_shell"
+	WorkerTerminalReasonBareShell WorkerTerminalReason = "bare_shell"
+	// #6402 (hadron-cli#3782): the host is holding a chat delivery because the prompt holds a draft; like every reason, it is accepted with locked or dark.
+	WorkerTerminalReasonDraftHeld          WorkerTerminalReason = "draft_held"
 	WorkerTerminalReasonGuardrailTriggered WorkerTerminalReason = "guardrail_triggered"
 	WorkerTerminalReasonMenuOrQuestion     WorkerTerminalReason = "menu_or_question"
 	WorkerTerminalReasonModelAtCapacity    WorkerTerminalReason = "model_at_capacity"
@@ -159693,6 +159716,7 @@ const (
 
 var AllWorkerTerminalReason = []WorkerTerminalReason{
 	WorkerTerminalReasonBareShell,
+	WorkerTerminalReasonDraftHeld,
 	WorkerTerminalReasonGuardrailTriggered,
 	WorkerTerminalReasonMenuOrQuestion,
 	WorkerTerminalReasonModelAtCapacity,
