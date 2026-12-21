@@ -72,7 +72,7 @@ section between the markers.
 | `find` |  |  | y | #1051 | 48f89035a995 |  | unread |  |
 | `memory` | memories |  | y | #1051 | 818dfb7bee7e |  | unread |  |
 | `memory approve-all` |  |  | y | #1051 | 103edc5d20dd |  | unread |  |
-| `memory attach` |  |  | y | #1051 | 24adb275b352 |  | unread |  |
+| `memory attach` |  |  | y | #1051 | 149efee0e4f6 |  | unread |  |
 | `memory attachments` |  |  | y | #1051 | 2db678f4a784 |  | unread |  |
 | `memory clone` | cp |  | y | #1051 | c1b31922a6c2 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
 | `memory config` |  |  | y | #1051 | 7285c91a024a | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |

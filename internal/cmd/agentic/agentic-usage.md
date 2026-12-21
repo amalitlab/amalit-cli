@@ -1458,7 +1458,7 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   `serverCode`): UNAUTHENTICATED 3, FORBIDDEN 8 (key, run, worker session,
   impersonation, unknown App or not a member, identical bytes), MEMORY_NOT_FOUND
   4 (unknown or unreadable, concealed), UNSUPPORTED_MEMORY_CLASS 2 (a system
-  memory), APP_UNINSTALLED 5. Output shows the memory's own URN. Remove an
+  memory or an App's own, class app), APP_UNINSTALLED 5. Output shows the memory's own URN. Remove an
   attachment with `memory detach`; `memory attachments` lists them.
 - `memory attachments <memory> [--limit N] [--offset N]` (cli#4093,
   hadron-server#5276, cor:dmo:060:22) lists the Apps the memory is attached to,
