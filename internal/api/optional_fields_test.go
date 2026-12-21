@@ -35,10 +35,8 @@ func unknown(field, typ string) *gqlerror.Error {
 	return &gqlerror.Error{Message: `Cannot query field "` + field + `" on type "` + typ + `".`, Extensions: map[string]any{"code": "GRAPHQL_VALIDATION_FAILED"}}
 }
 
-func run(c graphql.Client) (*graphql.Response, error) {
-	resp := &graphql.Response{}
-	err := c.MakeRequest(context.Background(), &graphql.Request{Query: dropDoc}, resp)
-	return resp, err
+func run(c graphql.Client) error {
+	return c.MakeRequest(context.Background(), &graphql.Request{Query: dropDoc}, &graphql.Response{})
 }
 
 // An error that is not, whole, an unknown-field rejection naming a listed field sends ONE request and returns that error.
@@ -63,7 +61,7 @@ func TestDropUnknownFieldsSendsExactlyOneRequestUnlessItIsAListedRejection4220(t
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			in := &scripted{answers: []error{c.err, nil}}
-			_, err := run(DropUnknownFields(in, "Ticker.eventTag", "Ticker.eventReasons"))
+			err := run(DropUnknownFields(in, "Ticker.eventTag", "Ticker.eventReasons"))
 			if len(in.queries) != 1 {
 				t.Fatalf("requests = %d, want exactly 1: %q", len(in.queries), in.queries)
 			}
@@ -113,7 +111,7 @@ func TestDropUnknownFieldsResendsOnceWithoutTheRejectedNames4220(t *testing.T) {
 // The resend is the only one: a second rejection, even of a listed field, is returned and not resent again.
 func TestDropUnknownFieldsResendsOnlyOnce4220(t *testing.T) {
 	in := &scripted{answers: []error{gqlerror.List{unknown("eventTag", "Ticker")}, gqlerror.List{unknown("eventReasons", "Ticker")}, nil}}
-	_, err := run(DropUnknownFields(in, "Ticker.eventTag", "Ticker.eventReasons"))
+	err := run(DropUnknownFields(in, "Ticker.eventTag", "Ticker.eventReasons"))
 	if err == nil || len(in.queries) != 2 {
 		t.Fatalf("one resend, then the error back: requests=%d err=%v", len(in.queries), err)
 	}
@@ -126,21 +124,21 @@ func TestDropUnknownFieldsRemembersARejection4220(t *testing.T) {
 	c := DropUnknownFields(in, "Ticker.eventTag").(*droppingClient)
 	c.now = func() time.Time { return now }
 
-	if _, err := run(c); err != nil || len(in.queries) != 2 {
+	if err := run(c); err != nil || len(in.queries) != 2 {
 		t.Fatalf("first call pays the rejection and the resend: requests=%d err=%v", len(in.queries), err)
 	}
-	if _, err := run(c); err != nil || len(in.queries) != 3 {
+	if err := run(c); err != nil || len(in.queries) != 3 {
 		t.Fatalf("second call sends one request: requests=%d err=%v", len(in.queries), err)
 	}
 	if strings.Contains(in.queries[2], "eventTag") {
 		t.Errorf("without the remembered field: %q", in.queries[2])
 	}
 	now = now.Add(dropReprobeEvery - time.Second)
-	if _, err := run(c); err != nil || len(in.queries) != 4 || strings.Contains(in.queries[3], "eventTag") {
+	if err := run(c); err != nil || len(in.queries) != 4 || strings.Contains(in.queries[3], "eventTag") {
 		t.Fatalf("still remembered just before the reprobe: requests=%d", len(in.queries))
 	}
 	now = now.Add(2 * time.Second)
-	if _, err := run(c); err != nil || len(in.queries) != 5 || !strings.Contains(in.queries[4], "eventTag") {
+	if err := run(c); err != nil || len(in.queries) != 5 || !strings.Contains(in.queries[4], "eventTag") {
 		t.Fatalf("asks for the field again after the reprobe, and an upgraded server answers it: requests=%d %q", len(in.queries), in.queries)
 	}
 }
