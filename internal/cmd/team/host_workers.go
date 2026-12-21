@@ -80,26 +80,58 @@ type pagedHostWorkerRow = gen.HostWorkerViewHostWorkerViewHostWorkerViewPageItem
 // pagedHostWorkerRowNoUrn is the same row from the field-less document (a server without workerUrn).
 type pagedHostWorkerRowNoUrn = gen.HostWorkerViewNoUrnHostWorkerViewHostWorkerViewPageItemsHostWorkerViewRow
 
+// placedGetters and registeredGetters are what both generated documents' host types share, so the
+// field copy is written once and null handling lives in mapHosts (amalit-cli#4272 F1).
+type placedGetters interface {
+	GetHostId() string
+	GetLabel() string
+	GetWorkdir() string
+	GetFamily() string
+	GetLive() bool
+	GetRefreshedAt() *string
+	GetLostAt() *string
+}
+
+type registeredGetters interface {
+	GetHostId() string
+	GetLabel() string
+	GetFamily() string
+	GetLive() bool
+	GetRefreshedAt() string
+	GetLostAt() *string
+}
+
+func placedDTO[H placedGetters](h H) hostWorkerPlacedDTO {
+	return hostWorkerPlacedDTO{HostID: h.GetHostId(), Label: h.GetLabel(), Workdir: h.GetWorkdir(), Family: h.GetFamily(), Live: h.GetLive(), RefreshedAt: h.GetRefreshedAt(), LostAt: h.GetLostAt()}
+}
+
+func registeredDTO[H registeredGetters](h H) hostWorkerRegisteredDTO {
+	return hostWorkerRegisteredDTO{HostID: h.GetHostId(), Label: h.GetLabel(), Family: h.GetFamily(), Live: h.GetLive(), RefreshedAt: h.GetRefreshedAt(), LostAt: h.GetLostAt()}
+}
+
+// mapHosts converts a host list, skipping null entries and counting them. The result is never nil.
+func mapHosts[H comparable, D any](in []H, conv func(H) D) ([]D, int) {
+	out := []D{}
+	nulls := 0
+	var null H
+	for _, h := range in {
+		if h == null {
+			nulls++
+			continue
+		}
+		out = append(out, conv(h))
+	}
+	return out, nulls
+}
+
 func hostWorkerRowDTOFrom(r *pagedHostWorkerRow) hostWorkerRowDTO {
 	dto := hostWorkerRowDTO{
 		WorkerID: r.WorkerId, WorkerName: r.WorkerName, WorkerURN: r.WorkerUrn,
-		PlacedHosts: []hostWorkerPlacedDTO{}, PlacedHostsTotal: r.PlacedHostsTotal, PlacedHostsTruncated: r.PlacedHostsTruncated,
-		RegisteredOnly: []hostWorkerRegisteredDTO{}, RegisteredOnlyTotal: r.RegisteredOnlyTotal, RegisteredOnlyTruncated: r.RegisteredOnlyTruncated,
+		PlacedHostsTotal: r.PlacedHostsTotal, PlacedHostsTruncated: r.PlacedHostsTruncated,
+		RegisteredOnlyTotal: r.RegisteredOnlyTotal, RegisteredOnlyTruncated: r.RegisteredOnlyTruncated,
 	}
-	for _, h := range r.PlacedHosts {
-		if h == nil {
-			dto.placedNulls++
-			continue
-		}
-		dto.PlacedHosts = append(dto.PlacedHosts, hostWorkerPlacedDTO{HostID: h.HostId, Label: h.Label, Workdir: h.Workdir, Family: h.Family, Live: h.Live, RefreshedAt: h.RefreshedAt, LostAt: h.LostAt})
-	}
-	for _, h := range r.RegisteredOnly {
-		if h == nil {
-			dto.registeredNulls++
-			continue
-		}
-		dto.RegisteredOnly = append(dto.RegisteredOnly, hostWorkerRegisteredDTO{HostID: h.HostId, Label: h.Label, Family: h.Family, Live: h.Live, RefreshedAt: h.RefreshedAt, LostAt: h.LostAt})
-	}
+	dto.PlacedHosts, dto.placedNulls = mapHosts(r.PlacedHosts, placedDTO)
+	dto.RegisteredOnly, dto.registeredNulls = mapHosts(r.RegisteredOnly, registeredDTO)
 	return dto
 }
 
@@ -108,23 +140,11 @@ func hostWorkerRowDTOFrom(r *pagedHostWorkerRow) hostWorkerRowDTO {
 func hostWorkerRowDTOFromNoUrn(r *pagedHostWorkerRowNoUrn) hostWorkerRowDTO {
 	dto := hostWorkerRowDTO{
 		WorkerID: r.WorkerId, WorkerName: r.WorkerName,
-		PlacedHosts: []hostWorkerPlacedDTO{}, PlacedHostsTotal: r.PlacedHostsTotal, PlacedHostsTruncated: r.PlacedHostsTruncated,
-		RegisteredOnly: []hostWorkerRegisteredDTO{}, RegisteredOnlyTotal: r.RegisteredOnlyTotal, RegisteredOnlyTruncated: r.RegisteredOnlyTruncated,
+		PlacedHostsTotal: r.PlacedHostsTotal, PlacedHostsTruncated: r.PlacedHostsTruncated,
+		RegisteredOnlyTotal: r.RegisteredOnlyTotal, RegisteredOnlyTruncated: r.RegisteredOnlyTruncated,
 	}
-	for _, h := range r.PlacedHosts {
-		if h == nil {
-			dto.placedNulls++
-			continue
-		}
-		dto.PlacedHosts = append(dto.PlacedHosts, hostWorkerPlacedDTO{HostID: h.HostId, Label: h.Label, Workdir: h.Workdir, Family: h.Family, Live: h.Live, RefreshedAt: h.RefreshedAt, LostAt: h.LostAt})
-	}
-	for _, h := range r.RegisteredOnly {
-		if h == nil {
-			dto.registeredNulls++
-			continue
-		}
-		dto.RegisteredOnly = append(dto.RegisteredOnly, hostWorkerRegisteredDTO{HostID: h.HostId, Label: h.Label, Family: h.Family, Live: h.Live, RefreshedAt: h.RefreshedAt, LostAt: h.LostAt})
-	}
+	dto.PlacedHosts, dto.placedNulls = mapHosts(r.PlacedHosts, placedDTO)
+	dto.RegisteredOnly, dto.registeredNulls = mapHosts(r.RegisteredOnly, registeredDTO)
 	return dto
 }
 
@@ -244,6 +264,21 @@ type hostWorkerReader struct {
 	withoutURN bool
 }
 
+// buildHostWorkerPage converts one served page, keeping a nil for each null item.
+func buildHostWorkerPage[R comparable](items []R, total int, hasMore bool, conv func(R) hostWorkerRowDTO) hostWorkerPage {
+	out := hostWorkerPage{total: total, hasMore: hasMore}
+	var null R
+	for _, it := range items {
+		if it == null {
+			out.rows = append(out.rows, nil)
+			continue
+		}
+		dto := conv(it)
+		out.rows = append(out.rows, &dto)
+	}
+	return out
+}
+
 func (r *hostWorkerReader) page(limit, offset int) (hostWorkerPage, error) {
 	if !r.withoutURN {
 		resp, err := gen.HostWorkerView(r.ctx, r.client, r.appRef, &limit, &offset)
@@ -252,16 +287,7 @@ func (r *hostWorkerReader) page(limit, offset int) (hostWorkerPage, error) {
 				return hostWorkerPage{}, errNoHostWorkerView
 			}
 			v := resp.HostWorkerView
-			out := hostWorkerPage{total: v.Total, hasMore: v.HasMore}
-			for _, it := range v.Items {
-				if it == nil {
-					out.rows = append(out.rows, nil)
-					continue
-				}
-				dto := hostWorkerRowDTOFrom(it)
-				out.rows = append(out.rows, &dto)
-			}
-			return out, nil
+			return buildHostWorkerPage(v.Items, v.Total, v.HasMore, hostWorkerRowDTOFrom), nil
 		}
 		if !api.IsFrameworkValidationOnlyFor(err, "workerUrn") {
 			return hostWorkerPage{}, err
@@ -276,16 +302,7 @@ func (r *hostWorkerReader) page(limit, offset int) (hostWorkerPage, error) {
 		return hostWorkerPage{}, errNoHostWorkerView
 	}
 	v := resp.HostWorkerView
-	out := hostWorkerPage{total: v.Total, hasMore: v.HasMore}
-	for _, it := range v.Items {
-		if it == nil {
-			out.rows = append(out.rows, nil)
-			continue
-		}
-		dto := hostWorkerRowDTOFromNoUrn(it)
-		out.rows = append(out.rows, &dto)
-	}
-	return out, nil
+	return buildHostWorkerPage(v.Items, v.Total, v.HasMore, hostWorkerRowDTOFromNoUrn), nil
 }
 
 var errNoHostWorkerView = exitcode.Newf(exitcode.Error, "server returned no host worker view")
@@ -318,11 +335,11 @@ func readAllHostWorkers(r *hostWorkerReader) ([]hostWorkerRowDTO, error) {
 	rows, err := api.CollectHasMore(func(pageOffset int) ([]*hostWorkerRowDTO, int, bool, error) {
 		p, err := r.page(api.InventoryPageSize, pageOffset)
 		return p.rows, p.total, p.hasMore, err
-	}, func(r *hostWorkerRowDTO) *string {
-		if r == nil {
+	}, func(row *hostWorkerRowDTO) *string {
+		if row == nil {
 			return nil
 		}
-		return &r.WorkerID
+		return &row.WorkerID
 	})
 	if err != nil {
 		return nil, err
@@ -331,30 +348,48 @@ func readAllHostWorkers(r *hostWorkerReader) ([]hostWorkerRowDTO, error) {
 }
 
 // writeHostWorkerPage renders one single-page read: the rows or the empty-page line, the null-row
-// note and, while more exist, the command that continues it.
-func writeHostWorkerPage(w io.Writer, f *cmdutil.Factory, cmd *cobra.Command, appLabel string, page hostWorkerPageDTO, limit int) error {
+// note and, when there is one, the command that continues it (built by the caller, which owns the
+// flags it echoes). A server that says more exist but served nothing has no continue point; the text
+// says so instead of ending silently (amalit-cli#4272 F12).
+func writeHostWorkerPage(w io.Writer, appLabel string, page hostWorkerPageDTO, continueHint string) error {
 	if _, err := fmt.Fprintf(w, "app: %s\n", appLabel); err != nil {
 		return err
 	}
-	skips := ""
-	if s := nullRowsSkipped(page.Served, len(page.Items)); s != "" {
-		skips = " (" + s + ")"
-	}
+	skips := nullRowsSkipped(page.Served, len(page.Items))
 	if len(page.Items) == 0 {
-		if _, err := fmt.Fprintf(w, "no workers on this page (total %d%s)\n", page.Total, skips); err != nil {
+		total := fmt.Sprintf("total %d", page.Total)
+		if skips != "" {
+			total += "; " + skips
+		}
+		if _, err := fmt.Fprintf(w, "no workers on this page (%s)\n", total); err != nil {
 			return err
 		}
 	} else {
 		if err := writeHostWorkerRows(w, page.Items); err != nil {
 			return err
 		}
-		if _, err := fmt.Fprintf(w, "page: %d of %d from offset %d%s\n", len(page.Items), page.Total, page.Offset, skips); err != nil {
+		note := ""
+		if skips != "" {
+			note = " (" + skips + ")"
+		}
+		if _, err := fmt.Fprintf(w, "page: %d of %d from offset %d%s\n", len(page.Items), page.Total, page.Offset, note); err != nil {
 			return err
 		}
 	}
 	if page.NextOffset == nil {
+		if page.HasMore {
+			_, err := fmt.Fprintln(w, "the server reports more workers but served none on this page, so there is no offset to continue from")
+			return err
+		}
 		return nil
 	}
+	_, err := fmt.Fprintf(w, "%s --offset %d\n", continueHint, *page.NextOffset)
+	return err
+}
+
+// hostWorkersContinueHint is the command a single page's hint continues, with the flags the caller
+// passed echoed.
+func hostWorkersContinueHint(f *cmdutil.Factory, cmd *cobra.Command, limit int) string {
 	hint := "continue: amalit team host workers"
 	if f.ServerFlag != "" {
 		hint += " --server " + cmdutil.ShellQuote(output.SafeCell(f.ServerFlag))
@@ -365,8 +400,14 @@ func writeHostWorkerPage(w io.Writer, f *cmdutil.Factory, cmd *cobra.Command, ap
 	if cmd.Flags().Changed("limit") {
 		hint += fmt.Sprintf(" --limit %d", limit)
 	}
-	_, err := fmt.Fprintf(w, "%s --offset %d\n", hint, *page.NextOffset)
-	return err
+	return hint
+}
+
+// noteNoWorkerURN says on stderr, in text mode, that the server could not return worker URNs.
+func noteNoWorkerURN(f *cmdutil.Factory, reader *hostWorkerReader) {
+	if reader.withoutURN && !f.JSON {
+		fmt.Fprintln(f.IOStreams.ErrOut, "note: this server does not return worker URNs (hadron-server#7227); showing workers without them")
+	}
 }
 
 func newCmdTeamHostWorkers(f *cmdutil.Factory) *cobra.Command {
@@ -434,6 +475,7 @@ without it (the URN is then empty, and null in --json).`,
 				if err != nil {
 					return hostWorkersReadError(err)
 				}
+				noteNoWorkerURN(f, reader)
 				served := len(p.rows)
 				page := hostWorkerPageDTO{Items: nonNilHostWorkerRows(p.rows), Total: p.total, HasMore: p.hasMore, Offset: offset, Limit: pageLimit, Served: served}
 				if page.HasMore && served > 0 {
@@ -441,13 +483,14 @@ without it (the URN is then empty, and null in --json).`,
 					page.NextOffset = &next
 				}
 				return output.Write(f.IOStreams, f.JSON, page, func(w io.Writer) error {
-					return writeHostWorkerPage(w, f, cmd, appLabel(), page, limit)
+					return writeHostWorkerPage(w, appLabel(), page, hostWorkersContinueHint(f, cmd, limit))
 				})
 			}
 			rows, err := readAllHostWorkers(reader)
 			if err != nil {
 				return hostWorkersReadError(err)
 			}
+			noteNoWorkerURN(f, reader)
 			return output.Write(f.IOStreams, f.JSON, rows, func(w io.Writer) error {
 				if _, err := fmt.Fprintf(w, "app: %s\n", appLabel()); err != nil {
 					return err
