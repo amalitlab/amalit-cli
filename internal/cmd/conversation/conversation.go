@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
@@ -183,11 +184,103 @@ func cell(s *string) string {
 
 // ---- history ----------------------------------------------------------------
 
+// sentByAppDTO is ChatMessage.sentByApp as the server returned it: the App whose
+// key sent the message, and the person it sent it for (cli#4176).
+type sentByAppDTO struct {
+	AppID     string `json:"appId"`
+	ForUserID string `json:"forUserId"`
+}
+
 type messageDTO struct {
-	Seq       *int   `json:"seq"`
-	Role      string `json:"role"`
-	Content   string `json:"content"`
-	CreatedAt string `json:"createdAt"`
+	Seq       *int          `json:"seq"`
+	Role      string        `json:"role"`
+	Content   string        `json:"content"`
+	CreatedAt string        `json:"createdAt"`
+	SentByApp *sentByAppDTO `json:"sentByApp"`
+}
+
+// noMarksNotice is the one stderr line an older server earns: it has no
+// ChatMessage.sentByApp (hadron-server#7206), so history prints unmarked.
+const noMarksNotice = "this server does not report which messages an App sent; no marks shown"
+
+// readHistory asks for the window with the sentByApp mark. A server that
+// predates the field refuses the whole document at validation, so on exactly
+// that refusal the same window is read once without it, and the caller says so
+// on stderr. Any other error is the caller's, as it was.
+func readHistory(cmd *cobra.Command, client graphql.Client, id string, limit int, before *int) ([]messageDTO, bool, error) {
+	resp, err := gen.ConversationHistory(cmd.Context(), client, id, limit, before)
+	if err == nil {
+		if resp == nil {
+			return nil, false, exitcode.Newf(exitcode.Error, "server returned no conversation history")
+		}
+		out := []messageDTO{}
+		for _, m := range resp.ChatHistory {
+			if m == nil {
+				continue
+			}
+			d := messageDTO{Seq: m.Seq, Role: m.Role, Content: m.Content, CreatedAt: m.CreatedAt}
+			if m.SentByApp != nil {
+				d.SentByApp = &sentByAppDTO{AppID: m.SentByApp.AppId, ForUserID: m.SentByApp.ForUserId}
+			}
+			out = append(out, d)
+		}
+		return out, false, nil
+	}
+	if !api.IsFrameworkValidationOnlyFor(err, "sentByApp") {
+		return nil, false, api.MapError(err)
+	}
+	old, err := gen.ConversationHistoryUnmarked(cmd.Context(), client, id, limit, before)
+	if err != nil {
+		return nil, false, api.MapError(err)
+	}
+	if old == nil {
+		return nil, false, exitcode.Newf(exitcode.Error, "server returned no conversation history")
+	}
+	out := []messageDTO{}
+	for _, m := range old.ChatHistory {
+		if m != nil {
+			out = append(out, messageDTO{Seq: m.Seq, Role: m.Role, Content: m.Content, CreatedAt: m.CreatedAt})
+		}
+	}
+	return out, true, nil
+}
+
+// markLines renders the line under each marked message, keyed by seq index. It
+// names the App from app(ref:) with the caller's own credential (name only, once
+// per distinct appId) and says "for you" only when the caller's id is read and
+// equals forUserId, "for someone" otherwise. An App that cannot be read is "an
+// App". No id and no person's name is ever returned (cli#4176).
+func markLines(cmd *cobra.Command, client graphql.Client, msgs []messageDTO) map[int]string {
+	lines := map[int]string{}
+	var me *string
+	meRead := false
+	names := map[string]string{}
+	for i, m := range msgs {
+		if m.SentByApp == nil {
+			continue
+		}
+		if !meRead {
+			meRead = true
+			if r, err := gen.Me(cmd.Context(), client); err == nil && r != nil && r.Me != nil && r.Me.Id != "" {
+				id := r.Me.Id
+				me = &id
+			}
+		}
+		name, ok := names[m.SentByApp.AppID]
+		if !ok {
+			name = "an App"
+			if r, err := gen.ConversationMarkApp(cmd.Context(), client, m.SentByApp.AppID); err == nil && r != nil && r.App != nil && strings.TrimSpace(r.App.Name) != "" {
+				name = output.SafeCell(r.App.Name)
+			}
+			names[m.SentByApp.AppID] = name
+		}
+		who := "someone"
+		if me != nil && *me == m.SentByApp.ForUserID {
+			who = "you"
+		}
+		lines[i] = "sent by " + name + " for " + who
+	}
+	return lines
 }
 
 type historyDTO struct {
@@ -218,10 +311,15 @@ no sequence number is older than every numbered one: it is returned, but it can
 never be a cursor, so very old conversations may not page back through them.
 
 Each message shows what the server returns: its role, content and time. Who
-said it is not worked out here. Who may read a conversation is decided by the
+said it is not worked out here. A message an organization App sent for a person
+gets one line under it: "sent by <App name> for you" (the person is you) or
+"sent by <App name> for someone", or "sent by an App for ..." when the App's name
+cannot be read; text never shows an id. A server that predates the mark prints
+the history without it and says so once on stderr. Who may read a conversation is decided by the
 memory it lives in; a refusal is the server's, shown as it came. An empty
 window is a success. Read-only. --json returns
-{chatId, messages, limit, beforeSeq, nextBeforeSeq}.`,
+{chatId, messages, limit, beforeSeq, nextBeforeSeq}; each message has
+sentByApp {appId, forUserId} as the server returned it, or null.`,
 		Example: "  amalit conversation history 01a1de5478427698b7f177702d1751c1\n  amalit conversation history 01HZ0000000000000000000CHT --limit 50 --before-seq 120 --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -243,31 +341,37 @@ window is a success. Read-only. --json returns
 			if err != nil {
 				return err
 			}
-			resp, err := gen.ConversationHistory(cmd.Context(), client, id, limit, before)
+			msgs, older, err := readHistory(cmd, client, id, limit, before)
 			if err != nil {
-				return api.MapError(err)
+				return err
 			}
-			if resp == nil {
-				return exitcode.Newf(exitcode.Error, "server returned no conversation history")
+			if older {
+				fmt.Fprintln(f.IOStreams.ErrOut, noMarksNotice)
 			}
-			dto := historyDTO{ChatID: id, Messages: []messageDTO{}, Limit: limit, BeforeSeq: before}
-			for _, m := range resp.ChatHistory {
-				if m == nil {
-					continue
-				}
-				dto.Messages = append(dto.Messages, messageDTO{Seq: m.Seq, Role: m.Role, Content: m.Content, CreatedAt: m.CreatedAt})
+			dto := historyDTO{ChatID: id, Messages: msgs, Limit: limit, BeforeSeq: before}
+			var marks map[int]string
+			if !f.JSON {
+				marks = markLines(cmd, client, dto.Messages)
 			}
 			if len(dto.Messages) == limit && dto.Messages[0].Seq != nil {
 				n := *dto.Messages[0].Seq
 				dto.NextBeforeSeq = &n
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-				for _, m := range dto.Messages {
+				for i, m := range dto.Messages {
 					seq := "-"
 					if m.Seq != nil {
 						seq = strconv.Itoa(*m.Seq)
 					}
-					if _, err := fmt.Fprintf(w, "[%s] %s %s\n%s\n\n", seq, output.SafeCell(m.Role), output.SafeCell(m.CreatedAt), output.SafeBlock(m.Content, 8000, "  ")); err != nil {
+					if _, err := fmt.Fprintf(w, "[%s] %s %s\n%s\n", seq, output.SafeCell(m.Role), output.SafeCell(m.CreatedAt), output.SafeBlock(m.Content, 8000, "  ")); err != nil {
+						return err
+					}
+					if l, ok := marks[i]; ok {
+						if _, err := fmt.Fprintf(w, "  %s\n", l); err != nil {
+							return err
+						}
+					}
+					if _, err := fmt.Fprintln(w); err != nil {
 						return err
 					}
 				}
