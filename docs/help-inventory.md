@@ -575,7 +575,7 @@ section between the markers.
 | `team health status` |  |  | y | #1054 | 1eb54708a6c8 | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
 | `team health sweep` |  |  | y | #1054 | 9e44837abf97 |  | unread |  |
 | `team health uninstall` |  |  | y | #1054 | ed38650fe226 | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
-| `team host` |  |  | n | #1054 | d8050f46b5aa |  | unread |  |
+| `team host` |  |  | n | #1054 | 60a257346dc4 |  | unread |  |
 | `team host assign` |  |  | y | #1054 | 693b79cfc6d7 |  | unread |  |
 | `team host availability` |  |  | y | #1054 | d6d924d6540a |  | unread |  |
 | `team host doctor` |  |  | y | #1054 | 4407a1d85c5c |  | unread |  |
@@ -602,6 +602,7 @@ section between the markers.
 | `team host sweep-runs` |  |  | y | #1054 | d0e4a7805255 |  | unread |  |
 | `team host unassign` |  |  | y | #1054 | d9ec3fbad056 |  | unread |  |
 | `team host up` |  |  | y | #1054 | 97ec25125a64 |  | unread |  |
+| `team host workers` |  |  | y | #1054 | 82263080cfeb |  | unread |  |
 | `team init` |  |  | y | #1054 | 8c9706c1bc53 |  | unread |  |
 | `team metrics` |  |  | y | #1054 | d973a0a6f278 |  | unread |  |
 | `team pause` |  |  | y | #1054 | 238330b81978 |  | unread |  |
