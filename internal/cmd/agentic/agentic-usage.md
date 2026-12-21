@@ -2735,10 +2735,11 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   an index body that doesn't cite its children (`index-incomplete`) — are
   REMOVED (#708): a spec at any loc, legacy-shaped or not, owes no parent or
   contract; `spec check-tools` scans the
-  corpus for `hadron_*` tool references and flags any that aren't a real
-  registered tool (checked against a manifest baked into the binary — the union
-  of the MCP + runner tool registries — with a small ignore-list for known
-  non-tools like the `hadron_token` cookie), exit 5 on findings so CI can gate on
+  corpus for `hadron_*` and `amalit_*` tool references and flags any that
+  aren't a real registered tool (checked against a manifest baked into the
+  binary — the union of the MCP + runner tool registries — with a small
+  ignore-list for known non-tools like the `hadron_token` cookie; a name
+  registered or ignored under one prefix counts under the other), exit 5 on findings so CI can gate on
   tool-name drift. A retired spec (tag `superseded`: replaced or rescinded) is skipped, unread and counted ("1 retired spec skipped" in the OK line and under the findings table; `--json` stays the bare findings array, `[]` when clean), because a retired rule is history and may cite a since-removed tool (cli#3051); a live spec is always checked. `spec ledger` (#662) is a READ-ONLY cross-check of the
   hadron-concept decision registry file (`--registry`, default
   `design-discussions/_registry/decisions.md`) against the corpus: (1) decided
