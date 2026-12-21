@@ -1,10 +1,11 @@
-# Registered hadron_* tool names — the union of hadron-server's two tool
+# Registered hadron_* / amalit_* tool names — the union of hadron-server's two tool
 # registries (MCP server.tool() across src/mcp/ + runner RunToolDef), minus the MCP
 # tools the server disables through its offTeamTool switch (hadron-server#3082;
 # cli#1511). GENERATED, do not edit
 # by hand: run 'make tools-manifest'. Embedded into 'amalit spec check-tools',
-# which flags any hadron_* token in a spec that is neither in this list nor in
-# mcp-tools-ignore.txt. CI's tools-manifest-check fails if this drifts from
+# which flags any such token in a spec that is neither in this list nor in
+# mcp-tools-ignore.txt (a name under one prefix counts under the other).
+# CI's tools-manifest-check fails if this drifts from
 # hadron-server (the drift that let h-* shorthand rot silently — issue #240).
 #
 hadron_agent_boot_prompt
