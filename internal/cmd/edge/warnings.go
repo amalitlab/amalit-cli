@@ -13,6 +13,7 @@ package edge
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
@@ -20,8 +21,8 @@ import (
 )
 
 // edgeWarningDTO is one warning as --json shows it. EdgeURN has no omitempty:
-// null says the server named no link, and an empty edgeUrn counts as none
-// (cli#4246).
+// null says the server named no link, and an empty or whitespace-only edgeUrn
+// counts as none (cli#4246, cli#4309).
 type edgeWarningDTO struct {
 	Code    string  `json:"code"`
 	Text    string  `json:"text"`
@@ -40,13 +41,19 @@ type edgeAddDTO struct {
 func edgeWarningsFor(sink *api.WarningSink, key string) []edgeWarningDTO {
 	out := []edgeWarningDTO{}
 	for _, w := range sink.For(key) {
-		urn := w.EdgeURN
-		if urn != nil && *urn == "" {
-			urn = nil
-		}
-		out = append(out, edgeWarningDTO{Code: w.Code, Text: w.Text, EdgeURN: urn})
+		out = append(out, edgeWarningDTO{Code: w.Code, Text: w.Text, EdgeURN: linkURN(w.EdgeURN)})
 	}
 	return out
+}
+
+// linkURN is the one place a blank edgeUrn becomes "no link": nil when the URN is
+// missing, empty or only whitespace, otherwise the URN as sent. The DTO and the
+// stderr line both read the result, so --json and the line cannot disagree.
+func linkURN(urn *string) *string {
+	if urn == nil || strings.TrimSpace(*urn) == "" {
+		return nil
+	}
+	return urn
 }
 
 // writeEdgeWarnings prints one stderr line per warning: the code and the server's
@@ -55,7 +62,7 @@ func edgeWarningsFor(sink *api.WarningSink, key string) []edgeWarningDTO {
 func writeEdgeWarnings(f *cmdutil.Factory, warnings []edgeWarningDTO) {
 	for _, w := range warnings {
 		line := fmt.Sprintf("warning: [%s] %s", output.SafeCell(w.Code), output.SafeCell(w.Text))
-		if w.EdgeURN != nil && *w.EdgeURN != "" {
+		if w.EdgeURN != nil {
 			line += fmt.Sprintf(" (existing link: %s)", output.SafeCell(*w.EdgeURN))
 		}
 		_, _ = fmt.Fprintln(f.IOStreams.ErrOut, line)
