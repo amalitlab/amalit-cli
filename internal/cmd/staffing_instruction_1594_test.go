@@ -93,11 +93,11 @@ var cmds1594 = []cmd1594{
 		}},
 	{name: "member add", plain: "EnsureAppMember", instr: "EnsureAppMemberInstructed", plainDoc: gen.EnsureAppMember_Operation,
 		args: func(app string, extra ...string) []string {
-			return with([]string{"app", "member", "add", "--app", app, "--user", "ada@acme.com", "--role", "member", "--yes"}, extra)
+			return with([]string{"app", "member", "add", "--app", app, "--user", "ada", "--role", "member", "--yes"}, extra)
 		}},
 	{name: "member remove", plain: "RemoveAppMember", instr: "RemoveAppMemberInstructed", plainDoc: gen.RemoveAppMember_Operation,
 		args: func(app string, extra ...string) []string {
-			return with([]string{"app", "member", "remove", "--app", app, "--user", "ada@acme.com", "--yes"}, extra)
+			return with([]string{"app", "member", "remove", "--app", app, "--user", "ada", "--yes"}, extra)
 		}},
 }
 
