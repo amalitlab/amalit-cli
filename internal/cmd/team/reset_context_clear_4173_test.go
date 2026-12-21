@@ -239,10 +239,11 @@ func TestLaunchThatCannotStartLeavesARecordAndNoRequest4173(t *testing.T) {
 // (d) The helper's final record names the checkpoint its request holds at the end, not the one it started with.
 func TestHelpersFinalRecordNamesTheRequestsLatestCheckpoint4173(t *testing.T) {
 	loc := bindingLoc{dir: t.TempDir()}
-	if err := writeClearRequest(loc, req4173(cpTwo, 0)); err != nil { // the parent moved it while the helper ran
+	own := req4173(cpTwo, 0)
+	if err := writeClearRequest(loc, own); err != nil { // the parent moved it while the helper ran
 		t.Fatal(err)
 	}
-	st := resetStatus{Version: 1, SessionID: "sess-1", Checkpoint: cpOne, Outcome: resetCleared}
+	st := resetStatus{Version: 1, SessionID: "sess-1", Checkpoint: cpOne, StartedAt: own.StartedAt, Outcome: resetCleared}
 	if err := recordClearResult(loc)(st); err != nil {
 		t.Fatal(err)
 	}
@@ -336,5 +337,110 @@ func TestUnreadableBindingLeavesAHelperNotStartedRecord4173(t *testing.T) {
 	}
 	if calls != 0 || !strings.Contains(errOut.String(), "type /clear yourself") {
 		t.Fatalf("no helper, and the agent is told to clear itself: calls %d, stderr %q", calls, errOut.String())
+	}
+}
+
+// The start token is the same whatever the caller's time zone or locale: `ps -o lstart=` is local time in the
+// locale's format, so a second reset run under another TZ must not read the live helper as dead.
+func TestPsStartCommandRunsInAFixedLocaleAndZone4173(t *testing.T) {
+	t.Setenv("TZ", "Asia/Tokyo")
+	t.Setenv("LC_ALL", "de_DE.UTF-8")
+	cmd := psStartCommand(1234)
+	env := map[string]string{}
+	for _, kv := range cmd.Env {
+		k, v, _ := strings.Cut(kv, "=")
+		env[k] = v // the last value wins, as exec does
+	}
+	if env["TZ"] != "UTC" || env["LC_ALL"] != "C" {
+		t.Fatalf("ps runs with TZ=UTC and LC_ALL=C whatever the caller has; got TZ=%q LC_ALL=%q", env["TZ"], env["LC_ALL"])
+	}
+	if got := strings.Join(cmd.Args, " "); got != "ps -o lstart= -p 1234" {
+		t.Fatalf("the command is fixed: %q", got)
+	}
+}
+
+// A refusal must not claim the pending clear takes this checkpoint when the request could not be moved.
+func TestStandingHelperWhoseRequestCannotBeMovedSaysSo4173(t *testing.T) {
+	h := &fakeHelpers4173{pid: 4242, token: map[int]string{4242: "T1"}, alive: map[int]bool{4242: true}}
+	h.install(t)
+	loc := bindingLoc{dir: t.TempDir()}
+	launch4173(t, loc, req4173(cpOne, 0))
+	if err := os.Chmod(loc.dir, 0o500); err != nil { // the rewrite of the request fails; the lock file already exists
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(loc.dir, 0o700) })
+	if os.Geteuid() == 0 {
+		t.Skip("root writes through a read-only directory")
+	}
+	if got := launch4173(t, loc, req4173(cpTwo, 0)); got != clearStandingHelperUnmoved {
+		t.Fatalf("a failed move is not reported as a moved one: %v", got)
+	}
+}
+
+// Item 3 of #4219: a helper that outlived its deadline must not adopt the checkpoint of, or remove the request of, a
+// newer helper. The request is this helper's when it has the helper's session and start time.
+func TestHelperRecordLeavesAnotherHelpersRequestAlone4219(t *testing.T) {
+	for name, mut := range map[string]func(*clearRequest){
+		"another start time": func(r *clearRequest) { r.StartedAt = r.StartedAt.Add(time.Hour) },
+		"another session":    func(r *clearRequest) { r.SessionID = "sess-2" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			loc := bindingLoc{dir: t.TempDir()}
+			mine := req4173(cpOne, time.Minute)
+			newer := mine
+			newer.Checkpoint = cpTwo
+			mut(&newer)
+			if err := writeClearRequest(loc, newer); err != nil {
+				t.Fatal(err)
+			}
+			st := resetStatus{Version: 1, SessionID: mine.SessionID, Checkpoint: cpOne, StartedAt: mine.StartedAt, Outcome: resetTimeout}
+			if err := recordClearResult(loc)(st); err != nil {
+				t.Fatal(err)
+			}
+			if r, ok, _ := readClearRequest(loc); !ok || r.Checkpoint != cpTwo {
+				t.Fatalf("the newer helper's request stands untouched: %+v %v", r, ok)
+			}
+			if got, _ := readResetStatus(loc); got.Outcome != resetPending || got.Checkpoint != cpTwo {
+				t.Fatalf("--status still answers for the newer request: %+v", got)
+			}
+		})
+	}
+}
+
+// Item 4 of #4219: a helper that has exited but is not yet reaped (a zombie; a container with no init that reaps) is
+// not running. Linux reads the state from /proc/<pid>/stat.
+func TestZombieHelperIsNotAlive4219(t *testing.T) {
+	if _, err := os.Stat("/proc/self/stat"); err != nil {
+		t.Skip("no /proc")
+	}
+	cmd := exec.Command("sh", "-c", "exit 0")
+	if err := cmd.Start(); err != nil {
+		t.Skip("no sh")
+	}
+	defer func() { _ = cmd.Wait() }()
+	pid := cmd.Process.Pid
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) { // the child exits at once and stays a zombie until Wait
+		if raw, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat"); err == nil && procStateOf(string(raw)) == 'Z' {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if pidAlive(pid) {
+		t.Fatal("an exited, unreaped process is not a running helper")
+	}
+}
+
+func TestProcStateReadsFieldThreeAfterTheLastParenthesis4219(t *testing.T) {
+	for line, want := range map[string]byte{
+		"12 (sh) Z 1 2 3":        'Z',
+		"12 (a b) c) S 1 2 3":    'S',
+		"12 (x) R 1":             'R',
+		"garbage without parens": 0,
+		"12 (x)":                 0,
+	} {
+		if got := procStateOf(line); got != want {
+			t.Errorf("%q: got %q want %q", line, got, want)
+		}
 	}
 }

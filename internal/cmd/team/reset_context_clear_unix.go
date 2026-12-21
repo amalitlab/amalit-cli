@@ -53,21 +53,38 @@ func spawnClearHelper(_ context.Context, _ clearRequest) (int, error) {
 	return pid, cmd.Process.Release()
 }
 
-// pidAlive: the pid names a running process (a process of another user still exists, so EPERM counts).
+// pidAlive: the pid names a running process (a process of another user still exists, so EPERM counts; a zombie does not).
 func pidAlive(pid int) bool {
 	if pid <= 0 {
 		return false
 	}
 	err := syscall.Kill(pid, 0)
-	return err == nil || errors.Is(err, syscall.EPERM)
+	if err != nil && !errors.Is(err, syscall.EPERM) {
+		return false
+	}
+	// A process that has exited but not been reaped (no init that reaps, as in a container) still answers kill(0):
+	// where /proc says it is a zombie, it is not a running helper.
+	if raw, rerr := os.ReadFile(filepath.Join("/proc", strconv.Itoa(pid), "stat")); rerr == nil { // #nosec G304 -- /proc/<pid>/stat
+		if st := procStateOf(string(raw)); st == 'Z' || st == 'X' {
+			return false
+		}
+	}
+	return true
 }
 
 // procStartToken is a value that changes when a pid is reused: field 22 of /proc/<pid>/stat on Linux (clock ticks
 // since boot), `ps -o lstart=` elsewhere (macOS). An error means the token cannot be read, never "dead".
 func procStartToken(pid int) (string, error) {
-	return startTokenFrom(pid, "/proc", func(pid int) ([]byte, error) {
-		return exec.Command("ps", "-o", "lstart=", "-p", strconv.Itoa(pid)).Output() // #nosec G204 -- fixed arguments, a pid
-	})
+	return startTokenFrom(pid, "/proc", func(pid int) ([]byte, error) { return psStartCommand(pid).Output() })
+}
+
+// psStartCommand is `ps -o lstart= -p <pid>`. lstart is LOCAL time in the locale's format, so the token would change
+// with the caller's TZ or LC_ALL and read a live helper as dead (a second helper, the trigger typed twice): the
+// command runs with a fixed locale and zone.
+func psStartCommand(pid int) *exec.Cmd {
+	cmd := exec.Command("ps", "-o", "lstart=", "-p", strconv.Itoa(pid)) // #nosec G204 -- fixed arguments, a pid
+	cmd.Env = append(os.Environ(), "LC_ALL=C", "LANG=C", "TZ=UTC")
+	return cmd
 }
 
 // startTokenFrom reads the Linux form under procRoot when it exists, and runs ps otherwise.
@@ -95,4 +112,17 @@ func startTokenFrom(pid int, procRoot string, ps func(int) ([]byte, error)) (str
 		return "", errors.New("ps printed no start time")
 	}
 	return "ps:" + tok, nil
+}
+
+// procStateOf is the process state letter of a /proc/<pid>/stat line (field 3, after the last ")"), 0 when unreadable.
+func procStateOf(stat string) byte {
+	i := strings.LastIndex(stat, ")")
+	if i < 0 {
+		return 0
+	}
+	f := strings.Fields(stat[i+1:])
+	if len(f) == 0 || len(f[0]) != 1 {
+		return 0
+	}
+	return f[0][0]
 }

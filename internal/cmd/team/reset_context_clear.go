@@ -185,8 +185,15 @@ func clearHelperDepsFor(f *cmdutil.Factory, loc bindingLoc) clearHelperDeps {
 func recordClearResult(loc bindingLoc) func(resetStatus) error {
 	return func(st resetStatus) error {
 		return withBindingLockAt(loc, func(h cacheHandle) error {
-			if req, ok, _ := readClearRequest(loc); ok && req.Checkpoint != "" {
-				st.Checkpoint = req.Checkpoint
+			if req, ok, _ := readClearRequest(loc); ok {
+				if req.SessionID != st.SessionID || !req.StartedAt.Equal(st.StartedAt) {
+					// Another helper's request (a newer reset, after this helper outlived its deadline): neither its
+					// checkpoint nor its request is this helper's to take or remove, and --status keeps answering for it.
+					return nil
+				}
+				if req.Checkpoint != "" {
+					st.Checkpoint = req.Checkpoint
+				}
 			}
 			if err := writeHandleJSON(h, resetStatusFile, st); err != nil {
 				return err
@@ -358,6 +365,8 @@ func startClear(ctx context.Context, f *cmdutil.Factory, o shedOptions, d resetC
 	case clearStandingHelper:
 		// One helper per worktree: a second would type a second clear into the same terminal.
 		_, _ = fmt.Fprintln(f.IOStreams.ErrOut, "amalit: team session reset-context: a clear is already pending for this worktree; no second helper was started, and the pending clear now takes this checkpoint. End your turn. If nothing has cleared after a few minutes, `amalit team session reset-context --status` says what became of it; or type /clear yourself (/new for Codex), then run `amalit team session boot-prompt` and follow it.")
+	case clearStandingHelperUnmoved:
+		_, _ = fmt.Fprintln(f.IOStreams.ErrOut, "amalit: team session reset-context: a clear is already pending for this worktree; no second helper was started, but the pending request could not be updated, so `--status` still names the earlier checkpoint (the cleared context takes this one, the latest registered). End your turn. If nothing has cleared after a few minutes, type /clear yourself (/new for Codex), then run `amalit team session boot-prompt` and follow it.")
 	case clearRequestNotWritten:
 		fail("the clear helper could not be started (its request could not be written)")
 	case clearHelperNotStarted:
@@ -370,6 +379,7 @@ type clearLaunch int
 const (
 	clearLaunched clearLaunch = iota
 	clearStandingHelper
+	clearStandingHelperUnmoved // a helper stands, but the request could not be moved to the new checkpoint
 	clearRequestNotWritten
 	clearHelperNotStarted
 )
@@ -384,7 +394,10 @@ func launchClear(ctx context.Context, loc bindingLoc, req clearRequest, now func
 			// The cleared context takes the checkpoint registered LAST (`take-checkpoint`), so the pending request, and
 			// so --status, follows it.
 			prev.Checkpoint = req.Checkpoint
-			_ = writeHandleJSON(h, resetRequestFile, prev)
+			if err := writeHandleJSON(h, resetRequestFile, prev); err != nil {
+				result = clearStandingHelperUnmoved
+				return nil
+			}
 			result = clearStandingHelper
 			return nil
 		}
