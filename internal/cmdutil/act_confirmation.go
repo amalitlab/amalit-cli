@@ -84,7 +84,7 @@ func ConfirmableActError(err error, what, after string, fallback func(error) err
 			// cli#4141: no request id is not "this caller can never confirm" (the server says that with its own
 			// code); it is an answer with nothing to offer, so say so plainly and open nothing.
 			return api.WithServerCode(exitcode.Newf(exitcode.Usage,
-				"%s: the server asked for a passkey confirmation but sent no request to confirm, so there is nothing to approve. Nothing was done. Run it again, or report it if it keeps happening.", what), err)
+				"%s: the server asked for a passkey confirmation but sent no request to confirm, so there is nothing to approve. Nothing was done. If this server is older than the one that names callers who cannot confirm, this can be such a caller: only a person signed in as themselves (amalit auth login) can confirm. Otherwise report it.", what), err)
 		}
 		link, _ := api.ErrorCodeExtension(err, codeConfirmationRequired, "ceremonyUrl")
 		return api.WithServerCode(&stagedAct{
@@ -94,7 +94,6 @@ func ConfirmableActError(err error, what, after string, fallback func(error) err
 		}, err)
 	case api.OnlyErrorCodesAtRoot(err, codeConfirmationUnavailable):
 		reason, _ := api.ErrorCodeExtension(err, codeConfirmationUnavailable, "reason")
-		reason = strings.TrimSpace(reason)
 		why := "the server did not say why"
 		if words, ok := confirmationReasons[reason]; ok {
 			why = "the server's reason: " + words

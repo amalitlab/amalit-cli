@@ -233,36 +233,75 @@ func TestPasskeyConfirmationUnavailable4141(t *testing.T) {
 // An unknown or missing reason still refuses with no ceremony (the set is not closed against a later kind of caller),
 // and a request or link riding on the answer is never offered: the code decides, not the reason.
 func TestPasskeyConfirmationUnavailableUnknownReason4141(t *testing.T) {
-	cases := map[string]string{
-		"unknown":     `,"reason":"SERVICE_TOKEN"`,
-		"missing":     ``,
-		"empty":       `,"reason":""`,
-		"junk":        `,"reason":"\u202eevil"`,
-		"with a link": `,"reason":"RUN","requestId":"` + confirmID3936 + `","ceremonyUrl":` + "\"" + confirmURL3936 + "\"",
+	// reason as sent -> the generic text ("did not say why") and the --json reason exactly as sent ("" = key absent)
+	cases := []struct{ name, extra, wantJSON string }{
+		{"unknown", `,"reason":"SERVICE_TOKEN"`, "SERVICE_TOKEN"},
+		{"missing", ``, ""},
+		{"empty", `,"reason":""`, ""},
+		{"padded is not a known reason", `,"reason":" RUN "`, " RUN "},
+		{"lower case is not a known reason", `,"reason":"run"`, "run"},
+		{"non-string", `,"reason":7`, ""},
 	}
-	for name, extra := range cases {
-		t.Run(name, func(t *testing.T) {
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
 			d := confirmDoors3936[0]
-			_, _, err := runDoor3936(t, refusal3936(d.field, "PASSKEY_CONFIRMATION_UNAVAILABLE", extra), d.op, d.args, false)
+			_, _, err := runDoor3936(t, refusal3936(d.field, "PASSKEY_CONFIRMATION_UNAVAILABLE", c.extra), d.op, d.args, false)
 			if err == nil || exitCodeFor(err) != exitcode.Forbidden {
 				t.Fatalf("exit=%d want %d: %v", exitCodeFor(err), exitcode.Forbidden, err)
 			}
-			if !strings.Contains(err.Error(), "cannot give a passkey confirmation") || !strings.Contains(err.Error(), "did not say why") && name != "with a link" {
-				t.Errorf("generic refusal: %q", err.Error())
+			for _, want := range []string{"cannot give a passkey confirmation", "did not say why", "Nothing was done"} {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("generic refusal missing %q: %q", want, err.Error())
+				}
 			}
-			for _, bad := range []string{"link:", "request id", confirmURL3936, "\u202e", "SERVICE_TOKEN", "evil"} {
+			for _, bad := range []string{"link:", "request id", "SERVICE_TOKEN", "impersonating", "worker session", "App key", "from a run"} {
 				if strings.Contains(err.Error(), bad) {
-					t.Errorf("nothing offered, nothing echoed raw: found %q in %q", bad, err.Error())
+					t.Errorf("nothing offered, nothing guessed: found %q in %q", bad, err.Error())
 				}
 			}
 			env := renderJSON3315(t, err)
 			if env["serverCode"] != "PASSKEY_CONFIRMATION_UNAVAILABLE" {
 				t.Errorf("--json carries the code: %v", env)
 			}
-			if _, has := env["ceremonyUrl"]; has {
-				t.Errorf("no link is carried: %v", env)
+			if got, has := env["reason"]; c.wantJSON == "" && has || c.wantJSON != "" && got != c.wantJSON {
+				t.Errorf("--json reason: got %v (present=%v) want %q", got, has, c.wantJSON)
 			}
 		})
+	}
+}
+
+// The code decides, not the reason: a request id and link riding on the unavailable answer are never offered, and the
+// reason it names is still rendered.
+func TestPasskeyConfirmationUnavailableIgnoresARequest4141(t *testing.T) {
+	d := confirmDoors3936[0]
+	extra := `,"reason":"RUN","requestId":"` + confirmID3936 + `","ceremonyUrl":` + mustJSON2631(confirmURL3936)
+	_, _, err := runDoor3936(t, refusal3936(d.field, "PASSKEY_CONFIRMATION_UNAVAILABLE", extra), d.op, d.args, false)
+	if err == nil || exitCodeFor(err) != exitcode.Forbidden || !strings.Contains(err.Error(), "from a run") {
+		t.Fatalf("refused with the reason: exit=%d %v", exitCodeFor(err), err)
+	}
+	for _, bad := range []string{"link:", "request id", confirmURL3936, confirmID3936} {
+		if strings.Contains(err.Error(), bad) {
+			t.Errorf("no ceremony: found %q in %q", bad, err.Error())
+		}
+	}
+	env := renderJSON3315(t, err)
+	for _, k := range []string{"requestId", "ceremonyUrl"} {
+		if _, has := env[k]; has {
+			t.Errorf("no %s is carried: %v", k, env)
+		}
+	}
+}
+
+// A control or format character in the reason is neutralised in the --json text like any server string, and never
+// reaches the message.
+func TestPasskeyConfirmationUnavailableControlReason4141(t *testing.T) {
+	d := confirmDoors3936[0]
+	_, _, err := runDoor3936(t, refusal3936(d.field, "PASSKEY_CONFIRMATION_UNAVAILABLE", `,"reason":"\u202eevil"`), d.op, d.args, false)
+	if err == nil || strings.Contains(err.Error(), "\u202e") || strings.Contains(err.Error(), "evil") {
+		t.Fatalf("not echoed: %v", err)
+	}
+	if env := renderJSON3315(t, err); strings.Contains(env["reason"].(string), "\u202e") {
+		t.Errorf("neutralised in the envelope: %q", env["reason"])
 	}
 }
 
@@ -280,8 +319,11 @@ func TestPasskeyConfirmationUnavailableMixedEnvelopeNotClaimed4141(t *testing.T)
 	d := confirmDoors3936[0]
 	answer := `{"errors":[{"message":"a","path":["createUserApiKey"],"extensions":{"code":"PASSKEY_CONFIRMATION_UNAVAILABLE","reason":"RUN"}},{"message":"b","path":["createUserApiKey"],"extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`
 	_, _, err := runDoor3936(t, answer, d.op, d.args, false)
-	if err == nil || strings.Contains(err.Error(), "cannot give a passkey confirmation") {
+	if err == nil || strings.Contains(err.Error(), "cannot give a passkey confirmation") || strings.Contains(err.Error(), "Nothing was done") {
 		t.Fatalf("not claimed: %v", err)
+	}
+	if env := renderJSON3315(t, err); env["code"] == float64(exitcode.Forbidden) {
+		t.Errorf("a mixed envelope keeps the generic mapping, not the refusal's exit: %v", env)
 	}
 }
 
