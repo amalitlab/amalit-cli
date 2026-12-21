@@ -80,8 +80,16 @@ node is UNAVAILABLE.
 
 The server takes at most 50 nodes per request and refuses a longer list, as it
 does the same reference given twice. A server without batch updates is reported
-and nothing is written. If a request fails partway, some nodes may already have
-been changed: running it again is safe, and they then read UNCHANGED.`,
+and nothing is written.
+
+A server fault is not a refusal. If the server fails partway (an internal error
+or a lost answer), the nodes it handled before the fault stay written, and the
+error does not list them. Run with --dry-run first: it judges every node and
+the authoring claim as the real run would and writes nothing. After a fault, run
+the same command again: the nodes already changed then read UNCHANGED.
+
+One authoring claim (--authored-with) covers the whole batch, a dry run
+included, and is recorded for every node the batch changes.`,
 		Example: `  amalit node update-batch findings:a findings:b -m hrn:mem:acme.com:kb --tag review --reason "triage"
   amalit node update-batch hrn:node:acme.com:kb:findings:a hrn:node:acme.com:kb:findings:b --type info --reason "retype" --dry-run
   amalit node update-batch findings:a -m hrn:mem:acme.com:kb --clear-seq --reason "unorder" --json`,
@@ -186,7 +194,9 @@ been changed: running it again is safe, and they then read UNCHANGED.`,
 
 			dto := updateBatchDTO{DryRun: dryRun, Results: []updateBatchEntryDTO{}}
 			if len(sendable) > 0 {
-				input := &gen.UpdateNodesInput{Nodes: sendable, Patch: &patch, Reason: reason}
+				// One claim for the whole call (cli#4129), the dry run's too: the
+				// server judges it once, before any node is read. Nil is omitted.
+				input := &gen.UpdateNodesInput{Nodes: sendable, Patch: &patch, Reason: reason, AuthoredWith: cmdutil.AuthoredWith(cmd.Context())}
 				if dryRun {
 					input.DryRun = &dryRun
 				}
