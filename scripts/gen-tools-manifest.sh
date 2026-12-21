@@ -29,9 +29,9 @@
 # Supported source layout. For server.tool( the quoted name is the first
 # argument, on the opener line or the next line with code on it; comments are
 # skipped, and an opener inside a comment or a string is not one (cli#4291). The
-# extractor reads enough TypeScript to tell comments, strings and regex literals
-# apart, not all of it, and fails on a file that ends inside a comment or a
-# template string. The disabled-helper reader is simpler:
+# extractor reads enough TypeScript to tell comments, strings, templates and
+# regex literals apart, not all of it, and fails on a file that ends inside a
+# comment or a template string. The disabled-helper reader is simpler:
 # one opener per line, with the name on that line or the next. A name built by an
 # expression is read by neither. Scripts cannot detect every miss, so the
 # cross-check is the printed disabled set (GEN_TOOLS_PRINT_DISABLED=1)
@@ -152,10 +152,14 @@ HEADER
     | xargs -0 awk '
       # Splits a line into code (the line without its comments) and mask (code
       # with the inside of every string blanked, so that an opener is only found
-      # in code). A block comment and a template string carry over to the next
-      # line. A regex literal is blanked like a string.
-      function scan(line,   i, n, c, two, len) {
-        code = ""; mask = ""
+      # in code). A block comment, a template string and a string that ends in a
+      # backslash carry over to the next line. A regex literal is blanked like a
+      # string. The code inside ${} is read as code: depth counts the open ones,
+      # and braces[] the braces still open in each, so that the right } returns
+      # to the template. control[] notes which open ( follows if, while or for,
+      # after whose ) a regex can start.
+      function scan(line,   i, n, c, two, len, cont) {
+        code = ""; mask = ""; cont = 0
         n = length(line)
         for (i = 1; i <= n; i++) {
           c = substr(line, i, 1)
@@ -165,6 +169,12 @@ HEADER
           } else if (c == "\\") {
             code = code two
             mask = mask (length(two) == 2 ? "__" : "_")
+            if (length(two) == 1 && quote != "") cont = 1
+            i++
+          } else if (quote == "`" && two == "${") {
+            braces[++depth] = 0
+            quote = ""
+            code = code two; mask = mask two
             i++
           } else if (quote != "") {
             code = code c
@@ -178,20 +188,31 @@ HEADER
             code = code substr(line, i, len)
             mask = mask sprintf("%" len "s", "")
             i += len - 1
+          } else if (c == "}" && depth && !braces[depth]) {
+            depth--
+            quote = "`"
+            code = code c; mask = mask c
           } else {
+            if (c == "{" && depth) braces[depth]++
+            if (c == "}" && depth) braces[depth]--
+            if (c == "(") control[++parens] = (mask ~ /(^|[^A-Za-z0-9_$.])(if|while|for|for[[:space:]]+await)[[:space:]]*$/)
+            if (c == ")") closedcontrol = parens ? control[parens--] : 0
             if (c == "\047" || c == "\"" || c == "`") quote = c
             code = code c; mask = mask c
           }
         }
-        if (quote != "`") quote = ""
+        if (quote != "`" && !cont) quote = ""
       }
       # The length of the regex literal str starts with, or 0 for a division: a
-      # regex follows an operator, an opening bracket, return or nothing, and
-      # closes on its own line.
+      # regex follows an operator, an opening bracket, return, the ) of a
+      # condition or nothing, and closes on its own line. A ! right after a
+      # value is a non-null assertion, and ++ and -- end a value too.
       function regex(str,   before) {
         before = mask
         sub(/[[:space:]]+$/, "", before)
-        if (before !~ /(^|[-(,=:!&|?{};+*%<>~^[]|return)$/) return 0
+        if (before ~ /([A-Za-z0-9_$\]\)]!+|\+\+|--)$/) return 0
+        if (before ~ /\)$/) { if (!closedcontrol) return 0 }
+        else if (before !~ /(^|[-(,=:!&|?{};+*%<>~^[]|return)$/) return 0
         if (match(str, /^\/(\\.|\[(\\.|[^]\\])*\]|[^\/\\[])+\//)) return RLENGTH
         return 0
       }
@@ -206,11 +227,11 @@ HEADER
       # A file that ends inside a comment or a template string was not followed,
       # and the registrations after that point would be missing.
       function closed() {
-        if (file != "" && (block || quote != "")) {
+        if (file != "" && (block || quote != "" || depth)) {
           print "gen-tools-manifest: unclosed comment or template string in " file > "/dev/stderr"
           failed = 1
         }
-        block = 0; quote = ""; pending = 0
+        block = 0; quote = ""; pending = 0; depth = 0; parens = 0
       }
       FNR == 1 { closed(); file = FILENAME }
       {
