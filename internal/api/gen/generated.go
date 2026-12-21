@@ -156600,6 +156600,93 @@ func (v *UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationM
 	return v.Name
 }
 
+// UserOrganizationMembershipsWithheldResponse is returned by UserOrganizationMembershipsWithheld on success.
+type UserOrganizationMembershipsWithheldResponse struct {
+	// The uniform single-user read (#473). 'ref' accepts a primary key or a
+	// `hrn:user:<handle>` URN. Resolves for the user themselves, a platform
+	// ADMIN/OWNER, or a caller sharing at least one organization with the
+	// target (the resolveUrn user gate); anyone else gets null — denied and
+	// missing are indistinguishable, preserving #384's anti-enumeration
+	// posture. PII fields (name/email) stay gated by the User field resolvers.
+	User *UserOrganizationMembershipsWithheldUser `json:"user"`
+}
+
+// GetUser returns UserOrganizationMembershipsWithheldResponse.User, and is useful for accessing the field via an interface.
+func (v *UserOrganizationMembershipsWithheldResponse) GetUser() *UserOrganizationMembershipsWithheldUser {
+	return v.User
+}
+
+// UserOrganizationMembershipsWithheldUser includes the requested fields of the GraphQL type User.
+type UserOrganizationMembershipsWithheldUser struct {
+	Id string `json:"id"`
+	// True when `organizationMemberships` was withheld from the caller, so an empty list there means "hidden", not "no
+	// organizations". True for an App key, an App run, a worker session, an admin acting as the person, and another
+	// person's profile read by anyone who is not a platform admin. False for the person reading their own record and for a
+	// platform admin, also when the list is empty. It says only that the WHOLE list was withheld: an organization that was
+	// deleted or a membership that has ended is left out of a list that was shown, and this stays false then. The list and
+	// this flag come from one decision.
+	OrganizationMembershipsWithheld bool `json:"organizationMembershipsWithheld"`
+	// Live organization memberships, visible only to the person and platform admins. Empty for anyone else, and under impersonation, App keys, runs and worker sessions; `organizationMembershipsWithheld` tells such an empty list from a person with no organizations. Unpaged, ordered by membership creation.
+	OrganizationMemberships []*UserOrganizationMembershipsWithheldUserOrganizationMembershipsUserOrganizationMembership `json:"organizationMemberships"`
+}
+
+// GetId returns UserOrganizationMembershipsWithheldUser.Id, and is useful for accessing the field via an interface.
+func (v *UserOrganizationMembershipsWithheldUser) GetId() string { return v.Id }
+
+// GetOrganizationMembershipsWithheld returns UserOrganizationMembershipsWithheldUser.OrganizationMembershipsWithheld, and is useful for accessing the field via an interface.
+func (v *UserOrganizationMembershipsWithheldUser) GetOrganizationMembershipsWithheld() bool {
+	return v.OrganizationMembershipsWithheld
+}
+
+// GetOrganizationMemberships returns UserOrganizationMembershipsWithheldUser.OrganizationMemberships, and is useful for accessing the field via an interface.
+func (v *UserOrganizationMembershipsWithheldUser) GetOrganizationMemberships() []*UserOrganizationMembershipsWithheldUserOrganizationMembershipsUserOrganizationMembership {
+	return v.OrganizationMemberships
+}
+
+// UserOrganizationMembershipsWithheldUserOrganizationMembershipsUserOrganizationMembership includes the requested fields of the GraphQL type UserOrganizationMembership.
+// The GraphQL type's documentation follows.
+//
+// An organization and the user's role in it, returned by User.organizationMemberships.
+type UserOrganizationMembershipsWithheldUserOrganizationMembershipsUserOrganizationMembership struct {
+	Role         Role                                                                                                  `json:"role"`
+	Organization *UserOrganizationMembershipsWithheldUserOrganizationMembershipsUserOrganizationMembershipOrganization `json:"organization"`
+}
+
+// GetRole returns UserOrganizationMembershipsWithheldUserOrganizationMembershipsUserOrganizationMembership.Role, and is useful for accessing the field via an interface.
+func (v *UserOrganizationMembershipsWithheldUserOrganizationMembershipsUserOrganizationMembership) GetRole() Role {
+	return v.Role
+}
+
+// GetOrganization returns UserOrganizationMembershipsWithheldUserOrganizationMembershipsUserOrganizationMembership.Organization, and is useful for accessing the field via an interface.
+func (v *UserOrganizationMembershipsWithheldUserOrganizationMembershipsUserOrganizationMembership) GetOrganization() *UserOrganizationMembershipsWithheldUserOrganizationMembershipsUserOrganizationMembershipOrganization {
+	return v.Organization
+}
+
+// UserOrganizationMembershipsWithheldUserOrganizationMembershipsUserOrganizationMembershipOrganization includes the requested fields of the GraphQL type Organization.
+// The GraphQL type's documentation follows.
+//
+// A company or team that owns one or more Amalit memories.
+type UserOrganizationMembershipsWithheldUserOrganizationMembershipsUserOrganizationMembershipOrganization struct {
+	Id   string `json:"id"`
+	Urn  string `json:"urn"`
+	Name string `json:"name"`
+}
+
+// GetId returns UserOrganizationMembershipsWithheldUserOrganizationMembershipsUserOrganizationMembershipOrganization.Id, and is useful for accessing the field via an interface.
+func (v *UserOrganizationMembershipsWithheldUserOrganizationMembershipsUserOrganizationMembershipOrganization) GetId() string {
+	return v.Id
+}
+
+// GetUrn returns UserOrganizationMembershipsWithheldUserOrganizationMembershipsUserOrganizationMembershipOrganization.Urn, and is useful for accessing the field via an interface.
+func (v *UserOrganizationMembershipsWithheldUserOrganizationMembershipsUserOrganizationMembershipOrganization) GetUrn() string {
+	return v.Urn
+}
+
+// GetName returns UserOrganizationMembershipsWithheldUserOrganizationMembershipsUserOrganizationMembershipOrganization.Name, and is useful for accessing the field via an interface.
+func (v *UserOrganizationMembershipsWithheldUserOrganizationMembershipsUserOrganizationMembershipOrganization) GetName() string {
+	return v.Name
+}
+
 // ValidateMemoryResponse is returned by ValidateMemory on success.
 type ValidateMemoryResponse struct {
 	// Memory health audit (#819) — the GraphQL twin of hadron_validate, which was
@@ -178081,6 +178168,14 @@ type __UserOrganizationMembershipsInput struct {
 
 // GetRef returns __UserOrganizationMembershipsInput.Ref, and is useful for accessing the field via an interface.
 func (v *__UserOrganizationMembershipsInput) GetRef() string { return v.Ref }
+
+// __UserOrganizationMembershipsWithheldInput is used internally by genqlient
+type __UserOrganizationMembershipsWithheldInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __UserOrganizationMembershipsWithheldInput.Ref, and is useful for accessing the field via an interface.
+func (v *__UserOrganizationMembershipsWithheldInput) GetRef() string { return v.Ref }
 
 // __ValidateMemoryInput is used internally by genqlient
 type __ValidateMemoryInput struct {
@@ -237963,6 +238058,55 @@ func UserOrganizationMemberships(
 	}
 
 	data_ = &UserOrganizationMembershipsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by UserOrganizationMembershipsWithheld.
+const UserOrganizationMembershipsWithheld_Operation = `
+query UserOrganizationMembershipsWithheld ($ref: ID!) {
+	user(ref: $ref) {
+		id
+		organizationMembershipsWithheld
+		organizationMemberships {
+			role
+			organization {
+				id
+				urn
+				name
+			}
+		}
+	}
+}
+`
+
+// The same read, asking the server whether the list was withheld (hadron-server#7504, cor:dmo:040:03):
+// `organizationMembershipsWithheld` is true exactly when the server hid the list from this caller (another
+// person's profile as a non-admin, an App key, a run, a worker session, an admin acting as someone else), so
+// an empty list with the flag false is a person with no organizations. `me` and `authContext` are not asked:
+// the flag decides, the caller's identity is no longer inferred from. A server that predates the flag refuses
+// this document by validation and the command falls back to UserOrganizationMemberships above.
+func UserOrganizationMembershipsWithheld(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *UserOrganizationMembershipsWithheldResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "UserOrganizationMembershipsWithheld",
+		Query:  UserOrganizationMembershipsWithheld_Operation,
+		Variables: &__UserOrganizationMembershipsWithheldInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &UserOrganizationMembershipsWithheldResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

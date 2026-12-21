@@ -290,7 +290,7 @@ section between the markers.
 | `ticket mint` |  |  | y | #1052 | 82dae14623d9 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: make expiry timezone requirement explicit; count-cap P3 CLOSED |
 | `user` | users |  | y | #1052 | 4cddd9660a4e |  | unread |  |
 | `user delete` |  |  | y | #1052 | ad9794bf618b |  | unread |  |
-| `user get` |  |  | y | #1052 | a29517322a8f |  | unread |  |
+| `user get` |  |  | y | #1052 | d7501a447566 |  | unread |  |
 | `user invite` |  |  | y | #1052 | bb3a9c9a2c4a | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `user merge` |  |  | y | #1052 | f09b29896f76 |  | unread |  |
 | `user search` | ls, list |  | y | #1052 | 67d20cfb1e46 |  | unread |  |

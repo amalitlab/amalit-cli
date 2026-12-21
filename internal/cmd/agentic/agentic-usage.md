@@ -4471,15 +4471,22 @@ withheld or deleted. The URN is read from `Worker.agent.urn`, never composed.
   matches more than one user is refused (exit 2), one the server does not show is
   exit 4. `--json` is the user record's keys plus `organizationMemberships`: an
   array of `{organization: {id, urn, name}, role}` in the server's order, **exactly
-  as the server answered**, `[]` when it answered none. **An empty array is
-  ambiguous**: the server shows the list only to the person themselves and to a
-  platform ADMIN/OWNER, and answers `[]` to everyone else, and to an impersonation
-  or an App key (cor:acl:070:01); the command is a read sent as the person, never
-  as a worker session, so a worker's worktree reads as you. So `[]` means "has none"
-  only when `id` is the caller's own (`auth whoami`) or the caller holds ADMIN/OWNER.
-  The text line applies that rule: `organizations: none` where the list was
-  visible, `organizations: not shown to you` where it was not (never a dash, which
-  elsewhere on the same output means an absent field). Only `user get` carries the key;
+  as the server answered**, `[]` when it answered none, plus
+  **`organizationMembershipsWithheld`** (cli#4182, hadron-server#7504,
+  cor:dmo:040:03): `true` when the server hid the list from you (another person's
+  profile as a non-admin, an App key, a run, a worker session, an admin acting as
+  someone else), `false` when it showed it. So `[]` with `false` is a person with no
+  organizations and `[]` with `true` says nothing about them; read the flag, do not
+  infer from who asked. The command is a read sent as the person, never as a worker
+  session. The text line follows the flag: `organizations: none` where the list was
+  shown and is empty, `organizations: not shown to you` where it was withheld (never a
+  dash, which
+  elsewhere on the same output means an absent field). **A server without the flag**
+  (older than hadron-server#7504) is read as before: the command falls back to the old
+  inference (`[]` means "has none" only when `id` is the caller's own or the caller holds
+  ADMIN/OWNER and the request is no impersonation), and `organizationMembershipsWithheld`
+  is then ABSENT from `--json`, never a guessed `false`; any other validation refusal is
+  an error, not an old server. Only `user get` carries the key;
   `user search`, `set-roles`, `merge` and `profile set` do not request it.
 - `user search <query>` finds users (enumeration-safe: substring on handle /
   GitHub username, exact on email) — the way to resolve a user ID for `org
