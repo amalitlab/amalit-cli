@@ -18,7 +18,9 @@ func TestSameTool(t *testing.T) {
 		{"mcp__hadron__hadron_get_node", "mcp__hadron__amalit_get_node", true},
 		{"hadron_find_nodes", "amalit_get_node", false},
 		{"hadron_find_nodes", "xhadron_find_nodes", false},
-		{"xhadron_a", "xamalit_a", false}, // the prefix counts only at the start of the name (cli#4342)
+		{"xhadron_a", "xamalit_a", false},                         // the prefix counts only at the start of the name (cli#4342)
+		{"mcp__hadron__hadron_a", "mcp__amalit__hadron_a", false}, // the MCP server segment is not normalised today (cli#4358)
+		{"mcp__hadron__hadron_a", "mcp__hadron__amalit_a", true},  // only the tool name after the last "__" is
 		{"Read", "Write", false},
 	} {
 		if got := SameTool(c.entry, c.tool); got != c.want {
