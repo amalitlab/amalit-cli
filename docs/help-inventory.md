@@ -215,7 +215,7 @@ section between the markers.
 | `auth passkey revoke-page` |  |  | y | #1052 | 46997e191bf5 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `auth status` |  |  | y | #1052 | 11bdc3000bf6 |  | unread |  |
 | `auth token` |  |  | n | #1052 | 14f2d28565fb | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `auth token create` |  |  | y | #1052 | 4d7ff8d501a5 |  | unread |  |
+| `auth token create` |  |  | y | #1052 | 6667c4559927 |  | unread |  |
 | `auth token delete` |  |  | y | #1052 | 5b9b679a6074 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `auth token hide` |  |  | y | #1052 | 9d69178b9bdc | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `auth token list` | ls |  | y | #1052 | bf44eb283ee0 |  | unread |  |
@@ -237,14 +237,14 @@ section between the markers.
 | `org github unlink` |  |  | y | #1052 | d208a567dcb6 |  | unread |  |
 | `org invite` | invitation, invitations |  | y | #1052 | b56b050c4a19 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: opening says link but workflow delivers a slug/code |
 | `org invite accept` |  |  | y | #1052 | 229323c0b7e5 |  | unread |  |
-| `org invite create` |  |  | y | #1052 | d6409064a4e9 |  | unread |  |
+| `org invite create` |  |  | y | #1052 | d105957b0c04 |  | unread |  |
 | `org invite show` | get |  | y | #1052 | 154227ac6e7a | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: explicit sign-in requirement for public slug-holder read would help |
 | `org list` | ls |  | y | #1052 | 7bbfe9db3fa5 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `org member` | members |  | y | #1052 | 8571416e4a3e |  | unread |  |
-| `org member add` |  |  | y | #1052 | 76d6c5f29ceb |  | unread |  |
+| `org member add` |  |  | y | #1052 | a0a6f72ca68e |  | unread |  |
 | `org member list` | ls |  | y | #1052 | 2c55d2c3e27d | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `org member rm` | remove |  | y | #1052 | 64b9cfd21f1f |  | unread |  |
-| `org member set-role` |  |  | y | #1052 | 0011f2704166 |  | unread |  |
+| `org member set-role` |  |  | y | #1052 | b92bddb5bc12 |  | unread |  |
 | `org public` | discover |  | y | #1052 | a8a338f6a262 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: activated/output/not-found exit guidance could be clearer |
 | `org resend-sender` |  |  | y | #1052 | 8d71e2b98d6a | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `org resend-sender create` |  |  | y | #1052 | 1ad506b73d1a | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
@@ -289,7 +289,7 @@ section between the markers.
 | `ticket list` | ls |  | y | #1052 | 833aabb9c72b | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `ticket mint` |  |  | y | #1052 | 82dae14623d9 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: make expiry timezone requirement explicit; count-cap P3 CLOSED |
 | `user` | users |  | y | #1052 | 4cddd9660a4e |  | unread |  |
-| `user delete` |  |  | y | #1052 | ce4d3d416c41 |  | unread |  |
+| `user delete` |  |  | y | #1052 | 141da31337d7 |  | unread |  |
 | `user get` |  |  | y | #1052 | d7501a447566 |  | unread |  |
 | `user invite` |  |  | y | #1052 | bb3a9c9a2c4a | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `user merge` |  |  | y | #1052 | f09b29896f76 |  | unread |  |
