@@ -153,7 +153,8 @@ The reports:
                         was counted.
   Projects not started  pending projects with at least one open, assigned
                         member task, each with when it was created and its
-                        age as the server computes it.
+                        age as the server computes it (printed in days,
+                        hours and minutes).
   Workers               active, idle, overdue and inop. A worker can be in
                         several, so the four never add up to a head count.
   Flow in the window    tasks completed and tasks started in [since, until),
@@ -168,19 +169,24 @@ one the server used. A window longer than 31 days is refused by the server
 
 A report this caller may not see (the task reports, for someone who may read
 the roster but not the App's tasks) prints "not visible to you" and is null in
---json, never zero. A blocker list and a last activity are never "not visible". An App this caller cannot read is answered as a
-missing App (exit 4).
+--json, never zero. A blocker list and a last activity are never "not visible".
+An App this caller cannot read is answered as a missing App (exit 4).
 
 --json prints the server's shape field for field: lists are [] when empty and
 a hidden report is null. A server without blockers, last activity and projects
 not started still gets the other reports: the text says those are not available
 and --json leaves the keys out (it never sends null for a field the server does
-not have, because null means not visible).
+not have, because null means not visible). That fallback is all or nothing and
+costs a second request: it is made only when the server rejects projects not
+started (with any of the other three fields), and then all three are left out.
+A server that has some of them and not the others is an error (exit 2 or 1),
+not a partial read. A blockers list the server leaves out, or sends with a total
+of 0 beside entries, is a malformed answer (exit 1, nothing printed), never "none".
 
 Exit codes: 0 read; 2 a bad flag, a window the server refuses, or a server
 that does not serve what the query selects — teamMetrics itself (one from
 before 2026-11-22) or the counts' named field (one from before
-2026-11-24); 4 no such App or not readable; 1 a server fault.`
+2026-11-24); 4 no such App or not readable; 1 a server fault or a malformed answer.`
 
 // readTeamMetrics reads the report with the server#6313 fields, and without them
 // from a server that rejects them: only that validation rejection falls back,

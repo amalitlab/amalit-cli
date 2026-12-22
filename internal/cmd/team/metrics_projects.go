@@ -78,22 +78,30 @@ func metricsFromFull(m *gen.TeamMetricsFullTeamMetrics) (metricsDTO, error) {
 			if it == nil {
 				continue // metricsFromGen skipped it too, so the rows still pair
 			}
+			if i >= len(dto.Projects.Items) {
+				return dto, exitcode.Newf(exitcode.Error, "the server returned a malformed answer: the project rows do not pair; nothing was printed")
+			}
 			row := &dto.Projects.Items[i]
 			i++
 			last := it.LastActivityAt
 			row.LastActivityAt = &last
-			blockers := &metricsBlockersDTO{Entries: []metricsBlockerDTO{}}
-			if bl := it.Blockers; bl != nil {
-				blockers.Total, blockers.Truncated = bl.Total, bl.Truncated
-				for _, e := range bl.Entries {
-					if e == nil || e.Blocked == nil || e.Blocker == nil {
-						return dto, exitcode.Newf(exitcode.Error, "the server returned a malformed answer: a blocker entry without both tasks; nothing was printed")
-					}
-					blockers.Entries = append(blockers.Entries, metricsBlockerDTO{
-						Blocked: taskRefFromGen(e.Blocked.TeamMetricsTaskRefFields),
-						Blocker: taskRefFromGen(e.Blocker.TeamMetricsTaskRefFields),
-					})
+			// A null blockers is not "none": the server's list is never null, and "none" would be a false all-clear.
+			bl := it.Blockers
+			if bl == nil {
+				return dto, exitcode.Newf(exitcode.Error, "the server returned a malformed answer: a started project without its blockers; nothing was printed")
+			}
+			if bl.Total == 0 && len(bl.Entries) > 0 {
+				return dto, exitcode.Newf(exitcode.Error, "the server returned a malformed answer: blockers with a total of 0 beside %d entries; nothing was printed", len(bl.Entries))
+			}
+			blockers := &metricsBlockersDTO{Total: bl.Total, Truncated: bl.Truncated, Entries: []metricsBlockerDTO{}}
+			for _, e := range bl.Entries {
+				if e == nil || e.Blocked == nil || e.Blocker == nil {
+					return dto, exitcode.Newf(exitcode.Error, "the server returned a malformed answer: a blocker entry without both tasks; nothing was printed")
 				}
+				blockers.Entries = append(blockers.Entries, metricsBlockerDTO{
+					Blocked: taskRefFromGen(e.Blocked.TeamMetricsTaskRefFields),
+					Blocker: taskRefFromGen(e.Blocker.TeamMetricsTaskRefFields),
+				})
 			}
 			row.Blockers = blockers
 		}
@@ -210,7 +218,7 @@ func metricsAge(seconds int) string {
 	if h > 0 {
 		parts = append(parts, fmt.Sprintf("%dh", h))
 	}
-	if m > 0 && d == 0 {
+	if m > 0 {
 		parts = append(parts, fmt.Sprintf("%dm", m))
 	}
 	return strings.Join(parts, " ")
