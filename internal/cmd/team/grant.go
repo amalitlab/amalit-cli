@@ -104,7 +104,7 @@ grants held by this worker's role agent in its own App while it is installed and
 licensed (every state). Grants held by another worker's, a person's or an App's
 are not listed.
 
-` + workerGrantFieldsHelp + "\n\n" + describedViewHelp + `
+` + workerGrantFieldsHelp + "\n\n" + describedTableHelp + `
 
 Text mode prints a table with one column per field (ID, ACTION, VALUES, HOLDER
 KIND, HOLDER ID, STARTS, EXPIRES, MAX USES, USE COUNT, REASON, CREATED,

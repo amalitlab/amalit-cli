@@ -306,7 +306,7 @@ pending, active, spent, expired, revoked, withdrawn and holder gone. ('amalit te
 grant list' is different: it reads the bound worker's own grants.) <app> is an
 App ref (hrn:app:<root>:<slug>, <root>:<slug> or an id).
 
-` + managerGrantFieldsHelp + "\n\n" + describedViewHelp + `
+` + managerGrantFieldsHelp + "\n\n" + describedTableHelp + `
 
 Text mode prints a table with one column per field, in the server's order (newest
 first), and a "total/offset/limit" line. --limit 0 prints only the total count;

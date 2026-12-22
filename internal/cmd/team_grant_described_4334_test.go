@@ -3,7 +3,6 @@ package cmd
 import (
 	"errors"
 	"io"
-	"os"
 	"strings"
 	"testing"
 
@@ -113,9 +112,9 @@ func TestDescribedActFileReadBounds4334(t *testing.T) {
 		}
 	})
 	t.Run("a directory", func(t *testing.T) {
-		calls, _, err := runStdin4244(t, createOK4334, "", createDescribed4244("--act-file", os.TempDir())...)
-		if got := codeOf4334(t, err); got != exitcode.Usage || !strings.Contains(err.Error(), "--act-file") {
-			t.Fatalf("exit %d (%v), want 2", got, err)
+		calls, _, err := runStdin4244(t, createOK4334, "", createDescribed4244("--act-file", t.TempDir())...)
+		if got := codeOf4334(t, err); got != exitcode.Usage || !strings.Contains(err.Error(), "is a directory") {
+			t.Fatalf("exit %d (%v), want 2, naming the directory", got, err)
 		}
 		if len(*calls) != 0 {
 			t.Fatalf("sent %v", *calls)
@@ -135,8 +134,8 @@ func TestDescribedActFileReadBounds4334(t *testing.T) {
 // --values - is not standard input: it is refused, naming the flag, and nothing is sent.
 func TestDescribedValuesDashIsRefusedByName4334(t *testing.T) {
 	calls, _, err := runStdin4244(t, createOK4334, `{"act":"x"}`, createDescribed4244("--values", "-")...)
-	if got := codeOf4334(t, err); got != exitcode.Usage || !strings.Contains(err.Error(), "--values") {
-		t.Fatalf("exit %d (%v), want 2 naming --values", got, err)
+	if got := codeOf4334(t, err); got != exitcode.Usage || !strings.Contains(err.Error(), "--values") || strings.Contains(err.Error(), "--act-file") {
+		t.Fatalf("exit %d (%v), want 2 about --values (not --act-file)", got, err)
 	}
 	if len(*calls) != 0 {
 		t.Fatalf("sent %v", *calls)
@@ -178,6 +177,14 @@ func TestOrdinaryGrantHasNoNoteOnAnyView4334(t *testing.T) {
 			_, out, _, err := runManage1846(t, map[string]string{"TeamCreateGrant": `{"data":{"createGrant":` + manager + `}}`}, createArgs1846()...)
 			return out, err
 		}},
+		{"revoke", func(t *testing.T) (string, error) {
+			_, out, _, err := runManage1846(t, map[string]string{"TeamRevokeGrant": `{"data":{"revokeGrant":` + manager + `}}`}, "team", "grant", "revoke", "g1")
+			return out, err
+		}},
+		{"withdraw", func(t *testing.T) (string, error) {
+			_, out, _, err := runManage1846(t, map[string]string{"TeamWithdrawGrant": `{"data":{"withdrawGrant":` + manager + `}}`}, "team", "grant", "withdraw", "g1")
+			return out, err
+		}},
 		{"request", func(t *testing.T) (string, error) {
 			_, out, _, err := runManage1846(t, map[string]string{"TeamCreateGrant": `{"data":{"createGrant":` + worker + `}}`}, "team", "grant", "request", "--action", "node.read", "--values", `["one"]`, "--reason", "need it", "--holder-id", "wkr1")
 			return out, err
@@ -195,27 +202,35 @@ func TestOrdinaryGrantHasNoNoteOnAnyView4334(t *testing.T) {
 	}
 }
 
-// Every command that prints a grant's words says in --help that act.described words are printed
-// whole and followed by a note.
-func TestGrantHelpSaysDescribedWordsAreFollowedByANote4334(t *testing.T) {
-	const line = "act.described words are printed whole and followed by a note"
-	for _, argv := range [][]string{
-		{"team", "grant", "get", "--help"},
-		{"team", "grant", "list", "--help"},
-		{"team", "grant", "app-list", "--help"},
-		{"team", "grant", "revoke", "--help"},
-		{"team", "grant", "withdraw", "--help"},
+// Every command that prints a grant says so in --help: the single-grant views print act.described
+// words whole and followed by a note, the tables may cut them and are followed by one note.
+func TestGrantHelpSaysWhatItDoesWithDescribedWords4334(t *testing.T) {
+	const whole = "act.described words are printed whole and followed by a note"
+	const table = "A table may cut act.described words and is followed by one note"
+	for _, tc := range []struct {
+		argv []string
+		want string
+		not  string
+	}{
+		{[]string{"team", "grant", "get", "--help"}, whole, table},
+		{[]string{"team", "grant", "revoke", "--help"}, whole, table},
+		{[]string{"team", "grant", "withdraw", "--help"}, whole, table},
+		{[]string{"team", "grant", "list", "--help"}, table, whole},
+		{[]string{"team", "grant", "app-list", "--help"}, table, whole},
 	} {
-		t.Run(strings.Join(argv[:len(argv)-1], " "), func(t *testing.T) {
+		t.Run(strings.Join(tc.argv[:len(tc.argv)-1], " "), func(t *testing.T) {
 			f, out := testFactory(t)
 			root := NewRootCmd(f)
-			root.SetArgs(argv)
+			root.SetArgs(tc.argv)
 			if err := root.Execute(); err != nil {
 				t.Fatal(err)
 			}
 			help := strings.Join(strings.Fields(out.String()), " ")
-			if !strings.Contains(help, line) {
-				t.Errorf("help lacks %q:\n%s", line, out.String())
+			if !strings.Contains(help, tc.want) {
+				t.Errorf("help lacks %q:\n%s", tc.want, out.String())
+			}
+			if strings.Contains(help, tc.not) {
+				t.Errorf("help says %q, which is wrong for this command", tc.not)
 			}
 		})
 	}

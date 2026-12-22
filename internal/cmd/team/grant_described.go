@@ -51,6 +51,9 @@ const describedNote = "note: act.described: Hadron does not enforce this act; th
 // describedViewHelp is the one line the commands that print a grant carry in --help.
 const describedViewHelp = "act.described words are printed whole and followed by a note that Hadron does not enforce the act; --json carries the words exactly."
 
+// describedTableHelp is the same line for the commands that print a table, which may cut the words.
+const describedTableHelp = "A table may cut act.described words and is followed by one note that Hadron does not enforce the act; 'get' prints them whole, --json carries them exactly."
+
 // writeDescribedNoteIfAny prints the not-enforced note once, after a table of grants, when any
 // of them is an act.described grant.
 func writeDescribedNoteIfAny[T any](w io.Writer, items []T, action func(T) string) error {
