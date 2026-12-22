@@ -90,8 +90,8 @@ func metricsFromFull(m *gen.TeamMetricsFullTeamMetrics) (metricsDTO, error) {
 			if bl == nil {
 				return dto, exitcode.Newf(exitcode.Error, "the server returned a malformed answer: a started project without its blockers; nothing was printed")
 			}
-			if bl.Total == 0 && len(bl.Entries) > 0 {
-				return dto, exitcode.Newf(exitcode.Error, "the server returned a malformed answer: blockers with a total of 0 beside %d entries; nothing was printed", len(bl.Entries))
+			if bl.Total < 0 || len(bl.Entries) > bl.Total {
+				return dto, exitcode.Newf(exitcode.Error, "the server returned a malformed answer: blockers with a total of %d beside %d entries; nothing was printed", bl.Total, len(bl.Entries))
 			}
 			blockers := &metricsBlockersDTO{Total: bl.Total, Truncated: bl.Truncated, Entries: []metricsBlockerDTO{}}
 			for _, e := range bl.Entries {

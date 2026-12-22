@@ -176,12 +176,13 @@ An App this caller cannot read is answered as a missing App (exit 4).
 a hidden report is null. A server without blockers, last activity and projects
 not started still gets the other reports: the text says those are not available
 and --json leaves the keys out (it never sends null for a field the server does
-not have, because null means not visible). That fallback is all or nothing and
-costs a second request: it is made only when the server rejects projects not
-started (with any of the other three fields), and then all three are left out.
-A server that has some of them and not the others is an error (exit 2 or 1),
-not a partial read. A blockers list the server leaves out, or sends with a total
-of 0 beside entries, is a malformed answer (exit 1, nothing printed), never "none".
+not have, because null means not visible). That fallback is all or nothing and costs a second request: it is made only
+when the server rejects projectsNotStarted, with or without the other two fields
+(blockers, lastActivityAt), and then all three are left out. A server that rejects
+blockers or lastActivityAt but accepts projectsNotStarted is not read partly: the
+command stops with exit 2 (the CLI and the server are out of sync). A blockers
+list the server leaves out, or sends with a total below its entries, is a
+malformed answer (exit 1, nothing printed), never "none".
 
 Exit codes: 0 read; 2 a bad flag, a window the server refuses, or a server
 that does not serve what the query selects — teamMetrics itself (one from

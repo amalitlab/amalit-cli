@@ -60,19 +60,19 @@ func malformed4213(t *testing.T, name, answer string) {
 	if err == nil || exitCodeFor(err) != exitcode.Error || !strings.Contains(err.Error(), "malformed answer") {
 		t.Errorf("%s: want exit 1 with the malformed-answer message, got %v", name, err)
 	}
-	if strings.Contains(out, "blockers: none") || strings.Contains(out, "Started projects") {
+	if out != "" {
 		t.Errorf("%s: nothing may be printed, least of all an all-clear:\n%s", name, out)
 	}
 	_, js, err := run3953(t, answer, "--json")
 	if err == nil || exitCodeFor(err) != exitcode.Error {
 		t.Errorf("%s --json: want exit 1, got %v", name, err)
 	}
-	if strings.Contains(js, `"entries"`) {
+	if js != "" {
 		t.Errorf("%s --json: nothing may be printed:\n%s", name, js)
 	}
 }
 
-// The P2: a null blockers is not "none" (a false all-clear).
+// A null blockers is not "none" (a false all-clear).
 func TestTeamMetricsNullBlockersIsMalformed4213(t *testing.T) {
 	malformed4213(t, "null blockers", populated4213(t, func(rows []any, _ map[string]any) {
 		rows[0].(map[string]any)["blockers"] = nil
@@ -83,6 +83,13 @@ func TestTeamMetricsNullBlockersIsMalformed4213(t *testing.T) {
 func TestTeamMetricsZeroTotalWithEntriesIsMalformed4213(t *testing.T) {
 	malformed4213(t, "total 0 with entries", populated4213(t, func(rows []any, _ map[string]any) {
 		rows[0].(map[string]any)["blockers"].(map[string]any)["total"] = 0
+	}))
+	malformed4213(t, "total 1 with 3 entries", populated4213(t, func(rows []any, _ map[string]any) {
+		rows[0].(map[string]any)["blockers"].(map[string]any)["total"] = 1
+	}))
+	malformed4213(t, "negative total", populated4213(t, func(rows []any, _ map[string]any) {
+		rows[0].(map[string]any)["blockers"].(map[string]any)["total"] = -1
+		rows[0].(map[string]any)["blockers"].(map[string]any)["entries"] = []any{}
 	}))
 }
 
@@ -182,6 +189,9 @@ func TestTeamMetricsProjectsVisibleNotStartedHidden4213(t *testing.T) {
 func TestTeamMetricsNamedAndProjectFieldsRejectedTogether4213(t *testing.T) {
 	both := strings.Replace(metricsBeforeProjectFields, `{"errors":[`,
 		`{"errors":[{"message":"Cannot query field \"named\" on type \"TeamMetricsCount\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},`, 1)
+	if both == metricsBeforeProjectFields {
+		t.Fatal("the fixture edit changed nothing")
+	}
 	r := metricsResponses1826(metricsFull)
 	r["TeamMetricsFull"] = both
 	r["TeamMetrics"] = `{"errors":[{"message":"Cannot query field \"named\" on type \"TeamMetricsCount\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
@@ -194,5 +204,37 @@ func TestTeamMetricsNamedAndProjectFieldsRejectedTogether4213(t *testing.T) {
 	}
 	if len(metricsCalls1826(calls)) != 1 {
 		t.Errorf("the older document is read once: %v", *calls)
+	}
+}
+
+// A server that rejects only SOME of the three fields is not read partly: the
+// fallback needs projectsNotStarted among the rejections, so the other shapes
+// are an error, and the older document is never read (all or nothing).
+func TestTeamMetricsPartialRejectionIsAnErrorNotAPartialRead4213(t *testing.T) {
+	reject := func(field, typ string) string {
+		return `{"errors":[{"message":"Cannot query field \"` + field + `\" on type \"` + typ + `\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+	}
+	for name, resp := range map[string]string{
+		"only blockers":       reject("blockers", "TeamMetricsProjectRow"),
+		"only lastActivityAt": reject("lastActivityAt", "TeamMetricsProjectRow"),
+		"blockers and last activity, not projects not started": strings.Replace(reject("blockers", "TeamMetricsProjectRow"), `{"errors":[`,
+			`{"errors":[`+strings.TrimSuffix(strings.TrimPrefix(reject("lastActivityAt", "TeamMetricsProjectRow"), `{"errors":[`), `]}`)+`,`, 1),
+	} {
+		r := metricsResponses1826(metricsFull)
+		r["TeamMetricsFull"] = resp
+		calls, out, err := runTeamTask(t, r, "team", "metrics")
+		if err == nil || exitCodeFor(err) != exitcode.Usage {
+			t.Errorf("%s: want exit 2 (the CLI and the server are out of sync), got %v\n%s", name, err, out)
+		}
+		if len(metricsCalls1826(calls)) != 0 {
+			t.Errorf("%s: the older document must not be read: %v", name, *calls)
+		}
+	}
+	// Only projectsNotStarted rejected (the others exist): the fallback is made, once.
+	r := metricsResponses1826(metricsFull)
+	r["TeamMetricsFull"] = reject("projectsNotStarted", "TeamMetrics")
+	calls, out, err := runTeamTask(t, r, "team", "metrics")
+	if err != nil || len(metricsCalls1826(calls)) != 1 || !strings.Contains(out, "not available from this server") {
+		t.Errorf("projectsNotStarted alone falls back once: err=%v calls=%v\n%s", err, *calls, out)
 	}
 }
