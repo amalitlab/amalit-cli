@@ -4444,8 +4444,10 @@ func sessionWorkerCell(s sessionDTO, label func(string) string, fallback idFallb
 // only. After a failure that will repeat (rejected credentials, an unavailable server) it makes no further lookups:
 // every later agent prints its raw id, readable or not (cli#4284). Called only from a human render, never for --json
 // (the PR #504 rule). The one warning names the FIRST failure kind: a "request failed" followed by rejected
-// credentials stops the table without a second warning. "Server unavailable" covers 5xx and a transport failure, so a
-// single faulting answer also stops the table; both are the issue's rule, not an accident (cli#4284).
+// credentials stops the table without a second warning. "Server unavailable" covers a dropped connection and a 5xx
+// answered with no GraphQL error body (TestSessionListAgentLookupFailureWarnsWithItsKindOnly4271 pins 500 and 503);
+// a 5xx that carries a GraphQL error body is "request failed" and does not stop the table. So one plain faulting
+// answer also stops the table; that is the issue's rule, not an accident (cli#4284).
 func sessionAgentLabeller(ctx context.Context, client graphql.Client, warn io.Writer) func(string) string {
 	warned, stopped := false, false
 	return holderLabeller(func(id string) string {

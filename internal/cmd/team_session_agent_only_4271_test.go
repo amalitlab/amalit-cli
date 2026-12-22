@@ -178,7 +178,12 @@ func TestSessionListAgentLookupFailureWarnsWithItsKindOnly4271(t *testing.T) {
 		// A bare HTTP status has no typed answer from the server (cli#4284): a 403 shows nothing about the agent and
 		// warns; a 404 maps to not-found and stays silent, as it does today.
 		"a bare 403": {label4271{403, `forbidden`}, "request failed"},
-		"a bare 404": {label4271{404, `not here`}, ""},
+		// A 5xx with no GraphQL error body is "server unavailable" (and stops the table); one that carries a GraphQL
+		// error body is "request failed" (cli#4284: the comment on sessionAgentLabeller says which).
+		"a plain 500":       {label4271{500, `x`}, "server unavailable"},
+		"a plain 503":       {label4271{503, `x`}, "server unavailable"},
+		"a 500 with errors": {label4271{500, `{"errors":[{"message":"boom"}]}`}, "request failed"},
+		"a bare 404":        {label4271{404, `not here`}, ""},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
