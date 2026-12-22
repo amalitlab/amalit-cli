@@ -589,3 +589,22 @@ func TestAppPiiReviewersNullNameIsNullInJSONAndDashInText4074(t *testing.T) {
 		t.Fatalf("text table must show - for a null name: %v %s", err, text)
 	}
 }
+
+// cli#4342 (cor:api:020): `app pii set` help says a TOOL entry names a tool by either prefix, while the old names are
+// accepted, not that it must be an exact name.
+func TestPiiSetHelpSaysTheToolPrefixesAreOne4342(t *testing.T) {
+	f, _ := testFactory(t)
+	c, _, err := NewRootCmd(f).Find([]string{"app", "pii", "set"})
+	if err != nil || c == nil {
+		t.Fatal(err)
+	}
+	long := strings.Join(strings.Fields(c.Long), " ")
+	if strings.Contains(long, "exact tool name") {
+		t.Errorf("a hadron_ and an amalit_ name are one tool, not an exact name: %q", long)
+	}
+	for _, want := range []string{"hadron_", "amalit_", "while the old names are accepted"} {
+		if !strings.Contains(long, want) {
+			t.Errorf("help is missing %q: %q", want, long)
+		}
+	}
+}
