@@ -4486,8 +4486,7 @@ withheld or deleted. The URN is read from `Worker.agent.urn`, never composed.
   infer from who asked. The command is a read sent as the person, never as a worker
   session. The text line follows the flag: `organizations: none` where the list was
   shown and is empty, `organizations: not shown to you` where it was withheld (never a
-  dash, which
-  elsewhere on the same output means an absent field). **A server without the flag**
+  dash, which elsewhere on the same output means an absent field). **A server without the flag**
   (older than hadron-server#7504) is read as before: the command falls back to the old
   inference (`[]` means "has none" only when `id` is the caller's own or the caller holds
   ADMIN/OWNER and the request is no impersonation), and `organizationMembershipsWithheld`
