@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -260,7 +261,7 @@ func TestTaskCreateDryRunNoMatchText4268(t *testing.T) {
 	if len(lines) < 3 || !reflect.DeepEqual(lines[:3], want) {
 		t.Fatalf("head lines = %q, want %q", lines, want)
 	}
-	for _, w := range []string{"to get a match, change what the out: lines name", "out: Georgia: taken by task 1", "out: Ivo: HOLDS_TASK (it already holds a task)"} {
+	for _, w := range []string{"to get a match, see the out: lines for why", "out: Georgia: taken by task 1", "out: Ivo: HOLDS_TASK (it already holds a task)"} {
 		if !strings.Contains(out, w) {
 			t.Errorf("text lacks %q:\n%s", w, out)
 		}
@@ -512,5 +513,60 @@ func TestTaskCreateDryRunOldServerWithASuggestion4268(t *testing.T) {
 	_, _, err := runTeamTask(t, r, "team", "task", "create", "x", "--dry-run")
 	if exitCodeFor(err) != 2 || !strings.Contains(errText(err), "newer server") || !strings.Contains(errText(err), "nothing was created") {
 		t.Fatalf("err=%v exit=%d", err, exitCodeFor(err))
+	}
+}
+
+const dryRunNoPick4315 = `{"position":%d,"named":false,"failureReason":"NO_ROLE","pick":null,"candidates":[]}`
+
+func noPickPreview4315(n int) string {
+	items := make([]string, n)
+	for i := range items {
+		items[i] = fmt.Sprintf(dryRunNoPick4315, i+1)
+	}
+	return `{"data":{"previewAgentTaskMatch":{"takenAt":"t","refusal":null,"items":[` + strings.Join(items, ",") + `]}}}`
+}
+
+// A backlog task with no pick is not "unassigned for the automatic match": the
+// backlog note wins over the no-pick note (cli#4315 item 1; cor:agt:060:10).
+func TestTaskCreateDryRunBacklogNoPickSaysBacklog4315(t *testing.T) {
+	r := dryRunResponses3820()
+	r["AgentTaskMatchPreview"] = noPickPreview4315(1)
+	_, out, err := runTeamTask(t, r, "team", "task", "create", "x", "--status", "backlog", "--dry-run")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "a backlog task is not matched until it is made ready") || strings.Contains(out, "unassigned for the automatic match") {
+		t.Errorf("backlog with no pick:\n%s", out)
+	}
+}
+
+// Every task unmatched and none asked to match: the without --match note prints once
+// for the batch; when the tasks differ each keeps its own (cli#4315 item 2).
+func TestTaskCreateDryRunBatchNoteOncePerBatch4315(t *testing.T) {
+	const note = "without --match (match: true) a real create leaves this unassigned for the automatic match"
+	const batchNote = "without --match (match: true) a real create leaves these tasks unassigned for the automatic match"
+	r := dryRunResponses3820()
+	r["AgentTaskMatchPreview"] = noPickPreview4315(3)
+	p := writeBatch1565(t, `[{"task":{"title":"a"}},{"task":{"title":"b"}},{"task":{"title":"c"}}]`)
+	_, out, err := runTeamTask(t, r, "team", "task", "create", "--batch-file", p, "--dry-run")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(out, batchNote); n != 1 || strings.Contains(out, note) {
+		t.Errorf("batch note printed %d times, want once and no per-task note:\n%s", n, out)
+	}
+
+	// Differing tasks: one asks for a match, one is backlog; the unmatched one keeps its note.
+	r["AgentTaskMatchPreview"] = noPickPreview4315(3)
+	p = writeBatch1565(t, `[{"task":{"title":"a"}},{"task":{"title":"b","status":"BACKLOG"}},{"task":{"title":"c"}}]`)
+	_, out, err = runTeamTask(t, r, "team", "task", "create", "--batch-file", p, "--dry-run")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(out, note); n != 2 {
+		t.Errorf("differing batch: note printed %d times, want 2 (one per unmatched task):\n%s", n, out)
+	}
+	if !strings.Contains(out, "a backlog task is not matched until it is made ready") {
+		t.Errorf("backlog note lost:\n%s", out)
 	}
 }

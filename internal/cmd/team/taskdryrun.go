@@ -216,6 +216,14 @@ func writeDryRunText(w io.Writer, dto taskDryRunDTO) error {
 		return err
 	}
 	many := len(dto.Items) > 1
+	// Every task unmatched, none asked to match, none named or backlog: the same
+	// "without --match" note would repeat per task, so say it once for the batch.
+	batchNote := many
+	for _, it := range dto.Items {
+		if it.Named || it.MatchRequested || it.backlog || it.Pick != nil {
+			batchNote = false
+		}
+	}
 	for _, it := range dto.Items {
 		var head string
 		switch {
@@ -246,13 +254,13 @@ func writeDryRunText(w io.Writer, dto taskDryRunDTO) error {
 		if it.Pick == nil && !it.Named {
 			hint := "loosen the task's requirements"
 			if slices.ContainsFunc(it.Candidates, func(c dryRunCandidateDTO) bool { return !c.Eligible }) {
-				hint = "change what the out: lines name"
+				hint = "see the out: lines for why"
 			}
 			if _, err := fmt.Fprintf(w, "   to get a match, %s\n", hint); err != nil {
 				return err
 			}
 		}
-		if !it.Named && !it.MatchRequested {
+		if !it.Named && !it.MatchRequested && !batchNote {
 			note := "without --match (match: true) this stays unassigned; the pick is the automatic match's"
 			switch {
 			case it.backlog:
@@ -295,6 +303,11 @@ func writeDryRunText(w io.Writer, dto taskDryRunDTO) error {
 			if _, err := fmt.Fprintf(w, "   eligible, ranked after the pick: %s\n", strings.Join(eligible, ", ")); err != nil {
 				return err
 			}
+		}
+	}
+	if batchNote {
+		if _, err := fmt.Fprintln(w, "without --match (match: true) a real create leaves these tasks unassigned for the automatic match"); err != nil {
+			return err
 		}
 	}
 	if dto.Refusal != nil {
