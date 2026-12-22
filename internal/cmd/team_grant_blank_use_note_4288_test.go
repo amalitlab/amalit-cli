@@ -89,8 +89,8 @@ func TestBlankUseNoteAlreadyBlankedIsASuccess4288(t *testing.T) {
 func TestBlankUseNoteRefusals4288(t *testing.T) {
 	notManager, _, _, err := blank4288(t, gqlRefusal1846("GRANT_NOT_MANAGER"), "ev1")
 	_ = notManager
-	if exitcode.FromError(err) != exitcode.Forbidden {
-		t.Fatalf("GRANT_NOT_MANAGER exit %d (%v), want 8", exitcode.FromError(err), err)
+	if exitCodeFor(err) != exitcode.Forbidden {
+		t.Fatalf("GRANT_NOT_MANAGER exit %d (%v), want 8", exitCodeFor(err), err)
 	}
 	for _, guess := range []string{"does not exist", "not a use", "another App"} {
 		if strings.Contains(err.Error(), guess) {
@@ -98,16 +98,16 @@ func TestBlankUseNoteRefusals4288(t *testing.T) {
 		}
 	}
 	_, _, _, err = blank4288(t, gqlRefusal1846("GRANT_USE_HAS_NO_NOTE"), "ev1")
-	if exitcode.FromError(err) != exitcode.GrantUseHasNoNote || exitcode.GrantUseHasNoNote == exitcode.Forbidden {
-		t.Fatalf("GRANT_USE_HAS_NO_NOTE exit %d (%v), want its own code", exitcode.FromError(err), err)
+	if exitCodeFor(err) != exitcode.GrantUseHasNoNote || exitcode.GrantUseHasNoNote == exitcode.Forbidden {
+		t.Fatalf("GRANT_USE_HAS_NO_NOTE exit %d (%v), want its own code", exitCodeFor(err), err)
 	}
 }
 
 func TestBlankUseNoteUsage4288(t *testing.T) {
 	for name, argv := range map[string][]string{"none": {}, "blank": {" "}, "two": {"a", "b"}} {
 		calls, _, _, err := blank4288(t, `{"data":{}}`, argv...)
-		if exitcode.FromError(err) != exitcode.Usage || len(*calls) != 0 {
-			t.Errorf("%s: exit %d, %d requests", name, exitcode.FromError(err), len(*calls))
+		if exitCodeFor(err) != exitcode.Usage || len(*calls) != 0 {
+			t.Errorf("%s: exit %d, %d requests", name, exitCodeFor(err), len(*calls))
 		}
 	}
 }

@@ -125745,6 +125745,335 @@ func (v *TeamAvailabilityTeamAvailabilityWorkersWorkerAvailabilityWorkerAgentTas
 	return &retval, nil
 }
 
+// TeamBlankGrantUseNoteBlankGrantUseNoteGrant includes the requested fields of the GraphQL type Grant.
+// The GraphQL type's documentation follows.
+//
+// A grant (#3789, hrn:node:hadronmemory.com:specs:cor:acl:140:05): ids and scalars only, so no other entity's field resolvers are reachable
+// through it. Its stored facts as stored, and allows and state, which are computed (#4173).
+type TeamBlankGrantUseNoteBlankGrantUseNoteGrant struct {
+	GrantManagerFields `json:"-"`
+	// #6518 (hrn:node:hadronmemory.com:specs:cor:acl:140:03, QHA answer A) — the grant's recorded uses and their notes, newest first, paged (default 20, at most 200). USE events only. Read by the grant's holder, on its own grants (grant, grants, myGrants), and by whoever manages the App and may read its content (appGrants) (hrn:node:hadronmemory.com:specs:cor:acl:140:05). A note is the App's content (#1734, hrn:node:hadronmemory.com:specs:cor:dmo:050:12): a platform admin who manages a person's App by the platform role alone lists its grants but no uses. Any other surface that hands back the grant, such as revokeGrant to an issuer who does not manage the App, lists no uses.
+	Uses *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPage `json:"uses"`
+}
+
+// GetUses returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.Uses, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetUses() *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPage {
+	return v.Uses
+}
+
+// GetId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.Id, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetId() string { return v.GrantManagerFields.Id }
+
+// GetAppId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.AppId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetAppId() string {
+	return v.GrantManagerFields.AppId
+}
+
+// GetAction returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.Action, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetAction() string {
+	return v.GrantManagerFields.Action
+}
+
+// GetValues returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.Values, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetValues() *json.RawMessage {
+	return v.GrantManagerFields.Values
+}
+
+// GetHolderKind returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.HolderKind, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetHolderKind() GrantHolderKind {
+	return v.GrantManagerFields.HolderKind
+}
+
+// GetHolderId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.HolderId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetHolderId() string {
+	return v.GrantManagerFields.HolderId
+}
+
+// GetIssuerUserId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.IssuerUserId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetIssuerUserId() *string {
+	return v.GrantManagerFields.IssuerUserId
+}
+
+// GetRequestedByUserId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.RequestedByUserId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetRequestedByUserId() *string {
+	return v.GrantManagerFields.RequestedByUserId
+}
+
+// GetRequestedByWorkerId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.RequestedByWorkerId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetRequestedByWorkerId() *string {
+	return v.GrantManagerFields.RequestedByWorkerId
+}
+
+// GetRequestedBySessionId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.RequestedBySessionId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetRequestedBySessionId() *string {
+	return v.GrantManagerFields.RequestedBySessionId
+}
+
+// GetRequestedByAgentId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.RequestedByAgentId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetRequestedByAgentId() *string {
+	return v.GrantManagerFields.RequestedByAgentId
+}
+
+// GetStartsAt returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.StartsAt, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetStartsAt() *string {
+	return v.GrantManagerFields.StartsAt
+}
+
+// GetExpiresAt returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.ExpiresAt, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetExpiresAt() *string {
+	return v.GrantManagerFields.ExpiresAt
+}
+
+// GetMaxUses returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.MaxUses, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetMaxUses() *int {
+	return v.GrantManagerFields.MaxUses
+}
+
+// GetUseCount returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.UseCount, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetUseCount() int {
+	return v.GrantManagerFields.UseCount
+}
+
+// GetReason returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.Reason, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetReason() string {
+	return v.GrantManagerFields.Reason
+}
+
+// GetCreatedAt returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.CreatedAt, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetCreatedAt() string {
+	return v.GrantManagerFields.CreatedAt
+}
+
+// GetActivatedAt returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.ActivatedAt, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetActivatedAt() *string {
+	return v.GrantManagerFields.ActivatedAt
+}
+
+// GetRevokedAt returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.RevokedAt, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetRevokedAt() *string {
+	return v.GrantManagerFields.RevokedAt
+}
+
+// GetRevokedByUserId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.RevokedByUserId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetRevokedByUserId() *string {
+	return v.GrantManagerFields.RevokedByUserId
+}
+
+// GetHolderDepartedAt returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.HolderDepartedAt, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetHolderDepartedAt() *string {
+	return v.GrantManagerFields.HolderDepartedAt
+}
+
+// GetAllows returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.Allows, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetAllows() bool {
+	return v.GrantManagerFields.Allows
+}
+
+// GetState returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.State, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetState() GrantState {
+	return v.GrantManagerFields.State
+}
+
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamBlankGrantUseNoteBlankGrantUseNoteGrant
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamBlankGrantUseNoteBlankGrantUseNoteGrant = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.GrantManagerFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamBlankGrantUseNoteBlankGrantUseNoteGrant struct {
+	Uses *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPage `json:"uses"`
+
+	Id string `json:"id"`
+
+	AppId string `json:"appId"`
+
+	Action string `json:"action"`
+
+	Values *json.RawMessage `json:"values"`
+
+	HolderKind GrantHolderKind `json:"holderKind"`
+
+	HolderId string `json:"holderId"`
+
+	IssuerUserId *string `json:"issuerUserId"`
+
+	RequestedByUserId *string `json:"requestedByUserId"`
+
+	RequestedByWorkerId *string `json:"requestedByWorkerId"`
+
+	RequestedBySessionId *string `json:"requestedBySessionId"`
+
+	RequestedByAgentId *string `json:"requestedByAgentId"`
+
+	StartsAt *string `json:"startsAt"`
+
+	ExpiresAt *string `json:"expiresAt"`
+
+	MaxUses *int `json:"maxUses"`
+
+	UseCount int `json:"useCount"`
+
+	Reason string `json:"reason"`
+
+	CreatedAt string `json:"createdAt"`
+
+	ActivatedAt *string `json:"activatedAt"`
+
+	RevokedAt *string `json:"revokedAt"`
+
+	RevokedByUserId *string `json:"revokedByUserId"`
+
+	HolderDepartedAt *string `json:"holderDepartedAt"`
+
+	Allows bool `json:"allows"`
+
+	State GrantState `json:"state"`
+}
+
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) __premarshalJSON() (*__premarshalTeamBlankGrantUseNoteBlankGrantUseNoteGrant, error) {
+	var retval __premarshalTeamBlankGrantUseNoteBlankGrantUseNoteGrant
+
+	retval.Uses = v.Uses
+	retval.Id = v.GrantManagerFields.Id
+	retval.AppId = v.GrantManagerFields.AppId
+	retval.Action = v.GrantManagerFields.Action
+	retval.Values = v.GrantManagerFields.Values
+	retval.HolderKind = v.GrantManagerFields.HolderKind
+	retval.HolderId = v.GrantManagerFields.HolderId
+	retval.IssuerUserId = v.GrantManagerFields.IssuerUserId
+	retval.RequestedByUserId = v.GrantManagerFields.RequestedByUserId
+	retval.RequestedByWorkerId = v.GrantManagerFields.RequestedByWorkerId
+	retval.RequestedBySessionId = v.GrantManagerFields.RequestedBySessionId
+	retval.RequestedByAgentId = v.GrantManagerFields.RequestedByAgentId
+	retval.StartsAt = v.GrantManagerFields.StartsAt
+	retval.ExpiresAt = v.GrantManagerFields.ExpiresAt
+	retval.MaxUses = v.GrantManagerFields.MaxUses
+	retval.UseCount = v.GrantManagerFields.UseCount
+	retval.Reason = v.GrantManagerFields.Reason
+	retval.CreatedAt = v.GrantManagerFields.CreatedAt
+	retval.ActivatedAt = v.GrantManagerFields.ActivatedAt
+	retval.RevokedAt = v.GrantManagerFields.RevokedAt
+	retval.RevokedByUserId = v.GrantManagerFields.RevokedByUserId
+	retval.HolderDepartedAt = v.GrantManagerFields.HolderDepartedAt
+	retval.Allows = v.GrantManagerFields.Allows
+	retval.State = v.GrantManagerFields.State
+	return &retval, nil
+}
+
+// TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPage includes the requested fields of the GraphQL type GrantUsesPage.
+type TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPage struct {
+	Total int                                                                          `json:"total"`
+	Items []*TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse `json:"items"`
+}
+
+// GetTotal returns TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPage.Total, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPage) GetTotal() int { return v.Total }
+
+// GetItems returns TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPage.Items, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPage) GetItems() []*TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse {
+	return v.Items
+}
+
+// TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse includes the requested fields of the GraphQL type GrantUse.
+// The GraphQL type's documentation follows.
+//
+// #6518 (hrn:node:hadronmemory.com:specs:cor:acl:140:03) — one recorded use of a grant, scalars only.
+type TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse struct {
+	// The USE event's id: what blankGrantUseNote takes.
+	Id string `json:"id"`
+	// When the use was recorded (database clock).
+	At string `json:"at"`
+	// The note the worker gave when it recorded the use, never a secret. Null for a use recorded without one, and for a blanked one: detailBlankedAt tells them apart.
+	Detail *string `json:"detail"`
+	// #6518 (QHL answer A): when whoever manages the App blanked the note; null when it never was.
+	DetailBlankedAt *string `json:"detailBlankedAt"`
+	// #6518 (QHL answer A): who blanked the note, as a user id. Only the App's manager reads it; every other reader answers null. It names the account that blanked, even after that account is merged into another (event history is sealed); it reads null only once that account is erased.
+	DetailBlankedByUserId *string `json:"detailBlankedByUserId"`
+	RunId                 *string `json:"runId"`
+	SessionId             *string `json:"sessionId"`
+	WorkerId              *string `json:"workerId"`
+}
+
+// GetId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse.Id, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse) GetId() string {
+	return v.Id
+}
+
+// GetAt returns TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse.At, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse) GetAt() string {
+	return v.At
+}
+
+// GetDetail returns TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse.Detail, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse) GetDetail() *string {
+	return v.Detail
+}
+
+// GetDetailBlankedAt returns TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse.DetailBlankedAt, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse) GetDetailBlankedAt() *string {
+	return v.DetailBlankedAt
+}
+
+// GetDetailBlankedByUserId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse.DetailBlankedByUserId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse) GetDetailBlankedByUserId() *string {
+	return v.DetailBlankedByUserId
+}
+
+// GetRunId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse.RunId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse) GetRunId() *string {
+	return v.RunId
+}
+
+// GetSessionId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse.SessionId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse) GetSessionId() *string {
+	return v.SessionId
+}
+
+// GetWorkerId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse.WorkerId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse) GetWorkerId() *string {
+	return v.WorkerId
+}
+
+// TeamBlankGrantUseNoteResponse is returned by TeamBlankGrantUseNote on success.
+type TeamBlankGrantUseNoteResponse struct {
+	// #6518 (hrn:node:hadronmemory.com:specs:cor:acl:140:03, "The Note On A Recorded Use"; QHB and QHM answer A) — blank the note on one recorded use, for a secret written into it by mistake. Only a person acting as themselves who manages the grant's App and may read its content (a platform admin by the platform role alone may not on a person's App, #1734; not the holder, the requester, the issuer, a worker session, a run, an App key or an impersonated session), for a grant in any state, also while the App is uninstalled (not deleted), as revokeGrant's manager arm. The note becomes null and the same use records when and by whom (Grant.uses: detailBlankedAt, and detailBlankedByUserId for managers); the use, its time and the grant's use count stay as they were, and it still counts against the grant's limit. It is the one change ever made to a grant's use history.
+	//
+	// Blanking does not reach database backups already taken: a secret that was in a note must still be rotated. Returns the grant as its manager reads it. Refusals, writing nothing: GRANT_NOT_MANAGER for every caller who may not blank and for an unknown event, another App's event or an event that is not a use (one answer for all, as revokeGrant gives); then, for the manager only, GRANT_USE_HAS_NO_NOTE (the use was recorded without a note). A use already blanked is returned as it is: the first blanking stands, with no second stamp.
+	BlankGrantUseNote *TeamBlankGrantUseNoteBlankGrantUseNoteGrant `json:"blankGrantUseNote"`
+}
+
+// GetBlankGrantUseNote returns TeamBlankGrantUseNoteResponse.BlankGrantUseNote, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteResponse) GetBlankGrantUseNote() *TeamBlankGrantUseNoteBlankGrantUseNoteGrant {
+	return v.BlankGrantUseNote
+}
+
 // TeamChannelLocationApp includes the requested fields of the GraphQL type App.
 // The GraphQL type's documentation follows.
 //
@@ -174498,6 +174827,14 @@ type __TeamAvailabilityInput struct {
 
 // GetAppRef returns __TeamAvailabilityInput.AppRef, and is useful for accessing the field via an interface.
 func (v *__TeamAvailabilityInput) GetAppRef() string { return v.AppRef }
+
+// __TeamBlankGrantUseNoteInput is used internally by genqlient
+type __TeamBlankGrantUseNoteInput struct {
+	EventId string `json:"eventId"`
+}
+
+// GetEventId returns __TeamBlankGrantUseNoteInput.EventId, and is useful for accessing the field via an interface.
+func (v *__TeamBlankGrantUseNoteInput) GetEventId() string { return v.EventId }
 
 // __TeamChannelLocationInput is used internally by genqlient
 type __TeamChannelLocationInput struct {
@@ -227687,6 +228024,84 @@ func TeamAvailability(
 	}
 
 	data_ = &TeamAvailabilityResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by TeamBlankGrantUseNote.
+const TeamBlankGrantUseNote_Operation = `
+mutation TeamBlankGrantUseNote ($eventId: ID!) {
+	blankGrantUseNote(eventId: $eventId) {
+		... GrantManagerFields
+		uses(limit: 200) {
+			total
+			items {
+				id
+				at
+				detail
+				detailBlankedAt
+				detailBlankedByUserId
+				runId
+				sessionId
+				workerId
+			}
+		}
+	}
+}
+fragment GrantManagerFields on Grant {
+	id
+	appId
+	action
+	values
+	holderKind
+	holderId
+	issuerUserId
+	requestedByUserId
+	requestedByWorkerId
+	requestedBySessionId
+	requestedByAgentId
+	startsAt
+	expiresAt
+	maxUses
+	useCount
+	reason
+	createdAt
+	activatedAt
+	revokedAt
+	revokedByUserId
+	holderDepartedAt
+	allows
+	state
+}
+`
+
+// cli#4288 (hadron-server#7536, cor:acl:140:03): whoever manages the App blanks
+// the note of one recorded use, by the USE event's id. The grant comes back as
+// its manager reads it, with the uses the manager may read (newest first); the
+// blanked use is among them with detail null and detailBlankedAt set. A use
+// already blanked comes back unchanged. The selection reads one page of 200 (the
+// server's cap), never a derived value.
+func TeamBlankGrantUseNote(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	eventId string,
+) (data_ *TeamBlankGrantUseNoteResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamBlankGrantUseNote",
+		Query:  TeamBlankGrantUseNote_Operation,
+		Variables: &__TeamBlankGrantUseNoteInput{
+			EventId: eventId,
+		},
+	}
+
+	data_ = &TeamBlankGrantUseNoteResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
