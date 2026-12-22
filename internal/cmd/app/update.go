@@ -242,12 +242,9 @@ before trying again.`,
 					return fail(exitcode.New(exitcode.Unavailable, fmt.Errorf("app update outcome unknown (sent once, not retried; read the App back before retrying): %w", err)))
 				}
 				mapped := api.MapError(err)
-				if exitcode.FromError(mapped) == exitcode.Unavailable {
-					return fail(exitcode.New(exitcode.Unavailable, fmt.Errorf("app update outcome unknown (sent once, not retried; read the App back before retrying): %w", mapped)))
-				}
-				if api.IsInternalFaultOnWrite(mapped) {
-					// cli#4300: an internal fault after a sent write is an unknown outcome too; exit 1 stays (#898).
-					return fail(exitcode.New(exitcode.Error, fmt.Errorf("app update outcome unknown (sent once, not retried; read the App back before retrying): %w", mapped)))
+				if api.IsUnknownOutcome(mapped) {
+					// cli#4300: an internal fault after a sent write is an unknown outcome too; its exit code (1, #898) stays.
+					return fail(exitcode.New(exitcode.FromError(mapped), api.KeepingCause(fmt.Errorf("app update outcome unknown (sent once, not retried; read the App back before retrying): %s", api.UnknownOutcomeCause(mapped)), mapped)))
 				}
 				return fail(mapped)
 			}

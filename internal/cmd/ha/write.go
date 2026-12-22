@@ -33,8 +33,8 @@ func readToken(io *output.IOStreams, source string, given bool) (string, error) 
 func writeError(err error, check, token string) error {
 	mapped := api.MapErrorKeepingCode(err)
 	// cli#4300: an internal fault after the sent write is the same unknown outcome (exit 1 kept).
-	if code := exitcode.FromError(mapped); code == exitcode.Unavailable || api.IsInternalFaultOnWrite(mapped) {
-		mapped = exitcode.New(code, fmt.Errorf("outcome unknown (sent once, not retried; run `%s` to see whether it applied before retrying): %w", check, mapped))
+	if api.IsUnknownOutcome(mapped) {
+		mapped = exitcode.New(exitcode.FromError(mapped), api.KeepingCause(fmt.Errorf("outcome unknown (sent once, not retried; run `%s` to see whether it applied before retrying): %s", check, api.UnknownOutcomeCause(mapped)), mapped))
 	}
 	if token == "" {
 		return mapped
