@@ -104,7 +104,7 @@ grants held by this worker's role agent in its own App while it is installed and
 licensed (every state). Grants held by another worker's, a person's or an App's
 are not listed.
 
-` + workerGrantFieldsHelp + `
+` + workerGrantFieldsHelp + "\n\n" + describedViewHelp + `
 
 Text mode prints a table with one column per field (ID, ACTION, VALUES, HOLDER
 KIND, HOLDER ID, STARTS, EXPIRES, MAX USES, USE COUNT, REASON, CREATED,
@@ -160,13 +160,7 @@ page (an unbound worktree is refused instead, see above).`, Example: "  amalit t
 			if _, e := fmt.Fprintf(w, "total: %d; offset: %d; limit: %d\n", dto.Total, offset, limit); e != nil {
 				return e
 			}
-			for _, g := range dto.Items {
-				if g.Action == describedAction {
-					_, e := io.WriteString(w, describedNote)
-					return e
-				}
-			}
-			return nil
+			return writeDescribedNoteIfAny(w, dto.Items, func(g workerGrantDTO) string { return g.Action })
 		})
 	}}
 	list.Flags().IntVar(&limit, "limit", 20, "page size, 0..200; 0 prints only the total count")
@@ -182,7 +176,7 @@ not visible here.
 
 ` + workerGrantAccess + `
 
-` + workerGrantFieldsHelp, Example: "  amalit team grant get <id> --json", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+` + workerGrantFieldsHelp + "\n\n" + describedViewHelp, Example: "  amalit team grant get <id> --json", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		ctx, client, err := workerGrantClient(cmd.Context(), f)
 		if err != nil {
 			return err
@@ -196,7 +190,7 @@ not visible here.
 		}
 		dto := workerGrantFrom(resp.Grant)
 		return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-			return writeGrantFields(w, workerGrantNames, dto.cells(), dto.Action)
+			return writeGrantFields(w, workerGrantNames, dto.cells(), workerGrantValuesAt, dto.Action)
 		})
 	}}
 	group.AddCommand(newCmdAppGrant(f, false), newCmdAppGrant(f, true), list, get, newCmdTeamGrantUse(f), newCmdTeamGrantRequest(f), newCmdTeamGrantCreate(f), newCmdTeamGrantAppList(f), newCmdTeamGrantAppWorkerList(f), newCmdTeamGrantRevoke(f), newCmdTeamGrantWithdraw(f), newCmdTeamGrantRequestSignature(f), newCmdTeamGrantRequestSelectionSignature(f), newCmdTeamGrantSigningRequest(f), newCmdTeamGrantActions(f), newCmdTeamGrantAction(f))
