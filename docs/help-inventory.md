@@ -553,15 +553,15 @@ section between the markers.
 | `team grant action` |  |  | y | #1054 | f7fa22807fbf |  | unread |  |
 | `team grant actions` |  |  | y | #1054 | 0e602cb7ee7c |  | unread |  |
 | `team grant add` |  |  | y | #1054 | cefa9e62b1c2 |  | unread |  |
-| `team grant app-list` |  |  | y | #1054 | 674c87d78b24 |  | unread |  |
+| `team grant app-list` |  |  | y | #1054 | ec8d126170c0 |  | unread |  |
 | `team grant app-worker-list` |  |  | y | #1054 | 81cdb33c8c44 |  | unread |  |
-| `team grant create` |  |  | y | #1054 | 8a66bd201b92 |  | unread |  |
-| `team grant get` |  |  | y | #1054 | 462d5148f54a |  | unread |  |
-| `team grant list` | ls |  | y | #1054 | eb8767f99ded |  | unread |  |
-| `team grant request` |  |  | y | #1054 | ff5ce9e9abb1 |  | unread |  |
+| `team grant create` |  |  | y | #1054 | 1aaf343de843 |  | unread |  |
+| `team grant get` |  |  | y | #1054 | 3e3b88d5e65f |  | unread |  |
+| `team grant list` | ls |  | y | #1054 | e9b9d423ad19 |  | unread |  |
+| `team grant request` |  |  | y | #1054 | bd7b483ec5a7 |  | unread |  |
 | `team grant request-selection-signature` |  |  | y | #1054 | a9668a19fe53 |  | unread |  |
 | `team grant request-signature` |  |  | y | #1054 | 0a85400ddff7 |  | unread |  |
-| `team grant revoke` |  |  | y | #1054 | 4898d1efc576 |  | unread |  |
+| `team grant revoke` |  |  | y | #1054 | 02eb281e28ea |  | unread |  |
 | `team grant rm` |  |  | y | #1054 | 5d3a2fef38cf |  | unread |  |
 | `team grant signing-request` |  |  | n | #1054 | ac9b615772b8 |  | unread |  |
 | `team grant signing-request get` |  |  | y | #1054 | 8eb27a389b0a |  | unread |  |
@@ -569,7 +569,7 @@ section between the markers.
 | `team grant signing-request withdraw` |  |  | y | #1054 | 9436b27c1832 |  | unread |  |
 | `team grant signing-request withdraw-selection` |  |  | y | #1054 | 22963798e750 |  | unread |  |
 | `team grant use` |  |  | y | #1054 | f50b9fc4024d |  | unread |  |
-| `team grant withdraw` |  |  | y | #1054 | b36d11473dee |  | unread |  |
+| `team grant withdraw` |  |  | y | #1054 | cd4924f249b8 |  | unread |  |
 | `team health` |  |  | n | #1054 | ff8c9246487a | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
 | `team health install` |  |  | y | #1054 | 31f3fcd476c1 |  | unread |  |
 | `team health status` |  |  | y | #1054 | 1eb54708a6c8 | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |

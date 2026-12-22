@@ -186,7 +186,7 @@ person.
 			if strings.TrimSpace(reason) == "" {
 				return exitcode.Newf(exitcode.Usage, "--reason is required")
 			}
-			raw, err := grantValuesArg(fl, f.IOStreams.In, action, values, actFile)
+			raw, err := grantValuesArg(fl, f.IOStreams.In, f.IOStreams.IsInputTerminal(), action, values, actFile)
 			if err != nil {
 				return err
 			}
@@ -241,7 +241,7 @@ person.
 				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "pending until a person signs it; next: amalit team grant request-signature %s\n", output.SafeCell(dto.ID))
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-				return writeGrantFields(w, workerGrantNames, dto.cells(), dto.Action)
+				return writeGrantFields(w, workerGrantNames, dto.cells(), workerGrantValuesAt, dto.Action)
 			})
 		},
 	}
