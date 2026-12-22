@@ -3,6 +3,7 @@ package cmd
 import (
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/cmd/agentic"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
@@ -409,6 +410,9 @@ func TestPasskeyConfirmationWithoutAnIDWordingPinned4210(t *testing.T) {
 			if err == nil {
 				t.Fatal("expected a refusal")
 			}
+			if got := exitCodeFor(err); got != exitcode.Usage {
+				t.Errorf("exit=%d want %d (a refusal with no request id)", got, exitcode.Usage)
+			}
 			text := err.Error()
 			if !strings.Contains(text, "signed in as themselves") {
 				t.Errorf("the sign-in guidance is gone: %q", text)
@@ -423,26 +427,33 @@ func TestPasskeyConfirmationWithoutAnIDWordingPinned4210(t *testing.T) {
 // cli#4210: the unavailable code inside a mixed envelope is refused as the generic error it is, not as the refusal:
 // not exit 8, no reason in the envelope, no ceremony keys.
 func TestPasskeyConfirmationUnavailableMixedEnvelopeExit4210(t *testing.T) {
-	d := confirmDoors3936[0]
-	answer := `{"errors":[{"message":"a","path":["createUserApiKey"],"extensions":{"code":"PASSKEY_CONFIRMATION_UNAVAILABLE","reason":"RUN"}},{"message":"b","path":["createUserApiKey"],"extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`
-	_, _, err := runDoor3936(t, answer, d.op, d.args, false)
-	if err == nil {
-		t.Fatal("expected an error")
-	}
-	if got := exitCodeFor(err); got != exitcode.Error {
-		t.Errorf("exit=%d want the generic %d", got, exitcode.Error)
-	}
-	env := renderJSON3315(t, err)
-	for _, k := range []string{"reason", "requestId", "ceremonyUrl"} {
-		if _, has := env[k]; has {
-			t.Errorf("a mixed envelope carries no %s: %v", k, env)
-		}
+	for _, d := range confirmDoors3936 {
+		t.Run(d.name, func(t *testing.T) {
+			answer := `{"errors":[{"message":"a","path":["` + d.field + `"],"extensions":{"code":"PASSKEY_CONFIRMATION_UNAVAILABLE","reason":"RUN"}},{"message":"b","path":["` + d.field + `"],"extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`
+			_, _, err := runDoor3936(t, answer, d.op, d.args, false)
+			if err == nil {
+				t.Fatal("expected an error")
+			}
+			if got := exitCodeFor(err); got != exitcode.Error {
+				t.Errorf("exit=%d want the generic %d", got, exitcode.Error)
+			}
+			env := renderJSON3315(t, err)
+			for _, k := range []string{"reason", "requestId", "ceremonyUrl"} {
+				if _, has := env[k]; has {
+					t.Errorf("a mixed envelope carries no %s: %v", k, env)
+				}
+			}
+			// cli#4354: user delete keeps the first code of a mixed answer; every other door does not.
+			if env["serverCode"] == "PASSKEY_CONFIRMATION_UNAVAILABLE" && d.field != "deleteUser" {
+				t.Errorf("a mixed envelope does not claim the refusal's serverCode: %v", env)
+			}
+		})
 	}
 }
 
 // cli#4210: what the five doors' help and agentic-usage say about the refusal is true: a pending act carries
-// serverCode, requestId and ceremonyUrl; PASSKEY_CONFIRMATION_UNAVAILABLE carries serverCode and, if sent, reason; an
-// older server answers a caller who can never confirm with exit 2.
+// serverCode, requestId and ceremonyUrl; PASSKEY_CONFIRMATION_UNAVAILABLE carries serverCode and, if sent, reason; a
+// confirmation-required refusal with no request id exits 2; PASSKEY_COOLING_OFF exits 8 and ACT_CONFIRMATION_LIMIT 5.
 func TestPasskeyConfirmationHelpIsAccurate4210(t *testing.T) {
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
@@ -463,16 +474,15 @@ func TestPasskeyConfirmationHelpIsAccurate4210(t *testing.T) {
 		}
 		for _, want := range []string{
 			"A pending act carries serverCode, requestId and ceremonyUrl; PASSKEY_CONFIRMATION_UNAVAILABLE carries serverCode and, if sent, reason.",
-			"an older server: exit 2",
+			"A confirmation-required refusal with no request id exits 2",
+			"PASSKEY_COOLING_OFF exits 8 and ACT_CONFIRMATION_LIMIT exits 5",
 		} {
 			if !strings.Contains(long, want) {
 				t.Errorf("%v: help is missing %q", path, want)
 			}
 		}
-		for _, line := range strings.Split(c.Long, "\n") {
-			if len(line) > 110 {
-				t.Errorf("%v: line wraps far past the rest (%d columns): %q", path, len(line), line)
-			}
+		if strings.Contains(long, "an older server: exit 2") {
+			t.Errorf("%v: help reads as if an older server sent PASSKEY_CONFIRMATION_UNAVAILABLE: %q", path, long)
 		}
 	}
 	doc := strings.Join(strings.Fields(agentic.Doc()), " ")
@@ -485,5 +495,22 @@ func TestPasskeyConfirmationHelpIsAccurate4210(t *testing.T) {
 	}
 	if strings.Contains(doc, "exactly as sent, untrimmed") {
 		t.Error("agentic-usage still says reason is passed exactly as sent")
+	}
+}
+
+// cli#4345: the five doors' help stays within the width of the rest of the help; columns, not bytes.
+func TestPasskeyConfirmationHelpLinesAreNotWide4345(t *testing.T) {
+	f, _ := testFactory(t)
+	root := NewRootCmd(f)
+	for _, path := range [][]string{{"auth", "token", "create"}, {"user", "delete"}, {"org", "member", "add"}, {"org", "member", "set-role"}, {"org", "invite", "create"}} {
+		c, _, err := root.Find(path)
+		if err != nil || c == nil {
+			t.Fatalf("%v: %v", path, err)
+		}
+		for _, line := range strings.Split(c.Long, "\n") {
+			if n := utf8.RuneCountInString(line); n > 110 {
+				t.Errorf("%v: line wraps far past the rest (%d columns): %q", path, n, line)
+			}
+		}
 	}
 }
