@@ -3246,7 +3246,7 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   already pending, N skipped`) then one line per entry — written grants are
   PENDING (a request allows nothing until a person signs the grant it
   produced), plus already-pending ones, plus skipped ones with the server's
-  own reason (ACTION_NOT_REGISTERED, NOT_ALLOWED, NO_ACTION,
+  own reason (ACTION_NOT_REGISTERED, DESCRIBED_ACT, NOT_ALLOWED, NO_ACTION,
   REQUEST_UNREADABLE, TERMS_INVALID, VALUES_INVALID) and a gloss; a skipped
   request stays as it was, readable in the Agent's memory. An agent with no
   requests gets one stated line, exit 0. `--json` gains an additive

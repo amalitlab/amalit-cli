@@ -1,7 +1,7 @@
 # Ticker commands only; wake transport belongs to #906.
 fragment TickerFields on Ticker {
  id urn name slug app { id } cadenceSeconds anchorAt quietHours
- channels { id name } relevance reasons alarmReasons enabled owner { id name urn }
+ channels { id name } relevance reasons alarmReasons enabled owner { id name handle urn }
  nextTickAt lastTickAt createdAt updatedAt
  tickCode registerTaskLoc
  # #6311: a server without these rejects them; api.DropUnknownFields resends without them (cli#3944).
