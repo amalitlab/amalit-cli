@@ -602,7 +602,14 @@ func TestPiiSetHelpSaysTheToolPrefixesAreOne4342(t *testing.T) {
 	if strings.Contains(long, "exact tool name") {
 		t.Errorf("a hadron_ and an amalit_ name are one tool, not an exact name: %q", long)
 	}
-	for _, want := range []string{"hadron_", "amalit_", "while the old names are accepted"} {
+	// cli#4358: each phrase pins one claim, so opposite text cannot pass (cor:api:020: the old names are accepted for a
+	// window that ends when every client repo has shipped the rename; the MCP server segment is not normalised today).
+	for _, want := range []string{
+		"hadron_", "amalit_", "count as one",
+		"until the alias window ends",
+		"not normalised today",
+		"mcp__hadron__",
+	} {
 		if !strings.Contains(long, want) {
 			t.Errorf("help is missing %q: %q", want, long)
 		}
