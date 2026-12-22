@@ -73,8 +73,11 @@ func TestHostWorkersRetriesWithoutWorkerUrn(t *testing.T) {
 		var page struct {
 			Items []map[string]any `json:"items"`
 		}
-		if err := json.Unmarshal([]byte(out), &page); err != nil || len(page.Items) != 1 {
-			t.Fatalf("--json is a page of one row: %v\n%s", err, out)
+		if err = json.Unmarshal([]byte(out), &page); err != nil {
+			t.Fatalf("--json is not a page document: %v\n%s", err, out)
+		}
+		if len(page.Items) != 1 {
+			t.Fatalf("--json page has %d rows, want 1\n%s", len(page.Items), out)
 		}
 		if urn, present := page.Items[0]["workerUrn"]; !present || urn != nil {
 			t.Errorf("--json carries a null workerUrn when the server cannot say one: present=%v value=%v\n%s", present, urn, out)
