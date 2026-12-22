@@ -111,8 +111,16 @@ func TestBlankUseNoteRefusals4288(t *testing.T) {
 	}
 }
 
+// The starts of the two --json stderr warnings: blankNoteRotateWarning (the use is listed, blanked) and
+// blankNoteUnconfirmedWarning (the use is not in the page). Both are unexported in internal/cmd/team, so this
+// package cannot import them; the start is enough to tell them apart, and the confirmed one alone claims a blanking.
+const (
+	confirmedWarningStart4288   = "The note is blanked here"
+	unconfirmedWarningStart4288 = "Blanking does not reach"
+)
+
 // The warning and the "blanked" claim follow what the server showed, not the
-// bare fact that it answered .
+// bare fact that it answered.
 func TestBlankUseNoteOutputFollowsTheListedUse4288(t *testing.T) {
 	grant := func(uses string) string {
 		head, _, found := strings.Cut(blankedGrant4288, `"uses":`)
@@ -126,16 +134,20 @@ func TestBlankUseNoteOutputFollowsTheListedUse4288(t *testing.T) {
 		wantErr    bool
 		wantOut    []string
 		wantAbsent []string
-		// --json: the one rotate line on stderr (a prefix), and the stdout stays the grant.
-		jsonStderr string
+		// the text of the refusal (wantErr only): noteState names what the refused use shows.
+		wantErrText string
+		// --json, answered: the one rotate line on stderr starts with the confirmed or the unconfirmed warning.
+		confirmed bool
 	}{
 		"use absent from the page": {`"uses":{"total":300,"items":[{"id":"ev-other","at":"t","detail":null,"detailBlankedAt":null,"detailBlankedByUserId":null,"runId":null,"sessionId":null,"workerId":null}]}`, false,
-			[]string{"not among the uses listed", "1 of 300 listed", "rotate"}, []string{"note blanked at"}, "Blanking does not reach"},
-		"uses null": {`"uses":null`, false, []string{"not among the uses listed"}, []string{"note blanked at"}, "Blanking does not reach"},
+			[]string{"not among the uses listed", "1 of 300 listed", "rotate"}, []string{"note blanked at"}, "", false},
+		"uses null": {`"uses":null`, false, []string{"not among the uses listed"}, []string{"note blanked at"}, "", false},
 		"null item skipped": {`"uses":{"total":1,"items":[null,{"id":"ev1","at":"t","detail":null,"detailBlankedAt":"T","detailBlankedByUserId":null,"runId":null,"sessionId":null,"workerId":null}]}`, false,
-			[]string{"note blanked at T by —", "uses listed: 1 of 1", "rotate"}, nil, "The note is blanked here"},
+			[]string{"note blanked at T by —", "uses listed: 1 of 1", "rotate"}, nil, "", true},
 		"note still present": {`"uses":{"total":1,"items":[{"id":"ev1","at":"t","detail":"kept","detailBlankedAt":null,"detailBlankedByUserId":null,"runId":null,"sessionId":null,"workerId":null}]}`, true,
-			nil, []string{"note blanked at"}, ""},
+			nil, []string{"note blanked at"}, "its note is still present", false},
+		"no note and no blanked time": {`"uses":{"total":1,"items":[{"id":"ev1","at":"t","detail":null,"detailBlankedAt":null,"detailBlankedByUserId":null,"runId":null,"sessionId":null,"workerId":null}]}`, true,
+			nil, []string{"note blanked at"}, "no note was recorded", false},
 	}
 	for name, c := range cases {
 		_, out, _, err := blank4288(t, grant(c.uses), "ev1")
@@ -143,15 +155,23 @@ func TestBlankUseNoteOutputFollowsTheListedUse4288(t *testing.T) {
 		if (jsonErr != nil) != c.wantErr || (c.wantErr && jsonOut != "") {
 			t.Errorf("%s: --json err %v, stdout %q: it must decide as text does, before writing", name, jsonErr, jsonOut)
 		}
-		if c.wantErr && strings.Contains(jsonErrOut, "is blanked here") {
-			t.Errorf("%s: --json claims a blanking on stderr: %q", name, jsonErrOut)
-		}
-		if !c.wantErr {
-			if !strings.HasPrefix(jsonErrOut, c.jsonStderr) {
-				t.Errorf("%s: --json stderr %q, want it to start %q", name, jsonErrOut, c.jsonStderr)
+		if c.wantErr {
+			if strings.Contains(jsonErrOut, "rotate the secret") {
+				t.Errorf("%s: a refused --json answer wrote a rotate warning to stderr: %q", name, jsonErrOut)
 			}
-			if c.jsonStderr == "Blanking does not reach" && strings.Contains(jsonErrOut, "is blanked here") {
-				t.Errorf("%s: --json claims a blanking it cannot show: %q", name, jsonErrOut)
+			if jsonErr != nil && !strings.Contains(jsonErr.Error(), "note: "+c.wantErrText) {
+				t.Errorf("%s: refusal %q does not name what the use shows (%q)", name, jsonErr.Error(), c.wantErrText)
+			}
+		} else {
+			start, other := unconfirmedWarningStart4288, confirmedWarningStart4288
+			if c.confirmed {
+				start, other = other, start
+			}
+			if !strings.HasPrefix(jsonErrOut, start) || strings.Count(jsonErrOut, "\n") != 1 {
+				t.Errorf("%s: --json stderr %q, want exactly one line starting %q", name, jsonErrOut, start)
+			}
+			if strings.Contains(jsonErrOut, other) {
+				t.Errorf("%s: --json stderr carries the other warning (%q): %q", name, other, jsonErrOut)
 			}
 		}
 		if c.wantErr && strings.Contains(out, "id: g1") {
