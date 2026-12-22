@@ -191,7 +191,7 @@ func TestTeamRosterOnAnOlderServerStillShowsWorkers4357(t *testing.T) {
 	if err != nil {
 		t.Fatalf("an older server must not fail the roster: %v", err)
 	}
-	if !strings.Contains(out, "Ann") || !strings.Contains(out, "this server does not serve people") {
+	if !strings.Contains(out, "Ann") || !strings.Contains(out, "this server is older and does not serve people") {
 		t.Errorf("workers shown, people marked not served:\n%s", out)
 	}
 	if strings.Contains(out, "no one holds an open task") {

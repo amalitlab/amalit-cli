@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"strconv"
-	"strings"
 
 	"github.com/Khan/genqlient/graphql"
 
@@ -99,11 +98,16 @@ func personLabel(p rosterPersonDTO) string {
 
 func renderRosterPeople(w io.Writer, dto rosterDTO) error {
 	if dto.People == nil {
-		_, err := fmt.Fprintln(w, "PEOPLE: this server does not serve people (it needs a server from 2026-12-22 or later); the workers above are unchanged")
+		_, err := fmt.Fprintln(w, "PEOPLE: this server is older and does not serve people; the workers above are unchanged")
 		return err
 	}
 	if len(dto.People) == 0 {
-		_, err := fmt.Fprintln(w, "PEOPLE: no one holds an open task (or you may not read this App's tasks)")
+		// A null total is the server saying nothing (a reader who may not read the App's tasks); 0 is an answer.
+		if dto.PeopleTotal == nil {
+			_, err := fmt.Fprintln(w, "PEOPLE: not shown, you may not read this App's tasks")
+			return err
+		}
+		_, err := fmt.Fprintln(w, "PEOPLE: no one holds an open task")
 		return err
 	}
 	if _, err := fmt.Fprintln(w, "PEOPLE (open tasks, oldest first)"); err != nil {
@@ -137,7 +141,7 @@ func renderRosterPeople(w io.Writer, dto rosterDTO) error {
 		if dto.PeopleTotal != nil {
 			note = fmt.Sprintf("showing %d of %d people (the server cut the list; oldest open task first)", len(dto.People), *dto.PeopleTotal)
 		}
-		if _, err := fmt.Fprintln(w, strings.TrimSpace(note)); err != nil {
+		if _, err := fmt.Fprintln(w, note); err != nil {
 			return err
 		}
 	}

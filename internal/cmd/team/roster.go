@@ -96,10 +96,10 @@ their open tasks and the age of each since it was assigned to them. A person
 who left the App's organization is marked (former member) while a task of
 theirs is open. The server cuts the list at 50 people and 20 tasks each, and the
 command says so ("showing N of M"); --json carries peopleTotal, peopleTruncated
-and tasksTruncated. An empty list is an answer (no one, or you may not read the
-App's tasks: peopleTotal is then null). People need a server from 2026-12-22 or
-later; an older one does not serve them: the workers show as usual, the text says
-so, and --json gives people null.
+and tasksTruncated. An empty list with a total of 0 means no one holds an open
+task; an empty list with a null total means you may not read the App's tasks (the
+text says "not shown", never "no one"). An older server does not serve people:
+the workers show as usual, the text says so, and --json gives people null.
 
 Read it with lastActiveAt: nothing clears a reportsTo claim automatically,
 and a state is a fact about now, not a judgement. The as-of value uses
