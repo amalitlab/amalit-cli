@@ -135,3 +135,25 @@ func TestSplitAdviceNamesRenumber(t *testing.T) {
 		t.Errorf("split advice: %q", msg)
 	}
 }
+
+// cli#4323: since server#7761 the rewrite also covers the target of a bare
+// wikilink; the help must say so, keep the label limit and the no-alias warning.
+func TestRenumberHelpNamesBareWikilinkTargets(t *testing.T) {
+	long := strings.Join(strings.Fields(newCmdRenumber(nil).Long), " ")
+	for _, want := range []string{
+		"node URN",
+		"target of a bare wikilink",
+		"[[pas:010:01]]",
+		"Subtree moves and --dry-run cover wikilink targets as they cover URNs",
+		"links inside code spans and fences are not links",
+		"keeps its bare form and its label is left alone",
+		"a link label like \"[pas:010:01]\"",
+		"never rewritten",
+		"records no URN alias",
+		"a reference the rewrite cannot see stops resolving",
+	} {
+		if !strings.Contains(long, want) {
+			t.Errorf("renumber --help lacks %q:\n%s", want, long)
+		}
+	}
+}
