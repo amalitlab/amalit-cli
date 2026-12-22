@@ -549,7 +549,7 @@ section between the markers.
 | `team events` |  |  | n | #1054 | 5bbadcc5beac |  | unread |  |
 | `team external-tasks` |  |  | n | #1054 | cc1a009911ec |  | unread |  |
 | `team external-tasks report` |  |  | y | #1054 | 50af6000c69d |  | unread |  |
-| `team grant` |  |  | n | #1054 | 9578660c0bd4 |  | unread |  |
+| `team grant` |  |  | n | #1054 | 6afd94c7631d |  | unread |  |
 | `team grant action` |  |  | y | #1054 | f7fa22807fbf |  | unread |  |
 | `team grant actions` |  |  | y | #1054 | 0e602cb7ee7c |  | unread |  |
 | `team grant add` |  |  | y | #1054 | cefa9e62b1c2 |  | unread |  |
@@ -570,6 +570,7 @@ section between the markers.
 | `team grant signing-request withdraw` |  |  | y | #1054 | 9436b27c1832 |  | unread |  |
 | `team grant signing-request withdraw-selection` |  |  | y | #1054 | 22963798e750 |  | unread |  |
 | `team grant use` |  |  | y | #1054 | f50b9fc4024d |  | unread |  |
+| `team grant uses` |  |  | y | #1054 | 73e0d9ba3eb5 |  | unread |  |
 | `team grant withdraw` |  |  | y | #1054 | cd4924f249b8 |  | unread |  |
 | `team health` |  |  | n | #1054 | ff8c9246487a | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
 | `team health install` |  |  | y | #1054 | 31f3fcd476c1 |  | unread |  |

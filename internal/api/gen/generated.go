@@ -74499,6 +74499,52 @@ var AllGrantState = []GrantState{
 	GrantStateWithdrawn,
 }
 
+// cli#4348: the recorded uses of one grant (cor:acl:140:03 and :05), newest
+// first, paged by limit and offset OF THE USES (the server lowers a limit above
+// 200 without saying so; limit 0 returns only the total). Which read fills
+// `uses` depends on who is asking: grant(ref:) answers a bound worker only, and
+// a manager reads a grant's uses through appGrants(appRef:), which has no read
+// by id.
+type GrantUseFields struct {
+	// The USE event's id: what blankGrantUseNote takes.
+	Id string `json:"id"`
+	// When the use was recorded (database clock).
+	At string `json:"at"`
+	// The note the worker gave when it recorded the use, never a secret. Null for a use recorded without one, and for a blanked one: detailBlankedAt tells them apart.
+	Detail *string `json:"detail"`
+	// #6518 (QHL answer A): when whoever manages the App blanked the note; null when it never was.
+	DetailBlankedAt *string `json:"detailBlankedAt"`
+	// #6518 (QHL answer A): who blanked the note, as a user id. Only the App's manager reads it; every other reader answers null. It names the account that blanked, even after that account is merged into another (event history is sealed); it reads null only once that account is erased.
+	DetailBlankedByUserId *string `json:"detailBlankedByUserId"`
+	RunId                 *string `json:"runId"`
+	SessionId             *string `json:"sessionId"`
+	WorkerId              *string `json:"workerId"`
+}
+
+// GetId returns GrantUseFields.Id, and is useful for accessing the field via an interface.
+func (v *GrantUseFields) GetId() string { return v.Id }
+
+// GetAt returns GrantUseFields.At, and is useful for accessing the field via an interface.
+func (v *GrantUseFields) GetAt() string { return v.At }
+
+// GetDetail returns GrantUseFields.Detail, and is useful for accessing the field via an interface.
+func (v *GrantUseFields) GetDetail() *string { return v.Detail }
+
+// GetDetailBlankedAt returns GrantUseFields.DetailBlankedAt, and is useful for accessing the field via an interface.
+func (v *GrantUseFields) GetDetailBlankedAt() *string { return v.DetailBlankedAt }
+
+// GetDetailBlankedByUserId returns GrantUseFields.DetailBlankedByUserId, and is useful for accessing the field via an interface.
+func (v *GrantUseFields) GetDetailBlankedByUserId() *string { return v.DetailBlankedByUserId }
+
+// GetRunId returns GrantUseFields.RunId, and is useful for accessing the field via an interface.
+func (v *GrantUseFields) GetRunId() *string { return v.RunId }
+
+// GetSessionId returns GrantUseFields.SessionId, and is useful for accessing the field via an interface.
+func (v *GrantUseFields) GetSessionId() *string { return v.SessionId }
+
+// GetWorkerId returns GrantUseFields.WorkerId, and is useful for accessing the field via an interface.
+func (v *GrantUseFields) GetWorkerId() *string { return v.WorkerId }
+
 // HealthSweepPauseResponse is returned by HealthSweepPause on success.
 type HealthSweepPauseResponse struct {
 	// A team App's STAFF (#974, cor:agt:020:01 — Workers are the staff; the
@@ -124645,6 +124691,43 @@ type TeamAppGrantFieldsWorker struct {
 // GetId returns TeamAppGrantFieldsWorker.Id, and is useful for accessing the field via an interface.
 func (v *TeamAppGrantFieldsWorker) GetId() string { return v.Id }
 
+// TeamAppGrantIdsAppGrantsGrantsPage includes the requested fields of the GraphQL type GrantsPage.
+type TeamAppGrantIdsAppGrantsGrantsPage struct {
+	Total int                                             `json:"total"`
+	Items []*TeamAppGrantIdsAppGrantsGrantsPageItemsGrant `json:"items"`
+}
+
+// GetTotal returns TeamAppGrantIdsAppGrantsGrantsPage.Total, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantIdsAppGrantsGrantsPage) GetTotal() int { return v.Total }
+
+// GetItems returns TeamAppGrantIdsAppGrantsGrantsPage.Items, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantIdsAppGrantsGrantsPage) GetItems() []*TeamAppGrantIdsAppGrantsGrantsPageItemsGrant {
+	return v.Items
+}
+
+// TeamAppGrantIdsAppGrantsGrantsPageItemsGrant includes the requested fields of the GraphQL type Grant.
+// The GraphQL type's documentation follows.
+//
+// A grant (#3789, hrn:node:hadronmemory.com:specs:cor:acl:140:05): ids and scalars only, so no other entity's field resolvers are reachable
+// through it. Its stored facts as stored, and allows and state, which are computed (#4173).
+type TeamAppGrantIdsAppGrantsGrantsPageItemsGrant struct {
+	Id string `json:"id"`
+}
+
+// GetId returns TeamAppGrantIdsAppGrantsGrantsPageItemsGrant.Id, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantIdsAppGrantsGrantsPageItemsGrant) GetId() string { return v.Id }
+
+// TeamAppGrantIdsResponse is returned by TeamAppGrantIds on success.
+type TeamAppGrantIdsResponse struct {
+	// #3711 (hrn:node:hadronmemory.com:specs:cor:acl:140:05, ruling 0253 item 4): every grant of one App, in every state (pending, active, expired, spent, revoked, holder departed), newest first, for whoever manages the App as a person. It shows the whole record, including who revoked a grant, when its holder went and each signature's signer and passkey label, never a credential id or public key. Anyone else (a member who does not manage, an outsider, a worker session, an App key, a run, an impersonated session) and an unknown App get an empty page, never an error. limit 0 returns the count only.
+	AppGrants *TeamAppGrantIdsAppGrantsGrantsPage `json:"appGrants"`
+}
+
+// GetAppGrants returns TeamAppGrantIdsResponse.AppGrants, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantIdsResponse) GetAppGrants() *TeamAppGrantIdsAppGrantsGrantsPage {
+	return v.AppGrants
+}
+
 // TeamAppGrantRmInstructedResponse is returned by TeamAppGrantRmInstructed on success.
 type TeamAppGrantRmInstructedResponse struct {
 	// #1747 — revoke a grant. Whoever manages the App, as themselves, or through their held worker on a validated instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6, ruling 0109 A); an admitted instructed revoke records one team event (never the grant id). Never an App key, a host-launched or uninstructed worker session, an impersonation, or a run that carries a worker session; a plain user-backed run is admitted, as before, when the user it carries manages the App (#3340). Takes effect at the grantee next call.
@@ -124849,6 +124932,183 @@ func (v *TeamAppGrantRmRevokeAppGrant) __premarshalJSON() (*__premarshalTeamAppG
 	retval.App = v.TeamAppGrantFields.App
 	retval.Worker = v.TeamAppGrantFields.Worker
 	return &retval, nil
+}
+
+// TeamAppGrantUsesAppGrantsGrantsPage includes the requested fields of the GraphQL type GrantsPage.
+type TeamAppGrantUsesAppGrantsGrantsPage struct {
+	Total int                                              `json:"total"`
+	Items []*TeamAppGrantUsesAppGrantsGrantsPageItemsGrant `json:"items"`
+}
+
+// GetTotal returns TeamAppGrantUsesAppGrantsGrantsPage.Total, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPage) GetTotal() int { return v.Total }
+
+// GetItems returns TeamAppGrantUsesAppGrantsGrantsPage.Items, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPage) GetItems() []*TeamAppGrantUsesAppGrantsGrantsPageItemsGrant {
+	return v.Items
+}
+
+// TeamAppGrantUsesAppGrantsGrantsPageItemsGrant includes the requested fields of the GraphQL type Grant.
+// The GraphQL type's documentation follows.
+//
+// A grant (#3789, hrn:node:hadronmemory.com:specs:cor:acl:140:05): ids and scalars only, so no other entity's field resolvers are reachable
+// through it. Its stored facts as stored, and allows and state, which are computed (#4173).
+type TeamAppGrantUsesAppGrantsGrantsPageItemsGrant struct {
+	Id       string `json:"id"`
+	UseCount int    `json:"useCount"`
+	// #6518 (hrn:node:hadronmemory.com:specs:cor:acl:140:03, QHA answer A) — the grant's recorded uses and their notes, newest first, paged (default 20, at most 200). USE events only. Read by the grant's holder, on its own grants (grant, grants, myGrants), and by whoever manages the App and may read its content (appGrants) (hrn:node:hadronmemory.com:specs:cor:acl:140:05). A note is the App's content (#1734, hrn:node:hadronmemory.com:specs:cor:dmo:050:12): a platform admin who manages a person's App by the platform role alone lists its grants but no uses. Any other surface that hands back the grant, such as revokeGrant to an issuer who does not manage the App, lists no uses.
+	Uses *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPage `json:"uses"`
+}
+
+// GetId returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrant.Id, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrant) GetId() string { return v.Id }
+
+// GetUseCount returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrant.UseCount, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrant) GetUseCount() int { return v.UseCount }
+
+// GetUses returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrant.Uses, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrant) GetUses() *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPage {
+	return v.Uses
+}
+
+// TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPage includes the requested fields of the GraphQL type GrantUsesPage.
+type TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPage struct {
+	Total int                                                                            `json:"total"`
+	Items []*TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse `json:"items"`
+}
+
+// GetTotal returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPage.Total, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPage) GetTotal() int {
+	return v.Total
+}
+
+// GetItems returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPage.Items, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPage) GetItems() []*TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse {
+	return v.Items
+}
+
+// TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse includes the requested fields of the GraphQL type GrantUse.
+// The GraphQL type's documentation follows.
+//
+// #6518 (hrn:node:hadronmemory.com:specs:cor:acl:140:03) — one recorded use of a grant, scalars only.
+type TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse struct {
+	GrantUseFields `json:"-"`
+}
+
+// GetId returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.Id, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetId() string {
+	return v.GrantUseFields.Id
+}
+
+// GetAt returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.At, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetAt() string {
+	return v.GrantUseFields.At
+}
+
+// GetDetail returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.Detail, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetDetail() *string {
+	return v.GrantUseFields.Detail
+}
+
+// GetDetailBlankedAt returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.DetailBlankedAt, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetDetailBlankedAt() *string {
+	return v.GrantUseFields.DetailBlankedAt
+}
+
+// GetDetailBlankedByUserId returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.DetailBlankedByUserId, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetDetailBlankedByUserId() *string {
+	return v.GrantUseFields.DetailBlankedByUserId
+}
+
+// GetRunId returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.RunId, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetRunId() *string {
+	return v.GrantUseFields.RunId
+}
+
+// GetSessionId returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.SessionId, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetSessionId() *string {
+	return v.GrantUseFields.SessionId
+}
+
+// GetWorkerId returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.WorkerId, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetWorkerId() *string {
+	return v.GrantUseFields.WorkerId
+}
+
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.GrantUseFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse struct {
+	Id string `json:"id"`
+
+	At string `json:"at"`
+
+	Detail *string `json:"detail"`
+
+	DetailBlankedAt *string `json:"detailBlankedAt"`
+
+	DetailBlankedByUserId *string `json:"detailBlankedByUserId"`
+
+	RunId *string `json:"runId"`
+
+	SessionId *string `json:"sessionId"`
+
+	WorkerId *string `json:"workerId"`
+}
+
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) __premarshalJSON() (*__premarshalTeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse, error) {
+	var retval __premarshalTeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse
+
+	retval.Id = v.GrantUseFields.Id
+	retval.At = v.GrantUseFields.At
+	retval.Detail = v.GrantUseFields.Detail
+	retval.DetailBlankedAt = v.GrantUseFields.DetailBlankedAt
+	retval.DetailBlankedByUserId = v.GrantUseFields.DetailBlankedByUserId
+	retval.RunId = v.GrantUseFields.RunId
+	retval.SessionId = v.GrantUseFields.SessionId
+	retval.WorkerId = v.GrantUseFields.WorkerId
+	return &retval, nil
+}
+
+// TeamAppGrantUsesResponse is returned by TeamAppGrantUses on success.
+type TeamAppGrantUsesResponse struct {
+	// #3711 (hrn:node:hadronmemory.com:specs:cor:acl:140:05, ruling 0253 item 4): every grant of one App, in every state (pending, active, expired, spent, revoked, holder departed), newest first, for whoever manages the App as a person. It shows the whole record, including who revoked a grant, when its holder went and each signature's signer and passkey label, never a credential id or public key. Anyone else (a member who does not manage, an outsider, a worker session, an App key, a run, an impersonated session) and an unknown App get an empty page, never an error. limit 0 returns the count only.
+	AppGrants *TeamAppGrantUsesAppGrantsGrantsPage `json:"appGrants"`
+}
+
+// GetAppGrants returns TeamAppGrantUsesResponse.AppGrants, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesResponse) GetAppGrants() *TeamAppGrantUsesAppGrantsGrantsPage {
+	return v.AppGrants
 }
 
 // TeamAppGrantsAppGrantsGrantsPage includes the requested fields of the GraphQL type GrantsPage.
@@ -130797,6 +131057,160 @@ type TeamGrantSigningSelectionResponse struct {
 func (v *TeamGrantSigningSelectionResponse) GetGrantSigningSelection() *TeamGrantSigningSelectionGrantSigningSelection {
 	return v.GrantSigningSelection
 }
+
+// TeamGrantUsesGrant includes the requested fields of the GraphQL type Grant.
+// The GraphQL type's documentation follows.
+//
+// A grant (#3789, hrn:node:hadronmemory.com:specs:cor:acl:140:05): ids and scalars only, so no other entity's field resolvers are reachable
+// through it. Its stored facts as stored, and allows and state, which are computed (#4173).
+type TeamGrantUsesGrant struct {
+	Id       string `json:"id"`
+	UseCount int    `json:"useCount"`
+	// #6518 (hrn:node:hadronmemory.com:specs:cor:acl:140:03, QHA answer A) — the grant's recorded uses and their notes, newest first, paged (default 20, at most 200). USE events only. Read by the grant's holder, on its own grants (grant, grants, myGrants), and by whoever manages the App and may read its content (appGrants) (hrn:node:hadronmemory.com:specs:cor:acl:140:05). A note is the App's content (#1734, hrn:node:hadronmemory.com:specs:cor:dmo:050:12): a platform admin who manages a person's App by the platform role alone lists its grants but no uses. Any other surface that hands back the grant, such as revokeGrant to an issuer who does not manage the App, lists no uses.
+	Uses *TeamGrantUsesGrantUsesGrantUsesPage `json:"uses"`
+}
+
+// GetId returns TeamGrantUsesGrant.Id, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrant) GetId() string { return v.Id }
+
+// GetUseCount returns TeamGrantUsesGrant.UseCount, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrant) GetUseCount() int { return v.UseCount }
+
+// GetUses returns TeamGrantUsesGrant.Uses, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrant) GetUses() *TeamGrantUsesGrantUsesGrantUsesPage { return v.Uses }
+
+// TeamGrantUsesGrantUsesGrantUsesPage includes the requested fields of the GraphQL type GrantUsesPage.
+type TeamGrantUsesGrantUsesGrantUsesPage struct {
+	Total int                                                 `json:"total"`
+	Items []*TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse `json:"items"`
+}
+
+// GetTotal returns TeamGrantUsesGrantUsesGrantUsesPage.Total, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrantUsesGrantUsesPage) GetTotal() int { return v.Total }
+
+// GetItems returns TeamGrantUsesGrantUsesGrantUsesPage.Items, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrantUsesGrantUsesPage) GetItems() []*TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse {
+	return v.Items
+}
+
+// TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse includes the requested fields of the GraphQL type GrantUse.
+// The GraphQL type's documentation follows.
+//
+// #6518 (hrn:node:hadronmemory.com:specs:cor:acl:140:03) — one recorded use of a grant, scalars only.
+type TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse struct {
+	GrantUseFields `json:"-"`
+}
+
+// GetId returns TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse.Id, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse) GetId() string { return v.GrantUseFields.Id }
+
+// GetAt returns TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse.At, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse) GetAt() string { return v.GrantUseFields.At }
+
+// GetDetail returns TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse.Detail, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse) GetDetail() *string {
+	return v.GrantUseFields.Detail
+}
+
+// GetDetailBlankedAt returns TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse.DetailBlankedAt, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse) GetDetailBlankedAt() *string {
+	return v.GrantUseFields.DetailBlankedAt
+}
+
+// GetDetailBlankedByUserId returns TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse.DetailBlankedByUserId, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse) GetDetailBlankedByUserId() *string {
+	return v.GrantUseFields.DetailBlankedByUserId
+}
+
+// GetRunId returns TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse.RunId, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse) GetRunId() *string {
+	return v.GrantUseFields.RunId
+}
+
+// GetSessionId returns TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse.SessionId, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse) GetSessionId() *string {
+	return v.GrantUseFields.SessionId
+}
+
+// GetWorkerId returns TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse.WorkerId, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse) GetWorkerId() *string {
+	return v.GrantUseFields.WorkerId
+}
+
+func (v *TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.GrantUseFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse struct {
+	Id string `json:"id"`
+
+	At string `json:"at"`
+
+	Detail *string `json:"detail"`
+
+	DetailBlankedAt *string `json:"detailBlankedAt"`
+
+	DetailBlankedByUserId *string `json:"detailBlankedByUserId"`
+
+	RunId *string `json:"runId"`
+
+	SessionId *string `json:"sessionId"`
+
+	WorkerId *string `json:"workerId"`
+}
+
+func (v *TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse) __premarshalJSON() (*__premarshalTeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse, error) {
+	var retval __premarshalTeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse
+
+	retval.Id = v.GrantUseFields.Id
+	retval.At = v.GrantUseFields.At
+	retval.Detail = v.GrantUseFields.Detail
+	retval.DetailBlankedAt = v.GrantUseFields.DetailBlankedAt
+	retval.DetailBlankedByUserId = v.GrantUseFields.DetailBlankedByUserId
+	retval.RunId = v.GrantUseFields.RunId
+	retval.SessionId = v.GrantUseFields.SessionId
+	retval.WorkerId = v.GrantUseFields.WorkerId
+	return &retval, nil
+}
+
+// TeamGrantUsesResponse is returned by TeamGrantUses on success.
+type TeamGrantUsesResponse struct {
+	// One grant by id or hrn:grant URN (#3789; URN per #3709). Read only by a BOUND WORKER SESSION, in its own App, for a grant naming that worker directly, a pending one it requested itself, or (#3711) one held by its role agent in this App while the agent is installed and licensed here.
+	// Every other caller, a soft-deleted App and a missing id all answer null: no error and no existence oracle. A well-formed URN naming nothing answers the same null; a malformed or wrong-type URN is the typed input refusal URN_NOT_QUALIFIED (hrn:node:hadronmemory.com:specs:cor:api:140:01) — and so is a ref that is neither an id nor a URN, which the entity-ref convention treats as a URN attempt.
+	Grant *TeamGrantUsesGrant `json:"grant"`
+}
+
+// GetGrant returns TeamGrantUsesResponse.Grant, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesResponse) GetGrant() *TeamGrantUsesGrant { return v.Grant }
 
 // TeamGrantsGrantsGrantsPage includes the requested fields of the GraphQL type GrantsPage.
 type TeamGrantsGrantsGrantsPage struct {
@@ -174720,6 +175134,22 @@ func (v *__TeamAppGrantAddInput) GetWorkerRef() string { return v.WorkerRef }
 // GetName returns __TeamAppGrantAddInput.Name, and is useful for accessing the field via an interface.
 func (v *__TeamAppGrantAddInput) GetName() AppGrantName { return v.Name }
 
+// __TeamAppGrantIdsInput is used internally by genqlient
+type __TeamAppGrantIdsInput struct {
+	AppRef string `json:"appRef"`
+	Limit  int    `json:"limit"`
+	Offset int    `json:"offset"`
+}
+
+// GetAppRef returns __TeamAppGrantIdsInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__TeamAppGrantIdsInput) GetAppRef() string { return v.AppRef }
+
+// GetLimit returns __TeamAppGrantIdsInput.Limit, and is useful for accessing the field via an interface.
+func (v *__TeamAppGrantIdsInput) GetLimit() int { return v.Limit }
+
+// GetOffset returns __TeamAppGrantIdsInput.Offset, and is useful for accessing the field via an interface.
+func (v *__TeamAppGrantIdsInput) GetOffset() int { return v.Offset }
+
 // __TeamAppGrantRmInput is used internally by genqlient
 type __TeamAppGrantRmInput struct {
 	AppRef    string       `json:"appRef"`
@@ -174755,6 +175185,26 @@ func (v *__TeamAppGrantRmInstructedInput) GetName() AppGrantName { return v.Name
 
 // GetInstruction returns __TeamAppGrantRmInstructedInput.Instruction, and is useful for accessing the field via an interface.
 func (v *__TeamAppGrantRmInstructedInput) GetInstruction() *ActInstructionInput { return v.Instruction }
+
+// __TeamAppGrantUsesInput is used internally by genqlient
+type __TeamAppGrantUsesInput struct {
+	AppRef     string `json:"appRef"`
+	Offset     int    `json:"offset"`
+	UsesLimit  int    `json:"usesLimit"`
+	UsesOffset int    `json:"usesOffset"`
+}
+
+// GetAppRef returns __TeamAppGrantUsesInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__TeamAppGrantUsesInput) GetAppRef() string { return v.AppRef }
+
+// GetOffset returns __TeamAppGrantUsesInput.Offset, and is useful for accessing the field via an interface.
+func (v *__TeamAppGrantUsesInput) GetOffset() int { return v.Offset }
+
+// GetUsesLimit returns __TeamAppGrantUsesInput.UsesLimit, and is useful for accessing the field via an interface.
+func (v *__TeamAppGrantUsesInput) GetUsesLimit() int { return v.UsesLimit }
+
+// GetUsesOffset returns __TeamAppGrantUsesInput.UsesOffset, and is useful for accessing the field via an interface.
+func (v *__TeamAppGrantUsesInput) GetUsesOffset() int { return v.UsesOffset }
 
 // __TeamAppGrantsInput is used internally by genqlient
 type __TeamAppGrantsInput struct {
@@ -175491,6 +175941,22 @@ type __TeamGrantSigningSelectionInput struct {
 
 // GetId returns __TeamGrantSigningSelectionInput.Id, and is useful for accessing the field via an interface.
 func (v *__TeamGrantSigningSelectionInput) GetId() string { return v.Id }
+
+// __TeamGrantUsesInput is used internally by genqlient
+type __TeamGrantUsesInput struct {
+	Ref    string `json:"ref"`
+	Limit  int    `json:"limit"`
+	Offset int    `json:"offset"`
+}
+
+// GetRef returns __TeamGrantUsesInput.Ref, and is useful for accessing the field via an interface.
+func (v *__TeamGrantUsesInput) GetRef() string { return v.Ref }
+
+// GetLimit returns __TeamGrantUsesInput.Limit, and is useful for accessing the field via an interface.
+func (v *__TeamGrantUsesInput) GetLimit() int { return v.Limit }
+
+// GetOffset returns __TeamGrantUsesInput.Offset, and is useful for accessing the field via an interface.
+func (v *__TeamGrantUsesInput) GetOffset() int { return v.Offset }
 
 // __TeamGrantsInput is used internally by genqlient
 type __TeamGrantsInput struct {
@@ -227653,6 +228119,49 @@ func TeamAppGrantAdd(
 	return data_, err_
 }
 
+// The query executed by TeamAppGrantIds.
+const TeamAppGrantIds_Operation = `
+query TeamAppGrantIds ($appRef: String!, $limit: Int!, $offset: Int!) {
+	appGrants(appRef: $appRef, limit: $limit, offset: $offset) {
+		total
+		items {
+			id
+		}
+	}
+}
+`
+
+// Manager arm, step 1: find the grant's position among the App's grants
+// WITHOUT selecting uses (it would be filled for every row).
+func TeamAppGrantIds(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	limit int,
+	offset int,
+) (data_ *TeamAppGrantIdsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamAppGrantIds",
+		Query:  TeamAppGrantIds_Operation,
+		Variables: &__TeamAppGrantIdsInput{
+			AppRef: appRef,
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &TeamAppGrantIdsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by TeamAppGrantRm.
 const TeamAppGrantRm_Operation = `
 mutation TeamAppGrantRm ($appRef: String!, $workerRef: String!, $name: AppGrantName!) {
@@ -227744,6 +228253,67 @@ func TeamAppGrantRmInstructed(
 	}
 
 	data_ = &TeamAppGrantRmInstructedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by TeamAppGrantUses.
+const TeamAppGrantUses_Operation = `
+query TeamAppGrantUses ($appRef: String!, $offset: Int!, $usesLimit: Int!, $usesOffset: Int!) {
+	appGrants(appRef: $appRef, limit: 1, offset: $offset) {
+		total
+		items {
+			id
+			useCount
+			uses(limit: $usesLimit, offset: $usesOffset) {
+				total
+				items {
+					... GrantUseFields
+				}
+			}
+		}
+	}
+}
+fragment GrantUseFields on GrantUse {
+	id
+	at
+	detail
+	detailBlankedAt
+	detailBlankedByUserId
+	runId
+	sessionId
+	workerId
+}
+`
+
+// Manager arm, step 2: re-read that one row, now selecting its uses.
+func TeamAppGrantUses(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	offset int,
+	usesLimit int,
+	usesOffset int,
+) (data_ *TeamAppGrantUsesResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamAppGrantUses",
+		Query:  TeamAppGrantUses_Operation,
+		Variables: &__TeamAppGrantUsesInput{
+			AppRef:     appRef,
+			Offset:     offset,
+			UsesLimit:  usesLimit,
+			UsesOffset: usesOffset,
+		},
+	}
+
+	data_ = &TeamAppGrantUsesResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -230073,6 +230643,62 @@ func TeamGrantSigningSelection(
 	}
 
 	data_ = &TeamGrantSigningSelectionResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by TeamGrantUses.
+const TeamGrantUses_Operation = `
+query TeamGrantUses ($ref: ID!, $limit: Int!, $offset: Int!) {
+	grant(ref: $ref) {
+		id
+		useCount
+		uses(limit: $limit, offset: $offset) {
+			total
+			items {
+				... GrantUseFields
+			}
+		}
+	}
+}
+fragment GrantUseFields on GrantUse {
+	id
+	at
+	detail
+	detailBlankedAt
+	detailBlankedByUserId
+	runId
+	sessionId
+	workerId
+}
+`
+
+// Worker arm: the bound worker session reads its own grant.
+func TeamGrantUses(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+	limit int,
+	offset int,
+) (data_ *TeamGrantUsesResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamGrantUses",
+		Query:  TeamGrantUses_Operation,
+		Variables: &__TeamGrantUsesInput{
+			Ref:    ref,
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &TeamGrantUsesResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

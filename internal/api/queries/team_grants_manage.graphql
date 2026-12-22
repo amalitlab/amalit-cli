@@ -36,6 +36,44 @@ mutation TeamWithdrawGrant($ref: ID!) {
   withdrawGrant(ref: $ref) { ...GrantManagerFields }
 }
 
+# cli#4348: the recorded uses of one grant (cor:acl:140:03 and :05), newest
+# first, paged by limit and offset OF THE USES (the server lowers a limit above
+# 200 without saying so; limit 0 returns only the total). Which read fills
+# `uses` depends on who is asking: grant(ref:) answers a bound worker only, and
+# a manager reads a grant's uses through appGrants(appRef:), which has no read
+# by id.
+fragment GrantUseFields on GrantUse {
+  id at detail detailBlankedAt detailBlankedByUserId runId sessionId workerId
+}
+
+# Worker arm: the bound worker session reads its own grant.
+query TeamGrantUses($ref: ID!, $limit: Int!, $offset: Int!) {
+  grant(ref: $ref) {
+    id useCount
+    uses(limit: $limit, offset: $offset) { total items { ...GrantUseFields } }
+  }
+}
+
+# Manager arm, step 1: find the grant's position among the App's grants
+# WITHOUT selecting uses (it would be filled for every row).
+query TeamAppGrantIds($appRef: String!, $limit: Int!, $offset: Int!) {
+  appGrants(appRef: $appRef, limit: $limit, offset: $offset) {
+    total
+    items { id }
+  }
+}
+
+# Manager arm, step 2: re-read that one row, now selecting its uses.
+query TeamAppGrantUses($appRef: String!, $offset: Int!, $usesLimit: Int!, $usesOffset: Int!) {
+  appGrants(appRef: $appRef, limit: 1, offset: $offset) {
+    total
+    items {
+      id useCount
+      uses(limit: $usesLimit, offset: $usesOffset) { total items { ...GrantUseFields } }
+    }
+  }
+}
+
 # cli#4288 (hadron-server#7536, cor:acl:140:03): whoever manages the App blanks
 # the note of one recorded use, by the USE event's id. The grant comes back as
 # its manager reads it, with the uses the manager may read (newest first); the
