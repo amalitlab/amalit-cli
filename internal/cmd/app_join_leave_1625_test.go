@@ -16,8 +16,8 @@ import (
 // that says whether a join created the row.
 
 const (
-	joinApp1625  = "hrn:app:acme.com:eng-team"
-	joinMember   = `{"appId":"capp100000000000000000000","role":"member","createdAt":"2026-11-04T00:00:00Z","isOrgExternal":true,"user":{"id":"usr1","handle":"ada","urn":"hrn:user:ada"},"app":{"urn":"hrn:app:acme.com:eng-team","name":"Eng Team"}}`
+	joinApp1625  = "ama:app:acme.com:eng-team"
+	joinMember   = `{"appId":"capp100000000000000000000","role":"member","createdAt":"2026-11-04T00:00:00Z","isOrgExternal":true,"user":{"id":"usr1","handle":"ada","urn":"ama:user:ada"},"app":{"urn":"ama:app:acme.com:eng-team","name":"Eng Team"}}`
 	leavePayload = `{"appId":"capp100000000000000000000","userId":"usr1"}`
 )
 
@@ -52,9 +52,9 @@ func TestAppJoin1625(t *testing.T) {
 			t.Fatalf("json: %v %s", err, r.out)
 		}
 		want := map[string]any{
-			"app": joinApp1625, "appId": "capp100000000000000000000", "appUrn": "hrn:app:acme.com:eng-team",
+			"app": joinApp1625, "appId": "capp100000000000000000000", "appUrn": "ama:app:acme.com:eng-team",
 			"appName": "Eng Team", "role": "member", "createdAt": "2026-11-04T00:00:00Z", "isOrgExternal": true,
-			"user": map[string]any{"id": "usr1", "handle": "ada", "urn": "hrn:user:ada"},
+			"user": map[string]any{"id": "usr1", "handle": "ada", "urn": "ama:user:ada"},
 		}
 		if !reflect.DeepEqual(dto, want) {
 			t.Fatalf("--json shape:\n got %#v\nwant %#v", dto, want)
@@ -68,7 +68,7 @@ func TestAppJoin1625(t *testing.T) {
 		resp := responses1625()
 		resp["JoinApp"] = `{"data":{"joinApp":{"appMember":` + existing + `}}}`
 		calls, r := run1625(resp).exec(t, "app", "join", joinApp1625)
-		want := "✓ You are a member of hrn:app:acme.com:eng-team with role reviewer\n" +
+		want := "✓ You are a member of ama:app:acme.com:eng-team with role reviewer\n" +
 			"  app: Eng Team\n  member since: 2025-01-02T03:04:05Z\n"
 		if r.err != nil || r.out != want || r.errOut != "" {
 			t.Fatalf("existing row: err=%v out=%q stderr=%q want=%q", r.err, r.out, r.errOut, want)
@@ -195,7 +195,7 @@ func TestAppLeave1625(t *testing.T) {
 func TestAppLeaveInstructionWire1625(t *testing.T) {
 	for _, tc := range []struct{ flag, kind, ref string }{
 		{instrTask1592, "TASK", taskRef1592},
-		{"team-chat-message:hrn:chatmsg:acme.com:eng-team:70910", "TEAM_CHAT_MESSAGE", "hrn:chatmsg:acme.com:eng-team:70910"},
+		{"team-chat-message:ama:chatmsg:acme.com:eng-team:70910", "TEAM_CHAT_MESSAGE", "ama:chatmsg:acme.com:eng-team:70910"},
 		{"live-chat:claude-desktop:conv:abc:42", "LIVE_CHAT", "claude-desktop:conv:abc:42"},
 	} {
 		calls, r := run1625(nil).exec(t, "app", "leave", app1594, "--yes", "--instruction", tc.flag)

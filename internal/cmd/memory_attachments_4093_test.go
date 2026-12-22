@@ -26,7 +26,7 @@ func page4093(total int, items string) string {
 }
 
 func rows4093() string {
-	named := `{"linkHandle":"` + handle4093 + `","app":{"id":"app1","urn":"hrn:app:acme.com:coach","name":"Coach"},` +
+	named := `{"linkHandle":"` + handle4093 + `","app":{"id":"app1","urn":"ama:app:acme.com:coach","name":"Coach"},` +
 		`"attachedById":"u1","attachedByHandle":"alice","createdAt":"2026-12-01T10:00:00Z","active":true}`
 	hidden := `{"linkHandle":"hidden-handle","app":null,"attachedById":null,"attachedByHandle":null,` +
 		`"createdAt":"2026-12-02T10:00:00Z","active":false}`
@@ -61,7 +61,7 @@ func TestMemoryAttachmentsText4093(t *testing.T) {
 	}
 	var vars map[string]any
 	_ = json.Unmarshal(captured[listOp4093], &vars)
-	if vars["ref"] != "hrn:mem:acme.com:kb" || vars["limit"] != float64(20) || vars["offset"] != float64(0) {
+	if vars["ref"] != "ama:mem:acme.com:kb" || vars["limit"] != float64(20) || vars["offset"] != float64(0) {
 		t.Errorf("vars = %v", vars)
 	}
 	var namedLine, hiddenLine string
@@ -73,7 +73,7 @@ func TestMemoryAttachmentsText4093(t *testing.T) {
 			hiddenLine = l
 		}
 	}
-	for _, want := range []string{"hrn:app:acme.com:coach", "alice", " active"} {
+	for _, want := range []string{"ama:app:acme.com:coach", "alice", " active"} {
 		if !strings.Contains(namedLine, want) {
 			t.Errorf("named row missing %q: %q", want, namedLine)
 		}
@@ -94,7 +94,7 @@ func TestMemoryAttachmentsJSONKeepsNullApp4093(t *testing.T) {
 		t.Fatal(err)
 	}
 	doc := jsonDoc4093(t, out)
-	if doc["withheld"] != false || doc["total"] != float64(2) || doc["memory"] != "hrn:mem:acme.com:kb" {
+	if doc["withheld"] != false || doc["total"] != float64(2) || doc["memory"] != "ama:mem:acme.com:kb" {
 		t.Errorf("doc = %v", doc)
 	}
 	items, _ := doc["items"].([]any)
@@ -202,7 +202,7 @@ func TestMemoryDetachByHandle4093(t *testing.T) {
 	}
 	var vars map[string]any
 	_ = json.Unmarshal(captured[detachOp4093], &vars)
-	if len(vars) != 2 || vars["memoryRef"] != "hrn:mem:acme.com:kb" || vars["linkHandle"] != handle4093 {
+	if len(vars) != 2 || vars["memoryRef"] != "ama:mem:acme.com:kb" || vars["linkHandle"] != handle4093 {
 		t.Errorf("vars = %v", vars)
 	}
 	doc := jsonDoc4093(t, out)
@@ -214,7 +214,7 @@ func TestMemoryDetachByHandle4093(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"✓ detached", handle4093, "amalit memory attachments hrn:mem:acme.com:kb"} {
+	for _, want := range []string{"✓ detached", handle4093, "amalit memory attachments ama:mem:acme.com:kb"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("receipt missing %q: %q", want, out)
 		}
@@ -236,7 +236,7 @@ func TestMemoryDetachByHandleConfirms4093(t *testing.T) {
 	if len(captured) != 0 {
 		t.Errorf("nothing may be sent: %v", captured)
 	}
-	for _, want := range []string{"every attachment of hrn:mem:acme.com:kb to that App", handle4093} {
+	for _, want := range []string{"every attachment of ama:mem:acme.com:kb to that App", handle4093} {
 		if !strings.Contains(errOut.String(), want) {
 			t.Errorf("prompt missing %q: %q", want, errOut.String())
 		}

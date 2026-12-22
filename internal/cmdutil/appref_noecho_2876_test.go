@@ -54,7 +54,7 @@ func TestCanonicalAppRefNeverEchoesTheValue2876(t *testing.T) {
 				t.Errorf("a control character reached the message: %q", msg)
 			}
 			// Still actionable: the flag, the problem and the accepted forms.
-			for _, want := range []string{what, "hrn:app:<root>:<slug>", "<root>:<slug>", "an App id"} {
+			for _, want := range []string{what, "ama:app:<root>:<slug>", "<root>:<slug>", "an App id"} {
 				if !strings.Contains(msg, want) {
 					t.Errorf("CanonicalAppRef(%q, %q) message lacks %q:\n%s", what, in, want, msg)
 				}

@@ -30,7 +30,7 @@ func activity65Run(t *testing.T, response string, args ...string) (string, strin
 	return out.String(), stderr.String(), code, calls, n
 }
 func TestUsageActivity65OmissionAndScope(t *testing.T) {
-	for _, refs := range [][]string{nil, {"m-one"}, {"hrn:mem:acme.com:a", "m-two"}} {
+	for _, refs := range [][]string{nil, {"m-one"}, {"ama:mem:acme.com:a", "m-two"}} {
 		args := []string{"usage", "activity", "--json"}
 		for _, ref := range refs {
 			args = append(args, "--memory", ref)
@@ -118,7 +118,7 @@ func TestUsageActivity65NodeAndArgumentParsing(t *testing.T) {
 			t.Fatal(v)
 		}
 	}
-	for _, args := range [][]string{{"usage", "events", "--node", "0123456789abcdef0123456789abcdef", "--loc", "a:b"}, {"usage", "events", "--loc", "a:b", "--node", "hrn:node:acme.com:kb:a:b"}, {"usage", "events", "--node="}, {"usage", "activity", "--memory="}, {"usage", "activity", "--from="}, {"usage", "activity", "--to="}, {"usage", "activity", "--bucket="}, {"usage", "activity", "--time-zone="}} {
+	for _, args := range [][]string{{"usage", "events", "--node", "0123456789abcdef0123456789abcdef", "--loc", "a:b"}, {"usage", "events", "--loc", "a:b", "--node", "ama:node:acme.com:kb:a:b"}, {"usage", "events", "--node="}, {"usage", "activity", "--memory="}, {"usage", "activity", "--from="}, {"usage", "activity", "--to="}, {"usage", "activity", "--bucket="}, {"usage", "activity", "--time-zone="}} {
 		_, stderr, code, _, n := activity65Run(t, `{}`, args...)
 		if code != 2 || n != 0 {
 			t.Fatalf("%v %d %d %s", args, code, n, stderr)
@@ -178,7 +178,7 @@ func TestUsageActivity65LegacyNodeAndServerDate(t *testing.T) {
 	if err := json.Unmarshal(calls["UsageEventsPage"], &vars); err != nil {
 		t.Fatal(err)
 	}
-	if code != 0 || vars["nodeId"] != "hrn:node:acme.com::kb::a:b" {
+	if code != 0 || vars["nodeId"] != "ama:node:acme.com::kb::a:b" {
 		t.Fatalf("code=%d, nodeId=%v", code, vars["nodeId"])
 	}
 	response := `{"data":{"usageActivity":[{"date":"a\u001b[31m\u202eb","reads":1,"writes":2}]}}`

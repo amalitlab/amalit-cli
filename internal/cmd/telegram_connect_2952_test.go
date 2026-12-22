@@ -21,7 +21,7 @@ import (
 
 const tgBotTok = "7654321:AAH-xqTEST-telegram-secretbot"
 
-const tgAppRef = "hrn:app:acme.com:assistant"
+const tgAppRef = "ama:app:acme.com:assistant"
 
 // runTelegramWrite runs telegram <args> against a fake that answers op with
 // wire, counts every GraphQL request, and returns stdout, the captured

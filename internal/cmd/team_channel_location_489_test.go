@@ -56,7 +56,7 @@ func TestTeamChannel489(t *testing.T) {
 					}
 					switch req.OperationName {
 					case "TeamChannelLocation":
-						if len(req.Variables) != 1 || req.Variables["appRef"] != "hrn:app:acme.com:team" {
+						if len(req.Variables) != 1 || req.Variables["appRef"] != "ama:app:acme.com:team" {
 							t.Error(req.Variables)
 						}
 						if err := teamChannel489Selection(req.OperationName, doc); err != nil {
@@ -64,7 +64,7 @@ func TestTeamChannel489(t *testing.T) {
 							http.Error(w, err.Error(), http.StatusBadRequest)
 							return
 						}
-						fmt.Fprint(w, `{"data":{"app":{"id":"actual-app","urn":"hrn:app:acme.com:chatops","defaultChannel":{"id":"channel-id","chatRootNodeId":"root-id","chatRootUrn":null}}}}`)
+						fmt.Fprint(w, `{"data":{"app":{"id":"actual-app","urn":"ama:app:acme.com:chatops","defaultChannel":{"id":"channel-id","chatRootNodeId":"root-id","chatRootUrn":null}}}}`)
 					case "NodePortal":
 						if len(req.Variables) != 1 || req.Variables["ref"] != "root-id" {
 							t.Error(req.Variables)
@@ -104,7 +104,7 @@ func TestTeamChannel489(t *testing.T) {
 					if err := json.Unmarshal([]byte(out.String()), &d); err != nil {
 						t.Fatal(err)
 					}
-					if len(d) != 4 || d["app"] != "hrn:app:acme.com:chatops" || d["appSource"] != "from --app" || d["channelId"] != "channel-id" {
+					if len(d) != 4 || d["app"] != "ama:app:acme.com:chatops" || d["appSource"] != "from --app" || d["channelId"] != "channel-id" {
 						t.Fatal(d)
 					}
 					v, ok := d["portalUrl"]
@@ -176,7 +176,7 @@ func TestTeamChannel489BindingAndContext(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(dir, "hadron-team-session.json"), []byte(bindingFixture), 0600); err != nil {
 				t.Fatal(err)
 			}
-			srv, calls := teamChannel489Capture(t, map[string]string{"TeamChannelLocation": `{"data":{"app":{"id":"returned-app","urn":"hrn:app:acme.com:chatops","defaultChannel":{"id":"default-id","chatRootNodeId":"root-id"}}}}`, "NodePortal": `{"data":{"node":{"portalUrl":null}}}`})
+			srv, calls := teamChannel489Capture(t, map[string]string{"TeamChannelLocation": `{"data":{"app":{"id":"returned-app","urn":"ama:app:acme.com:chatops","defaultChannel":{"id":"default-id","chatRootNodeId":"root-id"}}}}`, "NodePortal": `{"data":{"node":{"portalUrl":null}}}`})
 			f, out := testFactory(t)
 			if scope != "binding" {
 				cfg, err := f.Config()
@@ -203,11 +203,11 @@ func TestTeamChannel489BindingAndContext(t *testing.T) {
 			expected := "capp100000000000000000000"
 			source := "from the worktree binding"
 			if scope != "binding" {
-				expected = "hrn:app:acme.com:configured"
+				expected = "ama:app:acme.com:configured"
 				source = "from the App context"
 			}
 			if scope == "flag" {
-				expected = "hrn:app:acme.com:explicit"
+				expected = "ama:app:acme.com:explicit"
 				source = "from --app"
 			}
 			if vars["appRef"] != expected || !strings.Contains(out.String(), source) {
@@ -359,7 +359,7 @@ func TestTeamChannel489EmptyRoot(t *testing.T) {
 	for _, jsonOutput := range []bool{false, true} {
 		t.Run(fmt.Sprint(jsonOutput), func(t *testing.T) {
 			srv, calls := teamChannel489Capture(t, map[string]string{
-				"TeamChannelLocation": `{"data":{"app":{"id":"app","urn":"hrn:app:acme.com:chatops","defaultChannel":{"id":"channel","chatRootNodeId":""}}}}`,
+				"TeamChannelLocation": `{"data":{"app":{"id":"app","urn":"ama:app:acme.com:chatops","defaultChannel":{"id":"channel","chatRootNodeId":""}}}}`,
 			})
 			f, out := testFactory(t)
 			root := NewRootCmd(f)
@@ -397,7 +397,7 @@ func TestTeamChannel489ChatWording(t *testing.T) {
 			t.Errorf("missed obsolete phrase %q", text)
 		}
 	}
-	if teamChannel489ChatWording("app: hrn:app:acme.com:chatops") {
+	if teamChannel489ChatWording("app: ama:app:acme.com:chatops") {
 		t.Error("rejected legitimate slug")
 	}
 }

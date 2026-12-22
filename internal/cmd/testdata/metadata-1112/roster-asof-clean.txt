@@ -1,4 +1,4 @@
-app: hrn:app:acme.com:eng-team — Eng Team (from the worktree binding)
+app: ama:app:acme.com:eng-team — Eng Team (from the worktree binding)
 WORKER  STATE                 CHECK  TERMINAL  ROLE              FAMILY  MODEL  TIER  GROUPS  LIVE  TASKS  ALARMS  REPORTS TO  HELD BY  SINCE
 Rufus   ASSIGNED_NOT_STARTED  —      —         backend-engineer  claude  —      —     —       live  P1 S0  0       Iris        —        —
 Iris    AVAILABLE             —      —         coordinator       claude  —      —     —       live  P0 S1  1       —           —        —

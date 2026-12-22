@@ -83,7 +83,7 @@ else the worktree binding; commands that take a task id, a qualified handle or
 an unambiguous handle work out the App from it. A task is named by its id or its handle (AT0.7: AT0 holds
 tasks outside any project, AT1, AT2, … are projects, AT1.2 is a task under AT1);
 if you belong to more than one App, a bare handle is refused: pass --app <app>,
-or qualify it as hrn:agenttask:acme.com:eng-team:AT1.2. --app qualifies a bare
+or qualify it as ama:agenttask:acme.com:eng-team:AT1.2. --app qualifies a bare
 handle on every command (in every task argument and in --parent/--blocked-by);
 it must be the App's URN or <root>:<slug>, not an App id. A task id, or a qualified
 handle in that same App, is sent unchanged; one naming another App is refused.

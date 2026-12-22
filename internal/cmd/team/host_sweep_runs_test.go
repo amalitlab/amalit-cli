@@ -183,7 +183,7 @@ func TestSweepHistoryEmptyAndMalformed2056(t *testing.T) {
 			}))
 			defer srv.Close()
 			io, out, _ := output.Test()
-			f := &cmdutil.Factory{IOStreams: io, ServerFlag: srv.URL, AppFlag: "hrn:app:example.com:team", JSON: true}
+			f := &cmdutil.Factory{IOStreams: io, ServerFlag: srv.URL, AppFlag: "ama:app:example.com:team", JSON: true}
 			t.Setenv("AMALIT_TOKEN", "reader-key")
 			c := newCmdTeamHostSweepRuns(f)
 			c.SetArgs([]string{"--host", "orca1"})
@@ -338,10 +338,10 @@ func TestSweepHistoryRequiresHostBeforeNetwork2295(t *testing.T) {
 				w.Header().Set("Content-Type", "application/json")
 				switch q.Op {
 				case "TeamAppIdentity":
-					fmt.Fprint(w, `{"data":{"app":{"id":"app-id","urn":"hrn:app:example.com:team","name":"Team"}}}`)
+					fmt.Fprint(w, `{"data":{"app":{"id":"app-id","urn":"ama:app:example.com:team","name":"Team"}}}`)
 				case "HostSweepRuns":
 					reads.Add(1)
-					if q.Vars["hostId"] != "synthetic-host-2295" || q.Vars["limit"] != float64(10) || q.Vars["appRef"] != "hrn:app:example.com:team" {
+					if q.Vars["hostId"] != "synthetic-host-2295" || q.Vars["limit"] != float64(10) || q.Vars["appRef"] != "ama:app:example.com:team" {
 						t.Errorf("wrong history variables: %+v", q.Vars)
 					}
 					fmt.Fprint(w, `{"data":{"hostSweepRuns":[]}}`)
@@ -352,7 +352,7 @@ func TestSweepHistoryRequiresHostBeforeNetwork2295(t *testing.T) {
 			}))
 			defer srv.Close()
 			streams, out, _ := output.Test()
-			f := &cmdutil.Factory{IOStreams: streams, ServerFlag: srv.URL, AppFlag: "hrn:app:example.com:team", JSON: true}
+			f := &cmdutil.Factory{IOStreams: streams, ServerFlag: srv.URL, AppFlag: "ama:app:example.com:team", JSON: true}
 			t.Setenv("AMALIT_TOKEN", "synthetic-reader-2295")
 			c := newCmdTeamHostSweepRuns(f)
 			c.SilenceErrors, c.SilenceUsage = true, true

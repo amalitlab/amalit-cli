@@ -46,12 +46,12 @@ func TestHostPlan1635IdentityWireAndLaterRefusal(t *testing.T) {
 				answer := ""
 				switch q.Op {
 				case "HostPlanApp":
-					if q.Vars["ref"] != "hrn:app:acme.com:team" {
+					if q.Vars["ref"] != "ama:app:acme.com:team" {
 						t.Error(q.Vars)
 					}
 					answer = `{"data":{"app":{"id":"app-id"}}}`
 				case "HostPlanWorker":
-					if q.Vars["appRef"] != "hrn:app:acme.com:team" {
+					if q.Vars["appRef"] != "ama:app:acme.com:team" {
 						t.Error(q.Vars)
 					}
 					if q.Vars["ref"] == "Dara" && refusal != "" {

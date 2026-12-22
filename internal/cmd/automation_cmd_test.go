@@ -23,7 +23,7 @@ import (
 // person has seen the projection and said yes, the hash sent is the hash shown,
 // and a refusal is never retried — so every test asserts per-operation counts.
 
-const autoApp = "hrn:app:acme.com:ops"
+const autoApp = "ama:app:acme.com:ops"
 
 type autoReply struct {
 	status int // 0 = 200
@@ -131,7 +131,7 @@ func autoDetail(state string) string {
 	return fmt.Sprintf(`{"data":{"automationApproval":{"state":%q,"hash":%q,"summary":{"name":"nightly","schedule":"every night at 02:00",
 		"reads":["what the App can read in this App"],"writes":["a new node runs:<runId> beside the entry"],
 		"tools":["hadron_find_nodes"],"limits":["set by the platform at run start"],"cannotDo":["never a private memory"],
-		"flows":[{"name":"main","urn":"hrn:node:acme.com:ops:flows:main","tools":["hadron_find_nodes"],"writes":[]}]}}}}`, state, autoHash)
+		"flows":[{"name":"main","urn":"ama:node:acme.com:ops:flows:main","tools":["hadron_find_nodes"],"writes":[]}]}}}}`, state, autoHash)
 }
 
 const autoHash = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
@@ -674,7 +674,7 @@ func TestAutomationMalformedProjectionIsUnavailable(t *testing.T) {
 		"null reads":        strings.Replace(autoDetail("UNADOPTED"), `"reads":["what the App can read in this App"]`, `"reads":null`, 1),
 		"null summary":      fmt.Sprintf(`{"data":{"automationApproval":{"state":"UNADOPTED","hash":%q,"summary":null}}}`, autoHash),
 		"null cannotDo":     strings.Replace(autoDetail("UNADOPTED"), `"cannotDo":["never a private memory"]`, `"cannotDo":null`, 1),
-		"null flows":        strings.Replace(autoDetail("UNADOPTED"), `"flows":[{"name":"main","urn":"hrn:node:acme.com:ops:flows:main","tools":["hadron_find_nodes"],"writes":[]}]`, `"flows":null`, 1),
+		"null flows":        strings.Replace(autoDetail("UNADOPTED"), `"flows":[{"name":"main","urn":"ama:node:acme.com:ops:flows:main","tools":["hadron_find_nodes"],"writes":[]}]`, `"flows":null`, 1),
 		"null flow writes":  strings.Replace(autoDetail("UNADOPTED"), `"writes":[]}]`, `"writes":null}]`, 1),
 		"data null no err":  `{"data":null}`,
 		"approval null":     `{"data":{"automationApproval":null}}`,

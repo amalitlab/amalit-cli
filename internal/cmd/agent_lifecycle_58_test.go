@@ -301,3 +301,30 @@ func TestAgent58HelpStatesTheGateConstraints(t *testing.T) {
 		}
 	}
 }
+
+// cli#4047 (companion of hadron-server#6970): publishing an import provisions the
+// organization's own grant, so the help must not say a grant has to exist first,
+// and must keep the two refusals that still stand.
+func TestAgentImportPublishHelpStatesTheLicence4047(t *testing.T) {
+	f, _ := testFactory(t)
+	c, _, err := NewRootCmd(f).Find([]string{"agent", "import", "publish"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	flat := strings.Join(strings.Fields(c.Long), " ")
+	for _, w := range []string{
+		"licensed on demand",
+		"inactive grant",
+		"not reactivated",
+		"active subscription",
+	} {
+		if !strings.Contains(flat, w) {
+			t.Errorf("agent import publish help lacks %q", w)
+		}
+	}
+	for _, gone := range []string{"must hold an active grant for the imported"} {
+		if strings.Contains(flat, gone) {
+			t.Errorf("agent import publish help still says %q", gone)
+		}
+	}
+}

@@ -16,10 +16,10 @@ import (
 // session. Reads add bootPromptRef/bootPromptTargetDeleted, both null when
 // unset OR withheld.
 
-const c2NodeURN = "hrn:node:acme.com:eng-team-install:boot:compiled"
+const c2NodeURN = "ama:node:acme.com:eng-team-install:boot:compiled"
 
-const c2AppAgentJSON = `{"agent":{"id":"agt1","urn":"hrn:agent:acme.com:support-bot","name":"Support Bot"},
-	"app":{"id":"capp100000000000000000000","urn":"hrn:app:acme.com:eng-team","name":"Eng Team"},
+const c2AppAgentJSON = `{"agent":{"id":"agt1","urn":"ama:agent:acme.com:support-bot","name":"Support Bot"},
+	"app":{"id":"capp100000000000000000000","urn":"ama:app:acme.com:eng-team","name":"Eng Team"},
 	"bootPromptRef":"` + c2NodeURN + `","bootPromptTargetDeleted":false}`
 
 func c2AgentWith(ref, deleted string) string {
@@ -122,7 +122,7 @@ func TestC2SettersCarryNoWorkerSession(t *testing.T) {
 	control, _, err := runTeamTask(t, map[string]string{
 		"GetWorker":          `{"data":{"worker":` + irisWorkerJSON + `}}`,
 		"SetWorkerReportsTo": `{"data":{"setWorkerReportsTo":` + irisWorkerJSON + `}}`,
-	}, "team", "worker", "set-reports-to", "hrn:worker:acme.com:eng-team:iris", "--clear")
+	}, "team", "worker", "set-reports-to", "ama:worker:acme.com:eng-team:iris", "--clear")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,7 +149,7 @@ func TestC2BothOrNeitherIsUsageWithNoCall(t *testing.T) {
 		for name, tail := range map[string][]string{
 			"both":          {c2NodeURN, "--clear"},
 			"neither":       {},
-			"clear with -m": {"--clear", "-m", "hrn:mem:acme.com:eng-team-install"},
+			"clear with -m": {"--clear", "-m", "ama:mem:acme.com:eng-team-install"},
 		} {
 			t.Run(s.name+" "+name, func(t *testing.T) {
 				calls, _, err := runTeamTask(t, c2Responses(), append(s.argv, tail...)...)
@@ -200,7 +200,7 @@ func TestC2SetterJSON(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &got); err != nil {
 		t.Fatalf("not JSON: %v\n%s", err, out)
 	}
-	if got["bootPromptRef"] != c2NodeURN || got["bootPromptTargetDeleted"] != false || got["agentUrn"] != "hrn:agent:acme.com:support-bot" || got["appUrn"] != "hrn:app:acme.com:eng-team" {
+	if got["bootPromptRef"] != c2NodeURN || got["bootPromptTargetDeleted"] != false || got["agentUrn"] != "ama:agent:acme.com:support-bot" || got["appUrn"] != "ama:app:acme.com:eng-team" {
 		t.Errorf("app agent set-boot-prompt --json = %v", got)
 	}
 }
@@ -283,11 +283,11 @@ func TestC2HumanRendering(t *testing.T) {
 // app agent list joins App.appAgents onto the installed Agents by agent id.
 // An install with no readable join row keeps both keys null.
 func TestC2AppAgentListCarriesTheInstallPointer(t *testing.T) {
-	resp := `{"data":{"app":{"id":"capp100000000000000000000","urn":"hrn:app:acme.com:eng-team","name":"Eng Team",
-	"agents":[{"id":"agt1","urn":"hrn:agent:acme.com:support-bot","name":"Support Bot","description":null,"visibility":"ORGANIZATION","organizationId":"o1","personaRole":null,"createdAt":"2026-08-11T00:00:00Z"},
-	          {"id":"agt2","urn":"hrn:agent:acme.com:other","name":"Other","description":null,"visibility":"ORGANIZATION","organizationId":"o1","personaRole":null,"createdAt":"2026-08-11T00:00:00Z"}],
+	resp := `{"data":{"app":{"id":"capp100000000000000000000","urn":"ama:app:acme.com:eng-team","name":"Eng Team",
+	"agents":[{"id":"agt1","urn":"ama:agent:acme.com:support-bot","name":"Support Bot","description":null,"visibility":"ORGANIZATION","organizationId":"o1","personaRole":null,"createdAt":"2026-08-11T00:00:00Z"},
+	          {"id":"agt2","urn":"ama:agent:acme.com:other","name":"Other","description":null,"visibility":"ORGANIZATION","organizationId":"o1","personaRole":null,"createdAt":"2026-08-11T00:00:00Z"}],
 	"appAgents":[{"agent":{"id":"agt1"},"bootPromptRef":"` + c2NodeURN + `","bootPromptTargetDeleted":true},
-	             {"agent":null,"bootPromptRef":"hrn:node:acme.com:x:y","bootPromptTargetDeleted":false}]}}}`
+	             {"agent":null,"bootPromptRef":"ama:node:acme.com:x:y","bootPromptTargetDeleted":false}]}}}`
 	_, out, err := runTeamTask(t, map[string]string{"AppAgentInstallationRoster": resp}, "app", "agent", "list", "hrn:app:acme.com:eng-team", "--json")
 	if err != nil {
 		t.Fatal(err)

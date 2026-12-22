@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -28,6 +27,9 @@ const (
 type agentServer4271 struct {
 	mu     sync.Mutex
 	lookup []string
+	// sessions, when set, answers GetTeamSession per session id (the provenance table reads one session per work
+	// item); a session it does not name falls back to the base answer.
+	sessions map[string]string
 }
 
 func (a *agentServer4271) run(t *testing.T, base map[string]string, labels map[string]struct {
@@ -46,6 +48,7 @@ func (a *agentServer4271) run(t *testing.T, base map[string]string, labels map[s
 			OperationName string `json:"operationName"`
 			Variables     struct {
 				Ref string `json:"ref"`
+				ID  string `json:"id"`
 			} `json:"variables"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
@@ -63,6 +66,12 @@ func (a *agentServer4271) run(t *testing.T, base map[string]string, labels map[s
 			w.WriteHeader(l.Status)
 			_, _ = w.Write([]byte(l.Body))
 			return
+		}
+		if body.OperationName == "GetTeamSession" {
+			if sess, ok := a.sessions[body.Variables.ID]; ok {
+				_, _ = w.Write([]byte(`{"data":{"session":` + sess + `}}`))
+				return
+			}
 		}
 		_, _ = w.Write([]byte(base[body.OperationName]))
 	}))
@@ -109,8 +118,8 @@ func TestSessionListEmptyWorkerNameIsADash4271(t *testing.T) {
 func TestSessionProvenanceUnreadableAndEmptyWorkerPrintADash4271(t *testing.T) {
 	flags := map[string]string{"--pr": "amalitlab/hadron-cli#371", "--issue": "amalitlab/hadron-cli#371", "--commit": "amalitlab/hadron-cli@0123456789abcdef", "--branch": "amalitlab/hadron-cli:main"}
 	rows := map[string]struct{ id, session string }{
-		"unreadable worker": {"s-hidden", unreadableWorker4234},
-		"empty name":        {"s-empty", emptyNameWorker4271},
+		"unreadable worker": {sessionID4368(t, unreadableWorker4234), unreadableWorker4234},
+		"empty name":        {sessionID4368(t, emptyNameWorker4271), emptyNameWorker4271},
 	}
 	for flag, ref := range flags {
 		for name, sess := range rows {
@@ -299,6 +308,11 @@ func TestSessionListStopsLookingUpAfterAFailureThatWillRepeat4284(t *testing.T) 
 		"credentials rejected": {label4271{200, `{"data":null,"errors":[{"message":"bad token","extensions":{"code":"UNAUTHENTICATED"}}]}`}, 1},
 		"server unavailable":   {label4271{502, `bad gateway`}, 1},
 		"request failed":       {label4271{200, `{"data":null,"errors":[{"message":"odd","extensions":{"code":"SOMETHING_ELSE"}}]}`}, 3},
+		// A 5xx stops the table only when it carries no GraphQL error body (cli#4368).
+		"a plain 500":       {label4271{500, `x`}, 1},
+		"a plain 503":       {label4271{503, `x`}, 1},
+		"a 500 with errors": {label4271{500, `{"errors":[{"message":"boom"}]}`}, 3},
+		"a bare 403":        {label4271{403, `forbidden`}, 3},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -327,11 +341,15 @@ func TestSessionListStopsLookingUpAfterAFailureThatWillRepeat4284(t *testing.T) 
 // was not made (the table stopped after a failure that would repeat), and agent:<URN> is split on its FIRST colon only,
 // because the URN after it holds colons itself.
 func TestAgenticUsageSaysWhatAScriptSplitsOn4284(t *testing.T) {
-	usage, err := os.ReadFile("agentic/agentic-usage.md")
-	if err != nil {
+	// Through the command, so the text is the embedded one and no working directory matters (cli#4368). The wording is
+	// pinned on purpose: it is what a script author is told to split on, and the help inventory does not carry prose.
+	f, out := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"agentic-usage"})
+	if err := root.Execute(); err != nil {
 		t.Fatal(err)
 	}
-	text := strings.Join(strings.Fields(string(usage)), " ")
+	text := strings.Join(strings.Fields(out.String()), " ")
 	for _, want := range []string{
 		"agent:<id> cell can also mean the lookup was not made",
 		"split an agent:<URN> cell on its first colon only",
@@ -339,5 +357,98 @@ func TestAgenticUsageSaysWhatAScriptSplitsOn4284(t *testing.T) {
 		if !strings.Contains(text, want) {
 			t.Errorf("agentic-usage lacks %q", want)
 		}
+	}
+}
+
+// sessionID4368 reads the id out of a session fixture, so a test names the session it uses by what the fixture says.
+func sessionID4368(t *testing.T, fixture string) string {
+	t.Helper()
+	var s struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal([]byte(fixture), &s); err != nil || s.ID == "" {
+		t.Fatalf("a session fixture without an id (%v): %s", err, fixture)
+	}
+	return s.ID
+}
+
+const agentOnlyThird4368 = `{"id":"s-agent4","agentId":"agt-third","workerId":null,"worker":null,"userId":"u-holger","type":"DEVELOPER",
+	"repo":null,"branch":null,"prNumber":null,"startedAt":"2026-08-12T04:00:00Z","endedAt":null,"host":"mac1","tool":"mcp",
+	"transcriptPath":null,"llmModel":null}`
+
+var (
+	credentialsRejected4368 = label4271{200, `{"data":null,"errors":[{"message":"bad token","extensions":{"code":"UNAUTHENTICATED"}}]}`}
+	requestFailed4368       = label4271{200, `{"data":null,"errors":[{"message":"odd","extensions":{"code":"SOMETHING_ELSE"}}]}`}
+)
+
+// The order of the lookups matters (cli#4368): a readable agent before a failure keeps its label; a failure that does
+// not repeat before one that does leaves the stop in place; the one warning names the FIRST kind.
+func TestSessionListStopRuleKeepsEarlierLabelsAndNamesTheFirstFailure4368(t *testing.T) {
+	cases := map[string]struct {
+		scout, other label4271
+		wantScout    string
+		wantWarning  string
+	}{
+		"success, then a failure that repeats":               {label4271{200, scoutLabel4234}, credentialsRejected4368, "agent:hrn:agent:acme.com:scout", "credentials rejected"},
+		"a failure that does not repeat, then one that does": {requestFailed4368, credentialsRejected4368, "agent:agt-scout", "request failed"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			var a agentServer4271
+			labels := map[string]label4271{"agt-scout": c.scout, "agt-other": c.other, "agt-third": credentialsRejected4368}
+			out, errOut, err := a.run(t, page4271(agentOnlyScout4234, agentOnlyOther4234, agentOnlyThird4368), labels, "team", "session", "list")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := strings.Join(a.lookup, ","); got != "agt-scout,agt-other" {
+				t.Errorf("lookups = %s, want agt-scout,agt-other (the third agent is never looked up)", got)
+			}
+			if f := strings.Fields(rowWith4234(t, out, "s-agent")); len(f) == 0 || f[0] != c.wantScout {
+				t.Errorf("the first row's WORKER = %v, want %q", f, c.wantScout)
+			}
+			for id, raw := range map[string]string{"s-agent3": "agent:agt-other", "s-agent4": "agent:agt-third"} {
+				if row := rowWith4234(t, out, id); !strings.Contains(row, raw) {
+					t.Errorf("row %s lacks the raw id %q:\n%s", id, raw, row)
+				}
+			}
+			if n := strings.Count(errOut, "warning:"); n != 1 || !strings.Contains(errOut, "("+c.wantWarning+")") {
+				t.Errorf("want one warning naming %q, got %q", c.wantWarning, errOut)
+			}
+		})
+	}
+}
+
+// The provenance table stops the same way: it shares the labeller with the plain table, and each of its rows reads
+// its own session (cli#4368).
+func TestSessionProvenanceStopsLookingUpAfterAFailureThatWillRepeat4368(t *testing.T) {
+	scoutSession := strings.ReplaceAll(agentOnlyScout4234, "s-agent", "s-p1")
+	otherSession := strings.ReplaceAll(agentOnlyOther4234, "s-agent3", "s-p2")
+	thirdSession := strings.ReplaceAll(agentOnlyThird4368, "s-agent4", "s-p3")
+	items := func(ids ...string) string {
+		var parts []string
+		for _, id := range ids {
+			parts = append(parts, `{"nodeId":"w-`+id+`","sessionId":"`+id+`","workerId":null,"workerName":null,"tool":"github","kind":"pr","ref":"amalitlab/hadron-cli#371","action":"opened","at":"2026-08-13T10:00:00Z","detail":null}`)
+		}
+		return `{"data":{"teamWorkItems":{"total":` + itoa4234(len(ids)) + `,"items":[` + strings.Join(parts, ",") + `]}}}`
+	}
+	base := provenanceFor4284("s-p1", scoutSession, "null")
+	base["TeamWorkItems"] = items("s-p1", "s-p2", "s-p3")
+	a := agentServer4271{sessions: map[string]string{"s-p1": scoutSession, "s-p2": otherSession, "s-p3": thirdSession}}
+	labels := map[string]label4271{"agt-scout": credentialsRejected4368, "agt-other": {200, otherLabel4234}, "agt-third": {200, otherLabel4234}}
+	args := []string{"team", "session", "list", "--pr", "amalitlab/hadron-cli#371", "-m", "hrn:mem:acme.com:eng-team"}
+	out, errOut, err := a.run(t, base, labels, args...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(a.lookup, ","); got != "agt-scout" {
+		t.Errorf("lookups = %s, want only agt-scout: the table stops after rejected credentials", got)
+	}
+	for id, raw := range map[string]string{"s-p1": "agent:agt-scout", "s-p2": "agent:agt-other", "s-p3": "agent:agt-third"} {
+		if row := rowWith4234(t, out, id); !strings.Contains(row, raw) {
+			t.Errorf("row %s lacks the raw id %q (the later agents were readable, but not looked up):\n%s", id, raw, row)
+		}
+	}
+	if n := strings.Count(errOut, "warning:"); n != 1 || !strings.Contains(errOut, "(credentials rejected)") {
+		t.Errorf("want one warning naming credentials rejected, got %q", errOut)
 	}
 }

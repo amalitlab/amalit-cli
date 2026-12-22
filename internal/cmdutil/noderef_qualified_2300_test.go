@@ -17,7 +17,7 @@ import (
 // this from the two helpers.
 
 var qualifiedRefs2300 = []string{
-	"hrn:node:example.test:source:demo",
+	"ama:node:example.test:source:demo",
 	"urn:node:example.test:source:demo",
 	"example.test::source::demo",
 	"example.test::juno:app-mem:ops::demo",
@@ -71,7 +71,7 @@ func TestResolveNodeRef2300QualifiedIgnoresMemory(t *testing.T) {
 }
 
 func TestResolveNodeRef2300BareLocStillComposes(t *testing.T) {
-	if got := resolveSent2300(t, "example.test:other", "demo"); got != "hrn:node:example.test:other:demo" {
+	if got := resolveSent2300(t, "example.test:other", "demo"); got != "ama:node:example.test:other:demo" {
 		t.Errorf("bare loc + -m sent %q", got)
 	}
 }
@@ -89,7 +89,7 @@ func TestBatchNodeRef2300QualifiedIgnoresMemory(t *testing.T) {
 			}
 		}
 	}
-	if got, err := BatchNodeRef("example.test:other", "demo"); err != nil || got != "hrn:node:example.test:other:demo" {
+	if got, err := BatchNodeRef("example.test:other", "demo"); err != nil || got != "ama:node:example.test:other:demo" {
 		t.Errorf("bare loc + -m: got %q, %v", got, err)
 	}
 }

@@ -15,7 +15,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-const renderNodeRef1010 = "hrn:node:acme.com:kb:tasks:brief"
+const renderNodeRef1010 = "ama:node:acme.com:kb:tasks:brief"
 
 // renderCapture1010 holds the requests the render fixture saw. The handler
 // appends on the server's goroutine; readers take a copy under the same lock
@@ -154,16 +154,16 @@ func TestTaskRenderInvalidArgumentsBeforeRequests1010(t *testing.T) {
 }
 
 // Reference forms (cli#2267, F4). Both spellings are intentionally supported by
-// the shared helpers: the v2 flat form (hrn:node:<root>:<slug>:<loc>) and the
+// the shared helpers: the v2 flat form (ama:node:<root>:<slug>:<loc>) and the
 // preserved legacy qualified spelling (<org>::<memory>::<loc>), which composes
-// to hrn:node:acme.com::kb::tasks:brief. A bare loc with -m composes to the v2
+// to ama:node:acme.com::kb::tasks:brief. A bare loc with -m composes to the v2
 // form; an ID is unambiguous, so -m cannot turn it into a loc.
 func TestTaskRenderReferenceForms1010(t *testing.T) {
 	for _, tc := range []struct{ ref, memory, want string }{
 		{renderNodeRef1010, "", renderNodeRef1010}, {"0123456789abcdef0123456789abcdef", "", "0123456789abcdef0123456789abcdef"},
 		{"0123456789abcdef0123456789abcdef", "acme.com:kb", "0123456789abcdef0123456789abcdef"},
-		{"tasks:brief", "acme.com::kb", "hrn:node:acme.com:kb:tasks:brief"},
-		{"acme.com::kb::tasks:brief", "", "hrn:node:acme.com::kb::tasks:brief"},
+		{"tasks:brief", "acme.com::kb", "ama:node:acme.com:kb:tasks:brief"},
+		{"acme.com::kb::tasks:brief", "", "ama:node:acme.com::kb::tasks:brief"},
 	} {
 		t.Run(tc.ref, func(t *testing.T) {
 			server, requests := renderFixture1010(t, `{"data":{"renderRunNode":"ok"}}`)

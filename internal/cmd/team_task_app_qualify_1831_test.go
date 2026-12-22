@@ -12,7 +12,7 @@ import (
 )
 
 // cli#1831 (cli#1656 row 14): an explicit --app qualifies a BARE task handle
-// (^AT\d+(\.\d+)*$) into hrn:agenttask:<root>:<slug>:<handle> before the call,
+// (^AT\d+(\.\d+)*$) into ama:agenttask:<root>:<slug>:<handle> before the call,
 // at every task-ref site of `team task`. No --app is exactly today's behaviour.
 
 type call1831 struct {
@@ -102,17 +102,17 @@ func has1831(vals []string, want string) bool {
 	return false
 }
 
-const app1831 = "hrn:app:r:s"
+const app1831 = "ama:app:r:s"
 
 // Acceptance 1, 2, 6, 7: the handle forms, App spellings and pass-through.
 func TestTaskAppQualify1831Get(t *testing.T) {
 	for _, tc := range []struct {
 		name, app, ref, want string
 	}{
-		{"urn app", "hrn:app:r:s", "AT0.5", "hrn:agenttask:r:s:AT0.5"},
-		{"short app", "r:s", "AT0.5", "hrn:agenttask:r:s:AT0.5"},
-		{"trimmed handle", "r:s", "  AT12  ", "hrn:agenttask:r:s:AT12"},
-		{"nested handle", "acme.com:eng-team", "AT1.2.3", "hrn:agenttask:acme.com:eng-team:AT1.2.3"},
+		{"urn app", "ama:app:r:s", "AT0.5", "ama:agenttask:r:s:AT0.5"},
+		{"short app", "r:s", "AT0.5", "ama:agenttask:r:s:AT0.5"},
+		{"trimmed handle", "r:s", "  AT12  ", "ama:agenttask:r:s:AT12"},
+		{"nested handle", "acme.com:eng-team", "AT1.2.3", "ama:agenttask:acme.com:eng-team:AT1.2.3"},
 		{"task id unchanged", "r:s", "01a1c78a26947a15a374469a1ec1eea2", "01a1c78a26947a15a374469a1ec1eea2"},
 		{"lowercase not a handle", "r:s", "at0.5", "at0.5"},
 		{"bare AT not a handle", "r:s", "AT", "AT"},
@@ -152,11 +152,11 @@ func TestTaskAppQualify1831RefusalsSendNothing(t *testing.T) {
 		argv []string
 		msg  string
 	}{
-		{"app id with a bare handle", []string{"team", "task", "get", "AT0.5", "--app", "capp100000000000000000000"}, "hrn:app:"},
-		{"qualified ref names another App", []string{"team", "task", "get", "hrn:agenttask:r:other:AT0.5", "--app", app1831}, "names a task in another App"},
-		{"server-form qualified ref names another App", []string{"team", "task", "get", "hrn:agenttask:hrn:app:x.com:s:AT0.5", "--app", app1831}, "names a task in another App"},
-		{"blocker names another App", []string{"team", "task", "add-blocker", "AT0.5", "hrn:agenttask:r:other:AT0.6", "--app", app1831}, "names a task in another App"},
-		{"--parent names another App", []string{"team", "task", "list", "--parent", "hrn:agenttask:r:other:AT0.5", "--app", app1831}, "names a task in another App"},
+		{"app id with a bare handle", []string{"team", "task", "get", "AT0.5", "--app", "capp100000000000000000000"}, "ama:app:"},
+		{"qualified ref names another App", []string{"team", "task", "get", "ama:agenttask:r:other:AT0.5", "--app", app1831}, "names a task in another App"},
+		{"server-form qualified ref names another App", []string{"team", "task", "get", "ama:agenttask:ama:app:x.com:s:AT0.5", "--app", app1831}, "names a task in another App"},
+		{"blocker names another App", []string{"team", "task", "add-blocker", "AT0.5", "ama:agenttask:r:other:AT0.6", "--app", app1831}, "names a task in another App"},
+		{"--parent names another App", []string{"team", "task", "list", "--parent", "ama:agenttask:r:other:AT0.5", "--app", app1831}, "names a task in another App"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			calls, out, err := run1831(t, nil, tc.argv...)
@@ -176,7 +176,7 @@ func TestTaskAppQualify1831RefusalsSendNothing(t *testing.T) {
 // Acceptance 5 (second half): a qualified ref for the SAME App goes unchanged,
 // in either the flat form or the server's embedded-App form.
 func TestTaskAppQualify1831SameAppQualifiedUnchanged(t *testing.T) {
-	for _, ref := range []string{"hrn:agenttask:r:s:AT0.5", "hrn:agenttask:hrn:app:r:s:AT0.5"} {
+	for _, ref := range []string{"ama:agenttask:r:s:AT0.5", "ama:agenttask:ama:app:r:s:AT0.5"} {
 		calls, out, _ := run1831(t, nil, "team", "task", "get", ref, "--app", "r:s")
 		if !has1831(sent1831(calls), ref) {
 			t.Fatalf("%s not sent unchanged: %v\n%s", ref, sent1831(calls), out)
@@ -187,7 +187,7 @@ func TestTaskAppQualify1831SameAppQualifiedUnchanged(t *testing.T) {
 // Acceptance 8: every task-ref site of `team task` goes through the helper.
 // A site that skips it sends the bare handle, and its row goes red.
 func TestTaskAppQualify1831EverySite(t *testing.T) {
-	const at5, at6, at9 = "hrn:agenttask:r:s:AT0.5", "hrn:agenttask:r:s:AT0.6", "hrn:agenttask:r:s:AT0.9"
+	const at5, at6, at9 = "ama:agenttask:r:s:AT0.5", "ama:agenttask:r:s:AT0.6", "ama:agenttask:r:s:AT0.9"
 	// op is the GraphQL operation that must carry the ref(s); refs maps the exact
 	// variable path to the qualified value expected there (#1876). A leaf search
 	// would pass a ref in the wrong operation or variable, or the two refs of a
@@ -283,7 +283,7 @@ func TestTaskAppQualify1831Help(t *testing.T) {
 	if strings.Contains(flat, "matches tasks in more than one of your Apps") {
 		t.Fatal("stale help line still present")
 	}
-	want := "if you belong to more than one App, a bare handle is refused: pass --app <app>, or qualify it as hrn:agenttask:acme.com:eng-team:AT1.2."
+	want := "if you belong to more than one App, a bare handle is refused: pass --app <app>, or qualify it as ama:agenttask:acme.com:eng-team:AT1.2."
 	if !strings.Contains(flat, want) {
 		t.Fatalf("help lacks %q:\n%s", want, out)
 	}

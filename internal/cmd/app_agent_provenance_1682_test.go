@@ -13,7 +13,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
-const provenanceApp1682 = "hrn:app:acme.com:support"
+const provenanceApp1682 = "ama:app:acme.com:support"
 const missingPreview1682 = `{"errors":[{"message":"Cannot query field \"bootPromptServe\" on type \"AppAgent\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
 const missingMethod1682 = `{"errors":[{"message":"Cannot query field \"installMethod\" on type \"AppAgent\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
 
@@ -197,7 +197,7 @@ func TestAppAgentProvenanceNullableAndRobustness1682(t *testing.T) {
 				case "synthetic-future-method":
 					// Not in current ROW/DERIVED SDL: hypothetical newer-provider token.
 					method = "FUTURE_METHOD"
-					importer = map[string]any{"id": "agt9", "urn": "hrn:agent:acme.com:support-bot", "name": "Support Bot"}
+					importer = map[string]any{"id": "agt9", "urn": "ama:agent:acme.com:support-bot", "name": "Support Bot"}
 					row["installMethod"] = method
 					row["importer"] = importer
 				}
@@ -228,7 +228,7 @@ func TestAppAgentProvenanceNullableAndRobustness1682(t *testing.T) {
 					cells = []string{"?", "?"}
 				}
 				if kind == "synthetic-future-method" {
-					cells = []string{"FUTURE_METHOD", "Support Bot (hrn:agent:acme.com:support-bot)"}
+					cells = []string{"FUTURE_METHOD", "Support Bot (ama:agent:acme.com:support-bot)"}
 				}
 				if err := checkProvenanceTable1682(human, map[string][]string{"Support Bot": cells}, legacy); err != nil {
 					t.Fatal(err)

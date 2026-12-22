@@ -11,7 +11,7 @@ import (
 // The ask is a scope line on STDERR when --app is explicit; stdout and --json
 // stay byte-identical, and the provenance forms are untouched.
 
-const appScopeFlagRef = "hrn:app:qa-baragaun:qa-team-app"
+const appScopeFlagRef = "ama:app:qa-baragaun:qa-team-app"
 
 func runSessionList1653(t *testing.T, args ...string) (stdout, stderr string) {
 	t.Helper()
@@ -69,7 +69,7 @@ func TestSessionListAmbientAppPrintsNoScopeLine(t *testing.T) {
 	}))
 	f, _ := testFactory(t) // sets XDG_CONFIG_HOME: configuredApp must run after it, or it writes into the cwd
 	configuredApp(t, "acme.com:ambient-team")
-	if got, err := f.App(); err != nil || got != "hrn:app:acme.com:ambient-team" {
+	if got, err := f.App(); err != nil || got != "ama:app:acme.com:ambient-team" {
 		t.Fatalf("the ambient App must actually resolve for this test to mean anything: %q %v", got, err)
 	}
 	var errOut strings.Builder

@@ -11,7 +11,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-const appPrefix = "hrn:app:"
+const appPrefix = "ama:app:"
 
 // The two PK shapes hadron-server mints, as its entity-ref dispatcher tells
 // them apart (spec 007, src/lib/entityRef/shape.ts `isId`): a Prisma cuid —
@@ -59,7 +59,7 @@ func AppParts(ref string) (root, slug string, ok bool) {
 // grammar v2. The legacy `::` separator stays accepted (#239) but is never
 // advertised: an error message is read at the moment someone decides what to
 // type, and it is the most-copied text in a CLI (#540).
-const appRefForms = "hrn:app:<root>:<slug> (canonical, e.g. hrn:app:acme.com:dev-app), the <root>:<slug> short form, or an App id"
+const appRefForms = "ama:app:<root>:<slug> (canonical, e.g. ama:app:acme.com:dev-app), the <root>:<slug> short form, or an App id"
 
 // CanonicalAppRef validates an App reference client-side and normalizes it to
 // the canonical grammar-v2 URN hrn:app:<root>:<slug> — the App counterpart of

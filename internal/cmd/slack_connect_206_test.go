@@ -69,7 +69,7 @@ func TestSlackConnectSendsOneRequestWithBothTokensAndShowsNoSecret(t *testing.T)
 	bot := tokenFile(t, "bot", botTok+"\n")
 	app := tokenFile(t, "app", appTok+"\r\n")
 	out, ops, n, e := runSlackWrite(t, "CreateSlackConnection", `{"data":{"createSlackConnection":`+connectedRow+`}}`, "",
-		"connect", "--org", "hrn:org:acme.com", "--app", "hrn:app:acme.com:assistant", "--bot-token-file", bot, "--app-token-file", app, "--json")
+		"connect", "--org", "ama:org:acme.com", "--app", "ama:app:acme.com:assistant", "--bot-token-file", bot, "--app-token-file", app, "--json")
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -78,7 +78,7 @@ func TestSlackConnectSendsOneRequestWithBothTokensAndShowsNoSecret(t *testing.T)
 	}
 	var vars map[string]any
 	decodeSlackVars(t, ops["CreateSlackConnection"], &vars)
-	if vars["orgRef"] != "hrn:org:acme.com" || vars["appRef"] != "hrn:app:acme.com:assistant" || vars["botToken"] != botTok || vars["appToken"] != appTok {
+	if vars["orgRef"] != "ama:org:acme.com" || vars["appRef"] != "ama:app:acme.com:assistant" || vars["botToken"] != botTok || vars["appToken"] != appTok {
 		t.Fatalf("variables %v", vars)
 	}
 	var dto map[string]any

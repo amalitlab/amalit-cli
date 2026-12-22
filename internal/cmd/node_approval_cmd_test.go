@@ -11,7 +11,7 @@ import (
 func TestNodeApprovePinsTheRevisionAndKeepsTheServerReceipt(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{
 		"ResolveUrn":  resolveNodeJSON,
-		"ApproveNode": `{"data":{"approveNode":{"nodeId":"n1","urn":"hrn:node:acme.com:kb:findings:flaky-ci","loc":"findings:flaky-ci","approval":{"revision":4,"approvedAt":"2026-10-01T23:00:00Z","approvedBy":{"handle":"ada","urn":"hrn:user:ada"},"approvedByInfo":null,"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}}}`,
+		"ApproveNode": `{"data":{"approveNode":{"nodeId":"n1","urn":"ama:node:acme.com:kb:findings:flaky-ci","loc":"findings:flaky-ci","approval":{"revision":4,"approvedAt":"2026-10-01T23:00:00Z","approvedBy":{"handle":"ada","urn":"ama:user:ada"},"approvedByInfo":null,"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}}}`,
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
@@ -49,7 +49,7 @@ func TestNodeApprovePinsTheRevisionAndKeepsTheServerReceipt(t *testing.T) {
 
 func TestMemoryApproveAllSendsMemoryAndReturnsCompleteReceipt(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{
-		"ApproveMemoryNodes": `{"data":{"approveMemoryNodes":{"approvedCount":1,"alreadyApprovedCount":2,"skippedPlaceholders":["cor:next"],"approved":[{"nodeId":"n1","urn":"hrn:node:acme.com:kb:cor:one","loc":"cor:one","approval":{"revision":3,"approvedAt":"2026-10-01T23:00:00Z","approvedBy":null,"approvedByInfo":"app:abc","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}]}}}`,
+		"ApproveMemoryNodes": `{"data":{"approveMemoryNodes":{"approvedCount":1,"alreadyApprovedCount":2,"skippedPlaceholders":["cor:next"],"approved":[{"nodeId":"n1","urn":"ama:node:acme.com:kb:cor:one","loc":"cor:one","approval":{"revision":3,"approvedAt":"2026-10-01T23:00:00Z","approvedBy":null,"approvedByInfo":"app:abc","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}]}}}`,
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
@@ -63,7 +63,7 @@ func TestMemoryApproveAllSendsMemoryAndReturnsCompleteReceipt(t *testing.T) {
 	if err := json.Unmarshal(captured["ApproveMemoryNodes"], &vars); err != nil {
 		t.Fatal(err)
 	}
-	if vars.MemoryRef != "hrn:mem:acme.com:kb" {
+	if vars.MemoryRef != "ama:mem:acme.com:kb" {
 		t.Errorf("memoryRef = %q", vars.MemoryRef)
 	}
 	var dto struct {
@@ -97,7 +97,7 @@ func TestNodeVerifyKeepsSupersededSeparateFromTampered(t *testing.T) {
 		t.Run(tc.state, func(t *testing.T) {
 			gql := fakeGraphQL(t, map[string]string{
 				"ResolveUrn": resolveNodeJSON,
-				"VerifyNode": `{"data":{"verifyNode":{"nodeId":"n1","urn":"hrn:node:acme.com:kb:findings:flaky-ci","loc":"findings:flaky-ci","state":"` + tc.state + `","revision":5,"approvedRevision":4,"expectedHash":"aaaa","actualHash":"bbbb"}}}`,
+				"VerifyNode": `{"data":{"verifyNode":{"nodeId":"n1","urn":"ama:node:acme.com:kb:findings:flaky-ci","loc":"findings:flaky-ci","state":"` + tc.state + `","revision":5,"approvedRevision":4,"expectedHash":"aaaa","actualHash":"bbbb"}}}`,
 			})
 			f, out := testFactory(t)
 			root := NewRootCmd(f)
@@ -169,7 +169,7 @@ func TestNodeGetKeepsApprovalFromAfterProbe(t *testing.T) {
 func TestNodeVerifyIntactWithOlderApprovalRevision(t *testing.T) {
 	gql := fakeGraphQL(t, map[string]string{
 		"ResolveUrn": resolveNodeJSON,
-		"VerifyNode": `{"data":{"verifyNode":{"nodeId":"n1","urn":"hrn:node:acme.com:kb:findings:flaky-ci","loc":"findings:flaky-ci","state":"INTACT","revision":5,"approvedRevision":2,"expectedHash":"aaaa","actualHash":"aaaa"}}}`,
+		"VerifyNode": `{"data":{"verifyNode":{"nodeId":"n1","urn":"ama:node:acme.com:kb:findings:flaky-ci","loc":"findings:flaky-ci","state":"INTACT","revision":5,"approvedRevision":2,"expectedHash":"aaaa","actualHash":"aaaa"}}}`,
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)

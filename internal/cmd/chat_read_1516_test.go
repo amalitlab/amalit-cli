@@ -209,7 +209,7 @@ func chatRowsReader1516(t *testing.T, rows map[string][]string, broken string) (
 			return
 		}
 		v := q.Variables
-		if len(v.Filter.MemoryIds) != 1 || v.Filter.MemoryIds[0] != "hrn:mem:acme.com:tc" || v.Filter.LocPrefix != "chats:api:messages:" || v.Limit != 200 {
+		if len(v.Filter.MemoryIds) != 1 || v.Filter.MemoryIds[0] != "ama:mem:acme.com:tc" || v.Filter.LocPrefix != "chats:api:messages:" || v.Limit != 200 {
 			t.Errorf("scope/page changed: %+v", v)
 		}
 		kind := "legacy"

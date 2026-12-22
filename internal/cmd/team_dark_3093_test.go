@@ -36,8 +36,8 @@ const darkWorkers3093 = `[{"workerId":"wkr-ada","role":"cli-engineer","oldestWak
 	`{"workerId":"wkr-bo","role":null,"oldestWakeAgeSeconds":720}]`
 
 const darkRoster3093 = `{"data":{"teamRoster":{"workers":[` +
-	`{"worker":{"id":"wkr-bo","kind":"WORKER","name":"Bo","urn":"hrn:worker:acme.com:eng:bo"}},` +
-	`{"worker":{"id":"wkr-ada","kind":"WORKER","name":"Ada","urn":"hrn:worker:acme.com:eng:ada"}}]}}}`
+	`{"worker":{"id":"wkr-bo","kind":"WORKER","name":"Bo","urn":"ama:worker:acme.com:eng:bo"}},` +
+	`{"worker":{"id":"wkr-ada","kind":"WORKER","name":"Ada","urn":"ama:worker:acme.com:eng:ada"}}]}}}`
 
 func darkResponses3093(health string) map[string]string {
 	r := taskResponses()
@@ -239,7 +239,7 @@ func TestTeamDarkAppFlag3093(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := oneCall2422(t, calls, darkOp3093).Vars["appRef"]; got != "hrn:app:acme.com:eng-team" {
+	if got := oneCall2422(t, calls, darkOp3093).Vars["appRef"]; got != "ama:app:acme.com:eng-team" {
 		t.Fatalf("appRef %v", got)
 	}
 }

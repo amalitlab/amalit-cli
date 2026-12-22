@@ -129,8 +129,8 @@ func revisionChunkServer1199(t *testing.T, projection string, stuck bool) (*http
 func revisionIndex1199(t *testing.T, ref string) (int, bool) {
 	t.Helper()
 	value := strings.TrimPrefix(ref, "n")
-	if strings.HasPrefix(ref, "hrn:node:acme.com:kb:dense:") {
-		value = strings.TrimPrefix(ref, "hrn:node:acme.com:kb:dense:")
+	if strings.HasPrefix(ref, "ama:node:acme.com:kb:dense:") {
+		value = strings.TrimPrefix(ref, "ama:node:acme.com:kb:dense:")
 	}
 	n, err := strconv.Atoi(value)
 	if err != nil || n < 0 {
@@ -204,7 +204,7 @@ func TestNodeGetRevisionChunksAndProjections1199(t *testing.T) {
 			// Each earlier projection is refused only once, then support is cached.
 			first := make([]string, api.NodeBatchCap)
 			for i := range first {
-				first[i] = fmt.Sprintf("hrn:node:acme.com:kb:dense:%d", i)
+				first[i] = fmt.Sprintf("ama:node:acme.com:kb:dense:%d", i)
 			}
 			var want []revisionRequest1199
 			for _, p := range revisionProjections1199 {
@@ -213,7 +213,7 @@ func TestNodeGetRevisionChunksAndProjections1199(t *testing.T) {
 				}
 				want = append(want, revisionRequest1199{p, first})
 			}
-			for _, prefix := range []string{"hrn:node:acme.com:kb:dense:", "n"} {
+			for _, prefix := range []string{"ama:node:acme.com:kb:dense:", "n"} {
 				for start := 0; start < total; start += api.NodeBatchCap {
 					end := min(start+api.NodeBatchCap, total)
 					for next := start; next < end; next += 17 {

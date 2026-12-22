@@ -26,10 +26,10 @@ func TestAppAgentInstallMethod1646(t *testing.T) {
 					second[k] = v
 				}
 				second["id"] = "agt10"
-				second["urn"] = "hrn:agent:acme.com:derived"
+				second["urn"] = "ama:agent:acme.com:derived"
 				second["name"] = "Derived Bot"
 				app["agents"] = append(agents, second)
-				importer := map[string]any{"id": "agt9", "urn": "hrn:agent:acme.com:support-bot", "name": "Support Bot"}
+				importer := map[string]any{"id": "agt9", "urn": "ama:agent:acme.com:support-bot", "name": "Support Bot"}
 				rows := []any{}
 				for i, id := range []string{"agt9", "agt10"} {
 					row := map[string]any{"agent": map[string]any{"id": id}, "installMethod": []string{"ROW", "DERIVED"}[i], "importer": nil, "bootPromptRef": nil, "bootPromptTargetDeleted": nil}
@@ -84,7 +84,7 @@ func TestAppAgentInstallMethod1646(t *testing.T) {
 				}
 				expectedCells := map[string][]string{
 					"Support Bot": {"installed", "—"},
-					"Derived Bot": {"derived", "Support Bot (hrn:agent:acme.com:support-bot)"},
+					"Derived Bot": {"derived", "Support Bot (ama:agent:acme.com:support-bot)"},
 				}
 				if withheld {
 					expectedCells["Support Bot"] = []string{"?", "?"}
@@ -174,7 +174,7 @@ func TestAppAgentProvenanceTableControls1682(t *testing.T) {
 	const header = "AGENT  ROLE  AGENT URN/ID  BOOT PROMPT  INSTALL  IMPORTER"
 	// Seven columns use AGENT URN and ID as separate header cells in the real table.
 	const realHeader = "AGENT  ROLE  AGENT URN  ID  BOOT PROMPT  INSTALL  IMPORTER"
-	const row = "Support Bot  support  hrn:agent:acme.com:support-bot  agt9  —  installed  —"
+	const row = "Support Bot  support  ama:agent:acme.com:support-bot  agt9  —  installed  —"
 	want := map[string][]string{"Support Bot": {"installed", "—"}}
 	valid := realHeader + "\n" + row + "\n"
 	if err := checkProvenanceTable1682(valid, want, true); err != nil {
