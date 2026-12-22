@@ -26,6 +26,13 @@ meant for one server was also sent to another.
 - The writer used to rewrite the file from the known keys only. It now also
   round-trips `[contexts]`, pinned by `internal/config/context_test.go`.
 
+## Behaviour change
+With a context active, a setting made by `app set-active`, `memory set-active`, `org use`, `scope use`, `spec use`
+or `config set` no longer lands at the top level of `config.toml`: it is written into the active context (and a clear
+removes it from there). With no context active nothing changes. A person who selected a context and then ran
+`app set-active` expecting a machine-wide default must use `amalit context use --none` first. The same text is in
+`amalit context --help`, `amalit config --help` and the root help.
+
 ## Not done
 - No per-context token override, no import of an existing `--server` habit.
 - A launchd/systemd unit pins its server with `AMALIT_CONTEXT=<name>` in its

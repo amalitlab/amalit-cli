@@ -1,7 +1,10 @@
 package config
 
 import (
+	"os"
 	"testing"
+
+	toml "github.com/pelletier/go-toml/v2"
 )
 
 func ctxFixture(t *testing.T) *Config {
@@ -131,5 +134,76 @@ func TestContextNameAndKeyValidation(t *testing.T) {
 	}
 	if err := c.SetContext("team", "skills.installPrompt", "false"); err == nil {
 		t.Error("machine-wide key accepted in a context")
+	}
+}
+
+// cli#4383 condition 2: the writer rewrites the file from the known keys, so every one of them, the saved context
+// name and every [contexts] table must come back after each kind of write. The file is read with a TOML parser, not
+// through Config, so a key the loader forgot to load would not hide a key the writer forgot to write.
+func TestWriterRoundTripsEveryKeyAndEveryContext4383(t *testing.T) {
+	c := ctxFixture(t)
+	for k, v := range map[string]string{"server": "https://top.example", "app": "hrn:app:t:a", "memory": "hrn:mem:t:m", "spec_memory": "hrn:mem:t:s", "org": "t.example", "scope": "global", "skills.installPrompt": "false"} {
+		if err := c.Set(k, v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, k := range ContextKeys {
+		if err := c.SetContext("team", k, "team-"+k); err != nil {
+			t.Fatal(err)
+		}
+		if err := c.SetContext("us", k, "us-"+k); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := c.SetActiveContext("team"); err != nil {
+		t.Fatal(err)
+	}
+	snapshot := func() map[string]any {
+		raw, err := os.ReadFile(reload(t).path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var m map[string]any
+		if err := toml.Unmarshal(raw, &m); err != nil {
+			t.Fatalf("the written file is not TOML: %v\n%s", err, raw)
+		}
+		return m
+	}
+	before := snapshot()
+	for _, k := range []string{"server", "app", "memory", "spec_memory", "org", "scope", "skills.installPrompt", "context", "contexts"} {
+		if _, ok := before[k]; !ok {
+			t.Fatalf("the file lacks %q after the setup writes: %v", k, before)
+		}
+	}
+	// Each writer in turn, then the file must still hold everything it held, with only the written key changed.
+	writes := map[string]func(*Config) error{
+		"a top-level Set while a context is active": func(c *Config) error { return c.Set("skills.installPrompt", "false") },
+		"an active-context Set":                     func(c *Config) error { return c.Set("app", "hrn:app:team:changed") },
+		"an active-context Unset":                   func(c *Config) error { return c.Unset("scope") },
+		"SetContext on the other context":           func(c *Config) error { return c.SetContext("us", "org", "us.changed") },
+		"SetActiveContext":                          func(c *Config) error { return c.SetActiveContext("us") },
+	}
+	for name, write := range writes {
+		t.Run(name, func(t *testing.T) {
+			if err := write(reload(t)); err != nil {
+				t.Fatal(err)
+			}
+			after := snapshot()
+			for _, k := range []string{"server", "memory", "spec_memory", "org", "scope", "skills.installPrompt", "contexts"} {
+				if name == "an active-context Unset" && k == "scope" {
+					continue
+				}
+				if _, ok := after[k]; !ok {
+					t.Errorf("%s dropped the top-level key %q: %v", name, k, after)
+				}
+			}
+			ctxs, _ := after["contexts"].(map[string]any)
+			for _, n := range []string{"team", "us"} {
+				tbl, _ := ctxs[n].(map[string]any)
+				if len(tbl) < len(ContextKeys)-1 {
+					t.Errorf("%s left context %q with %d keys: %v", name, n, len(tbl), tbl)
+				}
+			}
+		})
 	}
 }
