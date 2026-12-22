@@ -18,7 +18,9 @@ const (
 )
 
 func TestGrantUsesMineReadsTheHoldersOwnGrant4349(t *testing.T) {
-	calls, out, _, err := runManage1846(t, map[string]string{"MyGrantIds": mineIds4349, "MyGrantUses": mineUses4349}, "team", "grant", "uses", "g1", "--mine", "--limit", "5", "--offset", "1")
+	// runTeamTask binds a worker session (the worker arm's pin reads "s-new" off it), so
+	// an empty Session on these calls proves the person arm does not carry the binding.
+	calls, out, err := runTeamTask(t, map[string]string{"MyGrantIds": mineIds4349, "MyGrantUses": mineUses4349}, "team", "grant", "uses", "g1", "--mine", "--limit", "5", "--offset", "1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,15 +59,23 @@ func TestGrantUsesMineUnheldIdIsNotFoundAndNoFallback4349(t *testing.T) {
 	}
 }
 
-func TestGrantUsesMineRefusesAppAndEmptyAndNeedsNoFlagFallback4349(t *testing.T) {
+func TestGrantUsesMineRefusesAppAndStaysOptIn4349(t *testing.T) {
 	calls, _, _, err := runManage1846(t, map[string]string{"MyGrantIds": mineIds4349}, "team", "grant", "uses", "g1", "--mine", "--app", "acme.com:eng")
 	if exitCodeFor(err) != exitcode.Usage || len(*calls) != 0 {
 		t.Fatalf("--mine with --app is exit 2 and nothing is sent: %v", err)
 	}
-	// Without --mine the worker arm is still the default.
+	// Without --mine the worker arm is still the default, and it does carry the binding.
 	calls, _, err = runTeamTask(t, map[string]string{"TeamGrantUses": uses4348Worker}, "team", "grant", "uses", "g1")
 	if err != nil || len(opCalls4348(calls, "MyGrantIds")) != 0 {
 		t.Fatalf("the person arm runs only on --mine: %v", err)
+	}
+	if w := opCalls4348(calls, "TeamGrantUses"); len(w) != 1 || w[0].Session != "s-new" {
+		t.Fatalf("control: the harness binds a worker session and the worker arm sends it: %+v", w)
+	}
+	// An empty --app beside --mine is still two arms.
+	calls2, _, _, err := runManage1846(t, map[string]string{"MyGrantIds": mineIds4349}, "team", "grant", "uses", "g1", "--mine", "--app", "")
+	if exitCodeFor(err) != exitcode.Usage || len(*calls2) != 0 {
+		t.Fatalf("--mine with an empty --app is exit 2 and nothing is sent: %v", err)
 	}
 }
 
@@ -131,5 +141,16 @@ func TestGrantUsesMineHelp4349(t *testing.T) {
 	}
 	if strings.Contains(out, "(not this command yet)") {
 		t.Error("the stale 'not this command yet' sentence must go")
+	}
+}
+
+func TestGrantUsesMineServerFailuresAreNotNotFound4349(t *testing.T) {
+	_, _, _, err := runManage1846(t, map[string]string{"MyGrantIds": `{"data":{"myGrants":null}}`}, "team", "grant", "uses", "g1", "--mine")
+	if exitCodeFor(err) != exitcode.Error {
+		t.Fatalf("no page is exit 1, not a not-found: %v", err)
+	}
+	_, _, _, err = runManage1846(t, map[string]string{"MyGrantIds": `{"errors":[{"message":"no","extensions":{"code":"UNAUTHENTICATED"}}],"data":null}`}, "team", "grant", "uses", "g1", "--mine")
+	if err == nil || exitCodeFor(err) == exitcode.NotFound {
+		t.Fatalf("a server refusal keeps its code and is not a not-found: %v", err)
 	}
 }

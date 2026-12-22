@@ -570,7 +570,7 @@ section between the markers.
 | `team grant signing-request withdraw` |  |  | y | #1054 | 9436b27c1832 |  | unread |  |
 | `team grant signing-request withdraw-selection` |  |  | y | #1054 | 22963798e750 |  | unread |  |
 | `team grant use` |  |  | y | #1054 | f50b9fc4024d |  | unread |  |
-| `team grant uses` |  |  | y | #1054 | 22d1ace6c0de |  | unread |  |
+| `team grant uses` |  |  | y | #1054 | 38e753abfa65 |  | unread |  |
 | `team grant withdraw` |  |  | y | #1054 | cd4924f249b8 |  | unread |  |
 | `team health` |  |  | n | #1054 | ff8c9246487a | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
 | `team health install` |  |  | y | #1054 | 31f3fcd476c1 |  | unread |  |

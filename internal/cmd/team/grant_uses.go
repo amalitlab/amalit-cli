@@ -59,7 +59,7 @@ func newCmdTeamGrantUses(f *cmdutil.Factory) *cobra.Command {
 	var mine bool
 	var limit, offset int
 	cmd := &cobra.Command{
-		Use:   "uses <grant-id> [--app <app>]",
+		Use:   "uses <grant-id> [--app <app> | --mine]",
 		Short: "List the recorded uses of a grant, and their notes",
 		Long: `List the recorded uses of one grant, newest first, with the note each was
 recorded with. This is where the event id comes from that 'amalit team grant
@@ -80,8 +80,8 @@ The arm is picked by flag, never by falling back from an empty read:
              holder read its own grants' uses). The CLI walks your own list,
              the one 'amalit auth grants' prints, as the signed-in person and
              never as the worker binding, until it finds <grant-id>, then
-             reads that one grant's uses. An id you do not hold is exit 4, the same as an unknown one.
-             Cannot be combined with --app.
+             reads that one grant's uses. An id you do not hold is exit 4, the
+             same as an unknown one. Cannot be combined with --app.
 
 A note is one of three: the note text, "blanked <time>" (it was cleared; a
 manager also sees who cleared it, and never anything for an erased account), or
