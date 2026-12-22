@@ -143,10 +143,10 @@ func requiredID(what, v string) (string, error) {
 }
 
 func newCmdTeamGrantRequest(f *cmdutil.Factory) *cobra.Command {
-	var action, values, reason, holder, holderID, startsAt, expiresAt string
+	var action, values, actFile, reason, holder, holderID, startsAt, expiresAt string
 	var maxUses int
 	cmd := &cobra.Command{
-		Use:   "request --action <name> --values <json|@file> --reason <text>",
+		Use:   "request --action <name> (--values <json|@file> | --act-file <path|->) --reason <text>",
 		Short: "Ask for a grant for this worker or its role agent",
 		Long: `Ask for a pending grant for this worker (--holder worker, the default) or its
 role agent (--holder agent), from a bound worker session that a person is
@@ -171,8 +171,12 @@ It needs a server released on or after 2026-11-30; some servers released on
 Next step: 'amalit team grant request-signature <id>', then give the URL to a
 person.
 
+` + actFileHelp + `
+
+` + describedNotEnforcedHelp + `
+
 ` + grantRequestWorkerHelp + "\n\n" + grantRequestHelp,
-		Example: "  amalit team grant request --action bootprompt.source.edit --values '{\"sourceNode\":\"<node-id>\"}' --reason 'fix a typo in my prompt'",
+		Example: "  amalit team grant request --action bootprompt.source.edit --values '{\"sourceNode\":\"<node-id>\"}' --reason 'fix a typo in my prompt'\n  amalit team grant request --action act.described --act-file words.txt --max-uses 1 --reason 'one restart'",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			fl := cmd.Flags()
@@ -182,10 +186,7 @@ person.
 			if strings.TrimSpace(reason) == "" {
 				return exitcode.Newf(exitcode.Usage, "--reason is required")
 			}
-			if !fl.Changed("values") {
-				return exitcode.Newf(exitcode.Usage, "--values is required")
-			}
-			raw, err := cmdutil.ParseJSONValue(values, cmdutil.JSONValueSpelling{Name: "--values", FileExample: "--values @values.json", Clear: "a different --action"})
+			raw, err := grantValuesArg(fl, f.IOStreams.In, action, values, actFile)
 			if err != nil {
 				return err
 			}
@@ -240,19 +241,14 @@ person.
 				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "pending until a person signs it; next: amalit team grant request-signature %s\n", output.SafeCell(dto.ID))
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-				names := workerGrantNames
-				for i, v := range dto.cells() {
-					if _, e := fmt.Fprintf(w, "%s: %s\n", names[i], output.SafeCell(v)); e != nil {
-						return e
-					}
-				}
-				return nil
+				return writeGrantFields(w, workerGrantNames, dto.cells(), dto.Action)
 			})
 		},
 	}
 	fl := cmd.Flags()
 	fl.StringVar(&action, "action", "", "the action to ask a grant for (required)")
-	fl.StringVar(&values, "values", "", "the action's parameters as a JSON object, or @file (required)")
+	fl.StringVar(&values, "values", "", "the action's parameters as a JSON object, or @file (this or --act-file)")
+	fl.StringVar(&actFile, "act-file", "", "the raw words of an act.described grant, from a file or - for standard input (instead of --values)")
 	fl.StringVar(&reason, "reason", "", "why the grant is asked for, shown to the signer (required)")
 	fl.StringVar(&holder, "holder", "worker", "who holds the grant: worker or agent (this worker's role agent)")
 	fl.StringVar(&holderID, "holder-id", "", "the holder's id, overriding the binding's")
