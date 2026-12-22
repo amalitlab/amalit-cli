@@ -216,6 +216,16 @@ func writeDryRunText(w io.Writer, dto taskDryRunDTO) error {
 		return err
 	}
 	many := len(dto.Items) > 1
+	// Every task unmatched, none asked to match, none named or backlog: the same
+	// "without --match" note would repeat per task, so say it once for the batch.
+	// A refused batch creates nothing, so "a real create leaves these unassigned"
+	// would contradict the refusal line: it keeps the per-task notes.
+	batchNote := many && dto.Refusal == nil
+	for _, it := range dto.Items {
+		if !it.wantsUnmatchedNote() {
+			batchNote = false
+		}
+	}
 	for _, it := range dto.Items {
 		var head string
 		switch {
@@ -246,13 +256,13 @@ func writeDryRunText(w io.Writer, dto taskDryRunDTO) error {
 		if it.Pick == nil && !it.Named {
 			hint := "loosen the task's requirements"
 			if slices.ContainsFunc(it.Candidates, func(c dryRunCandidateDTO) bool { return !c.Eligible }) {
-				hint = "change what the out: lines name"
+				hint = "see the out: lines for why"
 			}
 			if _, err := fmt.Fprintf(w, "   to get a match, %s\n", hint); err != nil {
 				return err
 			}
 		}
-		if !it.Named && !it.MatchRequested {
+		if !it.Named && !it.MatchRequested && !batchNote {
 			note := "without --match (match: true) this stays unassigned; the pick is the automatic match's"
 			switch {
 			case it.backlog:
@@ -297,12 +307,24 @@ func writeDryRunText(w io.Writer, dto taskDryRunDTO) error {
 			}
 		}
 	}
+	if batchNote {
+		if _, err := fmt.Fprintln(w, "without --match (match: true) a real create leaves these tasks unassigned for the automatic match"); err != nil {
+			return err
+		}
+	}
 	if dto.Refusal != nil {
 		if _, err := fmt.Fprintf(w, "the real call would be REFUSED at task %d (%s): a batch is all or none, so nothing would be created\n", dto.Refusal.Position, glossReason(dto.Refusal.Reason)); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// wantsUnmatchedNote reports whether the task is one a real create would leave
+// unassigned for the automatic match: not named, not asked to match, not backlog,
+// and no pick. Only such tasks can share the one batch-level note.
+func (it dryRunItemDTO) wantsUnmatchedNote() bool {
+	return !it.Named && !it.MatchRequested && !it.backlog && it.Pick == nil
 }
 
 func capitalise(s string) string {
