@@ -1,6 +1,8 @@
 package cmd
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -515,5 +517,25 @@ func TestPasskeyConfirmationHelpLinesAreNotWide4345(t *testing.T) {
 				t.Errorf("%v: line wraps far past the rest (%d columns): %q", path, n, line)
 			}
 		}
+	}
+}
+
+// cli#4354: a 5xx envelope is one HTTP refusal, not a mixed GraphQL answer: user delete keeps its code in --json as it did.
+func TestUserDeleteKeepsTheCodeOfANon200Envelope4354(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadGateway)
+		_, _ = w.Write([]byte(`{"errors":[{"message":"gateway","path":["deleteUser"],"extensions":{"code":"SOLE_ORG_OWNER"}}]}`))
+	}))
+	t.Cleanup(srv.Close)
+	f, _ := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"user", "delete", "--yes", "--server", srv.URL})
+	err := root.Execute()
+	if err == nil {
+		t.Fatal("expected an error")
+	}
+	if env := renderJSON3315(t, err); env["serverCode"] != "SOLE_ORG_OWNER" {
+		t.Errorf("a non-200 envelope keeps its code: %v", env)
 	}
 }
