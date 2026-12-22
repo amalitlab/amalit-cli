@@ -443,8 +443,10 @@ query AppKeysScopesHostUses(
         items {
           hostId
           action
+          actions
           count
           operationId
+          operationIds
           refusedCode
           usedAt
         }
@@ -557,8 +559,10 @@ query AppKeysScopesHostUsesInstructed(
         items {
           hostId
           action
+          actions
           count
           operationId
+          operationIds
           refusedCode
           usedAt
         }
