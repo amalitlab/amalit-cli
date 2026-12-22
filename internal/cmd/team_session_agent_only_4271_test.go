@@ -108,7 +108,7 @@ func TestSessionListEmptyWorkerNameIsADash4271(t *testing.T) {
 // flags (cli#4284: --commit and --branch were not pinned).
 func TestSessionProvenanceUnreadableAndEmptyWorkerPrintADash4271(t *testing.T) {
 	flags := map[string]string{"--pr": "amalitlab/hadron-cli#371", "--issue": "amalitlab/hadron-cli#371", "--commit": "amalitlab/hadron-cli@0123456789abcdef", "--branch": "amalitlab/hadron-cli:main"}
-	rows := map[string]struct{ id, json string }{
+	rows := map[string]struct{ id, session string }{
 		"unreadable worker": {"s-hidden", unreadableWorker4234},
 		"empty name":        {"s-empty", emptyNameWorker4271},
 	}
@@ -116,7 +116,7 @@ func TestSessionProvenanceUnreadableAndEmptyWorkerPrintADash4271(t *testing.T) {
 		for name, sess := range rows {
 			t.Run(flag+" "+name, func(t *testing.T) {
 				var a agentServer4271
-				r := provenanceFor4284(sess.id, sess.json, `"wkr-hidden"`)
+				r := provenanceFor4284(sess.id, sess.session, `"wkr-hidden"`)
 				args := []string{"team", "session", "list", flag, ref, "-m", "hrn:mem:acme.com:eng-team"}
 				out, _, err := a.run(t, r, nil, args...)
 				if err != nil {
@@ -175,6 +175,10 @@ func TestSessionListAgentLookupFailureWarnsWithItsKindOnly4271(t *testing.T) {
 		"a refusal":            {label4271{200, `{"data":null,"errors":[{"message":"nope","extensions":{"code":"FORBIDDEN"}}]}`}, ""},
 		"not found":            {label4271{200, `{"data":null,"errors":[{"message":"nope","extensions":{"code":"NOT_FOUND"}}]}`}, ""},
 		"any other failure":    {label4271{200, `{"data":null,"errors":[{"message":"odd","extensions":{"code":"SOMETHING_ELSE"}}]}`}, "request failed"},
+		// A bare HTTP status has no typed answer from the server (cli#4284): a 403 shows nothing about the agent and
+		// warns; a 404 maps to not-found and stays silent, as it does today.
+		"a bare 403": {label4271{403, `forbidden`}, "request failed"},
+		"a bare 404": {label4271{404, `not here`}, ""},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -307,8 +311,8 @@ func TestSessionListStopsLookingUpAfterAFailureThatWillRepeat4284(t *testing.T) 
 					t.Errorf("row %s lacks the raw id %q:\n%s", id, raw, row)
 				}
 			}
-			if n := strings.Count(errOut, "warning:"); n != 1 || !strings.Contains(errOut, "raw agent ids are shown") {
-				t.Errorf("want one warning saying raw agent ids are shown, got %q", errOut)
+			if n := strings.Count(errOut, "warning:"); n != 1 || !strings.Contains(errOut, "show the raw agent id") {
+				t.Errorf("want one warning saying the rows it could not name show the raw agent id, got %q", errOut)
 			}
 		})
 	}
