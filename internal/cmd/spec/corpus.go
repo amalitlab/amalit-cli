@@ -320,8 +320,12 @@ func newCmdRenumber(f *cmdutil.Factory) *cobra.Command {
 		Use:   "renumber <from-citation> <to-citation>",
 		Short: "Renumber a spec and rewrite the references to it",
 		Long: `Renumber a spec, in any memory: move the spec at <from-citation>, and its
-subtree, to <to-citation>, then rewrite every node URN in the corpus that names
-one of the moved specs. Each rewrite is a normal edit with revision history.
+subtree, to <to-citation>, then rewrite every reference to one of the moved
+specs: each node URN, and the target of a bare wikilink ("[[pas:010:01]]" or
+"[[pas:010:01|label]]") in the same memory. A bare wikilink keeps its bare form
+and its label is left alone; links inside code spans and fences are not links
+and are left alone too. Subtree moves and --dry-run cover wikilink targets as
+they cover URNs. Each rewrite is a normal edit with revision history.
 The move records no URN alias for the old citation, so a reference the rewrite
 cannot see stops resolving.
 

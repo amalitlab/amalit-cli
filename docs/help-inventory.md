@@ -555,10 +555,10 @@ section between the markers.
 | `team grant add` |  |  | y | #1054 | cefa9e62b1c2 |  | unread |  |
 | `team grant app-list` |  |  | y | #1054 | 94543c804542 |  | unread |  |
 | `team grant app-worker-list` |  |  | y | #1054 | 07572127d07b |  | unread |  |
-| `team grant create` |  |  | y | #1054 | ed2200fc9648 |  | unread |  |
+| `team grant create` |  |  | y | #1054 | d60278f51e68 |  | unread |  |
 | `team grant get` |  |  | y | #1054 | 462d5148f54a |  | unread |  |
 | `team grant list` | ls |  | y | #1054 | eb8767f99ded |  | unread |  |
-| `team grant request` |  |  | y | #1054 | 0e999e34d7e2 |  | unread |  |
+| `team grant request` |  |  | y | #1054 | ff5ce9e9abb1 |  | unread |  |
 | `team grant request-selection-signature` |  |  | y | #1054 | a9668a19fe53 |  | unread |  |
 | `team grant request-signature` |  |  | y | #1054 | 0a85400ddff7 |  | unread |  |
 | `team grant revoke` |  |  | y | #1054 | 4898d1efc576 |  | unread |  |
@@ -793,7 +793,7 @@ section between the markers.
 | `spec list` | ls |  | y | #1055 | 7db9631e1e5f |  | unread |  |
 | `spec new` | scaffold |  | y | #1055 | 6542b249013e |  | unread |  |
 | `spec register` | reg |  | y | #1055 | d1d07996dd0f | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `spec renumber` |  |  | y | #1055 | f26582cf7c93 |  | unread |  |
+| `spec renumber` |  |  | y | #1055 | b569db53f747 |  | unread |  |
 | `spec replace` |  |  | y | #1055 | d5fa9677714b |  | unread |  |
 | `spec rescind` |  |  | y | #1055 | a242e6e5e327 |  | unread |  |
 | `spec reserve` |  |  | y | #1055 | a9c3916ad90e |  | unread |  |
