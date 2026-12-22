@@ -1814,7 +1814,7 @@ type agentInstallDTO struct {
 // exitcode.Unavailable means the mutation may in fact have committed.
 func installStatusFor(err error) string {
 	// cli#4300: an internal fault after the sent install is an unknown outcome too.
-	if exitcode.FromError(err) == exitcode.Unavailable || api.IsInternalFaultOnWrite(err) {
+	if api.IsUnknownOutcome(err) {
 		return "unknown"
 	}
 	return "failed"
@@ -1880,13 +1880,13 @@ func installCreatedAgent(ctx context.Context, client graphql.Client, appRef, age
 // install") on an install that actually succeeded. There, the honest
 // instruction is to look before acting.
 func installIncompleteError(cause error, agentID string) error {
-	if code := exitcode.FromError(cause); code == exitcode.Unavailable || api.IsInternalFaultOnWrite(cause) {
-		return api.KeepingCause(exitcode.Newf(code,
+	if api.IsUnknownOutcome(cause) {
+		return api.KeepingCause(exitcode.Newf(exitcode.FromError(cause),
 			"agent was CREATED; whether it was installed into the --install-into App (the ref given is not shown) is UNKNOWN: %v\n"+
 				"The agent exists — do not re-run `agent create`, it would make a second one.\n"+
 				"Check before retrying: amalit app agent list <app-ref>\n"+
 				"If it is not there: amalit app agent add <app-ref> %s",
-			cause, agentID), cause)
+			api.UnknownOutcomeCause(cause), agentID), cause)
 	}
 	return exitcode.Newf(exitcode.FromError(cause),
 		"agent was CREATED but NOT installed into the --install-into App (the ref given is not shown): %v\n"+

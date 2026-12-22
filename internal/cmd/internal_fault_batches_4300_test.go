@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
@@ -25,6 +26,11 @@ func TestTeamWorkerApproveBatchInternalFaultIsUnknownOutcome4300(t *testing.T) {
 	d := decodeApprove(t, out)
 	if len(d.Unknown) != 1 || len(d.Failed) != 0 || d.Unknown[0]["outcome"] != "not-landed" {
 		t.Fatalf("an internal fault after a sent approve is unknown, not failed: %s", out)
+	}
+	// cli#4331: the response was not lost; the cause says what happened.
+	reason, _ := d.Unknown[0]["reason"].(string)
+	if strings.Contains(reason, "response was lost") || !strings.HasPrefix(reason, "the approval ended in an internal server error; it was not sent again") {
+		t.Errorf("an internal fault is not a lost response: %q", reason)
 	}
 }
 
@@ -75,7 +81,7 @@ func TestGatewayFaultOnWriteStaysExit7WithoutTheSentence4300(t *testing.T) {
 	if err == nil || exitCodeFor(err) != exitcode.Unavailable {
 		t.Fatalf("a gateway 5xx must stay exit 7, got %v", err)
 	}
-	if strings.Contains(err.Error()+errOut.String(), unknown4300) {
+	if text := err.Error() + errOut.String(); strings.Contains(text, api.OutcomeUnknownSentence) || strings.Contains(text, api.OutcomeUnknownNote) {
 		t.Errorf("the internal-fault sentence belongs to INTERNAL_SERVER_ERROR only: %q", err)
 	}
 }
