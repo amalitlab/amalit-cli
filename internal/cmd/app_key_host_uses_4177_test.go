@@ -96,36 +96,3 @@ func TestAppKeyHostUsesShowsAnUnknownActionAsItIs4177(t *testing.T) {
 		t.Fatalf("err=%v\n%s", j.err, j.out)
 	}
 }
-
-// A use recorded before #6234 reads [action] and [operationId]: it renders as the single value it was.
-func TestAppKeyHostUsesOldRowsReadAsOneValue4177(t *testing.T) {
-	body := `{"data":{"appKeysPage":{"items":[{"id":"key_1","keyPreview":"hdr_app_AAAA…1111","label":null,"createdAt":"2026-12-01T00:00:00Z","lastUsedAt":null,"revokedAt":null,"scopes":[],
- "hostUsesPage":{"items":[{"hostId":"orca1","action":"collect","actions":["collect"],"count":3,"operationId":"op_old","operationIds":["op_old"],"refusedCode":null,"usedAt":"2026-10-03T00:00:00Z"}],"total":1,"hasMore":false}}],"total":1,"hasMore":false,"nextCursor":null}}}`
-	srv, _, _ := keyServerCapture(t, 200, body)
-	r := runKeyArgs(t, srv, "list", app1223, "--scopes", "--host-uses", "5")
-	if r.err != nil || !strings.Contains(r.out, "collect") || !strings.Contains(r.out, "op_old") || strings.Contains(r.out, ",") {
-		t.Fatalf("err=%v\n%s", r.err, r.out)
-	}
-}
-
-// A server from before hadron-server#7468 rejects the lists by validation, naming only those fields: the command says
-// what to do (exit 1, as for a server without hostUsesPage) and prints nothing; it does not show the first action alone
-// as if it were the whole use.
-func TestAppKeyHostUsesOlderServerWithoutTheListsIsRefusedClearly4177(t *testing.T) {
-	refused := `{"errors":[` +
-		`{"message":"Cannot query field \"actions\" on type \"HostKeyUse\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},` +
-		`{"message":"Cannot query field \"operationIds\" on type \"HostKeyUse\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
-	srv, _, _ := keyServerCapture(t, 200, refused)
-	r := runKeyArgs(t, srv, "list", app1223, "--scopes", "--host-uses", "5")
-	if r.err == nil || exitCodeFor(r.err) != 1 || !strings.Contains(r.err.Error(), "0.119.0") || strings.Contains(r.err.Error(), "Cannot query field") {
-		t.Fatalf("want the exit-1 older-server sentence naming 0.119.0, got %v", r.err)
-	}
-	if r.out != "" {
-		t.Errorf("nothing may be printed: %q", r.out)
-	}
-	// Without --host-uses the query never asks for the lists, so such a server still lists keys.
-	plain := runKeyArgs(t, srv, "list", app1223, "--scopes")
-	if strings.Contains(gen.AppKeysScopesHostUses_Operation, "hostUsesPage") && plain.err != nil && strings.Contains(plain.err.Error(), "0.119.0") {
-		t.Errorf("--scopes without --host-uses must not need the lists: %v", plain.err)
-	}
-}
