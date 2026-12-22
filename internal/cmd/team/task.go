@@ -1346,12 +1346,14 @@ the task's App, with that person's words. The words are kept exactly as given an
 The task keeps them with the worker that carried them, and both show on the
 receipt, on ` + "`task get`" + ` and in --json as result.carriedWords and result.carriedBy.
 A pending task is started and finished in that one act; a blocked one exits 5.
-A task assigned to a worker or to no one, and the words missing, exit 8
-(TASK_NOT_ASSIGNEE); the assignee giving words exits 2. A carried finish never
+A task assigned to a worker or to no one exits 8 (TASK_NOT_ASSIGNEE), and so does
+a finish WITHOUT --carried-words by someone who is not the assignee (that refusal
+names the flag); the assignee giving words exits 2. A carried finish never
 activates a grant. --carried-words cannot be combined with --findings-file (exit 2,
 nothing sent). It needs a server released on or after ` + api.CarriedFinishServerFloor + `: an older
-one is refused with exit 2 and nothing is finished, while every other finish and
-read goes on working. Omitting the flag keeps the request and output as they were.
+one is refused with exit 2 and nothing is finished (a server that refuses an input
+without naming it gets a refusal that says so, not that it is old), while every
+other finish and read goes on working. Omitting the flag keeps the request and output as they were.
 
 Refusals: a PENDING task exits 5 ("start it first"; not so for a carried finish): run ` + "`task start`" + `,
 then finish. A review-seat task with no verdict recorded exits 5
@@ -1427,7 +1429,7 @@ and in --json as result.workedFromRoleTaskRefs [{nodeId, urn, revision}].`,
 				return err
 			}
 			carried := cmd.Flags().Changed("carried-words")
-			if carried && strings.TrimSpace(carriedWords) == "" {
+			if carried && isBlankWords(carriedWords) {
 				return exitcode.Newf(exitcode.Usage, "--carried-words: the person's words are required and may not be blank; nothing was sent")
 			}
 			if carried && cmd.Flags().Changed("findings-file") {
@@ -1465,9 +1467,14 @@ and in --json as result.workedFromRoleTaskRefs [{nodeId, urn, revision}].`,
 				resp, err := gen.AgentTaskFinishCarried(mctx, client, taskId, &result)
 				if err != nil {
 					if api.IsCarriedFinishUnsupported(err) {
-						return exitcode.Newf(exitcode.Usage, "this server does not support finishing a task with a person's words (--carried-words) yet (it needs server %s or later); nothing was finished", api.CarriedFinishServerFloor)
+						return exitcode.Newf(exitcode.Usage, "this server does not support finishing a task with a person's words (--carried-words) yet (it needs a server released on or after %s); nothing was finished", api.CarriedFinishServerFloor)
 					}
-					return mapFinishError(err)
+					if api.IsCarriedFinishInputRefused(err) {
+						// The server names no input, so this does not say the server is old: --carried-words is only the
+						// newest input the finish sends (#4251).
+						return exitcode.Newf(exitcode.Usage, "the server refused an input of this finish without naming it; if --carried-words is the one, it needs a server released on or after %s; nothing was finished", api.CarriedFinishServerFloor)
+					}
+					return mapFinishError(err, true)
 				}
 				fields = resp.FinishAgentTask.AgentTaskFields
 				if c := resp.FinishAgentTask.Carried; c != nil {
@@ -1476,7 +1483,7 @@ and in --json as result.workedFromRoleTaskRefs [{nodeId, urn, revision}].`,
 			} else {
 				resp, err := gen.AgentTaskFinish(mctx, client, taskId, &result)
 				if err != nil {
-					return mapFinishError(err)
+					return mapFinishError(err, false)
 				}
 				fields = resp.FinishAgentTask.AgentTaskFields
 			}
@@ -1514,9 +1521,26 @@ and in --json as result.workedFromRoleTaskRefs [{nodeId, urn, revision}].`,
 	return cmd
 }
 
+// isBlankWords mirrors the server's "blank" for carried words, which is JavaScript's `String.prototype.trim()` (an
+// empty result is none): that set of white space and line terminators, including U+FEFF, which Go's unicode.IsSpace
+// leaves out (and U+0085, which it counts and JavaScript does not). The words themselves are never trimmed (#4251).
+func isBlankWords(s string) bool {
+	return strings.TrimFunc(s, func(r rune) bool {
+		switch r {
+		case '\t', '\n', '\v', '\f', '\r', ' ', '\u00a0', '\u1680', '\u2028', '\u2029', '\u202f', '\u205f', '\u3000', '\ufeff':
+			return true
+		}
+		return r >= '\u2000' && r <= '\u200a'
+	}) == ""
+}
+
 // mapFinishError is mapTaskError for a finish: a refusal for not being the assignee also names the carried finish,
-// the one way a worker that is not the assignee may finish a task (a person's, with their words).
-func mapFinishError(err error) error {
+// the one way a worker that is not the assignee may finish a task (a person's, with their words). Not when the
+// carried finish was the one attempted: it already knows the way and the refusal is about something else (#4251).
+func mapFinishError(err error, carried bool) error {
+	if carried {
+		return mapTaskError(err)
+	}
 	return mapTaskErrorHint(err, "TASK_NOT_ASSIGNEE", "to finish a task assigned to a person as another worker of the App, quote their words with --carried-words (see `task finish --help`)")
 }
 
