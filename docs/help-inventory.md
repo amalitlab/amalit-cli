@@ -553,7 +553,7 @@ section between the markers.
 | `team grant action` |  |  | y | #1054 | f7fa22807fbf |  | unread |  |
 | `team grant actions` |  |  | y | #1054 | 0e602cb7ee7c |  | unread |  |
 | `team grant add` |  |  | y | #1054 | cefa9e62b1c2 |  | unread |  |
-| `team grant app-list` |  |  | y | #1054 | ec8d126170c0 |  | unread |  |
+| `team grant app-list` |  |  | y | #1054 | 497bdc2ef17c |  | unread |  |
 | `team grant app-worker-list` |  |  | y | #1054 | 81cdb33c8c44 |  | unread |  |
 | `team grant create` |  |  | y | #1054 | 1aaf343de843 |  | unread |  |
 | `team grant get` |  |  | y | #1054 | 3e3b88d5e65f |  | unread |  |
@@ -604,7 +604,7 @@ section between the markers.
 | `team host up` |  |  | y | #1054 | 97ec25125a64 |  | unread |  |
 | `team host workers` |  |  | y | #1054 | e4c7df7061f9 |  | unread |  |
 | `team init` |  |  | y | #1054 | 8c9706c1bc53 |  | unread |  |
-| `team metrics` |  |  | y | #1054 | d973a0a6f278 |  | unread |  |
+| `team metrics` |  |  | y | #1054 | 990c418edd14 |  | unread |  |
 | `team pause` |  |  | y | #1054 | 238330b81978 |  | unread |  |
 | `team push` |  |  | y | #1054 | c4aee7bc196d |  | unread |  |
 | `team register` |  |  | y | #1054 | dd6a57bdae6e |  | unread |  |
@@ -669,7 +669,7 @@ section between the markers.
 | `team task find-untracked` |  |  | y | #1054 | bbcc805babdd |  | unread |  |
 | `team task finding-dispositions` |  |  | y | #1054 | 8e91a82d7e31 | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |
 | `team task findings` |  |  | y | #1054 | b02f00a436b2 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7007106334) |
-| `team task finish` |  |  | y | #1054 | e2935f618cba |  | unread |  |
+| `team task finish` |  |  | y | #1054 | 43f4113f593f |  | unread |  |
 | `team task get` |  |  | y | #1054 | 2029a39600c1 |  | unread |  |
 | `team task hand-back` |  |  | y | #1054 | 36c42d1a3c72 |  | unread |  |
 | `team task link-defect` |  |  | y | #1054 | 7d518e13ecb3 |  | unread |  |
