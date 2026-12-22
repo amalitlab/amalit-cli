@@ -32,13 +32,7 @@ func describedWorker4244(act string) string {
 // runStdin4244 is runManage1846 with standard input.
 func runStdin4244(t *testing.T, responses map[string]string, stdin string, argv ...string) (*[]attnCall, string, error) {
 	t.Helper()
-	srv, calls := attnServer(t, responses)
-	f, out := testFactory(t)
-	f.IOStreams.In = strings.NewReader(stdin)
-	root := NewRootCmd(f)
-	root.SetArgs(append([]string{"--server", srv.URL}, argv...))
-	err := root.Execute()
-	return calls, out.String(), err
+	return runReader4334(t, responses, strings.NewReader(stdin), argv...)
 }
 
 func actFile4244(t *testing.T, content string) string {
