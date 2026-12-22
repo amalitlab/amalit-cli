@@ -56,6 +56,7 @@ func (u grantUseDTO) noteText(manager bool) string {
 
 func newCmdTeamGrantUses(f *cmdutil.Factory) *cobra.Command {
 	var app string
+	var mine bool
 	var limit, offset int
 	cmd := &cobra.Command{
 		Use:   "uses <grant-id> [--app <app>]",
@@ -74,7 +75,13 @@ The arm is picked by flag, never by falling back from an empty read:
              for a manager, so the CLI lists the App's grants WITHOUT their uses
              until it finds <grant-id>, then reads that one grant's uses. An id
              the App does not list is exit 4. The person who holds the grant
-             reads it through 'amalit auth grants' (not this command yet).
+             reads it with --mine.
+  --mine     you are the person the grant names as holder (the platform lets a
+             holder read its own grants' uses). The CLI walks your own list,
+             the one 'amalit auth grants' prints, as the signed-in person and
+             never as the worker binding, until it finds <grant-id>, then
+             reads that one grant's uses. An id you do not hold is exit 4, the same as an unknown one.
+             Cannot be combined with --app.
 
 A note is one of three: the note text, "blanked <time>" (it was cleared; a
 manager also sees who cleared it, and never anything for an erased account), or
@@ -91,7 +98,7 @@ empty page to a caller who may not read them and for a grant that has none. The
 CLI adds no check of its own. --json prints {total, items}, each use with id, at,
 detail, detailBlankedAt, detailBlankedByUserId, runId, sessionId and workerId (the
 server's nulls kept; items is [] when empty).`,
-		Example: "  amalit team grant uses <grant-id>\n  amalit team grant uses <grant-id> --app acme.com:eng --limit 50 --json",
+		Example: "  amalit team grant uses <grant-id>\n  amalit team grant uses <grant-id> --app acme.com:eng --limit 50 --json\n  amalit team grant uses <grant-id> --mine",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id := strings.TrimSpace(args[0])
@@ -104,11 +111,16 @@ server's nulls kept; items is [] when empty).`,
 			if cmd.Flags().Changed("app") && strings.TrimSpace(app) == "" {
 				return exitcode.Newf(exitcode.Usage, "--app needs a value; leave it out to read as the bound worker")
 			}
+			if mine && cmd.Flags().Changed("app") {
+				return exitcode.Newf(exitcode.Usage, "--mine and --app pick different arms; give one")
+			}
 			manager := strings.TrimSpace(app) != ""
 			var useCount int
 			var page *grantUsesDTO
 			var err error
-			if manager {
+			if mine {
+				page, useCount, err = grantUsesAsHolder(cmd.Context(), f, id, limit, offset)
+			} else if manager {
 				page, useCount, err = grantUsesAsManager(cmd.Context(), f, strings.TrimSpace(app), id, limit, offset)
 			} else {
 				page, useCount, err = grantUsesAsWorker(cmd.Context(), f, id, limit, offset)
@@ -122,6 +134,7 @@ server's nulls kept; items is [] when empty).`,
 		},
 	}
 	cmd.Flags().StringVar(&app, "app", "", "read as the person who manages this App (hrn:app:<root>:<slug>, <root>:<slug> or an id); leave it out to read as the bound worker")
+	cmd.Flags().BoolVar(&mine, "mine", false, "read as the person who holds the grant, from your own grants; leave it out to read as the bound worker")
 	cmd.Flags().IntVar(&limit, "limit", 20, "how many uses to read, 0..200 (the server lowers a larger one); 0 prints only the total")
 	cmd.Flags().IntVar(&offset, "offset", 0, "which use to start at, 0..2147483647 (pages the uses, not the grants)")
 	return cmd
@@ -183,6 +196,63 @@ func grantUsesAsManager(ctx context.Context, f *cmdutil.Factory, appRef, id stri
 		}
 	}
 	return page, row.UseCount, nil
+}
+
+// grantUsesAsHolder is the person-holder arm (cli#4349, cor:acl:140:05): the
+// signed-in person reads the uses of a grant they hold through myGrants, which
+// lists only. The same two steps as the manager arm, over the person's own list.
+func grantUsesAsHolder(ctx context.Context, f *cmdutil.Factory, id string, limit, offset int) (*grantUsesDTO, int, error) {
+	client, err := f.GraphQLClient()
+	if err != nil {
+		return nil, 0, err
+	}
+	pos, err := findMyGrantPosition(ctx, client, id)
+	if err != nil {
+		return nil, 0, err
+	}
+	resp, err := gen.MyGrantUses(ctx, client, pos, limit, offset)
+	if err != nil {
+		return nil, 0, api.MapError(err)
+	}
+	var row *gen.MyGrantUsesMyGrantsGrantsPageItemsGrant
+	if resp != nil && resp.MyGrants != nil && len(resp.MyGrants.Items) > 0 {
+		row = resp.MyGrants.Items[0]
+	}
+	if row == nil || row.Id != id {
+		return nil, 0, exitcode.Newf(exitcode.NotFound, "your grant list changed while it was being read; run the command again")
+	}
+	page := &grantUsesDTO{Items: []grantUseDTO{}}
+	if up := row.Uses; up != nil {
+		page.Total = up.Total
+		for _, u := range up.Items {
+			if u != nil {
+				page.Items = append(page.Items, grantUseRowFrom(&u.GrantUseFields))
+			}
+		}
+	}
+	return page, row.UseCount, nil
+}
+
+// findMyGrantPosition pages the person's own grants, ids only, until id matches.
+func findMyGrantPosition(ctx context.Context, client graphql.Client, id string) (int, error) {
+	for off := 0; ; {
+		resp, err := gen.MyGrantIds(ctx, client, grantUsesScanPage, off)
+		if err != nil {
+			return 0, api.MapError(err)
+		}
+		if resp == nil || resp.MyGrants == nil {
+			return 0, exitcode.Newf(exitcode.Error, "server returned no personal grants page")
+		}
+		for i, g := range resp.MyGrants.Items {
+			if g != nil && g.Id == id {
+				return off + i, nil
+			}
+		}
+		off += len(resp.MyGrants.Items)
+		if len(resp.MyGrants.Items) == 0 || off >= resp.MyGrants.Total {
+			return 0, exitcode.Newf(exitcode.NotFound, "grant not found among the grants you hold (the id given is not shown); an App key, run or impersonated credential sees none")
+		}
+	}
 }
 
 // findAppGrantPosition pages the App's grants, selecting ids only, until id

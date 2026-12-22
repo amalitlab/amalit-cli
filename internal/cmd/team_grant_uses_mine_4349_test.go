@@ -114,15 +114,20 @@ func TestGrantUsesMineEmptyPageAndNullUses4349(t *testing.T) {
 	}
 }
 
-func TestGrantUsesMineHelpNamesTheClause4349(t *testing.T) {
+func TestGrantUsesMineHelp4349(t *testing.T) {
 	_, out, err := runTeamTask(t, nil, "team", "grant", "uses", "--help")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"--mine", "cor:acl:140:05", "amalit auth grants"} {
+	for _, want := range []string{"--mine", "holder read its own grants", "amalit auth grants"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("help lacks %q", want)
 		}
+	}
+	// The help-citations ratchet (cli#2525) bars a new citation in help, so the clause
+	// is named in the code and the PR, not in the page.
+	if strings.Contains(out, "cor:acl:140:05") {
+		t.Error("help carries no new citation")
 	}
 	if strings.Contains(out, "(not this command yet)") {
 		t.Error("the stale 'not this command yet' sentence must go")
