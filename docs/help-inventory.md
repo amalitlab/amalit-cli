@@ -311,7 +311,7 @@ section between the markers.
 | `agent create` |  |  | y | #1053 | 281b16d71146 |  | unread |  |
 | `agent get` |  |  | y | #1053 | fdd7b290c3e9 |  | unread |  |
 | `agent import` |  |  | n | #1053 | ce691bda5d1c |  | unread |  |
-| `agent import publish` |  |  | y | #1053 | 93383b6831c5 |  | unread |  |
+| `agent import publish` |  |  | y | #1053 | e947676185b1 |  | unread |  |
 | `agent import rm` | remove |  | y | #1053 | 49c4b65a3acf |  | unread |  |
 | `agent instructions` |  |  | y | #1053 | 32ca18436cfb |  | unread |  |
 | `agent list` | ls |  | n | #1053 | 08c7b6122631 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
