@@ -81,7 +81,7 @@ func TestGatewayFaultOnWriteStaysExit7WithoutTheSentence4300(t *testing.T) {
 	if err == nil || exitCodeFor(err) != exitcode.Unavailable {
 		t.Fatalf("a gateway 5xx must stay exit 7, got %v", err)
 	}
-	if strings.Contains(err.Error()+errOut.String(), api.OutcomeUnknownSentence) {
+	if text := err.Error() + errOut.String(); strings.Contains(text, api.OutcomeUnknownSentence) || strings.Contains(text, api.OutcomeUnknownNote) {
 		t.Errorf("the internal-fault sentence belongs to INTERNAL_SERVER_ERROR only: %q", err)
 	}
 }

@@ -119,7 +119,8 @@ func IsUnknownOutcome(err error) bool {
 // outcome around it. A marked internal fault already ends with the shared
 // "may have been applied" sentence; the command's own recovery step replaces
 // it, so the unmarked fault message is used and the claim is made once. Every
-// other error keeps its text. Wrap the result with KeepingCause so serverCode
+// other error keeps its text. Any wrapper text a mapper put around a marked
+// fault is discarded with the shared sentence (no current caller adds one). Wrap the result with KeepingCause so serverCode
 // and requestId stay on the chain.
 func UnknownOutcomeCause(err error) string {
 	if f, ok := InternalFaultOf(err); ok && f.Mutation {
