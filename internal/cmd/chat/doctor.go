@@ -212,7 +212,7 @@ func writeShow(w io.Writer, dto configShowDTO) {
 	case dto.Config.Path == nil:
 		fmt.Fprintln(w, "config: no .amalit/config.json or .hadron/config.json in this directory or any parent")
 	case dto.Config.Status == "malformed":
-		fmt.Fprintf(w, "config: %s (MALFORMED — read and post ignore it: %s)\n", output.SafeCell(*dto.Config.Path), *dto.Config.Problem)
+		fmt.Fprintf(w, "config: %s (MALFORMED — read and post ignore it: %s)\n", output.SafeCell(*dto.Config.Path), output.SafeCell(*dto.Config.Problem))
 	default:
 		fmt.Fprintf(w, "config: %s\n", output.SafeCell(*dto.Config.Path))
 	}
@@ -226,7 +226,7 @@ func writeShow(w io.Writer, dto configShowDTO) {
 		fmt.Fprintf(w, "chat (%s form):\n  memory:      %s\n  messagesLoc: %s\n",
 			dto.Resolved.Form, dto.Resolved.Memory, dto.Resolved.MessagesLoc)
 	} else {
-		fmt.Fprintf(w, "chat: unresolved — %s\n", *dto.Problem)
+		fmt.Fprintf(w, "chat: unresolved — %s\n", output.SafeCell(*dto.Problem))
 	}
 	if len(dto.Inputs) > 0 {
 		fmt.Fprintln(w, "inputs (precedence order):")
@@ -391,6 +391,6 @@ func writeChannelCheck(w io.Writer, dto doctorDTO) {
 		return
 	}
 	for _, p := range dto.Problems {
-		fmt.Fprintf(w, "problem (%s): %s\n", p.Check, p.Detail)
+		fmt.Fprintf(w, "problem (%s): %s\n", p.Check, output.SafeCell(p.Detail))
 	}
 }

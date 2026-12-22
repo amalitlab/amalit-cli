@@ -74,7 +74,7 @@ func TestProjectCodingConfigAmalitFolder4209(t *testing.T) {
 	})
 }
 
-// F5/F7 rule, coding half: a config file that exists but cannot be read is
+// Coding half of the unreadable-file rule: a config file that exists but cannot be read is
 // walked past — to the other folder at its level, then to an ancestor — and is
 // never used as an answer. (config.json as a directory: unreadable for root too.)
 func TestProjectCodingConfigWalksPastUnreadable4209(t *testing.T) {

@@ -93,7 +93,7 @@ func findProjectChat() (projectChat, configFile) {
 			}
 			cf.Path = c.Path
 			// An unreadable file behind the used one is listed too: it exists
-			// and is shadowed all the same (F8).
+			// and is shadowed all the same.
 			for _, other := range level[i+1:] {
 				cf.AlsoPresent = append(cf.AlsoPresent, other.Path)
 			}

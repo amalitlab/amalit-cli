@@ -6,7 +6,9 @@
 // .hadron/config.json; the nearest level that has either wins; at one level
 // .amalit/ wins whole-file, nothing is merged. A file that exists and cannot be
 // parsed is the caller's to report: the search does not go on to the other
-// folder past it.
+// folder past it. A file that exists but cannot be read at all is walked past
+// (to the other folder, then to the parents) and never adopted; a readable file
+// shadowed by the one that answers is still reported by chat as "also present".
 package repoconfig
 
 import (

@@ -278,7 +278,7 @@ func asDir4209(t *testing.T, root, rel string) {
 	}
 }
 
-// F7 rule, chat half: a config file that exists but cannot be read is walked
+// Chat half of the unreadable-file rule: a config file that exists but cannot be read is walked
 // past, never used, and listed as skipped.
 func TestChatUnreadableAmalitIsSkippedForHadron4209(t *testing.T) {
 	root := repo4209(t, map[string]string{".hadron/config.json": cfg4209(nodeH4209)})
@@ -311,7 +311,7 @@ func TestChatUnreadableAmalitIsSkippedForHadron4209(t *testing.T) {
 	}
 }
 
-// F8 rule: an unreadable file behind the used one exists and is shadowed, so
+// An unreadable file behind the used one exists and is shadowed, so
 // alsoPresent lists it.
 func TestChatAlsoPresentListsUnreadableShadowedFile4209(t *testing.T) {
 	root := repo4209(t, map[string]string{".amalit/config.json": cfg4209(nodeA4209)})
@@ -322,7 +322,7 @@ func TestChatAlsoPresentListsUnreadableShadowedFile4209(t *testing.T) {
 	}
 }
 
-// F10: alsoPresent is reported when the used file is malformed, and `chat
+// alsoPresent is reported when the used file is malformed, and `chat
 // doctor` carries it in --json and in its text.
 func TestChatAlsoPresentWithMalformedUsedFile4209(t *testing.T) {
 	root := repo4209(t, map[string]string{
@@ -366,7 +366,7 @@ func TestChatDoctorReportsAlsoPresent4209(t *testing.T) {
 	}
 }
 
-// F12: every path the human view prints is a safe cell, the config path too.
+// Every path the human view prints is a safe cell, the config path too.
 func TestChatShowNeutralisesControlCharsInPaths4209(t *testing.T) {
 	root := repo4209(t, nil)
 	evil := filepath.Join(root, "a", "b", "\x1b[31mred")
@@ -383,5 +383,40 @@ func TestChatShowNeutralisesControlCharsInPaths4209(t *testing.T) {
 	}
 	if strings.ContainsRune(out, 0x1b) {
 		t.Errorf("an escape reached the terminal: %q", out)
+	}
+}
+
+// `chat doctor`'s text neutralises control characters on every line that carries
+// a path or a parse problem: the config line, the problem line, and the skipped
+// line, with a malformed used file and with a skipped directory.
+func TestChatDoctorNeutralisesControlCharsInPaths4209(t *testing.T) {
+	for name, files := range map[string]map[string]string{
+		"malformed": {".amalit/config.json": `{"chat": {`},
+		"skipped":   {".hadron/config.json": cfg4209(nodeH4209)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := repo4209(t, nil)
+			evil := filepath.Join(root, "a", "b", "\x1b[31mred")
+			for rel, c := range files {
+				if err := os.MkdirAll(filepath.Join(evil, filepath.Dir(rel)), 0o755); err != nil {
+					t.Skipf("filesystem refuses the name: %v", err)
+				}
+				if err := os.WriteFile(filepath.Join(evil, rel), []byte(c), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if name == "skipped" {
+				asDir4209(t, evil, ".amalit/config.json")
+			}
+			t.Chdir(evil)
+			gql, _ := captureGraphQL(t, map[string]string{"GetChannel": `{"data":{"channel":` + doctorChannelJSON + `}}`})
+			out, _ := runChat(t, "chat", "doctor", "--server", gql.URL)
+			if !strings.Contains(out, "red") {
+				t.Fatalf("doctor printed no path: %q", out)
+			}
+			if strings.ContainsRune(out, 0x1b) {
+				t.Errorf("an escape reached the terminal: %q", out)
+			}
+		})
 	}
 }
