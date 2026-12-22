@@ -945,6 +945,8 @@ Conventions:
     reserved words `hrn` and `urn`, and an ID-shaped name (32 hex characters, or
     a 25-character cuid such as `c` plus 24 lowercase letters/digits) are all
     rejected, the last with `root-id-shaped`.
+    A root already taken (or reserved) is a server refusal, `CONFLICT`, exit 5, on both
+    `org create` and `org update` (cli#3922, hadron-server#2822); it is not a usage error.
   - **user handle** (`profile set --handle`) — the same root rule, and it must
     also be **dot-free** (so `has.dot` is rejected). An empty `--handle` defers
     to the server.
