@@ -178,9 +178,15 @@ func TestSessionListWorkerRowsAreUnchangedAndAskForNoAgent4234(t *testing.T) {
 // ---- the provenance table (--pr, --issue, --commit, --branch) ---------------
 
 func provenance4234(session string, workItemWorker string) map[string]string {
+	return provenanceFor4284("s-agent", session, workItemWorker)
+}
+
+// provenanceFor4284 is provenance4234 for a session whose id is sessionID: the work item names it, so a case keeps
+// its own session id instead of rewriting the fixture's (cli#4284).
+func provenanceFor4284(sessionID, session string, workItemWorker string) map[string]string {
 	r := sessionRenderStubs(map[string]string{
 		"TeamWorkItems": `{"data":{"teamWorkItems":{"total":1,"items":[
-			{"nodeId":"w1","sessionId":"s-agent","workerId":` + workItemWorker + `,"workerName":null,"tool":"github",
+			{"nodeId":"w1","sessionId":"` + sessionID + `","workerId":` + workItemWorker + `,"workerName":null,"tool":"github",
 			 "kind":"pr","ref":"amalitlab/hadron-cli#371","action":"opened",
 			 "at":"2026-08-13T10:00:00Z","detail":null}]}}}`,
 		"GetTeamSession":    `{"data":{"session":` + session + `}}`,

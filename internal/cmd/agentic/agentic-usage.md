@@ -8294,7 +8294,11 @@ URN) once per distinct agent and only for the human table; `--json` looks nothin
 unchanged: `agentId` set, `workerId`/`workerName`/`workerRole` null. A lookup that fails for
 a reason other than an unreadable agent (credentials rejected, server unavailable or
 faulting) prints ONE warning on stderr naming the failure kind only, never whether the agent
-exists; the row still lists with the raw id and the exit code is unchanged. A row with a
+exists; the row still lists with the raw id and the exit code is unchanged. After rejected
+credentials or an unavailable server the table looks up no further agent (cli#4284), so an
+agent:<id> cell can also mean the lookup was not made, even for an agent you could read. The
+value after `agent:` is itself a URN with colons (`agent:hrn:agent:acme.com:scout`): a script
+must split an agent:<URN> cell on its first colon only. A row with a
 worker, or one whose worker you cannot read, prints as before (an empty worker name is `—`;
 the provenance table prints `—` for an unreadable worker, the plain table its worker id).
 `team session whoami` is unchanged (its server fallback lists worker-bound sessions only).
