@@ -180,11 +180,15 @@ func ValidContextName(name string) bool {
 	return true
 }
 
-// get returns a setting's effective saved value: the active context's, when it
-// holds that key, else the top-level one.
+// get returns a setting's effective saved value. While a context is active it
+// OWNS every context key: a key it does not hold reads empty and never falls
+// back to the top-level value, because app, memory, org and scope name things on
+// one server and must not be sent to another (review of cli#4382). The one
+// exception is server: a context without one uses the top-level server, so a
+// context cannot end up with no server at all.
 func (c *Config) get(key string) string {
-	if c.context != "" && key != "context" {
-		if val := c.contexts[c.context][key]; val != "" {
+	if c.context != "" && isContextKey(key) {
+		if val := c.contexts[c.context][key]; val != "" || key != "server" {
 			return val
 		}
 	}

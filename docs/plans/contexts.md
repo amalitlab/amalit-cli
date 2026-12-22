@@ -15,7 +15,7 @@ meant for one server was also sent to another.
   the `context` key stay machine-wide.
 - Selection, first match wins: `--context`, `AMALIT_CONTEXT`, saved `context` key,
   none. `--server` and `AMALIT_SERVER` still override the context's server.
-- A key the context does not set falls back to the top-level value.
+- While a context is active it owns app, memory, spec_memory, org and scope: a key it does not hold reads empty and never falls back to the top-level value (those name things on one server). Only `server` falls back, so a context cannot have no server.
 - While a context is active, `Set`/`Unset` for a context key write into the
   context (`app set-active`, `memory set-active`, `org use`, `scope use`, `spec use`,
   `config set`), so a setting made for one server cannot leak into another.

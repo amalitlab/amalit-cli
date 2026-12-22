@@ -36,6 +36,9 @@ AMALIT_SERVER variable still override the context's server.
 While a context is active, the commands that save a setting ('app set-active',
 'memory set-active', 'org use', 'scope use', 'spec use', 'config set') write
 into that context, so a setting made for one server never leaks into another.
+Reads match: an active context holds its own app, memory, spec_memory, org and
+scope, and a key it does not hold is empty; it does not inherit the top-level
+value (only the server falls back, when a context has none).
 A context name that does not exist is refused; it never falls back to the
 default server. 'amalit context use --none' clears a stale saved name.
 
