@@ -3424,8 +3424,9 @@ table on whitespace), and ROLE is a dash; the same holds in the --pr, --issue,
 only for the table: --json keeps agentId and a null workerId and looks nothing up.
 A lookup that fails for any reason other than an unreadable agent (credentials
 rejected, the server unreachable) prints one warning on stderr naming the kind of
-failure, and the row shows the raw agent id. A row with a worker, or one whose
-worker you cannot read, prints as it always did.
+failure, and the rows it could not look up show the raw agent id; after rejected
+credentials or an unavailable server no further agent is looked up. A row with a
+worker, or one whose worker you cannot read, prints as it always did.
 
 WHOSE SESSIONS: every session the server lets you SEE, not only yours — the
 sessions of Apps in any org you belong to, of Apps you own, and the ones
@@ -4351,33 +4352,60 @@ func (s sessionDTO) agentOnly() bool {
 // (cli#4271; the form "agent <URN>" of cli#4234 broke that).
 func sessionAgentCell(ref string) string { return "agent:" + ref }
 
+// agentLookupFailure is the kind of an agent lookup's failure. The zero value is "none": the lookup was answered,
+// and an agent the caller cannot read is such an answer (cli#4284: this was a bare string beside the label string).
+// The string is what the warning prints.
+type agentLookupFailure string
+
+const (
+	agentLookupAnswered    agentLookupFailure = ""
+	agentLookupCredentials agentLookupFailure = "credentials rejected"
+	agentLookupUnavailable agentLookupFailure = "server unavailable"
+	agentLookupFailed      agentLookupFailure = "request failed"
+)
+
+// repeats reports whether the failure will recur for every further agent in the table, so the table stops looking
+// them up: rejected credentials and an unavailable server do. A "request failed" may be this one agent's and does not.
+func (k agentLookupFailure) repeats() bool {
+	return k == agentLookupCredentials || k == agentLookupUnavailable
+}
+
 // describeSessionAgent names an agent for the WORKER cell. agent(ref:) answers null for an Agent that is absent or
 // that the caller cannot read, and so does a FORBIDDEN or NOT_FOUND refusal: those read as the raw id. Any other
 // failure (credentials rejected, the server unreachable or faulting) is NOT "unreadable": the cell still shows the
 // raw id, never failing the listing, and the second result names the failure KIND for a warning. It never says
 // whether the agent exists (cli#4271, gate: no new oracle).
-func describeSessionAgent(ctx context.Context, client graphql.Client, agentID string) (label, failure string) {
+func describeSessionAgent(ctx context.Context, client graphql.Client, agentID string) (label string, failure agentLookupFailure) {
 	resp, err := gen.SessionAgentLabel(ctx, client, agentID)
 	if err != nil {
 		return sessionAgentCell(agentID), sessionAgentLookupFailure(err)
 	}
 	if resp == nil || resp.Agent == nil || resp.Agent.Urn == "" {
-		return sessionAgentCell(agentID), ""
+		return sessionAgentCell(agentID), agentLookupAnswered
 	}
-	return sessionAgentCell(resp.Agent.Urn), ""
+	return sessionAgentCell(resp.Agent.Urn), agentLookupAnswered
 }
 
-// sessionAgentLookupFailure names the kind of an agent lookup's failure, or "" when it reads as an unreadable agent.
-func sessionAgentLookupFailure(err error) string {
+// sessionAgentLookupFailure names the kind of an agent lookup's failure, or agentLookupAnswered when it reads as an
+// unreadable agent.
+//
+// It is NOT isDefinitiveRefusal, and the two must stay apart (cli#4284). isDefinitiveRefusal asks "was this call
+// provably not applied", for a write, and counts rejected credentials as a refusal; reusing it here would make the
+// table stay silent about rejected credentials, which is exactly what its warning is for. This asks "does the answer
+// show the agent is unreadable": a typed FORBIDDEN or NOT_FOUND does, and must be indistinguishable from a null
+// answer in the row and on stderr (cor:api:140:03: something you may not read answers like something that is
+// missing). A bare HTTP 403 carries no typed answer from the server, so it shows nothing about the agent and warns.
+// A bare HTTP 404 maps to not-found here and stays silent; whether it should warn too is open (named on #4284).
+func sessionAgentLookupFailure(err error) agentLookupFailure {
 	switch exitcode.FromError(api.MapError(err)) {
 	case exitcode.Forbidden, exitcode.NotFound:
-		return ""
+		return agentLookupAnswered
 	case exitcode.AuthRequired:
-		return "credentials rejected"
+		return agentLookupCredentials
 	case exitcode.Unavailable:
-		return "server unavailable"
+		return agentLookupUnavailable
 	}
-	return "request failed"
+	return agentLookupFailed
 }
 
 // idFallback says whether sessionWorkerCell may show a raw worker or agent id for a row it cannot name. The plain
@@ -4413,15 +4441,21 @@ func sessionWorkerCell(s sessionDTO, label func(string) string, fallback idFallb
 
 // sessionAgentLabeller memoizes describeSessionAgent across a table: one lookup per distinct agent, however many
 // rows it drives. A failure that is not an unreadable agent prints ONE warning on warn for the table, naming its kind
-// only. Called only from a human render, never for --json (the PR #504 rule).
+// only. After a failure that will repeat (rejected credentials, an unavailable server) it makes no further lookups:
+// every later agent prints its raw id, readable or not (cli#4284). Called only from a human render, never for --json
+// (the PR #504 rule).
 func sessionAgentLabeller(ctx context.Context, client graphql.Client, warn io.Writer) func(string) string {
-	warned := false
+	warned, stopped := false, false
 	return holderLabeller(func(id string) string {
-		label, failure := describeSessionAgent(ctx, client, id)
-		if failure != "" && !warned {
-			warned = true
-			_, _ = fmt.Fprintf(warn, "warning: could not look up an agent for a session row (%s); its raw id is shown\n", failure)
+		if stopped {
+			return sessionAgentCell(id)
 		}
+		label, failure := describeSessionAgent(ctx, client, id)
+		if failure != agentLookupAnswered && !warned {
+			warned = true
+			_, _ = fmt.Fprintf(warn, "warning: could not look up an agent for a session row (%s); raw agent ids are shown\n", failure)
+		}
+		stopped = failure.repeats()
 		return label
 	})
 }

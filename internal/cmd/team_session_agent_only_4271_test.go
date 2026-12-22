@@ -324,7 +324,7 @@ func TestAgenticUsageSaysWhatAScriptSplitsOn4284(t *testing.T) {
 	}
 	text := strings.Join(strings.Fields(string(usage)), " ")
 	for _, want := range []string{
-		"agent:<id> can also mean the lookup was not made",
+		"agent:<id> cell can also mean the lookup was not made",
 		"split an agent:<URN> cell on its first colon only",
 	} {
 		if !strings.Contains(text, want) {
