@@ -422,7 +422,7 @@ section between the markers.
 | `app pii reviewers` |  |  | n | #1053 | e8474af9d9b3 |  | unread |  |
 | `app pii reviewers list` | ls |  | y | #1053 | af3c698d2b23 |  | unread |  |
 | `app pii reviewers set` |  |  | y | #1053 | 6fab3ba962e5 |  | unread |  |
-| `app pii set` |  |  | y | #1053 | 1b8d9b0e139d |  | unread |  |
+| `app pii set` |  |  | y | #1053 | 5a2924e845e4 |  | unread |  |
 | `app properties` |  |  | n | #1053 | a8b76b360dbf |  | unread |  |
 | `app properties clear` |  |  | y | #1053 | 5a4d90fee587 |  | unread |  |
 | `app properties get` |  |  | y | #1053 | 89040141a40a | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
