@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -150,7 +151,7 @@ func TestAppAgentAddEmptyGrantReportIsStatedNothing(t *testing.T) {
 
 // Every InstallGrantSkipReason has a stable, distinguishable rendering: the
 // server's own value passes through unchanged, one distinct line per reason.
-func TestAppAgentAddAllSixSkipReasonsRenderDistinguishably(t *testing.T) {
+func TestAppAgentAddAllSkipReasonsRenderDistinguishably(t *testing.T) {
 	entries := make([]string, 0, len(gen.AllInstallGrantSkipReason))
 	for _, r := range gen.AllInstallGrantSkipReason {
 		entries = append(entries, `{"reason":"`+string(r)+`","requestNodeId":"nod-`+string(r)+`"}`)
@@ -158,8 +159,8 @@ func TestAppAgentAddAllSixSkipReasonsRenderDistinguishably(t *testing.T) {
 	resp := `{"data":{"installAgentIntoApp":{"appAgent":{` + appAgentRow3377 + `},
 		"grantRequests":{"written":[],"alreadyPending":[],"skipped":[` + strings.Join(entries, ",") + `]}}}}`
 	got := runAppAgentAdd3377(t, resp, false)
-	if !strings.Contains(got, "6 skipped") {
-		t.Errorf("count line must name all six:\n%s", got)
+	if want := fmt.Sprintf("%d skipped", len(gen.AllInstallGrantSkipReason)); !strings.Contains(got, want) {
+		t.Errorf("count line must name every reason:\n%s", got)
 	}
 	lines := map[string]bool{}
 	for _, r := range gen.AllInstallGrantSkipReason {
@@ -173,7 +174,7 @@ func TestAppAgentAddAllSixSkipReasonsRenderDistinguishably(t *testing.T) {
 		}
 	}
 	if len(lines) != len(gen.AllInstallGrantSkipReason) {
-		t.Errorf("the six reasons must render as six distinguishable lines, got %d:\n%s", len(lines), got)
+		t.Errorf("the seven reasons must render as seven distinguishable lines, got %d:\n%s", len(lines), got)
 	}
 }
 
