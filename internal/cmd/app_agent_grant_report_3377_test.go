@@ -174,7 +174,7 @@ func TestAppAgentAddAllSkipReasonsRenderDistinguishably(t *testing.T) {
 		}
 	}
 	if len(lines) != len(gen.AllInstallGrantSkipReason) {
-		t.Errorf("the seven reasons must render as seven distinguishable lines, got %d:\n%s", len(lines), got)
+		t.Errorf("every reason must render as its own distinguishable lines, got %d:\n%s", len(lines), got)
 	}
 }
 

@@ -37,6 +37,15 @@ type actorDTO struct {
 	URN    *string `json:"urn"`
 }
 
+// creatorDTO is a subscription's creator: the same TickerActorRef, but the
+// subscription read does not select handle (nothing prints the creator), so
+// there is no handle key to report a false null. Name and urn keep their nulls.
+type creatorDTO struct {
+	ID   string  `json:"id"`
+	Name *string `json:"name"`
+	URN  *string `json:"urn"`
+}
+
 // label is what a person reads for the actor: the name, else the handle, else
 // the urn, else the id; never an empty cell.
 func (a actorDTO) label() string {
@@ -55,7 +64,7 @@ type channelDTO struct {
 type subscriptionDTO struct {
 	ID          string       `json:"id"`
 	Worker      *identityDTO `json:"worker"`
-	CreatedBy   *actorDTO    `json:"createdBy"`
+	CreatedBy   *creatorDTO  `json:"createdBy"`
 	ViaGrant    bool         `json:"viaGrant"`
 	CreatedAt   string       `json:"createdAt"`
 	EndedAt     *string      `json:"endedAt"`
@@ -149,7 +158,7 @@ func subFrom(x gen.TickerSubscriptionFields) subscriptionDTO {
 		d.Worker = &identityDTO{x.Worker.Id, x.Worker.Name, x.Worker.Urn}
 	}
 	if x.CreatedBy != nil {
-		d.CreatedBy = &actorDTO{ID: x.CreatedBy.Id, Name: x.CreatedBy.Name, URN: x.CreatedBy.Urn}
+		d.CreatedBy = &creatorDTO{ID: x.CreatedBy.Id, Name: x.CreatedBy.Name, URN: x.CreatedBy.Urn}
 	}
 	if x.EndedReason != nil {
 		v := string(*x.EndedReason)

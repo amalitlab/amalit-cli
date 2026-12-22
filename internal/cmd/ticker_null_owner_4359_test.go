@@ -71,8 +71,8 @@ func TestTickerNullOwnerNameJSON4359(t *testing.T) {
 			t.Errorf("the owner keeps the server's nulls, no fallback: %v", owner)
 		}
 		cb, _ := sub["createdBy"].(map[string]any)
-		if cb["id"] != "u2" || cb["name"] != nil || cb["urn"] != nil {
-			t.Errorf("createdBy keeps the server's nulls: %v\n%s", cb, raw)
+		if _, has := cb["handle"]; has || cb["id"] != "u2" || cb["name"] != nil || cb["urn"] != nil {
+			t.Errorf("createdBy keeps the server's nulls and reports no handle key (it is not selected): %v\n%s", cb, raw)
 		}
 	}
 	out, err := run3944(t, url, "ticker", "get", tickerID3944, "--json")
