@@ -47,6 +47,7 @@ func (a actorDTO) label() string {
 	}
 	return a.ID
 }
+
 type channelDTO struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
