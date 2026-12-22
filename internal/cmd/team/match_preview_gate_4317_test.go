@@ -27,7 +27,10 @@ func TestMatchPreviewRequestGate4317(t *testing.T) {
 		"an inline fragment":    {q("... on Query { previewAgentTaskMatch { takenAt } }"), false},
 		"an unparsable query":   {&graphql.Request{OpName: op, Query: "query " + op + " {"}, false},
 		"the operation missing": {&graphql.Request{OpName: op, Query: "query Other { previewAgentTaskMatch { takenAt } }"}, false},
-		"an alias":              {q("x: previewAgentTaskMatch { takenAt }"), true},
+		"an alias of the field": {q("x: previewAgentTaskMatch { takenAt }"), true},
+		"a spoofing alias":      {q("previewAgentTaskMatch: nodes { id }"), false},
+		"two operations":        {&graphql.Request{OpName: op, Query: "query " + op + " { previewAgentTaskMatch { takenAt } } mutation Other { createNode { id } }"}, true},
+		"the other of two":      {&graphql.Request{OpName: "Other", Query: "query " + op + " { previewAgentTaskMatch { takenAt } } query Other { nodes { id } }"}, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			if got := matchPreviewRequest(tc.req); got != tc.want {
