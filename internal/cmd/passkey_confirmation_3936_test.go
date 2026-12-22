@@ -443,12 +443,9 @@ func TestPasskeyConfirmationUnavailableMixedEnvelopeExit4210(t *testing.T) {
 					t.Errorf("a mixed envelope carries no %s: %v", k, env)
 				}
 			}
-			// cli#4354: user delete keeps the first code of a mixed answer (api.MapErrorKeepingCode); every other door does not.
-			// Pinned in BOTH directions so neither a regression of the four nor the fix of #4354 passes unnoticed: when #4354
-			// lands, delete the keepsMixedCode line and the branch.
-			keepsMixedCode := d.field == "deleteUser"
-			if got := env["serverCode"] == "PASSKEY_CONFIRMATION_UNAVAILABLE"; got != keepsMixedCode {
-				t.Errorf("serverCode claimed on a mixed envelope = %v, want %v (cli#4354 for user delete): %v", got, keepsMixedCode, env)
+			// cli#4354: a mixed answer carries no typed code on any door; the code is kept only when it is the whole answer.
+			if env["serverCode"] == "PASSKEY_CONFIRMATION_UNAVAILABLE" {
+				t.Errorf("a mixed envelope does not claim the refusal's serverCode: %v", env)
 			}
 		})
 	}
