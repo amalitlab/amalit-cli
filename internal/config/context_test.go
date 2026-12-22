@@ -318,3 +318,50 @@ func TestSetterRefusesARemovedContext4383(t *testing.T) {
 		t.Fatal("the removed context came back")
 	}
 }
+
+// Review of cli#4382 (P2): a context must not inherit the top-level app, memory,
+// spec_memory, org or scope; that would send one server's App to another.
+func TestContextDoesNotInheritTopLevelServerSpecificKeys(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("AMALIT_SERVER", "")
+	t.Setenv(EnvContext, "")
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for k, v := range map[string]string{"app": "hrn:app:a:b", "memory": "m", "spec_memory": "sm", "org": "o", "scope": "s"} {
+		if err := c.Set(k, v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := c.SetContext("other", "server", "https://other.example.com"); err != nil {
+		t.Fatal(err)
+	}
+	c = reload(t)
+	if got := c.App() + c.Memory() + c.Org() + c.Scope() + c.SpecMemory(); got == "" {
+		t.Fatal("fixture: top-level values should read with no context")
+	}
+	if err := c.UseContext("other"); err != nil {
+		t.Fatal(err)
+	}
+	if got := c.App() + c.Memory() + c.Org() + c.Scope() + c.SpecMemory(); got != "" {
+		t.Fatalf("a context inherited top-level settings: %q", got)
+	}
+	if c.Server() != "https://other.example.com" {
+		t.Fatalf("server = %q", c.Server())
+	}
+}
+
+func TestContextWithoutServerUsesTopLevelServer(t *testing.T) {
+	c := ctxFixture(t)
+	if err := c.SetContext("us", "server", ""); err != nil {
+		t.Fatal(err)
+	}
+	c = reload(t)
+	if err := c.UseContext("us"); err != nil {
+		t.Fatal(err)
+	}
+	if c.Server() != DefaultServer {
+		t.Fatalf("server = %q", c.Server())
+	}
+}
