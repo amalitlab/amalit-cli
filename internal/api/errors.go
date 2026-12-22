@@ -1537,6 +1537,11 @@ func codeForExtension(code string) int {
 		return exitcode.TaskUsedNeedsReason
 	case code == "AUTHORING_ATTESTATION_MISSING":
 		return exitcode.AuthoringClaimMissing
+	// cli#4288 (blankGrantUseNote): the use was recorded without a note, so there
+	// is nothing to blank. A manager alone reads it (every other caller gets
+	// GRANT_NOT_MANAGER, 8), and the next step differs from a refusal: 21.
+	case code == "GRANT_USE_HAS_NO_NOTE":
+		return exitcode.GrantUseHasNoNote
 	// cli#3557 (hadron-server#5839): a purge of named Agents refused whole
 	// because a live row still refers to one (or a system memory could not be
 	// purged). The state blocks it until the blockers are cleared: a conflict.

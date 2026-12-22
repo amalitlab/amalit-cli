@@ -549,12 +549,13 @@ section between the markers.
 | `team events` |  |  | n | #1054 | 5bbadcc5beac |  | unread |  |
 | `team external-tasks` |  |  | n | #1054 | cc1a009911ec |  | unread |  |
 | `team external-tasks report` |  |  | y | #1054 | 50af6000c69d |  | unread |  |
-| `team grant` |  |  | n | #1054 | f306aae55555 |  | unread |  |
+| `team grant` |  |  | n | #1054 | 9578660c0bd4 |  | unread |  |
 | `team grant action` |  |  | y | #1054 | f7fa22807fbf |  | unread |  |
 | `team grant actions` |  |  | y | #1054 | 0e602cb7ee7c |  | unread |  |
 | `team grant add` |  |  | y | #1054 | cefa9e62b1c2 |  | unread |  |
 | `team grant app-list` |  |  | y | #1054 | 497bdc2ef17c |  | unread |  |
 | `team grant app-worker-list` |  |  | y | #1054 | 81cdb33c8c44 |  | unread |  |
+| `team grant blank-use-note` |  |  | y | #1054 | 52d61e36dc5b |  | unread |  |
 | `team grant create` |  |  | y | #1054 | 1aaf343de843 |  | unread |  |
 | `team grant get` |  |  | y | #1054 | 3e3b88d5e65f |  | unread |  |
 | `team grant list` | ls |  | y | #1054 | e9b9d423ad19 |  | unread |  |
