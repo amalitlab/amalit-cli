@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -113,9 +114,8 @@ func TestTeamRosterPeopleGolden4374(t *testing.T) {
 		taskJSON4357("t1", `"AT3.405.16"`, "Fix the gate", "STARTED", false, 3*86400+4*3600),
 		taskJSON4357("t2", `"AT3.405.17"`, "Review the plan", "PENDING", true, 90)) + "," +
 		personJSON4357("u2", `"joan"`, "null", true, 1, false, taskJSON4357("t3", "null", "Hand over", "PENDING", false, 7200))
-	r := peopleResponses4357(people, "9", true)
-	r["TeamRosterPeople"] = peopleAt4374("2026-10-24T01:00:05Z", people, "9")
-	r["TeamRosterPeople"] = strings.Replace(r["TeamRosterPeople"], `"peopleTruncated":false`, `"peopleTruncated":true`, 1)
+	r := rosterResponses993(rosterRow993("Ann", "AVAILABLE", true, "null", "null"))
+	r["TeamRosterPeople"] = `{"data":{"teamRoster":{"asOf":"2026-10-24T01:00:05Z","people":[` + people + `],"peopleTotal":9,"peopleTruncated":true}}}`
 	for name, args := range map[string][]string{"roster-people.txt": {"team", "roster"}, "roster-people.json": {"team", "roster", "--json"}} {
 		_, out, err := runTeamTask(t, r, args...)
 		if err != nil {
@@ -137,5 +137,63 @@ func TestTeamRosterPeopleGolden4374(t *testing.T) {
 		if string(want) != out {
 			t.Errorf("%s changed:\nwant:\n%s\ngot:\n%s", name, want, out)
 		}
+	}
+}
+
+// A people read answered with no roster at all is a failure too, and the text says so (it must not read as "this
+// server is older"); the exit code is 1.
+func TestTeamRosterPeopleReadWithNoRosterIsAFailure4374(t *testing.T) {
+	r := rosterResponses993(rosterRow993("Ann", "AVAILABLE", true, "null", "null"))
+	r["TeamRosterPeople"] = `{"data":{"teamRoster":null}}`
+	_, out, err := runTeamTask(t, r, "team", "roster")
+	if err == nil || exitOf(err) != exitcode.Error || !strings.Contains(err.Error(), "people read") {
+		t.Fatalf("exit 1 naming the people read: %v", err)
+	}
+	if strings.Contains(out, "does not serve people") || !strings.Contains(out, "PEOPLE: not read") || !strings.Contains(out, "Ann") {
+		t.Errorf("a missing roster is not 'older server': the workers, then 'not read':\n%s", out)
+	}
+}
+
+// The failure keeps its class: the exit code and the server's code, for each class, and the line on stdout is bounded.
+func TestTeamRosterFailedPeopleReadKeepsItsClass4374(t *testing.T) {
+	for code, want := range map[string]int{"FORBIDDEN": exitcode.Forbidden, "UNAUTHENTICATED": exitcode.AuthRequired, "NOT_FOUND": exitcode.NotFound} {
+		r := rosterResponses993(rosterRow993("Ann", "AVAILABLE", true, "null", "null"))
+		r["TeamRosterPeople"] = gqlErrorJSON(code)
+		_, _, err := runTeamTask(t, r, "team", "roster")
+		if err == nil || exitOf(err) != want {
+			t.Errorf("%s: exit %d, want %d (%v)", code, exitOf(err), want, err)
+			continue
+		}
+		var coded interface{ ServerCode() string }
+		if !errors.As(err, &coded) || coded.ServerCode() != code {
+			t.Errorf("%s: the server's code is kept on the error: %v", code, err)
+		}
+	}
+	long := strings.Repeat("x", 600)
+	r := rosterResponses993(rosterRow993("Ann", "AVAILABLE", true, "null", "null"))
+	r["TeamRosterPeople"] = `{"errors":[{"message":"` + long + `","extensions":{"code":"FORBIDDEN"}}]}`
+	_, out, _ := runTeamTask(t, r, "team", "roster")
+	if strings.Contains(out, strings.Repeat("x", 300)) {
+		t.Errorf("the failure text on stdout is bounded:\n%s", out)
+	}
+}
+
+// Two spellings of one instant are one moment: no "ages as of" clause. A different instant, or an empty one, differs
+// only when it really does (an empty people asOf adds no blank clause).
+func TestTeamRosterPeopleAsOfComparesInstants4374(t *testing.T) {
+	people := personJSON4357("u1", `"holger"`, `"Holger S"`, false, 1, false, taskJSON4357("t1", `"AT3.1"`, "Fix", "STARTED", false, 600))
+	for name, asOf := range map[string]string{"offset spelling": "2026-10-24T01:00:00+00:00", "fractional zero": "2026-10-24T01:00:00.000Z"} {
+		r := peopleResponses4357("", "0", false)
+		r["TeamRosterPeople"] = peopleAt4374(asOf, people, "1")
+		_, out, err := runTeamTask(t, r, "team", "roster")
+		if err != nil || strings.Contains(out, "ages as of") {
+			t.Errorf("%s is the footer's instant, nothing added (%v):\n%s", name, err, out)
+		}
+	}
+	r := peopleResponses4357("", "0", false)
+	r["TeamRosterPeople"] = peopleAt4374("", people, "1")
+	_, out, err := runTeamTask(t, r, "team", "roster")
+	if err != nil || strings.Contains(out, "ages as of") {
+		t.Errorf("an empty asOf adds no clause (%v):\n%s", err, out)
 	}
 }
