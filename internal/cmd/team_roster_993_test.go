@@ -65,12 +65,16 @@ func TestTeamRosterShowsModelAndTierBesideFamily(t *testing.T) {
 	// One read only: no second roster/workers join (gate: no second read).
 	reads := 0
 	for _, c := range *calls {
-		if strings.HasPrefix(c.Op, "Team") && c.Op != "TeamAppIdentity" || strings.HasPrefix(c.Op, "Workers") {
+		if strings.HasPrefix(c.Op, "Team") && c.Op != "TeamAppIdentity" && c.Op != "TeamRosterPeople" /* cli#4357: the people read is the roster's companion */ || strings.HasPrefix(c.Op, "Workers") {
 			reads++
 		}
 	}
 	if reads != 1 {
 		t.Errorf("want exactly one roster read, got %d: %v", reads, *calls)
+	}
+	// cli#4357: and exactly one companion read for the people, never two.
+	if n := opCalls1336(calls, "TeamRosterPeople"); n != 1 {
+		t.Errorf("want exactly one people read, got %d: %v", n, *calls)
 	}
 }
 
