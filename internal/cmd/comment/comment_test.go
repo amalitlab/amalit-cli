@@ -102,16 +102,16 @@ func execute(t *testing.T, c *capture, args ...string) (string, int, error) {
 }
 func TestInvalidInputsNeverConnect(t *testing.T) {
 	for _, args := range [][]string{
-		{"create", "target", "-m", "hrn:mem:acme.com:kb"},
-		{"create", "target", "-m", "hrn:mem:acme.com:kb", "--body", "  "},
-		{"create", "target", "-m", "hrn:mem:acme.com:kb", "--body", "x", "--anchor-revision", "0"},
-		{"edit", "comments:one", "-m", "hrn:mem:acme.com:kb", "--body", "x"},
-		{"edit", "comments:one", "-m", "hrn:mem:acme.com:kb", "--expected-revision", "1"},
-		{"delete", "comments:one", "-m", "hrn:mem:acme.com:kb", "--expected-revision", "-1"},
-		{"list", "target", "-m", "hrn:mem:acme.com:kb", "--limit", "0"},
-		{"list", "target", "-m", "hrn:mem:acme.com:kb", "--limit", "201"},
-		{"list", "target", "-m", "hrn:mem:acme.com:kb", "--state", "INVALID"},
-		{"list", "target", "-m", "hrn:mem:acme.com:kb", "--state", ""},
+		{"create", "target", "-m", "ama:mem:acme.com:kb"},
+		{"create", "target", "-m", "ama:mem:acme.com:kb", "--body", "  "},
+		{"create", "target", "-m", "ama:mem:acme.com:kb", "--body", "x", "--anchor-revision", "0"},
+		{"edit", "comments:one", "-m", "ama:mem:acme.com:kb", "--body", "x"},
+		{"edit", "comments:one", "-m", "ama:mem:acme.com:kb", "--expected-revision", "1"},
+		{"delete", "comments:one", "-m", "ama:mem:acme.com:kb", "--expected-revision", "-1"},
+		{"list", "target", "-m", "ama:mem:acme.com:kb", "--limit", "0"},
+		{"list", "target", "-m", "ama:mem:acme.com:kb", "--limit", "201"},
+		{"list", "target", "-m", "ama:mem:acme.com:kb", "--state", "INVALID"},
+		{"list", "target", "-m", "ama:mem:acme.com:kb", "--state", ""},
 		{"get", "unqualified"},
 	} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
@@ -125,17 +125,17 @@ func TestInvalidInputsNeverConnect(t *testing.T) {
 }
 func TestEditPreservesOmittedBodyAndClearsQuote(t *testing.T) {
 	c := &capture{}
-	_, _, err := execute(t, c, "edit", "comments:one", "-m", "hrn:mem:acme.com:kb", "--quote", "", "--expected-revision", "7")
+	_, _, err := execute(t, c, "edit", "comments:one", "-m", "ama:mem:acme.com:kb", "--quote", "", "--expected-revision", "7")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.bodyPtr != nil || c.quote == nil || *c.quote != "" || c.revision != 7 || c.ref != "hrn:node:acme.com:kb:comments:one" {
+	if c.bodyPtr != nil || c.quote == nil || *c.quote != "" || c.revision != 7 || c.ref != "ama:node:acme.com:kb:comments:one" {
 		t.Fatalf("request=%+v", c)
 	}
 }
 func TestCreatePipeAndExplicitAnchor(t *testing.T) {
 	c := &capture{}
-	_, _, err := execute(t, c, "create", "target", "-m", "hrn:mem:acme.com:kb", "--body", "-", "--anchor-revision", "3")
+	_, _, err := execute(t, c, "create", "target", "-m", "ama:mem:acme.com:kb", "--body", "-", "--anchor-revision", "3")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,7 +147,7 @@ func TestConflictIsReturnedWithoutReadOrRetry(t *testing.T) {
 	for _, verb := range []string{"edit", "delete", "resolve"} {
 		t.Run(verb, func(t *testing.T) {
 			c := &capture{err: exitcode.Newf(exitcode.Conflict, "NODE_WRITE_CONFLICT")}
-			args := []string{verb, "comments:one", "-m", "hrn:mem:acme.com:kb", "--expected-revision", "2"}
+			args := []string{verb, "comments:one", "-m", "ama:mem:acme.com:kb", "--expected-revision", "2"}
 			if verb == "delete" {
 				args = append(args, "--yes")
 			}
@@ -163,7 +163,7 @@ func TestConflictIsReturnedWithoutReadOrRetry(t *testing.T) {
 }
 func TestListPageAndStubJSON(t *testing.T) {
 	c := &capture{page: Page{Items: []Thread{{Root: Comment{Deleted: true, RevSeq: 4}, ReplyCount: 0}}, Total: 8}}
-	out, _, err := execute(t, c, "list", "target", "-m", "hrn:mem:acme.com:kb", "--state", "OPEN,RESOLVED", "--limit", "2", "--offset", "3")
+	out, _, err := execute(t, c, "list", "target", "-m", "ama:mem:acme.com:kb", "--state", "OPEN,RESOLVED", "--limit", "2", "--offset", "3")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -182,11 +182,11 @@ func TestListPageAndStubJSON(t *testing.T) {
 	}
 }
 func TestEmptyListIsArrayAndMissingCommentIsNotFound(t *testing.T) {
-	out, _, err := execute(t, &capture{}, "list", "target", "-m", "hrn:mem:acme.com:kb")
+	out, _, err := execute(t, &capture{}, "list", "target", "-m", "ama:mem:acme.com:kb")
 	if err != nil || !strings.Contains(out, `"items": []`) {
 		t.Fatalf("out=%s err=%v", out, err)
 	}
-	_, _, err = execute(t, &capture{}, "get", "comments:one", "-m", "hrn:mem:acme.com:kb")
+	_, _, err = execute(t, &capture{}, "get", "comments:one", "-m", "ama:mem:acme.com:kb")
 	if exitcode.FromError(err) != 4 {
 		t.Fatal(err)
 	}
@@ -194,7 +194,7 @@ func TestEmptyListIsArrayAndMissingCommentIsNotFound(t *testing.T) {
 func TestTextDoesNotPrintDeletedBodyAndLabelsOldAnchor(t *testing.T) {
 	var w strings.Builder
 	body := "not for display"
-	c := Comment{URN: "hrn:node:acme.com:kb:comments:one", Body: &body, Deleted: true, RevSeq: 3, AnchorRevision: 1, AnchorIsCurrent: false}
+	c := Comment{URN: "ama:node:acme.com:kb:comments:one", Body: &body, Deleted: true, RevSeq: 3, AnchorRevision: 1, AnchorIsCurrent: false}
 	if err := render(&w, c); err != nil {
 		t.Fatal(err)
 	}
@@ -212,7 +212,7 @@ func TestAuthorLabelKeepsIdentityWithoutDisplayFields(t *testing.T) {
 
 func TestDeleteWithoutConfirmationNeverConnects(t *testing.T) {
 	c := &capture{}
-	_, connections, err := execute(t, c, "delete", "comments:one", "-m", "hrn:mem:acme.com:kb", "--expected-revision", "4")
+	_, connections, err := execute(t, c, "delete", "comments:one", "-m", "ama:mem:acme.com:kb", "--expected-revision", "4")
 	if exitcode.FromError(err) != exitcode.Usage || connections != 0 || c.calls != 0 {
 		t.Fatalf("err=%v connects=%d calls=%d", err, connections, c.calls)
 	}
@@ -221,7 +221,7 @@ func TestDeleteWithoutConfirmationNeverConnects(t *testing.T) {
 // cli#967: an unset --limit asks for 20 threads, not a larger hidden page.
 func TestListDefaultsTo20Threads(t *testing.T) {
 	c := &capture{}
-	if _, _, err := execute(t, c, "list", "target", "-m", "hrn:mem:acme.com:kb"); err != nil {
+	if _, _, err := execute(t, c, "list", "target", "-m", "ama:mem:acme.com:kb"); err != nil {
 		t.Fatal(err)
 	}
 	if c.limit != 20 {

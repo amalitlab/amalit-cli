@@ -89,7 +89,7 @@ func mgHeaderServer1503(t *testing.T, responses map[string]string) (string, func
 	}
 }
 
-const mgApp1503 = "hrn:app:acme.com:eng"
+const mgApp1503 = "ama:app:acme.com:eng"
 
 // withJSON1503 returns args plus --json without writing into a slice the table
 // rows share. Defensive (cli#2421 F4): today's rows are literals with no spare

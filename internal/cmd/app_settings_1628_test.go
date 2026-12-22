@@ -28,7 +28,7 @@ func appSettingsServer(t *testing.T) (*httptest.Server, *[]appSettingsCall) {
 		*calls = append(*calls, c)
 		w.Header().Set("Content-Type", "application/json")
 		if c.Operation == "GetAppRenameURN" {
-			_, _ = w.Write([]byte(`{"data":{"app":{"id":"capp1","urn":"hrn:app:acme.com:support","name":"Support","appType":"AGENT"}}}`))
+			_, _ = w.Write([]byte(`{"data":{"app":{"id":"capp1","urn":"ama:app:acme.com:support","name":"Support","appType":"AGENT"}}}`))
 			return
 		}
 		if strings.HasPrefix(c.Operation, "UpdateApp") {
@@ -38,10 +38,10 @@ func appSettingsServer(t *testing.T) (*httptest.Server, *[]appSettingsCall) {
 		if strings.HasPrefix(c.Operation, "CreateApp") {
 			// cli#3645: the install calls the <op>WithGrantReport successor.
 			if strings.HasSuffix(c.Operation, "WithGrantReport") {
-				_, _ = w.Write([]byte(`{"data":{"createAppWithGrantReport":{"app":{"id":"capp1","urn":"hrn:app:acme.com:support","name":"Support","appType":"AGENT","agentId":"a1","memberCount":1,"createdAt":"2026-01-01T00:00:00Z"},"grantRequests":{"written":[],"alreadyPending":[],"skipped":[]}}}}`))
+				_, _ = w.Write([]byte(`{"data":{"createAppWithGrantReport":{"app":{"id":"capp1","urn":"ama:app:acme.com:support","name":"Support","appType":"AGENT","agentId":"a1","memberCount":1,"createdAt":"2026-01-01T00:00:00Z"},"grantRequests":{"written":[],"alreadyPending":[],"skipped":[]}}}}`))
 				return
 			}
-			_, _ = w.Write([]byte(`{"data":{"createApp":{"id":"capp1","urn":"hrn:app:acme.com:support","name":"Support","appType":"AGENT","agentId":"a1","memberCount":1,"createdAt":"2026-01-01T00:00:00Z"}}}`))
+			_, _ = w.Write([]byte(`{"data":{"createApp":{"id":"capp1","urn":"ama:app:acme.com:support","name":"Support","appType":"AGENT","agentId":"a1","memberCount":1,"createdAt":"2026-01-01T00:00:00Z"}}}`))
 			return
 		}
 		t.Errorf("unexpected operation %s", c.Operation)
@@ -97,7 +97,7 @@ func TestAppSettings1628WireEachFlag(t *testing.T) {
 			{"--training-mode=false", "trainingMode", "false", false, false},
 			{"--agent-tool", "agentTools", `["calendar.list"]`, false, false},
 			{"--surface", "surfaces", `["chat"]`, false, false},
-			{"--install-optional", "installOptional", `["hrn:agent:acme.com:helper"]`, true, false},
+			{"--install-optional", "installOptional", `["ama:agent:acme.com:helper"]`, true, false},
 			{"--type", "appType", `"CHATBOT"`, false, false},
 		} {
 			if (mode == "install" && tc.updateOnly) || (mode == "update" && tc.installOnly) {
@@ -233,7 +233,7 @@ func TestAppSettings1628Rename(t *testing.T) {
 			t.Fatal("declined mutation sent")
 		}
 	}
-	for _, s := range []string{appRef1058, "hrn:app:acme.com:renamed", "surfaces"} {
+	for _, s := range []string{appRef1058, "ama:app:acme.com:renamed", "surfaces"} {
 		if !strings.Contains(errOut.String(), s) {
 			t.Fatalf("prompt lacks %s: %s", s, errOut.String())
 		}
@@ -300,8 +300,8 @@ func TestAppSettings1628MixedAndLegacyInstall(t *testing.T) {
 	}{
 		{"install", "CreateApp", `{"agentRef":"a1","name":"Support","orgRef":"acme.com"}`, nil},
 		{"install", "CreateAppSettings", `{"agentRef":"a1","name":"Support","orgRef":"acme.com","urn":"renamed","appType":"CHATBOT","description":"private-description","sessionTimeoutSeconds":91,"trainingMode":false}`, []string{"--urn", "renamed", "--type", "CHATBOT", "--description", "private-description", "--session-timeout-seconds", "91", "--training-mode=false", "--yes"}},
-		{"update", "UpdateAppSettings", `{"ref":"hrn:app:acme.com:support","name":"Desk","description":"private-description","sessionTimeoutSeconds":1234,"urn":"renamed","appType":"CLOUD","surfaces":[]}`, []string{"--name", "Desk", "--description", "private-description", "--session-timeout-seconds", "1234", "--urn", "renamed", "--type", "CLOUD", "--clear-surfaces", "--yes"}},
-		{"update", "UpdateAppSettings", `{"ref":"hrn:app:acme.com:support","description":null,"trainingMode":false}`, []string{"--clear-description", "--training-mode=false", "--yes"}},
+		{"update", "UpdateAppSettings", `{"ref":"ama:app:acme.com:support","name":"Desk","description":"private-description","sessionTimeoutSeconds":1234,"urn":"renamed","appType":"CLOUD","surfaces":[]}`, []string{"--name", "Desk", "--description", "private-description", "--session-timeout-seconds", "1234", "--urn", "renamed", "--type", "CLOUD", "--clear-surfaces", "--yes"}},
+		{"update", "UpdateAppSettings", `{"ref":"ama:app:acme.com:support","description":null,"trainingMode":false}`, []string{"--clear-description", "--training-mode=false", "--yes"}},
 	} {
 		t.Run(tc.mode+tc.operation+tc.expected, func(t *testing.T) {
 			srv, calls := appSettingsServer(t)
@@ -409,7 +409,7 @@ func TestAppSettings1628BadRenameReadNeverMutates(t *testing.T) {
 		{`{"data":{"app":null}}`, 4},
 		{`{"errors":[{"message":"denied","extensions":{"code":"FORBIDDEN"}}]}`, 8},
 		{`{"data":{"app":{"urn":"not-a-urn"}}}`, 1},
-		{`{"data":{"app":{"urn":"hrn:app:acme.com:bad\u001bname"}}}`, 1},
+		{`{"data":{"app":{"urn":"ama:app:acme.com:bad\u001bname"}}}`, 1},
 	} {
 		t.Run(tc.body, func(t *testing.T) {
 			var calls int

@@ -72,8 +72,8 @@ func plan741(n, total int, truncated bool, warnings any, withheld bool) map[stri
 		}
 		nodes = append(nodes, map[string]any{
 			"id":         fmt.Sprintf("id%d", i),
-			"currentUrn": "hrn:node:acme.com:kb:" + loc,
-			"newUrn":     "hrn:node:acme.com:archive:x" + strings.TrimPrefix(loc, "a:b"),
+			"currentUrn": "ama:node:acme.com:kb:" + loc,
+			"newUrn":     "ama:node:acme.com:archive:x" + strings.TrimPrefix(loc, "a:b"),
 		})
 	}
 	return map[string]any{
@@ -87,7 +87,7 @@ func run741(t *testing.T, p *planFake741, extra ...string) (string, error) {
 	srv := p.server(t)
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	args := append([]string{"node", "move", "hrn:node:acme.com:kb:a:b", "--dry-run", "--server", srv.URL}, extra...)
+	args := append([]string{"node", "move", "ama:node:acme.com:kb:a:b", "--dry-run", "--server", srv.URL}, extra...)
 	root.SetArgs(args)
 	err := root.Execute()
 	for _, op := range p.ops {
@@ -116,12 +116,12 @@ func onlyPlan741(t *testing.T, p *planFake741) map[string]any {
 
 func TestNodeMovePlan741CompleteText(t *testing.T) {
 	p := &planFake741{plan: plan741(3, 3, false, []any{}, false)}
-	out, err := run741(t, p, "--to-urn", "hrn:node:acme.com:archive:x")
+	out, err := run741(t, p, "--to-urn", "ama:node:acme.com:archive:x")
 	if err != nil {
 		t.Fatalf("a complete plan exits 0: %v", err)
 	}
 	v := onlyPlan741(t, p)
-	if v["targetUrn"] != "hrn:node:acme.com:archive:x" || v["sourceRef"] == nil || v["sourceRef"] == "" {
+	if v["targetUrn"] != "ama:node:acme.com:archive:x" || v["sourceRef"] == nil || v["sourceRef"] == "" {
 		t.Fatalf("plan variables = %v", v)
 	}
 	if _, ok := v["targetMemoryRef"]; ok {
@@ -132,8 +132,8 @@ func TestNodeMovePlan741CompleteText(t *testing.T) {
 	}
 	for _, s := range []string{
 		"COMPLETE", "3 nodes",
-		"hrn:node:acme.com:kb:a:b", "hrn:node:acme.com:archive:x",
-		"hrn:node:acme.com:kb:a:b:c2", "hrn:node:acme.com:archive:x:c2",
+		"ama:node:acme.com:kb:a:b", "ama:node:acme.com:archive:x",
+		"ama:node:acme.com:kb:a:b:c2", "ama:node:acme.com:archive:x:c2",
 		"Link warnings: none", "Nothing was written",
 	} {
 		if !strings.Contains(out, s) {
@@ -148,12 +148,12 @@ func TestNodeMovePlan741CompleteText(t *testing.T) {
 func TestNodeMovePlan741CompleteJSON(t *testing.T) {
 	warn := []any{map[string]any{"nodeId": "id1", "nodeLoc": "a:b:c1", "raw": "[[../gone]]", "status": "MISSING", "target": "../gone"}}
 	p := &planFake741{plan: plan741(2, 2, false, warn, false)}
-	out, err := run741(t, p, "--to-memory", "hrn:mem:acme.com:archive", "--json")
+	out, err := run741(t, p, "--to-memory", "ama:mem:acme.com:archive", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
 	v := onlyPlan741(t, p)
-	if v["targetMemoryRef"] != "hrn:mem:acme.com:archive" {
+	if v["targetMemoryRef"] != "ama:mem:acme.com:archive" {
 		t.Fatalf("plan variables = %v", v)
 	}
 	if _, ok := v["targetUrn"]; ok {
@@ -187,7 +187,7 @@ func TestNodeMovePlan741CompleteJSON(t *testing.T) {
 		dto.LinkWarningsWithheld == nil || *dto.LinkWarningsWithheld {
 		t.Fatalf("plan JSON = %s", out)
 	}
-	if len(dto.Nodes) != 2 || dto.Nodes[1].ID != "id1" || dto.Nodes[1].CurrentURN != "hrn:node:acme.com:kb:a:b:c1" || dto.Nodes[1].NewURN != "hrn:node:acme.com:archive:x:c1" {
+	if len(dto.Nodes) != 2 || dto.Nodes[1].ID != "id1" || dto.Nodes[1].CurrentURN != "ama:node:acme.com:kb:a:b:c1" || dto.Nodes[1].NewURN != "ama:node:acme.com:archive:x:c1" {
 		t.Fatalf("plan nodes = %s", out)
 	}
 	if len(dto.LinkWarnings) != 1 || dto.LinkWarnings[0] != (struct {
@@ -204,7 +204,7 @@ func TestNodeMovePlan741CompleteJSON(t *testing.T) {
 func TestNodeMovePlan741LinkWarningsText(t *testing.T) {
 	t.Run("listed", func(t *testing.T) {
 		warn := []any{map[string]any{"nodeId": "id1", "nodeLoc": "a:b:c1", "raw": "[[../gone]]", "status": "RETARGETED", "target": "../gone"}}
-		out, err := run741(t, &planFake741{plan: plan741(2, 2, false, warn, false)}, "--to-memory", "hrn:mem:acme.com:archive")
+		out, err := run741(t, &planFake741{plan: plan741(2, 2, false, warn, false)}, "--to-memory", "ama:mem:acme.com:archive")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -216,7 +216,7 @@ func TestNodeMovePlan741LinkWarningsText(t *testing.T) {
 	})
 	for _, asJSON := range []bool{false, true} {
 		t.Run(fmt.Sprintf("withheld json=%v", asJSON), func(t *testing.T) {
-			extra := []string{"--to-memory", "hrn:mem:acme.com:archive"}
+			extra := []string{"--to-memory", "ama:mem:acme.com:archive"}
 			if asJSON {
 				extra = append(extra, "--json")
 			}
@@ -247,7 +247,7 @@ func TestNodeMovePlan741LinkWarningsText(t *testing.T) {
 func TestNodeMovePlan741LinkWarningsNotReported(t *testing.T) {
 	for _, asJSON := range []bool{false, true} {
 		t.Run(fmt.Sprintf("json=%v", asJSON), func(t *testing.T) {
-			extra := []string{"--to-memory", "hrn:mem:acme.com:archive"}
+			extra := []string{"--to-memory", "ama:mem:acme.com:archive"}
 			if asJSON {
 				extra = append(extra, "--json")
 			}
@@ -278,7 +278,7 @@ func TestNodeMovePlan741LinkWarningsNotReported(t *testing.T) {
 func TestNodeMovePlan741Truncated(t *testing.T) {
 	for _, asJSON := range []bool{false, true} {
 		t.Run(fmt.Sprintf("json=%v", asJSON), func(t *testing.T) {
-			extra := []string{"--to-urn", "hrn:node:acme.com:archive:x", "--limit", "5"}
+			extra := []string{"--to-urn", "ama:node:acme.com:archive:x", "--limit", "5"}
 			if asJSON {
 				extra = append(extra, "--json")
 			}
@@ -325,7 +325,7 @@ func TestNodeMovePlan741Truncated(t *testing.T) {
 // in full, and never sends the user to rerun with a limit it will clamp.
 func TestNodeMovePlan741TruncatedAtServerBound(t *testing.T) {
 	p := &planFake741{plan: plan741(1000, 2500, true, []any{}, false)}
-	_, err := run741(t, p, "--to-urn", "hrn:node:acme.com:archive:x", "--limit", "5000")
+	_, err := run741(t, p, "--to-urn", "ama:node:acme.com:archive:x", "--limit", "5000")
 	if got := exitCodeFor(err); got != exitcode.Error {
 		t.Fatalf("exit = %d (%v)", got, err)
 	}
@@ -343,7 +343,7 @@ func TestNodeMovePlan741LimitBelowOne(t *testing.T) {
 	for _, l := range []string{"0", "-3"} {
 		t.Run(l, func(t *testing.T) {
 			p := &planFake741{}
-			_, err := run741(t, p, "--to-urn", "hrn:node:acme.com:archive:x", "--limit="+l)
+			_, err := run741(t, p, "--to-urn", "ama:node:acme.com:archive:x", "--limit="+l)
 			if got := exitCodeFor(err); got != exitcode.Usage {
 				t.Fatalf("exit = %d, want Usage (%v)", got, err)
 			}
@@ -357,7 +357,7 @@ func TestNodeMovePlan741LimitBelowOne(t *testing.T) {
 // #2271 BLIND P3: a null plan is an error, never an empty COMPLETE plan.
 func TestNodeMovePlan741NullPlan(t *testing.T) {
 	p := &planFake741{}
-	out, err := run741(t, p, "--to-urn", "hrn:node:acme.com:archive:x")
+	out, err := run741(t, p, "--to-urn", "ama:node:acme.com:archive:x")
 	if got := exitCodeFor(err); got != exitcode.Error {
 		t.Fatalf("exit = %d (%v)", got, err)
 	}
@@ -374,7 +374,7 @@ func TestNodeMovePlan741TruncatedEitherSignal(t *testing.T) {
 		"count only": plan741(2, 3, false, []any{}, false),
 	} {
 		t.Run(name, func(t *testing.T) {
-			out, err := run741(t, &planFake741{plan: plan}, "--to-urn", "hrn:node:acme.com:archive:x")
+			out, err := run741(t, &planFake741{plan: plan}, "--to-urn", "ama:node:acme.com:archive:x")
 			if got := exitCodeFor(err); got != exitcode.Error || !strings.Contains(out, "TRUNCATED") || strings.Contains(out, "COMPLETE") {
 				t.Fatalf("exit %d, output:\n%s", got, out)
 			}
@@ -396,7 +396,7 @@ func TestNodeMovePlan741Refusals(t *testing.T) {
 	} {
 		for _, asJSON := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%s json=%v", tc.code, asJSON), func(t *testing.T) {
-				extra := []string{"--to-urn", "hrn:node:acme.com:archive:x"}
+				extra := []string{"--to-urn", "ama:node:acme.com:archive:x"}
 				if asJSON {
 					extra = append(extra, "--json")
 				}
@@ -424,7 +424,7 @@ func TestNodeMovePlan741LimitNeedsDryRun(t *testing.T) {
 	srv := p.server(t)
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"node", "move", "hrn:node:acme.com:kb:a:b", "--to-urn", "hrn:node:acme.com:archive:x", "--limit", "5", "--server", srv.URL})
+	root.SetArgs([]string{"node", "move", "ama:node:acme.com:kb:a:b", "--to-urn", "ama:node:acme.com:archive:x", "--limit", "5", "--server", srv.URL})
 	err := root.Execute()
 	if got := exitCodeFor(err); got != exitcode.Usage {
 		t.Fatalf("exit = %d, want Usage (%v)", got, err)
@@ -440,7 +440,7 @@ func TestNodeMovePlan741BareLoc(t *testing.T) {
 	srv := p.server(t)
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"node", "move", "a:b", "-m", "acme.com:kb", "--to-memory", "hrn:mem:acme.com:archive", "--dry-run", "--server", srv.URL})
+	root.SetArgs([]string{"node", "move", "a:b", "-m", "acme.com:kb", "--to-memory", "ama:mem:acme.com:archive", "--dry-run", "--server", srv.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatal(err)
 	}
@@ -459,7 +459,7 @@ func TestNodeMovePlan741BareLoc(t *testing.T) {
 // the listed and total counts (cor:api:240:01, cor:api:190:03).
 func TestNodeMovePlan2290TruncatedAtExactlyTheLimitIsConditional(t *testing.T) {
 	p := &planFake741{plan: plan741(1000, 2500, true, []any{}, false)}
-	out, err := run741(t, p, "--to-urn", "hrn:node:acme.com:archive:x", "--limit", "1000")
+	out, err := run741(t, p, "--to-urn", "ama:node:acme.com:archive:x", "--limit", "1000")
 	if got := exitCodeFor(err); got != exitcode.Error || err == nil {
 		t.Fatalf("exit = %d (%v)", got, err)
 	}

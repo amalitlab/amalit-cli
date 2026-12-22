@@ -6,8 +6,8 @@ github.com/alexflint/go-arg v1.5.1 h1:nBuWUCpuRy0snAG+uIJ6N0UvYxpxA0/ghA/AaHxlT8
 github.com/alexflint/go-arg v1.5.1/go.mod h1:A7vTJzvjoaSTypg4biM5uYNTkJ27SkNTArtYXnlqVO8=
 github.com/alexflint/go-scalar v1.2.0 h1:WR7JPKkeNpnYIOfHRa7ivM21aWAdHD0gEWHCx+WQBRw=
 github.com/alexflint/go-scalar v1.2.0/go.mod h1:LoFvNMqS1CPrMVltza4LvnGKhaSpc3oyLEBUZVhhS2o=
-github.com/amalitlab/urn-lib-go v0.0.26 h1:hYShtuxdlas5qmwTl+V57Wy+MuhkKZdFGayv/y9Kp/A=
-github.com/amalitlab/urn-lib-go v0.0.26/go.mod h1:fc3H/uRYv0YZxopCcJA+brkQRT0fwivgHTiD4RPFhx0=
+github.com/amalitlab/urn-lib-go v0.0.27 h1:rbbOGTh51wv4L/O61JWwTbw+fGFJG5t2OyvFR7qs0Q4=
+github.com/amalitlab/urn-lib-go v0.0.27/go.mod h1:fc3H/uRYv0YZxopCcJA+brkQRT0fwivgHTiD4RPFhx0=
 github.com/andreyvit/diff v0.0.0-20170406064948-c7f18ee00883 h1:bvNMNQO63//z+xNgfBlViaCIJKLlCJ6/fmUseuG0wVQ=
 github.com/andreyvit/diff v0.0.0-20170406064948-c7f18ee00883/go.mod h1:rCTlJbsFo29Kk6CurOXKm700vrz8f0KW0JNfpkRJY/8=
 github.com/arbovm/levenshtein v0.0.0-20160628152529-48b4e1c0c4d0 h1:jfIu9sQUG6Ig+0+Ap1h4unLjW6YQJpKZVmUzxsD4E/Q=

@@ -431,7 +431,7 @@ func TestSpecGet(t *testing.T) {
 		Urn string `json:"urn"`
 	}
 	_ = json.Unmarshal(captured["ResolveUrn"], &vars)
-	if vars.Urn != "hrn:node:"+specMem+"::msg:010:02" {
+	if vars.Urn != "ama:node:"+specMem+"::msg:010:02" {
 		t.Errorf("resolveUrn got %q", vars.Urn)
 	}
 }
@@ -628,8 +628,8 @@ func TestSpecFindSemanticDefault(t *testing.T) {
 // memListTwoJSON is a Memories response covering both memories used by the
 // cross-memory list/find tests.
 const memListTwoJSON = `{"data":{"memories":{"total":2,"items":[` +
-	`{"id":"mem1","urn":"hrn:memory:micromentor.org::platform-specs","name":"Platform Specs","shortDescription":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org1","isEncrypted":false,"updatedAt":"2026-06-14T00:00:00Z"},` +
-	`{"id":"mem2","urn":"hrn:memory:us.amalit.ai::specs","name":"Specs","shortDescription":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org2","isEncrypted":false,"updatedAt":"2026-06-14T00:00:00Z"}]}}}`
+	`{"id":"mem1","urn":"ama:memory:micromentor.org::platform-specs","name":"Platform Specs","shortDescription":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org1","isEncrypted":false,"updatedAt":"2026-06-14T00:00:00Z"},` +
+	`{"id":"mem2","urn":"ama:memory:us.amalit.ai::specs","name":"Specs","shortDescription":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org2","isEncrypted":false,"updatedAt":"2026-06-14T00:00:00Z"}]}}}`
 
 // An unscoped find can return the same citation and name from several corpora.
 // Those rows are only distinguishable if the table names the memory (#309).
@@ -665,7 +665,7 @@ func TestSpecFindResolvesMemoryOutsideTheList(t *testing.T) {
 			specNodeListIn("msg:010:02", "mem1") + `,` +
 			specNodeListIn("msg:010:02", "mem3") + `]}}}`,
 		"Memories": memListTwoJSON,
-		"GetMemory": `{"data":{"memory":{"id":"mem3","urn":"hrn:memory:acme.com::shared-specs","name":"Shared Specs",` +
+		"GetMemory": `{"data":{"memory":{"id":"mem3","urn":"ama:memory:acme.com::shared-specs","name":"Shared Specs",` +
 			`"shortDescription":null,"description":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org3",` +
 			`"isEncrypted":false,"tags":[],"source":null,"syncStatus":"OK","vectorIndexEnabled":false,"data":null,` +
 			`"createdAt":"2026-06-10T00:00:00Z","updatedAt":"2026-06-14T00:00:00Z"}}}`,
@@ -915,7 +915,7 @@ func TestSpecNewResolvesPKForEdgeTargets(t *testing.T) {
 	if strings.Contains(vars.Urn, "mem1::") {
 		t.Errorf("edge target built from the raw PK, not the resolved memory: %q", vars.Urn)
 	}
-	if !strings.HasPrefix(vars.Urn, "hrn:node:micromentor.org::platform-specs::") {
+	if !strings.HasPrefix(vars.Urn, "ama:node:micromentor.org::platform-specs::") {
 		t.Errorf("edge target urn = %q, want the resolved <org>::<memory> FQN", vars.Urn)
 	}
 }
@@ -1024,7 +1024,7 @@ func TestSpecDescribeResolvesByPK(t *testing.T) {
 
 // memGetSharedJSON is a GetMemory response for a memory the caller reaches only
 // through the sharedWithMe slice — readable, but never in the union listing.
-const memGetSharedJSON = `{"data":{"memory":{"id":"mem9","urn":"hrn:memory:acme.com::shared-specs","name":"Shared Specs",` +
+const memGetSharedJSON = `{"data":{"memory":{"id":"mem9","urn":"ama:memory:acme.com::shared-specs","name":"Shared Specs",` +
 	`"shortDescription":null,"description":null,"class":"knowledge","visibility":"PRIVATE","organizationId":"org9",` +
 	`"isEncrypted":false,"tags":[],"source":null,"syncStatus":"OK","vectorIndexEnabled":false,"data":null,` +
 	`"schema":null,"createdAt":"2026-06-10T00:00:00Z","updatedAt":"2026-06-14T00:00:00Z"}}}`
@@ -1164,9 +1164,9 @@ func TestSpecNewMissingParent(t *testing.T) {
 const specProductMem = "us.amalit.ai::platform-specs"
 
 // memListJSON is a MyMemories response whose urn matches specProductMem. The
-// urn is the server's real fully-qualified hrn:memory: form (issue #91: the
+// urn is the server's real fully-qualified ama:memory: form (issue #91: the
 // resolver must match against this, not a hand-normalized single-colon urn).
-const memListJSON = `{"data":{"memories":{"total":1,"items":[{"id":"mem1","urn":"hrn:memory:us.amalit.ai::platform-specs","name":"Platform Specs","shortDescription":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org1","isEncrypted":false,"updatedAt":"2026-06-14T00:00:00Z"}]}}}`
+const memListJSON = `{"data":{"memories":{"total":1,"items":[{"id":"mem1","urn":"ama:memory:us.amalit.ai::platform-specs","name":"Platform Specs","shortDescription":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org1","isEncrypted":false,"updatedAt":"2026-06-14T00:00:00Z"}]}}}`
 
 // memGetJSON is a GetMemory response with the given data bag (raw JSON, e.g.
 // `null` or `{"spec":{"scheme":"product"}}`). vectorIndexEnabled is false, so it
@@ -1184,8 +1184,8 @@ const memGetVectorEnabledJSON = `{"data":{"memory":{"id":"mem1","urn":"x:y","nam
 const memGetNoVectorJSON = `{"data":{"memory":{"id":"mem1","urn":"x:y","name":"P","shortDescription":null,"description":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org1","isEncrypted":false,"tags":[],"source":null,"syncStatus":"OK","vectorIndexEnabled":false,"data":null,"createdAt":"2026-06-10T00:00:00Z","updatedAt":"2026-06-14T00:00:00Z"}}}`
 
 // memListMicromentorJSON is a MyMemories response whose urn matches specMem
-// (micromentor.org::platform-specs), in the server's real hrn:memory: form.
-const memListMicromentorJSON = `{"data":{"memories":{"total":1,"items":[{"id":"mem1","urn":"hrn:memory:micromentor.org::platform-specs","name":"Platform Specs","shortDescription":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org1","isEncrypted":false,"updatedAt":"2026-06-14T00:00:00Z"}]}}}`
+// (micromentor.org::platform-specs), in the server's real ama:memory: form.
+const memListMicromentorJSON = `{"data":{"memories":{"total":1,"items":[{"id":"mem1","urn":"ama:memory:micromentor.org::platform-specs","name":"Platform Specs","shortDescription":null,"class":"knowledge","visibility":"PUBLIC","organizationId":"org1","isEncrypted":false,"updatedAt":"2026-06-14T00:00:00Z"}]}}}`
 
 // #709: describe inventories the corpus without classifying it. A mixed
 // memory — legacy product-rooted, legacy flat, and specs outside the numbering
@@ -3904,7 +3904,7 @@ func TestSpecEditReaffirmUnverifiableWithoutAStoredHash(t *testing.T) {
 		t.Errorf("want unverifiable, exit 0; got %s exit %d", raw, code)
 	}
 	_, text, _, _ := runReaffirm(t, editMocksStoring(""))
-	if strings.Contains(text, "verification refreshed") || !strings.Contains(text, "amalit spec lint msg:010:02 -m hrn:mem:micromentor.org:platform-specs") {
+	if strings.Contains(text, "verification refreshed") || !strings.Contains(text, "amalit spec lint msg:010:02 -m ama:mem:micromentor.org:platform-specs") {
 		t.Errorf("an unverifiable result must name the edited memory without claiming a refresh:\n%s", text)
 	}
 }

@@ -98,7 +98,7 @@ WHERE EACH PREREQUISITE COMES FROM:
                          existing file is required: the operator who set up
                          the host keeps it (it dates from the retired team
                          router, and nothing here creates one). Minimal:
-                         {"app":"hrn:app:acme.com:eng-team",
+                         {"app":"ama:app:acme.com:eng-team",
                           "channel":"<channel>","stateDir":"/home/orca/state"}
 Run the dry-run first: it checks Orca and reads these without queuing work.
 Starting a worker requires the App manager. By default the operations go out as

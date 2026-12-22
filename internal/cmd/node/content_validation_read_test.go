@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/Khan/genqlient/graphql"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 )
@@ -37,5 +38,24 @@ func TestContentValidationProjectionFallback1706(t *testing.T) {
 				t.Fatalf("fallback=%t want%t", got, tc.want)
 			}
 		})
+	}
+}
+
+// cli#4311: a validation task's ref is a node URN in the canonical (ama:) or
+// legacy (hrn:) spelling; anything else is a malformed projection.
+func TestValidationTaskRefSchemes4311(t *testing.T) {
+	notBroken, rev := false, 1
+	mk := func(ref string) *gen.ContentValidationNodeNodeValidationTasksNodeValidationTaskSet {
+		id := "t1"
+		return &gen.ContentValidationNodeNodeValidationTasksNodeValidationTaskSet{State: gen.NodeValidationTaskSetStateReady, Tasks: []*gen.ContentValidationNodeNodeValidationTasksNodeValidationTaskSetTasksNodeValidationTaskEntry{{Broken: &notBroken, TaskId: &id, TaskRef: &ref, Revision: &rev}}}
+	}
+	for ref, ok := range map[string]bool{
+		"ama:node:acme.com:kb:t": true, "hrn:node:acme.com:kb:t": true,
+		"ama:mem:acme.com:kb": false, "acme.com::kb::t": false, "": false,
+	} {
+		_, err := validationTasksFrom(mk(ref))
+		if (err == nil) != ok {
+			t.Errorf("TaskRef %q: err=%v, want ok=%v", ref, err, ok)
+		}
 	}
 }

@@ -18,14 +18,14 @@ import (
 // The anonymous memory as it stands before promotion, and as it comes back
 // after: the URN is RE-MINTED, so the two differ by design.
 const (
-	anonMemoryJSON = `{"id":"mem1","urn":"hrn:mem:acme.com:anon-7f3","name":"Session","shortDescription":null,
+	anonMemoryJSON = `{"id":"mem1","urn":"ama:mem:acme.com:anon-7f3","name":"Session","shortDescription":null,
 		"description":null,"class":"app","visibility":null,"organizationId":"org1","isEncrypted":false,
 		"tags":[],"source":null,"syncStatus":null,"vectorIndexEnabled":false,"maxRevCount":0,
 		"data":null,"schema":null,"createdAt":"2026-07-27T00:00:00Z","updatedAt":"2026-07-27T00:00:00Z"}`
-	linkedMemoryJSON = `{"id":"mem1","urn":"hrn:mem:acme.com:k3f9x2","name":"Session","shortDescription":null,
+	linkedMemoryJSON = `{"id":"mem1","urn":"ama:mem:acme.com:k3f9x2","name":"Session","shortDescription":null,
 		"class":"app","visibility":null,"organizationId":"org1","isEncrypted":false,"maxRevCount":0,
 		"updatedAt":"2026-07-27T01:00:00Z"}`
-	linkedEncryptedMemoryJSON = `{"id":"mem1","urn":"hrn:mem:acme.com:k3f9x2","name":"Session","shortDescription":null,
+	linkedEncryptedMemoryJSON = `{"id":"mem1","urn":"ama:mem:acme.com:k3f9x2","name":"Session","shortDescription":null,
 		"class":"private","visibility":null,"organizationId":"org1","isEncrypted":true,"maxRevCount":0,
 		"updatedAt":"2026-07-27T01:00:00Z"}`
 )
@@ -53,7 +53,7 @@ func TestMemoryLinkUser(t *testing.T) {
 	}
 	// The ref is canonicalized, not pre-resolved to a PK — the mutation
 	// resolves an id or a URN itself.
-	if vars["memoryRef"] != "hrn:mem:acme.com:anon-7f3" {
+	if vars["memoryRef"] != "ama:mem:acme.com:anon-7f3" {
 		t.Errorf("memoryRef = %v, want the canonical URN", vars["memoryRef"])
 	}
 	if vars["externalUserId"] != "auth0|abc123" {
@@ -73,12 +73,12 @@ func TestMemoryLinkUser(t *testing.T) {
 	if err := json.Unmarshal([]byte(out.String()), &dto); err != nil {
 		t.Fatalf("output not JSON: %v\n%s", err, out.String())
 	}
-	if dto.Memory.URN != "hrn:mem:acme.com:k3f9x2" {
+	if dto.Memory.URN != "ama:mem:acme.com:k3f9x2" {
 		t.Errorf("memory.urn = %q, want the re-minted URN", dto.Memory.URN)
 	}
 	// previousUrn is the point of the DTO: the caller holds the old URN and
 	// must learn it stopped resolving.
-	if dto.PreviousURN != "hrn:mem:acme.com:anon-7f3" {
+	if dto.PreviousURN != "ama:mem:acme.com:anon-7f3" {
 		t.Errorf("previousUrn = %q, want the pre-promotion URN", dto.PreviousURN)
 	}
 	if dto.Encrypted {
@@ -130,7 +130,7 @@ func TestMemoryLinkUserHumanOutputReportsTheReMint(t *testing.T) {
 		t.Fatalf("execute: %v", err)
 	}
 	got := out.String()
-	for _, want := range []string{"hrn:mem:acme.com:anon-7f3", "hrn:mem:acme.com:k3f9x2", "no longer resolves"} {
+	for _, want := range []string{"ama:mem:acme.com:anon-7f3", "ama:mem:acme.com:k3f9x2", "no longer resolves"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("human output should mention %q: %q", want, got)
 		}
@@ -158,7 +158,7 @@ func TestMemoryLinkUserSurvivesUnreadableMemory(t *testing.T) {
 	if err := json.Unmarshal([]byte(out.String()), &dto); err != nil {
 		t.Fatalf("output not JSON: %v\n%s", err, out.String())
 	}
-	if dto.Memory.URN != "hrn:mem:acme.com:k3f9x2" {
+	if dto.Memory.URN != "ama:mem:acme.com:k3f9x2" {
 		t.Errorf("the promotion must still complete, got %+v", dto)
 	}
 	if dto.PreviousURN != "" {
@@ -519,7 +519,7 @@ func TestMemoryLinkUserUnappliedKeyFailsLoudly(t *testing.T) {
 	}
 	// It must anchor the victim: the memory id and the re-minted URN (Ralion
 	// cycle-1 P3) — the operator who has to handle it needs the address.
-	if !strings.Contains(msg, "mem1") || !strings.Contains(msg, "hrn:mem:acme.com:k3f9x2") {
+	if !strings.Contains(msg, "mem1") || !strings.Contains(msg, "ama:mem:acme.com:k3f9x2") {
 		t.Errorf("the message must name the memory id and the new URN, got %q", msg)
 	}
 	// And it must NOT promise a recovery that cannot work (Ralion cycle-1

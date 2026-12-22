@@ -493,10 +493,10 @@ func TestAgentUpdateWithoutPromptFlagsOmitsThem(t *testing.T) {
 
 // listedNodeJSON is one Node as the list rows carry it: own address, and the
 // base it was inherited from where that applies.
-const listedNodeJSON = `{"id":"n1","urn":"hrn:node:acme.com:base-mem:tasks:onboarding",
-	"name":"Onboarding","inheritedFrom":{"agentId":"agt_base","agentUrn":"hrn:agent:acme.com:base"}}`
+const listedNodeJSON = `{"id":"n1","urn":"ama:node:acme.com:base-mem:tasks:onboarding",
+	"name":"Onboarding","inheritedFrom":{"agentId":"agt_base","agentUrn":"ama:agent:acme.com:base"}}`
 
-const listedOwnNodeJSON = `{"id":"n2","urn":"hrn:node:acme.com:support-tasks:escalate",
+const listedOwnNodeJSON = `{"id":"n2","urn":"ama:node:acme.com:support-tasks:escalate",
 	"name":"Escalate","inheritedFrom":null}`
 
 func TestAgentTasksList(t *testing.T) {
@@ -507,7 +507,7 @@ func TestAgentTasksList(t *testing.T) {
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"agent", "tasks", "list", "hrn:agent:acme.com:support", "--server", gql.URL})
+	root.SetArgs([]string{"agent", "tasks", "list", "ama:agent:acme.com:support", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -515,11 +515,11 @@ func TestAgentTasksList(t *testing.T) {
 		Ref string `json:"ref"`
 	}
 	_ = json.Unmarshal(captured["AgentTaskIndexList"], &vars)
-	if vars.Ref != "hrn:agent:acme.com:support" {
+	if vars.Ref != "ama:agent:acme.com:support" {
 		t.Fatalf("ref = %v", vars.Ref)
 	}
 	got := out.String()
-	for _, want := range []string{"Onboarding", "tasks:agent", "hrn:agent:acme.com:base", "Escalate"} {
+	for _, want := range []string{"Onboarding", "tasks:agent", "ama:agent:acme.com:base", "Escalate"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("rows should carry %q:\n%s", want, got)
 		}
@@ -584,7 +584,7 @@ func TestAgentProcessesList(t *testing.T) {
 	}
 	// kind renders in the readable spelling (starts/involved), trigger null
 	// renders blank.
-	for _, want := range []string{"starts", "involved", "Onboarding", "hrn:agent:acme.com:base"} {
+	for _, want := range []string{"starts", "involved", "Onboarding", "ama:agent:acme.com:base"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("rows should carry %q:\n%s", want, out.String())
 		}
@@ -838,13 +838,13 @@ func TestAgentSetBase(t *testing.T) {
 		})
 		f, _ := testFactory(t)
 		root := NewRootCmd(f)
-		root.SetArgs([]string{"agent", "set-base", "agt1", "hrn:agent:acme.com:base", "--server", gql.URL})
+		root.SetArgs([]string{"agent", "set-base", "agt1", "ama:agent:acme.com:base", "--server", gql.URL})
 		if err := root.Execute(); err != nil {
 			t.Fatal(err)
 		}
 		var vars map[string]any
 		_ = json.Unmarshal(captured["SetAgentBase"], &vars)
-		if vars["ref"] != "agt1" || vars["baseRef"] != "hrn:agent:acme.com:base" {
+		if vars["ref"] != "agt1" || vars["baseRef"] != "ama:agent:acme.com:base" {
 			t.Fatalf("set vars: %v", vars)
 		}
 	})

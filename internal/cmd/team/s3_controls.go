@@ -65,7 +65,7 @@ means unknown (not visible to you), never false. The server withholds all four
 fields from a reader who may see only the worker's profile.
 
 ` + s3InstructionHelp,
-		Example: "  amalit team worker leave-alone Iris --app acme.com:eng --json\n  amalit team worker leave-alone Iris --on --reason maintenance --app acme.com:eng\n  amalit team worker leave-alone Iris --off --instruction task:hrn:agenttask:hrn:app:acme.com:eng:AT0.12",
+		Example: "  amalit team worker leave-alone Iris --app acme.com:eng --json\n  amalit team worker leave-alone Iris --on --reason maintenance --app acme.com:eng\n  amalit team worker leave-alone Iris --off --instruction task:ama:agenttask:ama:app:acme.com:eng:AT0.12",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			reading := !cmd.Flags().Changed("on") && !cmd.Flags().Changed("off")
@@ -97,7 +97,7 @@ fields from a reader who may see only the worker's profile.
 			if err != nil {
 				return err
 			}
-			direct := cmdutil.IsEntityID(args[0]) || strings.HasPrefix(strings.ToLower(args[0]), "hrn:worker:") || strings.HasPrefix(strings.ToLower(args[0]), "urn:worker:")
+			direct := cmdutil.IsEntityID(args[0]) || cmdutil.HasURNType(args[0], "worker")
 			var scope appScope
 			if !direct {
 				scope, err = resolveTeamAppScope(ctx, f, b)

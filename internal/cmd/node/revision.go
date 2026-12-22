@@ -3,6 +3,7 @@ package node
 import (
 	"errors"
 	"fmt"
+	urnlib "github.com/amalitlab/urn-lib-go"
 	"io"
 	"strings"
 
@@ -508,11 +509,10 @@ func revisionNodeRef(cmd *cobra.Command, client graphql.Client, memory, ref stri
 	ref = strings.TrimSpace(ref)
 	if strings.TrimSpace(memory) == "" &&
 		!strings.Contains(ref, "::") &&
-		!strings.HasPrefix(ref, "hrn:") &&
-		!strings.HasPrefix(ref, "urn:") {
+		!urnlib.HasSchemePrefix(ref) {
 		if strings.Contains(ref, ":") {
 			return "", exitcode.Newf(exitcode.Usage,
-				"the node reference is not a fully-qualified node URN (the value given is not shown) — expected hrn:node:<root>:<slug>:<loc>, or pass -m hrn:mem:<root>:<slug> with a bare loc (or a node id to reach a soft-deleted node)")
+				"the node reference is not a fully-qualified node URN (the value given is not shown) — expected ama:node:<root>:<slug>:<loc>, or pass -m ama:mem:<root>:<slug> with a bare loc (or a node id to reach a soft-deleted node)")
 		}
 		return ref, nil
 	}

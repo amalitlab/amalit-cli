@@ -38,9 +38,9 @@ func TestInstall1156ReadHelpOmitsWriteOnlyAccess(t *testing.T) {
 
 func TestInstall1156RefSpellingsPreserveSelectors(t *testing.T) {
 	for _, refs := range [][2]string{
-		{"hrn:app:acme.com:eng-team", "hrn:agent:acme.com:support-bot"},
+		{"ama:app:acme.com:eng-team", "ama:agent:acme.com:support-bot"},
 		{"urn:app:acme.com::eng-team", "urn:agent:acme.com::support-bot"},
-		{"hrn:app:acme.com::eng-team", "hrn:agent:acme.com::support-bot"},
+		{"ama:app:acme.com::eng-team", "ama:agent:acme.com::support-bot"},
 		{"01a1815f9fc375348c31188474140ad5", "01a1815f9fc375348c31188474140ad6"},
 	} {
 		t.Run(strings.Join(refs[:], "/"), func(t *testing.T) {
@@ -65,7 +65,7 @@ func TestInstall1156RefSpellingsPreserveSelectors(t *testing.T) {
 				}
 				wantApp := refs[0]
 				if strings.Contains(wantApp, "app:") {
-					wantApp = "hrn:app:acme.com:eng-team"
+					wantApp = "ama:app:acme.com:eng-team"
 				}
 				if vars["appRef"] != wantApp || vars["agentRef"] != refs[1] {
 					b, _ := json.Marshal(vars)

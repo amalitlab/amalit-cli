@@ -242,8 +242,10 @@ func newCmdPiiSet(f *cmdutil.Factory) *cobra.Command {
 array of {"kind": "PATH"|"TOOL", "pattern": "..."}. A PATH pattern is a glob
 (* within one segment, ** any number of whole segments, ? one character); a TOOL
 entry is a tool name, and the hadron_ and amalit_ spellings of a Hadron tool
-count as one while the old names are accepted (hadron_get_node matches a call
-to amalit_get_node, and the other way round). The server checks the syntax and
+count as one, until the alias window ends (when every client repo has shipped the
+rename): hadron_get_node matches a call to amalit_get_node, and the other way
+round. The MCP server segment of mcp__<server>__<tool> is not normalised today, so
+mcp__hadron__x and mcp__amalit__x are different tools. The server checks the syntax and
 the limits (1 to 200 entries) and says which one failed.
 
 This replaces the whole list. There is no expected revision, so the last save

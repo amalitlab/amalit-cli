@@ -360,7 +360,7 @@ QUICKSTART — with a key of your own, the smallest working setup is four steps:
    amalit app key scope grant <key-id> host:operate --host-id <host-id>
 3. Write host.yaml (minimal; the full shape is at the bottom of this page):
 
-   app: hrn:app:<root>:<slug>
+   app: ama:app:<root>:<slug>
    key_file: /etc/hadron/host.key
    worktrees_root: /srv/worktrees
    workers:
@@ -602,7 +602,7 @@ still warn on stderr before registration and add no handler.
 
 The configuration (YAML):
 
-  app: hrn:app:<root>:<slug>
+  app: ama:app:<root>:<slug>
   label: orca1                      # default: hostname
   poll_interval_seconds: 30
   key_file: /etc/hadron/host.key    # an App key with host:operate, mode 0600

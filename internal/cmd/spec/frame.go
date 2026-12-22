@@ -15,7 +15,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-const platformTemplates = "hrn:mem:us.amalit.ai:specs-engineer-system"
+const platformTemplates = "ama:mem:us.amalit.ai:specs-engineer-system"
 
 var frameH1 = regexp.MustCompile(`(?m)^# ([A-Za-z]+) Spec: (.+)\r?$`)
 var frameHeading = regexp.MustCompile(`(?m)^## (.+?)\r?$`)
@@ -240,7 +240,7 @@ func lintFrames(cmd *cobra.Command, client graphql.Client, mem string, nodes []s
 				fs = append(fs, lintFrame(n, t)...)
 			}
 		}
-		for _, u := range regexp.MustCompile(`\]\((https?://[^)\s]*/hrn:node:[^)\s]+)\)`).FindAllStringSubmatch(derefStr(n.Content)+"\n"+derefStr(n.Abstract), -1) {
+		for _, u := range regexp.MustCompile(`\]\((https?://[^)\s]*/(?:ama|hrn):node:[^)\s]+)\)`).FindAllStringSubmatch(derefStr(n.Content)+"\n"+derefStr(n.Abstract), -1) {
 			fs = append(fs, lintFindingDTO{Citation: n.Loc, Rule: "frame-link", Severity: sevError, Message: "host-specific portal URL; use a corpus wikilink: " + u[1]})
 		}
 		// Match speccheck's corpus links, including bare labels and qualified refs.

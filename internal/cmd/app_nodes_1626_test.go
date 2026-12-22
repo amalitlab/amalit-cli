@@ -12,7 +12,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-const appNodesRef1626 = "hrn:app:acme.com:team"
+const appNodesRef1626 = "ama:app:acme.com:team"
 const appNodesRows1626 = `[{"id":"n1","memoryId":"m1","loc":"alpha","name":"First","nodeType":"info"},{"id":"n2","memoryId":"m2","loc":"alpha","name":"Second","nodeType":"data"}]`
 
 func TestAppNodes1626PageWireAndStableJSON(t *testing.T) {
@@ -193,7 +193,7 @@ func TestAppLs1626AgentComposesAndDoesNotResolveTheAgent(t *testing.T) {
 			gql, captured := captureGraphQL(t, map[string]string{"Apps": appsOwnedJSON})
 			f, out := testFactory(t)
 			root := NewRootCmd(f)
-			args := []string{"app", "ls", "--agent", "hrn:agent:acme.com:iris", "--json", "--server", gql.URL}
+			args := []string{"app", "ls", "--agent", "ama:agent:acme.com:iris", "--json", "--server", gql.URL}
 			root.SetArgs(append(args, extra...))
 			if err := root.Execute(); err != nil {
 				t.Fatal(err)
@@ -206,7 +206,7 @@ func TestAppLs1626AgentComposesAndDoesNotResolveTheAgent(t *testing.T) {
 			if vars["limit"] != float64(20) {
 				t.Fatalf("agent listing must not ask for more than default20: %v", vars)
 			}
-			if filter["agentRef"] != "hrn:agent:acme.com:iris" {
+			if filter["agentRef"] != "ama:agent:acme.com:iris" {
 				t.Fatalf("agent selector lost: %v", filter)
 			}
 			if len(extra) > 0 && extra[0] == "--owned-by-me" && filter["ownedByMe"] != true {
@@ -255,7 +255,7 @@ func TestAppNodes1626EmptyDisplayedPageAdvancesRawWindow(t *testing.T) {
 }
 
 func TestAppLs1626StubFiltersInstalledAgentAndKeepsArray(t *testing.T) {
-	for _, agent := range []string{"hrn:agent:acme.com:iris", "hrn:agent:acme.com:missing"} {
+	for _, agent := range []string{"ama:agent:acme.com:iris", "ama:agent:acme.com:missing"} {
 		t.Run(agent, func(t *testing.T) {
 			gql := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				var q struct {
@@ -272,7 +272,7 @@ func TestAppLs1626StubFiltersInstalledAgentAndKeepsArray(t *testing.T) {
 					return
 				}
 				rows := []map[string]any{}
-				installed := map[string][]string{"with-iris": {"hrn:agent:acme.com:iris"}, "without-iris": {"hrn:agent:acme.com:other"}}
+				installed := map[string][]string{"with-iris": {"ama:agent:acme.com:iris"}, "without-iris": {"ama:agent:acme.com:other"}}
 				for _, id := range []string{"with-iris", "without-iris"} {
 					match := q.Variables.Filter.AgentID == ""
 					for _, ref := range installed[id] {
@@ -281,7 +281,7 @@ func TestAppLs1626StubFiltersInstalledAgentAndKeepsArray(t *testing.T) {
 						}
 					}
 					if match {
-						rows = append(rows, map[string]any{"id": id, "urn": "hrn:app:acme.com:" + id, "name": id, "appType": "STANDARD", "agentId": nil, "memberCount": 1, "createdAt": "2026-11-01T00:00:00Z"})
+						rows = append(rows, map[string]any{"id": id, "urn": "ama:app:acme.com:" + id, "name": id, "appType": "STANDARD", "agentId": nil, "memberCount": 1, "createdAt": "2026-11-01T00:00:00Z"})
 					}
 				}
 				w.Header().Set("Content-Type", "application/json")
@@ -374,7 +374,7 @@ func TestAppLs1626AgentWalksEveryBoundedPage(t *testing.T) {
 	defer gql.Close()
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"app", "list", "--agent", "hrn:agent:acme.com:iris", "--json", "--server", gql.URL})
+	root.SetArgs([]string{"app", "list", "--agent", "ama:agent:acme.com:iris", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatal(err)
 	}

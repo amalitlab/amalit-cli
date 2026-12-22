@@ -311,7 +311,7 @@ section between the markers.
 | `agent create` |  |  | y | #1053 | a0786f31c83f |  | unread |  |
 | `agent get` |  |  | y | #1053 | 783321244ab9 |  | unread |  |
 | `agent import` |  |  | n | #1053 | e5b49a71ab71 |  | unread |  |
-| `agent import publish` |  |  | y | #1053 | 8e2e156b5bd2 |  | unread |  |
+| `agent import publish` |  |  | y | #1053 | b5a166709c94 |  | unread |  |
 | `agent import rm` | remove |  | y | #1053 | 81b9a4e6de33 |  | unread |  |
 | `agent instructions` |  |  | y | #1053 | e67f09ad979b |  | unread |  |
 | `agent list` | ls |  | n | #1053 | 9d8ef951542d |  | unread |  |
@@ -422,13 +422,13 @@ section between the markers.
 | `app pii reviewers` |  |  | n | #1053 | 5484f8daabc7 |  | unread |  |
 | `app pii reviewers list` | ls |  | y | #1053 | dab3154a7f50 |  | unread |  |
 | `app pii reviewers set` |  |  | y | #1053 | 47bc917edb7a |  | unread |  |
-| `app pii set` |  |  | y | #1053 | 204ae7506ca2 |  | unread |  |
+| `app pii set` |  |  | y | #1053 | 36a4b3235a88 |  | unread |  |
 | `app properties` |  |  | n | #1053 | 7220173554a8 |  | unread |  |
 | `app properties clear` |  |  | y | #1053 | 6061867cfcb3 |  | unread |  |
 | `app properties get` |  |  | y | #1053 | 7d80745d3fd0 |  | unread |  |
 | `app properties set` |  |  | y | #1053 | e582508a1a3a |  | unread |  |
 | `app reinstall` |  |  | y | #1053 | f8558a2f2583 |  | unread |  |
-| `app set-active` | use |  | y | #1053 | 4081863593b1 |  | unread |  |
+| `app set-active` | use |  | y | #1053 | 8c9bea9b76b7 |  | unread |  |
 | `app uninstall` |  |  | y | #1053 | 2de669eaa459 |  | unread |  |
 | `app update` |  |  | y | #1053 | da56ff9b9982 |  | unread |  |
 | `app user` |  |  | n | #1053 | 4d8bb5882c06 |  | unread |  |
@@ -479,7 +479,7 @@ section between the markers.
 | `web-poll cancel` |  |  | y | #1053 | e132f86a2b4a |  | unread |  |
 | `web-poll list` | ls |  | y | #1053 | 53ffb6844faa |  | unread |  |
 | `webhook` |  |  | n | #1053 | 03b38d94c7e3 |  | unread |  |
-| `webhook create` |  |  | y | #1053 | 57231d438720 |  | unread |  |
+| `webhook create` |  |  | y | #1053 | 90129939f326 |  | unread |  |
 | `webhook list` | ls |  | y | #1053 | d26ca92d362c |  | unread |  |
 | `webhook rm` | delete |  | y | #1053 | db3e18618d64 |  | unread |  |
 | `webhook rotate` |  |  | y | #1053 | 1a914072967d |  | unread |  |
@@ -550,13 +550,13 @@ section between the markers.
 | `team external-tasks` |  |  | n | #1054 | 15c8678984c9 |  | unread |  |
 | `team external-tasks report` |  |  | y | #1054 | 446349fc6878 |  | unread |  |
 | `team grant` |  |  | n | #1054 | 849840e32508 |  | unread |  |
-| `team grant action` |  |  | y | #1054 | 9a5d81fa5c15 |  | unread |  |
-| `team grant actions` |  |  | y | #1054 | d28197e91f59 |  | unread |  |
+| `team grant action` |  |  | y | #1054 | 26cb07fdda15 |  | unread |  |
+| `team grant actions` |  |  | y | #1054 | fcbacc76e2c7 |  | unread |  |
 | `team grant add` |  |  | y | #1054 | 09bf76e48e07 |  | unread |  |
-| `team grant app-list` |  |  | y | #1054 | 3b63ea31f82f |  | unread |  |
-| `team grant app-worker-list` |  |  | y | #1054 | fb5f994670c7 |  | unread |  |
+| `team grant app-list` |  |  | y | #1054 | a251525edf85 |  | unread |  |
+| `team grant app-worker-list` |  |  | y | #1054 | a9e62107dc28 |  | unread |  |
 | `team grant blank-use-note` |  |  | y | #1054 | 63a73e2be2e5 |  | unread |  |
-| `team grant create` |  |  | y | #1054 | 35898809eb4e |  | unread |  |
+| `team grant create` |  |  | y | #1054 | e30ca359f7ea |  | unread |  |
 | `team grant get` |  |  | y | #1054 | 04d60c34f6a1 |  | unread |  |
 | `team grant list` | ls |  | y | #1054 | 979aaa59aef5 |  | unread |  |
 | `team grant request` |  |  | y | #1054 | 06bd0c37c478 |  | unread |  |
@@ -570,12 +570,12 @@ section between the markers.
 | `team grant signing-request withdraw` |  |  | y | #1054 | 9232935a17bd |  | unread |  |
 | `team grant signing-request withdraw-selection` |  |  | y | #1054 | 7c434db0aae1 |  | unread |  |
 | `team grant use` |  |  | y | #1054 | 488f3df09f6c |  | unread |  |
-| `team grant uses` |  |  | y | #1054 | 1f13728d8844 |  | unread |  |
+| `team grant uses` |  |  | y | #1054 | 82b13a822791 |  | unread |  |
 | `team grant withdraw` |  |  | y | #1054 | 5ed6f1f3b7ad |  | unread |  |
 | `team health` |  |  | n | #1054 | 156fcfaae30b |  | unread |  |
 | `team health install` |  |  | y | #1054 | c8322ca1fc1c |  | unread |  |
 | `team health status` |  |  | y | #1054 | 84b1bd7eff21 |  | unread |  |
-| `team health sweep` |  |  | y | #1054 | 83980dd03acd |  | unread |  |
+| `team health sweep` |  |  | y | #1054 | f212d52bb882 |  | unread |  |
 | `team health uninstall` |  |  | y | #1054 | cc570d3982f7 |  | unread |  |
 | `team host` |  |  | n | #1054 | 625269778f01 |  | unread |  |
 | `team host assign` |  |  | y | #1054 | f67391e83315 |  | unread |  |
@@ -591,7 +591,7 @@ section between the markers.
 | `team host ops` |  |  | y | #1054 | 572e7b1ca4b2 |  | unread |  |
 | `team host remove` |  |  | y | #1054 | 8c3921b495c2 |  | unread |  |
 | `team host report-stops` |  |  | y | #1054 | 6f1f37417107 |  | unread |  |
-| `team host run` |  |  | y | #1054 | 54e21452c89d |  | unread |  |
+| `team host run` |  |  | y | #1054 | dc6d3d8e4783 |  | unread |  |
 | `team host set` |  |  | y | #1054 | 383a53f7c1f9 |  | unread |  |
 | `team host settings-check` |  |  | y | #1054 | 560f7d9958ca |  | unread |  |
 | `team host setup` |  |  | y | #1054 | ae56e81085d6 |  | unread |  |
@@ -659,20 +659,20 @@ section between the markers.
 | `team stop lift` |  |  | n | #1054 | a7e1132cbd47 |  | unread |  |
 | `team stop list` | ls |  | n | #1054 | 6a0cddc5a188 |  | unread |  |
 | `team stop set` |  |  | y | #1054 | 05a8388e8b00 |  | unread |  |
-| `team task` |  |  | n | #1054 | a2423ffa714f |  | unread |  |
-| `team task add-blocker` |  |  | y | #1054 | 1bd02dd35d07 |  | unread |  |
+| `team task` |  |  | n | #1054 | 83b0d91d2857 |  | unread |  |
+| `team task add-blocker` |  |  | y | #1054 | 0fc8bbc09ddf |  | unread |  |
 | `team task assign` |  |  | y | #1054 | aef6946c213c |  | unread |  |
 | `team task cancel` |  |  | y | #1054 | 6dd0bc2558a5 |  | unread |  |
 | `team task clear-waiting` |  |  | y | #1054 | 7c8311300b05 |  | unread |  |
 | `team task clone` |  |  | y | #1054 | 727815ea8c6e |  | unread |  |
 | `team task create` |  |  | y | #1054 | a33f3e54222c |  | unread |  |
-| `team task dependencies` |  |  | y | #1054 | 3307dc2fef27 |  | unread |  |
-| `team task dispose-finding` |  |  | y | #1054 | f3f66f06ab7b |  | unread |  |
+| `team task dependencies` |  |  | y | #1054 | 9a869f1c0ff2 |  | unread |  |
+| `team task dispose-finding` |  |  | y | #1054 | 2c592af0bbcb |  | unread |  |
 | `team task find-untracked` |  |  | y | #1054 | 170b99c3a535 |  | unread |  |
-| `team task finding-dispositions` |  |  | y | #1054 | 993c4f99a777 |  | unread |  |
+| `team task finding-dispositions` |  |  | y | #1054 | 42de88c16ac8 |  | unread |  |
 | `team task findings` |  |  | y | #1054 | 33fca6cf6643 |  | unread |  |
 | `team task finish` |  |  | y | #1054 | b62724accf70 |  | unread |  |
-| `team task get` |  |  | y | #1054 | 757718404946 |  | unread |  |
+| `team task get` |  |  | y | #1054 | a2836681b043 |  | unread |  |
 | `team task hand-back` |  |  | y | #1054 | 9d9ddd9da222 |  | unread |  |
 | `team task link-defect` |  |  | y | #1054 | 495506fcca90 |  | unread |  |
 | `team task list` | ls |  | y | #1054 | 2d7e93bebe11 |  | unread |  |
@@ -683,8 +683,8 @@ section between the markers.
 | `team task reassign` |  |  | y | #1054 | c7c3ba226649 |  | unread |  |
 | `team task reject` |  |  | y | #1054 | aabca48d5f6c |  | unread |  |
 | `team task release` |  |  | y | #1054 | dacf492e9be1 |  | unread |  |
-| `team task remove-blocker` |  |  | y | #1054 | dd03ed550812 |  | unread |  |
-| `team task set-priority` |  |  | y | #1054 | 0dabbf7e750e |  | unread |  |
+| `team task remove-blocker` |  |  | y | #1054 | 86cb9914156a |  | unread |  |
+| `team task set-priority` |  |  | y | #1054 | 1603dc4a2159 |  | unread |  |
 | `team task set-waiting` |  |  | y | #1054 | 1645ec21ec9f |  | unread |  |
 | `team task start` |  |  | y | #1054 | 596cd89ace90 |  | unread |  |
 | `team task tree` |  |  | y | #1054 | af6fec69de26 |  | unread |  |
@@ -722,13 +722,13 @@ section between the markers.
 | `team worker find-filtered` |  |  | y | #1054 | 83c4a5edbce8 |  | unread |  |
 | `team worker get` |  |  | y | #1054 | f49284dcb96b |  | unread |  |
 | `team worker held` |  |  | y | #1054 | 6fbc16839e5c |  | unread |  |
-| `team worker leave-alone` |  |  | y | #1054 | b86259439879 |  | unread |  |
+| `team worker leave-alone` |  |  | y | #1054 | adad16e9a2af |  | unread |  |
 | `team worker list` | ls |  | y | #1054 | 71da2d9d48bf |  | unread |  |
 | `team worker load` |  |  | y | #1054 | a54d6465ab72 |  | unread |  |
-| `team worker onboard` |  |  | y | #1054 | d0555e750f08 |  | unread |  |
+| `team worker onboard` |  |  | y | #1054 | c78449a3345e |  | unread |  |
 | `team worker release` |  |  | y | #1054 | 542875cfc17c |  | unread |  |
 | `team worker rename` |  |  | y | #1054 | ad2f35dc6a0f |  | unread |  |
-| `team worker retire` |  |  | y | #1054 | 446510483d6f |  | unread |  |
+| `team worker retire` |  |  | y | #1054 | 058b32a42260 |  | unread |  |
 | `team worker rm` | delete |  | y | #1054 | faa331fcab3f |  | unread |  |
 | `team worker served-prompt` |  |  | y | #1054 | e8ab7a7679da |  | unread |  |
 | `team worker set-boot-prompt` |  |  | y | #1054 | ecec4dfda458 |  | unread |  |

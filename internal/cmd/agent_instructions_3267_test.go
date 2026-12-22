@@ -26,7 +26,7 @@ const instrMatched = `{"data":{"agentInstructions":{"state":"MATCHED","route":"S
 const instrNoMatch = `{"data":{"agentInstructions":{"state":"NO_MATCH","route":null,
 	"instructions":null,"candidates":[],
 	"nearest":[` + instrTaskNoScore + `],
-	"fallback":{"node":{"id":"n9","urn":"hrn:node:acme.com:support-tasks:fallback","name":"Fallback","inheritedFrom":null},"trigger":null,"matchedBy":null,"score":null},
+	"fallback":{"node":{"id":"n9","urn":"ama:node:acme.com:support-tasks:fallback","name":"Fallback","inheritedFrom":null},"trigger":null,"matchedBy":null,"score":null},
 	"register":{"code":"build.failed","state":"UNMAPPED","taskLoc":null,"taskUrn":null}}}}`
 
 // runInstructions runs the command with the given configured App ("" for
@@ -73,7 +73,7 @@ func TestAgentInstructionsMatchedPrintsTaskRouteScoreAndBody(t *testing.T) {
 	if err != nil {
 		t.Fatalf("execute: %v", err)
 	}
-	for _, want := range []string{"Onboarding", "hrn:node:acme.com:base-mem:tasks:onboarding", "SEARCH", "0.82", "Step 1: do the thing.", "Step 2: stop."} {
+	for _, want := range []string{"Onboarding", "ama:node:acme.com:base-mem:tasks:onboarding", "SEARCH", "0.82", "Step 1: do the thing.", "Step 2: stop."} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output should carry %q:\n%s", want, out)
 		}
@@ -124,11 +124,11 @@ func TestAgentInstructionsMatchedJSONCarriesTheWholeAnswer(t *testing.T) {
 }
 
 func TestAgentInstructionsNoMatchNeverPrintsABody(t *testing.T) {
-	out, _, _, err := runInstructions(t, instrNoMatch, "x", "--event-code", "build.failed", "--app", "hrn:app:acme.com:team")
+	out, _, _, err := runInstructions(t, instrNoMatch, "x", "--event-code", "build.failed", "--app", "ama:app:acme.com:team")
 	if err != nil {
 		t.Fatalf("execute: %v", err)
 	}
-	for _, want := range []string{"No task fits", "not instructions", "Escalate", "Fallback", "hrn:node:acme.com:support-tasks:fallback", "build.failed", "UNMAPPED", "no score"} {
+	for _, want := range []string{"No task fits", "not instructions", "Escalate", "Fallback", "ama:node:acme.com:support-tasks:fallback", "build.failed", "UNMAPPED", "no score"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output should carry %q:\n%s", want, out)
 		}
@@ -184,17 +184,17 @@ func TestAgentInstructionsSendsNoAgentRefWhenNotGiven(t *testing.T) {
 	if _, ok := vars["agentRef"]; ok {
 		t.Errorf("no --agent means no agentRef on the wire (the server uses the session's Agent): %v", vars)
 	}
-	_, _, captured, _ = runInstructions(t, instrMatched, "x", "--agent", "hrn:agent:acme.com:support")
-	if vars := instrVars(t, captured); vars["agentRef"] != "hrn:agent:acme.com:support" {
+	_, _, captured, _ = runInstructions(t, instrMatched, "x", "--agent", "ama:agent:acme.com:support")
+	if vars := instrVars(t, captured); vars["agentRef"] != "ama:agent:acme.com:support" {
 		t.Errorf("--agent rides as typed: %v", vars)
 	}
 }
 
 // S8: a phrase and an Agent are enough; the configured App is not sent.
 func TestAgentInstructionsAppIsSentOnlyWhenItMustBe(t *testing.T) {
-	const configured = "hrn:app:acme.com:configured"
+	const configured = "ama:app:acme.com:configured"
 	// Configured App, no --app, no --event-code: App-less.
-	_, _, captured, err := runInstructionsApp(t, configured, instrMatched, "x", "--agent", "hrn:agent:acme.com:support")
+	_, _, captured, err := runInstructionsApp(t, configured, instrMatched, "x", "--agent", "ama:agent:acme.com:support")
 	if err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -202,8 +202,8 @@ func TestAgentInstructionsAppIsSentOnlyWhenItMustBe(t *testing.T) {
 		t.Errorf("a phrase-only call must be App-less: %s", captured["AgentInstructions"])
 	}
 	// --app given: sent.
-	_, _, captured, _ = runInstructionsApp(t, configured, instrMatched, "x", "--app", "hrn:app:acme.com:team")
-	if v := instrVars(t, captured)["appRef"]; v != "hrn:app:acme.com:team" {
+	_, _, captured, _ = runInstructionsApp(t, configured, instrMatched, "x", "--app", "ama:app:acme.com:team")
+	if v := instrVars(t, captured)["appRef"]; v != "ama:app:acme.com:team" {
 		t.Errorf("--app must be sent: %v", v)
 	}
 	// --event-code with the configured App: sent (the register needs an App).
@@ -218,7 +218,7 @@ func TestAgentInstructionsAppIsSentOnlyWhenItMustBe(t *testing.T) {
 	if !strings.Contains(out, configured) || !strings.Contains(out, "configured App") {
 		t.Errorf("the human render must name the configured App and its source:\n%s", out)
 	}
-	out, _, _, _ = runInstructionsApp(t, configured, instrMatched, "x", "--agent", "hrn:agent:acme.com:support")
+	out, _, _, _ = runInstructionsApp(t, configured, instrMatched, "x", "--agent", "ama:agent:acme.com:support")
 	if strings.Contains(out, "App:") {
 		t.Errorf("an App-less call names no App:\n%s", out)
 	}
@@ -274,7 +274,7 @@ func TestAgentInstructionsRefusalMapsToItsExitCode(t *testing.T) {
 		}
 	}
 	for _, code := range []string{"APP_NOT_FOUND", "AGENT_NOT_FOUND"} {
-		_, _, _, err := runInstructions(t, memberGQLError("not found", code), "x", "--app", "hrn:app:acme.com:team")
+		_, _, _, err := runInstructions(t, memberGQLError("not found", code), "x", "--app", "ama:app:acme.com:team")
 		if exitCodeFor(err) != exitcode.NotFound {
 			t.Errorf("%s: exit %d, want %d (%v)", code, exitCodeFor(err), exitcode.NotFound, err)
 		}
@@ -313,7 +313,7 @@ func TestAgentInstructionsKeepsNothing(t *testing.T) {
 	}
 	walked := 0
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"agent", "instructions", phrase, "--event-code", code, "--app", "hrn:app:acme.com:team", "--server", gql.URL})
+	root.SetArgs([]string{"agent", "instructions", phrase, "--event-code", code, "--app", "ama:app:acme.com:team", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -348,18 +348,18 @@ func TestAgentInstructionsBlankAgentOrAppIsAUsageError(t *testing.T) {
 // The register naming a mapped task is printed with its task, and a MATCHED
 // answer carries the register through to --json.
 func TestAgentInstructionsMatchedShowsTheRegisterTask(t *testing.T) {
-	resp := strings.Replace(instrMatched, `"register":null`, `"register":{"code":"build.failed","state":"MAPPED","taskLoc":"tasks:fix","taskUrn":"hrn:node:acme.com:support-tasks:fix"}`, 1)
+	resp := strings.Replace(instrMatched, `"register":null`, `"register":{"code":"build.failed","state":"MAPPED","taskLoc":"tasks:fix","taskUrn":"ama:node:acme.com:support-tasks:fix"}`, 1)
 	resp = strings.Replace(resp, `"route":"SEARCH"`, `"route":"REGISTER"`, 1)
-	out, _, _, err := runInstructions(t, resp, "x", "--event-code", "build.failed", "--app", "hrn:app:acme.com:team")
+	out, _, _, err := runInstructions(t, resp, "x", "--event-code", "build.failed", "--app", "ama:app:acme.com:team")
 	if err != nil {
 		t.Fatalf("execute: %v", err)
 	}
-	for _, want := range []string{"REGISTER", "build.failed", "MAPPED", "-> hrn:node:acme.com:support-tasks:fix"} {
+	for _, want := range []string{"REGISTER", "build.failed", "MAPPED", "-> ama:node:acme.com:support-tasks:fix"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output should carry %q:\n%s", want, out)
 		}
 	}
-	jsonOut, _, _, _ := runInstructions(t, resp, "x", "--event-code", "build.failed", "--app", "hrn:app:acme.com:team", "--json")
+	jsonOut, _, _, _ := runInstructions(t, resp, "x", "--event-code", "build.failed", "--app", "ama:app:acme.com:team", "--json")
 	if !strings.Contains(jsonOut, "support-tasks:fix") {
 		t.Errorf("--json must carry the register's task:\n%s", jsonOut)
 	}

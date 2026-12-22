@@ -34,7 +34,7 @@ func TestFindFilteredCommandRedaction953(t *testing.T) {
 	for _, jsonMode := range []bool{false, true} {
 		for _, unreadable := range []bool{false, true} {
 			streams, out, errOut := output.Test()
-			f := &cmdutil.Factory{IOStreams: streams, JSON: jsonMode, AppFlag: "hrn:app:acme.com:team", ServerFlag: "https://test"}
+			f := &cmdutil.Factory{IOStreams: streams, JSON: jsonMode, AppFlag: "ama:app:acme.com:team", ServerFlag: "https://test"}
 			calls := []string{}
 			source := filterSources{procRoot: t.TempDir(), targets: func(context.Context, string, []string) ([]filterreport.Target, error) {
 				return []filterreport.Target{{ID: "w1", Name: "Joost"}}, nil
@@ -124,7 +124,7 @@ func TestFindFilteredHostCheckPrecedesReads953(t *testing.T) {
 
 func TestFindFilteredScanErrorRedacted953(t *testing.T) {
 	streams, out, _ := output.Test()
-	f := &cmdutil.Factory{IOStreams: streams, AppFlag: "hrn:app:acme.com:team"}
+	f := &cmdutil.Factory{IOStreams: streams, AppFlag: "ama:app:acme.com:team"}
 	source := filterSources{targets: func(context.Context, string, []string) ([]filterreport.Target, error) {
 		return nil, errors.New("SECRET_SCREEN")
 	}, runner: func() (orcaterm.Runner, bool) {
@@ -160,7 +160,7 @@ func TestFindFilteredRosterReadAvoidsBindingHook953(t *testing.T) {
 				if named {
 					want = "FilteredWorkerTarget953"
 				}
-				if req.Operation != want || req.Variables["appRef"] != "hrn:app:test.com:team" || r.Header.Get("Authorization") != "Bearer fake953" || strings.Contains(req.Query, "prompt") {
+				if req.Operation != want || req.Variables["appRef"] != "ama:app:test.com:team" || r.Header.Get("Authorization") != "Bearer fake953" || strings.Contains(req.Query, "prompt") {
 					t.Errorf("unexpected request %+v", req)
 					w.WriteHeader(400)
 					return
@@ -168,7 +168,7 @@ func TestFindFilteredRosterReadAvoidsBindingHook953(t *testing.T) {
 				calls.Add(1)
 				w.Header().Set("Content-Type", "application/json")
 				if named {
-					_, _ = w.Write([]byte(`{"data":{"worker":{"id":"w1","name":"Iris","appId":"app1","appUrn":"hrn:app:test.com:team"}}}`))
+					_, _ = w.Write([]byte(`{"data":{"worker":{"id":"w1","name":"Iris","appId":"app1","appUrn":"ama:app:test.com:team"}}}`))
 				} else {
 					_, _ = w.Write([]byte(`{"data":{"workers":{"total":1,"items":[{"id":"w1","name":"Iris"}]}}}`))
 				}
@@ -185,7 +185,7 @@ func TestFindFilteredRosterReadAvoidsBindingHook953(t *testing.T) {
 			if named {
 				args = []string{"iris"}
 			}
-			targets, err := findFilteredTargets(context.Background(), f, "hrn:app:test.com:team", args)
+			targets, err := findFilteredTargets(context.Background(), f, "ama:app:test.com:team", args)
 			if err != nil || len(targets) != 1 || targets[0].ID != "w1" || calls.Load() != 1 {
 				t.Fatal(targets, err, calls.Load())
 			}
@@ -195,7 +195,7 @@ func TestFindFilteredRosterReadAvoidsBindingHook953(t *testing.T) {
 
 func TestFindFilteredEmptyJSON953(t *testing.T) {
 	streams, out, _ := output.Test()
-	f := &cmdutil.Factory{IOStreams: streams, JSON: true, AppFlag: "hrn:app:test.com:team", ServerFlag: "https://test"}
+	f := &cmdutil.Factory{IOStreams: streams, JSON: true, AppFlag: "ama:app:test.com:team", ServerFlag: "https://test"}
 	source := filterSources{procRoot: t.TempDir(), targets: func(context.Context, string, []string) ([]filterreport.Target, error) {
 		return []filterreport.Target{}, nil
 	}, runner: func() (orcaterm.Runner, bool) {
@@ -217,18 +217,18 @@ func TestFindFilteredTargetScope953(t *testing.T) {
 		want                        int
 		wantErr                     bool
 	}{
-		{"name same app", "Iris", "hrn:app:test.com:team", `"hrn:app:test.com:team"`, 1, false},
-		{"explicit ref same app", "hrn:worker:test.com:team:iris", "hrn:app:test.com:team", `"hrn:app:test.com:team"`, 1, false},
-		{"explicit ref legacy app", "hrn:worker:test.com:team:iris", "hrn:app:test.com:team", `"urn:app:test.com::team"`, 1, false},
-		{"explicit ref other app", "hrn:worker:other.com:team:iris", "hrn:app:test.com:team", `"hrn:app:other.com:team"`, 0, false},
-		{"legacy worker ref other app", "urn:worker:other.com:team:iris", "hrn:app:test.com:team", `"hrn:app:other.com:team"`, 0, false},
-		{"name with foreign returned app", "Iris", "hrn:app:test.com:team", `"hrn:app:other.com:team"`, 0, false},
-		{"explicit ref short app", "hrn:worker:test.com:team:iris", "test.com:team", `"hrn:app:test.com:team"`, 1, false},
-		{"explicit ref legacy app input", "hrn:worker:test.com:team:iris", "urn:app:test.com::team", `"hrn:app:test.com:team"`, 1, false},
-		{"name scope unavailable", "Iris", "hrn:app:test.com:team", "null", 0, true},
-		{"explicit ref opaque app", "hrn:worker:test.com:team:iris", "0123456789abcdef0123456789abcdef", "null", 1, false},
+		{"name same app", "Iris", "ama:app:test.com:team", `"ama:app:test.com:team"`, 1, false},
+		{"explicit ref same app", "ama:worker:test.com:team:iris", "ama:app:test.com:team", `"ama:app:test.com:team"`, 1, false},
+		{"explicit ref legacy app", "ama:worker:test.com:team:iris", "ama:app:test.com:team", `"urn:app:test.com::team"`, 1, false},
+		{"explicit ref other app", "ama:worker:other.com:team:iris", "ama:app:test.com:team", `"ama:app:other.com:team"`, 0, false},
+		{"legacy worker ref other app", "urn:worker:other.com:team:iris", "ama:app:test.com:team", `"ama:app:other.com:team"`, 0, false},
+		{"name with foreign returned app", "Iris", "ama:app:test.com:team", `"ama:app:other.com:team"`, 0, false},
+		{"explicit ref short app", "ama:worker:test.com:team:iris", "test.com:team", `"ama:app:test.com:team"`, 1, false},
+		{"explicit ref legacy app input", "ama:worker:test.com:team:iris", "urn:app:test.com::team", `"ama:app:test.com:team"`, 1, false},
+		{"name scope unavailable", "Iris", "ama:app:test.com:team", "null", 0, true},
+		{"explicit ref opaque app", "ama:worker:test.com:team:iris", "0123456789abcdef0123456789abcdef", "null", 1, false},
 		{"name opaque app", "Iris", "0123456789abcdef0123456789abcdef", "null", 1, false},
-		{"explicit ref scope unavailable", "hrn:worker:test.com:team:iris", "hrn:app:test.com:team", "null", 0, true},
+		{"explicit ref scope unavailable", "ama:worker:test.com:team:iris", "ama:app:test.com:team", "null", 0, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -275,7 +275,7 @@ func TestFindFilteredRosterPagesAndRefusesPartial953(t *testing.T) {
 			f := cmdutil.NewFactory()
 			f.ServerFlag = server.URL
 			f.HTTPClient = server.Client()
-			got, err := findFilteredTargets(context.Background(), f, "hrn:app:test.com:team", nil)
+			got, err := findFilteredTargets(context.Background(), f, "ama:app:test.com:team", nil)
 			if badSecond {
 				if err == nil || got != nil {
 					t.Fatal("partial roster accepted", got, err)
@@ -298,7 +298,7 @@ func TestFindFilteredSelectedAppSources953(t *testing.T) {
 			root := t.TempDir()
 			t.Chdir(root)
 			t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "config"))
-			wantApp := "hrn:app:test.com:team"
+			wantApp := "ama:app:test.com:team"
 			if mode == "id flag" || mode == "ambient binding" {
 				wantApp = appID
 			}
@@ -314,7 +314,7 @@ func TestFindFilteredSelectedAppSources953(t *testing.T) {
 				}
 				calls.Add(1)
 				w.Header().Set("Content-Type", "application/json")
-				_, _ = fmt.Fprintf(w, `{"data":{"worker":{"id":"w1","name":"Iris","appId":%q,"appUrn":"hrn:app:test.com:team"}}}`, appID)
+				_, _ = fmt.Fprintf(w, `{"data":{"worker":{"id":"w1","name":"Iris","appId":%q,"appUrn":"ama:app:test.com:team"}}}`, appID)
 			}))
 			defer server.Close()
 			streams, out, _ := output.Test()

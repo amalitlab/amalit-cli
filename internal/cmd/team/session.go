@@ -4352,17 +4352,30 @@ func (s sessionDTO) agentOnly() bool {
 // (cli#4271; the form "agent <URN>" of cli#4234 broke that).
 func sessionAgentCell(ref string) string { return "agent:" + ref }
 
-// agentLookupFailure is the kind of an agent lookup's failure. The zero value is "none": the lookup was answered,
-// and an agent the caller cannot read is such an answer (cli#4284: this was a bare string beside the label string).
-// The string is what the warning prints.
-type agentLookupFailure string
+// agentLookupFailure is the kind of an agent lookup's failure. The zero value is "answered": the lookup got an
+// answer, and an agent the caller cannot read is such an answer. String is the text the warning prints, so identity
+// and display are separate (cli#4368: this was a string whose value was the warning text).
+type agentLookupFailure int
 
 const (
-	agentLookupAnswered    agentLookupFailure = ""
-	agentLookupCredentials agentLookupFailure = "credentials rejected"
-	agentLookupUnavailable agentLookupFailure = "server unavailable"
-	agentLookupFailed      agentLookupFailure = "request failed"
+	agentLookupAnswered agentLookupFailure = iota
+	agentLookupCredentials
+	agentLookupUnavailable
+	agentLookupFailed
 )
+
+// String is the failure kind as the warning names it, and nothing more (never whether the agent exists).
+func (k agentLookupFailure) String() string {
+	switch k {
+	case agentLookupCredentials:
+		return "credentials rejected"
+	case agentLookupUnavailable:
+		return "server unavailable"
+	case agentLookupFailed:
+		return "request failed"
+	}
+	return ""
+}
 
 // repeats reports whether the failure will recur for every further agent in the table, so the table stops looking
 // them up: rejected credentials and an unavailable server do. A "request failed" may be this one agent's and does not.
@@ -4445,7 +4458,7 @@ func sessionWorkerCell(s sessionDTO, label func(string) string, fallback idFallb
 // every later agent prints its raw id, readable or not (cli#4284). Called only from a human render, never for --json
 // (the PR #504 rule). The one warning names the FIRST failure kind: a "request failed" followed by rejected
 // credentials stops the table without a second warning. "Server unavailable" covers a dropped connection and a 5xx
-// answered with no GraphQL error body (TestSessionListAgentLookupFailureWarnsWithItsKindOnly4271 pins 500 and 503);
+// answered with no GraphQL error body (the failure-kind table test of session list pins 500 and 503);
 // a 5xx that carries a GraphQL error body is "request failed" and does not stop the table. So one plain faulting
 // answer also stops the table; that is the issue's rule, not an accident (cli#4284).
 func sessionAgentLabeller(ctx context.Context, client graphql.Client, warn io.Writer) func(string) string {
