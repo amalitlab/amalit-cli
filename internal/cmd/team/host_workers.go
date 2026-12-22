@@ -481,7 +481,7 @@ without it (the URN is then empty, and null in --json).`,
 				if err != nil {
 					return hostWorkersReadError(err)
 				}
-				if err := noteNoWorkerURN(f, reader); err != nil {
+				if err = noteNoWorkerURN(f, reader); err != nil {
 					return err
 				}
 				served := len(p.rows)
@@ -498,7 +498,7 @@ without it (the URN is then empty, and null in --json).`,
 			if err != nil {
 				return hostWorkersReadError(err)
 			}
-			if err := noteNoWorkerURN(f, reader); err != nil {
+			if err = noteNoWorkerURN(f, reader); err != nil {
 				return err
 			}
 			return output.Write(f.IOStreams, f.JSON, rows, func(w io.Writer) error {
