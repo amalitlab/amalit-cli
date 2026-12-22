@@ -54,6 +54,8 @@ use, and this command does not say which. GRANT_USE_HAS_NO_NOTE exits 21: the
 use was recorded without a note, so there is nothing to blank (only a manager
 reads it).`
 
+const blankNoteUnconfirmedWarning = "Blanking does not reach database backups already taken: if the note held a secret, rotate the secret."
+
 type grantUseDTO struct {
 	ID                    string  `json:"id"`
 	At                    string  `json:"at"`
@@ -131,33 +133,35 @@ func writeBlankedUse(w io.Writer, dto blankedGrantDTO, eventID string) error {
 	if err := writeGrantFields(w, managerGrantNames, dto.cells(), managerGrantValuesAt, dto.Action); err != nil {
 		return err
 	}
-	others := 0
 	var use *grantUseDTO
 	for i := range dto.Uses.Items {
 		if dto.Uses.Items[i].ID == eventID {
 			use = &dto.Uses.Items[i]
-		} else {
-			others++
 		}
 	}
+	listed := len(dto.Uses.Items)
 	switch {
 	case use == nil:
-		// The server blanked it (or found it blanked), but the use is not in the
-		// page it listed: say so, never guess a time.
-		fmt.Fprintf(w, "use %s: not among the %d of %d uses listed, so its blanked time is not shown\n", output.SafeCell(eventID), len(dto.Uses.Items), dto.Uses.Total)
+		// The server answered, but the use is not in the page it listed: say so,
+		// never guess a time or claim a blanking this output cannot show.
+		fmt.Fprintf(w, "use %s: not among the %d of %d uses listed, so its state is not shown\n", output.SafeCell(eventID), listed, dto.Uses.Total)
+		fmt.Fprintf(w, "uses listed: %d of %d\n", listed, dto.Uses.Total)
+		_, err := fmt.Fprintln(w, blankNoteUnconfirmedWarning)
+		return err
 	case use.DetailBlankedAt == nil:
-		fmt.Fprintf(w, "use %s: at %s, no blanked time returned (note: %s)\n", output.SafeCell(use.ID), output.SafeCell(use.At), noteState(use.Detail))
-	default:
-		fmt.Fprintf(w, "use %s: at %s, note blanked at %s by %s\n", output.SafeCell(use.ID), output.SafeCell(use.At), output.SafeCell(*use.DetailBlankedAt), blankedByText(use.DetailBlankedByUserID))
+		// A success answer whose named use still reads as it was: never reported
+		// as a blanking.
+		return exitcode.Newf(exitcode.Error, "the server answered, but use %s shows no blanked time (note: %s); nothing here confirms it was blanked", output.SafeCell(use.ID), noteState(use.Detail))
 	}
-	fmt.Fprintf(w, "other uses listed: %d of %d\n", others, dto.Uses.Total)
+	fmt.Fprintf(w, "use %s: at %s, note blanked at %s by %s\n", output.SafeCell(use.ID), output.SafeCell(use.At), output.SafeCell(*use.DetailBlankedAt), blankedByText(use.DetailBlankedByUserID))
+	fmt.Fprintf(w, "uses listed: %d of %d (the one named included)\n", listed, dto.Uses.Total)
 	_, err := fmt.Fprintln(w, blankNoteRotateWarning)
 	return err
 }
 
 func noteState(detail *string) string {
 	if detail == nil {
-		return "none"
+		return "recorded without a note"
 	}
 	return "still present"
 }

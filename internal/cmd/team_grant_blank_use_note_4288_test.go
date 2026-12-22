@@ -36,10 +36,15 @@ func TestBlankUseNoteSendsTheEventIdAndPrintsTheBlankedUse4288(t *testing.T) {
 			t.Errorf("stdout lacks %q:\n%s", want, out)
 		}
 	}
-	if strings.Contains(out, "kept note") && !strings.Contains(out, "ev-other") {
-		t.Errorf("a use the caller did not name is shown without its id:\n%s", out)
+	if strings.Contains(out, "kept note") || strings.Contains(out, "ev-other") {
+		t.Errorf("the text names only the use asked for, never another use's note:\n%s", out)
 	}
-	_ = errOut
+	if !strings.Contains(out, "uses listed: 2 of 2") {
+		t.Errorf("listed count beside total missing:\n%s", out)
+	}
+	if strings.Contains(errOut, "rotate") {
+		t.Errorf("text mode warns on stdout, not stderr: %q", errOut)
+	}
 }
 
 func TestBlankUseNoteJSONIsTheGrantAsAnswered4288(t *testing.T) {
@@ -87,8 +92,7 @@ func TestBlankUseNoteAlreadyBlankedIsASuccess4288(t *testing.T) {
 }
 
 func TestBlankUseNoteRefusals4288(t *testing.T) {
-	notManager, _, _, err := blank4288(t, gqlRefusal1846("GRANT_NOT_MANAGER"), "ev1")
-	_ = notManager
+	_, _, _, err := blank4288(t, gqlRefusal1846("GRANT_NOT_MANAGER"), "ev1")
 	if exitCodeFor(err) != exitcode.Forbidden {
 		t.Fatalf("GRANT_NOT_MANAGER exit %d (%v), want 8", exitCodeFor(err), err)
 	}
@@ -100,6 +104,51 @@ func TestBlankUseNoteRefusals4288(t *testing.T) {
 	_, _, _, err = blank4288(t, gqlRefusal1846("GRANT_USE_HAS_NO_NOTE"), "ev1")
 	if exitCodeFor(err) != exitcode.GrantUseHasNoNote || exitcode.GrantUseHasNoNote == exitcode.Forbidden {
 		t.Fatalf("GRANT_USE_HAS_NO_NOTE exit %d (%v), want its own code", exitCodeFor(err), err)
+	}
+}
+
+// The warning and the "blanked" claim follow what the server showed, not the
+// bare fact that it answered (blind seat F1/F2/F5).
+func TestBlankUseNoteOutputFollowsTheListedUse4288(t *testing.T) {
+	grant := func(uses string) string {
+		return `{"data":{"blankGrantUseNote":` + strings.Replace(blankedGrant4288, blankedGrant4288[strings.Index(blankedGrant4288, `"uses":`):], uses+`}`, 1) + `}}`
+	}
+	cases := map[string]struct {
+		uses       string
+		wantErr    bool
+		wantOut    []string
+		wantAbsent []string
+	}{
+		"use absent from the page": {`"uses":{"total":300,"items":[{"id":"ev-other","at":"t","detail":null,"detailBlankedAt":null,"detailBlankedByUserId":null,"runId":null,"sessionId":null,"workerId":null}]}`, false,
+			[]string{"not among the 1 of 300", "uses listed: 1 of 300", "rotate"}, []string{"note blanked at"}},
+		"uses null": {`"uses":null`, false, []string{"not among the 0 of 0"}, []string{"note blanked at"}},
+		"null item skipped": {`"uses":{"total":1,"items":[null,{"id":"ev1","at":"t","detail":null,"detailBlankedAt":"T","detailBlankedByUserId":null,"runId":null,"sessionId":null,"workerId":null}]}`, false,
+			[]string{"note blanked at T by —", "uses listed: 1 of 1", "rotate"}, nil},
+		"note still present": {`"uses":{"total":1,"items":[{"id":"ev1","at":"t","detail":"kept","detailBlankedAt":null,"detailBlankedByUserId":null,"runId":null,"sessionId":null,"workerId":null}]}`, true,
+			nil, []string{"note blanked at"}},
+	}
+	for name, c := range cases {
+		_, out, _, err := blank4288(t, grant(c.uses), "ev1")
+		if (err != nil) != c.wantErr {
+			t.Errorf("%s: err %v, want error %v", name, err, c.wantErr)
+		}
+		if c.wantErr && exitCodeFor(err) != exitcode.Error {
+			t.Errorf("%s: exit %d", name, exitCodeFor(err))
+		}
+		for _, w := range c.wantOut {
+			if !strings.Contains(out, w) {
+				t.Errorf("%s: output lacks %q:\n%s", name, w, out)
+			}
+		}
+		for _, w := range c.wantAbsent {
+			if strings.Contains(out, w) {
+				t.Errorf("%s: output claims %q:\n%s", name, w, out)
+			}
+		}
+	}
+	_, _, _, err := blank4288(t, `{"data":{"blankGrantUseNote":null}}`, "ev1")
+	if exitCodeFor(err) != exitcode.Error {
+		t.Errorf("a null result exits %d, want 1", exitCodeFor(err))
 	}
 }
 
@@ -119,7 +168,7 @@ func TestBlankUseNoteHelp4288(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatal(err)
 	}
-	help := out.String() + f.IOStreams.ErrOut.(*strings.Builder).String()
+	help := out.String()
 	for _, want := range []string{"rotate", "backup", "outside a bound", "never put a secret", "GRANT_USE_HAS_NO_NOTE", "GRANT_NOT_MANAGER"} {
 		if !strings.Contains(help, want) {
 			t.Errorf("help lacks %q", want)
