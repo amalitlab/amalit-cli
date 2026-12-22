@@ -74,6 +74,27 @@ query TeamAppGrantUses($appRef: String!, $offset: Int!, $usesLimit: Int!, $usesO
   }
 }
 
+# cli#4349, person-holder arm: the person reads the uses of a grant they hold
+# (cor:acl:140:05) through myGrants, which lists only (no read by id). Step 1
+# walks the person's own list selecting ids only; step 2 re-reads the matched
+# row at its position, selecting its uses. A person credential, never a worker.
+query MyGrantIds($limit: Int!, $offset: Int!) {
+  myGrants(limit: $limit, offset: $offset) {
+    total
+    items { id }
+  }
+}
+
+query MyGrantUses($offset: Int!, $usesLimit: Int!, $usesOffset: Int!) {
+  myGrants(limit: 1, offset: $offset) {
+    total
+    items {
+      id useCount
+      uses(limit: $usesLimit, offset: $usesOffset) { total items { ...GrantUseFields } }
+    }
+  }
+}
+
 # cli#4288 (hadron-server#7536, cor:acl:140:03): whoever manages the App blanks
 # the note of one recorded use, by the USE event's id. The grant comes back as
 # its manager reads it, with the uses the manager may read (newest first); the

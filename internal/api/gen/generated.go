@@ -88082,6 +88082,218 @@ func (v *MyConversationsPageResponse) GetMyChatsPage() *MyConversationsPageMyCha
 	return v.MyChatsPage
 }
 
+// MyGrantIdsMyGrantsGrantsPage includes the requested fields of the GraphQL type GrantsPage.
+type MyGrantIdsMyGrantsGrantsPage struct {
+	Total int                                       `json:"total"`
+	Items []*MyGrantIdsMyGrantsGrantsPageItemsGrant `json:"items"`
+}
+
+// GetTotal returns MyGrantIdsMyGrantsGrantsPage.Total, and is useful for accessing the field via an interface.
+func (v *MyGrantIdsMyGrantsGrantsPage) GetTotal() int { return v.Total }
+
+// GetItems returns MyGrantIdsMyGrantsGrantsPage.Items, and is useful for accessing the field via an interface.
+func (v *MyGrantIdsMyGrantsGrantsPage) GetItems() []*MyGrantIdsMyGrantsGrantsPageItemsGrant {
+	return v.Items
+}
+
+// MyGrantIdsMyGrantsGrantsPageItemsGrant includes the requested fields of the GraphQL type Grant.
+// The GraphQL type's documentation follows.
+//
+// A grant (#3789, hrn:node:hadronmemory.com:specs:cor:acl:140:05): ids and scalars only, so no other entity's field resolvers are reachable
+// through it. Its stored facts as stored, and allows and state, which are computed (#4173).
+type MyGrantIdsMyGrantsGrantsPageItemsGrant struct {
+	Id string `json:"id"`
+}
+
+// GetId returns MyGrantIdsMyGrantsGrantsPageItemsGrant.Id, and is useful for accessing the field via an interface.
+func (v *MyGrantIdsMyGrantsGrantsPageItemsGrant) GetId() string { return v.Id }
+
+// MyGrantIdsResponse is returned by MyGrantIds on success.
+type MyGrantIdsResponse struct {
+	// The caller's own grants across every App (#3800, hrn:node:hadronmemory.com:specs:cor:acl:140:05): the rows naming the signed-in person directly as holder, in every state, newest first.
+	// Never another holder's, and never a row the person only issued or requested for someone else. Leaving an Org does not hide a grant. A soft-deleted App conceals its grants. There is no state label; allows is the one live function.
+	// An App key, a run, an impersonated session and a worker session get an empty page, never an error. limit 0 returns the count only.
+	MyGrants *MyGrantIdsMyGrantsGrantsPage `json:"myGrants"`
+}
+
+// GetMyGrants returns MyGrantIdsResponse.MyGrants, and is useful for accessing the field via an interface.
+func (v *MyGrantIdsResponse) GetMyGrants() *MyGrantIdsMyGrantsGrantsPage { return v.MyGrants }
+
+// MyGrantUsesMyGrantsGrantsPage includes the requested fields of the GraphQL type GrantsPage.
+type MyGrantUsesMyGrantsGrantsPage struct {
+	Total int                                        `json:"total"`
+	Items []*MyGrantUsesMyGrantsGrantsPageItemsGrant `json:"items"`
+}
+
+// GetTotal returns MyGrantUsesMyGrantsGrantsPage.Total, and is useful for accessing the field via an interface.
+func (v *MyGrantUsesMyGrantsGrantsPage) GetTotal() int { return v.Total }
+
+// GetItems returns MyGrantUsesMyGrantsGrantsPage.Items, and is useful for accessing the field via an interface.
+func (v *MyGrantUsesMyGrantsGrantsPage) GetItems() []*MyGrantUsesMyGrantsGrantsPageItemsGrant {
+	return v.Items
+}
+
+// MyGrantUsesMyGrantsGrantsPageItemsGrant includes the requested fields of the GraphQL type Grant.
+// The GraphQL type's documentation follows.
+//
+// A grant (#3789, hrn:node:hadronmemory.com:specs:cor:acl:140:05): ids and scalars only, so no other entity's field resolvers are reachable
+// through it. Its stored facts as stored, and allows and state, which are computed (#4173).
+type MyGrantUsesMyGrantsGrantsPageItemsGrant struct {
+	Id       string `json:"id"`
+	UseCount int    `json:"useCount"`
+	// #6518 (hrn:node:hadronmemory.com:specs:cor:acl:140:03) — the grant's recorded uses and their notes, newest first, paged (default 20, at most 200). USE events only. Read by whoever manages the App and may read its content, on appGrants, revokeGrant, withdrawGrant, createGrant and blankGrantUseNote, and by the grant's holder, on its own grants (grant, grants, myGrants) (hrn:node:hadronmemory.com:specs:cor:acl:140:05). A note is the App's content (#1734, hrn:node:hadronmemory.com:specs:cor:dmo:050:12): a platform admin who manages a person's App by the platform role alone lists its grants but no uses. Any other reader, and any surface not named here, gets an empty page, such as an issuer who does not manage the App and is handed the grant by revokeGrant.
+	Uses *MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPage `json:"uses"`
+}
+
+// GetId returns MyGrantUsesMyGrantsGrantsPageItemsGrant.Id, and is useful for accessing the field via an interface.
+func (v *MyGrantUsesMyGrantsGrantsPageItemsGrant) GetId() string { return v.Id }
+
+// GetUseCount returns MyGrantUsesMyGrantsGrantsPageItemsGrant.UseCount, and is useful for accessing the field via an interface.
+func (v *MyGrantUsesMyGrantsGrantsPageItemsGrant) GetUseCount() int { return v.UseCount }
+
+// GetUses returns MyGrantUsesMyGrantsGrantsPageItemsGrant.Uses, and is useful for accessing the field via an interface.
+func (v *MyGrantUsesMyGrantsGrantsPageItemsGrant) GetUses() *MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPage {
+	return v.Uses
+}
+
+// MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPage includes the requested fields of the GraphQL type GrantUsesPage.
+type MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPage struct {
+	Total int                                                                      `json:"total"`
+	Items []*MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse `json:"items"`
+}
+
+// GetTotal returns MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPage.Total, and is useful for accessing the field via an interface.
+func (v *MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPage) GetTotal() int { return v.Total }
+
+// GetItems returns MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPage.Items, and is useful for accessing the field via an interface.
+func (v *MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPage) GetItems() []*MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse {
+	return v.Items
+}
+
+// MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse includes the requested fields of the GraphQL type GrantUse.
+// The GraphQL type's documentation follows.
+//
+// #6518 (hrn:node:hadronmemory.com:specs:cor:acl:140:03) — one recorded use of a grant, scalars only.
+type MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse struct {
+	GrantUseFields `json:"-"`
+}
+
+// GetId returns MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.Id, and is useful for accessing the field via an interface.
+func (v *MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetId() string {
+	return v.GrantUseFields.Id
+}
+
+// GetAt returns MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.At, and is useful for accessing the field via an interface.
+func (v *MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetAt() string {
+	return v.GrantUseFields.At
+}
+
+// GetDetail returns MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.Detail, and is useful for accessing the field via an interface.
+func (v *MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetDetail() *string {
+	return v.GrantUseFields.Detail
+}
+
+// GetDetailBlankedAt returns MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.DetailBlankedAt, and is useful for accessing the field via an interface.
+func (v *MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetDetailBlankedAt() *string {
+	return v.GrantUseFields.DetailBlankedAt
+}
+
+// GetDetailBlankedByUserId returns MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.DetailBlankedByUserId, and is useful for accessing the field via an interface.
+func (v *MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetDetailBlankedByUserId() *string {
+	return v.GrantUseFields.DetailBlankedByUserId
+}
+
+// GetRunId returns MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.RunId, and is useful for accessing the field via an interface.
+func (v *MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetRunId() *string {
+	return v.GrantUseFields.RunId
+}
+
+// GetSessionId returns MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.SessionId, and is useful for accessing the field via an interface.
+func (v *MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetSessionId() *string {
+	return v.GrantUseFields.SessionId
+}
+
+// GetWorkerId returns MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.WorkerId, and is useful for accessing the field via an interface.
+func (v *MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetWorkerId() *string {
+	return v.GrantUseFields.WorkerId
+}
+
+func (v *MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.GrantUseFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalMyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse struct {
+	Id string `json:"id"`
+
+	At string `json:"at"`
+
+	Detail *string `json:"detail"`
+
+	DetailBlankedAt *string `json:"detailBlankedAt"`
+
+	DetailBlankedByUserId *string `json:"detailBlankedByUserId"`
+
+	RunId *string `json:"runId"`
+
+	SessionId *string `json:"sessionId"`
+
+	WorkerId *string `json:"workerId"`
+}
+
+func (v *MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *MyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) __premarshalJSON() (*__premarshalMyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse, error) {
+	var retval __premarshalMyGrantUsesMyGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse
+
+	retval.Id = v.GrantUseFields.Id
+	retval.At = v.GrantUseFields.At
+	retval.Detail = v.GrantUseFields.Detail
+	retval.DetailBlankedAt = v.GrantUseFields.DetailBlankedAt
+	retval.DetailBlankedByUserId = v.GrantUseFields.DetailBlankedByUserId
+	retval.RunId = v.GrantUseFields.RunId
+	retval.SessionId = v.GrantUseFields.SessionId
+	retval.WorkerId = v.GrantUseFields.WorkerId
+	return &retval, nil
+}
+
+// MyGrantUsesResponse is returned by MyGrantUses on success.
+type MyGrantUsesResponse struct {
+	// The caller's own grants across every App (#3800, hrn:node:hadronmemory.com:specs:cor:acl:140:05): the rows naming the signed-in person directly as holder, in every state, newest first.
+	// Never another holder's, and never a row the person only issued or requested for someone else. Leaving an Org does not hide a grant. A soft-deleted App conceals its grants. There is no state label; allows is the one live function.
+	// An App key, a run, an impersonated session and a worker session get an empty page, never an error. limit 0 returns the count only.
+	MyGrants *MyGrantUsesMyGrantsGrantsPage `json:"myGrants"`
+}
+
+// GetMyGrants returns MyGrantUsesResponse.MyGrants, and is useful for accessing the field via an interface.
+func (v *MyGrantUsesResponse) GetMyGrants() *MyGrantUsesMyGrantsGrantsPage { return v.MyGrants }
+
 // MyGrantsMyGrantsGrantsPage includes the requested fields of the GraphQL type GrantsPage.
 type MyGrantsMyGrantsGrantsPage struct {
 	Total int                                     `json:"total"`
@@ -171892,6 +172104,34 @@ func (v *__MyConversationsPageInput) GetLimit() int { return v.Limit }
 // GetOffset returns __MyConversationsPageInput.Offset, and is useful for accessing the field via an interface.
 func (v *__MyConversationsPageInput) GetOffset() int { return v.Offset }
 
+// __MyGrantIdsInput is used internally by genqlient
+type __MyGrantIdsInput struct {
+	Limit  int `json:"limit"`
+	Offset int `json:"offset"`
+}
+
+// GetLimit returns __MyGrantIdsInput.Limit, and is useful for accessing the field via an interface.
+func (v *__MyGrantIdsInput) GetLimit() int { return v.Limit }
+
+// GetOffset returns __MyGrantIdsInput.Offset, and is useful for accessing the field via an interface.
+func (v *__MyGrantIdsInput) GetOffset() int { return v.Offset }
+
+// __MyGrantUsesInput is used internally by genqlient
+type __MyGrantUsesInput struct {
+	Offset     int `json:"offset"`
+	UsesLimit  int `json:"usesLimit"`
+	UsesOffset int `json:"usesOffset"`
+}
+
+// GetOffset returns __MyGrantUsesInput.Offset, and is useful for accessing the field via an interface.
+func (v *__MyGrantUsesInput) GetOffset() int { return v.Offset }
+
+// GetUsesLimit returns __MyGrantUsesInput.UsesLimit, and is useful for accessing the field via an interface.
+func (v *__MyGrantUsesInput) GetUsesLimit() int { return v.UsesLimit }
+
+// GetUsesOffset returns __MyGrantUsesInput.UsesOffset, and is useful for accessing the field via an interface.
+func (v *__MyGrantUsesInput) GetUsesOffset() int { return v.UsesOffset }
+
 // __MyGrantsInput is used internally by genqlient
 type __MyGrantsInput struct {
 	Limit  int `json:"limit"`
@@ -214643,6 +214883,107 @@ func MyConversationsPage(
 	}
 
 	data_ = &MyConversationsPageResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by MyGrantIds.
+const MyGrantIds_Operation = `
+query MyGrantIds ($limit: Int!, $offset: Int!) {
+	myGrants(limit: $limit, offset: $offset) {
+		total
+		items {
+			id
+		}
+	}
+}
+`
+
+// cli#4349, person-holder arm: the person reads the uses of a grant they hold
+// (cor:acl:140:05) through myGrants, which lists only (no read by id). Step 1
+// walks the person's own list selecting ids only; step 2 re-reads the matched
+// row at its position, selecting its uses. A person credential, never a worker.
+func MyGrantIds(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	limit int,
+	offset int,
+) (data_ *MyGrantIdsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "MyGrantIds",
+		Query:  MyGrantIds_Operation,
+		Variables: &__MyGrantIdsInput{
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &MyGrantIdsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by MyGrantUses.
+const MyGrantUses_Operation = `
+query MyGrantUses ($offset: Int!, $usesLimit: Int!, $usesOffset: Int!) {
+	myGrants(limit: 1, offset: $offset) {
+		total
+		items {
+			id
+			useCount
+			uses(limit: $usesLimit, offset: $usesOffset) {
+				total
+				items {
+					... GrantUseFields
+				}
+			}
+		}
+	}
+}
+fragment GrantUseFields on GrantUse {
+	id
+	at
+	detail
+	detailBlankedAt
+	detailBlankedByUserId
+	runId
+	sessionId
+	workerId
+}
+`
+
+func MyGrantUses(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	offset int,
+	usesLimit int,
+	usesOffset int,
+) (data_ *MyGrantUsesResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "MyGrantUses",
+		Query:  MyGrantUses_Operation,
+		Variables: &__MyGrantUsesInput{
+			Offset:     offset,
+			UsesLimit:  usesLimit,
+			UsesOffset: usesOffset,
+		},
+	}
+
+	data_ = &MyGrantUsesResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
