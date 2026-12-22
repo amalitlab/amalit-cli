@@ -86,8 +86,12 @@ func TestBlankUseNoteAlreadyBlankedIsASuccess4288(t *testing.T) {
 	if err != nil {
 		t.Fatalf("an already blanked use must exit 0: %v", err)
 	}
-	if !strings.Contains(out, "blanked") {
-		t.Errorf("no blanked time shown:\n%s", out)
+	// The first blanking stands: the time printed is the one the server holds.
+	if !strings.Contains(out, "note blanked at 2026-12-22T01:02:03Z") {
+		t.Errorf("the first blanking time is not shown:\n%s", out)
+	}
+	if strings.Contains(out, "blanked it") || strings.Contains(out, "now blanked") {
+		t.Errorf("the output claims a blanking it cannot know:\n%s", out)
 	}
 }
 
