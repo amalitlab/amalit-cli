@@ -251,14 +251,16 @@ list, find any unexpected token by its label, and use amalit auth token revoke
 <id> to revoke it (add --yes when non-interactive). The new file has mode 600
 (umask 077).
 
-Where the server's passkey confirmation is on, no token is minted in the call: the command prints a link and says it is pending, prints
-no token and exits 5. Open the link and approve with your passkey; the page
-shows the token once. amalit never completes it. With no passkey registered it
-says to register one first (exit 8); a worker session, an App key, a run or an
-impersonation cannot confirm: the server refuses with PASSKEY_CONFIRMATION_UNAVAILABLE and its reason, nothing is staged, no
-link is offered (exit 8). --json errors
-carry serverCode, requestId and ceremonyUrl (and reason when the server refused it), so a script must not expect rawKey
-here: a pending mint exits 5.`,
+Where the server's passkey confirmation is on, no token is minted in the call:
+the command prints a link and says it is pending, prints no token and exits 5.
+Open the link and approve with your passkey; the page shows the token once.
+amalit never completes it. With no passkey registered it says to register one
+first (exit 8); a worker session, an App key, a run or an impersonation cannot
+confirm: the server refuses with PASSKEY_CONFIRMATION_UNAVAILABLE and its
+reason, nothing is staged and no link is offered (exit 8; an older server:
+exit 2). A pending act carries serverCode, requestId and ceremonyUrl;
+PASSKEY_CONFIRMATION_UNAVAILABLE carries serverCode and, if sent, reason. A
+script must not expect rawKey here: a pending mint exits 5.`,
 		Example: `  amalit auth token create --label ci-deploy
   # The script below works only where the server asks for no passkey confirmation. Where it is on, it exits 5
   # with the pending link and writes no token.

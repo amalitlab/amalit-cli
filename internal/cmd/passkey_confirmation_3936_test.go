@@ -463,7 +463,7 @@ func TestPasskeyConfirmationHelpIsAccurate4210(t *testing.T) {
 		}
 		for _, want := range []string{
 			"A pending act carries serverCode, requestId and ceremonyUrl; PASSKEY_CONFIRMATION_UNAVAILABLE carries serverCode and, if sent, reason.",
-			"(an older server: exit 2)",
+			"an older server: exit 2",
 		} {
 			if !strings.Contains(long, want) {
 				t.Errorf("%v: help is missing %q", path, want)
