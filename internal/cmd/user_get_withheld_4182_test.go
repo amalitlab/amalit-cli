@@ -2,9 +2,11 @@ package cmd
 
 import (
 	"encoding/json"
-	"os"
-	"regexp"
+	"maps"
+	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
@@ -31,19 +33,17 @@ func withheldAnswer4182(list string, withheld bool) string {
 // as someone else) all reach the CLI as the same answer: an empty list and the flag true. The CLI no longer asks who the
 // caller is, so none of them can read as "none".
 func TestUserGetWithheldFlagTrueIsNotShownToYou4182(t *testing.T) {
+	answer := map[string]string{"UserOrganizationMembershipsWithheld": withheldAnswer4182(`[]`, true)}
 	for _, withheldCase := range []string{"an App key", "a run", "a worker session", "another person's profile", "an admin acting as someone else"} {
 		t.Run(withheldCase, func(t *testing.T) {
-			resp := func() map[string]string {
-				return map[string]string{"UserOrganizationMembershipsWithheld": withheldAnswer4182(`[]`, true)}
-			}
-			_, out, err := runUserGet3921(t, resp(), "ada")
+			_, out, err := runUserGet3921(t, maps.Clone(answer), "ada")
 			if err != nil {
 				t.Fatal(err)
 			}
 			if !strings.Contains(out, "organizations: not shown to you") || strings.Contains(out, "organizations: none") {
 				t.Errorf("a withheld list must read as not shown to you:\n%s", out)
 			}
-			_, out, err = runUserGet3921(t, resp(), "ada", "--json")
+			_, out, err = runUserGet3921(t, maps.Clone(answer), "ada", "--json")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -93,18 +93,45 @@ func TestUserGetWithheldFlagFalseWithRowsPrintsThem4182(t *testing.T) {
 }
 
 // The flag decides, not the caller: the read does not ask who the caller is or about impersonation, and sends the flag.
+// The request bodies are captured as sent, so the check is on what the command asked, not on a file.
 func TestUserGetWithFlagDoesNotAskWhoTheCallerIs4182(t *testing.T) {
-	captured, _, err := runUserGet3921(t, map[string]string{"UserOrganizationMembershipsWithheld": withheldAnswer4182(`[]`, true)}, "ada")
-	if err != nil {
+	sent := map[string]string{}
+	var mu sync.Mutex
+	gql := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			OperationName string `json:"operationName"`
+			Query         string `json:"query"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		mu.Lock()
+		sent[body.OperationName] = body.Query
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		switch body.OperationName {
+		case "GetUser":
+			_, _ = w.Write([]byte(`{"data":{"user":` + adaUser3921 + `}}`))
+		case "UserOrganizationMembershipsWithheld":
+			_, _ = w.Write([]byte(withheldAnswer4182(`[]`, true)))
+		default:
+			_, _ = w.Write([]byte(`{"data":null}`))
+		}
+	}))
+	defer gql.Close()
+	f, _ := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"user", "get", "ada", "--server", gql.URL})
+	if err := root.Execute(); err != nil {
 		t.Fatal(err)
 	}
-	if _, asked := captured["UserOrganizationMemberships"]; asked {
+	if _, asked := sent["UserOrganizationMemberships"]; asked {
 		t.Error("the fallback read ran against a server that has the flag")
 	}
-	for op, query := range api4182Queries(t) {
-		if op == "UserOrganizationMembershipsWithheld" && (strings.Contains(query, "me {") || strings.Contains(query, "authContext") || !strings.Contains(query, "organizationMembershipsWithheld")) {
-			t.Errorf("the flag's operation must select the flag and not me/authContext:\n%s", query)
-		}
+	query, ok := sent["UserOrganizationMembershipsWithheld"]
+	if !ok {
+		t.Fatalf("the flag's operation was not sent: %v", sent)
+	}
+	if strings.Contains(query, "me {") || strings.Contains(query, "authContext") || !strings.Contains(query, "organizationMembershipsWithheld") {
+		t.Errorf("the flag's operation must select the flag and not me/authContext:\n%s", query)
 	}
 }
 
@@ -190,16 +217,100 @@ func TestUserGetWithFlagUnknownUserIsNotFound4182(t *testing.T) {
 	}
 }
 
-// api4182Queries returns each generated operation's query text by name.
-func api4182Queries(t *testing.T) map[string]string {
+// runUserGetServing4316 runs `user get` against a server that answers each operation by name, a hijack-and-close
+// standing for a request that never got an answer. It returns stdout, stderr and the error.
+func runUserGetServing4316(t *testing.T, answers map[string]string, dropped map[string]bool, args ...string) (string, string, error) {
 	t.Helper()
-	src, err := os.ReadFile("../api/gen/generated.go")
+	gql := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			OperationName string `json:"operationName"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		if dropped[body.OperationName] {
+			conn, _, err := w.(http.Hijacker).Hijack()
+			if err == nil {
+				_ = conn.Close()
+			}
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if answer, ok := answers[body.OperationName]; ok {
+			_, _ = w.Write([]byte(answer))
+			return
+		}
+		_, _ = w.Write([]byte(`{"data":null}`))
+	}))
+	t.Cleanup(gql.Close)
+	f, out := testFactory(t)
+	errOut := &strings.Builder{}
+	f.IOStreams.ErrOut = errOut
+	root := NewRootCmd(f)
+	root.SetArgs(append(append([]string{"user", "get"}, args...), "--server", gql.URL))
+	err := root.Execute()
+	if err != nil {
+		renderError(f, err) // what main does with the error: the message goes to stderr
+	}
+	return out.String(), errOut.String(), err
+}
+
+// hadron-cli#4316 item 6 (cor:dmo:040:03, cor:api:220:01). The old server's fallback read fails after the flag's read
+// was refused as unknown: a request with no answer is exit 7, the mapped message on stderr, nothing on stdout (an
+// unread list is never presented as an empty one).
+func TestUserGetFallbackReadFailingIsUnavailable4316(t *testing.T) {
+	out, errOut, err := runUserGetServing4316(t,
+		map[string]string{
+			"GetUser":                             `{"data":{"user":` + adaUser3921 + `}}`,
+			"UserOrganizationMembershipsWithheld": withheldRefused4182,
+		},
+		map[string]bool{"UserOrganizationMemberships": true}, "ada")
+	if err == nil || exitCodeFor(err) != exitcode.Unavailable {
+		t.Fatalf("want exit %d, got %v", exitcode.Unavailable, err)
+	}
+	if out != "" {
+		t.Errorf("nothing may reach stdout: %q", out)
+	}
+	if !strings.Contains(errOut, "the connection dropped while reading the server's answer") {
+		t.Errorf("stderr lacks the mapped transport message: %q", errOut)
+	}
+}
+
+// Impersonation seen through the fallback: an old server, the request an impersonation. Exit 0, "not shown to you",
+// and --json has [] with no organizationMembershipsWithheld key (the flag is the server's statement; it made none).
+func TestUserGetImpersonationViaFallbackIsNotShown4316(t *testing.T) {
+	answers := map[string]string{
+		"GetUser":                             `{"data":{"user":` + adaUser3921 + `}}`,
+		"UserOrganizationMembershipsWithheld": withheldRefused4182,
+		"UserOrganizationMemberships":         membershipsAnswer3921(`[]`, `{"id":"usr1","roles":["OWNER"]}`, true),
+	}
+	out, _, err := runUserGetServing4316(t, answers, nil, "ada")
+	if err != nil || !strings.Contains(out, "organizations: not shown to you") || strings.Contains(out, "organizations: none") {
+		t.Fatalf("impersonation must read as not shown to you: err=%v\n%s", err, out)
+	}
+	out, _, err = runUserGetServing4316(t, answers, nil, "ada", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	out := map[string]string{}
-	for _, m := range regexp.MustCompile("(?s)const (\\w+)_Operation = `(.*?)`").FindAllStringSubmatch(string(src), -1) {
-		out[m[1]] = m[2]
+	got := jsonOf3921(t, out)
+	if list, ok := got["organizationMemberships"].([]any); !ok || len(list) != 0 {
+		t.Errorf("organizationMemberships must be [], got %#v", got["organizationMemberships"])
 	}
-	return out
+	if _, has := got["organizationMembershipsWithheld"]; has {
+		t.Errorf("a server without the flag must not yield a flag key: %s", out)
+	}
+}
+
+// A null user on the fallback read is not-found (exit 4) with the message that does not say whether the user is absent
+// or hidden.
+func TestUserGetFallbackNilUserIsNotFound4316(t *testing.T) {
+	out, _, err := runUserGetServing4316(t, map[string]string{
+		"GetUser":                             `{"data":{"user":` + adaUser3921 + `}}`,
+		"UserOrganizationMembershipsWithheld": withheldRefused4182,
+		"UserOrganizationMemberships":         `{"data":{"user":null,"me":null,"authContext":null}}`,
+	}, nil, "ada")
+	if err == nil || exitCodeFor(err) != exitcode.NotFound || !strings.Contains(err.Error(), "user not found (the ref given is not shown)") {
+		t.Fatalf("want exit 4 with the not-shown message, got %v", err)
+	}
+	if out != "" {
+		t.Errorf("nothing may reach stdout: %q", out)
+	}
 }

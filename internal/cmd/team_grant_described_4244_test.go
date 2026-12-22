@@ -32,13 +32,7 @@ func describedWorker4244(act string) string {
 // runStdin4244 is runManage1846 with standard input.
 func runStdin4244(t *testing.T, responses map[string]string, stdin string, argv ...string) (*[]attnCall, string, error) {
 	t.Helper()
-	srv, calls := attnServer(t, responses)
-	f, out := testFactory(t)
-	f.IOStreams.In = strings.NewReader(stdin)
-	root := NewRootCmd(f)
-	root.SetArgs(append([]string{"--server", srv.URL}, argv...))
-	err := root.Execute()
-	return calls, out.String(), err
+	return runReader4334(t, responses, strings.NewReader(stdin), argv...)
 }
 
 func actFile4244(t *testing.T, content string) string {
@@ -74,7 +68,7 @@ func sentValues4244(t *testing.T, calls *[]attnCall) string {
 }
 
 // The words are sent byte for byte: no trimming, a final line feed kept, a
-// non-ASCII character and a quote preserved (Done when 1).
+// non-ASCII character and a quote preserved.
 func TestDescribedActFileIsSentUnchanged4244(t *testing.T) {
 	words := "restart \"the\" worker é\n\nthen stop\n"
 	want := `{"act":"restart \"the\" worker é\n\nthen stop\n"}`
@@ -117,7 +111,7 @@ func TestDescribedActFileIsSentUnchanged4244(t *testing.T) {
 	})
 }
 
-// Local refusals send nothing and exit 2 (Ask 1).
+// Local refusals send nothing and exit 2.
 func TestDescribedActFileRefusals4244(t *testing.T) {
 	ok := actFile4244(t, "words")
 	for _, tc := range []struct {
@@ -151,7 +145,7 @@ func TestDescribedActFileRefusals4244(t *testing.T) {
 	}
 }
 
-// --values keeps working for act.described and takes no standard input (Ask 1).
+// --values keeps working for act.described and takes no standard input.
 func TestDescribedValuesStillWorks4244(t *testing.T) {
 	resp := map[string]string{"TeamCreateGrant": `{"data":{"createGrant":` + described4244("x") + `}}`}
 	calls, _, _, err := runManage1846(t, resp, createDescribed4244("--values", `{"act":"x"}`)...)
@@ -168,7 +162,7 @@ func TestDescribedValuesStillWorks4244(t *testing.T) {
 }
 
 // The single-grant view prints 2,000 characters whole, neutralises control
-// characters, and says the act is not enforced (Ask 2, 3; Done when 2, 3).
+// characters, and says the act is not enforced.
 func TestDescribedSingleGrantViewIsWhole4244(t *testing.T) {
 	long := strings.Repeat("a", 1999) + "Z"
 	hostile := "go\u009b31m\u202eevil\nforged: line"
@@ -247,7 +241,7 @@ func TestDescribedViewsOnEveryGrantRead4244(t *testing.T) {
 	})
 }
 
-// A grant with no limit is refused by the server and the CLI shows that (Ask 4).
+// A grant with no limit is refused by the server and the CLI shows that.
 func TestDescribedServerRefusalIsShown4244(t *testing.T) {
 	_, _, _, err := runManage1846(t, map[string]string{"TeamCreateGrant": gqlRefusal1846("GRANT_TERMS_INVALID")}, createDescribed4244("--act-file", actFile4244(t, "words"))...)
 	var ee *exitcode.CodedError

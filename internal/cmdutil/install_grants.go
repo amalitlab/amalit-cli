@@ -56,6 +56,7 @@ type InstallGrantRequestsDTO struct {
 // blank skip row.
 var installGrantSkipGlosses = map[string]string{
 	string(gen.InstallGrantSkipReasonActionNotRegistered): "the action it names is not (or no longer) registered",
+	string(gen.InstallGrantSkipReasonDescribedAct):        "it asks for an act described in words; an agent ships no request for one, so a person who manages the App, or a worker, asks for it",
 	string(gen.InstallGrantSkipReasonNotAllowed):          "the grant writer refused it for another reason",
 	string(gen.InstallGrantSkipReasonNoAction):            "the request names no action",
 	string(gen.InstallGrantSkipReasonRequestUnreadable):   "it sits in an encrypted system memory, so its terms cannot be read",

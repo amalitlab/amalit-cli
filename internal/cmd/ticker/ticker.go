@@ -26,6 +26,37 @@ type identityDTO struct {
 	Name string  `json:"name"`
 	URN  *string `json:"urn"`
 }
+
+// actorDTO is a ticker owner or a subscription's creator (TickerActorRef): the
+// server leaves name, handle and urn null when the reader may not see them, so
+// they stay null here (cli#4359). The text reads them through label.
+type actorDTO struct {
+	ID     string  `json:"id"`
+	Name   *string `json:"name"`
+	Handle *string `json:"handle"`
+	URN    *string `json:"urn"`
+}
+
+// creatorDTO is a subscription's creator: the same TickerActorRef, but the
+// subscription read does not select handle (nothing prints the creator), so
+// there is no handle key to report a false null. Name and urn keep their nulls.
+type creatorDTO struct {
+	ID   string  `json:"id"`
+	Name *string `json:"name"`
+	URN  *string `json:"urn"`
+}
+
+// label is what a person reads for the actor: the name, else the handle, else
+// the urn, else the id; never an empty cell.
+func (a actorDTO) label() string {
+	for _, v := range []*string{a.Name, a.Handle, a.URN} {
+		if v != nil && strings.TrimSpace(*v) != "" {
+			return output.SafeCell(*v)
+		}
+	}
+	return a.ID
+}
+
 type channelDTO struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
@@ -33,7 +64,7 @@ type channelDTO struct {
 type subscriptionDTO struct {
 	ID          string       `json:"id"`
 	Worker      *identityDTO `json:"worker"`
-	CreatedBy   *identityDTO `json:"createdBy"`
+	CreatedBy   *creatorDTO  `json:"createdBy"`
 	ViaGrant    bool         `json:"viaGrant"`
 	CreatedAt   string       `json:"createdAt"`
 	EndedAt     *string      `json:"endedAt"`
@@ -65,7 +96,7 @@ type tickerDTO struct {
 	Reasons          []string         `json:"reasons"`
 	AlarmReasons     []string         `json:"alarmReasons"`
 	Enabled          bool             `json:"enabled"`
-	Owner            *identityDTO     `json:"owner"`
+	Owner            *actorDTO        `json:"owner"`
 	NextTickAt       *string          `json:"nextTickAt"`
 	LastTickAt       *string          `json:"lastTickAt"`
 	CreatedAt        string           `json:"createdAt"`
@@ -90,7 +121,8 @@ type eventDTO struct {
 // WithoutNewerEventFields lets a ticker read or write work against a server without the event
 // fields: they are dropped from the selection, and then absent from the output.
 func WithoutNewerEventFields(c graphql.Client) graphql.Client {
-	return api.DropUnknownFields(c, "Ticker.eventReasons", "Ticker.eventTag", "Ticker.eventAssigneeRole")
+	// Owner's handle (cli#4359) is dropped too, from a server old enough to lack it.
+	return api.DropUnknownFields(c, "Ticker.eventReasons", "Ticker.eventTag", "Ticker.eventAssigneeRole", "ActorRef.handle", "TickerActorRef.handle")
 }
 
 type readDTO struct {
@@ -104,7 +136,7 @@ func tickerFrom(x gen.TickerFields) tickerDTO {
 		d.AppID = x.App.Id
 	}
 	if x.Owner != nil {
-		d.Owner = &identityDTO{x.Owner.Id, x.Owner.Name, x.Owner.Urn}
+		d.Owner = &actorDTO{x.Owner.Id, x.Owner.Name, x.Owner.Handle, x.Owner.Urn}
 	}
 	for _, c := range x.Channels {
 		if c != nil {
@@ -126,7 +158,7 @@ func subFrom(x gen.TickerSubscriptionFields) subscriptionDTO {
 		d.Worker = &identityDTO{x.Worker.Id, x.Worker.Name, x.Worker.Urn}
 	}
 	if x.CreatedBy != nil {
-		d.CreatedBy = &identityDTO{x.CreatedBy.Id, x.CreatedBy.Name, x.CreatedBy.Urn}
+		d.CreatedBy = &creatorDTO{ID: x.CreatedBy.Id, Name: x.CreatedBy.Name, URN: x.CreatedBy.Urn}
 	}
 	if x.EndedReason != nil {
 		v := string(*x.EndedReason)
@@ -141,10 +173,7 @@ func writeTicker(w io.Writer, d tickerDTO) error {
 	}
 	owner := "unknown"
 	if d.Owner != nil {
-		owner = d.Owner.Name
-		if owner == "" {
-			owner = d.Owner.ID
-		}
+		owner = d.Owner.label()
 	}
 	state := "disabled"
 	if d.Enabled {

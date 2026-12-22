@@ -2,6 +2,7 @@ package gentoolsmanifest
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -18,6 +19,8 @@ func TestGeneratorReadsPastShape(t *testing.T) {
 		"regex after if":              "if (x) /a\\/*b/.test(y);",
 		"regex after while":           "while (next()) /[/*]/.exec(s);",
 		"regex after for":             "for (const s of list()) /\\/*/.test(s);",
+		"regex after for await":       "for await (const s of list()) /[/*]/.exec(s);",
+		"regex after for await, wide": "for  await  (const s of list()) /[/*]/.exec(s);",
 		"continued string":            "const a = 'first \\\n/* second';",
 		"division after !":            "const a = size! / 2; /* b / c */",
 		"division after )!":           "const a = f()! / 2; const g = 'x/*';",
@@ -53,5 +56,25 @@ func TestGeneratorCommentAfterDivision(t *testing.T) {
 				t.Errorf("a commented opener is listed: %v", got)
 			}
 		})
+	}
+}
+
+// cli#4318: a file that ends inside a condition's ( must not leak that ( into
+// the next file. Each file here ends on an open if ( and starts on a ) and a /;
+// whichever one the scan reads second would take that ) as the end of the
+// condition, read the / as a regex, and list the opener its comment hides. The
+// two files are identical so the result does not depend on the order find
+// returns them in.
+func TestGeneratorOpenConditionDoesNotCrossFiles(t *testing.T) {
+	root := fixture(t)
+	for _, name := range []string{"first", "second"} {
+		write(t, root, "src/mcp/"+name+"Tail.ts",
+			") / 2; /*\nserver.tool('hadron_commented_"+name+"', 'd', {}, h);\n*/\nif (open\n")
+	}
+	got := generate(t, root)
+	for _, n := range got {
+		if strings.HasPrefix(n, "hadron_commented_") {
+			t.Errorf("a commented opener is listed: %v", got)
+		}
 	}
 }

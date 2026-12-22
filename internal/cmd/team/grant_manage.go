@@ -145,7 +145,7 @@ func (g managerGrantDTO) cells() []string {
 // already ended comes back with its first end and is printed as it is.
 func writeManagerGrant(f *cmdutil.Factory, dto managerGrantDTO) error {
 	return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-		return writeGrantFields(w, managerGrantNames, dto.cells(), dto.Action)
+		return writeGrantFields(w, managerGrantNames, dto.cells(), managerGrantValuesAt, dto.Action)
 	})
 }
 
@@ -223,7 +223,7 @@ does not offer grant requests and grant signing, and exits 2.`,
 			if strings.TrimSpace(reason) == "" {
 				return exitcode.Newf(exitcode.Usage, "--reason is required")
 			}
-			raw, err := grantValuesArg(fl, f.IOStreams.In, action, values, actFile)
+			raw, err := grantValuesArg(fl, f.IOStreams.In, f.IOStreams.IsInputTerminal(), action, values, actFile)
 			if err != nil {
 				return err
 			}
@@ -306,7 +306,7 @@ pending, active, spent, expired, revoked, withdrawn and holder gone. ('amalit te
 grant list' is different: it reads the bound worker's own grants.) <app> is an
 App ref (ama:app:<root>:<slug>, <root>:<slug> or an id).
 
-` + managerGrantFieldsHelp + `
+` + managerGrantFieldsHelp + "\n\n" + describedAppTableHelp + `
 
 Text mode prints a table with one column per field, in the server's order (newest
 first), and a "total/offset/limit" line. --limit 0 prints only the total count;
@@ -385,13 +385,7 @@ an App that does not exist. Text mode says so; --json stays the bare page.
 				if _, e := fmt.Fprintf(w, "total: %d; offset: %d; limit: %d\n", dto.Total, offset, limit); e != nil {
 					return e
 				}
-				for _, g := range dto.Items {
-					if g.Action == describedAction {
-						_, e := io.WriteString(w, describedNote)
-						return e
-					}
-				}
-				return nil
+				return writeDescribedNoteIfAny(w, dto.Items, func(g managerGrantDTO) string { return g.Action })
 			})
 		},
 	}
@@ -438,6 +432,8 @@ whether the holder may revoke; a worker needs the claim from one who may. The fu
 rules are in 'amalit agentic-usage'.
 
 ` + managerGrantFieldsHelp + `
+
+` + describedViewHelp + `
 
 ` + managerGrantAccessHelp,
 		Example: "  amalit team grant revoke <grant-id>\n  amalit team grant revoke <grant-id> --instruction task:<task-URN>",
@@ -505,6 +501,8 @@ command prints the returned grant and does not say it withdrew anything. An ende
 grant keeps its first end.
 
 ` + managerGrantFieldsHelp + `
+
+` + describedViewHelp + `
 
 ` + managerGrantAccessHelp,
 		Example: "  amalit team grant withdraw <grant-id>",

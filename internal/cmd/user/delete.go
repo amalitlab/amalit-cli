@@ -54,13 +54,18 @@ After deleting your own account, your stored sign-in no longer works: run
 amalit auth logout to clear it. --json prints {"deleted": true, "user": <the
 --user you named, or null for your own account>}.
 
-Where the server's passkey confirmation is on, nothing is deleted in the call: the command prints a link and says it is pending, reports
-no deletion and exits 5. Open the link and approve with your passkey; amalit
-never completes it. With no passkey registered it says to register one first
-(exit 8); a worker session, an App key, a run or an impersonation cannot
-confirm: the server refuses with PASSKEY_CONFIRMATION_UNAVAILABLE and its reason, nothing is staged and no link
-is offered (exit 8). --json errors carry serverCode, requestId and ceremonyUrl (and
-reason when the server refused it).`,
+Where the server's passkey confirmation is on, nothing is deleted in the call:
+the command prints a link and says it is pending, reports no deletion and
+exits 5. Open the link and approve with your passkey; amalit never completes
+it. With no passkey registered it says to register one first (exit 8); a
+worker session, an App key, a run or an impersonation cannot confirm: the
+server refuses with PASSKEY_CONFIRMATION_UNAVAILABLE and its reason, nothing
+is staged and no link is offered (exit 8). A pending
+act carries serverCode, requestId and ceremonyUrl;
+PASSKEY_CONFIRMATION_UNAVAILABLE carries serverCode and, if sent, reason.
+A confirmation-required refusal with no request id exits 2 (an older
+server answers a caller who can never confirm this way). PASSKEY_COOLING_OFF
+exits 8 and ACT_CONFIRMATION_LIMIT exits 5; nothing is staged for either.`,
 		Example: `  amalit user delete --yes                                   # your own account
   amalit user delete --user @old-handle --reason "GDPR erasure request" --yes`,
 		Args: cobra.NoArgs,
@@ -94,7 +99,7 @@ reason when the server refused it).`,
 			}
 			resp, err := gen.DeleteUser(cmd.Context(), client, reasonArg, refArg)
 			if err != nil {
-				return cmdutil.ConfirmableActError(err, deletingWhat, "Nothing is deleted until you complete it.", api.MapErrorKeepingCode)
+				return cmdutil.ConfirmableActError(err, deletingWhat, "Nothing is deleted until you complete it.", keepCodeIfWholeAnswer)
 			}
 			if resp == nil || !resp.DeleteUser {
 				return exitcode.Newf(exitcode.Error, "server did not confirm the deletion")
@@ -122,4 +127,15 @@ reason when the server refused it).`,
 // account, so it must be refused here rather than sent as a named deletion.
 func blankAsServerTrims(ref string) bool {
 	return strings.TrimFunc(ref, func(r rune) bool { return unicode.IsSpace(r) || r == '\uFEFF' }) == ""
+}
+
+// keepCodeIfWholeAnswer maps err and keeps the server's code for --json's serverCode only when every error of the answer
+// carries that one code (SOLE_ORG_OWNER, FORBIDDEN, ...). A code that rides beside a generic error proves nothing about
+// what the server did, and "the write may have been applied" would contradict a "do not retry" code (cli#4354).
+func keepCodeIfWholeAnswer(err error) error {
+	// A non-200 envelope is one HTTP refusal, not a mixed GraphQL answer: it keeps its code as before.
+	if code := api.ServerCodeOf(err); code != "" && (api.OnlyErrorCodes(err, code) || api.FromNon200Envelope(err)) {
+		return api.MapErrorKeepingCode(err)
+	}
+	return api.MapError(err)
 }

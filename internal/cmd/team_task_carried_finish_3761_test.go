@@ -67,10 +67,8 @@ func carriedRead3761(words *string, by string) string {
 func ops3761(calls *[]attnCall) []string {
 	var ops []string
 	for _, c := range *calls {
-		switch c.Op {
-		case "TeamAppIdentity":
-			// The scope line's decorating read; not part of the finish.
-		default:
+		// TeamAppIdentity is the scope line's decorating read, not part of the finish.
+		if c.Op != "TeamAppIdentity" {
 			ops = append(ops, c.Op)
 		}
 	}
@@ -158,7 +156,7 @@ func TestTaskFinishCarriedJSONShowsTheWordsAndTheCarrier3761(t *testing.T) {
 // Missing or blank words are refused before any request: an empty quotation is no quotation (the server refuses it
 // too, but only after a round trip, and as the same TASK_NOT_ASSIGNEE it gives a stranger).
 func TestTaskFinishCarriedWordsBlankIsRefusedBeforeAnyRequest3761(t *testing.T) {
-	for name, words := range map[string]string{"empty": "", "spaces": "   ", "newlines and tabs": " \n\t\r\n "} {
+	for name, words := range map[string]string{"empty": "", "spaces": "   ", "newlines and tabs": " \n\t\r\n ", "a byte order mark": "\ufeff", "no-break and em spaces": "\u00a0\u2003", "line separators": "\u2028\u2029"} {
 		t.Run(name, func(t *testing.T) {
 			calls, _, err := runTeamTask(t, taskResponses(), "team", "task", "finish", "task1", "--outcome", "succeeded", "--carried-words", words)
 			if err == nil || exitCodeFor(err) != 2 {
@@ -176,8 +174,8 @@ func TestTaskFinishCarriedWordsBlankIsRefusedBeforeAnyRequest3761(t *testing.T) 
 	}
 }
 
-// Findings ride another document; a carried finish that also carries findings is not offered, and says so before
-// anything is sent.
+// Findings go through their own operation (AgentTaskFinishWithFindings), which has no carriedWords input; a carried
+// finish that also carries findings is not offered, and says so before anything is sent.
 func TestTaskFinishCarriedWordsCannotCarryFindingsYet3761(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "f.json")
 	if err := os.WriteFile(file, []byte(`[{"severity":"P3","text":"x"}]`), 0o600); err != nil {
@@ -218,11 +216,10 @@ func TestTaskFinishCarriedRefusalsKeepTheirCodes3761(t *testing.T) {
 		exit          int
 		args          []string
 	}{
-		"a task assigned to a worker":  {"TASK_NOT_ASSIGNEE", "Only the assignee may finish this task", 8, []string{"--carried-words", "ok"}},
-		"a blocked task":               {"TASK_BLOCKED", "The task is blocked by 1 open task", 5, []string{"--carried-words", "ok"}},
-		"the assignee giving words":    {"BAD_USER_INPUT", "carriedWords is refused from the assignee", 2, []string{"--carried-words", "ok"}},
-		"no words, not the assignee":   {"TASK_NOT_ASSIGNEE", "Only the assignee may finish this task", 8, nil},
-		"a task of another App (same)": {"TASK_NOT_ASSIGNEE", "Only the assignee may finish this task", 8, []string{"--carried-words", "ok"}},
+		"a task assigned to a worker": {"TASK_NOT_ASSIGNEE", "Only the assignee may finish this task", 8, []string{"--carried-words", "ok"}},
+		"a blocked task":              {"TASK_BLOCKED", "The task is blocked by 1 open task", 5, []string{"--carried-words", "ok"}},
+		"the assignee giving words":   {"BAD_USER_INPUT", "carriedWords is refused from the assignee", 2, []string{"--carried-words", "ok"}},
+		"no words, not the assignee":  {"TASK_NOT_ASSIGNEE", "Only the assignee may finish this task", 8, nil},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := taskResponses()
@@ -236,8 +233,9 @@ func TestTaskFinishCarriedRefusalsKeepTheirCodes3761(t *testing.T) {
 			if !strings.Contains(err.Error(), tc.code) {
 				t.Errorf("the server's code was lost: %v", err)
 			}
-			if tc.code == "TASK_NOT_ASSIGNEE" && !strings.Contains(err.Error(), "--carried-words") {
-				t.Errorf("the refusal does not name the carried finish as the way through: %v", err)
+			// The way through is named to a finish that did not use it, and only to that one (#4251).
+			if tc.code == "TASK_NOT_ASSIGNEE" && strings.Contains(err.Error(), "--carried-words") != (tc.args == nil) {
+				t.Errorf("the hint to --carried-words is wrong for args %v: %v", tc.args, err)
 			}
 		})
 	}
@@ -255,6 +253,9 @@ func TestTaskFinishCarriedAgainstAnOlderServerFailsClearly3761(t *testing.T) {
 				t.Fatalf("want a usage refusal (exit 2), got %v", err)
 			}
 			for _, want := range []string{"carried", "2026-12-15", "nothing was finished"} {
+				if name == "field concealed" && want == "carried" {
+					want = "--carried-words"
+				}
 				if !strings.Contains(err.Error(), want) {
 					t.Errorf("the refusal lacks %q: %v", want, err)
 				}
@@ -265,6 +266,13 @@ func TestTaskFinishCarriedAgainstAnOlderServerFailsClearly3761(t *testing.T) {
 				t.Errorf("an ordinary finish against that server: %v\n%s", err, out)
 			}
 		})
+	}
+	// The concealed answer names no input, so the refusal must not claim the server is old (#4251).
+	rc := taskResponses()
+	rc["AgentTaskFinishCarried"] = oldFinishConcealed3761
+	_, _, cerr := runTeamTask(t, rc, "team", "task", "finish", "task1", "--outcome", "succeeded", "--carried-words", "ok")
+	if cerr == nil || strings.Contains(cerr.Error(), "does not support") || !strings.Contains(cerr.Error(), "without naming it") {
+		t.Errorf("the concealed refusal claims more than it knows: %v", cerr)
 	}
 	// A different refusal of the carried operation is not read as an old server.
 	r := taskResponses()
@@ -354,6 +362,57 @@ func TestTaskGetAgainstAnOlderServerStillReads3761(t *testing.T) {
 	_, _, err = runTeamTask(t, r, "team", "task", "get", "task1")
 	if err == nil || exitCodeFor(err) != 8 {
 		t.Errorf("a real refusal of the narrow read was swallowed: %v", err)
+	}
+}
+
+// The words are the person's, so a receipt and a read must neutralise what a terminal would act on (ESC, CSI, a
+// huge quotation) and cope with a carrier the server did not name; --json keeps the words exactly (#4251).
+func TestCarriedWordsAreTerminalSafeOnTheReceiptAndTheRead4251(t *testing.T) {
+	evil := "ok\x1b[31mred\x1b]0;title\x07 " + strings.Repeat("x", 30000)
+	for name, by := range map[string]string{"carrier with no name": `{"id":"wkr9","kind":"WORKER","name":null,"urn":null}`, "no carrier": `null`} {
+		t.Run(name, func(t *testing.T) {
+			r := taskResponses()
+			r["AgentTaskGet"] = `{"data":{"agentTask":` + finishedTaskFieldsJSON + `}}`
+			r["AgentTaskCarried"] = carriedRead3761(&evil, by)
+			_, out, err := runTeamTask(t, r, "team", "task", "get", "task1")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.ContainsAny(out, "\x1b\x07") {
+				t.Errorf("a control character reached the terminal:\n%q", out[:200])
+			}
+			if len(out) > 25000 {
+				t.Errorf("the quotation was not bounded: %d bytes", len(out))
+			}
+			if !strings.Contains(out, "carried by") {
+				t.Errorf("no carried line:\n%.300s", out)
+			}
+		})
+	}
+	r := taskResponses()
+	r["AgentTaskGet"] = `{"data":{"agentTask":` + finishedTaskFieldsJSON + `}}`
+	r["AgentTaskCarried"] = carriedRead3761(&evil, carriedParty3761)
+	_, jout, err := runTeamTask(t, r, "team", "task", "get", "task1", "--json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var env struct {
+		Result struct {
+			CarriedWords string `json:"carriedWords"`
+		} `json:"result"`
+	}
+	if err := json.Unmarshal([]byte(jout), &env); err != nil || env.Result.CarriedWords != evil {
+		t.Errorf("--json did not keep the words exactly: %v", err)
+	}
+}
+
+// What the server does not call blank is sent as given: U+0085 is white space to Go and not to JavaScript's trim.
+func TestTaskFinishCarriedWordsOnlyServerBlankIsRefused4251(t *testing.T) {
+	r := taskResponses()
+	r["AgentTaskFinishCarried"] = `{"data":{"finishAgentTask":` + carriedFinish3761(t) + `}}`
+	calls, _, err := runTeamTask(t, r, "team", "task", "finish", "task1", "--outcome", "succeeded", "--carried-words", "\u0085")
+	if err != nil || !hasOp3761(calls, "AgentTaskFinishCarried") {
+		t.Fatalf("a word the server does not call blank was refused: %v", err)
 	}
 }
 

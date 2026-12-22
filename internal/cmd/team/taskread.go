@@ -270,7 +270,9 @@ original values.`,
 // readCarried adds the carried words and the carrier to a finished task's result (cli#3761). They are read on their
 // own, only for a task that has a result, so the fields the shared task read asks for do not change and a server
 // without them still serves every task command: its refusal of this read, by validation, means no task of it has
-// been finished by a carrier, and the result reads as it always did. Any other refusal is the read's failure.
+// been finished by a carrier, and the result reads as it always did. Any other refusal is the read's failure: this is a
+// second request for every finished task, so a transient refusal of it fails the whole `task get`, as a failed second
+// page would; the words are not worth a silent gap in a record that may rest on them (#4251).
 func readCarried(ctx context.Context, client graphql.Client, taskID string, result *taskResultDTO) error {
 	resp, err := gen.AgentTaskCarried(ctx, client, taskID)
 	if err != nil {

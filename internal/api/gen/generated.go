@@ -16,7 +16,9 @@ type AcceptInvitationResponse struct {
 	// NOT_FOUND for an unknown slug, an id supplied as the slug, or a revoked-by-removal
 	// invitation; UNAUTHENTICATED when signed out; BAD_USER_INPUT for an expired invitation or
 	// one whose issuer lost the authority to invite; CONFLICT when the invitation has reached
-	// its maximum uses or the caller already accepted it. A refusal changes nothing.
+	// its maximum uses or the caller already accepted it; FORBIDDEN when the caller issued the invitation
+	// and holds the platform ADMIN or OWNER role as their only claim on the organization (no live ADMIN or OWNER
+	// membership), which never lets them in or raises their role (hrn:node:hadronmemory.com:specs:cor:acl:010:01). A refusal changes nothing.
 	AcceptInvitation bool `json:"acceptInvitation"`
 }
 
@@ -71,7 +73,7 @@ var AllAccessSource = []AccessSource{
 // AccountLoginsAccountLoginsAccountLoginPage includes the requested fields of the GraphQL type AccountLoginPage.
 // The GraphQL type's documentation follows.
 //
-// #6688 (V94, Proposed) — one page of an App's account logins, in label, host, family order.
+// #6688 (Proposed) — one page of an App's account logins, in label, host, family order.
 type AccountLoginsAccountLoginsAccountLoginPage struct {
 	// All the App's logins, not just this page.
 	Total   int  `json:"total"`
@@ -151,7 +153,7 @@ func (v *AccountLoginsAccountLoginsAccountLoginPageItemsAccountLogin) GetWarned6
 
 // AccountLoginsResponse is returned by AccountLogins on success.
 type AccountLoginsResponse struct {
-	// #6688 (V94, Proposed) — the App's stored account logins, paged by cursor (first: default 20, 0 counts only, over 200 served as 200; after: the previous page's nextCursor). Whoever manages the App, as for removeAccountLogin: a participant who may not manage it gets HOST_ASSIGNMENT_NOT_PERMITTED, a stranger APP_NOT_FOUND, an App key is refused. A manager of a full App reads it to name a login to remove.
+	// #6688 (Proposed) — the App's stored account logins, paged by cursor (first: default 20, 0 counts only, over 200 served as 200; after: the previous page's nextCursor). Whoever manages the App, as for removeAccountLogin: a participant who may not manage it gets HOST_ASSIGNMENT_NOT_PERMITTED, a stranger APP_NOT_FOUND, an App key is refused. A manager of a full App reads it to name a login to remove.
 	AccountLogins *AccountLoginsAccountLoginsAccountLoginPage `json:"accountLogins"`
 }
 
@@ -1271,7 +1273,7 @@ func (v *ActInstructionInput) GetKind() ActInstructionKind { return v.Kind }
 // GetRef returns ActInstructionInput.Ref, and is useful for accessing the field via an interface.
 func (v *ActInstructionInput) GetRef() string { return v.Ref }
 
-// Instruction claim for one act, recorded rather than verified for authorship, recency or reuse; the holder answers for the claim (hrn:node:hadronmemory.com:specs:cor:dmo:050:12, ruling 0096).
+// Instruction claim for one act, recorded rather than verified for authorship, recency or reuse; the holder answers for the claim (hrn:node:hadronmemory.com:specs:cor:dmo:050:12).
 type ActInstructionKind string
 
 const (
@@ -2054,7 +2056,7 @@ func (v *AddOrgMemberAddOrgMemberUser) __premarshalJSON() (*__premarshalAddOrgMe
 
 // AddOrgMemberResponse is returned by AddOrgMember on success.
 type AddOrgMemberResponse struct {
-	// orgRef and userRef accept what their argument descriptions list: an id, a slug or URN, and for a user also an email or handle. A user who is already a live member is refused with CONFLICT.
+	// orgRef and userRef accept what their argument descriptions list: an id, a slug or URN, and for a user also an email or handle. A user who is already a live member is refused with CONFLICT. A caller whose only claim on the organization is the platform ADMIN or OWNER role may add others but not themselves: adding themselves is refused FORBIDDEN, whatever the role (hrn:node:hadronmemory.com:specs:cor:acl:010:01).
 	//
 	// Passkey confirmation (#6560, hrn:node:hadronmemory.com:specs:cor:aut:040): where passkey signing and registration
 	// are both on, adding a member with role OWNER is never done in the call. A person acting as themselves is refused PASSKEY_CONFIRMATION_REQUIRED
@@ -2270,7 +2272,7 @@ func (v *AdjustCreditsResponse) GetAdjustCredits() *AdjustCreditsAdjustCreditsCr
 // AdvanceChannelReadStateAdvanceChannelReadState includes the requested fields of the GraphQL type ChannelReadState.
 // The GraphQL type's documentation follows.
 //
-// Spec 049 Phase 7 — where an attendee is up to on a Channel (D-2026-09-13-009).
+// Spec 049 Phase 7 — where an attendee is up to on a Channel.
 // Outside the register; keyed on the ATTENDEE (a Worker, or an Agent in an
 // App); advances are monotonic. Mute is session state, never here.
 type AdvanceChannelReadStateAdvanceChannelReadState struct {
@@ -2343,7 +2345,7 @@ type AgentFields struct {
 	// OR when the caller may not see it (only a caller who may read the Agent's system memory): null is not proof that no pointer exists.
 	BootPromptRef *string `json:"bootPromptRef"`
 	// #2045 — whether the pointer's target is deleted (soft or hard): true / false, and null when no pointer is set
-	// or the caller may not see it. Same gate as bootPromptRef. Nothing is served from a deleted target (R27).
+	// or the caller may not see it. Same gate as bootPromptRef. Nothing is served from a deleted target.
 	BootPromptTargetDeleted *bool   `json:"bootPromptTargetDeleted"`
 	AiProvider              *string `json:"aiProvider"`
 	AiModel                 *string `json:"aiModel"`
@@ -3110,7 +3112,7 @@ func (v *AgentRevisionsResponse) GetAgentRevisions() *AgentRevisionsAgentRevisio
 // AgentScheduleFields includes the GraphQL fields of AgentSchedule requested by the fragment AgentScheduleFields.
 // The GraphQL type's documentation follows.
 //
-// Recurring trigger (cor:agt:010, D-2026-07-04-E).
+// Recurring trigger (hrn:node:hadronmemory.com:specs:cor:agt:010).
 type AgentScheduleFields struct {
 	Id             string  `json:"id"`
 	OrganizationId string  `json:"organizationId"`
@@ -3242,7 +3244,7 @@ func (v *AgentSchedulesAgentSchedulesAgentSchedulesPage) GetItems() []*AgentSche
 // AgentSchedulesAgentSchedulesAgentSchedulesPageItemsAgentSchedule includes the requested fields of the GraphQL type AgentSchedule.
 // The GraphQL type's documentation follows.
 //
-// Recurring trigger (cor:agt:010, D-2026-07-04-E).
+// Recurring trigger (hrn:node:hadronmemory.com:specs:cor:agt:010).
 type AgentSchedulesAgentSchedulesAgentSchedulesPageItemsAgentSchedule struct {
 	AgentScheduleFields `json:"-"`
 }
@@ -6088,7 +6090,7 @@ func (v *AgentTaskCancelInstructedCancelAgentTask) __premarshalJSON() (*__premar
 type AgentTaskCancelInstructedResponse struct {
 	// #1705 — cancel a pending, started or backlog task: its owner, a worker the owner reports
 	// to, directly or up the reportsTo chain, or whoever manages the App (hrn:node:hadronmemory.com:specs:cor:agt:050:09; a backlog task directly,
-	// Holger team chat #8150). Refusals:
+	// team chat #8150). Refusals:
 	// TASK_NOT_FOUND, TASK_NOT_OWNER, TASK_ENDED, SESSION_NOT_BOUND, APP_UNINSTALLED.
 	// #2607 (experiment): a cancel that leaves pending or started children
 	// succeeds with the warning task.cancel.open-children in
@@ -6106,7 +6108,7 @@ func (v *AgentTaskCancelInstructedResponse) GetCancelAgentTask() *AgentTaskCance
 type AgentTaskCancelResponse struct {
 	// #1705 — cancel a pending, started or backlog task: its owner, a worker the owner reports
 	// to, directly or up the reportsTo chain, or whoever manages the App (hrn:node:hadronmemory.com:specs:cor:agt:050:09; a backlog task directly,
-	// Holger team chat #8150). Refusals:
+	// team chat #8150). Refusals:
 	// TASK_NOT_FOUND, TASK_NOT_OWNER, TASK_ENDED, SESSION_NOT_BOUND, APP_UNINSTALLED.
 	// #2607 (experiment): a cancel that leaves pending or started children
 	// succeeds with the warning task.cancel.open-children in
@@ -7337,7 +7339,7 @@ type AgentTaskCreateBatchResponse struct {
 	// match attempt in list order; failure marks that task, not a call refusal. Different workers and all-or-none
 	// matching are not requested.
 	// A match item blocked after all links refuses the whole call as BAD_USER_INPUT with its position, before any commit or attempt.
-	// #2653 (hrn:node:hadronmemory.com:specs:cor:agt:050:06, creating several at once; ruling 0011 A): create 1 to 25
+	// #2653 (hrn:node:hadronmemory.com:specs:cor:agt:050:06, creating several at once): create 1 to 25
 	// tasks in the App appRef, all or none, in one transaction. Each task is judged exactly as createAgentTask judges it
 	// alone (the same gates, owner rules, refusals and warnings); the first refusal refuses the whole call, creates and
 	// records nothing, and carries extensions.position, the 1-based position of the task that caused it (tasks are
@@ -7352,7 +7354,7 @@ type AgentTaskCreateBatchResponse struct {
 	// records; all launches run only after the commit, and each task's warnings are filed under
 	// "<response key>.<position>". The result is every task, in list order. Not idempotent: nothing is deduplicated, so a
 	// caller that lost the answer lists the App's tasks before trying again.
-	// With distinctAssignees:true (hrn:node:hadronmemory.com:specs:cor:agt:050:06, ruling 0084 A), each task whose match is true is matched
+	// With distinctAssignees:true (hrn:node:hadronmemory.com:specs:cor:agt:050:06), each task whose match is true is matched
 	// inside the same transaction, in list order, excluding every explicitly named worker in this call and every
 	// worker already matched. Each task keeps its own requirements; there is no global search or backtracking.
 	// After the normal create and blocker checks, any failed match refuses the whole call as TASK_MATCH_FAILED,
@@ -7376,7 +7378,7 @@ func (v *AgentTaskCreateBatchResponse) GetCreateAgentTasks() []*AgentTaskCreateB
 // workers acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
 type AgentTaskCreateCreateAgentTask struct {
 	AgentTaskFields `json:"-"`
-	// #3816 (V21-V23, hrn:node:hadronmemory.com:specs:cor:agt:050:01): the candidates a failed match skipped, each with EVERY reason it
+	// #3816 (hrn:node:hadronmemory.com:specs:cor:agt:050:01): the candidates a failed match skipped, each with EVERY reason it
 	// was skipped, in the enum's declared order. Returned only in the createAgentTask(match: true) answer; never stored, so any
 	// later read is null (as is a match that assigned, and a create without match: true).
 	MatchSkipped []*AgentTaskCreateCreateAgentTaskMatchSkippedAgentTaskSkippedCandidate `json:"matchSkipped"`
@@ -7731,7 +7733,7 @@ func (v *AgentTaskCreateCreateAgentTaskMatchSkippedAgentTaskSkippedCandidate) Ge
 // workers acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
 type AgentTaskCreateInstructedCreateAgentTask struct {
 	AgentTaskFields `json:"-"`
-	// #3816 (V21-V23, hrn:node:hadronmemory.com:specs:cor:agt:050:01): the candidates a failed match skipped, each with EVERY reason it
+	// #3816 (hrn:node:hadronmemory.com:specs:cor:agt:050:01): the candidates a failed match skipped, each with EVERY reason it
 	// was skipped, in the enum's declared order. Returned only in the createAgentTask(match: true) answer; never stored, so any
 	// later read is null (as is a match that assigned, and a create without match: true).
 	MatchSkipped []*AgentTaskCreateInstructedCreateAgentTaskMatchSkippedAgentTaskSkippedCandidate `json:"matchSkipped"`
@@ -8135,7 +8137,7 @@ type AgentTaskCreateInstructedResponse struct {
 	// a client must tolerate unknown codes. Since #4793 task.create.no-source is no longer raised; it stays on the list so history recorded with it still reads. `text` is
 	// fixed per code. `register` appears only for a caller that has an Agent:
 	// { state: mapped (taskLoc, taskUrn) | unmapped | unresolved | withheld }.
-	// #3491 (ruling 0176): the first three are given only when the caller may read every
+	// #3491: the first three are given only when the caller may read every
 	// system memory on the chains looked up (the Team Agent's and the caller's own Agent's),
 	// as for every action answer (hrn:node:hadronmemory.com:specs:cor:agt:110:03);
 	// otherwise, or when the lookup fails or runs out of time, it is { state: withheld },
@@ -8182,7 +8184,7 @@ type AgentTaskCreateResponse struct {
 	// a client must tolerate unknown codes. Since #4793 task.create.no-source is no longer raised; it stays on the list so history recorded with it still reads. `text` is
 	// fixed per code. `register` appears only for a caller that has an Agent:
 	// { state: mapped (taskLoc, taskUrn) | unmapped | unresolved | withheld }.
-	// #3491 (ruling 0176): the first three are given only when the caller may read every
+	// #3491: the first three are given only when the caller may read every
 	// system memory on the chains looked up (the Team Agent's and the caller's own Agent's),
 	// as for every action answer (hrn:node:hadronmemory.com:specs:cor:agt:110:03);
 	// otherwise, or when the lookup fails or runs out of time, it is { state: withheld },
@@ -10329,7 +10331,7 @@ type AgentTaskFinishCarriedResponse struct {
 	// case). Judged at the assigned head of the seat, not the current frozen head of the build task, after the assignee and status
 	// checks and before any write or event: the task stays started. Rule: the team memory
 	// coordination:pr-finishing (Finishing a review seat).
-	// #3672 (hrn:node:hadronmemory.com:specs:cor:agt:050:08 exception, ruling 0241): a CARRIED finish. A worker of the
+	// #3672 (hrn:node:hadronmemory.com:specs:cor:agt:050:08 exception): a CARRIED finish. A worker of the
 	// task's App that is not its assignee may finish a task assigned to a PERSON by quoting that person's words in
 	// result.carriedWords; the task keeps the words and the carrying worker (AgentTaskResult.carriedWords, carriedBy).
 	// A pending task is started and finished in that one act, both events naming the carrier
@@ -10681,7 +10683,7 @@ type AgentTaskFinishResponse struct {
 	// case). Judged at the assigned head of the seat, not the current frozen head of the build task, after the assignee and status
 	// checks and before any write or event: the task stays started. Rule: the team memory
 	// coordination:pr-finishing (Finishing a review seat).
-	// #3672 (hrn:node:hadronmemory.com:specs:cor:agt:050:08 exception, ruling 0241): a CARRIED finish. A worker of the
+	// #3672 (hrn:node:hadronmemory.com:specs:cor:agt:050:08 exception): a CARRIED finish. A worker of the
 	// task's App that is not its assignee may finish a task assigned to a PERSON by quoting that person's words in
 	// result.carriedWords; the task keeps the words and the carrying worker (AgentTaskResult.carriedWords, carriedBy).
 	// A pending task is started and finished in that one act, both events naming the carrier
@@ -11202,7 +11204,7 @@ type AgentTaskFinishWithFindingsResponse struct {
 	// case). Judged at the assigned head of the seat, not the current frozen head of the build task, after the assignee and status
 	// checks and before any write or event: the task stays started. Rule: the team memory
 	// coordination:pr-finishing (Finishing a review seat).
-	// #3672 (hrn:node:hadronmemory.com:specs:cor:agt:050:08 exception, ruling 0241): a CARRIED finish. A worker of the
+	// #3672 (hrn:node:hadronmemory.com:specs:cor:agt:050:08 exception): a CARRIED finish. A worker of the
 	// task's App that is not its assignee may finish a task assigned to a PERSON by quoting that person's words in
 	// result.carriedWords; the task keeps the words and the carrying worker (AgentTaskResult.carriedWords, carriedBy).
 	// A pending task is started and finished in that one act, both events naming the carrier
@@ -11237,7 +11239,7 @@ type AgentTaskGetAgentTask struct {
 	// copied outcome is outside the team's outcome set or the task is a review seat with no verdict at its head. A
 	// cancelled child blocks it for good; clearing the flag returns the task to a finish by hand. False unless set.
 	FinishWithChild bool `json:"finishWithChild"`
-	// #4856 (Holger's ruling (a), 2026-11-30; refines hrn:node:hadronmemory.com:specs:cor:agt:050:08 and
+	// #4856 (refines hrn:node:hadronmemory.com:specs:cor:agt:050:08 and
 	// hrn:node:hadronmemory.com:specs:cor:agt:050:02): the end conditions the task's owner states for it, in the order of
 	// TaskEndCondition. While one does not hold, finishing the task is refused TASK_END_CONDITION_UNMET (judged after the
 	// assignee, ended and started checks, before any write; extensions.conditions lists the unmet stated conditions and
@@ -12912,7 +12914,7 @@ type AgentTaskGetNoWaitingAgentTask struct {
 	// copied outcome is outside the team's outcome set or the task is a review seat with no verdict at its head. A
 	// cancelled child blocks it for good; clearing the flag returns the task to a finish by hand. False unless set.
 	FinishWithChild bool `json:"finishWithChild"`
-	// #4856 (Holger's ruling (a), 2026-11-30; refines hrn:node:hadronmemory.com:specs:cor:agt:050:08 and
+	// #4856 (refines hrn:node:hadronmemory.com:specs:cor:agt:050:08 and
 	// hrn:node:hadronmemory.com:specs:cor:agt:050:02): the end conditions the task's owner states for it, in the order of
 	// TaskEndCondition. While one does not hold, finishing the task is refused TASK_END_CONDITION_UNMET (judged after the
 	// assignee, ended and started checks, before any write; extensions.conditions lists the unmet stated conditions and
@@ -18999,10 +19001,10 @@ func (v *AgentTaskMatchPreviewResponse) GetPreviewAgentTaskMatch() *AgentTaskMat
 	return v.PreviewAgentTaskMatch
 }
 
-// Why a failed match skipped a candidate (#3816, V21). Closed and additive: values are added, never renamed.
+// Why a failed match skipped a candidate (#3816). Closed and additive: values are added, never renamed.
 // FAMILY_UNAVAILABLE: none of the worker's families that the task allows is available in the App (all of its families, when the task allows none of them).
-// STOP_SIGNAL names a matcher condition V21 lacked. There is no value for a bound, quiet worker: hadron-server#3815 removes that exclusion.
-// NO_LONGER_FREE (#3855, V59) is a candidate the snapshot found free that the final assignment check refused; it carries no other value.
+// STOP_SIGNAL names a matcher condition the earlier list lacked. There is no value for a bound, quiet worker: hadron-server#3815 removes that exclusion.
+// NO_LONGER_FREE (#3855) is a candidate the snapshot found free that the final assignment check refused; it carries no other value.
 // TAKEN_IN_BATCH (#6431) appears only in previewAgentTaskMatch with distinctAssignees: another task of the same call has the worker.
 type AgentTaskMatchSkipReason string
 
@@ -22137,8 +22139,10 @@ type AgentTaskRejectResponse struct {
 	// the matcher (hrn:node:hadronmemory.com:specs:cor:agt:050:02). The optional reason text is trimmed and limited to
 	// 2,000 characters; it stays on the task. The event carries only the code. Worker owner, creator and root owner
 	// recipients are woken once except the rejecting worker; people read the event and task. Unknown tasks, other assignees and ended tasks are
-	// refused with TASK_NOT_FOUND, TASK_NOT_ASSIGNEE and TASK_ENDED respectively. A task whose ancestry is a cycle, or more than
-	// 32 ancestors deep (legacy or corrupted data), is refused with TASK_ANCESTRY_INVALID; nothing changes on that refusal.
+	// refused with TASK_NOT_FOUND, TASK_NOT_ASSIGNEE and TASK_ENDED respectively. A task whose chain of parent tasks
+	// loops back to itself, is more than 32 levels deep, or names a parent that no longer exists is refused with
+	// TASK_ANCESTRY_INVALID; nothing changes on that refusal. The parent links then need repair by an App admin before the
+	// task can be rejected.
 	RejectAgentTask *AgentTaskRejectRejectAgentTask `json:"rejectAgentTask"`
 }
 
@@ -22505,7 +22509,7 @@ func (v *AgentTaskReleaseInstructedReleaseAgentTaskExternalIdAgentTask) __premar
 
 // AgentTaskReleaseInstructedResponse is returned by AgentTaskReleaseInstructed on success.
 type AgentTaskReleaseInstructedResponse struct {
-	// #4084 (hrn:node:hadronmemory.com:specs:cor:agt:120:02; who may release is Proposed, V87) — give a task's outside item
+	// #4084 (hrn:node:hadronmemory.com:specs:cor:agt:120:02; who may release is Proposed) — give a task's outside item
 	// back: clear its externalId so the next create naming it claims it. Whoever may cancel the task may release it
 	// (hrn:node:hadronmemory.com:specs:cor:agt:050:09), in any status; the assignee alone may not. Refused like a cancel:
 	// TASK_NOT_FOUND (a task you cannot read reads as absent), TASK_NOT_OWNER, APP_UNINSTALLED; then
@@ -22878,7 +22882,7 @@ func (v *AgentTaskReleaseReleaseAgentTaskExternalIdAgentTask) __premarshalJSON()
 
 // AgentTaskReleaseResponse is returned by AgentTaskRelease on success.
 type AgentTaskReleaseResponse struct {
-	// #4084 (hrn:node:hadronmemory.com:specs:cor:agt:120:02; who may release is Proposed, V87) — give a task's outside item
+	// #4084 (hrn:node:hadronmemory.com:specs:cor:agt:120:02; who may release is Proposed) — give a task's outside item
 	// back: clear its externalId so the next create naming it claims it. Whoever may cancel the task may release it
 	// (hrn:node:hadronmemory.com:specs:cor:agt:050:09), in any status; the assignee alone may not. Refused like a cancel:
 	// TASK_NOT_FOUND (a task you cannot read reads as absent), TASK_NOT_OWNER, APP_UNINSTALLED; then
@@ -25776,7 +25780,7 @@ type AgentTaskUpdateInstructedResponse struct {
 	// #2645 — edit descriptive fields using assignment authority (Proposed Editing rule,
 	// hrn:node:hadronmemory.com:specs:cor:agt:050:09). Owner, reporting-chain coordinator or App manager;
 	// an assignee alone may write only properties (hrn:node:hadronmemory.com:specs:cor:agt:050:28) and references
-	// (#3441, ruling 0233); any other field it names refuses the whole call TASK_NOT_OWNER. Never an App key. Ended tasks refuse TASK_ENDED. Omitted fields stay unchanged;
+	// (#3441); any other field it names refuses the whole call TASK_NOT_OWNER. Never an App key. Ended tasks refuse TASK_ENDED. Omitted fields stay unchanged;
 	// empty optional fields clear, tags/requirements replace whole. An edit is not progress and clears no wake.
 	// Source is fixed. Event carries changed field names only (hrn:node:hadronmemory.com:specs:cor:agt:050:11).
 	// #3323: the App-manager arm also admits the manager's held worker on an instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12), recorded as one app.manager-act event, ids only.
@@ -26139,7 +26143,7 @@ type AgentTaskUpdateResponse struct {
 	// #2645 — edit descriptive fields using assignment authority (Proposed Editing rule,
 	// hrn:node:hadronmemory.com:specs:cor:agt:050:09). Owner, reporting-chain coordinator or App manager;
 	// an assignee alone may write only properties (hrn:node:hadronmemory.com:specs:cor:agt:050:28) and references
-	// (#3441, ruling 0233); any other field it names refuses the whole call TASK_NOT_OWNER. Never an App key. Ended tasks refuse TASK_ENDED. Omitted fields stay unchanged;
+	// (#3441); any other field it names refuses the whole call TASK_NOT_OWNER. Never an App key. Ended tasks refuse TASK_ENDED. Omitted fields stay unchanged;
 	// empty optional fields clear, tags/requirements replace whole. An edit is not progress and clears no wake.
 	// Source is fixed. Event carries changed field names only (hrn:node:hadronmemory.com:specs:cor:agt:050:11).
 	// #3323: the App-manager arm also admits the manager's held worker on an instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12), recorded as one app.manager-act event, ids only.
@@ -28110,7 +28114,7 @@ func (v *AgentWebhookCredentialFields) GetWebhook() *AgentWebhookCredentialField
 // AgentWebhookCredentialFieldsWebhookAgentWebhook includes the requested fields of the GraphQL type AgentWebhook.
 // The GraphQL type's documentation follows.
 //
-// Webhook trigger (D-2026-05-02). The secret is NEVER exposed here — the URL is returned once at create/rotate.
+// Webhook trigger. The secret is NEVER exposed here — the URL is returned once at create/rotate.
 type AgentWebhookCredentialFieldsWebhookAgentWebhook struct {
 	AgentWebhookFields `json:"-"`
 }
@@ -28295,7 +28299,7 @@ func (v *AgentWebhookCredentialFieldsWebhookAgentWebhook) __premarshalJSON() (*_
 // AgentWebhookFields includes the GraphQL fields of AgentWebhook requested by the fragment AgentWebhookFields.
 // The GraphQL type's documentation follows.
 //
-// Webhook trigger (D-2026-05-02). The secret is NEVER exposed here — the URL is returned once at create/rotate.
+// Webhook trigger. The secret is NEVER exposed here — the URL is returned once at create/rotate.
 type AgentWebhookFields struct {
 	Id             string           `json:"id"`
 	OrganizationId string           `json:"organizationId"`
@@ -28386,7 +28390,7 @@ func (v *AgentWebhooksAgentWebhooksAgentWebhooksPage) GetItems() []*AgentWebhook
 // AgentWebhooksAgentWebhooksAgentWebhooksPageItemsAgentWebhook includes the requested fields of the GraphQL type AgentWebhook.
 // The GraphQL type's documentation follows.
 //
-// Webhook trigger (D-2026-05-02). The secret is NEVER exposed here — the URL is returned once at create/rotate.
+// Webhook trigger. The secret is NEVER exposed here — the URL is returned once at create/rotate.
 type AgentWebhooksAgentWebhooksAgentWebhooksPageItemsAgentWebhook struct {
 	AgentWebhookFields `json:"-"`
 }
@@ -29802,7 +29806,7 @@ func (v *AiServiceConfigWithEndpointResponse) GetAiServiceConfig() *AiServiceCon
 type AiServiceConfigWithUrnAiServiceConfig struct {
 	AiServiceConfigEndpointFields `json:"-"`
 	// The config's URN, computed from its owner's current URN plus its name
-	// (hrn:node:hadronmemory.com:specs:cor:urn:010:01, V60-V63): hrn:aiconf:<org>:org:<name>,
+	// (hrn:node:hadronmemory.com:specs:cor:urn:010:01): hrn:aiconf:<org>:org:<name>,
 	// hrn:aiconf:<root>:app:<app-slug>:<name>, hrn:aiconf:<author-root>:agent:<agent-slug>:<name>,
 	// or hrn:aiconf:server:<name> for a HadronServer owner. Null for a name that cannot be a
 	// URN atom (a trailing '-' or '_'), for a stored name that is not lower-case canonical, and for a
@@ -30239,7 +30243,7 @@ func (v *AiServiceConfigsMaskedWithUrnAiServiceConfigsAiServiceConfigsPage) GetT
 type AiServiceConfigsMaskedWithUrnAiServiceConfigsAiServiceConfigsPageItemsAiServiceConfig struct {
 	AiServiceConfigStyleFields `json:"-"`
 	// The config's URN, computed from its owner's current URN plus its name
-	// (hrn:node:hadronmemory.com:specs:cor:urn:010:01, V60-V63): hrn:aiconf:<org>:org:<name>,
+	// (hrn:node:hadronmemory.com:specs:cor:urn:010:01): hrn:aiconf:<org>:org:<name>,
 	// hrn:aiconf:<root>:app:<app-slug>:<name>, hrn:aiconf:<author-root>:agent:<agent-slug>:<name>,
 	// or hrn:aiconf:server:<name> for a HadronServer owner. Null for a name that cannot be a
 	// URN atom (a trailing '-' or '_'), for a stored name that is not lower-case canonical, and for a
@@ -31838,7 +31842,7 @@ func (v *AnswerQuestionResponse) GetAnswerQuestion() *AnswerQuestionAnswerQuesti
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -31854,7 +31858,7 @@ type AppAgentEffectiveRosterApp struct {
 	//
 	// null means WITHHELD from this caller (#2089): an impersonated caller, or one who
 	// reaches a user-owned App only by an outer-object route. A current owner-role member
-	// of a user-owned App reads the roster as the owning user does (ruling 0260, #3765).
+	// of a user-owned App reads the roster as the owning user does (#3765).
 	// Never read null as no installed Agents.
 	AppAgents []*AppAgentEffectiveRosterAppAppAgentsAppAgent `json:"appAgents"`
 }
@@ -32039,7 +32043,7 @@ func (v *AppAgentEffectiveRosterResponse) GetApp() *AppAgentEffectiveRosterApp {
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -32055,7 +32059,7 @@ type AppAgentInstallationRosterApp struct {
 	//
 	// null means WITHHELD from this caller (#2089): an impersonated caller, or one who
 	// reaches a user-owned App only by an outer-object route. A current owner-role member
-	// of a user-owned App reads the roster as the owning user does (ruling 0260, #3765).
+	// of a user-owned App reads the roster as the owning user does (#3765).
 	// Never read null as no installed Agents.
 	AppAgents []*AppAgentInstallationRosterAppAppAgentsAppAgent `json:"appAgents"`
 }
@@ -32230,7 +32234,7 @@ func (v *AppAgentInstallationRosterResponse) GetApp() *AppAgentInstallationRoste
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -32325,7 +32329,7 @@ func (v *AppAgentRosterApp) __premarshalJSON() (*__premarshalAppAgentRosterApp, 
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -32346,7 +32350,7 @@ type AppAgentRosterData struct {
 	// installed Agent is withheld, every entry shares the App date, so order is by id.
 	//
 	// null means WITHHELD from this caller (#2089), never no Agents. A current owner-role member
-	// of a user-owned App reads the list as the owning user does (ruling 0260, #3765).
+	// of a user-owned App reads the list as the owning user does (#3765).
 	Agents []*AppAgentRosterDataAgentsAgent `json:"agents"`
 	// Agents installed in this App, by a physical row or derived from a direct
 	// import of a physically installed Agent (#2168). Derived installations do not
@@ -32355,7 +32359,7 @@ type AppAgentRosterData struct {
 	//
 	// null means WITHHELD from this caller (#2089): an impersonated caller, or one who
 	// reaches a user-owned App only by an outer-object route. A current owner-role member
-	// of a user-owned App reads the roster as the owning user does (ruling 0260, #3765).
+	// of a user-owned App reads the roster as the owning user does (#3765).
 	// Never read null as no installed Agents.
 	AppAgents []*AppAgentRosterDataAppAgentsAppAgent `json:"appAgents"`
 }
@@ -32435,7 +32439,7 @@ type AppAgentRosterDataAppAgentsAppAgent struct {
 	// OR when the caller may not see it (the App's participants only): null is not proof that no pointer exists.
 	BootPromptRef *string `json:"bootPromptRef"`
 	// #2045 — whether the pointer's target is deleted (soft or hard): true / false, and null when no pointer is set
-	// or the caller may not see it. Same gate as bootPromptRef. Nothing is served from a deleted target (R27).
+	// or the caller may not see it. Same gate as bootPromptRef. Nothing is served from a deleted target.
 	BootPromptTargetDeleted *bool `json:"bootPromptTargetDeleted"`
 }
 
@@ -32974,13 +32978,17 @@ func (v *AppKeysScopesHostUsesRows1595HostUsesPageHostKeyUsePage) GetHasMore() b
 // #1709 — one use of a host key (hrn:node:hadronmemory.com:specs:cor:agt:070:07).
 type AppKeysScopesHostUsesRows1595HostUsesPageHostKeyUsePageItemsHostKeyUse struct {
 	HostId string `json:"hostId"`
-	// register, collect, report, availability, read (also, #5810, a read of the App's tasks, events, roster, usage or grants, or a search; #5816, a read of its sessions: the sessions, sessionsPage and session queries), (#1969) session: a refused session write (updateSession, endSession), or (#4292) an endAgentlessSession, accepted or refused, or (#1981) issue: a refused issueHostOperation; checkpoint: registerContextResetRecovery with checkpoint input (including replay/refusal); (#5810) task_write: a task write the key was refused (createAgentTask, a task mutation, linkDefectToPullRequest), always with a refusedCode; (#5815) signing: a call of a signing write door (asking for or withdrawing a signature on a node, a grant or a selection), admitted or refused; a read of a signing request or its signature status is a read; the signing fields an operation selects (signature status, signing requests, a request's nodeUrn or signature) leave at most one read row for the whole operation, and none when a signing door of the same operation already recorded. (#5817) app_write: an App write the key was refused (updateApp), always with a refusedCode; (#5814) mcp: an MCP tool call by a host key (an App key that holds or held host:operate; any other key records nothing, and a failed write is logged and the call's answer stands), recorded by its outcome: an answered call leaves an mcp row (refusedCode null) only when no door of its own committed a row for it, admitted or refused; a refused call (including one the SDK refused for invalid arguments or an unknown tool) leaves an mcp row with its refusedCode unless a door committed a refusal for it, so a call whose door recorded an admitted use before the tool refused leaves two rows, the door's and the mcp refusal; an mcp row's count is always null.
+	// register, collect, report, availability, read (also, #5810, a read of the App's tasks, events, roster, usage or grants, or a search; #5816, a read of its sessions: the sessions, sessionsPage and session queries), (#1969) session: a refused session write (updateSession, endSession), or (#4292) an endAgentlessSession, accepted or refused, or (#1981) issue: a refused issueHostOperation; checkpoint: registerContextResetRecovery with checkpoint input (including replay/refusal); (#5810) task_write: a task write the key was refused (createAgentTask, a task mutation, linkDefectToPullRequest), always with a refusedCode; (#5815) signing: a call of a signing write door (asking for or withdrawing a signature on a node, a grant or a selection), admitted or refused; a read of a signing request or its signature status is a read; the signing fields an operation selects (signature status, signing requests, a request's nodeUrn or signature) leave at most one read row for the whole operation, and none when a signing door of the same operation already recorded. (#5817) app_write: an App write the key was refused (updateApp), always with a refusedCode; (#5814) mcp: an MCP tool call by a host key (an App key that holds or held host:operate; any other key records nothing, and a failed write is logged and the call's answer stands), recorded by its outcome: an answered call leaves an mcp row (refusedCode null) only when no door of its own committed a row for it, admitted or refused; a refused call (including one the SDK refused for invalid arguments or an unknown tool) leaves an mcp row with its refusedCode unless a door committed a refusal for it, so a call whose door recorded an admitted use before the tool refused leaves two rows, the door's and the mcp refusal; an mcp row's count is always null. (#7866) call: an answered root field of a GraphQL request that no door of its own recorded, written by the central recorder at the request settle; never counted, never refused (refusedCode null, count null, no operation); a refused root field is not recorded centrally.
 	Action string `json:"action"`
-	// How many operations a collection returned, or workers a registration listed; (#5810) for a read, the rows it returned (a list or page its length, a single object 1, an empty or absent answer 0; #5988: counted by each read for its own answer, so a page counts the rows on the page, never its total, and teamAvailability counts its worker and family records together). Null for a refused task_write or app_write, for an mcp call, for a signing use (admitted or refused), and for the one read row an operation leaves for the signing fields it selected (the operation is the use; the row carries no count and must not be summed). #6234 (hrn:node:hadronmemory.com:specs:cor:agt:070:07, QEH A): a GraphQL request with several root fields is one use, and its count is the sum of the counts its fields recorded (3 tasks and 4 grants: 7), null only when none recorded a count.
+	// #6234 (hrn:node:hadronmemory.com:specs:cor:agt:070:07): every distinct action of the use, first use first; action is the first of them. One GraphQL request is one use however many root fields it selects (queries and mutations): its row lists each action its fields took. A use recorded before #6234, or outside a GraphQL request (an MCP tool call), lists its one action.
+	Actions []string `json:"actions"`
+	// How many operations a collection returned, or workers a registration listed; (#5810) for a read, the rows it returned (a list or page its length, a single object 1, an empty or absent answer 0; #5988: counted by each read for its own answer, so a page counts the rows on the page, never its total, and teamAvailability counts its worker and family records together). Null for a refused task_write or app_write, for an mcp call, for a signing use (admitted or refused), and for the one read row an operation leaves for the signing fields it selected (the operation is the use; the row carries no count and must not be summed). #6234 (hrn:node:hadronmemory.com:specs:cor:agt:070:07): a GraphQL request with several root fields is one use, and its count is the sum of the counts its fields recorded (3 tasks and 4 grants: 7), null only when none recorded a count.
 	Count *int `json:"count"`
 	// The operation a report was about. #6234: for a GraphQL request with several root fields, the first of operationIds.
 	OperationId *string `json:"operationId"`
-	// #1881 — the refusal code when the server refused this use (e.g. APP_KEY_SCOPE_REQUIRED); null for a use that succeeded. A refused use is recorded too (hrn:node:hadronmemory.com:specs:cor:agt:070:07: every use). #6234 (QEI A): when one root field of a request is refused and others are answered, the request's one use carries the first refusal code in root-field order.
+	// #6234 (hrn:node:hadronmemory.com:specs:cor:agt:070:07): every operation the use named, in root-field order, no repeats; operationId is the first. Empty when it named none. A use recorded before #6234, or outside a GraphQL request, lists its one operationId.
+	OperationIds []string `json:"operationIds"`
+	// #1881 — the refusal code when the server refused this use (e.g. APP_KEY_SCOPE_REQUIRED); null for a use that succeeded. A refused use is recorded too (hrn:node:hadronmemory.com:specs:cor:agt:070:07: every use). #6234: when one root field of a request is refused and others are answered, the request's one use carries the first refusal code in root-field order.
 	RefusedCode *string `json:"refusedCode"`
 	UsedAt      string  `json:"usedAt"`
 }
@@ -32995,6 +33003,11 @@ func (v *AppKeysScopesHostUsesRows1595HostUsesPageHostKeyUsePageItemsHostKeyUse)
 	return v.Action
 }
 
+// GetActions returns AppKeysScopesHostUsesRows1595HostUsesPageHostKeyUsePageItemsHostKeyUse.Actions, and is useful for accessing the field via an interface.
+func (v *AppKeysScopesHostUsesRows1595HostUsesPageHostKeyUsePageItemsHostKeyUse) GetActions() []string {
+	return v.Actions
+}
+
 // GetCount returns AppKeysScopesHostUsesRows1595HostUsesPageHostKeyUsePageItemsHostKeyUse.Count, and is useful for accessing the field via an interface.
 func (v *AppKeysScopesHostUsesRows1595HostUsesPageHostKeyUsePageItemsHostKeyUse) GetCount() *int {
 	return v.Count
@@ -33003,6 +33016,11 @@ func (v *AppKeysScopesHostUsesRows1595HostUsesPageHostKeyUsePageItemsHostKeyUse)
 // GetOperationId returns AppKeysScopesHostUsesRows1595HostUsesPageHostKeyUsePageItemsHostKeyUse.OperationId, and is useful for accessing the field via an interface.
 func (v *AppKeysScopesHostUsesRows1595HostUsesPageHostKeyUsePageItemsHostKeyUse) GetOperationId() *string {
 	return v.OperationId
+}
+
+// GetOperationIds returns AppKeysScopesHostUsesRows1595HostUsesPageHostKeyUsePageItemsHostKeyUse.OperationIds, and is useful for accessing the field via an interface.
+func (v *AppKeysScopesHostUsesRows1595HostUsesPageHostKeyUsePageItemsHostKeyUse) GetOperationIds() []string {
+	return v.OperationIds
 }
 
 // GetRefusedCode returns AppKeysScopesHostUsesRows1595HostUsesPageHostKeyUsePageItemsHostKeyUse.RefusedCode, and is useful for accessing the field via an interface.
@@ -33173,7 +33191,7 @@ func (v *AppKeysScopesRows1595ScopesAppKeyScope) GetGrantedBy() string { return 
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -33183,7 +33201,7 @@ func (v *AppKeysScopesRows1595ScopesAppKeyScope) GetGrantedBy() string { return 
 type AppMemberRolesApp struct {
 	Id  string `json:"id"`
 	Urn string `json:"urn"`
-	// #2171 (R211): the member roles this App offers: the union over its installed Agents, primary first.
+	// #2171: the member roles this App offers: the union over its installed Agents, primary first.
 	AvailableMemberRoles []string `json:"availableMemberRoles"`
 }
 
@@ -33218,7 +33236,7 @@ func (v *AppMemberRolesResponse) GetApp() *AppMemberRolesApp { return v.App }
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -33228,7 +33246,7 @@ func (v *AppMemberRolesResponse) GetApp() *AppMemberRolesApp { return v.App }
 type AppMembersApp struct {
 	Id  string `json:"id"`
 	Urn string `json:"urn"`
-	// The App's members. null means WITHHELD from this caller (#2089): an impersonated caller, or one who reaches a user-owned App only by an outer-object route. Never read null as an empty roster. The App's owning user, a current owner-role member of a user-owned App (ruling 0260, #3765), and callers of an org-owned App get the real list (a real empty list included).
+	// The App's members. null means WITHHELD from this caller (#2089): an impersonated caller, or one who reaches a user-owned App only by an outer-object route. Never read null as an empty roster. The App's owning user, a current owner-role member of a user-owned App (#3765), and callers of an org-owned App get the real list (a real empty list included).
 	Members []*AppMembersAppMembersAppMember `json:"members"`
 }
 
@@ -33552,7 +33570,7 @@ func (v *AppPiiAccessListResponse) GetAppPiiAccessList() *AppPiiAccessListAppPii
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -34584,7 +34602,7 @@ func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTempl
 // ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTicker includes the requested fields of the GraphQL type AppliedTickerTemplateTicker.
 // The GraphQL type's documentation follows.
 //
-// #2096 — one ticker an apply created, with the template it came from and its effective cadence (the App's floor may have raised it, R92).
+// #2096 — one ticker an apply created, with the template it came from and its effective cadence (the App's floor may have raised it).
 type ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTicker struct {
 	Ticker                  *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker                        `json:"ticker"`
 	Template                *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTemplateAppliedTickerTemplate `json:"template"`
@@ -34702,7 +34720,7 @@ func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTempl
 }
 
 // GetOwner returns ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker.Owner, and is useful for accessing the field via an interface.
-func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) GetOwner() *TickerFieldsOwnerActorRef {
+func (v *ApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) GetOwner() *TickerFieldsOwnerTickerActorRef {
 	return v.TickerFields.Owner
 }
 
@@ -34803,7 +34821,7 @@ type __premarshalApplyAgentTickerTemplatesApplyAgentTickerTemplatesApplyAgentTic
 
 	Enabled bool `json:"enabled"`
 
-	Owner *TickerFieldsOwnerActorRef `json:"owner"`
+	Owner *TickerFieldsOwnerTickerActorRef `json:"owner"`
 
 	NextTickAt *string `json:"nextTickAt"`
 
@@ -34904,7 +34922,7 @@ func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentT
 // ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTicker includes the requested fields of the GraphQL type AppliedTickerTemplateTicker.
 // The GraphQL type's documentation follows.
 //
-// #2096 — one ticker an apply created, with the template it came from and its effective cadence (the App's floor may have raised it, R92).
+// #2096 — one ticker an apply created, with the template it came from and its effective cadence (the App's floor may have raised it).
 type ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTicker struct {
 	Ticker                  *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker                        `json:"ticker"`
 	Template                *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTemplateAppliedTickerTemplate `json:"template"`
@@ -35022,7 +35040,7 @@ func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentT
 }
 
 // GetOwner returns ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker.Owner, and is useful for accessing the field via an interface.
-func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) GetOwner() *TickerFieldsOwnerActorRef {
+func (v *ApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApplyAgentTickerTemplatesResultCreatedAppliedTickerTemplateTickerTicker) GetOwner() *TickerFieldsOwnerTickerActorRef {
 	return v.TickerFields.Owner
 }
 
@@ -35123,7 +35141,7 @@ type __premarshalApplyAgentTickerTemplatesInstructedApplyAgentTickerTemplatesApp
 
 	Enabled bool `json:"enabled"`
 
-	Owner *TickerFieldsOwnerActorRef `json:"owner"`
+	Owner *TickerFieldsOwnerTickerActorRef `json:"owner"`
 
 	NextTickAt *string `json:"nextTickAt"`
 
@@ -35913,7 +35931,7 @@ func (v *AppsAppsAppsPage) GetItems() []*AppsAppsAppsPageItemsApp { return v.Ite
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -35939,9 +35957,9 @@ type AppsAppsAppsPageItemsApp struct {
 	//
 	// null can also mean WITHHELD from this caller (#2089): an impersonated caller, or a
 	// caller who reaches the App only by another route. A current owner-role member of a
-	// user-owned App reads them as the owning user does (ruling 0260, #3765).
+	// user-owned App reads them as the owning user does (#3765).
 	AgentId *string `json:"agentId"`
-	// Member count. null means WITHHELD from this caller (#2089), never zero; the real count (a real 0 included) for callers who may see the roster, a current owner-role member of a user-owned App among them (ruling 0260, #3765).
+	// Member count. null means WITHHELD from this caller (#2089), never zero; the real count (a real 0 included) for callers who may see the roster, a current owner-role member of a user-owned App among them (#3765).
 	MemberCount *int   `json:"memberCount"`
 	CreatedAt   string `json:"createdAt"`
 }
@@ -38617,7 +38635,7 @@ var AllBootPromptServeRefusal = []BootPromptServeRefusal{
 // switching signing on would do to ONE served compiled boot prompt.
 // SIGNATURE_PENDING: the served revision's signature is pending (a first passkey's cooling-off window), so it would stop
 // being served until the window ends. REVISION_CHANGES: the serve would fall back to changesToRevSeq, the newest older
-// revision that is approved and signed (R35). UNSIGNED_STOPS: no approved revision is signed, so it would be refused.
+// revision that is approved and signed. UNSIGNED_STOPS: no approved revision is signed, so it would be refused.
 type BootPromptSigningPreviewState string
 
 const (
@@ -40668,7 +40686,7 @@ type CastWorkerInstructedResponse struct {
 	// agent whose personaRole matches (zero / several candidates:
 	// WORKER_AGENT_NOT_FOUND / WORKER_AGENT_AMBIGUOUS, never a guess). The
 	// casting's role is the agent's personaRole and cannot be overridden
-	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:11, R222): beside an agentRef,
+	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:11): beside an agentRef,
 	// a role that is not that agent's refuses WORKER_ROLE_OVERRIDE_REFUSED.
 	//
 	// The casting check (#2458) is shared with changeWorkerAgent: the App's
@@ -40736,7 +40754,7 @@ func (v *CastWorkerInstructedResponse) GetCastWorker() *CastWorkerInstructedCast
 type CastWorkerPreviewCastWorkerPreview struct {
 	// The name the cast would take — the caller's, checked free against the App's FULL roster (retired names stay taken). Required since #1050; a nameless preview refuses exactly where the cast would.
 	Name string `json:"name"`
-	// The casting's role: the agent's personaRole (it cannot be overridden, R222).
+	// The casting's role: the agent's personaRole (it cannot be overridden).
 	Role *string `json:"role"`
 	// The role-agent the casting would bind.
 	AgentId   string `json:"agentId"`
@@ -40789,7 +40807,7 @@ func (v *CastWorkerPreviewCastWorkerPreview) GetNameWarning() *string { return v
 type CastWorkerPreviewInstructedCastWorkerPreview struct {
 	// The name the cast would take — the caller's, checked free against the App's FULL roster (retired names stay taken). Required since #1050; a nameless preview refuses exactly where the cast would.
 	Name string `json:"name"`
-	// The casting's role: the agent's personaRole (it cannot be overridden, R222).
+	// The casting's role: the agent's personaRole (it cannot be overridden).
 	Role *string `json:"role"`
 	// The role-agent the casting would bind.
 	AgentId   string `json:"agentId"`
@@ -40893,7 +40911,7 @@ type CastWorkerResponse struct {
 	// agent whose personaRole matches (zero / several candidates:
 	// WORKER_AGENT_NOT_FOUND / WORKER_AGENT_AMBIGUOUS, never a guess). The
 	// casting's role is the agent's personaRole and cannot be overridden
-	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:11, R222): beside an agentRef,
+	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:11): beside an agentRef,
 	// a role that is not that agent's refuses WORKER_ROLE_OVERRIDE_REFUSED.
 	//
 	// The casting check (#2458) is shared with changeWorkerAgent: the App's
@@ -41499,7 +41517,7 @@ func (v *ChangeWorkerAgentInstructedChangeWorkerAgentWorker) __premarshalJSON() 
 
 // ChangeWorkerAgentInstructedResponse is returned by ChangeWorkerAgentInstructed on success.
 type ChangeWorkerAgentInstructedResponse struct {
-	// #2458 (hrn:node:hadronmemory.com:specs:cor:dmo:050:11, R222): change the
+	// #2458 (hrn:node:hadronmemory.com:specs:cor:dmo:050:11): change the
 	// agent a worker casts. The role follows the agent and is never typed in.
 	// Name, slug, URN, signature, trailer, reporting line and every past record
 	// stay; past sessions keep the agent and role they ran under
@@ -41533,7 +41551,7 @@ func (v *ChangeWorkerAgentInstructedResponse) GetChangeWorkerAgent() *ChangeWork
 
 // ChangeWorkerAgentResponse is returned by ChangeWorkerAgent on success.
 type ChangeWorkerAgentResponse struct {
-	// #2458 (hrn:node:hadronmemory.com:specs:cor:dmo:050:11, R222): change the
+	// #2458 (hrn:node:hadronmemory.com:specs:cor:dmo:050:11): change the
 	// agent a worker casts. The role follows the agent and is never typed in.
 	// Name, slug, URN, signature, trailer, reporting line and every past record
 	// stay; past sessions keep the agent and role they ran under
@@ -41591,7 +41609,7 @@ func (v *ChannelCheckFields) GetLastCheckedAt() *string { return v.LastCheckedAt
 // ChannelFields includes the GraphQL fields of Channel requested by the fragment ChannelFields.
 // The GraphQL type's documentation follows.
 //
-// A CHANNEL (spec 049, D-2026-09-13-006): a durable, ordered message stream
+// A CHANNEL (spec 049): a durable, ordered message stream
 // hosted in ONE memory at ONE reserved address, server-ordered and
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
@@ -42110,7 +42128,7 @@ func (v *ChannelMessagesResponse) GetChannelMessages() *ChannelMessagesChannelMe
 // ChannelReadStateChannelReadState includes the requested fields of the GraphQL type ChannelReadState.
 // The GraphQL type's documentation follows.
 //
-// Spec 049 Phase 7 — where an attendee is up to on a Channel (D-2026-09-13-009).
+// Spec 049 Phase 7 — where an attendee is up to on a Channel.
 // Outside the register; keyed on the ATTENDEE (a Worker, or an Agent in an
 // App); advances are monotonic. Mute is session state, never here.
 type ChannelReadStateChannelReadState struct {
@@ -42721,7 +42739,7 @@ func (v *ChannelsChannelsChannelsPage) GetItems() []*ChannelsChannelsChannelsPag
 // ChannelsChannelsChannelsPageItemsChannel includes the requested fields of the GraphQL type Channel.
 // The GraphQL type's documentation follows.
 //
-// A CHANNEL (spec 049, D-2026-09-13-006): a durable, ordered message stream
+// A CHANNEL (spec 049): a durable, ordered message stream
 // hosted in ONE memory at ONE reserved address, server-ordered and
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
@@ -42956,7 +42974,7 @@ func (v *ChatEffectiveToolChoiceResponse) GetChatEffectiveToolChoice() *ChatTool
 	return v.ChatEffectiveToolChoice
 }
 
-// #5027 (hrn:node:hadronmemory.com:specs:cor:acl:030:01, D-2026-11-26-008): where a chat goes when its starter names no home memory. There is no GROUP value: a group home needs a named memory, so it is chosen only through startChat(memoryRef:).
+// #5027 (hrn:node:hadronmemory.com:specs:cor:acl:030:01): where a chat goes when its starter names no home memory. There is no GROUP value: a group home needs a named memory, so it is chosen only through startChat(memoryRef:).
 type ChatHome string
 
 const (
@@ -43010,7 +43028,7 @@ type ChatMessagesFindNodesFindNodesResultHitsNodeHitNode struct {
 	// The node's text. Include tags and data variables resolve for the reader
 	// (hrn:node:hadronmemory.com:specs:cor:dmo:150:03); pass raw: true for the stored text with its tags as
 	// written. Through nodeBatch, an omitted raw returns the stored text
-	// permanently (R21 A) and raw: false resolves.
+	// permanently and raw: false resolves.
 	Content *string          `json:"content"`
 	Data    *json.RawMessage `json:"data"`
 }
@@ -43770,7 +43788,7 @@ func (v *CheckAuthenticationStatusResponse) GetAuthenticationStatus() Authentica
 // CheckChatCursorChannelReadState includes the requested fields of the GraphQL type ChannelReadState.
 // The GraphQL type's documentation follows.
 //
-// Spec 049 Phase 7 — where an attendee is up to on a Channel (D-2026-09-13-009).
+// Spec 049 Phase 7 — where an attendee is up to on a Channel.
 // Outside the register; keyed on the ATTENDEE (a Worker, or an Agent in an
 // App); advances are monotonic. Mute is session state, never here.
 type CheckChatCursorChannelReadState struct {
@@ -46068,6 +46086,8 @@ type CloneMemoryResponse struct {
 	// owner only; knowledge/group → source-org memory.clone grant). The caller must also be a
 	// non-reader member of the target org (any target, the source's own org included);
 	// reusing the URN of a soft-deleted org-owned memory additionally requires memory.create there. system/app-class sources and encrypted memories are rejected.
+	// A caller who holds the platform ADMIN or OWNER role must also read the source in their own right, or hold memory.clone without the role; the role alone
+	// does not admit it (hadron-internal#157; hrn:node:hadronmemory.com:specs:cor:acl:010:01).
 	// A personal or private source that holds a spec refuses SPEC_NOT_ALLOWED_IN_MEMORY, as the clone may hold none (#6248).
 	CloneMemory *CloneMemoryCloneMemory `json:"cloneMemory"`
 }
@@ -49080,7 +49100,7 @@ func (v *ConversationHistoryChatHistoryChatMessage) GetSentByApp() *Conversation
 // ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp includes the requested fields of the GraphQL type ChatSentByApp.
 // The GraphQL type's documentation follows.
 //
-// #7051 (QPX answered B): the mark on a chat message an App's key wrote for a person: the App that sent it and the person
+// #7051: the mark on a chat message an App's key wrote for a person: the App that sent it and the person
 // it acted for. The person is not the message's author: createdBy stays empty. Written by the server only, never by a client,
 // and it carries no key id.
 type ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp struct {
@@ -49210,7 +49230,7 @@ func (v *ConversationHistoryUnmarkedResponse) GetChatHistory() []*ConversationHi
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -49523,7 +49543,7 @@ func (v *CreateAgentResponse) GetCreateAgent() *CreateAgentCreateAgent { return 
 // CreateAgentScheduleCreateAgentSchedule includes the requested fields of the GraphQL type AgentSchedule.
 // The GraphQL type's documentation follows.
 //
-// Recurring trigger (cor:agt:010, D-2026-07-04-E).
+// Recurring trigger (hrn:node:hadronmemory.com:specs:cor:agt:010).
 type CreateAgentScheduleCreateAgentSchedule struct {
 	AgentScheduleFields `json:"-"`
 }
@@ -49729,7 +49749,7 @@ type CreateAgentScheduleInput struct {
 	// Recurring: 5-field cron expression, evaluated in timezone (default UTC). Provide exactly one of cron / runAt.
 	Cron    *string `json:"cron,omitempty"`
 	Enabled *bool   `json:"enabled,omitempty"`
-	// Fully-qualified URN of the prompt node to run (D-2026-05-09-012/017).
+	// Fully-qualified URN of the prompt node to run.
 	EntryNodeUrn string `json:"entryNodeUrn"`
 	// Static payload merged into each run's template args.
 	EventData *json.RawMessage `json:"eventData,omitempty"`
@@ -49740,7 +49760,7 @@ type CreateAgentScheduleInput struct {
 	RunAsSelf *bool `json:"runAsSelf,omitempty"`
 	// One-shot: run once at this ISO-8601 instant (#510). Provide exactly one of cron / runAt.
 	RunAt *string `json:"runAt,omitempty"`
-	// Spec 049 (D-2026-09-13-004): the scope this trigger's runs carry — a scope id, or a name resolved in the App's context (App › Agent › organization). Must be readable by you and resolvable in that App. Snapshotted onto each run at mint; omitted ⇒ the App's attached memories ('app').
+	// Spec 049: the scope this trigger's runs carry — a scope id, or a name resolved in the App's context (App › Agent › organization). Must be readable by you and resolvable in that App. Snapshotted onto each run at mint; omitted ⇒ the App's attached memories ('app').
 	ScopeRef *string `json:"scopeRef,omitempty"`
 	Timezone *string `json:"timezone,omitempty"`
 }
@@ -50429,7 +50449,7 @@ type CreateAgentWebhookInput struct {
 	Name      string           `json:"name"`
 	Policy    *json.RawMessage `json:"policy,omitempty"`
 	RunAsSelf *bool            `json:"runAsSelf,omitempty"`
-	// Spec 049 (D-2026-09-13-004): the scope this webhook's runs carry — a scope id, or a name resolved in the App's context. Snapshotted onto each run at mint; omitted ⇒ 'app'.
+	// Spec 049: the scope this webhook's runs carry — a scope id, or a name resolved in the App's context. Snapshotted onto each run at mint; omitted ⇒ 'app'.
 	ScopeRef *string `json:"scopeRef,omitempty"`
 }
 
@@ -50474,7 +50494,7 @@ func (v *CreateAgentWebhookInput) GetScopeRef() *string { return v.ScopeRef }
 
 // CreateAgentWebhookResponse is returned by CreateAgentWebhook on success.
 type CreateAgentWebhookResponse struct {
-	// Create a webhook trigger — returns the URL path + platform token ONCE (D-2026-05-02).
+	// Create a webhook trigger — returns the URL path + platform token ONCE.
 	CreateAgentWebhook *CreateAgentWebhookCreateAgentWebhookAgentWebhookCredentials `json:"createAgentWebhook"`
 }
 
@@ -51581,7 +51601,7 @@ type CreateAgentWithMayEditAnyTaskCreateAgent struct {
 	// matcher only: an assigner may still assign a task directly to a worker that holds others. A whole number from 1
 	// to 100. Set by whoever manages the Agent, like usesTasks.
 	OpenTaskLimit int `json:"openTaskLimit"`
-	// #5902 (hrn:node:hadronmemory.com:specs:cor:agt:050:09, D-2026-12-06 R4-R6): the 'edit any task' setting. When true, a worker bound to this Agent may edit (updateAgentTask) any task of the App it works in where this Agent is installed and licensed, under the owner's limits. It counts only when the Agent and the App belong to the same organization, or to the same person; in any other App it has no effect. Limits: an ended task refuses, a started task is not moved, source stays fixed. Editing only: it admits only title, description, tags and references; a call naming any other field (requirements, closeSessionWhenDone, endConditions, startBy, finishBy, finishWithChild, source, or for a non-assignee properties) is refused whole TASK_NOT_OWNER as with it off, and it never admits assign, reassign, cancel, park, make ready, priority or blockers. Read on the worker's own Agent only, never inherited through extendsAgentId. An edit only this setting admitted records task.edited with authority agent-property. Default false. Set by whoever manages the Agent, never under a worker session (AGENT_MANAGEMENT_WORKER_SESSION_REFUSED).
+	// #5902 (hrn:node:hadronmemory.com:specs:cor:agt:050:09): the 'edit any task' setting. When true, a worker bound to this Agent may edit (updateAgentTask) any task of the App it works in where this Agent is installed and licensed, under the owner's limits. It counts only when the Agent and the App belong to the same organization, or to the same person; in any other App it has no effect. Limits: an ended task refuses, a started task is not moved, source stays fixed. Editing only: it admits only title, description, tags and references; a call naming any other field (requirements, closeSessionWhenDone, endConditions, startBy, finishBy, finishWithChild, source, or for a non-assignee properties) is refused whole TASK_NOT_OWNER as with it off, and it never admits assign, reassign, cancel, park, make ready, priority or blockers. Read on the worker's own Agent only, never inherited through extendsAgentId. An edit only this setting admitted records task.edited with authority agent-property. Default false. Set by whoever manages the Agent, never under a worker session (AGENT_MANAGEMENT_WORKER_SESSION_REFUSED).
 	MayEditAnyTask bool `json:"mayEditAnyTask"`
 }
 
@@ -52169,7 +52189,7 @@ type CreateAgentWithWaitingTaskWeightCreateAgent struct {
 	// matcher only: an assigner may still assign a task directly to a worker that holds others. A whole number from 1
 	// to 100. Set by whoever manages the Agent, like usesTasks.
 	OpenTaskLimit int `json:"openTaskLimit"`
-	// #5902 (hrn:node:hadronmemory.com:specs:cor:agt:050:09, D-2026-12-06 R4-R6): the 'edit any task' setting. When true, a worker bound to this Agent may edit (updateAgentTask) any task of the App it works in where this Agent is installed and licensed, under the owner's limits. It counts only when the Agent and the App belong to the same organization, or to the same person; in any other App it has no effect. Limits: an ended task refuses, a started task is not moved, source stays fixed. Editing only: it admits only title, description, tags and references; a call naming any other field (requirements, closeSessionWhenDone, endConditions, startBy, finishBy, finishWithChild, source, or for a non-assignee properties) is refused whole TASK_NOT_OWNER as with it off, and it never admits assign, reassign, cancel, park, make ready, priority or blockers. Read on the worker's own Agent only, never inherited through extendsAgentId. An edit only this setting admitted records task.edited with authority agent-property. Default false. Set by whoever manages the Agent, never under a worker session (AGENT_MANAGEMENT_WORKER_SESSION_REFUSED).
+	// #5902 (hrn:node:hadronmemory.com:specs:cor:agt:050:09): the 'edit any task' setting. When true, a worker bound to this Agent may edit (updateAgentTask) any task of the App it works in where this Agent is installed and licensed, under the owner's limits. It counts only when the Agent and the App belong to the same organization, or to the same person; in any other App it has no effect. Limits: an ended task refuses, a started task is not moved, source stays fixed. Editing only: it admits only title, description, tags and references; a call naming any other field (requirements, closeSessionWhenDone, endConditions, startBy, finishBy, finishWithChild, source, or for a non-assignee properties) is refused whole TASK_NOT_OWNER as with it off, and it never admits assign, reassign, cancel, park, make ready, priority or blockers. Read on the worker's own Agent only, never inherited through extendsAgentId. An edit only this setting admitted records task.edited with authority agent-property. Default false. Set by whoever manages the Agent, never under a worker session (AGENT_MANAGEMENT_WORKER_SESSION_REFUSED).
 	MayEditAnyTask bool `json:"mayEditAnyTask"`
 	// #6113 (hrn:node:hadronmemory.com:specs:cor:agt:060:05, hrn:node:hadronmemory.com:specs:cor:agt:050:04): how much a
 	// started task that only waits on an open child counts toward openTaskLimit; every other open task counts 1. A worker
@@ -53063,7 +53083,7 @@ func (v *CreateAiServiceConfigWithEndpointResponse) GetCreateAiServiceConfig() *
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -53089,9 +53109,9 @@ type CreateAppCreateApp struct {
 	//
 	// null can also mean WITHHELD from this caller (#2089): an impersonated caller, or a
 	// caller who reaches the App only by another route. A current owner-role member of a
-	// user-owned App reads them as the owning user does (ruling 0260, #3765).
+	// user-owned App reads them as the owning user does (#3765).
 	AgentId *string `json:"agentId"`
-	// Member count. null means WITHHELD from this caller (#2089), never zero; the real count (a real 0 included) for callers who may see the roster, a current owner-role member of a user-owned App among them (ruling 0260, #3765).
+	// Member count. null means WITHHELD from this caller (#2089), never zero; the real count (a real 0 included) for callers who may see the roster, a current owner-role member of a user-owned App among them (#3765).
 	MemberCount *int   `json:"memberCount"`
 	CreatedAt   string `json:"createdAt"`
 }
@@ -53293,7 +53313,7 @@ func (v *CreateAppResponse) GetCreateApp() *CreateAppCreateApp { return v.Create
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -53319,9 +53339,9 @@ type CreateAppSettingsCreateApp struct {
 	//
 	// null can also mean WITHHELD from this caller (#2089): an impersonated caller, or a
 	// caller who reaches the App only by another route. A current owner-role member of a
-	// user-owned App reads them as the owning user does (ruling 0260, #3765).
+	// user-owned App reads them as the owning user does (#3765).
 	AgentId *string `json:"agentId"`
-	// Member count. null means WITHHELD from this caller (#2089), never zero; the real count (a real 0 included) for callers who may see the roster, a current owner-role member of a user-owned App among them (ruling 0260, #3765).
+	// Member count. null means WITHHELD from this caller (#2089), never zero; the real count (a real 0 included) for callers who may see the roster, a current owner-role member of a user-owned App among them (#3765).
 	MemberCount *int   `json:"memberCount"`
 	CreatedAt   string `json:"createdAt"`
 }
@@ -53356,7 +53376,7 @@ func (v *CreateAppSettingsCreateApp) GetCreatedAt() string { return v.CreatedAt 
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -53382,9 +53402,9 @@ type CreateAppSettingsPolicyCreateApp struct {
 	//
 	// null can also mean WITHHELD from this caller (#2089): an impersonated caller, or a
 	// caller who reaches the App only by another route. A current owner-role member of a
-	// user-owned App reads them as the owning user does (ruling 0260, #3765).
+	// user-owned App reads them as the owning user does (#3765).
 	AgentId *string `json:"agentId"`
-	// Member count. null means WITHHELD from this caller (#2089), never zero; the real count (a real 0 included) for callers who may see the roster, a current owner-role member of a user-owned App among them (ruling 0260, #3765).
+	// Member count. null means WITHHELD from this caller (#2089), never zero; the real count (a real 0 included) for callers who may see the roster, a current owner-role member of a user-owned App among them (#3765).
 	MemberCount *int   `json:"memberCount"`
 	CreatedAt   string `json:"createdAt"`
 }
@@ -53463,7 +53483,7 @@ func (v *CreateAppSettingsPolicyWithGrantReportCreateAppWithGrantReportCreateApp
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -53489,9 +53509,9 @@ type CreateAppSettingsPolicyWithGrantReportCreateAppWithGrantReportCreateAppWith
 	//
 	// null can also mean WITHHELD from this caller (#2089): an impersonated caller, or a
 	// caller who reaches the App only by another route. A current owner-role member of a
-	// user-owned App reads them as the owning user does (ruling 0260, #3765).
+	// user-owned App reads them as the owning user does (#3765).
 	AgentId *string `json:"agentId"`
-	// Member count. null means WITHHELD from this caller (#2089), never zero; the real count (a real 0 included) for callers who may see the roster, a current owner-role member of a user-owned App among them (ruling 0260, #3765).
+	// Member count. null means WITHHELD from this caller (#2089), never zero; the real count (a real 0 included) for callers who may see the roster, a current owner-role member of a user-owned App among them (#3765).
 	MemberCount *int   `json:"memberCount"`
 	CreatedAt   string `json:"createdAt"`
 }
@@ -53666,7 +53686,7 @@ func (v *CreateAppSettingsWithGrantReportCreateAppWithGrantReportCreateAppWithGr
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -53692,9 +53712,9 @@ type CreateAppSettingsWithGrantReportCreateAppWithGrantReportCreateAppWithGrantR
 	//
 	// null can also mean WITHHELD from this caller (#2089): an impersonated caller, or a
 	// caller who reaches the App only by another route. A current owner-role member of a
-	// user-owned App reads them as the owning user does (ruling 0260, #3765).
+	// user-owned App reads them as the owning user does (#3765).
 	AgentId *string `json:"agentId"`
-	// Member count. null means WITHHELD from this caller (#2089), never zero; the real count (a real 0 included) for callers who may see the roster, a current owner-role member of a user-owned App among them (ruling 0260, #3765).
+	// Member count. null means WITHHELD from this caller (#2089), never zero; the real count (a real 0 included) for callers who may see the roster, a current owner-role member of a user-owned App among them (#3765).
 	MemberCount *int   `json:"memberCount"`
 	CreatedAt   string `json:"createdAt"`
 }
@@ -53885,7 +53905,7 @@ func (v *CreateAppWithGrantReportCreateAppWithGrantReportCreateAppWithGrantRepor
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -53911,9 +53931,9 @@ type CreateAppWithGrantReportCreateAppWithGrantReportCreateAppWithGrantReportPay
 	//
 	// null can also mean WITHHELD from this caller (#2089): an impersonated caller, or a
 	// caller who reaches the App only by another route. A current owner-role member of a
-	// user-owned App reads them as the owning user does (ruling 0260, #3765).
+	// user-owned App reads them as the owning user does (#3765).
 	AgentId *string `json:"agentId"`
-	// Member count. null means WITHHELD from this caller (#2089), never zero; the real count (a real 0 included) for callers who may see the roster, a current owner-role member of a user-owned App among them (ruling 0260, #3765).
+	// Member count. null means WITHHELD from this caller (#2089), never zero; the real count (a real 0 included) for callers who may see the roster, a current owner-role member of a user-owned App among them (#3765).
 	MemberCount *int   `json:"memberCount"`
 	CreatedAt   string `json:"createdAt"`
 }
@@ -54086,7 +54106,7 @@ func (v *CreateAssetReferenceNodeResponse) GetCreateAssetReferenceNode() *Create
 // CreateChannelCreateChannel includes the requested fields of the GraphQL type Channel.
 // The GraphQL type's documentation follows.
 //
-// A CHANNEL (spec 049, D-2026-09-13-006): a durable, ordered message stream
+// A CHANNEL (spec 049): a durable, ordered message stream
 // hosted in ONE memory at ONE reserved address, server-ordered and
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
@@ -55001,7 +55021,7 @@ type CreateGrantInput struct {
 	Reason string `json:"reason"`
 	// The grant is not usable before this time once it is signed.
 	StartsAt *string `json:"startsAt,omitempty"`
-	// Exactly the action's declared parameters, each a string or a list of at most 100 distinct strings per parameter (an id, never a URN; hrn:node:hadronmemory.com:specs:cor:acl:140:01). Any other key or shape is refused. Never put a secret here.
+	// Exactly the action's declared parameters, each a string or a list of at most 100 distinct strings per parameter (an id, never a URN; hrn:node:hadronmemory.com:specs:cor:acl:140:01). Any other key or shape is refused. For act.described (#6406, hrn:node:hadronmemory.com:specs:cor:acl:140:02) the one value, act, is the words of the act: one string of 1 to 2,000 Unicode code points, not blank and not only *, with no control character but a line feed and no invisible or direction-changing character; refused, never repaired, and stored, shown and signed exactly as written. Such a grant must state expiresAt or maxUses, or it is refused (GRANT_TERMS_INVALID); Amalit does not enforce it, and it unlocks nothing the server enforces. Never put a secret here.
 	Values json.RawMessage `json:"values"`
 }
 
@@ -57192,7 +57212,7 @@ func (v *CreateQuestionLogResponse) GetCreateQuestionLog() *CreateQuestionLogCre
 // CreateRegisterEntryCreateRegisterEntry includes the requested fields of the GraphQL type RegisterEntry.
 // The GraphQL type's documentation follows.
 //
-// A REGISTER ENTRY (spec 049, D-2026-09-13-007): "this attendee takes part in
+// A REGISTER ENTRY (spec 049): "this attendee takes part in
 // this Channel". The attendee is a Worker when cast, otherwise an Agent in an
 // App; both null = every attendee in the owner's context (org-wide for an
 // organization row, App-wide for an App row). Not a trigger list — a row never
@@ -57540,7 +57560,7 @@ type CreateResumeClaimResponse struct {
 	// session before a deliberate context reset that keeps the session (a shed).
 	// The fresh context recovers the worker with resumeSession and no arguments,
 	// so no binding file is needed. The claim is single use, lives 60 seconds from
-	// this write (Holger, #12291), is redeemable only by you (judged by your token,
+	// this write (#12291), is redeemable only by you (judged by your token,
 	// never by anything presented), and replaces any unused claim for the same
 	// session. For a rotation, pass endSession(resumeClaim: true) instead, which
 	// writes it with the handoff, before the end. Someone else's session answers
@@ -57848,7 +57868,7 @@ func (v *CreateRoleTaskResponse) GetCreateTaskNode() *CreateRoleTaskCreateTaskNo
 // A named search SCOPE: an ORDERED list of memories with exactly one owner
 // (organization | Agent | App). Selects memories only — no saved filter, no
 // retrieval parameters — and NEVER grants: `memories` is the stored list ∩
-// what YOU may read (D-2026-09-13-004), and `hiddenMemoryCount` says how many
+// what YOU may read, and `hiddenMemoryCount` says how many
 // you cannot see, as a count only. Names are unique per owner; `global` and
 // `app` are reserved (the ladder's own views). Collisions across owners in
 // an App's context resolve App › Agent › organization, never unioned.
@@ -59095,7 +59115,9 @@ func (v *CreateTickerCreateTicker) GetAlarmReasons() []string { return v.TickerF
 func (v *CreateTickerCreateTicker) GetEnabled() bool { return v.TickerFields.Enabled }
 
 // GetOwner returns CreateTickerCreateTicker.Owner, and is useful for accessing the field via an interface.
-func (v *CreateTickerCreateTicker) GetOwner() *TickerFieldsOwnerActorRef { return v.TickerFields.Owner }
+func (v *CreateTickerCreateTicker) GetOwner() *TickerFieldsOwnerTickerActorRef {
+	return v.TickerFields.Owner
+}
 
 // GetNextTickAt returns CreateTickerCreateTicker.NextTickAt, and is useful for accessing the field via an interface.
 func (v *CreateTickerCreateTicker) GetNextTickAt() *string { return v.TickerFields.NextTickAt }
@@ -59180,7 +59202,7 @@ type __premarshalCreateTickerCreateTicker struct {
 
 	Enabled bool `json:"enabled"`
 
-	Owner *TickerFieldsOwnerActorRef `json:"owner"`
+	Owner *TickerFieldsOwnerTickerActorRef `json:"owner"`
 
 	NextTickAt *string `json:"nextTickAt"`
 
@@ -59561,7 +59583,7 @@ type CreateUserInvitationResponse struct {
 	// Accepts the entity's ID or URN.
 	//
 	// Limits (#2984): expiresInDays is a whole number from 1 to 10 and maxActivations from 2 to 1000; omitted or
-	// null means 10 days and two activations (Holger V49). 0, negatives, an explicit 1 for maxActivations and larger values are refused as BAD_USER_INPUT
+	// null means 10 days and two activations. 0, negatives, an explicit 1 for maxActivations and larger values are refused as BAD_USER_INPUT
 	// (hrn:node:hadronmemory.com:specs:cor:api:260:01), judged after the org-admin gate.
 	//
 	// Passkey confirmation (#6560, hrn:node:hadronmemory.com:specs:cor:aut:040): where passkey signing and registration
@@ -60622,7 +60644,7 @@ func (v *DeleteTickerResponse) GetDeleteTicker() bool { return v.DeleteTicker }
 // DeleteUserApiKeyDeleteUserApiKeyUserApiKeyDeletion includes the requested fields of the GraphQL type UserApiKeyDeletion.
 // The GraphQL type's documentation follows.
 //
-// #2659 (hrn:node:hadronmemory.com:specs:cor:dmo:070:03, ruling 0007): the one
+// #2659 (hrn:node:hadronmemory.com:specs:cor:dmo:070:03): the one
 // append-only record a user's deletion of their own API key leaves behind. Names
 // the key (its id and masked preview) and when; never its secret or its hash.
 type DeleteUserApiKeyDeleteUserApiKeyUserApiKeyDeletion struct {
@@ -61033,7 +61055,7 @@ func (v *DeliveryBatchesDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchRang
 // DeliveryBatchesDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchRangesDeliveryBatchRangeChannel includes the requested fields of the GraphQL type Channel.
 // The GraphQL type's documentation follows.
 //
-// A CHANNEL (spec 049, D-2026-09-13-006): a durable, ordered message stream
+// A CHANNEL (spec 049): a durable, ordered message stream
 // hosted in ONE memory at ONE reserved address, server-ordered and
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
@@ -61160,7 +61182,7 @@ type DetachMemoryFromAppByHandleResponse struct {
 	// link (even after losing read); the memory's owner and the person who manages the App remove every link of that memory in
 	// that App. So does an administrator of the memory's organization (an ADMIN or OWNER member), for that organization's
 	// shared memories only (knowledge, group and app), never a personal or private memory, even one anchored in the
-	// organization (hrn:node:hadronmemory.com:specs:cor:dmo:060:22, Decided, D-2026-12-01-R2). No link to remove is success. The memory is judged first. A caller with authority over a link in a live App
+	// organization (hrn:node:hadronmemory.com:specs:cor:dmo:060:22, Decided). No link to remove is success. The memory is judged first. A caller with authority over a link in a live App
 	// needs no read. A caller with no authority gets FORBIDDEN if they can read the memory, and MEMORY_NOT_FOUND (the same
 	// answer as an unknown memory) if they cannot. An unknown or deleted App is answered by read alone, for every caller:
 	// FORBIDDEN or that MEMORY_NOT_FOUND, so the App side tells a caller who cannot read the memory nothing. The links of a
@@ -61182,7 +61204,7 @@ type DetachMemoryFromAppResponse struct {
 	// link (even after losing read); the memory's owner and the person who manages the App remove every link of that memory in
 	// that App. So does an administrator of the memory's organization (an ADMIN or OWNER member), for that organization's
 	// shared memories only (knowledge, group and app), never a personal or private memory, even one anchored in the
-	// organization (hrn:node:hadronmemory.com:specs:cor:dmo:060:22, Decided, D-2026-12-01-R2). No link to remove is success. The memory is judged first. A caller with authority over a link in a live App
+	// organization (hrn:node:hadronmemory.com:specs:cor:dmo:060:22, Decided). No link to remove is success. The memory is judged first. A caller with authority over a link in a live App
 	// needs no read. A caller with no authority gets FORBIDDEN if they can read the memory, and MEMORY_NOT_FOUND (the same
 	// answer as an unknown memory) if they cannot. An unknown or deleted App is answered by read alone, for every caller:
 	// FORBIDDEN or that MEMORY_NOT_FOUND, so the App side tells a caller who cannot read the memory nothing. The links of a
@@ -61219,8 +61241,7 @@ func (v *DiscoveryPublicRef) GetDescription() *string { return v.Description }
 // DiscoveryScopeFields includes the GraphQL fields of SearchScopeInfo requested by the fragment DiscoveryScopeFields.
 // The GraphQL type's documentation follows.
 //
-// Spec 049 — the scope a search ran under (every result discloses it,
-// D-2026-09-13-002). `kind`: scope | app | global | user-owned. `source`:
+// Spec 049 — the scope a search ran under (every result discloses it). `kind`: scope | app | global | user-owned. `source`:
 // call | session | active-app | active-org | trigger (a headless run snapshot). `memoryUrns` lists only the
 // memories YOU may read; `droppedCount` is how many the scope lists that you
 // may not — a count, never their names.
@@ -62212,7 +62233,7 @@ func (v *DueWakesDueWakesDueWakePageWakesDueWakeChannelsDueChannel) GetChannel()
 // DueWakesDueWakesDueWakePageWakesDueWakeChannelsDueChannelChannel includes the requested fields of the GraphQL type Channel.
 // The GraphQL type's documentation follows.
 //
-// A CHANNEL (spec 049, D-2026-09-13-006): a durable, ordered message stream
+// A CHANNEL (spec 049): a durable, ordered message stream
 // hosted in ONE memory at ONE reserved address, server-ordered and
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
@@ -62235,7 +62256,7 @@ type DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReason struct {
 	Ticker *DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTicker `json:"ticker"`
 	// Set for kind TASK.
 	Task *DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReason `json:"task"`
-	// The tick's role-task guidance, gated for the reader on every read; null for other reasons (hrn:node:hadronmemory.com:specs:cor:agt:080:23).
+	// The tick's role-task guidance, gated for the reader on every read; null for other reasons. A host key is also told a MAPPED task of a worker on its own host, without gaining read on it (hrn:node:hadronmemory.com:specs:cor:agt:080:23).
 	Action *DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonActionTickAction `json:"action"`
 	// #2022 — set for kind STOP.
 	Stop *DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonStopDueStopReason `json:"stop"`
@@ -62352,7 +62373,7 @@ type DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReason s
 	Handle string `json:"handle"`
 	// The task's title, for the nudge text.
 	Title string `json:"title"`
-	// #4431 — for ANSWERED, the code of the question that was answered (e.g. QA3), for the nudge: a question this task asked was answered: <code>. Never the answer. Null for every other event (hrn:node:hadronmemory.com:specs:cor:agt:050:11).
+	// #4431 — for ANSWERED, the code of the question that was answered, for the nudge: a question this task asked was answered: <code>. Never the answer. Null for every other event (hrn:node:hadronmemory.com:specs:cor:agt:050:11).
 	QuestionCode *string `json:"questionCode"`
 	// #6262 — for ALARM: which alarm this wake carries and which worker it concerns; null for every other event. Part of the task reason, so only a caller who may read the App's tasks gets it (hrn:node:hadronmemory.com:specs:cor:agt:080:23).
 	Alarm *DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReasonAlarmDueAlarmReason `json:"alarm"`
@@ -62637,7 +62658,7 @@ func (v *DueWakesNoAlarmDueWakesDueWakePageWakesDueWakeChannelsDueChannel) GetCh
 // DueWakesNoAlarmDueWakesDueWakePageWakesDueWakeChannelsDueChannelChannel includes the requested fields of the GraphQL type Channel.
 // The GraphQL type's documentation follows.
 //
-// A CHANNEL (spec 049, D-2026-09-13-006): a durable, ordered message stream
+// A CHANNEL (spec 049): a durable, ordered message stream
 // hosted in ONE memory at ONE reserved address, server-ordered and
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
@@ -62660,7 +62681,7 @@ type DueWakesNoAlarmDueWakesDueWakePageWakesDueWakeReasonsWakeReason struct {
 	Ticker *DueWakesNoAlarmDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTicker `json:"ticker"`
 	// Set for kind TASK.
 	Task *DueWakesNoAlarmDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskReason `json:"task"`
-	// The tick's role-task guidance, gated for the reader on every read; null for other reasons (hrn:node:hadronmemory.com:specs:cor:agt:080:23).
+	// The tick's role-task guidance, gated for the reader on every read; null for other reasons. A host key is also told a MAPPED task of a worker on its own host, without gaining read on it (hrn:node:hadronmemory.com:specs:cor:agt:080:23).
 	Action *DueWakesNoAlarmDueWakesDueWakePageWakesDueWakeReasonsWakeReasonActionTickAction `json:"action"`
 	// #2022 — set for kind STOP.
 	Stop *DueWakesNoAlarmDueWakesDueWakePageWakesDueWakeReasonsWakeReasonStopDueStopReason `json:"stop"`
@@ -62777,7 +62798,7 @@ type DueWakesNoAlarmDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTaskDueTaskR
 	Handle string `json:"handle"`
 	// The task's title, for the nudge text.
 	Title string `json:"title"`
-	// #4431 — for ANSWERED, the code of the question that was answered (e.g. QA3), for the nudge: a question this task asked was answered: <code>. Never the answer. Null for every other event (hrn:node:hadronmemory.com:specs:cor:agt:050:11).
+	// #4431 — for ANSWERED, the code of the question that was answered, for the nudge: a question this task asked was answered: <code>. Never the answer. Null for every other event (hrn:node:hadronmemory.com:specs:cor:agt:050:11).
 	QuestionCode *string `json:"questionCode"`
 }
 
@@ -62985,7 +63006,7 @@ type DueWakesPageFieldsWakesDueWake struct {
 	TickText       *string `json:"tickText"`
 	Unread         int     `json:"unread"`
 	UnreadMentions int     `json:"unreadMentions"`
-	// #2017 R63 — when the earliest waiting reason became due: a mention's first still-due post, a tick's OLDEST unacknowledged
+	// #2017 — when the earliest waiting reason became due: a mention's first still-due post, a tick's OLDEST unacknowledged
 	// tick time, a task event's time. Never restarted by a re-offer or a join (hrn:node:hadronmemory.com:specs:cor:agt:080:27).
 	AnchorAt string `json:"anchorAt"`
 	// Not before this moment: the anchor plus the App's batching window (the shared cadence floor).
@@ -63059,7 +63080,7 @@ func (v *DueWakesPageFieldsWakesDueWakeChannelsDueChannel) GetLatestMentionSeq()
 // DueWakesPageFieldsWakesDueWakeChannelsDueChannelChannel includes the requested fields of the GraphQL type Channel.
 // The GraphQL type's documentation follows.
 //
-// A CHANNEL (spec 049, D-2026-09-13-006): a durable, ordered message stream
+// A CHANNEL (spec 049): a durable, ordered message stream
 // hosted in ONE memory at ONE reserved address, server-ordered and
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
@@ -65586,6 +65607,8 @@ type ExtractParentNodeToMemoryResponse struct {
 	// (clone + deleteMemory instead). The guard uses node membership, not the
 	// source memory's mutable name.
 	// Encrypted and system/app-class sources are rejected.
+	// A caller who holds the platform ADMIN or OWNER role must also read the source in their own right; the role alone
+	// does not admit it (hadron-internal#157; hrn:node:hadronmemory.com:specs:cor:acl:010:01).
 	// From a personal or private source, a subtree that holds a spec refuses
 	// SPEC_NOT_ALLOWED_IN_MEMORY, as the new memory may hold none (#6248).
 	//
@@ -65598,7 +65621,7 @@ type ExtractParentNodeToMemoryResponse struct {
 	// naming anything else stays as written, so a relative tag naming a node
 	// left behind refuses with INCLUDE_TARGET_UNAVAILABLE (a URN tag to a memory
 	// the copier can read passes unchanged). A relative tag outside the subtree
-	// whose loc equals a rebased loc also refuses (R188), and is never rewritten. A tag that closes a cycle refuses
+	// whose loc equals a rebased loc also refuses, and is never rewritten. A tag that closes a cycle refuses
 	// with INCLUDE_CYCLE. Either refusal names the tag as it stands in the copy,
 	// and nothing is created or moved.
 	//
@@ -66800,7 +66823,7 @@ func (v *GetAgentLifecycleResponse) GetAgent() *GetAgentLifecycleAgent { return 
 // not the Agent, is the org- or user-owned caller identity and deployment.
 type GetAgentMayEditAnyTaskAgent struct {
 	Id string `json:"id"`
-	// #5902 (hrn:node:hadronmemory.com:specs:cor:agt:050:09, D-2026-12-06 R4-R6): the 'edit any task' setting. When true, a worker bound to this Agent may edit (updateAgentTask) any task of the App it works in where this Agent is installed and licensed, under the owner's limits. It counts only when the Agent and the App belong to the same organization, or to the same person; in any other App it has no effect. Limits: an ended task refuses, a started task is not moved, source stays fixed. Editing only: it admits only title, description, tags and references; a call naming any other field (requirements, closeSessionWhenDone, endConditions, startBy, finishBy, finishWithChild, source, or for a non-assignee properties) is refused whole TASK_NOT_OWNER as with it off, and it never admits assign, reassign, cancel, park, make ready, priority or blockers. Read on the worker's own Agent only, never inherited through extendsAgentId. An edit only this setting admitted records task.edited with authority agent-property. Default false. Set by whoever manages the Agent, never under a worker session (AGENT_MANAGEMENT_WORKER_SESSION_REFUSED).
+	// #5902 (hrn:node:hadronmemory.com:specs:cor:agt:050:09): the 'edit any task' setting. When true, a worker bound to this Agent may edit (updateAgentTask) any task of the App it works in where this Agent is installed and licensed, under the owner's limits. It counts only when the Agent and the App belong to the same organization, or to the same person; in any other App it has no effect. Limits: an ended task refuses, a started task is not moved, source stays fixed. Editing only: it admits only title, description, tags and references; a call naming any other field (requirements, closeSessionWhenDone, endConditions, startBy, finishBy, finishWithChild, source, or for a non-assignee properties) is refused whole TASK_NOT_OWNER as with it off, and it never admits assign, reassign, cancel, park, make ready, priority or blockers. Read on the worker's own Agent only, never inherited through extendsAgentId. An edit only this setting admitted records task.edited with authority agent-property. Default false. Set by whoever manages the Agent, never under a worker session (AGENT_MANAGEMENT_WORKER_SESSION_REFUSED).
 	MayEditAnyTask bool `json:"mayEditAnyTask"`
 }
 
@@ -66922,7 +66945,7 @@ func (v *GetAgentWaitingTaskWeightResponse) GetAgent() *GetAgentWaitingTaskWeigh
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -66970,7 +66993,7 @@ func (v *GetAppChatTurnLimitsResponse) GetChatTurnLimitMaximums() json.RawMessag
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -66981,7 +67004,7 @@ type GetAppChatbotAiConfigApp struct {
 	Id string `json:"id"`
 	// #3957 (hrn:node:hadronmemory.com:specs:cor:dmo:050:10): one of this App's OWN AI configs, used for its chats unless a chat stored its own choice. An id, never a key. Readable by whoever manages the App and by an App member, except a member in any role but owner of a user-owned App, or such a member of an organization's App who is not in the organization (hrn:node:hadronmemory.com:specs:cor:dmo:050:10; #5636, #5761); null for them, for anyone else, and when unset. A deleted config clears it. Set and cleared with setAppChatbotAiConfig.
 	ChatbotAiConfigId *string `json:"chatbotAiConfigId"`
-	// #2171 (R211): the member roles this App offers: the union over its installed Agents, primary first.
+	// #2171: the member roles this App offers: the union over its installed Agents, primary first.
 	AvailableMemberRoles []string `json:"availableMemberRoles"`
 }
 
@@ -67016,7 +67039,7 @@ func (v *GetAppChatbotAiConfigResponse) GetApp() *GetAppChatbotAiConfigApp { ret
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -67068,7 +67091,7 @@ func (v *GetAppMetadataResponse) GetApp() *GetAppMetadataApp { return v.App }
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -67104,7 +67127,7 @@ func (v *GetAppRenameURNResponse) GetApp() *GetAppRenameURNApp { return v.App }
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -67164,7 +67187,7 @@ func (v *GetAppSelfJoinResponse) GetApp() *GetAppSelfJoinApp { return v.App }
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -67173,7 +67196,7 @@ func (v *GetAppSelfJoinResponse) GetApp() *GetAppSelfJoinApp { return v.App }
 // surfaces, sweepMode and attachedMemories are nullable. The owner and an owner-role member keep their own reads.
 type GetAppSharedMemoryApp struct {
 	Id string `json:"id"`
-	// #2171 (R211): the member roles this App offers: the union over its installed Agents, primary first.
+	// #2171: the member roles this App offers: the union over its installed Agents, primary first.
 	AvailableMemberRoles []string `json:"availableMemberRoles"`
 	// The App's SHARED app-class memory (#965) — the team space the shared/team
 	// chat and the worklog live in, provisioned at install since #951. This is
@@ -67261,7 +67284,7 @@ func (v *GetAppSharedMemoryResponse) GetApp() *GetAppSharedMemoryApp { return v.
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -67479,7 +67502,7 @@ func (v *GetBoundSessionStateSession) GetState() SessionState { return v.State }
 // GetChannelChannel includes the requested fields of the GraphQL type Channel.
 // The GraphQL type's documentation follows.
 //
-// A CHANNEL (spec 049, D-2026-09-13-006): a durable, ordered message stream
+// A CHANNEL (spec 049): a durable, ordered message stream
 // hosted in ONE memory at ONE reserved address, server-ordered and
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
@@ -68661,7 +68684,7 @@ type GetNodeLiveNode struct {
 	// The node's text. Include tags and data variables resolve for the reader
 	// (hrn:node:hadronmemory.com:specs:cor:dmo:150:03); pass raw: true for the stored text with its tags as
 	// written. Through nodeBatch, an omitted raw returns the stored text
-	// permanently (R21 A) and raw: false resolves.
+	// permanently and raw: false resolves.
 	Content    *string          `json:"content"`
 	Data       *json.RawMessage `json:"data"`
 	Properties *json.RawMessage `json:"properties"`
@@ -69353,7 +69376,7 @@ type GetNodeNode struct {
 	// The node's text. Include tags and data variables resolve for the reader
 	// (hrn:node:hadronmemory.com:specs:cor:dmo:150:03); pass raw: true for the stored text with its tags as
 	// written. Through nodeBatch, an omitted raw returns the stored text
-	// permanently (R21 A) and raw: false resolves.
+	// permanently and raw: false resolves.
 	Content    *string          `json:"content"`
 	Data       *json.RawMessage `json:"data"`
 	Properties *json.RawMessage `json:"properties"`
@@ -69846,7 +69869,7 @@ func (v *GetOrganizationResponse) GetOrganization() *GetOrganizationOrganization
 // GetRegisterEntryRegisterEntry includes the requested fields of the GraphQL type RegisterEntry.
 // The GraphQL type's documentation follows.
 //
-// A REGISTER ENTRY (spec 049, D-2026-09-13-007): "this attendee takes part in
+// A REGISTER ENTRY (spec 049): "this attendee takes part in
 // this Channel". The attendee is a Worker when cast, otherwise an Agent in an
 // App; both null = every attendee in the owner's context (org-wide for an
 // organization row, App-wide for an App row). Not a trigger list — a row never
@@ -70148,7 +70171,7 @@ func (v *GetScopeResponse) GetScope() *GetScopeScope { return v.Scope }
 // A named search SCOPE: an ORDERED list of memories with exactly one owner
 // (organization | Agent | App). Selects memories only — no saved filter, no
 // retrieval parameters — and NEVER grants: `memories` is the stored list ∩
-// what YOU may read (D-2026-09-13-004), and `hiddenMemoryCount` says how many
+// what YOU may read, and `hiddenMemoryCount` says how many
 // you cannot see, as a count only. Names are unique per owner; `global` and
 // `app` are reserved (the ladder's own views). Collisions across owners in
 // an App's context resolve App › Agent › organization, never unioned.
@@ -70461,7 +70484,7 @@ type GetSpecNodeForEditNode struct {
 	// The node's text. Include tags and data variables resolve for the reader
 	// (hrn:node:hadronmemory.com:specs:cor:dmo:150:03); pass raw: true for the stored text with its tags as
 	// written. Through nodeBatch, an omitted raw returns the stored text
-	// permanently (R21 A) and raw: false resolves.
+	// permanently and raw: false resolves.
 	Content *string `json:"content"`
 	// Paragraph-length summary of this node. Opt-in on hadron_get_node via the contentScope parameter. hadron_find_nodes preview surfacing ships in spec 031 US2 — not yet live. Never surfaced in hadron_list_nodes. Cap is 2000 characters; longer values are rejected with NodeAbstractTooLongError. Empty + whitespace-only values normalize to null. Spec 031.
 	Abstract *string `json:"abstract"`
@@ -70560,7 +70583,7 @@ type GetSpecNodeRawNode struct {
 	// The node's text. Include tags and data variables resolve for the reader
 	// (hrn:node:hadronmemory.com:specs:cor:dmo:150:03); pass raw: true for the stored text with its tags as
 	// written. Through nodeBatch, an omitted raw returns the stored text
-	// permanently (R21 A) and raw: false resolves.
+	// permanently and raw: false resolves.
 	Content *string `json:"content"`
 	// Paragraph-length summary of this node. Opt-in on hadron_get_node via the contentScope parameter. hadron_find_nodes preview surfacing ships in spec 031 US2 — not yet live. Never surfaced in hadron_list_nodes. Cap is 2000 characters; longer values are rejected with NodeAbstractTooLongError. Empty + whitespace-only values normalize to null. Spec 031.
 	Abstract *string `json:"abstract"`
@@ -71079,7 +71102,7 @@ func (v *GetTickerTicker) GetAlarmReasons() []string { return v.TickerFields.Ala
 func (v *GetTickerTicker) GetEnabled() bool { return v.TickerFields.Enabled }
 
 // GetOwner returns GetTickerTicker.Owner, and is useful for accessing the field via an interface.
-func (v *GetTickerTicker) GetOwner() *TickerFieldsOwnerActorRef { return v.TickerFields.Owner }
+func (v *GetTickerTicker) GetOwner() *TickerFieldsOwnerTickerActorRef { return v.TickerFields.Owner }
 
 // GetNextTickAt returns GetTickerTicker.NextTickAt, and is useful for accessing the field via an interface.
 func (v *GetTickerTicker) GetNextTickAt() *string { return v.TickerFields.NextTickAt }
@@ -71160,7 +71183,7 @@ type __premarshalGetTickerTicker struct {
 
 	Enabled bool `json:"enabled"`
 
-	Owner *TickerFieldsOwnerActorRef `json:"owner"`
+	Owner *TickerFieldsOwnerTickerActorRef `json:"owner"`
 
 	NextTickAt *string `json:"nextTickAt"`
 
@@ -71642,7 +71665,7 @@ type GetWorkerBootPromptServeWorker struct {
 	// field, behind the worker read gate): null is not proof that no pointer exists.
 	BootPromptRef *string `json:"bootPromptRef"`
 	// #2045 — whether the pointer's target is deleted (soft or hard): true / false, and null when no pointer is set
-	// or the caller may not see it. Same gate as bootPromptRef. Nothing is served from a deleted target (R27).
+	// or the caller may not see it. Same gate as bootPromptRef. Nothing is served from a deleted target.
 	BootPromptTargetDeleted *bool `json:"bootPromptTargetDeleted"`
 	// #2708 — what this worker's NEXT bind would be served now (hrn:node:hadronmemory.com:specs:cor:agt:040:10): its own
 	// pointer, else the install's, else the Agent's. Computed by the resolver the bind itself uses, so the bind is refused
@@ -71768,7 +71791,7 @@ type GetWorkerContinuityWorkerContinuityHandoffNode struct {
 	// The node's text. Include tags and data variables resolve for the reader
 	// (hrn:node:hadronmemory.com:specs:cor:dmo:150:03); pass raw: true for the stored text with its tags as
 	// written. Through nodeBatch, an omitted raw returns the stored text
-	// permanently (R21 A) and raw: false resolves.
+	// permanently and raw: false resolves.
 	Content   *string `json:"content"`
 	CreatedAt string  `json:"createdAt"`
 }
@@ -73427,8 +73450,7 @@ func (v *GlobalSearchGlobalSearchGlobalSearchResultHitsGlobalSearchHit) GetHandl
 // GlobalSearchGlobalSearchGlobalSearchResultScopeSearchScopeInfo includes the requested fields of the GraphQL type SearchScopeInfo.
 // The GraphQL type's documentation follows.
 //
-// Spec 049 — the scope a search ran under (every result discloses it,
-// D-2026-09-13-002). `kind`: scope | app | global | user-owned. `source`:
+// Spec 049 — the scope a search ran under (every result discloses it). `kind`: scope | app | global | user-owned. `source`:
 // call | session | active-app | active-org | trigger (a headless run snapshot). `memoryUrns` lists only the
 // memories YOU may read; `droppedCount` is how many the scope lists that you
 // may not — a count, never their names.
@@ -73693,7 +73715,7 @@ func (v *GrantActionFields) GetSource() string { return v.Source }
 // GrantActionFieldsParametersGrantActionParameter includes the requested fields of the GraphQL type GrantActionParameter.
 // The GraphQL type's documentation follows.
 //
-// #3708 (hrn:node:hadronmemory.com:specs:cor:acl:140:02, ruling 0255 item 2): one parameter an action declares.
+// #3708 (hrn:node:hadronmemory.com:specs:cor:acl:140:02): one parameter an action declares.
 type GrantActionFieldsParametersGrantActionParameter struct {
 	// The parameter's name, as a grant's values name it.
 	Name string `json:"name"`
@@ -73841,7 +73863,7 @@ func (v *GrantActionsGrantActionsGrantActionsPageItemsGrantAction) __premarshalJ
 
 // GrantActionsResponse is returned by GrantActions on success.
 type GrantActionsResponse struct {
-	// #3708 (hrn:node:hadronmemory.com:specs:cor:acl:140:02, ruling 0255 item 2): the registered actions, by name, for anyone in the named App: a participating person, or a bound worker session of that App. The App is named, never inferred. Every other caller (no credential, a non-participant, an unknown, malformed or deleted App, another App's or a retired worker, an App key, a headless run, an impersonated session even of a participant) gets an empty page, never an error. Read only; limit 0 returns the count only.
+	// #3708 (hrn:node:hadronmemory.com:specs:cor:acl:140:02): the registered actions, by name, for anyone in the named App: a participating person, or a bound worker session of that App. The App is named, never inferred. Every other caller (no credential, a non-participant, an unknown, malformed or deleted App, another App's or a retired worker, an App key, a headless run, an impersonated session even of a participant) gets an empty page, never an error. Read only; limit 0 returns the count only.
 	GrantActions *GrantActionsGrantActionsGrantActionsPage `json:"grantActions"`
 }
 
@@ -74223,9 +74245,9 @@ type GrantManagerFields struct {
 	// Null while the grant is pending (a pending grant allows nothing).
 	ActivatedAt *string `json:"activatedAt"`
 	RevokedAt   *string `json:"revokedAt"`
-	// #3711 (hrn:node:hadronmemory.com:specs:cor:acl:140:05, V56): who revoked or withdrew it, as a user id. Only the App's manager reads it (appGrants); every other read of the grant answers null. A worker requester's withdrawal records the person driving it. #4767: an agent's own withdrawal through a run records no person — null with the row withdrawn, the WITHDRAW event naming the run. Null once that account is erased.
+	// #3711 (hrn:node:hadronmemory.com:specs:cor:acl:140:05): who revoked or withdrew it, as a user id. Only the App's manager reads it (appGrants); every other read of the grant answers null. A worker requester's withdrawal records the person driving it. #4767: an agent's own withdrawal through a run records no person — null with the row withdrawn, the WITHDRAW event naming the run. Null once that account is erased.
 	RevokedByUserId *string `json:"revokedByUserId"`
-	// #3711 (V56): when the holder went (a person erased, a worker retired, an agent or App deleted); a fact, not a state. Only the App's manager reads it (appGrants); every other read answers null.
+	// #3711: when the holder went (a person erased, a worker retired, an agent or App deleted); a fact, not a state. Only the App's manager reads it (appGrants); every other read answers null.
 	HolderDepartedAt *string `json:"holderDepartedAt"`
 	// Whether the grant allows its action right now, judged on the database clock by the one live function (activated, not revoked, holder not gone, App not deleted, started, not expired, not spent). A fact about this instant, never a lifecycle name.
 	Allows bool `json:"allows"`
@@ -74498,6 +74520,52 @@ var AllGrantState = []GrantState{
 	GrantStateSpent,
 	GrantStateWithdrawn,
 }
+
+// cli#4348: the recorded uses of one grant (cor:acl:140:03 and :05), newest
+// first, paged by limit and offset OF THE USES (the server lowers a limit above
+// 200 without saying so; limit 0 returns only the total). Which read fills
+// `uses` depends on who is asking: grant(ref:) answers a bound worker only, and
+// a manager reads a grant's uses through appGrants(appRef:), which has no read
+// by id.
+type GrantUseFields struct {
+	// The USE event's id: what blankGrantUseNote takes.
+	Id string `json:"id"`
+	// When the use was recorded (database clock).
+	At string `json:"at"`
+	// The note the worker gave when it recorded the use, never a secret. Null for a use recorded without one, and for a blanked one: detailBlankedAt tells them apart.
+	Detail *string `json:"detail"`
+	// #6518: when whoever manages the App blanked the note; null when it never was.
+	DetailBlankedAt *string `json:"detailBlankedAt"`
+	// #6518: who blanked the note, as a user id. Only the App's manager reads it; every other reader answers null. It names the account that blanked, even after that account is merged into another (event history is sealed); it reads null only once that account is erased.
+	DetailBlankedByUserId *string `json:"detailBlankedByUserId"`
+	RunId                 *string `json:"runId"`
+	SessionId             *string `json:"sessionId"`
+	WorkerId              *string `json:"workerId"`
+}
+
+// GetId returns GrantUseFields.Id, and is useful for accessing the field via an interface.
+func (v *GrantUseFields) GetId() string { return v.Id }
+
+// GetAt returns GrantUseFields.At, and is useful for accessing the field via an interface.
+func (v *GrantUseFields) GetAt() string { return v.At }
+
+// GetDetail returns GrantUseFields.Detail, and is useful for accessing the field via an interface.
+func (v *GrantUseFields) GetDetail() *string { return v.Detail }
+
+// GetDetailBlankedAt returns GrantUseFields.DetailBlankedAt, and is useful for accessing the field via an interface.
+func (v *GrantUseFields) GetDetailBlankedAt() *string { return v.DetailBlankedAt }
+
+// GetDetailBlankedByUserId returns GrantUseFields.DetailBlankedByUserId, and is useful for accessing the field via an interface.
+func (v *GrantUseFields) GetDetailBlankedByUserId() *string { return v.DetailBlankedByUserId }
+
+// GetRunId returns GrantUseFields.RunId, and is useful for accessing the field via an interface.
+func (v *GrantUseFields) GetRunId() *string { return v.RunId }
+
+// GetSessionId returns GrantUseFields.SessionId, and is useful for accessing the field via an interface.
+func (v *GrantUseFields) GetSessionId() *string { return v.SessionId }
+
+// GetWorkerId returns GrantUseFields.WorkerId, and is useful for accessing the field via an interface.
+func (v *GrantUseFields) GetWorkerId() *string { return v.WorkerId }
 
 // HealthSweepPauseResponse is returned by HealthSweepPause on success.
 type HealthSweepPauseResponse struct {
@@ -75145,7 +75213,7 @@ func (v *HostAlarmWindowResponse) GetHostDesiredState() *HostAlarmWindowHostDesi
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -75705,7 +75773,7 @@ func (v *HostOperationsHostOperationsHostOperationPageItemsHostOperation) __prem
 
 // HostOperationsResponse is returned by HostOperations on success.
 type HostOperationsResponse struct {
-	// #1709 — the App's host operations, newest first (hrn:node:hadronmemory.com:specs:cor:agt:070:02). Whoever reads the App's tasks and events. A host key (one ever granted host:operate, revoked or not) is refused with FORBIDDEN, whatever it passes: it sees its own host's operations only by collecting them (hrn:node:hadronmemory.com:specs:cor:agt:070:04 S5, Holger's ruling 0). after: the endCursor of the previous page.
+	// #1709 — the App's host operations, newest first (hrn:node:hadronmemory.com:specs:cor:agt:070:02). Whoever reads the App's tasks and events. A host key (one ever granted host:operate, revoked or not) is refused with FORBIDDEN, whatever it passes: it sees its own host's operations only by collecting them (hrn:node:hadronmemory.com:specs:cor:agt:070:04 S5). after: the endCursor of the previous page.
 	HostOperations *HostOperationsHostOperationsHostOperationPage `json:"hostOperations"`
 }
 
@@ -75933,7 +76001,7 @@ func (v *HostOperationsWithReasonHostOperationsHostOperationPageItemsHostOperati
 
 // HostOperationsWithReasonResponse is returned by HostOperationsWithReason on success.
 type HostOperationsWithReasonResponse struct {
-	// #1709 — the App's host operations, newest first (hrn:node:hadronmemory.com:specs:cor:agt:070:02). Whoever reads the App's tasks and events. A host key (one ever granted host:operate, revoked or not) is refused with FORBIDDEN, whatever it passes: it sees its own host's operations only by collecting them (hrn:node:hadronmemory.com:specs:cor:agt:070:04 S5, Holger's ruling 0). after: the endCursor of the previous page.
+	// #1709 — the App's host operations, newest first (hrn:node:hadronmemory.com:specs:cor:agt:070:02). Whoever reads the App's tasks and events. A host key (one ever granted host:operate, revoked or not) is refused with FORBIDDEN, whatever it passes: it sees its own host's operations only by collecting them (hrn:node:hadronmemory.com:specs:cor:agt:070:04 S5). after: the endCursor of the previous page.
 	HostOperations *HostOperationsWithReasonHostOperationsHostOperationPage `json:"hostOperations"`
 }
 
@@ -75951,7 +76019,7 @@ func (v *HostOperationsWithReasonResponse) GetHostOperations() *HostOperationsWi
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -76639,7 +76707,7 @@ func (v *HostRelaunchSnapshotHostDesiredStateWorkersWorkerDesiredState) GetWorkt
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -76859,7 +76927,7 @@ func (v *HostRelaunchWorkerHostDesiredStateWorkersWorkerDesiredState) GetWorktre
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -77041,7 +77109,7 @@ func (v *HostRunPlatformHostSetupAssignmentsHostWorkerAssignmentWorker) GetName(
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -78846,7 +78914,7 @@ func (v *InstallAgentIntoAppInstallAgentIntoAppInstallAgentIntoAppPayloadAppAgen
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -78994,12 +79062,14 @@ func (v *InstallAgentIntoAppResponse) GetInstallAgentIntoApp() *InstallAgentInto
 	return v.InstallAgentIntoApp
 }
 
-// #4175 (hrn:node:hadronmemory.com:specs:cor:acl:140:01): why an install wrote no grant for a request (Holger's rulings of 2026-11-22, item 5, and the builder's interim on unruled terms).
+// #4175 (hrn:node:hadronmemory.com:specs:cor:acl:140:01): why an install wrote no grant for a request.
 type InstallGrantSkipReason string
 
 const (
 	// The action it names is not (or no longer) registered.
 	InstallGrantSkipReasonActionNotRegistered InstallGrantSkipReason = "ACTION_NOT_REGISTERED"
+	// #6406 (hrn:node:hadronmemory.com:specs:cor:acl:140:02): it asks for an act described in words (act.described). An agent ships no request for one; a person who manages the App, or a worker, asks for it.
+	InstallGrantSkipReasonDescribedAct InstallGrantSkipReason = "DESCRIBED_ACT"
 	// The grant writer refused it for another reason (for example a holder the action does not admit).
 	InstallGrantSkipReasonNotAllowed InstallGrantSkipReason = "NOT_ALLOWED"
 	// Free text: the request names no action.
@@ -79014,6 +79084,7 @@ const (
 
 var AllInstallGrantSkipReason = []InstallGrantSkipReason{
 	InstallGrantSkipReasonActionNotRegistered,
+	InstallGrantSkipReasonDescribedAct,
 	InstallGrantSkipReasonNotAllowed,
 	InstallGrantSkipReasonNoAction,
 	InstallGrantSkipReasonRequestUnreadable,
@@ -79288,7 +79359,7 @@ type IntakeClaimTaskResponse struct {
 	// a client must tolerate unknown codes. Since #4793 task.create.no-source is no longer raised; it stays on the list so history recorded with it still reads. `text` is
 	// fixed per code. `register` appears only for a caller that has an Agent:
 	// { state: mapped (taskLoc, taskUrn) | unmapped | unresolved | withheld }.
-	// #3491 (ruling 0176): the first three are given only when the caller may read every
+	// #3491: the first three are given only when the caller may read every
 	// system memory on the chains looked up (the Team Agent's and the caller's own Agent's),
 	// as for every action answer (hrn:node:hadronmemory.com:specs:cor:agt:110:03);
 	// otherwise, or when the lookup fails or runs out of time, it is { state: withheld },
@@ -79830,7 +79901,7 @@ type InviteUserResponse struct {
 	// Platform invite — no org association, just onboards a new user
 	//
 	// Limits (#2984): expiresInDays is a whole number from 1 to 10 and maxActivations from 2 to 1000; omitted or
-	// null means 10 days and two activations (Holger V49). 0, negatives, an explicit 1 for maxActivations and larger values are refused as BAD_USER_INPUT
+	// null means 10 days and two activations. 0, negatives, an explicit 1 for maxActivations and larger values are refused as BAD_USER_INPUT
 	// (hrn:node:hadronmemory.com:specs:cor:api:260:01).
 	InviteUser *InviteUserInviteUserUserInvitation `json:"inviteUser"`
 }
@@ -80575,7 +80646,7 @@ func (v *JoinAppJoinAppJoinAppPayloadAppMember) GetApp() *JoinAppJoinAppJoinAppP
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -81236,7 +81307,7 @@ const (
 	LintKindPolicyOverride LintKind = "POLICY_OVERRIDE"
 	// A recompile would select a newer revision; shown only to a compiler, without hidden target details.
 	LintKindRecompileAvailable LintKind = "RECOMPILE_AVAILABLE"
-	// The include's target is soft-deleted (hrn:node:hadronmemory.com:specs:cor:agt:040:13, R20 A).
+	// The include's target is soft-deleted (hrn:node:hadronmemory.com:specs:cor:agt:040:13).
 	LintKindRetiredTarget LintKind = "RETIRED_TARGET"
 	// The include says signed; this deployment's signing policy is off, so signing is not checked.
 	LintKindSigningNotChecked LintKind = "SIGNING_NOT_CHECKED"
@@ -82280,7 +82351,7 @@ func (v *ListTickersPageTickersPageTickerPageItemsTicker) GetEnabled() bool {
 }
 
 // GetOwner returns ListTickersPageTickersPageTickerPageItemsTicker.Owner, and is useful for accessing the field via an interface.
-func (v *ListTickersPageTickersPageTickerPageItemsTicker) GetOwner() *TickerFieldsOwnerActorRef {
+func (v *ListTickersPageTickersPageTickerPageItemsTicker) GetOwner() *TickerFieldsOwnerTickerActorRef {
 	return v.TickerFields.Owner
 }
 
@@ -82381,7 +82452,7 @@ type __premarshalListTickersPageTickersPageTickerPageItemsTicker struct {
 
 	Enabled bool `json:"enabled"`
 
-	Owner *TickerFieldsOwnerActorRef `json:"owner"`
+	Owner *TickerFieldsOwnerTickerActorRef `json:"owner"`
 
 	NextTickAt *string `json:"nextTickAt"`
 
@@ -82500,7 +82571,9 @@ func (v *ListTickersTickersTicker) GetAlarmReasons() []string { return v.TickerF
 func (v *ListTickersTickersTicker) GetEnabled() bool { return v.TickerFields.Enabled }
 
 // GetOwner returns ListTickersTickersTicker.Owner, and is useful for accessing the field via an interface.
-func (v *ListTickersTickersTicker) GetOwner() *TickerFieldsOwnerActorRef { return v.TickerFields.Owner }
+func (v *ListTickersTickersTicker) GetOwner() *TickerFieldsOwnerTickerActorRef {
+	return v.TickerFields.Owner
+}
 
 // GetNextTickAt returns ListTickersTickersTicker.NextTickAt, and is useful for accessing the field via an interface.
 func (v *ListTickersTickersTicker) GetNextTickAt() *string { return v.TickerFields.NextTickAt }
@@ -82585,7 +82658,7 @@ type __premarshalListTickersTickersTicker struct {
 
 	Enabled bool `json:"enabled"`
 
-	Owner *TickerFieldsOwnerActorRef `json:"owner"`
+	Owner *TickerFieldsOwnerTickerActorRef `json:"owner"`
 
 	NextTickAt *string `json:"nextTickAt"`
 
@@ -84463,7 +84536,7 @@ func (v *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink) GetActive() bool
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -86064,7 +86137,7 @@ type MemoryLocSegmentsResponse struct {
 	// BAD_USER_INPUT); when no entry survives the gate the answer is the empty page, never the caller's
 	// default scope. An unreadable, unresolvable or empty memory, and a parent with nothing at or under
 	// it, all give the identical empty page. Rows are grouped by memory id; inside a memory, node-backed
-	// segments with a position come first by position, then every other segment by name (ruling 0217).
+	// segments with a position come first by position, then every other segment by name.
 	// Default page 20, cap 200 (larger is served as 200); after is the previous page's endCursor.
 	//
 	// #5639: browsing shows every node type by default, system and chat-message included, unlike search
@@ -86142,7 +86215,7 @@ type MemoryLocSegmentsTypesResponse struct {
 	// BAD_USER_INPUT); when no entry survives the gate the answer is the empty page, never the caller's
 	// default scope. An unreadable, unresolvable or empty memory, and a parent with nothing at or under
 	// it, all give the identical empty page. Rows are grouped by memory id; inside a memory, node-backed
-	// segments with a position come first by position, then every other segment by name (ruling 0217).
+	// segments with a position come first by position, then every other segment by name.
 	// Default page 20, cap 200 (larger is served as 200); after is the previous page's endCursor.
 	//
 	// #5639: browsing shows every node type by default, system and chat-message included, unlike search
@@ -86953,6 +87026,10 @@ type MergeMemoriesResponse struct {
 	// one that appears mid-merge refuses the batch it hits, and batches already
 	// committed stay committed (re-running completes the merge). Hard-delete the
 	// tombstone, or recreate a node there so it folds, then re-run.
+	//
+	// A caller who holds the platform ADMIN or OWNER role must also read the source in their own right; the role alone
+	// does not admit it (hadron-internal#157; hrn:node:hadronmemory.com:specs:cor:acl:010:01). It is asked again in
+	// every batch, so a read that ends mid-merge refuses the next batch, as a partial merge.
 	//
 	// The merge commits in batches, and is resumable. A refusal raised after
 	// some batches committed (#1686) says so: it carries
@@ -87853,7 +87930,7 @@ func (v *MyAgentSubscriptionsPageResponse) GetMyAgentSubscriptionsPage() *MyAgen
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -87930,7 +88007,7 @@ type MyConversationsPageMyChatsPageChatPageItemsChat struct {
 	StageName        *string `json:"stageName"`
 	// #5027 (hrn:node:hadronmemory.com:specs:cor:acl:030:01): the URN of the memory this chat lives in, in the same form Memory.urn returns (hrn:mem:...).
 	HomeMemoryUrn string `json:"homeMemoryUrn"`
-	// #5027 (hrn:node:hadronmemory.com:specs:cor:acl:030:01, R2: every surface shows the host memory's own kind plus its URN): the class of the memory this chat lives in. scope is kept for installed clients and is a label derived from this class.
+	// #5027 (hrn:node:hadronmemory.com:specs:cor:acl:030:01): the class of the memory this chat lives in; every surface shows the host memory's own kind plus its URN. scope is kept for installed clients and is a label derived from this class.
 	HomeMemoryClass MemoryClass `json:"homeMemoryClass"`
 	// The chat's author (chat-root node's createdBy). Null for legacy
 	// chats predating createdBy persistence. Surfaces who started a
@@ -87989,8 +88066,8 @@ func (v *MyConversationsPageMyChatsPageChatPageItemsChat) GetMessageCount() int 
 type MyConversationsPageResponse struct {
 	// #2212 A3 (hrn:node:hadronmemory.com:specs:cor:api:120:04): myChats as a page. Same gate and refusals as
 	// myChats (unauthenticated and impersonated callers are refused; an unknown Agent and a caller with no
-	// readable memory get the empty page), and the same chats: the caller's own for the Agent plus the shared
-	// chats of Apps the caller is a member of. total counts exactly those chats and hasMore says whether rows
+	// readable memory get the empty page), and the same chats: each listed under the Agent a turn would answer it
+	// with, as myChats states. total counts exactly those chats and hasMore says whether rows
 	// remain past this page. Newest first by last update, then by id, so the order is stable across pages while
 	// the chats do not change; a chat updated between requests can move pages.
 	// Default page 20, limit: 0 is count-only, a negative limit is 0, a limit over 200 is served as 200, a
@@ -88121,7 +88198,7 @@ func (v *MyGrantsMyGrantsGrantsPageItemsGrantSignatureStatus) GetIntegrityProble
 
 // MyGrantsResponse is returned by MyGrants on success.
 type MyGrantsResponse struct {
-	// The caller's own grants across every App (#3800, hrn:node:hadronmemory.com:specs:cor:acl:140:05, ruling 0255 item 8): the rows naming the signed-in person directly as holder, in every state, newest first.
+	// The caller's own grants across every App (#3800, hrn:node:hadronmemory.com:specs:cor:acl:140:05): the rows naming the signed-in person directly as holder, in every state, newest first.
 	// Never another holder's, and never a row the person only issued or requested for someone else. Leaving an Org does not hide a grant. A soft-deleted App conceals its grants. There is no state label; allows is the one live function.
 	// An App key, a run, an impersonated session and a worker session get an empty page, never an error. limit 0 returns the count only.
 	MyGrants *MyGrantsMyGrantsGrantsPage `json:"myGrants"`
@@ -88972,7 +89049,7 @@ type NodeBatchContentNodeBatchNodeBatchResultNodesNode struct {
 	// The node's text. Include tags and data variables resolve for the reader
 	// (hrn:node:hadronmemory.com:specs:cor:dmo:150:03); pass raw: true for the stored text with its tags as
 	// written. Through nodeBatch, an omitted raw returns the stored text
-	// permanently (R21 A) and raw: false resolves.
+	// permanently and raw: false resolves.
 	Content   *string `json:"content"`
 	CreatedAt string  `json:"createdAt"`
 	UpdatedAt string  `json:"updatedAt"`
@@ -89218,7 +89295,7 @@ type NodeBatchNodeBatchNodeBatchResultNodesNode struct {
 	// The node's text. Include tags and data variables resolve for the reader
 	// (hrn:node:hadronmemory.com:specs:cor:dmo:150:03); pass raw: true for the stored text with its tags as
 	// written. Through nodeBatch, an omitted raw returns the stored text
-	// permanently (R21 A) and raw: false resolves.
+	// permanently and raw: false resolves.
 	Content   *string `json:"content"`
 	CreatedAt string  `json:"createdAt"`
 	// #1151 - the User behind this node's creation, as handle and URN only (the same projection as updatedByUser). Null when the stored creator resolves to no live user (a system job, an app key, a deleted user; the stored value is never echoed), and for nodes written before the column was stamped, which are not backfilled.
@@ -92018,7 +92095,7 @@ type NodeRawTextNode struct {
 	// The node's text. Include tags and data variables resolve for the reader
 	// (hrn:node:hadronmemory.com:specs:cor:dmo:150:03); pass raw: true for the stored text with its tags as
 	// written. Through nodeBatch, an omitted raw returns the stored text
-	// permanently (R21 A) and raw: false resolves.
+	// permanently and raw: false resolves.
 	Content *string `json:"content"`
 }
 
@@ -93932,7 +94009,7 @@ var AllNodeTextField = []NodeTextField{
 	NodeTextFieldTags,
 }
 
-// #3659 (hrn:node:hadronmemory.com:specs:cor:dmo:160:01) — READY: a report may name any listed task at revisions 1 to its revision. NOT_CONFIGURED: no rule applies. BROKEN: a rule's task reference is broken, so every report is refused, including one naming a listed task. UNAVAILABLE: the caller does not write the memory, or cannot read a task a rule names (ruling 0199); nothing is listed.
+// #3659 (hrn:node:hadronmemory.com:specs:cor:dmo:160:01) — READY: a report may name any listed task at revisions 1 to its revision. NOT_CONFIGURED: no rule applies. BROKEN: a rule's task reference is broken, so every report is refused, including one naming a listed task. UNAVAILABLE: the caller does not write the memory, or cannot read a task a rule names; nothing is listed.
 type NodeValidationTaskSetState string
 
 const (
@@ -95294,7 +95371,7 @@ func (v *PRVerdictResponse) GetRecordReviewVerdict() *PRVerdictRecordReviewVerdi
 
 // PRWithdrawInstructedResponse is returned by PRWithdrawInstructed on success.
 type PRWithdrawInstructedResponse struct {
-	// #4441 — withdraw a FINISHED review seat's negative verdict (CHANGES_REQUESTED, FAIL or REFUSED) at the head it was recorded at, on evidence (Holger's ruling, the withdraw verb). Who: the actor who recorded that verdict, a worker in an App-listed withdrawal role, or whoever manages the App; an empty withdrawal list admits only the recorder and managers (#4921) (hrn:node:hadronmemory.com:specs:cor:dmo:050:12; a worker whose holder manages it, with an instruction). Records one review.verdict.withdrawn event on the seat task naming the verdict event; the verdict event and the finished task are unchanged. A withdrawn negative no longer blocks the head: the head may be frozen again, a schedule may drop its slot, and a superseding seat may bind to its slot at the same head. It never counts as a positive verdict: the slot counts only through a superseding seat's APPROVE, PASS or CARRY. Refusals: TASK_NOT_FOUND (a caller who may not read the App's tasks), REVIEW_SEAT_UNASSIGNED, TASK_INVALID_TRANSITION (the seat is not FINISHED; a STARTED seat's holder re-rates instead), REVIEW_HEAD_MISMATCH, REVIEW_VERDICT_NOT_NEGATIVE, REVIEW_VERDICT_ALREADY_WITHDRAWN, REVIEW_WITHDRAW_FORBIDDEN, BAD_USER_INPUT; each writes nothing.
+	// #4441 — withdraw a FINISHED review seat's negative verdict (CHANGES_REQUESTED, FAIL or REFUSED) at the head it was recorded at, on evidence. Who: the actor who recorded that verdict, a worker in an App-listed withdrawal role, or whoever manages the App; an empty withdrawal list admits only the recorder and managers (#4921) (hrn:node:hadronmemory.com:specs:cor:dmo:050:12; a worker whose holder manages it, with an instruction). Records one review.verdict.withdrawn event on the seat task naming the verdict event; the verdict event and the finished task are unchanged. A withdrawn negative no longer blocks the head: the head may be frozen again, a schedule may drop its slot, and a superseding seat may bind to its slot at the same head. It never counts as a positive verdict: the slot counts only through a superseding seat's APPROVE, PASS or CARRY. Refusals: TASK_NOT_FOUND (a caller who may not read the App's tasks), REVIEW_SEAT_UNASSIGNED, TASK_INVALID_TRANSITION (the seat is not FINISHED; a STARTED seat's holder re-rates instead), REVIEW_HEAD_MISMATCH, REVIEW_VERDICT_NOT_NEGATIVE, REVIEW_VERDICT_ALREADY_WITHDRAWN, REVIEW_WITHDRAW_FORBIDDEN, BAD_USER_INPUT; each writes nothing.
 	WithdrawReviewVerdict *PRWithdrawInstructedWithdrawReviewVerdictPrProtocolResult `json:"withdrawReviewVerdict"`
 }
 
@@ -95370,7 +95447,7 @@ func (v *PRWithdrawInstructedWithdrawReviewVerdictPrProtocolResult) __premarshal
 
 // PRWithdrawResponse is returned by PRWithdraw on success.
 type PRWithdrawResponse struct {
-	// #4441 — withdraw a FINISHED review seat's negative verdict (CHANGES_REQUESTED, FAIL or REFUSED) at the head it was recorded at, on evidence (Holger's ruling, the withdraw verb). Who: the actor who recorded that verdict, a worker in an App-listed withdrawal role, or whoever manages the App; an empty withdrawal list admits only the recorder and managers (#4921) (hrn:node:hadronmemory.com:specs:cor:dmo:050:12; a worker whose holder manages it, with an instruction). Records one review.verdict.withdrawn event on the seat task naming the verdict event; the verdict event and the finished task are unchanged. A withdrawn negative no longer blocks the head: the head may be frozen again, a schedule may drop its slot, and a superseding seat may bind to its slot at the same head. It never counts as a positive verdict: the slot counts only through a superseding seat's APPROVE, PASS or CARRY. Refusals: TASK_NOT_FOUND (a caller who may not read the App's tasks), REVIEW_SEAT_UNASSIGNED, TASK_INVALID_TRANSITION (the seat is not FINISHED; a STARTED seat's holder re-rates instead), REVIEW_HEAD_MISMATCH, REVIEW_VERDICT_NOT_NEGATIVE, REVIEW_VERDICT_ALREADY_WITHDRAWN, REVIEW_WITHDRAW_FORBIDDEN, BAD_USER_INPUT; each writes nothing.
+	// #4441 — withdraw a FINISHED review seat's negative verdict (CHANGES_REQUESTED, FAIL or REFUSED) at the head it was recorded at, on evidence. Who: the actor who recorded that verdict, a worker in an App-listed withdrawal role, or whoever manages the App; an empty withdrawal list admits only the recorder and managers (#4921) (hrn:node:hadronmemory.com:specs:cor:dmo:050:12; a worker whose holder manages it, with an instruction). Records one review.verdict.withdrawn event on the seat task naming the verdict event; the verdict event and the finished task are unchanged. A withdrawn negative no longer blocks the head: the head may be frozen again, a schedule may drop its slot, and a superseding seat may bind to its slot at the same head. It never counts as a positive verdict: the slot counts only through a superseding seat's APPROVE, PASS or CARRY. Refusals: TASK_NOT_FOUND (a caller who may not read the App's tasks), REVIEW_SEAT_UNASSIGNED, TASK_INVALID_TRANSITION (the seat is not FINISHED; a STARTED seat's holder re-rates instead), REVIEW_HEAD_MISMATCH, REVIEW_VERDICT_NOT_NEGATIVE, REVIEW_VERDICT_ALREADY_WITHDRAWN, REVIEW_WITHDRAW_FORBIDDEN, BAD_USER_INPUT; each writes nothing.
 	WithdrawReviewVerdict *PRWithdrawWithdrawReviewVerdictPrProtocolResult `json:"withdrawReviewVerdict"`
 }
 
@@ -95788,7 +95865,7 @@ type PlanNodeMovePlanNodeMoveNodeMovePlan struct {
 	TotalCount  int                                                           `json:"totalCount"`
 	Truncated   bool                                                          `json:"truncated"`
 	PointInTime bool                                                          `json:"pointInTime"`
-	// Null when withheld because the destination is unreadable (ruling 0211).
+	// Null when withheld because the destination is unreadable.
 	LinkWarnings         []*PlanNodeMovePlanNodeMoveNodeMovePlanLinkWarningsNodeMoveLinkWarning `json:"linkWarnings"`
 	LinkWarningsWithheld bool                                                                   `json:"linkWarningsWithheld"`
 }
@@ -95877,7 +95954,7 @@ func (v *PlanNodeMovePlanNodeMoveNodeMovePlanNodesNodeMovePlanEntry) GetNewUrn()
 
 // PlanNodeMoveResponse is returned by PlanNodeMove on success.
 type PlanNodeMoveResponse struct {
-	// Plan with the real move's gates and raised refusals, without locks, reconciliation, writes or mirror effects. Nodes in loc order; limit clamps to 1–1000 (default 100), with total and truncation disclosed. No edges. A point-in-time answer, not a reservation. This plan-only call is on the mutation root by rulings 0210/0211, so impersonation sessions are refused even though planning writes nothing. hrn:node:hadronmemory.com:specs:cor:api:190:03.
+	// Plan with the real move's gates and raised refusals, without locks, reconciliation, writes or mirror effects. Nodes in loc order; limit clamps to 1–1000 (default 100), with total and truncation disclosed. No edges. A point-in-time answer, not a reservation. This plan-only call is on the mutation root, so impersonation sessions are refused even though planning writes nothing. hrn:node:hadronmemory.com:specs:cor:api:190:03.
 	PlanNodeMove *PlanNodeMovePlanNodeMoveNodeMovePlan `json:"planNodeMove"`
 }
 
@@ -103197,7 +103274,7 @@ func (v *RegenerateAppKeyRegenerateAppKeyAppCreated) GetApp() *RegenerateAppKeyR
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -103253,7 +103330,7 @@ func (v *RegisterEntriesRegisterEntriesRegisterEntriesPage) GetItems() []*Regist
 // RegisterEntriesRegisterEntriesRegisterEntriesPageItemsRegisterEntry includes the requested fields of the GraphQL type RegisterEntry.
 // The GraphQL type's documentation follows.
 //
-// A REGISTER ENTRY (spec 049, D-2026-09-13-007): "this attendee takes part in
+// A REGISTER ENTRY (spec 049): "this attendee takes part in
 // this Channel". The attendee is a Worker when cast, otherwise an Agent in an
 // App; both null = every attendee in the owner's context (org-wide for an
 // organization row, App-wide for an App row). Not a trigger list — a row never
@@ -103417,7 +103494,7 @@ func (v *RegisterEntriesResponse) GetRegisterEntries() *RegisterEntriesRegisterE
 // RegisterEntryFields includes the GraphQL fields of RegisterEntry requested by the fragment RegisterEntryFields.
 // The GraphQL type's documentation follows.
 //
-// A REGISTER ENTRY (spec 049, D-2026-09-13-007): "this attendee takes part in
+// A REGISTER ENTRY (spec 049): "this attendee takes part in
 // this Channel". The attendee is a Worker when cast, otherwise an Agent in an
 // App; both null = every attendee in the owner's context (org-wide for an
 // organization row, App-wide for an App row). Not a trigger list — a row never
@@ -103844,7 +103921,7 @@ var AllRegisterOwnerType = []RegisterOwnerType{
 	RegisterOwnerTypeOrganization,
 }
 
-// What a register row declares: INTENT, never permission (D-2026-09-13-008).
+// What a register row declares: INTENT, never permission.
 type RegisterRole string
 
 const (
@@ -103888,7 +103965,7 @@ func (v *RegisterSessionCheckpointResponse) GetRegisterSessionCheckpoint() bool 
 // ReinstallAppResponse is returned by ReinstallApp on success.
 type ReinstallAppResponse struct {
 	// #3774 — Reinstall an uninstalled App: the SAME App (id, keys, members, memories) is installed again; no row is created
-	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:21, R2). Same gate as uninstallApp.
+	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:21). Same gate as uninstallApp.
 	//
 	// Refused APP_URN_IN_USE while another installed App holds the handle, and APP_DELETED for a deleted App (there is no
 	// undelete). A repeat on an installed App changes nothing. Accepts the ID, or a URN: it names the installed App holding
@@ -104533,7 +104610,7 @@ func (v *RemoveAccountLoginRemoveAccountLogin) GetWarned6At() *string { return v
 
 // RemoveAccountLoginResponse is returned by RemoveAccountLogin on success.
 type RemoveAccountLoginResponse struct {
-	// #6688 (V93, Proposed) — remove one stored login of the App, by its label, host and family; returns the row removed. Whoever manages the App, as for setAccountOwner (a participant who may not manage it gets HOST_ASSIGNMENT_NOT_PERMITTED, a stranger APP_NOT_FOUND, an App key is refused). ACCOUNT_LOGIN_NOT_FOUND when none is stored. Nothing is removed automatically; an App holds at most 200 logins (ACCOUNT_LOGIN_LIMIT_REACHED on a create past that), and this is the way out.
+	// #6688 (Proposed) — remove one stored login of the App, by its label, host and family; returns the row removed. Whoever manages the App, as for setAccountOwner (a participant who may not manage it gets HOST_ASSIGNMENT_NOT_PERMITTED, a stranger APP_NOT_FOUND, an App key is refused). ACCOUNT_LOGIN_NOT_FOUND when none is stored. Nothing is removed automatically; an App holds at most 200 logins (ACCOUNT_LOGIN_LIMIT_REACHED on a create past that), and this is the way out.
 	RemoveAccountLogin *RemoveAccountLoginRemoveAccountLogin `json:"removeAccountLogin"`
 }
 
@@ -105652,9 +105729,12 @@ func (v *RenumberSpecRenumberSpecSpecRenumberResultTextCitationsSpecTextCitation
 type RenumberSpecResponse struct {
 	// #1449 — renumber a spec: move it and its subtree from fromLoc to toLoc
 	// without creating ordinary node aliases, then rewrite every node
-	// URN in the corpus that cites the moved specs, each as a normal edit. Bare
-	// text citations (labels, names) are reported in textCitations, not
-	// rewritten. dryRun returns the plan and writes nothing. The move is atomic;
+	// URN in the corpus that cites the moved specs, each as a normal edit.
+	// #1618 — the target of a bare wikilink ([[loc]] or [[loc|label]], outside
+	// code spans and fences) into the moved subtree is rewritten too, keeping the
+	// bare form and the label (hrn:node:hadronmemory.com:specs:cor:spc:020:05).
+	// Other bare text citations (labels, names) are reported in textCitations,
+	// not rewritten. dryRun returns the plan and writes nothing. The move is atomic;
 	// each rewrite is a separate guarded edit, and one that fails is reported
 	// FAILED without undoing the move.
 	RenumberSpec *RenumberSpecRenumberSpecSpecRenumberResult `json:"renumberSpec"`
@@ -106402,7 +106482,7 @@ func (v *ReplyToCommentReplyToComment) __premarshalJSON() (*__premarshalReplyToC
 
 // ReplyToCommentResponse is returned by ReplyToComment on success.
 type ReplyToCommentResponse struct {
-	// #1606 — reply in a thread; commentRef may be any comment of it. Allowed on a resolved thread, which stays resolved (Holger, DAB).
+	// #1606 — reply in a thread; commentRef may be any comment of it. Allowed on a resolved thread, which stays resolved.
 	ReplyToComment *ReplyToCommentReplyToComment `json:"replyToComment"`
 }
 
@@ -106846,7 +106926,7 @@ func (v *RequestNodeSignatureRequestNodeSignatureSigningRequest) __premarshalJSO
 
 // RequestNodeSignatureResponse is returned by RequestNodeSignature on success.
 type RequestNodeSignatureResponse struct {
-	// #1632 (hrn:node:hadronmemory.com:specs:cor:dmo:130:03) — ask for a node's current content to be signed. Any reader of the node may ask, agents included, never a host key (#6256, hrn:node:hadronmemory.com:specs:cor:agt:070:04: an App key that holds or ever held host:operate is refused FORBIDDEN before the node is looked up; the code is Proposed); agents never sign. expectedRevision, when given, must still be current (REVISION_MISMATCH). signerRef names one signer (a user id); omitted, any writer of the memory may sign. Refusals: NODE_NOT_FOUND, ENCRYPTED_MEMORY_NOT_APPLICABLE, and (hrn:node:hadronmemory.com:specs:cor:dmo:130:02, Holger #10430) COMMENT_NOT_SIGNABLE, NODE_IS_PLACEHOLDER, REVISION_MISMATCH, SIGNER_NOT_FOUND, and (Holger #11094, #1904) SIGNER_NOT_A_WRITER when the named signer may not write the node's memory (checked again when they sign or decline). No call takes an assertion: the signer signs on the server-hosted ceremony page (S2b-2).
+	// #1632 (hrn:node:hadronmemory.com:specs:cor:dmo:130:03) — ask for a node's current content to be signed. Any reader of the node may ask, agents included, never a host key (#6256, hrn:node:hadronmemory.com:specs:cor:agt:070:04: an App key that holds or ever held host:operate is refused FORBIDDEN before the node is looked up; the code is Proposed); agents never sign. expectedRevision, when given, must still be current (REVISION_MISMATCH). signerRef names one signer (a user id); omitted, any writer of the memory may sign. Refusals: NODE_NOT_FOUND, ENCRYPTED_MEMORY_NOT_APPLICABLE, and (hrn:node:hadronmemory.com:specs:cor:dmo:130:02) COMMENT_NOT_SIGNABLE, NODE_IS_PLACEHOLDER, REVISION_MISMATCH, SIGNER_NOT_FOUND, and (#1904) SIGNER_NOT_A_WRITER when the named signer may not write the node's memory (checked again when they sign or decline). No call takes an assertion: the signer signs on the server-hosted ceremony page (S2b-2).
 	RequestNodeSignature *RequestNodeSignatureRequestNodeSignatureSigningRequest `json:"requestNodeSignature"`
 }
 
@@ -107096,7 +107176,7 @@ func (v *ResolveAiServiceConfigsResponse) GetResolveAiServiceConfigs() []*Resolv
 type ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig struct {
 	AiServiceConfigEndpointFields `json:"-"`
 	// The config's URN, computed from its owner's current URN plus its name
-	// (hrn:node:hadronmemory.com:specs:cor:urn:010:01, V60-V63): hrn:aiconf:<org>:org:<name>,
+	// (hrn:node:hadronmemory.com:specs:cor:urn:010:01): hrn:aiconf:<org>:org:<name>,
 	// hrn:aiconf:<root>:app:<app-slug>:<name>, hrn:aiconf:<author-root>:agent:<agent-slug>:<name>,
 	// or hrn:aiconf:server:<name> for a HadronServer owner. Null for a name that cannot be a
 	// URN atom (a trailing '-' or '_'), for a stored name that is not lower-case canonical, and for a
@@ -107529,7 +107609,7 @@ type ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig struct
 	CreatedAt string  `json:"createdAt"`
 	UpdatedAt *string `json:"updatedAt"`
 	// The config's URN, computed from its owner's current URN plus its name
-	// (hrn:node:hadronmemory.com:specs:cor:urn:010:01, V60-V63): hrn:aiconf:<org>:org:<name>,
+	// (hrn:node:hadronmemory.com:specs:cor:urn:010:01): hrn:aiconf:<org>:org:<name>,
 	// hrn:aiconf:<root>:app:<app-slug>:<name>, hrn:aiconf:<author-root>:agent:<agent-slug>:<name>,
 	// or hrn:aiconf:server:<name> for a HadronServer owner. Null for a name that cannot be a
 	// URN atom (a trailing '-' or '_'), for a stored name that is not lower-case canonical, and for a
@@ -108630,7 +108710,7 @@ func (v *RetireSpecInput) GetWithdrawn() *bool { return v.Withdrawn }
 
 // RetireSpecResponse is returned by RetireSpec on success.
 type RetireSpecResponse struct {
-	// #3429 (hrn:node:hadronmemory.com:specs:cor:spc:010:02, rulings 0212-0214, 0218-0220) - retire a spec in ONE transaction: either RESCIND it (no
+	// #3429 (hrn:node:hadronmemory.com:specs:cor:spc:010:02) - retire a spec in ONE transaction: either RESCIND it (no
 	// successor) or SUPERSEDE it by a successor that already exists in the SAME memory. Under the spec memory's channel
 	// key, the spec's loc key and its row lock, it refuses a spec that is already retired or already has a
 	// superseded-by* link (live edge or non-deleted pending edge), and for a supersede an unreadable, missing, deleted,
@@ -109927,7 +110007,7 @@ func (v *RevokeAgentSubscriptionRevokeAgentSubscription) GetRevokedBy() *string 
 // RevokeAppKeyInstructedResponse is returned by RevokeAppKeyInstructed on success.
 type RevokeAppKeyInstructedResponse struct {
 	// Revoke an AppKey. Only whoever manages the App, as themselves, or through their held worker on a validated
-	// `instruction` (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6, ruling 0098; hrn:node:hadronmemory.com:specs:cor:dmo:050:05;
+	// `instruction` (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6; hrn:node:hadronmemory.com:specs:cor:dmo:050:05;
 	// hrn:node:hadronmemory.com:specs:cor:acl:010:01). Never an App key, a host-launched or uninstructed worker session, an impersonation, or a run that carries a worker session; a plain user-backed run is admitted, as before, when the user it carries manages the App (#3340). A worker session that is refused cannot tell a missing key from an existing one.
 	// An admitted instructed revoke records one team event (never the key id); a key already revoked records none.
 	// Takes the key's id, not its URN (AppKey.urn). An unknown key id answers APP_KEY_NOT_FOUND to a person (#5266); it never quotes the id.
@@ -109940,7 +110020,7 @@ func (v *RevokeAppKeyInstructedResponse) GetRevokeAppKey() bool { return v.Revok
 // RevokeAppKeyResponse is returned by RevokeAppKey on success.
 type RevokeAppKeyResponse struct {
 	// Revoke an AppKey. Only whoever manages the App, as themselves, or through their held worker on a validated
-	// `instruction` (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6, ruling 0098; hrn:node:hadronmemory.com:specs:cor:dmo:050:05;
+	// `instruction` (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6; hrn:node:hadronmemory.com:specs:cor:dmo:050:05;
 	// hrn:node:hadronmemory.com:specs:cor:acl:010:01). Never an App key, a host-launched or uninstructed worker session, an impersonation, or a run that carries a worker session; a plain user-backed run is admitted, as before, when the user it carries manages the App (#3340). A worker session that is refused cannot tell a missing key from an existing one.
 	// An admitted instructed revoke records one team event (never the key id); a key already revoked records none.
 	// Takes the key's id, not its URN (AppKey.urn). An unknown key id answers APP_KEY_NOT_FOUND to a person (#5266); it never quotes the id.
@@ -109952,7 +110032,7 @@ func (v *RevokeAppKeyResponse) GetRevokeAppKey() bool { return v.RevokeAppKey }
 
 // RevokeAppKeyScopeInstructedResponse is returned by RevokeAppKeyScopeInstructed on success.
 type RevokeAppKeyScopeInstructedResponse struct {
-	// #1749 — take a scope back. The key's next call is refused. Revoking a scope it does not hold changes nothing. Whoever manages the App, as themselves, or through their held worker on a validated instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6, ruling 0109 A); an admitted instructed revoke that ended a scope records one team event (never the key or scope id). Never an App key, a host-launched or uninstructed worker session, an impersonation, or a run that carries a worker session; a plain user-backed run is admitted, as before, when the user it carries manages the App (#3340).
+	// #1749 — take a scope back. The key's next call is refused. Revoking a scope it does not hold changes nothing. Whoever manages the App, as themselves, or through their held worker on a validated instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6); an admitted instructed revoke that ended a scope records one team event (never the key or scope id). Never an App key, a host-launched or uninstructed worker session, an impersonation, or a run that carries a worker session; a plain user-backed run is admitted, as before, when the user it carries manages the App (#3340).
 	RevokeAppKeyScope *RevokeAppKeyScopeRow1595 `json:"revokeAppKeyScope"`
 }
 
@@ -109963,7 +110043,7 @@ func (v *RevokeAppKeyScopeInstructedResponse) GetRevokeAppKeyScope() *RevokeAppK
 
 // RevokeAppKeyScopeResponse is returned by RevokeAppKeyScope on success.
 type RevokeAppKeyScopeResponse struct {
-	// #1749 — take a scope back. The key's next call is refused. Revoking a scope it does not hold changes nothing. Whoever manages the App, as themselves, or through their held worker on a validated instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6, ruling 0109 A); an admitted instructed revoke that ended a scope records one team event (never the key or scope id). Never an App key, a host-launched or uninstructed worker session, an impersonation, or a run that carries a worker session; a plain user-backed run is admitted, as before, when the user it carries manages the App (#3340).
+	// #1749 — take a scope back. The key's next call is refused. Revoking a scope it does not hold changes nothing. Whoever manages the App, as themselves, or through their held worker on a validated instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6); an admitted instructed revoke that ended a scope records one team event (never the key or scope id). Never an App key, a host-launched or uninstructed worker session, an impersonation, or a run that carries a worker session; a plain user-backed run is admitted, as before, when the user it carries manages the App (#3340).
 	RevokeAppKeyScope *RevokeAppKeyScopeRow1595 `json:"revokeAppKeyScope"`
 }
 
@@ -110641,7 +110721,7 @@ func (v *RotateAgentWebhookRotateAgentWebhookAgentWebhookCredentials) __premarsh
 // RouterChannelHeadChannel includes the requested fields of the GraphQL type Channel.
 // The GraphQL type's documentation follows.
 //
-// A CHANNEL (spec 049, D-2026-09-13-006): a durable, ordered message stream
+// A CHANNEL (spec 049): a durable, ordered message stream
 // hosted in ONE memory at ONE reserved address, server-ordered and
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
@@ -110673,7 +110753,7 @@ func (v *RouterChannelHeadResponse) GetChannel() *RouterChannelHeadChannel { ret
 // RouterReadCursorChannelReadState includes the requested fields of the GraphQL type ChannelReadState.
 // The GraphQL type's documentation follows.
 //
-// Spec 049 Phase 7 — where an attendee is up to on a Channel (D-2026-09-13-009).
+// Spec 049 Phase 7 — where an attendee is up to on a Channel.
 // Outside the register; keyed on the ATTENDEE (a Worker, or an Agent in an
 // App); advances are monotonic. Mute is session state, never here.
 type RouterReadCursorChannelReadState struct {
@@ -110743,7 +110823,7 @@ func (v *RouterRegisterAttendeeRegisterRegisterViewRowChannelRegisterViewChannel
 // RouterRegisterAttendeeRegisterRegisterViewRowEntryRegisterEntry includes the requested fields of the GraphQL type RegisterEntry.
 // The GraphQL type's documentation follows.
 //
-// A REGISTER ENTRY (spec 049, D-2026-09-13-007): "this attendee takes part in
+// A REGISTER ENTRY (spec 049): "this attendee takes part in
 // this Channel". The attendee is a Worker when cast, otherwise an Agent in an
 // App; both null = every attendee in the owner's context (org-wide for an
 // organization row, App-wide for an App row). Not a trigger list — a row never
@@ -111769,7 +111849,7 @@ func (v *ScopeExplainScopeExplainScopeExplanationMemoriesMemory) GetName() strin
 // A named search SCOPE: an ORDERED list of memories with exactly one owner
 // (organization | Agent | App). Selects memories only — no saved filter, no
 // retrieval parameters — and NEVER grants: `memories` is the stored list ∩
-// what YOU may read (D-2026-09-13-004), and `hiddenMemoryCount` says how many
+// what YOU may read, and `hiddenMemoryCount` says how many
 // you cannot see, as a count only. Names are unique per owner; `global` and
 // `app` are reserved (the ladder's own views). Collisions across owners in
 // an App's context resolve App › Agent › organization, never unioned.
@@ -111900,7 +111980,7 @@ func (v *ScopeExplainScopeExplainScopeExplanationScope) __premarshalJSON() (*__p
 // A named search SCOPE: an ORDERED list of memories with exactly one owner
 // (organization | Agent | App). Selects memories only — no saved filter, no
 // retrieval parameters — and NEVER grants: `memories` is the stored list ∩
-// what YOU may read (D-2026-09-13-004), and `hiddenMemoryCount` says how many
+// what YOU may read, and `hiddenMemoryCount` says how many
 // you cannot see, as a count only. Names are unique per owner; `global` and
 // `app` are reserved (the ladder's own views). Collisions across owners in
 // an App's context resolve App › Agent › organization, never unioned.
@@ -112064,7 +112144,7 @@ func (v *ScopeExplainScopeExplainScopeExplanationWinnerMemory) GetName() string 
 // A named search SCOPE: an ORDERED list of memories with exactly one owner
 // (organization | Agent | App). Selects memories only — no saved filter, no
 // retrieval parameters — and NEVER grants: `memories` is the stored list ∩
-// what YOU may read (D-2026-09-13-004), and `hiddenMemoryCount` says how many
+// what YOU may read, and `hiddenMemoryCount` says how many
 // you cannot see, as a count only. Names are unique per owner; `global` and
 // `app` are reserved (the ladder's own views). Collisions across owners in
 // an App's context resolve App › Agent › organization, never unioned.
@@ -112246,7 +112326,7 @@ func (v *ScopesScopesScopesPage) GetItems() []*ScopesScopesScopesPageItemsScope 
 // A named search SCOPE: an ORDERED list of memories with exactly one owner
 // (organization | Agent | App). Selects memories only — no saved filter, no
 // retrieval parameters — and NEVER grants: `memories` is the stored list ∩
-// what YOU may read (D-2026-09-13-004), and `hiddenMemoryCount` says how many
+// what YOU may read, and `hiddenMemoryCount` says how many
 // you cannot see, as a count only. Names are unique per owner; `global` and
 // `app` are reserved (the ladder's own views). Collisions across owners in
 // an App's context resolve App › Agent › organization, never unioned.
@@ -112465,7 +112545,7 @@ type SearchNodesFindNodesFindNodesResult struct {
 	// is named as stored, never left out of the list.
 	EncryptedLeftOut []string `json:"encryptedLeftOut"`
 	Reason           *string  `json:"reason"`
-	// Spec 049 (D-2026-09-13-002): what this search was produced under. Null when no scope applied (the pre-049 accessible set, optionally org-narrowed).
+	// Spec 049: what this search was produced under. Null when no scope applied (the pre-049 accessible set, optionally org-narrowed).
 	Scope    *SearchNodesFindNodesFindNodesResultScopeSearchScopeInfo `json:"scope"`
 	Passages []*SearchNodesFindNodesFindNodesResultPassagesPassage    `json:"passages"`
 	Hits     []*SearchNodesFindNodesFindNodesResultHitsNodeHit        `json:"hits"`
@@ -112637,8 +112717,7 @@ func (v *SearchNodesFindNodesFindNodesResultPassagesPassage) GetCharEnd() int { 
 // SearchNodesFindNodesFindNodesResultScopeSearchScopeInfo includes the requested fields of the GraphQL type SearchScopeInfo.
 // The GraphQL type's documentation follows.
 //
-// Spec 049 — the scope a search ran under (every result discloses it,
-// D-2026-09-13-002). `kind`: scope | app | global | user-owned. `source`:
+// Spec 049 — the scope a search ran under (every result discloses it). `kind`: scope | app | global | user-owned. `source`:
 // call | session | active-app | active-org | trigger (a headless run snapshot). `memoryUrns` lists only the
 // memories YOU may read; `droppedCount` is how many the scope lists that you
 // may not — a count, never their names.
@@ -114838,7 +114917,7 @@ func (v *SessionInboxDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchRangesD
 // SessionInboxDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchRangesDeliveryBatchRangeChannel includes the requested fields of the GraphQL type Channel.
 // The GraphQL type's documentation follows.
 //
-// A CHANNEL (spec 049, D-2026-09-13-006): a durable, ordered message stream
+// A CHANNEL (spec 049): a durable, ordered message stream
 // hosted in ONE memory at ONE reserved address, server-ordered and
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
@@ -115804,7 +115883,7 @@ func (v *SetAgentAssetUploadEnabledResponse) GetSetAgentAssetUploadEnabled() *Se
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -116078,11 +116157,11 @@ type SetAgentBootPromptResponse struct {
 	// required here (it is checked when the prompt is served). nodeRef is REQUIRED: an explicit null clears, and an
 	// omitted one is refused with BAD_USER_INPUT.
 	//
-	// Only the Agent's manager, acting as themselves (R23): a request bound to a worker session, the manager's own
+	// Only the Agent's manager, acting as themselves: a request bound to a worker session, the manager's own
 	// included, is refused BOOT_PROMPT_POINTER_SESSION_REFUSED; a non-manager, an App key, an impersonation or a
 	// run is FORBIDDEN. The gate runs before the target is looked at, so a refused caller learns nothing about it.
 	// Then: BOOT_PROMPT_POINTER_NOT_FOUND (missing, deleted or unreadable, alike), _NOT_COMPILED, _WRONG_ROLE,
-	// _WRONG_MEMORY. No MCP twin (R24).
+	// _WRONG_MEMORY. No MCP twin.
 	SetAgentBootPrompt *SetAgentBootPromptSetAgentBootPromptAgent `json:"setAgentBootPrompt"`
 }
 
@@ -117312,7 +117391,7 @@ type SetAppAgentBootPromptSetAppAgentBootPromptAppAgent struct {
 	// OR when the caller may not see it (the App's participants only): null is not proof that no pointer exists.
 	BootPromptRef *string `json:"bootPromptRef"`
 	// #2045 — whether the pointer's target is deleted (soft or hard): true / false, and null when no pointer is set
-	// or the caller may not see it. Same gate as bootPromptRef. Nothing is served from a deleted target (R27).
+	// or the caller may not see it. Same gate as bootPromptRef. Nothing is served from a deleted target.
 	BootPromptTargetDeleted *bool `json:"bootPromptTargetDeleted"`
 }
 
@@ -117367,7 +117446,7 @@ func (v *SetAppAgentBootPromptSetAppAgentBootPromptAppAgentAgent) GetName() stri
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -117417,7 +117496,7 @@ func (v *SetAppChatTurnLimitsResponse) GetUpdateApp() *SetAppChatTurnLimitsUpdat
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -117474,7 +117553,7 @@ func (v *SetAppChatbotAiConfigResponse) GetSetAppChatbotAiConfig() *SetAppChatbo
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -117648,7 +117727,7 @@ func (v *SetAppPropertiesInstructedResponse) GetSetAppProperties() *SetAppProper
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -117712,7 +117791,7 @@ func (v *SetAppPropertiesResponse) GetSetAppProperties() *SetAppPropertiesSetApp
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -117834,7 +117913,7 @@ func (v *SetAppTeamDarkWindowResponse) GetUpdateApp() *SetAppTeamDarkWindowUpdat
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -121537,7 +121616,7 @@ func (v *SpecBacklinksPageSpecBacklinksPageSpecReferencePageItemsSpecReference) 
 
 // SpecDocumentResponse is returned by SpecDocument on success.
 type SpecDocumentResponse struct {
-	// #1302 (R218, hrn:node:hadronmemory.com:specs:cor:spc:030:01) — a Feature's specs as ONE ordered document, built on
+	// #1302 (hrn:node:hadronmemory.com:specs:cor:spc:030:01) — a Feature's specs as ONE ordered document, built on
 	// the server for the CLI and the portal. loc names the Feature (any live spec is accepted, and the document starts with
 	// it); the document covers it and its live descendants on colon boundaries. markdown is the whole document in the form
 	// of hrn:node:hadronmemory.com:specs:cor:spc:030:02; entries are the same specs with their records, in document order. Same read gate and refusals as
@@ -121730,7 +121809,7 @@ func (v *SpecLintBatchNodeBatchNodeBatchResult) GetNodes() []*SpecLintBatchNodeB
 type SpecLintBatchNodeBatchNodeBatchResultNodesNode struct {
 	Id  string `json:"id"`
 	Loc string `json:"loc"`
-	// #5109 (server half of hadron-cli#3127) — spec content lint, computed on read from this node's stored text and never stored: a Rule spec with no Why We Need This Rule section, or an empty one, is an ERROR; a body that ends inside an unterminated raw-HTML construct or an open code fence is an ERROR; a body too long to check for that, or reached after the request had spent its time on other specs, is a WARNING that says it was not checked; a sentence above the divider line that restricts something and gives no reason (no because, so that, since or why in its paragraph, and no link to a ruling or a Why section) is a WARNING that names the sentence. A node that is not a spec, and a retired one, have no findings; an empty list is a real answer. Null means the node's text was not loaded for this read. Read under the node's own read gate; at most 200 findings.
+	// #5109 (server half of hadron-cli#3127) — spec content lint, computed on read from this node's stored text and never stored: a Rule spec with no Why We Need This Rule section, or an empty one, is an ERROR; a body that ends inside an unterminated raw-HTML construct or an open code fence is an ERROR; a body too long to check for that, or reached after the request had spent its time on other specs, is a WARNING that says it was not checked; a sentence above the divider line that restricts something and gives no reason (no because, so that, since or why in its paragraph, and no link to a ruling or a Why section) is a WARNING that names the sentence. A node that is not a spec has no findings; a retired spec has only the body-end findings, never the Why or sentence ones; an empty list is a real answer. Null means the node's text was not loaded for this read. Read under the node's own read gate; at most 200 findings.
 	SpecLint []*SpecLintBatchNodeBatchNodeBatchResultNodesNodeSpecLintSpecLintFinding `json:"specLint"`
 }
 
@@ -122968,7 +123047,7 @@ func (v *StopSignalFields) GetEndedByHostKey() bool { return v.EndedByHostKey }
 type StopSignalLevel string
 
 const (
-	// Also tells each covered worker to save its work and write a hand-off now. The notice is typed as an ordinary message into a verified-empty input, with no interrupt key (Holger, option A, 2026-10-24); one that cannot be typed is logged and flagged to the coordinator.
+	// Also tells each covered worker to save its work and write a hand-off now. The notice is typed as an ordinary message into a verified-empty input, with no interrupt key; one that cannot be typed is logged and flagged to the coordinator.
 	StopSignalLevelHalt StopSignalLevel = "HALT"
 	// Also stops ticks and stall time. Each covered worker is told to finish or stop at its next sub-task, by a consumer that has declared its lane (a set is refused until one has).
 	StopSignalLevelPause StopSignalLevel = "PAUSE"
@@ -123364,7 +123443,7 @@ func (v *SubscribeTickerInstructedSubscribeWorkerSubscribeResultSubscriptionTick
 }
 
 // GetCreatedBy returns SubscribeTickerInstructedSubscribeWorkerSubscribeResultSubscriptionTickerSubscription.CreatedBy, and is useful for accessing the field via an interface.
-func (v *SubscribeTickerInstructedSubscribeWorkerSubscribeResultSubscriptionTickerSubscription) GetCreatedBy() *TickerSubscriptionFieldsCreatedByActorRef {
+func (v *SubscribeTickerInstructedSubscribeWorkerSubscribeResultSubscriptionTickerSubscription) GetCreatedBy() *TickerSubscriptionFieldsCreatedByTickerActorRef {
 	return v.TickerSubscriptionFields.CreatedBy
 }
 
@@ -123418,7 +123497,7 @@ type __premarshalSubscribeTickerInstructedSubscribeWorkerSubscribeResultSubscrip
 
 	Worker *TickerSubscriptionFieldsWorker `json:"worker"`
 
-	CreatedBy *TickerSubscriptionFieldsCreatedByActorRef `json:"createdBy"`
+	CreatedBy *TickerSubscriptionFieldsCreatedByTickerActorRef `json:"createdBy"`
 
 	ViaGrant bool `json:"viaGrant"`
 
@@ -123613,7 +123692,7 @@ func (v *SubscribeTickerSubscribeWorkerSubscribeResultSubscriptionTickerSubscrip
 }
 
 // GetCreatedBy returns SubscribeTickerSubscribeWorkerSubscribeResultSubscriptionTickerSubscription.CreatedBy, and is useful for accessing the field via an interface.
-func (v *SubscribeTickerSubscribeWorkerSubscribeResultSubscriptionTickerSubscription) GetCreatedBy() *TickerSubscriptionFieldsCreatedByActorRef {
+func (v *SubscribeTickerSubscribeWorkerSubscribeResultSubscriptionTickerSubscription) GetCreatedBy() *TickerSubscriptionFieldsCreatedByTickerActorRef {
 	return v.TickerSubscriptionFields.CreatedBy
 }
 
@@ -123667,7 +123746,7 @@ type __premarshalSubscribeTickerSubscribeWorkerSubscribeResultSubscriptionTicker
 
 	Worker *TickerSubscriptionFieldsWorker `json:"worker"`
 
-	CreatedBy *TickerSubscriptionFieldsCreatedByActorRef `json:"createdBy"`
+	CreatedBy *TickerSubscriptionFieldsCreatedByTickerActorRef `json:"createdBy"`
 
 	ViaGrant bool `json:"viaGrant"`
 
@@ -123798,7 +123877,7 @@ func (v *TakeSessionCheckpointResponse) GetTakeSessionCheckpoint() *string {
 	return v.TakeSessionCheckpoint
 }
 
-// #4856 (Holger's ruling (a), 2026-11-30): an end condition a task's owner states, which must hold before the task
+// #4856: an end condition a task's owner states, which must hold before the task
 // finishes (AgentTask.endConditions). PR_FROZEN: the task has a frozen PR head (pr.frozen), judged at its latest
 // freeze. SEATS_STARTED: the task has a frozen head and a review schedule, and every scheduled slot has a current, not
 // superseded seat bound at the latest frozen head whose task is STARTED or FINISHED. A closed set; a new condition is a
@@ -124119,7 +124198,7 @@ type TeamActionRegisterIndexResponse struct {
 	// #3287 — an App's event code register index, computed at read: every code the App's Team Agent's
 	// chain maps, one row per code in code order, with its task loc resolved through the asking
 	// Agent's chain (hrn:node:hadronmemory.com:specs:cor:agt:110:03,
-	// hrn:node:hadronmemory.com:specs:cor:agt:110:04 Relationships; rulings 0101 A and 0102 A: no
+	// hrn:node:hadronmemory.com:specs:cor:agt:110:04 Relationships: no
 	// stored edge, one server field). Writes nothing and caches nothing.
 	//
 	// Entries: the nearest register:<code> per code on the Team Agent's chain (its own system
@@ -124129,17 +124208,17 @@ type TeamActionRegisterIndexResponse struct {
 	// nearest node that isn't runnable is UNRESOLVED (no farther task is used). States: MAPPED
 	// (taskUrn set), UNRESOLVED (taskLoc set, taskUrn null), UNMAPPED (code only).
 	//
-	// The asking Agent (ruling 0106 A): agentRef, else the caller's own Agent (a worker session or
+	// The asking Agent: agentRef, else the caller's own Agent (a worker session or
 	// an Agent run). agentRef must name an Agent the caller can read that is installed in this App
 	// or is a cast worker's Agent; any other ref (unknown, unreadable, outside the App, readable only
 	// through another tenant) is refused AGENT_NOT_FOUND identically, never resolved through another
 	// Agent. The implicit Agent must also be installed or be a live cast worker's Agent in this App
-	// (ruling 0120 A, hrn:node:hadronmemory.com:specs:cor:agt:110:03); otherwise AGENT_NOT_FOUND
+	// (hrn:node:hadronmemory.com:specs:cor:agt:110:03); otherwise AGENT_NOT_FOUND
 	// carries its own Agent URN. A caller with no Agent and no agentRef is refused BAD_USER_INPUT.
 	//
-	// Read as the caller, all or nothing (ruling 0107 A): unless the caller can read every system
+	// Read as the caller, all or nothing: unless the caller can read every system
 	// memory on the Team Agent's chain and on the asking Agent's chain, through the base, the answer
-	// is the empty page an App with no single Team Agent gets (ruling 0060). Filters: taskLoc keeps
+	// is the empty page an App with no single Team Agent gets. Filters: taskLoc keeps
 	// the codes whose entry names that loc, code keeps one code; a filter naming nothing gives the
 	// same empty page. Paged (hrn:node:hadronmemory.com:specs:cor:api:120:04): limit defaults to 20,
 	// capped at 200, 0 is count-only; total and hasMore count after the gate and the filters.
@@ -124614,7 +124693,7 @@ func (v *TeamAppGrantFields) GetWorker() *TeamAppGrantFieldsWorker { return v.Wo
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -124645,9 +124724,46 @@ type TeamAppGrantFieldsWorker struct {
 // GetId returns TeamAppGrantFieldsWorker.Id, and is useful for accessing the field via an interface.
 func (v *TeamAppGrantFieldsWorker) GetId() string { return v.Id }
 
+// TeamAppGrantIdsAppGrantsGrantsPage includes the requested fields of the GraphQL type GrantsPage.
+type TeamAppGrantIdsAppGrantsGrantsPage struct {
+	Total int                                             `json:"total"`
+	Items []*TeamAppGrantIdsAppGrantsGrantsPageItemsGrant `json:"items"`
+}
+
+// GetTotal returns TeamAppGrantIdsAppGrantsGrantsPage.Total, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantIdsAppGrantsGrantsPage) GetTotal() int { return v.Total }
+
+// GetItems returns TeamAppGrantIdsAppGrantsGrantsPage.Items, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantIdsAppGrantsGrantsPage) GetItems() []*TeamAppGrantIdsAppGrantsGrantsPageItemsGrant {
+	return v.Items
+}
+
+// TeamAppGrantIdsAppGrantsGrantsPageItemsGrant includes the requested fields of the GraphQL type Grant.
+// The GraphQL type's documentation follows.
+//
+// A grant (#3789, hrn:node:hadronmemory.com:specs:cor:acl:140:05): ids and scalars only, so no other entity's field resolvers are reachable
+// through it. Its stored facts as stored, and allows and state, which are computed (#4173).
+type TeamAppGrantIdsAppGrantsGrantsPageItemsGrant struct {
+	Id string `json:"id"`
+}
+
+// GetId returns TeamAppGrantIdsAppGrantsGrantsPageItemsGrant.Id, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantIdsAppGrantsGrantsPageItemsGrant) GetId() string { return v.Id }
+
+// TeamAppGrantIdsResponse is returned by TeamAppGrantIds on success.
+type TeamAppGrantIdsResponse struct {
+	// #3711 (hrn:node:hadronmemory.com:specs:cor:acl:140:05): every grant of one App, in every state (pending, active, expired, spent, revoked, holder departed), newest first, for whoever manages the App as a person. It shows the whole record, including who revoked a grant, when its holder went and each signature's signer and passkey label, never a credential id or public key. Anyone else (a member who does not manage, an outsider, a worker session, an App key, a run, an impersonated session) and an unknown App get an empty page, never an error. limit 0 returns the count only.
+	AppGrants *TeamAppGrantIdsAppGrantsGrantsPage `json:"appGrants"`
+}
+
+// GetAppGrants returns TeamAppGrantIdsResponse.AppGrants, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantIdsResponse) GetAppGrants() *TeamAppGrantIdsAppGrantsGrantsPage {
+	return v.AppGrants
+}
+
 // TeamAppGrantRmInstructedResponse is returned by TeamAppGrantRmInstructed on success.
 type TeamAppGrantRmInstructedResponse struct {
-	// #1747 — revoke a grant. Whoever manages the App, as themselves, or through their held worker on a validated instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6, ruling 0109 A); an admitted instructed revoke records one team event (never the grant id). Never an App key, a host-launched or uninstructed worker session, an impersonation, or a run that carries a worker session; a plain user-backed run is admitted, as before, when the user it carries manages the App (#3340). Takes effect at the grantee next call.
+	// #1747 — revoke a grant. Whoever manages the App, as themselves, or through their held worker on a validated instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6); an admitted instructed revoke records one team event (never the grant id). Never an App key, a host-launched or uninstructed worker session, an impersonation, or a run that carries a worker session; a plain user-backed run is admitted, as before, when the user it carries manages the App (#3340). Takes effect at the grantee next call.
 	RevokeAppGrant *TeamAppGrantRmInstructedRevokeAppGrant `json:"revokeAppGrant"`
 }
 
@@ -124753,7 +124869,7 @@ func (v *TeamAppGrantRmInstructedRevokeAppGrant) __premarshalJSON() (*__premarsh
 
 // TeamAppGrantRmResponse is returned by TeamAppGrantRm on success.
 type TeamAppGrantRmResponse struct {
-	// #1747 — revoke a grant. Whoever manages the App, as themselves, or through their held worker on a validated instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6, ruling 0109 A); an admitted instructed revoke records one team event (never the grant id). Never an App key, a host-launched or uninstructed worker session, an impersonation, or a run that carries a worker session; a plain user-backed run is admitted, as before, when the user it carries manages the App (#3340). Takes effect at the grantee next call.
+	// #1747 — revoke a grant. Whoever manages the App, as themselves, or through their held worker on a validated instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6); an admitted instructed revoke records one team event (never the grant id). Never an App key, a host-launched or uninstructed worker session, an impersonation, or a run that carries a worker session; a plain user-backed run is admitted, as before, when the user it carries manages the App (#3340). Takes effect at the grantee next call.
 	RevokeAppGrant *TeamAppGrantRmRevokeAppGrant `json:"revokeAppGrant"`
 }
 
@@ -124849,6 +124965,183 @@ func (v *TeamAppGrantRmRevokeAppGrant) __premarshalJSON() (*__premarshalTeamAppG
 	retval.App = v.TeamAppGrantFields.App
 	retval.Worker = v.TeamAppGrantFields.Worker
 	return &retval, nil
+}
+
+// TeamAppGrantUsesAppGrantsGrantsPage includes the requested fields of the GraphQL type GrantsPage.
+type TeamAppGrantUsesAppGrantsGrantsPage struct {
+	Total int                                              `json:"total"`
+	Items []*TeamAppGrantUsesAppGrantsGrantsPageItemsGrant `json:"items"`
+}
+
+// GetTotal returns TeamAppGrantUsesAppGrantsGrantsPage.Total, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPage) GetTotal() int { return v.Total }
+
+// GetItems returns TeamAppGrantUsesAppGrantsGrantsPage.Items, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPage) GetItems() []*TeamAppGrantUsesAppGrantsGrantsPageItemsGrant {
+	return v.Items
+}
+
+// TeamAppGrantUsesAppGrantsGrantsPageItemsGrant includes the requested fields of the GraphQL type Grant.
+// The GraphQL type's documentation follows.
+//
+// A grant (#3789, hrn:node:hadronmemory.com:specs:cor:acl:140:05): ids and scalars only, so no other entity's field resolvers are reachable
+// through it. Its stored facts as stored, and allows and state, which are computed (#4173).
+type TeamAppGrantUsesAppGrantsGrantsPageItemsGrant struct {
+	Id       string `json:"id"`
+	UseCount int    `json:"useCount"`
+	// #6518 (hrn:node:hadronmemory.com:specs:cor:acl:140:03) — the grant's recorded uses and their notes, newest first, paged (default 20, at most 200). USE events only. Read by whoever manages the App and may read its content, on appGrants, revokeGrant, withdrawGrant, createGrant and blankGrantUseNote, and by the grant's holder, on its own grants (grant, grants, myGrants) (hrn:node:hadronmemory.com:specs:cor:acl:140:05). A note is the App's content (#1734, hrn:node:hadronmemory.com:specs:cor:dmo:050:12): a platform admin who manages a person's App by the platform role alone lists its grants but no uses. Any other reader, and any surface not named here, gets an empty page, such as an issuer who does not manage the App and is handed the grant by revokeGrant.
+	Uses *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPage `json:"uses"`
+}
+
+// GetId returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrant.Id, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrant) GetId() string { return v.Id }
+
+// GetUseCount returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrant.UseCount, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrant) GetUseCount() int { return v.UseCount }
+
+// GetUses returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrant.Uses, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrant) GetUses() *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPage {
+	return v.Uses
+}
+
+// TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPage includes the requested fields of the GraphQL type GrantUsesPage.
+type TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPage struct {
+	Total int                                                                            `json:"total"`
+	Items []*TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse `json:"items"`
+}
+
+// GetTotal returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPage.Total, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPage) GetTotal() int {
+	return v.Total
+}
+
+// GetItems returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPage.Items, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPage) GetItems() []*TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse {
+	return v.Items
+}
+
+// TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse includes the requested fields of the GraphQL type GrantUse.
+// The GraphQL type's documentation follows.
+//
+// #6518 (hrn:node:hadronmemory.com:specs:cor:acl:140:03) — one recorded use of a grant, scalars only.
+type TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse struct {
+	GrantUseFields `json:"-"`
+}
+
+// GetId returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.Id, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetId() string {
+	return v.GrantUseFields.Id
+}
+
+// GetAt returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.At, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetAt() string {
+	return v.GrantUseFields.At
+}
+
+// GetDetail returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.Detail, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetDetail() *string {
+	return v.GrantUseFields.Detail
+}
+
+// GetDetailBlankedAt returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.DetailBlankedAt, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetDetailBlankedAt() *string {
+	return v.GrantUseFields.DetailBlankedAt
+}
+
+// GetDetailBlankedByUserId returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.DetailBlankedByUserId, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetDetailBlankedByUserId() *string {
+	return v.GrantUseFields.DetailBlankedByUserId
+}
+
+// GetRunId returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.RunId, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetRunId() *string {
+	return v.GrantUseFields.RunId
+}
+
+// GetSessionId returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.SessionId, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetSessionId() *string {
+	return v.GrantUseFields.SessionId
+}
+
+// GetWorkerId returns TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse.WorkerId, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) GetWorkerId() *string {
+	return v.GrantUseFields.WorkerId
+}
+
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.GrantUseFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse struct {
+	Id string `json:"id"`
+
+	At string `json:"at"`
+
+	Detail *string `json:"detail"`
+
+	DetailBlankedAt *string `json:"detailBlankedAt"`
+
+	DetailBlankedByUserId *string `json:"detailBlankedByUserId"`
+
+	RunId *string `json:"runId"`
+
+	SessionId *string `json:"sessionId"`
+
+	WorkerId *string `json:"workerId"`
+}
+
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse) __premarshalJSON() (*__premarshalTeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse, error) {
+	var retval __premarshalTeamAppGrantUsesAppGrantsGrantsPageItemsGrantUsesGrantUsesPageItemsGrantUse
+
+	retval.Id = v.GrantUseFields.Id
+	retval.At = v.GrantUseFields.At
+	retval.Detail = v.GrantUseFields.Detail
+	retval.DetailBlankedAt = v.GrantUseFields.DetailBlankedAt
+	retval.DetailBlankedByUserId = v.GrantUseFields.DetailBlankedByUserId
+	retval.RunId = v.GrantUseFields.RunId
+	retval.SessionId = v.GrantUseFields.SessionId
+	retval.WorkerId = v.GrantUseFields.WorkerId
+	return &retval, nil
+}
+
+// TeamAppGrantUsesResponse is returned by TeamAppGrantUses on success.
+type TeamAppGrantUsesResponse struct {
+	// #3711 (hrn:node:hadronmemory.com:specs:cor:acl:140:05): every grant of one App, in every state (pending, active, expired, spent, revoked, holder departed), newest first, for whoever manages the App as a person. It shows the whole record, including who revoked a grant, when its holder went and each signature's signer and passkey label, never a credential id or public key. Anyone else (a member who does not manage, an outsider, a worker session, an App key, a run, an impersonated session) and an unknown App get an empty page, never an error. limit 0 returns the count only.
+	AppGrants *TeamAppGrantUsesAppGrantsGrantsPage `json:"appGrants"`
+}
+
+// GetAppGrants returns TeamAppGrantUsesResponse.AppGrants, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantUsesResponse) GetAppGrants() *TeamAppGrantUsesAppGrantsGrantsPage {
+	return v.AppGrants
 }
 
 // TeamAppGrantsAppGrantsGrantsPage includes the requested fields of the GraphQL type GrantsPage.
@@ -125099,7 +125392,7 @@ func (v *TeamAppGrantsAppGrantsGrantsPageItemsGrant) __premarshalJSON() (*__prem
 
 // TeamAppGrantsResponse is returned by TeamAppGrants on success.
 type TeamAppGrantsResponse struct {
-	// #3711 (hrn:node:hadronmemory.com:specs:cor:acl:140:05, ruling 0253 item 4): every grant of one App, in every state (pending, active, expired, spent, revoked, holder departed), newest first, for whoever manages the App as a person. It shows the whole record, including who revoked a grant, when its holder went and each signature's signer and passkey label, never a credential id or public key. Anyone else (a member who does not manage, an outsider, a worker session, an App key, a run, an impersonated session) and an unknown App get an empty page, never an error. limit 0 returns the count only.
+	// #3711 (hrn:node:hadronmemory.com:specs:cor:acl:140:05): every grant of one App, in every state (pending, active, expired, spent, revoked, holder departed), newest first, for whoever manages the App as a person. It shows the whole record, including who revoked a grant, when its holder went and each signature's signer and passkey label, never a credential id or public key. Anyone else (a member who does not manage, an outsider, a worker session, an App key, a run, an impersonated session) and an unknown App get an empty page, never an error. limit 0 returns the count only.
 	AppGrants *TeamAppGrantsAppGrantsGrantsPage `json:"appGrants"`
 }
 
@@ -125115,7 +125408,7 @@ func (v *TeamAppGrantsResponse) GetAppGrants() *TeamAppGrantsAppGrantsGrantsPage
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -125217,7 +125510,7 @@ func (v *TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrant) GetWorker
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -125745,6 +126038,335 @@ func (v *TeamAvailabilityTeamAvailabilityWorkersWorkerAvailabilityWorkerAgentTas
 	return &retval, nil
 }
 
+// TeamBlankGrantUseNoteBlankGrantUseNoteGrant includes the requested fields of the GraphQL type Grant.
+// The GraphQL type's documentation follows.
+//
+// A grant (#3789, hrn:node:hadronmemory.com:specs:cor:acl:140:05): ids and scalars only, so no other entity's field resolvers are reachable
+// through it. Its stored facts as stored, and allows and state, which are computed (#4173).
+type TeamBlankGrantUseNoteBlankGrantUseNoteGrant struct {
+	GrantManagerFields `json:"-"`
+	// #6518 (hrn:node:hadronmemory.com:specs:cor:acl:140:03) — the grant's recorded uses and their notes, newest first, paged (default 20, at most 200). USE events only. Read by whoever manages the App and may read its content, on appGrants, revokeGrant, withdrawGrant, createGrant and blankGrantUseNote, and by the grant's holder, on its own grants (grant, grants, myGrants) (hrn:node:hadronmemory.com:specs:cor:acl:140:05). A note is the App's content (#1734, hrn:node:hadronmemory.com:specs:cor:dmo:050:12): a platform admin who manages a person's App by the platform role alone lists its grants but no uses. Any other reader, and any surface not named here, gets an empty page, such as an issuer who does not manage the App and is handed the grant by revokeGrant.
+	Uses *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPage `json:"uses"`
+}
+
+// GetUses returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.Uses, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetUses() *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPage {
+	return v.Uses
+}
+
+// GetId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.Id, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetId() string { return v.GrantManagerFields.Id }
+
+// GetAppId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.AppId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetAppId() string {
+	return v.GrantManagerFields.AppId
+}
+
+// GetAction returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.Action, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetAction() string {
+	return v.GrantManagerFields.Action
+}
+
+// GetValues returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.Values, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetValues() *json.RawMessage {
+	return v.GrantManagerFields.Values
+}
+
+// GetHolderKind returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.HolderKind, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetHolderKind() GrantHolderKind {
+	return v.GrantManagerFields.HolderKind
+}
+
+// GetHolderId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.HolderId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetHolderId() string {
+	return v.GrantManagerFields.HolderId
+}
+
+// GetIssuerUserId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.IssuerUserId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetIssuerUserId() *string {
+	return v.GrantManagerFields.IssuerUserId
+}
+
+// GetRequestedByUserId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.RequestedByUserId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetRequestedByUserId() *string {
+	return v.GrantManagerFields.RequestedByUserId
+}
+
+// GetRequestedByWorkerId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.RequestedByWorkerId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetRequestedByWorkerId() *string {
+	return v.GrantManagerFields.RequestedByWorkerId
+}
+
+// GetRequestedBySessionId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.RequestedBySessionId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetRequestedBySessionId() *string {
+	return v.GrantManagerFields.RequestedBySessionId
+}
+
+// GetRequestedByAgentId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.RequestedByAgentId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetRequestedByAgentId() *string {
+	return v.GrantManagerFields.RequestedByAgentId
+}
+
+// GetStartsAt returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.StartsAt, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetStartsAt() *string {
+	return v.GrantManagerFields.StartsAt
+}
+
+// GetExpiresAt returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.ExpiresAt, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetExpiresAt() *string {
+	return v.GrantManagerFields.ExpiresAt
+}
+
+// GetMaxUses returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.MaxUses, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetMaxUses() *int {
+	return v.GrantManagerFields.MaxUses
+}
+
+// GetUseCount returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.UseCount, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetUseCount() int {
+	return v.GrantManagerFields.UseCount
+}
+
+// GetReason returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.Reason, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetReason() string {
+	return v.GrantManagerFields.Reason
+}
+
+// GetCreatedAt returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.CreatedAt, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetCreatedAt() string {
+	return v.GrantManagerFields.CreatedAt
+}
+
+// GetActivatedAt returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.ActivatedAt, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetActivatedAt() *string {
+	return v.GrantManagerFields.ActivatedAt
+}
+
+// GetRevokedAt returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.RevokedAt, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetRevokedAt() *string {
+	return v.GrantManagerFields.RevokedAt
+}
+
+// GetRevokedByUserId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.RevokedByUserId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetRevokedByUserId() *string {
+	return v.GrantManagerFields.RevokedByUserId
+}
+
+// GetHolderDepartedAt returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.HolderDepartedAt, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetHolderDepartedAt() *string {
+	return v.GrantManagerFields.HolderDepartedAt
+}
+
+// GetAllows returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.Allows, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetAllows() bool {
+	return v.GrantManagerFields.Allows
+}
+
+// GetState returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.State, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetState() GrantState {
+	return v.GrantManagerFields.State
+}
+
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamBlankGrantUseNoteBlankGrantUseNoteGrant
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamBlankGrantUseNoteBlankGrantUseNoteGrant = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.GrantManagerFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamBlankGrantUseNoteBlankGrantUseNoteGrant struct {
+	Uses *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPage `json:"uses"`
+
+	Id string `json:"id"`
+
+	AppId string `json:"appId"`
+
+	Action string `json:"action"`
+
+	Values *json.RawMessage `json:"values"`
+
+	HolderKind GrantHolderKind `json:"holderKind"`
+
+	HolderId string `json:"holderId"`
+
+	IssuerUserId *string `json:"issuerUserId"`
+
+	RequestedByUserId *string `json:"requestedByUserId"`
+
+	RequestedByWorkerId *string `json:"requestedByWorkerId"`
+
+	RequestedBySessionId *string `json:"requestedBySessionId"`
+
+	RequestedByAgentId *string `json:"requestedByAgentId"`
+
+	StartsAt *string `json:"startsAt"`
+
+	ExpiresAt *string `json:"expiresAt"`
+
+	MaxUses *int `json:"maxUses"`
+
+	UseCount int `json:"useCount"`
+
+	Reason string `json:"reason"`
+
+	CreatedAt string `json:"createdAt"`
+
+	ActivatedAt *string `json:"activatedAt"`
+
+	RevokedAt *string `json:"revokedAt"`
+
+	RevokedByUserId *string `json:"revokedByUserId"`
+
+	HolderDepartedAt *string `json:"holderDepartedAt"`
+
+	Allows bool `json:"allows"`
+
+	State GrantState `json:"state"`
+}
+
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) __premarshalJSON() (*__premarshalTeamBlankGrantUseNoteBlankGrantUseNoteGrant, error) {
+	var retval __premarshalTeamBlankGrantUseNoteBlankGrantUseNoteGrant
+
+	retval.Uses = v.Uses
+	retval.Id = v.GrantManagerFields.Id
+	retval.AppId = v.GrantManagerFields.AppId
+	retval.Action = v.GrantManagerFields.Action
+	retval.Values = v.GrantManagerFields.Values
+	retval.HolderKind = v.GrantManagerFields.HolderKind
+	retval.HolderId = v.GrantManagerFields.HolderId
+	retval.IssuerUserId = v.GrantManagerFields.IssuerUserId
+	retval.RequestedByUserId = v.GrantManagerFields.RequestedByUserId
+	retval.RequestedByWorkerId = v.GrantManagerFields.RequestedByWorkerId
+	retval.RequestedBySessionId = v.GrantManagerFields.RequestedBySessionId
+	retval.RequestedByAgentId = v.GrantManagerFields.RequestedByAgentId
+	retval.StartsAt = v.GrantManagerFields.StartsAt
+	retval.ExpiresAt = v.GrantManagerFields.ExpiresAt
+	retval.MaxUses = v.GrantManagerFields.MaxUses
+	retval.UseCount = v.GrantManagerFields.UseCount
+	retval.Reason = v.GrantManagerFields.Reason
+	retval.CreatedAt = v.GrantManagerFields.CreatedAt
+	retval.ActivatedAt = v.GrantManagerFields.ActivatedAt
+	retval.RevokedAt = v.GrantManagerFields.RevokedAt
+	retval.RevokedByUserId = v.GrantManagerFields.RevokedByUserId
+	retval.HolderDepartedAt = v.GrantManagerFields.HolderDepartedAt
+	retval.Allows = v.GrantManagerFields.Allows
+	retval.State = v.GrantManagerFields.State
+	return &retval, nil
+}
+
+// TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPage includes the requested fields of the GraphQL type GrantUsesPage.
+type TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPage struct {
+	Total int                                                                          `json:"total"`
+	Items []*TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse `json:"items"`
+}
+
+// GetTotal returns TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPage.Total, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPage) GetTotal() int { return v.Total }
+
+// GetItems returns TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPage.Items, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPage) GetItems() []*TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse {
+	return v.Items
+}
+
+// TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse includes the requested fields of the GraphQL type GrantUse.
+// The GraphQL type's documentation follows.
+//
+// #6518 (hrn:node:hadronmemory.com:specs:cor:acl:140:03) — one recorded use of a grant, scalars only.
+type TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse struct {
+	// The USE event's id: what blankGrantUseNote takes.
+	Id string `json:"id"`
+	// When the use was recorded (database clock).
+	At string `json:"at"`
+	// The note the worker gave when it recorded the use, never a secret. Null for a use recorded without one, and for a blanked one: detailBlankedAt tells them apart.
+	Detail *string `json:"detail"`
+	// #6518: when whoever manages the App blanked the note; null when it never was.
+	DetailBlankedAt *string `json:"detailBlankedAt"`
+	// #6518: who blanked the note, as a user id. Only the App's manager reads it; every other reader answers null. It names the account that blanked, even after that account is merged into another (event history is sealed); it reads null only once that account is erased.
+	DetailBlankedByUserId *string `json:"detailBlankedByUserId"`
+	RunId                 *string `json:"runId"`
+	SessionId             *string `json:"sessionId"`
+	WorkerId              *string `json:"workerId"`
+}
+
+// GetId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse.Id, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse) GetId() string {
+	return v.Id
+}
+
+// GetAt returns TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse.At, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse) GetAt() string {
+	return v.At
+}
+
+// GetDetail returns TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse.Detail, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse) GetDetail() *string {
+	return v.Detail
+}
+
+// GetDetailBlankedAt returns TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse.DetailBlankedAt, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse) GetDetailBlankedAt() *string {
+	return v.DetailBlankedAt
+}
+
+// GetDetailBlankedByUserId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse.DetailBlankedByUserId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse) GetDetailBlankedByUserId() *string {
+	return v.DetailBlankedByUserId
+}
+
+// GetRunId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse.RunId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse) GetRunId() *string {
+	return v.RunId
+}
+
+// GetSessionId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse.SessionId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse) GetSessionId() *string {
+	return v.SessionId
+}
+
+// GetWorkerId returns TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse.WorkerId, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse) GetWorkerId() *string {
+	return v.WorkerId
+}
+
+// TeamBlankGrantUseNoteResponse is returned by TeamBlankGrantUseNote on success.
+type TeamBlankGrantUseNoteResponse struct {
+	// #6518 (hrn:node:hadronmemory.com:specs:cor:acl:140:03, "The Note On A Recorded Use") — blank the note on one recorded use, for a secret written into it by mistake. Only a person acting as themselves who manages the grant's App and may read its content (a platform admin by the platform role alone may not on a person's App, #1734; not the holder, the requester, the issuer, a worker session, a run, an App key or an impersonated session), for a grant in any state, also while the App is uninstalled (not deleted), as revokeGrant's manager arm. The note becomes null and the same use records when and by whom (Grant.uses: detailBlankedAt, and detailBlankedByUserId for managers); the use, its time and the grant's use count stay as they were, and it still counts against the grant's limit. It is the one change ever made to a grant's use history.
+	//
+	// Blanking does not reach database backups already taken: a secret that was in a note must still be rotated. Returns the grant as its manager reads it. Refusals, writing nothing: GRANT_NOT_MANAGER for every caller who may not blank and for an unknown event, another App's event or an event that is not a use (one answer for all, as revokeGrant gives); then, for the manager only, GRANT_USE_HAS_NO_NOTE (the use was recorded without a note). A use already blanked is returned as it is: the first blanking stands, with no second stamp.
+	BlankGrantUseNote *TeamBlankGrantUseNoteBlankGrantUseNoteGrant `json:"blankGrantUseNote"`
+}
+
+// GetBlankGrantUseNote returns TeamBlankGrantUseNoteResponse.BlankGrantUseNote, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteResponse) GetBlankGrantUseNote() *TeamBlankGrantUseNoteBlankGrantUseNoteGrant {
+	return v.BlankGrantUseNote
+}
+
 // TeamChannelLocationApp includes the requested fields of the GraphQL type App.
 // The GraphQL type's documentation follows.
 //
@@ -125754,7 +126376,7 @@ func (v *TeamAvailabilityTeamAvailabilityWorkersWorkerAvailabilityWorkerAgentTas
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -125782,7 +126404,7 @@ func (v *TeamChannelLocationApp) GetDefaultChannel() *TeamChannelLocationAppDefa
 // TeamChannelLocationAppDefaultChannel includes the requested fields of the GraphQL type Channel.
 // The GraphQL type's documentation follows.
 //
-// A CHANNEL (spec 049, D-2026-09-13-006): a durable, ordered message stream
+// A CHANNEL (spec 049): a durable, ordered message stream
 // hosted in ONE memory at ONE reserved address, server-ordered and
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
@@ -126471,7 +127093,7 @@ func (v *TeamChatReadHeadTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessag
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -126495,7 +127117,7 @@ func (v *TeamChatReadMetadataApp) GetDefaultChannel() *TeamChatReadMetadataAppDe
 // TeamChatReadMetadataAppDefaultChannel includes the requested fields of the GraphQL type Channel.
 // The GraphQL type's documentation follows.
 //
-// A CHANNEL (spec 049, D-2026-09-13-006): a durable, ordered message stream
+// A CHANNEL (spec 049): a durable, ordered message stream
 // hosted in ONE memory at ONE reserved address, server-ordered and
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
@@ -128676,7 +129298,7 @@ func (v *TeamCreateGrantCreateGrant) __premarshalJSON() (*__premarshalTeamCreate
 
 // TeamCreateGrantResponse is returned by TeamCreateGrant on success.
 type TeamCreateGrantResponse struct {
-	// #3690 PR 2 (hrn:node:hadronmemory.com:specs:cor:acl:140:05) — ask for a grant. A bound worker session may call it, in its own App, for itself or its role agent (installed and licensed in the App). #3711: a PERSON who manages the App may call it too, naming the App in input.appRef, for any holder CreateGrantInput.holderKind allows (a worker of the App, an agent installed and licensed in it, the App itself for memory.read, memory.write and secret.use, or a person for secret.reveal); the row records that person, never a worker. Either way the row is born pending and allows nothing until it is signed (#3649). Returns the grant as grant(ref:) reads it (a manager reads it as appGrants does). Refusals, each before any write and none naming a submitted value: GRANT_REQUESTER_NOT_WORKER, GRANT_NOT_MANAGER (a person arm caller who does not manage the App, and an unknown App: the same answer), GRANT_HOLDER_NOT_ALLOWED (a holder kind or action CreateGrantInput.holderKind does not allow; a worker that is retired or not of this App; an agent that is deleted or not installed and licensed in this App; an App other than this one, or a deleted one, or for memory.read and memory.write an uninstalled one; a deleted person; or a worker session naming a worker or agent other than itself or its role agent), GRANT_ACTION_UNKNOWN, GRANT_VALUES_INVALID (a value that does not match the action's declared parameters, or an undeclared key, or a list above 100 entries per parameter, or a node-typed value that does not name a node the requester can read: a missing, deleted, unreadable and malformed id are the same answer, hrn:node:hadronmemory.com:specs:cor:acl:140:07), GRANT_TERMS_INVALID (including a reason above 2,000 Unicode code points; hrn:node:hadronmemory.com:specs:cor:acl:140:01). These write-path limits never prevent rebuilding an existing grant's signature terms. Over MCP only the person arm exists (hadron_create_grant, ruling 0255 item 21). Present only where signing is switched on (PASSKEY_SIGNING_ENABLED). A memory.read grant with a branch (hadron-server#5412) is narrower than its words in one way: a memory its holder reaches only through branch grants is readable only by point read, listing and search (node(ref) and findNodes; hadron_get_node, hadron_get_nodes, hadron_list_nodes and hadron_find_nodes), and only inside the branch; every other surface (edges, comments, revisions, exports, assets, the memory record, graph view, sync) treats it as unreadable, and memory lists do not show it, so its holder finds it only by reference.
+	// #3690 PR 2 (hrn:node:hadronmemory.com:specs:cor:acl:140:05) — ask for a grant. A bound worker session may call it, in its own App, for itself or its role agent (installed and licensed in the App). #3711: a PERSON who manages the App may call it too, naming the App in input.appRef, for any holder CreateGrantInput.holderKind allows (a worker of the App, an agent installed and licensed in it, the App itself for memory.read, memory.write and secret.use, or a person for secret.reveal); the row records that person, never a worker. Either way the row is born pending and allows nothing until it is signed (#3649). Returns the grant as grant(ref:) reads it (a manager reads it as appGrants does). Refusals, each before any write and none naming a submitted value: GRANT_REQUESTER_NOT_WORKER, GRANT_NOT_MANAGER (a person arm caller who does not manage the App, and an unknown App: the same answer), GRANT_HOLDER_NOT_ALLOWED (a holder kind or action CreateGrantInput.holderKind does not allow; a worker that is retired or not of this App; an agent that is deleted or not installed and licensed in this App; an App other than this one, or a deleted one, or for memory.read and memory.write an uninstalled one; a deleted person; or a worker session naming a worker or agent other than itself or its role agent), GRANT_ACTION_UNKNOWN, GRANT_VALUES_INVALID (a value that does not match the action's declared parameters, or an undeclared key, or a list above 100 entries per parameter, or a node-typed value that does not name a node the requester can read: a missing, deleted, unreadable and malformed id are the same answer, hrn:node:hadronmemory.com:specs:cor:acl:140:07), GRANT_TERMS_INVALID (including a reason above 2,000 Unicode code points; hrn:node:hadronmemory.com:specs:cor:acl:140:01). These write-path limits never prevent rebuilding an existing grant's signature terms. Over MCP only the person arm exists (hadron_create_grant). Present only where signing is switched on (PASSKEY_SIGNING_ENABLED). A memory.read grant with a branch (hadron-server#5412) is narrower than its words in one way: a memory its holder reaches only through branch grants is readable only by point read, listing and search (node(ref) and findNodes; hadron_get_node, hadron_get_nodes, hadron_list_nodes and hadron_find_nodes), and only inside the branch; every other surface (edges, comments, revisions, exports, assets, the memory record, graph view, sync) treats it as unreadable, and memory lists do not show it, so its holder finds it only by reference.
 	CreateGrant *TeamCreateGrantCreateGrant `json:"createGrant"`
 }
 
@@ -128820,7 +129442,7 @@ func (v *TeamDarkWorkerNamesTeamRosterWorkersTeamRosterEntryWorkerAgentTaskParty
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -128844,7 +129466,7 @@ func (v *TeamDefaultChannelApp) GetDefaultChannel() *TeamDefaultChannelAppDefaul
 // TeamDefaultChannelAppDefaultChannel includes the requested fields of the GraphQL type Channel.
 // The GraphQL type's documentation follows.
 //
-// A CHANNEL (spec 049, D-2026-09-13-006): a durable, ordered message stream
+// A CHANNEL (spec 049): a durable, ordered message stream
 // hosted in ONE memory at ONE reserved address, server-ordered and
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
@@ -130468,6 +131090,160 @@ type TeamGrantSigningSelectionResponse struct {
 func (v *TeamGrantSigningSelectionResponse) GetGrantSigningSelection() *TeamGrantSigningSelectionGrantSigningSelection {
 	return v.GrantSigningSelection
 }
+
+// TeamGrantUsesGrant includes the requested fields of the GraphQL type Grant.
+// The GraphQL type's documentation follows.
+//
+// A grant (#3789, hrn:node:hadronmemory.com:specs:cor:acl:140:05): ids and scalars only, so no other entity's field resolvers are reachable
+// through it. Its stored facts as stored, and allows and state, which are computed (#4173).
+type TeamGrantUsesGrant struct {
+	Id       string `json:"id"`
+	UseCount int    `json:"useCount"`
+	// #6518 (hrn:node:hadronmemory.com:specs:cor:acl:140:03) — the grant's recorded uses and their notes, newest first, paged (default 20, at most 200). USE events only. Read by whoever manages the App and may read its content, on appGrants, revokeGrant, withdrawGrant, createGrant and blankGrantUseNote, and by the grant's holder, on its own grants (grant, grants, myGrants) (hrn:node:hadronmemory.com:specs:cor:acl:140:05). A note is the App's content (#1734, hrn:node:hadronmemory.com:specs:cor:dmo:050:12): a platform admin who manages a person's App by the platform role alone lists its grants but no uses. Any other reader, and any surface not named here, gets an empty page, such as an issuer who does not manage the App and is handed the grant by revokeGrant.
+	Uses *TeamGrantUsesGrantUsesGrantUsesPage `json:"uses"`
+}
+
+// GetId returns TeamGrantUsesGrant.Id, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrant) GetId() string { return v.Id }
+
+// GetUseCount returns TeamGrantUsesGrant.UseCount, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrant) GetUseCount() int { return v.UseCount }
+
+// GetUses returns TeamGrantUsesGrant.Uses, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrant) GetUses() *TeamGrantUsesGrantUsesGrantUsesPage { return v.Uses }
+
+// TeamGrantUsesGrantUsesGrantUsesPage includes the requested fields of the GraphQL type GrantUsesPage.
+type TeamGrantUsesGrantUsesGrantUsesPage struct {
+	Total int                                                 `json:"total"`
+	Items []*TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse `json:"items"`
+}
+
+// GetTotal returns TeamGrantUsesGrantUsesGrantUsesPage.Total, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrantUsesGrantUsesPage) GetTotal() int { return v.Total }
+
+// GetItems returns TeamGrantUsesGrantUsesGrantUsesPage.Items, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrantUsesGrantUsesPage) GetItems() []*TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse {
+	return v.Items
+}
+
+// TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse includes the requested fields of the GraphQL type GrantUse.
+// The GraphQL type's documentation follows.
+//
+// #6518 (hrn:node:hadronmemory.com:specs:cor:acl:140:03) — one recorded use of a grant, scalars only.
+type TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse struct {
+	GrantUseFields `json:"-"`
+}
+
+// GetId returns TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse.Id, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse) GetId() string { return v.GrantUseFields.Id }
+
+// GetAt returns TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse.At, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse) GetAt() string { return v.GrantUseFields.At }
+
+// GetDetail returns TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse.Detail, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse) GetDetail() *string {
+	return v.GrantUseFields.Detail
+}
+
+// GetDetailBlankedAt returns TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse.DetailBlankedAt, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse) GetDetailBlankedAt() *string {
+	return v.GrantUseFields.DetailBlankedAt
+}
+
+// GetDetailBlankedByUserId returns TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse.DetailBlankedByUserId, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse) GetDetailBlankedByUserId() *string {
+	return v.GrantUseFields.DetailBlankedByUserId
+}
+
+// GetRunId returns TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse.RunId, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse) GetRunId() *string {
+	return v.GrantUseFields.RunId
+}
+
+// GetSessionId returns TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse.SessionId, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse) GetSessionId() *string {
+	return v.GrantUseFields.SessionId
+}
+
+// GetWorkerId returns TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse.WorkerId, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse) GetWorkerId() *string {
+	return v.GrantUseFields.WorkerId
+}
+
+func (v *TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.GrantUseFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse struct {
+	Id string `json:"id"`
+
+	At string `json:"at"`
+
+	Detail *string `json:"detail"`
+
+	DetailBlankedAt *string `json:"detailBlankedAt"`
+
+	DetailBlankedByUserId *string `json:"detailBlankedByUserId"`
+
+	RunId *string `json:"runId"`
+
+	SessionId *string `json:"sessionId"`
+
+	WorkerId *string `json:"workerId"`
+}
+
+func (v *TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse) __premarshalJSON() (*__premarshalTeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse, error) {
+	var retval __premarshalTeamGrantUsesGrantUsesGrantUsesPageItemsGrantUse
+
+	retval.Id = v.GrantUseFields.Id
+	retval.At = v.GrantUseFields.At
+	retval.Detail = v.GrantUseFields.Detail
+	retval.DetailBlankedAt = v.GrantUseFields.DetailBlankedAt
+	retval.DetailBlankedByUserId = v.GrantUseFields.DetailBlankedByUserId
+	retval.RunId = v.GrantUseFields.RunId
+	retval.SessionId = v.GrantUseFields.SessionId
+	retval.WorkerId = v.GrantUseFields.WorkerId
+	return &retval, nil
+}
+
+// TeamGrantUsesResponse is returned by TeamGrantUses on success.
+type TeamGrantUsesResponse struct {
+	// One grant by id or hrn:grant URN (#3789; URN per #3709). Read only by a BOUND WORKER SESSION, in its own App, for a grant naming that worker directly, a pending one it requested itself, or (#3711) one held by its role agent in this App while the agent is installed and licensed here.
+	// Every other caller, a soft-deleted App and a missing id all answer null: no error and no existence oracle. A well-formed URN naming nothing answers the same null; a malformed or wrong-type URN is the typed input refusal URN_NOT_QUALIFIED (hrn:node:hadronmemory.com:specs:cor:api:140:01) — and so is a ref that is neither an id nor a URN, which the entity-ref convention treats as a URN attempt.
+	Grant *TeamGrantUsesGrant `json:"grant"`
+}
+
+// GetGrant returns TeamGrantUsesResponse.Grant, and is useful for accessing the field via an interface.
+func (v *TeamGrantUsesResponse) GetGrant() *TeamGrantUsesGrant { return v.Grant }
 
 // TeamGrantsGrantsGrantsPage includes the requested fields of the GraphQL type GrantsPage.
 type TeamGrantsGrantsGrantsPage struct {
@@ -134972,7 +135748,7 @@ func (v *TeamMetricsTeamMetricsWorkersOverdueTeamMetricsCount) __premarshalJSON(
 
 // TeamPreFoldGrantRmAppMembersInstructedResponse is returned by TeamPreFoldGrantRmAppMembersInstructed on success.
 type TeamPreFoldGrantRmAppMembersInstructedResponse struct {
-	// #1747 — revoke a grant. Whoever manages the App, as themselves, or through their held worker on a validated instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6, ruling 0109 A); an admitted instructed revoke records one team event (never the grant id). Never an App key, a host-launched or uninstructed worker session, an impersonation, or a run that carries a worker session; a plain user-backed run is admitted, as before, when the user it carries manages the App (#3340). Takes effect at the grantee next call.
+	// #1747 — revoke a grant. Whoever manages the App, as themselves, or through their held worker on a validated instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6); an admitted instructed revoke records one team event (never the grant id). Never an App key, a host-launched or uninstructed worker session, an impersonation, or a run that carries a worker session; a plain user-backed run is admitted, as before, when the user it carries manages the App (#3340). Takes effect at the grantee next call.
 	RevokeAppGrant *TeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant `json:"revokeAppGrant"`
 }
 
@@ -135080,7 +135856,7 @@ func (v *TeamPreFoldGrantRmAppMembersInstructedRevokeAppGrant) __premarshalJSON(
 
 // TeamPreFoldGrantRmAppMembersResponse is returned by TeamPreFoldGrantRmAppMembers on success.
 type TeamPreFoldGrantRmAppMembersResponse struct {
-	// #1747 — revoke a grant. Whoever manages the App, as themselves, or through their held worker on a validated instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6, ruling 0109 A); an admitted instructed revoke records one team event (never the grant id). Never an App key, a host-launched or uninstructed worker session, an impersonation, or a run that carries a worker session; a plain user-backed run is admitted, as before, when the user it carries manages the App (#3340). Takes effect at the grantee next call.
+	// #1747 — revoke a grant. Whoever manages the App, as themselves, or through their held worker on a validated instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6); an admitted instructed revoke records one team event (never the grant id). Never an App key, a host-launched or uninstructed worker session, an impersonation, or a run that carries a worker session; a plain user-backed run is admitted, as before, when the user it carries manages the App (#3340). Takes effect at the grantee next call.
 	RevokeAppGrant *TeamPreFoldGrantRmAppMembersRevokeAppGrant `json:"revokeAppGrant"`
 }
 
@@ -135186,7 +135962,7 @@ func (v *TeamPreFoldGrantRmAppMembersRevokeAppGrant) __premarshalJSON() (*__prem
 
 // TeamPreFoldGrantRmWorkersStaffInstructedResponse is returned by TeamPreFoldGrantRmWorkersStaffInstructed on success.
 type TeamPreFoldGrantRmWorkersStaffInstructedResponse struct {
-	// #1747 — revoke a grant. Whoever manages the App, as themselves, or through their held worker on a validated instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6, ruling 0109 A); an admitted instructed revoke records one team event (never the grant id). Never an App key, a host-launched or uninstructed worker session, an impersonation, or a run that carries a worker session; a plain user-backed run is admitted, as before, when the user it carries manages the App (#3340). Takes effect at the grantee next call.
+	// #1747 — revoke a grant. Whoever manages the App, as themselves, or through their held worker on a validated instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6); an admitted instructed revoke records one team event (never the grant id). Never an App key, a host-launched or uninstructed worker session, an impersonation, or a run that carries a worker session; a plain user-backed run is admitted, as before, when the user it carries manages the App (#3340). Takes effect at the grantee next call.
 	RevokeAppGrant *TeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant `json:"revokeAppGrant"`
 }
 
@@ -135294,7 +136070,7 @@ func (v *TeamPreFoldGrantRmWorkersStaffInstructedRevokeAppGrant) __premarshalJSO
 
 // TeamPreFoldGrantRmWorkersStaffResponse is returned by TeamPreFoldGrantRmWorkersStaff on success.
 type TeamPreFoldGrantRmWorkersStaffResponse struct {
-	// #1747 — revoke a grant. Whoever manages the App, as themselves, or through their held worker on a validated instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6, ruling 0109 A); an admitted instructed revoke records one team event (never the grant id). Never an App key, a host-launched or uninstructed worker session, an impersonation, or a run that carries a worker session; a plain user-backed run is admitted, as before, when the user it carries manages the App (#3340). Takes effect at the grantee next call.
+	// #1747 — revoke a grant. Whoever manages the App, as themselves, or through their held worker on a validated instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12 S6); an admitted instructed revoke records one team event (never the grant id). Never an App key, a host-launched or uninstructed worker session, an impersonation, or a run that carries a worker session; a plain user-backed run is admitted, as before, when the user it carries manages the App (#3340). Takes effect at the grantee next call.
 	RevokeAppGrant *TeamPreFoldGrantRmWorkersStaffRevokeAppGrant `json:"revokeAppGrant"`
 }
 
@@ -135428,7 +136204,7 @@ func (v *TeamRecordGrantUseRecordGrantUseGrantUseReceipt) GetExpiresAt() *string
 
 // TeamRecordGrantUseResponse is returned by TeamRecordGrantUse on success.
 type TeamRecordGrantUseResponse struct {
-	// #6405 (hrn:node:hadronmemory.com:specs:cor:acl:140:03, the use-recording door, Proposed; QFR A) — record that you are about to use a grant for an act the server cannot see (an action whose level is HARNESS_INSTRUCTION, such as prod.read). Call it BEFORE you act; the harness honours the grant, this call keeps its count. Only a bound worker session in its own App may call it, and only for a grant that reaches it: the worker holds it, or its role agent does where the action's reach allows. values names EVERY parameter of the grant's action, each as one string, exactly as you are about to act (for prod.read: target and query-shape); the server judges them against the signed terms in the same transaction that spends the use, so a grant for target=logs does not cover target=database. detail is your own words about the act: 1 to 500 characters, never a secret, with no control, invisible or direction-changing character, except tab, line breaks, the zero-width joiner and non-joiner, and the text and emoji variation selectors. In one transaction the grant row is locked, one use is added and one USE event is written; two racing calls on a one-use grant record once, and the other reads GRANT_SPENT.
+	// #6405 (hrn:node:hadronmemory.com:specs:cor:acl:140:03, the use-recording door, Proposed) — record that you are about to use a grant for an act the server cannot see (an action whose level is HARNESS_INSTRUCTION, such as prod.read). Call it BEFORE you act; the harness honours the grant, this call keeps its count. Only a bound worker session in its own App may call it, and only for a grant that reaches it: the worker holds it, or its role agent does where the action's reach allows. values names EVERY parameter of the grant's action, each as one string, exactly as you are about to act (for prod.read: target and query-shape); the server judges them against the signed terms in the same transaction that spends the use, so a grant for target=logs does not cover target=database. For act.described (#6406) the one value, act, is the signed words exactly as the grant shows them (one other character is GRANT_NOT_COVERING), and detail says what you are about to do and to what: the server compares only the words, and the worker judges whether they cover the act. detail is your own words about the act: 1 to 500 characters, never a secret, with no control, invisible or direction-changing character, except tab, line breaks, the zero-width joiner and non-joiner, and the text and emoji variation selectors. In one transaction the grant row is locked, one use is added and one USE event is written; two racing calls on a one-use grant record once, and the other reads GRANT_SPENT.
 	//
 	// A record is your own account made before you act; it is not proof the act happened and not an execution log. Refusals, in this order, each writing nothing: BAD_USER_INPUT (values or detail malformed in shape); GRANT_NOT_FOUND (unknown, another App's, not held by or not reaching you, a person's, or called by anything but a worker session: one answer for all, so the call is no existence oracle); GRANT_NOT_RECORDABLE (a SERVER- or CREDENTIAL-enforced grant: only its own door spends it); GRANT_PENDING; GRANT_SPENT; GRANT_EXPIRED; GRANT_REVOKED; GRANT_WITHDRAWN; GRANT_HOLDER_GONE; GRANT_NOT_STARTED (signed, start time not yet come); then, for a grant that is live, BAD_USER_INPUT (values that do not name exactly the action's parameters, which the holder signed, so naming them discloses nothing) and GRANT_NOT_COVERING (a value outside the signed terms). The session is judged once more just before the use is spent, so one that ended or expired while the call waited answers GRANT_NOT_FOUND there, after the others.
 	RecordGrantUse *TeamRecordGrantUseRecordGrantUseGrantUseReceipt `json:"recordGrantUse"`
@@ -138582,7 +139358,7 @@ func (v *TeamSessionFieldsWorkerReportsToWorker) __premarshalJSON() (*__premarsh
 
 // TeamSessionRestartResponse is returned by TeamSessionRestart on success.
 type TeamSessionRestartResponse struct {
-	// #4855 (hrn:node:hadronmemory.com:specs:cor:agt:070:08 S4a, Holger 2026-11-22; hrn:node:hadronmemory.com:specs:cor:acl:140:02) - end a DARK open session of a
+	// #4855 (hrn:node:hadronmemory.com:specs:cor:agt:070:08 S4a; hrn:node:hadronmemory.com:specs:cor:acl:140:02) - end a DARK open session of a
 	// worker and start the worker again, in one transaction, with no person in the loop. Dark is the caller's judgement (it
 	// cannot get the session going or get an answer from it), never the platform's: an assignment alone never ends a session
 	// (quiet is not dark, S4). The caller is a worker, through its own session, holding a live worker.session.restart grant
@@ -141046,7 +141822,7 @@ type TeamStopSignalSetInstructedResponse struct {
 	// #2022 (hrn:node:hadronmemory.com:specs:cor:agt:090:01, :06) — set a stop signal. Whoever manages the App: any level and
 	// scope. A host key: a HALT on its own host only. Never replaces another signal. Refusals: APP_MANAGER_REQUIRED,
 	// HOST_SCOPE_REQUIRED, STOP_SIGNAL_SCOPE_FORBIDDEN, STOP_SIGNAL_NOT_FOUND (the target), BAD_USER_INPUT, APP_NOT_FOUND.
-	// #2173/#2169 (R95): setting ANY signal is refused with STOP_SIGNAL_UNAVAILABLE while a worker it would cover is on a lane with
+	// #2173/#2169: setting ANY signal is refused with STOP_SIGNAL_UNAVAILABLE while a worker it would cover is on a lane with
 	// no fresh stop-consumer declaration (a worker would be stopped without being told; the extensions name the worker count and the
 	// lanes). A consumer declares a lane by polling dueWakes with accepts: [STOP]. Lifting and listing are unaffected.
 	// #3321: the App-manager arm also admits the manager's held worker on an instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12), recorded as one app.manager-act event, ids only.
@@ -141220,7 +141996,7 @@ type TeamStopSignalSetResponse struct {
 	// #2022 (hrn:node:hadronmemory.com:specs:cor:agt:090:01, :06) — set a stop signal. Whoever manages the App: any level and
 	// scope. A host key: a HALT on its own host only. Never replaces another signal. Refusals: APP_MANAGER_REQUIRED,
 	// HOST_SCOPE_REQUIRED, STOP_SIGNAL_SCOPE_FORBIDDEN, STOP_SIGNAL_NOT_FOUND (the target), BAD_USER_INPUT, APP_NOT_FOUND.
-	// #2173/#2169 (R95): setting ANY signal is refused with STOP_SIGNAL_UNAVAILABLE while a worker it would cover is on a lane with
+	// #2173/#2169: setting ANY signal is refused with STOP_SIGNAL_UNAVAILABLE while a worker it would cover is on a lane with
 	// no fresh stop-consumer declaration (a worker would be stopped without being told; the extensions name the worker count and the
 	// lanes). A consumer declares a lane by polling dueWakes with accepts: [STOP]. Lifting and listing are unaffected.
 	// #3321: the App-manager arm also admits the manager's held worker on an instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12), recorded as one app.manager-act event, ids only.
@@ -141853,7 +142629,7 @@ func (v *TeamUtilizationTeamUtilizationCombinationsWorkerUtilizationLastMatchFai
 
 // TeamWithdrawGrantResponse is returned by TeamWithdrawGrant on success.
 type TeamWithdrawGrantResponse struct {
-	// #3711 (hrn:node:hadronmemory.com:specs:cor:acl:140:05, V57) — withdraw a grant the caller asked for, while it is still pending. The recorded requester: a person, the worker session that asked, or (#4767, ruling 0255 item 21) a worker session bound to the agent when a RUN of that agent asked (hrn:node:hadronmemory.com:specs:cor:acl:140:03 item 5; the run tool hadron_withdraw_grant is the run's own door onto it). A session's withdrawal is the grant's one end (revoked_at, with the driving person as revoker) and one WITHDRAW event; no new state is named. A withdrawal that loses the race to the signature is refused. Refusals: GRANT_NOT_FOUND (unknown and unreadable alike), GRANT_NOT_REQUESTER, GRANT_NOT_PENDING (activated). A grant already ended is returned as it is.
+	// #3711 (hrn:node:hadronmemory.com:specs:cor:acl:140:05) — withdraw a grant the caller asked for, while it is still pending. The recorded requester: a person, the worker session that asked, or (#4767) a worker session bound to the agent when a RUN of that agent asked (hrn:node:hadronmemory.com:specs:cor:acl:140:03 item 5; the run tool hadron_withdraw_grant is the run's own door onto it). A session's withdrawal is the grant's one end (revoked_at, with the driving person as revoker) and one WITHDRAW event; no new state is named. A withdrawal that loses the race to the signature is refused. Refusals: GRANT_NOT_FOUND (unknown and unreadable alike), GRANT_NOT_REQUESTER, GRANT_NOT_PENDING (activated). A grant already ended is returned as it is.
 	WithdrawGrant *TeamWithdrawGrantWithdrawGrant `json:"withdrawGrant"`
 }
 
@@ -143994,9 +144770,9 @@ type TickerFields struct {
 	// #2068 — why the ticker fires. Never empty; existing tickers are READ_TEAM_CHANNEL.
 	Reasons []TickerReason `json:"reasons"`
 	// #5794: the alarm kinds that fire the ticker, canonical alarm:<event-type> strings; empty when none. A kind retired since it was stored still reads back and never matches (hrn:node:hadronmemory.com:specs:cor:agt:080:01, :10).
-	AlarmReasons []string                   `json:"alarmReasons"`
-	Enabled      bool                       `json:"enabled"`
-	Owner        *TickerFieldsOwnerActorRef `json:"owner"`
+	AlarmReasons []string                         `json:"alarmReasons"`
+	Enabled      bool                             `json:"enabled"`
+	Owner        *TickerFieldsOwnerTickerActorRef `json:"owner"`
 	// The next moment this ticker ticks, quiet hours skipped; null when disabled.
 	NextTickAt *string `json:"nextTickAt"`
 	// The moment of the current tick; null when none has fired or it cannot tick.
@@ -144055,7 +144831,7 @@ func (v *TickerFields) GetAlarmReasons() []string { return v.AlarmReasons }
 func (v *TickerFields) GetEnabled() bool { return v.Enabled }
 
 // GetOwner returns TickerFields.Owner, and is useful for accessing the field via an interface.
-func (v *TickerFields) GetOwner() *TickerFieldsOwnerActorRef { return v.Owner }
+func (v *TickerFields) GetOwner() *TickerFieldsOwnerTickerActorRef { return v.Owner }
 
 // GetNextTickAt returns TickerFields.NextTickAt, and is useful for accessing the field via an interface.
 func (v *TickerFields) GetNextTickAt() *string { return v.NextTickAt }
@@ -144093,7 +144869,7 @@ func (v *TickerFields) GetEventAssigneeRole() *string { return v.EventAssigneeRo
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -144110,7 +144886,7 @@ func (v *TickerFieldsApp) GetId() string { return v.Id }
 // TickerFieldsChannelsChannel includes the requested fields of the GraphQL type Channel.
 // The GraphQL type's documentation follows.
 //
-// A CHANNEL (spec 049, D-2026-09-13-006): a durable, ordered message stream
+// A CHANNEL (spec 049): a durable, ordered message stream
 // hosted in ONE memory at ONE reserved address, server-ordered and
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
@@ -144129,25 +144905,31 @@ func (v *TickerFieldsChannelsChannel) GetId() string { return v.Id }
 // GetName returns TickerFieldsChannelsChannel.Name, and is useful for accessing the field via an interface.
 func (v *TickerFieldsChannelsChannel) GetName() string { return v.Name }
 
-// TickerFieldsOwnerActorRef includes the requested fields of the GraphQL type ActorRef.
+// TickerFieldsOwnerTickerActorRef includes the requested fields of the GraphQL type TickerActorRef.
 // The GraphQL type's documentation follows.
 //
-// #1610, #5319 — public identity of a Worker, an Agent or a person (the owner of a ticker, the creator of a subscription): never the full object, whose own read gate this does not pass.
-type TickerFieldsOwnerActorRef struct {
-	Id   string `json:"id"`
-	Name string `json:"name"`
-	// The canonical hrn:worker:/hrn:agent: URN, or hrn:user:<handle> for a person. Null when it cannot be composed, and for a person with no handle (such a person has no hrn:user: address).
+// hadron-internal#139 (hrn:node:hadronmemory.com:specs:cor:acl:070:01) — public identity of a Ticker's owner or a subscription's creator. Same as ActorRef, except that a person's name is null unless the reader is that person, a platform admin or someone who shares an organization with them; the id, handle and urn are always returned.
+type TickerFieldsOwnerTickerActorRef struct {
+	Id string `json:"id"`
+	// A person's name, or null when the reader may not see it: the handle is not put in its place. When the reader may see it but it is unset, the handle is returned. A Worker's name is never withheld.
+	Name *string `json:"name"`
+	// The person's handle. Null for a Worker, and for a person with no handle.
+	Handle *string `json:"handle"`
+	// The canonical hrn:worker: URN, or hrn:user:<handle> for a person. Null when it cannot be composed, and for a person with no handle.
 	Urn *string `json:"urn"`
 }
 
-// GetId returns TickerFieldsOwnerActorRef.Id, and is useful for accessing the field via an interface.
-func (v *TickerFieldsOwnerActorRef) GetId() string { return v.Id }
+// GetId returns TickerFieldsOwnerTickerActorRef.Id, and is useful for accessing the field via an interface.
+func (v *TickerFieldsOwnerTickerActorRef) GetId() string { return v.Id }
 
-// GetName returns TickerFieldsOwnerActorRef.Name, and is useful for accessing the field via an interface.
-func (v *TickerFieldsOwnerActorRef) GetName() string { return v.Name }
+// GetName returns TickerFieldsOwnerTickerActorRef.Name, and is useful for accessing the field via an interface.
+func (v *TickerFieldsOwnerTickerActorRef) GetName() *string { return v.Name }
 
-// GetUrn returns TickerFieldsOwnerActorRef.Urn, and is useful for accessing the field via an interface.
-func (v *TickerFieldsOwnerActorRef) GetUrn() *string { return v.Urn }
+// GetHandle returns TickerFieldsOwnerTickerActorRef.Handle, and is useful for accessing the field via an interface.
+func (v *TickerFieldsOwnerTickerActorRef) GetHandle() *string { return v.Handle }
+
+// GetUrn returns TickerFieldsOwnerTickerActorRef.Urn, and is useful for accessing the field via an interface.
+func (v *TickerFieldsOwnerTickerActorRef) GetUrn() *string { return v.Urn }
 
 type TickerInput struct {
 	// #5794: alarm kinds that fire the ticker, each alarm:<event-type> over every emitted alarm type except team.dark (for example alarm:stall.not-started, alarm:alarm.lead-cadence); the legacy cadence spelling is refused. A subscribed worker is woken once per raised alarm of that kind, at a tick, for a caller who may read the App's events; a subscription gives no right to read or acknowledge the alarm (hrn:node:hadronmemory.com:specs:cor:agt:080:01, :10). Absent on create = none; on update, absent = unchanged and an empty list removes them. With reasons the set is never empty.
@@ -144375,7 +145157,7 @@ func (v *TickerSubscribersTickerSubscribersTickerSubscriptionPageItemsTickerSubs
 }
 
 // GetCreatedBy returns TickerSubscribersTickerSubscribersTickerSubscriptionPageItemsTickerSubscription.CreatedBy, and is useful for accessing the field via an interface.
-func (v *TickerSubscribersTickerSubscribersTickerSubscriptionPageItemsTickerSubscription) GetCreatedBy() *TickerSubscriptionFieldsCreatedByActorRef {
+func (v *TickerSubscribersTickerSubscribersTickerSubscriptionPageItemsTickerSubscription) GetCreatedBy() *TickerSubscriptionFieldsCreatedByTickerActorRef {
 	return v.TickerSubscriptionFields.CreatedBy
 }
 
@@ -144429,7 +145211,7 @@ type __premarshalTickerSubscribersTickerSubscribersTickerSubscriptionPageItemsTi
 
 	Worker *TickerSubscriptionFieldsWorker `json:"worker"`
 
-	CreatedBy *TickerSubscriptionFieldsCreatedByActorRef `json:"createdBy"`
+	CreatedBy *TickerSubscriptionFieldsCreatedByTickerActorRef `json:"createdBy"`
 
 	ViaGrant bool `json:"viaGrant"`
 
@@ -144484,7 +145266,7 @@ type TickerSubscriptionFields struct {
 	Id     string                          `json:"id"`
 	Worker *TickerSubscriptionFieldsWorker `json:"worker"`
 	// Who subscribed the worker.
-	CreatedBy *TickerSubscriptionFieldsCreatedByActorRef `json:"createdBy"`
+	CreatedBy *TickerSubscriptionFieldsCreatedByTickerActorRef `json:"createdBy"`
 	// True when made through the may-subscribe-workers grant.
 	ViaGrant    bool                         `json:"viaGrant"`
 	CreatedAt   string                       `json:"createdAt"`
@@ -144499,7 +145281,7 @@ func (v *TickerSubscriptionFields) GetId() string { return v.Id }
 func (v *TickerSubscriptionFields) GetWorker() *TickerSubscriptionFieldsWorker { return v.Worker }
 
 // GetCreatedBy returns TickerSubscriptionFields.CreatedBy, and is useful for accessing the field via an interface.
-func (v *TickerSubscriptionFields) GetCreatedBy() *TickerSubscriptionFieldsCreatedByActorRef {
+func (v *TickerSubscriptionFields) GetCreatedBy() *TickerSubscriptionFieldsCreatedByTickerActorRef {
 	return v.CreatedBy
 }
 
@@ -144517,25 +145299,26 @@ func (v *TickerSubscriptionFields) GetEndedReason() *TickerSubscriptionEndReason
 	return v.EndedReason
 }
 
-// TickerSubscriptionFieldsCreatedByActorRef includes the requested fields of the GraphQL type ActorRef.
+// TickerSubscriptionFieldsCreatedByTickerActorRef includes the requested fields of the GraphQL type TickerActorRef.
 // The GraphQL type's documentation follows.
 //
-// #1610, #5319 — public identity of a Worker, an Agent or a person (the owner of a ticker, the creator of a subscription): never the full object, whose own read gate this does not pass.
-type TickerSubscriptionFieldsCreatedByActorRef struct {
-	Id   string `json:"id"`
-	Name string `json:"name"`
-	// The canonical hrn:worker:/hrn:agent: URN, or hrn:user:<handle> for a person. Null when it cannot be composed, and for a person with no handle (such a person has no hrn:user: address).
+// hadron-internal#139 (hrn:node:hadronmemory.com:specs:cor:acl:070:01) — public identity of a Ticker's owner or a subscription's creator. Same as ActorRef, except that a person's name is null unless the reader is that person, a platform admin or someone who shares an organization with them; the id, handle and urn are always returned.
+type TickerSubscriptionFieldsCreatedByTickerActorRef struct {
+	Id string `json:"id"`
+	// A person's name, or null when the reader may not see it: the handle is not put in its place. When the reader may see it but it is unset, the handle is returned. A Worker's name is never withheld.
+	Name *string `json:"name"`
+	// The canonical hrn:worker: URN, or hrn:user:<handle> for a person. Null when it cannot be composed, and for a person with no handle.
 	Urn *string `json:"urn"`
 }
 
-// GetId returns TickerSubscriptionFieldsCreatedByActorRef.Id, and is useful for accessing the field via an interface.
-func (v *TickerSubscriptionFieldsCreatedByActorRef) GetId() string { return v.Id }
+// GetId returns TickerSubscriptionFieldsCreatedByTickerActorRef.Id, and is useful for accessing the field via an interface.
+func (v *TickerSubscriptionFieldsCreatedByTickerActorRef) GetId() string { return v.Id }
 
-// GetName returns TickerSubscriptionFieldsCreatedByActorRef.Name, and is useful for accessing the field via an interface.
-func (v *TickerSubscriptionFieldsCreatedByActorRef) GetName() string { return v.Name }
+// GetName returns TickerSubscriptionFieldsCreatedByTickerActorRef.Name, and is useful for accessing the field via an interface.
+func (v *TickerSubscriptionFieldsCreatedByTickerActorRef) GetName() *string { return v.Name }
 
-// GetUrn returns TickerSubscriptionFieldsCreatedByActorRef.Urn, and is useful for accessing the field via an interface.
-func (v *TickerSubscriptionFieldsCreatedByActorRef) GetUrn() *string { return v.Urn }
+// GetUrn returns TickerSubscriptionFieldsCreatedByTickerActorRef.Urn, and is useful for accessing the field via an interface.
+func (v *TickerSubscriptionFieldsCreatedByTickerActorRef) GetUrn() *string { return v.Urn }
 
 // TickerSubscriptionFieldsWorker includes the requested fields of the GraphQL type Worker.
 // The GraphQL type's documentation follows.
@@ -145184,7 +145967,7 @@ func (v *UninstallAgentFromAppUninstallAgentFromAppUninstallAgentFromAppPayload)
 type UninstallAppResponse struct {
 	// #3774 — Uninstall an App: it is kept, read-only (every write through it is refused, usually APP_UNINSTALLED), and its
 	// handle is free for a new App. Ends every open dark-worker episode of the App's workers at the uninstall time, in the
-	// same transaction (hrn:node:hadronmemory.com:specs:cor:dmo:050:21, Holger R1-R3, 2026-11-09).
+	// same transaction (hrn:node:hadronmemory.com:specs:cor:dmo:050:21).
 	//
 	// Whoever may deleteApp may call this (the same gate); anyone else, and an App that does not exist, gets one identical
 	// refusal. A repeat on an uninstalled App changes nothing. A deleted App is refused (APP_DELETED). Accepts the ID, or a URN: it
@@ -145296,7 +146079,7 @@ func (v *UnlinkGithubAppUnlinkGithubAppOrganization) __premarshalJSON() (*__prem
 // UnlockNodeRoleRuleResponse is returned by UnlockNodeRoleRule on success.
 type UnlockNodeRoleRuleResponse struct {
 	// #1334 — the deliberate step before a rule a required template LOCKED can be
-	// edited or deleted (Holger, 2026-09-27: nobody changes a locked rule through
+	// edited or deleted (nobody changes a locked rule through
 	// an ordinary edit). Needs lock authority: an org ADMIN/OWNER of the memory's
 	// org; on a personal/private or org-less memory, its manager. Anyone else who
 	// manages the memory gets RULE_LOCKED. Visible: bumps revision and stamps
@@ -145860,7 +146643,7 @@ func (v *UnsubscribeTickerInstructedUnsubscribeWorkerSubscribeResultSubscription
 }
 
 // GetCreatedBy returns UnsubscribeTickerInstructedUnsubscribeWorkerSubscribeResultSubscriptionTickerSubscription.CreatedBy, and is useful for accessing the field via an interface.
-func (v *UnsubscribeTickerInstructedUnsubscribeWorkerSubscribeResultSubscriptionTickerSubscription) GetCreatedBy() *TickerSubscriptionFieldsCreatedByActorRef {
+func (v *UnsubscribeTickerInstructedUnsubscribeWorkerSubscribeResultSubscriptionTickerSubscription) GetCreatedBy() *TickerSubscriptionFieldsCreatedByTickerActorRef {
 	return v.TickerSubscriptionFields.CreatedBy
 }
 
@@ -145914,7 +146697,7 @@ type __premarshalUnsubscribeTickerInstructedUnsubscribeWorkerSubscribeResultSubs
 
 	Worker *TickerSubscriptionFieldsWorker `json:"worker"`
 
-	CreatedBy *TickerSubscriptionFieldsCreatedByActorRef `json:"createdBy"`
+	CreatedBy *TickerSubscriptionFieldsCreatedByTickerActorRef `json:"createdBy"`
 
 	ViaGrant bool `json:"viaGrant"`
 
@@ -146105,7 +146888,7 @@ func (v *UnsubscribeTickerUnsubscribeWorkerSubscribeResultSubscriptionTickerSubs
 }
 
 // GetCreatedBy returns UnsubscribeTickerUnsubscribeWorkerSubscribeResultSubscriptionTickerSubscription.CreatedBy, and is useful for accessing the field via an interface.
-func (v *UnsubscribeTickerUnsubscribeWorkerSubscribeResultSubscriptionTickerSubscription) GetCreatedBy() *TickerSubscriptionFieldsCreatedByActorRef {
+func (v *UnsubscribeTickerUnsubscribeWorkerSubscribeResultSubscriptionTickerSubscription) GetCreatedBy() *TickerSubscriptionFieldsCreatedByTickerActorRef {
 	return v.TickerSubscriptionFields.CreatedBy
 }
 
@@ -146159,7 +146942,7 @@ type __premarshalUnsubscribeTickerUnsubscribeWorkerSubscribeResultSubscriptionTi
 
 	Worker *TickerSubscriptionFieldsWorker `json:"worker"`
 
-	CreatedBy *TickerSubscriptionFieldsCreatedByActorRef `json:"createdBy"`
+	CreatedBy *TickerSubscriptionFieldsCreatedByTickerActorRef `json:"createdBy"`
 
 	ViaGrant bool `json:"viaGrant"`
 
@@ -146540,7 +147323,7 @@ func (v *UpdateAgentScheduleResponse) GetUpdateAgentSchedule() *UpdateAgentSched
 // UpdateAgentScheduleUpdateAgentSchedule includes the requested fields of the GraphQL type AgentSchedule.
 // The GraphQL type's documentation follows.
 //
-// Recurring trigger (cor:agt:010, D-2026-07-04-E).
+// Recurring trigger (hrn:node:hadronmemory.com:specs:cor:agt:010).
 type UpdateAgentScheduleUpdateAgentSchedule struct {
 	AgentScheduleFields `json:"-"`
 }
@@ -147968,7 +148751,7 @@ type UpdateAgentWithMayEditAnyTaskUpdateAgent struct {
 	// matcher only: an assigner may still assign a task directly to a worker that holds others. A whole number from 1
 	// to 100. Set by whoever manages the Agent, like usesTasks.
 	OpenTaskLimit int `json:"openTaskLimit"`
-	// #5902 (hrn:node:hadronmemory.com:specs:cor:agt:050:09, D-2026-12-06 R4-R6): the 'edit any task' setting. When true, a worker bound to this Agent may edit (updateAgentTask) any task of the App it works in where this Agent is installed and licensed, under the owner's limits. It counts only when the Agent and the App belong to the same organization, or to the same person; in any other App it has no effect. Limits: an ended task refuses, a started task is not moved, source stays fixed. Editing only: it admits only title, description, tags and references; a call naming any other field (requirements, closeSessionWhenDone, endConditions, startBy, finishBy, finishWithChild, source, or for a non-assignee properties) is refused whole TASK_NOT_OWNER as with it off, and it never admits assign, reassign, cancel, park, make ready, priority or blockers. Read on the worker's own Agent only, never inherited through extendsAgentId. An edit only this setting admitted records task.edited with authority agent-property. Default false. Set by whoever manages the Agent, never under a worker session (AGENT_MANAGEMENT_WORKER_SESSION_REFUSED).
+	// #5902 (hrn:node:hadronmemory.com:specs:cor:agt:050:09): the 'edit any task' setting. When true, a worker bound to this Agent may edit (updateAgentTask) any task of the App it works in where this Agent is installed and licensed, under the owner's limits. It counts only when the Agent and the App belong to the same organization, or to the same person; in any other App it has no effect. Limits: an ended task refuses, a started task is not moved, source stays fixed. Editing only: it admits only title, description, tags and references; a call naming any other field (requirements, closeSessionWhenDone, endConditions, startBy, finishBy, finishWithChild, source, or for a non-assignee properties) is refused whole TASK_NOT_OWNER as with it off, and it never admits assign, reassign, cancel, park, make ready, priority or blockers. Read on the worker's own Agent only, never inherited through extendsAgentId. An edit only this setting admitted records task.edited with authority agent-property. Default false. Set by whoever manages the Agent, never under a worker session (AGENT_MANAGEMENT_WORKER_SESSION_REFUSED).
 	MayEditAnyTask bool `json:"mayEditAnyTask"`
 	// #5027 (hrn:node:hadronmemory.com:specs:cor:acl:030:01): the home a chat takes when startChat names neither memoryRef nor scope. Null (the default) keeps the behaviour from before this field existed. Set by whoever manages the Agent (hrn:node:hadronmemory.com:specs:cor:dmo:050:13), like usesTasks.
 	DefaultChatHome *ChatHome `json:"defaultChatHome"`
@@ -148554,7 +149337,7 @@ type UpdateAgentWithWaitingTaskWeightUpdateAgent struct {
 	// matcher only: an assigner may still assign a task directly to a worker that holds others. A whole number from 1
 	// to 100. Set by whoever manages the Agent, like usesTasks.
 	OpenTaskLimit int `json:"openTaskLimit"`
-	// #5902 (hrn:node:hadronmemory.com:specs:cor:agt:050:09, D-2026-12-06 R4-R6): the 'edit any task' setting. When true, a worker bound to this Agent may edit (updateAgentTask) any task of the App it works in where this Agent is installed and licensed, under the owner's limits. It counts only when the Agent and the App belong to the same organization, or to the same person; in any other App it has no effect. Limits: an ended task refuses, a started task is not moved, source stays fixed. Editing only: it admits only title, description, tags and references; a call naming any other field (requirements, closeSessionWhenDone, endConditions, startBy, finishBy, finishWithChild, source, or for a non-assignee properties) is refused whole TASK_NOT_OWNER as with it off, and it never admits assign, reassign, cancel, park, make ready, priority or blockers. Read on the worker's own Agent only, never inherited through extendsAgentId. An edit only this setting admitted records task.edited with authority agent-property. Default false. Set by whoever manages the Agent, never under a worker session (AGENT_MANAGEMENT_WORKER_SESSION_REFUSED).
+	// #5902 (hrn:node:hadronmemory.com:specs:cor:agt:050:09): the 'edit any task' setting. When true, a worker bound to this Agent may edit (updateAgentTask) any task of the App it works in where this Agent is installed and licensed, under the owner's limits. It counts only when the Agent and the App belong to the same organization, or to the same person; in any other App it has no effect. Limits: an ended task refuses, a started task is not moved, source stays fixed. Editing only: it admits only title, description, tags and references; a call naming any other field (requirements, closeSessionWhenDone, endConditions, startBy, finishBy, finishWithChild, source, or for a non-assignee properties) is refused whole TASK_NOT_OWNER as with it off, and it never admits assign, reassign, cancel, park, make ready, priority or blockers. Read on the worker's own Agent only, never inherited through extendsAgentId. An edit only this setting admitted records task.edited with authority agent-property. Default false. Set by whoever manages the Agent, never under a worker session (AGENT_MANAGEMENT_WORKER_SESSION_REFUSED).
 	MayEditAnyTask bool `json:"mayEditAnyTask"`
 	// #6113 (hrn:node:hadronmemory.com:specs:cor:agt:060:05, hrn:node:hadronmemory.com:specs:cor:agt:050:04): how much a
 	// started task that only waits on an open child counts toward openTaskLimit; every other open task counts 1. A worker
@@ -149446,7 +150229,7 @@ func (v *UpdateAppSettingsPolicyResponse) GetUpdateApp() *UpdateAppSettingsPolic
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -149500,7 +150283,7 @@ func (v *UpdateAppSettingsResponse) GetUpdateApp() *UpdateAppSettingsUpdateApp {
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -149535,7 +150318,7 @@ func (v *UpdateAppSettingsUpdateApp) GetSessionTimeoutSeconds() *int { return v.
 // The singular agentId / agent fields below are soft-deprecated convenience
 // reads of the first install, not a direct foreign key.
 //
-// #5636 (Holger R1 and R2, 2026-11-30; hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
 // the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
@@ -149586,7 +150369,7 @@ func (v *UpdateChannelResponse) GetUpdateChannel() *UpdateChannelUpdateChannel {
 // UpdateChannelUpdateChannel includes the requested fields of the GraphQL type Channel.
 // The GraphQL type's documentation follows.
 //
-// A CHANNEL (spec 049, D-2026-09-13-006): a durable, ordered message stream
+// A CHANNEL (spec 049): a durable, ordered message stream
 // hosted in ONE memory at ONE reserved address, server-ordered and
 // server-attributed — a platform entity, created one-to-one with its chat root.
 // Creating it RESERVES and PROTECTS the address: generic node writes under it
@@ -153093,7 +153876,7 @@ func (v *UpdateOrgGithubAppUpdateOrgGithubAppOrganization) __premarshalJSON() (*
 
 // UpdateOrgMemberResponse is returned by UpdateOrgMember on success.
 type UpdateOrgMemberResponse struct {
-	// orgRef and userRef accept what their argument descriptions list: an id, a slug or URN, and for a user also an email or handle. Refused with NOT_FOUND when the user is not a live member, and with CONFLICT when it would demote the organization's last live owner.
+	// orgRef and userRef accept what their argument descriptions list: an id, a slug or URN, and for a user also an email or handle. Refused with NOT_FOUND when the user is not a live member, and with CONFLICT when it would demote the organization's last live owner. A caller whose only claim on the organization is the platform ADMIN or OWNER role may re-role others but not themselves: any change of their own role, lowering included, is refused FORBIDDEN (hrn:node:hadronmemory.com:specs:cor:acl:010:01). An organization ADMIN who is also a platform admin may change their own role, but cannot raise it to OWNER through the platform role.
 	//
 	// Passkey confirmation (#6560, hrn:node:hadronmemory.com:specs:cor:aut:040): where passkey signing and registration
 	// are both on, making a member who is not an owner an OWNER is never done in the call. A person acting as themselves is refused PASSKEY_CONFIRMATION_REQUIRED
@@ -153384,7 +154167,7 @@ func (v *UpdateRegisterEntryResponse) GetUpdateRegisterEntry() *UpdateRegisterEn
 // UpdateRegisterEntryUpdateRegisterEntry includes the requested fields of the GraphQL type RegisterEntry.
 // The GraphQL type's documentation follows.
 //
-// A REGISTER ENTRY (spec 049, D-2026-09-13-007): "this attendee takes part in
+// A REGISTER ENTRY (spec 049): "this attendee takes part in
 // this Channel". The attendee is a Worker when cast, otherwise an Agent in an
 // App; both null = every attendee in the owner's context (org-wide for an
 // organization row, App-wide for an App row). Not a trigger list — a row never
@@ -153893,7 +154676,7 @@ func (v *UpdateScopeResponse) GetUpdateScope() *UpdateScopeUpdateScope { return 
 // A named search SCOPE: an ORDERED list of memories with exactly one owner
 // (organization | Agent | App). Selects memories only — no saved filter, no
 // retrieval parameters — and NEVER grants: `memories` is the stored list ∩
-// what YOU may read (D-2026-09-13-004), and `hiddenMemoryCount` says how many
+// what YOU may read, and `hiddenMemoryCount` says how many
 // you cannot see, as a count only. Names are unique per owner; `global` and
 // `app` are reserved (the ladder's own views). Collisions across owners in
 // an App's context resolve App › Agent › organization, never unioned.
@@ -155619,7 +156402,7 @@ func (v *UpdateTickerInstructedUpdateTicker) GetAlarmReasons() []string {
 func (v *UpdateTickerInstructedUpdateTicker) GetEnabled() bool { return v.TickerFields.Enabled }
 
 // GetOwner returns UpdateTickerInstructedUpdateTicker.Owner, and is useful for accessing the field via an interface.
-func (v *UpdateTickerInstructedUpdateTicker) GetOwner() *TickerFieldsOwnerActorRef {
+func (v *UpdateTickerInstructedUpdateTicker) GetOwner() *TickerFieldsOwnerTickerActorRef {
 	return v.TickerFields.Owner
 }
 
@@ -155712,7 +156495,7 @@ type __premarshalUpdateTickerInstructedUpdateTicker struct {
 
 	Enabled bool `json:"enabled"`
 
-	Owner *TickerFieldsOwnerActorRef `json:"owner"`
+	Owner *TickerFieldsOwnerTickerActorRef `json:"owner"`
 
 	NextTickAt *string `json:"nextTickAt"`
 
@@ -155830,7 +156613,9 @@ func (v *UpdateTickerUpdateTicker) GetAlarmReasons() []string { return v.TickerF
 func (v *UpdateTickerUpdateTicker) GetEnabled() bool { return v.TickerFields.Enabled }
 
 // GetOwner returns UpdateTickerUpdateTicker.Owner, and is useful for accessing the field via an interface.
-func (v *UpdateTickerUpdateTicker) GetOwner() *TickerFieldsOwnerActorRef { return v.TickerFields.Owner }
+func (v *UpdateTickerUpdateTicker) GetOwner() *TickerFieldsOwnerTickerActorRef {
+	return v.TickerFields.Owner
+}
 
 // GetNextTickAt returns UpdateTickerUpdateTicker.NextTickAt, and is useful for accessing the field via an interface.
 func (v *UpdateTickerUpdateTicker) GetNextTickAt() *string { return v.TickerFields.NextTickAt }
@@ -155915,7 +156700,7 @@ type __premarshalUpdateTickerUpdateTicker struct {
 
 	Enabled bool `json:"enabled"`
 
-	Owner *TickerFieldsOwnerActorRef `json:"owner"`
+	Owner *TickerFieldsOwnerTickerActorRef `json:"owner"`
 
 	NextTickAt *string `json:"nextTickAt"`
 
@@ -158513,7 +159298,7 @@ func (v *WithdrawSecretChangeRequestResponse) GetWithdrawSecretChangeRequest() *
 
 // WithdrawSigningRequestResponse is returned by WithdrawSigningRequest on success.
 type WithdrawSigningRequestResponse struct {
-	// #1632 — withdraw an open signing request. Only the requester account, from any of its sessions (#10397), never a host key (#6256, hrn:node:hadronmemory.com:specs:cor:agt:070:04: FORBIDDEN before the request is looked up; the code is Proposed). Refusals (hrn:node:hadronmemory.com:specs:cor:dmo:130:03, Holger #10430): SIGNING_REQUEST_NOT_FOUND, SIGNING_REQUEST_NOT_REQUESTER, SIGNING_REQUEST_ENDED (extensions.state).
+	// #1632 — withdraw an open signing request. Only the requester account, from any of its sessions (#10397; a worker session's credential withdraws only what its own worker requested, #1880), never a host key (#6256, hrn:node:hadronmemory.com:specs:cor:agt:070:04: FORBIDDEN before the request is looked up; the code is Proposed). Refusals (hrn:node:hadronmemory.com:specs:cor:dmo:130:03): SIGNING_REQUEST_NOT_FOUND, SIGNING_REQUEST_NOT_REQUESTER, SIGNING_REQUEST_ENDED (extensions.state).
 	WithdrawSigningRequest *WithdrawSigningRequestWithdrawSigningRequest `json:"withdrawSigningRequest"`
 }
 
@@ -159306,7 +160091,7 @@ type WorkerFields struct {
 	// field, behind the worker read gate): null is not proof that no pointer exists.
 	BootPromptRef *string `json:"bootPromptRef"`
 	// #2045 — whether the pointer's target is deleted (soft or hard): true / false, and null when no pointer is set
-	// or the caller may not see it. Same gate as bootPromptRef. Nothing is served from a deleted target (R27).
+	// or the caller may not see it. Same gate as bootPromptRef. Nothing is served from a deleted target.
 	BootPromptTargetDeleted *bool `json:"bootPromptTargetDeleted"`
 	// #1024 — the repo affinity of this worker's ROLE, resolved so a client that
 	// already holds the worker needs no second round-trip to teamRoles. Clients
@@ -160095,7 +160880,7 @@ type WorkerRosterFields struct {
 	// #2252 — when model was self-reported (a bind, a resume or an updateSession carrying a model; a repeat of the
 	// same model counts). Null when the session never reported one. A report time, not verified detection.
 	ModelReportedAt *string `json:"modelReportedAt"`
-	// #2252 (R189) — the coarse tier of model from the platform's one model-to-tier mapping: high (opus- or
+	// #2252 — the coarse tier of model from the platform's one model-to-tier mapping: high (opus- or
 	// fable-class), mid (sonnet-class), low (haiku-class), with the glm, gpt and deepseek lines placed by their vendor's
 	// positioning; null when the model is unmapped (no guessed tier for a model nobody has
 	// placed). Advisory: a coordinator's reading aid, never an authorization or routing input in this slice.
@@ -160686,7 +161471,7 @@ type WorkerTerminalReason string
 
 const (
 	WorkerTerminalReasonBareShell WorkerTerminalReason = "bare_shell"
-	// #6402 (hadron-cli#3782): the host is holding a chat delivery because the prompt holds a draft; like every reason, it is accepted with locked or dark.
+	// #6402 (hadron-cli#3782): the host is holding a chat delivery because the prompt holds a draft. The host reports it with status locked, as it does no_screen and multiple_terminals; with dark it does not hold back a desired start. Like every reason, it is accepted with locked or dark (#7646).
 	WorkerTerminalReasonDraftHeld          WorkerTerminalReason = "draft_held"
 	WorkerTerminalReasonGuardrailTriggered WorkerTerminalReason = "guardrail_triggered"
 	WorkerTerminalReasonMenuOrQuestion     WorkerTerminalReason = "menu_or_question"
@@ -160807,7 +161592,7 @@ type WorkerTerminalReportInput struct {
 	Prompt     WorkerTerminalPrompt `json:"prompt"`
 	// Required for locked and dark; refused for busy and idle.
 	Reason *WorkerTerminalReason `json:"reason,omitempty"`
-	// #4041 (V82) — the outcome of the host's repair of a dark worker. Valid only with status dark; on a busy, idle or
+	// #4041 — the outcome of the host's repair of a dark worker. Valid only with status dark; on a busy, idle or
 	// locked report that worker's report is refused (REPAIR_NOT_DARK) and the rest of the batch is stored.
 	Repair *WorkerTerminalRepair `json:"repair,omitempty"`
 	// #4247 — why the relaunch was refused or failed: required with RELAUNCH_REFUSED and RELAUNCH_FAILED (from that
@@ -161325,7 +162110,7 @@ type WorkersBootPointersWorkersWorkersPageItemsWorker struct {
 	// field, behind the worker read gate): null is not proof that no pointer exists.
 	BootPromptRef *string `json:"bootPromptRef"`
 	// #2045 — whether the pointer's target is deleted (soft or hard): true / false, and null when no pointer is set
-	// or the caller may not see it. Same gate as bootPromptRef. Nothing is served from a deleted target (R27).
+	// or the caller may not see it. Same gate as bootPromptRef. Nothing is served from a deleted target.
 	BootPromptTargetDeleted *bool `json:"bootPromptTargetDeleted"`
 }
 
@@ -174391,6 +175176,22 @@ func (v *__TeamAppGrantAddInput) GetWorkerRef() string { return v.WorkerRef }
 // GetName returns __TeamAppGrantAddInput.Name, and is useful for accessing the field via an interface.
 func (v *__TeamAppGrantAddInput) GetName() AppGrantName { return v.Name }
 
+// __TeamAppGrantIdsInput is used internally by genqlient
+type __TeamAppGrantIdsInput struct {
+	AppRef string `json:"appRef"`
+	Limit  int    `json:"limit"`
+	Offset int    `json:"offset"`
+}
+
+// GetAppRef returns __TeamAppGrantIdsInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__TeamAppGrantIdsInput) GetAppRef() string { return v.AppRef }
+
+// GetLimit returns __TeamAppGrantIdsInput.Limit, and is useful for accessing the field via an interface.
+func (v *__TeamAppGrantIdsInput) GetLimit() int { return v.Limit }
+
+// GetOffset returns __TeamAppGrantIdsInput.Offset, and is useful for accessing the field via an interface.
+func (v *__TeamAppGrantIdsInput) GetOffset() int { return v.Offset }
+
 // __TeamAppGrantRmInput is used internally by genqlient
 type __TeamAppGrantRmInput struct {
 	AppRef    string       `json:"appRef"`
@@ -174426,6 +175227,26 @@ func (v *__TeamAppGrantRmInstructedInput) GetName() AppGrantName { return v.Name
 
 // GetInstruction returns __TeamAppGrantRmInstructedInput.Instruction, and is useful for accessing the field via an interface.
 func (v *__TeamAppGrantRmInstructedInput) GetInstruction() *ActInstructionInput { return v.Instruction }
+
+// __TeamAppGrantUsesInput is used internally by genqlient
+type __TeamAppGrantUsesInput struct {
+	AppRef     string `json:"appRef"`
+	Offset     int    `json:"offset"`
+	UsesLimit  int    `json:"usesLimit"`
+	UsesOffset int    `json:"usesOffset"`
+}
+
+// GetAppRef returns __TeamAppGrantUsesInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__TeamAppGrantUsesInput) GetAppRef() string { return v.AppRef }
+
+// GetOffset returns __TeamAppGrantUsesInput.Offset, and is useful for accessing the field via an interface.
+func (v *__TeamAppGrantUsesInput) GetOffset() int { return v.Offset }
+
+// GetUsesLimit returns __TeamAppGrantUsesInput.UsesLimit, and is useful for accessing the field via an interface.
+func (v *__TeamAppGrantUsesInput) GetUsesLimit() int { return v.UsesLimit }
+
+// GetUsesOffset returns __TeamAppGrantUsesInput.UsesOffset, and is useful for accessing the field via an interface.
+func (v *__TeamAppGrantUsesInput) GetUsesOffset() int { return v.UsesOffset }
 
 // __TeamAppGrantsInput is used internally by genqlient
 type __TeamAppGrantsInput struct {
@@ -174498,6 +175319,14 @@ type __TeamAvailabilityInput struct {
 
 // GetAppRef returns __TeamAvailabilityInput.AppRef, and is useful for accessing the field via an interface.
 func (v *__TeamAvailabilityInput) GetAppRef() string { return v.AppRef }
+
+// __TeamBlankGrantUseNoteInput is used internally by genqlient
+type __TeamBlankGrantUseNoteInput struct {
+	EventId string `json:"eventId"`
+}
+
+// GetEventId returns __TeamBlankGrantUseNoteInput.EventId, and is useful for accessing the field via an interface.
+func (v *__TeamBlankGrantUseNoteInput) GetEventId() string { return v.EventId }
 
 // __TeamChannelLocationInput is used internally by genqlient
 type __TeamChannelLocationInput struct {
@@ -175154,6 +175983,22 @@ type __TeamGrantSigningSelectionInput struct {
 
 // GetId returns __TeamGrantSigningSelectionInput.Id, and is useful for accessing the field via an interface.
 func (v *__TeamGrantSigningSelectionInput) GetId() string { return v.Id }
+
+// __TeamGrantUsesInput is used internally by genqlient
+type __TeamGrantUsesInput struct {
+	Ref    string `json:"ref"`
+	Limit  int    `json:"limit"`
+	Offset int    `json:"offset"`
+}
+
+// GetRef returns __TeamGrantUsesInput.Ref, and is useful for accessing the field via an interface.
+func (v *__TeamGrantUsesInput) GetRef() string { return v.Ref }
+
+// GetLimit returns __TeamGrantUsesInput.Limit, and is useful for accessing the field via an interface.
+func (v *__TeamGrantUsesInput) GetLimit() int { return v.Limit }
+
+// GetOffset returns __TeamGrantUsesInput.Offset, and is useful for accessing the field via an interface.
+func (v *__TeamGrantUsesInput) GetOffset() int { return v.Offset }
 
 // __TeamGrantsInput is used internally by genqlient
 type __TeamGrantsInput struct {
@@ -191135,8 +191980,10 @@ query AppKeysScopesHostUses ($appRef: ID!, $usesLimit: Int!, $limit: Int!, $afte
 				items {
 					hostId
 					action
+					actions
 					count
 					operationId
+					operationIds
 					refusedCode
 					usedAt
 				}
@@ -191206,8 +192053,10 @@ query AppKeysScopesHostUsesInstructed ($appRef: ID!, $usesLimit: Int!, $instruct
 				items {
 					hostId
 					action
+					actions
 					count
 					operationId
+					operationIds
 					refusedCode
 					usedAt
 				}
@@ -191851,6 +192700,7 @@ fragment TickerFields on Ticker {
 	owner {
 		id
 		name
+		handle
 		urn
 	}
 	nextTickAt
@@ -191933,6 +192783,7 @@ fragment TickerFields on Ticker {
 	owner {
 		id
 		name
+		handle
 		urn
 	}
 	nextTickAt
@@ -201049,6 +201900,7 @@ fragment TickerFields on Ticker {
 	owner {
 		id
 		name
+		handle
 		urn
 	}
 	nextTickAt
@@ -207518,6 +208370,7 @@ fragment TickerFields on Ticker {
 	owner {
 		id
 		name
+		handle
 		urn
 	}
 	nextTickAt
@@ -211768,6 +212621,7 @@ fragment TickerFields on Ticker {
 	owner {
 		id
 		name
+		handle
 		urn
 	}
 	nextTickAt
@@ -211840,6 +212694,7 @@ fragment TickerFields on Ticker {
 	owner {
 		id
 		name
+		handle
 		urn
 	}
 	nextTickAt
@@ -227316,6 +228171,49 @@ func TeamAppGrantAdd(
 	return data_, err_
 }
 
+// The query executed by TeamAppGrantIds.
+const TeamAppGrantIds_Operation = `
+query TeamAppGrantIds ($appRef: String!, $limit: Int!, $offset: Int!) {
+	appGrants(appRef: $appRef, limit: $limit, offset: $offset) {
+		total
+		items {
+			id
+		}
+	}
+}
+`
+
+// Manager arm, step 1: find the grant's position among the App's grants
+// WITHOUT selecting uses (it would be filled for every row).
+func TeamAppGrantIds(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	limit int,
+	offset int,
+) (data_ *TeamAppGrantIdsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamAppGrantIds",
+		Query:  TeamAppGrantIds_Operation,
+		Variables: &__TeamAppGrantIdsInput{
+			AppRef: appRef,
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &TeamAppGrantIdsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by TeamAppGrantRm.
 const TeamAppGrantRm_Operation = `
 mutation TeamAppGrantRm ($appRef: String!, $workerRef: String!, $name: AppGrantName!) {
@@ -227407,6 +228305,67 @@ func TeamAppGrantRmInstructed(
 	}
 
 	data_ = &TeamAppGrantRmInstructedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by TeamAppGrantUses.
+const TeamAppGrantUses_Operation = `
+query TeamAppGrantUses ($appRef: String!, $offset: Int!, $usesLimit: Int!, $usesOffset: Int!) {
+	appGrants(appRef: $appRef, limit: 1, offset: $offset) {
+		total
+		items {
+			id
+			useCount
+			uses(limit: $usesLimit, offset: $usesOffset) {
+				total
+				items {
+					... GrantUseFields
+				}
+			}
+		}
+	}
+}
+fragment GrantUseFields on GrantUse {
+	id
+	at
+	detail
+	detailBlankedAt
+	detailBlankedByUserId
+	runId
+	sessionId
+	workerId
+}
+`
+
+// Manager arm, step 2: re-read that one row, now selecting its uses.
+func TeamAppGrantUses(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	offset int,
+	usesLimit int,
+	usesOffset int,
+) (data_ *TeamAppGrantUsesResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamAppGrantUses",
+		Query:  TeamAppGrantUses_Operation,
+		Variables: &__TeamAppGrantUsesInput{
+			AppRef:     appRef,
+			Offset:     offset,
+			UsesLimit:  usesLimit,
+			UsesOffset: usesOffset,
+		},
+	}
+
+	data_ = &TeamAppGrantUsesResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -227687,6 +228646,84 @@ func TeamAvailability(
 	}
 
 	data_ = &TeamAvailabilityResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by TeamBlankGrantUseNote.
+const TeamBlankGrantUseNote_Operation = `
+mutation TeamBlankGrantUseNote ($eventId: ID!) {
+	blankGrantUseNote(eventId: $eventId) {
+		... GrantManagerFields
+		uses(limit: 200) {
+			total
+			items {
+				id
+				at
+				detail
+				detailBlankedAt
+				detailBlankedByUserId
+				runId
+				sessionId
+				workerId
+			}
+		}
+	}
+}
+fragment GrantManagerFields on Grant {
+	id
+	appId
+	action
+	values
+	holderKind
+	holderId
+	issuerUserId
+	requestedByUserId
+	requestedByWorkerId
+	requestedBySessionId
+	requestedByAgentId
+	startsAt
+	expiresAt
+	maxUses
+	useCount
+	reason
+	createdAt
+	activatedAt
+	revokedAt
+	revokedByUserId
+	holderDepartedAt
+	allows
+	state
+}
+`
+
+// cli#4288 (hadron-server#7536, cor:acl:140:03): whoever manages the App blanks
+// the note of one recorded use, by the USE event's id. The grant comes back as
+// its manager reads it, with the uses the manager may read (newest first); the
+// blanked use is among them with detail null and detailBlankedAt set. A use
+// already blanked comes back unchanged. The selection reads one page of 200 (the
+// server's cap), never a derived value.
+func TeamBlankGrantUseNote(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	eventId string,
+) (data_ *TeamBlankGrantUseNoteResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamBlankGrantUseNote",
+		Query:  TeamBlankGrantUseNote_Operation,
+		Variables: &__TeamBlankGrantUseNoteInput{
+			EventId: eventId,
+		},
+	}
+
+	data_ = &TeamBlankGrantUseNoteResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -229658,6 +230695,62 @@ func TeamGrantSigningSelection(
 	}
 
 	data_ = &TeamGrantSigningSelectionResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by TeamGrantUses.
+const TeamGrantUses_Operation = `
+query TeamGrantUses ($ref: ID!, $limit: Int!, $offset: Int!) {
+	grant(ref: $ref) {
+		id
+		useCount
+		uses(limit: $limit, offset: $offset) {
+			total
+			items {
+				... GrantUseFields
+			}
+		}
+	}
+}
+fragment GrantUseFields on GrantUse {
+	id
+	at
+	detail
+	detailBlankedAt
+	detailBlankedByUserId
+	runId
+	sessionId
+	workerId
+}
+`
+
+// Worker arm: the bound worker session reads its own grant.
+func TeamGrantUses(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+	limit int,
+	offset int,
+) (data_ *TeamGrantUsesResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamGrantUses",
+		Query:  TeamGrantUses_Operation,
+		Variables: &__TeamGrantUsesInput{
+			Ref:    ref,
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &TeamGrantUsesResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -238559,6 +239652,7 @@ fragment TickerFields on Ticker {
 	owner {
 		id
 		name
+		handle
 		urn
 	}
 	nextTickAt
@@ -238629,6 +239723,7 @@ fragment TickerFields on Ticker {
 	owner {
 		id
 		name
+		handle
 		urn
 	}
 	nextTickAt

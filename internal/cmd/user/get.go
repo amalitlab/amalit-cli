@@ -59,7 +59,7 @@ func membershipsVisible(targetID string, me *gen.UserOrganizationMembershipsMeUs
 		return true
 	}
 	for _, r := range me.Roles {
-		if r == gen.RoleAdmin || r == gen.RoleOwner {
+		if (r == gen.RoleAdmin) || (r == gen.RoleOwner) {
 			return true
 		}
 	}
@@ -90,48 +90,76 @@ func readOrganizationMemberships(ctx context.Context, client graphql.Client, use
 			return membershipsRead{}, withheldState{}, exitcode.Newf(exitcode.NotFound, "user not found (the ref given is not shown)")
 		}
 		flag := resp.User.OrganizationMembershipsWithheld
-		rows := []userMembershipDTO{}
-		for _, m := range resp.User.OrganizationMemberships {
-			if m == nil {
-				continue
-			}
-			d := userMembershipDTO{Role: string(m.Role)}
-			if m.Organization != nil {
-				d.Organization = userOrganizationDTO{ID: m.Organization.Id, URN: m.Organization.Urn, Name: m.Organization.Name}
-			}
-			rows = append(rows, d)
-		}
+		rows := mapMemberships[orgOfWithheld](resp.User.OrganizationMemberships)
 		return membershipsRead{rows: rows}, withheldState{server: &flag, hidden: flag}, nil
 	}
 	if !api.IsUserOrganizationMembershipsWithheldUnsupported(err) {
-		if api.IsUserOrganizationMembershipsUnsupported(err) {
-			return membershipsRead{}, withheldState{}, exitcode.Newf(exitcode.Usage, "this server does not list organization memberships yet (it needs server %s or later); nothing was read", api.UserOrganizationMembershipsServerFloor)
+		if refusal, ok := unsupportedMembershipsRefusal(err); ok {
+			return membershipsRead{}, withheldState{}, refusal
 		}
 		return membershipsRead{}, withheldState{}, api.MapError(err)
 	}
+	// The second request is deliberate: it is made only against a server that predates the flag, so the
+	// extra round trip is the price of reading the list there at all (hadron-cli#4182).
 	old, err := gen.UserOrganizationMemberships(ctx, client, userID)
 	if err != nil {
-		if api.IsUserOrganizationMembershipsUnsupported(err) {
-			return membershipsRead{}, withheldState{}, exitcode.Newf(exitcode.Usage, "this server does not list organization memberships yet (it needs server %s or later); nothing was read", api.UserOrganizationMembershipsServerFloor)
+		if refusal, ok := unsupportedMembershipsRefusal(err); ok {
+			return membershipsRead{}, withheldState{}, refusal
 		}
 		return membershipsRead{}, withheldState{}, api.MapError(err)
 	}
 	if old == nil || old.User == nil {
 		return membershipsRead{}, withheldState{}, exitcode.Newf(exitcode.NotFound, "user not found (the ref given is not shown)")
 	}
+	rows := mapMemberships[orgOfOld](old.User.OrganizationMemberships)
+	impersonating := old.AuthContext != nil && old.AuthContext.Impersonation != nil
+	return membershipsRead{rows: rows}, withheldState{hidden: !membershipsVisible(userID, old.Me, impersonating)}, nil
+}
+
+// unsupportedMembershipsRefusal is the exit-2 answer for a server older than the list itself, and false for any
+// other error, which the caller maps as it always did.
+func unsupportedMembershipsRefusal(err error) (error, bool) {
+	if !api.IsUserOrganizationMembershipsUnsupported(err) {
+		return nil, false
+	}
+	return exitcode.Newf(exitcode.Usage, "this server does not list organization memberships yet (it needs server %s or later); nothing was read", api.UserOrganizationMembershipsServerFloor), true
+}
+
+// The two reads select the same rows under different generated names, so one mapper serves both through their getters.
+type (
+	orgOfWithheld = gen.UserOrganizationMembershipsWithheldUserOrganizationMembershipsUserOrganizationMembershipOrganization
+	orgOfOld      = gen.UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembershipOrganization
+)
+
+type membershipOrg[O any] interface {
+	*O
+	GetId() string
+	GetUrn() string
+	GetName() string
+}
+
+type membershipRow[O any] interface {
+	GetRole() gen.Role
+	GetOrganization() *O
+}
+
+// mapMemberships maps the server's rows to the DTO, skipping a null row and leaving the organization empty when
+// the row names none. Never nil, so --json renders [] and not null.
+func mapMemberships[O any, PO membershipOrg[O], M membershipRow[O]](ms []M) []userMembershipDTO {
 	rows := []userMembershipDTO{}
-	for _, m := range old.User.OrganizationMemberships {
-		if m == nil {
+	var null M // the nil pointer of the row type
+	for _, m := range ms {
+		if any(m) == any(null) {
 			continue
 		}
-		d := userMembershipDTO{Role: string(m.Role)}
-		if m.Organization != nil {
-			d.Organization = userOrganizationDTO{ID: m.Organization.Id, URN: m.Organization.Urn, Name: m.Organization.Name}
+		d := userMembershipDTO{Role: string(m.GetRole())}
+		if o := m.GetOrganization(); o != nil {
+			po := PO(o)
+			d.Organization = userOrganizationDTO{ID: po.GetId(), URN: po.GetUrn(), Name: po.GetName()}
 		}
 		rows = append(rows, d)
 	}
-	impersonating := old.AuthContext != nil && old.AuthContext.Impersonation != nil
-	return membershipsRead{rows: rows}, withheldState{hidden: !membershipsVisible(userID, old.Me, impersonating)}, nil
+	return rows
 }
 
 func newCmdGet(f *cmdutil.Factory) *cobra.Command {

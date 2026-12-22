@@ -22,17 +22,17 @@ func AuthoredWriteContext(f *cmdutil.Factory) func(context.Context, *graphql.Req
 	var diagnostic sync.Once
 	var initial *binding
 	var initialErr error
-	note := func(what string, err error) {
+	note := func(subject string, err error) {
 		diagnostic.Do(func() {
-			fmt.Fprintf(f.IOStreams.ErrOut, "note: worker attribution unavailable (%v); this %s carries no worktree session\n", err, what)
+			fmt.Fprintf(f.IOStreams.ErrOut, "note: worker attribution unavailable (%v); this %s carries no worktree session\n", err, subject)
 		})
 	}
 	// The no-worktree case has its own line (cli#1855): the cwd is not a git
 	// worktree at all, so the write is sent as the signed-in person. A note,
 	// never a refusal; it does not say the write failed.
-	noWorktreeNote := func(what string, err error) {
+	noWorktreeNote := func(subject string, err error) {
 		diagnostic.Do(func() {
-			fmt.Fprintf(f.IOStreams.ErrOut, "note: no worktree session bound; this team %s is being sent as you (%v)\n", what, err)
+			fmt.Fprintf(f.IOStreams.ErrOut, "note: no worktree session bound; this team %s is being sent as you (%v)\n", subject, err)
 		})
 	}
 	return func(ctx context.Context, req *graphql.Request) context.Context {
@@ -41,9 +41,9 @@ func AuthoredWriteContext(f *cmdutil.Factory) func(context.Context, *graphql.Req
 		if (!preview && !authoredWriteRequest(req)) || asPerson(ctx) {
 			return ctx
 		}
-		what := "write"
+		subject := "write"
 		if preview {
-			what = "dry run"
+			subject = "dry run"
 		}
 		appLess := appLessWriteRequest(req)
 		if initialErr != nil {
@@ -54,10 +54,10 @@ func AuthoredWriteContext(f *cmdutil.Factory) func(context.Context, *graphql.Req
 				// cli#4212: the passkey doors are no team writes (the base printed
 				// nothing outside a worktree), so they stay silent there.
 				if !appLess {
-					noWorktreeNote(what, initialErr)
+					noWorktreeNote(subject, initialErr)
 				}
 			} else {
-				note(what, initialErr)
+				note(subject, initialErr)
 			}
 			return ctx
 		}
@@ -66,7 +66,7 @@ func AuthoredWriteContext(f *cmdutil.Factory) func(context.Context, *graphql.Req
 		}
 		current, _, err := readBindingFile(ctx)
 		if err != nil {
-			note(what, err)
+			note(subject, err)
 			return ctx
 		}
 		if current == nil || current.SessionID != initial.SessionID || current.WorkerID != initial.WorkerID || current.AppID != initial.AppID || current.Server != initial.Server {
@@ -74,7 +74,7 @@ func AuthoredWriteContext(f *cmdutil.Factory) func(context.Context, *graphql.Req
 		}
 		server, err := f.Server()
 		if err != nil {
-			note(what, err)
+			note(subject, err)
 			return ctx
 		}
 		if server == "" || server != current.Server {
@@ -88,14 +88,14 @@ func AuthoredWriteContext(f *cmdutil.Factory) func(context.Context, *graphql.Req
 			var err error
 			app, err = f.App()
 			if err != nil {
-				note(what, err)
+				note(subject, err)
 				return ctx
 			}
 		}
 		if app != "" {
 			same, err := bindingsAppIdentity(ctx, f, app, current.AppID)
 			if err != nil {
-				note(what, err)
+				note(subject, err)
 				return ctx
 			}
 			if !same {
@@ -105,7 +105,7 @@ func AuthoredWriteContext(f *cmdutil.Factory) func(context.Context, *graphql.Req
 			// snapshot if that lookup raced a rebind.
 			fresh, _, err := readBindingFile(ctx)
 			if err != nil {
-				note(what, err)
+				note(subject, err)
 				return ctx
 			}
 			if !sameWriteBinding(fresh, current) {
@@ -120,7 +120,7 @@ func AuthoredWriteContext(f *cmdutil.Factory) func(context.Context, *graphql.Req
 		// A changed or unreadable binding attaches nothing.
 		after, _, err := readBindingFile(ctx)
 		if err != nil {
-			note(what, err)
+			note(subject, err)
 			return ctx
 		}
 		if !sameWriteBinding(after, current) {
@@ -145,12 +145,15 @@ func asPerson(ctx context.Context) bool {
 	return v
 }
 
+// matchPreviewOp is the operation name of the dry run's read (queries/*.graphql).
+const matchPreviewOp = "AgentTaskMatchPreview"
+
 // matchPreviewRequest reports `task create --dry-run`'s read (cli#4310). The server
 // judges it as the create it predicts, parent ownership included, so it takes that
 // create's session. The operation name only avoids parsing every other read; the
 // selected fields decide.
 func matchPreviewRequest(req *graphql.Request) bool {
-	if req == nil || req.OpName != "AgentTaskMatchPreview" {
+	if req == nil || req.OpName != matchPreviewOp {
 		return false
 	}
 	doc, err := parseQuery(&ast.Source{Input: req.Query})

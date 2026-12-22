@@ -344,7 +344,8 @@ func modelCallError(f *cmdutil.Factory, err error) error {
 	}
 	code := api.ServerCodeOf(err)
 	mapped := api.MapError(err)
-	if exitcode.FromError(mapped) == exitcode.Unavailable {
+	// cli#4300: an internal fault after the sent model call is the same unknown outcome (exit 1 kept).
+	if api.IsUnknownOutcome(mapped) {
 		printNextStep(f)
 	}
 	if code == "" {
