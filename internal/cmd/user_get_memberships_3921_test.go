@@ -263,7 +263,11 @@ func TestOrganizationMembershipsIsRequestedByOneOperationOnly3921(t *testing.T) 
 		t.Errorf("expected the shared UserFields fragment in at least one operation, found %v", sharedFragment)
 	}
 	// cli#4182: the flag's operation and its fallback for a server without the flag, no other.
-	if len(selecting) != 2 || selecting[0] != "UserOrganizationMemberships" || selecting[1] != "UserOrganizationMembershipsWithheld" {
+	named := map[string]bool{}
+	for _, name := range selecting {
+		named[name] = true
+	}
+	if len(selecting) != 2 || !named["UserOrganizationMemberships"] || !named["UserOrganizationMembershipsWithheld"] {
 		t.Errorf("exactly the two memberships operations request organizationMemberships, got %v", selecting)
 	}
 }
