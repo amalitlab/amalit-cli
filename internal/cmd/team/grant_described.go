@@ -52,7 +52,12 @@ const describedNote = "note: act.described: Hadron does not enforce this act; th
 const describedViewHelp = "act.described words are printed whole and followed by a note that Hadron does not enforce the act; --json carries the words exactly."
 
 // describedTableHelp is the same line for the commands that print a table, which may cut the words.
+// 'get' is the worker-bound view of the worker's own grants, so the worker table names it.
 const describedTableHelp = "A table may cut act.described words and is followed by one note that Hadron does not enforce the act; 'get' prints them whole, --json carries them exactly."
+
+// describedAppTableHelp is the App-manager table's: an App's grants are not readable by 'get', and
+// 'create', 'revoke' and 'withdraw' print a grant whole (amalit-cli#4341).
+const describedAppTableHelp = "A table may cut act.described words and is followed by one note that Hadron does not enforce the act; 'create', 'revoke' and 'withdraw' print a grant whole, --json carries the words exactly."
 
 // writeDescribedNoteIfAny prints the not-enforced note once, after a table of grants, when any
 // of them is an act.described grant.
