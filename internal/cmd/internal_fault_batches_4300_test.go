@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
@@ -80,7 +81,7 @@ func TestGatewayFaultOnWriteStaysExit7WithoutTheSentence4300(t *testing.T) {
 	if err == nil || exitCodeFor(err) != exitcode.Unavailable {
 		t.Fatalf("a gateway 5xx must stay exit 7, got %v", err)
 	}
-	if strings.Contains(err.Error()+errOut.String(), "may have been applied") {
+	if strings.Contains(err.Error()+errOut.String(), api.OutcomeUnknownSentence) {
 		t.Errorf("the internal-fault sentence belongs to INTERNAL_SERVER_ERROR only: %q", err)
 	}
 }

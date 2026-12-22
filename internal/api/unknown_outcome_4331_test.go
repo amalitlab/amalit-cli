@@ -85,9 +85,9 @@ func TestOutcomeUnknownNoteIsCapitalised4331(t *testing.T) {
 // substantive error by one shared rule.
 func TestEnvelopeFirstErrorRule4331(t *testing.T) {
 	cases := map[string]bool{
-		`{"errors":[{"message":"x","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`:                                  true,
+		`{"errors":[{"message":"x","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`:                                      true,
 		`{"errors":[{"message":"no","extensions":{"code":"FORBIDDEN"}},{"extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`: false,
-		`{"errors":[{"message":""},{"message":"x","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`:                   true,
+		`{"errors":[{"message":""},{"message":"x","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`:                       true,
 		`{"errors":[]}`: false,
 		`not json`:      false,
 	}

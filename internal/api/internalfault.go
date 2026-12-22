@@ -70,6 +70,10 @@ type InternalFault struct {
 // mutation (cli#4300).
 const OutcomeUnknownSentence = "the write may have been applied: verify the current state before retrying"
 
+// OutcomeUnknownNote is OutcomeUnknownSentence for a line of its own (a stderr
+// line, or after an HTTP body): capitalised, since nothing precedes it.
+var OutcomeUnknownNote = strings.ToUpper(OutcomeUnknownSentence[:1]) + OutcomeUnknownSentence[1:]
+
 // sentMutationError marks an error that ended a request whose document was a
 // mutation. MakeRequest attaches it to an internal fault only, so no other
 // failure changes shape; NewInternalFaultError reads it off the cause chain.
@@ -77,6 +81,12 @@ type sentMutationError struct{ err error }
 
 func (e *sentMutationError) Error() string { return e.err.Error() }
 func (e *sentMutationError) Unwrap() error { return e.err }
+
+// isSentMutation reports whether err carries the sent-mutation mark.
+func isSentMutation(err error) bool {
+	var sent *sentMutationError
+	return errors.As(err, &sent)
+}
 
 // markSentMutation wraps err when it is an internal fault on a mutation document.
 func markSentMutation(doc string, err error) error {
@@ -97,6 +107,27 @@ func IsInternalFaultOnWrite(err error) bool {
 	return ok && f.Mutation
 }
 
+// IsUnknownOutcome reports whether a failed sent write may have committed: no
+// answer arrived (exit 7) or the server answered with an internal fault on a
+// mutation. The one predicate every command shares for "check before retrying"
+// (cli#4331); the exit code is not changed by it.
+func IsUnknownOutcome(err error) bool {
+	return err != nil && (exitcode.FromError(err) == exitcode.Unavailable || IsInternalFaultOnWrite(err))
+}
+
+// UnknownOutcomeCause is err's text for a command that words its own unknown
+// outcome around it. A marked internal fault already ends with the shared
+// "may have been applied" sentence; the command's own recovery step replaces
+// it, so the unmarked fault message is used and the claim is made once. Every
+// other error keeps its text. Wrap the result with KeepingCause so serverCode
+// and requestId stay on the chain.
+func UnknownOutcomeCause(err error) string {
+	if f, ok := InternalFaultOf(err); ok && f.Mutation {
+		return InternalFaultMessage(f.RequestID)
+	}
+	return err.Error()
+}
+
 type internalFaultError struct {
 	fault InternalFault
 	err   error
@@ -114,11 +145,23 @@ func (e *internalFaultError) Unwrap() error { return e.err }
 // message is CLI-written; cause stays on the chain for errors.As readers but is
 // never rendered.
 func NewInternalFaultError(requestID string, cause error) error {
-	var sent *sentMutationError
 	return exitcode.New(exitcode.Error, &internalFaultError{
-		fault: InternalFault{ServerCode: InternalServerErrorCode, RequestID: SanitizeRequestID(requestID), Mutation: errors.As(cause, &sent)},
+		fault: InternalFault{ServerCode: InternalServerErrorCode, RequestID: SanitizeRequestID(requestID), Mutation: isSentMutation(cause)},
 		err:   cause,
 	})
+}
+
+// FaultOnly returns a copy of err's internal-fault detail with no cause chain
+// behind it (nil when err is not a fault), for a command that must not keep the
+// raw error reachable (it may quote a value the command redacts) yet still owes
+// the --json envelope its serverCode and requestId: KeepingCause(rebuilt,
+// FaultOnly(err)) (cli#4331).
+func FaultOnly(err error) error {
+	f, ok := InternalFaultOf(err)
+	if !ok {
+		return nil
+	}
+	return exitcode.New(exitcode.Error, &internalFaultError{fault: f})
 }
 
 // InternalFaultOf reports the detail of an internal-fault error built by

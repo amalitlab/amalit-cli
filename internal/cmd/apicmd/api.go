@@ -117,7 +117,7 @@ The full table is in 'amalit agentic-usage'.`,
 			}
 			if err := result.Err(); err != nil {
 				if result.UnknownOutcome() {
-					fmt.Fprintln(f.IOStreams.ErrOut, api.OutcomeUnknownSentence)
+					fmt.Fprintln(f.IOStreams.ErrOut, api.OutcomeUnknownNote)
 				}
 				return exitcode.Silent(exitcode.FromError(err))
 			}

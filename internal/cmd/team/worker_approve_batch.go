@@ -395,7 +395,7 @@ func approveOne(ctx context.Context, client graphql.Client, dto *approveBatchDTO
 	}
 	if api.IsInternalFaultOnWrite(mapped) {
 		// cli#4300: an internal fault after the sent approve is the same unknown outcome; its exit code (1) is kept.
-		dto.Unknown = append(dto.Unknown, checkLostApproval(ctx, client, item, causeLostResponse))
+		dto.Unknown = append(dto.Unknown, checkLostApproval(ctx, client, item, causeInternalFault))
 		return ec
 	}
 	if ec == exitcode.OK {
@@ -408,8 +408,9 @@ func approveOne(ctx context.Context, client graphql.Client, dto *approveBatchDTO
 
 // The two causes that leave an approval unconfirmed; the reason opens with one.
 const (
-	causeLostResponse = "the approval response was lost"
-	causeEmptySuccess = "the server returned no approval"
+	causeLostResponse  = "the approval response was lost"
+	causeInternalFault = "the approval ended in an internal server error"
+	causeEmptySuccess  = "the server returned no approval"
 )
 
 // checkLostApproval makes the ONE read that decides whether an unconfirmed
