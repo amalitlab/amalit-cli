@@ -40,10 +40,34 @@ func TestTeamRosterShowsPeopleWithTaskAges4357(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"PEOPLE", "Holger S", "AT3.405.16", "STARTED", "3d4h", "Fix the gate", "AT3.405.17", "blocked", "1m", "@joan", "(former member)", "Hand over", "2h"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("text missing %q:\n%s", want, out)
+	line := func(marker string) string {
+		for _, l := range strings.Split(out, "\n") {
+			if strings.Contains(l, marker) {
+				return l
+			}
 		}
+		t.Fatalf("no line with %q:\n%s", marker, out)
+		return ""
+	}
+	for marker, wants := range map[string][]string{
+		"AT3.405.16": {"STARTED", "3d4h", "Fix the gate"},
+		"AT3.405.17": {"PENDING", "1m", "blocked", "Review the plan"},
+		"Hand over":  {"2h", "PENDING"},
+		"@joan":      {"(former member)"},
+		"Holger S":   {"2 open"},
+	} {
+		l := line(marker)
+		for _, w := range wants {
+			if !strings.Contains(l, w) {
+				t.Errorf("the line of %q lacks %q: %q", marker, w, l)
+			}
+		}
+	}
+	if strings.Contains(line("AT3.405.17"), "<1m") || strings.Contains(line("AT3.405.16"), "blocked") || strings.Contains(line("Holger S"), "(former member)") {
+		t.Errorf("a mark or an age is on the wrong line:\n%s", out)
+	}
+	if !strings.Contains(out, "PEOPLE") {
+		t.Errorf("no PEOPLE section:\n%s", out)
 	}
 	if strings.Contains(out, "truncated") || strings.Contains(out, "showing") {
 		t.Errorf("nothing was cut, so nothing says so:\n%s", out)
@@ -141,6 +165,21 @@ func TestTeamRosterNullPeopleTotalStaysNull4357(t *testing.T) {
 	}
 	if !strings.Contains(js, `"peopleTotal": null`) {
 		t.Errorf("peopleTotal must stay null:\n%s", js)
+	}
+	// The text says each of the two empty answers by its own words (BLIND P3): 0 is "no one", null is "not shown".
+	_, hidden, err := runTeamTask(t, peopleResponses4357("", "null", false), "team", "roster")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(hidden, "no one holds") || !strings.Contains(hidden, "you may not read this App's tasks") {
+		t.Errorf("a null total (a reader who may not read the tasks) must not read as nobody:\n%s", hidden)
+	}
+	_, none, err := runTeamTask(t, peopleResponses4357("", "0", false), "team", "roster")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(none, "no one holds an open task") || strings.Contains(none, "may not read") {
+		t.Errorf("a total of 0 is nobody, not a reader without the right:\n%s", none)
 	}
 }
 

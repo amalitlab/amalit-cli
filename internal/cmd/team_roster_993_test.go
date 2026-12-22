@@ -72,6 +72,10 @@ func TestTeamRosterShowsModelAndTierBesideFamily(t *testing.T) {
 	if reads != 1 {
 		t.Errorf("want exactly one roster read, got %d: %v", reads, *calls)
 	}
+	// cli#4357: and exactly one companion read for the people, never two.
+	if n := opCalls1336(calls, "TeamRosterPeople"); n != 1 {
+		t.Errorf("want exactly one people read, got %d: %v", n, *calls)
+	}
 }
 
 // Every key the roster --json carried before is still there; the three new
