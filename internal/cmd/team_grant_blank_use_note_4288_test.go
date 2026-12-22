@@ -126,23 +126,33 @@ func TestBlankUseNoteOutputFollowsTheListedUse4288(t *testing.T) {
 		wantErr    bool
 		wantOut    []string
 		wantAbsent []string
+		// --json: the one rotate line on stderr (a prefix), and the stdout stays the grant.
+		jsonStderr string
 	}{
 		"use absent from the page": {`"uses":{"total":300,"items":[{"id":"ev-other","at":"t","detail":null,"detailBlankedAt":null,"detailBlankedByUserId":null,"runId":null,"sessionId":null,"workerId":null}]}`, false,
-			[]string{"not among the uses listed", "1 of 300 listed", "rotate"}, []string{"note blanked at"}},
-		"uses null": {`"uses":null`, false, []string{"not among the uses listed"}, []string{"note blanked at"}},
+			[]string{"not among the uses listed", "1 of 300 listed", "rotate"}, []string{"note blanked at"}, "Blanking does not reach"},
+		"uses null": {`"uses":null`, false, []string{"not among the uses listed"}, []string{"note blanked at"}, "Blanking does not reach"},
 		"null item skipped": {`"uses":{"total":1,"items":[null,{"id":"ev1","at":"t","detail":null,"detailBlankedAt":"T","detailBlankedByUserId":null,"runId":null,"sessionId":null,"workerId":null}]}`, false,
-			[]string{"note blanked at T by —", "uses listed: 1 of 1", "rotate"}, nil},
+			[]string{"note blanked at T by —", "uses listed: 1 of 1", "rotate"}, nil, "The note is blanked here"},
 		"note still present": {`"uses":{"total":1,"items":[{"id":"ev1","at":"t","detail":"kept","detailBlankedAt":null,"detailBlankedByUserId":null,"runId":null,"sessionId":null,"workerId":null}]}`, true,
-			nil, []string{"note blanked at"}},
+			nil, []string{"note blanked at"}, ""},
 	}
 	for name, c := range cases {
 		_, out, _, err := blank4288(t, grant(c.uses), "ev1")
-		_, jout, jerr, jerr2 := blank4288(t, grant(c.uses), "--json", "ev1")
-		if (jerr2 != nil) != c.wantErr || (c.wantErr && jout != "") {
-			t.Errorf("%s: --json err %v, stdout %q: it must decide as text does, before writing", name, jerr2, jout)
+		_, jsonOut, jsonErrOut, jsonErr := blank4288(t, grant(c.uses), "--json", "ev1")
+		if (jsonErr != nil) != c.wantErr || (c.wantErr && jsonOut != "") {
+			t.Errorf("%s: --json err %v, stdout %q: it must decide as text does, before writing", name, jsonErr, jsonOut)
 		}
-		if c.wantErr && strings.Contains(jerr, "is blanked here") {
-			t.Errorf("%s: --json claims a blanking on stderr: %q", name, jerr)
+		if c.wantErr && strings.Contains(jsonErrOut, "is blanked here") {
+			t.Errorf("%s: --json claims a blanking on stderr: %q", name, jsonErrOut)
+		}
+		if !c.wantErr {
+			if !strings.HasPrefix(jsonErrOut, c.jsonStderr) {
+				t.Errorf("%s: --json stderr %q, want it to start %q", name, jsonErrOut, c.jsonStderr)
+			}
+			if c.jsonStderr == "Blanking does not reach" && strings.Contains(jsonErrOut, "is blanked here") {
+				t.Errorf("%s: --json claims a blanking it cannot show: %q", name, jsonErrOut)
+			}
 		}
 		if c.wantErr && strings.Contains(out, "id: g1") {
 			t.Errorf("%s: a refused answer wrote the grant to stdout", name)
