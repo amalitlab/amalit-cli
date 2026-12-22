@@ -125,6 +125,8 @@ func projectCodingConfigFrom(dir string) projectCodingConfig {
 	// past and a malformed one ends the search with its error (cli#4209).
 	repoconfig.Walk(dir, func(level []repoconfig.Candidate) bool {
 		for _, cand := range level {
+			// An unreadable file is walked past, as chat does (which also lists
+			// it as skipped); it is never adopted and never ends the search.
 			if cand.ReadErr != nil {
 				continue
 			}
@@ -218,11 +220,11 @@ func resolveCodingMemory(ctx context.Context, src memorySources, flag string) (r
 	}
 	for _, v := range []string{proj.CodingMemory, proj.Memory} {
 		if v = strings.TrimSpace(v); v != "" {
-			src := memoryFromProjectConfig
+			from := memoryFromProjectConfig
 			if proj.File != "" && filepath.Base(filepath.Dir(proj.File)) == repoconfig.LegacyDir {
-				src = memoryFromLegacyConfig
+				from = memoryFromLegacyConfig
 			}
-			return resolvedMemory{newCodingMemory(v), src}, nil
+			return resolvedMemory{newCodingMemory(v), from}, nil
 		}
 	}
 	if v := strings.TrimSpace(src.cfgMemory); v != "" {
@@ -287,7 +289,7 @@ func resolveCodingMemory(ctx context.Context, src memorySources, flag string) (r
 // remedy is a choice rather than a guess. repo is the repository name the
 // git-remote branch looked for, empty when there was no remote to read.
 func unresolvedMemoryError(repo string) error {
-	tried := "no -m, no `memory` or `coding.memory` in .amalit/config.json, no configured memory"
+	tried := "no -m, no `memory` or `coding.memory` in .amalit/config.json or .hadron/config.json, no configured memory"
 	if repo == "" {
 		tried += ", and no git remote to match a memory name against"
 	} else {

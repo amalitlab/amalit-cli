@@ -212,15 +212,15 @@ func writeShow(w io.Writer, dto configShowDTO) {
 	case dto.Config.Path == nil:
 		fmt.Fprintln(w, "config: no .amalit/config.json or .hadron/config.json in this directory or any parent")
 	case dto.Config.Status == "malformed":
-		fmt.Fprintf(w, "config: %s (MALFORMED — read and post ignore it: %s)\n", *dto.Config.Path, *dto.Config.Problem)
+		fmt.Fprintf(w, "config: %s (MALFORMED — read and post ignore it: %s)\n", output.SafeCell(*dto.Config.Path), *dto.Config.Problem)
 	default:
-		fmt.Fprintf(w, "config: %s\n", *dto.Config.Path)
+		fmt.Fprintf(w, "config: %s\n", output.SafeCell(*dto.Config.Path))
 	}
 	for _, p := range dto.Config.AlsoPresent {
 		fmt.Fprintf(w, "  also present, not used (.amalit/ wins over .hadron/): %s\n", output.SafeCell(p))
 	}
 	for _, s := range dto.Config.Skipped {
-		fmt.Fprintf(w, "  skipped (unreadable): %s — %s\n", s.Path, s.Reason)
+		fmt.Fprintf(w, "  skipped (unreadable): %s — %s\n", output.SafeCell(s.Path), output.SafeCell(s.Reason))
 	}
 	if dto.Resolved != nil {
 		fmt.Fprintf(w, "chat (%s form):\n  memory:      %s\n  messagesLoc: %s\n",

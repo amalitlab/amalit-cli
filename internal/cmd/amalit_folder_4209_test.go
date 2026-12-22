@@ -209,10 +209,9 @@ func TestChatSetEditsTheFileTheWalkFound4209(t *testing.T) {
 		files map[string]string
 		want  string
 	}{
-		"hadron only":   {map[string]string{".hadron/config.json": cfg4209(nodeH4209)}, ".hadron"},
-		"amalit only":   {map[string]string{".amalit/config.json": cfg4209(nodeA4209)}, ".amalit"},
-		"both":          {map[string]string{".amalit/config.json": cfg4209(nodeA4209), ".hadron/config.json": cfg4209(nodeH4209)}, ".amalit"},
-		"ancestor only": {map[string]string{".hadron/config.json": cfg4209(nodeH4209)}, ".hadron"},
+		"hadron only": {map[string]string{".hadron/config.json": cfg4209(nodeH4209)}, ".hadron"},
+		"amalit only": {map[string]string{".amalit/config.json": cfg4209(nodeA4209)}, ".amalit"},
+		"both":        {map[string]string{".amalit/config.json": cfg4209(nodeA4209), ".hadron/config.json": cfg4209(nodeH4209)}, ".amalit"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			root := repo4209(t, tc.files)
@@ -267,5 +266,122 @@ func TestChatSetRefusesBesideUnreadableHadron4209(t *testing.T) {
 	}
 	if _, statErr := os.Stat(filepath.Join(root, "a", "b", ".amalit")); statErr == nil {
 		t.Error("an .amalit/ folder was created")
+	}
+}
+
+// asDir4209 makes config.json at rel a directory: it exists, cannot be read as a
+// file, and behaves the same for root and non-root (chmod 000 does not).
+func asDir4209(t *testing.T, root, rel string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Join(root, rel), 0o755); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// F7 rule, chat half: a config file that exists but cannot be read is walked
+// past, never used, and listed as skipped.
+func TestChatUnreadableAmalitIsSkippedForHadron4209(t *testing.T) {
+	root := repo4209(t, map[string]string{".hadron/config.json": cfg4209(nodeH4209)})
+	asDir4209(t, root, ".amalit/config.json")
+	out, err := runChat(t, "chat", "config", "show", "--json", "--server", "http://127.0.0.1:1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var dto struct {
+		Config struct {
+			Path    *string `json:"path"`
+			Status  string  `json:"status"`
+			Skipped []struct {
+				Path string `json:"path"`
+			} `json:"skipped"`
+			AlsoPresent []string `json:"alsoPresent"`
+		} `json:"config"`
+	}
+	if err := json.Unmarshal([]byte(out), &dto); err != nil {
+		t.Fatal(err)
+	}
+	if dto.Config.Path == nil || *dto.Config.Path != filepath.Join(root, ".hadron", "config.json") || dto.Config.Status != "loaded" {
+		t.Errorf("config = %+v", dto.Config)
+	}
+	if len(dto.Config.Skipped) != 1 || dto.Config.Skipped[0].Path != filepath.Join(root, ".amalit", "config.json") {
+		t.Errorf("skipped = %+v", dto.Config.Skipped)
+	}
+	if len(dto.Config.AlsoPresent) != 0 {
+		t.Errorf("a skipped file is not 'also present': %v", dto.Config.AlsoPresent)
+	}
+}
+
+// F8 rule: an unreadable file behind the used one exists and is shadowed, so
+// alsoPresent lists it.
+func TestChatAlsoPresentListsUnreadableShadowedFile4209(t *testing.T) {
+	root := repo4209(t, map[string]string{".amalit/config.json": cfg4209(nodeA4209)})
+	asDir4209(t, root, ".hadron/config.json")
+	dto := showChat4209(t)
+	if len(dto.Config.AlsoPresent) != 1 || dto.Config.AlsoPresent[0] != filepath.Join(root, ".hadron", "config.json") {
+		t.Errorf("alsoPresent = %v", dto.Config.AlsoPresent)
+	}
+}
+
+// F10: alsoPresent is reported when the used file is malformed, and `chat
+// doctor` carries it in --json and in its text.
+func TestChatAlsoPresentWithMalformedUsedFile4209(t *testing.T) {
+	root := repo4209(t, map[string]string{
+		".amalit/config.json": `{"chat": {`,
+		".hadron/config.json": cfg4209(nodeH4209),
+	})
+	dto := showChat4209(t)
+	if dto.Config.Status != "malformed" || len(dto.Config.AlsoPresent) != 1 || dto.Config.AlsoPresent[0] != filepath.Join(root, ".hadron", "config.json") {
+		t.Errorf("config = %+v", dto.Config)
+	}
+}
+
+func TestChatDoctorReportsAlsoPresent4209(t *testing.T) {
+	root := repo4209(t, map[string]string{
+		".amalit/config.json": cfg4209(nodeA4209),
+		".hadron/config.json": cfg4209(nodeH4209),
+	})
+	gql, _ := captureGraphQL(t, map[string]string{"GetChannel": `{"data":{"channel":` + doctorChannelJSON + `}}`})
+	other := filepath.Join(root, ".hadron", "config.json")
+	out, err := runChat(t, "chat", "doctor", "--json", "--server", gql.URL)
+	if err != nil {
+		t.Fatalf("doctor: %v (%s)", err, out)
+	}
+	var dto struct {
+		Config struct {
+			AlsoPresent []string `json:"alsoPresent"`
+		} `json:"config"`
+	}
+	if err := json.Unmarshal([]byte(out), &dto); err != nil {
+		t.Fatal(err)
+	}
+	if len(dto.Config.AlsoPresent) != 1 || dto.Config.AlsoPresent[0] != other {
+		t.Errorf("doctor alsoPresent = %v", dto.Config.AlsoPresent)
+	}
+	text, err := runChat(t, "chat", "doctor", "--server", gql.URL)
+	if err != nil {
+		t.Fatalf("doctor text: %v (%s)", err, text)
+	}
+	if !strings.Contains(text, other) || !strings.Contains(text, "not used") {
+		t.Errorf("doctor text lacks the shadowed file: %q", text)
+	}
+}
+
+// F12: every path the human view prints is a safe cell, the config path too.
+func TestChatShowNeutralisesControlCharsInPaths4209(t *testing.T) {
+	root := repo4209(t, nil)
+	evil := filepath.Join(root, "a", "b", "\x1b[31mred")
+	if err := os.MkdirAll(filepath.Join(evil, ".amalit"), 0o755); err != nil {
+		t.Skipf("filesystem refuses the name: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(evil, ".amalit", "config.json"), []byte(cfg4209(nodeA4209)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(evil)
+	out, err := runChat(t, "chat", "config", "show", "--server", "http://127.0.0.1:1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.ContainsRune(out, 0x1b) {
+		t.Errorf("an escape reached the terminal: %q", out)
 	}
 }

@@ -6,7 +6,10 @@ package coding
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"github.com/spf13/cobra"
 )
 
 func write4209(t *testing.T, root, rel, content string) {
@@ -69,4 +72,71 @@ func TestProjectCodingConfigAmalitFolder4209(t *testing.T) {
 			t.Errorf("%+v", got)
 		}
 	})
+}
+
+// F5/F7 rule, coding half: a config file that exists but cannot be read is
+// walked past — to the other folder at its level, then to an ancestor — and is
+// never used as an answer. (config.json as a directory: unreadable for root too.)
+func TestProjectCodingConfigWalksPastUnreadable4209(t *testing.T) {
+	const h = `{"memory":"hrn:mem:acme.com:old"}`
+	t.Run("to the other folder at the same level", func(t *testing.T) {
+		root := t.TempDir()
+		if err := os.MkdirAll(filepath.Join(root, ".amalit", "config.json"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		write4209(t, root, ".hadron/config.json", h)
+		got := projectCodingConfigFrom(root)
+		if got.Memory != "hrn:mem:acme.com:old" || got.Err != nil || filepath.Base(filepath.Dir(got.File)) != ".hadron" {
+			t.Errorf("%+v", got)
+		}
+	})
+	t.Run("to an ancestor", func(t *testing.T) {
+		root := t.TempDir()
+		if err := os.MkdirAll(filepath.Join(root, "x", ".amalit", "config.json"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		write4209(t, root, ".amalit/config.json", `{"memory":"hrn:mem:acme.com:anc"}`)
+		got := projectCodingConfigFrom(filepath.Join(root, "x"))
+		if got.Memory != "hrn:mem:acme.com:anc" || got.Err != nil {
+			t.Errorf("%+v", got)
+		}
+	})
+	t.Run("nothing readable is absent, not an error", func(t *testing.T) {
+		root := t.TempDir()
+		if err := os.MkdirAll(filepath.Join(root, ".amalit", "config.json"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		got := projectCodingConfigFrom(root)
+		if got.Memory != "" || got.Err != nil || got.File != "" {
+			t.Errorf("%+v", got)
+		}
+	})
+}
+
+// The route-model error names the folder that answered (configFileLabel is fed
+// cfg.File, not a constant).
+func TestResolveRouteModelNamesTheAnsweringFolder4209(t *testing.T) {
+	for folder, want := range map[string]string{".hadron": ".hadron/config.json", ".amalit": ".amalit/config.json"} {
+		t.Run(folder, func(t *testing.T) {
+			root := t.TempDir()
+			write4209(t, root, folder+"/config.json", `{"preflightRouteModel":"bogus"}`)
+			t.Chdir(root)
+			cmd := &cobra.Command{}
+			var v string
+			addRouteModelFlag(cmd, &v)
+			_, err := resolveRouteModel(cmd, "")
+			if err == nil || !strings.Contains(err.Error(), "in "+want) {
+				t.Errorf("err = %v, want it to name %s", err, want)
+			}
+		})
+	}
+}
+
+// The unresolved-memory line names both folders, so a .hadron/ repo is not told
+// only about .amalit/.
+func TestUnresolvedMemoryErrorNamesBothFolders4209(t *testing.T) {
+	msg := unresolvedMemoryError("").Error()
+	if !strings.Contains(msg, "in .amalit/config.json or .hadron/config.json, no configured") {
+		t.Errorf("tried line = %q", msg)
+	}
 }

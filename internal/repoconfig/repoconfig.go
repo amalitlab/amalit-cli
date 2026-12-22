@@ -26,8 +26,9 @@ const (
 	File = "config.json"
 )
 
-// Folders is the lookup order within one directory level.
-var Folders = []string{Dir, LegacyDir}
+// folders is the lookup order within one directory level. Unexported so no
+// caller can reorder it and change which folder wins.
+var folders = [...]string{Dir, LegacyDir}
 
 // Candidate is one config.json that exists at a directory level.
 type Candidate struct {
@@ -44,7 +45,7 @@ type Candidate struct {
 // first, then .hadron/.
 func Level(dir string) []Candidate {
 	var out []Candidate
-	for _, folder := range Folders {
+	for _, folder := range folders {
 		path := filepath.Join(dir, folder, File)
 		raw, err := os.ReadFile(path)
 		switch {
