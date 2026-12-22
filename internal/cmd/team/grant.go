@@ -193,7 +193,7 @@ not visible here.
 			return writeGrantFields(w, workerGrantNames, dto.cells(), workerGrantValuesAt, dto.Action)
 		})
 	}}
-	group.AddCommand(newCmdAppGrant(f, false), newCmdAppGrant(f, true), list, get, newCmdTeamGrantUse(f), newCmdTeamGrantRequest(f), newCmdTeamGrantCreate(f), newCmdTeamGrantAppList(f), newCmdTeamGrantAppWorkerList(f), newCmdTeamGrantRevoke(f), newCmdTeamGrantWithdraw(f), newCmdTeamGrantRequestSignature(f), newCmdTeamGrantRequestSelectionSignature(f), newCmdTeamGrantSigningRequest(f), newCmdTeamGrantActions(f), newCmdTeamGrantAction(f))
+	group.AddCommand(newCmdAppGrant(f, false), newCmdAppGrant(f, true), list, get, newCmdTeamGrantUse(f), newCmdTeamGrantRequest(f), newCmdTeamGrantCreate(f), newCmdTeamGrantAppList(f), newCmdTeamGrantAppWorkerList(f), newCmdTeamGrantRevoke(f), newCmdTeamGrantWithdraw(f), newCmdTeamGrantBlankUseNote(f), newCmdTeamGrantRequestSignature(f), newCmdTeamGrantRequestSelectionSignature(f), newCmdTeamGrantSigningRequest(f), newCmdTeamGrantActions(f), newCmdTeamGrantAction(f))
 	return group
 }
 
