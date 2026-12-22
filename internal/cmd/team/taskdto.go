@@ -313,7 +313,7 @@ func carriedLines(w io.Writer, r *taskResultDTO, indent string) error {
 		}
 		who += " (" + strings.ToLower(output.SafeCell(p.Kind)) + ")"
 	}
-	if _, err := fmt.Fprintf(w, "%scarried by: %s, with the person's words:\n", indent, who); err != nil {
+	if _, err := fmt.Fprintf(w, "%scarried by: %s, as quoted from the person:\n", indent, who); err != nil {
 		return err
 	}
 	_, err := fmt.Fprintf(w, "%s  %s\n", indent, output.SafeBlock(*r.CarriedWords, 20000, indent+"  "))
