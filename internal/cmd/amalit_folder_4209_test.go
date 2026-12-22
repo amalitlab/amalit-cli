@@ -420,3 +420,21 @@ func TestChatDoctorNeutralisesControlCharsInPaths4209(t *testing.T) {
 		})
 	}
 }
+
+// Values read from the config file (resolved coordinates, the inputs table and
+// the legacy handle) are neutralised in the human view too.
+func TestChatShowNeutralisesControlCharsInValues4209(t *testing.T) {
+	repo4209(t, map[string]string{
+		".amalit/config.json": `{"handle":"i\u001b[31mris","chat":{"memory":"hrn:mem:acme.com:t\u001b[31mc","messagesLoc":"chats:a\u001b[31mlpha:messages"}}`,
+	})
+	out, err := runChat(t, "chat", "config", "show", "--server", "http://127.0.0.1:1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "iris") && !strings.Contains(out, "i [31mris") {
+		t.Fatalf("handle line missing: %q", out)
+	}
+	if strings.ContainsRune(out, 0x1b) {
+		t.Errorf("an escape reached the terminal: %q", out)
+	}
+}

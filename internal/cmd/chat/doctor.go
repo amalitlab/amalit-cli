@@ -224,7 +224,7 @@ func writeShow(w io.Writer, dto configShowDTO) {
 	}
 	if dto.Resolved != nil {
 		fmt.Fprintf(w, "chat (%s form):\n  memory:      %s\n  messagesLoc: %s\n",
-			dto.Resolved.Form, dto.Resolved.Memory, dto.Resolved.MessagesLoc)
+			dto.Resolved.Form, output.SafeCell(dto.Resolved.Memory), output.SafeCell(dto.Resolved.MessagesLoc))
 	} else {
 		fmt.Fprintf(w, "chat: unresolved — %s\n", output.SafeCell(*dto.Problem))
 	}
@@ -235,13 +235,13 @@ func writeShow(w io.Writer, dto configShowDTO) {
 			if in.Used {
 				mark = "USED"
 			}
-			fmt.Fprintf(w, "  %-6s %-24s %s = %s\n", mark, in.Name+" ("+in.Source+")", in.Key, in.Value)
+			fmt.Fprintf(w, "  %-6s %-24s %s = %s\n", mark, in.Name+" ("+in.Source+")", in.Key, output.SafeCell(in.Value))
 		}
 	}
 	if len(dto.Deprecated) > 0 {
 		fmt.Fprintln(w, "legacy identity values (no effect on posts; authorship comes from --session):")
 		for _, d := range dto.Deprecated {
-			fmt.Fprintf(w, "  %s (%s) = %s\n", d.Name, d.Source, d.Value)
+			fmt.Fprintf(w, "  %s (%s) = %s\n", d.Name, d.Source, output.SafeCell(d.Value))
 		}
 	}
 }
