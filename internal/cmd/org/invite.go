@@ -69,9 +69,12 @@ page shows the slug once (amalit cannot fetch it afterwards). With no passkey
 registered it says to register one first (exit 8); a worker session, an App
 key, a run or an impersonation cannot confirm: the server refuses with
 PASSKEY_CONFIRMATION_UNAVAILABLE and its reason, nothing is staged and no link
-is offered (exit 8; an older server: exit 2). A pending act carries
+is offered (exit 8). A pending act carries
 serverCode, requestId and ceremonyUrl; PASSKEY_CONFIRMATION_UNAVAILABLE
-carries serverCode and, if sent, reason.`,
+carries serverCode and, if sent, reason.
+A confirmation-required refusal with no request id exits 2 (an older
+server answers a caller who can never confirm this way). PASSKEY_COOLING_OFF
+exits 8 and ACT_CONFIRMATION_LIMIT exits 5; nothing is staged for either.`,
 		Example: `  amalit org invite create alice@partner.com --org acme.com --role CONTRIBUTOR
   amalit org invite create team@partner.com --org acme.com --role READER --max-activations 5 --expires-days 7`,
 		Args: cobra.ExactArgs(1),

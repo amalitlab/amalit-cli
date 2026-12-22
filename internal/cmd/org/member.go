@@ -108,9 +108,12 @@ and exits 5; open the link and approve with your passkey (amalit never
 completes it). With no passkey registered it says to register one first (exit
 8); a worker session, an App key, a run or an impersonation cannot confirm:
 the server refuses with PASSKEY_CONFIRMATION_UNAVAILABLE and its reason,
-nothing is staged and no link is offered (exit 8; an older server: exit 2). A
+nothing is staged and no link is offered (exit 8). A
 pending act carries serverCode, requestId and ceremonyUrl;
-PASSKEY_CONFIRMATION_UNAVAILABLE carries serverCode and, if sent, reason. Any
+PASSKEY_CONFIRMATION_UNAVAILABLE carries serverCode and, if sent, reason.
+A confirmation-required refusal with no request id exits 2 (an older
+server answers a caller who can never confirm this way). PASSKEY_COOLING_OFF
+exits 8 and ACT_CONFIRMATION_LIMIT exits 5; nothing is staged for either. Any
 other role is added in the call, as before.`,
 		Example: `  amalit user search alice
   amalit org member add acme.com --user alice@acme.com --role CONTRIBUTOR`,
@@ -164,9 +167,12 @@ passkey (amalit never completes it). With no passkey registered it says to
 register one first (exit 8); a worker session, an App key, a run or an
 impersonation cannot confirm: the server refuses with
 PASSKEY_CONFIRMATION_UNAVAILABLE and its reason, nothing is staged and no link
-is offered (exit 8; an older server: exit 2). A pending act carries
+is offered (exit 8). A pending act carries
 serverCode, requestId and ceremonyUrl; PASSKEY_CONFIRMATION_UNAVAILABLE
-carries serverCode and, if sent, reason. Any other role change is made in the
+carries serverCode and, if sent, reason.
+A confirmation-required refusal with no request id exits 2 (an older
+server answers a caller who can never confirm this way). PASSKEY_COOLING_OFF
+exits 8 and ACT_CONFIRMATION_LIMIT exits 5; nothing is staged for either. Any other role change is made in the
 call, as before.`,
 		Example: `  amalit org member list acme.com
   amalit org member set-role acme.com --user alice@acme.com --role ADMIN`,

@@ -60,9 +60,12 @@ exits 5. Open the link and approve with your passkey; amalit never completes
 it. With no passkey registered it says to register one first (exit 8); a
 worker session, an App key, a run or an impersonation cannot confirm: the
 server refuses with PASSKEY_CONFIRMATION_UNAVAILABLE and its reason, nothing
-is staged and no link is offered (exit 8; an older server: exit 2). A pending
+is staged and no link is offered (exit 8). A pending
 act carries serverCode, requestId and ceremonyUrl;
-PASSKEY_CONFIRMATION_UNAVAILABLE carries serverCode and, if sent, reason.`,
+PASSKEY_CONFIRMATION_UNAVAILABLE carries serverCode and, if sent, reason.
+A confirmation-required refusal with no request id exits 2 (an older
+server answers a caller who can never confirm this way). PASSKEY_COOLING_OFF
+exits 8 and ACT_CONFIRMATION_LIMIT exits 5; nothing is staged for either.`,
 		Example: `  amalit user delete --yes                                   # your own account
   amalit user delete --user @old-handle --reason "GDPR erasure request" --yes`,
 		Args: cobra.NoArgs,
