@@ -148,8 +148,9 @@ func TestGrantUsesJSONShapeAndLimitZero4348(t *testing.T) {
 }
 
 func TestGrantUsesReturnedBesideTotalWhenServerLowersTheLimit4348(t *testing.T) {
-	_, out, err := runTeamTask(t, map[string]string{"TeamGrantUses": uses4348Worker}, "team", "grant", "uses", "g1", "--limit", "500")
-	if err != nil || !strings.Contains(out, "returned: 3") || !strings.Contains(out, "limit: 500") || !strings.Contains(out, "200") {
+	more := strings.Replace(uses4348Worker, `"uses":{"total":3`, `"uses":{"total":9`, 1)
+	_, out, err := runTeamTask(t, map[string]string{"TeamGrantUses": more}, "team", "grant", "uses", "g1", "--limit", "500")
+	if err != nil || !strings.Contains(out, "total: 9; returned: 3") || !strings.Contains(out, "limit: 500") || !strings.Contains(out, "200") {
 		t.Fatalf("print returned beside total and say the server caps at 200: %v\n%s", err, out)
 	}
 }
