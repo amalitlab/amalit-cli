@@ -31,14 +31,14 @@ func TestMemoryDetachSendsOneMutationAndPrintsTheAnswer3277(t *testing.T) {
 	}
 	var vars map[string]any
 	_ = json.Unmarshal(captured["DetachMemoryFromApp"], &vars)
-	if vars["memoryRef"] != "hrn:mem:acme.com:kb" || vars["appRef"] != "hrn:app:acme.com:coach" {
+	if vars["memoryRef"] != "ama:mem:acme.com:kb" || vars["appRef"] != "ama:app:acme.com:coach" {
 		t.Errorf("refs = %v", vars)
 	}
 	var dto map[string]any
 	if err := json.Unmarshal([]byte(out.String()), &dto); err != nil {
 		t.Fatalf("%v\n%s", err, out.String())
 	}
-	if dto["detached"] != true || dto["memory"] != "hrn:mem:acme.com:kb" || dto["app"] != "hrn:app:acme.com:coach" {
+	if dto["detached"] != true || dto["memory"] != "ama:mem:acme.com:kb" || dto["app"] != "ama:app:acme.com:coach" {
 		t.Errorf("DTO = %v", dto)
 	}
 
@@ -49,7 +49,7 @@ func TestMemoryDetachSendsOneMutationAndPrintsTheAnswer3277(t *testing.T) {
 	if err := root2.Execute(); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out2.String(), "✓ detached hrn:mem:acme.com:kb from hrn:app:acme.com:coach") {
+	if !strings.Contains(out2.String(), "✓ detached ama:mem:acme.com:kb from ama:app:acme.com:coach") {
 		t.Errorf("text = %q", out2.String())
 	}
 }

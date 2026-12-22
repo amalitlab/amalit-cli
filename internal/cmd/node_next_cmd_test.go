@@ -55,14 +55,14 @@ func runNext1009(t *testing.T, response string, args ...string) (string, string,
 	return out.String(), stderr.String(), code, append([]nextCall1009(nil), calls...)
 }
 func TestNodeNext1009FirstAndAfter(t *testing.T) {
-	for _, tail := range [][]string{nil, {"--after", "hrn:node:acme.com:kb:p:c", "--raw"}} {
-		args := append([]string{"hrn:node:acme.com:kb:p", "--json"}, tail...)
+	for _, tail := range [][]string{nil, {"--after", "ama:node:acme.com:kb:p:c", "--raw"}} {
+		args := append([]string{"ama:node:acme.com:kb:p", "--json"}, tail...)
 		out, stderr, code, calls := runNext1009(t, `{"data":{"nextNode":`+nodeDetailJSON+`}}`, args...)
 		if code != 0 || len(calls) != 1 || stderr != "" {
 			t.Fatalf("code%d calls%v stderr%s", code, calls, stderr)
 		}
 		v := calls[0].vars
-		if v["parentRef"] != "hrn:node:acme.com:kb:p" {
+		if v["parentRef"] != "ama:node:acme.com:kb:p" {
 			t.Fatal(v)
 		}
 		if tail == nil {
@@ -72,7 +72,7 @@ func TestNodeNext1009FirstAndAfter(t *testing.T) {
 			if _, ok := v["currentRef"]; ok {
 				t.Fatal(v)
 			}
-		} else if v["currentRef"] != "hrn:node:acme.com:kb:p:c" || v["raw"] != true {
+		} else if v["currentRef"] != "ama:node:acme.com:kb:p:c" || v["raw"] != true {
 			t.Fatal(v)
 		}
 		var dto map[string]any
@@ -88,7 +88,7 @@ func TestNodeNext1009FirstAndAfter(t *testing.T) {
 }
 func TestNodeNext1009NullUniform(t *testing.T) {
 	for _, jsonMode := range []bool{false, true} {
-		args := []string{"hrn:node:acme.com:kb:p"}
+		args := []string{"ama:node:acme.com:kb:p"}
 		if jsonMode {
 			args = append(args, "--json")
 		}
@@ -107,20 +107,20 @@ func TestNodeNext1009CompoundReferences(t *testing.T) {
 	if code != 0 || len(calls) != 1 {
 		t.Fatalf("%d %s %v", code, out, calls)
 	}
-	for k, want := range map[string]string{"parentRef": "hrn:node:acme.com::iris:app-mem:demo::parent", "currentRef": "hrn:node:acme.com::iris:app-mem:demo::parent:child"} {
+	for k, want := range map[string]string{"parentRef": "ama:node:acme.com::iris:app-mem:demo::parent", "currentRef": "ama:node:acme.com::iris:app-mem:demo::parent:child"} {
 		if calls[0].vars[k] != want {
 			t.Fatalf("%s %v", k, calls[0].vars)
 		}
 	}
 }
 func TestNodeNext1009InvalidAndRefusal(t *testing.T) {
-	for _, args := range [][]string{{"bad"}, {"hrn:node:acme.com:kb:p", "--after="}, {""}, {"hrn:node:acme.com:kb:p", "--memory="}} {
+	for _, args := range [][]string{{"bad"}, {"ama:node:acme.com:kb:p", "--after="}, {""}, {"ama:node:acme.com:kb:p", "--memory="}} {
 		_, _, code, calls := runNext1009(t, `{}`, args...)
 		if code != 2 || len(calls) != 0 {
 			t.Fatalf("%v code%d calls%v", args, code, calls)
 		}
 	}
-	out, stderr, code, calls := runNext1009(t, `{"errors":[{"message":"provider refused","extensions":{"code":"FORBIDDEN"}}]}`, "hrn:node:acme.com:kb:p")
+	out, stderr, code, calls := runNext1009(t, `{"errors":[{"message":"provider refused","extensions":{"code":"FORBIDDEN"}}]}`, "ama:node:acme.com:kb:p")
 	if code != 8 || out != "" || !strings.Contains(stderr, "provider refused") || len(calls) != 1 {
 		t.Fatalf("%d %q %q %v", code, out, stderr, calls)
 	}
@@ -131,7 +131,7 @@ func TestNodeNext1009NullArraysAndText(t *testing.T) {
 	if body == nodeDetailJSON {
 		t.Fatal("null tags fixture edit did not land")
 	}
-	out, _, code, _ := runNext1009(t, `{"data":{"nextNode":`+body+`}}`, "hrn:node:acme.com:kb:p", "--json")
+	out, _, code, _ := runNext1009(t, `{"data":{"nextNode":`+body+`}}`, "ama:node:acme.com:kb:p", "--json")
 	if code != 0 {
 		t.Fatal(out)
 	}
@@ -140,14 +140,14 @@ func TestNodeNext1009NullArraysAndText(t *testing.T) {
 			t.Fatal(out)
 		}
 	}
-	text, _, code, _ := runNext1009(t, `{"data":{"nextNode":`+nodeDetailJSON+`}}`, "hrn:node:acme.com:kb:p")
+	text, _, code, _ := runNext1009(t, `{"data":{"nextNode":`+nodeDetailJSON+`}}`, "ama:node:acme.com:kb:p")
 	if code != 0 || !strings.Contains(text, "Flaky CI") {
 		t.Fatalf("text %q code%d", text, code)
 	}
 }
 
 func TestNodeNext1009EmptyAfterGuidance(t *testing.T) {
-	_, stderr, code, calls := runNext1009(t, `{}`, "hrn:node:acme.com:kb:p", "--after=")
+	_, stderr, code, calls := runNext1009(t, `{}`, "ama:node:acme.com:kb:p", "--after=")
 	if code != 2 || len(calls) != 0 || !strings.Contains(stderr, "--after must not be empty") {
 		t.Fatalf("code%d stderr%q calls%v", code, stderr, calls)
 	}
@@ -156,10 +156,10 @@ func TestNodeNext1009EmptyAfterGuidance(t *testing.T) {
 // Finder Joshua6359069720: -m scopes bare locs only, never a qualified ref.
 func TestNodeNext1009MixedQualifiedAndBareRefs(t *testing.T) {
 	for _, tc := range []struct{ parent, after string }{
-		{"p", "hrn:node:acme.com:kb:p:c"},
-		{"hrn:node:acme.com:kb:p", "p:c"},
-		{"hrn:node:acme.com:kb:p", "hrn:node:acme.com:kb:p:c"},
-		{"urn:node:acme.com::kb::p", "hrn:node:acme.com:kb:p:c"},
+		{"p", "ama:node:acme.com:kb:p:c"},
+		{"ama:node:acme.com:kb:p", "p:c"},
+		{"ama:node:acme.com:kb:p", "ama:node:acme.com:kb:p:c"},
+		{"urn:node:acme.com::kb::p", "ama:node:acme.com:kb:p:c"},
 	} {
 		_, _, code, calls := runNext1009(t, `{"data":{"nextNode":null}}`, tc.parent, "-m", "acme.com:kb", "--after", tc.after)
 		if code != 0 || len(calls) != 1 {
@@ -167,11 +167,11 @@ func TestNodeNext1009MixedQualifiedAndBareRefs(t *testing.T) {
 		}
 		parent := tc.parent
 		if parent == "p" {
-			parent = "hrn:node:acme.com:kb:p"
+			parent = "ama:node:acme.com:kb:p"
 		}
 		after := tc.after
 		if after == "p:c" {
-			after = "hrn:node:acme.com:kb:p:c"
+			after = "ama:node:acme.com:kb:p:c"
 		}
 		if calls[0].vars["parentRef"] != parent || calls[0].vars["currentRef"] != after {
 			t.Fatalf("mixed refs mangled: %+v", calls[0].vars)

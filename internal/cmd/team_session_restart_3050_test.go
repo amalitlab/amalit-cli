@@ -82,7 +82,7 @@ func TestSessionRestart3050Success(t *testing.T) {
 	for _, want := range []string{
 		// The scope line lands BEFORE the receipt and names the branch that
 		// answered — the binding, here.
-		"app: hrn:app:acme.com:eng-team — Eng Team (from the worktree binding)",
+		"app: ama:app:acme.com:eng-team — Eng Team (from the worktree binding)",
 		"✓ restarted Kit: ended 2 session(s), start issued as operation op-42",
 		"  host host-7",
 		"  task task-9 — the start carries the worker's oldest open task",
@@ -100,7 +100,7 @@ func TestSessionRestart3050Success(t *testing.T) {
 
 func TestSessionRestart3050TasklessRendersNullAndEmpty(t *testing.T) {
 	r := runTeamTaskFactory(t, restartResponses3050(restartTaskless3050),
-		"team", "session", "restart", "hrn:worker:acme.com:eng:kit", "--reason", "unanswered 40m", "--json")
+		"team", "session", "restart", "ama:worker:acme.com:eng:kit", "--reason", "unanswered 40m", "--json")
 	if r.Err != nil {
 		t.Fatalf("taskless restart refused: %v", r.Err)
 	}
@@ -125,7 +125,7 @@ func TestSessionRestart3050TasklessRendersNullAndEmpty(t *testing.T) {
 	if dto.EndedSessionIds == nil || len(dto.EndedSessionIds) != 0 {
 		t.Fatalf("endedSessionIds must be [], not null: %v", dto.EndedSessionIds)
 	}
-	if dto.Worker != "hrn:worker:acme.com:eng:kit" || dto.HostID != "host-7" || dto.OperationID != "op-43" {
+	if dto.Worker != "ama:worker:acme.com:eng:kit" || dto.HostID != "host-7" || dto.OperationID != "op-43" {
 		t.Fatalf("wrong DTO: %+v", dto)
 	}
 	// The scope line is render-only: --json never issues the decorating read.
@@ -230,7 +230,7 @@ func TestSessionRestart3050ExplicitAppWins(t *testing.T) {
 			continue
 		}
 		in := restartInput3050(t, c.RawVars)
-		if in["appRef"] != "hrn:app:acme.com:eng" {
+		if in["appRef"] != "ama:app:acme.com:eng" {
 			t.Fatalf("--app must win over the binding's app id (canonicalized, as every team command sends it), got %v", in["appRef"])
 		}
 		return

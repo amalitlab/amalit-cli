@@ -95,7 +95,7 @@ func TestAgentGetJSONKeepsTheOriginals(t *testing.T) {
 
 func listedNodeSanitizeJSON(name, urn string) string {
 	base := strings.Replace(listedNodeJSON, `"name":"Onboarding"`, `"name":`+jsonText(name), 1)
-	base = strings.Replace(base, `"urn":"hrn:node:acme.com:base-mem:tasks:onboarding"`, `"urn":`+jsonText(urn), 1)
+	base = strings.Replace(base, `"urn":"ama:node:acme.com:base-mem:tasks:onboarding"`, `"urn":`+jsonText(urn), 1)
 	return base
 }
 

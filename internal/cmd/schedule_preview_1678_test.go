@@ -13,7 +13,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-const summary1678 = `{"name":"Weekly","reads":["App memories"],"writes":["Run memory"],"cannotDo":["No outside access"],"tools":["search"],"limits":["Budget 100"],"schedule":"Runs on the schedule \"0 6 * * *\" (UTC)","flows":[{"name":"Main","urn":"hrn:node:acme.com:ops:entry","tools":[],"writes":[]}]}`
+const summary1678 = `{"name":"Weekly","reads":["App memories"],"writes":["Run memory"],"cannotDo":["No outside access"],"tools":["search"],"limits":["Budget 100"],"schedule":"Runs on the schedule \"0 6 * * *\" (UTC)","flows":[{"name":"Main","urn":"ama:node:acme.com:ops:entry","tools":[],"writes":[]}]}`
 
 var headHash1678 = strings.Repeat("a", 64)
 
@@ -73,7 +73,7 @@ func TestSchedulePreview1678DefaultsAndJSON(t *testing.T) {
 	if calls[0]["operationName"] != "PreviewAgentSchedule" || !strings.Contains(calls[0]["query"].(string), "query PreviewAgentSchedule") {
 		t.Fatal(calls)
 	}
-	wantInput := map[string]any{"appRef": "hrn:app:acme.com:ops", "entryNodeUrn": "hrn:node:acme.com::ops::entry", "cron": "0 6 * * *", "enabled": true}
+	wantInput := map[string]any{"appRef": "ama:app:acme.com:ops", "entryNodeUrn": "ama:node:acme.com::ops::entry", "cron": "0 6 * * *", "enabled": true}
 	if !reflect.DeepEqual(calls[0]["variables"].(map[string]any)["input"], wantInput) {
 		t.Fatal(calls)
 	}
@@ -88,12 +88,12 @@ func TestSchedulePreview1678DefaultsAndJSON(t *testing.T) {
 	}
 }
 func TestSchedulePreview1678Options(t *testing.T) {
-	args := []string{"--app", "acme.com:ops", "--entry", "hrn:node:acme.com:ops:entry", "--run-at", "2030-01-01T00:00:00Z", "--tz", "Europe/Berlin", "--agent", "agent1", "--ai-config", "named", "--as-self", "--disabled", "--arg", "x=2", "--budget-tokens", "100", "--budget-actions", "3"}
+	args := []string{"--app", "acme.com:ops", "--entry", "ama:node:acme.com:ops:entry", "--run-at", "2030-01-01T00:00:00Z", "--tz", "Europe/Berlin", "--agent", "agent1", "--ai-config", "named", "--as-self", "--disabled", "--arg", "x=2", "--budget-tokens", "100", "--budget-actions", "3"}
 	_, _, calls, err := runPreview1678(t, reply1678(), args...)
 	if err != nil || len(calls) != 1 {
 		t.Fatal(err, calls)
 	}
-	want := map[string]any{"appRef": "hrn:app:acme.com:ops", "entryNodeUrn": "hrn:node:acme.com:ops:entry", "runAt": "2030-01-01T00:00:00Z", "timezone": "Europe/Berlin", "agentRef": "agent1", "aiConfigName": "named", "runAsSelf": true, "enabled": false, "eventData": map[string]any{"x": float64(2)}, "budgetTokens": float64(100), "budgetActions": float64(3)}
+	want := map[string]any{"appRef": "ama:app:acme.com:ops", "entryNodeUrn": "ama:node:acme.com:ops:entry", "runAt": "2030-01-01T00:00:00Z", "timezone": "Europe/Berlin", "agentRef": "agent1", "aiConfigName": "named", "runAsSelf": true, "enabled": false, "eventData": map[string]any{"x": float64(2)}, "budgetTokens": float64(100), "budgetActions": float64(3)}
 	if !reflect.DeepEqual(calls[0]["variables"].(map[string]any)["input"], want) {
 		t.Fatal(calls)
 	}
@@ -128,7 +128,7 @@ func TestSchedulePreview1678Outcomes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, fact := range []string{"ADOPTABLE", headHash1678, "Weekly", "App memories", "Run memory", "No outside access", "search", "Budget 100", `Runs on the schedule "0 6 * * *" (UTC)`, "Main", "hrn:node:acme.com:ops:entry"} {
+	for _, fact := range []string{"ADOPTABLE", headHash1678, "Weekly", "App memories", "Run memory", "No outside access", "search", "Budget 100", `Runs on the schedule "0 6 * * *" (UTC)`, "Main", "ama:node:acme.com:ops:entry"} {
 		if !strings.Contains(out, fact) {
 			t.Fatalf("missing%q: %s", fact, out)
 		}

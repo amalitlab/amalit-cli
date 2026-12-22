@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	urnlib "github.com/amalitlab/urn-lib-go"
 	"io"
 	"os"
 	"path/filepath"
@@ -858,8 +859,8 @@ func findExactLoc(loc string, fetch func(limit, offset int) ([]*api.ListNode, *b
 // nodeExists, used to gate an importNode overwrite (#129).
 func nodeExistsByURN(cmd *cobra.Command, client graphql.Client, ref string) bool {
 	urn := ref
-	if !strings.HasPrefix(urn, "hrn:") && !strings.HasPrefix(urn, "urn:") {
-		urn = "hrn:node:" + urn
+	if !urnlib.HasSchemePrefix(urn) {
+		urn = cmdutil.NodeURNPrefix + urn
 	}
 	resp, err := gen.ResolveUrn(cmd.Context(), client, urn)
 	return err == nil && resp.ResolveUrn != nil && resp.ResolveUrn.Kind == "node"

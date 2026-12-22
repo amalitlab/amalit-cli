@@ -208,7 +208,7 @@ func TestTeamTaskReferencesPassThroughByteForByte1131(t *testing.T) {
 						}
 						want := ref
 						if tc.op == "AgentTaskGet" && ref == "AT3.405" {
-							want = "hrn:agenttask:acme.com:eng-team:AT3.405"
+							want = "ama:agenttask:acme.com:eng-team:AT3.405"
 						}
 						if got != want {
 							t.Fatalf("%s sent %v, want %q", tc.op, got, want)
@@ -304,7 +304,7 @@ func TestTeamTaskCreateProjectHelp1131(t *testing.T) {
 // neutralised and the length bounded (the --json envelope keeps the original).
 func TestTeamTaskQualifyRefusalIsSafeAtTheRealSink1131(t *testing.T) {
 	r := handleResponses1131("AT3.405")
-	hostile := "Qualify the handle \u001b[31m\u202e\nFORGED as hrn:agenttask:<app-urn>:AT3.405" + strings.Repeat("x", 1000)
+	hostile := "Qualify the handle \u001b[31m\u202e\nFORGED as ama:agenttask:<app-urn>:AT3.405" + strings.Repeat("x", 1000)
 	msg, _ := json.Marshal(hostile)
 	r["AgentTaskGet"] = `{"errors":[{"message":` + string(msg) + `,"extensions":{"code":"TASK_HANDLE_QUALIFY"}}]}`
 	writeTeamBinding(t)

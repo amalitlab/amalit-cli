@@ -12,7 +12,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
 )
 
-const registerRows1577 = `[{"code":"z.mapped","state":"MAPPED","eventCodeUrn":"hrn:eventcode:acme.com:team:z.mapped","entryUrn":"hrn:node:acme.com:team:register:z.mapped","definedBy":"hrn:agent:acme.com:team","taskLoc":"tasks:finish","taskUrn":"hrn:node:acme.com:coder:tasks:finish"},{"code":"a.unresolved","state":"UNRESOLVED","eventCodeUrn":"eventcode","entryUrn":"entry","definedBy":"agent","taskLoc":"tasks:missing","taskUrn":null},{"code":"b.unmapped","state":"UNMAPPED","eventCodeUrn":null,"entryUrn":null,"definedBy":null,"taskLoc":null,"taskUrn":null}]`
+const registerRows1577 = `[{"code":"z.mapped","state":"MAPPED","eventCodeUrn":"ama:eventcode:acme.com:team:z.mapped","entryUrn":"ama:node:acme.com:team:register:z.mapped","definedBy":"ama:agent:acme.com:team","taskLoc":"tasks:finish","taskUrn":"ama:node:acme.com:coder:tasks:finish"},{"code":"a.unresolved","state":"UNRESOLVED","eventCodeUrn":"eventcode","entryUrn":"entry","definedBy":"agent","taskLoc":"tasks:missing","taskUrn":null},{"code":"b.unmapped","state":"UNMAPPED","eventCodeUrn":null,"entryUrn":null,"definedBy":null,"taskLoc":null,"taskUrn":null}]`
 
 func registerResponses1577(items string, total int, more bool) map[string]string {
 	r := taskResponses()
@@ -26,8 +26,8 @@ func TestTeamRegister1577WireAndJSON(t *testing.T) {
 		args := []string{"team", "register", "--app", "capp100000000000000000000", "--json"}
 		want := map[string]any{"appRef": "capp100000000000000000000"}
 		if explicit {
-			args = append(args, "--agent", "hrn:agent:acme.com:coder", "--task-loc", "tasks:finish", "--code", "z.mapped", "--limit", "201", "--offset", "3")
-			want["agentRef"] = "hrn:agent:acme.com:coder"
+			args = append(args, "--agent", "ama:agent:acme.com:coder", "--task-loc", "tasks:finish", "--code", "z.mapped", "--limit", "201", "--offset", "3")
+			want["agentRef"] = "ama:agent:acme.com:coder"
 			want["taskLoc"] = "tasks:finish"
 			want["code"] = "z.mapped"
 			want["limit"] = float64(201)
@@ -208,12 +208,12 @@ func TestTeamRegister1577SessionAttribution(t *testing.T) {
 				appRef = "capp200000000000000000000"
 				responses["TeamAppIdentity"] = strings.ReplaceAll(teamAppIdentityJSON, "capp100000000000000000000", appRef)
 			case "alias", "rebound-after-app-lookup":
-				appRef = "hrn:app:acme.com:eng"
+				appRef = "ama:app:acme.com:eng"
 			case "unreadable-app":
-				appRef = "hrn:app:other.com:hidden"
+				appRef = "ama:app:other.com:hidden"
 				responses["TeamAppIdentity"] = `{"data":{"app":null}}`
 			case "identity-refused":
-				appRef = "hrn:app:other.com:hidden"
+				appRef = "ama:app:other.com:hidden"
 				responses["TeamAppIdentity"] = `{"errors":[{"message":"hidden","extensions":{"code":"FORBIDDEN"}}]}`
 			}
 			path := filepath.Join(os.Getenv("AMALIT_TEAM_GIT_DIR"), "hadron-team-session.json")

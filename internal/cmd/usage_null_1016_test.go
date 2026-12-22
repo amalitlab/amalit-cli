@@ -81,7 +81,7 @@ func TestUsage1016ValidPagesKeepSemantics(t *testing.T) {
 				if err := json.Unmarshal(calls["UsageEventsPage"], &vars); err != nil {
 					t.Fatal(err)
 				}
-				if len(vars) != 5 || vars["limit"] != float64(2) || vars["offset"] != float64(4) || vars["loc"] != "a:b:c:d" || vars["memoryId"] != "hrn:mem:acme.com:kb" || vars["eventType"] != "read" {
+				if len(vars) != 5 || vars["limit"] != float64(2) || vars["offset"] != float64(4) || vars["loc"] != "a:b:c:d" || vars["memoryId"] != "ama:mem:acme.com:kb" || vars["eventType"] != "read" {
 					t.Fatal(vars)
 				}
 				if asJSON {

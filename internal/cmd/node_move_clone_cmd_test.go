@@ -12,10 +12,10 @@ import (
 
 // movedNodeJSON / clonedNodeJSON are the mutation payloads the server returns
 // for the relocated / new node.
-const movedNodeJSON = `{"data":{"moveNode":{"id":"n1","urn":"hrn:node:acme.com::archive::archive:flaky-ci",
+const movedNodeJSON = `{"data":{"moveNode":{"id":"n1","urn":"ama:node:acme.com::archive::archive:flaky-ci",
 	"memoryId":"mem2","loc":"archive:flaky-ci",
 	"name":"Flaky CI","nodeType":"task","tags":[],"isRunnable":false,"updatedAt":"2026-07-08T00:00:00Z"}}}`
-const clonedNodeJSON = `{"data":{"cloneNode":{"id":"n9","urn":"hrn:node:acme.com::kb::findings:new",
+const clonedNodeJSON = `{"data":{"cloneNode":{"id":"n9","urn":"ama:node:acme.com::kb::findings:new",
 	"memoryId":"mem1","loc":"findings:new",
 	"name":"Flaky CI","nodeType":"task","tags":[],"isRunnable":false,"updatedAt":"2026-07-08T00:00:00Z"}}}`
 
@@ -72,8 +72,8 @@ func TestNodeMoveToURN(t *testing.T) {
 	if vars["sourceRef"] != "n1" {
 		t.Errorf("sourceRef = %v, want n1", vars["sourceRef"])
 	}
-	// A bare --to-urn is normalized to the canonical hrn:node: form.
-	if vars["targetUrn"] != "hrn:node:acme.com::archive::archive:flaky-ci" {
+	// A bare --to-urn is normalized to the canonical ama:node: form.
+	if vars["targetUrn"] != "ama:node:acme.com::archive::archive:flaky-ci" {
 		t.Errorf("targetUrn = %v", vars["targetUrn"])
 	}
 	// targetMemoryRef is omitted (not sent as null) so the server sees exactly one.
@@ -87,7 +87,7 @@ func TestNodeMoveToURN(t *testing.T) {
 	if dto["loc"] != "archive:flaky-ci" || dto["memoryId"] != "mem2" {
 		t.Errorf("unexpected dto: %v", dto)
 	}
-	if dto["urn"] != "hrn:node:acme.com::archive::archive:flaky-ci" {
+	if dto["urn"] != "ama:node:acme.com::archive::archive:flaky-ci" {
 		t.Errorf("--json should carry the destination urn, got %v", dto["urn"])
 	}
 }
@@ -106,7 +106,7 @@ func TestNodeMoveHumanOutputShowsURN(t *testing.T) {
 		t.Fatalf("execute: %v", err)
 	}
 	got := out.String()
-	if !strings.Contains(got, "to: hrn:node:acme.com::archive::archive:flaky-ci") {
+	if !strings.Contains(got, "to: ama:node:acme.com::archive::archive:flaky-ci") {
 		t.Errorf("output should show the destination URN, got:\n%s", got)
 	}
 	if strings.Contains(got, "Flaky CI") {
@@ -125,7 +125,7 @@ func TestNodeCloneHumanOutputShowsURN(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
-	if got := out.String(); !strings.Contains(got, "to: hrn:node:acme.com::kb::findings:new") {
+	if got := out.String(); !strings.Contains(got, "to: ama:node:acme.com::kb::findings:new") {
 		t.Errorf("output should show the new node's URN, got:\n%s", got)
 	}
 }
@@ -143,8 +143,8 @@ func TestNodeMoveToMemory(t *testing.T) {
 	}
 	var vars map[string]any
 	_ = json.Unmarshal(captured["MoveNode"], &vars)
-	// A bare org::memory is canonicalized to the hrn:memory: form.
-	if vars["targetMemoryRef"] != "hrn:mem:acme.com:archive" {
+	// A bare org::memory is canonicalized to the ama:memory: form.
+	if vars["targetMemoryRef"] != "ama:mem:acme.com:archive" {
 		t.Errorf("targetMemoryRef = %v", vars["targetMemoryRef"])
 	}
 	if _, ok := vars["targetUrn"]; ok {
@@ -195,7 +195,7 @@ func TestNodeCloneToURN(t *testing.T) {
 	if vars["sourceRef"] != "n1" {
 		t.Errorf("sourceRef = %v, want n1", vars["sourceRef"])
 	}
-	if vars["targetUrn"] != "hrn:node:acme.com::kb::findings:new" {
+	if vars["targetUrn"] != "ama:node:acme.com::kb::findings:new" {
 		t.Errorf("targetUrn = %v", vars["targetUrn"])
 	}
 	var dto map[string]any
@@ -223,7 +223,7 @@ func TestNodeMoveBareLocWithMemory(t *testing.T) {
 	}
 	var resolveVars map[string]any
 	_ = json.Unmarshal(captured["ResolveUrn"], &resolveVars)
-	if resolveVars["urn"] != "hrn:node:acme.com:kb:findings:flaky-ci" {
+	if resolveVars["urn"] != "ama:node:acme.com:kb:findings:flaky-ci" {
 		t.Errorf("ResolveUrn urn = %v", resolveVars["urn"])
 	}
 }

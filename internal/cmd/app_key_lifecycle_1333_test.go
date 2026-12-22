@@ -15,7 +15,7 @@ import (
 
 const (
 	rotatedRaw1333 = "hdr_app_ROTATEDSECRET0123456789ab"
-	rotated1333    = `{"data":{"regenerateAppKey":{"rawKey":"` + rotatedRaw1333 + `","app":{"id":"app_1","urn":"hrn:app:acme.com:ops","name":"Ops"}}}}`
+	rotated1333    = `{"data":{"regenerateAppKey":{"rawKey":"` + rotatedRaw1333 + `","app":{"id":"app_1","urn":"ama:app:acme.com:ops","name":"Ops"}}}}`
 )
 
 func runKeyArgs(t *testing.T, srv *httptest.Server, args ...string) keyRun {

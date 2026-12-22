@@ -18,7 +18,7 @@ import (
 // reviewers and reading the record are a person's own acts, so every command
 // but `list` sends the bound worker session and lets the server refuse.
 
-const piiApp3979 = "hrn:app:acme.com:support"
+const piiApp3979 = "ama:app:acme.com:support"
 
 func piiResponses3979() map[string]string {
 	return map[string]string{

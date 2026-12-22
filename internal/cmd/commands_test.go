@@ -217,8 +217,8 @@ func TestNodeGet(t *testing.T) {
 		Urn string `json:"urn"`
 	}
 	_ = json.Unmarshal(captured["ResolveUrn"], &vars)
-	if vars.Urn != "hrn:node:"+nodeURN {
-		t.Errorf("resolveUrn must receive the hrn:node:-prefixed URN, got %q", vars.Urn)
+	if vars.Urn != "ama:node:"+nodeURN {
+		t.Errorf("resolveUrn must receive the ama:node:-prefixed URN, got %q", vars.Urn)
 	}
 }
 
@@ -299,12 +299,12 @@ func TestEdgeLsHandlesNullEndpoint(t *testing.T) {
 }
 
 // A node ref that already carries a scheme prefix passes through to
-// resolveUrn verbatim — hrn: is canonical, but legacy urn: is accepted
-// forever (issue #239). Only a bare ref gets the canonical hrn:node:
+// resolveUrn verbatim — ama: is canonical, but legacy urn: is accepted
+// forever (issue #239). Only a bare ref gets the canonical ama:node:
 // prefix prepended (covered by TestNodeGet above).
 func TestNodeGetPrefixPassthrough(t *testing.T) {
 	for _, prefixed := range []string{
-		"hrn:node:" + nodeURN,
+		"ama:node:" + nodeURN,
 		"urn:node:" + nodeURN,
 	} {
 		t.Run(prefixed, func(t *testing.T) {
@@ -347,7 +347,7 @@ func TestNodeGetSingleColonMemoryNormalizes(t *testing.T) {
 		Urn string `json:"urn"`
 	}
 	_ = json.Unmarshal(captured["ResolveUrn"], &vars)
-	if vars.Urn != "hrn:node:acme.com:kb:findings:flaky-ci" {
+	if vars.Urn != "ama:node:acme.com:kb:findings:flaky-ci" {
 		t.Errorf("single-colon -m should compose the canonical URN, got %q", vars.Urn)
 	}
 }
@@ -1452,7 +1452,7 @@ func TestTaskRunExecuteMode(t *testing.T) {
 	}
 	var vars map[string]any
 	_ = json.Unmarshal(captured["RunTask"], &vars)
-	if vars["appRef"] != "hrn:app:acme.com:ops" {
+	if vars["appRef"] != "ama:app:acme.com:ops" {
 		t.Errorf("--app should map to appRef, got %v", vars["appRef"])
 	}
 	if vars["runAsSelf"] != true {
@@ -1525,7 +1525,7 @@ func TestNodeGetMemoryFlag(t *testing.T) {
 		Urn string `json:"urn"`
 	}
 	_ = json.Unmarshal(captured["ResolveUrn"], &vars)
-	if vars.Urn != "hrn:node:acme.com:kb:findings:flaky-ci" {
+	if vars.Urn != "ama:node:acme.com:kb:findings:flaky-ci" {
 		t.Errorf("-m <memory> + bare loc should resolve the full URN, got %q", vars.Urn)
 	}
 }
@@ -1548,7 +1548,7 @@ func TestNodeGetMemoryFlagMultiColonLoc(t *testing.T) {
 		Urn string `json:"urn"`
 	}
 	_ = json.Unmarshal(captured["ResolveUrn"], &vars)
-	if vars.Urn != "hrn:node:us.amalit.ai:specs:cor:acl:010:01" {
+	if vars.Urn != "ama:node:us.amalit.ai:specs:cor:acl:010:01" {
 		t.Errorf("a multi-colon loc with -m must join verbatim, got %q", vars.Urn)
 	}
 }
@@ -1572,7 +1572,7 @@ func TestNodeGetCompoundMemoryFlag(t *testing.T) {
 		Urn string `json:"urn"`
 	}
 	_ = json.Unmarshal(captured["ResolveUrn"], &vars)
-	if vars.Urn != "hrn:node:acme.com::coach:agent:app-mem:runbook::findings:x" {
+	if vars.Urn != "ama:node:acme.com::coach:agent:app-mem:runbook::findings:x" {
 		t.Errorf("compound -m should join into the legacy v1 node URN, got %q", vars.Urn)
 	}
 }
@@ -1595,7 +1595,7 @@ func TestEdgeAddMemoryFlag(t *testing.T) {
 		Urn string `json:"urn"`
 	}
 	_ = json.Unmarshal(captured["ResolveUrn"], &vars)
-	if vars.Urn != "hrn:node:acme.com:kb:start-here" {
+	if vars.Urn != "ama:node:acme.com:kb:start-here" {
 		t.Errorf("edge add -m should resolve --to as a bare loc in the memory, got %q", vars.Urn)
 	}
 }
@@ -1689,7 +1689,7 @@ func TestMemorySetCreateInApp(t *testing.T) {
 	var vars map[string]any
 	_ = json.Unmarshal(captured["CreateMemoryInApp"], &vars)
 	for key, want := range map[string]any{
-		"appRef": "hrn:app:acme.com:coach", "agentRef": "acme.com::agent",
+		"appRef": "ama:app:acme.com:coach", "agentRef": "acme.com::agent",
 		"memoryClass": "app", "name": "Runbook", "shortDescription": "Shared ops",
 		"maxRevCount": float64(25),
 	} {
@@ -1751,7 +1751,7 @@ func TestMemorySetCreateInAppValidatesFlags(t *testing.T) {
 // cli#1176: --app without --agent creates a free-standing app memory through
 // createAppMemory (hadron-server#2661, cor:acl:010:01).
 func TestMemorySetCreateAppMemory(t *testing.T) {
-	appMemoryJSON := `{"id":"m3","urn":"hrn:mem:acme.com:runbook","name":"Runbook","shortDescription":"Shared ops",
+	appMemoryJSON := `{"id":"m3","urn":"ama:mem:acme.com:runbook","name":"Runbook","shortDescription":"Shared ops",
 		"class":"app","visibility":null,"organizationId":"o1",
 		"isEncrypted":false,"maxRevCount":25,"updatedAt":"2026-10-29T00:00:00Z"}`
 	gql, captured := captureGraphQL(t, map[string]string{
@@ -1769,7 +1769,7 @@ func TestMemorySetCreateAppMemory(t *testing.T) {
 	}
 	var vars map[string]any
 	_ = json.Unmarshal(captured["CreateAppMemory"], &vars)
-	for key, want := range map[string]any{"appRef": "hrn:app:acme.com:coach", "name": "Runbook", "shortDescription": "Shared ops"} {
+	for key, want := range map[string]any{"appRef": "ama:app:acme.com:coach", "name": "Runbook", "shortDescription": "Shared ops"} {
 		if vars[key] != want {
 			t.Errorf("%s = %v, want %v (all vars: %v)", key, vars[key], want, vars)
 		}
@@ -1787,7 +1787,7 @@ func TestMemorySetCreateAppMemory(t *testing.T) {
 	if err := json.Unmarshal([]byte(out.String()), &dto); err != nil {
 		t.Fatalf("invalid JSON output: %v\n%s", err, out.String())
 	}
-	if dto["urn"] != "hrn:mem:acme.com:runbook" || dto["class"] != "app" {
+	if dto["urn"] != "ama:mem:acme.com:runbook" || dto["class"] != "app" {
 		t.Errorf("unexpected stable memory DTO: %v", dto)
 	}
 }
@@ -1796,7 +1796,7 @@ func TestMemorySetCreateAppMemory(t *testing.T) {
 // omitted from the request (preserve semantics), never sent as null or [].
 func TestMemorySetCreateAppMemoryOptionalInputs(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{
-		"CreateAppMemory": `{"data":{"createAppMemory":{"id":"m3","urn":"hrn:mem:acme.com:runbook","name":"Runbook","shortDescription":null,
+		"CreateAppMemory": `{"data":{"createAppMemory":{"id":"m3","urn":"ama:mem:acme.com:runbook","name":"Runbook","shortDescription":null,
 			"class":"app","visibility":null,"organizationId":"o1","isEncrypted":false,"maxRevCount":25,"updatedAt":"2026-10-29T00:00:00Z"}}}`,
 	})
 	f, _ := testFactory(t)
@@ -1820,7 +1820,7 @@ func TestMemorySetCreateAppMemoryOptionalInputs(t *testing.T) {
 
 func TestMemorySetCreateAppMemoryText(t *testing.T) {
 	gql, _ := captureGraphQL(t, map[string]string{
-		"CreateAppMemory": `{"data":{"createAppMemory":{"id":"m3","urn":"hrn:mem:acme.com:runbook","name":"Runbook","shortDescription":null,
+		"CreateAppMemory": `{"data":{"createAppMemory":{"id":"m3","urn":"ama:mem:acme.com:runbook","name":"Runbook","shortDescription":null,
 			"class":"app","visibility":null,"organizationId":"o1","isEncrypted":false,"maxRevCount":25,"updatedAt":"2026-10-29T00:00:00Z"}}}`,
 	})
 	f, out := testFactory(t)
@@ -1829,7 +1829,7 @@ func TestMemorySetCreateAppMemoryText(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
-	if s := out.String(); !strings.Contains(s, "hrn:mem:acme.com:runbook") || !strings.Contains(s, "class: app") {
+	if s := out.String(); !strings.Contains(s, "ama:mem:acme.com:runbook") || !strings.Contains(s, "class: app") {
 		t.Errorf("text output must echo the created memory, got:\n%s", s)
 	}
 }
@@ -1929,7 +1929,7 @@ func TestMemorySetCreateRejectsAppAndSystemClassesWithoutApp(t *testing.T) {
 
 // ownerMemoryJSON is a user-owned (spec 047) memory: organizationId null, a
 // server-derived handle-rooted URN, personal class.
-const ownerMemoryJSON = `{"id":"m9","urn":"hrn:mem:holger:jens","name":"Jens","shortDescription":null,
+const ownerMemoryJSON = `{"id":"m9","urn":"ama:mem:holger:jens","name":"Jens","shortDescription":null,
 	"class":"personal","visibility":null,"organizationId":null,
 	"isEncrypted":false,"maxRevCount":10,"updatedAt":"2026-07-14T00:00:00Z"}`
 
@@ -1956,7 +1956,7 @@ func TestMemorySetCreateOwnerMe(t *testing.T) {
 	}
 	// The server derives the handle-rooted URN; the CLI echoes it verbatim
 	// (never constructs/prefixes it — the #278 double-prefix footgun).
-	if s := out.String(); !strings.Contains(s, "hrn:mem:holger:jens") || !strings.Contains(s, "class: personal") {
+	if s := out.String(); !strings.Contains(s, "ama:mem:holger:jens") || !strings.Contains(s, "class: personal") {
 		t.Errorf("owner-me output must echo the server URN + class, got:\n%s", s)
 	}
 }
@@ -2076,7 +2076,7 @@ func TestMemoryAttach(t *testing.T) {
 
 	var vars map[string]any
 	_ = json.Unmarshal(captured["AttachMemoryToApp"], &vars)
-	if vars["memoryRef"] != "hrn:mem:acme.com:my-notes" || vars["appRef"] != "capp100000000000000000000" || vars["agentRef"] != "agent1" {
+	if vars["memoryRef"] != "ama:mem:acme.com:my-notes" || vars["appRef"] != "capp100000000000000000000" || vars["agentRef"] != "agent1" {
 		t.Errorf("unexpected attach refs: %v", vars)
 	}
 	var dto map[string]any
@@ -2099,7 +2099,7 @@ func TestMemoryAttachRequiresApp(t *testing.T) {
 }
 
 // A short memory ref (single- or double-colon org:slug) must normalize to the
-// canonical hrn:memory URN the server's memory(ref:) accepts, instead of failing
+// canonical ama:memory URN the server's memory(ref:) accepts, instead of failing
 // as "not found" (#108).
 func TestMemoryGetShortFormNormalizes(t *testing.T) {
 	for _, short := range []string{"acme.com:kb", "acme.com::kb"} {
@@ -2116,7 +2116,7 @@ func TestMemoryGetShortFormNormalizes(t *testing.T) {
 			Ref string `json:"ref"`
 		}
 		_ = json.Unmarshal(captured["GetMemoryDetail"], &vars)
-		if vars.Ref != "hrn:mem:acme.com:kb" {
+		if vars.Ref != "ama:mem:acme.com:kb" {
 			t.Errorf("memory get %q should send canonical ref, got %q", short, vars.Ref)
 		}
 	}
@@ -2381,7 +2381,7 @@ func TestMemoryClone(t *testing.T) {
 	// review). Note what this test does and does not prove: it pins the WIRE
 	// value and the DTO passthrough — the minting itself was verified live,
 	// not here, because a fake can only return what it is told to.
-	cloneJSON := `{"id":"m2","urn":"hrn:mem:acme.com:kb-fork","name":"kb-fork","shortDescription":null,
+	cloneJSON := `{"id":"m2","urn":"ama:mem:acme.com:kb-fork","name":"kb-fork","shortDescription":null,
 		"class":"knowledge","visibility":"ORGANIZATION","organizationId":"org1",
 		"isEncrypted":false,"updatedAt":"2026-06-12T00:00:00Z"}`
 	gql, captured := captureGraphQL(t, map[string]string{
@@ -2398,7 +2398,7 @@ func TestMemoryClone(t *testing.T) {
 	// The SOURCE ref passes through as typed (the server resolves every
 	// spelling); the TARGET is normalized to the canonical v2 URN
 	// (#372 follow-up).
-	if vars["ref"] != "acme.com::kb" || vars["targetUrn"] != "hrn:mem:acme.com:kb-fork" {
+	if vars["ref"] != "acme.com::kb" || vars["targetUrn"] != "ama:mem:acme.com:kb-fork" {
 		t.Errorf("unexpected clone vars: %v", vars)
 	}
 	var dto map[string]any
@@ -2407,7 +2407,7 @@ func TestMemoryClone(t *testing.T) {
 	}
 	// The DTO carries the server's urn through unchanged — the round trip a
 	// caller scripting `memory clone --json` actually observes.
-	if dto["urn"] != "hrn:mem:acme.com:kb-fork" {
+	if dto["urn"] != "ama:mem:acme.com:kb-fork" {
 		t.Errorf("unexpected output dto: %v", dto)
 	}
 }
@@ -2453,7 +2453,7 @@ func TestMemoryExtract(t *testing.T) {
 		t.Errorf("parentRef = %v, want n1", vars["parentRef"])
 	}
 	// Normalized to the canonical v2 URN, as on `memory clone`.
-	if vars["targetUrn"] != "hrn:mem:acme.com:auth-kb" {
+	if vars["targetUrn"] != "ama:mem:acme.com:auth-kb" {
 		t.Errorf("targetUrn = %v", vars["targetUrn"])
 	}
 	// move is omitted (not sent as null/false) so the server keeps its default.
@@ -2486,7 +2486,7 @@ func TestMemoryExtractMoveWithMemoryFlag(t *testing.T) {
 	}
 	var resolveVars map[string]any
 	_ = json.Unmarshal(captured["ResolveUrn"], &resolveVars)
-	if resolveVars["urn"] != "hrn:node:acme.com:kb:findings:auth" {
+	if resolveVars["urn"] != "ama:node:acme.com:kb:findings:auth" {
 		t.Errorf("ResolveUrn urn = %v", resolveVars["urn"])
 	}
 	var vars map[string]any
@@ -2694,7 +2694,7 @@ func TestAiConfigLs(t *testing.T) {
 	// --app and --agent map to the appRef/agentRef variables (ID or URN, verbatim).
 	var vars map[string]any
 	_ = json.Unmarshal(captured["ResolveAiServiceConfigsWithUrn"], &vars)
-	if vars["appRef"] != "hrn:app:acme.com:juno-app" || vars["agentRef"] != "acme.com:juno" {
+	if vars["appRef"] != "ama:app:acme.com:juno-app" || vars["agentRef"] != "acme.com:juno" {
 		t.Errorf("unexpected vars: %v", vars)
 	}
 }
@@ -2732,7 +2732,7 @@ func TestAiConfigLsJSONOmitsUnsetAgent(t *testing.T) {
 
 	var vars map[string]any
 	_ = json.Unmarshal(captured["ResolveAiServiceConfigsWithUrn"], &vars)
-	if vars["appRef"] != "hrn:app:acme.com:juno-app" {
+	if vars["appRef"] != "ama:app:acme.com:juno-app" {
 		t.Errorf("appRef should map from --app, got %v", vars["appRef"])
 	}
 	if v, present := vars["agentRef"]; present {
@@ -2904,7 +2904,7 @@ func TestNodeGetBareLocStillRejected(t *testing.T) {
 }
 
 // #372: `--target-urn` used to gate on strings.Contains(ref, "::"), a v1-ONLY
-// check that rejected the canonical hrn:mem:<root>:<slug> the server itself
+// check that rejected the canonical ama:mem:<root>:<slug> the server itself
 // documents for targetUrn — so a caller held to fully-qualified refs
 // (hadron-portal#728) could not clone at all. Every spelling must now reach the
 // mutation, and the wire value stays the legacy "::" shape the server has
@@ -2914,7 +2914,7 @@ func TestMemoryCloneAcceptsEverySpellingOfTargetURN(t *testing.T) {
 		"class":"knowledge","visibility":"ORGANIZATION","organizationId":"org1",
 		"isEncrypted":false,"updatedAt":"2026-06-12T00:00:00Z"}`
 	for _, target := range []string{
-		"hrn:mem:acme.com:kb-fork", // canonical v2 — the form that used to be refused
+		"ama:mem:acme.com:kb-fork", // canonical v2 — the form that used to be refused
 		"acme.com:kb-fork",         // short single-colon
 		"acme.com::kb-fork",        // legacy
 	} {
@@ -2935,7 +2935,7 @@ func TestMemoryCloneAcceptsEverySpellingOfTargetURN(t *testing.T) {
 			}
 			var vars map[string]any
 			_ = json.Unmarshal(raw, &vars)
-			if vars["targetUrn"] != "hrn:mem:acme.com:kb-fork" {
+			if vars["targetUrn"] != "ama:mem:acme.com:kb-fork" {
 				t.Errorf("wire targetUrn = %v, want the canonical v2 URN", vars["targetUrn"])
 			}
 		})
@@ -2948,7 +2948,7 @@ func TestMemoryExtractAcceptsEverySpellingOfTargetURN(t *testing.T) {
 		"class":"knowledge","visibility":"ORGANIZATION","organizationId":"org1",
 		"isEncrypted":false,"updatedAt":"2026-06-12T00:00:00Z"}`
 	for _, target := range []string{
-		"hrn:mem:acme.com:auth-kb",
+		"ama:mem:acme.com:auth-kb",
 		"acme.com:auth-kb",
 		"acme.com::auth-kb",
 	} {
@@ -2970,7 +2970,7 @@ func TestMemoryExtractAcceptsEverySpellingOfTargetURN(t *testing.T) {
 			}
 			var vars map[string]any
 			_ = json.Unmarshal(raw, &vars)
-			if vars["targetUrn"] != "hrn:mem:acme.com:auth-kb" {
+			if vars["targetUrn"] != "ama:mem:acme.com:auth-kb" {
 				t.Errorf("wire targetUrn = %v, want the canonical v2 URN", vars["targetUrn"])
 			}
 		})

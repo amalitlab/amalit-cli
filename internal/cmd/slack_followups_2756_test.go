@@ -25,7 +25,7 @@ func TestSlackConnectTrimsOrgAndAppOnce(t *testing.T) {
 	bot := tokenFile(t, "bot", botTok)
 	app := tokenFile(t, "app", appTok)
 	for name, c := range map[string]struct{ org, app, wantOrg, wantApp string }{
-		"padded urn and slug form": {" acme.com ", " acme.com:assistant ", "acme.com", "hrn:app:acme.com:assistant"},
+		"padded urn and slug form": {" acme.com ", " acme.com:assistant ", "acme.com", "ama:app:acme.com:assistant"},
 		"padded ids":               {" o1 ", " " + appID + " ", "o1", appID},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -61,7 +61,7 @@ func TestSlackConnectAcceptsTheShortAppForm(t *testing.T) {
 	}
 	var vars map[string]any
 	decodeSlackVars(t, ops["CreateSlackConnection"], &vars)
-	if vars["appRef"] != "hrn:app:acme.com:assistant" {
+	if vars["appRef"] != "ama:app:acme.com:assistant" {
 		t.Fatalf("the short form canonicalizes to the URN: %v", vars)
 	}
 }

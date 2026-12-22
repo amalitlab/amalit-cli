@@ -153,7 +153,7 @@ before deciding what to do next.`,
 			if workerRef == "" {
 				return exitcode.Newf(exitcode.Usage, "worker reference is empty")
 			}
-			agentShape := cmdutil.IsEntityID(agent) || strings.HasPrefix(agent, "hrn:agent:") || strings.HasPrefix(agent, "urn:agent:")
+			agentShape := cmdutil.IsEntityID(agent) || cmdutil.HasURNType(agent, "agent")
 			if !agentShape {
 				return exitcode.Newf(exitcode.Usage, "--agent requires an agent id or full agent URN, not a name")
 			}
@@ -166,7 +166,7 @@ before deciding what to do next.`,
 			}
 			// Direct refs identify their own App; ambient context must never be
 			// presented as their destination. No network read precedes confirmation.
-			direct := cmdutil.IsEntityID(workerRef) || strings.HasPrefix(strings.ToLower(workerRef), "hrn:worker:") || strings.HasPrefix(strings.ToLower(workerRef), "urn:worker:")
+			direct := cmdutil.IsEntityID(workerRef) || cmdutil.HasURNType(workerRef, "worker")
 			source := "from the worker record"
 			location := "in the worker's own App"
 			if !direct {

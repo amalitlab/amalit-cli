@@ -11,8 +11,8 @@ import (
 // The refs the c1Commands compile, named once so the assertions below read
 // them by name, not by argument position (cli#2239 P3-3).
 const (
-	c1AgentRef = "hrn:agent:acme.com:support-bot"
-	c1AppRef   = "hrn:app:acme.com:eng-team"
+	c1AgentRef = "ama:agent:acme.com:support-bot"
+	c1AppRef   = "ama:app:acme.com:eng-team"
 )
 
 var c1Commands = []struct {

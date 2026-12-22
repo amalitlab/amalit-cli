@@ -64,7 +64,7 @@ func TestDriveCreateDoc275Success(t *testing.T) {
 		for _, asJSON := range []bool{false, true} {
 			t.Run("options="+strconv.FormatBool(opts)+"/json="+strconv.FormatBool(asJSON), func(t *testing.T) {
 				srv, n := createDocServer275(t, func(w http.ResponseWriter, _ *http.Request, vars map[string]any) {
-					want := map[string]any{"nodeRef": "hrn:node:example.com:kb:notes", "connectionRef": "c"}
+					want := map[string]any{"nodeRef": "ama:node:example.com:kb:notes", "connectionRef": "c"}
 					if opts {
 						want["folderId"], want["title"] = "folder", " My title "
 					}
@@ -77,7 +77,7 @@ func TestDriveCreateDoc275Success(t *testing.T) {
 				})
 				f, out := testFactory(t)
 				r := NewRootCmd(f)
-				args := []string{"drive", "create-doc", "hrn:node:example.com:kb:notes", "--connection", "c", "--yes", "--server", srv.URL}
+				args := []string{"drive", "create-doc", "ama:node:example.com:kb:notes", "--connection", "c", "--yes", "--server", srv.URL}
 				if opts {
 					args = append(args, "--folder", "folder", "--title", " My title ")
 				}
@@ -259,7 +259,7 @@ func TestDriveCreateDoc275UnlockIsHeaderOnly(t *testing.T) {
 			t.Error("missing or malformed memory key header")
 			return
 		}
-		if len(keys) != 1 || keys[0]["memory"] != "hrn:mem:example.com:kb" || keys[0]["passphrase"] != secret {
+		if len(keys) != 1 || keys[0]["memory"] != "ama:mem:example.com:kb" || keys[0]["passphrase"] != secret {
 			t.Error("unexpected invocation key")
 		}
 		if len(vars) != 2 {
@@ -272,7 +272,7 @@ func TestDriveCreateDoc275UnlockIsHeaderOnly(t *testing.T) {
 	f.IOStreams.ErrOut = &stderr
 	r := NewRootCmd(f)
 	r.SetArgs([]string{"drive", "create-doc", "node", "--connection", "c", "--yes", "--server", srv.URL,
-		"--unlock", "hrn:mem:example.com:kb", "--unlock-passphrase-file", passFile1234(t, secret, 0o600)})
+		"--unlock", "ama:mem:example.com:kb", "--unlock-passphrase-file", passFile1234(t, secret, 0o600)})
 	if err := r.Execute(); err != nil {
 		t.Fatal(err)
 	}
@@ -339,7 +339,7 @@ func TestDriveCreateDoc275Non200RefusalPreservesMessage(t *testing.T) {
 	}
 }
 func TestDriveCreateDoc275ReferenceForms(t *testing.T) {
-	for _, tc := range []struct{ in, want string }{{"  hrn:node:example.com:kb:notes ", "hrn:node:example.com:kb:notes"}, {"example.com::kb::notes", "hrn:node:example.com::kb::notes"}} {
+	for _, tc := range []struct{ in, want string }{{"  ama:node:example.com:kb:notes ", "ama:node:example.com:kb:notes"}, {"example.com::kb::notes", "ama:node:example.com::kb::notes"}} {
 		t.Run(tc.in, func(t *testing.T) {
 			srv, _ := createDocServer275(t, func(w http.ResponseWriter, _ *http.Request, v map[string]any) {
 				if v["nodeRef"] != tc.want {

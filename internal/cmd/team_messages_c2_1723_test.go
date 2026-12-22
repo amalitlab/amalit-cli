@@ -59,7 +59,7 @@ func TestMessagesC2CastURN(t *testing.T) {
 		t.Fatalf("new lookup: %v", ops)
 	}
 	wantText := "✓ cast Iris (backend-engineer) — worker wkr1\n" +
-		"  urn: hrn:worker:acme.com:eng-team:iris\n" +
+		"  urn: ama:worker:acme.com:eng-team:iris\n" +
 		"reporting choice withheld from this caller\n\nYou are Iris.\n"
 	if out != wantText {
 		t.Fatalf("cast line order/text: got %q want %q", out, wantText)
@@ -79,7 +79,7 @@ func TestMessagesC2CastURN(t *testing.T) {
 	if err := json.Unmarshal([]byte(raw), &fields); err != nil {
 		t.Fatal(err)
 	}
-	if fields["urn"] != "hrn:worker:acme.com:eng-team:iris" {
+	if fields["urn"] != "ama:worker:acme.com:eng-team:iris" {
 		t.Fatal(fields["urn"])
 	}
 	// Nil and empty server URNs must not be invented from the App/name.
@@ -105,14 +105,14 @@ func TestMessagesC2CastHostileURN(t *testing.T) {
 	if err := json.Unmarshal([]byte(irisWorkerJSON), &fixture); err != nil {
 		t.Fatal(err)
 	}
-	const hostile = "hrn:worker:server.example:team:iris\x1b]52;c;payload\a\nFORGED-LINE\r"
+	const hostile = "ama:worker:server.example:team:iris\x1b]52;c;payload\a\nFORGED-LINE\r"
 	fixture["urn"] = hostile
 	data, err := json.Marshal(fixture)
 	if err != nil {
 		t.Fatal(err)
 	}
 	out, ops := runMessagesC2Cast(t, string(data), false)
-	if len(ops) != 1 || strings.ContainsAny(out, "\x1b\a\r") || strings.Contains(out, "\nFORGED-LINE") || !strings.Contains(out, "\n  urn: hrn:worker:server.example:team:iris") {
+	if len(ops) != 1 || strings.ContainsAny(out, "\x1b\a\r") || strings.Contains(out, "\nFORGED-LINE") || !strings.Contains(out, "\n  urn: ama:worker:server.example:team:iris") {
 		t.Fatalf("unsafe or absent URN: %q %v", out, ops)
 	}
 	raw, ops := runMessagesC2Cast(t, string(data), true)
@@ -172,7 +172,7 @@ func assertMessageLines1762(t *testing.T, out string, want []string) {
 }
 
 func TestCastBlankRenderedURN1762(t *testing.T) {
-	for _, raw := range []string{"   ", "\t\r\n\x1b\u202e", "\u00a0\u200b\u2028", " hrn:worker:acme.com:eng-team:iris "} {
+	for _, raw := range []string{"   ", "\t\r\n\x1b\u202e", "\u00a0\u200b\u2028", " ama:worker:acme.com:eng-team:iris "} {
 		t.Run(raw, func(t *testing.T) {
 			var fixture map[string]any
 			if err := json.Unmarshal([]byte(irisWorkerJSON), &fixture); err != nil {
@@ -185,7 +185,7 @@ func TestCastBlankRenderedURN1762(t *testing.T) {
 			}
 			out, ops := runMessagesC2Cast(t, string(data), false)
 			want := "✓ cast Iris (backend-engineer) — worker wkr1\n"
-			if strings.HasPrefix(raw, " hrn:") {
+			if strings.HasPrefix(raw, " ama:") {
 				want += "  urn: " + raw + "\n"
 			}
 			want += "reporting choice withheld from this caller\n\nYou are Iris.\n"

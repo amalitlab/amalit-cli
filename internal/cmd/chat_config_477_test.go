@@ -114,7 +114,7 @@ func findInput(ins []chatConfigInput, key, source string) *chatConfigInput {
 
 func TestChatConfigShowReportsConfigNodeAndItsSource(t *testing.T) {
 	dir := chatConfigDir(t, `{"appKey":"`+chatConfigSecret+`","handle":"iris","unrelated":{"token":"raw-unrelated"},
-		"chat":{"node":"hrn:node:acme.com:tc:chats:api:messages","identity":"Claude Opus 5","role":"Backend Engineer","pollIntervalMs":10000}}`)
+		"chat":{"node":"ama:node:acme.com:tc:chats:api:messages","identity":"Claude Opus 5","role":"Backend Engineer","pollIntervalMs":10000}}`)
 
 	// An unreachable server: show is offline by contract.
 	out, err := runChat(t, "chat", "config", "show", "--json", "--server", "http://127.0.0.1:1")
@@ -130,7 +130,7 @@ func TestChatConfigShowReportsConfigNodeAndItsSource(t *testing.T) {
 		t.Errorf("config = %+v, want loaded %s", dto.Config, wantPath)
 	}
 	if dto.Resolved == nil || dto.Resolved.Form != "node" ||
-		dto.Resolved.Memory != "hrn:mem:acme.com:tc" || dto.Resolved.MessagesLoc != "chats:api:messages" {
+		dto.Resolved.Memory != "ama:mem:acme.com:tc" || dto.Resolved.MessagesLoc != "chats:api:messages" {
 		t.Fatalf("resolved = %+v", dto.Resolved)
 	}
 	in := findInput(dto.Inputs, "node", "config")
@@ -156,7 +156,7 @@ func TestChatConfigShowReportsConfigNodeAndItsSource(t *testing.T) {
 }
 
 func TestChatConfigShowHumanNeverPrintsTheAppKey(t *testing.T) {
-	chatConfigDir(t, `{"appKey":"`+chatConfigSecret+`","handle":"iris","chat":{"node":"hrn:node:acme.com:tc:chats:api:messages"}}`)
+	chatConfigDir(t, `{"appKey":"`+chatConfigSecret+`","handle":"iris","chat":{"node":"ama:node:acme.com:tc:chats:api:messages"}}`)
 	out, err := runChat(t, "chat", "config", "show", "--server", "http://127.0.0.1:1")
 	if err != nil {
 		t.Fatalf("show: %v", err)
@@ -164,7 +164,7 @@ func TestChatConfigShowHumanNeverPrintsTheAppKey(t *testing.T) {
 	if strings.Contains(out, chatConfigSecret) || strings.Contains(out, "appKey") {
 		t.Errorf("human show printed the appKey: %s", out)
 	}
-	for _, want := range []string{"hrn:mem:acme.com:tc", "chats:api:messages", "chat.node", "handle", "no effect"} {
+	for _, want := range []string{"ama:mem:acme.com:tc", "chats:api:messages", "chat.node", "handle", "no effect"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("human show missing %q:\n%s", want, out)
 		}
@@ -174,17 +174,17 @@ func TestChatConfigShowHumanNeverPrintsTheAppKey(t *testing.T) {
 // Precedence is resolveCoords' own: flag > env > config, and the node form
 // (from any source) beats the two-field form.
 func TestChatConfigShowPrecedence(t *testing.T) {
-	chatConfigDir(t, `{"chat":{"node":"hrn:node:acme.com:cfg:chats:x:messages","memory":"hrn:mem:acme.com:cfgmem","messagesLoc":"cfg:messages"}}`)
+	chatConfigDir(t, `{"chat":{"node":"ama:node:acme.com:cfg:chats:x:messages","memory":"ama:mem:acme.com:cfgmem","messagesLoc":"cfg:messages"}}`)
 
 	t.Run("env node beats config node", func(t *testing.T) {
-		t.Setenv("AMALIT_CHAT_NODE", "hrn:node:acme.com:env:chats:y:messages")
+		t.Setenv("AMALIT_CHAT_NODE", "ama:node:acme.com:env:chats:y:messages")
 		out, err := runChat(t, "chat", "config", "show", "--json", "--server", "http://127.0.0.1:1")
 		if err != nil {
 			t.Fatal(err)
 		}
 		var dto chatConfigShow
 		_ = json.Unmarshal([]byte(out), &dto)
-		if dto.Resolved == nil || dto.Resolved.Memory != "hrn:mem:acme.com:env" {
+		if dto.Resolved == nil || dto.Resolved.Memory != "ama:mem:acme.com:env" {
 			t.Fatalf("resolved = %+v", dto.Resolved)
 		}
 		if in := findInput(dto.Inputs, "node", "env"); in == nil || !in.Used || in.Name != "AMALIT_CHAT_NODE" {
@@ -196,14 +196,14 @@ func TestChatConfigShowPrecedence(t *testing.T) {
 	})
 
 	t.Run("flag node beats env node", func(t *testing.T) {
-		t.Setenv("AMALIT_CHAT_NODE", "hrn:node:acme.com:env:chats:y:messages")
-		out, err := runChat(t, "chat", "config", "show", "--node", "hrn:node:acme.com:flag:chats:z:messages", "--json", "--server", "http://127.0.0.1:1")
+		t.Setenv("AMALIT_CHAT_NODE", "ama:node:acme.com:env:chats:y:messages")
+		out, err := runChat(t, "chat", "config", "show", "--node", "ama:node:acme.com:flag:chats:z:messages", "--json", "--server", "http://127.0.0.1:1")
 		if err != nil {
 			t.Fatal(err)
 		}
 		var dto chatConfigShow
 		_ = json.Unmarshal([]byte(out), &dto)
-		if dto.Resolved == nil || dto.Resolved.Memory != "hrn:mem:acme.com:flag" || dto.Resolved.MessagesLoc != "chats:z:messages" {
+		if dto.Resolved == nil || dto.Resolved.Memory != "ama:mem:acme.com:flag" || dto.Resolved.MessagesLoc != "chats:z:messages" {
 			t.Fatalf("resolved = %+v", dto.Resolved)
 		}
 		if in := findInput(dto.Inputs, "node", "flag"); in == nil || !in.Used || in.Name != "--node" {
@@ -212,7 +212,7 @@ func TestChatConfigShowPrecedence(t *testing.T) {
 	})
 
 	t.Run("config node beats a two-field env pair", func(t *testing.T) {
-		t.Setenv("AMALIT_CHAT_MEMORY", "hrn:mem:acme.com:envmem")
+		t.Setenv("AMALIT_CHAT_MEMORY", "ama:mem:acme.com:envmem")
 		t.Setenv("AMALIT_CHAT_MESSAGES_LOC", "env:messages")
 		out, err := runChat(t, "chat", "config", "show", "--json", "--server", "http://127.0.0.1:1")
 		if err != nil {
@@ -220,7 +220,7 @@ func TestChatConfigShowPrecedence(t *testing.T) {
 		}
 		var dto chatConfigShow
 		_ = json.Unmarshal([]byte(out), &dto)
-		if dto.Resolved == nil || dto.Resolved.Form != "node" || dto.Resolved.Memory != "hrn:mem:acme.com:cfg" {
+		if dto.Resolved == nil || dto.Resolved.Form != "node" || dto.Resolved.Memory != "ama:mem:acme.com:cfg" {
 			t.Fatalf("resolved = %+v", dto.Resolved)
 		}
 		for _, in := range dto.Inputs {
@@ -233,7 +233,7 @@ func TestChatConfigShowPrecedence(t *testing.T) {
 
 func TestChatConfigShowTwoFieldFormMixesSources(t *testing.T) {
 	chatConfigDir(t, `{"chat":{"messagesLoc":"chats:api:messages:"}}`)
-	out, err := runChat(t, "chat", "config", "show", "-m", "hrn:mem:acme.com:tc", "--json", "--server", "http://127.0.0.1:1")
+	out, err := runChat(t, "chat", "config", "show", "-m", "ama:mem:acme.com:tc", "--json", "--server", "http://127.0.0.1:1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -241,7 +241,7 @@ func TestChatConfigShowTwoFieldFormMixesSources(t *testing.T) {
 	_ = json.Unmarshal([]byte(out), &dto)
 	// The trailing colon is normalized off exactly as resolveCoords does.
 	if dto.Resolved == nil || dto.Resolved.Form != "memory+messagesLoc" ||
-		dto.Resolved.Memory != "hrn:mem:acme.com:tc" || dto.Resolved.MessagesLoc != "chats:api:messages" {
+		dto.Resolved.Memory != "ama:mem:acme.com:tc" || dto.Resolved.MessagesLoc != "chats:api:messages" {
 		t.Fatalf("resolved = %+v", dto.Resolved)
 	}
 	if in := findInput(dto.Inputs, "memory", "flag"); in == nil || !in.Used || in.Name != "--memory" {
@@ -291,12 +291,12 @@ func TestChatConfigShowMalformedFile(t *testing.T) {
 }
 
 const doctorChannelJSON = `{"id":"0123456789abcdef0123456789abcdef","name":"api","description":null,"kind":"CHAT",
-	"loc":"chats:api","chatRootUrn":"hrn:node:acme.com:tc:chats:api","chatRootNodeId":"n1","memoryId":"m1",
+	"loc":"chats:api","chatRootUrn":"ama:node:acme.com:tc:chats:api","chatRootNodeId":"n1","memoryId":"m1",
 	"lastSeq":7,"lastMessageAt":"2020-01-01T00:00:00Z","createdAt":"2020-01-01T00:00:00Z","updatedAt":null,
-	"memory":{"id":"m1","urn":"hrn:mem:acme.com:tc","name":"tc"}}`
+	"memory":{"id":"m1","urn":"ama:mem:acme.com:tc","name":"tc"}}`
 
 func TestChatDoctorReadableChannelIsReadOnly(t *testing.T) {
-	chatConfigDir(t, `{"appKey":"`+chatConfigSecret+`","chat":{"node":"hrn:node:acme.com:tc:chats:api:messages"}}`)
+	chatConfigDir(t, `{"appKey":"`+chatConfigSecret+`","chat":{"node":"ama:node:acme.com:tc:chats:api:messages"}}`)
 	gql, captured := captureGraphQL(t, map[string]string{
 		"GetChannel": `{"data":{"channel":` + doctorChannelJSON + `}}`,
 	})
@@ -310,7 +310,7 @@ func TestChatDoctorReadableChannelIsReadOnly(t *testing.T) {
 	}
 	var vars map[string]any
 	_ = json.Unmarshal(captured["GetChannel"], &vars)
-	if vars["ref"] != "hrn:node:acme.com:tc:chats:api" {
+	if vars["ref"] != "ama:node:acme.com:tc:chats:api" {
 		t.Errorf("GetChannel ref = %v, want the chat ROOT", vars["ref"])
 	}
 	if !dto.OK || dto.Channel.Status != "readable" || dto.Channel.ID == nil || dto.Channel.ChatRootUrn == nil {
@@ -337,7 +337,7 @@ func TestChatDoctorReadableChannelIsReadOnly(t *testing.T) {
 }
 
 func TestChatDoctorUnavailableChannelExitsNotFound(t *testing.T) {
-	chatConfigDir(t, `{"chat":{"node":"hrn:node:acme.com:tc:chats:api:messages"}}`)
+	chatConfigDir(t, `{"chat":{"node":"ama:node:acme.com:tc:chats:api:messages"}}`)
 	gql, captured := captureGraphQL(t, map[string]string{
 		"GetChannel": `{"data":{"channel":null}}`,
 	})
@@ -361,7 +361,7 @@ func TestChatDoctorUnavailableChannelExitsNotFound(t *testing.T) {
 // early return — the report still prints, with the channel marked "error",
 // and the server's mapped code is the exit only when it is the first failure.
 func TestChatDoctorRefusedReadKeepsTheServersCode(t *testing.T) {
-	chatConfigDir(t, `{"chat":{"node":"hrn:node:acme.com:tc:chats:api:messages"}}`)
+	chatConfigDir(t, `{"chat":{"node":"ama:node:acme.com:tc:chats:api:messages"}}`)
 	gql, _ := captureGraphQL(t, map[string]string{
 		"GetChannel": `{"errors":[{"message":"not allowed","extensions":{"code":"FORBIDDEN"}}],"data":null}`,
 	})
@@ -384,7 +384,7 @@ func TestChatDoctorEarlierConfigFailureOutranksARefusedRead(t *testing.T) {
 	gql, _ := captureGraphQL(t, map[string]string{
 		"GetChannel": `{"errors":[{"message":"not allowed","extensions":{"code":"FORBIDDEN"}}],"data":null}`,
 	})
-	out, err := runChat(t, "chat", "doctor", "--node", "hrn:node:acme.com:tc:chats:api:messages", "--json", "--server", gql.URL)
+	out, err := runChat(t, "chat", "doctor", "--node", "ama:node:acme.com:tc:chats:api:messages", "--json", "--server", gql.URL)
 	if code := exitCodeFor(err); code != exitcode.Usage {
 		t.Fatalf("exit = %d (%v), want Usage (the config check fails first)", code, err)
 	}
@@ -419,7 +419,7 @@ func TestChatDoctorMalformedConfigFailsEvenWhenFlagsResolve(t *testing.T) {
 	gql, _ := captureGraphQL(t, map[string]string{
 		"GetChannel": `{"data":{"channel":` + doctorChannelJSON + `}}`,
 	})
-	out, err := runChat(t, "chat", "doctor", "--node", "hrn:node:acme.com:tc:chats:api:messages", "--json", "--server", gql.URL)
+	out, err := runChat(t, "chat", "doctor", "--node", "ama:node:acme.com:tc:chats:api:messages", "--json", "--server", gql.URL)
 	if code := exitCodeFor(err); code != exitcode.Usage {
 		t.Fatalf("exit = %d (%v), want Usage", code, err)
 	}
@@ -436,7 +436,7 @@ func TestChatConfigUnreadableNearerFileIsSkippedAndReported(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("root reads a 0o000 file")
 	}
-	dir := chatConfigDir(t, `{"chat":{"node":"hrn:node:acme.com:tc:chats:api:messages"}}`)
+	dir := chatConfigDir(t, `{"chat":{"node":"ama:node:acme.com:tc:chats:api:messages"}}`)
 	near := filepath.Join(dir, "a", ".hadron", "config.json")
 	if err := os.MkdirAll(filepath.Dir(near), 0o755); err != nil {
 		t.Fatal(err)

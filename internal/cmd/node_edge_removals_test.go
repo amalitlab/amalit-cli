@@ -18,7 +18,7 @@ import (
 // the table, never a blank that reads as missing data.
 
 const (
-	edgeRemovalsRef = "hrn:node:acme.com:kb:src"
+	edgeRemovalsRef = "ama:node:acme.com:kb:src"
 
 	edgeRemovalFull = `{"id":"rem1","createdAt":"2026-10-20T12:00:00Z",` +
 		`"edgeLoc":"src:depends-on:tgt","edgeName":"depends_on",` +
@@ -310,7 +310,7 @@ func TestNodeEdgeRemovalsBareLocWithMemoryReachesQueryResolved(t *testing.T) {
 	if err := json.Unmarshal(captured["ResolveUrn"], &resolve); err != nil {
 		t.Fatalf("ResolveUrn variables: %v", err)
 	}
-	if resolve.URN != "hrn:node:acme.com:kb:start-here" {
+	if resolve.URN != "ama:node:acme.com:kb:start-here" {
 		t.Errorf("ResolveUrn urn = %q, want the loc composed onto the memory", resolve.URN)
 	}
 	var vars struct {
@@ -330,7 +330,7 @@ func TestNodeEdgeRemovalsNodeIDReachesQueryVerbatim(t *testing.T) {
 	const id = "0123456789abcdef0123456789abcdef"
 	for name, args := range map[string][]string{
 		"id":         {id},
-		"id with -m": {id, "-m", "hrn:mem:acme.com:kb"},
+		"id with -m": {id, "-m", "ama:mem:acme.com:kb"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			gql, captured := captureGraphQL(t, map[string]string{

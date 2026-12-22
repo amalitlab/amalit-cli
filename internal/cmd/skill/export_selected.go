@@ -87,7 +87,7 @@ func selectedExportPlan(ctx context.Context, client graphql.Client, nodes []stri
 		if e == nil || selectedIDs[e.NodeId] {
 			continue
 		}
-		if !selectedURNs[e.Urn] {
+		if !selectedURNs[urnlib.NormalizeScheme(e.Urn)] {
 			return nil, nil, errors.New("selectedSkillFilePlan returned an unselected entry; nothing was written for this host")
 		}
 	}
@@ -106,7 +106,7 @@ func nodeIdentityKey(ref string) (string, error) {
 	// selector, including a compound app-memory address, must match that
 	// emitted form without guessing where its memory/loc boundary sits.
 	mem := strings.TrimPrefix(strings.ReplaceAll(parts.MemoryURN, "::", ":"), "@")
-	return "hrn:node:" + mem + ":" + parts.Loc, nil
+	return urnlib.CanonicalScheme + ":node:" + mem + ":" + parts.Loc, nil
 }
 
 func adaptSelectedPlan(p *selectedPlan) *gen.SkillExportPlanSkillPlan {

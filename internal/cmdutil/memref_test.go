@@ -4,12 +4,12 @@ import "testing"
 
 func TestCanonicalMemoryRef(t *testing.T) {
 	cases := map[string]string{
-		"acme.com:kb":             "hrn:mem:acme.com:kb",  // single colon → canonical v2
-		"acme.com::kb":            "hrn:mem:acme.com:kb",  // legacy double colon → canonical v2
-		"  acme.com:kb  ":         "hrn:mem:acme.com:kb",  // trimmed
-		"hrn:memory:acme.com::kb": "hrn:mem:acme.com:kb",  // v1 URN → canonical v2
-		"urn:memory:acme.com::kb": "hrn:mem:acme.com:kb",  // legacy prefix normalizes
-		"hrn:mem:acme.com:kb":     "hrn:mem:acme.com:kb",  // already canonical v2
+		"acme.com:kb":             "ama:mem:acme.com:kb",  // single colon → canonical v2
+		"acme.com::kb":            "ama:mem:acme.com:kb",  // legacy double colon → canonical v2
+		"  acme.com:kb  ":         "ama:mem:acme.com:kb",  // trimmed
+		"ama:memory:acme.com::kb": "ama:mem:acme.com:kb",  // v1 URN → canonical v2
+		"urn:memory:acme.com::kb": "ama:mem:acme.com:kb",  // legacy prefix normalizes
+		"ama:mem:acme.com:kb":     "ama:mem:acme.com:kb",  // already canonical v2
 		"019f01ebcafef00dcafe":    "019f01ebcafef00dcafe", // raw id (no colon)
 		"":                        "",
 		// A node-URN-shaped ref (3+ parts) is NOT a memory ref — leave it alone.
@@ -28,10 +28,10 @@ func TestNodeURN(t *testing.T) {
 	cases := []struct {
 		memory, loc, want string
 	}{
-		{"acme.com:kb", "findings:x", "hrn:node:acme.com:kb:findings:x"},  // single-colon memory
-		{"acme.com::kb", "findings:x", "hrn:node:acme.com:kb:findings:x"}, // legacy double-colon memory
-		{"hrn:memory:acme.com::kb", "x", "hrn:node:acme.com:kb:x"},        // v1 prefixed memory
-		{"hrn:mem:acme.com:kb", "x", "hrn:node:acme.com:kb:x"},            // v2 prefixed memory
+		{"acme.com:kb", "findings:x", "ama:node:acme.com:kb:findings:x"},  // single-colon memory
+		{"acme.com::kb", "findings:x", "ama:node:acme.com:kb:findings:x"}, // legacy double-colon memory
+		{"ama:memory:acme.com::kb", "x", "ama:node:acme.com:kb:x"},        // v1 prefixed memory
+		{"ama:mem:acme.com:kb", "x", "ama:node:acme.com:kb:x"},            // v2 prefixed memory
 		{"rawmemid", "x", ""},      // raw id → can't compose
 		{"acme.com::kb", "", ""},   // empty loc → guarded
 		{"foo::bar::baz", "x", ""}, // malformed multi-part → rejected
@@ -51,13 +51,13 @@ func TestMemoryParts(t *testing.T) {
 	cases := map[string]parts{
 		"acme.com:kb":             {"acme.com", "kb", true},
 		"acme.com::kb":            {"acme.com", "kb", true}, // legacy "::" collapses
-		"hrn:memory:acme.com::kb": {"acme.com", "kb", true},
+		"ama:memory:acme.com::kb": {"acme.com", "kb", true},
 		"urn:memory:acme.com:kb":  {"acme.com", "kb", true},
-		"hrn:mem:acme.com:kb":     {"acme.com", "kb", true}, // canonical v2
+		"ama:mem:acme.com:kb":     {"acme.com", "kb", true}, // canonical v2
 		"rawid":                   {"", "", false},          // no separator
 		"acme.com:kb:findings":    {"", "", false},          // 3 atoms → not a memory pair
 		"acme.com:::kb":           {"", "", false},          // malformed separator
-		"hrn:node:acme.com:kb:x":  {"", "", false},          // a non-memory URN
+		"ama:node:acme.com:kb:x":  {"", "", false},          // a non-memory URN
 		"":                        {"", "", false},
 	}
 	for in, want := range cases {

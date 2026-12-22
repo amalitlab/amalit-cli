@@ -300,7 +300,7 @@ func qualifiedRef(value, kind string) (string, error) {
 	if kind == "worker" {
 		listing = "amalit team worker list"
 	}
-	return "", exitcode.Newf(exitcode.Usage, "pass a %s id or fully-qualified hrn:%s: URN (names are not addresses); %s shows the refs", kind, kind, listing)
+	return "", exitcode.Newf(exitcode.Usage, "pass a %s id or fully-qualified ama:%s: URN (names are not addresses); %s shows the refs", kind, kind, listing)
 }
 
 func subscribers(ctx context.Context, client graphql.Client, ref string) ([]subscriptionDTO, error) {

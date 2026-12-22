@@ -6,6 +6,7 @@
 package access
 
 import (
+	urnlib "github.com/amalitlab/urn-lib-go"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -40,7 +41,7 @@ func normalizeResourceRef(ref string) (string, error) {
 	if r == "" {
 		return "", exitcode.Newf(exitcode.Usage, "empty resource reference")
 	}
-	if strings.HasPrefix(r, "hrn:") || strings.HasPrefix(r, "urn:") {
+	if urnlib.HasSchemePrefix(r) {
 		return r, nil
 	}
 	if strings.Contains(r, ":") {

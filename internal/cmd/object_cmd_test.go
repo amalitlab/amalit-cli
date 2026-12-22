@@ -104,8 +104,8 @@ func TestObjectGet(t *testing.T) {
 		Ref string `json:"ref"`
 	}
 	_ = json.Unmarshal(captured["GetObject"], &vars)
-	// A node URN is canonicalized (hrn:node:) and passed through — no resolveUrn.
-	if vars.Ref != "hrn:node:acme.com::market::competitor:letta" {
+	// A node URN is canonicalized (ama:node:) and passed through — no resolveUrn.
+	if vars.Ref != "ama:node:acme.com::market::competitor:letta" {
 		t.Errorf("ref should be canonicalized, got %q", vars.Ref)
 	}
 	if !strings.Contains(out.String(), "series-a") {

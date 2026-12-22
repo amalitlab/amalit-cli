@@ -15,7 +15,7 @@ import (
 const servedJSON = `{"data":{"agentServedBootPrompt":{"decision":{"compiledContentHash":"h1","compiledNodeId":"n1","pointerLevel":"AGENT","provenanceRevSeq":2,"servedRevSeq":3},"text":"  You are Bot.\n\ttrailing  \n"}}}`
 
 func TestAgentBootPromptSendsOnlyWhatWasAsked(t *testing.T) {
-	calls, out, err := runAgentSub(t, map[string]string{"AgentServedBootPrompt": servedJSON}, "boot-prompt", "hrn:agent:acme.com:bot")
+	calls, out, err := runAgentSub(t, map[string]string{"AgentServedBootPrompt": servedJSON}, "boot-prompt", "ama:agent:acme.com:bot")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -23,7 +23,7 @@ func TestAgentBootPromptSendsOnlyWhatWasAsked(t *testing.T) {
 		t.Fatalf("ops=%v", calls.ops)
 	}
 	v := calls.vars["AgentServedBootPrompt"]
-	if v["agentRef"] != "hrn:agent:acme.com:bot" {
+	if v["agentRef"] != "ama:agent:acme.com:bot" {
 		t.Fatalf("vars=%v", v)
 	}
 	// genqlient sends an unset optional as null, which the server reads as absent.
@@ -40,12 +40,12 @@ func TestAgentBootPromptSendsOnlyWhatWasAsked(t *testing.T) {
 
 func TestAgentBootPromptForwardsAppAndModel(t *testing.T) {
 	calls, _, err := runAgentSub(t, map[string]string{"AgentServedBootPrompt": servedJSON},
-		"boot-prompt", "agt1", "--app", "hrn:app:acme.com:team", "--model", "claude-opus-5-5")
+		"boot-prompt", "agt1", "--app", "ama:app:acme.com:team", "--model", "claude-opus-5-5")
 	if err != nil {
 		t.Fatal(err)
 	}
 	v := calls.vars["AgentServedBootPrompt"]
-	if v["appRef"] != "hrn:app:acme.com:team" || v["llmModel"] != "claude-opus-5-5" {
+	if v["appRef"] != "ama:app:acme.com:team" || v["llmModel"] != "claude-opus-5-5" {
 		t.Fatalf("vars=%v", v)
 	}
 }

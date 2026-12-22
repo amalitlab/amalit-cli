@@ -19,7 +19,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-const batchApp = "hrn:app:acme.com:eng-team"
+const batchApp = "ama:app:acme.com:eng-team"
 
 type batchWorker struct {
 	id, name     string
@@ -117,7 +117,7 @@ func newBatchFake(t *testing.T, workers []batchWorker) (*httptest.Server, *batch
 				if wk.pointer != "" {
 					ptr = fmt.Sprintf("%q", wk.pointer)
 				}
-				items = append(items, fmt.Sprintf(`{"id":%q,"urn":"hrn:worker:acme.com:eng-team:%s","name":%q,"retiredAt":%s,"bootPromptRef":%s,"bootPromptTargetDeleted":%v}`,
+				items = append(items, fmt.Sprintf(`{"id":%q,"urn":"ama:worker:acme.com:eng-team:%s","name":%q,"retiredAt":%s,"bootPromptRef":%s,"bootPromptTargetDeleted":%v}`,
 					wk.id, strings.ToLower(wk.name), wk.name, retired, ptr, wk.deleted))
 			}
 			// Page like the server: the full total, the [offset, offset+limit) slice.
@@ -171,7 +171,7 @@ func newBatchFake(t *testing.T, workers []batchWorker) (*httptest.Server, *batch
 			case wk.compile == "ok" || wk.compile == "":
 				ref := wk.pointer
 				if ref == "" {
-					ref = "hrn:node:acme.com:eng-team-install:boot:workers:" + wk.id + ":compiled"
+					ref = "ama:node:acme.com:eng-team-install:boot:workers:" + wk.id + ":compiled"
 				}
 				fmt.Fprintf(w, `{"data":{"compileWorkerBootPrompt":{"node":{"urn":%q},"revNo":%d,"contentHash":"h-%s","pointerSet":true,"approvalIssued":false}}}`, ref, wk.revision+1, wk.id)
 			default:
@@ -210,7 +210,7 @@ func newBatchFake(t *testing.T, workers []batchWorker) (*httptest.Server, *batch
 }
 
 func cptr(id string) string {
-	return "hrn:node:acme.com:eng-team-install:boot:workers:" + id + ":compiled"
+	return "ama:node:acme.com:eng-team-install:boot:workers:" + id + ":compiled"
 }
 
 // The standard team: one worker per bucket.

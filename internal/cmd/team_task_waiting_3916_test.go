@@ -310,7 +310,7 @@ func TestTaskListProjectQualifiesHandle3916(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := waitingCall3916(t, calls, "AgentTaskListProject").Vars["projectRef"]; got != "hrn:agenttask:acme.com:eng-team:AT1.2" {
+	if got := waitingCall3916(t, calls, "AgentTaskListProject").Vars["projectRef"]; got != "ama:agenttask:acme.com:eng-team:AT1.2" {
 		t.Fatalf("projectRef %v", got)
 	}
 }

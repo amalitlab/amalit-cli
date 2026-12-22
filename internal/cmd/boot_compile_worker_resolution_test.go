@@ -67,7 +67,7 @@ func TestC1WorkerNameScopeSourceAndResolvedIdentity(t *testing.T) {
 		flags             []string
 	}{
 		{"bound", "from the worktree binding", "capp100000000000000000000", nil},
-		{"corrupt", "from --app", "hrn:app:acme.com:eng-team", []string{"--app", "hrn:app:acme.com:eng-team"}},
+		{"corrupt", "from --app", "ama:app:acme.com:eng-team", []string{"--app", "ama:app:acme.com:eng-team"}},
 	} {
 		t.Run(tc.source, func(t *testing.T) {
 			calls, out, err := c1ResolveRun(t, tc.mode, "Iris", tc.flags...)
@@ -91,10 +91,10 @@ func TestC1WorkerNameScopeSourceAndResolvedIdentity(t *testing.T) {
 }
 
 func TestC1ExplicitWorkerRefIgnoresUnrelatedBindingAndApp(t *testing.T) {
-	for _, ref := range []string{"hrn:worker:acme.com:eng-team:iris", "0123456789abcdef0123456789abcdef"} {
+	for _, ref := range []string{"ama:worker:acme.com:eng-team:iris", "0123456789abcdef0123456789abcdef"} {
 		for _, mode := range []string{"unbound", "corrupt", "foreign"} {
 			t.Run(ref+mode, func(t *testing.T) {
-				calls, out, err := c1ResolveRun(t, mode, ref, "--app", "hrn:app:acme.com:unrelated")
+				calls, out, err := c1ResolveRun(t, mode, ref, "--app", "ama:app:acme.com:unrelated")
 				if err != nil {
 					t.Fatal(err)
 				}

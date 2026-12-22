@@ -95,7 +95,7 @@ func TestMemoryReembedFailed(t *testing.T) {
 // DTO is the stable shape with `restamped` (never "indexed").
 func TestMemoryReembedFailedJSONResolvesURN(t *testing.T) {
 	srv, ops, vars := opLog(t, map[string]string{
-		"GetMemory": `{"data":{"memory":{"id":"` + reembedMemID + `","urn":"hrn:mem:acme.com:kb","name":"KB",
+		"GetMemory": `{"data":{"memory":{"id":"` + reembedMemID + `","urn":"ama:mem:acme.com:kb","name":"KB",
 			"shortDescription":null,"description":null,"class":"shared","visibility":"private",
 			"organizationId":"org1","isEncrypted":false,"maxRevCount":null,"updatedAt":"2026-08-05T00:00:00Z"}}}`,
 		"RetryFailedEmbeddings": `{"data":{"retryFailedEmbeddings":3}}`,
@@ -118,7 +118,7 @@ func TestMemoryReembedFailedJSONResolvesURN(t *testing.T) {
 	if err := json.Unmarshal([]byte(out.String()), &dto); err != nil {
 		t.Fatalf("stdout is not JSON: %v: %q", err, out.String())
 	}
-	if dto["restamped"] != float64(3) || dto["memoryId"] != reembedMemID || dto["memory"] != "hrn:mem:acme.com:kb" || len(dto) != 3 {
+	if dto["restamped"] != float64(3) || dto["memoryId"] != reembedMemID || dto["memory"] != "ama:mem:acme.com:kb" || len(dto) != 3 {
 		t.Errorf("unexpected DTO %v", dto)
 	}
 }

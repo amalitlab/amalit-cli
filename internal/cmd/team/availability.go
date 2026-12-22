@@ -152,7 +152,7 @@ func workerStateCell(e workerAvailabilityDTO) string {
 // resolveWorker dispatches on first) or the row id's 32-hex form. A bare
 // NAME is App-scoped (cor:agt:020:02) and needs the App.
 func workerRefIsSelfSufficient(ref string) bool {
-	if strings.HasPrefix(strings.ToLower(ref), "hrn:worker:") {
+	if cmdutil.HasURNType(ref, "worker") {
 		return true
 	}
 	if len(ref) != 32 {
