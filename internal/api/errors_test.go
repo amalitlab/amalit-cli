@@ -77,6 +77,8 @@ func TestMapError(t *testing.T) {
 		// is not the recorded requester are permission refusals: 8.
 		{"GRANT_NOT_MANAGER 1846", gqlErr("GRANT_NOT_MANAGER"), exitcode.Forbidden},
 		{"GRANT_NOT_REQUESTER 1846", gqlErr("GRANT_NOT_REQUESTER"), exitcode.Forbidden},
+		// cli#4288: blankGrantUseNote on a use recorded without a note: its own exit.
+		{"GRANT_USE_HAS_NO_NOTE 4288", gqlErr("GRANT_USE_HAS_NO_NOTE"), exitcode.GrantUseHasNoNote},
 
 		// cli#3197: a refused grant selection list is the caller's input: 2.
 		{"SELECTION_EMPTY 3197", gqlErr("SELECTION_EMPTY"), exitcode.Usage},

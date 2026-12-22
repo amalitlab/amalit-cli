@@ -29,30 +29,17 @@ const grantUsesPageMax = 200
 // asks for (the appGrants page cap).
 const grantUsesScanPage = 200
 
-type grantUseRowDTO struct {
-	ID                    string  `json:"id"`
-	At                    string  `json:"at"`
-	Detail                *string `json:"detail"`
-	DetailBlankedAt       *string `json:"detailBlankedAt"`
-	DetailBlankedByUserID *string `json:"detailBlankedByUserId"`
-	RunID                 *string `json:"runId"`
-	SessionID             *string `json:"sessionId"`
-	WorkerID              *string `json:"workerId"`
-}
+// The use and page DTOs are #4347's (grantUseDTO, grantUsesDTO): one --json shape for
+// every read of a grant's uses.
 
-type grantUsesPageDTO struct {
-	Total int              `json:"total"`
-	Items []grantUseRowDTO `json:"items"`
-}
-
-func grantUseRowFrom(u *gen.GrantUseFields) grantUseRowDTO {
-	return grantUseRowDTO{ID: u.Id, At: u.At, Detail: u.Detail, DetailBlankedAt: u.DetailBlankedAt, DetailBlankedByUserID: u.DetailBlankedByUserId,
+func grantUseRowFrom(u *gen.GrantUseFields) grantUseDTO {
+	return grantUseDTO{ID: u.Id, At: u.At, Detail: u.Detail, DetailBlankedAt: u.DetailBlankedAt, DetailBlankedByUserID: u.DetailBlankedByUserId,
 		RunID: u.RunId, SessionID: u.SessionId, WorkerID: u.WorkerId}
 }
 
 // noteText says which of the three states a use is in: a note, a blanked one
 // (with the time) or recorded without one. A note goes through SafeCell.
-func (u grantUseRowDTO) noteText(manager bool) string {
+func (u grantUseDTO) noteText(manager bool) string {
 	switch {
 	case u.Detail != nil:
 		return output.SafeCell(*u.Detail)
@@ -119,7 +106,7 @@ server's nulls kept; items is [] when empty).`,
 			}
 			manager := strings.TrimSpace(app) != ""
 			var useCount int
-			var page *grantUsesPageDTO
+			var page *grantUsesDTO
 			var err error
 			if manager {
 				page, useCount, err = grantUsesAsManager(cmd.Context(), f, strings.TrimSpace(app), id, limit, offset)
@@ -140,7 +127,7 @@ server's nulls kept; items is [] when empty).`,
 	return cmd
 }
 
-func grantUsesAsWorker(ctx context.Context, f *cmdutil.Factory, id string, limit, offset int) (*grantUsesPageDTO, int, error) {
+func grantUsesAsWorker(ctx context.Context, f *cmdutil.Factory, id string, limit, offset int) (*grantUsesDTO, int, error) {
 	ctx, client, err := workerGrantClient(ctx, f)
 	if err != nil {
 		return nil, 0, err
@@ -152,7 +139,7 @@ func grantUsesAsWorker(ctx context.Context, f *cmdutil.Factory, id string, limit
 	if resp == nil || resp.Grant == nil {
 		return nil, 0, exitcode.Newf(exitcode.NotFound, "grant not found, or not visible to this worker-bound caller (the id given is not shown)")
 	}
-	page := &grantUsesPageDTO{Items: []grantUseRowDTO{}}
+	page := &grantUsesDTO{Items: []grantUseDTO{}}
 	// A null uses is an empty page (never a dereference); so is a null item skipped.
 	if up := resp.Grant.Uses; up != nil {
 		page.Total = up.Total
@@ -165,7 +152,7 @@ func grantUsesAsWorker(ctx context.Context, f *cmdutil.Factory, id string, limit
 	return page, resp.Grant.UseCount, nil
 }
 
-func grantUsesAsManager(ctx context.Context, f *cmdutil.Factory, appRef, id string, limit, offset int) (*grantUsesPageDTO, int, error) {
+func grantUsesAsManager(ctx context.Context, f *cmdutil.Factory, appRef, id string, limit, offset int) (*grantUsesDTO, int, error) {
 	client, err := f.GraphQLClient()
 	if err != nil {
 		return nil, 0, err
@@ -186,7 +173,7 @@ func grantUsesAsManager(ctx context.Context, f *cmdutil.Factory, appRef, id stri
 	if row == nil || row.Id != id {
 		return nil, 0, exitcode.Newf(exitcode.NotFound, "the App's grant list changed while it was being read; run the command again")
 	}
-	page := &grantUsesPageDTO{Items: []grantUseRowDTO{}}
+	page := &grantUsesDTO{Items: []grantUseDTO{}}
 	if up := row.Uses; up != nil {
 		page.Total = up.Total
 		for _, u := range up.Items {
@@ -221,7 +208,7 @@ func findAppGrantPosition(ctx context.Context, client graphql.Client, appRef, id
 	}
 }
 
-func writeGrantUses(w io.Writer, page *grantUsesPageDTO, useCount int, manager bool, limit, offset int) error {
+func writeGrantUses(w io.Writer, page *grantUsesDTO, useCount int, manager bool, limit, offset int) error {
 	if limit > 0 {
 		if len(page.Items) == 0 {
 			if page.Total > 0 {

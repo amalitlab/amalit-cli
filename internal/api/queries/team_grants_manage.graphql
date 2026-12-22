@@ -73,3 +73,19 @@ query TeamAppGrantUses($appRef: String!, $offset: Int!, $usesLimit: Int!, $usesO
     }
   }
 }
+
+# cli#4288 (hadron-server#7536, cor:acl:140:03): whoever manages the App blanks
+# the note of one recorded use, by the USE event's id. The grant comes back as
+# its manager reads it, with the uses the manager may read (newest first); the
+# blanked use is among them with detail null and detailBlankedAt set. A use
+# already blanked comes back unchanged. The selection reads one page of 200 (the
+# server's cap), never a derived value.
+mutation TeamBlankGrantUseNote($eventId: ID!) {
+  blankGrantUseNote(eventId: $eventId) {
+    ...GrantManagerFields
+    uses(limit: 200) {
+      total
+      items { id at detail detailBlankedAt detailBlankedByUserId runId sessionId workerId }
+    }
+  }
+}
