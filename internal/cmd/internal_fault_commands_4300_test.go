@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
@@ -27,6 +28,9 @@ type faultRow4300 struct {
 	// result on stdout instead of an error envelope (agent create --install-into
 	// has its own pin of install.status; a USE client's signingRequest is null).
 	partialJSON bool
+	// shared marks a row whose text is the shared internal-fault message itself
+	// (chat), so it legitimately carries the shared unknown-outcome sentence.
+	shared bool
 }
 
 func runFaultRow4300(t *testing.T, row faultRow4300) {
@@ -62,8 +66,32 @@ func runFaultRow4300(t *testing.T, row faultRow4300) {
 			t.Errorf("%s: missing %q in %q", row.name, w, text)
 		}
 	}
-	if !row.partialJSON {
-		assertFaultEnvelope4300(t, row)
+	if !row.shared {
+		assertWordedOnce4331(t, row, text)
+	}
+	if row.partialJSON {
+		// The partial-success result owns stdout, so the fault's serverCode and
+		// request id are read off the returned error's chain (cli#4331).
+		fault, ok := api.InternalFaultOf(err)
+		if !ok || fault.ServerCode != "INTERNAL_SERVER_ERROR" || fault.RequestID != fault4300ID {
+			t.Errorf("%s: the fault is gone from the error chain: %+v (found %v)", row.name, fault, ok)
+		}
+		return
+	}
+	assertFaultEnvelope4300(t, row)
+}
+
+// assertWordedOnce4331: a command that words its own unknown outcome wraps the
+// UNMARKED fault message; the shared "may have been applied: verify the current
+// state before retrying" sentence would double the claim and contradict the
+// command's own recovery step (cli#4331).
+func assertWordedOnce4331(t *testing.T, row faultRow4300, text string) {
+	t.Helper()
+	if n := strings.Count(text, "may have been applied"); n > 1 {
+		t.Errorf("%s: the unknown outcome is claimed %d times: %q", row.name, n, text)
+	}
+	if strings.Contains(text, api.OutcomeUnknownSentence) {
+		t.Errorf("%s: the shared sentence leaked into the command's own wording: %q", row.name, text)
 	}
 }
 
@@ -117,16 +145,16 @@ func TestCommandTableInternalFaultUnknownOutcome4300(t *testing.T) {
 			want: []string{"The restore may have been applied: verify with"}},
 		{name: "ha create", failing: "CreateHomeAssistantInstance", stdin: haToken231 + "\n",
 			args: append(append([]string{"ha"}, haCreateArgs231...), "--token-file", "-"),
-			want: []string{"outcome unknown"}},
+			want: []string{"outcome unknown (sent once, not retried; run `amalit ha list --org <org>` to see whether it applied before retrying): "}},
 		{name: "ha update", failing: "UpdateHomeAssistantInstance",
 			args: []string{"ha", "update", "ha1", "--name", "Cabin"},
-			want: []string{"outcome unknown"}},
+			want: []string{"outcome unknown (sent once, not retried; run `amalit ha get <instance-id>` to see whether it applied before retrying): "}},
 		{name: "ha rm", failing: "DeleteHomeAssistantInstance",
 			args: []string{"ha", "rm", "ha1", "--yes"},
-			want: []string{"outcome unknown"}},
+			want: []string{"outcome unknown (sent once, not retried; run `amalit ha get <instance-id>` to see whether it applied before retrying): "}},
 		{name: "secret client issue", failing: "IssueSecretReadClient",
 			args: []string{"secret", "client", "issue", "s1", "--reason", "r"},
-			want: []string{"a pending read client may exist"}},
+			want: []string{"; a pending read client may exist: check `amalit secret client list` before issuing again"}},
 		{name: "secret client issue USE, signing request", failing: "TeamRequestGrantSignature",
 			ok:          map[string]string{"IssueSecretReadClient": clientIssued2631},
 			args:        []string{"secret", "client", "issue", "s1", "--reason", "r", "--mode", "USE", "--binding-prefix", "https://api.example.com/", "--binding-header", "Authorization", "--app-holder"},
@@ -143,9 +171,9 @@ func TestCommandTableInternalFaultUnknownOutcome4300(t *testing.T) {
 			args: []string{"team", "worker", "compile", "w1", "--app", appRef1058},
 			want: []string{"the outcome is unknown", "check the compiled node"}},
 		{name: "chat turn", failing: "RunChatTurn", args: ct3671TurnArgs(),
-			want: []string{ct3688Hint}},
+			shared: true, want: []string{ct3688Hint}},
 		{name: "chat judge", failing: "JudgeChatReply", args: ct3671JudgeArgs(),
-			want: []string{ct3688Hint}},
+			shared: true, want: []string{ct3688Hint}},
 		{name: "agent clone", failing: "CloneAgentWithGrantReport",
 			args: []string{"agent", "clone", "source-alias", "--to", "target-org"},
 			want: []string{"clone outcome unknown", "check the target organization's Agents"}},

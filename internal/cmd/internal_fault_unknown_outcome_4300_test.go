@@ -13,7 +13,7 @@ import (
 const (
 	fault4300ID       = "3f0c1c52-9a8d-4a6e-8a41-0d3a5a1f4300"
 	fault4300Envelope = `{"errors":[{"message":"boom","extensions":{"code":"INTERNAL_SERVER_ERROR","requestId":"` + fault4300ID + `"}}],"data":null}`
-	unknown4300       = "the write may have been applied: verify the current state before retrying"
+	unknown4300       = "The write may have been applied: verify the current state before retrying"
 )
 
 // runFault4300 runs args against a server that answers every named operation
@@ -52,7 +52,7 @@ func TestWriteInternalFaultSaysOutcomeUnknown4300(t *testing.T) {
 		if err == nil || exitCodeFor(err) != exitcode.Error {
 			t.Fatalf("HTTP %d: want exit 1, got %v", status, err)
 		}
-		if !strings.Contains(err.Error(), unknown4300) || !strings.Contains(err.Error(), fault4300ID) {
+		if !strings.Contains(err.Error(), strings.ToLower(unknown4300[:1])+unknown4300[1:]) || !strings.Contains(err.Error(), fault4300ID) {
 			t.Errorf("HTTP %d: message %q", status, err)
 		}
 	}
