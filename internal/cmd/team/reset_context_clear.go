@@ -202,8 +202,11 @@ func recordClearResult(loc bindingLoc) func(resetStatus) error {
 				}
 			} else if prev, perr := h.readHelperRecord(); perr == nil && prev.StartedAt.After(st.StartedAt) {
 				// The newer helper already finished and removed its request: its record stands. "Newer" is the wall-clock
-				// start the requests carry (UTC, one machine, one worktree), so a clock stepped back between two resets
-				// can keep an older record; the next reset writes a fresh one, so it costs one stale status, nothing more.
+				// start the requests carry (UTC, one machine, one worktree). A clock stepped BACK between two resets
+				// gives the later one the older start, so an older record can stay; a clock stepped FORWARD keeps the
+				// order, and its cost is elsewhere: a request then reads as older than the helper's deadline sooner
+				// (helperStands), so a later reset may start a second helper. Either way the next reset writes a fresh
+				// record, so the cost is one stale status, nothing more.
 				return nil
 			}
 			if err := writeHandleJSON(h, resetStatusFile, st); err != nil {
