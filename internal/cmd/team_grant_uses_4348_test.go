@@ -49,8 +49,9 @@ func TestGrantUsesWorkerArm4348(t *testing.T) {
 			t.Errorf("missing %q in:\n%s", want, out)
 		}
 	}
-	if strings.Contains(out, "\x1b") || strings.Contains(out, "\t") && strings.Contains(out, "staging\nonce") {
-		t.Errorf("a note must pass the safe-cell path (no raw control, no raw line break):\n%q", out)
+	// SafeCell turns tabs, line breaks and terminal codes into single spaces.
+	if !strings.Contains(out, "restart staging once") || strings.Contains(out, "\x1b") || strings.Contains(out, "staging\nonce") {
+		t.Errorf("a note must pass the safe-cell path:\n%q", out)
 	}
 	if strings.Contains(out, "usr-9") || strings.Contains(out, "unknown") || strings.Contains(out, "nobody") {
 		t.Errorf("the worker arm never shows who blanked a note, nor unknown/nobody:\n%s", out)
@@ -174,4 +175,68 @@ func TestGrantUsesBoundsAndHelp4348(t *testing.T) {
 	if strings.Contains(out, "from the portal") {
 		t.Error("the portal is not a source for the event id")
 	}
+}
+
+func TestGrantUsesNullItemsAndEdges4348(t *testing.T) {
+	// A null item is skipped, not dereferenced (worker and manager arm).
+	withNull := strings.Replace(uses4348Worker, `"items":[`, `"items":[null,`, 1)
+	_, out, err := runTeamTask(t, map[string]string{"TeamGrantUses": withNull}, "team", "grant", "uses", "g1")
+	if err != nil || !strings.Contains(out, "returned: 3") {
+		t.Fatalf("worker arm with a null item: %v\n%s", err, out)
+	}
+	mgrNull := strings.Replace(uses4348Mgr, `"items":[{"id":"g1","useCount":3,"uses":{"total":3,"items":[`, `"items":[{"id":"g1","useCount":3,"uses":{"total":3,"items":[null,`, 1)
+	_, out, _, err = runManage1846(t, map[string]string{"TeamAppGrantIds": ids4348, "TeamAppGrantUses": mgrNull}, "team", "grant", "uses", "g1", "--app", "acme.com:eng")
+	if err != nil || !strings.Contains(out, "returned: 3") {
+		t.Fatalf("manager arm with a null item: %v\n%s", err, out)
+	}
+	// The server counts uses but the page holds none, below the total: an error, not a refusal reading.
+	_, _, err = runTeamTask(t, map[string]string{"TeamGrantUses": `{"data":{"grant":{"id":"g1","useCount":2,"uses":{"total":2,"items":[]}}}}`}, "team", "grant", "uses", "g1")
+	if exitCodeFor(err) != exitcode.Error {
+		t.Fatalf("an inconsistent page is exit 1: %v", err)
+	}
+	// An offset past the end says so.
+	_, out, err = runTeamTask(t, map[string]string{"TeamGrantUses": `{"data":{"grant":{"id":"g1","useCount":2,"uses":{"total":2,"items":[]}}}}`}, "team", "grant", "uses", "g1", "--offset", "5")
+	if err != nil || !strings.Contains(out, "past the end of 2 uses") {
+		t.Fatalf("past the end: %v\n%s", err, out)
+	}
+	// An empty --app is refused before anything is sent.
+	calls, _, _, err := runManage1846(t, map[string]string{"TeamAppGrantIds": ids4348}, "team", "grant", "uses", "g1", "--app", "")
+	if exitCodeFor(err) != exitcode.Usage || len(*calls) != 0 {
+		t.Fatalf("--app \"\": exit 2 and nothing sent, got %v", err)
+	}
+	// A server refusal keeps its exit code.
+	_, _, err = runTeamTask(t, map[string]string{"TeamGrantUses": `{"errors":[{"message":"no","extensions":{"code":"UNAUTHENTICATED"}}],"data":null}`}, "team", "grant", "uses", "g1")
+	if err == nil || exitCodeFor(err) == exitcode.NotFound {
+		t.Fatalf("a refusal is not a not-found: %v", err)
+	}
+}
+
+func TestGrantUsesManagerWalkPagesTheIds4348(t *testing.T) {
+	var ids []string
+	for i := 0; i < 200; i++ {
+		ids = append(ids, `{"id":"x`+strings.Repeat("0", 1)+string(rune('a'+i%26))+`"}`)
+	}
+	page1 := `{"data":{"appGrants":{"total":201,"items":[` + strings.Join(ids, ",") + `]}}}`
+	page2 := `{"data":{"appGrants":{"total":201,"items":[{"id":"g1"}]}}}`
+	responses := map[string]string{"TeamAppGrantIds": page1, "TeamAppGrantUses": uses4348Mgr}
+	n := 0
+	srv, calls := attnServerHook(t, responses, func(op string) {
+		if op == "TeamAppGrantIds" {
+			if n++; n == 2 {
+				setAttnResponse(responses, "TeamAppGrantIds", page2)
+			}
+		}
+	})
+	f, out := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"--server", srv.URL, "team", "grant", "uses", "g1", "--app", "acme.com:eng"})
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	walk := opCalls4348(calls, "TeamAppGrantIds")
+	re := opCalls4348(calls, "TeamAppGrantUses")
+	if len(walk) != 2 || walk[1].Vars["offset"] != float64(200) || len(re) != 1 || re[0].Vars["offset"] != float64(200) {
+		t.Fatalf("the walk pages by the rows it received and re-reads the row at offset 200: %+v %+v", walk, re)
+	}
+	_ = out
 }

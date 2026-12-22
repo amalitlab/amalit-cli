@@ -154,7 +154,9 @@ func grantUsesAsWorker(ctx context.Context, f *cmdutil.Factory, id string, limit
 	}
 	page := &grantUsesPageDTO{Total: resp.Grant.Uses.Total, Items: []grantUseRowDTO{}}
 	for _, u := range resp.Grant.Uses.Items {
-		page.Items = append(page.Items, grantUseRowFrom(&u.GrantUseFields))
+		if u != nil { // a null item is skipped, never dereferenced
+			page.Items = append(page.Items, grantUseRowFrom(&u.GrantUseFields))
+		}
 	}
 	return page, resp.Grant.UseCount, nil
 }
@@ -182,7 +184,9 @@ func grantUsesAsManager(ctx context.Context, f *cmdutil.Factory, appRef, id stri
 	}
 	page := &grantUsesPageDTO{Total: row.Uses.Total, Items: []grantUseRowDTO{}}
 	for _, u := range row.Uses.Items {
-		page.Items = append(page.Items, grantUseRowFrom(&u.GrantUseFields))
+		if u != nil {
+			page.Items = append(page.Items, grantUseRowFrom(&u.GrantUseFields))
+		}
 	}
 	return page, row.UseCount, nil
 }
