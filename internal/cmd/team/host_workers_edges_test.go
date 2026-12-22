@@ -70,8 +70,14 @@ func TestHostWorkersRetriesWithoutWorkerUrn(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%v\n%s", err, out)
 		}
-		if !strings.Contains(out, `"workerUrn": null`) && !strings.Contains(out, `"workerUrn":null`) {
-			t.Errorf("--json carries a null workerUrn when the server cannot say one:\n%s", out)
+		var page struct {
+			Items []map[string]any `json:"items"`
+		}
+		if err := json.Unmarshal([]byte(out), &page); err != nil || len(page.Items) != 1 {
+			t.Fatalf("--json is a page of one row: %v\n%s", err, out)
+		}
+		if urn, present := page.Items[0]["workerUrn"]; !present || urn != nil {
+			t.Errorf("--json carries a null workerUrn when the server cannot say one: present=%v value=%v\n%s", present, urn, out)
 		}
 		if got, want := strings.Join(opNames(calls()), ","), "HostWorkerView,HostWorkerViewNoUrn"; got != want {
 			t.Errorf("requests = %s, want %s", got, want)
