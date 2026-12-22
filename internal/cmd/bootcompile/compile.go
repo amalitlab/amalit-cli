@@ -409,7 +409,12 @@ func compileError(err error) error {
 		if !ok {
 			cause = "the server reported the service unavailable"
 		}
-		return exitcode.Newf(exitcode.Unavailable, "the outcome is unknown (%s); check the compiled node with node get before compiling again", cause)
+		return api.KeepingCause(exitcode.Newf(exitcode.Unavailable, "the outcome is unknown (%s); check the compiled node with node get before compiling again", cause), mapped)
+	}
+	if api.IsInternalFaultOnWrite(mapped) {
+		// cli#4300: an internal fault after the sent compile is the same unknown outcome; exit 1 stays (#898).
+		fault, _ := api.InternalFaultOf(mapped)
+		return api.KeepingCause(exitcode.Newf(exitcode.Error, "the outcome is unknown (%s); check the compiled node with node get before compiling again", api.InternalFaultMessage(fault.RequestID)), mapped)
 	}
 	return mapped
 }

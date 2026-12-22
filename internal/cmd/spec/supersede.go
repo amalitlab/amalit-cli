@@ -402,10 +402,15 @@ reminder only then; it never edits the register).`,
 				// replacement, edges included, may have committed. A blind rerun
 				// would allocate ANOTHER number and strand this one (#691 review),
 				// so name the exact check, and what to do if it exists.
-				if exitcode.FromError(mapped) == exitcode.Unavailable {
-					return exitcode.Newf(exitcode.Unavailable,
-						"creating %s got no answer (%v), so it may have been created; no retirement was requested. Before rerunning, check `amalit spec get <replacement> -m <memory>` (a fresh node can take a minute to resolve). If it exists, do NOT rerun as-is (that would allocate another replacement): retire to it with `amalit spec supersede <citation> --by <replacement> -m <memory>`. Only if it still does not exist after a minute, rerun",
-						replacementName(toLoc != "", newSeq), mapped)
+				// cli#4300: an internal fault after the sent write is the same unknown outcome (exit 1 kept).
+				if code := exitcode.FromError(mapped); code == exitcode.Unavailable || api.IsInternalFaultOnWrite(mapped) {
+					outcome := "got no answer"
+					if code != exitcode.Unavailable {
+						outcome = "ended in an internal error"
+					}
+					return api.KeepingCause(exitcode.Newf(code,
+						"creating %s "+outcome+" (%v), so it may have been created; no retirement was requested. Before rerunning, check `amalit spec get <replacement> -m <memory>` (a fresh node can take a minute to resolve). If it exists, do NOT rerun as-is (that would allocate another replacement): retire to it with `amalit spec supersede <citation> --by <replacement> -m <memory>`. Only if it still does not exist after a minute, rerun",
+						replacementName(toLoc != "", newSeq), mapped), mapped)
 				}
 				return mapped
 			}

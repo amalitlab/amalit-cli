@@ -245,6 +245,10 @@ before trying again.`,
 				if exitcode.FromError(mapped) == exitcode.Unavailable {
 					return fail(exitcode.New(exitcode.Unavailable, fmt.Errorf("app update outcome unknown (sent once, not retried; read the App back before retrying): %w", mapped)))
 				}
+				if api.IsInternalFaultOnWrite(mapped) {
+					// cli#4300: an internal fault after a sent write is an unknown outcome too; exit 1 stays (#898).
+					return fail(exitcode.New(exitcode.Error, fmt.Errorf("app update outcome unknown (sent once, not retried; read the App back before retrying): %w", mapped)))
+				}
 				return fail(mapped)
 			}
 			if limitsPlan != nil {

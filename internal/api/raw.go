@@ -18,6 +18,38 @@ import (
 type RawResult struct {
 	Body   json.RawMessage
 	Errors []rawError
+	// Mutation is true when the document sent was a mutation (cli#4300).
+	Mutation bool
+}
+
+// UnknownOutcome reports a sent mutation that ended in INTERNAL_SERVER_ERROR:
+// the write may have been applied, so the caller says so (cli#4300).
+func (r *RawResult) UnknownOutcome() bool {
+	if !r.Mutation {
+		return false
+	}
+	// The FIRST substantive error decides, as it does for the exit code (Err):
+	// a refusal followed by a secondary internal error is still a refusal.
+	for _, e := range r.Errors {
+		c, _ := e.Extensions["code"].(string)
+		if strings.TrimSpace(e.Message) == "" && c == "" {
+			continue
+		}
+		return c == InternalServerErrorCode
+	}
+	return false
+}
+
+// envelopeHasInternalFault reports an INTERNAL_SERVER_ERROR code in a body.
+func envelopeHasInternalFault(body []byte) bool {
+	var env struct {
+		Errors []rawError `json:"errors"`
+	}
+	if json.Unmarshal(body, &env) != nil {
+		return false
+	}
+	r := RawResult{Mutation: true, Errors: env.Errors}
+	return r.UnknownOutcome()
 }
 
 type rawError struct {
@@ -119,12 +151,15 @@ func RawGraphQL(ctx context.Context, serverURL, token, query string, variables m
 	}
 	if resp.StatusCode >= 400 {
 		if code, ok := codeFromEnvelope(body); ok {
+			if isMutation && envelopeHasInternalFault(body) {
+				return nil, exitcode.Newf(code, "HTTP %d: %s\n%s", resp.StatusCode, bytes.TrimSpace(body), OutcomeUnknownSentence)
+			}
 			return nil, exitcode.Newf(code, "HTTP %d: %s", resp.StatusCode, bytes.TrimSpace(body))
 		}
 		return nil, exitcode.Newf(exitcode.Error, "HTTP %d: %s", resp.StatusCode, bytes.TrimSpace(body))
 	}
 
-	result := &RawResult{Body: body}
+	result := &RawResult{Body: body, Mutation: isMutation}
 	var envelope struct {
 		Errors []rawError `json:"errors"`
 	}

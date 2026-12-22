@@ -393,6 +393,11 @@ func approveOne(ctx context.Context, client graphql.Client, dto *approveBatchDTO
 		dto.Unknown = append(dto.Unknown, checkLostApproval(ctx, client, item, causeLostResponse))
 		return exitcode.Unavailable
 	}
+	if api.IsInternalFaultOnWrite(mapped) {
+		// cli#4300: an internal fault after the sent approve is the same unknown outcome; its exit code (1) is kept.
+		dto.Unknown = append(dto.Unknown, checkLostApproval(ctx, client, item, causeLostResponse))
+		return ec
+	}
 	if ec == exitcode.OK {
 		ec = exitcode.Error
 	}
