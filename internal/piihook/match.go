@@ -106,7 +106,7 @@ func PathOf(root, cwd, path string) string {
 
 // SameTool reports whether a TOOL entry names the tool a call used. Exact
 // names match, and so do the two spellings of one Hadron tool: the server
-// renamed hadron_X to amalit_X (amalit-server#4534) and a stored entry can
+// renamed hadron_X to amalit_X (amalit-server#7715, step 4 of the rename epic #4534) and a stored entry can
 // carry either, while a client calls whichever its host serves. The prefix is
 // read at the start of the name or after the last "__", which covers the MCP
 // form mcp__<server>__hadron_X.
