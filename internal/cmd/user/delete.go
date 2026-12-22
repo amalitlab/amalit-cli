@@ -99,7 +99,7 @@ exits 8 and ACT_CONFIRMATION_LIMIT exits 5; nothing is staged for either.`,
 			}
 			resp, err := gen.DeleteUser(cmd.Context(), client, reasonArg, refArg)
 			if err != nil {
-				return cmdutil.ConfirmableActError(err, deletingWhat, "Nothing is deleted until you complete it.", api.MapErrorKeepingCode)
+				return cmdutil.ConfirmableActError(err, deletingWhat, "Nothing is deleted until you complete it.", keepCodeIfWholeAnswer)
 			}
 			if resp == nil || !resp.DeleteUser {
 				return exitcode.Newf(exitcode.Error, "server did not confirm the deletion")
@@ -127,4 +127,15 @@ exits 8 and ACT_CONFIRMATION_LIMIT exits 5; nothing is staged for either.`,
 // account, so it must be refused here rather than sent as a named deletion.
 func blankAsServerTrims(ref string) bool {
 	return strings.TrimFunc(ref, func(r rune) bool { return unicode.IsSpace(r) || r == '\uFEFF' }) == ""
+}
+
+// keepCodeIfWholeAnswer maps err and keeps the server's code for --json's serverCode only when every error of the answer
+// carries that one code (SOLE_ORG_OWNER, FORBIDDEN, ...). A code that rides beside a generic error proves nothing about
+// what the server did, and "the write may have been applied" would contradict a "do not retry" code (cli#4354).
+func keepCodeIfWholeAnswer(err error) error {
+	// A non-200 envelope is one HTTP refusal, not a mixed GraphQL answer: it keeps its code as before.
+	if code := api.ServerCodeOf(err); code != "" && (api.OnlyErrorCodes(err, code) || api.FromNon200Envelope(err)) {
+		return api.MapErrorKeepingCode(err)
+	}
+	return api.MapError(err)
 }
