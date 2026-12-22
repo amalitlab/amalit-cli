@@ -96,6 +96,12 @@ const (
 	// names an author task and the write claims none (none counts as no claim).
 	// Load that task and name it. It exited Error (1) before.
 	AuthoringClaimMissing = 20
+
+	// GrantUseHasNoNote is GRANT_USE_HAS_NO_NOTE (blankGrantUseNote, cli#4288):
+	// the use was recorded without a note, so there is nothing to blank. Only a
+	// manager reads it (every other caller gets GRANT_NOT_MANAGER, 8), and it
+	// is its own exit because the caller's next step differs from a refusal.
+	GrantUseHasNoNote = 21
 )
 
 // CodedError carries an exit code alongside an error. The root
