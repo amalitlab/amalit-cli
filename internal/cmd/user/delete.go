@@ -54,13 +54,15 @@ After deleting your own account, your stored sign-in no longer works: run
 amalit auth logout to clear it. --json prints {"deleted": true, "user": <the
 --user you named, or null for your own account>}.
 
-Where the server's passkey confirmation is on, nothing is deleted in the call: the command prints a link and says it is pending, reports
-no deletion and exits 5. Open the link and approve with your passkey; amalit
-never completes it. With no passkey registered it says to register one first
-(exit 8); a worker session, an App key, a run or an impersonation cannot
-confirm: the server refuses with PASSKEY_CONFIRMATION_UNAVAILABLE and its reason, nothing is staged and no link
-is offered (exit 8). --json errors carry serverCode, requestId and ceremonyUrl (and
-reason when the server refused it).`,
+Where the server's passkey confirmation is on, nothing is deleted in the call:
+the command prints a link and says it is pending, reports no deletion and
+exits 5. Open the link and approve with your passkey; amalit never completes
+it. With no passkey registered it says to register one first (exit 8); a
+worker session, an App key, a run or an impersonation cannot confirm: the
+server refuses with PASSKEY_CONFIRMATION_UNAVAILABLE and its reason, nothing
+is staged and no link is offered (exit 8; an older server: exit 2). A pending
+act carries serverCode, requestId and ceremonyUrl;
+PASSKEY_CONFIRMATION_UNAVAILABLE carries serverCode and, if sent, reason.`,
 		Example: `  amalit user delete --yes                                   # your own account
   amalit user delete --user @old-handle --reason "GDPR erasure request" --yes`,
 		Args: cobra.NoArgs,

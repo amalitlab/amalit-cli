@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/agentic"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
@@ -395,5 +396,94 @@ func TestUserDeleteSoleOrgOwnerShowsNoPasskeyStep3936(t *testing.T) {
 	}
 	if env := renderJSON3315(t, err); env["serverCode"] != "SOLE_ORG_OWNER" {
 		t.Errorf("--json carries the code: %v", env)
+	}
+}
+
+// cli#4210: the no-request-id refusal says nothing will be retried into success and points a caller who can never
+// confirm at signing in as themselves; "Run it again" must not come back (an older server answers such a caller this
+// way, and a retry never helps them).
+func TestPasskeyConfirmationWithoutAnIDWordingPinned4210(t *testing.T) {
+	for _, d := range confirmDoors3936 {
+		t.Run(d.name, func(t *testing.T) {
+			_, _, err := runDoor3936(t, refusal3936(d.field, "PASSKEY_CONFIRMATION_REQUIRED", ``), d.op, d.args, false)
+			if err == nil {
+				t.Fatal("expected a refusal")
+			}
+			text := err.Error()
+			if !strings.Contains(text, "signed in as themselves") {
+				t.Errorf("the sign-in guidance is gone: %q", text)
+			}
+			if strings.Contains(strings.ToLower(text), "run it again") {
+				t.Errorf("a retry is never the advice here: %q", text)
+			}
+		})
+	}
+}
+
+// cli#4210: the unavailable code inside a mixed envelope is refused as the generic error it is, not as the refusal:
+// not exit 8, no reason in the envelope, no ceremony keys.
+func TestPasskeyConfirmationUnavailableMixedEnvelopeExit4210(t *testing.T) {
+	d := confirmDoors3936[0]
+	answer := `{"errors":[{"message":"a","path":["createUserApiKey"],"extensions":{"code":"PASSKEY_CONFIRMATION_UNAVAILABLE","reason":"RUN"}},{"message":"b","path":["createUserApiKey"],"extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`
+	_, _, err := runDoor3936(t, answer, d.op, d.args, false)
+	if err == nil {
+		t.Fatal("expected an error")
+	}
+	if got := exitCodeFor(err); got != exitcode.Error {
+		t.Errorf("exit=%d want the generic %d", got, exitcode.Error)
+	}
+	env := renderJSON3315(t, err)
+	for _, k := range []string{"reason", "requestId", "ceremonyUrl"} {
+		if _, has := env[k]; has {
+			t.Errorf("a mixed envelope carries no %s: %v", k, env)
+		}
+	}
+}
+
+// cli#4210: what the five doors' help and agentic-usage say about the refusal is true: a pending act carries
+// serverCode, requestId and ceremonyUrl; PASSKEY_CONFIRMATION_UNAVAILABLE carries serverCode and, if sent, reason; an
+// older server answers a caller who can never confirm with exit 2.
+func TestPasskeyConfirmationHelpIsAccurate4210(t *testing.T) {
+	f, _ := testFactory(t)
+	root := NewRootCmd(f)
+	for _, path := range [][]string{
+		{"auth", "token", "create"},
+		{"user", "delete"},
+		{"org", "member", "add"},
+		{"org", "member", "set-role"},
+		{"org", "invite", "create"},
+	} {
+		c, _, err := root.Find(path)
+		if err != nil || c == nil {
+			t.Fatalf("%v: %v", path, err)
+		}
+		long := strings.Join(strings.Fields(c.Long), " ")
+		if strings.Contains(long, "(and reason when the server refused it)") {
+			t.Errorf("%v: help says every refusal carries reason: %q", path, long)
+		}
+		for _, want := range []string{
+			"A pending act carries serverCode, requestId and ceremonyUrl; PASSKEY_CONFIRMATION_UNAVAILABLE carries serverCode and, if sent, reason.",
+			"an older server: exit 2",
+		} {
+			if !strings.Contains(long, want) {
+				t.Errorf("%v: help is missing %q", path, want)
+			}
+		}
+		for _, line := range strings.Split(c.Long, "\n") {
+			if len(line) > 110 {
+				t.Errorf("%v: line wraps far past the rest (%d columns): %q", path, len(line), line)
+			}
+		}
+	}
+	doc := strings.Join(strings.Fields(agentic.Doc()), " ")
+	for _, want := range []string{
+		"as sent, untrimmed, except that control and format characters are neutralised; the key is ABSENT when the server sent none, an empty one or one that is not a string",
+	} {
+		if !strings.Contains(doc, want) {
+			t.Errorf("agentic-usage does not say %q", want)
+		}
+	}
+	if strings.Contains(doc, "exactly as sent, untrimmed") {
+		t.Error("agentic-usage still says reason is passed exactly as sent")
 	}
 }
