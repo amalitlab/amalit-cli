@@ -100,6 +100,11 @@ and tasksTruncated. An empty list with a total of 0 means no one holds an open
 task; an empty list with a null total means you may not read the App's tasks (the
 text says "not shown", never "no one"). An older server does not serve people:
 the workers show as usual, the text says so, and --json gives people null.
+The ages are counted to the people read's own as-of (--json peopleAsOf): when that is not the
+footer's moment the PEOPLE header says "ages as of". If the people read fails (anything other
+than an older server) the command still exits with that failure's code and says the people read
+failed; in the text view the workers already read are shown above that line, and --json prints
+nothing partial.
 
 Read it with lastActiveAt: nothing clears a reportsTo claim automatically,
 and a state is a fact about now, not a judgement. The as-of value uses
@@ -213,10 +218,13 @@ control-free display text capped at 256 runes; --json preserves the original.`,
 					HeldAt:              w.HeldAt,
 				})
 			}
-			if err := loadRosterPeople(ctx, client, scope.Ref, &dto); err != nil {
-				return err
+			// A failed people read still shows the workers already read (text view) and then fails with its own exit
+			// code; --json prints nothing partial on a failure. "Older server" is not a failure (cli#4374).
+			peopleErr := loadRosterPeople(ctx, client, scope.Ref, &dto)
+			if peopleErr != nil && f.JSON {
+				return peopleErr
 			}
-			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
+			if err := output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				// Which roster, from where (#470) — before the rows, so an
 				// empty staff still names its App.
 				if _, err := fmt.Fprintf(w, "app: %s\n", appLabel()); err != nil {
@@ -263,7 +271,10 @@ control-free display text capped at 256 runes; --json preserves the original.`,
 				}
 				_, err := fmt.Fprintf(w, "as of %s\n", output.SafeCell(dto.AsOf))
 				return err
-			})
+			}); err != nil {
+				return err
+			}
+			return peopleErr
 		},
 	}
 	return cmd

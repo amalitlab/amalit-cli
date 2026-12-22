@@ -102,5 +102,6 @@
   ],
   "people": null,
   "peopleTotal": null,
-  "peopleTruncated": false
+  "peopleTruncated": false,
+  "peopleAsOf": null
 }

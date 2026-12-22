@@ -1,0 +1,13 @@
+app: ama:app:acme.com:eng-team — Eng Team (from the worktree binding)
+WORKER  STATE      CHECK  TERMINAL  ROLE      FAMILY  MODEL  TIER  GROUPS  LIVE  TASKS  ALARMS  REPORTS TO  HELD BY  SINCE
+Ann     AVAILABLE  —      —         engineer  claude  —      —     —       live  P0 S0  0       —           —        —
+free for work by tier: high 0 · mid 0 · low 0 · unknown 1 (model is self-reported and tier is advisory, never authorization)
+PEOPLE (open tasks, oldest first; ages as of 2026-10-24T01:00:05Z)
+  Holger S (@holger): 3 open
+    AT3.405.16  STARTED  3d4h  Fix the gate
+    AT3.405.17  PENDING  1m  blocked  Review the plan
+    … showing 2 of 3 tasks (the server lists the oldest)
+  @joan (former member): 1 open
+    t3  PENDING  2h  Hand over
+showing 2 of 9 people (the server cut the list; oldest open task first)
+as of 2026-10-24T01:00:00Z

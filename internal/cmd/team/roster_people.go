@@ -26,7 +26,11 @@ func loadRosterPeople(ctx context.Context, client graphql.Client, appRef string,
 		if api.RosterPeopleUnsupported(err) {
 			return nil
 		}
-		return api.MapError(err)
+		// Not "this server is older": the read failed. Say so, keep the failure's exit code and server code; the caller
+		// still shows the workers it has read (text view).
+		mapped := api.MapError(err)
+		dto.PeopleError = mapped.Error()
+		return api.WithServerCode(exitcode.New(exitcode.FromError(mapped), fmt.Errorf("team roster: the people read failed (the workers were read): %w", mapped)), err)
 	}
 	if resp == nil || resp.TeamRoster == nil {
 		return exitcode.Newf(exitcode.Error, "team roster: the server answered the people read with no roster")
@@ -35,6 +39,8 @@ func loadRosterPeople(ctx context.Context, client graphql.Client, appRef string,
 	dto.People = []rosterPersonDTO{}
 	dto.PeopleTotal = r.PeopleTotal
 	dto.PeopleTruncated = r.PeopleTruncated
+	asOf := r.AsOf
+	dto.PeopleAsOf = &asOf
 	for _, p := range r.People {
 		if p == nil {
 			continue
@@ -97,6 +103,10 @@ func personLabel(p rosterPersonDTO) string {
 }
 
 func renderRosterPeople(w io.Writer, dto rosterDTO) error {
+	if dto.PeopleError != "" {
+		_, err := fmt.Fprintf(w, "PEOPLE: not read, the people read failed: %s\n", output.SafeCell(dto.PeopleError))
+		return err
+	}
 	if dto.People == nil {
 		_, err := fmt.Fprintln(w, "PEOPLE: this server is older and does not serve people; the workers above are unchanged")
 		return err
@@ -110,7 +120,12 @@ func renderRosterPeople(w io.Writer, dto rosterDTO) error {
 		_, err := fmt.Fprintln(w, "PEOPLE: no one holds an open task")
 		return err
 	}
-	if _, err := fmt.Fprintln(w, "PEOPLE (open tasks, oldest first)"); err != nil {
+	// The ages are counted to the people read's own asOf (cor:agt:050:14); when that is not the footer's, say which.
+	header := "PEOPLE (open tasks, oldest first)"
+	if dto.PeopleAsOf != nil && *dto.PeopleAsOf != dto.AsOf {
+		header = "PEOPLE (open tasks, oldest first; ages as of " + output.SafeCell(*dto.PeopleAsOf) + ")"
+	}
+	if _, err := fmt.Fprintln(w, header); err != nil {
 		return err
 	}
 	for _, p := range dto.People {
