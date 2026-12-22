@@ -443,12 +443,24 @@ func TestPasskeyConfirmationUnavailableMixedEnvelopeExit4210(t *testing.T) {
 					t.Errorf("a mixed envelope carries no %s: %v", k, env)
 				}
 			}
-			// cli#4354: user delete keeps the first code of a mixed answer; every other door does not.
-			if env["serverCode"] == "PASSKEY_CONFIRMATION_UNAVAILABLE" && d.field != "deleteUser" {
-				t.Errorf("a mixed envelope does not claim the refusal's serverCode: %v", env)
+			// cli#4354: user delete keeps the first code of a mixed answer (api.MapErrorKeepingCode); every other door does not.
+			// Pinned in BOTH directions so neither a regression of the four nor the fix of #4354 passes unnoticed: when #4354
+			// lands, delete the keepsMixedCode line and the branch.
+			keepsMixedCode := d.field == "deleteUser"
+			if got := env["serverCode"] == "PASSKEY_CONFIRMATION_UNAVAILABLE"; got != keepsMixedCode {
+				t.Errorf("serverCode claimed on a mixed envelope = %v, want %v (cli#4354 for user delete): %v", got, keepsMixedCode, env)
 			}
 		})
 	}
+}
+
+// The five passkey-confirmed doors, by command path.
+var passkeyHelpPaths4345 = [][]string{
+	{"auth", "token", "create"},
+	{"user", "delete"},
+	{"org", "member", "add"},
+	{"org", "member", "set-role"},
+	{"org", "invite", "create"},
 }
 
 // cli#4210: what the five doors' help and agentic-usage say about the refusal is true: a pending act carries
@@ -457,13 +469,7 @@ func TestPasskeyConfirmationUnavailableMixedEnvelopeExit4210(t *testing.T) {
 func TestPasskeyConfirmationHelpIsAccurate4210(t *testing.T) {
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	for _, path := range [][]string{
-		{"auth", "token", "create"},
-		{"user", "delete"},
-		{"org", "member", "add"},
-		{"org", "member", "set-role"},
-		{"org", "invite", "create"},
-	} {
+	for _, path := range passkeyHelpPaths4345 {
 		c, _, err := root.Find(path)
 		if err != nil || c == nil {
 			t.Fatalf("%v: %v", path, err)
@@ -502,7 +508,7 @@ func TestPasskeyConfirmationHelpIsAccurate4210(t *testing.T) {
 func TestPasskeyConfirmationHelpLinesAreNotWide4345(t *testing.T) {
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	for _, path := range [][]string{{"auth", "token", "create"}, {"user", "delete"}, {"org", "member", "add"}, {"org", "member", "set-role"}, {"org", "invite", "create"}} {
+	for _, path := range passkeyHelpPaths4345 {
 		c, _, err := root.Find(path)
 		if err != nil || c == nil {
 			t.Fatalf("%v: %v", path, err)

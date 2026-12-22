@@ -244,7 +244,7 @@ section between the markers.
 | `org member add` |  |  | y | #1052 | a0a6f72ca68e |  | unread |  |
 | `org member list` | ls |  | y | #1052 | 2c55d2c3e27d | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `org member rm` | remove |  | y | #1052 | 64b9cfd21f1f |  | unread |  |
-| `org member set-role` |  |  | y | #1052 | 93fa0f8a8e61 |  | unread |  |
+| `org member set-role` |  |  | y | #1052 | b92bddb5bc12 |  | unread |  |
 | `org public` | discover |  | y | #1052 | a8a338f6a262 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: activated/output/not-found exit guidance could be clearer |
 | `org resend-sender` |  |  | y | #1052 | 8d71e2b98d6a | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `org resend-sender create` |  |  | y | #1052 | 1ad506b73d1a | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |

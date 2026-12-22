@@ -172,8 +172,8 @@ serverCode, requestId and ceremonyUrl; PASSKEY_CONFIRMATION_UNAVAILABLE
 carries serverCode and, if sent, reason.
 A confirmation-required refusal with no request id exits 2 (an older
 server answers a caller who can never confirm this way). PASSKEY_COOLING_OFF
-exits 8 and ACT_CONFIRMATION_LIMIT exits 5; nothing is staged for either. Any other role change is made in the
-call, as before.`,
+exits 8 and ACT_CONFIRMATION_LIMIT exits 5; nothing is staged for either.
+Any other role change is made in the call, as before.`,
 		Example: `  amalit org member list acme.com
   amalit org member set-role acme.com --user alice@acme.com --role ADMIN`,
 		Args: cobra.ExactArgs(1),
