@@ -214,16 +214,27 @@ func TestAContextNeverSendsAnotherHostsToken4383(t *testing.T) {
 			t.Errorf("server A saw %v, want its own token", got)
 		}
 	})
-	t.Run("another context's server never sees it", func(t *testing.T) {
+	t.Run("another context's server sees its own token, never A's", func(t *testing.T) {
 		a, b := setup(t)
-		_ = run(t, map[string]string{auth.Host(a.URL): "tok-A"}, "--context", "b", "memory", "ls")
-		for _, h := range b.seen() {
-			if strings.Contains(h, "tok-A") {
-				t.Errorf("server B was sent server A's token: %q", h)
-			}
+		tokens := map[string]string{auth.Host(a.URL): "tok-A", auth.Host(b.URL): "tok-B"}
+		if err := run(t, tokens, "--context", "b", "memory", "ls"); err != nil {
+			t.Fatal(err)
+		}
+		if got := b.seen(); len(got) == 0 || got[0] != "Bearer tok-B" {
+			t.Errorf("server B saw %v, want only its own token", got)
 		}
 		if len(a.seen()) != 0 {
 			t.Errorf("server A was contacted by a command that selected context b: %v", a.seen())
+		}
+	})
+	t.Run("a context whose server has no stored token sends nothing, not another host's token", func(t *testing.T) {
+		a, b := setup(t)
+		err := run(t, map[string]string{auth.Host(a.URL): "tok-A"}, "--context", "b", "memory", "ls")
+		if err == nil || !strings.Contains(err.Error(), "not signed in") {
+			t.Fatalf("err = %v, want the not-signed-in refusal", err)
+		}
+		if len(a.seen())+len(b.seen()) != 0 {
+			t.Errorf("a request was sent although context b's server has no token: A=%v B=%v", a.seen(), b.seen())
 		}
 	})
 	t.Run("changing a context's server does not carry the old host's token over", func(t *testing.T) {
@@ -235,11 +246,12 @@ func TestAContextNeverSendsAnotherHostsToken4383(t *testing.T) {
 		if err := c.SetContext("a", "server", b.URL); err != nil { // context a now points at B
 			t.Fatal(err)
 		}
-		_ = run(t, map[string]string{auth.Host(a.URL): "tok-A"}, "--context", "a", "memory", "ls")
-		for _, h := range b.seen() {
-			if strings.Contains(h, "tok-A") {
-				t.Errorf("after context a moved to server B, B was sent A's token: %q", h)
-			}
+		err = run(t, map[string]string{auth.Host(a.URL): "tok-A"}, "--context", "a", "memory", "ls")
+		if err == nil || !strings.Contains(err.Error(), "not signed in") {
+			t.Fatalf("err = %v, want the not-signed-in refusal for the new server", err)
+		}
+		if len(a.seen())+len(b.seen()) != 0 {
+			t.Errorf("the old host's token was sent after the context moved: A=%v B=%v", a.seen(), b.seen())
 		}
 	})
 	t.Run("--server beats the context's server, and the token follows the server that is used", func(t *testing.T) {
@@ -255,4 +267,97 @@ func TestAContextNeverSendsAnotherHostsToken4383(t *testing.T) {
 			t.Errorf("server A was contacted although --server named B: %v", a.seen())
 		}
 	})
+}
+
+// SECURITY F1: an unknown context is refused (exit 2) by --context, by AMALIT_CONTEXT and by a stale saved name, and no
+// request reaches any server: it never falls back to the default one.
+func TestAnUnknownContextIsRefusedAndNothingIsSent4383(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		argv []string
+		env  string
+		save string
+	}{
+		{"--context", []string{"--context", "nope", "memory", "ls"}, "", ""},
+		{"AMALIT_CONTEXT", []string{"memory", "ls"}, "nope", ""},
+		{"a stale saved name", []string{"memory", "ls"}, "", "gone"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f, _ := testFactory(t)
+			srv := newRecordingServer4383(t)
+			t.Setenv(store.EnvToken, "")
+			t.Setenv(config.EnvContext, tc.env)
+			c, err := config.Load()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := c.SetContext("real", "server", srv.URL); err != nil {
+				t.Fatal(err)
+			}
+			if tc.save != "" {
+				// A saved name whose context was removed by hand.
+				path := filepath.Join(os.Getenv("XDG_CONFIG_HOME"), "amalit", "config.toml")
+				raw, err := os.ReadFile(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path, append([]byte("context = \""+tc.save+"\"\n"), raw...), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			f.TokenStoreFn = func() store.Store { return memStore{auth.Host(srv.URL): "tok"} }
+			root := NewRootCmd(f)
+			root.SetArgs(tc.argv)
+			err = root.Execute()
+			if err == nil || !strings.Contains(err.Error(), "context does not exist") {
+				t.Fatalf("err = %v, want the unknown-context refusal", err)
+			}
+			if got := exitCodeFor(err); got != 2 {
+				t.Errorf("exit code = %d, want 2", got)
+			}
+			if len(srv.seen()) != 0 {
+				t.Errorf("a request was sent although the context does not exist: %v", srv.seen())
+			}
+		})
+	}
+}
+
+// --server on the command line names the host this command uses, so the saved settings of another host are not sent
+// to it, and the ones of that host are (the Factory hands the flag to the config).
+func TestServerFlagDropsTheSavedSettingsOfAnotherHost4383(t *testing.T) {
+	f, _ := testFactory(t)
+	c, err := config.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SetContext("team", "server", "https://team.example"); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SetContext("team", "memory", "hrn:mem:team:m"); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SetActiveContext("team"); err != nil {
+		t.Fatal(err)
+	}
+	f.ContextFlag, f.ServerFlag = "", "https://other.example"
+	cfg, err := f.Config()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cfg.Memory(); got != "" {
+		t.Errorf("--server https://other.example still received the team context's memory %q", got)
+	}
+	f2, _ := testFactory(t)
+	c2, _ := config.Load()
+	_ = c2.SetContext("team", "server", "https://team.example")
+	_ = c2.SetContext("team", "memory", "hrn:mem:team:m")
+	_ = c2.SetActiveContext("team")
+	f2.ServerFlag = "https://team.example"
+	cfg2, err := f2.Config()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cfg2.Memory(); got != "hrn:mem:team:m" {
+		t.Errorf("--server naming the context's own host: memory = %q", got)
+	}
 }

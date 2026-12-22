@@ -5,6 +5,7 @@ package contextcmd
 import (
 	"fmt"
 	"io"
+	"net/url"
 	"sort"
 
 	"github.com/spf13/cobra"
@@ -24,7 +25,8 @@ func NewCmdContext(f *cmdutil.Factory) *cobra.Command {
 		Long: `A context is a named set of settings for one server: server, app, memory,
 spec_memory, org and scope. Contexts are saved in ~/.config/amalit/config.toml
 beside the machine-wide settings. Sign-in tokens are kept per server, so each
-context uses the login you made for its server.
+context uses the login you made for its server. AMALIT_TOKEN, when set, still
+wins over every stored login and is sent to whichever server the command uses.
 
 Which context a command uses, first match wins:
   --context <name>          this command only
@@ -36,6 +38,9 @@ AMALIT_SERVER variable still override the context's server.
 While a context is active, the commands that save a setting ('app set-active',
 'memory set-active', 'org use', 'scope use', 'spec use', 'config set') write
 into that context, so a setting made for one server never leaks into another.
+A saved setting belongs to a server: a context applies its settings only to
+its own server, and the machine-wide ones only to the default server, so a
+context for a second server never receives the first one's App, memory or org.
 A context name that does not exist is refused; it never falls back to the
 default server. 'amalit context use --none' clears a stale saved name.
 
@@ -45,6 +50,19 @@ default server. 'amalit context use --none' clears a stale saved name.
 	}
 	cmd.AddCommand(newCmdList(f), newCmdShow(f), newCmdAdd(f), newCmdUse(f), newCmdRm(f))
 	return cmd
+}
+
+// shown copies a context's values for display: the server URL is redacted (userinfo and query never printed), as in
+// the list table. The saved file keeps the real value.
+func shown(vals map[string]string) map[string]string {
+	out := make(map[string]string, len(vals))
+	for k, v := range vals {
+		if k == "server" {
+			v = urlsec.Redact(v)
+		}
+		out[k] = v
+	}
+	return out
 }
 
 type contextDTO struct {
@@ -80,7 +98,7 @@ settings the context sets, as strings. The array is [] when there are none.`,
 			sort.Strings(names)
 			dtos := []contextDTO{}
 			for _, n := range names {
-				dtos = append(dtos, contextDTO{Name: n, Active: n == cfg.ActiveContext(), Values: all[n]})
+				dtos = append(dtos, contextDTO{Name: n, Active: n == cfg.ActiveContext(), Values: shown(all[n])})
 			}
 			return output.Write(f.IOStreams, f.JSON, dtos, func(w io.Writer) error {
 				t := output.NewTable(w)
@@ -105,7 +123,8 @@ func newCmdShow(f *cmdutil.Factory) *cobra.Command {
 		Long: `Print every setting a context holds. With no name it shows the active
 context; with none active it is refused (exit 2).
 
---json prints {"name", "active", "values"}.`,
+Text starts with 'context <name>' and marks the active one; --json prints
+{"name", "active", "values"}. The server URL is shown without credentials or query.`,
 		Example: `  amalit context show team`,
 		Args:    cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -124,11 +143,18 @@ context; with none active it is refused (exit 2).
 			if !ok {
 				return exitcode.Newf(exitcode.NotFound, "that context does not exist (see 'amalit context list')")
 			}
-			dto := contextDTO{Name: name, Active: name == cfg.ActiveContext(), Values: vals}
+			dto := contextDTO{Name: name, Active: name == cfg.ActiveContext(), Values: shown(vals)}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
+				active := ""
+				if dto.Active {
+					active = " (active)"
+				}
+				if _, err := fmt.Fprintf(w, "context %s%s\n", output.SafeCell(name), active); err != nil {
+					return err
+				}
 				t := output.NewTable(w)
 				for _, k := range config.ContextKeys {
-					if v := vals[k]; v != "" {
+					if v := dto.Values[k]; v != "" {
 						t.Row(output.SafeCell(k), output.SafeCell(v))
 					}
 				}
@@ -150,7 +176,8 @@ and this does not select the context: run 'amalit context use <name>' for that.
 Sign in to the server with 'amalit auth login --server <url>' (or
 '--context <name>').
 
-Prints '✓ context <name>'; --json prints {"name", "values"}.`,
+Prints '✓ context <name> saved (not selected …)'; --json prints {"name", "values"}
+(the server URL is shown without credentials or query).`,
 		Example: `  amalit context add team --server https://srv.hadronmemory.com --app hrn:app:hadronmemory.com:hadron-dev-team
   amalit context add us --server https://api-us.amalit.ai`,
 		Args: cobra.ExactArgs(1),
@@ -166,6 +193,12 @@ Prints '✓ context <name>'; --json prints {"name", "values"}.`,
 			_, exists := cfg.Contexts()[name]
 			if !exists && server == "" {
 				return exitcode.Newf(exitcode.Usage, "a new context needs --server <url>")
+			}
+			if server != "" {
+				u, perr := url.Parse(server)
+				if perr != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+					return exitcode.Newf(exitcode.Usage, "--server must be an http(s) URL with a host (the value is not shown)")
+				}
 			}
 			if app != "" {
 				if app, err = cmdutil.CanonicalAppRef("--app", app); err != nil {
@@ -184,8 +217,8 @@ Prints '✓ context <name>'; --json prints {"name", "values"}.`,
 			if vals == nil {
 				vals = map[string]string{}
 			}
-			return output.Write(f.IOStreams, f.JSON, map[string]any{"name": name, "values": vals}, func(w io.Writer) error {
-				_, err := fmt.Fprintf(w, "✓ context %s\n", output.SafeCell(name))
+			return output.Write(f.IOStreams, f.JSON, map[string]any{"name": name, "values": shown(vals)}, func(w io.Writer) error {
+				_, err := fmt.Fprintf(w, "✓ context %s saved (not selected; run 'amalit context use %s')\n", output.SafeCell(name), output.SafeCell(name))
 				return err
 			})
 		},

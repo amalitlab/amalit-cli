@@ -141,23 +141,26 @@ func TestContextNameAndKeyValidation(t *testing.T) {
 // name and every [contexts] table must come back after each kind of write. The file is read with a TOML parser, not
 // through Config, so a key the loader forgot to load would not hide a key the writer forgot to write.
 func TestWriterRoundTripsEveryKeyAndEveryContext4383(t *testing.T) {
-	c := ctxFixture(t)
-	for k, v := range map[string]string{"server": "https://top.example", "app": "hrn:app:t:a", "memory": "hrn:mem:t:m", "spec_memory": "hrn:mem:t:s", "org": "t.example", "scope": "global", "skills.installPrompt": "false"} {
-		if err := c.Set(k, v); err != nil {
+	seed := func(t *testing.T) {
+		c := ctxFixture(t)
+		for k, v := range map[string]string{"server": "https://top.example", "app": "hrn:app:t:a", "memory": "hrn:mem:t:m", "spec_memory": "hrn:mem:t:s", "org": "t.example", "scope": "global", "skills.installPrompt": "false"} {
+			if err := c.Set(k, v); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for _, k := range ContextKeys {
+			if err := c.SetContext("team", k, "team-"+k); err != nil {
+				t.Fatal(err)
+			}
+			if err := c.SetContext("us", k, "us-"+k); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := c.SetActiveContext("team"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	for _, k := range ContextKeys {
-		if err := c.SetContext("team", k, "team-"+k); err != nil {
-			t.Fatal(err)
-		}
-		if err := c.SetContext("us", k, "us-"+k); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := c.SetActiveContext("team"); err != nil {
-		t.Fatal(err)
-	}
+	seed(t)
 	snapshot := func() map[string]any {
 		raw, err := os.ReadFile(reload(t).path)
 		if err != nil {
@@ -170,6 +173,11 @@ func TestWriterRoundTripsEveryKeyAndEveryContext4383(t *testing.T) {
 		return m
 	}
 	before := snapshot()
+	for k, want := range map[string]string{"server": "https://top.example", "app": "hrn:app:t:a", "memory": "hrn:mem:t:m", "context": "team"} {
+		if got, _ := before[k].(string); got != want {
+			t.Fatalf("the file holds %s = %q after the setup writes, want %q", k, got, want)
+		}
+	}
 	for _, k := range []string{"server", "app", "memory", "spec_memory", "org", "scope", "skills.installPrompt", "context", "contexts"} {
 		if _, ok := before[k]; !ok {
 			t.Fatalf("the file lacks %q after the setup writes: %v", k, before)
@@ -185,25 +193,128 @@ func TestWriterRoundTripsEveryKeyAndEveryContext4383(t *testing.T) {
 	}
 	for name, write := range writes {
 		t.Run(name, func(t *testing.T) {
+			seed(t)
+			before := snapshot()
 			if err := write(reload(t)); err != nil {
 				t.Fatal(err)
 			}
 			after := snapshot()
-			for _, k := range []string{"server", "memory", "spec_memory", "org", "scope", "skills.installPrompt", "contexts"} {
-				if name == "an active-context Unset" && k == "scope" {
-					continue
-				}
-				if _, ok := after[k]; !ok {
-					t.Errorf("%s dropped the top-level key %q: %v", name, k, after)
+			// Every top-level value is unchanged by every write above, except the one the write is about.
+			for _, k := range []string{"server", "app", "memory", "spec_memory", "org", "scope", "skills.installPrompt"} {
+				if got, want := after[k], before[k]; got != want {
+					t.Errorf("%s changed the top-level %s from %v to %v", name, k, want, got)
 				}
 			}
-			ctxs, _ := after["contexts"].(map[string]any)
+			// Every context value is unchanged, except the one this write names.
+			wantCtx := map[string]map[string]string{"team": {}, "us": {}}
 			for _, n := range []string{"team", "us"} {
+				for _, k := range ContextKeys {
+					wantCtx[n][k] = n + "-" + k
+				}
+			}
+			switch name {
+			case "an active-context Set":
+				wantCtx["team"]["app"] = "hrn:app:team:changed"
+			case "an active-context Unset":
+				delete(wantCtx["team"], "scope")
+			case "SetContext on the other context":
+				wantCtx["us"]["org"] = "us.changed"
+			}
+			ctxs, _ := after["contexts"].(map[string]any)
+			for n, want := range wantCtx {
 				tbl, _ := ctxs[n].(map[string]any)
-				if len(tbl) < len(ContextKeys)-1 {
-					t.Errorf("%s left context %q with %d keys: %v", name, n, len(tbl), tbl)
+				if len(tbl) != len(want) {
+					t.Errorf("%s left context %q with %v, want %v", name, n, tbl, want)
+				}
+				for k, w := range want {
+					if got, _ := tbl[k].(string); got != w {
+						t.Errorf("%s: context %s.%s = %q, want %q", name, n, k, got, w)
+					}
+				}
+			}
+			if name == "SetActiveContext" {
+				if got, _ := after["context"].(string); got != "us" {
+					t.Errorf("saved context = %q, want us", got)
 				}
 			}
 		})
+	}
+}
+
+// cli#4383 (BLIND F1, LOCAL F1, UX): a saved setting belongs to a server. A context made for a second server must not
+// receive the first server's App, memory or org, and --server / AMALIT_SERVER naming another host must not receive the
+// values that belonged to the one it replaced.
+func TestSavedSettingsApplyOnlyToTheirOwnServer4383(t *testing.T) {
+	c := ctxFixture(t) // contexts "team" (team.example) and "us" (us.example), no top-level settings yet
+	for k, v := range map[string]string{"app": "hrn:app:top:a", "memory": "hrn:mem:top:m", "org": "top.example", "scope": "global", "spec_memory": "hrn:mem:top:s"} {
+		if err := c.Set(k, v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := c.SetContext("team", "memory", "hrn:mem:team:m"); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SetActiveContext("team"); err != nil {
+		t.Fatal(err)
+	}
+	c = reload(t)
+	if got := c.Memory(); got != "hrn:mem:team:m" {
+		t.Errorf("the context's own memory = %q", got)
+	}
+	for name, got := range map[string]string{"app": c.App(), "org": c.Org(), "scope": c.Scope(), "spec_memory": c.SpecMemory()} {
+		if got != "" {
+			t.Errorf("context team (server team.example) inherited the default server's %s = %q", name, got)
+		}
+	}
+	// --server naming the default host: the default server's values apply, the context's do not.
+	c.SetServerOverride(DefaultServer)
+	if got := c.Memory(); got != "hrn:mem:top:m" {
+		t.Errorf("--server <default host>: memory = %q, want the top-level one", got)
+	}
+	// --server naming a third host: nothing saved applies.
+	c.SetServerOverride("https://third.example")
+	if got := c.Memory() + c.App() + c.Org(); got != "" {
+		t.Errorf("--server <third host> still received saved settings: %q", got)
+	}
+	// --server naming the context's own host keeps the context's values.
+	c.SetServerOverride("https://team.example")
+	if got := c.Memory(); got != "hrn:mem:team:m" {
+		t.Errorf("--server <context host>: memory = %q", got)
+	}
+	// AMALIT_SERVER behaves the same.
+	c.SetServerOverride("")
+	t.Setenv("AMALIT_SERVER", DefaultServer)
+	if got := c.Memory(); got != "hrn:mem:top:m" {
+		t.Errorf("AMALIT_SERVER=<default host>: memory = %q", got)
+	}
+	// A context that sets no server of its own shares the top-level one, so it falls back to the top-level values.
+	t.Setenv("AMALIT_SERVER", "")
+	if err := c.SetContext("plain", "memory", "hrn:mem:plain:m"); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SetActiveContext("plain"); err != nil {
+		t.Fatal(err)
+	}
+	c = reload(t)
+	if c.Memory() != "hrn:mem:plain:m" || c.App() != "hrn:app:top:a" {
+		t.Errorf("a server-less context: memory=%q app=%q, want its own memory and the top-level app", c.Memory(), c.App())
+	}
+}
+
+// cli#4383 (BLIND F4): a context another process removed is not recreated by a later setter.
+func TestSetterRefusesARemovedContext4383(t *testing.T) {
+	c := ctxFixture(t)
+	if err := c.SetActiveContext("team"); err != nil {
+		t.Fatal(err)
+	}
+	stale := reload(t)
+	if err := reload(t).RemoveContext("team"); err != nil {
+		t.Fatal(err)
+	}
+	if err := stale.Set("app", "hrn:app:x:y"); err == nil {
+		t.Fatal("Set into a context removed by another process must be refused")
+	}
+	if _, ok := reload(t).Contexts()["team"]; ok {
+		t.Fatal("the removed context came back")
 	}
 }

@@ -106,7 +106,7 @@ section between the markers.
 | `memory reembed-failed` |  |  | y | #1051 | b6eb45d9315f |  | unread |  |
 | `memory rm` | delete |  | y | #1051 | 25e100d26864 |  | unread |  |
 | `memory set` | create, new, add |  | y | #1051 | 505c2eb84e57 |  | unread |  |
-| `memory set-active` | use |  | y | #1051 | dd84c30891b1 |  | unread |  |
+| `memory set-active` | use |  | y | #1051 | 2528b4a6f897 |  | unread |  |
 | `memory share` | shares |  | y | #1051 | 71abb1275d51 |  | unread |  |
 | `memory share create` |  |  | y | #1051 | 0bec432b34c5 |  | unread |  |
 | `memory share list` | ls |  | y | #1051 | 4a82583ae818 |  | unread |  |
@@ -253,7 +253,7 @@ section between the markers.
 | `org resend-sender rm` | delete |  | y | #1052 | 4b7007d824e9 |  | unread |  |
 | `org resend-sender update` |  |  | y | #1052 | b5af3946eb6b |  | unread |  |
 | `org rm` | delete |  | y | #1052 | 74cd42b11f92 |  | unread |  |
-| `org set-active` | use |  | y | #1052 | 906f95cc3fef |  | unread |  |
+| `org set-active` | use |  | y | #1052 | fb8cb9ef8967 |  | unread |  |
 | `org signing` |  |  | y | #1052 | 6b26e970553e |  | unread |  |
 | `org signing get` |  |  | y | #1052 | dd2123817b82 |  | unread |  |
 | `org signing off` |  |  | y | #1052 | 046ca06ecafa |  | unread |  |
@@ -428,7 +428,7 @@ section between the markers.
 | `app properties get` |  |  | y | #1053 | 7d80745d3fd0 |  | unread |  |
 | `app properties set` |  |  | y | #1053 | e582508a1a3a |  | unread |  |
 | `app reinstall` |  |  | y | #1053 | f8558a2f2583 |  | unread |  |
-| `app set-active` | use |  | y | #1053 | 8c9bea9b76b7 |  | unread |  |
+| `app set-active` | use |  | y | #1053 | 93ff6e6bbdc7 |  | unread |  |
 | `app uninstall` |  |  | y | #1053 | 2de669eaa459 |  | unread |  |
 | `app update` |  |  | y | #1053 | da56ff9b9982 |  | unread |  |
 | `app user` |  |  | n | #1053 | 4d8bb5882c06 |  | unread |  |
@@ -767,7 +767,7 @@ section between the markers.
 | `scope get` |  |  | y | #1055 | b6cb73504971 |  | unread |  |
 | `scope list` | ls |  | y | #1055 | 7ea74ca20f29 |  | unread |  |
 | `scope rm` | delete |  | y | #1055 | 11b836c2c969 |  | unread |  |
-| `scope set-active` | use |  | y | #1055 | d3de9843d432 |  | unread |  |
+| `scope set-active` | use |  | y | #1055 | ad2dfda43250 |  | unread |  |
 | `scope update` |  |  | y | #1055 | 011507a35ca3 |  | unread |  |
 | `skill` | skills |  | n | #1055 | 6a717ef024a8 |  | unread |  |
 | `skill export` |  |  | y | #1055 | 5d3c9be2bb40 |  | unread |  |
@@ -801,7 +801,7 @@ section between the markers.
 | `spec reserve` |  |  | y | #1055 | 379aeb91a68a |  | unread |  |
 | `spec supersede` |  |  | y | #1055 | 0972764110dd |  | unread |  |
 | `spec unresolved` |  |  | y | #1055 | 10ff8d551247 |  | unread |  |
-| `spec use` | set-active |  | y | #1055 | a0e387f4bad9 |  | unread |  |
+| `spec use` | set-active |  | y | #1055 | 14ca736a3b11 |  | unread |  |
 <!-- group:1055 end -->
 
 ## Group: root help and utility commands (#1056)
@@ -816,12 +816,12 @@ section between the markers.
 | `config` |  |  | n | #1056 | 06f22572910b |  | unread |  |
 | `config get` |  |  | y | #1056 | 6fd4e49a8805 |  | unread |  |
 | `config list` | ls |  | y | #1056 | 72df2c0d27b1 |  | unread |  |
-| `config set` |  |  | y | #1056 | af26092b7ae7 |  | unread |  |
-| `context` |  |  | n | #1056 | b1162f2d4034 |  | unread |  |
-| `context add` |  |  | y | #1056 | cd03f9496f6d |  | unread |  |
+| `config set` |  |  | y | #1056 | a365bd36bea1 |  | unread |  |
+| `context` |  |  | n | #1056 | 567126f6f4bc |  | unread |  |
+| `context add` |  |  | y | #1056 | 4f4d10dc6c5e |  | unread |  |
 | `context list` | ls |  | y | #1056 | 9847d9abe24f |  | unread |  |
 | `context rm` |  |  | y | #1056 | 493467f70ad8 |  | unread |  |
-| `context show` |  |  | y | #1056 | 650e0ebeefdf |  | unread |  |
+| `context show` |  |  | y | #1056 | 65e39245e036 |  | unread |  |
 | `context use` |  |  | y | #1056 | 5cf602352abe |  | unread |  |
 | `help` |  | generated | y | #1056 | c8e6698a27cc |  | unread |  |
 | `server-info` | serverinfo |  | y | #1056 | 3dcb113ffc2f |  | unread |  |

@@ -15,14 +15,21 @@ meant for one server was also sent to another.
   the `context` key stay machine-wide.
 - Selection, first match wins: `--context`, `AMALIT_CONTEXT`, saved `context` key,
   none. `--server` and `AMALIT_SERVER` still override the context's server.
-- A key the context does not set falls back to the top-level value.
+- A saved setting belongs to a server. With a context active, a source applies a key only when its server host is the
+  host the command will use: the context's values when its server (else the top-level one, which a server-less context
+  shares) is that host, the top-level values when the top-level server is that host. So a context for a second server
+  never receives the first server's App, memory or org (review finding, cli#4383), and `--server` / `AMALIT_SERVER`
+  naming a different host drops the saved values of the host it replaced. With no context active nothing changes.
 - While a context is active, `Set`/`Unset` for a context key write into the
   context (`app set-active`, `memory set-active`, `org use`, `scope use`, `spec use`,
   `config set`), so a setting made for one server cannot leak into another.
 - An unknown selected name is refused (exit 2) by `Factory.Config`; it never falls
   back to the top-level server. `amalit context ...` uses `ConfigLenient`, so
   `context use --none` repairs a stale name.
-- Tokens were already per server host (`auth.Host(server)`); no change.
+- Tokens were already per server host (`auth.Host(server)`); no change. `AMALIT_TOKEN`, when set, still wins over every
+  stored token and is sent to whichever server the command uses, with or without a context.
+- A setter run while the active context was removed by another process is refused; it does not recreate the context.
+- `context show|list|add --json` print the server URL redacted (no credentials, no query).
 - The writer used to rewrite the file from the known keys only. It now also
   round-trips `[contexts]`, pinned by `internal/config/context_test.go`.
 

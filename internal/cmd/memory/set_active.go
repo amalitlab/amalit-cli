@@ -15,7 +15,7 @@ func newCmdSetActive(f *cmdutil.Factory) *cobra.Command {
 		Use:     "set-active <memoryRef>",
 		Aliases: []string{"use"},
 		Short:   "Set the default memory for spec and coding commands",
-		Long: `Save a default memory in ~/.config/amalit/config.toml. Pass "" to clear it.
+		Long: `Save a default memory in ~/.config/amalit/config.toml. Pass "" to clear it. With a context active (amalit context), the value is saved in that context, which applies it only to its own server.
 
 Only the spec and coding commands use it, and only when you leave out their
 -m/--memory and nothing closer is set: spec commands first take a memory set

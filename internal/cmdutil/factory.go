@@ -151,6 +151,7 @@ func (f *Factory) ConfigLenient() (*config.Config, error) {
 		}
 		// An unknown name is remembered on cfg and reported by Config().
 		_ = cfg.UseContext(f.ContextFlag)
+		cfg.SetServerOverride(f.ServerFlag)
 		f.cfg = cfg
 	}
 	return f.cfg, nil

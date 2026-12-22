@@ -4,6 +4,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"sort"
 	"strconv"
@@ -64,6 +65,8 @@ type Config struct {
 	// stale name can never silently fall back to another server.
 	context    string
 	contextErr error
+	// serverOverride is the --server flag of this process ("" = none).
+	serverOverride string
 }
 
 // Load reads the config file if it exists; a missing file yields an
@@ -180,15 +183,68 @@ func ValidContextName(name string) bool {
 	return true
 }
 
-// get returns a setting's effective saved value: the active context's, when it
-// holds that key, else the top-level one.
+// get returns a setting's effective saved value.
+//
+// With no context active it is the top-level value, as it always was. With one
+// active, a saved setting belongs to a server (an App, memory or org of one
+// server means nothing, or something else, on another), so a source applies
+// only when ITS server host is the host this command will use:
+//   - the active context's values, when its server (else the top-level one,
+//     which a context without its own server shares) is that host;
+//   - the top-level values, when the top-level server is that host.
+//
+// So a context made for a second server never sends the first server's App,
+// memory or org to it, and --server / AMALIT_SERVER naming another host drops
+// the saved values that belonged to the one it replaced (cli#4383).
 func (c *Config) get(key string) string {
-	if c.context != "" && key != "context" {
+	if c.context == "" || key == "context" || key == "server" {
+		if c.context != "" && key == "server" {
+			if val := c.contexts[c.context]["server"]; val != "" {
+				return val
+			}
+		}
+		return c.v.GetString(key)
+	}
+	eff := hostOf(c.effectiveServer())
+	top := c.v.GetString("server")
+	ctxServer := c.contexts[c.context]["server"]
+	ctxHost := hostOf(top)
+	if ctxServer != "" {
+		ctxHost = hostOf(ctxServer)
+	}
+	if ctxHost == eff {
 		if val := c.contexts[c.context][key]; val != "" {
 			return val
 		}
 	}
-	return c.v.GetString(key)
+	if hostOf(top) == eff {
+		return c.v.GetString(key)
+	}
+	return ""
+}
+
+// effectiveServer is the server a command will talk to: the --server flag, then
+// AMALIT_SERVER, then the active context's server, then the top-level one.
+func (c *Config) effectiveServer() string {
+	if c.serverOverride != "" {
+		return c.serverOverride
+	}
+	if env := os.Getenv("AMALIT_SERVER"); env != "" {
+		return env
+	}
+	return c.get("server")
+}
+
+// SetServerOverride records the --server flag for this process, so settings
+// that belong to another host are not applied to it.
+func (c *Config) SetServerOverride(server string) { c.serverOverride = server }
+
+func hostOf(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return raw
+	}
+	return strings.ToLower(u.Host)
 }
 
 // SetContext creates or replaces one key of a named context (value "" removes
@@ -344,8 +400,10 @@ func (c *Config) Set(key, value string) error {
 		if c.context != "" && isContextKey(key) {
 			// An active context owns these settings: write into it, so a
 			// 'app set-active' made for one server cannot leak into another.
+			// Another process may have removed it since this one loaded: do
+			// not bring it back half-filled.
 			if c.contexts[c.context] == nil {
-				c.contexts[c.context] = map[string]string{}
+				return exitcode.Newf(exitcode.NotFound, "the active context no longer exists (another command removed it); nothing was written")
 			}
 			if value == "" {
 				delete(c.contexts[c.context], key)
@@ -369,6 +427,9 @@ func (c *Config) Unset(key string) error {
 			return err
 		}
 		if c.context != "" && isContextKey(key) {
+			if c.contexts[c.context] == nil {
+				return exitcode.Newf(exitcode.NotFound, "the active context no longer exists (another command removed it); nothing was changed")
+			}
 			delete(c.contexts[c.context], key)
 			return c.write()
 		}

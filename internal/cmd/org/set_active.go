@@ -63,7 +63,7 @@ func newCmdSetActive(f *cmdutil.Factory) *cobra.Command {
 		Use:     "set-active <orgRef>",
 		Aliases: []string{"use"},
 		Short:   "Set the active organization for future invocations",
-		Long: `Set the active organization stored in ~/.config/amalit/config.toml.
+		Long: `Set the active organization stored in ~/.config/amalit/config.toml. With a context active (amalit context), the value is saved in that context, which applies it only to its own server.
 
 The active organization is what ` + "`--scope global`" + ` resolves against: the server
 reads it as "this member's organization view". Without one, a search under

@@ -85,7 +85,8 @@ func newCmdSet(f *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{
 		Use:   "set <key> <value>",
 		Short: "Save a setting for every later command",
-		Long: `Save a setting in ~/.config/amalit/config.toml. Every later amalit command
+		Long: `Save a setting in ~/.config/amalit/config.toml (server, app, memory, spec_memory, org
+and scope go into the active context when one is set, and apply only to its server). Every later amalit command
 on this machine uses it until you change it; the --server and --app flags still
 override it for a single command.
 
