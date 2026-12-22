@@ -11,9 +11,9 @@ import (
 // shape in both spellings.
 func TestSecretURN1994(t *testing.T) {
 	for _, ok := range []string{
-		"hrn:secret:acme.com:app:eng-team:openai-key",
-		"hrn:secret:acme.com:stripe-key",
-		"hrn:secret:acme.com:app", // a flat secret named "app" stays flat
+		"ama:secret:acme.com:app:eng-team:openai-key",
+		"ama:secret:acme.com:stripe-key",
+		"ama:secret:acme.com:app", // a flat secret named "app" stays flat
 	} {
 		p, err := urnlib.ParseUrnV2(ok)
 		if err != nil {
@@ -25,13 +25,13 @@ func TestSecretURN1994(t *testing.T) {
 		}
 	}
 	for _, bad := range []string{
-		"hrn:secret:acme.com:a:b",
-		"hrn:secret:acme.com:memory:eng:key",
-		"hrn:secret:acme.com:org:eng:key",
-		"hrn:secret:acme.com:agent:eng:key",
-		"hrn:secret:acme.com:user:eng:key",
-		"hrn:secret:acme.com::app:eng::key",
-		"hrn:secret:acme.com::memory:eng::key",
+		"ama:secret:acme.com:a:b",
+		"ama:secret:acme.com:memory:eng:key",
+		"ama:secret:acme.com:org:eng:key",
+		"ama:secret:acme.com:agent:eng:key",
+		"ama:secret:acme.com:user:eng:key",
+		"ama:secret:acme.com::app:eng::key",
+		"ama:secret:acme.com::memory:eng::key",
 	} {
 		if _, err := urnlib.ParseUrnV2(bad); err == nil {
 			t.Errorf("%s: want refused", bad)
@@ -42,7 +42,7 @@ func TestSecretURN1994(t *testing.T) {
 // The App shape must parse as the App owner kind with its segments and
 // round-trip byte-exact through the compose entry point (gate item 3).
 func TestSecretURN1994AppRoundTrip(t *testing.T) {
-	const urn = "hrn:secret:acme.com:app:eng-team:openai-key"
+	const urn = "ama:secret:acme.com:app:eng-team:openai-key"
 	p, err := urnlib.ParseSecretUrnV2(urn)
 	if err != nil {
 		t.Fatal(err)

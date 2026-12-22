@@ -17,7 +17,7 @@ import (
 func templateRuleJSON(role, authorState string) string {
 	author, authorID := "null", "null"
 	if authorState == "OK" {
-		author, authorID = `"hrn:node:acme.com:kb:tasks:write"`, `"0123456789abcdef0123456789abcdef"`
+		author, authorID = `"ama:node:acme.com:kb:tasks:write"`, `"0123456789abcdef0123456789abcdef"`
 	}
 	return `{"role":"` + role + `","enabled":true,"strictSubRoles":false,"writers":"ALL","validateBy":null,
 		"authorTask":` + author + `,"authorTaskId":` + authorID + `,"authorTaskState":"` + authorState + `",
@@ -186,7 +186,7 @@ func TestTemplateCreateOwner(t *testing.T) {
 		"me":     {[]string{"--owner-me"}, "USER", nil},
 		"server": {[]string{"--owner-server"}, "HADRON_SERVER", nil},
 		"org":    {[]string{"--owner-org", "acme.com"}, "ORGANIZATION", "acme.com"},
-		"app":    {[]string{"--owner-app", "acme.com:dev-team"}, "APP", "hrn:app:acme.com:dev-team"},
+		"app":    {[]string{"--owner-app", "acme.com:dev-team"}, "APP", "ama:app:acme.com:dev-team"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			gql, captured := captureGraphQL(t, map[string]string{
@@ -221,7 +221,7 @@ func TestTemplateCreateOwner(t *testing.T) {
 // and NOT sent, a reference is taken from its URN or else its id, and a rule
 // the server wrote as ALL/AGENT is read back case-insensitively.
 func TestTemplateCreateFromGetOutputRoundTrips(t *testing.T) {
-	legacy := strings.Replace(templateRuleJSON("spec.rule", "OK"), `"authorTask":"hrn:node:acme.com:kb:tasks:write"`, `"authorTask":null`, 1)
+	legacy := strings.Replace(templateRuleJSON("spec.rule", "OK"), `"authorTask":"ama:node:acme.com:kb:tasks:write"`, `"authorTask":null`, 1)
 	file := writeFile(t, templateJSON("t9", "spec-rules", 7, templateRuleJSON("spec", "OK"), legacy))
 	gql, captured := captureGraphQL(t, map[string]string{
 		"CreateMemoryConfigTemplate": templatePayload("createMemoryConfigTemplate", templateJSON("t1", "spec-rules", 1)),
@@ -243,7 +243,7 @@ func TestTemplateCreateFromGetOutputRoundTrips(t *testing.T) {
 		t.Fatalf("rules = %v, want 2", input["rules"])
 	}
 	first, second := rules[0].(map[string]any), rules[1].(map[string]any)
-	if first["authorTaskRef"] != "hrn:node:acme.com:kb:tasks:write" || first["writers"] != "ALL" {
+	if first["authorTaskRef"] != "ama:node:acme.com:kb:tasks:write" || first["writers"] != "ALL" {
 		t.Errorf("rule 0 = %v, want the author URN and writers ALL", first)
 	}
 	if second["authorTaskRef"] != "0123456789abcdef0123456789abcdef" {
@@ -270,12 +270,12 @@ func TestTemplateCreateRefusesBadFilesLocally(t *testing.T) {
 		// #735 review round 1 (Copilot, Codex):
 		"OK without URN or id": `{"name":"x","rules":[{"role":"spec","authorTask":null,"authorTaskId":null,"authorTaskState":"OK"}]}`,
 		"misspelled state":     `{"name":"x","rules":[{"role":"spec","authorTaskState":"UNREADBLE"}]}`,
-		"lower-case state":     `{"name":"x","rules":[{"role":"spec","validationTaskState":"ok","validationTask":"hrn:node:acme.com:kb:tasks:check"}]}`,
+		"lower-case state":     `{"name":"x","rules":[{"role":"spec","validationTaskState":"ok","validationTask":"ama:node:acme.com:kb:tasks:check"}]}`,
 		// #735 round 2 (Copilot): absent is the one spelling of "no state".
 		"null state":            `{"name":"x","rules":[{"role":"spec","authorTaskState":null}]}`,
-		"null state beside ref": `{"name":"x","rules":[{"role":"spec","descriptionNodeState":null,"descriptionNode":"hrn:node:acme.com:kb:about"}]}`,
+		"null state beside ref": `{"name":"x","rules":[{"role":"spec","descriptionNodeState":null,"descriptionNode":"ama:node:acme.com:kb:about"}]}`,
 		"empty state":           `{"name":"x","rules":[{"role":"spec","authorTaskState":""}]}`,
-		"padded state":          `{"name":"x","rules":[{"role":"spec","validationTaskState":" OK","validationTask":"hrn:node:acme.com:kb:tasks:check"}]}`,
+		"padded state":          `{"name":"x","rules":[{"role":"spec","validationTaskState":" OK","validationTask":"ama:node:acme.com:kb:tasks:check"}]}`,
 		"non-string state":      `{"name":"x","rules":[{"role":"spec","validationTaskState":1}]}`,
 		"trailing object":       `{"name":"good"}{"requird":true}`,
 		"trailing garbage":      `{"name":"good"} trailing`,
@@ -439,13 +439,13 @@ func TestTemplateFileNewReferenceBesideAStaleState(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{
 		"CreateMemoryConfigTemplate": templatePayload("createMemoryConfigTemplate", templateJSON("t1", "x", 1)),
 	})
-	body := `{"name":"x","rules":[{"role":"spec","authorTask":"hrn:node:acme.com:kb:tasks:new","authorTaskState":"UNREADABLE",
+	body := `{"name":"x","rules":[{"role":"spec","authorTask":"ama:node:acme.com:kb:tasks:new","authorTaskState":"UNREADABLE",
 		"validationTaskId":"0123456789abcdef0123456789abcdef","validationTaskState":"NONE"}]}`
 	if _, code := runConfig(t, gql.URL, "memory", "config", "template", "create", "--owner-me", "--file", writeFile(t, body)); code != exitcode.OK {
 		t.Fatalf("exit = %d, want 0", code)
 	}
 	rule := vars(t, captured["CreateMemoryConfigTemplate"])["input"].(map[string]any)["rules"].([]any)[0].(map[string]any)
-	if rule["authorTaskRef"] != "hrn:node:acme.com:kb:tasks:new" || rule["validationTaskRef"] != "0123456789abcdef0123456789abcdef" {
+	if rule["authorTaskRef"] != "ama:node:acme.com:kb:tasks:new" || rule["validationTaskRef"] != "0123456789abcdef0123456789abcdef" {
 		t.Errorf("rule = %v, want both new references sent", rule)
 	}
 }

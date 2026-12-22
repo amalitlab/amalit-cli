@@ -19,7 +19,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-const irisWorkerJSON = `{"id":"wkr1","urn":"hrn:worker:acme.com:eng-team:iris","slug":"iris",
+const irisWorkerJSON = `{"id":"wkr1","urn":"ama:worker:acme.com:eng-team:iris","slug":"iris",
 	"appId":"capp100000000000000000000","agentId":"agt1","name":"Iris","role":"backend-engineer",
 	"prompt":"You are Iris.","promptOverride":null,"memoryId":"mw1","retiredAt":null,"retiredBy":null,
 	"createdAt":"2026-08-14T00:00:00Z","createdBy":"u-holger"}`
@@ -73,7 +73,7 @@ func withLiveness(worker, live string) string {
 
 // A retired casting on the same staff page: hidden by default, listed with
 // --include-retired (its name stays reserved forever).
-const retiredWorkerJSON = `{"id":"wkr2","urn":"hrn:worker:acme.com:eng-team:uma","slug":"uma",
+const retiredWorkerJSON = `{"id":"wkr2","urn":"ama:worker:acme.com:eng-team:uma","slug":"uma",
 	"appId":"capp100000000000000000000","agentId":"agt1","name":"Uma","role":"qa",
 	"prompt":null,"promptOverride":null,"memoryId":null,"retiredAt":"2026-08-13T00:00:00Z","retiredBy":"u-holger",
 	"createdAt":"2026-08-12T00:00:00Z","createdBy":null}`
@@ -82,7 +82,7 @@ const staffJSON = `{"data":{"workers":{"total":2,"items":[` + irisWorkerJSON + `
 
 // The readable identity of the team App (#458) — what turns the `capp100000000000000000000` the
 // ambient resolution hands back into something a reader can act on.
-const teamAppIdentityJSON = `{"data":{"app":{"id":"capp100000000000000000000","urn":"hrn:app:acme.com:eng-team","name":"Eng Team"}}}`
+const teamAppIdentityJSON = `{"data":{"app":{"id":"capp100000000000000000000","urn":"ama:app:acme.com:eng-team","name":"Eng Team"}}}`
 
 func TestTeamWorkerCast(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{
@@ -98,7 +98,7 @@ func TestTeamWorkerCast(t *testing.T) {
 	}
 	var vars map[string]any
 	_ = json.Unmarshal(captured["CastWorker"], &vars)
-	if vars["appRef"] != "hrn:app:acme.com:eng-team" || vars["role"] != "backend-engineer" || vars["name"] != "Iris" {
+	if vars["appRef"] != "ama:app:acme.com:eng-team" || vars["role"] != "backend-engineer" || vars["name"] != "Iris" {
 		t.Errorf("cast vars: %v", vars)
 	}
 	// Unset optionals are OMITTED, never null: no agent means the role picks
@@ -128,14 +128,14 @@ func TestTeamWorkerCastExplicitNameAndBriefing(t *testing.T) {
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"team", "worker", "cast", "--app", "acme.com:eng-team",
-		"--agent", "hrn:agent:acme.com:backend", "--name", "Iris",
+		"--agent", "ama:agent:acme.com:backend", "--name", "Iris",
 		"--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
 	var vars map[string]any
 	_ = json.Unmarshal(captured["CastWorker"], &vars)
-	if vars["agentRef"] != "hrn:agent:acme.com:backend" || vars["name"] != "Iris" {
+	if vars["agentRef"] != "ama:agent:acme.com:backend" || vars["name"] != "Iris" {
 		t.Errorf("cast vars: %v", vars)
 	}
 	if !strings.Contains(out.String(), "You are Iris.") {
@@ -222,7 +222,7 @@ func TestTeamWorkerCastRoleAndAgentAreExclusive(t *testing.T) {
 		f, _ := testFactory(t)
 		root := NewRootCmd(f)
 		args := append([]string{"team", "worker", "cast", "--app", "a:t", "--role", "backend",
-			"--agent", "hrn:agent:acme.com:backend", "--name", "Iris", "--server", gql.URL}, extra...)
+			"--agent", "ama:agent:acme.com:backend", "--name", "Iris", "--server", gql.URL}, extra...)
 		root.SetArgs(args)
 		err := root.Execute()
 		if code := exitCodeFor(err); code != exitcode.Usage {
@@ -239,7 +239,7 @@ func TestTeamWorkerCastRoleAndAgentAreExclusive(t *testing.T) {
 
 // --role alone and --agent alone keep working (acceptance, cli#1087).
 func TestTeamWorkerCastSingleSelectorsStillCast(t *testing.T) {
-	for _, sel := range [][]string{{"--role", "backend-engineer"}, {"--agent", "hrn:agent:acme.com:backend"}} {
+	for _, sel := range [][]string{{"--role", "backend-engineer"}, {"--agent", "ama:agent:acme.com:backend"}} {
 		gql, captured := captureGraphQL(t, map[string]string{
 			"CastWorker": `{"data":{"castWorker":` + irisWorkerJSON + `}}`,
 			"TeamRoles":  teamRolesJSON,
@@ -303,7 +303,7 @@ func TestTeamWorkerList(t *testing.T) {
 	_ = json.Unmarshal(captured["WorkersRoster"], &vars)
 	// The scan always asks for retired rows (resolution needs them; names
 	// stay bound to history) and filters client-side.
-	if vars["appRef"] != "hrn:app:acme.com:eng-team" || vars["includeRetired"] != true {
+	if vars["appRef"] != "ama:app:acme.com:eng-team" || vars["includeRetired"] != true {
 		t.Errorf("workers vars: %v", vars)
 	}
 	var got []struct {
@@ -353,18 +353,18 @@ func TestTeamWorkerListNamesTheResolvedAppAndItsSource(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
-	if !strings.Contains(out.String(), "app: hrn:app:acme.com:eng-team — Eng Team (from --app)") {
+	if !strings.Contains(out.String(), "app: ama:app:acme.com:eng-team — Eng Team (from --app)") {
 		t.Errorf("the scope line must name the App and its source: %s", out.String())
 	}
 	var idVars map[string]any
 	_ = json.Unmarshal(captured["TeamAppIdentity"], &idVars)
-	if idVars["appRef"] != "hrn:app:acme.com:eng-team" {
+	if idVars["appRef"] != "ama:app:acme.com:eng-team" {
 		t.Errorf("the identity read must use the resolved ref: %v", idVars)
 	}
 	// The worker URN replaces AGENT ID: addressable and readable (the App slug
 	// is in it), where AGENT ID was an opaque id nobody acts on.
 	if !strings.Contains(out.String(), "URN") ||
-		!strings.Contains(out.String(), "hrn:worker:acme.com:eng-team:iris") {
+		!strings.Contains(out.String(), "ama:worker:acme.com:eng-team:iris") {
 		t.Errorf("the staff table must carry each worker's URN: %s", out.String())
 	}
 	if strings.Contains(out.String(), "AGENT ID") {
@@ -385,7 +385,7 @@ func TestTeamWorkerListNamesTheResolvedAppAndItsSource(t *testing.T) {
 	if err := root2.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
-	if !strings.Contains(out2.String(), "app: hrn:app:acme.com:eng-team — Eng Team (from --app)") {
+	if !strings.Contains(out2.String(), "app: ama:app:acme.com:eng-team — Eng Team (from --app)") {
 		t.Errorf("an empty staff must still say which App it found nobody in: %s", out2.String())
 	}
 }
@@ -410,7 +410,7 @@ func TestTeamWorkerListReportsBindingAsTheAppSource(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
-	if !strings.Contains(out.String(), "app: hrn:app:acme.com:eng-team — Eng Team (from the worktree binding)") {
+	if !strings.Contains(out.String(), "app: ama:app:acme.com:eng-team — Eng Team (from the worktree binding)") {
 		t.Errorf("an ambient binding scope must say so: %s", out.String())
 	}
 	var vars map[string]any
@@ -469,7 +469,7 @@ func TestTeamWorkerListSurvivesUnreadableApp(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatalf("an unreadable App record must not fail the staff read: %v", err)
 	}
-	if !strings.Contains(out.String(), "app: hrn:app:acme.com:eng-team (from --app)") {
+	if !strings.Contains(out.String(), "app: ama:app:acme.com:eng-team (from --app)") {
 		t.Errorf("the scope line must fall back to the raw ref: %s", out.String())
 	}
 	if !strings.Contains(out.String(), "Iris") {
@@ -573,7 +573,7 @@ func TestTeamWorkerGetByName(t *testing.T) {
 // Both ride `worker(ref:)` straight through.
 func TestTeamWorkerGetByRefWithoutApp(t *testing.T) {
 	teamGitDir(t)
-	for _, ref := range []string{"wkr1", "hrn:worker:acme.com:eng-team:iris"} {
+	for _, ref := range []string{"wkr1", "ama:worker:acme.com:eng-team:iris"} {
 		gql, captured := captureGraphQL(t, map[string]string{
 			"GetWorker": `{"data":{"worker":` + irisWorkerJSON + `}}`,
 		})
@@ -590,7 +590,7 @@ func TestTeamWorkerGetByRefWithoutApp(t *testing.T) {
 		}
 		// The URN is part of the --json contract now — it is the portable
 		// ref a script hands back.
-		if !strings.Contains(out.String(), `"urn": "hrn:worker:acme.com:eng-team:iris"`) ||
+		if !strings.Contains(out.String(), `"urn": "ama:worker:acme.com:eng-team:iris"`) ||
 			!strings.Contains(out.String(), `"slug": "iris"`) {
 			t.Errorf("%s: the worker's address must be in --json: %s", ref, out.String())
 		}
@@ -609,14 +609,14 @@ func TestTeamWorkerGetByURNIgnoresAmbientApp(t *testing.T) {
 	})
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"team", "worker", "get", "hrn:worker:acme.com:eng-team:iris",
+	root.SetArgs([]string{"team", "worker", "get", "ama:worker:acme.com:eng-team:iris",
 		"--app", "acme.com:some-other-app", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("a URN must resolve regardless of the ambient App: %v", err)
 	}
 	var vars map[string]any
 	_ = json.Unmarshal(captured["GetWorker"], &vars)
-	if vars["ref"] != "hrn:worker:acme.com:eng-team:iris" {
+	if vars["ref"] != "ama:worker:acme.com:eng-team:iris" {
 		t.Errorf("the URN must go straight to worker(ref:): %v", vars)
 	}
 	if _, scanned := captured["Workers"]; scanned {
@@ -629,7 +629,7 @@ func TestTeamWorkerGetByURNIgnoresAmbientApp(t *testing.T) {
 	})
 	f2, _ := testFactory(t)
 	root2 := NewRootCmd(f2)
-	root2.SetArgs([]string{"team", "worker", "get", "hrn:worker:acme.com:eng-team:iris",
+	root2.SetArgs([]string{"team", "worker", "get", "ama:worker:acme.com:eng-team:iris",
 		"--app", "acme.com:some-other-app", "--server", gql2.URL})
 	err := root2.Execute()
 	if code := exitCodeFor(err); code != exitcode.AuthRequired {
@@ -645,7 +645,7 @@ func TestTeamWorkerGetByURNIgnoresAmbientApp(t *testing.T) {
 // choke — the human branch simply omits the line, and --json preserves null.
 func TestTeamWorkerGetTolueratesNullURN(t *testing.T) {
 	teamGitDir(t)
-	legacy := strings.Replace(irisWorkerJSON, `"urn":"hrn:worker:acme.com:eng-team:iris"`, `"urn":null`, 1)
+	legacy := strings.Replace(irisWorkerJSON, `"urn":"ama:worker:acme.com:eng-team:iris"`, `"urn":null`, 1)
 	gql, _ := captureGraphQL(t, map[string]string{
 		"GetWorker":       `{"data":{"worker":` + legacy + `}}`,
 		"TeamAppIdentity": teamAppIdentityJSON,
@@ -689,7 +689,7 @@ func TestTeamWorkerGetNamesTheApp(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
-	if !strings.Contains(out.String(), "\n  app: hrn:app:acme.com:eng-team — Eng Team\n") {
+	if !strings.Contains(out.String(), "\n  app: ama:app:acme.com:eng-team — Eng Team\n") {
 		t.Errorf("the App must be named, not spelled as its UUID: %s", out.String())
 	}
 	if strings.Contains(out.String(), "(app capp100000000000000000000)") {
@@ -934,13 +934,13 @@ func TestTeamWorkerRmInUseIsConflict(t *testing.T) {
 // teamRolesJSON), and ios-app-engineer's does NOT — so a `role list` reverse
 // warning fires for it, while `qa` (defined, no installed agent) fires the
 // forward warning.
-const engTeamRosterJSON = `{"data":{"app":{"id":"capp100000000000000000000","urn":"hrn:app:acme.com:eng-team","name":"Eng Team","agents":[
-	{"id":"agt1","urn":"hrn:agent:acme.com:backend","name":"backend-engineer","description":null,"visibility":"ORGANIZATION","organizationId":"o1","personaRole":"backend-engineer","createdAt":"2026-08-11T00:00:00Z"},
-	{"id":"agt7","urn":"hrn:agent:acme.com:ios","name":"iOS App Engineer","description":null,"visibility":"ORGANIZATION","organizationId":"o1","personaRole":"ios-app-engineer","createdAt":"2026-08-11T00:00:00Z"}],"appAgents":[{"agent":{"id":"agt1"},"bootPromptRef":null,"bootPromptTargetDeleted":null},{"agent":{"id":"agt7"},"bootPromptRef":null,"bootPromptTargetDeleted":null}]}}}`
+const engTeamRosterJSON = `{"data":{"app":{"id":"capp100000000000000000000","urn":"ama:app:acme.com:eng-team","name":"Eng Team","agents":[
+	{"id":"agt1","urn":"ama:agent:acme.com:backend","name":"backend-engineer","description":null,"visibility":"ORGANIZATION","organizationId":"o1","personaRole":"backend-engineer","createdAt":"2026-08-11T00:00:00Z"},
+	{"id":"agt7","urn":"ama:agent:acme.com:ios","name":"iOS App Engineer","description":null,"visibility":"ORGANIZATION","organizationId":"o1","personaRole":"ios-app-engineer","createdAt":"2026-08-11T00:00:00Z"}],"appAgents":[{"agent":{"id":"agt1"},"bootPromptRef":null,"bootPromptTargetDeleted":null},{"agent":{"id":"agt7"},"bootPromptRef":null,"bootPromptTargetDeleted":null}]}}}`
 
 const teamRolesJSON = `{"data":{"teamRoles":{"total":2,"items":[
 	{"role":"backend-engineer","loc":"roles:backend-engineer","nodeId":"n-be","description":"Backend role",
-	 "roleAgent":{"id":"agt1","urn":"hrn:agent:acme.com:backend","name":"backend-engineer","personaRole":"backend-engineer"},
+	 "roleAgent":{"id":"agt1","urn":"ama:agent:acme.com:backend","name":"backend-engineer","personaRole":"backend-engineer"},
 	 "hasNamePlaceholder":true},
 	{"role":"qa","loc":"roles:qa","nodeId":"n-qa","description":null,
 	 "roleAgent":null,"hasNamePlaceholder":false}]}}}`
@@ -958,7 +958,7 @@ func TestTeamRoleList(t *testing.T) {
 	}
 	var vars map[string]any
 	_ = json.Unmarshal(captured["TeamRoles"], &vars)
-	if vars["appRef"] != "hrn:app:acme.com:eng-team" {
+	if vars["appRef"] != "ama:app:acme.com:eng-team" {
 		t.Errorf("teamRoles vars: %v", vars)
 	}
 	var got []struct {
@@ -1018,7 +1018,7 @@ func TestTeamRoleGet(t *testing.T) {
 	for _, want := range []string{
 		"backend-engineer (roles:backend-engineer)",
 		"description: Backend role",
-		"backend-engineer (hrn:agent:acme.com:backend)",
+		"backend-engineer (ama:agent:acme.com:backend)",
 	} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("get output must carry %q: %s", want, out.String())
@@ -1148,7 +1148,7 @@ func TestTeamRoleUpdateDescription(t *testing.T) {
 // worker surfaces did — but five of its seven call sites WRITE, so both the
 // reads and the receipts have to say which team they landed in.
 func TestTeamRoleScopeLineOnReadsAndReceipts(t *testing.T) {
-	const wantApp = "hrn:app:acme.com:eng-team — Eng Team (from --app)"
+	const wantApp = "ama:app:acme.com:eng-team — Eng Team (from --app)"
 
 	t.Run("list opens with the App and its source", func(t *testing.T) {
 		gql, _ := captureGraphQL(t, map[string]string{
@@ -1268,7 +1268,7 @@ func TestTeamRoleListSurvivesUnreadableApp(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatalf("an unreadable App record must not fail the role read: %v", err)
 	}
-	if !strings.Contains(out.String(), "app: hrn:app:acme.com:eng-team (from --app)") {
+	if !strings.Contains(out.String(), "app: ama:app:acme.com:eng-team (from --app)") {
 		t.Errorf("the scope line must fall back to the raw ref: %s", out.String())
 	}
 	if !strings.Contains(out.String(), "backend-engineer") {
@@ -1320,7 +1320,7 @@ func TestTeamWorkerCastDryRun(t *testing.T) {
 	}
 	var vars map[string]any
 	_ = json.Unmarshal(captured["CastWorkerPreview"], &vars)
-	if vars["appRef"] != "hrn:app:acme.com:eng-team" || vars["role"] != "backend-engineer" || vars["name"] != "Joe" {
+	if vars["appRef"] != "ama:app:acme.com:eng-team" || vars["role"] != "backend-engineer" || vars["name"] != "Joe" {
 		t.Errorf("preview vars: %v", vars)
 	}
 	// teamAgentRef is not in the operation at all now (hadron-cli#496).
@@ -1407,7 +1407,7 @@ func TestTeamWorkerCastDryRunRefusalIsTheAnswer(t *testing.T) {
 // on stderr, pointing at the reads that DO answer per-App questions.
 func TestAppFlagOnListingsPrintsScopeNote(t *testing.T) {
 	gql, _ := captureGraphQL(t, map[string]string{
-		"Agents": `{"data":{"agents":{"total":1,"items":[{"id":"agt1","urn":"hrn:agent:acme.com:iris","name":"Iris",
+		"Agents": `{"data":{"agents":{"total":1,"items":[{"id":"agt1","urn":"ama:agent:acme.com:iris","name":"Iris",
 			"description":null,"type":"ASSISTANT","visibility":"ORGANIZATION","organizationId":"o1",
 			"surfaces":[],"systemMemoryId":null,"systemPrompt":null,"aiProvider":null,"aiModel":null,
 			"hasAiApiKey":false,"personaRole":null,"createdAt":"2026-08-11T00:00:00Z"}]}}}`,
@@ -1667,7 +1667,7 @@ func TestTeamSessionStartWritesBinding(t *testing.T) {
 	}
 	// The worklog inputs travel through the binding: team memory
 	// (canonicalized), tool, and the repo that qualifies bare refs.
-	if b["teamMemory"] != "hrn:mem:acme.com:eng-team" || b["tool"] != "claude-code" ||
+	if b["teamMemory"] != "ama:mem:acme.com:eng-team" || b["tool"] != "claude-code" ||
 		b["repo"] != "amalitlab/hadron-cli" {
 		t.Errorf("binding worklog inputs: %s", data)
 	}
@@ -1920,7 +1920,7 @@ const bindingFixture = `{"sessionId":"s-new","workerId":"wkr1","workerName":"Iri
 // worklog path falls back to resolving it.
 const bindingPre399Fixture = `{"sessionId":"s-new","workerId":"wkr1","workerName":"Iris","workerRole":"backend-engineer",
 	"agentId":"agt1","startedAt":"2026-08-11T10:00:00Z","appBound":true,
-	"teamMemory":"hrn:mem:acme.com:eng-team","tool":"claude-code",
+	"teamMemory":"ama:mem:acme.com:eng-team","tool":"claude-code",
 	"repo":"amalitlab/hadron-cli","prNumbers":[]}`
 
 const teamChatMsgJSON = `{"nodeId":"n8","seq":8,"body":"@rufus schema is live","at":"2026-08-12T10:00:00Z",
@@ -1951,7 +1951,7 @@ func TestTeamChatReadNamesTheAppEvenWhenEmpty(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
-	if !strings.HasPrefix(out.String(), "app: hrn:app:acme.com:eng-team — Eng Team (from --app)\n") {
+	if !strings.HasPrefix(out.String(), "app: ama:app:acme.com:eng-team — Eng Team (from --app)\n") {
 		t.Errorf("an empty read must still say which chat was empty: %q", out.String())
 	}
 }
@@ -2000,7 +2000,7 @@ func TestTeamChatPostPreflightOnlyWhenScopeIsAmbientAndUnbound(t *testing.T) {
 		// suppressed by --json: an agent posting from an ambient context is
 		// exactly the exposed caller.
 		want := "note: no --app and no worker session binding — posting to " +
-			"hrn:app:acme.com:eng-team — Eng Team (from the App context)"
+			"ama:app:acme.com:eng-team — Eng Team (from the App context)"
 		if !strings.Contains(errOut.String(), want) {
 			t.Errorf("want the pre-flight on stderr, got %q", errOut.String())
 		}
@@ -2079,7 +2079,7 @@ func TestTeamChatPostReceiptNamesTheChat(t *testing.T) {
 	if !strings.Contains(out.String(), "✓ posted as Iris (seq 8)") {
 		t.Errorf("the existing receipt must survive: %s", out.String())
 	}
-	if !strings.Contains(out.String(), "  app: hrn:app:acme.com:eng-team — Eng Team (from --app)") {
+	if !strings.Contains(out.String(), "  app: ama:app:acme.com:eng-team — Eng Team (from --app)") {
 		t.Errorf("the receipt must name the chat it landed in: %s", out.String())
 	}
 }
@@ -2178,7 +2178,7 @@ func TestTeamChatReadEmitsAuthorAliasAndKind(t *testing.T) {
 // A binding whose session was started with -m (team memory) and --tool.
 const bindingWithTeamFixture = `{"sessionId":"s-new","workerId":"wkr1","workerName":"Iris","workerRole":"backend-engineer",
 	"agentId":"agt1","appId":"capp100000000000000000000","startedAt":"2026-08-11T10:00:00Z","appBound":true,
-	"teamMemory":"hrn:mem:acme.com:eng-team","tool":"claude-code",
+	"teamMemory":"ama:mem:acme.com:eng-team","tool":"claude-code",
 	"repo":"amalitlab/hadron-cli","prNumbers":[]}`
 
 // whoami is the compaction-recovery read: local only, no server round-trip
@@ -2210,7 +2210,7 @@ func TestTeamSessionWhoami(t *testing.T) {
 // end` is the recovery), and whoami says the binding predates the model.
 func TestTeamSessionWhoamiLegacyBindingDegrades(t *testing.T) {
 	dir := teamGitDir(t)
-	legacy := `{"sessionId":"s-old-model","agentId":"agt1","agentUrn":"hrn:agent:acme.com:iris",
+	legacy := `{"sessionId":"s-old-model","agentId":"agt1","agentUrn":"ama:agent:acme.com:iris",
 		"personaName":"Iris","personaRole":"backend-engineer","startedAt":"2026-08-11T10:00:00Z","prNumbers":[]}`
 	if err := os.WriteFile(filepath.Join(dir, "hadron-team-session.json"), []byte(legacy), 0o600); err != nil {
 		t.Fatal(err)
@@ -2875,7 +2875,7 @@ func TestTeamSessionWhoamiBoundReportsTheWorktreeSource(t *testing.T) {
 // A binding that HAS read the team chat, watermark at seq 90.
 const bindingChatSeenFixture = `{"sessionId":"s-new","workerId":"wkr1","workerName":"Iris","workerRole":"backend-engineer",
 	"agentId":"agt1","appId":"capp100000000000000000000","startedAt":"2026-08-11T10:00:00Z","appBound":true,
-	"teamMemory":"hrn:mem:acme.com:eng-team","tool":"claude-code","chatSeenSeq":90,
+	"teamMemory":"ama:mem:acme.com:eng-team","tool":"claude-code","chatSeenSeq":90,
 	"repo":"amalitlab/hadron-cli","prNumbers":[]}`
 
 // #474: `session log` fires right before a worker publishes something durable,
@@ -2993,7 +2993,7 @@ func TestTeamChatReadWatermarkOnlyRecordsWhatItCanClaim(t *testing.T) {
 			// Resolves to a DIFFERENT id than the binding's capp100000000000000000000 — the whole
 			// question the guard asks. A fixture that resolved everything to
 			// capp100000000000000000000 would pass no matter what the guard did.
-			"TeamAppIdentity": `{"data":{"app":{"id":"capp200000000000000000000","urn":"hrn:app:acme.com:other-team","name":"Other Team"}}}`,
+			"TeamAppIdentity": `{"data":{"app":{"id":"capp200000000000000000000","urn":"ama:app:acme.com:other-team","name":"Other Team"}}}`,
 		}, "--app", "capp200000000000000000000")
 		if got := watermark(t, path); got != -1 {
 			t.Errorf("capp200000000000000000000's seq must not land in capp100000000000000000000's binding, got %d", got)
@@ -3016,7 +3016,7 @@ func TestTeamChatReadWatermarkOnlyRecordsWhatItCanClaim(t *testing.T) {
 	// always wrong is ignored, which costs more than the case it guards.
 	t.Run("the bound App named by URN still records", func(t *testing.T) {
 		path := bind(t)
-		read(t, oneMessage, "--since", "0", "--app", "hrn:app:acme.com:eng-team")
+		read(t, oneMessage, "--since", "0", "--app", "ama:app:acme.com:eng-team")
 		if got := watermark(t, path); got != 8 {
 			t.Errorf("that URN resolves to capp100000000000000000000, the bound App — want 8, got %d", got)
 		}
@@ -3873,7 +3873,7 @@ func TestTeamSessionLogPre399BindingResolvesTeamMemory(t *testing.T) {
 	// resolved — back-compat, not the modern path.
 	var memVars map[string]any
 	_ = json.Unmarshal(captured["TeamMemoryApp"], &memVars)
-	if memVars["ref"] != "hrn:mem:acme.com:eng-team" {
+	if memVars["ref"] != "ama:mem:acme.com:eng-team" {
 		t.Errorf("a pre-#399 binding must fall back to its team memory: %v", memVars)
 	}
 	if !strings.Contains(out.String(), `"recorded": "worklog"`) {
@@ -4306,7 +4306,7 @@ func TestTeamSessionListProvenanceQuery(t *testing.T) {
 // ambient App was the moment that had already passed. The scope line comes
 // BEFORE the converge, and carries where the scope came from.
 func TestTeamInitNamesTheAppBeforeConverging(t *testing.T) {
-	shared := `{"data":{"app":{"id":"capp100000000000000000000","sharedMemory":{"id":"m1","urn":"hrn:mem:acme.com:eng-team",
+	shared := `{"data":{"app":{"id":"capp100000000000000000000","sharedMemory":{"id":"m1","urn":"ama:mem:acme.com:eng-team",
 		"class":"app","schema":{"objectTypes":{"worklog":{"fields":{"ref":{"type":"text","required":true}}}}}}}}}`
 	converged := `{"data":{"updateTeamCollections":{"memoryId":"m1","collections":["worklog"],"changed":false}}}`
 
@@ -4321,12 +4321,12 @@ func TestTeamInitNamesTheAppBeforeConverging(t *testing.T) {
 		t.Fatalf("execute: %v", err)
 	}
 	// Leads the output: it has to be readable before the receipt, not with it.
-	if !strings.HasPrefix(out.String(), "app: hrn:app:acme.com:eng-team — Eng Team (from --app)\n") {
+	if !strings.HasPrefix(out.String(), "app: ama:app:acme.com:eng-team — Eng Team (from --app)\n") {
 		t.Errorf("the scope line must come first: %q", out.String())
 	}
 	// And the existing receipt still answers its own, different question —
 	// WHICH MEMORY the collections landed in, which can differ from the App's.
-	if !strings.Contains(out.String(), "collection(s) unchanged in hrn:mem:acme.com:eng-team") {
+	if !strings.Contains(out.String(), "collection(s) unchanged in ama:mem:acme.com:eng-team") {
 		t.Errorf("the receipt must survive: %s", out.String())
 	}
 
@@ -4361,7 +4361,7 @@ func TestTeamInitNamesTheAppBeforeConverging(t *testing.T) {
 // failure this whole family exists to remove, wearing a new costume.
 func TestTeamInitDoesNotConvergeIfTheScopeLineCannotBeWritten(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{
-		"GetAppSharedMemory": `{"data":{"app":{"id":"capp100000000000000000000","sharedMemory":{"id":"m1","urn":"hrn:mem:acme.com:eng-team",
+		"GetAppSharedMemory": `{"data":{"app":{"id":"capp100000000000000000000","sharedMemory":{"id":"m1","urn":"ama:mem:acme.com:eng-team",
 			"class":"app","schema":{"objectTypes":{"worklog":{"fields":{"ref":{"type":"text","required":true}}}}}}}}}`,
 		"UpdateTeamCollections": `{"data":{"updateTeamCollections":{"memoryId":"m1",
 			"collections":["worklog"],"changed":false}}}`,
@@ -4381,7 +4381,7 @@ func TestTeamInitDoesNotConvergeIfTheScopeLineCannotBeWritten(t *testing.T) {
 
 func TestTeamInitAppPath(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{
-		"GetAppSharedMemory": `{"data":{"app":{"id":"capp100000000000000000000","sharedMemory":{"id":"m1","urn":"hrn:mem:acme.com:eng-team",
+		"GetAppSharedMemory": `{"data":{"app":{"id":"capp100000000000000000000","sharedMemory":{"id":"m1","urn":"ama:mem:acme.com:eng-team",
 			"class":"app","schema":{"objectTypes":{"worklog":{"fields":{"ref":{"type":"text","required":true}}}}}}}}}`,
 		"UpdateTeamCollections": `{"data":{"updateTeamCollections":{"memoryId":"m1",
 			"collections":["worklog"],"changed":false}}}`,
@@ -4396,7 +4396,7 @@ func TestTeamInitAppPath(t *testing.T) {
 		AppRef string `json:"appRef"`
 	}
 	_ = json.Unmarshal(captured["UpdateTeamCollections"], &vars)
-	if vars.AppRef != "hrn:app:acme.com:eng-team" {
+	if vars.AppRef != "ama:app:acme.com:eng-team" {
 		t.Errorf("the App addresses the convergence directly: %v", vars)
 	}
 	// Worklog already declared + unchanged ⇒ the three-value contract holds
@@ -4416,7 +4416,7 @@ func TestTeamInitAppPath(t *testing.T) {
 		"GetAppSharedMemory": `{"data":{"app":{"id":"capp100000000000000000000","availableMemberRoles":[],"sharedMemory":null}}}`,
 		"UpdateTeamCollections": `{"data":{"updateTeamCollections":{"memoryId":"m9",
 			"collections":["worklog"],"changed":true}}}`,
-		"GetMemory": `{"data":{"memory":{"id":"m9","urn":"hrn:mem:acme.com:eng-team","name":"Eng Team",
+		"GetMemory": `{"data":{"memory":{"id":"m9","urn":"ama:mem:acme.com:eng-team","name":"Eng Team",
 			"shortDescription":null,"description":null,"class":"app","visibility":"ORGANIZATION",
 			"organizationId":"o1","isEncrypted":false,"tags":[],"source":null,"syncStatus":"NONE",
 			"vectorIndexEnabled":false,"maxRevCount":10,"data":null,"schema":null,
@@ -4429,7 +4429,7 @@ func TestTeamInitAppPath(t *testing.T) {
 		t.Fatalf("execute: %v", err)
 	}
 	if !strings.Contains(out2.String(), `"status": "created"`) ||
-		!strings.Contains(out2.String(), "hrn:mem:acme.com:eng-team") {
+		!strings.Contains(out2.String(), "ama:mem:acme.com:eng-team") {
 		t.Errorf("fresh-App init output: %s", out2.String())
 	}
 
@@ -4468,7 +4468,7 @@ func TestTeamSessionListProvenanceAppSources(t *testing.T) {
 		AppRef string `json:"appRef"`
 	}
 	_ = json.Unmarshal(captured["TeamWorkItems"], &vars)
-	if vars.AppRef != "hrn:app:acme.com:eng-team" {
+	if vars.AppRef != "ama:app:acme.com:eng-team" {
 		t.Errorf("--app must scope the worklog read directly: %v", vars)
 	}
 
@@ -4502,13 +4502,13 @@ func TestTeamSessionListProvenanceAppSources(t *testing.T) {
 // enum predated the `repo` kind), silently refusing a kind the server accepts.
 func TestTeamInit(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{
-		"GetMemory": `{"data":{"memory":{"id":"m1","urn":"hrn:mem:acme.com:eng-team","name":"Eng Team",
+		"GetMemory": `{"data":{"memory":{"id":"m1","urn":"ama:mem:acme.com:eng-team","name":"Eng Team",
 			"shortDescription":null,"description":null,"class":"app","visibility":"ORGANIZATION",
 			"organizationId":"o1","isEncrypted":false,"tags":[],"source":null,"syncStatus":"NONE",
 			"vectorIndexEnabled":false,"maxRevCount":10,"data":null,
 			"schema":{"objectTypes":{"competitor":{"fields":{"name":{"type":"text","required":true}}}}},
 			"createdAt":"2026-08-11T00:00:00Z","updatedAt":"2026-08-11T00:00:00Z"}}}`,
-		"GetAppSharedMemory": `{"data":{"app":{"id":"capp100000000000000000000","sharedMemory":{"id":"m1","urn":"hrn:mem:acme.com:eng-team",
+		"GetAppSharedMemory": `{"data":{"app":{"id":"capp100000000000000000000","sharedMemory":{"id":"m1","urn":"ama:mem:acme.com:eng-team",
 			"class":"app","schema":null}}}}`,
 		"TeamMemoryApp": `{"data":{"memory":{"id":"m1","appId":"capp100000000000000000000"}}}`,
 		"UpdateTeamCollections": `{"data":{"updateTeamCollections":{"memoryId":"m1",
@@ -4544,13 +4544,13 @@ func TestTeamInit(t *testing.T) {
 // A memory whose declaration already matches reports the idempotent no-op.
 func TestTeamInitIdempotent(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{
-		"GetMemory": `{"data":{"memory":{"id":"m1","urn":"hrn:mem:acme.com:eng-team","name":"Eng Team",
+		"GetMemory": `{"data":{"memory":{"id":"m1","urn":"ama:mem:acme.com:eng-team","name":"Eng Team",
 			"shortDescription":null,"description":null,"class":"app","visibility":"ORGANIZATION",
 			"organizationId":"o1","isEncrypted":false,"tags":[],"source":null,"syncStatus":"NONE",
 			"vectorIndexEnabled":false,"maxRevCount":10,"data":null,
 			"schema":{"objectTypes":{"worklog":{"fields":{"ref":{"type":"text","required":true}}}}},
 			"createdAt":"2026-08-11T00:00:00Z","updatedAt":"2026-08-11T00:00:00Z"}}}`,
-		"GetAppSharedMemory": `{"data":{"app":{"id":"capp100000000000000000000","sharedMemory":{"id":"m1","urn":"hrn:mem:acme.com:eng-team",
+		"GetAppSharedMemory": `{"data":{"app":{"id":"capp100000000000000000000","sharedMemory":{"id":"m1","urn":"ama:mem:acme.com:eng-team",
 			"class":"app","schema":{"objectTypes":{"worklog":{"fields":{"ref":{"type":"text","required":true}}}}}}}}}`,
 		"TeamMemoryApp": `{"data":{"memory":{"id":"m1","appId":"capp100000000000000000000"}}}`,
 		"UpdateTeamCollections": `{"data":{"updateTeamCollections":{"memoryId":"m1",
@@ -4575,13 +4575,13 @@ func TestTeamInitIdempotent(t *testing.T) {
 // is what distinguishes it from a first declaration.
 func TestTeamInitConvergesADriftedDeclaration(t *testing.T) {
 	gql, _ := captureGraphQL(t, map[string]string{
-		"GetMemory": `{"data":{"memory":{"id":"m1","urn":"hrn:mem:acme.com:eng-team","name":"Eng Team",
+		"GetMemory": `{"data":{"memory":{"id":"m1","urn":"ama:mem:acme.com:eng-team","name":"Eng Team",
 			"shortDescription":null,"description":null,"class":"app","visibility":"ORGANIZATION",
 			"organizationId":"o1","isEncrypted":false,"tags":[],"source":null,"syncStatus":"NONE",
 			"vectorIndexEnabled":false,"maxRevCount":10,"data":null,
 			"schema":{"objectTypes":{"worklog":{"fields":{"kind":{"type":"enum","required":true,"values":["pr","issue","commit","branch"]}}}}},
 			"createdAt":"2026-08-11T00:00:00Z","updatedAt":"2026-08-11T00:00:00Z"}}}`,
-		"GetAppSharedMemory": `{"data":{"app":{"id":"capp100000000000000000000","sharedMemory":{"id":"m1","urn":"hrn:mem:acme.com:eng-team",
+		"GetAppSharedMemory": `{"data":{"app":{"id":"capp100000000000000000000","sharedMemory":{"id":"m1","urn":"ama:mem:acme.com:eng-team",
 			"class":"app","schema":{"objectTypes":{"worklog":{"fields":{"kind":{"type":"enum","required":true,"values":["pr","issue","commit","branch"]}}}}}}}}}`,
 		"TeamMemoryApp": `{"data":{"memory":{"id":"m1","appId":"capp100000000000000000000"}}}`,
 		"UpdateTeamCollections": `{"data":{"updateTeamCollections":{"memoryId":"m1",
@@ -4613,7 +4613,7 @@ func TestTeamInitRefusesNonAppClassMemory(t *testing.T) {
 	} {
 		t.Run(tc.class, func(t *testing.T) {
 			gql, captured := captureGraphQL(t, map[string]string{
-				"GetMemory": `{"data":{"memory":{"id":"m1","urn":"hrn:mem:acme.com:eng-team-system","name":"Eng Team System",
+				"GetMemory": `{"data":{"memory":{"id":"m1","urn":"ama:mem:acme.com:eng-team-system","name":"Eng Team System",
 					"shortDescription":null,"description":null,"class":"` + tc.class + `","visibility":"ORGANIZATION",
 					"organizationId":"o1","isEncrypted":false,"tags":[],"source":null,"syncStatus":"NONE",
 					"vectorIndexEnabled":false,"maxRevCount":10,"data":null,"schema":null,
@@ -4740,7 +4740,7 @@ func TestTeamChatPostUnbound(t *testing.T) {
 	}
 	var vars map[string]any
 	_ = json.Unmarshal(captured["CreateTeamChatMessage"], &vars)
-	if vars["appRef"] != "hrn:app:acme.com:eng-team" {
+	if vars["appRef"] != "ama:app:acme.com:eng-team" {
 		t.Errorf("post vars: %v", vars)
 	}
 	if _, present := vars["sessionRef"]; present {
@@ -4803,7 +4803,7 @@ func TestTeamChatOutsideWorktreeWithApp(t *testing.T) {
 	}
 	var vars map[string]any
 	_ = json.Unmarshal(captured["CreateTeamChatMessage"], &vars)
-	if vars["appRef"] != "hrn:app:acme.com:eng-team" {
+	if vars["appRef"] != "ama:app:acme.com:eng-team" {
 		t.Errorf("post vars: %v", vars)
 	}
 	if _, present := vars["sessionRef"]; present {
@@ -5076,7 +5076,7 @@ func TestTeamSessionLogMemoryOverrideResolvesItsOwnApp(t *testing.T) {
 		Ref string `json:"ref"`
 	}
 	_ = json.Unmarshal(captured["TeamMemoryApp"], &memVars)
-	if memVars.Ref != "hrn:mem:acme.com:other-team" {
+	if memVars.Ref != "ama:mem:acme.com:other-team" {
 		t.Errorf("the App must be resolved from the -m memory, got %q", memVars.Ref)
 	}
 	var workVars struct {
@@ -5172,14 +5172,14 @@ func TestTeamInitReportsWhereTheDeclarationLanded(t *testing.T) {
 			// Only the -m-named memory is fetched (the class check); the
 			// status pre-read and the target URN come from App.sharedMemory,
 			// so no readback round trip is needed.
-			_, _ = w.Write([]byte(`{"data":{"memory":{"id":"m-other","urn":"hrn:mem:acme.com:other-app-mem","name":"M",
+			_, _ = w.Write([]byte(`{"data":{"memory":{"id":"m-other","urn":"ama:mem:acme.com:other-app-mem","name":"M",
 				"shortDescription":null,"description":null,"class":"app","visibility":"ORGANIZATION",
 				"organizationId":"o1","isEncrypted":false,"tags":[],"source":null,"syncStatus":"NONE",
 				"vectorIndexEnabled":false,"maxRevCount":10,"data":null,"schema":null,
 				"createdAt":"2026-08-11T00:00:00Z","updatedAt":"2026-08-11T00:00:00Z"}}}`))
 		case "GetAppSharedMemory":
 			_, _ = w.Write([]byte(`{"data":{"app":{"id":"capp100000000000000000000","sharedMemory":{"id":"m-team",
-				"urn":"hrn:mem:acme.com:eng-team-shared","class":"app","schema":null}}}}`))
+				"urn":"ama:mem:acme.com:eng-team-shared","class":"app","schema":null}}}}`))
 		case "TeamMemoryApp":
 			_, _ = w.Write([]byte(`{"data":{"memory":{"id":"m-other","appId":"capp100000000000000000000"}}}`))
 		case "UpdateTeamCollections":
@@ -5201,7 +5201,7 @@ func TestTeamInitReportsWhereTheDeclarationLanded(t *testing.T) {
 		t.Fatalf("execute: %v", err)
 	}
 	// The reported memory is where the server declared, not what -m named.
-	if !strings.Contains(out.String(), "hrn:mem:acme.com:eng-team-shared") {
+	if !strings.Contains(out.String(), "ama:mem:acme.com:eng-team-shared") {
 		t.Errorf("must report the memory actually declared on: %s", out.String())
 	}
 	if strings.Contains(out.String(), "other-app-mem") {
@@ -5295,7 +5295,7 @@ func TestTeamRoleListTeamAgentDoesForwardNotReverse(t *testing.T) {
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"team", "role", "list", "--app", "acme.com:eng-team",
-		"--team-agent", "hrn:agent:acme.com:team", "--server", gql.URL})
+		"--team-agent", "ama:agent:acme.com:team", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -5313,7 +5313,7 @@ func TestTeamRoleListTeamAgentDoesForwardNotReverse(t *testing.T) {
 // #542: a --role cast whose role has NO team definition succeeds and notes it
 // on stderr, at the moment the divergence is created. --json stdout is clean.
 func TestTeamWorkerCastNotesMissingRoleDefinition(t *testing.T) {
-	undefined := `{"id":"wkr2","urn":"hrn:worker:acme.com:eng-team:vera","slug":"vera",
+	undefined := `{"id":"wkr2","urn":"ama:worker:acme.com:eng-team:vera","slug":"vera",
 		"appId":"capp100000000000000000000","agentId":"agt7","name":"Vera","role":"specs-engineer",
 		"prompt":"You are Vera.","promptOverride":null,"memoryId":"mw2","retiredAt":null,"retiredBy":null,
 		"createdAt":"2026-08-14T00:00:00Z","createdBy":"u-holger"}`

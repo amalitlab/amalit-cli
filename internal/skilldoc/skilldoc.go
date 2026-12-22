@@ -944,7 +944,7 @@ func splitPreamble(rest string) (preamble, body string) {
 // legacy `::` or `urn:` spelling, or a bare id is not ours (Holger,
 // 2026-09-16: no v1 support in this surface).
 func isNodeURN(tok string) bool {
-	return strings.HasPrefix(tok, "hrn:node:") && !strings.Contains(tok, "::") &&
+	return (strings.HasPrefix(tok, "ama:node:") || strings.HasPrefix(tok, "hrn:node:")) && !strings.Contains(tok, "::") &&
 		urnlib.AssertFullyQualifiedUrn(tok, "node") == nil
 }
 

@@ -25,7 +25,7 @@ import (
 
 const (
 	lifecycleID  = "capp100000000000000000000"
-	lifecycleURN = "hrn:app:acme.com:support"
+	lifecycleURN = "ama:app:acme.com:support"
 )
 
 type lifecycleCase struct {

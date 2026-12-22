@@ -15,8 +15,8 @@ import (
 )
 
 const (
-	ref4068a = "hrn:node:acme.com:kb:findings:a"
-	ref4068b = "hrn:node:acme.com:kb:findings:b"
+	ref4068a = "ama:node:acme.com:kb:findings:a"
+	ref4068b = "ama:node:acme.com:kb:findings:b"
 )
 
 func results4068(dryRun bool, rows ...string) string {
@@ -112,7 +112,7 @@ func TestNodeUpdateBatchRefs4068(t *testing.T) {
 			row4068(id, "UNCHANGED", ""), row4068(ref4068b, "UNCHANGED", "")),
 	})
 	if _, err := run4068(t, gql.URL, "findings:b", ref4068a, id, "findings:b",
-		"-m", "hrn:mem:acme.com:kb", "--type", "info", "--reason", "r", "--dry-run"); err != nil {
+		"-m", "ama:mem:acme.com:kb", "--type", "info", "--reason", "r", "--dry-run"); err != nil {
 		t.Fatal(err)
 	}
 	in := input4068(t, captured)
@@ -129,7 +129,7 @@ func TestNodeUpdateBatchRefs4068(t *testing.T) {
 // and the row is reported under the code as typed.
 func TestNodeUpdateBatchEventCodeRefs4068(t *testing.T) {
 	const id = "0123456789abcdef0123456789abcdef"
-	const code = "hrn:eventcode:acme.com:team-agent:task.finish"
+	const code = "ama:eventcode:acme.com:team-agent:task.finish"
 	gql, captured := captureGraphQL(t, map[string]string{
 		"ResolveUrn":  `{"data":{"resolveUrn":{"id":"` + id + `","entityType":"node","urn":"` + ref4068b + `"}}}`,
 		"UpdateNodes": results4068(false, row4068(ref4068a, "UNCHANGED", ""), row4068(id, "UNCHANGED", "")),
@@ -149,7 +149,7 @@ func TestNodeUpdateBatchEventCodeRefs4068(t *testing.T) {
 // An event code that resolves to nothing is UNAVAILABLE in its own place; with
 // nothing left to send, no write request goes out.
 func TestNodeUpdateBatchUnresolvedEventCode4068(t *testing.T) {
-	const code = "hrn:eventcode:acme.com:team-agent:no.such"
+	const code = "ama:eventcode:acme.com:team-agent:no.such"
 	gql, captured := captureGraphQL(t, map[string]string{
 		"ResolveUrn": `{"data":{"resolveUrn":null}}`,
 	})
@@ -206,7 +206,7 @@ func TestNodeUpdateBatchUsageErrors4068(t *testing.T) {
 func TestNodeUpdateBatchOutputAndExitStatus4068(t *testing.T) {
 	updated := row4068(ref4068a, "UPDATED", `"reason":null,"revision":7`)
 	skipped := row4068(ref4068b, "SKIPPED", `"reason":"PROTECTED_LOC","revision":null`)
-	unavailable := row4068("hrn:node:acme.com:kb:gone", "UNAVAILABLE", "")
+	unavailable := row4068("ama:node:acme.com:kb:gone", "UNAVAILABLE", "")
 	cases := []struct {
 		name string
 		rows []string
@@ -238,11 +238,11 @@ func TestNodeUpdateBatchOutputAndExitStatus4068(t *testing.T) {
 	}
 
 	gql := fakeGraphQL(t, map[string]string{"UpdateNodes": results4068(false, updated, skipped, unavailable)})
-	three := []string{ref4068a, ref4068b, "hrn:node:acme.com:kb:gone", "--type", "info", "--reason", "r"}
+	three := []string{ref4068a, ref4068b, "ama:node:acme.com:kb:gone", "--type", "info", "--reason", "r"}
 	out, _ := run4068(t, gql.URL, three...)
 	want := "UPDATED  " + ref4068a + "  revision 7\n" +
 		"SKIPPED  " + ref4068b + "  PROTECTED_LOC\n" +
-		"UNAVAILABLE  hrn:node:acme.com:kb:gone\n"
+		"UNAVAILABLE  ama:node:acme.com:kb:gone\n"
 	if out != want {
 		t.Errorf("text:\n%q\nwant:\n%q", out, want)
 	}
@@ -343,7 +343,7 @@ func TestNodeUpdateBatchShortResults4068(t *testing.T) {
 
 // Rows stay in request order when unresolved event codes sit between sent refs.
 func TestNodeUpdateBatchMixedAbsentRefs4068(t *testing.T) {
-	const code = "hrn:eventcode:acme.com:team-agent:no.such"
+	const code = "ama:eventcode:acme.com:team-agent:no.such"
 	gql, captured := captureGraphQL(t, map[string]string{
 		"ResolveUrn":  `{"data":{"resolveUrn":null}}`,
 		"UpdateNodes": results4068(false, row4068(ref4068a, "UNCHANGED", ""), row4068(ref4068b, "UNCHANGED", "")),
@@ -361,7 +361,7 @@ func TestNodeUpdateBatchMixedAbsentRefs4068(t *testing.T) {
 // A memory ID on -m is read and composed into each bare loc's URN.
 func TestNodeUpdateBatchMemoryID4068(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{
-		"GetMemory":   `{"data":{"memory":{"id":"0123456789abcdef0123456789abcdef","urn":"hrn:mem:acme.com:kb"}}}`,
+		"GetMemory":   `{"data":{"memory":{"id":"0123456789abcdef0123456789abcdef","urn":"ama:mem:acme.com:kb"}}}`,
 		"UpdateNodes": results4068(false, row4068(ref4068a, "UNCHANGED", "")),
 	})
 	if _, err := run4068(t, gql.URL, "findings:a", "-m", "0123456789abcdef0123456789abcdef", "--type", "info", "--reason", "r"); err != nil {

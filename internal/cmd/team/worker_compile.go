@@ -24,7 +24,7 @@ func newCmdWorkerCompile(f *cmdutil.Factory) *cobra.Command {
 		var worker gen.WorkerFields
 		// An explicit casting identity is independent of ambient scope on the
 		// person path. --as-worker validates its resolved App before any output.
-		if cmdutil.IsEntityID(ref) || strings.HasPrefix(strings.ToLower(ref), "hrn:worker:") || strings.HasPrefix(strings.ToLower(ref), "urn:worker:") {
+		if cmdutil.IsEntityID(ref) || cmdutil.HasURNType(ref, "worker") {
 			r, err := gen.GetWorker(cmd.Context(), client, ref)
 			if err != nil {
 				return "", api.MapError(err)

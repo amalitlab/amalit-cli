@@ -24,7 +24,7 @@ func TestTaskPriorityCreateAndGet1135(t *testing.T) {
 	if err := json.Unmarshal(calls["AgentTaskCreate"], &vars); err != nil {
 		t.Fatal(err)
 	}
-	if string(vars.Input["priority"]) != "2" || string(vars.Input["blockedBy"]) != `["hrn:agenttask:acme.com:eng-team:AT1.2","hrn:agenttask:acme.com:eng-team:AT1.3"]` {
+	if string(vars.Input["priority"]) != "2" || string(vars.Input["blockedBy"]) != `["ama:agenttask:acme.com:eng-team:AT1.2","ama:agenttask:acme.com:eng-team:AT1.3"]` {
 		t.Fatalf("variables:%s", calls["AgentTaskCreate"])
 	}
 	var dto map[string]json.RawMessage
@@ -341,7 +341,7 @@ func TestTaskPriorityHelpReferenceScope1135(t *testing.T) {
 			if err := root.Execute(); err != nil {
 				t.Fatal(err)
 			}
-			if strings.Contains(out.String(), "active App") || !strings.Contains(out.String(), "--app names the App") || !strings.Contains(out.String(), "hrn:agenttask:example.com:team:AT1.2") {
+			if strings.Contains(out.String(), "active App") || !strings.Contains(out.String(), "--app names the App") || !strings.Contains(out.String(), "ama:agenttask:example.com:team:AT1.2") {
 				t.Fatalf("misleading task ref scope: %s", out.String())
 			}
 		})

@@ -165,7 +165,7 @@ describe the requests: the page size each one asked for, and offset 0.
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref := strings.TrimSpace(args[0])
-			if ref == "" || (worker && !cmdutil.IsEntityID(ref) && !strings.HasPrefix(strings.ToLower(ref), "hrn:worker:") && !strings.HasPrefix(strings.ToLower(ref), "urn:worker:")) {
+			if ref == "" || (worker && !cmdutil.IsEntityID(ref) && !cmdutil.HasURNType(ref, "worker")) {
 				return exitcode.Newf(exitcode.Usage, "pass an explicit %s id or fully-qualified URN", owner)
 			}
 			if limit < 0 || limit > 200 || offset < 0 || offset > math.MaxInt32 || (all && (limit == 0 || cmd.Flags().Changed("offset"))) {

@@ -51,7 +51,7 @@ func newCmdUse(f *cmdutil.Factory) *cobra.Command {
 		Aliases: []string{"use"},
 		Short:   "Set the default App context for future invocations",
 		Long: `Set the default App stored in ~/.config/amalit/config.toml, as
-hrn:app:<root>:<slug> (canonical), the <root>:<slug> short form, or an App id.
+ama:app:<root>:<slug> (canonical), the <root>:<slug> short form, or an App id.
 The value is shape-checked before it is stored and kept in canonical form.
 Pass an empty string ("") to clear it. A single invocation can override the
 default with the global --app flag.`,

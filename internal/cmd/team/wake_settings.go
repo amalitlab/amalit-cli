@@ -131,7 +131,7 @@ func wakeWorkerRef(v string) (string, error) {
 	ref := strings.TrimSpace(v)
 	if !workerRefIsSelfSufficient(ref) {
 		return "", exitcode.Newf(exitcode.Usage,
-			"pass a worker id or fully-qualified hrn:worker: URN (names are not addresses); `amalit team worker list` shows the refs; the value given is not shown")
+			"pass a worker id or fully-qualified ama:worker: URN (names are not addresses); `amalit team worker list` shows the refs; the value given is not shown")
 	}
 	return ref, nil
 }

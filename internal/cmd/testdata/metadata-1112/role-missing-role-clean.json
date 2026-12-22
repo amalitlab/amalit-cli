@@ -5,7 +5,7 @@
     "nodeId": "n-be",
     "description": "Backend role",
     "roleAgentId": "agt1",
-    "roleAgentUrn": "hrn:agent:acme.com:backend",
+    "roleAgentUrn": "ama:agent:acme.com:backend",
     "roleAgentName": "backend-engineer",
     "hasNamePlaceholder": null
   },

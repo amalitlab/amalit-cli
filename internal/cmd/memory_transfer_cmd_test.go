@@ -11,17 +11,17 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-const transferPreview = `{"data":{"transferMemoryOwnership":{"memoryId":"m1","oldUrn":"hrn:mem:alice:notes","newUrn":"hrn:mem:acme.com:notes","fromOwner":"alice-id","toOwner":"org-id","currentClass":"personal","targetClass":"knowledge","dependents":[{"kind":"nodes","count":3,"handling":"CARRY"}],"blockers":[],"canApply":true,"applied":false}}}`
+const transferPreview = `{"data":{"transferMemoryOwnership":{"memoryId":"m1","oldUrn":"ama:mem:alice:notes","newUrn":"ama:mem:acme.com:notes","fromOwner":"alice-id","toOwner":"org-id","currentClass":"personal","targetClass":"knowledge","dependents":[{"kind":"nodes","count":3,"handling":"CARRY"}],"blockers":[],"canApply":true,"applied":false}}}`
 
 func transferResponse(applied bool, blockers string) string {
 	if blockers != "" {
-		return `{"data":{"transferMemoryOwnership":{"memoryId":"m1","oldUrn":"hrn:mem:alice:notes","newUrn":"hrn:mem:acme.com:notes","fromOwner":"alice-id","toOwner":"org-id","currentClass":"personal","targetClass":"knowledge","dependents":[{"kind":"members","count":2,"handling":"REFUSE"}],"blockers":[` + blockers + `],"canApply":false,"applied":false}}}`
+		return `{"data":{"transferMemoryOwnership":{"memoryId":"m1","oldUrn":"ama:mem:alice:notes","newUrn":"ama:mem:acme.com:notes","fromOwner":"alice-id","toOwner":"org-id","currentClass":"personal","targetClass":"knowledge","dependents":[{"kind":"members","count":2,"handling":"REFUSE"}],"blockers":[` + blockers + `],"canApply":false,"applied":false}}}`
 	}
 	return strings.Replace(transferPreview, `"applied":false`, fmt.Sprintf(`"applied":%t`, applied), 1)
 }
 
 func transferGroupResponse(applied bool) string {
-	return fmt.Sprintf(`{"data":{"transferMemoryOwnership":{"memoryId":"m2","oldUrn":"hrn:mem:old.com:notes","newUrn":"hrn:mem:acme.com:notes","fromOwner":"old-org-id","toOwner":"new-org-id","currentClass":"group","targetClass":"knowledge","dependents":[{"kind":"Memory members","count":2,"handling":"REMOVE"}],"blockers":[],"canApply":true,"applied":%t}}}`, applied)
+	return fmt.Sprintf(`{"data":{"transferMemoryOwnership":{"memoryId":"m2","oldUrn":"ama:mem:old.com:notes","newUrn":"ama:mem:acme.com:notes","fromOwner":"old-org-id","toOwner":"new-org-id","currentClass":"group","targetClass":"knowledge","dependents":[{"kind":"Memory members","count":2,"handling":"REMOVE"}],"blockers":[],"canApply":true,"applied":%t}}}`, applied)
 }
 
 func transferServer(t *testing.T, responses ...string) (*httptest.Server, *[]map[string]any) {
@@ -64,7 +64,7 @@ func TestMemoryTransferPreviewOnly(t *testing.T) {
 		t.Fatalf("preview must make one dry-run call: %v", *requests)
 	}
 	vars := (*requests)[0]
-	if vars["memoryRef"] != "hrn:mem:alice:notes" || vars["orgRef"] != "acme.com" || vars["targetClass"] != "knowledge" {
+	if vars["memoryRef"] != "ama:mem:alice:notes" || vars["orgRef"] != "acme.com" || vars["targetClass"] != "knowledge" {
 		t.Errorf("preview vars: %v", vars)
 	}
 	if _, ok := vars["expectedNewUrn"]; ok {
@@ -74,7 +74,7 @@ func TestMemoryTransferPreviewOnly(t *testing.T) {
 	if err := json.Unmarshal([]byte(out.String()), &dto); err != nil {
 		t.Fatalf("JSON preview: %v\n%s", err, out)
 	}
-	if dto["applied"] != false || dto["newUrn"] != "hrn:mem:acme.com:notes" || len(dto["blockers"].([]any)) != 0 {
+	if dto["applied"] != false || dto["newUrn"] != "ama:mem:acme.com:notes" || len(dto["blockers"].([]any)) != 0 {
 		t.Errorf("preview DTO: %v", dto)
 	}
 	if !strings.Contains(out.String(), `"blockers": []`) || !strings.Contains(out.String(), `"dependents": [`) {
@@ -93,7 +93,7 @@ func TestMemoryTransferApplyPinsPreviewedURN(t *testing.T) {
 	if len(*requests) != 2 {
 		t.Fatalf("expected preview and apply calls, got %d", len(*requests))
 	}
-	if (*requests)[0]["dryRun"] != true || (*requests)[1]["dryRun"] != false || (*requests)[1]["expectedNewUrn"] != "hrn:mem:acme.com:notes" {
+	if (*requests)[0]["dryRun"] != true || (*requests)[1]["dryRun"] != false || (*requests)[1]["expectedNewUrn"] != "ama:mem:acme.com:notes" {
 		t.Errorf("preview/apply guard: %v", *requests)
 	}
 	if (*requests)[0]["resetGroupMembers"] != true || (*requests)[1]["resetGroupMembers"] != true {

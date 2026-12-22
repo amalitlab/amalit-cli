@@ -10,7 +10,7 @@ import (
 // (cor:dmo:060:17): a read-only preview of one proposed write's authoring
 // attestation check. One request, nothing written.
 
-const authoringCheckRefused3089 = `{"data":{"nodeAuthoringCheck":{"state":"REFUSED","code":"AUTHORING_ATTESTATION_STALE","message":"the claim names an old revision","role":"spec","recovery":{"taskAccess":"READABLE","task":"hrn:node:acme.com:kb:tasks:author-spec","taskId":"t1","taskRevision":7,"load":{"cli":"amalit node get hrn:node:acme.com:kb:tasks:author-spec","graphql":"query { node }","mcp":null}}}}}`
+const authoringCheckRefused3089 = `{"data":{"nodeAuthoringCheck":{"state":"REFUSED","code":"AUTHORING_ATTESTATION_STALE","message":"the claim names an old revision","role":"spec","recovery":{"taskAccess":"READABLE","task":"ama:node:acme.com:kb:tasks:author-spec","taskId":"t1","taskRevision":7,"load":{"cli":"amalit node get ama:node:acme.com:kb:tasks:author-spec","graphql":"query { node }","mcp":null}}}}}`
 
 func runAuthoringCheck3089(t *testing.T, response string, args ...string) (map[string]json.RawMessage, string, error) {
 	t.Helper()
@@ -39,7 +39,7 @@ func TestNodeAuthoringCheckRequestAndJSONShape3089(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]string{
-		"memoryRef":    `"hrn:mem:acme.com:kb"`,
+		"memoryRef":    `"ama:mem:acme.com:kb"`,
 		"loc":          `"specs/new"`,
 		"role":         `"spec"`,
 		"isRunnable":   `false`,
@@ -65,7 +65,7 @@ func TestNodeAuthoringCheckRequestAndJSONShape3089(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &dto); err != nil {
 		t.Fatalf("not JSON: %v\n%s", err, out)
 	}
-	if dto.State != "REFUSED" || dto.Code == nil || *dto.Code != "AUTHORING_ATTESTATION_STALE" || dto.Recovery == nil || dto.Recovery.Task != "hrn:node:acme.com:kb:tasks:author-spec" {
+	if dto.State != "REFUSED" || dto.Code == nil || *dto.Code != "AUTHORING_ATTESTATION_STALE" || dto.Recovery == nil || dto.Recovery.Task != "ama:node:acme.com:kb:tasks:author-spec" {
 		t.Fatalf("dto = %s", out)
 	}
 	if !strings.Contains(out, `"taskRevision": 7`) && !strings.Contains(out, `"taskRevision":7`) {
@@ -77,7 +77,7 @@ func TestNodeAuthoringCheckRequestAndJSONShape3089(t *testing.T) {
 // no-content-change check says so.
 func TestNodeAuthoringCheckRefAndTriStates3089(t *testing.T) {
 	captured, _, err := runAuthoringCheck3089(t, `{"data":{"nodeAuthoringCheck":{"state":"PASS","code":null,"message":null,"role":null,"recovery":null}}}`,
-		"hrn:node:acme.com:kb:specs:x", "--role", "", "--no-content-change")
+		"ama:node:acme.com:kb:specs:x", "--role", "", "--no-content-change")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestNodeAuthoringCheckRefAndTriStates3089(t *testing.T) {
 		Input map[string]json.RawMessage `json:"input"`
 	}
 	_ = json.Unmarshal(captured["NodeAuthoringCheck"], &vars)
-	if string(vars.Input["ref"]) != `"hrn:node:acme.com:kb:specs:x"` || string(vars.Input["role"]) != `null` || string(vars.Input["changesAuthoredContent"]) != `false` {
+	if string(vars.Input["ref"]) != `"ama:node:acme.com:kb:specs:x"` || string(vars.Input["role"]) != `null` || string(vars.Input["changesAuthoredContent"]) != `false` {
 		t.Fatalf("input = %v", vars.Input)
 	}
 	if _, ok := vars.Input["memoryRef"]; ok {
@@ -96,7 +96,7 @@ func TestNodeAuthoringCheckRefAndTriStates3089(t *testing.T) {
 // UNAVAILABLE is an answer: exit 0, its own state, never a pass or not-found.
 func TestNodeAuthoringCheckUnavailableIsAnAnswer3089(t *testing.T) {
 	_, out, err := runAuthoringCheck3089(t, `{"data":{"nodeAuthoringCheck":{"state":"UNAVAILABLE","code":null,"message":null,"role":null,"recovery":null}}}`,
-		"hrn:node:acme.com:kb:specs:x")
+		"ama:node:acme.com:kb:specs:x")
 	if err != nil {
 		t.Fatalf("UNAVAILABLE must not be an error: %v", err)
 	}
@@ -130,7 +130,7 @@ func TestNodeAuthoringCheckHumanWording3089(t *testing.T) {
 		if state == "UNAVAILABLE" && strings.Contains(text, "PASS") {
 			t.Errorf("UNAVAILABLE shown as a pass: %q", text)
 		}
-		if state == "REFUSED" && !strings.Contains(text, "hrn:node:acme.com:kb:tasks:author-spec") {
+		if state == "REFUSED" && !strings.Contains(text, "ama:node:acme.com:kb:tasks:author-spec") {
 			t.Errorf("recovery task missing: %q", text)
 		}
 	}
@@ -140,7 +140,7 @@ func TestNodeAuthoringCheckHumanWording3089(t *testing.T) {
 func TestNodeAuthoringCheckNotFoundExit3089(t *testing.T) {
 	for _, code := range []string{"NODE_NOT_FOUND", "MEMORY_NOT_FOUND"} {
 		_, _, err := runAuthoringCheck3089(t, `{"errors":[{"message":"not found","extensions":{"code":"`+code+`"}}]}`,
-			"hrn:node:acme.com:kb:specs:x")
+			"ama:node:acme.com:kb:specs:x")
 		if err == nil || exitCodeFor(err) != 4 {
 			t.Fatalf("%s: err=%v exit=%d, want exit 4", code, err, exitCodeFor(err))
 		}
@@ -151,9 +151,9 @@ func TestNodeAuthoringCheckNotFoundExit3089(t *testing.T) {
 func TestNodeAuthoringCheckLocalRefusals3089(t *testing.T) {
 	for _, args := range [][]string{
 		{"specs/x"}, // bare loc with no -m
-		{"hrn:node:acme.com:kb:x", "--authored-with", "t1"},
-		{"hrn:node:acme.com:kb:x", "--authored-revision", "2"},
-		{"hrn:node:acme.com:kb:x", "--authored-with", "t1", "--authored-revision", "2", "--memory", " "},
+		{"ama:node:acme.com:kb:x", "--authored-with", "t1"},
+		{"ama:node:acme.com:kb:x", "--authored-revision", "2"},
+		{"ama:node:acme.com:kb:x", "--authored-with", "t1", "--authored-revision", "2", "--memory", " "},
 	} {
 		captured, _, err := runAuthoringCheck3089(t, authoringCheckRefused3089, args...)
 		if err == nil || exitCodeFor(err) != 2 {
@@ -181,16 +181,16 @@ func TestNodeAuthoringCheckOmissionAndBlankRole3089(t *testing.T) {
 		_ = json.Unmarshal(captured["NodeAuthoringCheck"], &vars)
 		return vars.Input
 	}
-	in := inputOf("hrn:node:acme.com:kb:specs:x")
+	in := inputOf("ama:node:acme.com:kb:specs:x")
 	for _, k := range []string{"role", "isRunnable", "changesAuthoredContent", "authoredWith", "memoryRef", "loc"} {
 		if _, ok := in[k]; ok {
 			t.Errorf("input.%s sent although not asked for: %v", k, in)
 		}
 	}
-	if string(inputOf("hrn:node:acme.com:kb:specs:x", "--role", "  ")["role"]) != "null" {
+	if string(inputOf("ama:node:acme.com:kb:specs:x", "--role", "  ")["role"]) != "null" {
 		t.Errorf("whitespace-only --role must clear (null), as node update does")
 	}
-	if string(inputOf("hrn:node:acme.com:kb:specs:x", "--runnable")["isRunnable"]) != "true" {
+	if string(inputOf("ama:node:acme.com:kb:specs:x", "--runnable")["isRunnable"]) != "true" {
 		t.Errorf("--runnable must send true")
 	}
 }
@@ -199,7 +199,7 @@ func TestNodeAuthoringCheckOmissionAndBlankRole3089(t *testing.T) {
 // locally; the unreadable-task recovery and an unknown state render honestly.
 func TestNodeAuthoringCheckRoutesAndRendersEdges3089(t *testing.T) {
 	id := strings.Repeat("a", 32)
-	for _, ref := range []string{id, "hrn:eventcode:acme.com:agent:code", "hrn:action:acme.com:agent:code"} {
+	for _, ref := range []string{id, "ama:eventcode:acme.com:agent:code", "ama:action:acme.com:agent:code"} {
 		captured, _, err := runAuthoringCheck3089(t, `{"data":{"nodeAuthoringCheck":{"state":"PASS","code":null,"message":null,"role":null,"recovery":null}}}`, ref)
 		if err != nil {
 			t.Fatal(err)

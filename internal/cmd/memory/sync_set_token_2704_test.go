@@ -351,7 +351,7 @@ func TestSetTokenRefusalExhaustiveSubstrings2714(t *testing.T) {
 // test instead.
 func TestSetTokenUrnSentinelEqualTokenIsNotSpliced2704(t *testing.T) {
 	const token = "[REDACTED]"
-	urn := "hrn:mem:acme.com:kb-" + token
+	urn := "ama:mem:acme.com:kb-" + token
 	out, err := setTokenRun(t, "acme.com:kb", urn, token, false)
 	if err != nil {
 		t.Fatalf("set-token failed: %v", err)
@@ -359,7 +359,7 @@ func TestSetTokenUrnSentinelEqualTokenIsNotSpliced2704(t *testing.T) {
 	if strings.Contains(out, urn) {
 		t.Errorf("a URN carrying the sentinel-equal token must not splice into the receipt, got %q", out)
 	}
-	if !strings.Contains(out, "hrn:mem:acme.com:kb") {
+	if !strings.Contains(out, "ama:mem:acme.com:kb") {
 		t.Errorf("the typed ref must name the memory instead, got %q", out)
 	}
 	// The same choice shows in the --json receipt's memory field.
@@ -376,7 +376,7 @@ func TestSetTokenUrnSentinelEqualTokenIsNotSpliced2704(t *testing.T) {
 	if dto.Memory == urn || strings.Contains(dto.Memory, token) {
 		t.Errorf("--json memory must fall back to the typed ref, got %q", dto.Memory)
 	}
-	if dto.Memory != "hrn:mem:acme.com:kb" {
+	if dto.Memory != "ama:mem:acme.com:kb" {
 		t.Errorf("--json memory must be the canonical typed ref, got %q", dto.Memory)
 	}
 }
@@ -390,7 +390,7 @@ func TestSetTokenUrnSentinelEqualTokenIsNotSpliced2704(t *testing.T) {
 // of the plan found the first draft vacuous: typed acme.com:kb, which
 // CanonicalMemoryRef composes to the same URN as the splice would).
 func TestSetTokenUrnSplicedWhenTokenFree2704(t *testing.T) {
-	const urn = "hrn:mem:acme.com:kb"
+	const urn = "ama:mem:acme.com:kb"
 	const byID = "01a13b5bc06c79faa2a41a99322be113"
 	out, err := setTokenRun(t, byID, urn, "tok-UNTouched-2704", false)
 	if err != nil {

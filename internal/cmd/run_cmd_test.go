@@ -10,7 +10,7 @@ import (
 // COMPLETED run so a --wait test needs no polling.
 const appRunJSON = `{"id":"run1","organizationId":"org1","appId":"capp100000000000000000000","agentId":"agent1",
 	"status":"COMPLETED","triggerKind":"MANUAL","triggerId":null,
-	"entryNodeUrn":"hrn:node:acme.com::ops::tasks:digest","curNodeUrn":null,
+	"entryNodeUrn":"ama:node:acme.com::ops::tasks:digest","curNodeUrn":null,
 	"userId":"u1","createdBy":"u1","parentRunId":null,"attempts":1,
 	"budgetActions":50,"budgetTokens":10000,"timeoutMs":60000,"policy":null,
 	"eventData":{"topic":"security"},"data":{"category":"urgent"},"failure":null,
@@ -32,11 +32,11 @@ func TestRunTrigger(t *testing.T) {
 		Input map[string]any `json:"input"`
 	}
 	_ = json.Unmarshal(captured["TriggerAppRun"], &vars)
-	if vars.Input["appRef"] != "hrn:app:acme.com:ops" {
+	if vars.Input["appRef"] != "ama:app:acme.com:ops" {
 		t.Errorf("appRef should map from --app: %v", vars.Input["appRef"])
 	}
-	// A bare <org>::<memory>::<loc> entry must be normalized to the hrn:node: form.
-	if vars.Input["entryNodeUrn"] != "hrn:node:acme.com::ops::tasks:digest" {
+	// A bare <org>::<memory>::<loc> entry must be normalized to the ama:node: form.
+	if vars.Input["entryNodeUrn"] != "ama:node:acme.com::ops::tasks:digest" {
 		t.Errorf("entry must be canonicalized, got %v", vars.Input["entryNodeUrn"])
 	}
 	if vars.Input["runAsSelf"] != true {
@@ -63,7 +63,7 @@ func TestRunTriggerOmitsUnsetOptionals(t *testing.T) {
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"run", "trigger", "--app", "capp100000000000000000000",
-		"--entry", "hrn:node:acme.com::ops::tasks:digest", "--server", gql.URL})
+		"--entry", "ama:node:acme.com::ops::tasks:digest", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -77,7 +77,7 @@ func TestRunTriggerOmitsUnsetOptionals(t *testing.T) {
 		}
 	}
 	// A scheme-prefixed entry passes through verbatim.
-	if vars.Input["entryNodeUrn"] != "hrn:node:acme.com::ops::tasks:digest" {
+	if vars.Input["entryNodeUrn"] != "ama:node:acme.com::ops::tasks:digest" {
 		t.Errorf("prefixed entry must pass through, got %v", vars.Input["entryNodeUrn"])
 	}
 }
@@ -101,7 +101,7 @@ func TestRunTriggerWaitSkipsPollWhenTerminal(t *testing.T) {
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"run", "trigger", "--app", "capp100000000000000000000",
-		"--entry", "hrn:node:acme.com::ops::tasks:digest", "--wait", "--json", "--server", gql.URL})
+		"--entry", "ama:node:acme.com::ops::tasks:digest", "--wait", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -120,7 +120,7 @@ func TestRunTriggerWaitFailedExitsNonZero(t *testing.T) {
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"run", "trigger", "--app", "capp100000000000000000000",
-		"--entry", "hrn:node:acme.com::ops::tasks:digest", "--wait", "--json", "--server", gql.URL})
+		"--entry", "ama:node:acme.com::ops::tasks:digest", "--wait", "--json", "--server", gql.URL})
 	err := root.Execute()
 	if err == nil {
 		t.Fatal("a FAILED run under --wait must return a non-nil (non-zero exit) error")
@@ -143,7 +143,7 @@ func TestRunTriggerWaitPollErrorStillPrintsRun(t *testing.T) {
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"run", "trigger", "--app", "capp100000000000000000000",
-		"--entry", "hrn:node:acme.com::ops::tasks:digest", "--wait", "--json", "--server", gql.URL})
+		"--entry", "ama:node:acme.com::ops::tasks:digest", "--wait", "--json", "--server", gql.URL})
 	err := root.Execute()
 	if err == nil {
 		t.Fatal("a failed --wait poll must return a non-nil error")

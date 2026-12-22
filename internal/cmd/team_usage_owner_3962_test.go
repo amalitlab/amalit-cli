@@ -44,7 +44,7 @@ func args3962(verb string, extra ...string) []string {
 
 func TestUsageOwner3962SendsExactInput(t *testing.T) {
 	base := func(extra map[string]any) map[string]any {
-		m := map[string]any{"appRef": "hrn:app:acme.com:eng", "label": "team-main", "host": "orca1", "family": "claude"}
+		m := map[string]any{"appRef": "ama:app:acme.com:eng", "label": "team-main", "host": "orca1", "family": "claude"}
 		for k, v := range extra {
 			m[k] = v
 		}
@@ -55,7 +55,7 @@ func TestUsageOwner3962SendsExactInput(t *testing.T) {
 		want map[string]any
 	}{
 		"set worker": {args3962("set", "--worker", "Jessie"), base(map[string]any{"ownerWorkerRef": "Jessie"})},
-		"set user":   {args3962("set", "--user", "hrn:user:holger"), base(map[string]any{"ownerUserRef": "hrn:user:holger"})},
+		"set user":   {args3962("set", "--user", "ama:user:holger"), base(map[string]any{"ownerUserRef": "ama:user:holger"})},
 		"clear":      {args3962("clear"), base(nil)},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -159,7 +159,7 @@ func TestUsageOwner3962Output(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, want := range []string{"app: hrn:app:acme.com:eng (from --app)", "team-main", "orca1", "claude", "worker w-1", noExpiry3962, "check the label, host and family"} {
+		for _, want := range []string{"app: ama:app:acme.com:eng (from --app)", "team-main", "orca1", "claude", "worker w-1", noExpiry3962, "check the label, host and family"} {
 			if !strings.Contains(out, want) {
 				t.Errorf("output lacks %q:\n%s", want, out)
 			}

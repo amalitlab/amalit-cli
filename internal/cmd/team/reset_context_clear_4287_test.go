@@ -12,7 +12,7 @@ import (
 
 // amalit-cli#4287: the optional P3s of #4275's seats, pinned where an item can be.
 
-// S-F1: inside the lock the clear request and the helper's record are read through the lock's handle, the directory
+// Inside the lock the clear request and the helper's record are read through the lock's handle, the directory
 // that was secured, never by the path (a path can name another directory by then).
 func TestReadsUnderTheLockGoThroughTheHandle4287(t *testing.T) {
 	secured, named := t.TempDir(), t.TempDir() // the handle's directory, and a different one the path names
@@ -57,7 +57,7 @@ func TestReadsUnderTheLockGoThroughTheHandle4287(t *testing.T) {
 	}
 }
 
-// L-F1: pidAlive reads the process state and decides through procStateIsDead, so every exited state (Z, X and the
+// pidAlive reads the process state and decides through procStateIsDead, so every exited state (Z, X and the
 // pre-3.14 x) reads as not running; a missing stat file leaves the process running.
 func TestPidAliveReadsEveryExitedStateFromProc4287(t *testing.T) {
 	pid := os.Getpid() // a live process: kill(0) answers
@@ -82,7 +82,7 @@ func TestPidAliveReadsEveryExitedStateFromProc4287(t *testing.T) {
 	}
 }
 
-// L-F2: an unreadable request does not wedge the next reset: it is replaced, and --status then answers for the new one.
+// An unreadable request does not wedge the next reset: it is replaced, and --status then answers for the new one.
 func TestUnreadableRequestIsReplacedByTheNextLaunch4287(t *testing.T) {
 	h := &fakeHelpers4173{pid: 4242, token: map[int]string{4242: "T1"}, alive: map[int]bool{4242: true}}
 	h.install(t)
@@ -102,7 +102,7 @@ func TestUnreadableRequestIsReplacedByTheNextLaunch4287(t *testing.T) {
 	}
 }
 
-// B-F5's neighbour: a stored record that cannot be read is replaced by the helper's, not trusted and not an error.
+// A stored record that cannot be read is replaced by the helper's, not trusted and not an error.
 func TestCorruptStoredRecordIsReplacedByTheHelperRecord4287(t *testing.T) {
 	loc := bindingLoc{dir: t.TempDir()}
 	if err := os.WriteFile(filepath.Join(loc.dir, resetStatusFile), []byte("{not json"), 0o600); err != nil {

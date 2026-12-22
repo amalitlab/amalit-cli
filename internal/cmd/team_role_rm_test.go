@@ -40,7 +40,7 @@ func TestRoleHelpNoLongerTeachesTheRegister(t *testing.T) {
 		"--transfer-register-to <successor>",
 		"--name-range F-J",
 		"--allow-out-of-range overrides",
-		"amalit node rm hrn:node:", // the pre-#441 hand-run sequence
+		"amalit node rm ama:node:", // the pre-#441 hand-run sequence
 		"DO THIS FIRST",
 	} {
 		if strings.Contains(help, gone) {
@@ -136,7 +136,7 @@ func TestTeamRoleRmIsUnconditional(t *testing.T) {
 	for _, want := range []string{
 		"✓ retired role frontend-engineer",
 		"2 nodes tombstoned (soft, recoverable)",
-		"app: hrn:app:acme.com:eng-team — Eng Team (from --app)",
+		"app: ama:app:acme.com:eng-team — Eng Team (from --app)",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("receipt missing %q:\n%s", want, got)

@@ -38,6 +38,10 @@ the entry node as arguments, merged with any --arg values stored here:
   curl -X POST -H 'Content-Type: application/json' -d '{"service":"api"}' \
     "https://<server-host><path>?hpt=<token>"
 
+Top-level keys beginning with __ are reserved for the platform: a body that uses
+one is refused with HTTP 400 and the code WEBHOOK_BODY_KEY_RESERVED. Keys nested
+deeper are ordinary data.
+
 A started run answers 202 with its run id; follow it with "amalit run get".
 --args-schema stores a JSON Schema for the body; it is kept but not yet checked
 on each call. --as-self runs on behalf of you (authenticated user only).

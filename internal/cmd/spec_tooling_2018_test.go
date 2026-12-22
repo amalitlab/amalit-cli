@@ -27,7 +27,7 @@ func TestSpecEditTypedTitle2018(t *testing.T) {
 }
 
 func TestSpecRescindAuthoredClaim2018(t *testing.T) {
-	_, s, err := runRescind(t, &rescindServer{}, "", "--reason", "draft dropped", "--summary", "Former contract.", "--yes", "--authored-with", "hrn:node:acme.com:tasks:author", "--authored-revision", "4")
+	_, s, err := runRescind(t, &rescindServer{}, "", "--reason", "draft dropped", "--summary", "Former contract.", "--yes", "--authored-with", "ama:node:acme.com:tasks:author", "--authored-revision", "4")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +42,7 @@ func TestSpecRescindAuthoredClaim2018(t *testing.T) {
 	if err := json.Unmarshal(s.vars["RetireSpec"][0], &v); err != nil {
 		t.Fatal(err)
 	}
-	if v.Input.AuthoredWith.Task != "hrn:node:acme.com:tasks:author" || v.Input.AuthoredWith.Revision != 4 {
+	if v.Input.AuthoredWith.Task != "ama:node:acme.com:tasks:author" || v.Input.AuthoredWith.Revision != 4 {
 		t.Fatalf("claim dropped: %+v", v)
 	}
 }
@@ -50,7 +50,7 @@ func TestSpecRescindAuthoredClaim2018(t *testing.T) {
 func TestSpecEditDryRunAuthoringLimit2018(t *testing.T) {
 	for _, args := range [][]string{
 		{"--title", "New title", "--dry-run"},
-		{"--title", "New title", "--dry-run", "--authored-with", "hrn:node:acme.com:tasks:does-not-exist", "--authored-revision", "4"},
+		{"--title", "New title", "--dry-run", "--authored-with", "ama:node:acme.com:tasks:does-not-exist", "--authored-revision", "4"},
 	} {
 		out, calls, err := runSpecEdit(t, guardMocks(""), "", args...)
 		if err != nil {
@@ -93,7 +93,7 @@ func TestSpecLintFrameCommand2018(t *testing.T) {
 		name, memory  string
 		flag, tagOnly bool
 	}{
-		{"platform-default", "hrn:mem:us.amalit.ai:specs", false, false},
+		{"platform-default", "ama:mem:us.amalit.ai:specs", false, false},
 		{"explicit-framework", specMem, true, false},
 		{"tag-only-frame", specMem, true, true},
 	} {

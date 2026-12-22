@@ -110,12 +110,12 @@ func TestCompileWorkerNameEmptyServerBindingRefused1157(t *testing.T) {
 }
 
 func TestCompileWorkerNameExplicitAppOverForeignBinding1157(t *testing.T) {
-	calls, out, err := c1ResolveRun(t, "foreign", "Iris", "--app", "hrn:app:acme.com:eng-team")
+	calls, out, err := c1ResolveRun(t, "foreign", "Iris", "--app", "ama:app:acme.com:eng-team")
 	if err != nil {
 		t.Fatal(err)
 	}
 	read := c2Mutation(t, calls, "GetWorkerInApp")
-	if read.Vars["appRef"] != "hrn:app:acme.com:eng-team" || read.Vars["ref"] != "Iris" || len(*calls) != 2 {
+	if read.Vars["appRef"] != "ama:app:acme.com:eng-team" || read.Vars["ref"] != "Iris" || len(*calls) != 2 {
 		t.Fatalf("explicit App lost to a foreign binding: %s calls=%d", read.RawVars, len(*calls))
 	}
 	if c2Mutation(t, calls, "CompileWorkerBootPrompt").Vars["workerRef"] != "wkr1" {

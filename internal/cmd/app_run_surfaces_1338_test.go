@@ -13,7 +13,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
-const app1338 = `{"id":"a1","urn":"hrn:app:acme.com:team","name":"Team","appType":"TEAM","description":null}`
+const app1338 = `{"id":"a1","urn":"ama:app:acme.com:team","name":"Team","appType":"TEAM","description":null}`
 
 type surfaceCase1338 struct {
 	name, op, response string
@@ -24,12 +24,12 @@ type surfaceCase1338 struct {
 
 func surfaceCases1338() []surfaceCase1338 {
 	return []surfaceCase1338{
-		{"latest", "LatestAppRun", `{"latestAppRun":` + appRunJSON + `}`, []string{"run", "latest", "acme.com:team"}, map[string]any{"appRef": "hrn:app:acme.com:team"}, []string{"previous"}},
-		{"previous", "LatestAppRun", `{"latestAppRun":` + appRunJSON + `}`, []string{"run", "latest", "acme.com:team", "--previous"}, map[string]any{"appRef": "hrn:app:acme.com:team", "previous": true}, nil},
-		{"previous false", "LatestAppRun", `{"latestAppRun":` + appRunJSON + `}`, []string{"run", "latest", "acme.com:team", "--previous=false"}, map[string]any{"appRef": "hrn:app:acme.com:team", "previous": false}, nil},
+		{"latest", "LatestAppRun", `{"latestAppRun":` + appRunJSON + `}`, []string{"run", "latest", "acme.com:team"}, map[string]any{"appRef": "ama:app:acme.com:team"}, []string{"previous"}},
+		{"previous", "LatestAppRun", `{"latestAppRun":` + appRunJSON + `}`, []string{"run", "latest", "acme.com:team", "--previous"}, map[string]any{"appRef": "ama:app:acme.com:team", "previous": true}, nil},
+		{"previous false", "LatestAppRun", `{"latestAppRun":` + appRunJSON + `}`, []string{"run", "latest", "acme.com:team", "--previous=false"}, map[string]any{"appRef": "ama:app:acme.com:team", "previous": false}, nil},
 		{"whoami", "MyApp", `{"myApp":` + app1338 + `}`, []string{"app", "whoami"}, map[string]any{}, nil},
-		{"enable", "SetAgentAssetUploadEnabled", `{"setAgentAssetUploadEnabled":{"id":"a1","urn":"hrn:app:acme.com:team","agentTools":["asset:upload"]}}`, []string{"app", "asset-upload", "enable", "hrn:agent:acme.com:bot", "--yes"}, map[string]any{"input": map[string]any{"agentRef": "hrn:agent:acme.com:bot", "enabled": true}}, nil},
-		{"disable", "SetAgentAssetUploadEnabled", `{"setAgentAssetUploadEnabled":{"id":"a1","urn":"hrn:app:acme.com:team","agentTools":[]}}`, []string{"app", "asset-upload", "disable", "hrn:agent:acme.com:bot", "--yes"}, map[string]any{"input": map[string]any{"agentRef": "hrn:agent:acme.com:bot", "enabled": false}}, nil},
+		{"enable", "SetAgentAssetUploadEnabled", `{"setAgentAssetUploadEnabled":{"id":"a1","urn":"ama:app:acme.com:team","agentTools":["asset:upload"]}}`, []string{"app", "asset-upload", "enable", "ama:agent:acme.com:bot", "--yes"}, map[string]any{"input": map[string]any{"agentRef": "ama:agent:acme.com:bot", "enabled": true}}, nil},
+		{"disable", "SetAgentAssetUploadEnabled", `{"setAgentAssetUploadEnabled":{"id":"a1","urn":"ama:app:acme.com:team","agentTools":[]}}`, []string{"app", "asset-upload", "disable", "ama:agent:acme.com:bot", "--yes"}, map[string]any{"input": map[string]any{"agentRef": "ama:agent:acme.com:bot", "enabled": false}}, nil},
 	}
 }
 
@@ -114,8 +114,8 @@ func TestAppRunSurfaces1338NullAndRefusal(t *testing.T) {
 
 func TestAppRunSurfaces1338UsageAndConfirmation(t *testing.T) {
 	for _, args := range [][]string{
-		{"app", "asset-upload", "enable", "hrn:agent:acme.com:bot"},
-		{"app", "asset-upload", "disable", "hrn:agent:acme.com:bot"},
+		{"app", "asset-upload", "enable", "ama:agent:acme.com:bot"},
+		{"app", "asset-upload", "disable", "ama:agent:acme.com:bot"},
 		{"app", "asset-upload", "enable", "", "--yes"},
 	} {
 		calls, _, err := runTeamTask(t, nil, args...)
@@ -156,7 +156,7 @@ func TestAppRunSurfaces1338MalformedAndNullableResults(t *testing.T) {
 			tools = `["asset:upload"]`
 			verb = "disable"
 		}
-		_, out, err := runTeamTask(t, map[string]string{"SetAgentAssetUploadEnabled": `{"data":{"setAgentAssetUploadEnabled":{"id":"a1","urn":"hrn:app:acme.com:team","agentTools":` + tools + `}}}`}, "app", "asset-upload", verb, "hrn:agent:acme.com:bot", "--yes", "--json")
+		_, out, err := runTeamTask(t, map[string]string{"SetAgentAssetUploadEnabled": `{"data":{"setAgentAssetUploadEnabled":{"id":"a1","urn":"ama:app:acme.com:team","agentTools":` + tools + `}}}`}, "app", "asset-upload", verb, "ama:agent:acme.com:bot", "--yes", "--json")
 		if exitCodeFor(err) != 1 || out != "" {
 			t.Fatalf("setting mismatch forged success: %v %s", err, out)
 		}
@@ -224,7 +224,7 @@ func TestAppRunSurfaces1338AssetFaultEnvelope(t *testing.T) {
 				defer srv.Close()
 				f, out := testFactory(t)
 				root := NewRootCmd(f)
-				root.SetArgs([]string{"app", "asset-upload", verb, "hrn:agent:acme.com:bot", "--yes", "--json", "--server", srv.URL})
+				root.SetArgs([]string{"app", "asset-upload", verb, "ama:agent:acme.com:bot", "--yes", "--json", "--server", srv.URL})
 				err := root.Execute()
 				if exitCodeFor(err) != 1 || calls.Load() != 1 || out.Len() != 0 {
 					t.Fatalf("err=%v calls=%d out=%s", err, calls.Load(), out.String())

@@ -165,7 +165,7 @@ func newRig(t *testing.T) *rig {
 		},
 		out:  out,
 		errs: errs,
-		f: &cmdutil.Factory{IOStreams: io, AppFlag: "hrn:app:x:team",
+		f: &cmdutil.Factory{IOStreams: io, AppFlag: "ama:app:x:team",
 			ConfigFn: config.Load},
 	}
 	r.env = Env{
@@ -430,7 +430,7 @@ func TestStatusTextNamesTheAmbientApp(t *testing.T) {
 	r := newRig(t)
 	r.joshua(idleScreen)
 	r.run(t, false, "Joshua")
-	if got := r.errs.String(); !strings.Contains(got, "hrn:app:x:team") || !strings.Contains(got, "--app") {
+	if got := r.errs.String(); !strings.Contains(got, "ama:app:x:team") || !strings.Contains(got, "--app") {
 		t.Fatalf("scope line missing: %q", got)
 	}
 	r.f.AppFlag = ""

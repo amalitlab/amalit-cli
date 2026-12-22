@@ -17,8 +17,8 @@ import (
 // restore` against the compiled command tree and a fake GraphQL server.
 
 const (
-	recMemory  = "hrn:mem:acme.com:kb"
-	recNodeURN = "hrn:node:acme.com:kb:findings:flaky-ci"
+	recMemory  = "ama:mem:acme.com:kb"
+	recNodeURN = "ama:node:acme.com:kb:findings:flaky-ci"
 )
 
 // recCall is one request the fake received.
@@ -85,7 +85,7 @@ func recRun(t *testing.T, srv *httptest.Server, args ...string) (stdout, stderr 
 }
 
 func recSummary(i int) string {
-	return fmt.Sprintf(`{"id":"n%d","urn":"hrn:node:acme.com:kb:loc%d","memoryId":"m1","loc":"loc%d","name":"Node %d","nodeType":"info","deletedAt":"2026-10-01T00:00:00Z"}`, i, i, i, i)
+	return fmt.Sprintf(`{"id":"n%d","urn":"ama:node:acme.com:kb:loc%d","memoryId":"m1","loc":"loc%d","name":"Node %d","nodeType":"info","deletedAt":"2026-10-01T00:00:00Z"}`, i, i, i, i)
 }
 
 // recPage builds a recoveryNodes reply of count rows starting at index start.
@@ -267,8 +267,8 @@ func TestRecoveryPagingFlagRefusals(t *testing.T) {
 
 func TestRecoveryGraphJSONAndTable(t *testing.T) {
 	edges := `{"data":{"recoveryEdges":{"total":1,"items":[{"id":"e1","name":"routes-to",
-		"source":{"id":"a","urn":"hrn:node:acme.com:kb:a","loc":"a","name":"A","deletedAt":null},
-		"target":{"id":"b","urn":"hrn:node:acme.com:kb:b","loc":"b","name":"B","deletedAt":"2026-10-01T00:00:00Z"}}]}}}`
+		"source":{"id":"a","urn":"ama:node:acme.com:kb:a","loc":"a","name":"A","deletedAt":null},
+		"target":{"id":"b","urn":"ama:node:acme.com:kb:b","loc":"b","name":"B","deletedAt":"2026-10-01T00:00:00Z"}}]}}}`
 	srv, calls := recoveryServer(t, func(c recCall) string { return edges })
 	out, _, _, err := recRun(t, srv, "node", "recovery", "graph", "-m", recMemory, "--json")
 	if err != nil {
@@ -441,7 +441,7 @@ func TestRestoreRefusalsKeepServerMessageAndExitCode(t *testing.T) {
 		name, code, msg string
 		want            int
 	}{
-		{"parent deleted", "NODE_PARENT_DELETED", "Restore the deleted ancestor hrn:node:acme.com:kb:findings first.", exitcode.Conflict},
+		{"parent deleted", "NODE_PARENT_DELETED", "Restore the deleted ancestor ama:node:acme.com:kb:findings first.", exitcode.Conflict},
 		{"write conflict", "NODE_WRITE_CONFLICT", "node changed", exitcode.Conflict},
 		{"governed", "ROLE_GOVERNED", "governed node", exitcode.Usage},
 		{"protected", "LOC_PROTECTED", "reserved address", exitcode.Usage},

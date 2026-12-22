@@ -451,7 +451,7 @@ func lookupWorker(ctx context.Context, client graphql.Client, appRef, arg string
 	// ahead of it would let a stale, uninstalled or unreadable --app/context
 	// break a ref that is by construction self-contained, and would then bury
 	// the real error under "no worker … in this App" (PR #446 review).
-	if strings.HasPrefix(strings.ToLower(arg), "hrn:worker:") {
+	if cmdutil.HasURNType(arg, "worker") {
 		resp, err := gen.GetWorker(ctx, client, arg)
 		if err != nil {
 			return "", nil, api.MapError(err)

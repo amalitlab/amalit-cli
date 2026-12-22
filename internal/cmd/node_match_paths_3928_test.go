@@ -16,14 +16,14 @@ import (
 // renders its answer and refuses locally only an empty list and more than 1000
 // paths.
 
-const matchMemory3928 = "hrn:mem:acme.com:kb"
+const matchMemory3928 = "ama:mem:acme.com:kb"
 
 const matchOK3928 = `{"data":{"matchPaths":{"matches":[
-{"urn":"hrn:node:acme.com:kb:review:dart","loc":"review:dart","name":"Dart","patterns":["**/*.dart"],
+{"urn":"ama:node:acme.com:kb:review:dart","loc":"review:dart","name":"Dart","patterns":["**/*.dart"],
  "appliesWhen":{"changedPathGlobs":["**/*.dart"],"other":1},"inheritedFrom":null},
-{"urn":"hrn:node:acme.com:base:review:go","loc":"review:go","name":"Go","patterns":["**/*.go","*.mod"],
- "appliesWhen":{"changedPathGlobs":["**/*.go","*.mod"]},"inheritedFrom":{"agentId":"a1","agentUrn":"hrn:agent:acme.com:base"}}],
-"skipped":[{"urn":"hrn:node:acme.com:kb:bad","loc":"bad","reason":"changedPathGlobs is not a list of strings"}]}}}`
+{"urn":"ama:node:acme.com:base:review:go","loc":"review:go","name":"Go","patterns":["**/*.go","*.mod"],
+ "appliesWhen":{"changedPathGlobs":["**/*.go","*.mod"]},"inheritedFrom":{"agentId":"a1","agentUrn":"ama:agent:acme.com:base"}}],
+"skipped":[{"urn":"ama:node:acme.com:kb:bad","loc":"bad","reason":"changedPathGlobs is not a list of strings"}]}}}`
 
 func runMatchPaths3928(t *testing.T, response, stdin string, args ...string) (map[string]json.RawMessage, string, error) {
 	t.Helper()
@@ -76,11 +76,11 @@ func TestNodeMatchPathsJSON3928(t *testing.T) {
 	}
 	var got, want any
 	const w = `{"matches":[
-{"urn":"hrn:node:acme.com:kb:review:dart","loc":"review:dart","name":"Dart","patterns":["**/*.dart"],
+{"urn":"ama:node:acme.com:kb:review:dart","loc":"review:dart","name":"Dart","patterns":["**/*.dart"],
  "appliesWhen":{"changedPathGlobs":["**/*.dart"],"other":1}},
-{"urn":"hrn:node:acme.com:base:review:go","loc":"review:go","name":"Go","patterns":["**/*.go","*.mod"],
- "appliesWhen":{"changedPathGlobs":["**/*.go","*.mod"]},"inheritedFrom":{"agentId":"a1","agentUrn":"hrn:agent:acme.com:base"}}],
-"skipped":[{"urn":"hrn:node:acme.com:kb:bad","loc":"bad","reason":"changedPathGlobs is not a list of strings"}]}`
+{"urn":"ama:node:acme.com:base:review:go","loc":"review:go","name":"Go","patterns":["**/*.go","*.mod"],
+ "appliesWhen":{"changedPathGlobs":["**/*.go","*.mod"]},"inheritedFrom":{"agentId":"a1","agentUrn":"ama:agent:acme.com:base"}}],
+"skipped":[{"urn":"ama:node:acme.com:kb:bad","loc":"bad","reason":"changedPathGlobs is not a list of strings"}]}`
 	if e := json.Unmarshal([]byte(out), &got); e != nil {
 		t.Fatalf("%v: %q", e, out)
 	}
@@ -110,7 +110,7 @@ func TestNodeMatchPathsText3928(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"review:dart", "**/*.go, *.mod", "hrn:agent:acme.com:base",
+	for _, want := range []string{"review:dart", "**/*.go, *.mod", "ama:agent:acme.com:base",
 		"skipped", "bad", "changedPathGlobs is not a list of strings"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("out lacks %q:\n%s", want, out)
@@ -201,7 +201,7 @@ func TestNodeMatchPathsTextURN4232(t *testing.T) {
 		t.Fatal(err)
 	}
 	// An inherited row keeps its base address, not the searched memory's.
-	for _, want := range []string{"URN", "hrn:node:acme.com:kb:review:dart", "hrn:node:acme.com:base:review:go"} {
+	for _, want := range []string{"URN", "ama:node:acme.com:kb:review:dart", "ama:node:acme.com:base:review:go"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("out lacks %q:\n%s", want, out)
 		}
@@ -289,7 +289,7 @@ func TestNodeMatchPathsTerminalHint4232(t *testing.T) {
 
 // Skipped nodes alone: the table of matches says there are none, then lists them.
 func TestNodeMatchPathsSkippedOnlyText4232(t *testing.T) {
-	_, out, err := runMatchPaths3928(t, `{"data":{"matchPaths":{"matches":[],"skipped":[{"urn":"hrn:node:acme.com:kb:bad","loc":"bad","reason":"nope"}]}}}`,
+	_, out, err := runMatchPaths3928(t, `{"data":{"matchPaths":{"matches":[],"skipped":[{"urn":"ama:node:acme.com:kb:bad","loc":"bad","reason":"nope"}]}}}`,
 		"", "-m", matchMemory3928, "a")
 	if err != nil || !strings.Contains(out, "no matching nodes") || !strings.Contains(out, "skipped, unusable patterns (1)") ||
 		!strings.Contains(out, "bad: nope") {

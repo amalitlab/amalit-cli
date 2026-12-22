@@ -46,12 +46,12 @@ func newPostFixture(t *testing.T) *postFixture {
 			_, _ = io.WriteString(w, `{"data":{"createTeamChatMessage":{"nodeId":"m1","seq":17,"body":"plain post","at":"2026-10-19T00:00:00Z","authorName":"person","mentions":[]}}}`)
 			return
 		}
-		_, _ = io.WriteString(w, `{"data":{"app":{"id":"app1","name":"Team","urn":"hrn:app:acme.com:team"}}}`)
+		_, _ = io.WriteString(w, `{"data":{"app":{"id":"app1","name":"Team","urn":"ama:app:acme.com:team"}}}`)
 	}))
 	t.Cleanup(srv.Close)
 	x.factory = cmdutil.NewFactory()
 	x.factory.ServerFlag = srv.URL
-	x.factory.AppFlag = "hrn:app:acme.com:team"
+	x.factory.AppFlag = "ama:app:acme.com:team"
 	x.factory.JSON = true
 	x.factory.IOStreams = &output.IOStreams{In: strings.NewReader(""), Out: x.out, ErrOut: x.stderr}
 	// A synthetic env credential avoids the real token store.
@@ -69,7 +69,7 @@ func TestPostHostDeliveryLifecycle(t *testing.T) {
 				if x.posts != 0 {
 					t.Error("preflight ran after posting")
 				}
-				if path != "host.yaml" || target.AppRef != "hrn:app:acme.com:team" || target.Server != x.factory.ServerFlag {
+				if path != "host.yaml" || target.AppRef != "ama:app:acme.com:team" || target.Server != x.factory.ServerFlag {
 					t.Errorf("wrong target/path: %+v %q", target, path)
 				}
 				if scenario == "preflight-refused" {

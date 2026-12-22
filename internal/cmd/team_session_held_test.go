@@ -72,7 +72,7 @@ func TestTeamSessionStartHeldByAnotherRefusesWithoutOfferingForce(t *testing.T) 
 }
 
 // PR #511 review, Codex P2 and Copilot independently: a remedy is only a
-// remedy if the caller can RUN it as written. `--as hrn:worker:…` with no
+// remedy if the caller can RUN it as written. `--as ama:worker:…` with no
 // ambient App is a supported path — the one `--as`'s own help recommends for
 // scripts — and in it a bare NAME resolves to nothing (cor:agt:020:02), so
 // `worker release <name>` would answer not-found and `worker cast` would
@@ -115,7 +115,7 @@ func TestTeamSessionStartHeldRemedyIsRunnableWithoutAppScope(t *testing.T) {
 func TestTeamSessionStartHeldRemedyFallsBackToIDWhenURNIsNull(t *testing.T) {
 	teamGitDir(t)
 	noURN := strings.Replace(withLiveness(heldBy("u-dara"), "true"),
-		`"urn":"hrn:worker:acme.com:eng-team:iris"`, `"urn":null`, 1)
+		`"urn":"ama:worker:acme.com:eng-team:iris"`, `"urn":null`, 1)
 	if !strings.Contains(noURN, `"urn":null`) {
 		t.Fatal("fixture did not lose its urn — the test would prove nothing")
 	}
@@ -141,7 +141,7 @@ func TestTeamSessionStartHeldRemedyFallsBackToIDWhenURNIsNull(t *testing.T) {
 	// "worker release " — a remedy with no argument. Absent is absent
 	// whichever way the server spells it.
 	emptyURN := strings.Replace(withLiveness(heldBy("u-dara"), "true"),
-		`"urn":"hrn:worker:acme.com:eng-team:iris"`, `"urn":""`, 1)
+		`"urn":"ama:worker:acme.com:eng-team:iris"`, `"urn":""`, 1)
 	if !strings.Contains(emptyURN, `"urn":""`) {
 		t.Fatal("fixture did not get an empty urn — the test would prove nothing")
 	}

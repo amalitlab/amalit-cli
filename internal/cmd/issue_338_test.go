@@ -153,7 +153,7 @@ func TestMemoryGetRejectsMalformedReferenceLocally(t *testing.T) {
 			if got := exitCodeFor(err); got != exitcode.Usage {
 				t.Fatalf("exit %d, want usage (%v)", got, err)
 			}
-			if err == nil || !strings.Contains(err.Error(), "invalid memory reference") || !strings.Contains(err.Error(), "hrn:mem:<root>:<slug>") {
+			if err == nil || !strings.Contains(err.Error(), "invalid memory reference") || !strings.Contains(err.Error(), "ama:mem:<root>:<slug>") {
 				t.Fatalf("missing v2 guidance: %v", err)
 			}
 			if len(sent) != 0 {
@@ -172,7 +172,7 @@ func TestMemorySetRejectsUnqualifiedMemoryURNLocally(t *testing.T) {
 	if got := exitCodeFor(err); got != exitcode.Usage {
 		t.Fatalf("exit %d, want usage (%v)", got, err)
 	}
-	if err == nil || !strings.Contains(err.Error(), "hrn:mem:<root>:<slug>") {
+	if err == nil || !strings.Contains(err.Error(), "ama:mem:<root>:<slug>") {
 		t.Fatalf("missing v2 guidance: %v", err)
 	}
 	if len(sent) != 0 {
