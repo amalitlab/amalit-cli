@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"strconv"
+	"time"
 
 	"github.com/Khan/genqlient/graphql"
 
@@ -33,7 +34,8 @@ func loadRosterPeople(ctx context.Context, client graphql.Client, appRef string,
 		return api.WithServerCode(exitcode.New(exitcode.FromError(mapped), fmt.Errorf("team roster: the people read failed (the workers were read): %w", mapped)), err)
 	}
 	if resp == nil || resp.TeamRoster == nil {
-		return exitcode.Newf(exitcode.Error, "team roster: the server answered the people read with no roster")
+		dto.PeopleError = "the server answered the people read with no roster"
+		return exitcode.Newf(exitcode.Error, "team roster: the people read failed (the workers were read): %s", dto.PeopleError)
 	}
 	r := resp.TeamRoster
 	dto.People = []rosterPersonDTO{}
@@ -60,6 +62,17 @@ func loadRosterPeople(ctx context.Context, client graphql.Client, appRef string,
 		dto.People = append(dto.People, person)
 	}
 	return nil
+}
+
+// sameInstant reports whether two server timestamps name one moment, however spelled (Z or +00:00, with or without a
+// fractional part). Text that is not an RFC 3339 time is compared as written.
+func sameInstant(a, b string) bool {
+	ta, errA := time.Parse(time.RFC3339Nano, a)
+	tb, errB := time.Parse(time.RFC3339Nano, b)
+	if errA != nil || errB != nil {
+		return a == b
+	}
+	return ta.Equal(tb)
 }
 
 // ageSecondsLabel is a task's age for display: <1m, 12m, 5h, 3d4h, 2d.
@@ -122,7 +135,7 @@ func renderRosterPeople(w io.Writer, dto rosterDTO) error {
 	}
 	// The ages are counted to the people read's own asOf (cor:agt:050:14); when that is not the footer's, say which.
 	header := "PEOPLE (open tasks, oldest first)"
-	if dto.PeopleAsOf != nil && *dto.PeopleAsOf != dto.AsOf {
+	if dto.PeopleAsOf != nil && *dto.PeopleAsOf != "" && !sameInstant(*dto.PeopleAsOf, dto.AsOf) {
 		header = "PEOPLE (open tasks, oldest first; ages as of " + output.SafeCell(*dto.PeopleAsOf) + ")"
 	}
 	if _, err := fmt.Fprintln(w, header); err != nil {
