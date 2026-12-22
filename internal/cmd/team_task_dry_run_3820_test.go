@@ -556,17 +556,73 @@ func TestTaskCreateDryRunBatchNoteOncePerBatch4315(t *testing.T) {
 		t.Errorf("batch note printed %d times, want once and no per-task note:\n%s", n, out)
 	}
 
-	// Differing tasks: one asks for a match, one is backlog; the unmatched one keeps its note.
-	r["AgentTaskMatchPreview"] = noPickPreview4315(3)
+	// Differing tasks: one is backlog; the two unmatched ones keep their own note.
 	p = writeBatch1565(t, `[{"task":{"title":"a"}},{"task":{"title":"b","status":"BACKLOG"}},{"task":{"title":"c"}}]`)
 	_, out, err = runTeamTask(t, r, "team", "task", "create", "--batch-file", p, "--dry-run")
 	if err != nil {
 		t.Fatal(err)
+	}
+	if strings.Contains(out, batchNote) {
+		t.Errorf("differing batch must not print the batch note:\n%s", out)
 	}
 	if n := strings.Count(out, note); n != 2 {
 		t.Errorf("differing batch: note printed %d times, want 2 (one per unmatched task):\n%s", n, out)
 	}
 	if !strings.Contains(out, "a backlog task is not matched until it is made ready") {
 		t.Errorf("backlog note lost:\n%s", out)
+	}
+}
+
+// Each condition that keeps a task out of the batch note, and the refused batch
+// (cli#4315 review: the note must not contradict "nothing would be created").
+func TestTaskCreateDryRunBatchNoteSuppressions4315(t *testing.T) {
+	const note = "without --match (match: true) a real create leaves this unassigned for the automatic match"
+	const batchNote = "leaves these tasks unassigned"
+	pickItem := `{"position":2,"named":false,"failureReason":null,"pick":{"name":"Kim","workerId":"w","family":"codex","live":true,"needsHostStart":false},"candidates":[]}`
+	noPick := func(pos int) string { return fmt.Sprintf(dryRunNoPick4315, pos) }
+	wrap := func(refusal string, items ...string) string {
+		return `{"data":{"previewAgentTaskMatch":{"takenAt":"t","refusal":` + refusal + `,"items":[` + strings.Join(items, ",") + `]}}}`
+	}
+	two := `[{"task":{"title":"a"}},{"task":{"title":"b"}}]`
+	cases := []struct {
+		name, preview, batch string
+		extra                []string
+		batchNote            bool
+	}{
+		{"one has a pick", wrap("null", noPick(1), pickItem), two, nil, false},
+		{"match requested on every task", wrap("null", noPick(1), noPick(2)), `[{"task":{"title":"a","match":true}},{"task":{"title":"b","match":true}}]`, nil, false},
+		{"one names its assignee", wrap("null", noPick(1), `{"position":2,"named":true,"failureReason":null,"pick":null,"candidates":[]}`), `[{"task":{"title":"a"}},{"task":{"title":"b","assignee":{"worker":"Kim"}}}]`, nil, false},
+		{"refused batch", wrap(`{"position":2,"reason":"NO_ROLE"}`, noPick(1), noPick(2)), two, nil, false},
+		{"all unmatched", wrap("null", noPick(1), noPick(2)), two, nil, true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			r := dryRunResponses3820()
+			r["AgentTaskMatchPreview"] = c.preview
+			p := writeBatch1565(t, c.batch)
+			_, out, err := runTeamTask(t, r, "team", "task", "create", "--batch-file", p, "--dry-run")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := strings.Contains(out, batchNote); got != c.batchNote {
+				t.Errorf("batch note present = %v, want %v:\n%s", got, c.batchNote, out)
+			}
+			if !c.batchNote && c.name == "refused batch" && !strings.Contains(out, note) {
+				t.Errorf("a refused batch keeps the per-task notes:\n%s", out)
+			}
+		})
+	}
+}
+
+// One task keeps its own note, never the batch wording.
+func TestTaskCreateDryRunSingleTaskKeepsItsNote4315(t *testing.T) {
+	r := dryRunResponses3820()
+	r["AgentTaskMatchPreview"] = noPickPreview4315(1)
+	_, out, err := runTeamTask(t, r, "team", "task", "create", "x", "--dry-run")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "a real create leaves this unassigned for the automatic match") || strings.Contains(out, "these tasks") {
+		t.Errorf("single task:\n%s", out)
 	}
 }

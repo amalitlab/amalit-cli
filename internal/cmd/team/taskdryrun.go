@@ -218,9 +218,11 @@ func writeDryRunText(w io.Writer, dto taskDryRunDTO) error {
 	many := len(dto.Items) > 1
 	// Every task unmatched, none asked to match, none named or backlog: the same
 	// "without --match" note would repeat per task, so say it once for the batch.
-	batchNote := many
+	// A refused batch creates nothing, so "a real create leaves these unassigned"
+	// would contradict the refusal line: it keeps the per-task notes.
+	batchNote := many && dto.Refusal == nil
 	for _, it := range dto.Items {
-		if it.Named || it.MatchRequested || it.backlog || it.Pick != nil {
+		if !it.wantsUnmatchedNote() {
 			batchNote = false
 		}
 	}
@@ -316,6 +318,13 @@ func writeDryRunText(w io.Writer, dto taskDryRunDTO) error {
 		}
 	}
 	return nil
+}
+
+// wantsUnmatchedNote reports whether the task is one a real create would leave
+// unassigned for the automatic match: not named, not asked to match, not backlog,
+// and no pick. Only such tasks can share the one batch-level note.
+func (it dryRunItemDTO) wantsUnmatchedNote() bool {
+	return !it.Named && !it.MatchRequested && !it.backlog && it.Pick == nil
 }
 
 func capitalise(s string) string {
