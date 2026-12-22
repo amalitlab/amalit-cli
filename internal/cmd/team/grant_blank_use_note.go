@@ -22,8 +22,8 @@ import (
 const blankNoteRotateWarning = "The note is blanked here, but blanking does not reach database backups already taken: if it held a secret, rotate the secret."
 
 const blankUseNoteLong = `Blank the note of one recorded use of a grant. <event-id> is the id of the USE
-event, the id of an entry in the grant's uses (GraphQL Grant.uses; this CLI has
-no listing of them yet, and the portal shows none); it is not the grant id. The use stays listed, with no note and
+event, the id of an entry in the grant's uses (GraphQL Grant.uses). This CLI has
+no listing of them yet. It is not the grant id. The use stays listed, with no note and
 the time it was blanked; the grant's use count is unchanged. Only whoever
 manages the App may blank a note.
 
@@ -119,39 +119,54 @@ func newCmdTeamGrantBlankUseNote(f *cmdutil.Factory) *cobra.Command {
 				return exitcode.Newf(exitcode.Error, "server returned no grant result")
 			}
 			dto := blankedGrantFrom(resp.BlankGrantUseNote)
+			// Decide once, before anything is written, so text and --json agree.
+			use, err := namedUse(dto, id)
+			if err != nil {
+				return err
+			}
 			if f.JSON {
-				_, _ = fmt.Fprintln(f.IOStreams.ErrOut, blankNoteRotateWarning)
+				warn := blankNoteRotateWarning
+				if use == nil {
+					warn = blankNoteUnconfirmedWarning
+				}
+				_, _ = fmt.Fprintln(f.IOStreams.ErrOut, warn)
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-				return writeBlankedUse(w, dto, id)
+				return writeBlankedUse(w, dto, id, use)
 			})
 		},
 	}
 }
 
-func writeBlankedUse(w io.Writer, dto blankedGrantDTO, eventID string) error {
+// namedUse finds the use the caller named in the page the server listed. nil
+// with no error means the use is not in the page; an error means the server
+// answered but the use still shows no blanking, which nothing here may report
+// as one.
+func namedUse(dto blankedGrantDTO, eventID string) (*grantUseDTO, error) {
+	for i := range dto.Uses.Items {
+		u := &dto.Uses.Items[i]
+		if u.ID != eventID {
+			continue
+		}
+		if u.DetailBlankedAt == nil {
+			return nil, exitcode.Newf(exitcode.Error, "the server answered, but use %s shows no blanked time (note: %s); nothing here confirms it was blanked", output.SafeCell(u.ID), noteState(u.Detail))
+		}
+		return u, nil
+	}
+	return nil, nil
+}
+
+func writeBlankedUse(w io.Writer, dto blankedGrantDTO, eventID string, use *grantUseDTO) error {
 	if err := writeGrantFields(w, managerGrantNames, dto.cells(), managerGrantValuesAt, dto.Action); err != nil {
 		return err
 	}
-	var use *grantUseDTO
-	for i := range dto.Uses.Items {
-		if dto.Uses.Items[i].ID == eventID {
-			use = &dto.Uses.Items[i]
-		}
-	}
 	listed := len(dto.Uses.Items)
-	switch {
-	case use == nil:
+	if use == nil {
 		// The server answered, but the use is not in the page it listed: say so,
 		// never guess a time or claim a blanking this output cannot show.
-		fmt.Fprintf(w, "use %s: not among the %d of %d uses listed, so its state is not shown\n", output.SafeCell(eventID), listed, dto.Uses.Total)
-		fmt.Fprintf(w, "uses listed: %d of %d\n", listed, dto.Uses.Total)
+		fmt.Fprintf(w, "use %s: not among the uses listed, so its state is not shown (%d of %d listed)\n", output.SafeCell(eventID), listed, dto.Uses.Total)
 		_, err := fmt.Fprintln(w, blankNoteUnconfirmedWarning)
 		return err
-	case use.DetailBlankedAt == nil:
-		// A success answer whose named use still reads as it was: never reported
-		// as a blanking.
-		return exitcode.Newf(exitcode.Error, "the server answered, but use %s shows no blanked time (note: %s); nothing here confirms it was blanked", output.SafeCell(use.ID), noteState(use.Detail))
 	}
 	fmt.Fprintf(w, "use %s: at %s, note blanked at %s by %s\n", output.SafeCell(use.ID), output.SafeCell(use.At), output.SafeCell(*use.DetailBlankedAt), blankedByText(use.DetailBlankedByUserID))
 	fmt.Fprintf(w, "uses listed: %d of %d (the one named included)\n", listed, dto.Uses.Total)
@@ -161,9 +176,9 @@ func writeBlankedUse(w io.Writer, dto blankedGrantDTO, eventID string) error {
 
 func noteState(detail *string) string {
 	if detail == nil {
-		return "recorded without a note"
+		return "no note was recorded"
 	}
-	return "still present"
+	return "its note is still present"
 }
 
 func blankedByText(id *string) string {

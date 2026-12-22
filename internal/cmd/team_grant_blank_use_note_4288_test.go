@@ -112,10 +112,14 @@ func TestBlankUseNoteRefusals4288(t *testing.T) {
 }
 
 // The warning and the "blanked" claim follow what the server showed, not the
-// bare fact that it answered (blind seat F1/F2/F5).
+// bare fact that it answered .
 func TestBlankUseNoteOutputFollowsTheListedUse4288(t *testing.T) {
 	grant := func(uses string) string {
-		return `{"data":{"blankGrantUseNote":` + strings.Replace(blankedGrant4288, blankedGrant4288[strings.Index(blankedGrant4288, `"uses":`):], uses+`}`, 1) + `}}`
+		head, _, found := strings.Cut(blankedGrant4288, `"uses":`)
+		if !found {
+			t.Fatal("fixture has no uses")
+		}
+		return `{"data":{"blankGrantUseNote":` + head + uses + `}}}`
 	}
 	cases := map[string]struct {
 		uses       string
@@ -124,8 +128,8 @@ func TestBlankUseNoteOutputFollowsTheListedUse4288(t *testing.T) {
 		wantAbsent []string
 	}{
 		"use absent from the page": {`"uses":{"total":300,"items":[{"id":"ev-other","at":"t","detail":null,"detailBlankedAt":null,"detailBlankedByUserId":null,"runId":null,"sessionId":null,"workerId":null}]}`, false,
-			[]string{"not among the 1 of 300", "uses listed: 1 of 300", "rotate"}, []string{"note blanked at"}},
-		"uses null": {`"uses":null`, false, []string{"not among the 0 of 0"}, []string{"note blanked at"}},
+			[]string{"not among the uses listed", "1 of 300 listed", "rotate"}, []string{"note blanked at"}},
+		"uses null": {`"uses":null`, false, []string{"not among the uses listed"}, []string{"note blanked at"}},
 		"null item skipped": {`"uses":{"total":1,"items":[null,{"id":"ev1","at":"t","detail":null,"detailBlankedAt":"T","detailBlankedByUserId":null,"runId":null,"sessionId":null,"workerId":null}]}`, false,
 			[]string{"note blanked at T by —", "uses listed: 1 of 1", "rotate"}, nil},
 		"note still present": {`"uses":{"total":1,"items":[{"id":"ev1","at":"t","detail":"kept","detailBlankedAt":null,"detailBlankedByUserId":null,"runId":null,"sessionId":null,"workerId":null}]}`, true,
@@ -133,6 +137,16 @@ func TestBlankUseNoteOutputFollowsTheListedUse4288(t *testing.T) {
 	}
 	for name, c := range cases {
 		_, out, _, err := blank4288(t, grant(c.uses), "ev1")
+		_, jout, jerr, jerr2 := blank4288(t, grant(c.uses), "--json", "ev1")
+		if (jerr2 != nil) != c.wantErr || (c.wantErr && jout != "") {
+			t.Errorf("%s: --json err %v, stdout %q: it must decide as text does, before writing", name, jerr2, jout)
+		}
+		if c.wantErr && strings.Contains(jerr, "is blanked here") {
+			t.Errorf("%s: --json claims a blanking on stderr: %q", name, jerr)
+		}
+		if c.wantErr && strings.Contains(out, "id: g1") {
+			t.Errorf("%s: a refused answer wrote the grant to stdout", name)
+		}
 		if (err != nil) != c.wantErr {
 			t.Errorf("%s: err %v, want error %v", name, err, c.wantErr)
 		}
