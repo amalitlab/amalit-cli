@@ -624,7 +624,7 @@ type workerGetDTO struct {
 // do anyway.
 func directWorkerRef(arg string) bool {
 	arg = strings.TrimSpace(arg)
-	if strings.HasPrefix(strings.ToLower(arg), "hrn:worker:") {
+	if cmdutil.HasURNType(arg, "worker") {
 		return true
 	}
 	if len(arg) != 32 {
@@ -1316,7 +1316,7 @@ needs no App. On a terminal it asks first; without one, --yes is required
 
 ` + instruction.StaffingHelp("workers.staff"),
 		Example: `  amalit team worker retire Iris --app acme.com:eng-team --yes
-  amalit team worker retire Iris --app acme.com:eng-team --yes --instruction task:hrn:agenttask:hrn:app:acme.com:eng-team:AT0.12`,
+  amalit team worker retire Iris --app acme.com:eng-team --yes --instruction task:ama:agenttask:ama:app:acme.com:eng-team:AT0.12`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			claim, instructed, err := staffingInstruction(cmd, f, instructionRaw)

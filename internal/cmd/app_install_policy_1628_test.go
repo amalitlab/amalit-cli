@@ -43,7 +43,7 @@ func TestAppInstallPolicyFileSendsThePolicy1628(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &dto); err != nil {
 		t.Fatal(err)
 	}
-	wantReceipt := map[string]any{"id": "capp1", "urn": "hrn:app:acme.com:support", "name": "Support", "appType": "AGENT", "agentId": "a1", "memberCount": float64(1), "createdAt": "2026-01-01T00:00:00Z",
+	wantReceipt := map[string]any{"id": "capp1", "urn": "ama:app:acme.com:support", "name": "Support", "appType": "AGENT", "agentId": "a1", "memberCount": float64(1), "createdAt": "2026-01-01T00:00:00Z",
 		// cli#3645: the install's receipt carries the grant-request report beside the App.
 		"grantRequestsStatus": "reported", "grantRequests": map[string]any{"written": []any{}, "alreadyPending": []any{}, "skipped": []any{}}}
 	if !reflect.DeepEqual(dto, wantReceipt) {
@@ -65,7 +65,7 @@ func installServer1628(t *testing.T, createApp string) *httptest.Server {
 
 // A withheld member count stays null in the receipt (distinct from a known 0).
 func TestAppInstallPolicyFileKeepsWithheldMemberCountNull1628(t *testing.T) {
-	srv := installServer1628(t, `{"id":"capp1","urn":"hrn:app:acme.com:support","name":"Support","appType":"AGENT","agentId":"a1","memberCount":null,"createdAt":"2026-01-01T00:00:00Z"}`)
+	srv := installServer1628(t, `{"id":"capp1","urn":"ama:app:acme.com:support","name":"Support","appType":"AGENT","agentId":"a1","memberCount":null,"createdAt":"2026-01-01T00:00:00Z"}`)
 	out, err := appSettingsRun(t, srv, "install", "--policy-file", policyFile1640(t, `{"allow":[]}`), "--yes")
 	if err != nil {
 		t.Fatal(err)

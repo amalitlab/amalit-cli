@@ -16,9 +16,9 @@ import (
 // only. The load-bearing property is the WIRE: omitted fields must be absent
 // from the variables, a clear must be an explicit null, and "" must stay "".
 
-const appUpdateOK1058 = `{"data":{"updateApp":{"id":"capp1","urn":"hrn:app:acme.com:support","name":"Support","sessionTimeoutSeconds":3600}}}`
+const appUpdateOK1058 = `{"data":{"updateApp":{"id":"capp1","urn":"ama:app:acme.com:support","name":"Support","sessionTimeoutSeconds":3600}}}`
 
-const appRef1058 = "hrn:app:acme.com:support"
+const appRef1058 = "ama:app:acme.com:support"
 
 // runAppUpdate1058 runs `app update <ref> <args…>` with --yes unless the
 // caller asks otherwise, and returns the captured UpdateApp variables as raw

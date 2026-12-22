@@ -47,7 +47,7 @@ func (s RelaunchStamp) matches(worker, session string, now time.Time, ttl time.D
 // checkpointURNRE is the only checkpoint a stamp may name: a v2 node URN in
 // checkpoints:, the shape reset-context writes. The value reaches the new
 // agent's first prompt, so nothing else is let through.
-var checkpointURNRE = regexp.MustCompile(`^hrn:node:[a-z0-9.-]{1,253}:[A-Za-z0-9_.-]{1,200}:checkpoints:[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}$`)
+var checkpointURNRE = regexp.MustCompile(`^(?:ama|hrn|urn):node:[a-z0-9.-]{1,253}:[A-Za-z0-9_.-]{1,200}:checkpoints:[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}$`)
 
 // ValidCheckpointURN says whether s is a checkpoint URN a stamp may carry.
 func ValidCheckpointURN(s string) bool { return checkpointURNRE.MatchString(s) }

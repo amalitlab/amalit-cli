@@ -21,7 +21,7 @@ import (
 
 const (
 	rawKey1223 = "hdr_app_RAWSECRET0123456789abcdef"
-	app1223    = "hrn:app:acme.com:ops"
+	app1223    = "ama:app:acme.com:ops"
 )
 
 const createdKey1223 = `{"data":{"createAppKey":{"rawKey":"` + rawKey1223 + `","key":{"id":"key_1","keyPreview":"hdr_app_RAWS…cdef","label":"orca1 poller"}}}}`

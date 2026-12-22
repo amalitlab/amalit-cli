@@ -16,7 +16,7 @@ import (
 	"github.com/vektah/gqlparser/v2/parser"
 )
 
-const appRead1057 = "hrn:app:acme.com:support"
+const appRead1057 = "ama:app:acme.com:support"
 
 func TestAppReads1057(t *testing.T) {
 	for _, keys := range []bool{false, true} {

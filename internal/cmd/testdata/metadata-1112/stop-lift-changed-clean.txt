@@ -1,4 +1,4 @@
-app: hrn:app:acme.com:eng-team — Eng Team (from the worktree binding)
+app: ama:app:acme.com:eng-team — Eng Team (from the worktree binding)
 Lifted stop signal fixture. Other stop signals may still cover the same workers.
 FIELD     VALUE
 id        fixture

@@ -15,7 +15,7 @@ import (
 
 const sentinel2511 = "ghp_SENTINEL_2511_secret"
 
-const setTokenOK2511 = `{"data":{"setMemorySourceToken":{"id":"01a000000000000000000000000000aa","urn":"hrn:mem:acme.com:kb"}}}`
+const setTokenOK2511 = `{"data":{"setMemorySourceToken":{"id":"01a000000000000000000000000000aa","urn":"ama:mem:acme.com:kb"}}}`
 
 func runSetToken2511(t *testing.T, stdin string, responses map[string]string, args ...string) (stdout, stderr string, calls map[string]json.RawMessage, err error) {
 	t.Helper()
@@ -44,7 +44,7 @@ func TestSetToken2511SendsOnceAndNeverEchoes(t *testing.T) {
 		if e := json.Unmarshal(calls["SetMemorySourceToken"], &vars); e != nil {
 			t.Fatal(e)
 		}
-		if vars["token"] != sentinel2511 || vars["ref"] != "hrn:mem:acme.com:kb" {
+		if vars["token"] != sentinel2511 || vars["ref"] != "ama:mem:acme.com:kb" {
 			t.Fatalf("variables: %v", vars)
 		}
 		if _, has := vars["expiresAt"]; has {
@@ -163,7 +163,7 @@ func TestSetToken2511TokenFileForms(t *testing.T) {
 		if vars["token"] != sentinel2511 || strings.Contains(out+errOut, sentinel2511) {
 			t.Fatalf("%s: %v %q %q", name, vars, out, errOut)
 		}
-		if !strings.Contains(out, "hrn:mem:acme.com:kb") {
+		if !strings.Contains(out, "ama:mem:acme.com:kb") {
 			t.Fatalf("%s: receipt should name the memory: %q", name, out)
 		}
 	}

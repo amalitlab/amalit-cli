@@ -9,8 +9,8 @@ import (
 func TestChatDoctorNullMemory1486(t *testing.T) {
 	for _, asJSON := range []bool{false, true} {
 		t.Run(map[bool]string{false: "text", true: "json"}[asJSON], func(t *testing.T) {
-			chatConfigDir(t, `{"chat":{"node":"hrn:node:acme.com:tc:chats:api:messages"}}`)
-			channel := strings.Replace(doctorChannelJSON, `"memory":{"id":"m1","urn":"hrn:mem:acme.com:tc","name":"tc"}`, `"memory":null`, 1)
+			chatConfigDir(t, `{"chat":{"node":"ama:node:acme.com:tc:chats:api:messages"}}`)
+			channel := strings.Replace(doctorChannelJSON, `"memory":{"id":"m1","urn":"ama:mem:acme.com:tc","name":"tc"}`, `"memory":null`, 1)
 			if channel == doctorChannelJSON {
 				t.Fatal("fixture replacement missed")
 			}
@@ -48,7 +48,7 @@ func TestChatDoctorNullMemory1486(t *testing.T) {
 }
 
 func TestChatDoctorUnavailableWording1486(t *testing.T) {
-	chatConfigDir(t, `{"chat":{"node":"hrn:node:acme.com:tc:chats:api:messages"}}`)
+	chatConfigDir(t, `{"chat":{"node":"ama:node:acme.com:tc:chats:api:messages"}}`)
 	gql, _ := captureGraphQL(t, map[string]string{"GetChannel": `{"data":{"channel":null}}`})
 	out, err := runChat(t, "chat", "doctor", "--server", gql.URL)
 	if exitCodeFor(err) != 4 || !strings.Contains(out, "no Channel is readable") || strings.Contains(out, "read its host memory") {
@@ -57,7 +57,7 @@ func TestChatDoctorUnavailableWording1486(t *testing.T) {
 }
 
 func TestChatDoctorReadableMemory1486(t *testing.T) {
-	chatConfigDir(t, `{"chat":{"node":"hrn:node:acme.com:tc:chats:api:messages"}}`)
+	chatConfigDir(t, `{"chat":{"node":"ama:node:acme.com:tc:chats:api:messages"}}`)
 	gql, _ := captureGraphQL(t, map[string]string{"GetChannel": `{"data":{"channel":` + doctorChannelJSON + `}}`})
 	out, err := runChat(t, "chat", "doctor", "--json", "--server", gql.URL)
 	var dto map[string]any
@@ -65,7 +65,7 @@ func TestChatDoctorReadableMemory1486(t *testing.T) {
 		t.Fatalf("%q %v", out, err)
 	}
 	ch := dto["channel"].(map[string]any)
-	if dto["ok"] != true || ch["status"] != "readable" || ch["memory"] != "hrn:mem:acme.com:tc" {
+	if dto["ok"] != true || ch["status"] != "readable" || ch["memory"] != "ama:mem:acme.com:tc" {
 		t.Fatal(dto)
 	}
 	out, err = runChat(t, "chat", "doctor", "--server", gql.URL)

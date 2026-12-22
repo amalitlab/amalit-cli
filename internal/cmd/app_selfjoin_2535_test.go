@@ -142,7 +142,7 @@ func TestAppJoinCheckSendsAppRefAndExactLines3684(t *testing.T) {
 // #3684 (Bronwyn F4): a plain join never reads the self-join status.
 func TestAppJoinWithoutCheckNeverReadsSelfJoin3684(t *testing.T) {
 	resp := map[string]string{
-		"JoinApp":        `{"data":{"joinApp":{"appMember":{"appId":"app1","role":"member","createdAt":"2026-12-05T00:00:00Z","isOrgExternal":false,"user":{"id":"u1","handle":"me","urn":"hrn:user:acme.com:me"},"app":{"urn":"hrn:app:acme.com:support","name":"Support"}}}}}`,
+		"JoinApp":        `{"data":{"joinApp":{"appMember":{"appId":"app1","role":"member","createdAt":"2026-12-05T00:00:00Z","isOrgExternal":false,"user":{"id":"u1","handle":"me","urn":"ama:user:acme.com:me"},"app":{"urn":"ama:app:acme.com:support","name":"Support"}}}}}`,
 		"GetAppSelfJoin": `{"data":{"app":{"selfJoin":{"state":"OPEN","role":"member"}}}}`,
 	}
 	_, _, count, err := cb1913Run(t, resp, "app", "join", cb1913App)
@@ -165,7 +165,7 @@ func TestAppJoinEmptyRefMessageNamesOrgSlug3691(t *testing.T) {
 }
 
 func TestAppJoinPlainRefusesEmptyRef3691(t *testing.T) {
-	resp := map[string]string{"JoinApp": `{"data":{"joinApp":{"appMember":{"appId":"app1","role":"member","createdAt":"2026-12-05T00:00:00Z","isOrgExternal":false,"user":{"id":"u1","handle":"me","urn":"hrn:user:acme.com:me"}}}}}`}
+	resp := map[string]string{"JoinApp": `{"data":{"joinApp":{"appMember":{"appId":"app1","role":"member","createdAt":"2026-12-05T00:00:00Z","isOrgExternal":false,"user":{"id":"u1","handle":"me","urn":"ama:user:acme.com:me"}}}}}`}
 	_, captured, count, err := cb1913Run(t, resp, "app", "join", "")
 	if err == nil || exitCodeFor(err) != 2 {
 		t.Fatalf("want usage exit 2, got %v", err)

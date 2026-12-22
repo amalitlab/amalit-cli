@@ -30,9 +30,9 @@ func TestRunLsAgainstTheCutoverSchema3107(t *testing.T) {
 		args []string
 		want map[string]string
 	}{
-		{"app", []string{"--app", "hrn:app:acme.com:crm"}, map[string]string{"appRef": "hrn:app:acme.com:crm"}},
+		{"app", []string{"--app", "ama:app:acme.com:crm"}, map[string]string{"appRef": "ama:app:acme.com:crm"}},
 		{"org", []string{"--org", "acme.com"}, map[string]string{"orgRef": "acme.com"}},
-		{"neither", nil, map[string]string{"appRef": "hrn:app:acme.com:active"}},
+		{"neither", nil, map[string]string{"appRef": "ama:app:acme.com:active"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			var vars map[string]any
@@ -62,7 +62,7 @@ func TestRunLsAgainstTheCutoverSchema3107(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if err := cfg.Set("app", "hrn:app:acme.com:active"); err != nil {
+				if err := cfg.Set("app", "ama:app:acme.com:active"); err != nil {
 					t.Fatal(err)
 				}
 			}

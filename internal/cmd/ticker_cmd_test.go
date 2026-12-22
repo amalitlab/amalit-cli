@@ -262,7 +262,7 @@ func TestTickerEmptyListScopeAndDecorationFailure(t *testing.T) {
 			if e := r.Execute(); e != nil {
 				t.Fatal(e)
 			}
-			if !strings.Contains(out.String(), "app: hrn:app:acme.com:ops (from --app)") || !strings.Contains(out.String(), "No tickers in this App.") {
+			if !strings.Contains(out.String(), "app: ama:app:acme.com:ops (from --app)") || !strings.Contains(out.String(), "No tickers in this App.") {
 				t.Fatal(out.String())
 			}
 		})
@@ -311,7 +311,7 @@ func TestTickerWriteFailureDoesNotRepeatMutation(t *testing.T) {
 }
 
 func TestTickerEmptyCollectionsAndConfiguredScope(t *testing.T) {
-	gql := fakeGraphQL(t, map[string]string{"ListTickersPage": `{"data":{"tickersPage":{"total":0,"hasMore":false,"items":[]}}}`, "GetTicker": `{"data":{"ticker":` + tickerFixture + `}}`, "TickerSubscribers": `{"data":{"ticker":{"subscribers":{"items":[],"hasNextPage":false,"endCursor":null}}}}`, "TeamAppIdentity": `{"data":{"app":{"id":"app1","urn":"hrn:app:acme.com:ops","name":"Ops"}}}`})
+	gql := fakeGraphQL(t, map[string]string{"ListTickersPage": `{"data":{"tickersPage":{"total":0,"hasMore":false,"items":[]}}}`, "GetTicker": `{"data":{"ticker":` + tickerFixture + `}}`, "TickerSubscribers": `{"data":{"ticker":{"subscribers":{"items":[],"hasNextPage":false,"endCursor":null}}}}`, "TeamAppIdentity": `{"data":{"app":{"id":"app1","urn":"ama:app:acme.com:ops","name":"Ops"}}}`})
 	for _, args := range [][]string{{"list"}, {"get", tickerRef, "--json"}, {"list", "--json"}} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			f, out := testFactory(t)
@@ -329,7 +329,7 @@ func TestTickerEmptyCollectionsAndConfiguredScope(t *testing.T) {
 				t.Fatal(e)
 			}
 			if len(args) == 1 {
-				if !strings.Contains(out.String(), "(from the App context)") || !strings.Contains(out.String(), "hrn:app:acme.com:ops") {
+				if !strings.Contains(out.String(), "(from the App context)") || !strings.Contains(out.String(), "ama:app:acme.com:ops") {
 					t.Fatal(out.String())
 				}
 			} else if args[0] == "get" {
@@ -370,8 +370,8 @@ func TestTickerURNFromCreateRoundTrips(t *testing.T) {
 	for _, root := range []string{"e2e-alpha", "e2e.com"} {
 		for _, verb := range []string{"get", "update", "delete", "subscribe", "unsubscribe"} {
 			t.Run(root+"/"+verb, func(t *testing.T) {
-				tickerURN := "hrn:ticker:" + root + ":team:qa-t1"
-				workerURN := "hrn:worker:" + root + ":team:test-coordinator"
+				tickerURN := "ama:ticker:" + root + ":team:qa-t1"
+				workerURN := "ama:worker:" + root + ":team:test-coordinator"
 				fixture := strings.Replace(tickerFixture, `"urn":null`, `"urn":"`+tickerURN+`"`, 1)
 				gql, captured := captureGraphQL(t, map[string]string{"CreateTicker": `{"data":{"createTicker":` + fixture + `}}`, "GetTicker": `{"data":{"ticker":` + fixture + `}}`, "UpdateTicker": `{"data":{"updateTicker":` + fixture + `}}`, "DeleteTicker": `{"data":{"deleteTicker":true}}`, "SubscribeTicker": `{"data":{"subscribeWorker":{"subscription":` + subscriptionFixture + `,"announcement":null}}}`, "UnsubscribeTicker": `{"data":{"unsubscribeWorker":{"subscription":` + subscriptionFixture + `,"announcement":null}}}`, "TickerSubscribers": `{"data":{"ticker":{"subscribers":{"items":[],"hasNextPage":false,"endCursor":null}}}}`})
 				f, out := testFactory(t)
@@ -457,7 +457,7 @@ func TestTickerUpdateNoFieldsAndHelp(t *testing.T) {
 }
 
 func TestTickerMalformedAndWrongTypeURNs(t *testing.T) {
-	for _, args := range [][]string{{"get", "hrn:node:e2e-alpha:team:qa-t1"}, {"get", "hrn:ticker:e2e-alpha:team"}, {"subscribe", tickerRef, "--worker", "hrn:ticker:e2e-alpha:team:qa-t1"}, {"subscribe", tickerRef, "--worker", "hrn:worker:e2e-alpha:team"}} {
+	for _, args := range [][]string{{"get", "ama:node:e2e-alpha:team:qa-t1"}, {"get", "ama:ticker:e2e-alpha:team"}, {"subscribe", tickerRef, "--worker", "ama:ticker:e2e-alpha:team:qa-t1"}, {"subscribe", tickerRef, "--worker", "ama:worker:e2e-alpha:team"}} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			calls := 0
 			gql, _ := captureGraphQLFunc(t, func(op string) string { calls++; return `{"data":{}}` })
@@ -469,7 +469,7 @@ func TestTickerMalformedAndWrongTypeURNs(t *testing.T) {
 			if args[0] == "subscribe" {
 				kind = "worker"
 			}
-			if e == nil || exitCodeFor(e) != 2 || calls != 0 || !strings.Contains(e.Error(), "pass a "+kind+" id or fully-qualified hrn:"+kind+": URN") || strings.Contains(e.Error(), "unknown-type") {
+			if e == nil || exitCodeFor(e) != 2 || calls != 0 || !strings.Contains(e.Error(), "pass a "+kind+" id or fully-qualified ama:"+kind+": URN") || strings.Contains(e.Error(), "unknown-type") {
 				t.Fatalf("%v, calls %d", e, calls)
 			}
 		})

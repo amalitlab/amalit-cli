@@ -20,14 +20,14 @@ func TestDefaultServerIsTheAmalitAPIHost4193(t *testing.T) {
 // so the frame lint does not silently stop applying (#4193 review P1).
 func TestIsPlatformSpecsMemoryAcceptsBothRoots4193(t *testing.T) {
 	for _, ref := range []string{
-		"hrn:mem:us.amalit.ai:specs", "us.amalit.ai::specs", "us.amalit.ai:specs",
-		"hrn:mem:hadronmemory.com:specs", "hadronmemory.com::specs", "hrn:memory:hadronmemory.com::specs",
+		"ama:mem:us.amalit.ai:specs", "us.amalit.ai::specs", "us.amalit.ai:specs",
+		"ama:mem:hadronmemory.com:specs", "hadronmemory.com::specs", "ama:memory:hadronmemory.com::specs",
 	} {
 		if !IsPlatformSpecsMemory(ref) {
 			t.Errorf("%q should name the platform specs corpus", ref)
 		}
 	}
-	for _, ref := range []string{"hrn:mem:us.amalit.ai:dev", "hrn:mem:micromentor.org:specs", "specs", ""} {
+	for _, ref := range []string{"ama:mem:us.amalit.ai:dev", "ama:mem:micromentor.org:specs", "specs", ""} {
 		if IsPlatformSpecsMemory(ref) {
 			t.Errorf("%q should not name the platform specs corpus", ref)
 		}

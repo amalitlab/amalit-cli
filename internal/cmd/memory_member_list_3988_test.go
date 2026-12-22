@@ -53,7 +53,7 @@ func TestMemberListReadsMemoryMembersByURN3988(t *testing.T) {
 		if op == "GetMemory" || op == "MemoryMembers" {
 			return `{"data":{"memory":null}}`
 		}
-		if vars["ref"] != "hrn:mem:acme.com:team" {
+		if vars["ref"] != "ama:mem:acme.com:team" {
 			t.Errorf("the URN should reach the server canonicalized, got %v", vars["ref"])
 		}
 		return memberPage3988(0, 1, 1)
@@ -208,7 +208,7 @@ func TestMemberListRefusalsDoNotFallBack3988(t *testing.T) {
 				t.Errorf("exit = %d, want %d (%v)", exitCodeFor(err), tc.want, err)
 			}
 			// An unknown memory still names the accepted ref forms.
-			if name == "not found" && !strings.Contains(err.Error(), "hrn:mem:<root>:<slug>") {
+			if name == "not found" && !strings.Contains(err.Error(), "ama:mem:<root>:<slug>") {
 				t.Errorf("err = %v", err)
 			}
 		})

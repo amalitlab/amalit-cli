@@ -20,14 +20,14 @@ func InstallRef(ref, kind string) (string, error) {
 		return ref, nil
 	}
 	normalized := urnlib.NormalizeScheme(ref)
-	prefix := "hrn:" + kind + ":"
+	prefix := urnlib.CanonicalScheme + ":" + kind + ":"
 	if !strings.HasPrefix(normalized, prefix) {
-		return "", exitcode.Newf(exitcode.Usage, "%s must be an id or fully-qualified hrn:%s: URN", kind, kind)
+		return "", exitcode.Newf(exitcode.Usage, "%s must be an id or fully-qualified ama:%s: URN", kind, kind)
 	}
 	body := strings.ReplaceAll(strings.TrimPrefix(normalized, prefix), "::", ":")
 	parts := strings.Split(body, ":")
 	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
-		return "", exitcode.Newf(exitcode.Usage, "%s must be an id or fully-qualified hrn:%s: URN", kind, kind)
+		return "", exitcode.Newf(exitcode.Usage, "%s must be an id or fully-qualified ama:%s: URN", kind, kind)
 	}
 	// App refs use the shared canonical forwarding contract. Agent refs are
 	// validated by the same URN library but retain accepted legacy bytes for

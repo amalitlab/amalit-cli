@@ -15,10 +15,10 @@ import (
 // the server, so the call never carries one). The receipt lists what was
 // created, with its effective cadence, and the templates already present.
 
-const c1291Worker = "hrn:worker:acme.com:ops:iris"
+const c1291Worker = "ama:worker:acme.com:ops:iris"
 
 func c1291Ticker(id, name string, cadence int) string {
-	return `{"id":"` + id + `","urn":"hrn:ticker:acme.com:ops:` + name + `","name":"` + name + `","slug":"` + name + `","app":{"id":"app1"},"cadenceSeconds":` + strconv.Itoa(cadence) +
+	return `{"id":"` + id + `","urn":"ama:ticker:acme.com:ops:` + name + `","name":"` + name + `","slug":"` + name + `","app":{"id":"app1"},"cadenceSeconds":` + strconv.Itoa(cadence) +
 		`,"anchorAt":"2026-10-30T00:00:00Z","quietHours":null,"channels":[],"relevance":"ALL","reasons":["EVERY_TICK"],"enabled":true,"owner":{"id":"wkr1","name":"Iris","urn":null},` +
 		`"nextTickAt":null,"lastTickAt":null,"createdAt":"2026-10-30T00:00:00Z","updatedAt":null,"tickCode":"","registerTaskLoc":null}`
 }

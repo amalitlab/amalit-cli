@@ -138,9 +138,12 @@ func newCmdAgentImportPublish(f *cmdutil.Factory) *cobra.Command {
 		Short: "Make a parent Agent depend on an imported Agent",
 		Long: `Publish an import: <parent> depends on <imported>, at --position (an integer;
 required). Installing the parent into an App then carries the imported Agent
-along. The parent's organization must hold an active grant for the imported
-Agent, and imports go one level deep (an imported Agent cannot itself be a
-parent). Only an org-owned parent can import: the server refuses a user-owned
+along. The parent's organization must be licensed to the imported Agent. An
+Agent that organization owns is licensed on demand: publishing provisions its
+grant, so none has to exist first. An inactive grant (revoked, expired or never
+activated) still refuses and is not reactivated. Another organization's Agent
+needs an active subscription (see "agent subscription add"). Imports go one
+level deep (an imported Agent cannot itself be a parent). Only an org-owned parent can import: the server refuses a user-owned
 parent ("not supported for a user-owned Agent yet"). Whoever manages the parent
 Agent may publish: its organization's ADMINs and OWNERs. The server decides and
 reports its refusals as they came.

@@ -88,7 +88,7 @@ func TestBulkTemplate1701Wire(t *testing.T) {
 		t.Fatalf("calls=%v", got)
 	}
 	for i, c := range got {
-		if c.DryRun != (i == 0) || c.Revision == nil || *c.Revision != 7 || strings.Join(c.Refs, ",") != "hrn:mem:acme.com:kb,m2,hrn:mem:acme.com:kb" {
+		if c.DryRun != (i == 0) || c.Revision == nil || *c.Revision != 7 || strings.Join(c.Refs, ",") != "ama:mem:acme.com:kb,m2,ama:mem:acme.com:kb" {
 			t.Fatalf("wire=%+v", got)
 		}
 	}
@@ -99,7 +99,7 @@ func TestBulkTemplate1701Wire(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &report); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, "DUPLICATE_TARGET") || report.Succeeded != 2 || report.Results[0].MemoryRef != "hrn:mem:acme.com:kb" {
+	if !strings.Contains(out, "DUPLICATE_TARGET") || report.Succeeded != 2 || report.Results[0].MemoryRef != "ama:mem:acme.com:kb" {
 		t.Fatal(out)
 	}
 }
@@ -240,7 +240,7 @@ func TestBulkTemplate1701MixedReport(t *testing.T) {
 				if err := json.Unmarshal([]byte(out), &r); err != nil {
 					t.Fatalf("report plus extra error? %v %s", err, out)
 				}
-				if r["results"].([]any)[0].(map[string]any)["memoryRef"] != "hrn:mem:acme.com:kb" {
+				if r["results"].([]any)[0].(map[string]any)["memoryRef"] != "ama:mem:acme.com:kb" {
 					t.Fatal(out)
 				}
 			} else {

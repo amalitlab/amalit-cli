@@ -8,7 +8,7 @@ import (
 
 // TestSetToken2650ShortTokenInURNKeepsTheTypedRef pins cli#2650 item 1: a very
 // short token that is a substring of the server's urn must not splice the
-// receipt ("hrn:[REDACTED]e..."); the receipt names the typed ref instead.
+// receipt ("ama:[REDACTED]e..."); the receipt names the typed ref instead.
 func TestSetToken2650ShortTokenInURNKeepsTheTypedRef(t *testing.T) {
 	for _, asJSON := range []bool{false, true} {
 		args := []string{"acme.com:kb"}
@@ -22,7 +22,7 @@ func TestSetToken2650ShortTokenInURNKeepsTheTypedRef(t *testing.T) {
 		if strings.Contains(out+errOut, "[REDACTED]") {
 			t.Errorf("json=%v: the URN was spliced: %q", asJSON, out)
 		}
-		if !strings.Contains(out, "hrn:mem:acme.com:kb") {
+		if !strings.Contains(out, "ama:mem:acme.com:kb") {
 			t.Errorf("json=%v: the receipt must name the typed ref: %q", asJSON, out)
 		}
 	}
@@ -32,7 +32,7 @@ func TestSetToken2650ShortTokenInURNKeepsTheTypedRef(t *testing.T) {
 // the URN-redaction guard: replacing it with `named = u` must fail this test.
 func TestSetToken2650URNThatContainsTheTokenNeverEchoesIt(t *testing.T) {
 	const tok = "ghp_SENTINEL_2650_urn"
-	resp := `{"data":{"setMemorySourceToken":{"id":"01a000000000000000000000000000aa","urn":"hrn:mem:acme.com:` + tok + `"}}}`
+	resp := `{"data":{"setMemorySourceToken":{"id":"01a000000000000000000000000000aa","urn":"ama:mem:acme.com:` + tok + `"}}}`
 	for _, asJSON := range []bool{false, true} {
 		args := []string{"acme.com:kb"}
 		if asJSON {
@@ -80,7 +80,7 @@ func TestSetToken2650URNWithEscapedTokenNeverEchoesIt(t *testing.T) {
 	const tok = `s3cr"et\k-2650`
 	esc, _ := json.Marshal(tok)
 	escaped := strings.Trim(string(esc), `"`)
-	urnJSON, _ := json.Marshal("hrn:mem:acme.com:" + escaped)
+	urnJSON, _ := json.Marshal("ama:mem:acme.com:" + escaped)
 	resp := `{"data":{"setMemorySourceToken":{"id":"01a000000000000000000000000000aa","urn":` + string(urnJSON) + `}}}`
 	for _, asJSON := range []bool{false, true} {
 		args := []string{"acme.com:kb"}
@@ -94,7 +94,7 @@ func TestSetToken2650URNWithEscapedTokenNeverEchoesIt(t *testing.T) {
 		if strings.Contains(out+errOut, escaped) || strings.Contains(out+errOut, tok) {
 			t.Errorf("json=%v: the escaped token reached the receipt: %q", asJSON, out)
 		}
-		if !strings.Contains(out, "hrn:mem:acme.com:kb") {
+		if !strings.Contains(out, "ama:mem:acme.com:kb") {
 			t.Errorf("json=%v: the receipt must name the typed ref: %q", asJSON, out)
 		}
 	}

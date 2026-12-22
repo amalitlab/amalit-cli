@@ -35,7 +35,7 @@ func nodeGetResolveSent2300(t *testing.T, resolve string, args ...string) (strin
 const resolved2300 = `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`
 
 func TestNodeGet2300QualifiedURNIgnoresMemory(t *testing.T) {
-	for _, ref := range []string{"hrn:node:example.test:source:demo", "example.test::source::demo"} {
+	for _, ref := range []string{"ama:node:example.test:source:demo", "example.test::source::demo"} {
 		t.Run(ref, func(t *testing.T) {
 			want, err := nodeGetResolveSent2300(t, resolved2300, ref)
 			if err != nil {
@@ -57,7 +57,7 @@ func TestNodeGet2300BareLocStillComposes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got != "hrn:node:example.test:other:demo" {
+	if got != "ama:node:example.test:other:demo" {
 		t.Fatalf("bare loc + -m sent %q", got)
 	}
 }
@@ -66,7 +66,7 @@ func TestNodeGet2300BareLocStillComposes(t *testing.T) {
 // What cli#2300 protected stays: a qualified ref is never rewritten with -m, and the message does not
 // pretend it was.
 func TestNodeGet2300UnknownQualifiedIsNotComposedAndNotEchoed(t *testing.T) {
-	const ref = "hrn:node:example.test:source:missing"
+	const ref = "ama:node:example.test:source:missing"
 	_, err := nodeGetResolveSent2300(t, `{"data":{"resolveUrn":null}}`, ref, "-m", "example.test:other")
 	if got := exitCodeFor(err); got != exitcode.NotFound {
 		t.Fatalf("exit = %d, want NotFound (%v)", got, err)
@@ -117,14 +117,14 @@ func TestNodeGet2300BatchQualifiedIgnoresMemory(t *testing.T) {
 		want []string
 	}{
 		{"mixed-with-bare-loc",
-			[]string{"hrn:node:example.test:source:demo", "example.test::source::legacy", "alpha"},
-			[]string{"hrn:node:example.test:source:demo", "hrn:node:example.test::source::legacy", "hrn:node:example.test:other:alpha"}},
+			[]string{"ama:node:example.test:source:demo", "example.test::source::legacy", "alpha"},
+			[]string{"ama:node:example.test:source:demo", "ama:node:example.test::source::legacy", "ama:node:example.test:other:alpha"}},
 		{"all-qualified",
-			[]string{"hrn:node:example.test:source:demo", "example.test::source::legacy"},
-			[]string{"hrn:node:example.test:source:demo", "hrn:node:example.test::source::legacy"}},
+			[]string{"ama:node:example.test:source:demo", "example.test::source::legacy"},
+			[]string{"ama:node:example.test:source:demo", "ama:node:example.test::source::legacy"}},
 		{"with-node-id",
-			[]string{"hrn:node:example.test:source:demo", id, "alpha"},
-			[]string{"hrn:node:example.test:source:demo", id, "hrn:node:example.test:other:alpha"}},
+			[]string{"ama:node:example.test:source:demo", id, "alpha"},
+			[]string{"ama:node:example.test:source:demo", id, "ama:node:example.test:other:alpha"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got := nodeGetBatchRefs2300(t, tc.refs...)
@@ -156,7 +156,7 @@ func TestNodeUpdate2300QualifiedURNIgnoresMemory(t *testing.T) {
 		t.Fatal(err)
 	}
 	// nodeURN is the legacy spelling, which ResolveNodeURN only prefixes.
-	if want := "hrn:node:" + nodeURN; sent.Urn != want {
+	if want := "ama:node:" + nodeURN; sent.Urn != want {
 		t.Fatalf("ResolveUrn sent %q, want %q (as without -m)", sent.Urn, want)
 	}
 	var vars struct {

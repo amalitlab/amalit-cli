@@ -92,7 +92,7 @@ func newSrv3239(t *testing.T, respond func(op string, vars map[string]any) strin
 func default3239(op string) string {
 	switch op {
 	case "TeamAppIdentity":
-		return `{"data":{"app":{"id":"` + app3239 + `","urn":"hrn:app:acme.com:eng","name":"Eng"}}}`
+		return `{"data":{"app":{"id":"` + app3239 + `","urn":"ama:app:acme.com:eng","name":"Eng"}}}`
 	case "JoinAgentTeamHost":
 		return `{"data":{"joinAgentTeamHost":{"rawKey":"` + key3239 + `","host":` + hostRow3239 + `}}}`
 	case "RemoveAgentTeamHost":
@@ -297,7 +297,7 @@ func TestHostJoin3239StoresTheKeyAndNeverPrintsIt(t *testing.T) {
 			}
 		}
 		join := s.last("JoinAgentTeamHost")
-		if join.vars["label"] != "Box" || join.vars["appRef"] != "hrn:app:acme.com:eng" {
+		if join.vars["label"] != "Box" || join.vars["appRef"] != "ama:app:acme.com:eng" {
 			t.Errorf("join variables %v", join.vars)
 		}
 		for _, k := range []string{"hostId", "replace"} {
@@ -633,7 +633,7 @@ func TestHostSet3239SendsOnlyTheFlagsGiven(t *testing.T) {
 				t.Fatalf("set: %v", r.err)
 			}
 			input, _ := s.last("UpdateAgentTeamHost").vars["input"].(map[string]any)
-			want := map[string]any{"appRef": "hrn:app:acme.com:eng", "hostId": "box1"}
+			want := map[string]any{"appRef": "ama:app:acme.com:eng", "hostId": "box1"}
 			for k, v := range c.want {
 				want[k] = v
 			}
