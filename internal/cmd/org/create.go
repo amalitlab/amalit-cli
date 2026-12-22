@@ -25,7 +25,7 @@ It does not become your active org (run amalit org use <urn> for that).
 (acme.com or acme), which forms its URN hrn:org:<root> and the URNs of
 everything in it. Roots share one pool with user handles, and a root once
 used stays reserved, even after the org is deleted: a taken root is refused
-with "The name "<root>" is already taken."
+with "The name "<root>" is already taken." (exit 5).
 
 Prints "✓ created org hrn:org:<root> (<id>)"; --json gives id, name, urn and
 the org's other fields.`,

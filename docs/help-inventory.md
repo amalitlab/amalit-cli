@@ -229,7 +229,7 @@ section between the markers.
 | `grant list` | ls |  | y | #1052 | ae1580db4dc5 | Charles | pass | [re-read](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7003187025) |
 | `grant revoke` | rm |  | y | #1052 | 7afaf259218d | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `org` | orgs, organization |  | y | #1052 | a1c9ff6aea67 |  | unread |  |
-| `org create` |  |  | y | #1052 | 80ff45a33d86 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
+| `org create` |  |  | y | #1052 | 9add1349b480 |  | unread |  |
 | `org get` |  |  | y | #1052 | bd967efb09e8 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
 | `org github` |  |  | y | #1052 | 0f3141375c3c |  | unread |  |
 | `org github link` |  |  | y | #1052 | 0ac2e0967357 |  | unread |  |
@@ -259,7 +259,7 @@ section between the markers.
 | `org signing off` |  |  | y | #1052 | 75820b8da7b6 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
 | `org signing on` |  |  | y | #1052 | 0f88637b139f |  | unread |  |
 | `org signing preview` |  |  | y | #1052 | 1839b12fa37e |  | unread |  |
-| `org update` |  |  | y | #1052 | f91b8a13143a | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: empty-field/result guidance could be clearer; rename/authority/effects clear |
+| `org update` |  |  | y | #1052 | 49023bdd9803 |  | unread |  |
 | `policy` |  |  | y | #1052 | f0177023d8b4 | Charles | pass | [re-read](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7003187025) |
 | `policy explain` |  |  | y | #1052 | bc23bbdd7eb2 | Charles | pass | [re-read](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7003187025) |
 | `policy set` |  |  | y | #1052 | 56613eed33f9 | Charles | pass | [re-read](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7003187025) |
