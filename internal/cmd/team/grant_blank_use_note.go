@@ -22,8 +22,8 @@ import (
 const blankNoteRotateWarning = "The note is blanked here, but blanking does not reach database backups already taken: if it held a secret, rotate the secret."
 
 const blankUseNoteLong = `Blank the note of one recorded use of a grant. <event-id> is the id of the USE
-event, printed as the id of a use in the grant's uses ('--json' of this command
-or the portal); it is not the grant id. The use stays listed, with no note and
+event, the id of an entry in the grant's uses (GraphQL Grant.uses; this CLI has
+no listing of them yet, and the portal shows none); it is not the grant id. The use stays listed, with no note and
 the time it was blanked; the grant's use count is unchanged. Only whoever
 manages the App may blank a note.
 

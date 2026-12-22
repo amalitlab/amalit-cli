@@ -555,7 +555,7 @@ section between the markers.
 | `team grant add` |  |  | y | #1054 | cefa9e62b1c2 |  | unread |  |
 | `team grant app-list` |  |  | y | #1054 | ec8d126170c0 |  | unread |  |
 | `team grant app-worker-list` |  |  | y | #1054 | 81cdb33c8c44 |  | unread |  |
-| `team grant blank-use-note` |  |  | y | #1054 | 90e12ea8c948 |  | unread |  |
+| `team grant blank-use-note` |  |  | y | #1054 | 2ce2de6565b9 |  | unread |  |
 | `team grant create` |  |  | y | #1054 | 1aaf343de843 |  | unread |  |
 | `team grant get` |  |  | y | #1054 | 3e3b88d5e65f |  | unread |  |
 | `team grant list` | ls |  | y | #1054 | e9b9d423ad19 |  | unread |  |
