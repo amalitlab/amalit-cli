@@ -153,6 +153,9 @@ func unstubbedDefault(op string) (string, bool) {
 	// context beside the report (setup source, registrations, sweep runs, sweep
 	// mode). Unstubbed, the viewer is refused all four, for which the label
 	// keeps today's text; the tests of that rule stage them.
+	// cli#4357: unstaged, the server predates hadron-server#7905 and refuses the people fields, so the roster still shows its workers.
+	case "TeamRosterPeople":
+		return `{"errors":[{"message":"Cannot query field \"people\" on type \"TeamRoster\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"peopleTotal\" on type \"TeamRoster\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"peopleTruncated\" on type \"TeamRoster\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
 	case "TeamHostSetup", "HostRegistrations", "HostSweepRuns", "GetAppSweepMode":
 		return `{"errors":[{"message":"refused","extensions":{"code":"PERMISSION_DENIED"}}]}`, true
 	// C9 optional side read: an unstubbed legacy server has no S3 lifecycle.

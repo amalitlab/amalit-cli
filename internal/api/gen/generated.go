@@ -138211,6 +138211,147 @@ func (v *TeamRolesTeamRolesTeamRolesPageItemsTeamRole) __premarshalJSON() (*__pr
 	return &retval, nil
 }
 
+// TeamRosterPeopleResponse is returned by TeamRosterPeople on success.
+type TeamRosterPeopleResponse struct {
+	// #1707 — every worker's derived state in an App (plan design:agent-tasks
+	// §7.4), computed server-side so the CLI and portal render one answer. Plan-
+	// derived, not a spec (hrn:node:hadronmemory.com:specs:cor:agt:050 leaves the roster out of scope). Readers:
+	// the App's task audience (hrn:node:hadronmemory.com:specs:cor:agt:050:21). Retired workers are left out.
+	TeamRoster *TeamRosterPeopleTeamRoster `json:"teamRoster"`
+}
+
+// GetTeamRoster returns TeamRosterPeopleResponse.TeamRoster, and is useful for accessing the field via an interface.
+func (v *TeamRosterPeopleResponse) GetTeamRoster() *TeamRosterPeopleTeamRoster { return v.TeamRoster }
+
+// TeamRosterPeopleTeamRoster includes the requested fields of the GraphQL type TeamRoster.
+// The GraphQL type's documentation follows.
+//
+// #1707 — the team roster of one App.
+type TeamRosterPeopleTeamRoster struct {
+	// #7038: the people holding open tasks of the App, the one whose oldest open task is oldest first (ties by user id), at most 50.
+	// Returned only to a reader who may read the App's tasks (hrn:node:hadronmemory.com:specs:cor:agt:050:21); any other reader gets an
+	// empty list and a null peopleTotal, so the answer discloses nothing.
+	People []*TeamRosterPeopleTeamRosterPeopleTeamRosterPerson `json:"people"`
+	// The number of people with an open task, counted before the cut; null for a reader who may not read the App's tasks.
+	PeopleTotal *int `json:"peopleTotal"`
+	// True when people lists fewer than peopleTotal; false for a reader who may not read the App's tasks.
+	PeopleTruncated bool `json:"peopleTruncated"`
+}
+
+// GetPeople returns TeamRosterPeopleTeamRoster.People, and is useful for accessing the field via an interface.
+func (v *TeamRosterPeopleTeamRoster) GetPeople() []*TeamRosterPeopleTeamRosterPeopleTeamRosterPerson {
+	return v.People
+}
+
+// GetPeopleTotal returns TeamRosterPeopleTeamRoster.PeopleTotal, and is useful for accessing the field via an interface.
+func (v *TeamRosterPeopleTeamRoster) GetPeopleTotal() *int { return v.PeopleTotal }
+
+// GetPeopleTruncated returns TeamRosterPeopleTeamRoster.PeopleTruncated, and is useful for accessing the field via an interface.
+func (v *TeamRosterPeopleTeamRoster) GetPeopleTruncated() bool { return v.PeopleTruncated }
+
+// TeamRosterPeopleTeamRosterPeopleTeamRosterPerson includes the requested fields of the GraphQL type TeamRosterPerson.
+// The GraphQL type's documentation follows.
+//
+// #7038 — a person who is the assignee of at least one open task of the App, with those tasks and their age
+// (hrn:node:hadronmemory.com:specs:cor:agt:050:14 and hrn:node:hadronmemory.com:specs:cor:agt:050:15, Exceptions). A person-assigned
+// task raises no stall alarm, so this is where a late one shows. Carries the person's id, handle and name only, never an email.
+type TeamRosterPeopleTeamRosterPeopleTeamRosterPerson struct {
+	UserId string  `json:"userId"`
+	Handle *string `json:"handle"`
+	// Behind the same name gate as User.name (#384); null when the reader may not see it.
+	Name *string `json:"name"`
+	// True when the person is no longer a member of the App's organization; they are listed while their task is open.
+	FormerMember bool `json:"formerMember"`
+	// Every open task of this person in the App, counted before the cut.
+	OpenTaskCount int `json:"openTaskCount"`
+	// True when tasks lists fewer than openTaskCount (at most 20 per person, oldest first).
+	TasksTruncated bool `json:"tasksTruncated"`
+	// Oldest assignment first.
+	Tasks []*TeamRosterPeopleTeamRosterPeopleTeamRosterPersonTasksTeamRosterPersonTask `json:"tasks"`
+}
+
+// GetUserId returns TeamRosterPeopleTeamRosterPeopleTeamRosterPerson.UserId, and is useful for accessing the field via an interface.
+func (v *TeamRosterPeopleTeamRosterPeopleTeamRosterPerson) GetUserId() string { return v.UserId }
+
+// GetHandle returns TeamRosterPeopleTeamRosterPeopleTeamRosterPerson.Handle, and is useful for accessing the field via an interface.
+func (v *TeamRosterPeopleTeamRosterPeopleTeamRosterPerson) GetHandle() *string { return v.Handle }
+
+// GetName returns TeamRosterPeopleTeamRosterPeopleTeamRosterPerson.Name, and is useful for accessing the field via an interface.
+func (v *TeamRosterPeopleTeamRosterPeopleTeamRosterPerson) GetName() *string { return v.Name }
+
+// GetFormerMember returns TeamRosterPeopleTeamRosterPeopleTeamRosterPerson.FormerMember, and is useful for accessing the field via an interface.
+func (v *TeamRosterPeopleTeamRosterPeopleTeamRosterPerson) GetFormerMember() bool {
+	return v.FormerMember
+}
+
+// GetOpenTaskCount returns TeamRosterPeopleTeamRosterPeopleTeamRosterPerson.OpenTaskCount, and is useful for accessing the field via an interface.
+func (v *TeamRosterPeopleTeamRosterPeopleTeamRosterPerson) GetOpenTaskCount() int {
+	return v.OpenTaskCount
+}
+
+// GetTasksTruncated returns TeamRosterPeopleTeamRosterPeopleTeamRosterPerson.TasksTruncated, and is useful for accessing the field via an interface.
+func (v *TeamRosterPeopleTeamRosterPeopleTeamRosterPerson) GetTasksTruncated() bool {
+	return v.TasksTruncated
+}
+
+// GetTasks returns TeamRosterPeopleTeamRosterPeopleTeamRosterPerson.Tasks, and is useful for accessing the field via an interface.
+func (v *TeamRosterPeopleTeamRosterPeopleTeamRosterPerson) GetTasks() []*TeamRosterPeopleTeamRosterPeopleTeamRosterPersonTasksTeamRosterPersonTask {
+	return v.Tasks
+}
+
+// TeamRosterPeopleTeamRosterPeopleTeamRosterPersonTasksTeamRosterPersonTask includes the requested fields of the GraphQL type TeamRosterPersonTask.
+// The GraphQL type's documentation follows.
+//
+// #7038 — one open task of a person on the team report. Open means PENDING or STARTED (a backlog task has no assignee,
+// hrn:node:hadronmemory.com:specs:cor:agt:050:02); a blocked one is listed and says so.
+type TeamRosterPeopleTeamRosterPeopleTeamRosterPersonTasksTeamRosterPersonTask struct {
+	Id string `json:"id"`
+	// The task's dotted handle, e.g. AT3.405.16; null for a task that has none.
+	Handle  *string         `json:"handle"`
+	Title   string          `json:"title"`
+	Status  AgentTaskStatus `json:"status"`
+	Blocked bool            `json:"blocked"`
+	// Whole seconds from since to the roster's asOf; never negative.
+	AgeSeconds int `json:"ageSeconds"`
+	// When the task was assigned to this person; reassigning it starts the count again (hrn:node:hadronmemory.com:specs:cor:agt:050:14, Exceptions).
+	Since string `json:"since"`
+}
+
+// GetId returns TeamRosterPeopleTeamRosterPeopleTeamRosterPersonTasksTeamRosterPersonTask.Id, and is useful for accessing the field via an interface.
+func (v *TeamRosterPeopleTeamRosterPeopleTeamRosterPersonTasksTeamRosterPersonTask) GetId() string {
+	return v.Id
+}
+
+// GetHandle returns TeamRosterPeopleTeamRosterPeopleTeamRosterPersonTasksTeamRosterPersonTask.Handle, and is useful for accessing the field via an interface.
+func (v *TeamRosterPeopleTeamRosterPeopleTeamRosterPersonTasksTeamRosterPersonTask) GetHandle() *string {
+	return v.Handle
+}
+
+// GetTitle returns TeamRosterPeopleTeamRosterPeopleTeamRosterPersonTasksTeamRosterPersonTask.Title, and is useful for accessing the field via an interface.
+func (v *TeamRosterPeopleTeamRosterPeopleTeamRosterPersonTasksTeamRosterPersonTask) GetTitle() string {
+	return v.Title
+}
+
+// GetStatus returns TeamRosterPeopleTeamRosterPeopleTeamRosterPersonTasksTeamRosterPersonTask.Status, and is useful for accessing the field via an interface.
+func (v *TeamRosterPeopleTeamRosterPeopleTeamRosterPersonTasksTeamRosterPersonTask) GetStatus() AgentTaskStatus {
+	return v.Status
+}
+
+// GetBlocked returns TeamRosterPeopleTeamRosterPeopleTeamRosterPersonTasksTeamRosterPersonTask.Blocked, and is useful for accessing the field via an interface.
+func (v *TeamRosterPeopleTeamRosterPeopleTeamRosterPersonTasksTeamRosterPersonTask) GetBlocked() bool {
+	return v.Blocked
+}
+
+// GetAgeSeconds returns TeamRosterPeopleTeamRosterPeopleTeamRosterPersonTasksTeamRosterPersonTask.AgeSeconds, and is useful for accessing the field via an interface.
+func (v *TeamRosterPeopleTeamRosterPeopleTeamRosterPersonTasksTeamRosterPersonTask) GetAgeSeconds() int {
+	return v.AgeSeconds
+}
+
+// GetSince returns TeamRosterPeopleTeamRosterPeopleTeamRosterPersonTasksTeamRosterPersonTask.Since, and is useful for accessing the field via an interface.
+func (v *TeamRosterPeopleTeamRosterPeopleTeamRosterPersonTasksTeamRosterPersonTask) GetSince() string {
+	return v.Since
+}
+
 // TeamRosterResponse is returned by TeamRoster on success.
 type TeamRosterResponse struct {
 	// #1707 — every worker's derived state in an App (plan design:agent-tasks
@@ -176455,6 +176596,14 @@ type __TeamRosterInput struct {
 
 // GetAppRef returns __TeamRosterInput.AppRef, and is useful for accessing the field via an interface.
 func (v *__TeamRosterInput) GetAppRef() string { return v.AppRef }
+
+// __TeamRosterPeopleInput is used internally by genqlient
+type __TeamRosterPeopleInput struct {
+	AppRef string `json:"appRef"`
+}
+
+// GetAppRef returns __TeamRosterPeopleInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__TeamRosterPeopleInput) GetAppRef() string { return v.AppRef }
 
 // __TeamSaturationWakeRolesInput is used internally by genqlient
 type __TeamSaturationWakeRolesInput struct {
@@ -232721,6 +232870,63 @@ func TeamRoster(
 	}
 
 	data_ = &TeamRosterResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by TeamRosterPeople.
+const TeamRosterPeople_Operation = `
+query TeamRosterPeople ($appRef: ID!) {
+	teamRoster(appRef: $appRef) {
+		people {
+			userId
+			handle
+			name
+			formerMember
+			openTaskCount
+			tasksTruncated
+			tasks {
+				id
+				handle
+				title
+				status
+				blocked
+				ageSeconds
+				since
+			}
+		}
+		peopleTotal
+		peopleTruncated
+	}
+}
+`
+
+// cli#4357 (server #7038/#7905): the people of the team report — who holds open
+// tasks and how old they are. A query of its own, never part of TeamRoster: a
+// server before #7905 rejects the unknown field, and the roster must still show
+// its workers there (the command tolerates exactly that rejection and nothing
+// else, see api.RosterPeopleUnsupported).
+func TeamRosterPeople(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+) (data_ *TeamRosterPeopleResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamRosterPeople",
+		Query:  TeamRosterPeople_Operation,
+		Variables: &__TeamRosterPeopleInput{
+			AppRef: appRef,
+		},
+	}
+
+	data_ = &TeamRosterPeopleResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
