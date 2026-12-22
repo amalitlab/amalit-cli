@@ -8270,13 +8270,14 @@ request) and are sent exactly as given, never trimmed. A pending task is started
 and finished in that one call, so do not `task start` it first; a blocked one
 exits 5 (TASK_BLOCKED). A task assigned to a worker or to no one exits 8
 (TASK_NOT_ASSIGNEE), and so does a finish WITHOUT `--carried-words` by someone who
-is not the assignee (that refusal names `--carried-words`); the assignee giving words exits 2
-(BAD_USER_INPUT). A carried finish never activates a grant, and cannot be
-combined with `--findings-file` (exit 2, nothing sent). It needs a server released
-on or after 2026-12-15: an older one is refused with exit 2 and nothing is
-finished (a server that refuses an input without naming it gets a refusal that
-says so instead of claiming it is old), while every other finish and read keeps working. A finish without the
-flag sends and prints what it did before.
+is not the assignee (that refusal names `--carried-words`); the assignee giving
+words exits 2 (BAD_USER_INPUT). A carried finish never activates a grant, and
+cannot be combined with `--findings-file` (exit 2, nothing sent). It needs a
+server released after the carried finish merged (hadron-server#6637, 2026-12-15;
+no server release tag names it yet): an older one is refused with exit 2 and
+nothing is finished (a server that refuses an input without naming it gets a
+refusal that says so instead of claiming it is old), while every other finish and
+read keeps working. A finish without the flag sends and prints what it did before.
 
 The receipt, `team task get` and `--json` show the words and the worker that
 carried them: `result.carriedWords` (the string as stored) and `result.carriedBy`

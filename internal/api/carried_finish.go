@@ -2,9 +2,15 @@ package api
 
 // CarriedFinishServerFloor is the UTC day hadron-server merged the carried finish (ruling 0241, hadron-server#6637,
 // 2026-12-15): `finishAgentTask` taking `AgentTaskResultInput.carriedWords` and the result answering `carriedWords` and
-// `carriedBy`. It is the merge day, not a release date: a server RELEASED on or after that day has the feature, one
-// released before it has neither (cli#3761). The text the user reads says "released on or after" for that reason.
+// `carriedBy`. It is the merge day, not a release date, and no server release tag names it yet (cli#4356): a server
+// released after the merge has the feature, one released before it has neither (cli#3761). The text the user reads
+// therefore says "released after the carried finish merged", with the day beside it, not "on or after" a date that
+// the merge alone does not prove. Name a release here once a tagged server carries it.
 const CarriedFinishServerFloor = "2026-12-15"
+
+// CarriedFinishServerNeed is the requirement as the help and the refusals word it: a date, no issue number (the help
+// citation rule, cli#2525).
+const CarriedFinishServerNeed = "a server released after the carried finish merged (" + CarriedFinishServerFloor + ")"
 
 // IsCarriedFinishUnsupported reports whether err is an older server refusing a finish because it names `carriedWords`
 // as a field its `AgentTaskResultInput` does not define: a coercion refusal of the input before any resolver ran, so

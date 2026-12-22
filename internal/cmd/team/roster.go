@@ -90,6 +90,17 @@ withholds the holder's name from readers it does not trust with it: a
 withheld name arrives as null, exactly like an unset one, and the CLI renders
 it the same way (the handle) without masking or filling anything itself.
 
+PEOPLE (below the workers, and "people" in --json) lists who holds open tasks
+(PENDING or STARTED), the person whose oldest task is oldest first, each with
+their open tasks and the age of each since it was assigned to them. A person
+who left the App's organization is marked (former member) while a task of
+theirs is open. The server cuts the list at 50 people and 20 tasks each, and the
+command says so ("showing N of M"); --json carries peopleTotal, peopleTruncated
+and tasksTruncated. An empty list with a total of 0 means no one holds an open
+task; an empty list with a null total means you may not read the App's tasks (the
+text says "not shown", never "no one"). An older server does not serve people:
+the workers show as usual, the text says so, and --json gives people null.
+
 Read it with lastActiveAt: nothing clears a reportsTo claim automatically,
 and a state is a fact about now, not a judgement. The as-of value uses
 control-free display text capped at 256 runes; --json preserves the original.`,
@@ -202,6 +213,9 @@ control-free display text capped at 256 runes; --json preserves the original.`,
 					HeldAt:              w.HeldAt,
 				})
 			}
+			if err := loadRosterPeople(ctx, client, scope.Ref, &dto); err != nil {
+				return err
+			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				// Which roster, from where (#470) — before the rows, so an
 				// empty staff still names its App.
@@ -242,6 +256,9 @@ control-free display text capped at 256 runes; --json preserves the original.`,
 					}
 				}
 				if _, err := fmt.Fprintln(w, capacityLine(dto.Workers)); err != nil {
+					return err
+				}
+				if err := renderRosterPeople(w, dto); err != nil {
 					return err
 				}
 				_, err := fmt.Fprintf(w, "as of %s\n", output.SafeCell(dto.AsOf))

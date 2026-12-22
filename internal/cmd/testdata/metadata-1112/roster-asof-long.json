@@ -99,5 +99,8 @@
       "heldBy": null,
       "heldAt": null
     }
-  ]
+  ],
+  "people": null,
+  "peopleTotal": null,
+  "peopleTruncated": false
 }

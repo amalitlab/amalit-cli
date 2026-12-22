@@ -624,7 +624,7 @@ section between the markers.
 | `team role-lists` |  |  | n | #1054 | 0c7f0dd95e92 |  | unread |  |
 | `team role-lists get` |  |  | n | #1054 | 597cadeefddb |  | unread |  |
 | `team role-lists set` |  |  | y | #1054 | cc78ce3fd11c |  | unread |  |
-| `team roster` |  |  | n | #1054 | f39250b29f03 |  | unread |  |
+| `team roster` |  |  | n | #1054 | 7ad7ac9d082a |  | unread |  |
 | `team router` |  |  | n | #1054 | 99eb70e590bf |  | unread |  |
 | `team router loop` |  |  | n | #1054 | c315b5c7097a |  | unread |  |
 | `team router poll` |  |  | n | #1054 | 2e3cb0a7ff69 |  | unread |  |
@@ -671,7 +671,7 @@ section between the markers.
 | `team task find-untracked` |  |  | y | #1054 | 170b99c3a535 |  | unread |  |
 | `team task finding-dispositions` |  |  | y | #1054 | 42de88c16ac8 |  | unread |  |
 | `team task findings` |  |  | y | #1054 | 33fca6cf6643 |  | unread |  |
-| `team task finish` |  |  | y | #1054 | b62724accf70 |  | unread |  |
+| `team task finish` |  |  | y | #1054 | 760bcf53d674 |  | unread |  |
 | `team task get` |  |  | y | #1054 | a2836681b043 |  | unread |  |
 | `team task hand-back` |  |  | y | #1054 | 9d9ddd9da222 |  | unread |  |
 | `team task link-defect` |  |  | y | #1054 | 495506fcca90 |  | unread |  |

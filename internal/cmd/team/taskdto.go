@@ -561,6 +561,31 @@ type rosterDTO struct {
 	AppID   string           `json:"appId"`
 	AsOf    string           `json:"asOf"`
 	Workers []rosterEntryDTO `json:"workers"`
+	// cli#4357: who holds open tasks. null means the server does not serve people (older than hadron-server#7905); [] is a real
+	// answer (no one, or a reader who may not read the App's tasks).
+	People          []rosterPersonDTO `json:"people"`
+	PeopleTotal     *int              `json:"peopleTotal"`
+	PeopleTruncated bool              `json:"peopleTruncated"`
+}
+
+type rosterPersonDTO struct {
+	UserID         string                `json:"userId"`
+	Handle         *string               `json:"handle"`
+	Name           *string               `json:"name"`
+	FormerMember   bool                  `json:"formerMember"`
+	OpenTaskCount  int                   `json:"openTaskCount"`
+	TasksTruncated bool                  `json:"tasksTruncated"`
+	Tasks          []rosterPersonTaskDTO `json:"tasks"`
+}
+
+type rosterPersonTaskDTO struct {
+	ID         string  `json:"id"`
+	Handle     *string `json:"handle"`
+	Title      string  `json:"title"`
+	Status     string  `json:"status"`
+	Blocked    bool    `json:"blocked"`
+	AgeSeconds int     `json:"ageSeconds"`
+	Since      string  `json:"since"`
 }
 
 func strListOrEmpty(in []string) []string {

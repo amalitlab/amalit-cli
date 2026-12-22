@@ -244,41 +244,53 @@ func TestTaskFinishCarriedRefusalsKeepTheirCodes3761(t *testing.T) {
 // Against a server without the field a carried finish fails clearly and finishes nothing, while an ordinary
 // finish and every ordinary read go on working.
 func TestTaskFinishCarriedAgainstAnOlderServerFailsClearly3761(t *testing.T) {
-	for name, answer := range map[string]string{"field named": oldFinish3761, "field concealed": oldFinishConcealed3761} {
-		t.Run(name, func(t *testing.T) {
-			r := taskResponses()
-			r["AgentTaskFinishCarried"] = answer
-			_, _, err := runTeamTask(t, r, "team", "task", "finish", "task1", "--outcome", "succeeded", "--carried-words", "ok")
-			if err == nil || exitCodeFor(err) != 2 {
-				t.Fatalf("want a usage refusal (exit 2), got %v", err)
-			}
-			for _, want := range []string{"carried", "2026-12-15", "nothing was finished"} {
-				if name == "field concealed" && want == "carried" {
-					want = "--carried-words"
-				}
-				if !strings.Contains(err.Error(), want) {
-					t.Errorf("the refusal lacks %q: %v", want, err)
-				}
-			}
-			// The same server finishes an ordinary task as before.
-			calls, out, err := runTeamTask(t, r, "team", "task", "finish", "task1", "--outcome", "succeeded")
-			if err != nil || !hasOp3761(calls, "AgentTaskFinish") || !strings.Contains(out, "finished task") {
-				t.Errorf("an ordinary finish against that server: %v\n%s", err, out)
-			}
-		})
+	r := taskResponses()
+	r["AgentTaskFinishCarried"] = oldFinish3761
+	_, _, err := runTeamTask(t, r, "team", "task", "finish", "task1", "--outcome", "succeeded", "--carried-words", "ok")
+	if err == nil || exitCodeFor(err) != 2 {
+		t.Fatalf("want a usage refusal (exit 2), got %v", err)
 	}
-	// The concealed answer names no input, so the refusal must not claim the server is old (#4251).
-	rc := taskResponses()
-	rc["AgentTaskFinishCarried"] = oldFinishConcealed3761
-	_, _, cerr := runTeamTask(t, rc, "team", "task", "finish", "task1", "--outcome", "succeeded", "--carried-words", "ok")
-	if cerr == nil || strings.Contains(cerr.Error(), "does not support") || !strings.Contains(cerr.Error(), "without naming it") {
-		t.Errorf("the concealed refusal claims more than it knows: %v", cerr)
+	for _, want := range []string{"carried", "released after", "2026-12-15", "nothing was finished"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("the refusal lacks %q: %v", want, err)
+		}
 	}
-	// A different refusal of the carried operation is not read as an old server.
+	// The same server finishes an ordinary task as before.
+	calls, out, err := runTeamTask(t, r, "team", "task", "finish", "task1", "--outcome", "succeeded")
+	if err != nil || !hasOp3761(calls, "AgentTaskFinish") || !strings.Contains(out, "finished task") {
+		t.Errorf("an ordinary finish against that server: %v\n%s", err, out)
+	}
+}
+
+// The concealed answer (cli#3352) names no input, so the refusal must not claim the server is old (#4251): it says
+// the server named nothing, points at --carried-words as one possible cause, and still finishes nothing.
+func TestTaskFinishCarriedConcealedRefusalDoesNotClaimAnOldServer4251(t *testing.T) {
+	r := taskResponses()
+	r["AgentTaskFinishCarried"] = oldFinishConcealed3761
+	_, _, err := runTeamTask(t, r, "team", "task", "finish", "task1", "--outcome", "succeeded", "--carried-words", "ok")
+	if err == nil || exitCodeFor(err) != 2 {
+		t.Fatalf("want a usage refusal (exit 2), got %v", err)
+	}
+	for _, want := range []string{"--carried-words", "released after", "2026-12-15", "nothing was finished", "without naming it"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("the refusal lacks %q: %v", want, err)
+		}
+	}
+	if strings.Contains(err.Error(), "does not support") {
+		t.Errorf("the concealed refusal claims the server is old: %v", err)
+	}
+	calls, out, err := runTeamTask(t, r, "team", "task", "finish", "task1", "--outcome", "succeeded")
+	if err != nil || !hasOp3761(calls, "AgentTaskFinish") || !strings.Contains(out, "finished task") {
+		t.Errorf("an ordinary finish against that server: %v\n%s", err, out)
+	}
+}
+
+// A refusal that is neither of the two is not read as an old server.
+func TestTaskFinishCarriedOtherRefusalIsNotAnOldServer3761(t *testing.T) {
 	r := taskResponses()
 	r["AgentTaskFinishCarried"] = refusal3761("TASK_NOT_ASSIGNEE", "Only the assignee may finish this task")
 	_, _, err := runTeamTask(t, r, "team", "task", "finish", "task1", "--outcome", "succeeded", "--carried-words", "ok")
-	if err == nil || exitCodeFor(err) != 8 || strings.Contains(err.Error(), "2026-12-15") {
+	if err == nil || exitCodeFor(err) != 8 || strings.Contains(err.Error(), "released after") {
 		t.Errorf("a real refusal was read as an old server: %v", err)
 	}
 }
@@ -368,7 +380,7 @@ func TestTaskGetAgainstAnOlderServerStillReads3761(t *testing.T) {
 // The words are the person's, so a receipt and a read must neutralise what a terminal would act on (ESC, CSI, a
 // huge quotation) and cope with a carrier the server did not name; --json keeps the words exactly (#4251).
 func TestCarriedWordsAreTerminalSafeOnTheReceiptAndTheRead4251(t *testing.T) {
-	evil := "ok\x1b[31mred\x1b]0;title\x07 " + strings.Repeat("x", 30000)
+	evil := "ok\x1b[31mred\x1b]0;title\x07 \u009b31m" + strings.Repeat("x", 30000)
 	for name, by := range map[string]string{"carrier with no name": `{"id":"wkr9","kind":"WORKER","name":null,"urn":null}`, "no carrier": `null`} {
 		t.Run(name, func(t *testing.T) {
 			r := taskResponses()
@@ -378,8 +390,8 @@ func TestCarriedWordsAreTerminalSafeOnTheReceiptAndTheRead4251(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if strings.ContainsAny(out, "\x1b\x07") {
-				t.Errorf("a control character reached the terminal:\n%q", out[:200])
+			if strings.ContainsAny(out, "\x1b\x07\u009b") {
+				t.Errorf("a control character (ESC, BEL or the 8-bit CSI U+009B) reached the terminal:\n%q", out[:min(len(out), 200)])
 			}
 			if len(out) > 25000 {
 				t.Errorf("the quotation was not bounded: %d bytes", len(out))
@@ -401,18 +413,25 @@ func TestCarriedWordsAreTerminalSafeOnTheReceiptAndTheRead4251(t *testing.T) {
 			CarriedWords string `json:"carriedWords"`
 		} `json:"result"`
 	}
-	if err := json.Unmarshal([]byte(jout), &env); err != nil || env.Result.CarriedWords != evil {
-		t.Errorf("--json did not keep the words exactly: %v", err)
+	if err := json.Unmarshal([]byte(jout), &env); err != nil {
+		t.Fatalf("--json is not JSON: %v", err)
+	}
+	if env.Result.CarriedWords != evil {
+		t.Errorf("--json did not keep the words exactly:\n got  %.120q (%d bytes)\n want %.120q (%d bytes)", env.Result.CarriedWords, len(env.Result.CarriedWords), evil, len(evil))
 	}
 }
 
-// What the server does not call blank is sent as given: U+0085 is white space to Go and not to JavaScript's trim.
+// What the server does not call blank is sent as given: U+0085 is white space to Go and not to JavaScript's trim
+// (the server's carriedWordsInput trims with value.trim()). The value on the wire is the untrimmed one.
 func TestTaskFinishCarriedWordsOnlyServerBlankIsRefused4251(t *testing.T) {
 	r := taskResponses()
 	r["AgentTaskFinishCarried"] = `{"data":{"finishAgentTask":` + carriedFinish3761(t) + `}}`
 	calls, _, err := runTeamTask(t, r, "team", "task", "finish", "task1", "--outcome", "succeeded", "--carried-words", "\u0085")
 	if err != nil || !hasOp3761(calls, "AgentTaskFinishCarried") {
 		t.Fatalf("a word the server does not call blank was refused: %v", err)
+	}
+	if got := finishResult3761(t, calls, "AgentTaskFinishCarried")["carriedWords"]; got != "\u0085" {
+		t.Errorf("the words were not sent untrimmed: %q", got)
 	}
 }
 
@@ -431,7 +450,7 @@ func TestTaskFinishHelpStatesTheCarriedFinish3761(t *testing.T) {
 		"the flag":                       "--carried-words",
 		"kept exactly, required":         "The words are kept exactly as given and are required: blank is refused before anything is sent.",
 		"a pending task is one act":      "A pending task is started and finished in that one act; a blocked one exits 5.",
-		"the server floor":               "needs a server released on or after 2026-12-15",
+		"the server floor":               "needs a server released after the carried finish merged (2026-12-15)",
 		"no findings with it":            "--carried-words cannot be combined with --findings-file",
 	} {
 		if !strings.Contains(help, want) {
