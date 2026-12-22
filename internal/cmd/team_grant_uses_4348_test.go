@@ -240,3 +240,15 @@ func TestGrantUsesManagerWalkPagesTheIds4348(t *testing.T) {
 	}
 	_ = out
 }
+
+func TestGrantUsesNullUsesIsAnEmptyPage4348(t *testing.T) {
+	_, out, err := runTeamTask(t, map[string]string{"TeamGrantUses": `{"data":{"grant":{"id":"g1","useCount":0,"uses":null}}}`}, "team", "grant", "uses", "g1", "--json")
+	if err != nil || !strings.Contains(out, `"total": 0`) {
+		t.Fatalf("worker arm, uses:null: %v\n%s", err, out)
+	}
+	mgr := `{"data":{"appGrants":{"total":4,"items":[{"id":"g1","useCount":0,"uses":null}]}}}`
+	_, out, _, err = runManage1846(t, map[string]string{"TeamAppGrantIds": ids4348, "TeamAppGrantUses": mgr}, "team", "grant", "uses", "g1", "--app", "acme.com:eng")
+	if err != nil || !strings.Contains(out, "total: 0") {
+		t.Fatalf("manager arm, uses:null: %v\n%s", err, out)
+	}
+}

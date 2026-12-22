@@ -152,10 +152,14 @@ func grantUsesAsWorker(ctx context.Context, f *cmdutil.Factory, id string, limit
 	if resp == nil || resp.Grant == nil {
 		return nil, 0, exitcode.Newf(exitcode.NotFound, "grant not found, or not visible to this worker-bound caller (the id given is not shown)")
 	}
-	page := &grantUsesPageDTO{Total: resp.Grant.Uses.Total, Items: []grantUseRowDTO{}}
-	for _, u := range resp.Grant.Uses.Items {
-		if u != nil { // a null item is skipped, never dereferenced
-			page.Items = append(page.Items, grantUseRowFrom(&u.GrantUseFields))
+	page := &grantUsesPageDTO{Items: []grantUseRowDTO{}}
+	// A null uses is an empty page (never a dereference); so is a null item skipped.
+	if up := resp.Grant.Uses; up != nil {
+		page.Total = up.Total
+		for _, u := range up.Items {
+			if u != nil {
+				page.Items = append(page.Items, grantUseRowFrom(&u.GrantUseFields))
+			}
 		}
 	}
 	return page, resp.Grant.UseCount, nil
@@ -182,10 +186,13 @@ func grantUsesAsManager(ctx context.Context, f *cmdutil.Factory, appRef, id stri
 	if row == nil || row.Id != id {
 		return nil, 0, exitcode.Newf(exitcode.NotFound, "the App's grant list changed while it was being read; run the command again")
 	}
-	page := &grantUsesPageDTO{Total: row.Uses.Total, Items: []grantUseRowDTO{}}
-	for _, u := range row.Uses.Items {
-		if u != nil {
-			page.Items = append(page.Items, grantUseRowFrom(&u.GrantUseFields))
+	page := &grantUsesPageDTO{Items: []grantUseRowDTO{}}
+	if up := row.Uses; up != nil {
+		page.Total = up.Total
+		for _, u := range up.Items {
+			if u != nil {
+				page.Items = append(page.Items, grantUseRowFrom(&u.GrantUseFields))
+			}
 		}
 	}
 	return page, row.UseCount, nil
