@@ -28,6 +28,9 @@ The keys:
   spec_memory  default memory for 'amalit spec' commands
   org          active organization
   scope        default search scope for 'amalit search'
+  context      active context (set via 'amalit context use'); a context bundles
+               server, app, memory, spec_memory, org and scope for one server,
+               and while one is active these keys are read from and written to it
   skills.installPrompt  offer skill installation after login (default true)
 
 Start with 'amalit config list' to see every key and its current value. To

@@ -44,153 +44,153 @@ section between the markers.
 <!-- group:1051 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `asset` | assets |  | y | #1051 | e9dd2cb3fc48 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508456230), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1225#issuecomment-6509482888) |
-| `asset get` | download |  | y | #1051 | 7716d4e17861 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508456230), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1225#issuecomment-6509482888) |
-| `asset link` |  |  | y | #1051 | 1fdd94677824 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508456230), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1225#issuecomment-6509482888) |
-| `asset list` | ls |  | y | #1051 | 03ee1f25a809 |  | unread |  |
-| `asset public-link` |  |  | y | #1051 | 578f0ec30f3f |  | unread |  |
-| `asset restore` |  |  | y | #1051 | f7caed2baa49 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508456230), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1225#issuecomment-6509482888) |
-| `asset rm` | delete |  | y | #1051 | 5f3efefa6593 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508456230), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1225#issuecomment-6509482888) |
-| `asset upload` |  |  | y | #1051 | dc7b56df178e | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508456230), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1225#issuecomment-6509482888) |
-| `asset url` |  |  | y | #1051 | fee5a612404f | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508456230), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1225#issuecomment-6509482888) |
-| `comment` |  |  | y | #1051 | ca786a9e43f4 | Gemma | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991347301), [step 3](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991684298) |
-| `comment add` |  |  | y | #1051 | c5dc74a13e75 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2565#issuecomment-7001730520) |
-| `comment create` |  |  | y | #1051 | 45588802b04a | Gemma | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991347301), [step 3](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991684298) |
-| `comment delete` |  |  | y | #1051 | 253c660cb148 | Gemma | pass | [re-read](https://github.com/hadron-memory/hadron-cli/issues/2573#issuecomment-7003813706) |
-| `comment edit` |  |  | y | #1051 | 078b8428dc85 | Gemma | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991347301), [step 3](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991684298) |
-| `comment get` |  |  | y | #1051 | bf2d3d2e4fa8 | Gemma | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991347301), [step 3](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991684298) |
-| `comment list` | ls |  | y | #1051 | 3c916f0e40e3 | Gemma | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991347301), [step 3](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991684298) |
-| `comment reply` |  |  | y | #1051 | 56527d128af6 | Gemma | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991347301), [step 3](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991684298) |
-| `comment resolve` |  |  | y | #1051 | 36aa953c9385 | Gemma | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991347301), [step 3](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991684298) |
-| `decision` |  |  | n | #1051 | 6991ad50570d |  | unread |  |
-| `edge` | edges |  | y | #1051 | 508a6e0a40d3 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508430204), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1221#issuecomment-6508892415) |
-| `edge create` | add |  | y | #1051 | 25fcfc4f465d |  | unread |  |
-| `edge get` |  |  | y | #1051 | 82ee53d008b8 |  | unread |  |
-| `edge list` | ls |  | y | #1051 | 8700ef42e76a |  | unread |  |
-| `edge rm` | delete |  | y | #1051 | f45af007dbc5 |  | unread |  |
-| `edge update` |  |  | y | #1051 | 2803ea409061 |  | unread |  |
-| `find` |  |  | y | #1051 | 48f89035a995 |  | unread |  |
-| `memory` | memories |  | y | #1051 | 818dfb7bee7e |  | unread |  |
-| `memory approve-all` |  |  | y | #1051 | 103edc5d20dd |  | unread |  |
-| `memory attach` |  |  | y | #1051 | 149efee0e4f6 |  | unread |  |
-| `memory attachments` |  |  | y | #1051 | 2db678f4a784 |  | unread |  |
-| `memory clone` | cp |  | y | #1051 | c1b31922a6c2 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory config` |  |  | y | #1051 | 7285c91a024a | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory config get` |  |  | y | #1051 | 0bf09e222571 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory config rule` |  |  | y | #1051 | 0eef3fe96ec4 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory config rule add` |  |  | y | #1051 | 26d32251788a | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory config rule rm` | remove |  | y | #1051 | 210992340f38 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory config rule unlock` |  |  | y | #1051 | 94039aa66aae | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory config rule update` |  |  | y | #1051 | 86ae7c1d7935 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory config template` |  |  | y | #1051 | f6bb39ae160b | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory config template apply` |  |  | y | #1051 | 740546c986d8 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory config template create` |  |  | y | #1051 | 03e1ab391ca7 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory config template get` |  |  | y | #1051 | 30a0250fee34 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory config template list` | ls |  | y | #1051 | d1583a858a95 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory config template rm` | remove |  | y | #1051 | f5f7218ddc06 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory config template update` |  |  | y | #1051 | 35d4d9124295 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory detach` |  |  | y | #1051 | f3d1534212fe |  | unread |  |
-| `memory encrypt` |  |  | y | #1051 | 889960c75359 |  | unread |  |
-| `memory export` |  |  | y | #1051 | be19e9ca37a8 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory extract` |  |  | y | #1051 | 91075db219a2 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory get` |  |  | y | #1051 | 82045e8c1ed4 |  | unread |  |
-| `memory link-user` |  |  | y | #1051 | d9b8e24bf0e4 |  | unread |  |
-| `memory list` | ls |  | y | #1051 | 2ae0bb5864a0 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory loc-segments` |  |  | y | #1051 | 9ef1eece83b4 |  | unread |  |
-| `memory member` | members |  | y | #1051 | 841be28ce2a4 |  | unread |  |
-| `memory member add` |  |  | y | #1051 | c190a948a2ef |  | unread |  |
-| `memory member list` | ls |  | y | #1051 | 04f1971fb2f2 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory member rm` | remove |  | y | #1051 | 50319f75def9 |  | unread |  |
-| `memory member set-role` |  |  | y | #1051 | 7b1b1f69b06e |  | unread |  |
-| `memory merge` |  |  | y | #1051 | fc4d20ab599f | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2565#issuecomment-7001730520) |
-| `memory reembed-failed` |  |  | y | #1051 | 8d7570c20bf0 |  | unread |  |
-| `memory rm` | delete |  | y | #1051 | 2bc3669ce24b | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory set` | create, new, add |  | y | #1051 | 185ac90cd707 |  | unread |  |
-| `memory set-active` | use |  | y | #1051 | 287ed17dfa07 |  | unread |  |
-| `memory share` | shares |  | y | #1051 | 6f58180ef370 |  | unread |  |
-| `memory share create` |  |  | y | #1051 | a4ce159516eb |  | unread |  |
-| `memory share list` | ls |  | y | #1051 | e39ff0e2dbf2 |  | unread |  |
-| `memory share rm` | revoke, delete |  | y | #1051 | cba00defc01a | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory share set-role` |  |  | y | #1051 | 6932569ea408 |  | unread |  |
-| `memory subscription` | subscriptions, sub |  | y | #1051 | 9c865ea88812 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory subscription create` |  |  | y | #1051 | 77d84d1b4f8a | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory subscription list` | ls |  | y | #1051 | aef7b41e804f | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory subscription rm` | delete, unsubscribe |  | y | #1051 | 2fd59792ebd4 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory subscription set-role` |  |  | y | #1051 | 8efb61824df6 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory sync` |  |  | n | #1051 | 0fc4c24fc488 |  | unread |  |
-| `memory sync pull` |  |  | y | #1051 | 2826c4e66a6a |  | unread |  |
-| `memory sync push` |  |  | y | #1051 | 51aa915e6dd0 |  | unread |  |
-| `memory sync set-token` |  |  | y | #1051 | 1d3ec29b1755 |  | unread |  |
-| `memory transfer` |  |  | y | #1051 | 0c2b3bad510e | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory usage` |  |  | y | #1051 | 5e46f42c2182 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508546551), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1242#issuecomment-6511911370) |
-| `memory validate` | audit, check |  | y | #1051 | 0b63ff0d4119 |  | unread |  |
-| `memory verify` |  |  | y | #1051 | 248076c53c9a | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2565#issuecomment-7001730520) |
-| `node` | nodes |  | y | #1051 | 03f9241c8c62 |  | unread |  |
-| `node approve` |  |  | y | #1051 | dcad08bf1e87 |  | unread |  |
-| `node authoring-check` |  |  | y | #1051 | cb9605fb37a4 |  | unread |  |
-| `node check-schema` |  |  | y | #1051 | 88b5138a2bd9 |  | unread |  |
-| `node clone` |  |  | y | #1051 | 4cc60475b77b | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
-| `node create` | add |  | y | #1051 | 8222ae770123 |  | unread |  |
-| `node delete` | rm |  | y | #1051 | 4853df40dfeb | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
-| `node edge-removals` |  |  | y | #1051 | 01544871f123 |  | unread |  |
-| `node export` |  |  | y | #1051 | b6c1399ae6a4 |  | unread |  |
-| `node get` |  |  | y | #1051 | 889d21a874f8 |  | unread |  |
-| `node import` |  |  | y | #1051 | 1b5baaf273c3 |  | unread |  |
-| `node list` | ls |  | y | #1051 | e4ce1af14a2a |  | unread |  |
-| `node match-paths` |  |  | y | #1051 | b22bccd6d9a8 |  | unread |  |
-| `node merge` |  |  | y | #1051 | cf2d07e52444 |  | unread |  |
-| `node move` | mv |  | y | #1051 | 8b0439026d3c | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
-| `node next` |  |  | y | #1051 | eaebcc1ee673 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
-| `node open` |  |  | y | #1051 | d5c0ca325136 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
-| `node provenance` |  |  | y | #1051 | 1543d77efa34 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
-| `node recovery` |  |  | y | #1051 | b127b7e912ff | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
-| `node recovery get` |  |  | y | #1051 | b2077b5c1b1a | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
-| `node recovery graph` |  |  | y | #1051 | 48d773e13d27 | Dorian | pass | [Dorian LOCAL #3573](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-3:reviews:hadron-cli-3573:dorian-local-471095c8) |
-| `node recovery list` | ls |  | y | #1051 | cf0461391826 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
-| `node restore` |  |  | y | #1051 | c24e9d22aee8 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
-| `node revision` | revisions, rev |  | y | #1051 | 7b20e52f9c4c | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
-| `node revision clear` |  |  | y | #1051 | f112f3d9a10d | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
-| `node revision delete` | rm |  | y | #1051 | 9a0bc901b31c |  | unread |  |
-| `node revision get` | show |  | y | #1051 | 494d356a1f04 |  | unread |  |
-| `node revision label` |  |  | y | #1051 | 63f3d3adf287 |  | unread |  |
-| `node revision list` | ls |  | y | #1051 | b3f88c23dbd9 |  | unread |  |
-| `node revision restore` |  |  | y | #1051 | a8877545cf8f |  | unread |  |
-| `node set-properties` |  |  | y | #1051 | b364a9d6982d |  | unread |  |
-| `node sign` |  |  | y | #1051 | fd01b93d0ecb |  | unread |  |
-| `node signatures` |  |  | y | #1051 | 2312dd6646be |  | unread |  |
-| `node signing-request` | signing-requests |  | n | #1051 | 8cb83d65c2f2 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
-| `node signing-request get` |  |  | y | #1051 | 4d9e764f772c | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2565#issuecomment-7001730520) |
-| `node signing-request list` | ls |  | y | #1051 | 1f7d5f38734e |  | unread |  |
-| `node signing-request withdraw` |  |  | n | #1051 | ea55f0428cc5 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2565#issuecomment-7001730520) |
-| `node update` |  |  | y | #1051 | 650acce6bfa8 |  | unread |  |
-| `node update-batch` |  |  | y | #1051 | f846a66f2a27 |  | unread |  |
-| `node validation` |  |  | n | #1051 | fee2bf5e471a | Jane | pass | [author help review](plans/1706-content-validation-report.md#output-and-errors) |
-| `node validation record` |  |  | y | #1051 | e9351a6844f3 | Jane | pass | [author help review](plans/1706-content-validation-report.md#output-and-errors) |
-| `node verify` |  |  | n | #1051 | a42eaae67198 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508480770), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1233#issuecomment-6511469743) |
-| `object` | objects, obj |  | y | #1051 | ecd3db0fc898 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508456230), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1225#issuecomment-6509482888) |
-| `object create` |  |  | y | #1051 | cc10f1b493ab | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508456230), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1225#issuecomment-6509482888) |
-| `object delete` | rm |  | y | #1051 | a6bcedf614fc | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508456230), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1225#issuecomment-6509482888) |
-| `object find` | list, ls |  | y | #1051 | f74135b41c35 |  | unread |  |
-| `object get` |  |  | y | #1051 | 997f457f2706 | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508456230), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1225#issuecomment-6509482888) |
-| `object update` |  |  | y | #1051 | c3712d67871a | Taylor | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6508456230), [step 3](https://github.com/hadron-memory/hadron-cli/pull/1225#issuecomment-6509482888) |
-| `question` |  |  | n | #1051 | 5b623ae4210f |  | unread |  |
-| `question amend` |  |  | y | #1051 | 6c88cc4c56d5 |  | unread |  |
-| `question answer` |  |  | y | #1051 | 245ee19f76f0 |  | unread |  |
-| `question ask` |  |  | y | #1051 | 17121361c50e |  | unread |  |
-| `question get` |  |  | y | #1051 | bc1a5d5a1c54 |  | unread |  |
-| `question list` | ls |  | y | #1051 | 31fc928705b1 |  | unread |  |
-| `question log` |  |  | n | #1051 | cc18f2a57aa3 |  | unread |  |
-| `question log create` |  |  | y | #1051 | 67e56b7b21fc |  | unread |  |
-| `question log get` |  |  | y | #1051 | 0d60564f6917 |  | unread |  |
-| `question log list` | ls |  | y | #1051 | 06f3c1d3b652 |  | unread |  |
-| `question log set-deciders` |  |  | y | #1051 | cc2947029e34 |  | unread |  |
-| `question purge` |  |  | y | #1051 | f62d9eab011a |  | unread |  |
-| `question retract` |  |  | y | #1051 | e98fbc66746e |  | unread |  |
-| `question verify` |  |  | y | #1051 | 2a15afa20084 |  | unread |  |
-| `question withdraw` |  |  | y | #1051 | c65daa32007f |  | unread |  |
-| `replace` |  |  | y | #1051 | 0611afedd8bb | Gemma | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991347301), [step 3](https://github.com/hadron-memory/hadron-cli/issues/1051#issuecomment-6991684298) |
-| `replace text` |  |  | y | #1051 | 608c17e30fb2 |  | unread |  |
-| `search` |  |  | y | #1051 | 522b45b583e8 |  | unread |  |
+| `asset` | assets |  | y | #1051 | b2d9a6e803f1 |  | unread |  |
+| `asset get` | download |  | y | #1051 | 947f037ced57 |  | unread |  |
+| `asset link` |  |  | y | #1051 | 0349c253c790 |  | unread |  |
+| `asset list` | ls |  | y | #1051 | 964f06258f6f |  | unread |  |
+| `asset public-link` |  |  | y | #1051 | 9ace1f2b5416 |  | unread |  |
+| `asset restore` |  |  | y | #1051 | 552214d2cefa |  | unread |  |
+| `asset rm` | delete |  | y | #1051 | 6f51a8f21020 |  | unread |  |
+| `asset upload` |  |  | y | #1051 | 798e2b5f8e67 |  | unread |  |
+| `asset url` |  |  | y | #1051 | 5dcd500536a3 |  | unread |  |
+| `comment` |  |  | y | #1051 | 69732be8a413 |  | unread |  |
+| `comment add` |  |  | y | #1051 | 1d23425edc35 |  | unread |  |
+| `comment create` |  |  | y | #1051 | 4bad7655e09c |  | unread |  |
+| `comment delete` |  |  | y | #1051 | 10907ecc6aee |  | unread |  |
+| `comment edit` |  |  | y | #1051 | 7ea78590fe8b |  | unread |  |
+| `comment get` |  |  | y | #1051 | 057a7f94dd9c |  | unread |  |
+| `comment list` | ls |  | y | #1051 | e1f5f62e3f14 |  | unread |  |
+| `comment reply` |  |  | y | #1051 | 570b52891470 |  | unread |  |
+| `comment resolve` |  |  | y | #1051 | 64eab8b56d5b |  | unread |  |
+| `decision` |  |  | n | #1051 | f0f42dc8b1cf |  | unread |  |
+| `edge` | edges |  | y | #1051 | a784c2dd256d |  | unread |  |
+| `edge create` | add |  | y | #1051 | a9864bf2948d |  | unread |  |
+| `edge get` |  |  | y | #1051 | 10ca19b439f5 |  | unread |  |
+| `edge list` | ls |  | y | #1051 | 546be6b58839 |  | unread |  |
+| `edge rm` | delete |  | y | #1051 | d5af2409793e |  | unread |  |
+| `edge update` |  |  | y | #1051 | 0048b8c3f661 |  | unread |  |
+| `find` |  |  | y | #1051 | c244045f20c8 |  | unread |  |
+| `memory` | memories |  | y | #1051 | 300476f1d416 |  | unread |  |
+| `memory approve-all` |  |  | y | #1051 | 525638ef3a9c |  | unread |  |
+| `memory attach` |  |  | y | #1051 | 6328f859e0ab |  | unread |  |
+| `memory attachments` |  |  | y | #1051 | 469969e37c3a |  | unread |  |
+| `memory clone` | cp |  | y | #1051 | a1db8282a673 |  | unread |  |
+| `memory config` |  |  | y | #1051 | 1912e7c075f5 |  | unread |  |
+| `memory config get` |  |  | y | #1051 | 740e4ad90aa8 |  | unread |  |
+| `memory config rule` |  |  | y | #1051 | 9af8f1b8d605 |  | unread |  |
+| `memory config rule add` |  |  | y | #1051 | f4b1d55459db |  | unread |  |
+| `memory config rule rm` | remove |  | y | #1051 | 4cfa1a1ea427 |  | unread |  |
+| `memory config rule unlock` |  |  | y | #1051 | ee54db9c51db |  | unread |  |
+| `memory config rule update` |  |  | y | #1051 | b484bd88df2f |  | unread |  |
+| `memory config template` |  |  | y | #1051 | f1eeb71a7f89 |  | unread |  |
+| `memory config template apply` |  |  | y | #1051 | ab9aa15cd91e |  | unread |  |
+| `memory config template create` |  |  | y | #1051 | 15b15f220022 |  | unread |  |
+| `memory config template get` |  |  | y | #1051 | 1d1efeb74c9c |  | unread |  |
+| `memory config template list` | ls |  | y | #1051 | a41ea240f998 |  | unread |  |
+| `memory config template rm` | remove |  | y | #1051 | 51b1a40b8222 |  | unread |  |
+| `memory config template update` |  |  | y | #1051 | 0462c432ebf7 |  | unread |  |
+| `memory detach` |  |  | y | #1051 | 37d1ece4eb4d |  | unread |  |
+| `memory encrypt` |  |  | y | #1051 | 4c2e2b859df1 |  | unread |  |
+| `memory export` |  |  | y | #1051 | 4bac2fd1afe6 |  | unread |  |
+| `memory extract` |  |  | y | #1051 | 8f923efda7b5 |  | unread |  |
+| `memory get` |  |  | y | #1051 | 5cb46e9e59c7 |  | unread |  |
+| `memory link-user` |  |  | y | #1051 | b484c19d3346 |  | unread |  |
+| `memory list` | ls |  | y | #1051 | d1c9b3a93067 |  | unread |  |
+| `memory loc-segments` |  |  | y | #1051 | a5d23426c6f9 |  | unread |  |
+| `memory member` | members |  | y | #1051 | eeecf1b7d06b |  | unread |  |
+| `memory member add` |  |  | y | #1051 | cf8c6653554e |  | unread |  |
+| `memory member list` | ls |  | y | #1051 | daa1bc1d65a7 |  | unread |  |
+| `memory member rm` | remove |  | y | #1051 | 2830d2a8bd08 |  | unread |  |
+| `memory member set-role` |  |  | y | #1051 | cd93ffcbcc74 |  | unread |  |
+| `memory merge` |  |  | y | #1051 | 420591d447cc |  | unread |  |
+| `memory reembed-failed` |  |  | y | #1051 | b6eb45d9315f |  | unread |  |
+| `memory rm` | delete |  | y | #1051 | 25e100d26864 |  | unread |  |
+| `memory set` | create, new, add |  | y | #1051 | 505c2eb84e57 |  | unread |  |
+| `memory set-active` | use |  | y | #1051 | dd84c30891b1 |  | unread |  |
+| `memory share` | shares |  | y | #1051 | 71abb1275d51 |  | unread |  |
+| `memory share create` |  |  | y | #1051 | 0bec432b34c5 |  | unread |  |
+| `memory share list` | ls |  | y | #1051 | 4a82583ae818 |  | unread |  |
+| `memory share rm` | revoke, delete |  | y | #1051 | 5808b5ea5e7f |  | unread |  |
+| `memory share set-role` |  |  | y | #1051 | fced1e286ebb |  | unread |  |
+| `memory subscription` | subscriptions, sub |  | y | #1051 | e25a8ffbdd59 |  | unread |  |
+| `memory subscription create` |  |  | y | #1051 | f0a3459866b6 |  | unread |  |
+| `memory subscription list` | ls |  | y | #1051 | 1a1eb06eaf64 |  | unread |  |
+| `memory subscription rm` | delete, unsubscribe |  | y | #1051 | 6f4f4f252747 |  | unread |  |
+| `memory subscription set-role` |  |  | y | #1051 | 12cfc767242b |  | unread |  |
+| `memory sync` |  |  | n | #1051 | f9bc783c6759 |  | unread |  |
+| `memory sync pull` |  |  | y | #1051 | 598719bf35a0 |  | unread |  |
+| `memory sync push` |  |  | y | #1051 | 655f0f3c82ac |  | unread |  |
+| `memory sync set-token` |  |  | y | #1051 | dc3d4b21094b |  | unread |  |
+| `memory transfer` |  |  | y | #1051 | 8f271e00ed8b |  | unread |  |
+| `memory usage` |  |  | y | #1051 | 5132a57a4a05 |  | unread |  |
+| `memory validate` | audit, check |  | y | #1051 | f1c5aedb8512 |  | unread |  |
+| `memory verify` |  |  | y | #1051 | 0ea6b0b6fce4 |  | unread |  |
+| `node` | nodes |  | y | #1051 | cfa85d0dd0fb |  | unread |  |
+| `node approve` |  |  | y | #1051 | 5a6c0b33ae64 |  | unread |  |
+| `node authoring-check` |  |  | y | #1051 | 80c9a37f9b85 |  | unread |  |
+| `node check-schema` |  |  | y | #1051 | f4e1a7819a2a |  | unread |  |
+| `node clone` |  |  | y | #1051 | d0cd0c3d9c0b |  | unread |  |
+| `node create` | add |  | y | #1051 | 45d1145d7d71 |  | unread |  |
+| `node delete` | rm |  | y | #1051 | 4f12875edb7d |  | unread |  |
+| `node edge-removals` |  |  | y | #1051 | 6ff411fa2cf3 |  | unread |  |
+| `node export` |  |  | y | #1051 | 599ef516c556 |  | unread |  |
+| `node get` |  |  | y | #1051 | 54b4507df686 |  | unread |  |
+| `node import` |  |  | y | #1051 | ed5379fa8b3b |  | unread |  |
+| `node list` | ls |  | y | #1051 | a522bd69bffe |  | unread |  |
+| `node match-paths` |  |  | y | #1051 | 14e634671a7e |  | unread |  |
+| `node merge` |  |  | y | #1051 | 7bce21614aa4 |  | unread |  |
+| `node move` | mv |  | y | #1051 | f51f44da3419 |  | unread |  |
+| `node next` |  |  | y | #1051 | 4fae652f4b0a |  | unread |  |
+| `node open` |  |  | y | #1051 | b9f500d9c3a6 |  | unread |  |
+| `node provenance` |  |  | y | #1051 | 44fb25570ce2 |  | unread |  |
+| `node recovery` |  |  | y | #1051 | 3b167e2ed599 |  | unread |  |
+| `node recovery get` |  |  | y | #1051 | ef5bb1e40d48 |  | unread |  |
+| `node recovery graph` |  |  | y | #1051 | 053983747353 |  | unread |  |
+| `node recovery list` | ls |  | y | #1051 | d2a4f6c33d94 |  | unread |  |
+| `node restore` |  |  | y | #1051 | cd44686e992b |  | unread |  |
+| `node revision` | revisions, rev |  | y | #1051 | 2b5a74c30f18 |  | unread |  |
+| `node revision clear` |  |  | y | #1051 | bf9fd7e171df |  | unread |  |
+| `node revision delete` | rm |  | y | #1051 | 95654f93b043 |  | unread |  |
+| `node revision get` | show |  | y | #1051 | f702fc8e2b2d |  | unread |  |
+| `node revision label` |  |  | y | #1051 | 6912f54f2412 |  | unread |  |
+| `node revision list` | ls |  | y | #1051 | bf0ea96d466d |  | unread |  |
+| `node revision restore` |  |  | y | #1051 | 09b0762e82a4 |  | unread |  |
+| `node set-properties` |  |  | y | #1051 | c256eb1da152 |  | unread |  |
+| `node sign` |  |  | y | #1051 | a2d2c09a55db |  | unread |  |
+| `node signatures` |  |  | y | #1051 | edc118553b01 |  | unread |  |
+| `node signing-request` | signing-requests |  | n | #1051 | 928e558308c0 |  | unread |  |
+| `node signing-request get` |  |  | y | #1051 | be759e254a84 |  | unread |  |
+| `node signing-request list` | ls |  | y | #1051 | dca04d3f6b63 |  | unread |  |
+| `node signing-request withdraw` |  |  | n | #1051 | 0a746e018aa0 |  | unread |  |
+| `node update` |  |  | y | #1051 | 63ece9d8d985 |  | unread |  |
+| `node update-batch` |  |  | y | #1051 | 9a98338e3e09 |  | unread |  |
+| `node validation` |  |  | n | #1051 | 650411e30d2c |  | unread |  |
+| `node validation record` |  |  | y | #1051 | 62f4b6b31550 |  | unread |  |
+| `node verify` |  |  | n | #1051 | dd710856ed5b |  | unread |  |
+| `object` | objects, obj |  | y | #1051 | 470b195897a7 |  | unread |  |
+| `object create` |  |  | y | #1051 | d86c2fa1fcfe |  | unread |  |
+| `object delete` | rm |  | y | #1051 | a5e1480112f5 |  | unread |  |
+| `object find` | list, ls |  | y | #1051 | 74601804f54c |  | unread |  |
+| `object get` |  |  | y | #1051 | 358f93e1a30a |  | unread |  |
+| `object update` |  |  | y | #1051 | d68da3761b74 |  | unread |  |
+| `question` |  |  | n | #1051 | cedc3c34281e |  | unread |  |
+| `question amend` |  |  | y | #1051 | 61c43b65e4af |  | unread |  |
+| `question answer` |  |  | y | #1051 | 5dc22638cb55 |  | unread |  |
+| `question ask` |  |  | y | #1051 | 18683e047bc0 |  | unread |  |
+| `question get` |  |  | y | #1051 | fba8b44d3207 |  | unread |  |
+| `question list` | ls |  | y | #1051 | dd71a65576bc |  | unread |  |
+| `question log` |  |  | n | #1051 | bd3aedcd5926 |  | unread |  |
+| `question log create` |  |  | y | #1051 | a1d0f07f69e4 |  | unread |  |
+| `question log get` |  |  | y | #1051 | 34223d90dc22 |  | unread |  |
+| `question log list` | ls |  | y | #1051 | ba7069357251 |  | unread |  |
+| `question log set-deciders` |  |  | y | #1051 | 9c240c5c007a |  | unread |  |
+| `question purge` |  |  | y | #1051 | e2c592415503 |  | unread |  |
+| `question retract` |  |  | y | #1051 | 29a5a58cc9aa |  | unread |  |
+| `question verify` |  |  | y | #1051 | 4411ae8ec5fa |  | unread |  |
+| `question withdraw` |  |  | y | #1051 | beed71bcfe76 |  | unread |  |
+| `replace` |  |  | y | #1051 | f4068f25b8ae |  | unread |  |
+| `replace text` |  |  | y | #1051 | 195fba9561bb |  | unread |  |
+| `search` |  |  | y | #1051 | 7b1d8bdbd593 |  | unread |  |
 <!-- group:1051 end -->
 
 ## Group: identity and access commands (#1052)
@@ -198,103 +198,103 @@ section between the markers.
 <!-- group:1052 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `access` |  |  | y | #1052 | 820191d3e58a | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `access check` |  |  | y | #1052 | 830cc2cca234 |  | unread |  |
-| `admin` |  |  | y | #1052 | 38f99abaa4a8 |  | unread |  |
-| `admin impersonation` |  |  | n | #1052 | ec7c1b86588a | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `admin impersonation get` |  |  | y | #1052 | 15d93cecd907 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `admin impersonation list` | ls |  | y | #1052 | 818e2d776bd3 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `admin purge-tombstones` |  |  | y | #1052 | 3819edbfa0b6 |  | unread |  |
-| `auth` |  |  | n | #1052 | b563c75839cd | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `auth grants` |  |  | y | #1052 | 53e144d86517 |  | unread |  |
-| `auth impersonate` |  |  | y | #1052 | d69d2baf5f29 |  | unread |  |
-| `auth login` |  |  | y | #1052 | 9acbd0535595 |  | unread |  |
-| `auth logout` |  |  | y | #1052 | d50045aa4b73 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `auth passkey` |  |  | n | #1052 | e8862d3e07b3 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `auth passkey list` | ls |  | y | #1052 | 9d1eca69dfa0 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `auth passkey revoke-page` |  |  | y | #1052 | 46997e191bf5 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `auth status` |  |  | y | #1052 | 11bdc3000bf6 |  | unread |  |
-| `auth token` |  |  | n | #1052 | 14f2d28565fb | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `auth token create` |  |  | y | #1052 | 6667c4559927 |  | unread |  |
-| `auth token delete` |  |  | y | #1052 | 5b9b679a6074 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `auth token hide` |  |  | y | #1052 | 9d69178b9bdc | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `auth token list` | ls |  | y | #1052 | bf44eb283ee0 |  | unread |  |
-| `auth token revoke` |  |  | y | #1052 | 58a6586dc1c4 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `auth token unhide` |  |  | y | #1052 | 255d866ae9bb | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `auth token validate` |  |  | y | #1052 | 2cbc3cb6dc68 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `auth whoami` |  |  | y | #1052 | f08544868902 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `grant` | grants |  | y | #1052 | 02f41a1f296f |  | unread |  |
-| `grant create` |  |  | y | #1052 | 74988455038f |  | unread |  |
-| `grant get` |  |  | y | #1052 | a615c0dd67b4 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `grant list` | ls |  | y | #1052 | ae1580db4dc5 | Charles | pass | [re-read](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7003187025) |
-| `grant revoke` | rm |  | y | #1052 | 7afaf259218d | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `org` | orgs, organization |  | y | #1052 | a1c9ff6aea67 |  | unread |  |
-| `org create` |  |  | y | #1052 | 9add1349b480 |  | unread |  |
-| `org get` |  |  | y | #1052 | bd967efb09e8 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `org github` |  |  | y | #1052 | 0f3141375c3c |  | unread |  |
-| `org github link` |  |  | y | #1052 | 0ac2e0967357 |  | unread |  |
-| `org github set-app` |  |  | y | #1052 | 2d0a04b32499 |  | unread |  |
-| `org github unlink` |  |  | y | #1052 | d208a567dcb6 |  | unread |  |
-| `org invite` | invitation, invitations |  | y | #1052 | b56b050c4a19 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: opening says link but workflow delivers a slug/code |
-| `org invite accept` |  |  | y | #1052 | 229323c0b7e5 |  | unread |  |
-| `org invite create` |  |  | y | #1052 | d105957b0c04 |  | unread |  |
-| `org invite show` | get |  | y | #1052 | 154227ac6e7a | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: explicit sign-in requirement for public slug-holder read would help |
-| `org list` | ls |  | y | #1052 | 7bbfe9db3fa5 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `org member` | members |  | y | #1052 | 8571416e4a3e |  | unread |  |
-| `org member add` |  |  | y | #1052 | a0a6f72ca68e |  | unread |  |
-| `org member list` | ls |  | y | #1052 | 2c55d2c3e27d | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `org member rm` | remove |  | y | #1052 | 64b9cfd21f1f |  | unread |  |
-| `org member set-role` |  |  | y | #1052 | b92bddb5bc12 |  | unread |  |
-| `org public` | discover |  | y | #1052 | a8a338f6a262 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: activated/output/not-found exit guidance could be clearer |
-| `org resend-sender` |  |  | y | #1052 | 8d71e2b98d6a | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `org resend-sender create` |  |  | y | #1052 | 1ad506b73d1a | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `org resend-sender get` |  |  | y | #1052 | 3e9a783bceda |  | unread |  |
-| `org resend-sender list` | ls |  | y | #1052 | 5eeb120a9257 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `org resend-sender rm` | delete |  | y | #1052 | 64fc256609f9 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `org resend-sender update` |  |  | y | #1052 | 4edf0e098e9c | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `org rm` | delete |  | y | #1052 | 74f2f0ad87aa | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `org set-active` | use |  | y | #1052 | 494e4cf154fb | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: read-back/representative success output would help |
-| `org signing` |  |  | y | #1052 | 4e6ff64844b9 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `org signing get` |  |  | y | #1052 | e4581bcaba84 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `org signing off` |  |  | y | #1052 | 75820b8da7b6 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `org signing on` |  |  | y | #1052 | 0f88637b139f |  | unread |  |
-| `org signing preview` |  |  | y | #1052 | 1839b12fa37e |  | unread |  |
-| `org update` |  |  | y | #1052 | 49023bdd9803 |  | unread |  |
-| `policy` |  |  | y | #1052 | f0177023d8b4 | Charles | pass | [re-read](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7003187025) |
-| `policy explain` |  |  | y | #1052 | bc23bbdd7eb2 | Charles | pass | [re-read](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7003187025) |
-| `policy set` |  |  | y | #1052 | 56613eed33f9 | Charles | pass | [re-read](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7003187025) |
-| `profile` | me |  | y | #1052 | 0b2e58575a3a | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `profile set` |  |  | y | #1052 | 5dcde7430135 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: ordinary taken-handle recovery could be clearer; legacy-handle server2868 separate |
-| `secret` | secrets |  | y | #1052 | af793f63027a |  | unread |  |
-| `secret change` |  |  | n | #1052 | bc1f65dc87f5 |  | unread |  |
-| `secret change get` |  |  | y | #1052 | 261cd18d7deb |  | unread |  |
-| `secret change list` | ls |  | y | #1052 | c543f69dc621 |  | unread |  |
-| `secret change withdraw` |  |  | y | #1052 | 53683480f688 |  | unread |  |
-| `secret client` |  |  | n | #1052 | 4e02b41db931 |  | unread |  |
-| `secret client issue` |  |  | y | #1052 | 48d2e0ca960d |  | unread |  |
-| `secret client list` | ls |  | y | #1052 | d3b3b6bb0329 |  | unread |  |
-| `secret client revoke` |  |  | y | #1052 | 548af0acbc54 |  | unread |  |
-| `secret create` |  |  | y | #1052 | dbe4da7e3c7d |  | unread |  |
-| `secret events` |  |  | y | #1052 | 47a91f740102 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `secret exec` |  |  | y | #1052 | 67033ef2c7cc |  | unread |  |
-| `secret get` |  |  | y | #1052 | fbbe96501880 |  | unread |  |
-| `secret list` | ls |  | y | #1052 | 7bfcb8e5b22c | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `secret protect` |  |  | y | #1052 | 8a3f5c03c2aa |  | unread |  |
-| `secret reveal` |  |  | y | #1052 | 20d6abc90f10 |  | unread |  |
-| `secret rm` | delete |  | y | #1052 | 937422890b5b |  | unread |  |
-| `secret set` |  |  | y | #1052 | 189a65c8a09d |  | unread |  |
-| `secret update` |  |  | y | #1052 | 7892fb617dba |  | unread |  |
-| `secret versions` |  |  | y | #1052 | b62bc167fe63 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `ticket` | tickets |  | y | #1052 | 87e20725f770 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `ticket list` | ls |  | y | #1052 | 833aabb9c72b | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50) |
-| `ticket mint` |  |  | y | #1052 | 82dae14623d9 | Cameron | pass | [Cameron f740a50](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1052:cameron-fixhead-f740a50): P3 retained: make expiry timezone requirement explicit; count-cap P3 CLOSED |
-| `user` | users |  | y | #1052 | 4cddd9660a4e |  | unread |  |
-| `user delete` |  |  | y | #1052 | 141da31337d7 |  | unread |  |
-| `user get` |  |  | y | #1052 | d7501a447566 |  | unread |  |
-| `user invite` |  |  | y | #1052 | bb3a9c9a2c4a | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2566#issuecomment-7000739200) |
-| `user merge` |  |  | y | #1052 | f09b29896f76 |  | unread |  |
-| `user search` | ls, list |  | y | #1052 | 67d20cfb1e46 |  | unread |  |
-| `user set-roles` |  |  | y | #1052 | 485876bf29ce |  | unread |  |
+| `access` |  |  | y | #1052 | 70d24071d227 |  | unread |  |
+| `access check` |  |  | y | #1052 | 62d21618e44d |  | unread |  |
+| `admin` |  |  | y | #1052 | 4b97cd292a07 |  | unread |  |
+| `admin impersonation` |  |  | n | #1052 | 2ef40da5f08a |  | unread |  |
+| `admin impersonation get` |  |  | y | #1052 | 8e78050368ca |  | unread |  |
+| `admin impersonation list` | ls |  | y | #1052 | 53dad8c88822 |  | unread |  |
+| `admin purge-tombstones` |  |  | y | #1052 | db56f4bc2d1a |  | unread |  |
+| `auth` |  |  | n | #1052 | 441dc359a4af |  | unread |  |
+| `auth grants` |  |  | y | #1052 | 7cd79f7104b7 |  | unread |  |
+| `auth impersonate` |  |  | y | #1052 | bbb3be68d6d4 |  | unread |  |
+| `auth login` |  |  | y | #1052 | 0cbea244a1d4 |  | unread |  |
+| `auth logout` |  |  | y | #1052 | 4f38ce173138 |  | unread |  |
+| `auth passkey` |  |  | n | #1052 | 8d5450e3ec51 |  | unread |  |
+| `auth passkey list` | ls |  | y | #1052 | 7d9555ecf455 |  | unread |  |
+| `auth passkey revoke-page` |  |  | y | #1052 | 4c52f9db0145 |  | unread |  |
+| `auth status` |  |  | y | #1052 | 2834054c3322 |  | unread |  |
+| `auth token` |  |  | n | #1052 | 0dfc70209d50 |  | unread |  |
+| `auth token create` |  |  | y | #1052 | c9781fab3c1b |  | unread |  |
+| `auth token delete` |  |  | y | #1052 | 4dabae30ac85 |  | unread |  |
+| `auth token hide` |  |  | y | #1052 | 7e2ca70e7d6c |  | unread |  |
+| `auth token list` | ls |  | y | #1052 | b43133a021ef |  | unread |  |
+| `auth token revoke` |  |  | y | #1052 | f035659b3086 |  | unread |  |
+| `auth token unhide` |  |  | y | #1052 | 2900856add21 |  | unread |  |
+| `auth token validate` |  |  | y | #1052 | 31db3e1b4c1f |  | unread |  |
+| `auth whoami` |  |  | y | #1052 | 2f327bb3872d |  | unread |  |
+| `grant` | grants |  | y | #1052 | 5592f3cfc139 |  | unread |  |
+| `grant create` |  |  | y | #1052 | 12a092d9a4c3 |  | unread |  |
+| `grant get` |  |  | y | #1052 | ef1fea9a766f |  | unread |  |
+| `grant list` | ls |  | y | #1052 | 904abefff0d3 |  | unread |  |
+| `grant revoke` | rm |  | y | #1052 | 4f1bfd383969 |  | unread |  |
+| `org` | orgs, organization |  | y | #1052 | 61507dd19653 |  | unread |  |
+| `org create` |  |  | y | #1052 | bb12db54843b |  | unread |  |
+| `org get` |  |  | y | #1052 | 0130c60c1cd7 |  | unread |  |
+| `org github` |  |  | y | #1052 | 857a71806e52 |  | unread |  |
+| `org github link` |  |  | y | #1052 | e9c671a1bb91 |  | unread |  |
+| `org github set-app` |  |  | y | #1052 | 4ce3c5559efc |  | unread |  |
+| `org github unlink` |  |  | y | #1052 | 9901c7dfbc0f |  | unread |  |
+| `org invite` | invitation, invitations |  | y | #1052 | c3de64ddd23c |  | unread |  |
+| `org invite accept` |  |  | y | #1052 | c3b63b430ab7 |  | unread |  |
+| `org invite create` |  |  | y | #1052 | 396a5b275c5d |  | unread |  |
+| `org invite show` | get |  | y | #1052 | 0154770b78aa |  | unread |  |
+| `org list` | ls |  | y | #1052 | 583219cb2fc6 |  | unread |  |
+| `org member` | members |  | y | #1052 | 984edc5fbaf8 |  | unread |  |
+| `org member add` |  |  | y | #1052 | 51ff89fd00af |  | unread |  |
+| `org member list` | ls |  | y | #1052 | dd65b2f95b8a |  | unread |  |
+| `org member rm` | remove |  | y | #1052 | 6d364504686f |  | unread |  |
+| `org member set-role` |  |  | y | #1052 | 765c874a8953 |  | unread |  |
+| `org public` | discover |  | y | #1052 | bf281881d8e1 |  | unread |  |
+| `org resend-sender` |  |  | y | #1052 | c6b5835e8368 |  | unread |  |
+| `org resend-sender create` |  |  | y | #1052 | 4d4f3e92183c |  | unread |  |
+| `org resend-sender get` |  |  | y | #1052 | f3507fdcb202 |  | unread |  |
+| `org resend-sender list` | ls |  | y | #1052 | 33b0a995a73a |  | unread |  |
+| `org resend-sender rm` | delete |  | y | #1052 | 4b7007d824e9 |  | unread |  |
+| `org resend-sender update` |  |  | y | #1052 | b5af3946eb6b |  | unread |  |
+| `org rm` | delete |  | y | #1052 | 74cd42b11f92 |  | unread |  |
+| `org set-active` | use |  | y | #1052 | 906f95cc3fef |  | unread |  |
+| `org signing` |  |  | y | #1052 | 6b26e970553e |  | unread |  |
+| `org signing get` |  |  | y | #1052 | dd2123817b82 |  | unread |  |
+| `org signing off` |  |  | y | #1052 | 046ca06ecafa |  | unread |  |
+| `org signing on` |  |  | y | #1052 | d2ee0f836653 |  | unread |  |
+| `org signing preview` |  |  | y | #1052 | a0e6b7eacdf0 |  | unread |  |
+| `org update` |  |  | y | #1052 | 4e8bc3cd1e6e |  | unread |  |
+| `policy` |  |  | y | #1052 | 84f89c803d38 |  | unread |  |
+| `policy explain` |  |  | y | #1052 | 8a912ae223a6 |  | unread |  |
+| `policy set` |  |  | y | #1052 | 1acee8c7c1f3 |  | unread |  |
+| `profile` | me |  | y | #1052 | 496913fa2136 |  | unread |  |
+| `profile set` |  |  | y | #1052 | 0f1a36b5d261 |  | unread |  |
+| `secret` | secrets |  | y | #1052 | 76e8cf4d687b |  | unread |  |
+| `secret change` |  |  | n | #1052 | c17b5ab79034 |  | unread |  |
+| `secret change get` |  |  | y | #1052 | 4d4d8f4c71db |  | unread |  |
+| `secret change list` | ls |  | y | #1052 | 9c61fcbe39a2 |  | unread |  |
+| `secret change withdraw` |  |  | y | #1052 | 386f7a9e8d9f |  | unread |  |
+| `secret client` |  |  | n | #1052 | 486bc0508939 |  | unread |  |
+| `secret client issue` |  |  | y | #1052 | a0f939b4542b |  | unread |  |
+| `secret client list` | ls |  | y | #1052 | b10c2b23c56d |  | unread |  |
+| `secret client revoke` |  |  | y | #1052 | 3d0cae4d8ef4 |  | unread |  |
+| `secret create` |  |  | y | #1052 | 94d568059e3e |  | unread |  |
+| `secret events` |  |  | y | #1052 | 4ab866dc06d5 |  | unread |  |
+| `secret exec` |  |  | y | #1052 | 1e222d9cb208 |  | unread |  |
+| `secret get` |  |  | y | #1052 | 62c29651b2f6 |  | unread |  |
+| `secret list` | ls |  | y | #1052 | efc84a228cac |  | unread |  |
+| `secret protect` |  |  | y | #1052 | 15758a023de2 |  | unread |  |
+| `secret reveal` |  |  | y | #1052 | ca118bdb46fe |  | unread |  |
+| `secret rm` | delete |  | y | #1052 | 9cb6d15be81b |  | unread |  |
+| `secret set` |  |  | y | #1052 | 979225885135 |  | unread |  |
+| `secret update` |  |  | y | #1052 | f7ef4b113333 |  | unread |  |
+| `secret versions` |  |  | y | #1052 | a88b476d30c3 |  | unread |  |
+| `ticket` | tickets |  | y | #1052 | 1dcbbe242d49 |  | unread |  |
+| `ticket list` | ls |  | y | #1052 | 45dd54926caf |  | unread |  |
+| `ticket mint` |  |  | y | #1052 | e25b2bf3810b |  | unread |  |
+| `user` | users |  | y | #1052 | 5c3b8ec36fa0 |  | unread |  |
+| `user delete` |  |  | y | #1052 | b566a82d5557 |  | unread |  |
+| `user get` |  |  | y | #1052 | 66670888eac0 |  | unread |  |
+| `user invite` |  |  | y | #1052 | bcfdd623e61c |  | unread |  |
+| `user merge` |  |  | y | #1052 | 9637b3b67d88 |  | unread |  |
+| `user search` | ls, list |  | y | #1052 | 327af461b60a |  | unread |  |
+| `user set-roles` |  |  | y | #1052 | 6df3e7b7adf3 |  | unread |  |
 <!-- group:1052 end -->
 
 ## Group: App and automation commands (#1053)
@@ -302,187 +302,187 @@ section between the markers.
 <!-- group:1053 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `agent` | agents |  | n | #1053 | 2dda6e5da170 |  | unread |  |
-| `agent ai-config` |  |  | n | #1053 | fc92e760ea29 |  | unread |  |
-| `agent ai-config clear` |  |  | y | #1053 | b8bda4aac851 |  | unread |  |
-| `agent boot-prompt` |  |  | y | #1053 | 3a8227996036 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `agent clone` |  |  | n | #1053 | 53337c3a4880 |  | unread |  |
-| `agent compile` |  |  | y | #1053 | 9a086d37c252 |  | unread |  |
-| `agent create` |  |  | y | #1053 | 281b16d71146 |  | unread |  |
-| `agent get` |  |  | y | #1053 | fdd7b290c3e9 |  | unread |  |
-| `agent import` |  |  | n | #1053 | ce691bda5d1c |  | unread |  |
-| `agent import publish` |  |  | y | #1053 | 93383b6831c5 |  | unread |  |
-| `agent import rm` | remove |  | y | #1053 | 49c4b65a3acf |  | unread |  |
-| `agent instructions` |  |  | y | #1053 | 32ca18436cfb |  | unread |  |
-| `agent list` | ls |  | n | #1053 | 08c7b6122631 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `agent lock` |  |  | n | #1053 | 6ffc4ef2322a |  | unread |  |
-| `agent lock acquire` |  |  | y | #1053 | abbd9771abe3 |  | unread |  |
-| `agent lock release` |  |  | y | #1053 | f174f89303b3 |  | unread |  |
-| `agent memory` |  |  | n | #1053 | a8738a9ce12d | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
-| `agent memory add` |  |  | y | #1053 | e9d104b3f33e | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
-| `agent memory rm` | remove |  | y | #1053 | 685cb6f5a9a2 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `agent memory set-role` |  |  | y | #1053 | 37dd6cc2026e | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
-| `agent model-group` | model-groups |  | n | #1053 | 58d8b8e5996c | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6983013462) |
-| `agent model-group delete` | rm |  | y | #1053 | f352c6b74ced |  | unread |  |
-| `agent model-group list` | ls |  | y | #1053 | 85bf5f1d573e | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6983013462) |
-| `agent model-group set` |  |  | y | #1053 | 54da8c7db88b |  | unread |  |
-| `agent processes` |  |  | n | #1053 | a8d9c5ff71f1 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6983013462) |
-| `agent processes list` | ls |  | y | #1053 | f7f6787bd1c7 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6983013462) |
-| `agent repair-system-memory` |  |  | y | #1053 | 2a3df70e36d6 |  | unread |  |
-| `agent revision` |  |  | n | #1053 | acda375a5eb6 |  | unread |  |
-| `agent revision create` |  |  | y | #1053 | 90bd1059e7bd |  | unread |  |
-| `agent revision list` | ls |  | y | #1053 | 3b9fb8050e07 |  | unread |  |
-| `agent revision publish` |  |  | y | #1053 | ee2075d55a0f |  | unread |  |
-| `agent revision restore` |  |  | y | #1053 | 565f53ee212a |  | unread |  |
-| `agent revision rm` |  |  | y | #1053 | 19ed2e85a187 |  | unread |  |
-| `agent rm` | delete |  | y | #1053 | 3587c0a2ccf6 |  | unread |  |
-| `agent session` |  |  | n | #1053 | 3791c373f003 |  | unread |  |
-| `agent session end` |  |  | y | #1053 | 20ad3faf4463 |  | unread |  |
-| `agent session start` |  |  | y | #1053 | 194c1fe6d4b3 |  | unread |  |
-| `agent set-base` |  |  | n | #1053 | f9fa2ced370d |  | unread |  |
-| `agent set-boot-prompt` |  |  | y | #1053 | 49f642a31ed8 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `agent subscription` |  |  | n | #1053 | 82d1c0f15c9d |  | unread |  |
-| `agent subscription add` |  |  | y | #1053 | 51296ec10fd0 |  | unread |  |
-| `agent subscription list` | ls |  | y | #1053 | 143c5b26c1e9 |  | unread |  |
-| `agent subscription revoke` |  |  | y | #1053 | 5ff877e6e476 |  | unread |  |
-| `agent tasks` |  |  | n | #1053 | 2964a5b55d04 |  | unread |  |
-| `agent tasks create` |  |  | y | #1053 | 8553223ea0e6 |  | unread |  |
-| `agent tasks lint` |  |  | y | #1053 | 33c9f9dbc362 |  | unread |  |
-| `agent tasks list` | ls |  | y | #1053 | cb9ca9d810cd |  | unread |  |
-| `agent ticker-subscriptions` | ticker-subscription |  | n | #1053 | fd268088a796 |  | unread |  |
-| `agent ticker-subscriptions add` |  |  | y | #1053 | 9eb6ff208d47 |  | unread |  |
-| `agent ticker-subscriptions list` | ls |  | y | #1053 | 4c66fca686dc |  | unread |  |
-| `agent ticker-subscriptions remove` | rm |  | y | #1053 | c5e7cebe7b3a |  | unread |  |
-| `agent ticker-templates` | ticker-template |  | n | #1053 | d650e582bc3f |  | unread |  |
-| `agent ticker-templates create` |  |  | y | #1053 | 6ee181e70a95 |  | unread |  |
-| `agent ticker-templates delete` |  |  | y | #1053 | 0938870a8a8a | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `agent ticker-templates list` | ls |  | y | #1053 | 0c82ff91a8d6 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `agent ticker-templates update` |  |  | y | #1053 | ed86ff11c6f1 |  | unread |  |
-| `agent update` |  |  | y | #1053 | 16b8403a09d0 |  | unread |  |
-| `ai-config` | ai-configs |  | n | #1053 | 16ae7f1b35ba | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
-| `ai-config create` |  |  | y | #1053 | 8fef28f24308 |  | unread |  |
-| `ai-config endpoints` |  |  | n | #1053 | 62c8a7e71acd | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
-| `ai-config get` |  |  | y | #1053 | e00986018a55 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
-| `ai-config list` | ls |  | y | #1053 | 776fdb7c22b9 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
-| `ai-config rm` | delete |  | y | #1053 | 3ce9feb87c9c | Gil | pass | [re-read at 3d4ad5ca](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6999075337) |
-| `ai-config test` |  |  | y | #1053 | a7398814e620 |  | unread |  |
-| `ai-config tool-choice` |  |  | y | #1053 | 935a070d2f8e | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
-| `ai-config update` |  |  | y | #1053 | b10b12a24eb3 |  | unread |  |
-| `app` | apps |  | n | #1053 | 3cbf7f2a52d0 |  | unread |  |
-| `app action` |  |  | n | #1053 | f5319f096412 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `app action record` |  |  | y | #1053 | 8f1e1221faf8 |  | unread |  |
-| `app agent` | agents |  | n | #1053 | 580af7d36f46 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `app agent add` | install |  | y | #1053 | eeff4258e631 |  | unread |  |
-| `app agent compile` |  |  | y | #1053 | eabadedbf72a |  | unread |  |
-| `app agent customize` |  |  | y | #1053 | ea6419751d23 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `app agent list` | ls |  | y | #1053 | d822bb652b4a |  | unread |  |
-| `app agent remove` | rm, uninstall |  | y | #1053 | c3f895380e90 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `app agent set-boot-prompt` |  |  | y | #1053 | bdd2fdfdb5b6 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `app ai-config` |  |  | n | #1053 | 040f601575b0 |  | unread |  |
-| `app ai-config clear` |  |  | y | #1053 | 272766b91121 |  | unread |  |
-| `app asset-upload` |  |  | n | #1053 | c648e7df8de4 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6983013462) |
-| `app asset-upload disable` |  |  | y | #1053 | 38d08ddf5ef4 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6983013462) |
-| `app asset-upload enable` |  |  | y | #1053 | 04ff09415918 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6983013462) |
-| `app attachable-memories` |  |  | y | #1053 | eeae9aad664a |  | unread |  |
-| `app chatbot-ai-config` |  |  | n | #1053 | e25b3204eaa6 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `app chatbot-ai-config clear` |  |  | y | #1053 | 9e092cb3067e | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `app chatbot-ai-config get` |  |  | y | #1053 | 1a0fcfd75d3b | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `app chatbot-ai-config list` | ls |  | y | #1053 | 1fc68582b2f9 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `app chatbot-ai-config set` |  |  | y | #1053 | e5e733da993c | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `app delete` | rm |  | y | #1053 | e611cc043ad0 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
-| `app get` |  |  | y | #1053 | ccf4cb078753 |  | unread |  |
-| `app install` |  |  | y | #1053 | a8ea61638cff |  | unread |  |
-| `app join` |  |  | y | #1053 | a6b1a81779a7 |  | unread |  |
-| `app key` |  |  | n | #1053 | f3d7331cd4fa | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `app key create` |  |  | y | #1053 | 8e92715e07e5 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `app key list` | ls |  | y | #1053 | 9ab9f081bf0e |  | unread |  |
-| `app key revoke` |  |  | y | #1053 | b331c2812cf7 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
-| `app key rotate` |  |  | y | #1053 | aed8db54e8cf |  | unread |  |
-| `app key scope` |  |  | n | #1053 | 9f9212aa9a4c |  | unread |  |
-| `app key scope catalogue` |  |  | y | #1053 | 65bb51a85796 |  | unread |  |
-| `app key scope grant` |  |  | y | #1053 | d4a81afaca1b |  | unread |  |
-| `app key scope revoke` |  |  | y | #1053 | 40c98ad378f4 |  | unread |  |
-| `app leave` |  |  | y | #1053 | 0de2fb21f654 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
-| `app list` | ls |  | y | #1053 | 1b2036763249 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `app member` | members |  | n | #1053 | 69244fd023fe |  | unread |  |
-| `app member add` |  |  | y | #1053 | 4892731e2845 |  | unread |  |
-| `app member list` | ls |  | y | #1053 | c6bdf5ccfb1b |  | unread |  |
-| `app member remove` | rm |  | y | #1053 | 3c4c8fb65894 |  | unread |  |
-| `app member roles` |  |  | y | #1053 | 99e874b1adaf |  | unread |  |
-| `app memories` |  |  | y | #1053 | c250462566f4 |  | unread |  |
-| `app model-group` | model-groups |  | n | #1053 | 1e8c553cce5f | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6983013462) |
-| `app model-group clear` |  |  | y | #1053 | 70bb197ae20f | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
-| `app model-group list` | ls |  | y | #1053 | 1c8fdbaeea46 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6983013462) |
-| `app model-group set` |  |  | y | #1053 | 9b8148cb95e7 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
-| `app nodes` |  |  | y | #1053 | a77431b22fcd |  | unread |  |
-| `app pii` |  |  | n | #1053 | f292f5b4c30f |  | unread |  |
-| `app pii deleted` |  |  | y | #1053 | 199184ef085b |  | unread |  |
-| `app pii list` | ls |  | y | #1053 | 2b4f65d9710a |  | unread |  |
-| `app pii record` |  |  | y | #1053 | 7d47e9604f65 |  | unread |  |
-| `app pii reviewers` |  |  | n | #1053 | e8474af9d9b3 |  | unread |  |
-| `app pii reviewers list` | ls |  | y | #1053 | af3c698d2b23 |  | unread |  |
-| `app pii reviewers set` |  |  | y | #1053 | 6fab3ba962e5 |  | unread |  |
-| `app pii set` |  |  | y | #1053 | 1b8d9b0e139d |  | unread |  |
-| `app properties` |  |  | n | #1053 | a8b76b360dbf |  | unread |  |
-| `app properties clear` |  |  | y | #1053 | 5a4d90fee587 |  | unread |  |
-| `app properties get` |  |  | y | #1053 | 89040141a40a | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `app properties set` |  |  | y | #1053 | e58371ea1efb |  | unread |  |
-| `app reinstall` |  |  | y | #1053 | 40bf437bfeb5 |  | unread |  |
-| `app set-active` | use |  | y | #1053 | 657e4e06b4e6 | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `app uninstall` |  |  | y | #1053 | aa4c5db1b1c7 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
-| `app update` |  |  | y | #1053 | 755c39395e72 |  | unread |  |
-| `app user` |  |  | n | #1053 | ea7e762b5bdf | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `app user create` |  |  | y | #1053 | 4c5f42449f02 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6994174230) |
-| `app whoami` |  |  | y | #1053 | 93a6b509d86b | Celine | pass | [round 1](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6978684734) |
-| `connection` | connections, conn |  | n | #1053 | b8e9822c017d | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
-| `connection connect` |  |  | y | #1053 | c73a1e7f2a3f |  | unread |  |
-| `connection flow` |  |  | y | #1053 | 6f1ba278f081 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
-| `connection grant` | grants |  | n | #1053 | 7d5c81c9223c |  | unread |  |
-| `connection grant create` |  |  | y | #1053 | 9fd3c9b4b3d7 |  | unread |  |
-| `connection grant get` |  |  | y | #1053 | 782df010abc3 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
-| `connection grant list` | ls |  | y | #1053 | 990391654e27 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
-| `connection grant revoke` | rm |  | y | #1053 | e2e3b828e5ce | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
-| `mcp-server` | mcp-servers |  | n | #1053 | d63efba2a888 | Gil | pass | [re-read at 3d4ad5ca](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6999075337) |
-| `mcp-server create` |  |  | y | #1053 | 6e1a67aab590 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
-| `mcp-server delete` | rm |  | y | #1053 | b92daf3f4f8b | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
-| `mcp-server get` | show |  | y | #1053 | bc69bd711dd8 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
-| `mcp-server list` | ls |  | y | #1053 | dcfd159c190d | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
-| `mcp-server tools` |  |  | y | #1053 | 98e12c06272e | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
-| `mcp-server update` |  |  | y | #1053 | b3341560be49 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6996165263) |
-| `run` |  |  | n | #1053 | 7371796aab5e |  | unread |  |
-| `run cancel` |  |  | y | #1053 | 7b2b7ea4dff5 |  | unread |  |
-| `run get` |  |  | y | #1053 | 1a9090b7564a |  | unread |  |
-| `run latest` |  |  | y | #1053 | 75de716f774e | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
-| `run list` | ls |  | y | #1053 | b9a4f1c915ae |  | unread |  |
-| `run served-prompt` |  |  | y | #1053 | 9febbbb7a51c |  | unread |  |
-| `run trigger` |  |  | y | #1053 | 0b7fbb948c16 |  | unread |  |
-| `schedule` |  |  | n | #1053 | 5ac922e9ce93 |  | unread |  |
-| `schedule create` |  |  | y | #1053 | bdb1b671ae03 |  | unread |  |
-| `schedule list` | ls |  | y | #1053 | 0231f2fa4c77 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
-| `schedule preview` |  |  | y | #1053 | 3c2156125676 |  | unread |  |
-| `schedule rm` | delete |  | y | #1053 | 68f499740474 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
-| `schedule update` |  |  | y | #1053 | 58d5295103e0 | Charles | pass | [round 3](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-7000738848) |
-| `task` |  |  | n | #1053 | 7dc34bc10bb9 |  | unread |  |
-| `task render` |  |  | y | #1053 | 2decd5b3aadf |  | unread |  |
-| `task run` |  |  | y | #1053 | 747f5f7222cd | Charles | pass | [round 3](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-7000738848) |
-| `task use` |  |  | y | #1053 | 54eb0fa78801 |  | unread |  |
-| `ticker` |  |  | n | #1053 | 33982f88ebdf | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
-| `ticker apply-templates` |  |  | y | #1053 | d401629ef21d |  | unread |  |
-| `ticker create` |  |  | y | #1053 | c20e0f160cb9 |  | unread |  |
-| `ticker delete` |  |  | n | #1053 | 1400b08005f1 |  | unread |  |
-| `ticker get` |  |  | y | #1053 | 72bb0d0efd68 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
-| `ticker list` | ls |  | y | #1053 | 358a4653a640 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
-| `ticker subscribe` |  |  | y | #1053 | 332e469b2ed6 |  | unread |  |
-| `ticker unsubscribe` |  |  | y | #1053 | 714d009641b4 |  | unread |  |
-| `ticker update` |  |  | y | #1053 | 17ba76abe1c8 |  | unread |  |
-| `web-poll` | web-polls |  | n | #1053 | 187880392829 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
-| `web-poll cancel` |  |  | y | #1053 | 6d3016ab1549 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
-| `web-poll list` | ls |  | y | #1053 | abb732229fa1 | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
-| `webhook` |  |  | n | #1053 | e78ad0c6d43e | Charles | pass | [round 3](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-7000738848) |
-| `webhook create` |  |  | y | #1053 | a89db7ebbda6 | Charles | pass | [round 3](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-7000738848) |
-| `webhook list` | ls |  | y | #1053 | 302073de36ca | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
-| `webhook rm` | delete |  | y | #1053 | a4eb930b1ddb | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
-| `webhook rotate` |  |  | y | #1053 | 0e617de8f48c | Charles | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1053#issuecomment-6997007249) |
+| `agent` | agents |  | n | #1053 | c755a3ce3d05 |  | unread |  |
+| `agent ai-config` |  |  | n | #1053 | e960775bb83a |  | unread |  |
+| `agent ai-config clear` |  |  | y | #1053 | df4fca098f37 |  | unread |  |
+| `agent boot-prompt` |  |  | y | #1053 | 3a3ee051714a |  | unread |  |
+| `agent clone` |  |  | n | #1053 | 2da6030ff5ef |  | unread |  |
+| `agent compile` |  |  | y | #1053 | 6c2f8d04bd7d |  | unread |  |
+| `agent create` |  |  | y | #1053 | a0786f31c83f |  | unread |  |
+| `agent get` |  |  | y | #1053 | 783321244ab9 |  | unread |  |
+| `agent import` |  |  | n | #1053 | e5b49a71ab71 |  | unread |  |
+| `agent import publish` |  |  | y | #1053 | 8e2e156b5bd2 |  | unread |  |
+| `agent import rm` | remove |  | y | #1053 | 81b9a4e6de33 |  | unread |  |
+| `agent instructions` |  |  | y | #1053 | e67f09ad979b |  | unread |  |
+| `agent list` | ls |  | n | #1053 | 9d8ef951542d |  | unread |  |
+| `agent lock` |  |  | n | #1053 | 79f6715f6a20 |  | unread |  |
+| `agent lock acquire` |  |  | y | #1053 | 13cb4325bcac |  | unread |  |
+| `agent lock release` |  |  | y | #1053 | 25d2a636bfa8 |  | unread |  |
+| `agent memory` |  |  | n | #1053 | f8dbc3b6ff33 |  | unread |  |
+| `agent memory add` |  |  | y | #1053 | fee5620a19fb |  | unread |  |
+| `agent memory rm` | remove |  | y | #1053 | 4280d39b2374 |  | unread |  |
+| `agent memory set-role` |  |  | y | #1053 | 5ca19f1cbbd0 |  | unread |  |
+| `agent model-group` | model-groups |  | n | #1053 | f9df839f44ce |  | unread |  |
+| `agent model-group delete` | rm |  | y | #1053 | e0849a77733c |  | unread |  |
+| `agent model-group list` | ls |  | y | #1053 | 555016c4bb4c |  | unread |  |
+| `agent model-group set` |  |  | y | #1053 | daa1fc89fbb6 |  | unread |  |
+| `agent processes` |  |  | n | #1053 | a935bbb1e196 |  | unread |  |
+| `agent processes list` | ls |  | y | #1053 | f8de736d4ccb |  | unread |  |
+| `agent repair-system-memory` |  |  | y | #1053 | 7f83499c2468 |  | unread |  |
+| `agent revision` |  |  | n | #1053 | 309430124d34 |  | unread |  |
+| `agent revision create` |  |  | y | #1053 | bf8fbbcf2e91 |  | unread |  |
+| `agent revision list` | ls |  | y | #1053 | 3256b3b05a1f |  | unread |  |
+| `agent revision publish` |  |  | y | #1053 | 3c5a7b05117b |  | unread |  |
+| `agent revision restore` |  |  | y | #1053 | fea73f203111 |  | unread |  |
+| `agent revision rm` |  |  | y | #1053 | 099f3eb3f7e9 |  | unread |  |
+| `agent rm` | delete |  | y | #1053 | 827de47a47ea |  | unread |  |
+| `agent session` |  |  | n | #1053 | 64ee6837606c |  | unread |  |
+| `agent session end` |  |  | y | #1053 | 9ab352bc2cdd |  | unread |  |
+| `agent session start` |  |  | y | #1053 | 18ae4f09d17c |  | unread |  |
+| `agent set-base` |  |  | n | #1053 | f5cdf7702776 |  | unread |  |
+| `agent set-boot-prompt` |  |  | y | #1053 | 6e594f602b6d |  | unread |  |
+| `agent subscription` |  |  | n | #1053 | 9460689f1a06 |  | unread |  |
+| `agent subscription add` |  |  | y | #1053 | 6e49aadda22b |  | unread |  |
+| `agent subscription list` | ls |  | y | #1053 | 9b14c93a36fe |  | unread |  |
+| `agent subscription revoke` |  |  | y | #1053 | f68314e7a4a9 |  | unread |  |
+| `agent tasks` |  |  | n | #1053 | f2b4fe8476e2 |  | unread |  |
+| `agent tasks create` |  |  | y | #1053 | d308a2c7ce63 |  | unread |  |
+| `agent tasks lint` |  |  | y | #1053 | eae4234e5534 |  | unread |  |
+| `agent tasks list` | ls |  | y | #1053 | 59fc69265bf5 |  | unread |  |
+| `agent ticker-subscriptions` | ticker-subscription |  | n | #1053 | 0d679ab37c5b |  | unread |  |
+| `agent ticker-subscriptions add` |  |  | y | #1053 | 801cbc5b39fa |  | unread |  |
+| `agent ticker-subscriptions list` | ls |  | y | #1053 | 58d5c841d4d3 |  | unread |  |
+| `agent ticker-subscriptions remove` | rm |  | y | #1053 | 49d812591537 |  | unread |  |
+| `agent ticker-templates` | ticker-template |  | n | #1053 | ed5a964100db |  | unread |  |
+| `agent ticker-templates create` |  |  | y | #1053 | 0fe94aa3e3f5 |  | unread |  |
+| `agent ticker-templates delete` |  |  | y | #1053 | 3b98fee7c2e8 |  | unread |  |
+| `agent ticker-templates list` | ls |  | y | #1053 | 5380630a0bba |  | unread |  |
+| `agent ticker-templates update` |  |  | y | #1053 | 144193149a14 |  | unread |  |
+| `agent update` |  |  | y | #1053 | 28b96f2d1152 |  | unread |  |
+| `ai-config` | ai-configs |  | n | #1053 | 580deea221cc |  | unread |  |
+| `ai-config create` |  |  | y | #1053 | 8b97ee7a3fb3 |  | unread |  |
+| `ai-config endpoints` |  |  | n | #1053 | a8c813b2cb71 |  | unread |  |
+| `ai-config get` |  |  | y | #1053 | eea0ce062e3d |  | unread |  |
+| `ai-config list` | ls |  | y | #1053 | 8316d96446ff |  | unread |  |
+| `ai-config rm` | delete |  | y | #1053 | 814284442f8e |  | unread |  |
+| `ai-config test` |  |  | y | #1053 | 229cd60eefee |  | unread |  |
+| `ai-config tool-choice` |  |  | y | #1053 | 65e3897e03be |  | unread |  |
+| `ai-config update` |  |  | y | #1053 | a69216a01f73 |  | unread |  |
+| `app` | apps |  | n | #1053 | 992cb9dbce70 |  | unread |  |
+| `app action` |  |  | n | #1053 | fb016a19bfb2 |  | unread |  |
+| `app action record` |  |  | y | #1053 | d29751000fc7 |  | unread |  |
+| `app agent` | agents |  | n | #1053 | 909affd72b15 |  | unread |  |
+| `app agent add` | install |  | y | #1053 | 3b646840e694 |  | unread |  |
+| `app agent compile` |  |  | y | #1053 | 037735c7a79b |  | unread |  |
+| `app agent customize` |  |  | y | #1053 | ffe9f9eac854 |  | unread |  |
+| `app agent list` | ls |  | y | #1053 | 7786fd21a9d8 |  | unread |  |
+| `app agent remove` | rm, uninstall |  | y | #1053 | 25f9bcbc9226 |  | unread |  |
+| `app agent set-boot-prompt` |  |  | y | #1053 | d0ffd16513fd |  | unread |  |
+| `app ai-config` |  |  | n | #1053 | 507d1fdff772 |  | unread |  |
+| `app ai-config clear` |  |  | y | #1053 | da3d4a4bf594 |  | unread |  |
+| `app asset-upload` |  |  | n | #1053 | 8ffb9bd6379b |  | unread |  |
+| `app asset-upload disable` |  |  | y | #1053 | 944380ba6dbf |  | unread |  |
+| `app asset-upload enable` |  |  | y | #1053 | 9f1a13673515 |  | unread |  |
+| `app attachable-memories` |  |  | y | #1053 | 36607f316ef5 |  | unread |  |
+| `app chatbot-ai-config` |  |  | n | #1053 | 4f3c984d8f68 |  | unread |  |
+| `app chatbot-ai-config clear` |  |  | y | #1053 | 1b730b1d70ac |  | unread |  |
+| `app chatbot-ai-config get` |  |  | y | #1053 | a8e1ab0de1ad |  | unread |  |
+| `app chatbot-ai-config list` | ls |  | y | #1053 | 48951ec7d489 |  | unread |  |
+| `app chatbot-ai-config set` |  |  | y | #1053 | 74dd1d5501b7 |  | unread |  |
+| `app delete` | rm |  | y | #1053 | bd2054ac5ae9 |  | unread |  |
+| `app get` |  |  | y | #1053 | 82e17d0a201f |  | unread |  |
+| `app install` |  |  | y | #1053 | 20929e917deb |  | unread |  |
+| `app join` |  |  | y | #1053 | f911c135bcc7 |  | unread |  |
+| `app key` |  |  | n | #1053 | ba4a75666690 |  | unread |  |
+| `app key create` |  |  | y | #1053 | 88ef81130f52 |  | unread |  |
+| `app key list` | ls |  | y | #1053 | 86c15ad4ad3f |  | unread |  |
+| `app key revoke` |  |  | y | #1053 | b0586d4da884 |  | unread |  |
+| `app key rotate` |  |  | y | #1053 | 2c2f8945e5c6 |  | unread |  |
+| `app key scope` |  |  | n | #1053 | 25dd491b0184 |  | unread |  |
+| `app key scope catalogue` |  |  | y | #1053 | 3306a70b2a95 |  | unread |  |
+| `app key scope grant` |  |  | y | #1053 | 239104a79acd |  | unread |  |
+| `app key scope revoke` |  |  | y | #1053 | a5881c0e9136 |  | unread |  |
+| `app leave` |  |  | y | #1053 | b4e45ea68107 |  | unread |  |
+| `app list` | ls |  | y | #1053 | 4a5c3c042f36 |  | unread |  |
+| `app member` | members |  | n | #1053 | 5ce191c5ab7d |  | unread |  |
+| `app member add` |  |  | y | #1053 | 706302a4012a |  | unread |  |
+| `app member list` | ls |  | y | #1053 | 2fae469e7c8f |  | unread |  |
+| `app member remove` | rm |  | y | #1053 | 65e11031178d |  | unread |  |
+| `app member roles` |  |  | y | #1053 | cac0220d69d4 |  | unread |  |
+| `app memories` |  |  | y | #1053 | 1ed7207463bc |  | unread |  |
+| `app model-group` | model-groups |  | n | #1053 | 246b76ca8bf6 |  | unread |  |
+| `app model-group clear` |  |  | y | #1053 | 3f1e12ef030c |  | unread |  |
+| `app model-group list` | ls |  | y | #1053 | 31640e3bd0a7 |  | unread |  |
+| `app model-group set` |  |  | y | #1053 | e9dead3399f4 |  | unread |  |
+| `app nodes` |  |  | y | #1053 | 65653a8f27e8 |  | unread |  |
+| `app pii` |  |  | n | #1053 | c5c0eb643f24 |  | unread |  |
+| `app pii deleted` |  |  | y | #1053 | 62e1193083a0 |  | unread |  |
+| `app pii list` | ls |  | y | #1053 | 3568aa69b5d6 |  | unread |  |
+| `app pii record` |  |  | y | #1053 | f24f75a8952b |  | unread |  |
+| `app pii reviewers` |  |  | n | #1053 | 5484f8daabc7 |  | unread |  |
+| `app pii reviewers list` | ls |  | y | #1053 | dab3154a7f50 |  | unread |  |
+| `app pii reviewers set` |  |  | y | #1053 | 47bc917edb7a |  | unread |  |
+| `app pii set` |  |  | y | #1053 | 204ae7506ca2 |  | unread |  |
+| `app properties` |  |  | n | #1053 | 7220173554a8 |  | unread |  |
+| `app properties clear` |  |  | y | #1053 | 6061867cfcb3 |  | unread |  |
+| `app properties get` |  |  | y | #1053 | 7d80745d3fd0 |  | unread |  |
+| `app properties set` |  |  | y | #1053 | e582508a1a3a |  | unread |  |
+| `app reinstall` |  |  | y | #1053 | f8558a2f2583 |  | unread |  |
+| `app set-active` | use |  | y | #1053 | 4081863593b1 |  | unread |  |
+| `app uninstall` |  |  | y | #1053 | 2de669eaa459 |  | unread |  |
+| `app update` |  |  | y | #1053 | da56ff9b9982 |  | unread |  |
+| `app user` |  |  | n | #1053 | 4d8bb5882c06 |  | unread |  |
+| `app user create` |  |  | y | #1053 | e5e5beb3667d |  | unread |  |
+| `app whoami` |  |  | y | #1053 | 9ed5c78a339f |  | unread |  |
+| `connection` | connections, conn |  | n | #1053 | 1a2ce56a2aa6 |  | unread |  |
+| `connection connect` |  |  | y | #1053 | dc9c301d2626 |  | unread |  |
+| `connection flow` |  |  | y | #1053 | fafff7dbc145 |  | unread |  |
+| `connection grant` | grants |  | n | #1053 | 0883c416e046 |  | unread |  |
+| `connection grant create` |  |  | y | #1053 | bee78de94211 |  | unread |  |
+| `connection grant get` |  |  | y | #1053 | 5350c4ef7013 |  | unread |  |
+| `connection grant list` | ls |  | y | #1053 | 0e0b17ed78d8 |  | unread |  |
+| `connection grant revoke` | rm |  | y | #1053 | edce0dc0bf95 |  | unread |  |
+| `mcp-server` | mcp-servers |  | n | #1053 | 4a555317dff3 |  | unread |  |
+| `mcp-server create` |  |  | y | #1053 | 82163d009e7f |  | unread |  |
+| `mcp-server delete` | rm |  | y | #1053 | 47035535225b |  | unread |  |
+| `mcp-server get` | show |  | y | #1053 | 16d23bbaec16 |  | unread |  |
+| `mcp-server list` | ls |  | y | #1053 | 06b713c2b2cb |  | unread |  |
+| `mcp-server tools` |  |  | y | #1053 | c5d7c6ed22c4 |  | unread |  |
+| `mcp-server update` |  |  | y | #1053 | 88d118f3d263 |  | unread |  |
+| `run` |  |  | n | #1053 | 053bd521ba15 |  | unread |  |
+| `run cancel` |  |  | y | #1053 | 96817faa9d3b |  | unread |  |
+| `run get` |  |  | y | #1053 | f74808a84fd2 |  | unread |  |
+| `run latest` |  |  | y | #1053 | ddaeaf6466b8 |  | unread |  |
+| `run list` | ls |  | y | #1053 | fc1474ff9b54 |  | unread |  |
+| `run served-prompt` |  |  | y | #1053 | 15d5f7cee069 |  | unread |  |
+| `run trigger` |  |  | y | #1053 | b631251cd83d |  | unread |  |
+| `schedule` |  |  | n | #1053 | ba5a2f7c56e2 |  | unread |  |
+| `schedule create` |  |  | y | #1053 | 49fa5afc57e3 |  | unread |  |
+| `schedule list` | ls |  | y | #1053 | d3fbad477be8 |  | unread |  |
+| `schedule preview` |  |  | y | #1053 | 4519bbebfbf8 |  | unread |  |
+| `schedule rm` | delete |  | y | #1053 | 51e2318a053e |  | unread |  |
+| `schedule update` |  |  | y | #1053 | 233a63ea7f49 |  | unread |  |
+| `task` |  |  | n | #1053 | e89c17dfe1bf |  | unread |  |
+| `task render` |  |  | y | #1053 | c8905b8ba640 |  | unread |  |
+| `task run` |  |  | y | #1053 | 374a8c330180 |  | unread |  |
+| `task use` |  |  | y | #1053 | 8dad07ac5745 |  | unread |  |
+| `ticker` |  |  | n | #1053 | 27d2ccab4369 |  | unread |  |
+| `ticker apply-templates` |  |  | y | #1053 | 62fa9fef9199 |  | unread |  |
+| `ticker create` |  |  | y | #1053 | a476fc227482 |  | unread |  |
+| `ticker delete` |  |  | n | #1053 | a3a94a396ee6 |  | unread |  |
+| `ticker get` |  |  | y | #1053 | 5af69a3899a3 |  | unread |  |
+| `ticker list` | ls |  | y | #1053 | 7287fe5fe584 |  | unread |  |
+| `ticker subscribe` |  |  | y | #1053 | d06cda129f58 |  | unread |  |
+| `ticker unsubscribe` |  |  | y | #1053 | e020e8d20441 |  | unread |  |
+| `ticker update` |  |  | y | #1053 | 34fc9a1b3f3b |  | unread |  |
+| `web-poll` | web-polls |  | n | #1053 | d580a580ffc8 |  | unread |  |
+| `web-poll cancel` |  |  | y | #1053 | e132f86a2b4a |  | unread |  |
+| `web-poll list` | ls |  | y | #1053 | 53ffb6844faa |  | unread |  |
+| `webhook` |  |  | n | #1053 | 03b38d94c7e3 |  | unread |  |
+| `webhook create` |  |  | y | #1053 | 57231d438720 |  | unread |  |
+| `webhook list` | ls |  | y | #1053 | d26ca92d362c |  | unread |  |
+| `webhook rm` | delete |  | y | #1053 | db3e18618d64 |  | unread |  |
+| `webhook rotate` |  |  | y | #1053 | 1a914072967d |  | unread |  |
 <!-- group:1053 end -->
 
 ## Group: team coordination commands (#1054)
@@ -490,251 +490,251 @@ section between the markers.
 <!-- group:1054 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `channel` | channels |  | n | #1054 | d0953b4ef33a | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `channel create` |  |  | y | #1054 | 06ce327c1516 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `channel get` |  |  | y | #1054 | 63fe59a89302 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `channel list` | ls |  | y | #1054 | 85f9e284944b | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `channel mark-read` |  |  | y | #1054 | 9cf09515a0be | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `channel post` |  |  | y | #1054 | 81ff8d4efef5 |  | unread |  |
-| `channel read` |  |  | y | #1054 | 36bc6e1ec34f |  | unread |  |
-| `channel read-state` |  |  | y | #1054 | e7da361b32a0 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `channel register` |  |  | n | #1054 | 3fa2e07b4816 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `channel register add` |  |  | y | #1054 | 1e22676138fd | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `channel register list` | ls |  | y | #1054 | 8f89bc7129a5 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `channel register rm` | delete |  | y | #1054 | d018a8c4d772 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `channel register set` |  |  | y | #1054 | 97996bae4647 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `channel rm` | delete |  | y | #1054 | ad4341d26bbd | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `channel search` |  |  | y | #1054 | 2385ec9a1e72 |  | unread |  |
-| `channel update` |  |  | y | #1054 | 312a609ad5d7 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `chat` |  |  | n | #1054 | 3be23e12c068 |  | unread |  |
-| `chat config` |  |  | n | #1054 | 461cec1b020f |  | unread |  |
-| `chat config set` |  |  | y | #1054 | 7508a910fa3b |  | unread |  |
-| `chat config show` |  |  | y | #1054 | 89324a6b2687 |  | unread |  |
-| `chat doctor` |  |  | y | #1054 | 8d4f28576d23 | Cameron | pass | [pass 3](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:cameron-pass3) |
-| `chat judge` |  |  | y | #1054 | a36eb31c71cf |  | unread |  |
-| `chat post` |  |  | y | #1054 | 7f94aa74b0af |  | unread |  |
-| `chat read` | pull |  | y | #1054 | 959066d2170d |  | unread |  |
-| `chat served-prompts` |  |  | y | #1054 | 4bd9a18033e9 |  | unread |  |
-| `chat tool-choice` |  |  | y | #1054 | 2ece255a79e9 |  | unread |  |
-| `chat turn` |  |  | y | #1054 | 403724955c57 |  | unread |  |
-| `conversation` |  |  | n | #1054 | bf069c461e38 |  | unread |  |
-| `conversation history` |  |  | y | #1054 | 72877e8dabe4 |  | unread |  |
-| `conversation list` | ls |  | y | #1054 | 935f3cb3cc39 |  | unread |  |
-| `team` |  |  | n | #1054 | e5c614796c32 |  | unread |  |
-| `team alarm` |  |  | y | #1054 | 5aa569083d16 |  | unread |  |
-| `team alarm ack` |  |  | y | #1054 | d12454722233 |  | unread |  |
-| `team alarms` |  |  | y | #1054 | 8abb79d5a026 |  | unread |  |
-| `team app` |  |  | n | #1054 | 3e00bd5107dc | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7005203564) |
-| `team app sweep-mode` |  |  | y | #1054 | 5663f5a9adee |  | unread |  |
-| `team attention` |  |  | n | #1054 | 005215c1e93e |  | unread |  |
-| `team attention switchover` |  |  | n | #1054 | 2b65a5818574 |  | unread |  |
-| `team attention switchover apply` |  |  | n | #1054 | 7069031b599f |  | unread |  |
-| `team attention switchover preview` |  |  | n | #1054 | 6bf3093cade8 |  | unread |  |
-| `team availability` |  |  | n | #1054 | 609192523ca1 |  | unread |  |
-| `team availability get` |  |  | n | #1054 | d7cac71a3ec8 | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
-| `team availability set` |  |  | y | #1054 | 112f362cd477 |  | unread |  |
-| `team channel` |  |  | y | #1054 | 7d0564d3e86d |  | unread |  |
-| `team chat` |  |  | n | #1054 | f02b00b0c673 |  | unread |  |
-| `team chat check` |  |  | n | #1054 | 6688a86df7d2 |  | unread |  |
-| `team chat inbox` |  |  | n | #1054 | 126450c31443 |  | unread |  |
-| `team chat mark-read` |  |  | y | #1054 | d83524062296 |  | unread |  |
-| `team chat post` |  |  | y | #1054 | 93881827b583 |  | unread |  |
-| `team chat read` | pull |  | y | #1054 | 0843fa4b4ecf |  | unread |  |
-| `team chat search` |  |  | y | #1054 | 3c64f7dc0e8b |  | unread |  |
-| `team composition` |  |  | n | #1054 | 490901233349 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7005203564) |
-| `team dark` |  |  | y | #1054 | ee22574def5c |  | unread |  |
-| `team delivery-settings` |  |  | n | #1054 | ac38f52772c4 |  | unread |  |
-| `team delivery-settings get` |  |  | n | #1054 | b3ae8291b30d |  | unread |  |
-| `team delivery-settings set` |  |  | y | #1054 | 0674d37ed094 |  | unread |  |
-| `team events` |  |  | n | #1054 | 5bbadcc5beac |  | unread |  |
-| `team external-tasks` |  |  | n | #1054 | cc1a009911ec |  | unread |  |
-| `team external-tasks report` |  |  | y | #1054 | 50af6000c69d |  | unread |  |
-| `team grant` |  |  | n | #1054 | 6afd94c7631d |  | unread |  |
-| `team grant action` |  |  | y | #1054 | f7fa22807fbf |  | unread |  |
-| `team grant actions` |  |  | y | #1054 | 0e602cb7ee7c |  | unread |  |
-| `team grant add` |  |  | y | #1054 | cefa9e62b1c2 |  | unread |  |
-| `team grant app-list` |  |  | y | #1054 | 497bdc2ef17c |  | unread |  |
-| `team grant app-worker-list` |  |  | y | #1054 | 81cdb33c8c44 |  | unread |  |
-| `team grant blank-use-note` |  |  | y | #1054 | 52d61e36dc5b |  | unread |  |
-| `team grant create` |  |  | y | #1054 | 1aaf343de843 |  | unread |  |
-| `team grant get` |  |  | y | #1054 | 3e3b88d5e65f |  | unread |  |
-| `team grant list` | ls |  | y | #1054 | e9b9d423ad19 |  | unread |  |
-| `team grant request` |  |  | y | #1054 | bd7b483ec5a7 |  | unread |  |
-| `team grant request-selection-signature` |  |  | y | #1054 | a9668a19fe53 |  | unread |  |
-| `team grant request-signature` |  |  | y | #1054 | 0a85400ddff7 |  | unread |  |
-| `team grant revoke` |  |  | y | #1054 | 02eb281e28ea |  | unread |  |
-| `team grant rm` |  |  | y | #1054 | 5d3a2fef38cf |  | unread |  |
-| `team grant signing-request` |  |  | n | #1054 | ac9b615772b8 |  | unread |  |
-| `team grant signing-request get` |  |  | y | #1054 | 8eb27a389b0a |  | unread |  |
-| `team grant signing-request get-selection` |  |  | y | #1054 | 821ee7024f05 |  | unread |  |
-| `team grant signing-request withdraw` |  |  | y | #1054 | 9436b27c1832 |  | unread |  |
-| `team grant signing-request withdraw-selection` |  |  | y | #1054 | 22963798e750 |  | unread |  |
-| `team grant use` |  |  | y | #1054 | f50b9fc4024d |  | unread |  |
-| `team grant uses` |  |  | y | #1054 | 73e0d9ba3eb5 |  | unread |  |
-| `team grant withdraw` |  |  | y | #1054 | cd4924f249b8 |  | unread |  |
-| `team health` |  |  | n | #1054 | ff8c9246487a | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
-| `team health install` |  |  | y | #1054 | 31f3fcd476c1 |  | unread |  |
-| `team health status` |  |  | y | #1054 | 1eb54708a6c8 | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
-| `team health sweep` |  |  | y | #1054 | 9e44837abf97 |  | unread |  |
-| `team health uninstall` |  |  | y | #1054 | ed38650fe226 | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
-| `team host` |  |  | n | #1054 | 60a257346dc4 |  | unread |  |
-| `team host assign` |  |  | y | #1054 | 693b79cfc6d7 |  | unread |  |
-| `team host availability` |  |  | y | #1054 | d6d924d6540a |  | unread |  |
-| `team host doctor` |  |  | y | #1054 | 4407a1d85c5c |  | unread |  |
-| `team host hosts` |  |  | y | #1054 | 054436d4558d |  | unread |  |
-| `team host import` |  |  | y | #1054 | a970a9a23f5d |  | unread |  |
-| `team host issue` |  |  | y | #1054 | 98b8b385af8f |  | unread |  |
-| `team host join` |  |  | y | #1054 | a0379c03890a |  | unread |  |
-| `team host leave` |  |  | y | #1054 | cd806c233ad2 |  | unread |  |
-| `team host list` | ls |  | y | #1054 | 510ef4d0432e |  | unread |  |
-| `team host move` |  |  | y | #1054 | 73f88c1cd3b4 |  | unread |  |
-| `team host ops` |  |  | y | #1054 | 75582140f5c8 |  | unread |  |
-| `team host remove` |  |  | y | #1054 | ac9612672ffd |  | unread |  |
-| `team host report-stops` |  |  | y | #1054 | 9b3da6d593dd | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7013649393) |
-| `team host run` |  |  | y | #1054 | 0cd82bcf7a4d |  | unread |  |
-| `team host set` |  |  | y | #1054 | 38ddb17e0d62 |  | unread |  |
-| `team host settings-check` |  |  | y | #1054 | d64a7c6d7d4b |  | unread |  |
-| `team host setup` |  |  | y | #1054 | 4b4dcf6e398d |  | unread |  |
-| `team host show` |  |  | y | #1054 | 2e4a212fc45a |  | unread |  |
-| `team host status` |  |  | y | #1054 | 78923b964ae9 |  | unread |  |
-| `team host sweep` |  |  | y | #1054 | d23e00bff7e5 |  | unread |  |
-| `team host sweep install` |  |  | y | #1054 | 59231db27423 |  | unread |  |
-| `team host sweep status` |  |  | y | #1054 | bc3e78de44f1 |  | unread |  |
-| `team host sweep uninstall` |  |  | y | #1054 | 8c0e8a48c547 |  | unread |  |
-| `team host sweep-runs` |  |  | y | #1054 | d0e4a7805255 |  | unread |  |
-| `team host unassign` |  |  | y | #1054 | d9ec3fbad056 |  | unread |  |
-| `team host up` |  |  | y | #1054 | 97ec25125a64 |  | unread |  |
-| `team host workers` |  |  | y | #1054 | e4c7df7061f9 |  | unread |  |
-| `team init` |  |  | y | #1054 | 8c9706c1bc53 |  | unread |  |
-| `team metrics` |  |  | y | #1054 | 990c418edd14 |  | unread |  |
-| `team pause` |  |  | y | #1054 | 238330b81978 |  | unread |  |
-| `team push` |  |  | y | #1054 | c4aee7bc196d |  | unread |  |
-| `team register` |  |  | y | #1054 | dd6a57bdae6e |  | unread |  |
-| `team register attendee` |  |  | y | #1054 | 29f974c7105b |  | unread |  |
-| `team register candidates` |  |  | y | #1054 | 48cea8c7dcc3 |  | unread |  |
-| `team register pick` |  |  | y | #1054 | be9083839356 |  | unread |  |
-| `team resume` |  |  | y | #1054 | b27aa514e384 |  | unread |  |
-| `team review-stats` |  |  | y | #1054 | 0ae1b6c504a2 |  | unread |  |
-| `team role` | roles |  | n | #1054 | 2bf9b0b23193 |  | unread |  |
-| `team role create` |  |  | y | #1054 | f95a2b6fd985 |  | unread |  |
-| `team role get` |  |  | y | #1054 | 8c49867f2b8f | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7005203564) |
-| `team role list` | ls |  | y | #1054 | f263e13c4765 |  | unread |  |
-| `team role rm` | delete |  | y | #1054 | 3d55a0382212 |  | unread |  |
-| `team role update` |  |  | y | #1054 | d427f7561b31 |  | unread |  |
-| `team role-lists` |  |  | n | #1054 | 92d964a1679a |  | unread |  |
-| `team role-lists get` |  |  | n | #1054 | a5965d241a82 |  | unread |  |
-| `team role-lists set` |  |  | y | #1054 | 77056ddda8aa |  | unread |  |
-| `team roster` |  |  | n | #1054 | 365505477b5e |  | unread |  |
-| `team router` |  |  | n | #1054 | bfa02caaaa09 |  | unread |  |
-| `team router loop` |  |  | n | #1054 | 224cb1867ed2 |  | unread |  |
-| `team router poll` |  |  | n | #1054 | 4f7c93429c54 |  | unread |  |
-| `team router status` |  |  | n | #1054 | 2e8af49cfc92 |  | unread |  |
-| `team saturation-wake-roles` |  |  | n | #1054 | 7fc4558d6ae9 |  | unread |  |
-| `team saturation-wake-roles get` |  |  | n | #1054 | 6bd87f2dbf8d |  | unread |  |
-| `team saturation-wake-roles set` |  |  | y | #1054 | 4c05410dfc23 |  | unread |  |
-| `team session` | sessions |  | n | #1054 | 53f75064fc2e |  | unread |  |
-| `team session boot-prompt` |  |  | y | #1054 | ceed854fdeda |  | unread |  |
-| `team session end` |  |  | y | #1054 | 28bb0831272b |  | unread |  |
-| `team session install-pii-hook` |  |  | y | #1054 | ff314f207f12 |  | unread |  |
-| `team session list` | ls |  | y | #1054 | 23294956eea7 |  | unread |  |
-| `team session log` |  |  | y | #1054 | 05b4f334484f |  | unread |  |
-| `team session outcome` |  |  | y | #1054 | 4356db8ae304 |  | unread |  |
-| `team session record-pii-access` |  |  | y | #1054 | 8097cbaba6d1 |  | unread |  |
-| `team session recover` |  |  | y | #1054 | 214f5e8201c0 |  | unread |  |
-| `team session reset-context` |  |  | y | #1054 | 55eeb15c40a0 |  | unread |  |
-| `team session restart` |  |  | y | #1054 | e6d06436503b |  | unread |  |
-| `team session resume-claim` |  |  | y | #1054 | 0636b7dd1d6d |  | unread |  |
-| `team session served-prompts` |  |  | y | #1054 | 3258db13ce46 |  | unread |  |
-| `team session set-model` |  |  | y | #1054 | 89ca77ef2f6a |  | unread |  |
-| `team session shed` |  |  | y | #1054 | 212af357ff52 |  | unread |  |
-| `team session start` |  |  | y | #1054 | 2e9843dfd70b |  | unread |  |
-| `team session sync-model` |  |  | y | #1054 | b0f352101de9 |  | unread |  |
-| `team session take-checkpoint` |  |  | y | #1054 | d1a4aac8e204 |  | unread |  |
-| `team session whoami` |  |  | y | #1054 | 00a73535d633 |  | unread |  |
-| `team session work-items` |  |  | y | #1054 | 63ca5d344c53 |  | unread |  |
-| `team stall-schedule` |  |  | n | #1054 | b455646b2a61 |  | unread |  |
-| `team stall-schedule get` |  |  | n | #1054 | 6d5ea1c2d1e4 |  | unread |  |
-| `team stall-schedule set` |  |  | n | #1054 | 0a03f0a895d8 |  | unread |  |
-| `team stop` |  |  | y | #1054 | f53595a436f7 | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7008185278) |
-| `team stop lift` |  |  | n | #1054 | d40b2ef2757e |  | unread |  |
-| `team stop list` | ls |  | n | #1054 | 84fddc42aa1c | Gil | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7008185278) |
-| `team stop set` |  |  | y | #1054 | 04c811a2a11e |  | unread |  |
-| `team task` |  |  | n | #1054 | 87beb7cfef76 |  | unread |  |
-| `team task add-blocker` |  |  | y | #1054 | 009e34f1862a | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |
-| `team task assign` |  |  | y | #1054 | 24abf1753ea7 |  | unread |  |
-| `team task cancel` |  |  | y | #1054 | b9afbce63979 | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
-| `team task clear-waiting` |  |  | y | #1054 | 18a71d025c72 |  | unread |  |
-| `team task clone` |  |  | y | #1054 | dcf56086350d |  | unread |  |
-| `team task create` |  |  | y | #1054 | 04da6cf05a80 |  | unread |  |
-| `team task dependencies` |  |  | y | #1054 | 81bbd397db1f | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |
-| `team task dispose-finding` |  |  | y | #1054 | 9dcc9ebfbd25 | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |
-| `team task find-untracked` |  |  | y | #1054 | bbcc805babdd |  | unread |  |
-| `team task finding-dispositions` |  |  | y | #1054 | 8e91a82d7e31 | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |
-| `team task findings` |  |  | y | #1054 | b02f00a436b2 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7007106334) |
-| `team task finish` |  |  | y | #1054 | 43f4113f593f |  | unread |  |
-| `team task get` |  |  | y | #1054 | 2029a39600c1 |  | unread |  |
-| `team task hand-back` |  |  | y | #1054 | 36c42d1a3c72 |  | unread |  |
-| `team task link-defect` |  |  | y | #1054 | 7d518e13ecb3 |  | unread |  |
-| `team task list` | ls |  | y | #1054 | 7de2b14432e6 |  | unread |  |
-| `team task mine` |  |  | y | #1054 | c01045c205de | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
-| `team task park` |  |  | y | #1054 | 1a109a051ba5 | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
-| `team task progress` |  |  | y | #1054 | 7f741f0935e4 | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
-| `team task ready` |  |  | y | #1054 | d861302cdc89 | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
-| `team task reassign` |  |  | y | #1054 | 1624ec87c425 |  | unread |  |
-| `team task reject` |  |  | y | #1054 | bb47de823784 |  | unread |  |
-| `team task release` |  |  | y | #1054 | 0e864f911a32 |  | unread |  |
-| `team task remove-blocker` |  |  | y | #1054 | 73bba181ce9a | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |
-| `team task set-priority` |  |  | y | #1054 | 7a3e870f0e8d | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |
-| `team task set-waiting` |  |  | y | #1054 | 0554b0f9b061 |  | unread |  |
-| `team task start` |  |  | y | #1054 | b26b3aad3771 | Jill | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7112564967) |
-| `team task tree` |  |  | y | #1054 | 296302a78a51 | Jill | pass | [Jill 24/24 pass summary, evaluator task AT0.10234 (#1054 comment)](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7113509589) |
-| `team task update` |  |  | y | #1054 | 23623f581e0b |  | unread |  |
-| `team ticker` |  |  | n | #1054 | a4592769da2d | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7013649393) |
-| `team ticker settings` |  |  | n | #1054 | 2940fdb4e766 |  | unread |  |
-| `team ticker settings get` |  |  | y | #1054 | 4b6a41d3589f | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7013649393) |
-| `team ticker settings set` |  |  | y | #1054 | 8158599cb708 |  | unread |  |
-| `team usage` |  |  | y | #1054 | 5749a0269632 |  | unread |  |
-| `team usage accounts` |  |  | y | #1054 | 559f60474ec3 | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
-| `team usage collect` |  |  | y | #1054 | 54aa67734e78 |  | unread |  |
-| `team usage install` |  |  | y | #1054 | 24f751451ec2 | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
-| `team usage login` |  |  | y | #1054 | b5af70cf99c5 |  | unread |  |
-| `team usage login list` | ls |  | y | #1054 | c943b1ebbc86 |  | unread |  |
-| `team usage login rm` |  |  | y | #1054 | c78499855df3 |  | unread |  |
-| `team usage owner` |  |  | y | #1054 | b1c3ba33d5da |  | unread |  |
-| `team usage owner clear` |  |  | y | #1054 | ace5bc3f0b82 |  | unread |  |
-| `team usage owner set` |  |  | y | #1054 | 1835dcf21b40 |  | unread |  |
-| `team usage project` |  |  | y | #1054 | 271799ed053a | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
-| `team usage show` |  |  | y | #1054 | 61c32f53fa6a |  | unread |  |
-| `team usage status` |  |  | y | #1054 | 1b137250fd26 | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
-| `team usage uninstall` |  |  | y | #1054 | cb67dc9e6bee | Gemma | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7001935271) |
-| `team utilization` |  |  | y | #1054 | 1ca1d9134576 |  | unread |  |
-| `team wake-settings` |  |  | n | #1054 | 83a5df96829c |  | unread |  |
-| `team wake-settings get` |  |  | y | #1054 | 45b0226911fb |  | unread |  |
-| `team wake-settings set` |  |  | y | #1054 | 4b720b8933c0 |  | unread |  |
-| `team wakes` |  |  | n | #1054 | 1ca78180bc95 |  | unread |  |
-| `team wakes ack` |  |  | y | #1054 | 8199079aa340 |  | unread |  |
-| `team wakes due` |  |  | y | #1054 | 97c6b0ce7ac0 |  | unread |  |
-| `team worker` | workers, staff |  | n | #1054 | 68a870872248 |  | unread |  |
-| `team worker approve` |  |  | y | #1054 | c61351175ff3 |  | unread |  |
-| `team worker cast` |  |  | y | #1054 | c0abec18fb5c |  | unread |  |
-| `team worker change-agent` |  |  | y | #1054 | 834af5c654bf |  | unread |  |
-| `team worker compile` |  |  | y | #1054 | fc0a8d8d1ad2 |  | unread |  |
-| `team worker find-filtered` |  |  | y | #1054 | 0bbb81572a13 |  | unread |  |
-| `team worker get` |  |  | y | #1054 | 361c4c0fed0a |  | unread |  |
-| `team worker held` |  |  | y | #1054 | 10cd4b45feca |  | unread |  |
-| `team worker leave-alone` |  |  | y | #1054 | 91b665ba0db5 |  | unread |  |
-| `team worker list` | ls |  | y | #1054 | dc812313efc9 |  | unread |  |
-| `team worker load` |  |  | y | #1054 | 55c32748ad6d |  | unread |  |
-| `team worker onboard` |  |  | y | #1054 | e8ff3171755d |  | unread |  |
-| `team worker release` |  |  | y | #1054 | 565404b8fcba |  | unread |  |
-| `team worker rename` |  |  | y | #1054 | bb9c28acc9b6 |  | unread |  |
-| `team worker retire` |  |  | y | #1054 | 7360863a5496 |  | unread |  |
-| `team worker rm` | delete |  | y | #1054 | f556abea6fa9 |  | unread |  |
-| `team worker served-prompt` |  |  | y | #1054 | ff2a10fc29fe |  | unread |  |
-| `team worker set-boot-prompt` |  |  | y | #1054 | 232e8336186a | Clark | pass | [pass 2](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:clark-slice2-pass2-c9adec39), [delta](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:clark-slice2-delta-a5ca87de) |
-| `team worker set-reports-to` |  |  | y | #1054 | f5f617720681 | Clark | pass | [pass 2](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:clark-slice2-pass2-c9adec39), [delta](https://us.amalit.ai/app/u/hrn:node:us.amalit.ai:hadron-dev-team-shared:sprints:sprint-2:reviews:hadron-cli-1054:clark-slice2-delta-a5ca87de) |
-| `team worker terminal-title` |  |  | y | #1054 | 05d85deb713d |  | unread |  |
-| `team worker update` |  |  | y | #1054 | 5c3fbf7d1eb5 |  | unread |  |
+| `channel` | channels |  | n | #1054 | 5cad40257aaf |  | unread |  |
+| `channel create` |  |  | y | #1054 | 7a97557c4a77 |  | unread |  |
+| `channel get` |  |  | y | #1054 | f3fcb56ff772 |  | unread |  |
+| `channel list` | ls |  | y | #1054 | 58cc0d49b05a |  | unread |  |
+| `channel mark-read` |  |  | y | #1054 | d14118032499 |  | unread |  |
+| `channel post` |  |  | y | #1054 | 4e5ad12c1266 |  | unread |  |
+| `channel read` |  |  | y | #1054 | 473b8c915442 |  | unread |  |
+| `channel read-state` |  |  | y | #1054 | e89aca7242f8 |  | unread |  |
+| `channel register` |  |  | n | #1054 | 7df2392420dd |  | unread |  |
+| `channel register add` |  |  | y | #1054 | b3e3fc6e3df0 |  | unread |  |
+| `channel register list` | ls |  | y | #1054 | 93e776e2653f |  | unread |  |
+| `channel register rm` | delete |  | y | #1054 | ec533a80e7a7 |  | unread |  |
+| `channel register set` |  |  | y | #1054 | d1070096d60e |  | unread |  |
+| `channel rm` | delete |  | y | #1054 | def36450eedf |  | unread |  |
+| `channel search` |  |  | y | #1054 | 27085f4430df |  | unread |  |
+| `channel update` |  |  | y | #1054 | f9c135c4af3b |  | unread |  |
+| `chat` |  |  | n | #1054 | 16999aad6618 |  | unread |  |
+| `chat config` |  |  | n | #1054 | e4d5a53516bd |  | unread |  |
+| `chat config set` |  |  | y | #1054 | a65c30bbe2a3 |  | unread |  |
+| `chat config show` |  |  | y | #1054 | 55eb032b00aa |  | unread |  |
+| `chat doctor` |  |  | y | #1054 | dbab4b933545 |  | unread |  |
+| `chat judge` |  |  | y | #1054 | 585e50da7ec9 |  | unread |  |
+| `chat post` |  |  | y | #1054 | d74b4cd76c0e |  | unread |  |
+| `chat read` | pull |  | y | #1054 | 220d5aa43bb8 |  | unread |  |
+| `chat served-prompts` |  |  | y | #1054 | 97368a8cc7a2 |  | unread |  |
+| `chat tool-choice` |  |  | y | #1054 | f3cfed289967 |  | unread |  |
+| `chat turn` |  |  | y | #1054 | 857cb581874d |  | unread |  |
+| `conversation` |  |  | n | #1054 | 37faeab7425b |  | unread |  |
+| `conversation history` |  |  | y | #1054 | 60d34b265028 |  | unread |  |
+| `conversation list` | ls |  | y | #1054 | 9d8410ba3241 |  | unread |  |
+| `team` |  |  | n | #1054 | 826813556487 |  | unread |  |
+| `team alarm` |  |  | y | #1054 | 07fadcd6f490 |  | unread |  |
+| `team alarm ack` |  |  | y | #1054 | aa62e804c2f3 |  | unread |  |
+| `team alarms` |  |  | y | #1054 | 4e9efdd80f24 |  | unread |  |
+| `team app` |  |  | n | #1054 | d7f83ebb2a1e |  | unread |  |
+| `team app sweep-mode` |  |  | y | #1054 | 1523dae54dbd |  | unread |  |
+| `team attention` |  |  | n | #1054 | 8f4e4076d694 |  | unread |  |
+| `team attention switchover` |  |  | n | #1054 | 3234306e09e5 |  | unread |  |
+| `team attention switchover apply` |  |  | n | #1054 | ca485505ed99 |  | unread |  |
+| `team attention switchover preview` |  |  | n | #1054 | 12fd9166ac40 |  | unread |  |
+| `team availability` |  |  | n | #1054 | 1ace4fbca12e |  | unread |  |
+| `team availability get` |  |  | n | #1054 | 2a430fd6f79b |  | unread |  |
+| `team availability set` |  |  | y | #1054 | a8e33387f221 |  | unread |  |
+| `team channel` |  |  | y | #1054 | a05bbf440277 |  | unread |  |
+| `team chat` |  |  | n | #1054 | cf2405571a05 |  | unread |  |
+| `team chat check` |  |  | n | #1054 | 1883a4c356c8 |  | unread |  |
+| `team chat inbox` |  |  | n | #1054 | 1e23b1d16a4c |  | unread |  |
+| `team chat mark-read` |  |  | y | #1054 | bd9333a0b32d |  | unread |  |
+| `team chat post` |  |  | y | #1054 | c63409dcc25e |  | unread |  |
+| `team chat read` | pull |  | y | #1054 | f10f811240ac |  | unread |  |
+| `team chat search` |  |  | y | #1054 | edba1b7797c8 |  | unread |  |
+| `team composition` |  |  | n | #1054 | 50abb9f120ce |  | unread |  |
+| `team dark` |  |  | y | #1054 | e3c55e171b82 |  | unread |  |
+| `team delivery-settings` |  |  | n | #1054 | e419388fa4c9 |  | unread |  |
+| `team delivery-settings get` |  |  | n | #1054 | 54d1e986019a |  | unread |  |
+| `team delivery-settings set` |  |  | y | #1054 | 8f1d95b003b7 |  | unread |  |
+| `team events` |  |  | n | #1054 | 5222c00e5968 |  | unread |  |
+| `team external-tasks` |  |  | n | #1054 | 15c8678984c9 |  | unread |  |
+| `team external-tasks report` |  |  | y | #1054 | 446349fc6878 |  | unread |  |
+| `team grant` |  |  | n | #1054 | 849840e32508 |  | unread |  |
+| `team grant action` |  |  | y | #1054 | 9a5d81fa5c15 |  | unread |  |
+| `team grant actions` |  |  | y | #1054 | d28197e91f59 |  | unread |  |
+| `team grant add` |  |  | y | #1054 | 09bf76e48e07 |  | unread |  |
+| `team grant app-list` |  |  | y | #1054 | 3b63ea31f82f |  | unread |  |
+| `team grant app-worker-list` |  |  | y | #1054 | fb5f994670c7 |  | unread |  |
+| `team grant blank-use-note` |  |  | y | #1054 | 63a73e2be2e5 |  | unread |  |
+| `team grant create` |  |  | y | #1054 | 35898809eb4e |  | unread |  |
+| `team grant get` |  |  | y | #1054 | 04d60c34f6a1 |  | unread |  |
+| `team grant list` | ls |  | y | #1054 | 979aaa59aef5 |  | unread |  |
+| `team grant request` |  |  | y | #1054 | 06bd0c37c478 |  | unread |  |
+| `team grant request-selection-signature` |  |  | y | #1054 | 24d145b410a6 |  | unread |  |
+| `team grant request-signature` |  |  | y | #1054 | 45c8032ad67c |  | unread |  |
+| `team grant revoke` |  |  | y | #1054 | 66ca60225416 |  | unread |  |
+| `team grant rm` |  |  | y | #1054 | f8db9f289b9b |  | unread |  |
+| `team grant signing-request` |  |  | n | #1054 | 72a20a2d642e |  | unread |  |
+| `team grant signing-request get` |  |  | y | #1054 | 1213cdd3f9c2 |  | unread |  |
+| `team grant signing-request get-selection` |  |  | y | #1054 | 898bc0177580 |  | unread |  |
+| `team grant signing-request withdraw` |  |  | y | #1054 | 9232935a17bd |  | unread |  |
+| `team grant signing-request withdraw-selection` |  |  | y | #1054 | 7c434db0aae1 |  | unread |  |
+| `team grant use` |  |  | y | #1054 | 488f3df09f6c |  | unread |  |
+| `team grant uses` |  |  | y | #1054 | 1f13728d8844 |  | unread |  |
+| `team grant withdraw` |  |  | y | #1054 | 5ed6f1f3b7ad |  | unread |  |
+| `team health` |  |  | n | #1054 | 156fcfaae30b |  | unread |  |
+| `team health install` |  |  | y | #1054 | c8322ca1fc1c |  | unread |  |
+| `team health status` |  |  | y | #1054 | 84b1bd7eff21 |  | unread |  |
+| `team health sweep` |  |  | y | #1054 | 83980dd03acd |  | unread |  |
+| `team health uninstall` |  |  | y | #1054 | cc570d3982f7 |  | unread |  |
+| `team host` |  |  | n | #1054 | 625269778f01 |  | unread |  |
+| `team host assign` |  |  | y | #1054 | f67391e83315 |  | unread |  |
+| `team host availability` |  |  | y | #1054 | 171633375ecf |  | unread |  |
+| `team host doctor` |  |  | y | #1054 | 073fc655721c |  | unread |  |
+| `team host hosts` |  |  | y | #1054 | 4455882192a1 |  | unread |  |
+| `team host import` |  |  | y | #1054 | bc4a2a9d37f2 |  | unread |  |
+| `team host issue` |  |  | y | #1054 | d52fe701c1b5 |  | unread |  |
+| `team host join` |  |  | y | #1054 | 6e22a593bf87 |  | unread |  |
+| `team host leave` |  |  | y | #1054 | 107478b19f63 |  | unread |  |
+| `team host list` | ls |  | y | #1054 | 521498e29a2c |  | unread |  |
+| `team host move` |  |  | y | #1054 | 9346e1f2fb4d |  | unread |  |
+| `team host ops` |  |  | y | #1054 | 572e7b1ca4b2 |  | unread |  |
+| `team host remove` |  |  | y | #1054 | 8c3921b495c2 |  | unread |  |
+| `team host report-stops` |  |  | y | #1054 | 6f1f37417107 |  | unread |  |
+| `team host run` |  |  | y | #1054 | 54e21452c89d |  | unread |  |
+| `team host set` |  |  | y | #1054 | 383a53f7c1f9 |  | unread |  |
+| `team host settings-check` |  |  | y | #1054 | 560f7d9958ca |  | unread |  |
+| `team host setup` |  |  | y | #1054 | ae56e81085d6 |  | unread |  |
+| `team host show` |  |  | y | #1054 | 7da6521f72bf |  | unread |  |
+| `team host status` |  |  | y | #1054 | bf6a0f3c6952 |  | unread |  |
+| `team host sweep` |  |  | y | #1054 | 9a958c013fde |  | unread |  |
+| `team host sweep install` |  |  | y | #1054 | de83106d84d8 |  | unread |  |
+| `team host sweep status` |  |  | y | #1054 | f91477e4286f |  | unread |  |
+| `team host sweep uninstall` |  |  | y | #1054 | 8338dae32b09 |  | unread |  |
+| `team host sweep-runs` |  |  | y | #1054 | 621090bb7c40 |  | unread |  |
+| `team host unassign` |  |  | y | #1054 | 3bdcfe449261 |  | unread |  |
+| `team host up` |  |  | y | #1054 | f6d980a8fff4 |  | unread |  |
+| `team host workers` |  |  | y | #1054 | 97e183f1a7b5 |  | unread |  |
+| `team init` |  |  | y | #1054 | 21cec8331a1b |  | unread |  |
+| `team metrics` |  |  | y | #1054 | e3b36a52203f |  | unread |  |
+| `team pause` |  |  | y | #1054 | b43bfe9065f8 |  | unread |  |
+| `team push` |  |  | y | #1054 | 46c4a426f6d3 |  | unread |  |
+| `team register` |  |  | y | #1054 | 51c54a601673 |  | unread |  |
+| `team register attendee` |  |  | y | #1054 | e4bdec779c88 |  | unread |  |
+| `team register candidates` |  |  | y | #1054 | 4c3e9a076fc6 |  | unread |  |
+| `team register pick` |  |  | y | #1054 | ac4c041a2247 |  | unread |  |
+| `team resume` |  |  | y | #1054 | 6cf7755224ba |  | unread |  |
+| `team review-stats` |  |  | y | #1054 | b9244d6c8347 |  | unread |  |
+| `team role` | roles |  | n | #1054 | 455185852aca |  | unread |  |
+| `team role create` |  |  | y | #1054 | 7163ff37abb7 |  | unread |  |
+| `team role get` |  |  | y | #1054 | 1f9a21f73db5 |  | unread |  |
+| `team role list` | ls |  | y | #1054 | 1f556a0b3a3c |  | unread |  |
+| `team role rm` | delete |  | y | #1054 | 73ca70b690d6 |  | unread |  |
+| `team role update` |  |  | y | #1054 | 435624eedeac |  | unread |  |
+| `team role-lists` |  |  | n | #1054 | 0c7f0dd95e92 |  | unread |  |
+| `team role-lists get` |  |  | n | #1054 | 597cadeefddb |  | unread |  |
+| `team role-lists set` |  |  | y | #1054 | cc78ce3fd11c |  | unread |  |
+| `team roster` |  |  | n | #1054 | f39250b29f03 |  | unread |  |
+| `team router` |  |  | n | #1054 | 99eb70e590bf |  | unread |  |
+| `team router loop` |  |  | n | #1054 | c315b5c7097a |  | unread |  |
+| `team router poll` |  |  | n | #1054 | 2e3cb0a7ff69 |  | unread |  |
+| `team router status` |  |  | n | #1054 | d64d958f5b6f |  | unread |  |
+| `team saturation-wake-roles` |  |  | n | #1054 | bb64b0f3d0b8 |  | unread |  |
+| `team saturation-wake-roles get` |  |  | n | #1054 | 6d1fdbac5902 |  | unread |  |
+| `team saturation-wake-roles set` |  |  | y | #1054 | d0524eddc0e6 |  | unread |  |
+| `team session` | sessions |  | n | #1054 | 21496c15797f |  | unread |  |
+| `team session boot-prompt` |  |  | y | #1054 | 1a7c24486a28 |  | unread |  |
+| `team session end` |  |  | y | #1054 | 1e73e1cbb18c |  | unread |  |
+| `team session install-pii-hook` |  |  | y | #1054 | 76cc7ea7ee2c |  | unread |  |
+| `team session list` | ls |  | y | #1054 | 69ff85ab14ea |  | unread |  |
+| `team session log` |  |  | y | #1054 | 3221cbbf6c47 |  | unread |  |
+| `team session outcome` |  |  | y | #1054 | 1ba775f471c2 |  | unread |  |
+| `team session record-pii-access` |  |  | y | #1054 | 7a8e1b3f35d4 |  | unread |  |
+| `team session recover` |  |  | y | #1054 | f663a7afe82d |  | unread |  |
+| `team session reset-context` |  |  | y | #1054 | 796e44eab576 |  | unread |  |
+| `team session restart` |  |  | y | #1054 | ccf83a99cb17 |  | unread |  |
+| `team session resume-claim` |  |  | y | #1054 | ef68146aa069 |  | unread |  |
+| `team session served-prompts` |  |  | y | #1054 | 817dde6e54e5 |  | unread |  |
+| `team session set-model` |  |  | y | #1054 | 4bb88b4aa69a |  | unread |  |
+| `team session shed` |  |  | y | #1054 | 848d421cc07c |  | unread |  |
+| `team session start` |  |  | y | #1054 | 0836ad14ae65 |  | unread |  |
+| `team session sync-model` |  |  | y | #1054 | 05abe4068d10 |  | unread |  |
+| `team session take-checkpoint` |  |  | y | #1054 | 9c0200ac85c2 |  | unread |  |
+| `team session whoami` |  |  | y | #1054 | da3ed2cc22bf |  | unread |  |
+| `team session work-items` |  |  | y | #1054 | 825d856b777e |  | unread |  |
+| `team stall-schedule` |  |  | n | #1054 | fdfe8becb9a3 |  | unread |  |
+| `team stall-schedule get` |  |  | n | #1054 | 654be85cb069 |  | unread |  |
+| `team stall-schedule set` |  |  | n | #1054 | 3a8a303f2e57 |  | unread |  |
+| `team stop` |  |  | y | #1054 | b53a97e73b37 |  | unread |  |
+| `team stop lift` |  |  | n | #1054 | a7e1132cbd47 |  | unread |  |
+| `team stop list` | ls |  | n | #1054 | 6a0cddc5a188 |  | unread |  |
+| `team stop set` |  |  | y | #1054 | 05a8388e8b00 |  | unread |  |
+| `team task` |  |  | n | #1054 | a2423ffa714f |  | unread |  |
+| `team task add-blocker` |  |  | y | #1054 | 1bd02dd35d07 |  | unread |  |
+| `team task assign` |  |  | y | #1054 | aef6946c213c |  | unread |  |
+| `team task cancel` |  |  | y | #1054 | 6dd0bc2558a5 |  | unread |  |
+| `team task clear-waiting` |  |  | y | #1054 | 7c8311300b05 |  | unread |  |
+| `team task clone` |  |  | y | #1054 | 727815ea8c6e |  | unread |  |
+| `team task create` |  |  | y | #1054 | a33f3e54222c |  | unread |  |
+| `team task dependencies` |  |  | y | #1054 | 3307dc2fef27 |  | unread |  |
+| `team task dispose-finding` |  |  | y | #1054 | f3f66f06ab7b |  | unread |  |
+| `team task find-untracked` |  |  | y | #1054 | 170b99c3a535 |  | unread |  |
+| `team task finding-dispositions` |  |  | y | #1054 | 993c4f99a777 |  | unread |  |
+| `team task findings` |  |  | y | #1054 | 33fca6cf6643 |  | unread |  |
+| `team task finish` |  |  | y | #1054 | b62724accf70 |  | unread |  |
+| `team task get` |  |  | y | #1054 | 757718404946 |  | unread |  |
+| `team task hand-back` |  |  | y | #1054 | 9d9ddd9da222 |  | unread |  |
+| `team task link-defect` |  |  | y | #1054 | 495506fcca90 |  | unread |  |
+| `team task list` | ls |  | y | #1054 | 2d7e93bebe11 |  | unread |  |
+| `team task mine` |  |  | y | #1054 | 0be486405a7a |  | unread |  |
+| `team task park` |  |  | y | #1054 | b4939298dfbd |  | unread |  |
+| `team task progress` |  |  | y | #1054 | 9db5689bc74e |  | unread |  |
+| `team task ready` |  |  | y | #1054 | c3958f75a383 |  | unread |  |
+| `team task reassign` |  |  | y | #1054 | c7c3ba226649 |  | unread |  |
+| `team task reject` |  |  | y | #1054 | aabca48d5f6c |  | unread |  |
+| `team task release` |  |  | y | #1054 | dacf492e9be1 |  | unread |  |
+| `team task remove-blocker` |  |  | y | #1054 | dd03ed550812 |  | unread |  |
+| `team task set-priority` |  |  | y | #1054 | 0dabbf7e750e |  | unread |  |
+| `team task set-waiting` |  |  | y | #1054 | 1645ec21ec9f |  | unread |  |
+| `team task start` |  |  | y | #1054 | 596cd89ace90 |  | unread |  |
+| `team task tree` |  |  | y | #1054 | af6fec69de26 |  | unread |  |
+| `team task update` |  |  | y | #1054 | 8b7632e7d58e |  | unread |  |
+| `team ticker` |  |  | n | #1054 | ffc3a65d50a9 |  | unread |  |
+| `team ticker settings` |  |  | n | #1054 | 7ede12ad9a5c |  | unread |  |
+| `team ticker settings get` |  |  | y | #1054 | 0481271ecee6 |  | unread |  |
+| `team ticker settings set` |  |  | y | #1054 | 26b16d7d20ed |  | unread |  |
+| `team usage` |  |  | y | #1054 | 27b50c5dcf17 |  | unread |  |
+| `team usage accounts` |  |  | y | #1054 | 4f869f57381f |  | unread |  |
+| `team usage collect` |  |  | y | #1054 | 1619839de21d |  | unread |  |
+| `team usage install` |  |  | y | #1054 | 14c55766b449 |  | unread |  |
+| `team usage login` |  |  | y | #1054 | ba74786d4801 |  | unread |  |
+| `team usage login list` | ls |  | y | #1054 | bc4095edd6b3 |  | unread |  |
+| `team usage login rm` |  |  | y | #1054 | 0349615a5455 |  | unread |  |
+| `team usage owner` |  |  | y | #1054 | 8f5a47511b91 |  | unread |  |
+| `team usage owner clear` |  |  | y | #1054 | 5e578a0ca2b0 |  | unread |  |
+| `team usage owner set` |  |  | y | #1054 | f798b3500cc1 |  | unread |  |
+| `team usage project` |  |  | y | #1054 | d22b1497caaa |  | unread |  |
+| `team usage show` |  |  | y | #1054 | b1882b89c118 |  | unread |  |
+| `team usage status` |  |  | y | #1054 | d710201569e7 |  | unread |  |
+| `team usage uninstall` |  |  | y | #1054 | 4d3edd4acd98 |  | unread |  |
+| `team utilization` |  |  | y | #1054 | afcfdf79fcd4 |  | unread |  |
+| `team wake-settings` |  |  | n | #1054 | a7a3b656f75a |  | unread |  |
+| `team wake-settings get` |  |  | y | #1054 | a3b174d6f1a6 |  | unread |  |
+| `team wake-settings set` |  |  | y | #1054 | ba91f7cc5f49 |  | unread |  |
+| `team wakes` |  |  | n | #1054 | c79079e180a1 |  | unread |  |
+| `team wakes ack` |  |  | y | #1054 | 9f58d578ac23 |  | unread |  |
+| `team wakes due` |  |  | y | #1054 | 9eeff0baddb3 |  | unread |  |
+| `team worker` | workers, staff |  | n | #1054 | 1cfd6d57718d |  | unread |  |
+| `team worker approve` |  |  | y | #1054 | 43d6c0f318e3 |  | unread |  |
+| `team worker cast` |  |  | y | #1054 | b54141ae6fa0 |  | unread |  |
+| `team worker change-agent` |  |  | y | #1054 | 0bfb776387b7 |  | unread |  |
+| `team worker compile` |  |  | y | #1054 | 70e2cf305797 |  | unread |  |
+| `team worker find-filtered` |  |  | y | #1054 | 83c4a5edbce8 |  | unread |  |
+| `team worker get` |  |  | y | #1054 | f49284dcb96b |  | unread |  |
+| `team worker held` |  |  | y | #1054 | 6fbc16839e5c |  | unread |  |
+| `team worker leave-alone` |  |  | y | #1054 | b86259439879 |  | unread |  |
+| `team worker list` | ls |  | y | #1054 | 71da2d9d48bf |  | unread |  |
+| `team worker load` |  |  | y | #1054 | a54d6465ab72 |  | unread |  |
+| `team worker onboard` |  |  | y | #1054 | d0555e750f08 |  | unread |  |
+| `team worker release` |  |  | y | #1054 | 542875cfc17c |  | unread |  |
+| `team worker rename` |  |  | y | #1054 | ad2f35dc6a0f |  | unread |  |
+| `team worker retire` |  |  | y | #1054 | 446510483d6f |  | unread |  |
+| `team worker rm` | delete |  | y | #1054 | faa331fcab3f |  | unread |  |
+| `team worker served-prompt` |  |  | y | #1054 | e8ab7a7679da |  | unread |  |
+| `team worker set-boot-prompt` |  |  | y | #1054 | ecec4dfda458 |  | unread |  |
+| `team worker set-reports-to` |  |  | y | #1054 | 3be345e65aec |  | unread |  |
+| `team worker terminal-title` |  |  | y | #1054 | 9058ca1025a6 |  | unread |  |
+| `team worker update` |  |  | y | #1054 | 11a7e7a8b1dc |  | unread |  |
 <!-- group:1054 end -->
 
 ## Group: maintenance commands (#1055)
@@ -742,66 +742,66 @@ section between the markers.
 <!-- group:1055 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `coding` |  |  | n | #1055 | 2dc50408b5c5 |  | unread |  |
-| `coding pr` |  |  | y | #1055 | a00defd6b98f |  | unread |  |
-| `coding pr freeze` |  |  | y | #1055 | 76f777299fd8 |  | unread |  |
-| `coding pr readiness` |  |  | y | #1055 | bbf670543acb |  | unread |  |
-| `coding pr ready` |  |  | y | #1055 | 766aaa8e491b |  | unread |  |
-| `coding pr schedule` |  |  | y | #1055 | e311a4d95807 |  | unread |  |
-| `coding pr seat` |  |  | y | #1055 | 9dc038e9cb25 |  | unread |  |
-| `coding pr verdict` |  |  | y | #1055 | 87819ad6a388 |  | unread |  |
-| `coding pr withdraw` |  |  | y | #1055 | 01a70e3590f5 |  | unread |  |
-| `coding preflight` |  |  | n | #1055 | 9f34b6a6da70 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `coding preflight create` | add |  | y | #1055 | 90b4864af940 |  | unread |  |
-| `coding preflight lint` | check, validate |  | y | #1055 | a127c454f7a0 |  | unread |  |
-| `coding preflight list` | ls |  | y | #1055 | c067d7a52011 |  | unread |  |
-| `coding preflight route` |  |  | y | #1055 | cb0c8f59d511 |  | unread |  |
-| `coding review` |  |  | n | #1055 | 839f94e1d969 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `coding review create` | add |  | y | #1055 | fc7e1d7be2e5 |  | unread |  |
-| `coding review lint` | check, validate |  | y | #1055 | 69e2e3a1b074 |  | unread |  |
-| `coding review list` | ls |  | y | #1055 | 6799a6e0e5c1 |  | unread |  |
-| `coding review run` |  |  | y | #1055 | 81a89fcd9377 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `scope` | scopes, lens |  | n | #1055 | 15afc631c3eb | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `scope create` |  |  | y | #1055 | af301696c31a | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `scope explain` |  |  | y | #1055 | 17745584d26c | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `scope get` |  |  | y | #1055 | 28f9f2dc6f56 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `scope list` | ls |  | y | #1055 | 50aaab943983 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `scope rm` | delete |  | y | #1055 | 7e80b807a8c5 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `scope set-active` | use |  | y | #1055 | 261eecd2cacf | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `scope update` |  |  | y | #1055 | dd7210788ecd | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `skill` | skills |  | n | #1055 | 2ba0c413bdc0 |  | unread |  |
-| `skill export` |  |  | y | #1055 | 9cf5e9378e50 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `skill lint` |  |  | y | #1055 | 79f2fe2ed988 |  | unread |  |
-| `skill plugin` |  |  | y | #1055 | bdcc788a309c |  | unread |  |
-| `skill status` |  |  | y | #1055 | e726b7e7bc9c |  | unread |  |
-| `spec` | specs |  | n | #1055 | f7cfcc95602f |  | unread |  |
-| `spec backlinks` |  |  | y | #1055 | 6271eb47a89b |  | unread |  |
-| `spec check-tools` |  |  | y | #1055 | 63e109b56b2c |  | unread |  |
-| `spec citations` | check-citations |  | y | #1055 | ebe8a55d3cb2 |  | unread |  |
-| `spec describe` | desc |  | y | #1055 | ce45ca7f64a1 |  | unread |  |
-| `spec document` |  |  | y | #1055 | 6209d8bd77bd |  | unread |  |
-| `spec edit` |  |  | y | #1055 | 42b4d8d7b58d |  | unread |  |
-| `spec extract` |  |  | y | #1055 | 029e0b5d201f |  | unread |  |
-| `spec find` |  |  | y | #1055 | 9540a1e291ba |  | unread |  |
-| `spec get` |  |  | y | #1055 | 58466f776c64 |  | unread |  |
-| `spec grep` |  |  | y | #1055 | e2118ab497d5 |  | unread |  |
-| `spec import` |  |  | n | #1055 | 6e424853beb5 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `spec import code` |  |  | n | #1055 | addba8b8aa18 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `spec import spec-kit` |  |  | n | #1055 | 0a997717da48 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `spec label-report` |  |  | y | #1055 | 0975f40c25a8 | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass3 |
-| `spec ledger` |  |  | y | #1055 | 81e605297688 |  | unread |  |
-| `spec link` |  |  | y | #1055 | b91048fdc45f |  | unread |  |
-| `spec lint` | check, validate |  | y | #1055 | ada50928043f |  | unread |  |
-| `spec list` | ls |  | y | #1055 | 7db9631e1e5f |  | unread |  |
-| `spec new` | scaffold |  | y | #1055 | 6542b249013e |  | unread |  |
-| `spec register` | reg |  | y | #1055 | d1d07996dd0f | Cloe | pass | hrn:node:us.amalit.ai:hadron-dev-team-cloe:sprints:sprint-2:reviews:hadron-cli-1055:cloe-pass2 |
-| `spec renumber` |  |  | y | #1055 | b569db53f747 |  | unread |  |
-| `spec replace` |  |  | y | #1055 | d5fa9677714b |  | unread |  |
-| `spec rescind` |  |  | y | #1055 | a242e6e5e327 |  | unread |  |
-| `spec reserve` |  |  | y | #1055 | a9c3916ad90e |  | unread |  |
-| `spec supersede` |  |  | y | #1055 | f1a9b4086a9f |  | unread |  |
-| `spec unresolved` |  |  | y | #1055 | 0d4defd78439 |  | unread |  |
-| `spec use` | set-active |  | y | #1055 | 656347fff09e |  | unread |  |
+| `coding` |  |  | n | #1055 | 602cf126096e |  | unread |  |
+| `coding pr` |  |  | y | #1055 | 1a8c0399917c |  | unread |  |
+| `coding pr freeze` |  |  | y | #1055 | 55c66b4e558e |  | unread |  |
+| `coding pr readiness` |  |  | y | #1055 | 33a33168b0e7 |  | unread |  |
+| `coding pr ready` |  |  | y | #1055 | 7171335ced04 |  | unread |  |
+| `coding pr schedule` |  |  | y | #1055 | abf3dc14a9a3 |  | unread |  |
+| `coding pr seat` |  |  | y | #1055 | 00eecf660be8 |  | unread |  |
+| `coding pr verdict` |  |  | y | #1055 | cf6b4c3f6580 |  | unread |  |
+| `coding pr withdraw` |  |  | y | #1055 | 3c696bc5bb64 |  | unread |  |
+| `coding preflight` |  |  | n | #1055 | c02bd63c73fc |  | unread |  |
+| `coding preflight create` | add |  | y | #1055 | b4be8fe650c3 |  | unread |  |
+| `coding preflight lint` | check, validate |  | y | #1055 | e6dae375fed0 |  | unread |  |
+| `coding preflight list` | ls |  | y | #1055 | e0c9f3c57d1b |  | unread |  |
+| `coding preflight route` |  |  | y | #1055 | 8ead367caca2 |  | unread |  |
+| `coding review` |  |  | n | #1055 | 0bb72c2da3c1 |  | unread |  |
+| `coding review create` | add |  | y | #1055 | 185b5c7957d9 |  | unread |  |
+| `coding review lint` | check, validate |  | y | #1055 | f6b22e35a419 |  | unread |  |
+| `coding review list` | ls |  | y | #1055 | 8e5c186c8202 |  | unread |  |
+| `coding review run` |  |  | y | #1055 | 047a54f5cbdc |  | unread |  |
+| `scope` | scopes, lens |  | n | #1055 | 2f513e430e3f |  | unread |  |
+| `scope create` |  |  | y | #1055 | b2b8254f2c85 |  | unread |  |
+| `scope explain` |  |  | y | #1055 | 282bea66f8c9 |  | unread |  |
+| `scope get` |  |  | y | #1055 | b6cb73504971 |  | unread |  |
+| `scope list` | ls |  | y | #1055 | 7ea74ca20f29 |  | unread |  |
+| `scope rm` | delete |  | y | #1055 | 11b836c2c969 |  | unread |  |
+| `scope set-active` | use |  | y | #1055 | d3de9843d432 |  | unread |  |
+| `scope update` |  |  | y | #1055 | 011507a35ca3 |  | unread |  |
+| `skill` | skills |  | n | #1055 | 6a717ef024a8 |  | unread |  |
+| `skill export` |  |  | y | #1055 | 5d3c9be2bb40 |  | unread |  |
+| `skill lint` |  |  | y | #1055 | a90c2ed9b6ea |  | unread |  |
+| `skill plugin` |  |  | y | #1055 | 4e9f1a18aa9e |  | unread |  |
+| `skill status` |  |  | y | #1055 | 438ef546833f |  | unread |  |
+| `spec` | specs |  | n | #1055 | 397a60492367 |  | unread |  |
+| `spec backlinks` |  |  | y | #1055 | 55d805cdc232 |  | unread |  |
+| `spec check-tools` |  |  | y | #1055 | c14e70d85f8f |  | unread |  |
+| `spec citations` | check-citations |  | y | #1055 | 5d52f0ecb663 |  | unread |  |
+| `spec describe` | desc |  | y | #1055 | aa1b45b515ea |  | unread |  |
+| `spec document` |  |  | y | #1055 | 962b25ced71b |  | unread |  |
+| `spec edit` |  |  | y | #1055 | 9febfc0bd5aa |  | unread |  |
+| `spec extract` |  |  | y | #1055 | aabccd320b66 |  | unread |  |
+| `spec find` |  |  | y | #1055 | db38bae94051 |  | unread |  |
+| `spec get` |  |  | y | #1055 | 50136ae4e3fa |  | unread |  |
+| `spec grep` |  |  | y | #1055 | 5028679caf90 |  | unread |  |
+| `spec import` |  |  | n | #1055 | 0acd4c1e93e9 |  | unread |  |
+| `spec import code` |  |  | n | #1055 | 33a16acec0d7 |  | unread |  |
+| `spec import spec-kit` |  |  | n | #1055 | e3fcb5efb1e8 |  | unread |  |
+| `spec label-report` |  |  | y | #1055 | c291352456ba |  | unread |  |
+| `spec ledger` |  |  | y | #1055 | 247ed4284638 |  | unread |  |
+| `spec link` |  |  | y | #1055 | 0b45280dd418 |  | unread |  |
+| `spec lint` | check, validate |  | y | #1055 | 038009c26f91 |  | unread |  |
+| `spec list` | ls |  | y | #1055 | 165dcb6ad8a5 |  | unread |  |
+| `spec new` | scaffold |  | y | #1055 | 4c25d01cf8fe |  | unread |  |
+| `spec register` | reg |  | y | #1055 | 6cecb6a7ef5a |  | unread |  |
+| `spec renumber` |  |  | y | #1055 | a2c55c58eb23 |  | unread |  |
+| `spec replace` |  |  | y | #1055 | abe1d965b027 |  | unread |  |
+| `spec rescind` |  |  | y | #1055 | 434de5750091 |  | unread |  |
+| `spec reserve` |  |  | y | #1055 | 379aeb91a68a |  | unread |  |
+| `spec supersede` |  |  | y | #1055 | 0972764110dd |  | unread |  |
+| `spec unresolved` |  |  | y | #1055 | 10ff8d551247 |  | unread |  |
+| `spec use` | set-active |  | y | #1055 | a0e387f4bad9 |  | unread |  |
 <!-- group:1055 end -->
 
 ## Group: root help and utility commands (#1056)
@@ -809,18 +809,24 @@ section between the markers.
 <!-- group:1056 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `(root)` |  |  | n | #1056 | edbd31cd6402 |  | unread |  |
-| `agentic-usage` |  |  | y | #1056 | 821e3ba45f78 | Gil | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1056#issuecomment-6991356354), [step 3](https://github.com/hadron-memory/hadron-cli/issues/1056#issuecomment-6991617179) |
-| `api` |  |  | y | #1056 | 7cfbe63fd420 |  | unread |  |
-| `completion` |  | generated | n | #1056 | 4ea8fd5adb83 | Gil | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1056#issuecomment-6991356354), [step 3](https://github.com/hadron-memory/hadron-cli/issues/1056#issuecomment-6991617179) |
-| `config` |  |  | n | #1056 | 117de6fe9d21 |  | unread |  |
-| `config get` |  |  | y | #1056 | ff9d6166aa7a |  | unread |  |
-| `config list` | ls |  | y | #1056 | 80a2b350e21a |  | unread |  |
-| `config set` |  |  | y | #1056 | 9d833c9c5245 |  | unread |  |
-| `help` |  | generated | y | #1056 | 0c08ef1cab1a | Gil | pass | [step 1](https://github.com/hadron-memory/hadron-cli/issues/1056#issuecomment-6991356354), [step 3](https://github.com/hadron-memory/hadron-cli/issues/1056#issuecomment-6991617179) |
-| `server-info` | serverinfo |  | y | #1056 | 878e4416d243 |  | unread |  |
-| `upgrade` |  |  | y | #1056 | d9c7236125ea |  | unread |  |
-| `version` |  |  | y | #1056 | b82e0747cf70 |  | unread |  |
+| `(root)` |  |  | n | #1056 | dbd56aae535b |  | unread |  |
+| `agentic-usage` |  |  | y | #1056 | 0a03c477fde4 |  | unread |  |
+| `api` |  |  | y | #1056 | b72eacfbd34c |  | unread |  |
+| `completion` |  | generated | n | #1056 | c7793609e2a9 |  | unread |  |
+| `config` |  |  | n | #1056 | 06f22572910b |  | unread |  |
+| `config get` |  |  | y | #1056 | 6fd4e49a8805 |  | unread |  |
+| `config list` | ls |  | y | #1056 | 72df2c0d27b1 |  | unread |  |
+| `config set` |  |  | y | #1056 | af26092b7ae7 |  | unread |  |
+| `context` |  |  | n | #1056 | b1162f2d4034 |  | unread |  |
+| `context add` |  |  | y | #1056 | cd03f9496f6d |  | unread |  |
+| `context list` | ls |  | y | #1056 | 9847d9abe24f |  | unread |  |
+| `context rm` |  |  | y | #1056 | 493467f70ad8 |  | unread |  |
+| `context show` |  |  | y | #1056 | 650e0ebeefdf |  | unread |  |
+| `context use` |  |  | y | #1056 | 5cf602352abe |  | unread |  |
+| `help` |  | generated | y | #1056 | c8e6698a27cc |  | unread |  |
+| `server-info` | serverinfo |  | y | #1056 | 3dcb113ffc2f |  | unread |  |
+| `upgrade` |  |  | y | #1056 | 4c06ca2cd8c0 |  | unread |  |
+| `version` |  |  | y | #1056 | 9563534ebf3a |  | unread |  |
 <!-- group:1056 end -->
 
 ## Group: integration and account commands (#1184)
@@ -828,79 +834,79 @@ section between the markers.
 <!-- group:1184 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `automation` | automations |  | n | #1184 | 90d7da90cc13 |  | unread |  |
-| `automation approval` |  |  | y | #1184 | 5592c35afe09 | Caspian | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6506359240) [#1202](https://github.com/hadron-memory/hadron-cli/issues/1202) |
-| `automation approve` |  |  | y | #1184 | e20afcdeba39 | Caspian | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6506359240) [#1202](https://github.com/hadron-memory/hadron-cli/issues/1202) |
-| `automation decline` |  |  | y | #1184 | 5a629d75f362 | Caspian | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6506359240) |
-| `automation list` | ls |  | y | #1184 | 572e6bf5014f | Caspian | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6506359240) |
-| `automation preview` |  |  | n | #1184 | d2de9168954f |  | unread |  |
-| `automation re-adopt` |  |  | n | #1184 | 38e8f963b1ef |  | unread |  |
-| `automation team-snapshot-grant` |  |  | n | #1184 | 27eb3668baf4 |  | unread |  |
-| `automation team-snapshot-grant list` | ls |  | y | #1184 | 016bf0117421 |  | unread |  |
-| `automation team-snapshot-grant revoke` |  |  | y | #1184 | fbf2b80b7613 |  | unread |  |
-| `automation team-snapshot-grant set` |  |  | y | #1184 | 50190fbe6030 |  | unread |  |
-| `billing` |  |  | y | #1184 | 988b00d908bf |  | unread |  |
-| `billing adjust` |  |  | y | #1184 | 8891d75fbeab |  | unread |  |
-| `billing balance` |  |  | y | #1184 | 77786d02ef3f |  | unread |  |
-| `billing correct-costs` |  |  | y | #1184 | b4782d5e93de |  | unread |  |
-| `billing grant` |  |  | y | #1184 | 17bfaad83a0c |  | unread |  |
-| `billing ledger` |  |  | y | #1184 | 4af843c1eeab |  | unread |  |
-| `billing limits` |  |  | y | #1184 | ad66ea811bd1 |  | unread |  |
-| `billing limits clear` |  |  | y | #1184 | 96991ab7c5b7 |  | unread |  |
-| `billing limits set` |  |  | y | #1184 | 58337d9c0e20 |  | unread |  |
-| `billing prices` |  |  | y | #1184 | 0f31c5a1131d |  | unread |  |
-| `billing prices get` |  |  | y | #1184 | d51a4db2426f |  | unread |  |
-| `billing prices set` |  |  | y | #1184 | f9a76e1d16c5 |  | unread |  |
-| `billing spend` |  |  | y | #1184 | 6c9a1cf5030a |  | unread |  |
-| `calendar` |  |  | y | #1184 | 748cd1963101 | Caspian | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6506359240) [#1201](https://github.com/hadron-memory/hadron-cli/issues/1201) [#2782](https://github.com/hadron-memory/hadron-server/issues/2782) |
-| `calendar event` |  |  | n | #1184 | 6a28127d3c6d | Caspian | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6506359240) |
-| `calendar event create` |  |  | y | #1184 | 20469d90c9fb | Gemma | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6999201725) |
-| `calendar event delete` | rm |  | y | #1184 | f32da4a215d2 | Gemma | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6999201725) |
-| `calendar event get` |  |  | y | #1184 | aa280044d485 | Caspian | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6506359240) [#1201](https://github.com/hadron-memory/hadron-cli/issues/1201) [#2782](https://github.com/hadron-memory/hadron-server/issues/2782) |
-| `calendar event respond` |  |  | y | #1184 | 0da835ac807c | Gemma | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6999201725) |
-| `calendar event update` |  |  | y | #1184 | 39b409be4e98 | Gemma | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6999201725) |
-| `calendar events` |  |  | y | #1184 | 4e7601ccc4f5 | Caspian | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6506359240) [#1201](https://github.com/hadron-memory/hadron-cli/issues/1201) [#2782](https://github.com/hadron-memory/hadron-server/issues/2782) |
-| `calendar freebusy` |  |  | y | #1184 | 9d0c37df71f0 | Caspian | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6506359240) [#1201](https://github.com/hadron-memory/hadron-cli/issues/1201) [#2782](https://github.com/hadron-memory/hadron-server/issues/2782) |
-| `calendar list` | ls |  | y | #1184 | 0a2e6f95e30c | Caspian | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6506359240) [#1201](https://github.com/hadron-memory/hadron-cli/issues/1201) [#2782](https://github.com/hadron-memory/hadron-server/issues/2782) |
-| `drive` |  |  | y | #1184 | bb64061fc8c4 |  | unread |  |
-| `drive create-doc` |  |  | y | #1184 | 9d0d2769b7f9 |  | unread |  |
-| `drive export` |  |  | y | #1184 | c640ede649e3 | Caspian | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6506359240) [#1201](https://github.com/hadron-memory/hadron-cli/issues/1201) [#2782](https://github.com/hadron-memory/hadron-server/issues/2782) |
-| `drive get` |  |  | y | #1184 | 75ab3b01ba69 | Caspian | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6506359240) [#1201](https://github.com/hadron-memory/hadron-cli/issues/1201) [#2782](https://github.com/hadron-memory/hadron-server/issues/2782) |
-| `drive list` | ls |  | y | #1184 | 7967ac73c22a | Caspian | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6506359240) [#1201](https://github.com/hadron-memory/hadron-cli/issues/1201) [#2782](https://github.com/hadron-memory/hadron-server/issues/2782) |
-| `email` |  |  | y | #1184 | 420502fd83c6 |  | unread |  |
-| `email categorize` |  |  | y | #1184 | e8e9fcf94ba6 |  | unread |  |
-| `email connections` |  |  | y | #1184 | b7f16ea3fbde |  | unread |  |
-| `email delete` |  |  | y | #1184 | 69c3cbb51a01 |  | unread |  |
-| `email disconnect` |  |  | y | #1184 | 6766493e05bf |  | unread |  |
-| `email draft` |  |  | n | #1184 | 4cce3388841a |  | unread |  |
-| `email draft save` |  |  | y | #1184 | d722afd88bf0 |  | unread |  |
-| `email draft send` |  |  | y | #1184 | 5ab72df2f1e7 |  | unread |  |
-| `email draft update` |  |  | y | #1184 | 3a20a7ded776 |  | unread |  |
-| `email flag` |  |  | y | #1184 | 0ff51d176ff8 |  | unread |  |
-| `email folders` |  |  | y | #1184 | 7e171ec3334e |  | unread |  |
-| `email mark-read` |  |  | y | #1184 | cf01c0ae78aa |  | unread |  |
-| `email messages` |  |  | y | #1184 | 21bb78d70304 |  | unread |  |
-| `email move` |  |  | y | #1184 | 0906392bdaaa |  | unread |  |
-| `email reply` |  |  | y | #1184 | 91d691519312 |  | unread |  |
-| `email test` |  |  | y | #1184 | 87c02a0cc0c6 |  | unread |  |
-| `ha` |  |  | y | #1184 | 637727c24b91 | Caspian | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6506359240) |
-| `ha create` |  |  | y | #1184 | 8ce072aea5d7 | Gemma | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6999201725) |
-| `ha get` | show |  | y | #1184 | 9f3e5d2e36cf | Caspian | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6506359240) |
-| `ha list` | ls |  | y | #1184 | a172f30d737c | Caspian | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6506359240) |
-| `ha ops` |  |  | y | #1184 | 205ed139fe53 | Caspian | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6506359240) |
-| `ha rm` | delete |  | y | #1184 | f6b5b028e46f | Gemma | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6999201725) |
-| `ha update` |  |  | y | #1184 | 6a9bb8c16324 | Gemma | pass | [reassess](https://github.com/hadron-memory/hadron-cli/issues/1184#issuecomment-6999201725) |
-| `marketplace` |  |  | y | #1184 | dee1719d0cd1 |  | unread |  |
-| `marketplace agents` |  |  | n | #1184 | 95c041094c5d | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2579#issuecomment-7001749241) |
-| `marketplace memories` |  |  | n | #1184 | cdce95c3adaf | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2579#issuecomment-7001749241) |
-| `marketplace orgs` | organizations |  | n | #1184 | 32adc33f8ba0 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/2579#issuecomment-7001749241) |
-| `quota` | quotas |  | y | #1184 | 3c94673772aa |  | unread |  |
-| `quota list` | ls |  | y | #1184 | 9c549c875594 |  | unread |  |
-| `quota set` |  |  | y | #1184 | 8fa9e4ffda6e |  | unread |  |
-| `usage` |  |  | y | #1184 | 033bd21ce828 |  | unread |  |
-| `usage activity` |  |  | y | #1184 | 9475f1bb3706 |  | unread |  |
-| `usage events` |  |  | y | #1184 | fac12dffee9b |  | unread |  |
-| `usage record` |  |  | y | #1184 | 9bd69e2f1672 |  | unread |  |
+| `automation` | automations |  | n | #1184 | 223a29d5cdad |  | unread |  |
+| `automation approval` |  |  | y | #1184 | 005ca88afa1e |  | unread |  |
+| `automation approve` |  |  | y | #1184 | cfcf539d2efb |  | unread |  |
+| `automation decline` |  |  | y | #1184 | 860d1605daae |  | unread |  |
+| `automation list` | ls |  | y | #1184 | 85244d2a3e8c |  | unread |  |
+| `automation preview` |  |  | n | #1184 | ebdabf364f87 |  | unread |  |
+| `automation re-adopt` |  |  | n | #1184 | 6ff3b08e35e5 |  | unread |  |
+| `automation team-snapshot-grant` |  |  | n | #1184 | 2903894e836e |  | unread |  |
+| `automation team-snapshot-grant list` | ls |  | y | #1184 | 12418f622a60 |  | unread |  |
+| `automation team-snapshot-grant revoke` |  |  | y | #1184 | aece8e74fcee |  | unread |  |
+| `automation team-snapshot-grant set` |  |  | y | #1184 | 8620efa88471 |  | unread |  |
+| `billing` |  |  | y | #1184 | 1b298e13ec1a |  | unread |  |
+| `billing adjust` |  |  | y | #1184 | 31a3d6c76ea9 |  | unread |  |
+| `billing balance` |  |  | y | #1184 | 7ed14706d177 |  | unread |  |
+| `billing correct-costs` |  |  | y | #1184 | 744b78e37de0 |  | unread |  |
+| `billing grant` |  |  | y | #1184 | 12e4d3fd324a |  | unread |  |
+| `billing ledger` |  |  | y | #1184 | 188026b284b3 |  | unread |  |
+| `billing limits` |  |  | y | #1184 | 4c76af5dc90c |  | unread |  |
+| `billing limits clear` |  |  | y | #1184 | 5b53fad9fe31 |  | unread |  |
+| `billing limits set` |  |  | y | #1184 | d87a72691318 |  | unread |  |
+| `billing prices` |  |  | y | #1184 | a3bc32bc823f |  | unread |  |
+| `billing prices get` |  |  | y | #1184 | 94ab64f977ce |  | unread |  |
+| `billing prices set` |  |  | y | #1184 | f714cda0aa8c |  | unread |  |
+| `billing spend` |  |  | y | #1184 | 2319b71b3999 |  | unread |  |
+| `calendar` |  |  | y | #1184 | 2bf35711bb95 |  | unread |  |
+| `calendar event` |  |  | n | #1184 | 55941c77d887 |  | unread |  |
+| `calendar event create` |  |  | y | #1184 | 3db90e8a7177 |  | unread |  |
+| `calendar event delete` | rm |  | y | #1184 | 38b35b5f5756 |  | unread |  |
+| `calendar event get` |  |  | y | #1184 | 53869c5991ef |  | unread |  |
+| `calendar event respond` |  |  | y | #1184 | bf056494ce70 |  | unread |  |
+| `calendar event update` |  |  | y | #1184 | a748a9455bd8 |  | unread |  |
+| `calendar events` |  |  | y | #1184 | decdf1f7f475 |  | unread |  |
+| `calendar freebusy` |  |  | y | #1184 | 606aa8b9a214 |  | unread |  |
+| `calendar list` | ls |  | y | #1184 | f2197ac53601 |  | unread |  |
+| `drive` |  |  | y | #1184 | 817a702a9f97 |  | unread |  |
+| `drive create-doc` |  |  | y | #1184 | cd2066533829 |  | unread |  |
+| `drive export` |  |  | y | #1184 | 169ce978442a |  | unread |  |
+| `drive get` |  |  | y | #1184 | b9a41ffef650 |  | unread |  |
+| `drive list` | ls |  | y | #1184 | 97c741fa5684 |  | unread |  |
+| `email` |  |  | y | #1184 | 65076dd6a524 |  | unread |  |
+| `email categorize` |  |  | y | #1184 | bc65c367c453 |  | unread |  |
+| `email connections` |  |  | y | #1184 | b2670e065445 |  | unread |  |
+| `email delete` |  |  | y | #1184 | f2ccff0c4cb3 |  | unread |  |
+| `email disconnect` |  |  | y | #1184 | 2b919e3091f5 |  | unread |  |
+| `email draft` |  |  | n | #1184 | 7315190e03bc |  | unread |  |
+| `email draft save` |  |  | y | #1184 | 60a32b30f448 |  | unread |  |
+| `email draft send` |  |  | y | #1184 | a4b49cc29e9a |  | unread |  |
+| `email draft update` |  |  | y | #1184 | 01eb007e6122 |  | unread |  |
+| `email flag` |  |  | y | #1184 | d46fe78f494f |  | unread |  |
+| `email folders` |  |  | y | #1184 | 65d2af192287 |  | unread |  |
+| `email mark-read` |  |  | y | #1184 | 669f4faee406 |  | unread |  |
+| `email messages` |  |  | y | #1184 | 2e1cd1b6619a |  | unread |  |
+| `email move` |  |  | y | #1184 | e635cdd71d7d |  | unread |  |
+| `email reply` |  |  | y | #1184 | 21583df7b8c4 |  | unread |  |
+| `email test` |  |  | y | #1184 | 7d493267c791 |  | unread |  |
+| `ha` |  |  | y | #1184 | 774ef7c2c192 |  | unread |  |
+| `ha create` |  |  | y | #1184 | 448f755eef15 |  | unread |  |
+| `ha get` | show |  | y | #1184 | 52eabadcda53 |  | unread |  |
+| `ha list` | ls |  | y | #1184 | 65cff9f948ee |  | unread |  |
+| `ha ops` |  |  | y | #1184 | 7a432f744d9d |  | unread |  |
+| `ha rm` | delete |  | y | #1184 | 41c920747555 |  | unread |  |
+| `ha update` |  |  | y | #1184 | b112e88e5c94 |  | unread |  |
+| `marketplace` |  |  | y | #1184 | ef7ac86bb350 |  | unread |  |
+| `marketplace agents` |  |  | n | #1184 | 31cd428883f6 |  | unread |  |
+| `marketplace memories` |  |  | n | #1184 | 43ae14ae774b |  | unread |  |
+| `marketplace orgs` | organizations |  | n | #1184 | 20516b8b0c3b |  | unread |  |
+| `quota` | quotas |  | y | #1184 | a5a3b7d3b1d9 |  | unread |  |
+| `quota list` | ls |  | y | #1184 | c8e15506fb5c |  | unread |  |
+| `quota set` |  |  | y | #1184 | 2a70e63bf588 |  | unread |  |
+| `usage` |  |  | y | #1184 | b6593b62c1e3 |  | unread |  |
+| `usage activity` |  |  | y | #1184 | 793f79980534 |  | unread |  |
+| `usage events` |  |  | y | #1184 | 1e00ce15e4d5 |  | unread |  |
+| `usage record` |  |  | y | #1184 | 26bc77d000f1 |  | unread |  |
 <!-- group:1184 end -->
 
 ## Group: host and chat integration commands (#1396)
@@ -908,24 +914,24 @@ section between the markers.
 <!-- group:1396 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `orca` |  |  | n | #1396 | 4ae3a4d4e69d |  | unread |  |
-| `orca host` |  |  | n | #1396 | a01aeb44299a |  | unread |  |
-| `orca host plan` |  |  | n | #1396 | b8860649de6e |  | unread |  |
-| `orca terminal` |  |  | n | #1396 | 9f86af7457ec |  | unread |  |
-| `orca terminal context` |  |  | y | #1396 | e72e795b9e2a |  | unread |  |
-| `orca terminal context reset` |  |  | y | #1396 | de46de24c1f5 |  | unread |  |
-| `orca terminal input` |  |  | y | #1396 | c060211a4dc7 |  | unread |  |
-| `orca terminal last-turn` |  |  | y | #1396 | 2d8c6fac1527 |  | unread |  |
-| `orca terminal model-family` |  |  | y | #1396 | 548f7ded2969 |  | unread |  |
-| `orca terminal status` |  |  | y | #1396 | 0f642033bb1f |  | unread |  |
-| `slack` |  |  | y | #1396 | 94dfc623e24a | Cooper | pass | [reassessment](https://github.com/hadron-memory/hadron-cli/issues/1399#issuecomment-7056901601) |
-| `slack connect` |  |  | y | #1396 | d34fc5727c29 |  | unread |  |
-| `slack disconnect` |  |  | y | #1396 | 2b73ca13facf |  | unread |  |
-| `slack get` |  |  | y | #1396 | 6cbed327b817 | Cooper | pass | [assessment](https://github.com/hadron-memory/hadron-cli/issues/1396#issuecomment-6540945338) |
-| `slack status` |  |  | y | #1396 | d250640ca690 | Cooper | pass | [assessment](https://github.com/hadron-memory/hadron-cli/issues/1396#issuecomment-6540945338) |
-| `telegram` |  |  | y | #1396 | 493b40d40cea |  | unread |  |
-| `telegram connect` |  |  | y | #1396 | 47dd294dd923 |  | unread |  |
-| `telegram disconnect` |  |  | y | #1396 | 792c7372abb4 |  | unread |  |
-| `telegram get` |  |  | y | #1396 | 171a72c09902 |  | unread |  |
-| `telegram status` |  |  | y | #1396 | 7ca7dc880ed3 |  | unread |  |
+| `orca` |  |  | n | #1396 | aa3e35273701 |  | unread |  |
+| `orca host` |  |  | n | #1396 | 17f19e397575 |  | unread |  |
+| `orca host plan` |  |  | n | #1396 | 440edc87bc06 |  | unread |  |
+| `orca terminal` |  |  | n | #1396 | 50f2a8cc1d7b |  | unread |  |
+| `orca terminal context` |  |  | y | #1396 | c45d7ede47dd |  | unread |  |
+| `orca terminal context reset` |  |  | y | #1396 | f71986ca561c |  | unread |  |
+| `orca terminal input` |  |  | y | #1396 | 0ac68be69078 |  | unread |  |
+| `orca terminal last-turn` |  |  | y | #1396 | eaac3cc8fa88 |  | unread |  |
+| `orca terminal model-family` |  |  | y | #1396 | 0a116249ab65 |  | unread |  |
+| `orca terminal status` |  |  | y | #1396 | 22ab76b4871c |  | unread |  |
+| `slack` |  |  | y | #1396 | dfa20d6f5bdb |  | unread |  |
+| `slack connect` |  |  | y | #1396 | 5456e43d23d1 |  | unread |  |
+| `slack disconnect` |  |  | y | #1396 | a35d58b4d70a |  | unread |  |
+| `slack get` |  |  | y | #1396 | 19d7178232f0 |  | unread |  |
+| `slack status` |  |  | y | #1396 | fd0dad5fd6df |  | unread |  |
+| `telegram` |  |  | y | #1396 | be32d9fa30ff |  | unread |  |
+| `telegram connect` |  |  | y | #1396 | 4a1d57c14b82 |  | unread |  |
+| `telegram disconnect` |  |  | y | #1396 | b31ddc0fee7a |  | unread |  |
+| `telegram get` |  |  | y | #1396 | 393129de618d |  | unread |  |
+| `telegram status` |  |  | y | #1396 | e20d228c9bd9 |  | unread |  |
 <!-- group:1396 end -->

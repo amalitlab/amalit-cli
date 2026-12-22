@@ -95,7 +95,9 @@ type Factory struct {
 	// Persistent flag values, bound by the root command.
 	JSON       bool
 	ServerFlag string
-	AppFlag    string
+	// ContextFlag is the --context flag: the named context for this invocation.
+	ContextFlag string
+	AppFlag     string
 
 	// Overridable for tests.
 	ConfigFn     func() (*config.Config, error)
@@ -127,11 +129,28 @@ func NewFactory() *Factory {
 }
 
 func (f *Factory) Config() (*config.Config, error) {
+	cfg, err := f.ConfigLenient()
+	if err != nil {
+		return nil, err
+	}
+	// A selected context that does not exist is refused here, never replaced by
+	// the top-level settings: that would send the command to another server.
+	if err := cfg.ContextErr(); err != nil {
+		return nil, err
+	}
+	return cfg, nil
+}
+
+// ConfigLenient is Config without the unknown-context refusal, for the
+// `amalit context` commands that repair it.
+func (f *Factory) ConfigLenient() (*config.Config, error) {
 	if f.cfg == nil {
 		cfg, err := f.ConfigFn()
 		if err != nil {
 			return nil, err
 		}
+		// An unknown name is remembered on cfg and reported by Config().
+		_ = cfg.UseContext(f.ContextFlag)
 		f.cfg = cfg
 	}
 	return f.cfg, nil
