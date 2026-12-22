@@ -671,7 +671,7 @@ section between the markers.
 | `team task find-untracked` |  |  | y | #1054 | bbcc805babdd |  | unread |  |
 | `team task finding-dispositions` |  |  | y | #1054 | 823d6f6ac937 |  | unread |  |
 | `team task findings` |  |  | y | #1054 | b02f00a436b2 | Celine | pass | [round 2](https://github.com/hadron-memory/hadron-cli/issues/1054#issuecomment-7007106334) |
-| `team task finish` |  |  | y | #1054 | 43f4113f593f |  | unread |  |
+| `team task finish` |  |  | y | #1054 | ddf57e614425 |  | unread |  |
 | `team task get` |  |  | y | #1054 | 3bcf77982d01 |  | unread |  |
 | `team task hand-back` |  |  | y | #1054 | 36c42d1a3c72 |  | unread |  |
 | `team task link-defect` |  |  | y | #1054 | 7d518e13ecb3 |  | unread |  |
