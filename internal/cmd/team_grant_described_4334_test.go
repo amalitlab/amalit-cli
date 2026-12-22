@@ -207,16 +207,21 @@ func TestOrdinaryGrantHasNoNoteOnAnyView4334(t *testing.T) {
 func TestGrantHelpSaysWhatItDoesWithDescribedWords4334(t *testing.T) {
 	const whole = "act.described words are printed whole and followed by a note"
 	const table = "A table may cut act.described words and is followed by one note"
+	// Where to read the whole words differs: 'get' is the worker-bound view of the worker's own
+	// grants, so it is named on 'list' only; an App's grants are printed whole by create, revoke and
+	// withdraw (amalit-cli#4341).
+	const viaGet = "'get' prints them whole"
+	const viaManagerVerbs = "'create', 'revoke' and 'withdraw' print a grant whole"
 	for _, tc := range []struct {
 		argv []string
-		want string
-		not  string
+		want []string
+		not  []string
 	}{
-		{[]string{"team", "grant", "get", "--help"}, whole, table},
-		{[]string{"team", "grant", "revoke", "--help"}, whole, table},
-		{[]string{"team", "grant", "withdraw", "--help"}, whole, table},
-		{[]string{"team", "grant", "list", "--help"}, table, whole},
-		{[]string{"team", "grant", "app-list", "--help"}, table, whole},
+		{[]string{"team", "grant", "get", "--help"}, []string{whole}, []string{table}},
+		{[]string{"team", "grant", "revoke", "--help"}, []string{whole}, []string{table}},
+		{[]string{"team", "grant", "withdraw", "--help"}, []string{whole}, []string{table}},
+		{[]string{"team", "grant", "list", "--help"}, []string{table, viaGet}, []string{whole, viaManagerVerbs}},
+		{[]string{"team", "grant", "app-list", "--help"}, []string{table, viaManagerVerbs}, []string{whole, viaGet}},
 	} {
 		t.Run(strings.Join(tc.argv[:len(tc.argv)-1], " "), func(t *testing.T) {
 			f, out := testFactory(t)
@@ -226,11 +231,15 @@ func TestGrantHelpSaysWhatItDoesWithDescribedWords4334(t *testing.T) {
 				t.Fatal(err)
 			}
 			help := strings.Join(strings.Fields(out.String()), " ")
-			if !strings.Contains(help, tc.want) {
-				t.Errorf("help lacks %q:\n%s", tc.want, out.String())
+			for _, w := range tc.want {
+				if !strings.Contains(help, w) {
+					t.Errorf("help lacks %q:\n%s", w, out.String())
+				}
 			}
-			if strings.Contains(help, tc.not) {
-				t.Errorf("help says %q, which is wrong for this command", tc.not)
+			for _, n := range tc.not {
+				if strings.Contains(help, n) {
+					t.Errorf("help says %q, which is wrong for this command", n)
+				}
 			}
 		})
 	}
