@@ -19,6 +19,8 @@ import (
 type deliveryCall struct {
 	op, auth, session string
 	vars              map[string]json.RawMessage
+	// query is the GraphQL document as the client sent it, so a test can see which fields a request selected (cli#4259).
+	query string
 }
 
 // deliveryFakeKey is the host key the client under test sends.
@@ -46,11 +48,12 @@ func deliveryHandler(t deliveryReporter, mu *sync.Mutex, calls *[]deliveryCall, 
 		}
 		var body struct {
 			OperationName string                     `json:"operationName"`
+			Query         string                     `json:"query"`
 			Variables     map[string]json.RawMessage `json:"variables"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		mu.Lock()
-		*calls = append(*calls, deliveryCall{body.OperationName, r.Header.Get("Authorization"), r.Header.Get(api.SessionHeader), body.Variables})
+		*calls = append(*calls, deliveryCall{body.OperationName, r.Header.Get("Authorization"), r.Header.Get(api.SessionHeader), body.Variables, body.Query})
 		q := bodies[body.OperationName]
 		resp := `{"errors":[{"message":"unexpected"}]}`
 		if len(q) > 0 {
