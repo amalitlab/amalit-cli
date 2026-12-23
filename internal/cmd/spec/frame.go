@@ -22,6 +22,12 @@ var frameHeading = regexp.MustCompile(`(?m)^## (.+?)\r?$`)
 var frameLink = regexp.MustCompile(`\[\[([^\[\]\n|]+?)(?:\|([^\[\]\n]*))?\]\]`)
 var frameSuffix = regexp.MustCompile(` \[[a-z0-9:]+\]$`)
 var frameType = regexp.MustCompile(`^[a-z]+$`)
+var frameSpecCap = regexp.MustCompile(`(?m)^<div class="spec-core"[^\n]*</div>\r?$`)
+var frameDivider = regexp.MustCompile(`(?m)^---\s*$`)
+var frameStatus = regexp.MustCompile(`(?m)^- \*\*Status:\*\* .+`)
+var frameBuilt = regexp.MustCompile(`(?m)^- \*\*Built:\*\* .+`)
+var framePortalURL = regexp.MustCompile(`\]\((https?://[^)\s]*/(?:ama|hrn):node:[^)\s]+)\)`)
+var frameCorTarget = regexp.MustCompile(`^cor(?::[0-9a-z]+)*$`)
 
 type frameTemplate struct {
 	kind                                string
@@ -78,14 +84,14 @@ func parseFrameTemplate(source string) (frameTemplate, error) {
 			out.required = append(out.required, s)
 		}
 	}
-	caps := regexp.MustCompile(`(?m)^<div class="spec-core"[^\n]*</div>\r?$`).FindAllStringIndex(code, -1)
+	caps := frameSpecCap.FindAllStringIndex(code, -1)
 	if len(caps) != 2 {
 		return out, fmt.Errorf("template needs two defining-block caps")
 	}
 	out.top = code[caps[0][0]:caps[0][1]]
 	out.bottom = code[caps[1][0]:caps[1][1]]
 	out.defining = frameSections(code[caps[0][1]:caps[1][0]])
-	divider := regexp.MustCompile(`(?m)^---\s*$`).FindAllStringIndex(code, -1)
+	divider := frameDivider.FindAllStringIndex(code, -1)
 	if len(divider) != 1 {
 		return out, fmt.Errorf("template needs one horizontal rule")
 	}
@@ -129,10 +135,10 @@ func lintFrame(n specNode, t frameTemplate) []lintFindingDTO {
 	if h == nil || h[1] != t.kind {
 		add("frame-heading", "H1 must be '# "+t.kind+" Spec: <title>'")
 	}
-	if !regexp.MustCompile(`(?m)^- \*\*Status:\*\* .+`).MatchString(body) {
+	if !frameStatus.MatchString(body) {
 		add("frame-status", "missing '- **Status:**' line")
 	}
-	built := regexp.MustCompile(`(?m)^- \*\*Built:\*\* .+`).MatchString(body)
+	built := frameBuilt.MatchString(body)
 	if built != t.built {
 		add("frame-built", fmt.Sprintf("Built-line presence must match the %s template", t.kind))
 	}
@@ -171,7 +177,7 @@ func lintFrame(n specNode, t frameTemplate) []lintFindingDTO {
 			add("frame-caps", "caps must enclose exactly the defining sections from the template")
 		}
 	}
-	dividers := regexp.MustCompile(`(?m)^---\s*$`).FindAllStringIndex(body, -1)
+	dividers := frameDivider.FindAllStringIndex(body, -1)
 	if len(dividers) != 1 {
 		add("frame-divider", "expected exactly one horizontal rule")
 	} else {
@@ -240,7 +246,7 @@ func lintFrames(cmd *cobra.Command, client graphql.Client, mem string, nodes []s
 				fs = append(fs, lintFrame(n, t)...)
 			}
 		}
-		for _, u := range regexp.MustCompile(`\]\((https?://[^)\s]*/(?:ama|hrn):node:[^)\s]+)\)`).FindAllStringSubmatch(derefStr(n.Content)+"\n"+derefStr(n.Abstract), -1) {
+		for _, u := range framePortalURL.FindAllStringSubmatch(derefStr(n.Content)+"\n"+derefStr(n.Abstract), -1) {
 			fs = append(fs, lintFindingDTO{Citation: n.Loc, Rule: "frame-link", Severity: sevError, Message: "host-specific portal URL; use a corpus wikilink: " + u[1]})
 		}
 		// Match speccheck's corpus links, including bare labels and qualified refs.
@@ -250,7 +256,7 @@ func lintFrames(cmd *cobra.Command, client graphql.Client, mem string, nodes []s
 			if prefix != "" && strings.HasPrefix(target, prefix) {
 				target = strings.TrimPrefix(target, prefix)
 			}
-			if !regexp.MustCompile(`^cor(?::[0-9a-z]+)*$`).MatchString(target) {
+			if !frameCorTarget.MatchString(target) {
 				continue
 			}
 			dest, ok := byLoc[target]
