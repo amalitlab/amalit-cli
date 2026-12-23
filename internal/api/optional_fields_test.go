@@ -3,16 +3,24 @@ package api
 import (
 	"context"
 	"errors"
-	"regexp"
+	goast "go/ast"
+	goparser "go/parser"
+	"go/token"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/Khan/genqlient/graphql"
+	"github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
-
-	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/vektah/gqlparser/v2/parser"
+	"github.com/vektah/gqlparser/v2/validator"
 )
 
 // cli#4220 F1 (cli#3944): the gates that make resending a request safe, each pinned to the number of requests it sends.
@@ -174,39 +182,224 @@ func TestWithoutField4220(t *testing.T) {
 	}
 }
 
-// withoutField cuts every selection of a NAME, with no knowledge of its type, so it is safe only for a document that
-// selects each dropped name once. Every document a command wraps is listed here with the names it drops; a document that
-// selects one twice (an alarm reason that also names eventType, say) fails here before it strips one silently
-// (cli#4220).
-func TestWrappedDocumentsSelectEachDroppedNameOnce4220(t *testing.T) {
-	ticker := []string{"eventReasons", "eventTag", "eventAssigneeRole"}
+// withoutField cuts every selection of a NAME, with no knowledge of its type, so it is safe only for a document in which
+// every selection of a dropped name is one the call lists as Type.field: a document that also selects the name on another
+// type (an alarm reason that also names eventType, say) would be stripped there silently (cli#4220). Neither side is
+// hand-kept (cli#4259): the Type.field entries of each wrapper come from its DropUnknownFields call in the command
+// packages, and its wrapped documents are the generated operations that select one of them, found by walking each
+// document against the schema snapshot. A new wrapped operation, or a new dropped name, is therefore checked without
+// anyone remembering to list it.
+func TestWrappedDocumentsSelectOnlyTheListedTypesOfADroppedName4220(t *testing.T) {
+	calls := dropCallsInSource4259(t)
+	if len(calls) == 0 {
+		t.Fatal("found no DropUnknownFields call: the derivation reads nothing")
+	}
+	schema := snapshotSchema4259(t)
+	ops := generatedOperations(t)
+	for _, call := range calls {
+		wrapped := 0
+		for op, query := range ops {
+			listed, others, err := droppedSelections(schema, query, call.entries)
+			if err != nil {
+				t.Fatalf("%s: %v", op, err)
+			}
+			if len(listed) == 0 {
+				continue
+			}
+			wrapped++
+			for _, other := range others {
+				t.Errorf("%s (wrapped by %s) also selects %s, which withoutField would strip with the listed selections of that name", op, call.at, other)
+			}
+		}
+		if wrapped == 0 {
+			t.Errorf("%s: no generated operation selects any of %v: the call wraps nothing", call.at, call.entries)
+		}
+	}
+}
+
+// The check sees the hazard it exists for, and not a selection it should leave alone: on synthetic documents, so it cannot
+// go quiet (cli#4259).
+func TestDroppedSelectionCheckSeesAnUnlistedSelection4259(t *testing.T) {
+	schema, gerr := gqlparser.LoadSchema(&ast.Source{Name: "synthetic", Input: `
+type Query { reason: Reason  other: Other }
+type Reason { eventType: String  name: String }
+type Other { eventType: String  name: String }
+`})
+	if gerr != nil {
+		t.Fatal(gerr)
+	}
+	entries := []string{"Reason.eventType"}
 	cases := []struct {
-		op    string
-		query string
-		names []string
+		name, doc string
+		listed    int
+		others    int
 	}{
-		{"DueWakes", gen.DueWakes_Operation, []string{"eventType"}},
-		{"TeamDueWakes", gen.TeamDueWakes_Operation, []string{"eventType"}},
-		{"TeamDueWakesInstructed", gen.TeamDueWakesInstructed_Operation, []string{"eventType"}},
-		{"TeamDueWakesPreview", gen.TeamDueWakesPreview_Operation, []string{"eventType"}},
-		{"TeamDueWakesPreviewInstructed", gen.TeamDueWakesPreviewInstructed_Operation, []string{"eventType"}},
-		{"WorkerWakeSettings", gen.WorkerWakeSettings_Operation, []string{"optOuts"}},
-		{"SetWorkerWakeSettings", gen.SetWorkerWakeSettings_Operation, []string{"optOuts"}},
-		{"SetWorkerWakeSettingsInstructed", gen.SetWorkerWakeSettingsInstructed_Operation, []string{"optOuts"}},
-		{"ListTickers", gen.ListTickers_Operation, ticker},
-		{"GetTicker", gen.GetTicker_Operation, ticker},
-		{"ListTickersPage", gen.ListTickersPage_Operation, ticker},
-		{"CreateTicker", gen.CreateTicker_Operation, ticker},
-		{"UpdateTicker", gen.UpdateTicker_Operation, ticker},
-		{"UpdateTickerInstructed", gen.UpdateTickerInstructed_Operation, ticker},
-		{"ApplyAgentTickerTemplates", gen.ApplyAgentTickerTemplates_Operation, ticker},
-		{"ApplyAgentTickerTemplatesInstructed", gen.ApplyAgentTickerTemplatesInstructed_Operation, ticker},
+		{"the listed type only", `query { reason { eventType name } }`, 1, 0},
+		{"the listed type and another with the same name", `query { reason { eventType } other { eventType } }`, 1, 1},
+		{"another type only: not a wrapped document", `query { other { eventType } }`, 0, 1},
+		{"a fragment on the other type", `query { reason { eventType } other { ...O } } fragment O on Other { eventType }`, 1, 1},
+		{"no dropped name", `query { reason { name } }`, 0, 0},
 	}
 	for _, c := range cases {
-		for _, name := range c.names {
-			if n := len(regexp.MustCompile(`\b`+name+`\b`).FindAllStringIndex(c.query, -1)); n != 1 {
-				t.Errorf("%s selects %s %d times, want once", c.op, name, n)
+		t.Run(c.name, func(t *testing.T) {
+			listed, others, err := droppedSelections(schema, c.doc, entries)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(listed) != c.listed || len(others) != c.others {
+				t.Errorf("listed %v, others %v; want %d and %d", listed, others, c.listed, c.others)
+			}
+		})
+	}
+}
+
+func snapshotSchema4259(t *testing.T) *ast.Schema {
+	t.Helper()
+	sdl, err := os.ReadFile(filepath.Join("..", "..", "schema", "schema.graphql"))
+	if err != nil {
+		t.Fatalf("read schema snapshot: %v", err)
+	}
+	schema, gerr := gqlparser.LoadSchema(&ast.Source{Name: "schema.graphql", Input: string(sdl)})
+	if gerr != nil {
+		t.Fatalf("parse schema snapshot: %v", gerr)
+	}
+	return schema
+}
+
+// droppedSelections walks a document against the schema and returns the selections of the call's Type.field entries
+// (listed), and the selections of a dropped NAME on a type the call does not list (others), as "Type.field".
+func droppedSelections(schema *ast.Schema, query string, entries []string) (listed, others []string, err error) {
+	names := map[string]bool{}
+	for _, e := range entries {
+		_, name, _ := strings.Cut(e, ".")
+		names[name] = true
+	}
+	doc, perr := parser.ParseQuery(&ast.Source{Name: "doc", Input: query})
+	if perr != nil {
+		return nil, nil, perr
+	}
+	if errs := validator.Validate(schema, doc); len(errs) > 0 {
+		return nil, nil, errs
+	}
+	var visit func(set ast.SelectionSet)
+	visit = func(set ast.SelectionSet) {
+		for _, sel := range set {
+			switch s := sel.(type) {
+			case *ast.Field:
+				if names[s.Name] && s.ObjectDefinition != nil {
+					entry := s.ObjectDefinition.Name + "." + s.Name
+					if slices.Contains(entries, entry) {
+						listed = append(listed, entry)
+					} else {
+						others = append(others, entry)
+					}
+				}
+				visit(s.SelectionSet)
+			case *ast.InlineFragment:
+				visit(s.SelectionSet)
 			}
 		}
 	}
+	for _, op := range doc.Operations {
+		visit(op.SelectionSet)
+	}
+	for _, frag := range doc.Fragments {
+		visit(frag.SelectionSet)
+	}
+	return listed, others, nil
+}
+
+// dropCall is one DropUnknownFields call in the source: where it is, and the Type.field entries it drops.
+type dropCall struct {
+	at      string
+	entries []string
+}
+
+// dropCallsInSource4259 reads every non-test Go file under internal/ and returns each DropUnknownFields call.
+func dropCallsInSource4259(t *testing.T) []dropCall {
+	t.Helper()
+	var out []dropCall
+	fset := token.NewFileSet()
+	err := filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") || strings.Contains(path, string(filepath.Separator)+"gen"+string(filepath.Separator)) {
+			return nil
+		}
+		f, err := goparser.ParseFile(fset, path, nil, 0)
+		if err != nil {
+			return err
+		}
+		goast.Inspect(f, func(n goast.Node) bool {
+			call, ok := n.(*goast.CallExpr)
+			if !ok {
+				return true
+			}
+			fn := ""
+			switch f := call.Fun.(type) {
+			case *goast.SelectorExpr:
+				fn = f.Sel.Name
+			case *goast.Ident:
+				fn = f.Name
+			}
+			if fn != "DropUnknownFields" {
+				return true
+			}
+			dc := dropCall{at: fset.Position(call.Pos()).String()}
+			for _, arg := range call.Args[1:] {
+				lit, ok := arg.(*goast.BasicLit)
+				if !ok || lit.Kind != token.STRING {
+					t.Errorf("%s: a DropUnknownFields name that is not a string literal cannot be derived", fset.Position(arg.Pos()))
+					continue
+				}
+				v, _ := strconv.Unquote(lit.Value)
+				if _, _, ok := strings.Cut(v, "."); !ok {
+					t.Errorf("%s: %q is not Type.field", fset.Position(arg.Pos()), v)
+					continue
+				}
+				dc.entries = append(dc.entries, v)
+			}
+			out = append(out, dc)
+			return true
+		})
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+// generatedOperations returns every "<Name>_Operation" document of the generated client, by operation name.
+func generatedOperations(t *testing.T) map[string]string {
+	t.Helper()
+	fset := token.NewFileSet()
+	f, err := goparser.ParseFile(fset, filepath.Join("gen", "generated.go"), nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]string{}
+	for _, decl := range f.Decls {
+		gd, ok := decl.(*goast.GenDecl)
+		if !ok || gd.Tok != token.CONST {
+			continue
+		}
+		for _, spec := range gd.Specs {
+			vs := spec.(*goast.ValueSpec)
+			for i, id := range vs.Names {
+				if !strings.HasSuffix(id.Name, "_Operation") || i >= len(vs.Values) {
+					continue
+				}
+				if lit, ok := vs.Values[i].(*goast.BasicLit); ok && lit.Kind == token.STRING {
+					v, _ := strconv.Unquote(lit.Value)
+					out[strings.TrimSuffix(id.Name, "_Operation")] = v
+				}
+			}
+		}
+	}
+	if len(out) < 100 {
+		t.Fatalf("read only %d generated operations: the derivation reads too little", len(out))
+	}
+	return out
 }

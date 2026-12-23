@@ -12,7 +12,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#4220 F9 and the older-server tests of the #4208 LOCAL seat: every command that selects a field a server may not
+// cli#4220 F9 and #4208, the older-server tests: every command that selects a field a server may not
 // have keeps working against one that does not. The fake is an older server: it refuses, at validation, a document that
 // selects one of the newer fields (a pathless GRAPHQL_VALIDATION_FAILED), and answers a document without them. The
 // command must send exactly one rejected request and one resend, and the resend must not select the field.

@@ -13,7 +13,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 )
 
-// cli#4220 (BLIND delta P2): the Subscriptions read wraps its ListTickers document so a server without the ticker event
+// cli#4220: the Subscriptions read wraps its ListTickers document so a server without the ticker event
 // fields still answers it. An older server rejects the document at validation; the read must send one rejected request
 // and one resend without the fields, and still return the subscriptions.
 func TestSubscriptionsAgainstAnOlderServer4220(t *testing.T) {
