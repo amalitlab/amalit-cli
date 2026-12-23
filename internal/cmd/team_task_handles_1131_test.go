@@ -176,7 +176,7 @@ func TestTeamTaskWithoutHandleIsUnchanged1131(t *testing.T) {
 // qualified: the CLI neither parses nor composes a handle. The one exception (cli#3037): `task get`, a read,
 // qualifies a bare handle from the worktree binding, which these tests bind.
 func TestTeamTaskReferencesPassThroughByteForByte1131(t *testing.T) {
-	for _, ref := range []string{"AT3.405", "at3.405", "hrn:agenttask:acme.com:eng-team:AT3.405"} {
+	for _, ref := range []string{"AT3.405", "at3.405", "hrn:agenttask:acme.com:eng-team:AT3.405", "ama:agenttask:acme.com:eng-team:AT3.405"} {
 		for _, tc := range []struct {
 			op   string
 			argv []string

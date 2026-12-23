@@ -261,6 +261,11 @@ func TestSessionListSortKeepsServerOrderAfterRestart4126(t *testing.T) {
 	if got := strings.Join(run(older+","+newer, "--sort", "startedAt:asc"), ","); got != "s-a,s-b" {
 		t.Errorf("--sort startedAt:asc: %s, want the server's order s-a,s-b", got)
 	}
+	// Descending, the server's order is newest first, which the no-sort recovery would also give; the row pins that
+	// --sort startedAt:desc keeps the served order (it cannot tell the two apart, the asc row above does).
+	if got := strings.Join(run(newer+","+older, "--sort", "startedAt:desc"), ","); got != "s-b,s-a" {
+		t.Errorf("--sort startedAt:desc: %s, want the server's order s-b,s-a", got)
+	}
 	if got := strings.Join(run(newer+","+older), ","); got != "s-b,s-a" {
 		t.Errorf("no --sort keeps the newest-first recovery: %s", got)
 	}

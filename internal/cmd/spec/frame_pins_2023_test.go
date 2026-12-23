@@ -195,7 +195,7 @@ func TestFrameBasicsExactlyOnceAcrossMemoryKinds2023(t *testing.T) {
 	source, _, node := frameFixture2018(t)
 	node.Name = "Incorrect name"
 	node.Tags = []string{"spec"}
-	for _, mem := range []string{"hrn:mem:us.amalit.ai:specs", "hrn:mem:example.test:custom"} {
+	for _, mem := range []string{"hrn:mem:us.amalit.ai:specs", "ama:mem:us.amalit.ai:specs", "hrn:mem:example.test:custom", "ama:mem:example.test:custom"} {
 		t.Run(mem, func(t *testing.T) {
 			reads := 0
 			client := corpusReadClient(func(req *graphql.Request, resp *graphql.Response) error {

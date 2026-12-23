@@ -97,7 +97,7 @@ func memberVar(t *testing.T, raw json.RawMessage, key string) any {
 
 // Test 1: every userRef form reaches the server byte-identical.
 func TestAppMemberUserRefPassesThroughUnchanged(t *testing.T) {
-	for _, ref := range []string{"usr1", "Ada", "hrn:user:ada", " ada "} {
+	for _, ref := range []string{"usr1", "Ada", "hrn:user:ada", "ama:user:ada", " ada "} {
 		srv, _, vars := countingGraphQL(t, map[string]string{"EnsureAppMember": ensureMemberResp, "RemoveAppMember": removeMemberResp})
 		for _, verb := range []string{"add", "remove"} {
 			f, _ := testFactory(t)

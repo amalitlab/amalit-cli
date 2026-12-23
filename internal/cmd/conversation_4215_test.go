@@ -4,8 +4,6 @@ package cmd
 import (
 	"strings"
 	"testing"
-
-	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // BLIND F6 on #4204: the gaps around the mark's two reads.
@@ -20,7 +18,7 @@ func TestConversationHistoryMarkReadGaps4215(t *testing.T) {
 		"Me refused":         {map[string]string{"Me": forbidden, "ConversationMarkApp": mark4176AppName}, "sent by Intake Bot for someone"},
 		"only control name":  {map[string]string{"Me": mark4176MeResp(), "ConversationMarkApp": `{"data":{"app":{"name":"\u0007\u202e\u200b"}}}`}, "sent by an App for you"},
 		"whitespace name":    {map[string]string{"Me": mark4176MeResp(), "ConversationMarkApp": `{"data":{"app":{"name":"  \t "}}}`}, "sent by an App for you"},
-		"control name sanit": {map[string]string{"Me": mark4176MeResp(), "ConversationMarkApp": `{"data":{"app":{"name":"In\u202etake\u0007 Bot"}}}`}, "sent by " + output.SafeCell("In\u202etake\u0007 Bot") + " for you"},
+		"control name sanit": {map[string]string{"Me": mark4176MeResp(), "ConversationMarkApp": `{"data":{"app":{"name":"In\u202etake\u0007 Bot"}}}`}, "sent by In take  Bot for you"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -79,6 +77,7 @@ func TestConversationHistoryOtherValidationErrorIsNotTheFallback4215(t *testing.
 // (cli#4306; cor:cht:050:01 is silent, so this pins the CLI's answer only).
 func TestConversationHistoryEmptyWindowIsNotAnError4215(t *testing.T) {
 	refusal := `{"errors":[{"message":"Cannot query field \"sentByApp\" on type \"ChatMessage\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+	// A null window renders as an empty one: the CLI's answer, not the server contract's (cor:cht:050:01 is silent).
 	empty := map[string]string{"empty": `{"data":{"chatHistory":[]}}`, "null": `{"data":{"chatHistory":null}}`}
 	for name, body := range empty {
 		for path, resp := range map[string]map[string]string{

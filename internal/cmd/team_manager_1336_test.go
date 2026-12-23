@@ -228,7 +228,7 @@ func TestMcpC3ChangeAgentTTYYes(t *testing.T) {
 }
 
 func TestMcpC3AgentInputShapeNotResolution(t *testing.T) {
-	for _, agent := range []string{"cagent0000000000000000000", "urn:agent:acme.com:qa", "hrn:agent:unknown.example:missing"} {
+	for _, agent := range []string{"cagent0000000000000000000", "urn:agent:acme.com:qa", "hrn:agent:unknown.example:missing", "ama:agent:unknown.example:missing"} {
 		responses := managerResponses1336()
 		responses["ChangeWorkerAgent"] = gqlErrorJSON("WORKER_AGENT_NOT_INSTALLED")
 		calls, r := runManager1336(t, responses, "team", "worker", "change-agent", "Iris", "--agent", agent, "--yes", "--json")
@@ -305,7 +305,7 @@ func TestMcpC3LostMutationAnswerIsNotRetried(t *testing.T) {
 // presented as the destination of this ticker-replacing write (LOCAL #1385).
 func TestMcpC3ChangeAgentPromptDirectScope(t *testing.T) {
 	const ambient = "ama:app:ambient.example:unrelated"
-	for _, worker := range []string{"hrn:worker:other.example:team:iris", "0123456789abcdef0123456789abcdef", "cworker000000000000000000", "Iris"} {
+	for _, worker := range []string{"hrn:worker:other.example:team:iris", "ama:worker:other.example:team:iris", "0123456789abcdef0123456789abcdef", "cworker000000000000000000", "Iris"} {
 		t.Run(worker, func(t *testing.T) {
 			writeTeamBinding(t)
 			srv, calls := attnServer(t, managerResponses1336())
@@ -366,7 +366,7 @@ func TestMcpC3ChangeAgentNameNeedsScopeBeforePrompt(t *testing.T) {
 }
 
 func TestMcpC3ChangeAgentDirectRefSkipsAmbientRoster(t *testing.T) {
-	for _, ref := range []string{"hrn:worker:other.example:team:iris", "0123456789abcdef0123456789abcdef", "cworker000000000000000000"} {
+	for _, ref := range []string{"hrn:worker:other.example:team:iris", "ama:worker:other.example:team:iris", "0123456789abcdef0123456789abcdef", "cworker000000000000000000"} {
 		t.Run(ref, func(t *testing.T) {
 			responses := managerResponses1336()
 			responses["Workers"] = gqlErrorJSON("FORBIDDEN")
