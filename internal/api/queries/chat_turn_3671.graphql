@@ -1,26 +1,3 @@
-# amalit-cli#4233 F1: the result every runChatTurn document selects, once, so the
-# command maps one generated type instead of one per document.
-fragment ChatTurnResultFields on ChatTurnResult {
-  turnId
-  state
-  replayed
-  assistantMessageId
-  errorCode
-  response {
-    chatEnded
-    conversationCompleted
-    conversationHandoff
-    detourReturned
-    displayMessage
-    newStageName
-    offTrackReason
-    onTrack
-    rejectedNextStage
-    routingSkipped
-    stageTransitioned
-  }
-}
-
 # cli#3671 (hadron-server#1418/#6109, cor:cht:020:01): the server runs one chat
 # turn, or judges one reply, with the chat's own AI config. clientKey is the
 # caller's: a replay returns the stored result without a model call. A FAILED or

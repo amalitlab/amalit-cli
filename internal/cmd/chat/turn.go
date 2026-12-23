@@ -96,8 +96,9 @@ memories looks for. Without it the server searches with the message, and a
 welcome runs no search. The server does not rewrite the query; it searches once,
 before the model call. It is sent as given, at most 512 UTF-16 code units (an
 emoji counts as two; a longer one exits 2 before any request); an empty value
-runs no search. A server without the argument refuses it: exit 1 with "This server does not support a retrieval query
-on a chat turn; upgrade the server and try again." and nothing else is sent.
+runs no search. A server without the argument refuses it: exit 1 with "This
+server does not support a retrieval query on a chat turn; upgrade the server and
+try again." and nothing else is sent.
 
 <chat-id> is the chatbot chat's own id, from the application that holds it, not
 a team-chat Channel id or node URN. You need to be signed in as a person (not an
