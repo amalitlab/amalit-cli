@@ -15,8 +15,8 @@ import (
 // populated is pinned as a golden. The not-served older-server line and an empty list stay as they were.
 
 // peopleAt4374 is the people answer with its own asOf spliced in.
-func peopleAt4374(asOf, peopleJSON, total string) string {
-	return `{"data":{"teamRoster":{"asOf":"` + asOf + `","people":[` + peopleJSON + `],"peopleTotal":` + total + `,"peopleTruncated":false}}}`
+func peopleAt4374(asOf, peopleJSON string) string {
+	return `{"data":{"teamRoster":{"asOf":"` + asOf + `","people":[` + peopleJSON + `],"peopleTotal":1,"peopleTruncated":false}}}`
 }
 
 func TestTeamRosterPeopleQuerySelectsAsOf4374(t *testing.T) {
@@ -37,7 +37,7 @@ func TestTeamRosterPeopleQuerySelectsAsOf4374(t *testing.T) {
 func TestTeamRosterPeopleAsOfIsSaidWhenItDiffers4374(t *testing.T) {
 	people := personJSON4357("u1", `"holger"`, `"Holger S"`, false, 1, false, taskJSON4357("t1", `"AT3.1"`, "Fix", "STARTED", false, 600))
 	r := peopleResponses4357("", "0", false)
-	r["TeamRosterPeople"] = peopleAt4374("2026-10-24T01:00:07Z", people, "1")
+	r["TeamRosterPeople"] = peopleAt4374("2026-10-24T01:00:07Z", people)
 	_, out, err := runTeamTask(t, r, "team", "roster")
 	if err != nil {
 		t.Fatal(err)
@@ -53,7 +53,7 @@ func TestTeamRosterPeopleAsOfIsSaidWhenItDiffers4374(t *testing.T) {
 		t.Errorf("--json carries peopleAsOf:\n%s", js)
 	}
 	same := peopleResponses4357("", "0", false)
-	same["TeamRosterPeople"] = peopleAt4374("2026-10-24T01:00:00Z", people, "1")
+	same["TeamRosterPeople"] = peopleAt4374("2026-10-24T01:00:00Z", people)
 	_, out, err = runTeamTask(t, same, "team", "roster")
 	if err != nil {
 		t.Fatal(err)
@@ -184,14 +184,14 @@ func TestTeamRosterPeopleAsOfComparesInstants4374(t *testing.T) {
 	people := personJSON4357("u1", `"holger"`, `"Holger S"`, false, 1, false, taskJSON4357("t1", `"AT3.1"`, "Fix", "STARTED", false, 600))
 	for name, asOf := range map[string]string{"offset spelling": "2026-10-24T01:00:00+00:00", "fractional zero": "2026-10-24T01:00:00.000Z"} {
 		r := peopleResponses4357("", "0", false)
-		r["TeamRosterPeople"] = peopleAt4374(asOf, people, "1")
+		r["TeamRosterPeople"] = peopleAt4374(asOf, people)
 		_, out, err := runTeamTask(t, r, "team", "roster")
 		if err != nil || strings.Contains(out, "ages as of") {
 			t.Errorf("%s is the footer's instant, nothing added (%v):\n%s", name, err, out)
 		}
 	}
 	r := peopleResponses4357("", "0", false)
-	r["TeamRosterPeople"] = peopleAt4374("", people, "1")
+	r["TeamRosterPeople"] = peopleAt4374("", people)
 	_, out, err := runTeamTask(t, r, "team", "roster")
 	if err != nil || strings.Contains(out, "ages as of") {
 		t.Errorf("an empty asOf adds no clause (%v):\n%s", err, out)
