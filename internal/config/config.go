@@ -233,6 +233,47 @@ func (c *Config) effectiveServer() string {
 	if env := os.Getenv("AMALIT_SERVER"); env != "" {
 		return env
 	}
+	return c.configuredServer()
+}
+
+// EnvLaunchedServer is the server the host poller launched this agent against
+// (cli#4405). It is the poller's own variable (hostpoller.LaunchedServerEnvVar
+// is pinned equal to this); the config package cannot import the poller.
+const EnvLaunchedServer = "AMALIT_LAUNCHED_SERVER"
+
+// configuredServer is the server the saved configuration names, and failing
+// that the one this agent was launched against, and failing that the default.
+//
+// The full precedence, highest first (cli#4405):
+//  1. the --server flag (Factory.Server, SetServerOverride);
+//  2. AMALIT_SERVER;
+//  3. the active context's server;
+//  4. a server written in the config file;
+//  5. AMALIT_LAUNCHED_SERVER, the server the host poller launched the agent for;
+//  6. the hosted default.
+//
+// It applies to every command of the launched agent's tree, not only the resume
+// paths: a moved worker has no sign-in to the default server for any of them. A
+// run against another server (a disposable stack, a QA check) names it with
+// --server, AMALIT_SERVER or a context, which all win. It is only read here, so
+// it is never written to config.toml.
+//
+// The launched server therefore stands in only for the DEFAULT: a person or
+// host that chose a server by any explicit means keeps it, and a person's own
+// shell (no launched variable) is unchanged. It names a server and nothing
+// else: no credential is read from it, so a host with no sign-in to that server
+// is refused naming it ("not signed in to <server>") and never falls back to
+// the default server or another sign-in.
+func (c *Config) configuredServer() string {
+	if c.context != "" && c.contexts[c.context]["server"] != "" {
+		return c.get("server")
+	}
+	if c.v.InConfig("server") && strings.TrimSpace(c.v.GetString("server")) != "" {
+		return c.get("server")
+	}
+	if launched := strings.TrimSpace(os.Getenv(EnvLaunchedServer)); launched != "" {
+		return launched
+	}
 	return c.get("server")
 }
 
@@ -391,7 +432,7 @@ func (c *Config) Server() string {
 	if env := os.Getenv("AMALIT_SERVER"); env != "" {
 		return env
 	}
-	return c.get("server")
+	return c.configuredServer()
 }
 
 // App returns the default App URN, or "" for no App context.
