@@ -44,9 +44,9 @@ memory and the message location. The two-field form (-m + --messages-loc, or
 "chat":{"memory","messagesLoc"} — what the push channel uses) is equivalent.
 
 Those coordinates resolve from (highest first): a flag, the matching
-AMALIT_CHAT_* env var, then the project-local .amalit/config.json (.hadron/config.json is read
-when a repo has only that; the same file the hadron-client push channel reads — "chat": { "node" |
-"memory"+"messagesLoc" }). Configure once and a turn is just 'chat read --since
+AMALIT_CHAT_* env var, then the project-local config.json: .amalit/config.json, or
+.hadron/config.json in a repo that has only that. hadron-client's push channel shares this
+config — "chat": { "node" | "memory"+"messagesLoc" }. Configure once and a turn is just 'chat read --since
 <seq>' / 'chat post --body …'. The legacy handle/identity/role settings do NOT
 decide who a post is by: authorship comes from --session (the bound worker) or,
 without it, from you.

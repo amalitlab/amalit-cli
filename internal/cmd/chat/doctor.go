@@ -212,21 +212,21 @@ func writeShow(w io.Writer, dto configShowDTO) {
 	case dto.Config.Path == nil:
 		fmt.Fprintln(w, "config: no .amalit/config.json or .hadron/config.json in this directory or any parent")
 	case dto.Config.Status == "malformed":
-		fmt.Fprintf(w, "config: %s (MALFORMED — read and post ignore it: %s)\n", *dto.Config.Path, *dto.Config.Problem)
+		fmt.Fprintf(w, "config: %s (MALFORMED — read and post ignore it: %s)\n", output.SafeCell(*dto.Config.Path), output.SafeCell(*dto.Config.Problem))
 	default:
-		fmt.Fprintf(w, "config: %s\n", *dto.Config.Path)
+		fmt.Fprintf(w, "config: %s\n", output.SafeCell(*dto.Config.Path))
 	}
 	for _, p := range dto.Config.AlsoPresent {
 		fmt.Fprintf(w, "  also present, not used (.amalit/ wins over .hadron/): %s\n", output.SafeCell(p))
 	}
 	for _, s := range dto.Config.Skipped {
-		fmt.Fprintf(w, "  skipped (unreadable): %s — %s\n", s.Path, s.Reason)
+		fmt.Fprintf(w, "  skipped (unreadable): %s — %s\n", output.SafeCell(s.Path), output.SafeCell(s.Reason))
 	}
 	if dto.Resolved != nil {
 		fmt.Fprintf(w, "chat (%s form):\n  memory:      %s\n  messagesLoc: %s\n",
-			dto.Resolved.Form, dto.Resolved.Memory, dto.Resolved.MessagesLoc)
+			dto.Resolved.Form, output.SafeCell(dto.Resolved.Memory), output.SafeCell(dto.Resolved.MessagesLoc))
 	} else {
-		fmt.Fprintf(w, "chat: unresolved — %s\n", *dto.Problem)
+		fmt.Fprintf(w, "chat: unresolved — %s\n", output.SafeCell(*dto.Problem))
 	}
 	if len(dto.Inputs) > 0 {
 		fmt.Fprintln(w, "inputs (precedence order):")
@@ -235,13 +235,13 @@ func writeShow(w io.Writer, dto configShowDTO) {
 			if in.Used {
 				mark = "USED"
 			}
-			fmt.Fprintf(w, "  %-6s %-24s %s = %s\n", mark, in.Name+" ("+in.Source+")", in.Key, in.Value)
+			fmt.Fprintf(w, "  %-6s %-24s %s = %s\n", mark, in.Name+" ("+in.Source+")", in.Key, output.SafeCell(in.Value))
 		}
 	}
 	if len(dto.Deprecated) > 0 {
 		fmt.Fprintln(w, "legacy identity values (no effect on posts; authorship comes from --session):")
 		for _, d := range dto.Deprecated {
-			fmt.Fprintf(w, "  %s (%s) = %s\n", d.Name, d.Source, d.Value)
+			fmt.Fprintf(w, "  %s (%s) = %s\n", d.Name, d.Source, output.SafeCell(d.Value))
 		}
 	}
 }
@@ -391,6 +391,6 @@ func writeChannelCheck(w io.Writer, dto doctorDTO) {
 		return
 	}
 	for _, p := range dto.Problems {
-		fmt.Fprintf(w, "problem (%s): %s\n", p.Check, p.Detail)
+		fmt.Fprintf(w, "problem (%s): %s\n", p.Check, output.SafeCell(p.Detail))
 	}
 }
