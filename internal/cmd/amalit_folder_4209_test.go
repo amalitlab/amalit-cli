@@ -431,10 +431,57 @@ func TestChatShowNeutralisesControlCharsInValues4209(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, "iris") && !strings.Contains(out, "i [31mris") {
+	if !strings.Contains(out, "i [31mris") {
 		t.Fatalf("handle line missing: %q", out)
+	}
+	for _, want := range []string{"hrn:mem:acme.com:t [31mc", "chats:a [31mlpha:messages"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("neutralised value %q missing: %q", want, out)
+		}
 	}
 	if strings.ContainsRune(out, 0x1b) {
 		t.Errorf("an escape reached the terminal: %q", out)
+	}
+}
+
+// An escape in a config value reaches the human views only through the inputs
+// table and the resolved lines; both views neutralise it (cli#4381). The
+// coordinates error itself never echoes file bytes, so the "unresolved" line is
+// pinned by a direct writeShow test in internal/cmd/chat.
+func TestChatShowAndDoctorNeutraliseAnUnresolvedConfigValue4381(t *testing.T) {
+	repo4209(t, map[string]string{
+		".amalit/config.json": `{"chat":{"node":"hrn:node:acme.com:t\u001b[31mc"}}`,
+	})
+	gql, _ := captureGraphQL(t, map[string]string{"GetChannel": `{"data":{"channel":` + doctorChannelJSON + `}}`})
+	for name, args := range map[string][]string{
+		"show":   {"chat", "config", "show", "--server", gql.URL},
+		"doctor": {"chat", "doctor", "--server", gql.URL},
+	} {
+		t.Run(name, func(t *testing.T) {
+			out, _ := runChat(t, args...)
+			if !strings.Contains(out, "t [31mc") {
+				t.Fatalf("the echoed value is not in the output (the test no longer reaches the line): %q", out)
+			}
+			if strings.ContainsRune(out, 0x1b) {
+				t.Errorf("an escape reached the terminal: %q", out)
+			}
+		})
+	}
+}
+
+// set edits the config found in a PARENT when run from a subdirectory, and
+// creates nothing beside the working directory (cli#4381).
+func TestChatSetEditsAnAncestorConfigFromASubdirectory4381(t *testing.T) {
+	root := repo4209(t, map[string]string{".amalit/config.json": cfg4209(nodeA4209)})
+	wd, _ := os.Getwd()
+	if wd == root {
+		t.Fatal("test must run below the repo root")
+	}
+	path, created := setNode4209(t)
+	if path != filepath.Join(root, ".amalit", "config.json") || created {
+		t.Fatalf("path %s created %v, want the ancestor's file, not created", path, created)
+	}
+	if exists4209(filepath.Join(wd, ".amalit")) || exists4209(filepath.Join(wd, ".hadron")) {
+		t.Error("set created a folder in the working directory")
 	}
 }

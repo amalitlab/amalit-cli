@@ -4,11 +4,14 @@ package coding
 // .hadron/config.json as the fallback, by the same per-level rule as chat.
 
 import (
+	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 )
 
@@ -135,8 +138,82 @@ func TestResolveRouteModelNamesTheAnsweringFolder4209(t *testing.T) {
 // The unresolved-memory line names both folders, so a .hadron/ repo is not told
 // only about .amalit/.
 func TestUnresolvedMemoryErrorNamesBothFolders4209(t *testing.T) {
-	msg := unresolvedMemoryError("").Error()
+	msg := unresolvedMemoryError("", nil).Error()
 	if !strings.Contains(msg, "in .amalit/config.json or .hadron/config.json, no configured") {
 		t.Errorf("tried line = %q", msg)
+	}
+}
+
+// A config file that exists but cannot be read is walked past, and the refusal
+// that follows says it was never searched instead of naming it as if it had
+// been (cli#4381). The unreadable file is a directory in the file's place.
+func TestUnresolvedMemoryNamesUnreadableFiles4381(t *testing.T) {
+	root := t.TempDir()
+	bad := filepath.Join(root, ".amalit", "config.json")
+	if err := os.MkdirAll(bad, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	got := projectCodingConfigFrom(root)
+	if len(got.Skipped) != 1 || got.Skipped[0] != bad {
+		t.Fatalf("Skipped = %v, want [%s]", got.Skipped, bad)
+	}
+	msg := unresolvedMemoryError("", got.Skipped).Error()
+	if !strings.Contains(msg, "unreadable, so not searched: "+bad) {
+		t.Errorf("error does not name the skipped file: %q", msg)
+	}
+	if strings.Contains(unresolvedMemoryError("", nil).Error(), "unreadable") {
+		t.Error("an error with nothing skipped mentions unreadable files")
+	}
+}
+
+// The skipped list reaches the refusal on every branch that ends in it, through
+// resolveCodingMemory and a project config that really skipped a file with a
+// control character in its path (cli#4381): the clause is there, and the raw
+// escape is not.
+func TestResolveCodingMemoryReportsSkippedFilesOnEveryRefusal4381(t *testing.T) {
+	root := t.TempDir()
+	bad := filepath.Join(root, "\x1b[31mred", ".amalit", "config.json")
+	if err := os.MkdirAll(bad, 0o755); err != nil {
+		t.Skipf("filesystem refuses the name: %v", err)
+	}
+	dir := filepath.Dir(filepath.Dir(bad))
+	proj := projectCodingConfigFrom(dir)
+	if len(proj.Skipped) != 1 {
+		t.Fatalf("Skipped = %v", proj.Skipped)
+	}
+	branches := map[string]func(*memorySources){
+		"no remote": func(*memorySources) {},
+		"no client": func(s *memorySources) {
+			s.repoName = func(context.Context) string { return "r" }
+			s.clientFor = func() (graphql.Client, error) { return nil, errors.New("signed out") }
+		},
+		"lookup failed": func(s *memorySources) {
+			s.repoName = func(context.Context) string { return "r" }
+			s.clientFor = func() (graphql.Client, error) { return nil, nil }
+			s.lookup = func(context.Context, graphql.Client, string) ([]string, error) { return nil, errors.New("down") }
+		},
+		"zero matches": func(s *memorySources) {
+			s.repoName = func(context.Context) string { return "r" }
+			s.clientFor = func() (graphql.Client, error) { return nil, nil }
+			s.lookup = func(context.Context, graphql.Client, string) ([]string, error) { return nil, nil }
+		},
+	}
+	for name, set := range branches {
+		t.Run(name, func(t *testing.T) {
+			src := stubSources()
+			src.project = func() projectCodingConfig { return proj }
+			set(&src)
+			_, err := resolveCodingMemory(context.Background(), src, "")
+			if err == nil {
+				t.Fatal("expected a refusal")
+			}
+			msg := err.Error()
+			if !strings.Contains(msg, "unreadable, so not searched: ") || !strings.Contains(msg, "red") {
+				t.Errorf("refusal lacks the skipped clause: %q", msg)
+			}
+			if strings.ContainsRune(msg, 0x1b) {
+				t.Errorf("an escape reached the message: %q", msg)
+			}
+		})
 	}
 }

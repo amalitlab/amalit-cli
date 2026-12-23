@@ -506,7 +506,7 @@ section between the markers.
 | `channel rm` | delete |  | y | #1054 | def36450eedf |  | unread |  |
 | `channel search` |  |  | y | #1054 | 27085f4430df |  | unread |  |
 | `channel update` |  |  | y | #1054 | f9c135c4af3b |  | unread |  |
-| `chat` |  |  | n | #1054 | 945e0db17a57 |  | unread |  |
+| `chat` |  |  | n | #1054 | 043af188e6ea |  | unread |  |
 | `chat config` |  |  | n | #1054 | e4d5a53516bd |  | unread |  |
 | `chat config set` |  |  | y | #1054 | a65c30bbe2a3 |  | unread |  |
 | `chat config show` |  |  | y | #1054 | 55eb032b00aa |  | unread |  |

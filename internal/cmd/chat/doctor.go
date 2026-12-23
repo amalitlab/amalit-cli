@@ -13,6 +13,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/repoconfig"
 )
 
 // `chat config show` and `chat doctor` are the READ-ONLY half of #477: a
@@ -207,17 +208,21 @@ func buildShow(node, memory, messagesLoc string) (configShowDTO, Coords, error) 
 	return dto, c, err
 }
 
+// configRel is the config file's path inside one repo folder, as the human view
+// names it.
+func configRel(folder string) string { return folder + "/" + repoconfig.File }
+
 func writeShow(w io.Writer, dto configShowDTO) {
 	switch {
 	case dto.Config.Path == nil:
-		fmt.Fprintln(w, "config: no .amalit/config.json or .hadron/config.json in this directory or any parent")
+		fmt.Fprintf(w, "config: no %s or %s in this directory or any parent\n", configRel(repoconfig.Dir), configRel(repoconfig.LegacyDir))
 	case dto.Config.Status == "malformed":
 		fmt.Fprintf(w, "config: %s (MALFORMED — read and post ignore it: %s)\n", output.SafeCell(*dto.Config.Path), output.SafeCell(*dto.Config.Problem))
 	default:
 		fmt.Fprintf(w, "config: %s\n", output.SafeCell(*dto.Config.Path))
 	}
 	for _, p := range dto.Config.AlsoPresent {
-		fmt.Fprintf(w, "  also present, not used (.amalit/ wins over .hadron/): %s\n", output.SafeCell(p))
+		fmt.Fprintf(w, "  also present, not used (%s/ wins over %s/): %s\n", repoconfig.Dir, repoconfig.LegacyDir, output.SafeCell(p))
 	}
 	for _, s := range dto.Config.Skipped {
 		fmt.Fprintf(w, "  skipped (unreadable): %s — %s\n", output.SafeCell(s.Path), output.SafeCell(s.Reason))
