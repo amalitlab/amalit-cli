@@ -152,9 +152,10 @@ func TestChatTurnRetrievalQueryWelcomeAndMessage4233(t *testing.T) {
 	}
 }
 
-// F2: help, the flag usage, the refusal and agentic-usage.md all count the same unit.
+// F2 (#4233, widened by #4263): help, the flag usage, the refusal (ASCII and emoji) and agentic-usage.md all count the
+// same unit, and the limit itself is in UTF-16 code units, not runes or bytes.
 func TestChatTurnRetrievalQueryUnitAgrees4233(t *testing.T) {
-	url, _, _ := mgCountingGraphQL(t, ct4189Responses())
+	url, _, count := mgCountingGraphQL(t, ct4189Responses())
 	help, err := mgRun(t, url, "chat", "turn", "--help")
 	if err != nil {
 		t.Fatal(err)
@@ -162,8 +163,35 @@ func TestChatTurnRetrievalQueryUnitAgrees4233(t *testing.T) {
 	if !strings.Contains(help, "512 UTF-16 code units") || strings.Contains(help, "512 characters") {
 		t.Errorf("help must say 512 UTF-16 code units, not characters:\n%s", help)
 	}
+	// The flag's own usage line (the Flags section), not the long text above it.
+	flags := help[strings.Index(help, "Flags:"):]
+	if !strings.Contains(strings.Join(strings.Fields(flags), " "), "--retrieval-query string what the turn's one memory search looks for, sent as given, at most 512 UTF-16 code units") {
+		t.Errorf("the flag usage must name the unit:\n%s", flags)
+	}
 	_, err = mgRun(t, url, "chat", "turn", "c", "--message", "m", "--client-key", "k", "--retrieval-query", strings.Repeat("a", 513))
 	if err == nil || !strings.Contains(err.Error(), "512 UTF-16 code units") {
 		t.Errorf("the refusal must name the unit, got %v", err)
+	}
+	// An emoji is two units: 257 of them are 514 units (257 runes would pass a rune count), refused before any request.
+	_, err = mgRun(t, url, "chat", "turn", "c", "--message", "m", "--client-key", "k", "--retrieval-query", strings.Repeat("\U0001F600", 257))
+	if err == nil || !strings.Contains(err.Error(), "512 UTF-16 code units, got 514") {
+		t.Errorf("257 emoji are 514 units and must be refused naming the unit, got %v", err)
+	}
+	if count("RunChatTurn")+count(ct4189Op) != 0 {
+		t.Error("a refused query sends nothing")
+	}
+	// 256 emoji are exactly 512 units (and 1024 bytes): accepted.
+	if _, err = mgRun(t, url, "chat", "turn", "c", "--message", "m", "--client-key", "k", "--retrieval-query", strings.Repeat("\U0001F600", 256)); err != nil {
+		t.Errorf("256 emoji are 512 units and must be accepted: %v", err)
+	}
+	f, out := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetOut(f.IOStreams.Out)
+	root.SetArgs([]string{"agentic-usage"})
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if u := strings.Join(strings.Fields(out.String()), " "); !strings.Contains(u, "over 512 UTF-16 code units (an emoji is two) is exit 2 before any request") {
+		t.Error("agentic-usage.md must say the retrieval query limit is 512 UTF-16 code units, an emoji two")
 	}
 }

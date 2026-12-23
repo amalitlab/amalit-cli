@@ -62,7 +62,9 @@ func TestOptOutText4220(t *testing.T) {
 const eventTypeRefused4220 = `{"errors":[{"message":"Cannot query field \"eventType\" on type \"DueTaskReason\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
 
 // cli#4220 F3: the host poller keeps ONE wrapped client, so a server without eventType costs one rejected request, once,
-// and every later poll sends one request. Putting dueWakes back on a fresh wrapper per poll fails here.
+// and every later poll sends one request without the field. deliveryFake answers from a queue and ignores the query, so
+// the operation names alone cannot tell a remembered rejection from a fresh wrapper per poll (which sends the same four
+// requests); the documents sent can: only the first selects eventType (cli#4259).
 func TestThePollerRemembersAServerWithoutEventType4220(t *testing.T) {
 	s, calls := deliveryFake(t, map[string][]string{
 		"DueWakes": {eventTypeRefused4220, alarmWakePage(""), alarmWakePage(""), alarmWakePage("")},
@@ -72,7 +74,16 @@ func TestThePollerRemembersAServerWithoutEventType4220(t *testing.T) {
 			t.Fatalf("poll %d: %v", i, err)
 		}
 	}
-	if got, want := strings.Join(opsOf(calls()), ","), "DueWakes,DueWakes,DueWakes,DueWakes"; got != want {
-		t.Fatalf("operations %s, want %s: a rejected request and its resend once, then one request a poll", got, want)
+	got := calls()
+	if ops, want := strings.Join(opsOf(got), ","), "DueWakes,DueWakes,DueWakes,DueWakes"; ops != want {
+		t.Fatalf("operations %s, want %s: a rejected request and its resend once, then one request a poll", ops, want)
+	}
+	if !strings.Contains(got[0].query, "eventType") {
+		t.Errorf("the first poll asks for eventType: %q", got[0].query)
+	}
+	for i, c := range got[1:] {
+		if strings.Contains(c.query, "eventType") {
+			t.Errorf("request %d selects eventType after the server rejected it: the rejection was not remembered", i+2)
+		}
 	}
 }

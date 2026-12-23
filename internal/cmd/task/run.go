@@ -47,6 +47,10 @@ memories; authenticated user only). --agent names the installed Agent the run
 is served as (an ID or URN); omitted, the App's single installed Agent serves
 it, and an App with several refuses until you name one.
 
+Top-level argument names beginning with __ are reserved for the platform: a run
+started with --app refuses one with RUN_INPUT_KEY_RESERVED. Keys nested deeper
+in a JSON value are ordinary data.
+
 To only read the prompt, use 'amalit task render'. Both
 record content read usage; task run's render mode also records an action-run,
 while task render records no action-run and never executes.`,

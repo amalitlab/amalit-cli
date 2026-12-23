@@ -1,0 +1,23 @@
+# amalit-cli#4233 F1: the result every runChatTurn document selects, once, so the
+# command maps one generated type instead of one per document.
+fragment ChatTurnResultFields on ChatTurnResult {
+  turnId
+  state
+  replayed
+  assistantMessageId
+  errorCode
+  response {
+    chatEnded
+    conversationCompleted
+    conversationHandoff
+    detourReturned
+    displayMessage
+    newStageName
+    offTrackReason
+    onTrack
+    rejectedNextStage
+    routingSkipped
+    stageTransitioned
+  }
+}
+# Used by chat_turn_3671, chat_turn_welcome_3737 and chat_turn_retrieval_4189 (amalit-cli#4263: its own file, so the dependency is plain).

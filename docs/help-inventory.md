@@ -455,7 +455,7 @@ section between the markers.
 | `run latest` |  |  | y | #1053 | ddaeaf6466b8 |  | unread |  |
 | `run list` | ls |  | y | #1053 | fc1474ff9b54 |  | unread |  |
 | `run served-prompt` |  |  | y | #1053 | 15d5f7cee069 |  | unread |  |
-| `run trigger` |  |  | y | #1053 | b631251cd83d |  | unread |  |
+| `run trigger` |  |  | y | #1053 | 8cdfac08c845 |  | unread |  |
 | `schedule` |  |  | n | #1053 | ba5a2f7c56e2 |  | unread |  |
 | `schedule create` |  |  | y | #1053 | 49fa5afc57e3 |  | unread |  |
 | `schedule list` | ls |  | y | #1053 | d3fbad477be8 |  | unread |  |
@@ -464,7 +464,7 @@ section between the markers.
 | `schedule update` |  |  | y | #1053 | 233a63ea7f49 |  | unread |  |
 | `task` |  |  | n | #1053 | e89c17dfe1bf |  | unread |  |
 | `task render` |  |  | y | #1053 | c8905b8ba640 |  | unread |  |
-| `task run` |  |  | y | #1053 | 374a8c330180 |  | unread |  |
+| `task run` |  |  | y | #1053 | 14957a7524e0 |  | unread |  |
 | `task use` |  |  | y | #1053 | 8dad07ac5745 |  | unread |  |
 | `ticker` |  |  | n | #1053 | 27d2ccab4369 |  | unread |  |
 | `ticker apply-templates` |  |  | y | #1053 | 62fa9fef9199 |  | unread |  |
@@ -516,7 +516,7 @@ section between the markers.
 | `chat read` | pull |  | y | #1054 | 220d5aa43bb8 |  | unread |  |
 | `chat served-prompts` |  |  | y | #1054 | 97368a8cc7a2 |  | unread |  |
 | `chat tool-choice` |  |  | y | #1054 | f3cfed289967 |  | unread |  |
-| `chat turn` |  |  | y | #1054 | 857cb581874d |  | unread |  |
+| `chat turn` |  |  | y | #1054 | 62192bf9df91 |  | unread |  |
 | `conversation` |  |  | n | #1054 | 37faeab7425b |  | unread |  |
 | `conversation history` |  |  | y | #1054 | 60d34b265028 |  | unread |  |
 | `conversation list` | ls |  | y | #1054 | 9d8410ba3241 |  | unread |  |
