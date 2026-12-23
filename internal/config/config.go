@@ -252,6 +252,12 @@ const EnvLaunchedServer = "AMALIT_LAUNCHED_SERVER"
 //  5. AMALIT_LAUNCHED_SERVER, the server the host poller launched the agent for;
 //  6. the hosted default.
 //
+// It applies to every command of the launched agent's tree, not only the resume
+// paths: a moved worker has no sign-in to the default server for any of them. A
+// run against another server (a disposable stack, a QA check) names it with
+// --server, AMALIT_SERVER or a context, which all win. It is only read here, so
+// it is never written to config.toml.
+//
 // The launched server therefore stands in only for the DEFAULT: a person or
 // host that chose a server by any explicit means keeps it, and a person's own
 // shell (no launched variable) is unchanged. It names a server and nothing

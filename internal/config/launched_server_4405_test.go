@@ -1,6 +1,10 @@
 package config
 
-import "testing"
+import (
+	"os"
+	"strings"
+	"testing"
+)
 
 // cli#4405: a worker moved to another host resumes against the server it was
 // launched for (AMALIT_LAUNCHED_SERVER). Precedence, highest first: --server,
@@ -25,20 +29,21 @@ func TestLaunchedServerIsUsedOnlyWhenNothingExplicitNamesOne4405(t *testing.T) {
 		t.Fatalf("no explicit server: Server() = %q, want the launched one", got)
 	}
 
-	// 1. --server wins.
+	// --server wins (effectiveServer is what the host rule sees; the factory
+	// answers Server() from the flag directly).
 	c.SetServerOverride("https://flag.example")
 	if got := c.effectiveServer(); got != "https://flag.example" {
 		t.Errorf("--server: effectiveServer() = %q", got)
 	}
 
-	// 2. AMALIT_SERVER wins over everything below it.
+	// AMALIT_SERVER wins over everything below it.
 	t.Setenv("AMALIT_SERVER", "https://env.example")
 	if got := reload(t).Server(); got != "https://env.example" {
 		t.Errorf("AMALIT_SERVER: Server() = %q", got)
 	}
 	t.Setenv("AMALIT_SERVER", "")
 
-	// 4. A server written in the config file wins over the launched one.
+	// A server written in the config file wins over the launched one.
 	c = reload(t)
 	if err := c.Set("server", "https://file.example"); err != nil {
 		t.Fatal(err)
@@ -47,7 +52,7 @@ func TestLaunchedServerIsUsedOnlyWhenNothingExplicitNamesOne4405(t *testing.T) {
 		t.Errorf("config file server: Server() = %q, want it to beat the launched one", got)
 	}
 
-	// 3. The active context's server wins over the file's.
+	// The active context's server wins over the file's.
 	c = reload(t)
 	if err := c.SetContext("team", "server", "https://team.example"); err != nil {
 		t.Fatal(err)
@@ -61,7 +66,8 @@ func TestLaunchedServerIsUsedOnlyWhenNothingExplicitNamesOne4405(t *testing.T) {
 }
 
 // A context with no server of its own, on a config with no server written,
-// still takes the launched server, and a context that names one keeps it.
+// still takes the launched server (one that names a server keeps it: the test
+// below).
 func TestLaunchedServerWithAServerlessContext4405(t *testing.T) {
 	c := launchedFixture(t, launched4405)
 	if err := c.SetContext("plain", "memory", "hrn:mem:plain:m"); err != nil {
@@ -117,5 +123,38 @@ func TestLaunchedServerIsTheHostTheHostRuleChecks4405(t *testing.T) {
 	t.Setenv(EnvLaunchedServer, launched4405)
 	if got := reload(t).Memory(); got != "" {
 		t.Errorf("memory saved for the default host reached the launched server: %q", got)
+	}
+}
+
+// A server written in the file as blank or whitespace is not a choice: the
+// launched server still applies, as it does for an unset one.
+func TestBlankFileServerDoesNotShadowTheLaunchedServer4405(t *testing.T) {
+	c := launchedFixture(t, launched4405)
+	c.v.Set("server", "   ")
+	if err := c.write(); err != nil {
+		t.Fatal(err)
+	}
+	if got := reload(t).Server(); got != launched4405 {
+		t.Errorf("Server() = %q, want the launched one past a blank file server", got)
+	}
+}
+
+// The launched server is a fallback for THIS process: it is never written into
+// config.toml by a command that saves other settings.
+func TestLaunchedServerIsNeverPersisted4405(t *testing.T) {
+	c := launchedFixture(t, launched4405)
+	if err := c.Set("memory", "hrn:mem:acme:m"); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(c.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(raw), "launched") || strings.Contains(string(raw), "server") {
+		t.Errorf("config.toml carries a server after an unrelated set:\n%s", raw)
+	}
+	t.Setenv(EnvLaunchedServer, "")
+	if got := reload(t).Server(); got != DefaultServer {
+		t.Errorf("without the variable Server() = %q, want the default", got)
 	}
 }

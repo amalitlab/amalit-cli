@@ -25,7 +25,7 @@ func TestLaunchedServerEnvNameIsThePollers4405(t *testing.T) {
 // launched server and resumes the worker's own session, sending the launched
 // worker (#3785's rule holds: it is sent against the server it names).
 func TestBareStartResumesOnTheLaunchedServer4405(t *testing.T) {
-	dir := teamGitDir(t)
+	teamGitDir(t)
 	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 	gql, captured := captureGraphQL(t, resumeStubs("RESUMED"))
 	t.Setenv(launchedWorkerEnv3785, "wkr1")
@@ -39,7 +39,6 @@ func TestBareStartResumesOnTheLaunchedServer4405(t *testing.T) {
 	if got := resumeInput(t, captured["ResumeTeamSession"])["expectedWorkerRef"]; got != "wkr1" {
 		t.Fatalf("expectedWorkerRef = %v, want the launched worker", got)
 	}
-	_ = dir
 }
 
 // --server naming another server wins over the launched one, and then the
@@ -79,7 +78,10 @@ func TestLaunchedServerWithNoSignInRefusesAndSendsNothing4405(t *testing.T) {
 	if code := exitCodeFor(err); code != exitcode.AuthRequired {
 		t.Fatalf("exit = %d (%v), want the not-signed-in exit %d", code, err, exitcode.AuthRequired)
 	}
-	if err == nil || !strings.Contains(err.Error(), "not signed in to "+gql.URL) {
+	if err == nil {
+		t.Fatal("no refusal")
+	}
+	if !strings.Contains(err.Error(), "not signed in to "+gql.URL) {
 		t.Errorf("refusal does not name the launched server: %v", err)
 	}
 	if strings.Contains(err.Error(), config.DefaultServer) {

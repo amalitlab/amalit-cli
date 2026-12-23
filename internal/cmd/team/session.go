@@ -1013,8 +1013,8 @@ AMALIT_LAUNCHED_SERVER, so a relaunched or moved worker binds its own claim
 or live session rather than listing yours. With no --server, AMALIT_SERVER,
 saved context or configured server naming one, the command also talks to
 AMALIT_LAUNCHED_SERVER, so a host with no sign-in to the default server
-resumes; if you are not signed in there it refuses naming that server and
-falls back to nothing. The pair counts only against that server; against any
+resumes; if you are not signed in there it refuses naming that server, with
+no fallback to the default server. The pair counts only against that server; against any
 other it is ignored. A session quiet past its liveness
 window with no claim is not found that way. A person's own shell has no such
 variables, so a hand start still lists. A binding for one worker and a
