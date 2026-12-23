@@ -22148,9 +22148,9 @@ type AgentTaskRejectResponse struct {
 	// 2,000 characters; it stays on the task. The event carries only the code. Worker owner, creator and root owner
 	// recipients are woken once except the rejecting worker; people read the event and task. Unknown tasks, other assignees and ended tasks are
 	// refused with TASK_NOT_FOUND, TASK_NOT_ASSIGNEE and TASK_ENDED respectively. A task whose chain of parent tasks
-	// loops back to itself, is more than 32 levels deep, or names a parent that no longer exists is refused with
-	// TASK_ANCESTRY_INVALID; nothing changes on that refusal. The parent links then need repair by an App admin before the
-	// task can be rejected.
+	// loops back to itself, is more than 32 levels deep, or names a parent that is not in the App is refused with
+	// TASK_ANCESTRY_INVALID; nothing changes on that refusal. No API changes a task's parent, so the links need repair in
+	// the database by the server operator before the task can be rejected.
 	RejectAgentTask *AgentTaskRejectRejectAgentTask `json:"rejectAgentTask"`
 }
 
@@ -38562,6 +38562,10 @@ type BootPromptApprovalBatchResponse struct {
 	// Requested edge fields share a 2000-row budget for this batch result; exceeding
 	// it returns BAD_USER_INPUT. Read large edge sets through the paged edges query.
 	// Unselected edges and endpoint bodies are not prefetched by the batch read.
+	// A ref ending in '#data' reads its node exactly as node(ref:) does (#6641):
+	// the ref as given first, then the address without '#data'. 'unavailable' and
+	// 'omitted' echo the caller's own string, '#data' included, and a node named
+	// both plainly and by '#data' is returned once, at its first position.
 	NodeBatch *BootPromptApprovalBatchNodeBatchNodeBatchResult `json:"nodeBatch"`
 }
 
@@ -48174,6 +48178,14 @@ type CompiledNodeRevisionResponse struct {
 	// memory by memoryRef or a full node URN, a loc with no local node may read
 	// through to an eligible inherited node under its own address; overrides and
 	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	//
+	// A node URN ending in '#data' (the node's data address) reads the node itself
+	// (#6641; hrn:node:hadronmemory.com:specs:cor:api:040:01,
+	// hrn:node:hadronmemory.com:specs:cor:urn:010:04): the ref is read as given
+	// first, since a stored loc can literally end in '#data', and only when that
+	// finds nothing readable is the address without '#data' read, under the same
+	// gate, so an unreadable node still returns null. Any other fragment names
+	// nothing. Writes, moves and deletes through a '#data' address stay refused.
 	Node *CompiledNodeRevisionNode `json:"node"`
 }
 
@@ -48295,6 +48307,10 @@ type CompiledPromptLintBatchResponse struct {
 	// Requested edge fields share a 2000-row budget for this batch result; exceeding
 	// it returns BAD_USER_INPUT. Read large edge sets through the paged edges query.
 	// Unselected edges and endpoint bodies are not prefetched by the batch read.
+	// A ref ending in '#data' reads its node exactly as node(ref:) does (#6641):
+	// the ref as given first, then the address without '#data'. 'unavailable' and
+	// 'omitted' echo the caller's own string, '#data' included, and a node named
+	// both plainly and by '#data' is returned once, at its first position.
 	NodeBatch *CompiledPromptLintBatchNodeBatchNodeBatchResult `json:"nodeBatch"`
 }
 
@@ -49059,6 +49075,14 @@ type ContentValidationNodeResponse struct {
 	// memory by memoryRef or a full node URN, a loc with no local node may read
 	// through to an eligible inherited node under its own address; overrides and
 	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	//
+	// A node URN ending in '#data' (the node's data address) reads the node itself
+	// (#6641; hrn:node:hadronmemory.com:specs:cor:api:040:01,
+	// hrn:node:hadronmemory.com:specs:cor:urn:010:04): the ref is read as given
+	// first, since a stored loc can literally end in '#data', and only when that
+	// finds nothing readable is the address without '#data' read, under the same
+	// gate, so an unreadable node still returns null. Any other fragment names
+	// nothing. Writes, moves and deletes through a '#data' address stay refused.
 	Node *ContentValidationNodeNode `json:"node"`
 }
 
@@ -68619,6 +68643,14 @@ type GetNodeLintWarningsResponse struct {
 	// memory by memoryRef or a full node URN, a loc with no local node may read
 	// through to an eligible inherited node under its own address; overrides and
 	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	//
+	// A node URN ending in '#data' (the node's data address) reads the node itself
+	// (#6641; hrn:node:hadronmemory.com:specs:cor:api:040:01,
+	// hrn:node:hadronmemory.com:specs:cor:urn:010:04): the ref is read as given
+	// first, since a stored loc can literally end in '#data', and only when that
+	// finds nothing readable is the address without '#data' read, under the same
+	// gate, so an unreadable node still returns null. Any other fragment names
+	// nothing. Writes, moves and deletes through a '#data' address stay refused.
 	Node *GetNodeLintWarningsNode `json:"node"`
 }
 
@@ -69282,6 +69314,14 @@ type GetNodeLiveRawResponse struct {
 	// memory by memoryRef or a full node URN, a loc with no local node may read
 	// through to an eligible inherited node under its own address; overrides and
 	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	//
+	// A node URN ending in '#data' (the node's data address) reads the node itself
+	// (#6641; hrn:node:hadronmemory.com:specs:cor:api:040:01,
+	// hrn:node:hadronmemory.com:specs:cor:urn:010:04): the ref is read as given
+	// first, since a stored loc can literally end in '#data', and only when that
+	// finds nothing readable is the address without '#data' read, under the same
+	// gate, so an unreadable node still returns null. Any other fragment names
+	// nothing. Writes, moves and deletes through a '#data' address stay refused.
 	Node *GetNodeLiveNode `json:"node"`
 }
 
@@ -69311,6 +69351,14 @@ type GetNodeLiveResponse struct {
 	// memory by memoryRef or a full node URN, a loc with no local node may read
 	// through to an eligible inherited node under its own address; overrides and
 	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	//
+	// A node URN ending in '#data' (the node's data address) reads the node itself
+	// (#6641; hrn:node:hadronmemory.com:specs:cor:api:040:01,
+	// hrn:node:hadronmemory.com:specs:cor:urn:010:04): the ref is read as given
+	// first, since a stored loc can literally end in '#data', and only when that
+	// finds nothing readable is the address without '#data' read, under the same
+	// gate, so an unreadable node still returns null. Any other fragment names
+	// nothing. Writes, moves and deletes through a '#data' address stay refused.
 	Node *GetNodeLiveNode `json:"node"`
 }
 
@@ -69741,6 +69789,14 @@ type GetNodeRawResponse struct {
 	// memory by memoryRef or a full node URN, a loc with no local node may read
 	// through to an eligible inherited node under its own address; overrides and
 	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	//
+	// A node URN ending in '#data' (the node's data address) reads the node itself
+	// (#6641; hrn:node:hadronmemory.com:specs:cor:api:040:01,
+	// hrn:node:hadronmemory.com:specs:cor:urn:010:04): the ref is read as given
+	// first, since a stored loc can literally end in '#data', and only when that
+	// finds nothing readable is the address without '#data' read, under the same
+	// gate, so an unreadable node still returns null. Any other fragment names
+	// nothing. Writes, moves and deletes through a '#data' address stay refused.
 	Node *GetNodeNode `json:"node"`
 }
 
@@ -69770,6 +69826,14 @@ type GetNodeResponse struct {
 	// memory by memoryRef or a full node URN, a loc with no local node may read
 	// through to an eligible inherited node under its own address; overrides and
 	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	//
+	// A node URN ending in '#data' (the node's data address) reads the node itself
+	// (#6641; hrn:node:hadronmemory.com:specs:cor:api:040:01,
+	// hrn:node:hadronmemory.com:specs:cor:urn:010:04): the ref is read as given
+	// first, since a stored loc can literally end in '#data', and only when that
+	// finds nothing readable is the address without '#data' read, under the same
+	// gate, so an unreadable node still returns null. Any other fragment names
+	// nothing. Writes, moves and deletes through a '#data' address stay refused.
 	Node *GetNodeNode `json:"node"`
 }
 
@@ -70572,6 +70636,14 @@ type GetSpecNodeForEditResponse struct {
 	// memory by memoryRef or a full node URN, a loc with no local node may read
 	// through to an eligible inherited node under its own address; overrides and
 	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	//
+	// A node URN ending in '#data' (the node's data address) reads the node itself
+	// (#6641; hrn:node:hadronmemory.com:specs:cor:api:040:01,
+	// hrn:node:hadronmemory.com:specs:cor:urn:010:04): the ref is read as given
+	// first, since a stored loc can literally end in '#data', and only when that
+	// finds nothing readable is the address without '#data' read, under the same
+	// gate, so an unreadable node still returns null. Any other fragment names
+	// nothing. Writes, moves and deletes through a '#data' address stay refused.
 	Node *GetSpecNodeForEditNode `json:"node"`
 }
 
@@ -70663,6 +70735,14 @@ type GetSpecNodeRawResponse struct {
 	// memory by memoryRef or a full node URN, a loc with no local node may read
 	// through to an eligible inherited node under its own address; overrides and
 	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	//
+	// A node URN ending in '#data' (the node's data address) reads the node itself
+	// (#6641; hrn:node:hadronmemory.com:specs:cor:api:040:01,
+	// hrn:node:hadronmemory.com:specs:cor:urn:010:04): the ref is read as given
+	// first, since a stored loc can literally end in '#data', and only when that
+	// finds nothing readable is the address without '#data' read, under the same
+	// gate, so an unreadable node still returns null. Any other fragment names
+	// nothing. Writes, moves and deletes through a '#data' address stay refused.
 	Node *GetSpecNodeRawNode `json:"node"`
 }
 
@@ -70692,6 +70772,14 @@ type GetSpecRetireStateResponse struct {
 	// memory by memoryRef or a full node URN, a loc with no local node may read
 	// through to an eligible inherited node under its own address; overrides and
 	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	//
+	// A node URN ending in '#data' (the node's data address) reads the node itself
+	// (#6641; hrn:node:hadronmemory.com:specs:cor:api:040:01,
+	// hrn:node:hadronmemory.com:specs:cor:urn:010:04): the ref is read as given
+	// first, since a stored loc can literally end in '#data', and only when that
+	// finds nothing readable is the address without '#data' read, under the same
+	// gate, so an unreadable node still returns null. Any other fragment names
+	// nothing. Writes, moves and deletes through a '#data' address stay refused.
 	Spec *GetSpecRetireStateSpecNode `json:"spec"`
 	// The uniform single-node read (#473) — subsumes the former nodeById(id:)
 	// and node(loc:, memory:) split. 'ref' accepts, in dispatch order:
@@ -70714,6 +70802,14 @@ type GetSpecRetireStateResponse struct {
 	// memory by memoryRef or a full node URN, a loc with no local node may read
 	// through to an eligible inherited node under its own address; overrides and
 	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	//
+	// A node URN ending in '#data' (the node's data address) reads the node itself
+	// (#6641; hrn:node:hadronmemory.com:specs:cor:api:040:01,
+	// hrn:node:hadronmemory.com:specs:cor:urn:010:04): the ref is read as given
+	// first, since a stored loc can literally end in '#data', and only when that
+	// finds nothing readable is the address without '#data' read, under the same
+	// gate, so an unreadable node still returns null. Any other fragment names
+	// nothing. Writes, moves and deletes through a '#data' address stay refused.
 	Successor *GetSpecRetireStateSuccessorNode `json:"successor"`
 }
 
@@ -81477,7 +81573,7 @@ type ListAssetsAssetsAssetsPageItemsAsset struct {
 	// Engine signature name recorded when the scan verdict was BLOCKED (the row is kept as an audit tombstone; its bytes are deleted). Null otherwise.
 	ScanSignature *string `json:"scanSignature"`
 	UploadedAt    string  `json:"uploadedAt"`
-	// Uploader (User id). Null when the asset was created server-side by an app run (hadron_store_file).
+	// Uploader (User id). Null when the asset was created server-side by an app run (amalit_store_file).
 	UploadedBy *string `json:"uploadedBy"`
 	DeletedAt  *string `json:"deletedAt"`
 	MemoryId   string  `json:"memoryId"`
@@ -81633,7 +81729,7 @@ type ListAssetsSortedAssetsAssetsPageItemsAsset struct {
 	// Engine signature name recorded when the scan verdict was BLOCKED (the row is kept as an audit tombstone; its bytes are deleted). Null otherwise.
 	ScanSignature *string `json:"scanSignature"`
 	UploadedAt    string  `json:"uploadedAt"`
-	// Uploader (User id). Null when the asset was created server-side by an app run (hadron_store_file).
+	// Uploader (User id). Null when the asset was created server-side by an app run (amalit_store_file).
 	UploadedBy *string `json:"uploadedBy"`
 	DeletedAt  *string `json:"deletedAt"`
 	MemoryId   string  `json:"memoryId"`
@@ -84162,7 +84258,7 @@ type MemoryAssetsMemoryAssetsAssetListResultAssetsAsset struct {
 	// Engine signature name recorded when the scan verdict was BLOCKED (the row is kept as an audit tombstone; its bytes are deleted). Null otherwise.
 	ScanSignature *string `json:"scanSignature"`
 	UploadedAt    string  `json:"uploadedAt"`
-	// Uploader (User id). Null when the asset was created server-side by an app run (hadron_store_file).
+	// Uploader (User id). Null when the asset was created server-side by an app run (amalit_store_file).
 	UploadedBy *string `json:"uploadedBy"`
 	DeletedAt  *string `json:"deletedAt"`
 	MemoryId   string  `json:"memoryId"`
@@ -84336,7 +84432,7 @@ type MemoryAssetsSortedMemoryAssetsAssetListResultAssetsAsset struct {
 	// Engine signature name recorded when the scan verdict was BLOCKED (the row is kept as an audit tombstone; its bytes are deleted). Null otherwise.
 	ScanSignature *string `json:"scanSignature"`
 	UploadedAt    string  `json:"uploadedAt"`
-	// Uploader (User id). Null when the asset was created server-side by an app run (hadron_store_file).
+	// Uploader (User id). Null when the asset was created server-side by an app run (amalit_store_file).
 	UploadedBy *string `json:"uploadedBy"`
 	DeletedAt  *string `json:"deletedAt"`
 	MemoryId   string  `json:"memoryId"`
@@ -89423,6 +89519,10 @@ type NodeBatchContentResponse struct {
 	// Requested edge fields share a 2000-row budget for this batch result; exceeding
 	// it returns BAD_USER_INPUT. Read large edge sets through the paged edges query.
 	// Unselected edges and endpoint bodies are not prefetched by the batch read.
+	// A ref ending in '#data' reads its node exactly as node(ref:) does (#6641):
+	// the ref as given first, then the address without '#data'. 'unavailable' and
+	// 'omitted' echo the caller's own string, '#data' included, and a node named
+	// both plainly and by '#data' is returned once, at its first position.
 	NodeBatch *NodeBatchContentNodeBatchNodeBatchResult `json:"nodeBatch"`
 }
 
@@ -89945,6 +90045,10 @@ type NodeBatchResponse struct {
 	// Requested edge fields share a 2000-row budget for this batch result; exceeding
 	// it returns BAD_USER_INPUT. Read large edge sets through the paged edges query.
 	// Unselected edges and endpoint bodies are not prefetched by the batch read.
+	// A ref ending in '#data' reads its node exactly as node(ref:) does (#6641):
+	// the ref as given first, then the address without '#data'. 'unavailable' and
+	// 'omitted' echo the caller's own string, '#data' included, and a node named
+	// both plainly and by '#data' is returned once, at its first position.
 	NodeBatch *NodeBatchNodeBatchNodeBatchResult `json:"nodeBatch"`
 }
 
@@ -90113,6 +90217,10 @@ type NodeCommentSummariesResponse struct {
 	// Requested edge fields share a 2000-row budget for this batch result; exceeding
 	// it returns BAD_USER_INPUT. Read large edge sets through the paged edges query.
 	// Unselected edges and endpoint bodies are not prefetched by the batch read.
+	// A ref ending in '#data' reads its node exactly as node(ref:) does (#6641):
+	// the ref as given first, then the address without '#data'. 'unavailable' and
+	// 'omitted' echo the caller's own string, '#data' included, and a node named
+	// both plainly and by '#data' is returned once, at its first position.
 	NodeBatch *NodeCommentSummariesNodeBatchNodeBatchResult `json:"nodeBatch"`
 }
 
@@ -90464,6 +90572,10 @@ type NodeEdgeSetSeqsResponse struct {
 	// Requested edge fields share a 2000-row budget for this batch result; exceeding
 	// it returns BAD_USER_INPUT. Read large edge sets through the paged edges query.
 	// Unselected edges and endpoint bodies are not prefetched by the batch read.
+	// A ref ending in '#data' reads its node exactly as node(ref:) does (#6641):
+	// the ref as given first, then the address without '#data'. 'unavailable' and
+	// 'omitted' echo the caller's own string, '#data' included, and a node named
+	// both plainly and by '#data' is returned once, at its first position.
 	NodeBatch *NodeEdgeSetSeqsNodeBatchNodeBatchResult `json:"nodeBatch"`
 }
 
@@ -90761,6 +90873,14 @@ type NodeEdgesAttributedResponse struct {
 	// memory by memoryRef or a full node URN, a loc with no local node may read
 	// through to an eligible inherited node under its own address; overrides and
 	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	//
+	// A node URN ending in '#data' (the node's data address) reads the node itself
+	// (#6641; hrn:node:hadronmemory.com:specs:cor:api:040:01,
+	// hrn:node:hadronmemory.com:specs:cor:urn:010:04): the ref is read as given
+	// first, since a stored loc can literally end in '#data', and only when that
+	// finds nothing readable is the address without '#data' read, under the same
+	// gate, so an unreadable node still returns null. Any other fragment names
+	// nothing. Writes, moves and deletes through a '#data' address stay refused.
 	Node *NodeEdgesAttributedNode `json:"node"`
 }
 
@@ -90852,6 +90972,14 @@ type NodeExportMetaResponse struct {
 	// memory by memoryRef or a full node URN, a loc with no local node may read
 	// through to an eligible inherited node under its own address; overrides and
 	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	//
+	// A node URN ending in '#data' (the node's data address) reads the node itself
+	// (#6641; hrn:node:hadronmemory.com:specs:cor:api:040:01,
+	// hrn:node:hadronmemory.com:specs:cor:urn:010:04): the ref is read as given
+	// first, since a stored loc can literally end in '#data', and only when that
+	// finds nothing readable is the address without '#data' read, under the same
+	// gate, so an unreadable node still returns null. Any other fragment names
+	// nothing. Writes, moves and deletes through a '#data' address stay refused.
 	Node *NodeExportMetaNode `json:"node"`
 }
 
@@ -91248,6 +91376,14 @@ type NodeKindResponse struct {
 	// memory by memoryRef or a full node URN, a loc with no local node may read
 	// through to an eligible inherited node under its own address; overrides and
 	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	//
+	// A node URN ending in '#data' (the node's data address) reads the node itself
+	// (#6641; hrn:node:hadronmemory.com:specs:cor:api:040:01,
+	// hrn:node:hadronmemory.com:specs:cor:urn:010:04): the ref is read as given
+	// first, since a stored loc can literally end in '#data', and only when that
+	// finds nothing readable is the address without '#data' read, under the same
+	// gate, so an unreadable node still returns null. Any other fragment names
+	// nothing. Writes, moves and deletes through a '#data' address stay refused.
 	Node *NodeKindNode `json:"node"`
 }
 
@@ -91571,6 +91707,10 @@ type NodeLiveRevisionsApprovedResponse struct {
 	// Requested edge fields share a 2000-row budget for this batch result; exceeding
 	// it returns BAD_USER_INPUT. Read large edge sets through the paged edges query.
 	// Unselected edges and endpoint bodies are not prefetched by the batch read.
+	// A ref ending in '#data' reads its node exactly as node(ref:) does (#6641):
+	// the ref as given first, then the address without '#data'. 'unavailable' and
+	// 'omitted' echo the caller's own string, '#data' included, and a node named
+	// both plainly and by '#data' is returned once, at its first position.
 	NodeBatch *NodeLiveRevisionsApprovedNodeBatchNodeBatchResult `json:"nodeBatch"`
 }
 
@@ -91902,6 +92042,10 @@ type NodeLiveRevisionsContentCheckedResponse struct {
 	// Requested edge fields share a 2000-row budget for this batch result; exceeding
 	// it returns BAD_USER_INPUT. Read large edge sets through the paged edges query.
 	// Unselected edges and endpoint bodies are not prefetched by the batch read.
+	// A ref ending in '#data' reads its node exactly as node(ref:) does (#6641):
+	// the ref as given first, then the address without '#data'. 'unavailable' and
+	// 'omitted' echo the caller's own string, '#data' included, and a node named
+	// both plainly and by '#data' is returned once, at its first position.
 	NodeBatch *NodeLiveRevisionsContentCheckedNodeBatchNodeBatchResult `json:"nodeBatch"`
 }
 
@@ -91989,6 +92133,10 @@ type NodeLiveRevisionsResponse struct {
 	// Requested edge fields share a 2000-row budget for this batch result; exceeding
 	// it returns BAD_USER_INPUT. Read large edge sets through the paged edges query.
 	// Unselected edges and endpoint bodies are not prefetched by the batch read.
+	// A ref ending in '#data' reads its node exactly as node(ref:) does (#6641):
+	// the ref as given first, then the address without '#data'. 'unavailable' and
+	// 'omitted' echo the caller's own string, '#data' included, and a node named
+	// both plainly and by '#data' is returned once, at its first position.
 	NodeBatch *NodeLiveRevisionsNodeBatchNodeBatchResult `json:"nodeBatch"`
 }
 
@@ -92242,6 +92390,10 @@ type NodeLiveRevisionsStampedResponse struct {
 	// Requested edge fields share a 2000-row budget for this batch result; exceeding
 	// it returns BAD_USER_INPUT. Read large edge sets through the paged edges query.
 	// Unselected edges and endpoint bodies are not prefetched by the batch read.
+	// A ref ending in '#data' reads its node exactly as node(ref:) does (#6641):
+	// the ref as given first, then the address without '#data'. 'unavailable' and
+	// 'omitted' echo the caller's own string, '#data' included, and a node named
+	// both plainly and by '#data' is returned once, at its first position.
 	NodeBatch *NodeLiveRevisionsStampedNodeBatchNodeBatchResult `json:"nodeBatch"`
 }
 
@@ -92341,6 +92493,14 @@ type NodePortalResponse struct {
 	// memory by memoryRef or a full node URN, a loc with no local node may read
 	// through to an eligible inherited node under its own address; overrides and
 	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	//
+	// A node URN ending in '#data' (the node's data address) reads the node itself
+	// (#6641; hrn:node:hadronmemory.com:specs:cor:api:040:01,
+	// hrn:node:hadronmemory.com:specs:cor:urn:010:04): the ref is read as given
+	// first, since a stored loc can literally end in '#data', and only when that
+	// finds nothing readable is the address without '#data' read, under the same
+	// gate, so an unreadable node still returns null. Any other fragment names
+	// nothing. Writes, moves and deletes through a '#data' address stay refused.
 	Node *NodePortalNode `json:"node"`
 }
 
@@ -92400,6 +92560,14 @@ type NodeRawTextResponse struct {
 	// memory by memoryRef or a full node URN, a loc with no local node may read
 	// through to an eligible inherited node under its own address; overrides and
 	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	//
+	// A node URN ending in '#data' (the node's data address) reads the node itself
+	// (#6641; hrn:node:hadronmemory.com:specs:cor:api:040:01,
+	// hrn:node:hadronmemory.com:specs:cor:urn:010:04): the ref is read as given
+	// first, since a stored loc can literally end in '#data', and only when that
+	// finds nothing readable is the address without '#data' read, under the same
+	// gate, so an unreadable node still returns null. Any other fragment names
+	// nothing. Writes, moves and deletes through a '#data' address stay refused.
 	Node *NodeRawTextNode `json:"node"`
 }
 
@@ -93992,6 +94160,14 @@ type NodeSignatureStatusResponse struct {
 	// memory by memoryRef or a full node URN, a loc with no local node may read
 	// through to an eligible inherited node under its own address; overrides and
 	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	//
+	// A node URN ending in '#data' (the node's data address) reads the node itself
+	// (#6641; hrn:node:hadronmemory.com:specs:cor:api:040:01,
+	// hrn:node:hadronmemory.com:specs:cor:urn:010:04): the ref is read as given
+	// first, since a stored loc can literally end in '#data', and only when that
+	// finds nothing readable is the address without '#data' read, under the same
+	// gate, so an unreadable node still returns null. Any other fragment names
+	// nothing. Writes, moves and deletes through a '#data' address stay refused.
 	Node *NodeSignatureStatusNode `json:"node"`
 }
 
@@ -94227,6 +94403,14 @@ type NodeSigningRequestsResponse struct {
 	// memory by memoryRef or a full node URN, a loc with no local node may read
 	// through to an eligible inherited node under its own address; overrides and
 	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	//
+	// A node URN ending in '#data' (the node's data address) reads the node itself
+	// (#6641; hrn:node:hadronmemory.com:specs:cor:api:040:01,
+	// hrn:node:hadronmemory.com:specs:cor:urn:010:04): the ref is read as given
+	// first, since a stored loc can literally end in '#data', and only when that
+	// finds nothing readable is the address without '#data' read, under the same
+	// gate, so an unreadable node still returns null. Any other fragment names
+	// nothing. Writes, moves and deletes through a '#data' address stay refused.
 	Node *NodeSigningRequestsNode `json:"node"`
 }
 
@@ -122114,7 +122298,7 @@ func (v *SpecLintBatchNodeBatchNodeBatchResultNodesNode) GetSpecLint() []*SpecLi
 type SpecLintBatchNodeBatchNodeBatchResultNodesNodeSpecLintSpecLintFinding struct {
 	// The spec's citation (its loc).
 	Citation string `json:"citation"`
-	// 1-based line of the sentence's paragraph, of the Why heading, or of the unterminated construct (when the body holds that line once; an open code fence has none); null when there is none.
+	// 1-based line of the sentence's paragraph, of the Why heading, or of the unterminated construct; null when there is none. For the unterminated construct it is the line in the stored text, not in the assembled document, counted as the other findings count (a CRLF and a bare CR each end a line); an open code fence has none, and neither does a construct whose stored line cannot be mapped back.
 	Line    *int         `json:"line"`
 	Message string       `json:"message"`
 	Rule    SpecLintRule `json:"rule"`
@@ -122184,6 +122368,10 @@ type SpecLintBatchResponse struct {
 	// Requested edge fields share a 2000-row budget for this batch result; exceeding
 	// it returns BAD_USER_INPUT. Read large edge sets through the paged edges query.
 	// Unselected edges and endpoint bodies are not prefetched by the batch read.
+	// A ref ending in '#data' reads its node exactly as node(ref:) does (#6641):
+	// the ref as given first, then the address without '#data'. 'unavailable' and
+	// 'omitted' echo the caller's own string, '#data' included, and a node named
+	// both plainly and by '#data' is returned once, at its first position.
 	NodeBatch *SpecLintBatchNodeBatchNodeBatchResult `json:"nodeBatch"`
 }
 
@@ -143061,7 +143249,7 @@ func (v *TeamUtilizationTeamUtilizationCombinationsWorkerUtilizationLastMatchFai
 
 // TeamWithdrawGrantResponse is returned by TeamWithdrawGrant on success.
 type TeamWithdrawGrantResponse struct {
-	// #3711 (hrn:node:hadronmemory.com:specs:cor:acl:140:05) — withdraw a grant the caller asked for, while it is still pending. The recorded requester: a person, the worker session that asked, or (#4767) a worker session bound to the agent when a RUN of that agent asked (hrn:node:hadronmemory.com:specs:cor:acl:140:03 item 5; the run tool hadron_withdraw_grant is the run's own door onto it). A session's withdrawal is the grant's one end (revoked_at, with the driving person as revoker) and one WITHDRAW event; no new state is named. A withdrawal that loses the race to the signature is refused. Refusals: GRANT_NOT_FOUND (unknown and unreadable alike), GRANT_NOT_REQUESTER, GRANT_NOT_PENDING (activated). A grant already ended is returned as it is.
+	// #3711 (hrn:node:hadronmemory.com:specs:cor:acl:140:05) — withdraw a grant the caller asked for, while it is still pending. The recorded requester: a person, the worker session that asked, or (#4767) a worker session bound to the agent when a RUN of that agent asked (hrn:node:hadronmemory.com:specs:cor:acl:140:03 item 5; the run tool amalit_withdraw_grant is the run's own door onto it). A session's withdrawal is the grant's one end (revoked_at, with the driving person as revoker) and one WITHDRAW event; no new state is named. A withdrawal that loses the race to the signature is refused. Refusals: GRANT_NOT_FOUND (unknown and unreadable alike), GRANT_NOT_REQUESTER, GRANT_NOT_PENDING (activated). A grant already ended is returned as it is.
 	WithdrawGrant *TeamWithdrawGrantWithdrawGrant `json:"withdrawGrant"`
 }
 
@@ -144490,7 +144678,7 @@ type TeamWorkerLoadTeamWorkerLoad struct {
 	Load float64 `json:"load"`
 	// How many open tasks it holds, whatever their weight (the session-ending solo rule counts these).
 	OpenTaskCount int `json:"openTaskCount"`
-	// Its effective open-task limit.
+	// Its effective open-task limit. #6114: the lesser of agentOpenTaskLimit and workerOpenTaskLimit.
 	OpenTaskLimit int `json:"openTaskLimit"`
 	// Its effective waiting-task weight.
 	WaitingTaskWeight float64 `json:"waitingTaskWeight"`

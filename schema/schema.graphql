@@ -672,6 +672,19 @@ type Agent {
   places, default 1 (the count rule as it was). Set by whoever manages the Agent, like openTaskLimit.
   """
   waitingTaskWeight: Float!
+
+  """
+  #6114 (slice 2 of #6106; draft rule, Proposed, unminted): the weight expression, a JSONLogic expression as text (at most
+  2,000 characters) that gives each open task of this Agent's workers its weight toward openTaskLimit, in place of the
+  waitingTaskWeight rule. It reads only the task's own facts: task.status, task.openChildren, task.source,
+  task.referenceKinds, task.referenceUrls, task.requiredRole and task.weight (never the task's properties), with the
+  edge-condition operators, and no clock. A failure or a missing (null) input gives weight 1; every result is held to
+  0.1..100. Null when there is none, AND for every reader who does not manage the Agent: only whoever manages it (the
+  updateAgent gate) reads it back. Set by whoever manages the Agent, like openTaskLimit. There is no if operator: choose a
+  weight with and/or, as {"or":[{"and":[{"in":["github.com",{"var":"task.source"}]},3]},1]} (3 for a task whose
+  source names the tracker, else 1). Arithmetic on a true/false gives no number, so it weighs every task 1.
+  """
+  weightExpression: String
 }
 
 """
@@ -1445,6 +1458,13 @@ type AgentTask {
   #6207: when the waiting mark ends on its own (at most the App's waitingMaxMinutes after it was set); the no-progress window then counts from that end. Null when waitingReason is.
   """
   waitingUntil: DateTime
+
+  """
+  #6114 (slice 2 of #6106; draft rule, Proposed): the task's own weight, 1 unless its assignee set it (setAgentTaskWeight),
+  0.1 to 100. An input of the assignee's Agent's weightExpression (task.weight); without an expression it is not used.
+  Returns to 1 whenever the task's assignee changes. Readable as the task is.
+  """
+  weight: Float!
 }
 
 """
@@ -2979,14 +2999,14 @@ type App {
 
   """
   #3464: whether this Agent is usable in this App and, when it is not, why. Agent.apps and
-  apps(filter: {agentRef}) list every install, usable or not; this answers per install. Null when the caller is outside
-  the audience of those lists, when the Agent is unknown, unreadable or not installed in this App, and for a deleted
-  organization's App: all the same null, so the field is no existence oracle. Where an Agent read was lost, null as well:
-  the Agent read gate is not loosened to serve a reason. usable is reason == null. The fine reasons are told only to
+  apps(filter: {agentRef}) list every install, usable or not; this answers per install.
+  Null when the caller is outside the audience of those lists, when the Agent is unknown, unreadable or
+  not installed in this App, and for a deleted organization's App (which a platform admin's list may
+  still show): all the same null, so the field is no existence oracle. Where an Agent read was lost,
+  null as well: the Agent read gate is not loosened to serve a reason. usable is reason == null. The fine reasons are told only to
   an organization ADMIN (a platform ADMIN or OWNER included) or, for a user-owned App, its owner or a current owner-role
-  member; every other caller reads LICENSE_UNAVAILABLE for a licence cause (an App key, an impersonated session and a
-  worker-bound session included). It carries no date, grantor or id. A deleted organization's App, which a platform
-  admin's list may still show, also reads null.
+  member; every other caller reads LICENSE_UNAVAILABLE for a licence cause (an impersonated session, a headless run and a
+  worker-bound session included); an App key is not in the audience of the install lists and reads null. It carries no date, grantor or id.
   """
   agentInstallation(agentRef: ID!): AgentInstallationStatus
 
@@ -3609,13 +3629,6 @@ type AppMember {
   userId: ID!
 }
 
-enum AppMembershipRole {
-  ADMIN
-  CONTRIBUTOR
-  OWNER
-  READER
-}
-
 """#2190: one reason a memory is in an App's scope."""
 type AppMemorySource {
   """
@@ -3835,7 +3848,7 @@ type AppRun {
   servedPrompt: ServedPrompt
 
   """
-  Fan-out state (plan-spawn, #548): set on runs that called hadron_spawn — {processItem, itemKey, callback?, itemCallback?, total, callbackFiredAt?, callbackError?}. callbackError records a callback mint that was denied (quota/policy) — the digest that never came.
+  Fan-out state (plan-spawn, #548): set on runs that called amalit_spawn — {processItem, itemKey, callback?, itemCallback?, total, callbackFiredAt?, callbackError?}. callbackError records a callback mint that was denied (quota/policy) — the digest that never came.
   """
   spawn: JSON
   startedAt: DateTime
@@ -3852,7 +3865,7 @@ type AppRun {
   for a hop that did not complete.
   
   A tool-loop call that is REJECTED (a provider or transport error, a tool
-  denied by policy, a handler that threw, hadron_fail) counts the steps the
+  denied by policy, a handler that threw, amalit_fail) counts the steps the
   SDK had already completed, once: the provider billed them. Usage the SDK
   did not report is not counted: the step that failed, and any completed step
   without token counts. Such a run can still under-report. A rejection before
@@ -4242,7 +4255,7 @@ type Asset {
   uploadedAt: DateTime!
 
   """
-  Uploader (User id). Null when the asset was created server-side by an app run (hadron_store_file).
+  Uploader (User id). Null when the asset was created server-side by an app run (amalit_store_file).
   """
   uploadedBy: ID
 
@@ -6263,7 +6276,7 @@ that points at it.
 
 The node is a nodeType: reference node whose data.asset carries the
 asset's id, urn, filename, mimeType and sizeBytes — the same shape
-hadron_store_file writes for run-created files, so a reader handles
+amalit_store_file writes for run-created files, so a reader handles
 both origins identically. There is no schema-level Asset-to-Node
 link (cor:dmo:060:10 reserves it); the pointer is a soft reference,
 and Node.asset resolves to null once the asset is gone.
@@ -11249,6 +11262,11 @@ type Mutation {
     #6113: how much a task waiting on an open child counts toward openTaskLimit, a number from 0.1 to 1 with at most two decimal places; omitted or null is 1.
     """
     waitingTaskWeight: Float
+
+    """
+    #6114: the weight expression (Agent.weightExpression), JSONLogic as text; omitted, null or blank is none. Invalid is BAD_USER_INPUT.
+    """
+    weightExpression: String
   ): Agent!
 
   """
@@ -13675,9 +13693,9 @@ type Mutation {
   2,000 characters; it stays on the task. The event carries only the code. Worker owner, creator and root owner
   recipients are woken once except the rejecting worker; people read the event and task. Unknown tasks, other assignees and ended tasks are
   refused with TASK_NOT_FOUND, TASK_NOT_ASSIGNEE and TASK_ENDED respectively. A task whose chain of parent tasks
-  loops back to itself, is more than 32 levels deep, or names a parent that no longer exists is refused with
-  TASK_ANCESTRY_INVALID; nothing changes on that refusal. The parent links then need repair by an App admin before the
-  task can be rejected.
+  loops back to itself, is more than 32 levels deep, or names a parent that is not in the App is refused with
+  TASK_ANCESTRY_INVALID; nothing changes on that refusal. No API changes a task's parent, so the links need repair in
+  the database by the server operator before the task can be rejected.
   """
   rejectAgentTask(reason: AgentTaskHandBackInput!, taskRef: ID!): AgentTask!
 
@@ -14452,6 +14470,16 @@ type Mutation {
   setAgentTaskWaiting(reason: String!, taskRef: ID!, until: DateTime): AgentTask!
 
   """
+  #6114 (slice 2 of #6106; draft rule, Proposed, unminted): set the task's own weight (AgentTask.weight), an input of its
+  assignee's Agent's weightExpression. Only the task's CURRENT assignee, on its own task: never the sender, the owner,
+  whoever may assign it or whoever manages the App. weight: 0.1 to 100 with at most two decimal places. A later change of
+  assignee returns it to 1 (the weight was the previous assignee's own statement). Without an expression on the assignee's
+  Agent the weight is stored but not used. Writes no event.
+  Refusals: BAD_USER_INPUT (judged first), TASK_NOT_FOUND, TASK_NOT_ASSIGNEE, TASK_ENDED (finished or cancelled), APP_UNINSTALLED.
+  """
+  setAgentTaskWeight(taskRef: ID!, weight: Float!): AgentTask!
+
+  """
   Append an effective-dated provider rate row (spec 046). PLATFORM ADMIN - org admins must never set the prices they are billed at. Its effectiveAt must be at least 65 seconds after the server's clock when it checks the request (the 60-second lead plus a 5-second margin that tolerates up to 5 seconds of delay before the write and clock difference with the database), and the row is never changed or deleted (hrn:node:hadronmemory.com:specs:cor:dmo:170:06).
   """
   setAiModelPrice(input: SetAiModelPriceInput!): AiModelPrice!
@@ -14741,6 +14769,17 @@ type Mutation {
   event, ids only.
   """
   setWorkerLifecycle(input: SetWorkerLifecycleInput!, instruction: ActInstructionInput): WorkerLifecycle!
+
+  """
+  #6114 (slice 2 of #6106; draft rule spec-drafts:agt:task-weight-and-worker-limit, Proposed) — set a worker's own
+  open-task limit, or clear it with null, as whoever manages the App (setWorkerLifecycle's door). It can only LOWER the
+  limit of the worker's Agent: a value above that Agent's current openTaskLimit is BAD_USER_INPUT. The limit the matcher
+  applies is the lesser of the two, so a later lowering of the Agent's needs no rewrite. Takes no task from a worker.
+  openTaskLimit is required (1 to 100, or null): omitted is BAD_USER_INPUT. A call that changes nothing writes nothing.
+  Refusals: BAD_USER_INPUT, WORKER_NOT_FOUND (also for a non-participant), WORKER_OPEN_TASK_LIMIT_NOT_PERMITTED (a
+  participant who does not manage the App; a worker's session without an instruction; an App key), WORKER_RETIRED.
+  """
+  setWorkerOpenTaskLimit(input: SetWorkerOpenTaskLimitInput!, instruction: ActInstructionInput): WorkerOpenTaskLimit!
 
   """
   #1726 — set, hand over or clear (reportsTo: null) who a worker reports to:
@@ -15132,6 +15171,11 @@ type Mutation {
     #6113: how much a task waiting on an open child counts toward openTaskLimit, a number from 0.1 to 1 with at most two decimal places; omitted or null leaves it unchanged. Raising it takes no task from a worker.
     """
     waitingTaskWeight: Float
+
+    """
+    #6114: the weight expression (Agent.weightExpression), JSONLogic as text; omitted leaves it, null or blank clears it (the waitingTaskWeight rule again). Invalid is BAD_USER_INPUT. A new expression takes no task from a worker.
+    """
+    weightExpression: String
   ): Agent!
 
   """
@@ -15819,7 +15863,7 @@ type Mutation {
   updateWorker(instruction: ActInstructionInput, signature: String, trailer: String, workerRef: ID!): Worker!
 
   """
-  #3711 (hrn:node:hadronmemory.com:specs:cor:acl:140:05) — withdraw a grant the caller asked for, while it is still pending. The recorded requester: a person, the worker session that asked, or (#4767) a worker session bound to the agent when a RUN of that agent asked (hrn:node:hadronmemory.com:specs:cor:acl:140:03 item 5; the run tool hadron_withdraw_grant is the run's own door onto it). A session's withdrawal is the grant's one end (revoked_at, with the driving person as revoker) and one WITHDRAW event; no new state is named. A withdrawal that loses the race to the signature is refused. Refusals: GRANT_NOT_FOUND (unknown and unreadable alike), GRANT_NOT_REQUESTER, GRANT_NOT_PENDING (activated). A grant already ended is returned as it is.
+  #3711 (hrn:node:hadronmemory.com:specs:cor:acl:140:05) — withdraw a grant the caller asked for, while it is still pending. The recorded requester: a person, the worker session that asked, or (#4767) a worker session bound to the agent when a RUN of that agent asked (hrn:node:hadronmemory.com:specs:cor:acl:140:03 item 5; the run tool amalit_withdraw_grant is the run's own door onto it). A session's withdrawal is the grant's one end (revoked_at, with the driving person as revoker) and one WITHDRAW event; no new state is named. A withdrawal that loses the race to the signature is refused. Refusals: GRANT_NOT_FOUND (unknown and unreadable alike), GRANT_NOT_REQUESTER, GRANT_NOT_PENDING (activated). A grant already ended is returned as it is.
   """
   withdrawGrant(ref: ID!): Grant!
 
@@ -15890,7 +15934,7 @@ type Node {
 
   """
   The asset this node references, for a reference node created by
-  createAssetReferenceNode or hadron_store_file (its data.asset
+  createAssetReferenceNode or amalit_store_file (its data.asset
   points at one). Null for every ordinary node.
   
   Also null when the pointer is DANGLING — the asset was deleted, or
@@ -20254,6 +20298,14 @@ type Query {
   memory by memoryRef or a full node URN, a loc with no local node may read
   through to an eligible inherited node under its own address; overrides and
   boot prompts are excluded. An unscoped bare loc does not search inheritance.
+  
+  A node URN ending in '#data' (the node's data address) reads the node itself
+  (#6641; hrn:node:hadronmemory.com:specs:cor:api:040:01,
+  hrn:node:hadronmemory.com:specs:cor:urn:010:04): the ref is read as given
+  first, since a stored loc can literally end in '#data', and only when that
+  finds nothing readable is the address without '#data' read, under the same
+  gate, so an unreadable node still returns null. Any other fragment names
+  nothing. Writes, moves and deletes through a '#data' address stay refused.
   """
   node(memoryRef: ID, raw: Boolean, ref: ID!): Node
 
@@ -20297,6 +20349,10 @@ type Query {
   Requested edge fields share a 2000-row budget for this batch result; exceeding
   it returns BAD_USER_INPUT. Read large edge sets through the paged edges query.
   Unselected edges and endpoint bodies are not prefetched by the batch read.
+  A ref ending in '#data' reads its node exactly as node(ref:) does (#6641):
+  the ref as given first, then the address without '#data'. 'unavailable' and
+  'omitted' echo the caller's own string, '#data' included, and a node named
+  both plainly and by '#data' is returned once, at its first position.
   """
   nodeBatch(locPrefix: String, memory: ID, refs: [ID!]): NodeBatchResult!
 
@@ -24346,6 +24402,18 @@ input SetWorkerLifecycleInput {
   worker: String!
 }
 
+input SetWorkerOpenTaskLimitInput {
+  appRef: ID
+
+  """
+  Required: a whole number from 1 to the Agent's openTaskLimit sets the worker's own; null clears it.
+  """
+  openTaskLimit: Int
+
+  """The worker: its id or URN, or its name together with appRef."""
+  worker: String!
+}
+
 """
 Only safe identity scalars for a live organization shared with the effective human viewer.
 """
@@ -24848,7 +24916,7 @@ type SpecLintFinding {
   citation: String!
 
   """
-  1-based line of the sentence's paragraph, of the Why heading, or of the unterminated construct (when the body holds that line once; an open code fence has none); null when there is none.
+  1-based line of the sentence's paragraph, of the Why heading, or of the unterminated construct; null when there is none. For the unterminated construct it is the line in the stored text, not in the assembled document, counted as the other findings count (a CRLF and a bare CR each end a line); an open code fence has none, and neither does a construct whose stored line cannot be mapped back.
   """
   line: Int
   message: String!
@@ -25285,6 +25353,34 @@ enum TaskWakeEvent {
 
   """#6054: the task was rejected to its owner."""
   REJECTED
+}
+
+"""#6114: the rule that gave an open task its weight."""
+enum TaskWeightBasis {
+  """No expression: every other open task weighs 1."""
+  DEFAULT
+
+  """The Agent's weight expression."""
+  EXPRESSION
+
+  """
+  The Agent has an expression, but it failed or lacked an input: weight 1.
+  """
+  FALLBACK
+
+  """
+  No expression: a started task waiting on an open child weighs the Agent's waitingTaskWeight.
+  """
+  WAITING
+}
+
+"""#6114: one input a weight expression read, and its value as JSON text."""
+type TaskWeightInputValue {
+  """The variable, e.g. task.source."""
+  name: String!
+
+  """Its value for this task as JSON (null as the text null)."""
+  value: String!
 }
 
 """#1706 — every availability record in one App."""
@@ -26192,6 +26288,10 @@ type TeamWorkItemsPage {
 
 """#6113 — one worker's open-task load (see Query.teamWorkerLoad)."""
 type TeamWorkerLoad {
+  """
+  #6114: the limit of the Agent it is matched under (its open session's, else its own).
+  """
+  agentOpenTaskLimit: Int!
   appId: ID!
   asOf: DateTime!
 
@@ -26199,6 +26299,11 @@ type TeamWorkerLoad {
   Would the matcher give it another task by the room test: no session-ending task held, and load below the limit.
   """
   hasRoom: Boolean!
+
+  """
+  #6114: the Agent it is matched under has a weight expression: every task's weight comes from it (basis EXPRESSION or FALLBACK).
+  """
+  hasWeightExpression: Boolean!
 
   """
   It holds a task that ends its session when it finishes: then it has no room, whatever the load.
@@ -26215,18 +26320,47 @@ type TeamWorkerLoad {
   """
   openTaskCount: Int!
 
-  """Its effective open-task limit."""
+  """
+  Its effective open-task limit. #6114: the lesser of agentOpenTaskLimit and workerOpenTaskLimit.
+  """
   openTaskLimit: Int!
   tasks: [TeamWorkerLoadTask!]!
 
   """Its effective waiting-task weight."""
   waitingTaskWeight: Float!
+
+  """
+  #6114: that expression's text, only for a reader who manages that Agent (the updateAgent gate); null for everyone else.
+  """
+  weightExpression: String
   workerId: ID!
+
+  """
+  #6114: its own lower limit (Worker.openTaskLimit); null when it has none.
+  """
+  workerOpenTaskLimit: Int
 }
 
 """#6113 — one open task of a worker, with the weight it counts and why."""
 type TeamWorkerLoadTask {
+  """#6114: which rule gave the weight."""
+  basis: TaskWeightBasis!
+
+  """
+  #6114: the expression's result before the floor (0.1) and the ceiling (100); null unless basis is EXPRESSION.
+  """
+  expressionResult: Float
+
+  """
+  #6114: why the expression gave no weight (basis FALLBACK), e.g. missing input task.source. Never the expression text.
+  """
+  fallbackReason: String
   handle: String
+
+  """
+  #6114: each input the expression read, with the value it was given (empty without an expression). Facts of this task only.
+  """
+  inputs: [TaskWeightInputValue!]!
 
   """
   The hrn:node:hadronmemory.com:specs:cor:agt:050:04 fact the weight used, e.g. waiting: 2 open children. Never a child's title.
@@ -26234,6 +26368,9 @@ type TeamWorkerLoadTask {
   reason: String!
   status: String!
   taskId: ID!
+
+  """#6114: the task's own weight (AgentTask.weight)."""
+  taskWeight: Float!
   weight: Float!
 }
 
@@ -27622,6 +27759,11 @@ type Worker {
   name: String!
 
   """
+  #6114 (slice 2 of #6106; draft rule, Proposed): the worker's own open-task limit (setWorkerOpenTaskLimit), 1 to 100; null when it follows its Agent's. It can only lower the Agent's: the limit that applies is the lesser of the two. WORKING-STATE field (#1149), masked like lifecycleOverride.
+  """
+  openTaskLimit: Int
+
+  """
   #1149 — the owner atom of the worker's URN: the user handle of a user-owned
   App or the organization slug of an org App, and nothing more (no display
   name, no email). PROFILE field, gated like appName; also null when the App's
@@ -28077,6 +28219,21 @@ enum WorkerNoSessionReason {
 
   """It has never had a session. Deleted sessions count for nothing."""
   NEVER_BOUND
+}
+
+"""#6114: a worker's open-task limit after setWorkerOpenTaskLimit."""
+type WorkerOpenTaskLimit {
+  """The limit of the worker's Agent (Agent.openTaskLimit)."""
+  agentOpenTaskLimit: Int!
+
+  """
+  The limit that applies: the lesser of the two (the Agent's when the worker has none).
+  """
+  openTaskLimit: Int!
+  workerId: ID!
+
+  """The worker's own limit; null when it follows its Agent."""
+  workerOpenTaskLimit: Int
 }
 
 """
