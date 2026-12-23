@@ -85,3 +85,37 @@ func TestNoLaunchedServerLeavesThePersonsShellUnchanged4405(t *testing.T) {
 		}
 	}
 }
+
+// The active context's server beats the launched one even when the config file
+// names no server (the file-server case above would mask that branch).
+func TestContextServerBeatsTheLaunchedServerWithNoFileServer4405(t *testing.T) {
+	c := launchedFixture(t, launched4405)
+	if err := c.SetContext("team", "server", "https://team.example"); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SetActiveContext("team"); err != nil {
+		t.Fatal(err)
+	}
+	if got := reload(t).Server(); got != "https://team.example" {
+		t.Errorf("Server() = %q, want the context's", got)
+	}
+}
+
+// The host rule (cli#4383) sees the launched server as the host the command
+// uses: a context saved for the default host does not send its memory to it.
+func TestLaunchedServerIsTheHostTheHostRuleChecks4405(t *testing.T) {
+	c := launchedFixture(t, "")
+	if err := c.SetContext("plain", "memory", "hrn:mem:plain:m"); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SetActiveContext("plain"); err != nil {
+		t.Fatal(err)
+	}
+	if got := reload(t).Memory(); got != "hrn:mem:plain:m" {
+		t.Fatalf("setup: memory = %q", got)
+	}
+	t.Setenv(EnvLaunchedServer, launched4405)
+	if got := reload(t).Memory(); got != "" {
+		t.Errorf("memory saved for the default host reached the launched server: %q", got)
+	}
+}
