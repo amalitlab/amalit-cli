@@ -12,7 +12,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	urnlib "github.com/amalitlab/urn-lib-go"
 	"io"
 	"regexp"
 	"sort"
@@ -20,6 +19,7 @@ import (
 	"strings"
 
 	"github.com/Khan/genqlient/graphql"
+	urnlib "github.com/amalitlab/urn-lib-go"
 	"github.com/spf13/cobra"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
@@ -518,16 +518,17 @@ func (c Citation) ChildContract() (Citation, bool) {
 
 // ---- memory / node-reference helpers ----
 
-// stripMemoryScheme trims an hrn:/urn: memory scheme prefix; the rest is
+// stripMemoryScheme trims the ama: memory scheme prefix (hrn:/urn: input is
+// normalized to it first); the rest is
 // untouched.
 func stripMemoryScheme(s string) string {
 	s = strings.TrimSpace(s)
-	return strings.TrimPrefix(urnlib.NormalizeScheme(s), "ama:memory:")
+	return strings.TrimPrefix(urnlib.NormalizeScheme(s), cmdutil.MemoryPrefixV1)
 }
 
 // memoryRefV1 normalizes any accepted memory spelling — including the flat
-// grammar-v2 hrn:mem:<root>:<slug> the server now emits — to the v1
-// fully-qualified hrn:memory:<org>::<slug> form. The spec surface builds its
+// grammar-v2 ama:mem:<root>:<slug> the server now emits — to the v1
+// fully-qualified ama:memory:<org>::<slug> form. The spec surface builds its
 // node-ref FQNs, nodes filters, and loc-as-citation plumbing on the "::" shape,
 // and the server accepts every spelling forever (#239), so spec composes v1
 // internally rather than the flat v2 that cmdutil.CanonicalMemoryRef now emits.
@@ -537,7 +538,7 @@ func stripMemoryScheme(s string) string {
 // isn't a plain <org>::<slug> pair passes through untouched.
 func memoryRefV1(ref string) string {
 	if root, slug, ok := cmdutil.MemoryParts(ref); ok {
-		return "ama:memory:" + root + "::" + slug
+		return cmdutil.MemoryPrefixV1 + root + "::" + slug
 	}
 	return strings.TrimSpace(ref)
 }

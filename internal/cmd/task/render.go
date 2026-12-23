@@ -61,7 +61,7 @@ func warnConflictingMemory(errOut io.Writer, memory, ref string) {
 func memoryAtoms(memory string, fromParser bool) (string, bool) {
 	body := memory
 	lower := urnlib.NormalizeScheme(strings.ToLower(memory))
-	for _, prefix := range []string{"ama:memory:", "ama:mem:"} {
+	for _, prefix := range []string{cmdutil.MemoryPrefixV1, cmdutil.MemoryPrefixV2} {
 		if strings.HasPrefix(lower, prefix) {
 			body = memory[len(prefix):]
 			break

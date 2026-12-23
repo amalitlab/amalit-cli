@@ -11,6 +11,14 @@ const (
 	memoryPrefixV2 = "ama:mem:"
 )
 
+// MemoryPrefixV1 and MemoryPrefixV2 are the canonical-scheme prefixes of the v1
+// (<org>::<slug>) and flat v2 memory URN, for callers outside this package that
+// test or compose one.
+const (
+	MemoryPrefixV1 = memoryPrefixV1
+	MemoryPrefixV2 = memoryPrefixV2
+)
+
 // stripMemoryPrefix removes an hrn:/urn: memory scheme prefix — v1 "memory" or
 // the grammar-v2 "mem" type word — and reports whether one was present. urn:
 // normalizes to hrn: first, so both legacy and canonical spellings are handled.

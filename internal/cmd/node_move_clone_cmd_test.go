@@ -143,7 +143,7 @@ func TestNodeMoveToMemory(t *testing.T) {
 	}
 	var vars map[string]any
 	_ = json.Unmarshal(captured["MoveNode"], &vars)
-	// A bare org::memory is canonicalized to the ama:memory: form.
+	// A bare org::memory is canonicalized to the flat ama:mem: form.
 	if vars["targetMemoryRef"] != "ama:mem:acme.com:archive" {
 		t.Errorf("targetMemoryRef = %v", vars["targetMemoryRef"])
 	}

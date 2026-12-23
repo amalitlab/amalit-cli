@@ -89,7 +89,7 @@ func parseAssetRef(ref string) (assetRef, error) {
 	// Normalize the legacy double-colon form before splitting so both spellings
 	// take the same path (#239 — input stays liberal forever).
 	norm := strings.ReplaceAll(s, "::", ":")
-	norm = strings.TrimPrefix(urnlib.NormalizeScheme(norm), "ama:")
+	norm = strings.TrimPrefix(urnlib.NormalizeScheme(norm), urnlib.CanonicalScheme+":")
 	// The server emits the `asset` type word (emitAssetUrnV2 →
 	// hrn:asset:<root>:<mem>:assets:<id>). `mem:` is accepted too because the
 	// schema documents the shape as "<memory.urn>:assets:<asset.id>", which
