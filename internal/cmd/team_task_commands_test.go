@@ -145,6 +145,8 @@ func taskResponses() map[string]string {
 		"AgentTaskPark":     `{"data":{"parkAgentTask":` + backlogTaskFieldsJSON + `}}`,
 		"AgentTaskReady":    `{"data":{"makeAgentTaskReady":` + taskFieldsJSON + `}}`,
 		"AgentTaskGet":      `{"data":{"agentTask":` + taskFieldsJSON + `}}`,
+		// cli#4407: `task get` also reads the task's own weight, in its own document; the default is a server without it.
+		"AgentTaskWeight": `{"errors":[{"message":"Cannot query field \"weight\" on type \"AgentTask\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
 		// cli#3761: `task get` asks this of a task that has a result; nobody carried the words here.
 		"AgentTaskCarried":           `{"data":{"agentTask":{"id":"task1","result":{"carriedWords":null,"carriedBy":null}}}}`,
 		"AgentTaskList":              taskPage2734(taskFieldsJSON, 1, false),

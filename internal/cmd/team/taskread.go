@@ -143,6 +143,10 @@ On a server without the mark the line reads "unknown (older server)" and both
 keys are left out of --json; the other fields are still shown. ` + "`task list`" + `
 does not show the mark.
 
+The "weight:" line is the task's own weight, 1 unless its assignee set it. On
+a server without it the line reads "unknown (older server)" and --json leaves
+weight out. Needs a server released on or after 2026-12-23.
+
 The "end conditions:" line lists the task's end conditions (PR_FROZEN,
 SEATS_STARTED), "none" when it has none; --json carries endConditions as an
 array, [] when empty. On a server without the field it reads "unknown (older
@@ -217,6 +221,9 @@ original values.`,
 				}
 			}
 			detail := taskDetailDTO{taskDTO: base}
+			if detail.Weight, err = readTaskWeight(cmd.Context(), client, taskId); err != nil {
+				return err
+			}
 			if knownFinishWithChild {
 				detail.FinishWithChild = boolPtr(resp.AgentTask.FinishWithChild)
 			}
@@ -258,6 +265,13 @@ original values.`,
 				if _, err := fmt.Fprintf(w, "  waiting: %s\n", renderWaitingMark(detail.taskWaitingMark)); err != nil {
 					return err
 				}
+				weight := "unknown (older server)"
+				if detail.Weight != nil {
+					weight = loadNumber(*detail.Weight)
+				}
+				if _, err := fmt.Fprintf(w, "  weight: %s\n", weight); err != nil {
+					return err
+				}
 				return renderCloneLinks(w, detail)
 			})
 		},
@@ -265,6 +279,23 @@ original values.`,
 	cmd.Flags().IntVar(&clonesLimit, "clones-limit", 20, "clones page size (the server caps it at 200)")
 	cmd.Flags().IntVar(&clonesOffset, "clones-offset", 0, "offset into the clones page")
 	return cmd
+}
+
+// readTaskWeight reads AgentTask.weight in its own document (cli#4407, hadron-server#8214), so the shared task
+// read an older server answers is unchanged. Only a server that rejects the field, and nothing else, reads as an
+// unknown weight; any other error fails the command, as a failed second read would.
+func readTaskWeight(ctx context.Context, client graphql.Client, taskID string) (*float64, error) {
+	resp, err := gen.AgentTaskWeight(ctx, client, taskID)
+	if err != nil {
+		if api.IsFrameworkValidationOnlyFor(err, "weight") {
+			return nil, nil
+		}
+		return nil, mapTaskError(err)
+	}
+	if resp == nil || resp.AgentTask == nil {
+		return nil, nil
+	}
+	return &resp.AgentTask.Weight, nil
 }
 
 // readCarried adds the carried words and the carrier to a finished task's result (cli#3761). They are read on their
@@ -300,6 +331,9 @@ type taskDetailDTO struct {
 	*taskWaitingMark
 	ClonedFrom *taskDependencyDTO     `json:"clonedFrom"`
 	Clones     *taskDependencyPageDTO `json:"clones"`
+	// Weight (cli#4407) is the task's own weight, read in its own document; nil on a server without it,
+	// and then the key is absent.
+	Weight *float64 `json:"weight,omitempty"`
 }
 
 // taskWaitingMark is the waiting mark under the server's field names.

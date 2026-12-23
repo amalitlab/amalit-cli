@@ -191,6 +191,9 @@ func unstubbedDefault(op string) (string, bool) {
 	// #3894: an unstubbed legacy server has no Agent.waitingTaskWeight (#6500).
 	case "GetAgentWaitingTaskWeight":
 		return missingFieldJSON("waitingTaskWeight"), true
+	// #4407: an unstubbed legacy server has no Agent.weightExpression (hadron-server#8214).
+	case "GetAgentWeightExpression":
+		return missingFieldJSON("weightExpression"), true
 	// cli#1655 defaults model ONLY the synthetic exact missing-capability
 	// policy. They are not a stock pre-2708 provider (its missing
 	// installMethod/importer produce mixed errors). Modern preview/provenance
@@ -265,6 +268,14 @@ func unstubbedDefault(op string) (string, bool) {
 		// An older server does not know Worker.availability; the ordinary lookup
 		// must work and shows no availability line.
 		return `{"errors":[{"message":"Cannot query field \"availability\" on type \"Worker\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
+	case "AgentTaskWeight":
+		// `team task get`'s separate own-weight read (cli#4407). An older server does not know
+		// AgentTask.weight; the ordinary read must work and shows the weight unknown.
+		return `{"errors":[{"message":"Cannot query field \"weight\" on type \"AgentTask\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
+	case "GetWorkerOpenTaskLimit":
+		// `team worker get`'s separate own-limit read (cli#4407). An older server does not know
+		// Worker.openTaskLimit; the ordinary lookup must work and shows no limit line.
+		return `{"errors":[{"message":"Cannot query field \"openTaskLimit\" on type \"Worker\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
 	case "GetWorkerRendered":
 		// `team worker get`'s separate rendered signature/trailer read
 		// (cli#1525). An older server does not know Worker.renderedSignature;

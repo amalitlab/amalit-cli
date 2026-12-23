@@ -1,0 +1,9 @@
+# hadron-cli#4407 (hadron-server#8214): the task's own weight (setAgentTaskWeight), 1 unless its assignee
+# set it. Its own document, so a server without the field rejects only this read and `team task get`
+# still answers with the weight unknown: the shared task documents above stay valid on an older server.
+query AgentTaskWeight($id: ID!) {
+  agentTask(ref: $id) {
+    id
+    weight
+  }
+}

@@ -309,7 +309,7 @@ section between the markers.
 | `agent clone` |  |  | n | #1053 | 2da6030ff5ef |  | unread |  |
 | `agent compile` |  |  | y | #1053 | 6c2f8d04bd7d |  | unread |  |
 | `agent create` |  |  | y | #1053 | a0786f31c83f |  | unread |  |
-| `agent get` |  |  | y | #1053 | 783321244ab9 |  | unread |  |
+| `agent get` |  |  | y | #1053 | e731be71cdb6 |  | unread |  |
 | `agent import` |  |  | n | #1053 | e5b49a71ab71 |  | unread |  |
 | `agent import publish` |  |  | y | #1053 | b5a166709c94 |  | unread |  |
 | `agent import rm` | remove |  | y | #1053 | 81b9a4e6de33 |  | unread |  |
@@ -672,7 +672,7 @@ section between the markers.
 | `team task finding-dispositions` |  |  | y | #1054 | 42de88c16ac8 |  | unread |  |
 | `team task findings` |  |  | y | #1054 | 33fca6cf6643 |  | unread |  |
 | `team task finish` |  |  | y | #1054 | 760bcf53d674 |  | unread |  |
-| `team task get` |  |  | y | #1054 | a2836681b043 |  | unread |  |
+| `team task get` |  |  | y | #1054 | 376afa16cfad |  | unread |  |
 | `team task hand-back` |  |  | y | #1054 | 9d9ddd9da222 |  | unread |  |
 | `team task link-defect` |  |  | y | #1054 | 495506fcca90 |  | unread |  |
 | `team task list` | ls |  | y | #1054 | 2d7e93bebe11 |  | unread |  |
@@ -720,11 +720,11 @@ section between the markers.
 | `team worker change-agent` |  |  | y | #1054 | 0bfb776387b7 |  | unread |  |
 | `team worker compile` |  |  | y | #1054 | 70e2cf305797 |  | unread |  |
 | `team worker find-filtered` |  |  | y | #1054 | 83c4a5edbce8 |  | unread |  |
-| `team worker get` |  |  | y | #1054 | f49284dcb96b |  | unread |  |
+| `team worker get` |  |  | y | #1054 | 5b10fb8b5de0 |  | unread |  |
 | `team worker held` |  |  | y | #1054 | 6fbc16839e5c |  | unread |  |
 | `team worker leave-alone` |  |  | y | #1054 | adad16e9a2af |  | unread |  |
 | `team worker list` | ls |  | y | #1054 | 71da2d9d48bf |  | unread |  |
-| `team worker load` |  |  | y | #1054 | a54d6465ab72 |  | unread |  |
+| `team worker load` |  |  | y | #1054 | a332f6c81937 |  | unread |  |
 | `team worker onboard` |  |  | y | #1054 | c78449a3345e |  | unread |  |
 | `team worker release` |  |  | y | #1054 | 542875cfc17c |  | unread |  |
 | `team worker rename` |  |  | y | #1054 | ad2f35dc6a0f |  | unread |  |

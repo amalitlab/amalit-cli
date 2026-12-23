@@ -119,7 +119,7 @@ func TestTeamWorkerLoadHelpSaysRoomPromisesNoMatchAndNamesTheDate3894(t *testing
 	}
 	help := out.String()
 	flatHelp := flat(help)
-	for _, want := range []string{"Needs server " + api.WaitingTaskWeightServerFloor + " or later", "does NOT promise a match", `not "free for work"`,
+	for _, want := range []string{"Needs server " + api.TaskWeightServerFloor + " or later", "does NOT promise a match", `not "free for work"`,
 		"Agent the worker's open session is bound under", "APP_NOT_FOUND (exit 4)", "WORKER_NOT_FOUND (exit 4)", "ROOM is"} {
 		if !strings.Contains(flatHelp, want) {
 			t.Errorf("help lacks %q:\n%s", want, help)
