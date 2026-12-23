@@ -817,12 +817,12 @@ section between the markers.
 | `config get` |  |  | y | #1056 | 630aacbd7aa2 |  | unread |  |
 | `config list` | ls |  | y | #1056 | 72df2c0d27b1 |  | unread |  |
 | `config set` |  |  | y | #1056 | 1bac119474b5 |  | unread |  |
-| `context` |  |  | n | #1056 | 26b67dd30890 |  | unread |  |
-| `context add` |  |  | y | #1056 | 12fa16a7b745 |  | unread |  |
+| `context` |  |  | n | #1056 | 37bd9dff06d3 |  | unread |  |
+| `context add` |  |  | y | #1056 | ed9d93f51bbc |  | unread |  |
 | `context list` | ls |  | y | #1056 | ee202753c6ce |  | unread |  |
-| `context rm` |  |  | y | #1056 | 493467f70ad8 |  | unread |  |
+| `context rm` |  |  | y | #1056 | 2d8d8330ef0d |  | unread |  |
 | `context show` |  |  | y | #1056 | a2e9013d64a1 |  | unread |  |
-| `context unset` |  |  | y | #1056 | fa9d43534d34 |  | unread |  |
+| `context unset` |  |  | y | #1056 | 6ae25d7c77d3 |  | unread |  |
 | `context use` |  |  | y | #1056 | deb8ce9dcdf2 |  | unread |  |
 | `help` |  | generated | y | #1056 | c8e6698a27cc |  | unread |  |
 | `server-info` | serverinfo |  | y | #1056 | 3dcb113ffc2f |  | unread |  |

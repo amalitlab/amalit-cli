@@ -153,7 +153,7 @@ func TestStaleContextIsOneMistakeOneMessage4385(t *testing.T) {
 	if err != nil {
 		t.Fatalf("context list: %v", err)
 	}
-	if !strings.Contains(errOut, "AMALIT_CONTEXT") || !strings.Contains(errOut, "does not exist") {
+	if !strings.Contains(errOut, "does not exist") || !strings.Contains(errOut, "known: team, us") {
 		t.Errorf("list said nothing about the stale AMALIT_CONTEXT on stderr: %q (stdout %q)", errOut, out)
 	}
 	t.Setenv(config.EnvContext, "")
@@ -186,5 +186,42 @@ func TestContextHelpStatesTheHostRuleAndTheStoredServer4385(t *testing.T) {
 				t.Errorf("%v help lacks %q", tc.argv, w)
 			}
 		}
+	}
+}
+
+// BLIND F1: the "(in context X)" note appears only for a key a context can hold: skills.installPrompt and context are
+// machine-wide, and `config set context` changes the selection itself.
+func TestContextNoteOnlyOnKeysAContextHolds4385(t *testing.T) {
+	for _, argv := range [][]string{{"config", "set", "skills.installPrompt", "false"}, {"config", "set", "context", "us"}} {
+		testFactory(t)
+		seedContexts4383(t, "team")
+		out, _, err := run4385(t, argv...)
+		if err != nil {
+			t.Fatalf("%v: %v", argv, err)
+		}
+		if strings.Contains(out, "in context") {
+			t.Errorf("%v wrongly says where it wrote:\n%s", argv, out)
+		}
+	}
+}
+
+// BLIND F2: unset of the server is refused while the context holds settings that belong to it, and allowed once it holds
+// nothing else.
+func TestContextUnsetServerIsRefusedWhileOtherSettingsRemain4385(t *testing.T) {
+	testFactory(t)
+	if _, _, err := run4385(t, "context", "add", "t", "--server", "https://a.example.com", "--org", "o1"); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := run4385(t, "context", "unset", "t", "server"); err == nil || exitCodeFor(err) != 2 {
+		t.Fatalf("unset server with other settings: err = %v (exit %d), want a usage refusal", err, exitCodeFor(err))
+	}
+	if contextValue4383(t, "t", "server") == "" {
+		t.Fatal("the refused unset removed the server")
+	}
+	if _, _, err := run4385(t, "context", "unset", "t", "org"); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := run4385(t, "context", "unset", "t", "server"); err != nil {
+		t.Errorf("unset server of a context that holds nothing else was refused: %v", err)
 	}
 }

@@ -4,6 +4,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net"
 	"net/url"
 	"os"
 	"sort"
@@ -260,7 +261,7 @@ func hostOf(raw string) string {
 	if port == "" || (port == "443" && u.Scheme == "https") || (port == "80" && u.Scheme == "http") {
 		return host
 	}
-	return host + ":" + port
+	return net.JoinHostPort(host, port)
 }
 
 // SetContext creates or replaces one key of a named context (value "" removes
@@ -304,6 +305,11 @@ func (c *Config) SetContextValues(name string, values map[string]string) error {
 			return err
 		}
 		if c.contexts[name] == nil {
+			// Only a caller that gives the context a server is creating it. Anything else met a context that was
+			// removed since the caller looked, and must not bring it back without one.
+			if values["server"] == "" {
+				return exitcode.Newf(exitcode.NotFound, "that context no longer exists (another command removed it); nothing was written")
+			}
 			c.contexts[name] = map[string]string{}
 		}
 		for k, v := range values {
@@ -356,6 +362,9 @@ func (c *Config) SetActiveContext(name string) error {
 		return c.write()
 	})
 }
+
+// IsContextKey reports whether a context can hold the key (server, app, memory, spec_memory, org, scope).
+func IsContextKey(key string) bool { return isContextKey(key) }
 
 func isContextKey(key string) bool {
 	for _, k := range ContextKeys {

@@ -4723,8 +4723,8 @@ While a context is active a saved setting applies only to its own server (the ma
 
 - `amalit context list [--json]`: text columns `*` (active), NAME, SERVER; `--json` is an array of `{"name", "active", "values"}` (`[]` when none). A stale selected name is said on stderr; exit 0.
 - `amalit context show [<name>] [--json]`: text starts `context <name>` (and `(active)`), then one `<key>  <value>` row per setting; `--json` is `{"name", "active", "values"}`. No name and none active, or an unknown name: exit 2.
-- `amalit context add <name> [--server <url>] [--app ..] [--memory ..] [--spec-memory ..] [--org ..] [--scope ..] [--json]`: creates or changes a context in one write; a new one needs `--server` (an http(s) URL with a host, else exit 2); a flag given `""` removes that setting; `--json` is `{"name", "values"}`. Does not select it.
-- `amalit context unset <name> <key> [--json]`: removes one setting; `--json` is `{"name", "key", "values"}`. Unknown name or key: exit 2.
+- `amalit context add <name> [--server <url>] [--app ..] [--memory ..] [--spec-memory ..] [--org ..] [--scope ..] [--json]`: creates or changes a context in one write; a new one needs `--server` (an http(s) URL with a host, else exit 2); a flag given `""` removes that setting (except `--server`, which is refused); `--json` is `{"name", "values"}`. Does not select it.
+- `amalit context unset <name> <key> [--json]`: removes one setting; `server` is refused while the context holds other settings; `--json` is `{"name", "key", "values"}`. Unknown name or key: exit 2.
 - `amalit context use <name> | --none [--json]`: saves the choice; `--json` is `{"context": "<name>"}` (`""` for `--none`). Unknown name: exit 2.
 - `amalit context rm <name> [--yes] [--json]`: deletes a context (token untouched; the saved choice is cleared if it was this one); `--json` is `{"removed": "<name>"}`. Unknown name: exit 4.
 

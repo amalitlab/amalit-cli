@@ -43,7 +43,8 @@ settings only to its own server, and the machine-wide ones only to the default
 server, so a context for a second server never receives the first one's App,
 memory or org; --server or AMALIT_SERVER naming another host drops both. With no
 context active the machine-wide settings apply as they always did. Clear one
-setting of a context with 'amalit context unset'.
+setting of a context with 'amalit context unset'; in a context whose server is
+the machine-wide one, that lets the machine-wide value show again.
 A context name that does not exist is refused; it never falls back to the
 default server. 'amalit context use --none' clears a stale saved name.
 
@@ -96,7 +97,7 @@ settings the context sets, as strings. The array is [] when there are none.`,
 			}
 			if cfg.ContextErr() != nil {
 				// Other commands refuse a stale name; list stays usable (it is how you find the right one), but says so.
-				fmt.Fprintf(f.IOStreams.ErrOut, "note: the selected context (--context, AMALIT_CONTEXT or the saved choice) does not exist; other commands will refuse it (known: see below, clear a saved one with 'amalit context use --none')\n")
+				fmt.Fprintf(f.IOStreams.ErrOut, "note: %s\n", cfg.ContextErr().Error())
 			}
 			all := cfg.Contexts()
 			names := make([]string, 0, len(all))
@@ -179,7 +180,7 @@ func newCmdAdd(f *cmdutil.Factory) *cobra.Command {
 		Short: "Create a context, or change the settings you name on an existing one",
 		Long: `Create a context, or change the settings named by flags on an existing one
 (a setting you do not name is kept; a flag given an empty value, such as
---scope "", removes that setting). A new context needs --server, an http(s) URL
+--scope "", removes that setting, except --server, which a context must keep). A new context needs --server, an http(s) URL
 with a host. The name is lowercase letters, digits, '-' or '_'. The settings are
 written together, or not at all. Nothing is checked against the server, and this
 does not select the context: run 'amalit context use <name>' for that.
@@ -251,10 +252,10 @@ func newCmdUnset(f *cmdutil.Factory) *cobra.Command {
 		Use:   "unset <name> <key>",
 		Short: "Remove one setting from a context",
 		Long: `Remove one setting (server, app, memory, spec_memory, org or scope) from the
-named context; its other settings stay. A context without a server of its own
-uses the machine-wide server, and it then shares the machine-wide settings with
-the default server. A name that does not exist, or a key a context cannot hold,
-is refused (exit 2).
+named context; its other settings stay. Removing the server is refused while the context holds other
+settings, since they belong to that server. A name that does not exist, or a key
+a context cannot hold, is refused (exit 2). Clearing a setting in a context
+whose server is the machine-wide one lets the machine-wide value show again.
 
 Prints '✓ context <name>: <key> removed'; --json prints {"name", "key", "values"}
 (the server URL is shown without credentials or query).`,
@@ -266,8 +267,14 @@ Prints '✓ context <name>: <key> removed'; --json prints {"name", "key", "value
 				return err
 			}
 			name, key := args[0], args[1]
-			if _, ok := cfg.Contexts()[name]; !ok {
+			vals, ok := cfg.Contexts()[name]
+			if !ok {
 				return cfg.UnknownContext()
+			}
+			if key == "server" && len(vals) > 1 {
+				// The other settings name things on this context's server; without it they would apply to the
+				// machine-wide server, which they do not belong to.
+				return exitcode.Newf(exitcode.Usage, "unset the other settings of this context first, or remove the context: they belong to its server and would otherwise apply to the machine-wide one")
 			}
 			if err := cfg.SetContextValues(name, map[string]string{key: ""}); err != nil {
 				return err
@@ -331,7 +338,7 @@ func newCmdRm(f *cmdutil.Factory) *cobra.Command {
 		Long: `Delete the context from config.toml. If it was the saved active context the
 choice is cleared. Sign-in tokens belong to the server, not the context, and
 stay: use 'amalit auth logout --server <url>' to remove one. Asks to confirm on
-a terminal; elsewhere it needs --yes. A context that does not exist is exit 4.`,
+a terminal; elsewhere it needs --yes. A context that does not exist is exit 4 (unlike use and show, which are exit 2).`,
 		Example: `  amalit context rm old --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

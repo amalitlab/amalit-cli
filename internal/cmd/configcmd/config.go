@@ -9,6 +9,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
@@ -132,8 +133,13 @@ with a host (exit 2 otherwise).`,
 			if err := cfg.Set(key, value); err != nil {
 				return err
 			}
+			// Only a key a context can hold lands in it; skills.installPrompt and context are machine-wide.
+			note := ""
+			if config.IsContextKey(key) {
+				note = cmdutil.ContextNote(cfg)
+			}
 			return output.Write(f.IOStreams, f.JSON, map[string]string{key: value}, func(w io.Writer) error {
-				_, err := fmt.Fprintf(w, "✓ %s = %s%s\n", key, value, cmdutil.ContextNote(cfg))
+				_, err := fmt.Fprintf(w, "✓ %s = %s%s\n", key, value, note)
 				return err
 			})
 		},

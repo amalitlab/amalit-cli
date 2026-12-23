@@ -156,3 +156,46 @@ func TestUnsetRefusesARemovedContext4385(t *testing.T) {
 		t.Fatal("the removed context came back")
 	}
 }
+
+// BLIND F3: SetContextValues creates a context only for a caller that gives it a server; a caller that met a context
+// removed since it looked is refused, so unset and add --org cannot bring back a context without a server.
+func TestSetContextValuesDoesNotRecreateARemovedContext4385(t *testing.T) {
+	c := ctxFixture(t)
+	stale := reload(t)
+	if err := reload(t).RemoveContext("team"); err != nil {
+		t.Fatal(err)
+	}
+	for _, values := range []map[string]string{{"org": "x"}, {"org": ""}} {
+		if err := stale.SetContextValues("team", values); err == nil {
+			t.Errorf("SetContextValues(%v) into a removed context was accepted", values)
+		}
+	}
+	if _, ok := reload(t).Contexts()["team"]; ok {
+		t.Fatal("the removed context came back")
+	}
+	if err := stale.SetContextValues("team", map[string]string{"server": "https://team.example", "org": "x"}); err != nil {
+		t.Errorf("creating a context with a server was refused: %v", err)
+	}
+	_ = c
+}
+
+// BLIND F15: a refused key leaves the whole context as it was.
+func TestSetContextValuesIsAllOrNothing4385(t *testing.T) {
+	c := ctxFixture(t)
+	if err := c.SetContextValues("team", map[string]string{"org": "x", "not_a_key": "y"}); err == nil {
+		t.Fatal("an unknown key was accepted")
+	}
+	if got := reload(t).Contexts()["team"]["org"]; got != "" {
+		t.Errorf("the good key was written although another was refused: org = %q", got)
+	}
+}
+
+// BLIND F13: an IPv6 host keeps its brackets' meaning: [::1]:8080 is one host, [::1:8080] is another.
+func TestHostOfKeepsIPv6PortsApart4385(t *testing.T) {
+	if hostOf("https://[::1]:8080/x") != hostOf("[::1]:8080") {
+		t.Error("the same IPv6 host and port read as different hosts")
+	}
+	if hostOf("https://[::1]:8080") == hostOf("https://[::1:8080]") {
+		t.Error("an IPv6 host with a port equals a different IPv6 host")
+	}
+}
