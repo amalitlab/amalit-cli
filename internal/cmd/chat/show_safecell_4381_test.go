@@ -22,3 +22,17 @@ func TestWriteShowNeutralisesTheUnresolvedProblem4381(t *testing.T) {
 		t.Errorf("an escape reached the terminal: %q", out)
 	}
 }
+
+// The malformed-config line neutralises both the path and the parse problem.
+func TestWriteShowNeutralisesTheMalformedProblem4381(t *testing.T) {
+	path, problem := "/r/\x1b[31mp/config.json", "oops \x1b[31mboom"
+	var buf bytes.Buffer
+	writeShow(&buf, configShowDTO{Config: configFileDTO{Path: &path, Status: "malformed", Problem: &problem}, Resolved: &resolvedDTO{Form: "node"}})
+	out := buf.String()
+	if !strings.Contains(out, "MALFORMED") || !strings.Contains(out, "boom") || !strings.Contains(out, "[31mp/config.json") {
+		t.Fatalf("malformed line missing: %q", out)
+	}
+	if strings.ContainsRune(out, 0x1b) {
+		t.Errorf("an escape reached the terminal: %q", out)
+	}
+}
