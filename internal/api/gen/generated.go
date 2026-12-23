@@ -2062,9 +2062,11 @@ type AddOrgMemberResponse struct {
 	// are both on, adding a member with role OWNER is never done in the call. A person acting as themselves is refused PASSKEY_CONFIRMATION_REQUIRED
 	// with extensions.requestId and extensions.ceremonyUrl, a server page link to copy verbatim; the act happens only when
 	// they complete that page with their own passkey, and nothing else changes. A person with no registered passkey is
-	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key, a run or an impersonated session is refused
-	// PASSKEY_CONFIRMATION_UNAVAILABLE with extensions.reason WORKER_SESSION, APP_KEY, RUN or IMPERSONATION (one reason, judged in
-	// the order IMPERSONATION, RUN, WORKER_SESSION, APP_KEY) and no request; neither stages anything. More than five open requests of one person
+	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key or a run is refused
+	// PASSKEY_CONFIRMATION_UNAVAILABLE with extensions.reason WORKER_SESSION, APP_KEY or RUN (one reason, judged in the order RUN,
+	// WORKER_SESSION, APP_KEY) and no request; neither stages anything. An impersonated session is refused IMPERSONATION_READ_ONLY,
+	// as every mutation of an impersonated session is, before this door runs; the reason IMPERSONATION is a backstop that is not
+	// reached today. More than five open requests of one person
 	// are refused ACT_CONFIRMATION_LIMIT.
 	AddOrgMember *AddOrgMemberAddOrgMember `json:"addOrgMember"`
 }
@@ -2815,7 +2817,7 @@ type AgentInstructionsResponse struct {
 	// unreadable. A phrase is 1 to 512 characters after trimming (the one bound every search surface shares, #5360);
 	// an eventCode is trimmed and 1 to 64 characters, the register loc atom bound (#5360) — both judged before
 	// any read. Nothing is recorded or logged. The MCP tool
-	// hadron_get_instructions returns the same answer. Accepts IDs or URNs.
+	// amalit_get_instructions returns the same answer. Accepts IDs or URNs.
 	AgentInstructions *AgentInstructionsAgentInstructions `json:"agentInstructions"`
 }
 
@@ -2854,7 +2856,7 @@ var AllAgentInstructionsState = []AgentInstructionsState{
 	AgentInstructionsStateNoMatch,
 }
 
-// #4224 (S3 of #4229): how long an Agent's workers run.
+// #4224 (S3 of #4229): how long an Agent's workers run. #6211: also a worker's own lifecycle (Worker.lifecycleOverride), which wins over its Agent's.
 type AgentLifecycle string
 
 const (
@@ -3004,7 +3006,7 @@ type AgentProcessIndexListResponse struct {
 	// processes index lists (STARTS, with the edge's trigger), then the ones with
 	// a stage edge (named 'stage ...') to one of its agentTaskList tasks (INVOLVED, no
 	// trigger), each once. Same gate as agentTaskList; the MCP tool
-	// hadron_agent_processes returns the same list. Accepts the Agent's ID or URN.
+	// amalit_agent_processes returns the same list. Accepts the Agent's ID or URN.
 	AgentProcessList []*AgentProcessIndexListAgentProcessListAgentListedProcess `json:"agentProcessList"`
 }
 
@@ -3519,7 +3521,7 @@ func (v *AgentServedBootPromptAgentServedBootPromptDecisionBootPromptServeDecisi
 type AgentServedBootPromptResponse struct {
 	// #3843 (hrn:node:hadronmemory.com:specs:cor:agt:040:05, hrn:node:hadronmemory.com:specs:cor:agt:040:10) - the
 	// boot prompt an Agent would be served now, rendered, for a caller that binds no worker (an MCP-only agent; the MCP
-	// tool hadron_agent_boot_prompt returns the same text). A pure read: it binds nothing, starts or ends no session and
+	// tool amalit_agent_boot_prompt returns the same text). A pure read: it binds nothing, starts or ends no session and
 	// records no ServedPrompt; the answer is the current serve, never what a session was given, so an approval between
 	// two calls can change it. Without appRef it reads the Agent's own pointer, visible to a caller who may read the
 	// Agent's system memory. With appRef it reads what a chat in that App would be given (the install's pointer, then
@@ -3563,6 +3565,12 @@ func (v *AgentSubscriptionsPageAgentSubscriptionsPageAgentSubscriptionPage) GetI
 }
 
 // AgentSubscriptionsPageAgentSubscriptionsPageAgentSubscriptionPageItemsAgentSubscription includes the requested fields of the GraphQL type AgentSubscription.
+// The GraphQL type's documentation follows.
+//
+// 005-agent-subscription: User-side license expressing "this user is
+// authorized to use this agent." Auto-provisioned on first user-attributed
+// contact (server-side, not via a public mutation in v1); revocable by an
+// ADMIN/OWNER of the Agent's owning org.
 type AgentSubscriptionsPageAgentSubscriptionsPageAgentSubscriptionPageItemsAgentSubscription struct {
 	AgentId     string  `json:"agentId"`
 	UserId      string  `json:"userId"`
@@ -8803,7 +8811,7 @@ type AgentTaskFields struct {
 	CancelledAt *string `json:"cancelledAt"`
 	// Whether finishing or cancelling asks the assignee to end its worker session
 	// (hrn:node:hadronmemory.com:specs:cor:agt:050:10). Set by whoever assigns. #1709: carried out; see sessionEndRequest.
-	// #4223: not read for a worker of a SHORT_LIVED Agent (Agent.lifecycle), whose session ends with its last open task.
+	// #4223: not read for a SHORT_LIVED worker (#6211: the worker's effective lifecycle, Worker.lifecycleOverride when set, else Agent.lifecycle), whose session ends with its last open task.
 	CloseSessionWhenDone bool `json:"closeSessionWhenDone"`
 	// #4291 (hrn:node:hadronmemory.com:specs:cor:agt:050:01): the task's own run settings (what a start for it launches); null when it names none.
 	RunSettings *AgentTaskFieldsRunSettingsAgentTaskRunSettings `json:"runSettings"`
@@ -13942,7 +13950,7 @@ type AgentTaskIndexListResponse struct {
 	// two list it. Readable by whoever may read the Agent's system memory; a
 	// listed task outside the chain's memories is returned only when its own
 	// memory is readable too. Refused as AGENT_NOT_FOUND otherwise. The MCP tool
-	// hadron_agent_tasks returns the same list. Accepts the Agent's ID or URN.
+	// amalit_agent_tasks returns the same list. Accepts the Agent's ID or URN.
 	// #2421, #5284: an optional phrase ranks only runnable effective-chain tasks
 	// with non-empty abstracts, by the vector similarity of the abstract (score),
 	// best first; with no embedding available, by keyword on the abstract, with
@@ -14028,7 +14036,7 @@ type AgentTaskLintResponse struct {
 	// #5170 - lint an Agent's role tasks as a set: the same tasks agentTaskList returns (hrn:node:hadronmemory.com:specs:cor:dmo:050:15),
 	// read through the same gate, so a task or link target the caller cannot read is never named: a link into an
 	// unreadable memory answers byte-identically to a link to a missing node (hrn:node:hadronmemory.com:specs:cor:api:140:03).
-	// Deterministic and model-free; it reports and never fixes. hadron_agent_task_lint returns the same answer.
+	// Deterministic and model-free; it reports and never fixes. amalit_agent_task_lint returns the same answer.
 	// An unknown or unreadable Agent is AGENT_NOT_FOUND alike. An Agent with more than 1500 tasks is refused
 	// ROLE_TASK_LINT_TOO_LARGE (extensions limit and count), judged on the count before any task is read.
 	AgentTaskLint *AgentTaskLintAgentTaskLintRoleTaskLintReport `json:"agentTaskLint"`
@@ -19890,7 +19898,7 @@ type AgentTaskPhraseSearchResponse struct {
 	// two list it. Readable by whoever may read the Agent's system memory; a
 	// listed task outside the chain's memories is returned only when its own
 	// memory is readable too. Refused as AGENT_NOT_FOUND otherwise. The MCP tool
-	// hadron_agent_tasks returns the same list. Accepts the Agent's ID or URN.
+	// amalit_agent_tasks returns the same list. Accepts the Agent's ID or URN.
 	// #2421, #5284: an optional phrase ranks only runnable effective-chain tasks
 	// with non-empty abstracts, by the vector similarity of the abstract (score),
 	// best first; with no embedding available, by keyword on the abstract, with
@@ -23833,7 +23841,7 @@ func (v *AgentTaskResultInput) GetWorkedFromRoleTaskRefs() []string { return v.W
 // settings: what a start for it launches. Anything left out falls back to the worker's last used (Worker.lastUsed), so
 // a missing value is never a refusal. They are run settings, not requirements: a worker that is already running takes
 // the task under its session's settings (AgentTask.appliedRunSettings shows them), and a task that must run on a
-// family says so with requirements.familyIn. For a short-lived worker with no open session the launch applies them, so
+// family says so with requirements.familyIn. For a short-lived worker (#6211: by its effective lifecycle) with no open session the launch applies them, so
 // the matcher judges familyIn, familyNotIn and minTier against them (hrn:node:hadronmemory.com:specs:cor:agt:060:06).
 //
 // Refused TASK_RUN_SETTINGS_INVALID, with extensions.reason: BAD_VALUE (a field that is not its token),
@@ -37015,7 +37023,7 @@ type AuthContextAuthContextUser struct {
 	Handle *string `json:"handle"`
 	// GitHub username (#2574, hrn:node:hadronmemory.com:specs:cor:acl:070:01). Identity tier: visible to any signed-in viewer, and a public search key (hrn:node:hadronmemory.com:specs:cor:acl:070:02).
 	GithubUsername *string `json:"githubUsername"`
-	// Platform roles; an empty list is returned to viewers without personal-field access.
+	// Platform roles; an empty list is returned to viewers without personal-field access, and to a worker session's credential on its holder's own row (it acts with no platform role).
 	Roles []Role `json:"roles"`
 }
 
@@ -46180,7 +46188,9 @@ type CloneNodeResponse struct {
 	// edges are copied only where they naturally resolve — a live node exists at
 	// the target's loc in the destination memory. Incoming edges are not copied.
 	// Fails loudly if the destination loc is already occupied. Requires read
-	// access to the source memory and write access to the destination.
+	// access to the source memory and write access to the destination. Copying
+	// out of a shared personal memory is its owner's: a share grantee is refused
+	// FORBIDDEN (hrn:node:hadronmemory.com:specs:cor:dmo:060:08).
 	CloneNode *CloneNodeCloneNode `json:"cloneNode"`
 }
 
@@ -50512,7 +50522,7 @@ func (v *CreateAgentWebhookResponse) GetCreateAgentWebhook() *CreateAgentWebhook
 // not the Agent, is the org- or user-owned caller identity and deployment.
 type CreateAgentWithContextCapCreateAgent struct {
 	AgentFields `json:"-"`
-	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED Agent's worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
+	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #6211 (hrn:node:hadronmemory.com:specs:cor:agt:050:10 and hrn:node:hadronmemory.com:specs:cor:agt:070:08, A worker's own lifecycle): a worker with its own lifecycle (Worker.lifecycleOverride, setWorkerLifecycle) follows that one instead, for whether it runs, when its session ends and what a start applies; contextCap and resetContextAfterTask keep following this value. Every rule below that names a SHORT_LIVED worker means the worker's effective lifecycle. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
 	Lifecycle AgentLifecycle `json:"lifecycle"`
 	// #4225 (S4b of #4229; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 12, Proposed; G4): the context size, in tokens,
 	// above which a worker of this LONG_LIVED Agent whose host reports it idle at an empty prompt is reset (one
@@ -50785,7 +50795,7 @@ func (v *CreateAgentWithContextCapResponse) GetCreateAgent() *CreateAgentWithCon
 // not the Agent, is the org- or user-owned caller identity and deployment.
 type CreateAgentWithContextCapSlugCreateAgent struct {
 	AgentFields `json:"-"`
-	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED Agent's worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
+	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #6211 (hrn:node:hadronmemory.com:specs:cor:agt:050:10 and hrn:node:hadronmemory.com:specs:cor:agt:070:08, A worker's own lifecycle): a worker with its own lifecycle (Worker.lifecycleOverride, setWorkerLifecycle) follows that one instead, for whether it runs, when its session ends and what a start applies; contextCap and resetContextAfterTask keep following this value. Every rule below that names a SHORT_LIVED worker means the worker's effective lifecycle. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
 	Lifecycle AgentLifecycle `json:"lifecycle"`
 	// #4225 (S4b of #4229; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 12, Proposed; G4): the context size, in tokens,
 	// above which a worker of this LONG_LIVED Agent whose host reports it idle at an empty prompt is reset (one
@@ -51064,7 +51074,7 @@ func (v *CreateAgentWithContextCapSlugResponse) GetCreateAgent() *CreateAgentWit
 // not the Agent, is the org- or user-owned caller identity and deployment.
 type CreateAgentWithLifecycleCreateAgent struct {
 	AgentFields `json:"-"`
-	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED Agent's worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
+	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #6211 (hrn:node:hadronmemory.com:specs:cor:agt:050:10 and hrn:node:hadronmemory.com:specs:cor:agt:070:08, A worker's own lifecycle): a worker with its own lifecycle (Worker.lifecycleOverride, setWorkerLifecycle) follows that one instead, for whether it runs, when its session ends and what a start applies; contextCap and resetContextAfterTask keep following this value. Every rule below that names a SHORT_LIVED worker means the worker's effective lifecycle. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
 	Lifecycle AgentLifecycle `json:"lifecycle"`
 }
 
@@ -51322,7 +51332,7 @@ func (v *CreateAgentWithLifecycleResponse) GetCreateAgent() *CreateAgentWithLife
 // not the Agent, is the org- or user-owned caller identity and deployment.
 type CreateAgentWithLifecycleSlugCreateAgent struct {
 	AgentFields `json:"-"`
-	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED Agent's worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
+	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #6211 (hrn:node:hadronmemory.com:specs:cor:agt:050:10 and hrn:node:hadronmemory.com:specs:cor:agt:070:08, A worker's own lifecycle): a worker with its own lifecycle (Worker.lifecycleOverride, setWorkerLifecycle) follows that one instead, for whether it runs, when its session ends and what a start applies; contextCap and resetContextAfterTask keep following this value. Every rule below that names a SHORT_LIVED worker means the worker's effective lifecycle. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
 	Lifecycle AgentLifecycle `json:"lifecycle"`
 }
 
@@ -51586,7 +51596,7 @@ func (v *CreateAgentWithLifecycleSlugResponse) GetCreateAgent() *CreateAgentWith
 // not the Agent, is the org- or user-owned caller identity and deployment.
 type CreateAgentWithMayEditAnyTaskCreateAgent struct {
 	AgentFields `json:"-"`
-	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED Agent's worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
+	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #6211 (hrn:node:hadronmemory.com:specs:cor:agt:050:10 and hrn:node:hadronmemory.com:specs:cor:agt:070:08, A worker's own lifecycle): a worker with its own lifecycle (Worker.lifecycleOverride, setWorkerLifecycle) follows that one instead, for whether it runs, when its session ends and what a start applies; contextCap and resetContextAfterTask keep following this value. Every rule below that names a SHORT_LIVED worker means the worker's effective lifecycle. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
 	Lifecycle AgentLifecycle `json:"lifecycle"`
 	// #4225 (S4b of #4229; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 12, Proposed; G4): the context size, in tokens,
 	// above which a worker of this LONG_LIVED Agent whose host reports it idle at an empty prompt is reset (one
@@ -51885,7 +51895,7 @@ func (v *CreateAgentWithMayEditAnyTaskResponse) GetCreateAgent() *CreateAgentWit
 // not the Agent, is the org- or user-owned caller identity and deployment.
 type CreateAgentWithOpenTaskLimitCreateAgent struct {
 	AgentFields `json:"-"`
-	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED Agent's worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
+	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #6211 (hrn:node:hadronmemory.com:specs:cor:agt:050:10 and hrn:node:hadronmemory.com:specs:cor:agt:070:08, A worker's own lifecycle): a worker with its own lifecycle (Worker.lifecycleOverride, setWorkerLifecycle) follows that one instead, for whether it runs, when its session ends and what a start applies; contextCap and resetContextAfterTask keep following this value. Every rule below that names a SHORT_LIVED worker means the worker's effective lifecycle. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
 	Lifecycle AgentLifecycle `json:"lifecycle"`
 	// #4225 (S4b of #4229; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 12, Proposed; G4): the context size, in tokens,
 	// above which a worker of this LONG_LIVED Agent whose host reports it idle at an empty prompt is reset (one
@@ -52174,7 +52184,7 @@ func (v *CreateAgentWithOpenTaskLimitResponse) GetCreateAgent() *CreateAgentWith
 // not the Agent, is the org- or user-owned caller identity and deployment.
 type CreateAgentWithWaitingTaskWeightCreateAgent struct {
 	AgentFields `json:"-"`
-	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED Agent's worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
+	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #6211 (hrn:node:hadronmemory.com:specs:cor:agt:050:10 and hrn:node:hadronmemory.com:specs:cor:agt:070:08, A worker's own lifecycle): a worker with its own lifecycle (Worker.lifecycleOverride, setWorkerLifecycle) follows that one instead, for whether it runs, when its session ends and what a start applies; contextCap and resetContextAfterTask keep following this value. Every rule below that names a SHORT_LIVED worker means the worker's effective lifecycle. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
 	Lifecycle AgentLifecycle `json:"lifecycle"`
 	// #4225 (S4b of #4229; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 12, Proposed; G4): the context size, in tokens,
 	// above which a worker of this LONG_LIVED Agent whose host reports it idle at an empty prompt is reset (one
@@ -54095,6 +54105,11 @@ func (v *CreateAssetReferenceNodeCreateAssetReferenceNode) GetMemoryId() string 
 
 // CreateAssetReferenceNodeResponse is returned by CreateAssetReferenceNode on success.
 type CreateAssetReferenceNodeResponse struct {
+	// Create a reference node for an existing asset. Requires read access to the
+	// asset's memory and write access to the node's memory. A reference in
+	// another memory to an asset of a shared personal memory is the owner's
+	// alone: a share grantee is refused PERMISSION_DENIED
+	// (hrn:node:hadronmemory.com:specs:cor:dmo:060:08).
 	CreateAssetReferenceNode *CreateAssetReferenceNodeCreateAssetReferenceNode `json:"createAssetReferenceNode"`
 }
 
@@ -55021,7 +55036,7 @@ type CreateGrantInput struct {
 	Reason string `json:"reason"`
 	// The grant is not usable before this time once it is signed.
 	StartsAt *string `json:"startsAt,omitempty"`
-	// Exactly the action's declared parameters, each a string or a list of at most 100 distinct strings per parameter (an id, never a URN; hrn:node:hadronmemory.com:specs:cor:acl:140:01). Any other key or shape is refused. For act.described (#6406, hrn:node:hadronmemory.com:specs:cor:acl:140:02) the one value, act, is the words of the act: one string of 1 to 2,000 Unicode code points, not blank and not only *, with no control character but a line feed and no invisible or direction-changing character; refused, never repaired, and stored, shown and signed exactly as written. Such a grant must state expiresAt or maxUses, or it is refused (GRANT_TERMS_INVALID); Amalit does not enforce it, and it unlocks nothing the server enforces. Never put a secret here.
+	// Exactly the action's declared parameters, each a string or a list of at most 100 distinct strings per parameter (an id, never a URN; hrn:node:hadronmemory.com:specs:cor:acl:140:01). Any other key or shape is refused. For act.described (#6406, hrn:node:hadronmemory.com:specs:cor:acl:140:02) the one value, act, is the words of the act: one string of 1 to 2,000 Unicode code points, not blank and not only *, with no control character but a line feed (so no tab), no lone surrogate, no line or paragraph separator (U+2028, U+2029), no interlinear annotation mark (U+FFF9 to U+FFFB), no default-ignorable character (an invisible or direction-changing one), and no private-use or unassigned code point; refused, never repaired, and stored, shown and signed exactly as written. Such a grant must state expiresAt or maxUses, or it is refused (GRANT_TERMS_INVALID); Amalit does not enforce it, and it unlocks nothing the server enforces. Never put a secret here.
 	Values json.RawMessage `json:"values"`
 }
 
@@ -56264,7 +56279,7 @@ type CreateNodeInput struct {
 	// role rule names one (before and after the write). See AuthoredWithInput.
 	AuthoredWith *gqltypes.AuthoredWithInput `json:"authoredWith,omitempty"`
 	Content      *string                     `json:"content,omitempty"`
-	// MIME type of content (#476/#488, spec cor:cnv:010:01): 'text/markdown' (default) stores as-is; 'text/html' converts captured DOM to Markdown; 'application/pdf' extracts a PDF's text layer to Markdown (send 'content' as raw base64 — a PDF is binary; scanned/image-only PDFs error). The conversion runs before storage and fills properties.title from the extracted title when not supplied. Consumed at write time — never persisted. Any other value is rejected.
+	// MIME type of content (#476/#488, spec hrn:node:hadronmemory.com:specs:cor:cnv:010:01): 'text/markdown' (default) stores as-is; 'text/html' converts captured DOM to Markdown; 'application/pdf' extracts a PDF's text layer to Markdown (send 'content' as raw base64 — a PDF is binary; scanned/image-only PDFs error). The conversion runs before storage and fills properties.title from the extracted title when not supplied. Consumed at write time — never persisted. Any other value is rejected. A page nested more than 1000 elements deep is refused whole with HTML_TOO_DEEP (extensions.max is the limit) and nothing is stored: past this depth the converter cannot convert the page, so the platform refuses it with a typed error instead of failing, and 1000 leaves a margin. HTML_TOO_LARGE refuses a page over the size cap.
 	ContentType *string          `json:"contentType,omitempty"`
 	Data        *json.RawMessage `json:"data,omitempty"`
 	Description *string          `json:"description,omitempty"`
@@ -56274,7 +56289,7 @@ type CreateNodeInput struct {
 	Id *string `json:"id,omitempty"`
 	// #2044 — an App's install memory as the target, instead of 'memoryRef'. See InstallTargetInput.
 	Install *InstallTargetInput `json:"install,omitempty"`
-	// Whether this node can be run as a task by hadron_run_task (cor:api:060).
+	// Whether this node can be run as a task by amalit_run_task (hrn:node:hadronmemory.com:specs:cor:api:060).
 	IsRunnable *bool   `json:"isRunnable,omitempty"`
 	LlmModel   *string `json:"llmModel,omitempty"`
 	Loc        string  `json:"loc"`
@@ -57663,7 +57678,7 @@ type CreateReviewNodeResponse struct {
 	// Exempt from its OWN kind only — it is fully subject to every other kind and
 	// to Channel address protection, so it cannot forge a chat message.
 	// This mutation is not itself an MCP tool; its MCP counterpart is the
-	// deliberate hadron_create_review tool, separate from hadron_create_node,
+	// deliberate amalit_create_review tool, separate from amalit_create_node,
 	// which refuses (#1301 names it in the refusal).
 	CreateReviewNode *CreateReviewNodeCreateReviewNode `json:"createReviewNode"`
 }
@@ -57835,7 +57850,7 @@ type CreateRoleTaskResponse struct {
 	// Exempt from its OWN kind only — it is fully subject to every other kind and
 	// to Channel address protection, so it cannot forge a chat message.
 	// This mutation is not itself an MCP tool; its MCP counterpart is the
-	// deliberate hadron_create_task tool, separate from hadron_create_node,
+	// deliberate amalit_create_task tool, separate from amalit_create_node,
 	// which refuses (#1301 names it in the refusal).
 	//
 	// #4864 — with index, the SAME door also writes the task's tasks-index
@@ -58527,7 +58542,7 @@ type CreateSpecNodeResponse struct {
 	//
 	// Exempt from its OWN kind only — it is fully subject to every other kind and
 	// to Channel address protection, so it cannot forge a chat message.
-	// Deliberately NOT an MCP tool: an agent's node surface is hadron_create_node,
+	// Deliberately NOT an MCP tool: an agent's node surface is amalit_create_node,
 	// which refuses, and that absence is the mechanism rather than an oversight.
 	CreateSpecNode *CreateSpecNodeCreateSpecNode `json:"createSpecNode"`
 }
@@ -58625,7 +58640,7 @@ type CreateTaskNodeResponse struct {
 	// Exempt from its OWN kind only — it is fully subject to every other kind and
 	// to Channel address protection, so it cannot forge a chat message.
 	// This mutation is not itself an MCP tool; its MCP counterpart is the
-	// deliberate hadron_create_task tool, separate from hadron_create_node,
+	// deliberate amalit_create_task tool, separate from amalit_create_node,
 	// which refuses (#1301 names it in the refusal).
 	//
 	// #4864 — with index, the SAME door also writes the task's tasks-index
@@ -59426,8 +59441,9 @@ type CreateUserApiKeyResponse struct {
 	// they complete that page with their own passkey, and nothing else changes. A person with no registered passkey is
 	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key or a run is refused
 	// PASSKEY_CONFIRMATION_UNAVAILABLE with extensions.reason WORKER_SESSION, APP_KEY or RUN (one reason, judged in the order RUN,
-	// WORKER_SESSION, APP_KEY) and no request; neither stages anything. An impersonated session never reaches this answer here: this door
-	// refuses it FORBIDDEN first, whether or not passkey confirmation is on. More than five open requests of one person
+	// WORKER_SESSION, APP_KEY) and no request; neither stages anything. An impersonated session is refused IMPERSONATION_READ_ONLY, as every mutation of an
+	// impersonated session is, before this door runs (this door's own FORBIDDEN for it is not reached today), whether or not passkey
+	// confirmation is on. More than five open requests of one person
 	// are refused ACT_CONFIRMATION_LIMIT.
 	CreateUserApiKey *CreateUserApiKeyCreateUserApiKeyUserApiKeyCreateResult `json:"createUserApiKey"`
 }
@@ -59590,9 +59606,11 @@ type CreateUserInvitationResponse struct {
 	// are both on, an invitation with memberRole OWNER is never done in the call. A person acting as themselves is refused PASSKEY_CONFIRMATION_REQUIRED
 	// with extensions.requestId and extensions.ceremonyUrl, a server page link to copy verbatim; the act happens only when
 	// they complete that page with their own passkey, and nothing else changes. A person with no registered passkey is
-	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key, a run or an impersonated session is refused
-	// PASSKEY_CONFIRMATION_UNAVAILABLE with extensions.reason WORKER_SESSION, APP_KEY, RUN or IMPERSONATION (one reason, judged in
-	// the order IMPERSONATION, RUN, WORKER_SESSION, APP_KEY) and no request; neither stages anything. More than five open requests of one person
+	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key or a run is refused
+	// PASSKEY_CONFIRMATION_UNAVAILABLE with extensions.reason WORKER_SESSION, APP_KEY or RUN (one reason, judged in the order RUN,
+	// WORKER_SESSION, APP_KEY) and no request; neither stages anything. An impersonated session is refused IMPERSONATION_READ_ONLY,
+	// as every mutation of an impersonated session is, before this door runs; the reason IMPERSONATION is a backstop that is not
+	// reached today. More than five open requests of one person
 	// are refused ACT_CONFIRMATION_LIMIT.
 	CreateUserInvitation *CreateUserInvitationCreateUserInvitation `json:"createUserInvitation"`
 }
@@ -60449,14 +60467,14 @@ func (v *DeleteMemorySubscriptionResponse) GetDeleteMemorySubscription() bool {
 type DeleteNodeResponse struct {
 	// Delete a node identified by 'nodeRef' (a node ID or fully-qualified URN;
 	// #542). Soft-delete by default (sets deletedAt; the node disappears from
-	// reads, matching the hadron_delete_node MCP tool). Pass hard: true to
+	// reads, matching the amalit_delete_node MCP tool). Pass hard: true to
 	// remove the row entirely (cascades edges + NodeRevision via FK) —
 	// irreversible. #391. A re-delete of an already soft-deleted node is
 	// idempotent (the ref resolves through the tombstone).
 	//
 	// If the node has descendants (nodes under its loc prefix), a plain delete
 	// REFUSES with NODE_HAS_DESCENDANTS (carrying the count) rather than silently
-	// orphaning the subtree — parity with the hadron_delete_node MCP tool. Pass
+	// orphaning the subtree — parity with the amalit_delete_node MCP tool. Pass
 	// recursive: true to delete the node's whole loc-subtree — the node at its loc
 	// PLUS every descendant, matched on ':' path boundaries (so deleting 'auth'
 	// does not touch 'authoring'). The subtree lives in one memory, so the single
@@ -60747,9 +60765,11 @@ type DeleteUserResponse struct {
 	// are both on, the deletion is never done in the call. A person acting as themselves is refused PASSKEY_CONFIRMATION_REQUIRED
 	// with extensions.requestId and extensions.ceremonyUrl, a server page link to copy verbatim; the act happens only when
 	// they complete that page with their own passkey, and nothing else changes. A person with no registered passkey is
-	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key, a run or an impersonated session is refused
-	// PASSKEY_CONFIRMATION_UNAVAILABLE with extensions.reason WORKER_SESSION, APP_KEY, RUN or IMPERSONATION (one reason, judged in
-	// the order IMPERSONATION, RUN, WORKER_SESSION, APP_KEY) and no request; neither stages anything. More than five open requests of one person
+	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key or a run is refused
+	// PASSKEY_CONFIRMATION_UNAVAILABLE with extensions.reason WORKER_SESSION, APP_KEY or RUN (one reason, judged in the order RUN,
+	// WORKER_SESSION, APP_KEY) and no request; neither stages anything. An impersonated session is refused IMPERSONATION_READ_ONLY,
+	// as every mutation of an impersonated session is, before this door runs; the reason IMPERSONATION is a backstop that is not
+	// reached today. More than five open requests of one person
 	// are refused ACT_CONFIRMATION_LIMIT.
 	// The sole-owner block is judged again when the page completes.
 	DeleteUser bool `json:"deleteUser"`
@@ -61135,7 +61155,7 @@ var AllDesiredRunState = []DesiredRunState{
 }
 
 // #4224 (S3 of #4229): why a worker's desired state is what it is. A closed set. The first three come from the
-// Agent's lifecycle. RETIRED, HALTED, PAUSED, TEAM_PAUSED and RESETTING always win over the lifecycle, in that order,
+// worker's effective lifecycle (#6211: its own, Worker.lifecycleOverride, when set, else its Agent's). RETIRED, HALTED, PAUSED, TEAM_PAUSED and RESETTING always win over the lifecycle, in that order,
 // and always read STOPPED. LEAVE_ALONE wins over all of those, and SWEEP_OFF over everything: with either, nothing
 // is desired (desired is null) and wouldBe says what the state would otherwise be.
 type DesiredStateReason string
@@ -61143,13 +61163,13 @@ type DesiredStateReason string
 const (
 	// A live halt stop signal covers the worker (hrn:node:hadronmemory.com:specs:cor:agt:090:01).
 	DesiredStateReasonHalted DesiredStateReason = "HALTED"
-	// A worker of a SHORT_LIVED Agent that is the assignee of a pending or started task, including one waiting on its child tasks (the worker stays up and is woken by their events): RUNNING.
+	// A worker whose effective lifecycle is SHORT_LIVED that is the assignee of a pending or started task, including one waiting on its child tasks (the worker stays up and is woken by their events): RUNNING.
 	DesiredStateReasonHoldsTask DesiredStateReason = "HOLDS_TASK"
 	// The worker is marked leave-alone (Worker.leaveAlone).
 	DesiredStateReasonLeaveAlone DesiredStateReason = "LEAVE_ALONE"
-	// A worker of a LONG_LIVED Agent: RUNNING.
+	// A worker whose effective lifecycle is LONG_LIVED: RUNNING.
 	DesiredStateReasonLongLived DesiredStateReason = "LONG_LIVED"
-	// A worker of a SHORT_LIVED Agent that is the assignee of no pending or started task: STOPPED.
+	// A worker whose effective lifecycle is SHORT_LIVED that is the assignee of no pending or started task: STOPPED.
 	DesiredStateReasonNoOpenTask DesiredStateReason = "NO_OPEN_TASK"
 	// A live pause stop signal covers the worker (hrn:node:hadronmemory.com:specs:cor:agt:090:01). A pause-dispatch signal stops assignment only and is not a reason here.
 	DesiredStateReasonPaused DesiredStateReason = "PAUSED"
@@ -65629,6 +65649,8 @@ type ExtractParentNodeToMemoryResponse struct {
 	// because both the slug and node locs change, other URN references among the
 	// moved nodes WILL break; and
 	// unresolved PendingEdges within the subtree are dropped.
+	// A deadlock this call loses answers the retryable MEMORY_WRITE_CONFLICT
+	// (re-run the same call).
 	ExtractParentNodeToMemory *ExtractParentNodeToMemoryExtractParentNodeToMemory `json:"extractParentNodeToMemory"`
 }
 
@@ -66790,7 +66812,7 @@ func (v *GetAgentContextCapResponse) GetAgent() *GetAgentContextCapAgent { retur
 // not the Agent, is the org- or user-owned caller identity and deployment.
 type GetAgentLifecycleAgent struct {
 	Id string `json:"id"`
-	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED Agent's worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
+	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #6211 (hrn:node:hadronmemory.com:specs:cor:agt:050:10 and hrn:node:hadronmemory.com:specs:cor:agt:070:08, A worker's own lifecycle): a worker with its own lifecycle (Worker.lifecycleOverride, setWorkerLifecycle) follows that one instead, for whether it runs, when its session ends and what a start applies; contextCap and resetContextAfterTask keep following this value. Every rule below that names a SHORT_LIVED worker means the worker's effective lifecycle. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
 	Lifecycle AgentLifecycle `json:"lifecycle"`
 }
 
@@ -68643,7 +68665,7 @@ type GetNodeLiveNode struct {
 	Loc         string                 `json:"loc"`
 	Name        string                 `json:"name"`
 	Description *string                `json:"description"`
-	// Paragraph-length summary of this node. Opt-in on hadron_get_node via the contentScope parameter. hadron_find_nodes preview surfacing ships in spec 031 US2 — not yet live. Never surfaced in hadron_list_nodes. Cap is 2000 characters; longer values are rejected with NodeAbstractTooLongError. Empty + whitespace-only values normalize to null. Spec 031.
+	// Paragraph-length summary of this node. Opt-in on amalit_get_node via the contentScope parameter. amalit_find_nodes preview surfacing ships in spec 031 US2 — not yet live. Never surfaced in amalit_list_nodes. Cap is 2000 characters; longer values are rejected with NodeAbstractTooLongError. Empty + whitespace-only values normalize to null. Spec 031.
 	Abstract *string `json:"abstract"`
 	// Spec 032 — fingerprint of the content value at the time abstract was authored. SHA-256 of plaintext content, truncated to 8 hex chars. Compared at read time against computeContentHash(node.content) to detect staleness: the abstract may not reflect current content when the two differ, OR when this is NULL on a node that has both an abstract and content (#1128 — an abstract written before the body existed was never fingerprinted, so it has never been checked against it; that reads as unverified, not as verified). NULL is only a clean state when the node has no abstract, or no content for the abstract to describe. Note restoreNodeRevision restores this field verbatim, so restoring a snapshot taken while it was NULL reinstates the unverified state — correctly, since that abstract has never been checked against the restored content. System-managed; never settable via NodeInput.
 	AbstractOriginHash *string `json:"abstractOriginHash"`
@@ -69335,7 +69357,7 @@ type GetNodeNode struct {
 	Loc         string             `json:"loc"`
 	Name        string             `json:"name"`
 	Description *string            `json:"description"`
-	// Paragraph-length summary of this node. Opt-in on hadron_get_node via the contentScope parameter. hadron_find_nodes preview surfacing ships in spec 031 US2 — not yet live. Never surfaced in hadron_list_nodes. Cap is 2000 characters; longer values are rejected with NodeAbstractTooLongError. Empty + whitespace-only values normalize to null. Spec 031.
+	// Paragraph-length summary of this node. Opt-in on amalit_get_node via the contentScope parameter. amalit_find_nodes preview surfacing ships in spec 031 US2 — not yet live. Never surfaced in amalit_list_nodes. Cap is 2000 characters; longer values are rejected with NodeAbstractTooLongError. Empty + whitespace-only values normalize to null. Spec 031.
 	Abstract *string `json:"abstract"`
 	// Spec 032 — fingerprint of the content value at the time abstract was authored. SHA-256 of plaintext content, truncated to 8 hex chars. Compared at read time against computeContentHash(node.content) to detect staleness: the abstract may not reflect current content when the two differ, OR when this is NULL on a node that has both an abstract and content (#1128 — an abstract written before the body existed was never fingerprinted, so it has never been checked against it; that reads as unverified, not as verified). NULL is only a clean state when the node has no abstract, or no content for the abstract to describe. Note restoreNodeRevision restores this field verbatim, so restoring a snapshot taken while it was NULL reinstates the unverified state — correctly, since that abstract has never been checked against the restored content. System-managed; never settable via NodeInput.
 	AbstractOriginHash *string `json:"abstractOriginHash"`
@@ -70486,7 +70508,7 @@ type GetSpecNodeForEditNode struct {
 	// written. Through nodeBatch, an omitted raw returns the stored text
 	// permanently and raw: false resolves.
 	Content *string `json:"content"`
-	// Paragraph-length summary of this node. Opt-in on hadron_get_node via the contentScope parameter. hadron_find_nodes preview surfacing ships in spec 031 US2 — not yet live. Never surfaced in hadron_list_nodes. Cap is 2000 characters; longer values are rejected with NodeAbstractTooLongError. Empty + whitespace-only values normalize to null. Spec 031.
+	// Paragraph-length summary of this node. Opt-in on amalit_get_node via the contentScope parameter. amalit_find_nodes preview surfacing ships in spec 031 US2 — not yet live. Never surfaced in amalit_list_nodes. Cap is 2000 characters; longer values are rejected with NodeAbstractTooLongError. Empty + whitespace-only values normalize to null. Spec 031.
 	Abstract *string `json:"abstract"`
 	// Spec 032 — fingerprint of the content value at the time abstract was authored. SHA-256 of plaintext content, truncated to 8 hex chars. Compared at read time against computeContentHash(node.content) to detect staleness: the abstract may not reflect current content when the two differ, OR when this is NULL on a node that has both an abstract and content (#1128 — an abstract written before the body existed was never fingerprinted, so it has never been checked against it; that reads as unverified, not as verified). NULL is only a clean state when the node has no abstract, or no content for the abstract to describe. Note restoreNodeRevision restores this field verbatim, so restoring a snapshot taken while it was NULL reinstates the unverified state — correctly, since that abstract has never been checked against the restored content. System-managed; never settable via NodeInput.
 	AbstractOriginHash *string `json:"abstractOriginHash"`
@@ -70585,7 +70607,7 @@ type GetSpecNodeRawNode struct {
 	// written. Through nodeBatch, an omitted raw returns the stored text
 	// permanently and raw: false resolves.
 	Content *string `json:"content"`
-	// Paragraph-length summary of this node. Opt-in on hadron_get_node via the contentScope parameter. hadron_find_nodes preview surfacing ships in spec 031 US2 — not yet live. Never surfaced in hadron_list_nodes. Cap is 2000 characters; longer values are rejected with NodeAbstractTooLongError. Empty + whitespace-only values normalize to null. Spec 031.
+	// Paragraph-length summary of this node. Opt-in on amalit_get_node via the contentScope parameter. amalit_find_nodes preview surfacing ships in spec 031 US2 — not yet live. Never surfaced in amalit_list_nodes. Cap is 2000 characters; longer values are rejected with NodeAbstractTooLongError. Empty + whitespace-only values normalize to null. Spec 031.
 	Abstract *string `json:"abstract"`
 	// Spec 032 — fingerprint of the content value at the time abstract was authored. SHA-256 of plaintext content, truncated to 8 hex chars. Compared at read time against computeContentHash(node.content) to detect staleness: the abstract may not reflect current content when the two differ, OR when this is NULL on a node that has both an abstract and content (#1128 — an abstract written before the body existed was never fingerprinted, so it has never been checked against it; that reads as unverified, not as verified). NULL is only a clean state when the node has no abstract, or no content for the abstract to describe. Note restoreNodeRevision restores this field verbatim, so restoring a snapshot taken while it was NULL reinstates the unverified state — correctly, since that abstract has never been checked against the restored content. System-managed; never settable via NodeInput.
 	AbstractOriginHash *string `json:"abstractOriginHash"`
@@ -74249,7 +74271,7 @@ type GrantManagerFields struct {
 	RevokedByUserId *string `json:"revokedByUserId"`
 	// #3711: when the holder went (a person erased, a worker retired, an agent or App deleted); a fact, not a state. Only the App's manager reads it (appGrants); every other read answers null.
 	HolderDepartedAt *string `json:"holderDepartedAt"`
-	// Whether the grant allows its action right now, judged on the database clock by the one live function (activated, not revoked, holder not gone, App not deleted, started, not expired, not spent). A fact about this instant, never a lifecycle name.
+	// Whether the grant allows its action right now, judged on the database clock by the one live function (activated, not revoked, holder not gone, App not deleted, started, not expired, not spent). A fact about this instant, never a lifecycle name. #7737: a headless run of the agent reads false for a grant of a described act (act.described), a production read (prod.read), staffing workers (workers.staff) or managing members (app.members), whatever its state: such a grant reaches the agent's workers, not its runs (hrn:node:hadronmemory.com:specs:cor:acl:140:06). The worker's own read answers as the live function does.
 	Allows bool `json:"allows"`
 	// #4173: the lifecycle state (hrn:node:hadronmemory.com:specs:cor:acl:140:03), the same on every surface that returns the grant.
 	State GrantState `json:"state"`
@@ -74536,7 +74558,7 @@ type GrantUseFields struct {
 	Detail *string `json:"detail"`
 	// #6518: when whoever manages the App blanked the note; null when it never was.
 	DetailBlankedAt *string `json:"detailBlankedAt"`
-	// #6518: who blanked the note, as a user id. Only the App's manager reads it; every other reader answers null. It names the account that blanked, even after that account is merged into another (event history is sealed); it reads null only once that account is erased.
+	// #6518: who blanked the note, as a user id. Only the App's manager reads it; every other reader answers null. It keeps naming the account that blanked even if that account was merged into another, and reads null only once the account is erased.
 	DetailBlankedByUserId *string `json:"detailBlankedByUserId"`
 	RunId                 *string `json:"runId"`
 	SessionId             *string `json:"sessionId"`
@@ -75276,7 +75298,7 @@ func (v *HostDesiredStateHostDesiredState) GetWorkers() []*HostDesiredStateHostD
 type HostDesiredStateHostDesiredStateWorkersWorkerDesiredState struct {
 	WorkerId string `json:"workerId"`
 	Name     string `json:"name"`
-	// The lifecycle of the worker's Agent.
+	// #6211: the worker's effective lifecycle: its own (Worker.lifecycleOverride) when set, else its Agent's. The value the verdict used.
 	Lifecycle AgentLifecycle `json:"lifecycle"`
 	// RUNNING or STOPPED; null exactly when reason is LEAVE_ALONE or SWEEP_OFF, where nothing is desired and a reader acts on nothing.
 	Desired *DesiredRunState   `json:"desired"`
@@ -75405,7 +75427,8 @@ func (v *HostEndAgentlessSessionEndAgentlessSessionAgentlessSessionEnd) GetSessi
 
 // HostEndAgentlessSessionResponse is returned by HostEndAgentlessSession on success.
 type HostEndAgentlessSessionResponse struct {
-	// #4292 — a host ends an open session of a SHORT_LIVED worker it runs, after proving that no agent runs in the
+	// #4292 — a host ends an open session of a SHORT_LIVED worker it runs (#6211: the worker's effective lifecycle, its own
+	// when set, else that of the Agent its session was bound under), after proving that no agent runs in the
 	// worker's worktree (reason AGENT_ABSENT); the backstop when the platform's worker.end never came or already failed
 	// (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed). A worker.end reported FAILED with a failureReason whose
 	// leading code is AGENT_ABSENT runs the same check and, when it holds, ends the session and reads SUCCEEDED.
@@ -76652,7 +76675,7 @@ type HostRelaunchSnapshotHostDesiredStateWorkersWorkerDesiredState struct {
 	WorkerId string `json:"workerId"`
 	// The model family the host registered the worker to run as.
 	Family string `json:"family"`
-	// The lifecycle of the worker's Agent.
+	// #6211: the worker's effective lifecycle: its own (Worker.lifecycleOverride) when set, else its Agent's. The value the verdict used.
 	Lifecycle AgentLifecycle `json:"lifecycle"`
 	// RUNNING or STOPPED; null exactly when reason is LEAVE_ALONE or SWEEP_OFF, where nothing is desired and a reader acts on nothing.
 	Desired *DesiredRunState   `json:"desired"`
@@ -76872,7 +76895,7 @@ type HostRelaunchWorkerHostDesiredStateWorkersWorkerDesiredState struct {
 	WorkerId string `json:"workerId"`
 	// The model family the host registered the worker to run as.
 	Family string `json:"family"`
-	// The lifecycle of the worker's Agent.
+	// #6211: the worker's effective lifecycle: its own (Worker.lifecycleOverride) when set, else its Agent's. The value the verdict used.
 	Lifecycle AgentLifecycle `json:"lifecycle"`
 	// RUNNING or STOPPED; null exactly when reason is LEAVE_ALONE or SWEEP_OFF, where nothing is desired and a reader acts on nothing.
 	Desired *DesiredRunState   `json:"desired"`
@@ -77031,7 +77054,7 @@ func (v *HostRunPlatformHostSetup) GetAssignments() []*HostRunPlatformHostSetupA
 // workdir is the name the host knows the worker's working directory by (an Orca worktree name, or a plain directory
 // name for a worker without Git); like every argument a host acts on it is a name token, never a path, a command or a
 // credential (hrn:node:hadronmemory.com:specs:cor:agt:070:03). #4230: family, model, effort and accountProfile are its
-// typed launcher profile, never a command (decision G1); while the App's hostSetupSource is SERVER a worker.start
+// typed launcher profile, never a command; while the App's hostSetupSource is SERVER a worker.start
 // carries the set ones, and the host builds the command from a fixed template for the family.
 type HostRunPlatformHostSetupAssignmentsHostWorkerAssignment struct {
 	HostId   string                                                         `json:"hostId"`
@@ -77159,7 +77182,7 @@ func (v *HostRunPlatformResponse) GetHostSetup() *HostRunPlatformHostSetup { ret
 // workdir is the name the host knows the worker's working directory by (an Orca worktree name, or a plain directory
 // name for a worker without Git); like every argument a host acts on it is a name token, never a path, a command or a
 // credential (hrn:node:hadronmemory.com:specs:cor:agt:070:03). #4230: family, model, effort and accountProfile are its
-// typed launcher profile, never a command (decision G1); while the App's hostSetupSource is SERVER a worker.start
+// typed launcher profile, never a command; while the App's hostSetupSource is SERVER a worker.start
 // carries the set ones, and the host builds the command from a fixed template for the family.
 type HostSetupAssignmentFields struct {
 	Id        string                           `json:"id"`
@@ -77254,7 +77277,7 @@ func (v *HostStallStandingHostDesiredState) GetWorkers() []*HostStallStandingHos
 // #4224: one worker's desired state on one host, with the setup the host needs to start it.
 type HostStallStandingHostDesiredStateWorkersWorkerDesiredState struct {
 	WorkerId string `json:"workerId"`
-	// The lifecycle of the worker's Agent.
+	// #6211: the worker's effective lifecycle: its own (Worker.lifecycleOverride) when set, else its Agent's. The value the verdict used.
 	Lifecycle AgentLifecycle     `json:"lifecycle"`
 	Reason    DesiredStateReason `json:"reason"`
 	// The reason for wouldBe; never LEAVE_ALONE or SWEEP_OFF. Null when wouldBe is.
@@ -78244,10 +78267,14 @@ type ImpersonationSessionFields struct {
 	// from the impersonated context). Null while live / TTL-lapse.
 	EndedBy *string `json:"endedBy"`
 	// Derived: endedAt is null AND expiresAt is in the future.
-	IsActive     bool                                    `json:"isActive"`
-	Reason       *string                                 `json:"reason"`
-	AdminUser    *ImpersonationSessionFieldsAdminUser    `json:"adminUser"`
-	TargetUser   *ImpersonationSessionFieldsTargetUser   `json:"targetUser"`
+	IsActive   bool                                  `json:"isActive"`
+	Reason     *string                               `json:"reason"`
+	AdminUser  *ImpersonationSessionFieldsAdminUser  `json:"adminUser"`
+	TargetUser *ImpersonationSessionFieldsTargetUser `json:"targetUser"`
+	// The organization the session was started in, as that organization's own read answers for the caller (hrn:node:hadronmemory.com:specs:cor:acl:110:02, Proposed).
+	// A caller who can no longer read it (the audit actor or the impersonated target after leaving it) gets a closed projection: id, urn, name,
+	// createdAt, updatedAt and listedOnMarketplace. The audit actor named this organization when starting the session, so the record keeps
+	// saying which one it was. Every other field of Organization is empty or an error for that caller (the members list is an error), never the organization's own data.
 	Organization *ImpersonationSessionFieldsOrganization `json:"organization"`
 }
 
@@ -78718,7 +78745,7 @@ type ImportNodeInput struct {
 	AuthoredWith *gqltypes.AuthoredWithInput `json:"authoredWith,omitempty"`
 	// Inline source content (e.g. the Web Clipper's authenticated-DOM capture). XOR with 'url'.
 	Content *string `json:"content,omitempty"`
-	// MIME type of 'content': text/html (DEFAULT here — unlike createNode) converts to Markdown at the write seam; text/markdown stores as-is; application/pdf extracts a PDF's text layer to Markdown ('content' must be raw base64 — a PDF is binary; scanned/image-only PDFs error). Ignored on the url path (always HTML).
+	// MIME type of 'content': text/html (DEFAULT here — unlike createNode) converts to Markdown at the write seam; text/markdown stores as-is; application/pdf extracts a PDF's text layer to Markdown ('content' must be raw base64 — a PDF is binary; scanned/image-only PDFs error). Ignored on the url path (always HTML). A page nested more than 1000 elements deep is refused whole with HTML_TOO_DEEP (extensions.max is the limit) and nothing is stored: past this depth the converter cannot convert the page, so the platform refuses it with a typed error instead of failing, and 1000 leaves a margin. HTML_TOO_LARGE refuses a page over the size cap.
 	ContentType *string `json:"contentType,omitempty"`
 	// Target loc within 'memoryRef'. XOR with 'nodeUrn'.
 	Loc *string `json:"loc,omitempty"`
@@ -83660,7 +83687,7 @@ type MeMeUser struct {
 	Handle *string `json:"handle"`
 	// GitHub username (#2574, hrn:node:hadronmemory.com:specs:cor:acl:070:01). Identity tier: visible to any signed-in viewer, and a public search key (hrn:node:hadronmemory.com:specs:cor:acl:070:02).
 	GithubUsername *string `json:"githubUsername"`
-	// Platform roles; an empty list is returned to viewers without personal-field access.
+	// Platform roles; an empty list is returned to viewers without personal-field access, and to a worker session's credential on its holder's own row (it acts with no platform role).
 	Roles []Role `json:"roles"`
 }
 
@@ -87042,6 +87069,12 @@ type MergeMemoriesResponse struct {
 	// carries partialMerge too, with remainingSourceNodes 0 and sourceIntact
 	// false when deleteSourceMem had removed the source. A refusal with no
 	// partialMerge applied nothing.
+	//
+	// A share grantee cannot merge a shared personal memory into another memory,
+	// writer included: that is the owner's, and it is refused FORBIDDEN
+	// (hrn:node:hadronmemory.com:specs:cor:dmo:060:08).
+	// A deadlock this call loses answers the retryable MEMORY_WRITE_CONFLICT
+	// (with partialMerge when batches had committed); re-run the same call.
 	MergeMemories *MergeMemoriesMergeMemoriesMemory `json:"mergeMemories"`
 }
 
@@ -87157,6 +87190,9 @@ type MergeNodesResponse struct {
 	// (omitted = all). 'deleteSource: true' hard-deletes the source afterward.
 	// Honors per-memory write auth, encryption, revision history, abstract
 	// staleness, and re-embedding (same invariants as createNode/updateNode).
+	// A share grantee cannot merge a node of a shared personal memory into
+	// another memory, by any 'include' or 'deleteSource': that is the owner's,
+	// and it is refused FORBIDDEN (hrn:node:hadronmemory.com:specs:cor:dmo:060:08).
 	MergeNodes *MergeNodesMergeNodesNode `json:"mergeNodes"`
 }
 
@@ -87167,7 +87203,7 @@ func (v *MergeNodesResponse) GetMergeNodes() *MergeNodesMergeNodesNode { return 
 type MergeTaskNodePropertiesResponse struct {
 	// #1201 — the UPDATE door for the task kind, and the counterpart of
 	// createTaskNode. Same posture: pure routing, exempt from its own kind only;
-	// its MCP counterpart is hadron_update_task.
+	// its MCP counterpart is amalit_update_task.
 	//
 	// It is needed because the gate reads the RESULTING state: editing a node that
 	// already carries this kind still produces one, so the generic updateNode
@@ -87821,7 +87857,10 @@ type MoveNodeResponse struct {
 	// keeps its id, so all incoming/outgoing edge references stay valid. Fails
 	// loudly with NODE_ALREADY_EXISTS if a live node already occupies the
 	// destination. Requires write access to both the source and destination
-	// memories. On a cross-memory move, select Node.moveLinkWarnings to see
+	// memories. Moving out of a shared personal memory is its owner's: a share
+	// grantee is refused FORBIDDEN, writer included
+	// (hrn:node:hadronmemory.com:specs:cor:dmo:060:08).
+	// On a cross-memory move, select Node.moveLinkWarnings to see
 	// raw relative content links that now miss or resolve to another node.
 	// A move also keeps the edges that touch the moved subtree in step: a DERIVED
 	// edge loc follows its endpoints, an authored loc is left as written, and
@@ -87859,6 +87898,12 @@ func (v *MyAgentSubscriptionsPageMyAgentSubscriptionsPageAgentSubscriptionPage) 
 }
 
 // MyAgentSubscriptionsPageMyAgentSubscriptionsPageAgentSubscriptionPageItemsAgentSubscription includes the requested fields of the GraphQL type AgentSubscription.
+// The GraphQL type's documentation follows.
+//
+// 005-agent-subscription: User-side license expressing "this user is
+// authorized to use this agent." Auto-provisioned on first user-attributed
+// contact (server-side, not via a public mutation in v1); revocable by an
+// ADMIN/OWNER of the Agent's owning org.
 type MyAgentSubscriptionsPageMyAgentSubscriptionsPageAgentSubscriptionPageItemsAgentSubscription struct {
 	AgentId     string  `json:"agentId"`
 	UserId      string  `json:"userId"`
@@ -88331,7 +88376,7 @@ type MyGrantsMyGrantsGrantsPageItemsGrant struct {
 	// Null while the grant is pending (a pending grant allows nothing).
 	ActivatedAt *string `json:"activatedAt"`
 	RevokedAt   *string `json:"revokedAt"`
-	// Whether the grant allows its action right now, judged on the database clock by the one live function (activated, not revoked, holder not gone, App not deleted, started, not expired, not spent). A fact about this instant, never a lifecycle name.
+	// Whether the grant allows its action right now, judged on the database clock by the one live function (activated, not revoked, holder not gone, App not deleted, started, not expired, not spent). A fact about this instant, never a lifecycle name. #7737: a headless run of the agent reads false for a grant of a described act (act.described), a production read (prod.read), staffing workers (workers.staff) or managing members (app.members), whatever its state: such a grant reaches the agent's workers, not its runs (hrn:node:hadronmemory.com:specs:cor:acl:140:06). The worker's own read answers as the live function does.
 	Allows bool `json:"allows"`
 	// #3649 slice D (hrn:node:hadronmemory.com:specs:cor:acl:140:07) — its signatures, each re-verified on this read from the stored assertion. Readable by exactly those who may read the grant; it adds no reach.
 	SignatureStatus *MyGrantsMyGrantsGrantsPageItemsGrantSignatureStatus `json:"signatureStatus"`
@@ -88756,7 +88801,7 @@ func (v *MyUserApiKeysResponse) GetMyUserApiKeysPage() *MyUserApiKeysMyUserApiKe
 // NextNodeResponse is returned by NextNode on success.
 type NextNodeResponse struct {
 	// The next sibling node under a parent, ordered by seq (#817) — the GraphQL
-	// twin of hadron_get_next_node, so guided reading order is no longer MCP-only.
+	// twin of amalit_get_next_node, so guided reading order is no longer MCP-only.
 	//
 	// parentRef / currentRef take a node PK or a fully-qualified URN
 	// (cor:api:140). Omit currentRef to get the FIRST child.
@@ -89250,7 +89295,7 @@ type NodeBatchContentNodeBatchNodeBatchResultNodesNode struct {
 	// omitting a label is free, while omitting this means the node does not run.
 	IsRunnable  *bool   `json:"isRunnable"`
 	Description *string `json:"description"`
-	// Paragraph-length summary of this node. Opt-in on hadron_get_node via the contentScope parameter. hadron_find_nodes preview surfacing ships in spec 031 US2 — not yet live. Never surfaced in hadron_list_nodes. Cap is 2000 characters; longer values are rejected with NodeAbstractTooLongError. Empty + whitespace-only values normalize to null. Spec 031.
+	// Paragraph-length summary of this node. Opt-in on amalit_get_node via the contentScope parameter. amalit_find_nodes preview surfacing ships in spec 031 US2 — not yet live. Never surfaced in amalit_list_nodes. Cap is 2000 characters; longer values are rejected with NodeAbstractTooLongError. Empty + whitespace-only values normalize to null. Spec 031.
 	Abstract *string `json:"abstract"`
 	// Spec 032 — fingerprint of the content value at the time abstract was authored. SHA-256 of plaintext content, truncated to 8 hex chars. Compared at read time against computeContentHash(node.content) to detect staleness: the abstract may not reflect current content when the two differ, OR when this is NULL on a node that has both an abstract and content (#1128 — an abstract written before the body existed was never fingerprinted, so it has never been checked against it; that reads as unverified, not as verified). NULL is only a clean state when the node has no abstract, or no content for the abstract to describe. Note restoreNodeRevision restores this field verbatim, so restoring a snapshot taken while it was NULL reinstates the unverified state — correctly, since that abstract has never been checked against the restored content. System-managed; never settable via NodeInput.
 	AbstractOriginHash *string          `json:"abstractOriginHash"`
@@ -89496,7 +89541,7 @@ type NodeBatchNodeBatchNodeBatchResultNodesNode struct {
 	// omitting a label is free, while omitting this means the node does not run.
 	IsRunnable  *bool   `json:"isRunnable"`
 	Description *string `json:"description"`
-	// Paragraph-length summary of this node. Opt-in on hadron_get_node via the contentScope parameter. hadron_find_nodes preview surfacing ships in spec 031 US2 — not yet live. Never surfaced in hadron_list_nodes. Cap is 2000 characters; longer values are rejected with NodeAbstractTooLongError. Empty + whitespace-only values normalize to null. Spec 031.
+	// Paragraph-length summary of this node. Opt-in on amalit_get_node via the contentScope parameter. amalit_find_nodes preview surfacing ships in spec 031 US2 — not yet live. Never surfaced in amalit_list_nodes. Cap is 2000 characters; longer values are rejected with NodeAbstractTooLongError. Empty + whitespace-only values normalize to null. Spec 031.
 	Abstract *string `json:"abstract"`
 	// Spec 032 — fingerprint of the content value at the time abstract was authored. SHA-256 of plaintext content, truncated to 8 hex chars. Compared at read time against computeContentHash(node.content) to detect staleness: the abstract may not reflect current content when the two differ, OR when this is NULL on a node that has both an abstract and content (#1128 — an abstract written before the body existed was never fingerprinted, so it has never been checked against it; that reads as unverified, not as verified). NULL is only a clean state when the node has no abstract, or no content for the abstract to describe. Note restoreNodeRevision restores this field verbatim, so restoring a snapshot taken while it was NULL reinstates the unverified state — correctly, since that abstract has never been checked against the restored content. System-managed; never settable via NodeInput.
 	AbstractOriginHash *string          `json:"abstractOriginHash"`
@@ -90862,9 +90907,12 @@ type NodeExportResponse struct {
 	// partial-access caller's file — full: true included — omits those edges.
 	// The round trip is additive: "amalit node import --with-edges" wires the
 	// edges the file carries and never deletes an edge the file lacks, so an
-	// omitted edge survives a restore into a memory that still has it. The
-	// PDF's Edges section applies the same readability rule and additionally
-	// drops soft-deleted targets (it prints locs, so it keeps only live ones).
+	// omitted edge survives a restore into a memory that still has it.
+	// An edge to a soft-deleted target is exported in MD and JSON only to a
+	// caller who may recover deleted nodes in the target's memory
+	// (hrn:node:hadronmemory.com:specs:cor:dmo:010:04); it is left out for
+	// everyone else. The PDF's Edges section applies the same readability rule
+	// and leaves out soft-deleted targets for every caller.
 	// ref: the node's PK or URN (hrn:node:hadronmemory.com:specs:cor:api:140). Auth: the same node-read gate as
 	// node(ref:), including read-only PUBLIC knowledge for an App key or userless
 	// run (hrn:node:hadronmemory.com:specs:cor:acl:010:01). A node the caller can't read, a missing ref and a
@@ -90948,9 +90996,12 @@ type NodeExportSectionsResponse struct {
 	// partial-access caller's file — full: true included — omits those edges.
 	// The round trip is additive: "amalit node import --with-edges" wires the
 	// edges the file carries and never deletes an edge the file lacks, so an
-	// omitted edge survives a restore into a memory that still has it. The
-	// PDF's Edges section applies the same readability rule and additionally
-	// drops soft-deleted targets (it prints locs, so it keeps only live ones).
+	// omitted edge survives a restore into a memory that still has it.
+	// An edge to a soft-deleted target is exported in MD and JSON only to a
+	// caller who may recover deleted nodes in the target's memory
+	// (hrn:node:hadronmemory.com:specs:cor:dmo:010:04); it is left out for
+	// everyone else. The PDF's Edges section applies the same readability rule
+	// and leaves out soft-deleted targets for every caller.
 	// ref: the node's PK or URN (hrn:node:hadronmemory.com:specs:cor:api:140). Auth: the same node-read gate as
 	// node(ref:), including read-only PUBLIC knowledge for an App key or userless
 	// run (hrn:node:hadronmemory.com:specs:cor:acl:010:01). A node the caller can't read, a missing ref and a
@@ -92302,7 +92353,7 @@ type NodeRawTextNode struct {
 	// #1323 — current live revision. Creation is revision 1; each committed authoring change advances it. NodeRevision.revNo N is the retained snapshot of this node when revision N was current, before the edit that advanced it.
 	Revision int    `json:"revision"`
 	Name     string `json:"name"`
-	// Paragraph-length summary of this node. Opt-in on hadron_get_node via the contentScope parameter. hadron_find_nodes preview surfacing ships in spec 031 US2 — not yet live. Never surfaced in hadron_list_nodes. Cap is 2000 characters; longer values are rejected with NodeAbstractTooLongError. Empty + whitespace-only values normalize to null. Spec 031.
+	// Paragraph-length summary of this node. Opt-in on amalit_get_node via the contentScope parameter. amalit_find_nodes preview surfacing ships in spec 031 US2 — not yet live. Never surfaced in amalit_list_nodes. Cap is 2000 characters; longer values are rejected with NodeAbstractTooLongError. Empty + whitespace-only values normalize to null. Spec 031.
 	Abstract *string `json:"abstract"`
 	// The node's text. Include tags and data variables resolve for the reader
 	// (hrn:node:hadronmemory.com:specs:cor:dmo:150:03); pass raw: true for the stored text with its tags as
@@ -95737,7 +95788,7 @@ func (v *PRWithdrawWithdrawReviewVerdictPrProtocolResult) __premarshalJSON() (*_
 type PasskeyRevokeUrlResponse struct {
 	// Identity of the hadron-server this GraphQL endpoint is bound to: the
 	// server-identity version and the deployment's canonical base URL. The
-	// GraphQL counterpart to the hadron_server_info MCP tool — both read the
+	// GraphQL counterpart to the amalit_server_info MCP tool — both read the
 	// same getDeploymentInfo() helper, so MCP and GraphQL callers get one
 	// consistent answer to "which server/API am I talking to?".
 	//
@@ -96166,7 +96217,7 @@ func (v *PlanNodeMovePlanNodeMoveNodeMovePlanNodesNodeMovePlanEntry) GetNewUrn()
 
 // PlanNodeMoveResponse is returned by PlanNodeMove on success.
 type PlanNodeMoveResponse struct {
-	// Plan with the real move's gates and raised refusals, without locks, reconciliation, writes or mirror effects. Nodes in loc order; limit clamps to 1–1000 (default 100), with total and truncation disclosed. No edges. A point-in-time answer, not a reservation. This plan-only call is on the mutation root, so impersonation sessions are refused even though planning writes nothing. hrn:node:hadronmemory.com:specs:cor:api:190:03.
+	// Plan with the real move's gates and raised refusals, without locks, reconciliation, writes or mirror effects. Nodes in loc order; limit clamps to 1–1000 (default 100), with total and truncation disclosed. No edges. A point-in-time answer, not a reservation. This plan-only call is on the mutation root, so impersonation sessions are refused even though planning writes nothing. A share grantee planning a move out of a shared personal memory is refused FORBIDDEN, as the move is (hrn:node:hadronmemory.com:specs:cor:dmo:060:08). hrn:node:hadronmemory.com:specs:cor:api:190:03.
 	PlanNodeMove *PlanNodeMovePlanNodeMoveNodeMovePlan `json:"planNodeMove"`
 }
 
@@ -97864,6 +97915,10 @@ type PurgeDeletedAgentsResponse struct {
 	// extensions.refused lists each refused ref with its blockers by kind and count, and nothing is removed. An App's
 	// install memory is never removed. The edges that nodes outside the removed memories held into them leave a
 	// NodeEdgeRemoval on their source, and an apply writes one audit row in the same transaction. No MCP tool.
+	//
+	// When named Agents share a system memory, the memory and its dependent rows are counted once, under the first named
+	// Agent (in the dry run and in the audit row an apply writes), and each target still names that memory by its id and
+	// URN.
 	PurgeDeletedAgents *PurgeDeletedAgentsPurgeDeletedAgentsAgentPurgeReport `json:"purgeDeletedAgents"`
 }
 
@@ -103460,24 +103515,29 @@ func (v *RecoveryNodesResponse) GetRecoveryNodes() *RecoveryNodesRecoveryNodesRe
 	return v.RecoveryNodes
 }
 
-// RegenerateAppKeyRegenerateAppKeyAppCreated includes the requested fields of the GraphQL type AppCreated.
+// RegenerateAppKeyRegenerateAppKeyAppKeyRegenerated includes the requested fields of the GraphQL type AppKeyRegenerated.
 // The GraphQL type's documentation follows.
 //
-// Returned once at App creation / regenerateAppKey — the raw key is never stored
-type RegenerateAppKeyRegenerateAppKeyAppCreated struct {
-	RawKey string                                         `json:"rawKey"`
-	App    *RegenerateAppKeyRegenerateAppKeyAppCreatedApp `json:"app"`
+// The answer to regenerateAppKey: the new raw key, returned once (it is never stored), and the App it belongs to.
+// app is the App as its own read answers this caller (hrn:node:hadronmemory.com:specs:cor:acl:110:02): the App
+// when the caller may read it, null when not, or when that read could not be made (the rotation has committed by then
+// and rawKey is shown once, so the answer keeps rawKey). Managing an App's keys is authority over the keys, not a read
+// of the App, so a caller who may rotate the key but not read the App still gets rawKey, and app is null. Today every
+// caller who may rotate a key can also read the App; this keeps the two from drifting if that changes.
+type RegenerateAppKeyRegenerateAppKeyAppKeyRegenerated struct {
+	RawKey string                                                `json:"rawKey"`
+	App    *RegenerateAppKeyRegenerateAppKeyAppKeyRegeneratedApp `json:"app"`
 }
 
-// GetRawKey returns RegenerateAppKeyRegenerateAppKeyAppCreated.RawKey, and is useful for accessing the field via an interface.
-func (v *RegenerateAppKeyRegenerateAppKeyAppCreated) GetRawKey() string { return v.RawKey }
+// GetRawKey returns RegenerateAppKeyRegenerateAppKeyAppKeyRegenerated.RawKey, and is useful for accessing the field via an interface.
+func (v *RegenerateAppKeyRegenerateAppKeyAppKeyRegenerated) GetRawKey() string { return v.RawKey }
 
-// GetApp returns RegenerateAppKeyRegenerateAppKeyAppCreated.App, and is useful for accessing the field via an interface.
-func (v *RegenerateAppKeyRegenerateAppKeyAppCreated) GetApp() *RegenerateAppKeyRegenerateAppKeyAppCreatedApp {
+// GetApp returns RegenerateAppKeyRegenerateAppKeyAppKeyRegenerated.App, and is useful for accessing the field via an interface.
+func (v *RegenerateAppKeyRegenerateAppKeyAppKeyRegenerated) GetApp() *RegenerateAppKeyRegenerateAppKeyAppKeyRegeneratedApp {
 	return v.App
 }
 
-// RegenerateAppKeyRegenerateAppKeyAppCreatedApp includes the requested fields of the GraphQL type App.
+// RegenerateAppKeyRegenerateAppKeyAppKeyRegeneratedApp includes the requested fields of the GraphQL type App.
 // The GraphQL type's documentation follows.
 //
 // A runtime caller identity owned by exactly one Organization or User. It owns
@@ -103493,20 +103553,20 @@ func (v *RegenerateAppKeyRegenerateAppKeyAppCreated) GetApp() *RegenerateAppKeyR
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
 // surfaces, sweepMode and attachedMemories are nullable. The owner and an owner-role member keep their own reads.
-type RegenerateAppKeyRegenerateAppKeyAppCreatedApp struct {
+type RegenerateAppKeyRegenerateAppKeyAppKeyRegeneratedApp struct {
 	Id   string `json:"id"`
 	Urn  string `json:"urn"`
 	Name string `json:"name"`
 }
 
-// GetId returns RegenerateAppKeyRegenerateAppKeyAppCreatedApp.Id, and is useful for accessing the field via an interface.
-func (v *RegenerateAppKeyRegenerateAppKeyAppCreatedApp) GetId() string { return v.Id }
+// GetId returns RegenerateAppKeyRegenerateAppKeyAppKeyRegeneratedApp.Id, and is useful for accessing the field via an interface.
+func (v *RegenerateAppKeyRegenerateAppKeyAppKeyRegeneratedApp) GetId() string { return v.Id }
 
-// GetUrn returns RegenerateAppKeyRegenerateAppKeyAppCreatedApp.Urn, and is useful for accessing the field via an interface.
-func (v *RegenerateAppKeyRegenerateAppKeyAppCreatedApp) GetUrn() string { return v.Urn }
+// GetUrn returns RegenerateAppKeyRegenerateAppKeyAppKeyRegeneratedApp.Urn, and is useful for accessing the field via an interface.
+func (v *RegenerateAppKeyRegenerateAppKeyAppKeyRegeneratedApp) GetUrn() string { return v.Urn }
 
-// GetName returns RegenerateAppKeyRegenerateAppKeyAppCreatedApp.Name, and is useful for accessing the field via an interface.
-func (v *RegenerateAppKeyRegenerateAppKeyAppCreatedApp) GetName() string { return v.Name }
+// GetName returns RegenerateAppKeyRegenerateAppKeyAppKeyRegeneratedApp.Name, and is useful for accessing the field via an interface.
+func (v *RegenerateAppKeyRegenerateAppKeyAppKeyRegeneratedApp) GetName() string { return v.Name }
 
 // RegenerateAppKeyResponse is returned by RegenerateAppKey on success.
 type RegenerateAppKeyResponse struct {
@@ -103515,13 +103575,14 @@ type RegenerateAppKeyResponse struct {
 	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:05; hrn:node:hadronmemory.com:specs:cor:acl:010:01).
 	// Person-only (hrn:node:hadronmemory.com:specs:cor:dmo:050:12, #3277): never a worker session in any shape, a run principal, an impersonation or an App key, even when the worker's holder manages the App. The replacement key holds no scopes.
 	// Not a platform admin by that role alone, as for createAppKey (#7044).
+	// The answer's app is the App as its own read answers the caller, and may be null (see AppKeyRegenerated); rawKey is always there.
 	//
 	// Accepts the entity's ID or URN.
-	RegenerateAppKey *RegenerateAppKeyRegenerateAppKeyAppCreated `json:"regenerateAppKey"`
+	RegenerateAppKey *RegenerateAppKeyRegenerateAppKeyAppKeyRegenerated `json:"regenerateAppKey"`
 }
 
 // GetRegenerateAppKey returns RegenerateAppKeyResponse.RegenerateAppKey, and is useful for accessing the field via an interface.
-func (v *RegenerateAppKeyResponse) GetRegenerateAppKey() *RegenerateAppKeyRegenerateAppKeyAppCreated {
+func (v *RegenerateAppKeyResponse) GetRegenerateAppKey() *RegenerateAppKeyRegenerateAppKeyAppKeyRegenerated {
 	return v.RegenerateAppKey
 }
 
@@ -105769,7 +105830,7 @@ func (v *RenameWorkerResponse) GetRenameWorker() *RenameWorkerRenameWorker { ret
 // RenderRunNodeResponse is returned by RenderRunNode on success.
 type RenderRunNodeResponse struct {
 	// Render a run/action node WITHOUT executing it (#818) — the GraphQL twin of
-	// hadron_run_action, which despite its name executes nothing: it loads the
+	// amalit_run_action, which despite its name executes nothing: it loads the
 	// node, resolves its dependency edges, and renders with args.
 	//
 	// runTask covers the EXECUTE half. This is the render half, for previewing a
@@ -105790,7 +105851,7 @@ type RenderRunNodeResponse struct {
 	// (an edge may cross memories), and an edge whose target was soft-deleted is
 	// skipped so a preview cannot resurrect removed instructions.
 	//
-	// NOTE this is NOT the legacy MCP hadron_run_action bundle, which does a
+	// NOTE this is NOT the legacy MCP amalit_run_action bundle, which does a
 	// literal placeholder replace and inlines every outgoing edge. Where the two
 	// differ, this one matches execution.
 	//
@@ -108386,6 +108447,10 @@ type RestoreNodeRevisionResponse struct {
 	// (the most-recent snapshot afterward); its era and older survive. The live
 	// revision counter still advances monotonically for the restore itself.
 	// Restore + truncate run in one transaction (atomic).
+	//
+	// A revision kept from a shared personal memory the node has since left is
+	// restored by that memory's owner alone: a share grantee, reader or writer,
+	// is refused FORBIDDEN (hrn:node:hadronmemory.com:specs:cor:dmo:060:08).
 	RestoreNodeRevision *RestoreNodeRevisionRestoreNodeRevisionNode `json:"restoreNodeRevision"`
 }
 
@@ -108970,7 +109035,7 @@ type RetireSpecRetireSpecRetireSpecResultNode struct {
 	// #1323 — current live revision. Creation is revision 1; each committed authoring change advances it. NodeRevision.revNo N is the retained snapshot of this node when revision N was current, before the edit that advanced it.
 	Revision int      `json:"revision"`
 	Tags     []string `json:"tags"`
-	// Paragraph-length summary of this node. Opt-in on hadron_get_node via the contentScope parameter. hadron_find_nodes preview surfacing ships in spec 031 US2 — not yet live. Never surfaced in hadron_list_nodes. Cap is 2000 characters; longer values are rejected with NodeAbstractTooLongError. Empty + whitespace-only values normalize to null. Spec 031.
+	// Paragraph-length summary of this node. Opt-in on amalit_get_node via the contentScope parameter. amalit_find_nodes preview surfacing ships in spec 031 US2 — not yet live. Never surfaced in amalit_list_nodes. Cap is 2000 characters; longer values are rejected with NodeAbstractTooLongError. Empty + whitespace-only values normalize to null. Spec 031.
 	Abstract *string `json:"abstract"`
 }
 
@@ -110179,6 +110244,12 @@ func (v *RevokeAgentSubscriptionResponse) GetRevokeAgentSubscription() *RevokeAg
 }
 
 // RevokeAgentSubscriptionRevokeAgentSubscription includes the requested fields of the GraphQL type AgentSubscription.
+// The GraphQL type's documentation follows.
+//
+// 005-agent-subscription: User-side license expressing "this user is
+// authorized to use this agent." Auto-provisioned on first user-attributed
+// contact (server-side, not via a public mutation in v1); revocable by an
+// ADMIN/OWNER of the Agent's owning org.
 type RevokeAgentSubscriptionRevokeAgentSubscription struct {
 	AgentId     string  `json:"agentId"`
 	UserId      string  `json:"userId"`
@@ -110631,7 +110702,7 @@ type RevokeSecretReadClientGrantInstructedRevokeGrant struct {
 	// #4173: the lifecycle state (hrn:node:hadronmemory.com:specs:cor:acl:140:03), the same on every surface that returns the grant.
 	State     GrantState `json:"state"`
 	RevokedAt *string    `json:"revokedAt"`
-	// Whether the grant allows its action right now, judged on the database clock by the one live function (activated, not revoked, holder not gone, App not deleted, started, not expired, not spent). A fact about this instant, never a lifecycle name.
+	// Whether the grant allows its action right now, judged on the database clock by the one live function (activated, not revoked, holder not gone, App not deleted, started, not expired, not spent). A fact about this instant, never a lifecycle name. #7737: a headless run of the agent reads false for a grant of a described act (act.described), a production read (prod.read), staffing workers (workers.staff) or managing members (app.members), whatever its state: such a grant reaches the agent's workers, not its runs (hrn:node:hadronmemory.com:specs:cor:acl:140:06). The worker's own read answers as the live function does.
 	Allows *bool `json:"allows"`
 }
 
@@ -110668,7 +110739,7 @@ type RevokeSecretReadClientGrantRevokeGrant struct {
 	// #4173: the lifecycle state (hrn:node:hadronmemory.com:specs:cor:acl:140:03), the same on every surface that returns the grant.
 	State     GrantState `json:"state"`
 	RevokedAt *string    `json:"revokedAt"`
-	// Whether the grant allows its action right now, judged on the database clock by the one live function (activated, not revoked, holder not gone, App not deleted, started, not expired, not spent). A fact about this instant, never a lifecycle name.
+	// Whether the grant allows its action right now, judged on the database clock by the one live function (activated, not revoked, holder not gone, App not deleted, started, not expired, not spent). A fact about this instant, never a lifecycle name. #7737: a headless run of the agent reads false for a grant of a described act (act.described), a production read (prod.read), staffing workers (workers.staff) or managing members (app.members), whatever its state: such a grant reaches the agent's workers, not its runs (hrn:node:hadronmemory.com:specs:cor:acl:140:06). The worker's own read answers as the live function does.
 	Allows *bool `json:"allows"`
 }
 
@@ -111883,7 +111954,7 @@ type RunTaskResponse struct {
 	// The reference is
 	// resolved by the shared resolveNodeRef (#542). A bare loc without a memory
 	// is rejected — pass a full URN or an ID. For loose-name matching and
-	// interactive task selection use the MCP hadron_run_task tool, which
+	// interactive task selection use the MCP amalit_run_task tool, which
 	// resolves to a concrete nodeRef before calling this.
 	// By default RENDERS the task: returns the assembled instructions (node content
 	// with {{arg}} substitution and referenced nodes) for an LLM agent to execute.
@@ -111921,7 +111992,7 @@ type RunTaskWithAgentResponse struct {
 	// The reference is
 	// resolved by the shared resolveNodeRef (#542). A bare loc without a memory
 	// is rejected — pass a full URN or an ID. For loose-name matching and
-	// interactive task selection use the MCP hadron_run_task tool, which
+	// interactive task selection use the MCP amalit_run_task tool, which
 	// resolves to a concrete nodeRef before calling this.
 	// By default RENDERS the task: returns the assembled instructions (node content
 	// with {{arg}} substitution and referenced nodes) for an LLM agent to execute.
@@ -112657,7 +112728,7 @@ type SearchEntityType string
 
 const (
 	SearchEntityTypeAgent SearchEntityType = "agent"
-	// GraphQL only (hrn:node:hadronmemory.com:specs:cor:api:050): MCP hadron_search stays at seven types. Hits only for a person or worker session the task read gate admits. Matched on the title and handle (name) and on the served task URN (urn, #3950).
+	// GraphQL only (hrn:node:hadronmemory.com:specs:cor:api:050): MCP amalit_search stays at seven types. Hits only for a person or worker session the task read gate admits. Matched on the title and handle (name) and on the served task URN (urn, #3950).
 	SearchEntityTypeAgenttask       SearchEntityType = "agentTask"
 	SearchEntityTypeAiserviceconfig SearchEntityType = "aiServiceConfig"
 	SearchEntityTypeApp             SearchEntityType = "app"
@@ -112831,7 +112902,7 @@ type SearchNodesFindNodesFindNodesResultHitsNodeHitNode struct {
 	NodeType    string   `json:"nodeType"`
 	Tags        []string `json:"tags"`
 	Description *string  `json:"description"`
-	// Paragraph-length summary of this node. Opt-in on hadron_get_node via the contentScope parameter. hadron_find_nodes preview surfacing ships in spec 031 US2 — not yet live. Never surfaced in hadron_list_nodes. Cap is 2000 characters; longer values are rejected with NodeAbstractTooLongError. Empty + whitespace-only values normalize to null. Spec 031.
+	// Paragraph-length summary of this node. Opt-in on amalit_get_node via the contentScope parameter. amalit_find_nodes preview surfacing ships in spec 031 US2 — not yet live. Never surfaced in amalit_list_nodes. Cap is 2000 characters; longer values are rejected with NodeAbstractTooLongError. Empty + whitespace-only values normalize to null. Spec 031.
 	Abstract   *string          `json:"abstract"`
 	UpdatedAt  string           `json:"updatedAt"`
 	Properties *json.RawMessage `json:"properties"`
@@ -113050,7 +113121,7 @@ type SearchReplaceInNodesInput struct {
 	Prefix *string `json:"prefix"`
 	// Why this change was made — recorded on each changed node's revision-history
 	// snapshot (NodeRevision.revLabel, #620; historically it squatted in
-	// editedBy), mirroring hadron_update_node's reason arg.
+	// editedBy), mirroring amalit_update_node's reason arg.
 	Reason *string `json:"reason"`
 	// Treat oldText as a RegExp source and newText as a replacement pattern.
 	Regex *bool `json:"regex"`
@@ -113209,7 +113280,7 @@ func (v *SearchReplaceInNodesSearchReplaceInNodesSearchReplaceResultResultsSearc
 
 // SearchReplaceInSpecNodesResponse is returned by SearchReplaceInSpecNodes on success.
 type SearchReplaceInSpecNodesResponse struct {
-	// Governed bulk replacement inside one spec corpus, with exact preview binding.
+	// Governed bulk replacement inside one spec corpus, with exact preview binding. A deadlock this call loses answers the retryable MEMORY_WRITE_CONFLICT (re-run the same call).
 	SearchReplaceInSpecNodes *SearchReplaceInSpecNodesSearchReplaceInSpecNodesSearchReplaceResult `json:"searchReplaceInSpecNodes"`
 }
 
@@ -114841,7 +114912,7 @@ func (v *ServedPromptRecordProvenanceServedPromptProvenancePageItemsServedPrompt
 type ServerInfoResponse struct {
 	// Identity of the hadron-server this GraphQL endpoint is bound to: the
 	// server-identity version and the deployment's canonical base URL. The
-	// GraphQL counterpart to the hadron_server_info MCP tool — both read the
+	// GraphQL counterpart to the amalit_server_info MCP tool — both read the
 	// same getDeploymentInfo() helper, so MCP and GraphQL callers get one
 	// consistent answer to "which server/API am I talking to?".
 	//
@@ -114996,7 +115067,7 @@ func (v *SessionBootPromptWorker) GetPrompt() *string { return v.Prompt }
 type SessionEndReason string
 
 const (
-	// #4292: the host running a SHORT_LIVED worker ended the session on its proof that no agent runs; no handoff was written.
+	// #4292: the host running a SHORT_LIVED worker (#6211: the worker's effective lifecycle) ended the session on its proof that no agent runs; no handoff was written.
 	SessionEndReasonAgentAbsent SessionEndReason = "agent_absent"
 	SessionEndReasonEnded       SessionEndReason = "ended"
 	SessionEndReasonExpired     SessionEndReason = "expired"
@@ -115272,7 +115343,7 @@ type SessionInput struct {
 	// The model the client reports. Omit it to report none; an empty or blank value is refused (BAD_USER_INPUT).
 	LlmModel        *string `json:"llmModel,omitempty"`
 	ParentSessionId *string `json:"parentSessionId,omitempty"`
-	// The session's stated intent (Session.plan) - what this session is about. MCP's hadron_start_session description lands here.
+	// The session's stated intent (Session.plan) - what this session is about. MCP's amalit_start_session description lands here.
 	Plan          *string `json:"plan,omitempty"`
 	PrNumber      *int    `json:"prNumber,omitempty"`
 	PrevSessionId *string `json:"prevSessionId,omitempty"`
@@ -122813,8 +122884,12 @@ func (v *StartImpersonationStartImpersonationStartImpersonationResult) GetSessio
 // impersonated whom, in which org, when) AND the revocation source of
 // truth (stopImpersonation writes endedAt; rows are never deleted).
 type StartImpersonationStartImpersonationStartImpersonationResultSessionImpersonationSession struct {
-	Id           string                                                                                               `json:"id"`
-	ExpiresAt    string                                                                                               `json:"expiresAt"`
+	Id        string `json:"id"`
+	ExpiresAt string `json:"expiresAt"`
+	// The organization the session was started in, as that organization's own read answers for the caller (hrn:node:hadronmemory.com:specs:cor:acl:110:02, Proposed).
+	// A caller who can no longer read it (the audit actor or the impersonated target after leaving it) gets a closed projection: id, urn, name,
+	// createdAt, updatedAt and listedOnMarketplace. The audit actor named this organization when starting the session, so the record keeps
+	// saying which one it was. Every other field of Organization is empty or an error for that caller (the members list is an error), never the organization's own data.
 	Organization *StartImpersonationStartImpersonationStartImpersonationResultSessionImpersonationSessionOrganization `json:"organization"`
 	TargetUser   *StartImpersonationStartImpersonationStartImpersonationResultSessionImpersonationSessionTargetUser   `json:"targetUser"`
 }
@@ -123502,7 +123577,7 @@ type SubscribeTickerInstructedResponse struct {
 	// #5899: a successful subscribe also clears the worker's opt-out from the ticker (exclusion null; the ended opt-out stays as history). A grant use is announced
 	// to the team chat, best-effort: announcement says POSTED or FAILED, and the subscription stands either way.
 	// #3321: the App-manager arm also admits the manager's held worker on an instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12), recorded as one app.manager-act event, ids only.
-	// #4234: a worker of a SHORT_LIVED Agent is refused TICKER_ON_SHORT_LIVED, after authorization and before anything is
+	// #4234: a SHORT_LIVED worker (#6211: the worker's effective lifecycle, its own when set, else its Agent's) is refused TICKER_ON_SHORT_LIVED, after authorization and before anything is
 	// written (it runs only while it holds a task, so a ticker could not wake it). The refusal comes before the idempotent
 	// answer: re-subscribing such a worker that already has a live subscription is refused too, not answered changed false.
 	// Unsubscribing it stays allowed.
@@ -123751,7 +123826,7 @@ type SubscribeTickerResponse struct {
 	// #5899: a successful subscribe also clears the worker's opt-out from the ticker (exclusion null; the ended opt-out stays as history). A grant use is announced
 	// to the team chat, best-effort: announcement says POSTED or FAILED, and the subscription stands either way.
 	// #3321: the App-manager arm also admits the manager's held worker on an instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12), recorded as one app.manager-act event, ids only.
-	// #4234: a worker of a SHORT_LIVED Agent is refused TICKER_ON_SHORT_LIVED, after authorization and before anything is
+	// #4234: a SHORT_LIVED worker (#6211: the worker's effective lifecycle, its own when set, else its Agent's) is refused TICKER_ON_SHORT_LIVED, after authorization and before anything is
 	// written (it runs only while it holds a task, so a ticker could not wake it). The refusal comes before the idempotent
 	// answer: re-subscribing such a worker that already has a live subscription is refused too, not answered changed false.
 	// Unsubscribing it stays allowed.
@@ -126519,7 +126594,7 @@ type TeamBlankGrantUseNoteBlankGrantUseNoteGrantUsesGrantUsesPageItemsGrantUse s
 	Detail *string `json:"detail"`
 	// #6518: when whoever manages the App blanked the note; null when it never was.
 	DetailBlankedAt *string `json:"detailBlankedAt"`
-	// #6518: who blanked the note, as a user id. Only the App's manager reads it; every other reader answers null. It names the account that blanked, even after that account is merged into another (event history is sealed); it reads null only once that account is erased.
+	// #6518: who blanked the note, as a user id. Only the App's manager reads it; every other reader answers null. It keeps naming the account that blanked even if that account was merged into another, and reads null only once the account is erased.
 	DetailBlankedByUserId *string `json:"detailBlankedByUserId"`
 	RunId                 *string `json:"runId"`
 	SessionId             *string `json:"sessionId"`
@@ -129510,7 +129585,7 @@ func (v *TeamCreateGrantCreateGrant) __premarshalJSON() (*__premarshalTeamCreate
 
 // TeamCreateGrantResponse is returned by TeamCreateGrant on success.
 type TeamCreateGrantResponse struct {
-	// #3690 PR 2 (hrn:node:hadronmemory.com:specs:cor:acl:140:05) — ask for a grant. A bound worker session may call it, in its own App, for itself or its role agent (installed and licensed in the App). #3711: a PERSON who manages the App may call it too, naming the App in input.appRef, for any holder CreateGrantInput.holderKind allows (a worker of the App, an agent installed and licensed in it, the App itself for memory.read, memory.write and secret.use, or a person for secret.reveal); the row records that person, never a worker. Either way the row is born pending and allows nothing until it is signed (#3649). Returns the grant as grant(ref:) reads it (a manager reads it as appGrants does). Refusals, each before any write and none naming a submitted value: GRANT_REQUESTER_NOT_WORKER, GRANT_NOT_MANAGER (a person arm caller who does not manage the App, and an unknown App: the same answer), GRANT_HOLDER_NOT_ALLOWED (a holder kind or action CreateGrantInput.holderKind does not allow; a worker that is retired or not of this App; an agent that is deleted or not installed and licensed in this App; an App other than this one, or a deleted one, or for memory.read and memory.write an uninstalled one; a deleted person; or a worker session naming a worker or agent other than itself or its role agent), GRANT_ACTION_UNKNOWN, GRANT_VALUES_INVALID (a value that does not match the action's declared parameters, or an undeclared key, or a list above 100 entries per parameter, or a node-typed value that does not name a node the requester can read: a missing, deleted, unreadable and malformed id are the same answer, hrn:node:hadronmemory.com:specs:cor:acl:140:07), GRANT_TERMS_INVALID (including a reason above 2,000 Unicode code points; hrn:node:hadronmemory.com:specs:cor:acl:140:01). These write-path limits never prevent rebuilding an existing grant's signature terms. Over MCP only the person arm exists (hadron_create_grant). Present only where signing is switched on (PASSKEY_SIGNING_ENABLED). A memory.read grant with a branch (hadron-server#5412) is narrower than its words in one way: a memory its holder reaches only through branch grants is readable only by point read, listing and search (node(ref) and findNodes; hadron_get_node, hadron_get_nodes, hadron_list_nodes and hadron_find_nodes), and only inside the branch; every other surface (edges, comments, revisions, exports, assets, the memory record, graph view, sync) treats it as unreadable, and memory lists do not show it, so its holder finds it only by reference.
+	// #3690 PR 2 (hrn:node:hadronmemory.com:specs:cor:acl:140:05) — ask for a grant. A bound worker session may call it, in its own App, for itself or its role agent (installed and licensed in the App). #3711: a PERSON who manages the App may call it too, naming the App in input.appRef, for any holder CreateGrantInput.holderKind allows (a worker of the App, an agent installed and licensed in it, the App itself for memory.read, memory.write and secret.use, or a person for secret.reveal); the row records that person, never a worker. Either way the row is born pending and allows nothing until it is signed (#3649). Returns the grant as grant(ref:) reads it (a manager reads it as appGrants does). Refusals, each before any write and none naming a submitted value: GRANT_REQUESTER_NOT_WORKER, GRANT_NOT_MANAGER (a person arm caller who does not manage the App, and an unknown App: the same answer), GRANT_HOLDER_NOT_ALLOWED (a holder kind or action CreateGrantInput.holderKind does not allow; a worker that is retired or not of this App; an agent that is deleted or not installed and licensed in this App; an App other than this one, or a deleted one, or for memory.read and memory.write an uninstalled one; a deleted person; or a worker session naming a worker or agent other than itself or its role agent), GRANT_ACTION_UNKNOWN, GRANT_VALUES_INVALID (a value that does not match the action's declared parameters, or an undeclared key, or a list above 100 entries per parameter, or a node-typed value that does not name a node the requester can read: a missing, deleted, unreadable and malformed id are the same answer, hrn:node:hadronmemory.com:specs:cor:acl:140:07), GRANT_TERMS_INVALID (including a reason above 2,000 Unicode code points; hrn:node:hadronmemory.com:specs:cor:acl:140:01). These write-path limits never prevent rebuilding an existing grant's signature terms. Over MCP only the person arm exists (amalit_create_grant). Present only where signing is switched on (PASSKEY_SIGNING_ENABLED). A memory.read grant with a branch (hadron-server#5412) is narrower than its words in one way: a memory its holder reaches only through branch grants is readable only by point read, listing and search (node(ref) and findNodes; amalit_get_node, amalit_get_nodes, amalit_list_nodes and amalit_find_nodes), and only inside the branch; every other surface (edges, comments, revisions, exports, assets, the memory record, graph view, sync) treats it as unreadable, and memory lists do not show it, so its holder finds it only by reference.
 	CreateGrant *TeamCreateGrantCreateGrant `json:"createGrant"`
 }
 
@@ -130576,7 +130651,7 @@ type TeamGrantGrant struct {
 	// Null while the grant is pending (a pending grant allows nothing).
 	ActivatedAt *string `json:"activatedAt"`
 	RevokedAt   *string `json:"revokedAt"`
-	// Whether the grant allows its action right now, judged on the database clock by the one live function (activated, not revoked, holder not gone, App not deleted, started, not expired, not spent). A fact about this instant, never a lifecycle name.
+	// Whether the grant allows its action right now, judged on the database clock by the one live function (activated, not revoked, holder not gone, App not deleted, started, not expired, not spent). A fact about this instant, never a lifecycle name. #7737: a headless run of the agent reads false for a grant of a described act (act.described), a production read (prod.read), staffing workers (workers.staff) or managing members (app.members), whatever its state: such a grant reaches the agent's workers, not its runs (hrn:node:hadronmemory.com:specs:cor:acl:140:06). The worker's own read answers as the live function does.
 	Allows bool `json:"allows"`
 	// #4173: the lifecycle state (hrn:node:hadronmemory.com:specs:cor:acl:140:03), the same on every surface that returns the grant.
 	State GrantState `json:"state"`
@@ -131493,7 +131568,7 @@ type TeamGrantsGrantsGrantsPageItemsGrant struct {
 	// Null while the grant is pending (a pending grant allows nothing).
 	ActivatedAt *string `json:"activatedAt"`
 	RevokedAt   *string `json:"revokedAt"`
-	// Whether the grant allows its action right now, judged on the database clock by the one live function (activated, not revoked, holder not gone, App not deleted, started, not expired, not spent). A fact about this instant, never a lifecycle name.
+	// Whether the grant allows its action right now, judged on the database clock by the one live function (activated, not revoked, holder not gone, App not deleted, started, not expired, not spent). A fact about this instant, never a lifecycle name. #7737: a headless run of the agent reads false for a grant of a described act (act.described), a production read (prod.read), staffing workers (workers.staff) or managing members (app.members), whatever its state: such a grant reaches the agent's workers, not its runs (hrn:node:hadronmemory.com:specs:cor:acl:140:06). The worker's own read answers as the live function does.
 	Allows bool `json:"allows"`
 	// #4173: the lifecycle state (hrn:node:hadronmemory.com:specs:cor:acl:140:03), the same on every surface that returns the grant.
 	State GrantState `json:"state"`
@@ -131701,7 +131776,7 @@ func (v *TeamHeldWorkersResponse) GetHeldWorkers() *TeamHeldWorkersHeldWorkersWo
 // workdir is the name the host knows the worker's working directory by (an Orca worktree name, or a plain directory
 // name for a worker without Git); like every argument a host acts on it is a name token, never a path, a command or a
 // credential (hrn:node:hadronmemory.com:specs:cor:agt:070:03). #4230: family, model, effort and accountProfile are its
-// typed launcher profile, never a command (decision G1); while the App's hostSetupSource is SERVER a worker.start
+// typed launcher profile, never a command; while the App's hostSetupSource is SERVER a worker.start
 // carries the set ones, and the host builds the command from a fixed template for the family.
 type TeamHostAssignAssignHostWorkerHostWorkerAssignment struct {
 	HostSetupAssignmentFields `json:"-"`
@@ -131827,7 +131902,7 @@ func (v *TeamHostAssignAssignHostWorkerHostWorkerAssignment) __premarshalJSON() 
 // workdir is the name the host knows the worker's working directory by (an Orca worktree name, or a plain directory
 // name for a worker without Git); like every argument a host acts on it is a name token, never a path, a command or a
 // credential (hrn:node:hadronmemory.com:specs:cor:agt:070:03). #4230: family, model, effort and accountProfile are its
-// typed launcher profile, never a command (decision G1); while the App's hostSetupSource is SERVER a worker.start
+// typed launcher profile, never a command; while the App's hostSetupSource is SERVER a worker.start
 // carries the set ones, and the host builds the command from a fixed template for the family.
 type TeamHostAssignInstructedAssignHostWorkerHostWorkerAssignment struct {
 	HostSetupAssignmentFields `json:"-"`
@@ -131993,7 +132068,7 @@ func (v *TeamHostAssignResponse) GetAssignHostWorker() *TeamHostAssignAssignHost
 // workdir is the name the host knows the worker's working directory by (an Orca worktree name, or a plain directory
 // name for a worker without Git); like every argument a host acts on it is a name token, never a path, a command or a
 // credential (hrn:node:hadronmemory.com:specs:cor:agt:070:03). #4230: family, model, effort and accountProfile are its
-// typed launcher profile, never a command (decision G1); while the App's hostSetupSource is SERVER a worker.start
+// typed launcher profile, never a command; while the App's hostSetupSource is SERVER a worker.start
 // carries the set ones, and the host builds the command from a fixed template for the family.
 type TeamHostAssignWithProfileAssignHostWorkerHostWorkerAssignment struct {
 	HostSetupAssignmentFields `json:"-"`
@@ -132139,7 +132214,7 @@ func (v *TeamHostAssignWithProfileAssignHostWorkerHostWorkerAssignment) __premar
 // workdir is the name the host knows the worker's working directory by (an Orca worktree name, or a plain directory
 // name for a worker without Git); like every argument a host acts on it is a name token, never a path, a command or a
 // credential (hrn:node:hadronmemory.com:specs:cor:agt:070:03). #4230: family, model, effort and accountProfile are its
-// typed launcher profile, never a command (decision G1); while the App's hostSetupSource is SERVER a worker.start
+// typed launcher profile, never a command; while the App's hostSetupSource is SERVER a worker.start
 // carries the set ones, and the host builds the command from a fixed template for the family.
 type TeamHostAssignWithProfileInstructedAssignHostWorkerHostWorkerAssignment struct {
 	HostSetupAssignmentFields `json:"-"`
@@ -132443,7 +132518,7 @@ func (v *TeamHostSetupHostSetup) GetAssignments() []*TeamHostSetupHostSetupAssig
 // workdir is the name the host knows the worker's working directory by (an Orca worktree name, or a plain directory
 // name for a worker without Git); like every argument a host acts on it is a name token, never a path, a command or a
 // credential (hrn:node:hadronmemory.com:specs:cor:agt:070:03). #4230: family, model, effort and accountProfile are its
-// typed launcher profile, never a command (decision G1); while the App's hostSetupSource is SERVER a worker.start
+// typed launcher profile, never a command; while the App's hostSetupSource is SERVER a worker.start
 // carries the set ones, and the host builds the command from a fixed template for the family.
 type TeamHostSetupHostSetupAssignmentsHostWorkerAssignment struct {
 	HostSetupAssignmentFields `json:"-"`
@@ -132600,7 +132675,7 @@ func (v *TeamHostSetupWithProfileHostSetup) GetAssignments() []*TeamHostSetupWit
 // workdir is the name the host knows the worker's working directory by (an Orca worktree name, or a plain directory
 // name for a worker without Git); like every argument a host acts on it is a name token, never a path, a command or a
 // credential (hrn:node:hadronmemory.com:specs:cor:agt:070:03). #4230: family, model, effort and accountProfile are its
-// typed launcher profile, never a command (decision G1); while the App's hostSetupSource is SERVER a worker.start
+// typed launcher profile, never a command; while the App's hostSetupSource is SERVER a worker.start
 // carries the set ones, and the host builds the command from a fixed template for the family.
 type TeamHostSetupWithProfileHostSetupAssignmentsHostWorkerAssignment struct {
 	HostSetupAssignmentFields `json:"-"`
@@ -148574,7 +148649,7 @@ func (v *UpdateAgentWithContextCapResponse) GetUpdateAgent() *UpdateAgentWithCon
 // not the Agent, is the org- or user-owned caller identity and deployment.
 type UpdateAgentWithContextCapUpdateAgent struct {
 	AgentFields `json:"-"`
-	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED Agent's worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
+	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #6211 (hrn:node:hadronmemory.com:specs:cor:agt:050:10 and hrn:node:hadronmemory.com:specs:cor:agt:070:08, A worker's own lifecycle): a worker with its own lifecycle (Worker.lifecycleOverride, setWorkerLifecycle) follows that one instead, for whether it runs, when its session ends and what a start applies; contextCap and resetContextAfterTask keep following this value. Every rule below that names a SHORT_LIVED worker means the worker's effective lifecycle. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
 	Lifecycle AgentLifecycle `json:"lifecycle"`
 	// #4225 (S4b of #4229; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 12, Proposed; G4): the context size, in tokens,
 	// above which a worker of this LONG_LIVED Agent whose host reports it idle at an empty prompt is reset (one
@@ -148841,7 +148916,7 @@ func (v *UpdateAgentWithLifecycleResponse) GetUpdateAgent() *UpdateAgentWithLife
 // not the Agent, is the org- or user-owned caller identity and deployment.
 type UpdateAgentWithLifecycleUpdateAgent struct {
 	AgentFields `json:"-"`
-	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED Agent's worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
+	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #6211 (hrn:node:hadronmemory.com:specs:cor:agt:050:10 and hrn:node:hadronmemory.com:specs:cor:agt:070:08, A worker's own lifecycle): a worker with its own lifecycle (Worker.lifecycleOverride, setWorkerLifecycle) follows that one instead, for whether it runs, when its session ends and what a start applies; contextCap and resetContextAfterTask keep following this value. Every rule below that names a SHORT_LIVED worker means the worker's effective lifecycle. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
 	Lifecycle AgentLifecycle `json:"lifecycle"`
 }
 
@@ -149093,7 +149168,7 @@ func (v *UpdateAgentWithMayEditAnyTaskResponse) GetUpdateAgent() *UpdateAgentWit
 // not the Agent, is the org- or user-owned caller identity and deployment.
 type UpdateAgentWithMayEditAnyTaskUpdateAgent struct {
 	AgentFields `json:"-"`
-	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED Agent's worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
+	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #6211 (hrn:node:hadronmemory.com:specs:cor:agt:050:10 and hrn:node:hadronmemory.com:specs:cor:agt:070:08, A worker's own lifecycle): a worker with its own lifecycle (Worker.lifecycleOverride, setWorkerLifecycle) follows that one instead, for whether it runs, when its session ends and what a start applies; contextCap and resetContextAfterTask keep following this value. Every rule below that names a SHORT_LIVED worker means the worker's effective lifecycle. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
 	Lifecycle AgentLifecycle `json:"lifecycle"`
 	// #4225 (S4b of #4229; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 12, Proposed; G4): the context size, in tokens,
 	// above which a worker of this LONG_LIVED Agent whose host reports it idle at an empty prompt is reset (one
@@ -149396,7 +149471,7 @@ func (v *UpdateAgentWithOpenTaskLimitResponse) GetUpdateAgent() *UpdateAgentWith
 // not the Agent, is the org- or user-owned caller identity and deployment.
 type UpdateAgentWithOpenTaskLimitUpdateAgent struct {
 	AgentFields `json:"-"`
-	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED Agent's worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
+	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #6211 (hrn:node:hadronmemory.com:specs:cor:agt:050:10 and hrn:node:hadronmemory.com:specs:cor:agt:070:08, A worker's own lifecycle): a worker with its own lifecycle (Worker.lifecycleOverride, setWorkerLifecycle) follows that one instead, for whether it runs, when its session ends and what a start applies; contextCap and resetContextAfterTask keep following this value. Every rule below that names a SHORT_LIVED worker means the worker's effective lifecycle. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
 	Lifecycle AgentLifecycle `json:"lifecycle"`
 	// #4225 (S4b of #4229; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 12, Proposed; G4): the context size, in tokens,
 	// above which a worker of this LONG_LIVED Agent whose host reports it idle at an empty prompt is reset (one
@@ -149679,7 +149754,7 @@ func (v *UpdateAgentWithWaitingTaskWeightResponse) GetUpdateAgent() *UpdateAgent
 // not the Agent, is the org- or user-owned caller identity and deployment.
 type UpdateAgentWithWaitingTaskWeightUpdateAgent struct {
 	AgentFields `json:"-"`
-	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED Agent's worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
+	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #6211 (hrn:node:hadronmemory.com:specs:cor:agt:050:10 and hrn:node:hadronmemory.com:specs:cor:agt:070:08, A worker's own lifecycle): a worker with its own lifecycle (Worker.lifecycleOverride, setWorkerLifecycle) follows that one instead, for whether it runs, when its session ends and what a start applies; contextCap and resetContextAfterTask keep following this value. Every rule below that names a SHORT_LIVED worker means the worker's effective lifecycle. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
 	Lifecycle AgentLifecycle `json:"lifecycle"`
 	// #4225 (S4b of #4229; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 12, Proposed; G4): the context size, in tokens,
 	// above which a worker of this LONG_LIVED Agent whose host reports it idle at an empty prompt is reset (one
@@ -152775,7 +152850,7 @@ type UpdateNodeInput struct {
 	// role rule names one (before and after the write). See AuthoredWithInput.
 	AuthoredWith *gqltypes.AuthoredWithInput `json:"authoredWith,omitempty"`
 	Content      *string                     `json:"content,omitempty"`
-	// MIME type of content (#476/#488, spec cor:cnv:010:01): 'text/markdown' (default) stores as-is; 'text/html' converts captured DOM to Markdown; 'application/pdf' extracts a PDF's text layer to Markdown (send 'content' as raw base64 — a PDF is binary; scanned/image-only PDFs error). The conversion runs before storage and fills properties.title from the extracted title when not supplied. Consumed at write time — never persisted. Any other value is rejected.
+	// MIME type of content (#476/#488, spec hrn:node:hadronmemory.com:specs:cor:cnv:010:01): 'text/markdown' (default) stores as-is; 'text/html' converts captured DOM to Markdown; 'application/pdf' extracts a PDF's text layer to Markdown (send 'content' as raw base64 — a PDF is binary; scanned/image-only PDFs error). The conversion runs before storage and fills properties.title from the extracted title when not supplied. Consumed at write time — never persisted. Any other value is rejected. A page nested more than 1000 elements deep is refused whole with HTML_TOO_DEEP (extensions.max is the limit) and nothing is stored: past this depth the converter cannot convert the page, so the platform refuses it with a typed error instead of failing, and 1000 leaves a margin. HTML_TOO_LARGE refuses a page over the size cap.
 	ContentType *string          `json:"contentType,omitempty"`
 	Data        *json.RawMessage `json:"data,omitempty"`
 	Description *string          `json:"description,omitempty"`
@@ -152792,7 +152867,7 @@ type UpdateNodeInput struct {
 	ExpectedRevision *int `json:"expectedRevision,omitempty"`
 	// #2044 — selector, with 'loc', in place of 'memoryRef': the App's install memory. Creates nothing (the first createNode does). XOR with 'ref'.
 	Install *InstallTargetInput `json:"install,omitempty"`
-	// Whether this node can be run as a task by hadron_run_task (cor:api:060). Omit to preserve.
+	// Whether this node can be run as a task by amalit_run_task (hrn:node:hadronmemory.com:specs:cor:api:060). Omit to preserve.
 	IsRunnable *bool   `json:"isRunnable,omitempty"`
 	LlmModel   *string `json:"llmModel,omitempty"`
 	// Selector, with 'memoryRef': the target's current loc. Not writable here — moveNode relocates.
@@ -152808,7 +152883,7 @@ type UpdateNodeInput struct {
 	Properties *json.RawMessage `json:"properties,omitempty"`
 	// Why this change was made — recorded on the revision-history snapshot
 	// (NodeRevision.revLabel, #620; historically it squatted in editedBy),
-	// mirroring hadron_update_node's reason arg. An inline-edge-only write
+	// mirroring amalit_update_node's reason arg. An inline-edge-only write
 	// appends no revision, so it creates no history row on which to record this
 	// reason.
 	Reason *string `json:"reason,omitempty"`
@@ -154233,15 +154308,17 @@ func (v *UpdateOrgGithubAppUpdateOrgGithubAppOrganization) __premarshalJSON() (*
 
 // UpdateOrgMemberResponse is returned by UpdateOrgMember on success.
 type UpdateOrgMemberResponse struct {
-	// orgRef and userRef accept what their argument descriptions list: an id, a slug or URN, and for a user also an email or handle. Refused with NOT_FOUND when the user is not a live member, and with CONFLICT when it would demote the organization's last live owner. A caller whose only claim on the organization is the platform ADMIN or OWNER role may re-role others but not themselves: any change of their own role, lowering included, is refused FORBIDDEN (hrn:node:hadronmemory.com:specs:cor:acl:010:01). An organization ADMIN who is also a platform admin may change their own role, but cannot raise it to OWNER through the platform role.
+	// orgRef and userRef accept what their argument descriptions list: an id, a slug or URN, and for a user also an email or handle. Refused with NOT_FOUND when the user is not a live member, and with CONFLICT when it would demote the organization's last live owner. A caller whose only claim on the organization is the platform ADMIN or OWNER role may re-role others but not themselves: any change of their own role, lowering included, is refused FORBIDDEN (hrn:node:hadronmemory.com:specs:cor:acl:010:01). For such a caller with no membership of the organization at all, FORBIDDEN is the answer, not NOT_FOUND: the refusal comes before the membership is looked up. An organization ADMIN or OWNER who is also a platform admin may change their own role as any organization ADMIN or OWNER may, except that their own change to or from OWNER is judged on their organization role alone, so an ADMIN cannot raise themselves to OWNER and an OWNER may step down, unless they are the last owner.
 	//
 	// Passkey confirmation (#6560, hrn:node:hadronmemory.com:specs:cor:aut:040): where passkey signing and registration
 	// are both on, making a member who is not an owner an OWNER is never done in the call. A person acting as themselves is refused PASSKEY_CONFIRMATION_REQUIRED
 	// with extensions.requestId and extensions.ceremonyUrl, a server page link to copy verbatim; the act happens only when
 	// they complete that page with their own passkey, and nothing else changes. A person with no registered passkey is
-	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key, a run or an impersonated session is refused
-	// PASSKEY_CONFIRMATION_UNAVAILABLE with extensions.reason WORKER_SESSION, APP_KEY, RUN or IMPERSONATION (one reason, judged in
-	// the order IMPERSONATION, RUN, WORKER_SESSION, APP_KEY) and no request; neither stages anything. More than five open requests of one person
+	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key or a run is refused
+	// PASSKEY_CONFIRMATION_UNAVAILABLE with extensions.reason WORKER_SESSION, APP_KEY or RUN (one reason, judged in the order RUN,
+	// WORKER_SESSION, APP_KEY) and no request; neither stages anything. An impersonated session is refused IMPERSONATION_READ_ONLY,
+	// as every mutation of an impersonated session is, before this door runs; the reason IMPERSONATION is a backstop that is not
+	// reached today. More than five open requests of one person
 	// are refused ACT_CONFIRMATION_LIMIT.
 	UpdateOrgMember *UpdateOrgMemberUpdateOrgMember `json:"updateOrgMember"`
 }
@@ -154799,7 +154876,7 @@ func (v *UpdateResendSenderUpdateResendSender) __premarshalJSON() (*__premarshal
 type UpdateReviewNodeClearingRoleAuthoredResponse struct {
 	// #1201 — the UPDATE door for the review kind, and the counterpart of
 	// createReviewNode. Same posture: pure routing, exempt from its own kind only;
-	// its MCP counterpart is hadron_update_review.
+	// its MCP counterpart is amalit_update_review.
 	//
 	// It is needed because the gate reads the RESULTING state: editing a node that
 	// already carries this kind still produces one, so the generic updateNode
@@ -154820,7 +154897,7 @@ func (v *UpdateReviewNodeClearingRoleAuthoredResponse) GetUpdateReviewNode() *Up
 type UpdateReviewNodeClearingRoleResponse struct {
 	// #1201 — the UPDATE door for the review kind, and the counterpart of
 	// createReviewNode. Same posture: pure routing, exempt from its own kind only;
-	// its MCP counterpart is hadron_update_review.
+	// its MCP counterpart is amalit_update_review.
 	//
 	// It is needed because the gate reads the RESULTING state: editing a node that
 	// already carries this kind still produces one, so the generic updateNode
@@ -154913,7 +154990,7 @@ func (v *UpdateReviewNodeClearingRoleUpdateReviewNode) GetUpdatedAt() string { r
 type UpdateReviewNodeResponse struct {
 	// #1201 — the UPDATE door for the review kind, and the counterpart of
 	// createReviewNode. Same posture: pure routing, exempt from its own kind only;
-	// its MCP counterpart is hadron_update_review.
+	// its MCP counterpart is amalit_update_review.
 	//
 	// It is needed because the gate reads the RESULTING state: editing a node that
 	// already carries this kind still produces one, so the generic updateNode
@@ -155927,7 +156004,7 @@ func (v *UpdateSpecNodeUpdateSpecNode) GetAbstractOriginHash() *string { return 
 type UpdateTaskNodeClearingRoleAuthoredResponse struct {
 	// #1201 — the UPDATE door for the task kind, and the counterpart of
 	// createTaskNode. Same posture: pure routing, exempt from its own kind only;
-	// its MCP counterpart is hadron_update_task.
+	// its MCP counterpart is amalit_update_task.
 	//
 	// It is needed because the gate reads the RESULTING state: editing a node that
 	// already carries this kind still produces one, so the generic updateNode
@@ -155958,7 +156035,7 @@ func (v *UpdateTaskNodeClearingRoleAuthoredResponse) GetUpdateTaskNode() *Update
 type UpdateTaskNodeClearingRoleResponse struct {
 	// #1201 — the UPDATE door for the task kind, and the counterpart of
 	// createTaskNode. Same posture: pure routing, exempt from its own kind only;
-	// its MCP counterpart is hadron_update_task.
+	// its MCP counterpart is amalit_update_task.
 	//
 	// It is needed because the gate reads the RESULTING state: editing a node that
 	// already carries this kind still produces one, so the generic updateNode
@@ -156061,7 +156138,7 @@ func (v *UpdateTaskNodeClearingRoleUpdateTaskNode) GetUpdatedAt() string { retur
 type UpdateTaskNodeResponse struct {
 	// #1201 — the UPDATE door for the task kind, and the counterpart of
 	// createTaskNode. Same posture: pure routing, exempt from its own kind only;
-	// its MCP counterpart is hadron_update_task.
+	// its MCP counterpart is amalit_update_task.
 	//
 	// It is needed because the gate reads the RESULTING state: editing a node that
 	// already carries this kind still produces one, so the generic updateNode
@@ -156238,7 +156315,7 @@ type UpdateTeamRoleMetaResponse struct {
 	// have to guess, and the two readings differ (preserve vs wipe). Pass `[]`
 	// to clear deliberately. It is merged into the node's `data` rather than replacing it,
 	// and the write is guarded on the row's revision — a concurrent generic node
-	// write (updateNode, hadron_update_node_data) refuses TEAM_ROLE_DATA_CONFLICT
+	// write (updateNode, amalit_update_node_data) refuses TEAM_ROLE_DATA_CONFLICT
 	// rather than silently reverting, since those surfaces do not take this one's
 	// lock. Retry after re-reading. A description-only edit carries no data and
 	// takes no guard.
@@ -156356,7 +156433,7 @@ type UpdateTeamRoleReposResponse struct {
 	// have to guess, and the two readings differ (preserve vs wipe). Pass `[]`
 	// to clear deliberately. It is merged into the node's `data` rather than replacing it,
 	// and the write is guarded on the row's revision — a concurrent generic node
-	// write (updateNode, hadron_update_node_data) refuses TEAM_ROLE_DATA_CONFLICT
+	// write (updateNode, amalit_update_node_data) refuses TEAM_ROLE_DATA_CONFLICT
 	// rather than silently reverting, since those surfaces do not take this one's
 	// lock. Retry after re-reading. A description-only edit carries no data and
 	// takes no guard.
@@ -158395,7 +158472,7 @@ type UserFields struct {
 	Handle *string `json:"handle"`
 	// GitHub username (#2574, hrn:node:hadronmemory.com:specs:cor:acl:070:01). Identity tier: visible to any signed-in viewer, and a public search key (hrn:node:hadronmemory.com:specs:cor:acl:070:02).
 	GithubUsername *string `json:"githubUsername"`
-	// Platform roles; an empty list is returned to viewers without personal-field access.
+	// Platform roles; an empty list is returned to viewers without personal-field access, and to a worker session's credential on its holder's own row (it acts with no platform role).
 	Roles []Role `json:"roles"`
 	// Account metadata, visible to self, platform admins, and co-members.
 	IdentityProvider *string `json:"identityProvider"`
@@ -158488,7 +158565,7 @@ func (v *UserOrganizationMembershipsAuthContextImpersonationImpersonationInfo) G
 // UserOrganizationMembershipsMeUser includes the requested fields of the GraphQL type User.
 type UserOrganizationMembershipsMeUser struct {
 	Id string `json:"id"`
-	// Platform roles; an empty list is returned to viewers without personal-field access.
+	// Platform roles; an empty list is returned to viewers without personal-field access, and to a worker session's credential on its holder's own row (it acts with no platform role).
 	Roles []Role `json:"roles"`
 }
 
@@ -158679,7 +158756,7 @@ func (v *UserOrganizationMembershipsWithheldUserOrganizationMembershipsUserOrgan
 
 // ValidateMemoryResponse is returned by ValidateMemory on success.
 type ValidateMemoryResponse struct {
-	// Memory health audit (#819) — the GraphQL twin of hadron_validate, which was
+	// Memory health audit (#819) — the GraphQL twin of amalit_validate, which was
 	// MCP-only, so the CLI, the portal and CI had no way to answer "is this
 	// memory healthy?".
 	//

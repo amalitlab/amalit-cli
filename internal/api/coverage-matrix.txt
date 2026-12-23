@@ -296,7 +296,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 400: 375 command, 9 gap, 16 excluded
+[Mutation] 401: 375 command, 10 gap, 16 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -623,6 +623,7 @@ setUserApiKeyHidden  command auth token hide
 setWorkerAvailability  command team availability set
 setWorkerBootPrompt  command team worker set-boot-prompt
 setWorkerLeaveAlone  command team worker leave-alone
+setWorkerLifecycle  gap #3710
 setWorkerReportsTo  command team worker set-reports-to
 setWorkerWakeSettings  command team wake-settings set
 softDeleteAsset  command asset rm
