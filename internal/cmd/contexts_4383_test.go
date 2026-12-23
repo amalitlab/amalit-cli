@@ -108,6 +108,22 @@ func TestEverySettingsWriterWritesIntoTheActiveContext4383(t *testing.T) {
 			if _, ok := configFile4383(t)[w.key]; ok {
 				t.Errorf("%s leaked to the top level: %v", w.name, configFile4383(t)[w.key])
 			}
+			if w.key == "server" {
+				// A context's server cannot be cleared while it holds other settings (#4385): they belong to that server.
+				// The refusal itself is pinned in internal/config; here the server must simply survive the attempt.
+				home := os.Getenv("XDG_CONFIG_HOME")
+				f, _ := testFactory(t)
+				t.Setenv("XDG_CONFIG_HOME", home)
+				root := NewRootCmd(f)
+				root.SetArgs(w.clear)
+				if err := root.Execute(); err == nil || exitCodeFor(err) != 2 {
+					t.Errorf("clearing the server of a context with other settings: err = %v, want a usage refusal", err)
+				}
+				if got := contextValue4383(t, "team", w.key); got != w.value {
+					t.Errorf("the refused clear changed the context's server to %q", got)
+				}
+				return
+			}
 			run(t, w.clear...)
 			if got := contextValue4383(t, "team", w.key); got != "" {
 				t.Errorf("clearing left the active context's %s = %q", w.key, got)
