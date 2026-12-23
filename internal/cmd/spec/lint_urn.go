@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	urnlib "github.com/amalitlab/urn-lib-go"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 )
 
 // A worked example is the one part of a spec a reader EXECUTES, so when prose
@@ -102,7 +104,7 @@ func scanURNExamples(body string) []urnExampleFinding {
 // is counting separators to decide whether to ASK, not answering.
 func v1ChainSegments(literal string) int {
 	path := literal
-	path = strings.TrimPrefix(urnlib.NormalizeScheme(path), "ama:node:")
+	path = strings.TrimPrefix(urnlib.NormalizeScheme(path), cmdutil.NodeURNPrefix)
 	if !strings.Contains(path, "::") {
 		return 0
 	}
