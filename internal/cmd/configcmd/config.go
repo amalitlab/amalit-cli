@@ -28,6 +28,9 @@ The keys:
   spec_memory  default memory for 'amalit spec' commands
   org          active organization
   scope        default search scope for 'amalit search'
+  context      active context (set via 'amalit context use'); a context bundles
+               server, app, memory, spec_memory, org and scope for one server,
+               and while one is active these keys are read from and written to it
   skills.installPrompt  offer skill installation after login (default true)
 
 Start with 'amalit config list' to see every key and its current value. To
@@ -82,7 +85,8 @@ func newCmdSet(f *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{
 		Use:   "set <key> <value>",
 		Short: "Save a setting for every later command",
-		Long: `Save a setting in ~/.config/amalit/config.toml. Every later amalit command
+		Long: `Save a setting in ~/.config/amalit/config.toml (server, app, memory, spec_memory, org
+and scope go into the active context when one is set, and apply only to its server). Every later amalit command
 on this machine uses it until you change it; the --server and --app flags still
 override it for a single command.
 
