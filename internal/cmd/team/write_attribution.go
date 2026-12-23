@@ -38,6 +38,9 @@ func AuthoredWriteContext(f *cmdutil.Factory) func(context.Context, *graphql.Req
 	return func(ctx context.Context, req *graphql.Request) context.Context {
 		first.Do(func() { initial, _, initialErr = readBindingFile(ctx) })
 		preview := matchPreviewRequest(req)
+		// asPerson wins over every door, the App-less ones included: a command that marks its calls as the person's
+		// sends no worker session even on a passkey door (cli#4258). None of the five doors has an --as-person flag
+		// today; one that gained it would send as the person, and the server would stage the request for the holder.
 		if (!preview && !authoredWriteRequest(req)) || asPerson(ctx) {
 			return ctx
 		}
@@ -229,6 +232,12 @@ func appLessWriteRequest(req *graphql.Request) bool {
 	return true
 }
 
+// appLessWriteField names the passkey-confirmed doors, the one list of them. cli#4212 (QTL, Holger 2026-12-21: "the
+// session is carried on those doors, a worker session is refused UNAVAILABLE exit 8"): the server answers a worker
+// session PASSKEY_CONFIRMATION_UNAVAILABLE / WORKER_SESSION and stages nothing; without the session it saw the holder and
+// staged a request for them. A call that is no passkey act (a READER role, say) is judged as the holder either way
+// (hadron-server requireOrgRole reads ctx.userId, which a worker session leaves as the holder). Outside a worktree
+// nothing changes, and no note is printed (they are no team writes). authoredWriteField includes these names.
 func appLessWriteField(field string) bool {
 	switch field {
 	case "createUserApiKey", "deleteUser", "addOrgMember", "updateOrgMember", "createUserInvitation":
@@ -328,19 +337,12 @@ func authoredWriteField(field string) bool {
 		// #871 over server #1876 (cor:agt:070:05): a bound worker issues as
 		// itself (the worker its target reports to); `--as-person` sends
 		// none, for the target's holder or the App's manager.
-		"issueHostOperation",
-		// cli#4212 (QTL, Holger 2026-12-21: "the session is carried on those doors,
-		// a worker session is refused UNAVAILABLE exit 8"): the passkey-confirmed
-		// doors. The server answers a worker session PASSKEY_CONFIRMATION_UNAVAILABLE /
-		// WORKER_SESSION and stages nothing; without the session it saw the holder and
-		// staged a request for them. A call that is no passkey act (a READER role, say)
-		// is judged as the holder either way (hadron-server requireOrgRole reads
-		// ctx.userId, which a worker session leaves as the holder). Outside a
-		// worktree, nothing changes.
-		"createUserApiKey", "deleteUser", "addOrgMember", "updateOrgMember", "createUserInvitation":
+		"issueHostOperation":
 		return true
 	default:
-		return false
+		// cli#4212 / cli#4258: the passkey-confirmed doors are authored too, and appLessWriteField is the one list of
+		// them (they also decide the App-less handling above), so a sixth door is added there once.
+		return appLessWriteField(field)
 	}
 }
 
