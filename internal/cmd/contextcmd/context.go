@@ -38,9 +38,12 @@ AMALIT_SERVER variable still override the context's server.
 While a context is active, the commands that save a setting ('app set-active',
 'memory set-active', 'org use', 'scope use', 'spec use', 'config set') write
 into that context, so a setting made for one server never leaks into another.
-A saved setting belongs to a server: a context applies its settings only to
-its own server, and the machine-wide ones only to the default server, so a
-context for a second server never receives the first one's App, memory or org.
+A saved setting belongs to a server. While a context is active it applies its
+settings only to its own server, and the machine-wide ones only to the default
+server, so a context for a second server never receives the first one's App,
+memory or org; --server or AMALIT_SERVER naming another host drops both. With no
+context active the machine-wide settings apply as they always did. Clear one
+setting of a context with 'amalit context unset'.
 A context name that does not exist is refused; it never falls back to the
 default server. 'amalit context use --none' clears a stale saved name.
 
@@ -48,7 +51,7 @@ default server. 'amalit context use --none' clears a stale saved name.
   amalit context use team
   amalit --context us memory list`,
 	}
-	cmd.AddCommand(newCmdList(f), newCmdShow(f), newCmdAdd(f), newCmdUse(f), newCmdRm(f))
+	cmd.AddCommand(newCmdList(f), newCmdShow(f), newCmdAdd(f), newCmdUnset(f), newCmdUse(f), newCmdRm(f))
 	return cmd
 }
 
@@ -78,7 +81,8 @@ func newCmdList(f *cmdutil.Factory) *cobra.Command {
 		Short:   "List the saved contexts and mark the active one",
 		Long: `List the saved contexts with their server, and mark the one this command
 would use (from --context, AMALIT_CONTEXT or the saved choice). With no context
-defined it prints nothing but the header.
+defined it prints nothing but the header. A selected name that does not exist
+(a stale AMALIT_CONTEXT, say) is said on stderr; the exit stays 0.
 
 --json prints an array of {"name", "active", "values"}; values holds the
 settings the context sets, as strings. The array is [] when there are none.`,
@@ -89,6 +93,10 @@ settings the context sets, as strings. The array is [] when there are none.`,
 			cfg, err := f.ConfigLenient()
 			if err != nil {
 				return err
+			}
+			if cfg.ContextErr() != nil {
+				// Other commands refuse a stale name; list stays usable (it is how you find the right one), but says so.
+				fmt.Fprintf(f.IOStreams.ErrOut, "note: the selected context (--context, AMALIT_CONTEXT or the saved choice) does not exist; other commands will refuse it (known: see below, clear a saved one with 'amalit context use --none')\n")
 			}
 			all := cfg.Contexts()
 			names := make([]string, 0, len(all))
@@ -108,7 +116,7 @@ settings the context sets, as strings. The array is [] when there are none.`,
 					if d.Active {
 						mark = "*"
 					}
-					t.Row(mark, output.SafeCell(d.Name), output.SafeCell(urlsec.Redact(d.Values["server"])))
+					t.Row(mark, output.SafeCell(d.Name), output.SafeCell(d.Values["server"]))
 				}
 				return t.Flush()
 			})
@@ -121,7 +129,7 @@ func newCmdShow(f *cmdutil.Factory) *cobra.Command {
 		Use:   "show [name]",
 		Short: "Show one context's settings (default: the active one)",
 		Long: `Print every setting a context holds. With no name it shows the active
-context; with none active it is refused (exit 2).
+context; with none active, or a name that does not exist, it is refused (exit 2).
 
 Text starts with 'context <name>' and marks the active one; --json prints
 {"name", "active", "values"}. The server URL is shown without credentials or query.`,
@@ -141,7 +149,7 @@ Text starts with 'context <name>' and marks the active one; --json prints
 			}
 			vals, ok := cfg.Contexts()[name]
 			if !ok {
-				return exitcode.Newf(exitcode.NotFound, "that context does not exist (see 'amalit context list')")
+				return cfg.UnknownContext()
 			}
 			dto := contextDTO{Name: name, Active: name == cfg.ActiveContext(), Values: shown(vals)}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
@@ -170,14 +178,18 @@ func newCmdAdd(f *cmdutil.Factory) *cobra.Command {
 		Use:   "add <name> --server <url> [--app ..] [--memory ..] [--org ..] [--scope ..]",
 		Short: "Create a context, or change the settings you name on an existing one",
 		Long: `Create a context, or change the settings named by flags on an existing one
-(a setting you do not name is kept). A new context needs --server. The name is
-lowercase letters, digits, '-' or '_'. Nothing is checked against the server,
-and this does not select the context: run 'amalit context use <name>' for that.
+(a setting you do not name is kept; a flag given an empty value, such as
+--scope "", removes that setting). A new context needs --server, an http(s) URL
+with a host. The name is lowercase letters, digits, '-' or '_'. The settings are
+written together, or not at all. Nothing is checked against the server, and this
+does not select the context: run 'amalit context use <name>' for that.
 Sign in to the server with 'amalit auth login --server <url>' (or
 '--context <name>').
 
 Prints '✓ context <name> saved (not selected …)'; --json prints {"name", "values"}
-(the server URL is shown without credentials or query).`,
+(the server URL is shown without credentials or query). The server URL is
+stored as given in config.toml (mode 0600), so one with credentials is kept
+verbatim: only what is printed is redacted.`,
 		Example: `  amalit context add team --server https://srv.hadronmemory.com --app hrn:app:hadronmemory.com:hadron-dev-team
   amalit context add us --server https://api-us.amalit.ai`,
 		Args: cobra.ExactArgs(1),
@@ -194,24 +206,26 @@ Prints '✓ context <name> saved (not selected …)'; --json prints {"name", "va
 			if !exists && server == "" {
 				return exitcode.Newf(exitcode.Usage, "a new context needs --server <url>")
 			}
-			if server != "" {
-				u, perr := url.Parse(server)
-				if perr != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			values := map[string]string{}
+			for _, kv := range []struct{ flag, key string }{{"server", "server"}, {"app", "app"}, {"memory", "memory"}, {"spec-memory", "spec_memory"}, {"org", "org"}, {"scope", "scope"}} {
+				if cmd.Flags().Changed(kv.flag) {
+					v, _ := cmd.Flags().GetString(kv.flag)
+					values[kv.key] = v
+				}
+			}
+			if v, ok := values["server"]; ok {
+				u, perr := url.Parse(v)
+				if v == "" || perr != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
 					return exitcode.Newf(exitcode.Usage, "--server must be an http(s) URL with a host (the value is not shown)")
 				}
 			}
-			if app != "" {
-				if app, err = cmdutil.CanonicalAppRef("--app", app); err != nil {
+			if v := values["app"]; v != "" {
+				if values["app"], err = cmdutil.CanonicalAppRef("--app", v); err != nil {
 					return err
 				}
 			}
-			for _, kv := range [][2]string{{"server", server}, {"app", app}, {"memory", memory}, {"spec_memory", specMemory}, {"org", org}, {"scope", scope}} {
-				if kv[1] == "" {
-					continue
-				}
-				if err := cfg.SetContext(name, kv[0], kv[1]); err != nil {
-					return err
-				}
+			if err := cfg.SetContextValues(name, values); err != nil {
+				return err
 			}
 			vals := cfg.Contexts()[name]
 			if vals == nil {
@@ -232,13 +246,47 @@ Prints '✓ context <name> saved (not selected …)'; --json prints {"name", "va
 	return cmd
 }
 
+func newCmdUnset(f *cmdutil.Factory) *cobra.Command {
+	return &cobra.Command{
+		Use:   "unset <name> <key>",
+		Short: "Remove one setting from a context",
+		Long: `Remove one setting (server, app, memory, spec_memory, org or scope) from the
+named context; its other settings stay. A context without a server of its own
+uses the machine-wide server, and it then shares the machine-wide settings with
+the default server. A name that does not exist, or a key a context cannot hold,
+is refused (exit 2).
+
+Prints '✓ context <name>: <key> removed'; --json prints {"name", "key", "values"}
+(the server URL is shown without credentials or query).`,
+		Example: `  amalit context unset team org`,
+		Args:    cobra.ExactArgs(2),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg, err := f.ConfigLenient()
+			if err != nil {
+				return err
+			}
+			name, key := args[0], args[1]
+			if _, ok := cfg.Contexts()[name]; !ok {
+				return cfg.UnknownContext()
+			}
+			if err := cfg.SetContextValues(name, map[string]string{key: ""}); err != nil {
+				return err
+			}
+			return output.Write(f.IOStreams, f.JSON, map[string]any{"name": name, "key": key, "values": shown(cfg.Contexts()[name])}, func(w io.Writer) error {
+				_, err := fmt.Fprintf(w, "✓ context %s: %s removed\n", output.SafeCell(name), output.SafeCell(key))
+				return err
+			})
+		},
+	}
+}
+
 func newCmdUse(f *cmdutil.Factory) *cobra.Command {
 	var none bool
 	cmd := &cobra.Command{
 		Use:   "use <name> | --none",
 		Short: "Save a context as the one every later command uses",
 		Long: `Save the context as the active one in config.toml. A context that does not
-exist is refused (exit 4). --none clears the saved choice, which also repairs a
+exist is refused (exit 2). --none clears the saved choice, which also repairs a
 saved name whose context was removed by hand. AMALIT_CONTEXT and --context
 still win over the saved choice for a single process or command.
 

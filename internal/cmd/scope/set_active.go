@@ -52,7 +52,7 @@ Pass an empty string ("") to clear it.`,
 					return err
 				}
 				return output.Write(f.IOStreams, f.JSON, defaultScopeDTO{}, func(w io.Writer) error {
-					_, err := fmt.Fprintln(w, "✓ Cleared the default search scope")
+					_, err := fmt.Fprintln(w, "✓ Cleared the default search scope"+cmdutil.ContextNote(cfg))
 					return err
 				})
 			}
@@ -98,7 +98,7 @@ Pass an empty string ("") to clear it.`,
 				return err
 			}
 			return output.Write(f.IOStreams, f.JSON, defaultScopeDTO{Scope: ref}, func(w io.Writer) error {
-				_, err := fmt.Fprintf(w, "✓ Default search scope set to %s\n", ref)
+				_, err := fmt.Fprintf(w, "✓ Default search scope set to %s%s\n", ref, cmdutil.ContextNote(cfg))
 				return err
 			})
 		},

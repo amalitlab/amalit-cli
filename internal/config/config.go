@@ -124,7 +124,7 @@ func (c *Config) selectContext(name string) {
 	}
 	c.context = name
 	if _, ok := c.contexts[name]; !ok {
-		c.contextErr = exitcode.Newf(exitcode.Usage, "that context does not exist (known: %s); list them with 'amalit context list', clear a stale saved one with 'amalit context use --none'", c.contextNames())
+		c.contextErr = c.UnknownContext()
 	}
 }
 
@@ -239,12 +239,28 @@ func (c *Config) effectiveServer() string {
 // that belong to another host are not applied to it.
 func (c *Config) SetServerOverride(server string) { c.serverOverride = server }
 
+// hostOf names the host a server value points at, for the host rule: lowercase, a scheme-less value read as https, and
+// a default port (443 for https, 80 for http) dropped, so "API.example.com" and "https://api.example.com:443/x" are the
+// same host as "https://api.example.com". A value that cannot be read returns itself lowercased and never matches a real
+// host, so the saved settings are dropped (it fails closed).
 func hostOf(raw string) string {
-	u, err := url.Parse(raw)
-	if err != nil || u.Host == "" {
-		return raw
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
 	}
-	return strings.ToLower(u.Host)
+	withScheme := raw
+	if !strings.Contains(raw, "://") {
+		withScheme = "https://" + raw
+	}
+	u, err := url.Parse(withScheme)
+	if err != nil || u.Hostname() == "" {
+		return strings.ToLower(raw)
+	}
+	host, port := strings.ToLower(u.Hostname()), u.Port()
+	if port == "" || (port == "443" && u.Scheme == "https") || (port == "80" && u.Scheme == "http") {
+		return host
+	}
+	return host + ":" + port
 }
 
 // SetContext creates or replaces one key of a named context (value "" removes
@@ -270,6 +286,41 @@ func (c *Config) SetContext(name, key, value string) error {
 		}
 		return c.write()
 	})
+}
+
+// SetContextValues applies several keys of one context in a single locked write (a value "" removes its key), so a
+// refused key leaves the file exactly as it was. Like SetContext it never changes the active selection.
+func (c *Config) SetContextValues(name string, values map[string]string) error {
+	if !ValidContextName(name) {
+		return exitcode.Newf(exitcode.Usage, "a context name must be lowercase letters, digits, '-' or '_' (up to 40; the value is not shown)")
+	}
+	for k := range values {
+		if !isContextKey(k) {
+			return exitcode.Newf(exitcode.Usage, "that key cannot be set in a context (allowed: %s)", strings.Join(ContextKeys, ", "))
+		}
+	}
+	return WithLock(func() error {
+		if err := c.reload(); err != nil {
+			return err
+		}
+		if c.contexts[name] == nil {
+			c.contexts[name] = map[string]string{}
+		}
+		for k, v := range values {
+			if v == "" {
+				delete(c.contexts[name], k)
+			} else {
+				c.contexts[name][k] = v
+			}
+		}
+		return c.write()
+	})
+}
+
+// UnknownContext is the one refusal for a context name that does not exist: usage (exit 2), naming the known ones
+// and how to clear a stale saved choice, whichever command met it.
+func (c *Config) UnknownContext() error {
+	return exitcode.Newf(exitcode.Usage, "that context does not exist (known: %s); list them with 'amalit context list', clear a stale saved one with 'amalit context use --none'", c.contextNames())
 }
 
 // RemoveContext deletes a context; if it was the saved active one the saved
@@ -298,7 +349,7 @@ func (c *Config) SetActiveContext(name string) error {
 		}
 		if name != "" {
 			if _, ok := c.contexts[name]; !ok {
-				return exitcode.Newf(exitcode.NotFound, "that context does not exist (known: %s)", c.contextNames())
+				return c.UnknownContext()
 			}
 		}
 		c.v.Set("context", name)
@@ -371,6 +422,10 @@ func (c *Config) Get(key string) (string, error) {
 	if key == "skills.installPrompt" {
 		return strconv.FormatBool(c.SkillsInstallPrompt()), nil
 	}
+	if key == "context" {
+		// The context this process uses: --context and AMALIT_CONTEXT win over the saved name.
+		return c.context, nil
+	}
 	return c.get(key), nil
 }
 
@@ -392,6 +447,11 @@ func (c *Config) Set(key, value string) error {
 	}
 	if key == "context" {
 		return c.SetActiveContext(value)
+	}
+	if key == "server" && value != "" {
+		if u, err := url.Parse(value); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
+			return exitcode.Newf(exitcode.Usage, "server must be an http(s) URL with a host (the value is not shown)")
+		}
 	}
 	return WithLock(func() error {
 		if err := c.reload(); err != nil {
