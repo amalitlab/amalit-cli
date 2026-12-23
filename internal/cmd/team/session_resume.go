@@ -457,7 +457,10 @@ func resumeMismatchRefusal(existing *binding, m api.ResumeMismatch, raw error) e
 
 // launchedWorkerFor is the worker the host poller relaunched this agent for
 // (AMALIT_LAUNCHED_WORKER), but only against the server that relaunch was made
-// on (AMALIT_LAUNCHED_SERVER). Every process in the agent's tree inherits the
+// on (AMALIT_LAUNCHED_SERVER). That server is also the one the command talks to
+// when nothing explicit names another (config.configuredServer, cli#4405), so
+// the pair and the server agree unless a flag, context or configuration chose
+// differently, in which case the pair is ignored. Every process in the agent's tree inherits the
 // pair, so a resume against any other server (a QA run on a disposable stack
 // from the same shell) is not this launch and gets the plain call. Either
 // variable missing or blank means no launch signal.

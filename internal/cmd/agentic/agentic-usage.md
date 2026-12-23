@@ -3918,7 +3918,13 @@ withheld or deleted. The URN is read from `Worker.agent.urn`, never composed.
   and its server in `AMALIT_LAUNCHED_SERVER` (a `worker.start` sets neither;
   its grant names the worker), so a relaunched or moved worker binds its own
   claim or live session (one quiet past its liveness window with no claim is
-  not found) instead of a `CHOOSE` list. The pair counts only when the CLI's
+  not found) instead of a `CHOOSE` list. With no `--server`, `AMALIT_SERVER`,
+  active context server or server saved in `config.toml`, the CLI's server IS
+  `AMALIT_LAUNCHED_SERVER` (cli#4405; precedence: flag, `AMALIT_SERVER`,
+  context, saved server, launched server, default), so a moved worker on a host
+  with no sign-in to the default server resumes; not signed in to that server
+  is exit 3 naming it, with no fallback to the default server or another
+  sign-in. The pair counts only when the CLI's
   server is that server, and is ignored against any other. A mismatch refuses
   as above and says the worker came from the launch. A person's shell has no
   such variables, so a hand start still lists. A binding for one worker and a
