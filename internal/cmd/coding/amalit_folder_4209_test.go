@@ -135,8 +135,30 @@ func TestResolveRouteModelNamesTheAnsweringFolder4209(t *testing.T) {
 // The unresolved-memory line names both folders, so a .hadron/ repo is not told
 // only about .amalit/.
 func TestUnresolvedMemoryErrorNamesBothFolders4209(t *testing.T) {
-	msg := unresolvedMemoryError("").Error()
+	msg := unresolvedMemoryError("", nil).Error()
 	if !strings.Contains(msg, "in .amalit/config.json or .hadron/config.json, no configured") {
 		t.Errorf("tried line = %q", msg)
+	}
+}
+
+// A config file that exists but cannot be read is walked past, and the refusal
+// that follows says it was never searched instead of naming it as if it had
+// been (cli#4381). The unreadable file is a directory in the file's place.
+func TestUnresolvedMemoryNamesUnreadableFiles4381(t *testing.T) {
+	root := t.TempDir()
+	bad := filepath.Join(root, ".amalit", "config.json")
+	if err := os.MkdirAll(bad, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	got := projectCodingConfigFrom(root)
+	if len(got.Skipped) != 1 || got.Skipped[0] != bad {
+		t.Fatalf("Skipped = %v, want [%s]", got.Skipped, bad)
+	}
+	msg := unresolvedMemoryError("", got.Skipped).Error()
+	if !strings.Contains(msg, "unreadable, so not searched: "+bad) {
+		t.Errorf("error does not name the skipped file: %q", msg)
+	}
+	if strings.Contains(unresolvedMemoryError("", nil).Error(), "unreadable") {
+		t.Error("an error with nothing skipped mentions unreadable files")
 	}
 }
