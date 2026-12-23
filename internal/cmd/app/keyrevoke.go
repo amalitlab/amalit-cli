@@ -207,10 +207,12 @@ an App key, an impersonated session and a bound worker's session (exit 8).`,
 				return exitcode.Newf(exitcode.Error, "%v after the keys were rotated: every old key of the App (the ref given is not shown) is revoked and the new key's value is lost. Run `amalit app key list <app-ref>` to see what is active; rotate again for a key you hold", err)
 			}
 
-			// AppKeyRegenerated.app is nullable in the SDL (null when the caller cannot
-			// read the App), which is why this guard exists. The key is already written
-			// and the old keys already revoked, so a missing app must not turn a good
-			// rotation into a crash: report what we were asked about instead.
+			// The server's AppKeyRegenerated.app is nullable (null when the caller cannot
+			// read the App), which is why this guard exists. (The committed schema
+			// snapshot still types the answer as AppCreated with a non-null app, until
+			// the next `make schema`.) The key is already written and the old keys
+			// already revoked, so a missing app must not turn a good rotation into a
+			// crash: report what we were asked about instead.
 			dto := appKeyRotatedDTO{AppURN: ref, Out: abs, AllOtherKeysRevoked: true}
 			if rotated.App != nil {
 				dto.AppID, dto.AppURN = rotated.App.Id, rotated.App.Urn
