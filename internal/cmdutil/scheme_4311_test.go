@@ -85,6 +85,23 @@ func TestRefuseEmailUserRefStillRefusesEmails4311(t *testing.T) {
 	}
 }
 
+// An address is refused unless it starts with a URN scheme the library knows
+// (urnlib.HasSchemePrefix, the server's own rule): foo: is not one, so
+// "foo:alice@example.com" is an email and is refused; ama: is one, so
+// "ama:alice@example.com" passes this client-side check and the server judges
+// it as a URN, which it is not. Intended: the CLI does not second-guess the
+// scheme word, it only keeps a bare email off the wire.
+func TestRefuseEmailUserRefSchemeWordRows4335(t *testing.T) {
+	for v, refused := range map[string]bool{
+		"foo:alice@example.com": true,
+		"ama:alice@example.com": false,
+	} {
+		if err := RefuseEmailUserRef(v); (err != nil) != refused {
+			t.Errorf("%q: refused=%v, want %v (err=%v)", v, err != nil, refused, err)
+		}
+	}
+}
+
 func TestNodeHeaderLineReadsEveryScheme4311(t *testing.T) {
 	if GetHeaderPrefix("Title\nurn:node:acme.com:kb:loc\n\nbody") {
 		t.Error("a urn:node: line was read as a get header; node get never printed that spelling")

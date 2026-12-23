@@ -15,6 +15,10 @@ import (
 // NodeURNPrefix is the scheme and type word of a node URN as the CLI emits it.
 const NodeURNPrefix = urnlib.CanonicalScheme + ":node:"
 
+// legacyNodeURNPrefix is the hrn: spelling of a node URN, the one `node get`
+// printed before ama: became canonical (cli#4311).
+const legacyNodeURNPrefix = "hrn:node:"
+
 // HasURNType reports whether ref is spelled as a URN of the given type word
 // ("worker", "app", "node", "agent", …) in any of the three schemes. Case is
 // ignored, as the callers that lower-cased before their own prefix test did.

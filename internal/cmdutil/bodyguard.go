@@ -65,7 +65,7 @@ func GetHeaderPrefix(body string) bool {
 	}
 	// ama: is canonical, hrn: the legacy spelling; node get never printed urn:
 	// (cli#4311), so this stays narrower than HasURNType.
-	return strings.HasPrefix(urnLine, NodeURNPrefix) || strings.HasPrefix(urnLine, "hrn:node:") || strings.Count(urnLine, "::") >= 2
+	return strings.HasPrefix(urnLine, NodeURNPrefix) || strings.HasPrefix(urnLine, legacyNodeURNPrefix) || strings.Count(urnLine, "::") >= 2
 }
 
 // RefuseGetHeaderPrefix is the one refusal for a header-prefixed body, so

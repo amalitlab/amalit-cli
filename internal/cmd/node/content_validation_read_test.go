@@ -41,8 +41,9 @@ func TestContentValidationProjectionFallback1706(t *testing.T) {
 	}
 }
 
-// cli#4311: a validation task's ref is a node URN in the canonical (ama:) or
-// legacy (hrn:) spelling; anything else is a malformed projection.
+// cli#4311: a validation task's ref is a node URN in any of the three schemes
+// the CLI reads (ama: canonical, hrn: and urn: legacy); a URN of another type,
+// an unknown scheme word, a bare loc or an empty ref is a malformed projection.
 func TestValidationTaskRefSchemes4311(t *testing.T) {
 	notBroken, rev := false, 1
 	mk := func(ref string) *gen.ContentValidationNodeNodeValidationTasksNodeValidationTaskSet {
@@ -50,8 +51,8 @@ func TestValidationTaskRefSchemes4311(t *testing.T) {
 		return &gen.ContentValidationNodeNodeValidationTasksNodeValidationTaskSet{State: gen.NodeValidationTaskSetStateReady, Tasks: []*gen.ContentValidationNodeNodeValidationTasksNodeValidationTaskSetTasksNodeValidationTaskEntry{{Broken: &notBroken, TaskId: &id, TaskRef: &ref, Revision: &rev}}}
 	}
 	for ref, ok := range map[string]bool{
-		"ama:node:acme.com:kb:t": true, "hrn:node:acme.com:kb:t": true,
-		"ama:mem:acme.com:kb": false, "acme.com::kb::t": false, "": false,
+		"ama:node:acme.com:kb:t": true, "hrn:node:acme.com:kb:t": true, "urn:node:acme.com:kb:t": true,
+		"ama:mem:acme.com:kb": false, "foo:node:acme.com:kb:t": false, "acme.com::kb::t": false, "": false,
 	} {
 		_, err := validationTasksFrom(mk(ref))
 		if (err == nil) != ok {
