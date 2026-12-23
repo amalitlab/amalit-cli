@@ -475,6 +475,9 @@ func (c *Config) Set(key, value string) error {
 				return exitcode.Newf(exitcode.NotFound, "the active context no longer exists (another command removed it); nothing was written")
 			}
 			if value == "" {
+				if err := c.refuseServerRemoval(key); err != nil {
+					return err
+				}
 				delete(c.contexts[c.context], key)
 			} else {
 				c.contexts[c.context][key] = value
@@ -484,6 +487,16 @@ func (c *Config) Set(key, value string) error {
 		c.v.Set(key, value)
 		return c.write()
 	})
+}
+
+// refuseServerRemoval is the one rule behind every way to clear a context's server (context unset, config set server "",
+// config unset): while the context holds other settings they belong to that server and would otherwise apply to the
+// machine-wide one. Call it with the lock held, after reload.
+func (c *Config) refuseServerRemoval(key string) error {
+	if key == "server" && len(c.contexts[c.context]) > 1 {
+		return exitcode.Newf(exitcode.Usage, "unset the other settings of this context first, or remove the context: they belong to its server and would otherwise apply to the machine-wide one")
+	}
+	return nil
 }
 
 // Unset removes a key and persists the file (locked + fresh-read, as Set).
@@ -498,6 +511,9 @@ func (c *Config) Unset(key string) error {
 		if c.context != "" && isContextKey(key) {
 			if c.contexts[c.context] == nil {
 				return exitcode.Newf(exitcode.NotFound, "the active context no longer exists (another command removed it); nothing was changed")
+			}
+			if err := c.refuseServerRemoval(key); err != nil {
+				return err
 			}
 			delete(c.contexts[c.context], key)
 			return c.write()

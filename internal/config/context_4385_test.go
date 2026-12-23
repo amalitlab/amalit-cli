@@ -199,3 +199,26 @@ func TestHostOfKeepsIPv6PortsApart4385(t *testing.T) {
 		t.Error("an IPv6 host with a port equals a different IPv6 host")
 	}
 }
+
+// Every way to clear a context's server is refused while the context holds other settings (BLIND delta: the rule must not
+// live only in `context unset`).
+func TestEveryServerClearIsRefusedWhileSettingsRemain4385(t *testing.T) {
+	c := ctxFixture(t)
+	if err := c.SetContextValues("team", map[string]string{"org": "o1"}); err != nil {
+		t.Fatal(err)
+	}
+	active := reload(t)
+	if err := active.SetActiveContext("team"); err != nil {
+		t.Fatal(err)
+	}
+	active = reload(t)
+	if err := active.Set("server", ""); err == nil {
+		t.Error(`Set("server", "") was accepted into a context that holds other settings`)
+	}
+	if err := active.Unset("server"); err == nil {
+		t.Error(`Unset("server") was accepted into a context that holds other settings`)
+	}
+	if reload(t).Contexts()["team"]["server"] == "" {
+		t.Error("the context lost its server")
+	}
+}
