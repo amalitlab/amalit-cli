@@ -39,7 +39,7 @@ To create a memory and make it the default: memory set --org <org> --name
 					return err
 				}
 				return output.Write(f.IOStreams, f.JSON, map[string]string{"memory": ""}, func(w io.Writer) error {
-					_, err := fmt.Fprintln(w, "✓ Cleared default memory context")
+					_, err := fmt.Fprintln(w, "✓ Cleared default memory context"+cmdutil.ContextNote(cfg))
 					return err
 				})
 			}
@@ -47,7 +47,7 @@ To create a memory and make it the default: memory set --org <org> --name
 				return err
 			}
 			return output.Write(f.IOStreams, f.JSON, map[string]string{"memory": args[0]}, func(w io.Writer) error {
-				_, err := fmt.Fprintf(w, "✓ Default memory set to %s\n", args[0])
+				_, err := fmt.Fprintf(w, "✓ Default memory set to %s%s\n", args[0], cmdutil.ContextNote(cfg))
 				return err
 			})
 		},

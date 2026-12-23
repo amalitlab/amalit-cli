@@ -4,6 +4,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net"
 	"net/url"
 	"os"
 	"sort"
@@ -124,7 +125,7 @@ func (c *Config) selectContext(name string) {
 	}
 	c.context = name
 	if _, ok := c.contexts[name]; !ok {
-		c.contextErr = exitcode.Newf(exitcode.Usage, "that context does not exist (known: %s); list them with 'amalit context list', clear a stale saved one with 'amalit context use --none'", c.contextNames())
+		c.contextErr = c.UnknownContext()
 	}
 }
 
@@ -239,12 +240,28 @@ func (c *Config) effectiveServer() string {
 // that belong to another host are not applied to it.
 func (c *Config) SetServerOverride(server string) { c.serverOverride = server }
 
+// hostOf names the host a server value points at, for the host rule: lowercase, a scheme-less value read as https, and
+// a default port (443 for https, 80 for http) dropped, so "API.example.com" and "https://api.example.com:443/x" are the
+// same host as "https://api.example.com". A value that cannot be read returns itself lowercased and never matches a real
+// host, so the saved settings are dropped (it fails closed).
 func hostOf(raw string) string {
-	u, err := url.Parse(raw)
-	if err != nil || u.Host == "" {
-		return raw
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
 	}
-	return strings.ToLower(u.Host)
+	withScheme := raw
+	if !strings.Contains(raw, "://") {
+		withScheme = "https://" + raw
+	}
+	u, err := url.Parse(withScheme)
+	if err != nil || u.Hostname() == "" {
+		return strings.ToLower(raw)
+	}
+	host, port := strings.ToLower(u.Hostname()), u.Port()
+	if port == "" || (port == "443" && u.Scheme == "https") || (port == "80" && u.Scheme == "http") {
+		return host
+	}
+	return net.JoinHostPort(host, port)
 }
 
 // SetContext creates or replaces one key of a named context (value "" removes
@@ -270,6 +287,56 @@ func (c *Config) SetContext(name, key, value string) error {
 		}
 		return c.write()
 	})
+}
+
+// SetContextValues applies several keys of one context in a single locked write (a value "" removes its key), so a
+// refused key leaves the file exactly as it was. Like SetContext it never changes the active selection.
+func (c *Config) SetContextValues(name string, values map[string]string) error {
+	if !ValidContextName(name) {
+		return exitcode.Newf(exitcode.Usage, "a context name must be lowercase letters, digits, '-' or '_' (up to 40; the value is not shown)")
+	}
+	for k := range values {
+		if !isContextKey(k) {
+			return exitcode.Newf(exitcode.Usage, "that key cannot be set in a context (allowed: %s)", strings.Join(ContextKeys, ", "))
+		}
+	}
+	return WithLock(func() error {
+		if err := c.reload(); err != nil {
+			return err
+		}
+		if c.contexts[name] == nil {
+			// Only a caller that gives the context a server is creating it. Anything else met a context that was
+			// removed since the caller looked, and must not bring it back without one.
+			if values["server"] == "" {
+				return exitcode.Newf(exitcode.NotFound, "that context no longer exists (another command removed it); nothing was written")
+			}
+			c.contexts[name] = map[string]string{}
+		}
+		next := make(map[string]string, len(c.contexts[name])+len(values))
+		for k, v := range c.contexts[name] {
+			next[k] = v
+		}
+		for k, v := range values {
+			if v == "" {
+				delete(next, k)
+			} else {
+				next[k] = v
+			}
+		}
+		// The invariant lives here, under the lock and on the freshly reloaded file, so no caller (context unset, context
+		// add, a direct call) can race it: a context that has a server does not lose it while it holds other settings.
+		if c.contexts[name]["server"] != "" && next["server"] == "" && len(next) > 0 {
+			return exitcode.Newf(exitcode.Usage, "%s", errServerWithSettings)
+		}
+		c.contexts[name] = next
+		return c.write()
+	})
+}
+
+// UnknownContext is the one refusal for a context name that does not exist: usage (exit 2), naming the known ones
+// and how to clear a stale saved choice, whichever command met it.
+func (c *Config) UnknownContext() error {
+	return exitcode.Newf(exitcode.Usage, "that context does not exist (known: %s); list them with 'amalit context list', clear a stale saved one with 'amalit context use --none'", c.contextNames())
 }
 
 // RemoveContext deletes a context; if it was the saved active one the saved
@@ -298,13 +365,16 @@ func (c *Config) SetActiveContext(name string) error {
 		}
 		if name != "" {
 			if _, ok := c.contexts[name]; !ok {
-				return exitcode.Newf(exitcode.NotFound, "that context does not exist (known: %s)", c.contextNames())
+				return c.UnknownContext()
 			}
 		}
 		c.v.Set("context", name)
 		return c.write()
 	})
 }
+
+// IsContextKey reports whether a context can hold the key (server, app, memory, spec_memory, org, scope).
+func IsContextKey(key string) bool { return isContextKey(key) }
 
 func isContextKey(key string) bool {
 	for _, k := range ContextKeys {
@@ -371,6 +441,10 @@ func (c *Config) Get(key string) (string, error) {
 	if key == "skills.installPrompt" {
 		return strconv.FormatBool(c.SkillsInstallPrompt()), nil
 	}
+	if key == "context" {
+		// The context this process uses: --context and AMALIT_CONTEXT win over the saved name.
+		return c.context, nil
+	}
 	return c.get(key), nil
 }
 
@@ -393,6 +467,11 @@ func (c *Config) Set(key, value string) error {
 	if key == "context" {
 		return c.SetActiveContext(value)
 	}
+	if key == "server" && value != "" {
+		if u, err := url.Parse(value); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
+			return exitcode.Newf(exitcode.Usage, "server must be an http(s) URL with a host (the value is not shown)")
+		}
+	}
 	return WithLock(func() error {
 		if err := c.reload(); err != nil {
 			return err
@@ -406,6 +485,9 @@ func (c *Config) Set(key, value string) error {
 				return exitcode.Newf(exitcode.NotFound, "the active context no longer exists (another command removed it); nothing was written")
 			}
 			if value == "" {
+				if err := c.refuseServerRemoval(key); err != nil {
+					return err
+				}
 				delete(c.contexts[c.context], key)
 			} else {
 				c.contexts[c.context][key] = value
@@ -416,6 +498,19 @@ func (c *Config) Set(key, value string) error {
 		return c.write()
 	})
 }
+
+// refuseServerRemoval is the one rule behind every way to clear a context's server (context unset, config set server "",
+// config unset): while the context holds other settings they belong to that server and would otherwise apply to the
+// machine-wide one. Call it with the lock held, after reload.
+func (c *Config) refuseServerRemoval(key string) error {
+	if key == "server" && len(c.contexts[c.context]) > 1 {
+		return exitcode.Newf(exitcode.Usage, "%s", errServerWithSettings)
+	}
+	return nil
+}
+
+// errServerWithSettings is the one message for every refusal to clear a context's server while it holds other settings.
+const errServerWithSettings = "unset the other settings of this context first, or remove the context: they belong to its server and would otherwise apply to the machine-wide one"
 
 // Unset removes a key and persists the file (locked + fresh-read, as Set).
 func (c *Config) Unset(key string) error {
@@ -429,6 +524,9 @@ func (c *Config) Unset(key string) error {
 		if c.context != "" && isContextKey(key) {
 			if c.contexts[c.context] == nil {
 				return exitcode.Newf(exitcode.NotFound, "the active context no longer exists (another command removed it); nothing was changed")
+			}
+			if err := c.refuseServerRemoval(key); err != nil {
+				return err
 			}
 			delete(c.contexts[c.context], key)
 			return c.write()

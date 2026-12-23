@@ -69,7 +69,7 @@ default with the global --app flag.`,
 					return err
 				}
 				return output.Write(f.IOStreams, f.JSON, map[string]string{"app": ""}, func(w io.Writer) error {
-					_, err := fmt.Fprintln(w, "✓ Cleared default App context")
+					_, err := fmt.Fprintln(w, "✓ Cleared default App context"+cmdutil.ContextNote(cfg))
 					return err
 				})
 			}
@@ -81,7 +81,7 @@ default with the global --app flag.`,
 				return err
 			}
 			return output.Write(f.IOStreams, f.JSON, map[string]string{"app": appRef}, func(w io.Writer) error {
-				_, err := fmt.Fprintf(w, "✓ Default App set to %s\n", appRef)
+				_, err := fmt.Fprintf(w, "✓ Default App set to %s%s\n", appRef, cmdutil.ContextNote(cfg))
 				return err
 			})
 		},

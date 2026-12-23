@@ -40,7 +40,7 @@ switching your working memory does not change your spec corpus.`,
 					return err
 				}
 				return output.Write(f.IOStreams, f.JSON, map[string]string{"spec_memory": ""}, func(w io.Writer) error {
-					_, err := fmt.Fprintln(w, "✓ Cleared default spec memory")
+					_, err := fmt.Fprintln(w, "✓ Cleared default spec memory"+cmdutil.ContextNote(cfg))
 					return err
 				})
 			}
@@ -48,7 +48,7 @@ switching your working memory does not change your spec corpus.`,
 				return err
 			}
 			return output.Write(f.IOStreams, f.JSON, map[string]string{"spec_memory": args[0]}, func(w io.Writer) error {
-				_, err := fmt.Fprintf(w, "✓ Default spec memory set to %s\n", args[0])
+				_, err := fmt.Fprintf(w, "✓ Default spec memory set to %s%s\n", args[0], cmdutil.ContextNote(cfg))
 				return err
 			})
 		},
