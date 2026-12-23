@@ -444,10 +444,11 @@ func TestChatShowNeutralisesControlCharsInValues4209(t *testing.T) {
 	}
 }
 
-// The coordinates error can echo a value read from the file, so both human
-// views that print it (show's "chat: unresolved" line, doctor's "problem
-// (coordinates)" line) must neutralise it (cli#4381; the JSON keeps the raw text).
-func TestChatUnresolvedAndProblemLinesNeutraliseControlChars4381(t *testing.T) {
+// An escape in a config value reaches the human views only through the inputs
+// table and the resolved lines; both views neutralise it (cli#4381). The
+// coordinates error itself never echoes file bytes, so the "unresolved" line is
+// pinned by a direct writeShow test in internal/cmd/chat.
+func TestChatShowAndDoctorNeutraliseAnUnresolvedConfigValue4381(t *testing.T) {
 	repo4209(t, map[string]string{
 		".amalit/config.json": `{"chat":{"node":"hrn:node:acme.com:t\u001b[31mc"}}`,
 	})
