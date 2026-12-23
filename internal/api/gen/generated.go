@@ -138440,6 +138440,7 @@ func (v *TeamRosterPeopleResponse) GetTeamRoster() *TeamRosterPeopleTeamRoster {
 //
 // #1707 — the team roster of one App.
 type TeamRosterPeopleTeamRoster struct {
+	AsOf string `json:"asOf"`
 	// #7038: the people holding open tasks of the App, the one whose oldest open task is oldest first (ties by user id), at most 50.
 	// Returned only to a reader who may read the App's tasks (hrn:node:hadronmemory.com:specs:cor:agt:050:21); any other reader gets an
 	// empty list and a null peopleTotal, so the answer discloses nothing.
@@ -138449,6 +138450,9 @@ type TeamRosterPeopleTeamRoster struct {
 	// True when people lists fewer than peopleTotal; false for a reader who may not read the App's tasks.
 	PeopleTruncated bool `json:"peopleTruncated"`
 }
+
+// GetAsOf returns TeamRosterPeopleTeamRoster.AsOf, and is useful for accessing the field via an interface.
+func (v *TeamRosterPeopleTeamRoster) GetAsOf() string { return v.AsOf }
 
 // GetPeople returns TeamRosterPeopleTeamRoster.People, and is useful for accessing the field via an interface.
 func (v *TeamRosterPeopleTeamRoster) GetPeople() []*TeamRosterPeopleTeamRosterPeopleTeamRosterPerson {
@@ -233226,6 +233230,7 @@ func TeamRoster(
 const TeamRosterPeople_Operation = `
 query TeamRosterPeople ($appRef: ID!) {
 	teamRoster(appRef: $appRef) {
+		asOf
 		people {
 			userId
 			handle
@@ -233254,6 +233259,7 @@ query TeamRosterPeople ($appRef: ID!) {
 // server before #7905 rejects the unknown field, and the roster must still show
 // its workers there (the command tolerates exactly that rejection and nothing
 // else, see api.RosterPeopleUnsupported).
+// cli#4374: asOf is the moment these ages are counted to (cor:agt:050:14), which is not the roster read's.
 func TeamRosterPeople(
 	ctx_ context.Context,
 	client_ graphql.Client,

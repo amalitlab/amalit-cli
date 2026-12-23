@@ -3,8 +3,10 @@
 # server before #7905 rejects the unknown field, and the roster must still show
 # its workers there (the command tolerates exactly that rejection and nothing
 # else, see api.RosterPeopleUnsupported).
+# cli#4374: asOf is the moment these ages are counted to (cor:agt:050:14), which is not the roster read's.
 query TeamRosterPeople($appRef: ID!) {
   teamRoster(appRef: $appRef) {
+    asOf
     people {
       userId
       handle

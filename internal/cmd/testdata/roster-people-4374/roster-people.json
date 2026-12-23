@@ -1,0 +1,96 @@
+{
+  "appId": "capp100000000000000000000",
+  "asOf": "2026-10-24T01:00:00Z",
+  "workers": [
+    {
+      "worker": {
+        "id": "w-Ann",
+        "kind": "WORKER",
+        "name": "Ann",
+        "urn": null
+      },
+      "state": "AVAILABLE",
+      "role": "engineer",
+      "bound": true,
+      "liveSession": true,
+      "family": "claude",
+      "model": null,
+      "modelReportedAt": null,
+      "tier": null,
+      "modelGroups": [],
+      "modelGroupsError": null,
+      "freeForWork": true,
+      "freeFamilies": [],
+      "launchableFamilies": [],
+      "unavailableFamilies": [],
+      "unavailableReason": null,
+      "unavailableUntil": null,
+      "lastActiveAt": null,
+      "checkStatus": null,
+      "terminal": null,
+      "lastAssignedAt": null,
+      "pendingTasks": [],
+      "startedTasks": [],
+      "waitingOn": [],
+      "waitingSince": null,
+      "unreactedChildTask": null,
+      "alarms": [],
+      "reportsTo": null,
+      "reportsToRetired": false,
+      "heldBy": null,
+      "heldAt": null
+    }
+  ],
+  "people": [
+    {
+      "userId": "u1",
+      "handle": "holger",
+      "name": "Holger S",
+      "formerMember": false,
+      "openTaskCount": 3,
+      "tasksTruncated": true,
+      "tasks": [
+        {
+          "id": "t1",
+          "handle": "AT3.405.16",
+          "title": "Fix the gate",
+          "status": "STARTED",
+          "blocked": false,
+          "ageSeconds": 273600,
+          "since": "2026-10-20T10:00:00Z"
+        },
+        {
+          "id": "t2",
+          "handle": "AT3.405.17",
+          "title": "Review the plan",
+          "status": "PENDING",
+          "blocked": true,
+          "ageSeconds": 90,
+          "since": "2026-10-20T10:00:00Z"
+        }
+      ]
+    },
+    {
+      "userId": "u2",
+      "handle": "joan",
+      "name": null,
+      "formerMember": true,
+      "openTaskCount": 1,
+      "tasksTruncated": false,
+      "tasks": [
+        {
+          "id": "t3",
+          "handle": null,
+          "title": "Hand over",
+          "status": "PENDING",
+          "blocked": false,
+          "ageSeconds": 7200,
+          "since": "2026-10-20T10:00:00Z"
+        }
+      ]
+    }
+  ],
+  "peopleTotal": 9,
+  "peopleTruncated": true,
+  "peopleAsOf": "2026-10-24T01:00:05Z"
+}

@@ -566,6 +566,10 @@ type rosterDTO struct {
 	People          []rosterPersonDTO `json:"people"`
 	PeopleTotal     *int              `json:"peopleTotal"`
 	PeopleTruncated bool              `json:"peopleTruncated"`
+	// cli#4374: the moment the people's ages are counted to (the people read's own asOf); null when people are not served.
+	PeopleAsOf *string `json:"peopleAsOf"`
+	// peopleError is the people read's failure, for the text view only (a failed read prints nothing in --json).
+	PeopleError string `json:"-"`
 }
 
 type rosterPersonDTO struct {
