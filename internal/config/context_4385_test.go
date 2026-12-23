@@ -222,3 +222,22 @@ func TestEveryServerClearIsRefusedWhileSettingsRemain4385(t *testing.T) {
 		t.Error("the context lost its server")
 	}
 }
+
+// BLIND delta (P2): the server rule is enforced inside SetContextValues on the reloaded file, so a handle that read the
+// context before another process added a setting cannot strip the server from it, and a direct call is guarded too.
+func TestSetContextValuesRefusesClearingAServerThatHasSettings4385(t *testing.T) {
+	ctxFixture(t)
+	stale := reload(t) // read while the context holds a server and nothing else
+	if err := reload(t).SetContextValues("team", map[string]string{"org": "o1"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := stale.SetContextValues("team", map[string]string{"server": ""}); err == nil {
+		t.Error("a stale handle cleared the server of a context that now holds another setting")
+	}
+	if err := reload(t).SetContextValues("team", map[string]string{"server": "", "org": ""}); err != nil {
+		t.Errorf("clearing the server together with the last other setting was refused: %v", err)
+	}
+	if got := reload(t).Contexts()["team"]; len(got) != 0 {
+		t.Errorf("the context should now be empty, got %v", got)
+	}
+}

@@ -267,15 +267,11 @@ Prints '✓ context <name>: <key> removed'; --json prints {"name", "key", "value
 				return err
 			}
 			name, key := args[0], args[1]
-			vals, ok := cfg.Contexts()[name]
-			if !ok {
+			if _, ok := cfg.Contexts()[name]; !ok {
 				return cfg.UnknownContext()
 			}
-			if key == "server" && len(vals) > 1 {
-				// The other settings name things on this context's server; without it they would apply to the
-				// machine-wide server, which they do not belong to.
-				return exitcode.Newf(exitcode.Usage, "unset the other settings of this context first, or remove the context: they belong to its server and would otherwise apply to the machine-wide one")
-			}
+			// Clearing the server of a context that holds other settings is refused inside SetContextValues, under the
+			// lock, so a setting added meanwhile cannot slip past a check made here.
 			if err := cfg.SetContextValues(name, map[string]string{key: ""}); err != nil {
 				return err
 			}

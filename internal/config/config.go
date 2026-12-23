@@ -312,13 +312,23 @@ func (c *Config) SetContextValues(name string, values map[string]string) error {
 			}
 			c.contexts[name] = map[string]string{}
 		}
+		next := make(map[string]string, len(c.contexts[name])+len(values))
+		for k, v := range c.contexts[name] {
+			next[k] = v
+		}
 		for k, v := range values {
 			if v == "" {
-				delete(c.contexts[name], k)
+				delete(next, k)
 			} else {
-				c.contexts[name][k] = v
+				next[k] = v
 			}
 		}
+		// The invariant lives here, under the lock and on the freshly reloaded file, so no caller (context unset, context
+		// add, a direct call) can race it: a context that has a server does not lose it while it holds other settings.
+		if c.contexts[name]["server"] != "" && next["server"] == "" && len(next) > 0 {
+			return exitcode.Newf(exitcode.Usage, "%s", errServerWithSettings)
+		}
+		c.contexts[name] = next
 		return c.write()
 	})
 }
@@ -494,10 +504,13 @@ func (c *Config) Set(key, value string) error {
 // machine-wide one. Call it with the lock held, after reload.
 func (c *Config) refuseServerRemoval(key string) error {
 	if key == "server" && len(c.contexts[c.context]) > 1 {
-		return exitcode.Newf(exitcode.Usage, "unset the other settings of this context first, or remove the context: they belong to its server and would otherwise apply to the machine-wide one")
+		return exitcode.Newf(exitcode.Usage, "%s", errServerWithSettings)
 	}
 	return nil
 }
+
+// errServerWithSettings is the one message for every refusal to clear a context's server while it holds other settings.
+const errServerWithSettings = "unset the other settings of this context first, or remove the context: they belong to its server and would otherwise apply to the machine-wide one"
 
 // Unset removes a key and persists the file (locked + fresh-read, as Set).
 func (c *Config) Unset(key string) error {
