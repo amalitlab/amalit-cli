@@ -745,8 +745,8 @@ section between the markers.
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
 | `coding` |  |  | n | #1055 | 602cf126096e |  | unread |  |
-| `coding pr` |  |  | y | #1055 | 1a8c0399917c |  | unread |  |
-| `coding pr freeze` |  |  | y | #1055 | 55c66b4e558e |  | unread |  |
+| `coding pr` |  |  | y | #1055 | 417611b0a4ee |  | unread |  |
+| `coding pr freeze` |  |  | y | #1055 | bfde2f534d9f |  | unread |  |
 | `coding pr readiness` |  |  | y | #1055 | 33a33168b0e7 |  | unread |  |
 | `coding pr ready` |  |  | y | #1055 | 7171335ced04 |  | unread |  |
 | `coding pr schedule` |  |  | y | #1055 | abf3dc14a9a3 |  | unread |  |

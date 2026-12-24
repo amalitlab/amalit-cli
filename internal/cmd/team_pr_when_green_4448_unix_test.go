@@ -132,7 +132,7 @@ func runWhenGreen4448(t *testing.T, refs string, args ...string) run4448 {
 
 func wantExit4448(t *testing.T, r run4448, code int, contains ...string) {
 	t.Helper()
-	if got := exitcode.FromError(r.err); got != code {
+	if got := exitCodeFor(r.err); got != code {
 		t.Fatalf("exit = %d, want %d (err %v)\nstderr: %s", got, code, r.err, r.errOut)
 	}
 	for _, c := range contains {
@@ -212,9 +212,10 @@ func TestWhenGreenFailureExitsNamingTheFailedChecks4448(t *testing.T) {
 // Still pending at the deadline: exit 6 naming the checks it waited for, nothing frozen. A PR with no checks
 // at all is waited for too, never frozen as green.
 func TestWhenGreenTimeoutExitsSixNamingThePendingChecks4448(t *testing.T) {
-	installGH4448(t, ghSnapshot4448(headA4448, "OPEN", passed4448("build"), pending4448("e2e")))
+	installGH4448(t, ghSnapshot4448(headA4448, "OPEN", passed4448("build"), pending4448("e2e"), checkRun4448("docs", "COMPLETED", "", "2026-12-24T10:00:00Z")))
 	r := runWhenGreen4448(t, refsReply4448(prRef4448(prURL4448)), "--when-green", "--timeout", "60ms")
-	wantExit4448(t, r, exitcode.Cancelled, "CI / e2e", "not frozen")
+	// A completed check run with no conclusion yet is still pending, never a pass.
+	wantExit4448(t, r, exitcode.Cancelled, "CI / e2e", "CI / docs", "not frozen")
 
 	installGH4448(t, ghSnapshot4448(headA4448, "OPEN"))
 	r = runWhenGreen4448(t, refsReply4448(prRef4448(prURL4448)), "--when-green", "--timeout", "60ms")
@@ -249,6 +250,13 @@ func TestWhenGreenRefusesAGivenHeadThatIsNotThePRHead4448(t *testing.T) {
 func TestWhenGreenRefusesAPRThatIsNotOpen4448(t *testing.T) {
 	installGH4448(t, ghSnapshot4448(headA4448, "MERGED", passed4448("build")))
 	wantExit4448(t, runWhenGreen4448(t, refsReply4448(prRef4448(prURL4448)), "--when-green"), exitcode.Conflict, "MERGED")
+	// Refused before the reference write: a closed PR is never added to the task.
+	installGH4448(t, ghSnapshot4448(headA4448, "CLOSED", passed4448("build")))
+	r := runWhenGreen4448(t, refsReply4448(), "--when-green", "--pr", prURL4448)
+	wantExit4448(t, r, exitcode.Conflict, "CLOSED")
+	if r.sets != 0 {
+		t.Error("the reference of a closed PR was added")
+	}
 }
 
 // --pr adds the pull-request reference to a build task that has none, keeping its other references in
@@ -280,7 +288,12 @@ func TestWhenGreenAddsThePRReferenceWhenTheTaskHasNone4448(t *testing.T) {
 	if len(input) != 1 {
 		t.Errorf("the reference write sent more than references: %s", raw["input"])
 	}
-	if !strings.Contains(r.out, `"refAdded":true`) {
+	var got struct {
+		WhenGreen struct {
+			RefAdded bool `json:"refAdded"`
+		} `json:"whenGreen"`
+	}
+	if json.Unmarshal([]byte(r.out), &got) != nil || !got.WhenGreen.RefAdded {
 		t.Errorf("--json does not say the reference was added: %s", r.out)
 	}
 

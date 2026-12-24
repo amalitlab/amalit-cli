@@ -6,6 +6,7 @@ import (
 	"io"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
@@ -66,9 +67,11 @@ func validPRSlot(slot string) bool {
 func NewCmdPR(f *cmdutil.Factory) *cobra.Command {
 	parent := &cobra.Command{Use: "pr <command>", Short: "Record PR review facts and read readiness at an explicit head", Long: prGroupLong, Example: prGroupExample}
 	for _, verb := range []string{"schedule", "freeze", "seat", "verdict", "withdraw", "readiness", "ready"} {
-		var head, slot, supersedes, verdict, node, receiptURL, rawInstruction string
+		var head, slot, supersedes, verdict, node, receiptURL, rawInstruction, prFlag string
 		var slots []string
-		uses := map[string]string{"schedule": "schedule <build-task> --slot <id> [--slot <id>...]", "freeze": "freeze <build-task> (--head <sha> | <sha>)", "seat": "seat <seat-task> --slot <id> (--head <sha> | <sha>)", "verdict": "verdict <seat-task> (--head <sha> | <sha>) --verdict <verdict>", "withdraw": "withdraw <seat-task> (--head <sha> | <sha>) [--receipt <url>] [--instruction <kind>:<ref>]", "readiness": "readiness <build-task> (--head <sha> | <sha>)", "ready": "ready <build-task> (--head <sha> | <sha>)"}
+		var whenGreen bool
+		var timeout, pollInterval time.Duration
+		uses := map[string]string{"schedule": "schedule <build-task> --slot <id> [--slot <id>...]", "freeze": "freeze <build-task> (--head <sha> | <sha> | --when-green [--timeout <d>] [--pr <url>])", "seat": "seat <seat-task> --slot <id> (--head <sha> | <sha>)", "verdict": "verdict <seat-task> (--head <sha> | <sha>) --verdict <verdict>", "withdraw": "withdraw <seat-task> (--head <sha> | <sha>) [--receipt <url>] [--instruction <kind>:<ref>]", "readiness": "readiness <build-task> (--head <sha> | <sha>)", "ready": "ready <build-task> (--head <sha> | <sha>)"}
 		shorts := map[string]string{"schedule": "Replace the review slots a PR needs (owner chain only)", "freeze": "Fix the head under review (build assignee only)", "seat": "Bind a seat task to a scheduled slot (the seat task's owner chain only)", "verdict": "Record a seat's verdict without finishing it (seat assignee only)", "withdraw": "Withdraw a finished seat's negative verdict at the same head (its reviewer or whoever the App authorizes)", "readiness": "Show whether every scheduled review counts at a head", "ready": "Record the ready call once every review counts (build assignee only)"}
 		c := &cobra.Command{Use: uses[verb], Short: shorts[verb], Long: prLeafLong[verb], Example: prLeafExample[verb], Args: cobra.ExactArgs(1)}
 		if verb != "schedule" {
@@ -79,6 +82,34 @@ func NewCmdPR(f *cmdutil.Factory) *cobra.Command {
 			task := strings.TrimSpace(args[0])
 			if task == "" {
 				return exitcode.Newf(exitcode.Usage, "task reference must not be blank")
+			}
+			if verb == "freeze" && !whenGreen {
+				for _, name := range []string{"timeout", "pr", "poll-interval"} {
+					if cmd.Flags().Changed(name) {
+						return exitcode.Newf(exitcode.Usage, "--%s belongs to --when-green: add --when-green, or freeze an explicit head without it", name)
+					}
+				}
+			}
+			if verb == "freeze" && whenGreen {
+				// The head is optional here: the PR's own head is watched, and one given must be it.
+				if cmd.Flags().Changed("head") || len(args) == 2 {
+					h, err := resolvePRHead(cmd.Flags().Changed("head"), head, args)
+					if err != nil {
+						return err
+					}
+					head = h
+				}
+				if timeout <= 0 || timeout > prWhenGreenMaxTimeout {
+					return exitcode.Newf(exitcode.Usage, "--timeout must be more than 0 and at most %s", prWhenGreenMaxTimeout)
+				}
+				if pollInterval <= 0 {
+					return exitcode.Newf(exitcode.Usage, "--poll-interval must be more than 0")
+				}
+				task, err := qualifyTaskRef(f, task)
+				if err != nil {
+					return err
+				}
+				return runFreezeWhenGreen(cmd.Context(), f, task, prWhenGreenOpts{head: head, pr: strings.TrimSpace(prFlag), timeout: timeout, interval: pollInterval})
 			}
 			if verb != "schedule" {
 				h, err := resolvePRHead(cmd.Flags().Changed("head"), head, args)
@@ -274,6 +305,13 @@ func NewCmdPR(f *cmdutil.Factory) *cobra.Command {
 		default:
 			c.Flags().StringVar(&head, "head", "", "the head: the full 40-hex SHA (required; never guessed); a trailing <sha> argument is the same thing")
 		}
+		if verb == "freeze" {
+			c.Flags().BoolVar(&whenGreen, "when-green", false, "wait for the PR's checks at its current head, then freeze that head (reads CI with your own gh; the head is optional)")
+			c.Flags().DurationVar(&timeout, "timeout", prWhenGreenDefaultTimeout, "with --when-green: how long to wait for the checks before giving up (exit 6), at most 24h")
+			c.Flags().StringVar(&prFlag, "pr", "", "with --when-green: the PR URL; added as the build task's pull-request reference when it has none")
+			c.Flags().DurationVar(&pollInterval, "poll-interval", prWhenGreenDefaultInterval, "with --when-green: how often gh is asked")
+			_ = c.Flags().MarkHidden("poll-interval")
+		}
 		if verb == "seat" {
 			c.Flags().StringVar(&slot, "slot", "", "the scheduled slot this seat fills, as given to pr schedule (required)")
 			c.Flags().StringVar(&supersedes, "supersedes", "", "when replacing a reviewer: the current seat task of this slot (refused if that seat already gave a negative verdict at this head)")
@@ -368,8 +406,10 @@ func mapPRError(err error) error {
 
 const prGroupLong = `Review a pull request through a recorded protocol: the team says which reviews
 a PR needs, fixes the commit under review, binds a reviewer to each review,
-collects the verdicts and checks that every one is in. It records facts; it
-does not read GitHub, check CI, or merge the PR.
+collects the verdicts and checks that every one is in. It records facts and
+never merges the PR. One command reads CI: pr freeze --when-green waits for the
+PR's checks with your own GitHub CLI (gh) and freezes the head once they pass;
+nothing about GitHub is sent to the platform.
 
 The flow, in order. <build-task> is the PR's own task (it must carry a
 pull_request reference), a seat is a child task of it that does one review,
@@ -497,7 +537,29 @@ after "pr schedule" and before "pr seat". Prints the build task and the
 register line.
 
 The head goes in as --head <sha> or as the last argument (pr freeze <task> <sha>);
-every verb that takes a head accepts both. Giving both is fine when they are the same string (spelling, hex case included).` + prSeeGroup,
+every verb that takes a head accepts both. Giving both is fine when they are the same string (spelling, hex case included).
+
+--when-green freezes the head once CI on it is green, so a push and the
+freeze can be one turn: run it right after pushing, and create the seats when
+it succeeds. It reads the PR from the build task's pull-request reference (or
+--pr <PR URL>, which is added as that reference when the task has none) and
+asks your own gh (gh pr view; signed in with gh auth login) for the PR's head
+and its checks every 30 seconds. The CLI holds no GitHub credential: gh uses
+its own sign-in, and runs without any AMALIT_ or HADRON_ variable. Every check
+GitHub reports at the head counts, not only required ones; the newest run of a
+check wins. A check passes on success, neutral or skipped. Once all of them
+pass on two reads in a row, that head is frozen. A head given as well must be
+the PR's head at the start.
+
+It stops without freezing, and exits:
+  1  a check failed (each failed check is named)
+  5  the head moved while waiting, or the PR is not open
+  6  --timeout passed (default 45m, at most 24h) with checks still running
+     (named), or with no checks reported
+  7  gh could not read the PR (on the first read, or three reads in a row)
+A missing gh, or a task with no pull-request reference and no --pr, exits 2.
+Progress goes to stderr; stdout carries the freeze receipt, and --json adds
+whenGreen {pr, head, refAdded, checks: [{name, workflow, result}]}.` + prSeeGroup,
 
 	"seat": `Bind a seat task to a scheduled slot at the frozen head: this is how a reviewer
 is named for that review. Only the seat task's owner chain may: its owner (the
@@ -598,7 +660,7 @@ the register line.` + prUndisposedHelp + prSeeGroup,
 
 var prLeafExample = map[string]string{
 	"schedule":  "  amalit coding pr schedule AT0.7850 --slot local --slot blind --slot qa",
-	"freeze":    "  amalit coding pr freeze AT0.7850 0123456789abcdef0123456789abcdef01234567\n  amalit coding pr freeze AT0.7850 --head 0123456789abcdef0123456789abcdef01234567",
+	"freeze":    "  amalit coding pr freeze AT0.7850 0123456789abcdef0123456789abcdef01234567\n  amalit coding pr freeze AT0.7850 --head 0123456789abcdef0123456789abcdef01234567\n  amalit coding pr freeze AT0.7850 --when-green\n  amalit coding pr freeze AT0.7850 --when-green --pr https://github.com/acme/app/pull/9 --timeout 1h",
 	"seat":      "  amalit coding pr seat AT0.7850.1 --slot local --head 0123456789abcdef0123456789abcdef01234567\n  amalit coding pr seat AT0.7850.4 --slot local --head <new-head> --supersedes AT0.7850.1",
 	"verdict":   "  amalit coding pr verdict AT0.7850.1 --head 0123456789abcdef0123456789abcdef01234567 --verdict APPROVE --receipt https://github.com/acme/app/pull/9#issuecomment-1",
 	"withdraw":  "  amalit coding pr withdraw AT0.7850.1 --head 0123456789abcdef0123456789abcdef01234567 --receipt https://github.com/acme/app/pull/9#issuecomment-2",
