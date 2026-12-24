@@ -199,15 +199,20 @@ func TestTickerPlainDocumentsUnchanged2773(t *testing.T) {
 }
 
 // cli#3613 moved the SubscribeTicker and UnsubscribeTicker hashes: both now
-// select SubscribeResult.exclusion (an addition only). Captured from the
+// select SubscribeResult.exclusion (an addition only). cli#3944 moved the
+// UpdateTicker and ApplyAgentTickerTemplates hashes: TickerFields now selects
+// the three event fields (an addition; api.DropUnknownFields resends without
+// them to an older server). Captured from the
 // generated plain operations on origin/main before the
 // instructed operations were added: the SHA-256 of each gen.<Op>_Operation text.
+// UpdateTicker and ApplyAgentTickerTemplates were re-pinned in cli#4359: both embed the TickerFields
+// fragment, whose owner selection gained `handle`; the other three do not embed it.
 var tk2773PlainHashes = map[string]string{
-	"UpdateTicker":              "8e0020d4fff2d218a6a2c85c9a43238e4a83378f9a2d06b7ef43645657427d34",
+	"UpdateTicker":              "188030ae1ab5c13b65f02ae6fec3f7a64832556530589da526beaf7381a30377",
 	"DeleteTicker":              "7db3562fa284bd2cb49e825f58b8ab78dce7d16e60a834ebcd4fd8e3d5b6eb27",
 	"SubscribeTicker":           "76d5d6692ed276a2ccee3b839f0511217d682fee9b9fa5c5533e7d47a993ef88",
 	"UnsubscribeTicker":         "1a27b0501029265655c4f7db2f8ab3d02ce3a5244826ac56e9a684445ef630b1",
-	"ApplyAgentTickerTemplates": "56de54be4ed65bf9bab90f2376803bcbc49dda28f449f9c1a446f9fc1a537aa7",
+	"ApplyAgentTickerTemplates": "1d11eed9a248fba88dda19d6cd0bff7e2020d0c5cbe5a1a0b8c916746dbdefe3",
 }
 
 // In a worktree with a verified binding the instructed call goes out through

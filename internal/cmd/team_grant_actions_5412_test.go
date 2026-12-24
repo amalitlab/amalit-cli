@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// server#5412 (hrn:node:hadronmemory.com:specs:cor:acl:140:09), carried by the
+// server#5412 (hrn:node:us.amalit.ai:specs:cor:acl:140:09), carried by the
 // schema refresh #3324: GrantActionParameter.optional — true when a grant may
 // leave the parameter's key out of its values. It must pass through to --json
 // unchanged and render as "(optional)" beside name:kind in the table, before

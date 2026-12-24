@@ -4,9 +4,12 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net"
+	"net/url"
 	"os"
 	"sort"
 	"strconv"
+	"strings"
 
 	toml "github.com/pelletier/go-toml/v2"
 	"github.com/spf13/viper"
@@ -15,8 +18,8 @@ import (
 )
 
 // DefaultServer is the hosted Hadron platform's API server (the
-// GraphQL + OAuth host; hadronmemory.com itself is the portal).
-const DefaultServer = "https://srv.hadronmemory.com"
+// GraphQL + OAuth host; us.amalit.ai itself is the portal).
+const DefaultServer = "https://api-us.amalit.ai"
 
 // Keys lists the settings amalit config get/set accepts.
 //
@@ -35,6 +38,7 @@ const DefaultServer = "https://srv.hadronmemory.com"
 var Keys = map[string]string{
 	"skills.installPrompt": "offer skill installation after login (true by default; false silences the offer)",
 	"server":               "Hadron server base URL",
+	"context":              "active context (set via amalit context use); a context bundles server, app, memory, spec_memory, org and scope for one server",
 	"app":                  "default App sent with requests — an App id or hrn:app:<root>:<slug> (set via amalit app set-active)",
 	"memory":               "default memory URN or ID (set via amalit memory set-active)",
 	"spec_memory":          "default memory for spec commands (set via amalit spec use); overrides the global memory for `amalit spec`",
@@ -42,9 +46,28 @@ var Keys = map[string]string{
 	"scope":                "default search scope — a scope name, id, `app` or `global` (set via amalit scope use, which verifies it resolves; `config set` does not); applied when `amalit search` is run without --scope",
 }
 
+// ContextKeys are the settings a context may hold. "context" itself and
+// skills.installPrompt are machine-wide and never live in a context.
+var ContextKeys = []string{"server", "app", "memory", "spec_memory", "org", "scope"}
+
+// EnvContext names the environment variable that selects a context for one
+// process (it wins over the saved "context" key; the --context flag wins over it).
+const EnvContext = "AMALIT_CONTEXT"
+
 type Config struct {
 	v    *viper.Viper
 	path string
+
+	// contexts are the [contexts.<name>] tables, kept outside viper so write()
+	// can round-trip them whole.
+	contexts map[string]map[string]string
+	// context is the active context name ("" = none). contextErr is set when it
+	// names a context that does not exist: Factory.Config refuses then, so a
+	// stale name can never silently fall back to another server.
+	context    string
+	contextErr error
+	// serverOverride is the --server flag of this process ("" = none).
+	serverOverride string
 }
 
 // Load reads the config file if it exists; a missing file yields an
@@ -66,7 +89,341 @@ func Load() (*Config, error) {
 			return nil, fmt.Errorf("reading %s: %w", path, err)
 		}
 	}
-	return &Config{v: v, path: path}, nil
+	c := &Config{v: v, path: path}
+	c.loadContexts()
+	c.selectContext(os.Getenv(EnvContext))
+	return c, nil
+}
+
+// loadContexts reads the [contexts.*] tables out of the viper copy.
+func (c *Config) loadContexts() {
+	c.contexts = map[string]map[string]string{}
+	for name, raw := range c.v.GetStringMap("contexts") {
+		tbl, ok := raw.(map[string]any)
+		if !ok {
+			continue
+		}
+		vals := map[string]string{}
+		for k, val := range tbl {
+			if str, ok := val.(string); ok && str != "" {
+				vals[k] = str
+			}
+		}
+		c.contexts[name] = vals
+	}
+}
+
+// selectContext picks the active context: the given name (env or flag) when
+// non-empty, else the saved "context" key. An unknown name records contextErr.
+func (c *Config) selectContext(name string) {
+	if name == "" {
+		name = c.v.GetString("context")
+	}
+	c.context, c.contextErr = "", nil
+	if name == "" {
+		return
+	}
+	c.context = name
+	if _, ok := c.contexts[name]; !ok {
+		c.contextErr = c.UnknownContext()
+	}
+}
+
+// UseContext makes name the active context for this process (the --context
+// flag). An unknown name is refused. "" leaves the selection unchanged.
+func (c *Config) UseContext(name string) error {
+	if name == "" {
+		return nil
+	}
+	c.selectContext(name)
+	return c.contextErr
+}
+
+// ContextErr is non-nil when the selected context does not exist.
+func (c *Config) ContextErr() error { return c.contextErr }
+
+// ActiveContext is the selected context's name, or "" for none.
+func (c *Config) ActiveContext() string { return c.context }
+
+// Contexts returns a copy of every context's values, by name.
+func (c *Config) Contexts() map[string]map[string]string {
+	out := map[string]map[string]string{}
+	for n, vals := range c.contexts {
+		cp := map[string]string{}
+		for k, val := range vals {
+			cp[k] = val
+		}
+		out[n] = cp
+	}
+	return out
+}
+
+func (c *Config) contextNames() string {
+	if len(c.contexts) == 0 {
+		return "none defined"
+	}
+	names := make([]string, 0, len(c.contexts))
+	for n := range c.contexts {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return strings.Join(names, ", ")
+}
+
+// ValidContextName allows lowercase letters, digits, '-' and '_' (no dots:
+// viper treats a dot as a key separator).
+func ValidContextName(name string) bool {
+	if name == "" || len(name) > 40 {
+		return false
+	}
+	for _, r := range name {
+		if (r < 'a' || r > 'z') && (r < '0' || r > '9') && r != '-' && r != '_' {
+			return false
+		}
+	}
+	return true
+}
+
+// get returns a setting's effective saved value.
+//
+// With no context active it is the top-level value, as it always was. With one
+// active, a saved setting belongs to a server (an App, memory or org of one
+// server means nothing, or something else, on another), so a source applies
+// only when ITS server host is the host this command will use:
+//   - the active context's values, when its server (else the top-level one,
+//     which a context without its own server shares) is that host;
+//   - the top-level values, when the top-level server is that host.
+//
+// So a context made for a second server never sends the first server's App,
+// memory or org to it, and --server / AMALIT_SERVER naming another host drops
+// the saved values that belonged to the one it replaced (cli#4383).
+func (c *Config) get(key string) string {
+	if c.context == "" || key == "context" || key == "server" {
+		if c.context != "" && key == "server" {
+			if val := c.contexts[c.context]["server"]; val != "" {
+				return val
+			}
+		}
+		return c.v.GetString(key)
+	}
+	eff := hostOf(c.effectiveServer())
+	top := c.v.GetString("server")
+	ctxServer := c.contexts[c.context]["server"]
+	ctxHost := hostOf(top)
+	if ctxServer != "" {
+		ctxHost = hostOf(ctxServer)
+	}
+	if ctxHost == eff {
+		if val := c.contexts[c.context][key]; val != "" {
+			return val
+		}
+	}
+	if hostOf(top) == eff {
+		return c.v.GetString(key)
+	}
+	return ""
+}
+
+// effectiveServer is the server a command will talk to: the --server flag, then
+// AMALIT_SERVER, then the active context's server, then the top-level one.
+func (c *Config) effectiveServer() string {
+	if c.serverOverride != "" {
+		return c.serverOverride
+	}
+	if env := os.Getenv("AMALIT_SERVER"); env != "" {
+		return env
+	}
+	return c.configuredServer()
+}
+
+// EnvLaunchedServer is the server the host poller launched this agent against
+// (cli#4405). It is the poller's own variable (hostpoller.LaunchedServerEnvVar
+// is pinned equal to this); the config package cannot import the poller.
+const EnvLaunchedServer = "AMALIT_LAUNCHED_SERVER"
+
+// configuredServer is the server the saved configuration names, and failing
+// that the one this agent was launched against, and failing that the default.
+//
+// The full precedence, highest first (cli#4405):
+//  1. the --server flag (Factory.Server, SetServerOverride);
+//  2. AMALIT_SERVER;
+//  3. the active context's server;
+//  4. a server written in the config file;
+//  5. AMALIT_LAUNCHED_SERVER, the server the host poller launched the agent for;
+//  6. the hosted default.
+//
+// It applies to every command of the launched agent's tree, not only the resume
+// paths: a moved worker has no sign-in to the default server for any of them. A
+// run against another server (a disposable stack, a QA check) names it with
+// --server, AMALIT_SERVER or a context, which all win. It is only read here, so
+// it is never written to config.toml.
+//
+// The launched server therefore stands in only for the DEFAULT: a person or
+// host that chose a server by any explicit means keeps it, and a person's own
+// shell (no launched variable) is unchanged. It names a server and nothing
+// else: no credential is read from it, so a host with no sign-in to that server
+// is refused naming it ("not signed in to <server>") and never falls back to
+// the default server or another sign-in.
+func (c *Config) configuredServer() string {
+	if c.context != "" && c.contexts[c.context]["server"] != "" {
+		return c.get("server")
+	}
+	if c.v.InConfig("server") && strings.TrimSpace(c.v.GetString("server")) != "" {
+		return c.get("server")
+	}
+	if launched := strings.TrimSpace(os.Getenv(EnvLaunchedServer)); launched != "" {
+		return launched
+	}
+	return c.get("server")
+}
+
+// SetServerOverride records the --server flag for this process, so settings
+// that belong to another host are not applied to it.
+func (c *Config) SetServerOverride(server string) { c.serverOverride = server }
+
+// hostOf names the host a server value points at, for the host rule: lowercase, a scheme-less value read as https, and
+// a default port (443 for https, 80 for http) dropped, so "API.example.com" and "https://api.example.com:443/x" are the
+// same host as "https://api.example.com". A value that cannot be read returns itself lowercased and never matches a real
+// host, so the saved settings are dropped (it fails closed).
+func hostOf(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	withScheme := raw
+	if !strings.Contains(raw, "://") {
+		withScheme = "https://" + raw
+	}
+	u, err := url.Parse(withScheme)
+	if err != nil || u.Hostname() == "" {
+		return strings.ToLower(raw)
+	}
+	host, port := strings.ToLower(u.Hostname()), u.Port()
+	if port == "" || (port == "443" && u.Scheme == "https") || (port == "80" && u.Scheme == "http") {
+		return host
+	}
+	return net.JoinHostPort(host, port)
+}
+
+// SetContext creates or replaces one key of a named context (value "" removes
+// it), persisting the file. It never changes the active selection.
+func (c *Config) SetContext(name, key, value string) error {
+	if !ValidContextName(name) {
+		return exitcode.Newf(exitcode.Usage, "a context name must be lowercase letters, digits, '-' or '_' (up to 40; the value is not shown)")
+	}
+	if !isContextKey(key) {
+		return exitcode.Newf(exitcode.Usage, "that key cannot be set in a context (allowed: %s)", strings.Join(ContextKeys, ", "))
+	}
+	return WithLock(func() error {
+		if err := c.reload(); err != nil {
+			return err
+		}
+		if c.contexts[name] == nil {
+			c.contexts[name] = map[string]string{}
+		}
+		if value == "" {
+			delete(c.contexts[name], key)
+		} else {
+			c.contexts[name][key] = value
+		}
+		return c.write()
+	})
+}
+
+// SetContextValues applies several keys of one context in a single locked write (a value "" removes its key), so a
+// refused key leaves the file exactly as it was. Like SetContext it never changes the active selection.
+func (c *Config) SetContextValues(name string, values map[string]string) error {
+	if !ValidContextName(name) {
+		return exitcode.Newf(exitcode.Usage, "a context name must be lowercase letters, digits, '-' or '_' (up to 40; the value is not shown)")
+	}
+	for k := range values {
+		if !isContextKey(k) {
+			return exitcode.Newf(exitcode.Usage, "that key cannot be set in a context (allowed: %s)", strings.Join(ContextKeys, ", "))
+		}
+	}
+	return WithLock(func() error {
+		if err := c.reload(); err != nil {
+			return err
+		}
+		if c.contexts[name] == nil {
+			// Only a caller that gives the context a server is creating it. Anything else met a context that was
+			// removed since the caller looked, and must not bring it back without one.
+			if values["server"] == "" {
+				return exitcode.Newf(exitcode.NotFound, "that context no longer exists (another command removed it); nothing was written")
+			}
+			c.contexts[name] = map[string]string{}
+		}
+		next := make(map[string]string, len(c.contexts[name])+len(values))
+		for k, v := range c.contexts[name] {
+			next[k] = v
+		}
+		for k, v := range values {
+			if v == "" {
+				delete(next, k)
+			} else {
+				next[k] = v
+			}
+		}
+		// The invariant lives here, under the lock and on the freshly reloaded file, so no caller (context unset, context
+		// add, a direct call) can race it: a context that has a server does not lose it while it holds other settings.
+		if c.contexts[name]["server"] != "" && next["server"] == "" && len(next) > 0 {
+			return exitcode.Newf(exitcode.Usage, "%s", errServerWithSettings)
+		}
+		c.contexts[name] = next
+		return c.write()
+	})
+}
+
+// UnknownContext is the one refusal for a context name that does not exist: usage (exit 2), naming the known ones
+// and how to clear a stale saved choice, whichever command met it.
+func (c *Config) UnknownContext() error {
+	return exitcode.Newf(exitcode.Usage, "that context does not exist (known: %s); list them with 'amalit context list', clear a stale saved one with 'amalit context use --none'", c.contextNames())
+}
+
+// RemoveContext deletes a context; if it was the saved active one the saved
+// selection is cleared too.
+func (c *Config) RemoveContext(name string) error {
+	return WithLock(func() error {
+		if err := c.reload(); err != nil {
+			return err
+		}
+		if _, ok := c.contexts[name]; !ok {
+			return exitcode.Newf(exitcode.NotFound, "that context does not exist (known: %s)", c.contextNames())
+		}
+		delete(c.contexts, name)
+		if c.v.GetString("context") == name {
+			c.v.Set("context", "")
+		}
+		return c.write()
+	})
+}
+
+// SetActiveContext saves the active context ("" clears it).
+func (c *Config) SetActiveContext(name string) error {
+	return WithLock(func() error {
+		if err := c.reload(); err != nil {
+			return err
+		}
+		if name != "" {
+			if _, ok := c.contexts[name]; !ok {
+				return c.UnknownContext()
+			}
+		}
+		c.v.Set("context", name)
+		return c.write()
+	})
+}
+
+// IsContextKey reports whether a context can hold the key (server, app, memory, spec_memory, org, scope).
+func IsContextKey(key string) bool { return isContextKey(key) }
+
+func isContextKey(key string) bool {
+	for _, k := range ContextKeys {
+		if k == key {
+			return true
+		}
+	}
+	return false
 }
 
 // Server returns the configured server base URL, with the
@@ -75,21 +432,21 @@ func (c *Config) Server() string {
 	if env := os.Getenv("AMALIT_SERVER"); env != "" {
 		return env
 	}
-	return c.v.GetString("server")
+	return c.configuredServer()
 }
 
 // App returns the default App URN, or "" for no App context.
-func (c *Config) App() string { return c.v.GetString("app") }
+func (c *Config) App() string { return c.get("app") }
 
 // Memory returns the default memory URN or ID, or "" for no memory context.
-func (c *Config) Memory() string { return c.v.GetString("memory") }
+func (c *Config) Memory() string { return c.get("memory") }
 
 // Scope returns the default search scope, or "" for none.
 //
 // A search that applies this instead of the caller's flag MUST say so: it
 // changes what a flagless `amalit search` returns, and a narrowing the reader
 // did not ask for and cannot see is indistinguishable from missing data.
-func (c *Config) Scope() string { return c.v.GetString("scope") }
+func (c *Config) Scope() string { return c.get("scope") }
 
 // Org returns the active organization ref, or "" for none.
 //
@@ -97,7 +454,7 @@ func (c *Config) Scope() string { return c.v.GetString("scope") }
 // (acme.com), its URN or its id, and the server resolves all three — there is
 // no client-side grammar here to enforce, and inventing one would reject refs
 // the server accepts.
-func (c *Config) Org() string { return c.v.GetString("org") }
+func (c *Config) Org() string { return c.get("org") }
 
 // SpecMemory returns the default memory for `amalit spec` commands, with the
 // AMALIT_SPEC_MEMORY environment variable taking precedence over the
@@ -108,7 +465,7 @@ func (c *Config) SpecMemory() string {
 	if env := os.Getenv("AMALIT_SPEC_MEMORY"); env != "" {
 		return env
 	}
-	return c.v.GetString("spec_memory")
+	return c.get("spec_memory")
 }
 
 // SkillsInstallPrompt defaults to true; only a configured false silences the
@@ -125,7 +482,11 @@ func (c *Config) Get(key string) (string, error) {
 	if key == "skills.installPrompt" {
 		return strconv.FormatBool(c.SkillsInstallPrompt()), nil
 	}
-	return c.v.GetString(key), nil
+	if key == "context" {
+		// The context this process uses: --context and AMALIT_CONTEXT win over the saved name.
+		return c.context, nil
+	}
+	return c.get(key), nil
 }
 
 // Set updates a known key and persists the file with 0600 perms. The whole
@@ -144,14 +505,53 @@ func (c *Config) Set(key, value string) error {
 	if _, ok := Keys[key]; !ok {
 		return exitcode.Newf(exitcode.Usage, "unknown config key %q (known keys: %s)", key, knownKeys())
 	}
+	if key == "context" {
+		return c.SetActiveContext(value)
+	}
+	if key == "server" && value != "" {
+		if u, err := url.Parse(value); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
+			return exitcode.Newf(exitcode.Usage, "server must be an http(s) URL with a host (the value is not shown)")
+		}
+	}
 	return WithLock(func() error {
 		if err := c.reload(); err != nil {
 			return err
+		}
+		if c.context != "" && isContextKey(key) {
+			// An active context owns these settings: write into it, so a
+			// 'app set-active' made for one server cannot leak into another.
+			// Another process may have removed it since this one loaded: do
+			// not bring it back half-filled.
+			if c.contexts[c.context] == nil {
+				return exitcode.Newf(exitcode.NotFound, "the active context no longer exists (another command removed it); nothing was written")
+			}
+			if value == "" {
+				if err := c.refuseServerRemoval(key); err != nil {
+					return err
+				}
+				delete(c.contexts[c.context], key)
+			} else {
+				c.contexts[c.context][key] = value
+			}
+			return c.write()
 		}
 		c.v.Set(key, value)
 		return c.write()
 	})
 }
+
+// refuseServerRemoval is the one rule behind every way to clear a context's server (context unset, config set server "",
+// config unset): while the context holds other settings they belong to that server and would otherwise apply to the
+// machine-wide one. Call it with the lock held, after reload.
+func (c *Config) refuseServerRemoval(key string) error {
+	if key == "server" && len(c.contexts[c.context]) > 1 {
+		return exitcode.Newf(exitcode.Usage, "%s", errServerWithSettings)
+	}
+	return nil
+}
+
+// errServerWithSettings is the one message for every refusal to clear a context's server while it holds other settings.
+const errServerWithSettings = "unset the other settings of this context first, or remove the context: they belong to its server and would otherwise apply to the machine-wide one"
 
 // Unset removes a key and persists the file (locked + fresh-read, as Set).
 func (c *Config) Unset(key string) error {
@@ -161,6 +561,16 @@ func (c *Config) Unset(key string) error {
 	return WithLock(func() error {
 		if err := c.reload(); err != nil {
 			return err
+		}
+		if c.context != "" && isContextKey(key) {
+			if c.contexts[c.context] == nil {
+				return exitcode.Newf(exitcode.NotFound, "the active context no longer exists (another command removed it); nothing was changed")
+			}
+			if err := c.refuseServerRemoval(key); err != nil {
+				return err
+			}
+			delete(c.contexts[c.context], key)
+			return c.write()
 		}
 		// viper has no delete; rebuild the settings map without the key.
 		settings := map[string]any{}
@@ -199,6 +609,9 @@ func (c *Config) reload() error {
 		}
 	}
 	c.v = v
+	keep, keepErr := c.context, c.contextErr
+	c.loadContexts()
+	c.context, c.contextErr = keep, keepErr
 	return nil
 }
 
@@ -226,6 +639,9 @@ func (c *Config) write() error {
 			continue
 		}
 		settings[k] = val
+	}
+	if len(c.contexts) > 0 {
+		settings["contexts"] = c.contexts
 	}
 	raw, err := toml.Marshal(settings)
 	if err != nil {

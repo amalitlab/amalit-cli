@@ -28,8 +28,8 @@ OWNER in the org (else exit 8). <org> is its id, URN or root.
 
 --urn renames the org's root, which changes its URN and the URNs of its
 memories, Apps and agents. The old URNs keep working as aliases and the old
-root stays reserved to the org. A root that is already taken is refused, and
-so is a rename that would clash with an existing URN inside the org.
+root stays reserved to the org. A root that is already taken is refused (exit 5),
+and so is a rename that would clash with an existing URN inside the org.
 
 --marketplace (or --marketplace=true) lists the org on the marketplace
 catalogue and --marketplace=false unlists it. Listing advertises the org; it

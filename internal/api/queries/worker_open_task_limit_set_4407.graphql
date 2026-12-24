@@ -1,0 +1,23 @@
+# hadron-cli#4407 (hadron-server#8214): set a worker's own open-task limit, or clear it. The server requires
+# openTaskLimit in the input: an omitted field is BAD_USER_INPUT and an explicit null clears. The input object is
+# built here from variables so $openTaskLimit is ALWAYS sent (never omitempty): a nil pointer is the explicit null of
+# --clear, and the command never reaches the call without exactly one of a number or --clear. The server judges the
+# number (1 to the Agent's limit) and who may.
+mutation SetWorkerOpenTaskLimit($worker: String!, $openTaskLimit: Int) {
+  setWorkerOpenTaskLimit(input: { worker: $worker, openTaskLimit: $openTaskLimit }) {
+    workerId
+    agentOpenTaskLimit
+    openTaskLimit
+    workerOpenTaskLimit
+  }
+}
+
+# The same write on an instruction (cli#2448 pattern): a separate document keeps the no-flag bytes unchanged.
+mutation SetWorkerOpenTaskLimitInstructed($worker: String!, $openTaskLimit: Int, $instruction: ActInstructionInput!) {
+  setWorkerOpenTaskLimit(input: { worker: $worker, openTaskLimit: $openTaskLimit }, instruction: $instruction) {
+    workerId
+    agentOpenTaskLimit
+    openTaskLimit
+    workerOpenTaskLimit
+  }
+}

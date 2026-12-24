@@ -100,11 +100,11 @@ func runPR3901(t *testing.T, replies map[string][]string, args ...string) run390
 }
 
 func readinessArgs3901(extra ...string) []string {
-	return append([]string{"readiness", "hrn:agenttask:hadronmemory.com:team:AT0.7", "--head", prHead1664}, extra...)
+	return append([]string{"readiness", "hrn:agenttask:us.amalit.ai:team:AT0.7", "--head", prHead1664}, extra...)
 }
 
 func readyArgs3901(extra ...string) []string {
-	return append([]string{"ready", "hrn:agenttask:hadronmemory.com:team:AT0.7", "--head", prHead1664}, extra...)
+	return append([]string{"ready", "hrn:agenttask:us.amalit.ai:team:AT0.7", "--head", prHead1664}, extra...)
 }
 
 func noticeLines3901(out string) []string {
@@ -135,7 +135,7 @@ func TestPRReadinessNamesUndisposedSeatFindings3901(t *testing.T) {
 		t.Run(verb, func(t *testing.T) {
 			args := readinessArgs3901
 			first := map[string][]string{"PRReadiness": {readyReply3901}}
-			wantRef := "hrn:agenttask:hadronmemory.com:team:AT0.7"
+			wantRef := "hrn:agenttask:us.amalit.ai:team:AT0.7"
 			if verb == "ready" {
 				args = readyArgs3901
 				first = map[string][]string{"PRReady": {receiptReply3901}}

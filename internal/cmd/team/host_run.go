@@ -68,6 +68,14 @@ type hostServer struct {
 	// DueWakesNoAlarm, and the full read is tried again every
 	// refusedReprobeEvery.
 	noAlarmAt atomic.Int64
+	// eventTypeClient is client with DueTaskReason.eventType dropped for a server
+	// without it. It is built once and kept, so it remembers the server's refusal
+	// and a poll of an old server sends one request, not a rejected one and a
+	// resend (cli#4220 F3); it asks again every few minutes. The wrapper holds the
+	// client as it was on the first poll, so this is right only while client is
+	// never replaced after the server is built.
+	eventTypeOnce   sync.Once
+	eventTypeClient graphql.Client
 	// now dates a batch read, for its proof's expiry; time.Now when nil.
 	now func() time.Time
 }
@@ -352,7 +360,7 @@ QUICKSTART — with a key of your own, the smallest working setup is four steps:
    amalit app key scope grant <key-id> host:operate --host-id <host-id>
 3. Write host.yaml (minimal; the full shape is at the bottom of this page):
 
-   app: hrn:app:<root>:<slug>
+   app: ama:app:<root>:<slug>
    key_file: /etc/hadron/host.key
    worktrees_root: /srv/worktrees
    workers:
@@ -594,7 +602,7 @@ still warn on stderr before registration and add no handler.
 
 The configuration (YAML):
 
-  app: hrn:app:<root>:<slug>
+  app: ama:app:<root>:<slug>
   label: orca1                      # default: hostname
   poll_interval_seconds: 30
   key_file: /etc/hadron/host.key    # an App key with host:operate, mode 0600
@@ -710,6 +718,24 @@ terminal send carries text as one argument). It fails as too-long-to-type,
 is never truncated or acknowledged, and stays due. The server delivers the
 oldest message first, so it BLOCKS all later chat delivery to that worker.
 
+ON macOS, run with no --config:
+the host is delivery-only. It delivers chat messages and task wakes, says so
+once at start (event kind delivery-only), and does not launch, relaunch or
+stop agents: a worker.start or worker.end is reported FAILED with the leading
+code HOST_DELIVERY_ONLY, so start each worker's chat by hand in its worktree
+and bind it. worktree.remove refuses where it cannot tell whether a process
+works in the tree, the duplicate sweep reports needs-linux and closes no tab,
+and ` + "`host move`" + ` is refused. --config does not run on macOS: a host file
+names at least one worker, and every worker launches through Orca, which macOS
+refuses, so the file is refused naming the worker and launch_via. Any other OS
+that is not Linux refuses ` + "`host run`" + ` with no --config.
+
+At start, on either path, one event (kind cli-version) says whether this CLI
+is the latest release: outcome current, outdated, unknown (GitHub could not be
+read; the detail says why) or skipped (not a release build, nothing looked
+up). It is advice: it never stops the host, though with no route to GitHub it
+can delay the start by up to 5 seconds.
+
 --once runs a single poll and waits for what it collected. Events print one
 per line; --json prints each as a JSON object.`,
 		Example: `  amalit team host run --config host.yaml --once
@@ -747,6 +773,7 @@ per line; --json prints each as a JSON object.`,
 				return exitcode.Newf(exitcode.Usage, "%s: %v", configPath, err)
 			}
 			emit := hostEventPrinter(f)
+			emitVersionCheck(cmd.Context(), emit)
 			p := newConfigPoller(cfg, srv, state, key, emit)
 			if cfg.Delivery.Enabled {
 				wireDelivery(p, cfg, srv, emit)
@@ -905,10 +932,24 @@ type hostStatusDTO struct {
 	// when the read was refused or this host has not registered yet.
 	Registration *hostRegistrationDTO `json:"registration"`
 	ReadError    *string              `json:"readError"`
+	// Mismatches are the desired rows this host's config disagrees with, so the poller will neither relaunch nor
+	// end them (cli#4425); [] when none, or when the desired state could not be read (MismatchReadError says so).
+	Mismatches        []hostStatusMismatchDTO `json:"mismatches"`
+	MismatchReadError *string                 `json:"mismatchReadError"`
 	// Delivery is the poller's local delivery snapshot (cli#906): what this
 	// host's poller last saw, read from local state only. It is not
 	// authoritative delivery health (S5 is), and it carries codes only.
 	Delivery hostDeliveryDTO `json:"delivery"`
+}
+
+// hostStatusMismatchDTO is one desired row the host's config disagrees with. Code is a local code
+// (FAMILY_MISMATCH, WORKTREE_MISMATCH, NOT_CONFIGURED), never a worker report's refusal reason.
+type hostStatusMismatchDTO struct {
+	// Worker is the configured reference, "" for a worker the config does not have.
+	Worker   string `json:"worker"`
+	WorkerID string `json:"workerId"`
+	Code     string `json:"code"`
+	Desired  string `json:"desired"`
 }
 
 type hostDeliveryDTO struct {
@@ -1232,6 +1273,16 @@ is in the worker's Codex home; whether Codex trusts it is not known here), needs
 (run ` + "`team session install-pii-hook`" + `), or not-covered (no hook point is known for the
 family). Each worker that is not at-launch gets a line saying what is missing.
 
+Once the host has registered, it also reads the host's desired state and lists
+each desired worker this host's config disagrees with (mismatches in --json,
+[] when none): FAMILY_MISMATCH (the desired family is not the configured one),
+WORKTREE_MISMATCH (the desired worktree is not one the config gives the
+worker) or NOT_CONFIGURED (the config has no entry for the worker). The poller
+neither relaunches nor ends such a worker, and names the same code in its
+log and sweep run lines; the codes are local and never a worker report's
+refusal reason. If the desired state cannot be read, mismatchReadError says so
+instead of listing nothing.
+
 Displayed host/app labels, worker rows, registration metadata and read errors
 replace controls with spaces and cap each value at 256 runes. Use --json for
 original values. This does not describe kept-worktree diagnostics.
@@ -1267,7 +1318,7 @@ proof.`,
 			created, kept := state.Snapshot()
 			dto := hostStatusDTO{
 				App: cfg.App, Label: cfg.Label, PollIntervalSeconds: cfg.PollIntervalSeconds,
-				StateFile: cfg.StateFile, Workers: []hostStatusWorkerDTO{}, Kept: kept,
+				StateFile: cfg.StateFile, Workers: []hostStatusWorkerDTO{}, Kept: kept, Mismatches: []hostStatusMismatchDTO{},
 			}
 			// Read markers in a bounded pool under one deadline, so large hosts
 			// are not starved by serial round trips and failures remain unknown.
@@ -1320,10 +1371,15 @@ proof.`,
 					dto.LeaveAloneUnreadableCount++
 				}
 			}
+			notChecked := func(why string) {
+				msg := "not checked: " + why
+				dto.MismatchReadError = &msg
+			}
 			resp, err := gen.HostRegistrations(cmd.Context(), srv.client, cfg.App)
 			if err != nil {
 				msg := api.MapError(err).Error()
 				dto.ReadError = &msg
+				notChecked("the registration could not be read")
 			} else {
 				hostID := state.RegisteredHostID()
 				for _, r := range resp.HostRegistrations {
@@ -1347,6 +1403,11 @@ proof.`,
 						reg.Workers = append(reg.Workers, hw)
 					}
 					dto.Registration = &reg
+				}
+				if dto.Registration != nil {
+					statusMismatches(cmd.Context(), srv, cfg, state, resp.HostRegistrations, &dto)
+				} else {
+					notChecked("this host has no registration to read the workers' identities from")
 				}
 			}
 			dto.Delivery = hostDeliveryStatus(cfg, time.Now())
@@ -1376,6 +1437,16 @@ proof.`,
 					if wk.PIIHookDetail != nil {
 						fmt.Fprintf(w, "personal-data access hook %s (%s): %s\n", wk.PIIHook, output.SafeCell(wk.Worker), *wk.PIIHookDetail)
 					}
+				}
+				for _, m := range dto.Mismatches {
+					who := output.SafeCell(m.Worker)
+					if who == "" {
+						who = "not in this host's config"
+					}
+					fmt.Fprintf(w, "%s: %s (%s, desired %s): the poller will not relaunch or end it\n", m.Code, output.SafeCell(m.WorkerID), who, output.SafeCell(m.Desired))
+				}
+				if dto.MismatchReadError != nil {
+					fmt.Fprintf(w, "desired state not readable, so mismatches were not checked (%s)\n", output.SafeCell(*dto.MismatchReadError))
 				}
 				for _, tok := range sortedKeys(dto.Kept) {
 					fmt.Fprintf(w, "kept: %s (%s)\n", tok, dto.Kept[tok])
@@ -1435,4 +1506,42 @@ func truncateUTF16(s string, max int) string {
 		n += w
 	}
 	return string(out) + "…"
+}
+
+// statusMismatches fills dto's mismatches from this host's desired rows (cli#4425). The registration names which
+// configured reference each worker id resolved to, as the poller reads it after registering; a worker id the
+// registration does not know is one the config does not have. Reads only; an unreadable desired state is said.
+func statusMismatches(ctx context.Context, srv *hostServer, cfg *hostpoller.Config, state *hostpoller.State, regs []*gen.HostRegistrationsHostRegistrationsHostRegistration, dto *hostStatusDTO) {
+	fail := func(err error) {
+		msg := err.Error()
+		dto.MismatchReadError = &msg
+	}
+	hostID := state.RegisteredHostID()
+	snap, err := srv.RelaunchSnapshot(ctx, hostID)
+	if err != nil {
+		fail(err)
+		return
+	}
+	answered := []hostpoller.RegisteredHostWorker{}
+	for _, r := range regs {
+		if r == nil || r.HostId != hostID {
+			continue
+		}
+		for _, w := range r.Workers {
+			if w == nil {
+				continue
+			}
+			rw := hostpoller.RegisteredHostWorker{WorkerID: w.WorkerId}
+			if w.Worker != nil {
+				rw.Name = w.Worker.Name
+				if w.Worker.Urn != nil {
+					rw.URN = *w.Worker.Urn
+				}
+			}
+			answered = append(answered, rw)
+		}
+	}
+	for _, m := range hostpoller.RelaunchMismatches(cfg, state, hostpoller.RefsFromRegistration(cfg, answered), snap) {
+		dto.Mismatches = append(dto.Mismatches, hostStatusMismatchDTO{Worker: m.Ref, WorkerID: m.WorkerID, Code: m.Code, Desired: m.Desired})
+	}
 }

@@ -13,13 +13,13 @@ import (
 func TestCanonicalAppRefAcceptsEverySpelling(t *testing.T) {
 	const cuid, hex = "capp100000000000000000000", "019f01ebcafef00dcafe019f01ebcafe"
 	cases := map[string]string{
-		"acme.com:dev-app":          "hrn:app:acme.com:dev-app", // short form
-		"acme.com::dev-app":         "hrn:app:acme.com:dev-app", // legacy separator
-		"hrn:app:acme.com:dev-app":  "hrn:app:acme.com:dev-app", // already canonical
-		"hrn:app:acme.com::dev-app": "hrn:app:acme.com:dev-app", // v1 URN
-		"urn:app:acme.com::dev-app": "hrn:app:acme.com:dev-app", // legacy scheme
-		"  acme.com:dev-app  ":      "hrn:app:acme.com:dev-app", // trimmed
-		"holger:flow-lab":           "hrn:app:holger:flow-lab",  // a user-handle root
+		"acme.com:dev-app":          "ama:app:acme.com:dev-app", // short form
+		"acme.com::dev-app":         "ama:app:acme.com:dev-app", // legacy separator
+		"ama:app:acme.com:dev-app":  "ama:app:acme.com:dev-app", // already canonical
+		"ama:app:acme.com::dev-app": "ama:app:acme.com:dev-app", // v1 URN
+		"urn:app:acme.com::dev-app": "ama:app:acme.com:dev-app", // legacy scheme
+		"  acme.com:dev-app  ":      "ama:app:acme.com:dev-app", // trimmed
+		"holger:flow-lab":           "ama:app:holger:flow-lab",  // a user-handle root
 		cuid:                        cuid,                       // Prisma cuid PK
 		hex:                         hex,                        // UUIDv7-hex PK
 		"":                          "",                         // absent: the caller's call
@@ -48,10 +48,10 @@ func TestCanonicalAppRefRefusesWhatTheServerWould(t *testing.T) {
 		"acme.com:::dev-app",         // malformed separator
 		"acme.com:",                  // empty atom
 		":dev-app",                   // empty root
-		"hrn:app:",                   // prefix and nothing else
-		"hrn:app:acme.com",           // one atom under the prefix
-		"hrn:worker:acme.com:t:iris", // a URN of another type
-		"hrn:mem:acme.com:kb",        // …including one with two atoms
+		"ama:app:",                   // prefix and nothing else
+		"ama:app:acme.com",           // one atom under the prefix
+		"ama:worker:acme.com:t:iris", // a URN of another type
+		"ama:mem:acme.com:kb",        // …including one with two atoms
 		"acme.com:dev app",           // charset
 	}
 	for _, in := range refused {
@@ -64,7 +64,7 @@ func TestCanonicalAppRefRefusesWhatTheServerWould(t *testing.T) {
 			t.Errorf("CanonicalAppRef(%q) exit = %d, want Usage", in, code)
 		}
 		msg := err.Error()
-		for _, want := range []string{"--app ", "hrn:app:<root>:<slug>", "<root>:<slug>", "an App id"} {
+		for _, want := range []string{"--app ", "ama:app:<root>:<slug>", "<root>:<slug>", "an App id"} {
 			if !strings.Contains(msg, want) {
 				t.Errorf("CanonicalAppRef(%q) message lacks %q:\n%s", in, want, msg)
 			}
@@ -98,10 +98,10 @@ func TestCanonicalAppRefRefusesWhatTheServerWould(t *testing.T) {
 // dotless "@other" stays the input's original refusal (see below).
 func TestCanonicalAppRefRefusesFederatedRefs3636(t *testing.T) {
 	for _, in := range []string{
-		"hrn:app:zeta.org:blue-app@far.example",   // v2, the canonical spelling
-		"hrn:app:zeta.org::blue-app@far.example",  // v1 separator, still accepted on input
+		"ama:app:zeta.org:blue-app@far.example",   // v2, the canonical spelling
+		"ama:app:zeta.org::blue-app@far.example",  // v1 separator, still accepted on input
 		"urn:app:zeta.org:blue-app@far.example",   // legacy scheme
-		" hrn:app:zeta.org:blue-app@far.example ", // trimmed like every other ref
+		" ama:app:zeta.org:blue-app@far.example ", // trimmed like every other ref
 	} {
 		got, err := CanonicalAppRef("--app", in)
 		if err == nil {
@@ -130,10 +130,10 @@ func TestCanonicalAppRefRefusesFederatedRefs3636(t *testing.T) {
 // something that is not an App URN, keeps the refusal it had before the bump.
 func TestCanonicalAppRefFederationNeedsACompleteAppURN3636(t *testing.T) {
 	for _, in := range []string{
-		"hrn:app:zeta.org:blue-app@other", // dotless: not an instance
-		"hrn:app:zeta.org:blue-app#data",  // refused for another reason, its suffix trimmed off would leave an App
-		"hrn:app:zeta.org@far.example",    // one atom: not a complete App URN
-		"hrn:mem:zeta.org:kb@far.example", // a federated ref of another type
+		"ama:app:zeta.org:blue-app@other", // dotless: not an instance
+		"ama:app:zeta.org:blue-app#data",  // refused for another reason, its suffix trimmed off would leave an App
+		"ama:app:zeta.org@far.example",    // one atom: not a complete App URN
+		"ama:mem:zeta.org:kb@far.example", // a federated ref of another type
 		"zeta.org:blue-app@far.example",   // the short form is not a URN
 	} {
 		_, err := CanonicalAppRef("--app", in)
@@ -144,7 +144,7 @@ func TestCanonicalAppRefFederationNeedsACompleteAppURN3636(t *testing.T) {
 		if strings.Contains(err.Error(), api.FederatedRefsNotSupported) {
 			t.Errorf("CanonicalAppRef(%q) took the federation refusal:\n%s", in, err)
 		}
-		if !strings.Contains(err.Error(), "hrn:app:<root>:<slug>") {
+		if !strings.Contains(err.Error(), "ama:app:<root>:<slug>") {
 			t.Errorf("CanonicalAppRef(%q) lost the accepted forms:\n%s", in, err)
 		}
 	}
@@ -208,12 +208,12 @@ func TestAppParts(t *testing.T) {
 	cases := map[string]parts{
 		"acme.com:dev-app":          {"acme.com", "dev-app", true},
 		"acme.com::dev-app":         {"acme.com", "dev-app", true},
-		"hrn:app:acme.com:dev-app":  {"acme.com", "dev-app", true},
+		"ama:app:acme.com:dev-app":  {"acme.com", "dev-app", true},
 		"urn:app:acme.com::dev-app": {"acme.com", "dev-app", true},
 		"capp100000000000000000000": {"", "", false}, // a PK has no atoms
 		"dev-app":                   {"", "", false},
 		"acme.com:a:b":              {"", "", false},
-		"hrn:mem:acme.com:kb":       {"", "", false}, // not an App URN
+		"ama:mem:acme.com:kb":       {"", "", false}, // not an App URN
 		"":                          {"", "", false},
 	}
 	for in, want := range cases {

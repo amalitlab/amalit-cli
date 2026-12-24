@@ -72,7 +72,7 @@ func IsEntityID(ref string) bool {
 }
 
 // IsQualifiedNodeRef reports whether ref already names its own memory — a
-// scheme-prefixed URN (hrn:node:/urn:node:) or the legacy fully-qualified
+// scheme-prefixed URN (ama:node:/urn:node:) or the legacy fully-qualified
 // <org>::<memory>::<loc>. It is the same grammar ResolveNodeURN accepts, in
 // predicate form.
 //
@@ -80,7 +80,7 @@ func IsEntityID(ref string) bool {
 // through unchanged even when a memory is supplied, and only a bare loc is
 // composed into that memory (hadron-cli#2300). Before that, the helpers
 // composed a qualified ref INTO the memory
-// (`hrn:node:acme.com:kb:hrn:node:other.org:dev:x`, resolving to nothing), so
+// (`ama:node:acme.com:kb:ama:node:other.org:dev:x`, resolving to nothing), so
 // some callers still gate on it and pass an empty memory; that is now
 // redundant but harmless.
 //
@@ -128,7 +128,7 @@ func ResolveNodeRef(cmd *cobra.Command, client graphql.Client, memory, ref strin
 	if memory = strings.TrimSpace(memory); memory != "" {
 		loc := strings.TrimSpace(ref)
 		if loc == "" {
-			return "", exitcode.Newf(exitcode.Usage, "a bare node loc is required with -m/--memory hrn:mem:<root>:<slug>")
+			return "", exitcode.Newf(exitcode.Usage, "a bare node loc is required with -m/--memory ama:mem:<root>:<slug>")
 		}
 		// A memory ID names its memory by key, so it is read first (cli#3000):
 		// every other spelling composes below exactly as before.
@@ -137,7 +137,7 @@ func ResolveNodeRef(cmd *cobra.Command, client graphql.Client, memory, ref strin
 			return "", err
 		}
 		// A simple <org>::<slug> memory + a bare loc composes a canonical
-		// grammar-v2 flat node URN (hrn:node:<root>:<slug>:<loc…>) in one step. A
+		// grammar-v2 flat node URN (ama:node:<root>:<slug>:<loc…>) in one step. A
 		// single-colon `-m acme.com:kb` and the legacy `acme.com::kb` both
 		// normalize here.
 		if _, _, ok := MemoryParts(memory); ok {
@@ -196,7 +196,7 @@ func ResolveMemoryRefForNodes(cmd *cobra.Command, client graphql.Client, memory 
 }
 
 // IsEventCodeRef reports whether ref is spelled as an event code URN —
-// hrn:eventcode:<root>:<agent-slug>:<code>, the register entry's second address
+// ama:eventcode:<root>:<agent-slug>:<code>, the register entry's second address
 // (hadron-server#2610, renamed from hrn:action by #3669). Only the spelling is
 // tested: whether it names anything is the server's answer, so a malformed leaf
 // and a missing entry stay indistinguishable to the caller (#1138 acceptance 2).
@@ -206,7 +206,7 @@ func ResolveMemoryRefForNodes(cmd *cobra.Command, client graphql.Client, memory 
 // server's answer, never a rewrite. hrn:action now names a grant action.
 func IsEventCodeRef(ref string) bool {
 	ref = strings.ToLower(strings.TrimSpace(ref))
-	return strings.HasPrefix(ref, "hrn:eventcode:") || strings.HasPrefix(ref, "urn:eventcode:")
+	return HasURNType(ref, "eventcode")
 }
 
 // BatchNodeRef canonicalizes a node reference for a server op that resolves a
@@ -235,7 +235,7 @@ func BatchNodeRef(memory, ref string) (string, error) {
 	}
 	if memory = strings.TrimSpace(memory); memory != "" {
 		if ref == "" {
-			return "", exitcode.Newf(exitcode.Usage, "a bare node loc is required with -m/--memory hrn:mem:<root>:<slug>")
+			return "", exitcode.Newf(exitcode.Usage, "a bare node loc is required with -m/--memory ama:mem:<root>:<slug>")
 		}
 		// Mirrors ResolveNodeRef: a simple <org>::<slug> memory + a bare loc
 		// composes a canonical flat v2 node URN; a COMPOUND app-mem memory
@@ -265,7 +265,7 @@ func BatchNodeRef(memory, ref string) (string, error) {
 		// where the memory ends and the loc begins.
 		if urnlib.AssertFullyQualifiedUrn(ref, "node") != nil {
 			return "", exitcode.Newf(exitcode.Usage,
-				"the node reference is not a fully-qualified node URN (the value given is not shown) — expected hrn:node:<root>:<slug>:<loc>")
+				"the node reference is not a fully-qualified node URN (the value given is not shown) — expected ama:node:<root>:<slug>:<loc>")
 		}
 		return ref, nil
 	}
@@ -274,16 +274,16 @@ func BatchNodeRef(memory, ref string) (string, error) {
 	// already returned above, before -m composition.)
 	if strings.Count(ref, "::") < 2 || urnlib.AssertFullyQualifiedUrn(ref, "node") != nil {
 		return "", exitcode.Newf(exitcode.Usage,
-			"the node reference is not a fully-qualified node URN (the value given is not shown) — expected hrn:node:<root>:<slug>:<loc> (e.g. hrn:node:hadronmemory.com:dev:start-here), or pass -m hrn:mem:<root>:<slug> with a bare loc")
+			"the node reference is not a fully-qualified node URN (the value given is not shown) — expected ama:node:<root>:<slug>:<loc> (e.g. ama:node:us.amalit.ai:dev:start-here), or pass -m ama:mem:<root>:<slug> with a bare loc")
 	}
-	return "hrn:node:" + ref, nil
+	return NodeURNPrefix + ref, nil
 }
 
 // CanonicalNodeRef canonicalizes a node reference for a server op that itself
 // accepts an ID or a URN (spec 007 dispatch) — e.g. the object store's
 // object(ref:)/updateObject/deleteObject, which forward ref to node(ref:). A
 // scheme-prefixed URN passes through, a bare/legacy fully-qualified node URN
-// (<org>::<memory>::<loc>) gets the canonical hrn:node: prefix, and a raw id (or
+// (<org>::<memory>::<loc>) gets the canonical ama:node: prefix, and a raw id (or
 // any unrecognized shape) is left for the server to resolve. Unlike
 // ResolveNodeURN it does NOT round-trip through resolveUrn, so a raw object id
 // works without a lookup and without being rejected as "not a URN".
@@ -293,7 +293,7 @@ func CanonicalNodeRef(ref string) string {
 		return ref
 	}
 	if strings.Count(ref, "::") >= 2 && urnlib.AssertFullyQualifiedUrn(ref, "node") == nil {
-		return "hrn:node:" + ref
+		return NodeURNPrefix + ref
 	}
 	return ref // raw id or an unrecognized shape — let the server decide
 }
@@ -315,7 +315,7 @@ func ResolveNodeURN(cmd *cobra.Command, client graphql.Client, ref string) (stri
 	}
 	// Accept either scheme prefix: hrn: is canonical (issue #239), urn: is
 	// legacy-but-accepted-forever. A prefixed URN passes through verbatim
-	// (the server accepts both); a bare ref gets the canonical hrn:node:.
+	// (the server accepts both); a bare ref gets the canonical ama:node:.
 	if !urnlib.HasSchemePrefix(urn) {
 		// A full node URN is <org>::<memory>::<loc> — TWO double-colon separators
 		// (org::memory, memory::loc). Counting single colons wouldn't enforce the
@@ -324,9 +324,9 @@ func ResolveNodeURN(cmd *cobra.Command, client graphql.Client, ref string) (stri
 		// be rejected as the ambiguous form it is, not passed to the server.
 		if strings.Count(urn, "::") < 2 || urnlib.AssertFullyQualifiedUrn(urn, "node") != nil {
 			return "", exitcode.Newf(exitcode.Usage,
-				"the node reference is not a fully-qualified node URN (the value given is not shown) — expected hrn:node:<root>:<slug>:<loc> (e.g. hrn:node:hadronmemory.com:dev:start-here), or pass -m hrn:mem:<root>:<slug> with a bare loc")
+				"the node reference is not a fully-qualified node URN (the value given is not shown) — expected ama:node:<root>:<slug>:<loc> (e.g. ama:node:us.amalit.ai:dev:start-here), or pass -m ama:mem:<root>:<slug> with a bare loc")
 		}
-		urn = "hrn:node:" + urn
+		urn = NodeURNPrefix + urn
 	}
 	resp, err := gen.ResolveUrn(cmd.Context(), client, urn)
 	if err != nil {
@@ -340,10 +340,10 @@ func ResolveNodeURN(cmd *cobra.Command, client graphql.Client, ref string) (stri
 			// One answer for foreign, missing and malformed alike: the server
 			// returns null for all three and the CLI adds no parse error of its own.
 			return "", exitcode.Newf(exitcode.NotFound,
-				"node not found (the reference given is not shown) — verify it exists; the URN forms are hrn:node:<root>:<slug>:<loc> and hrn:eventcode:<root>:<agent-slug>:<code>")
+				"node not found (the reference given is not shown) — verify it exists; the URN forms are ama:node:<root>:<slug>:<loc> and ama:eventcode:<root>:<agent-slug>:<code>")
 		}
 		return "", exitcode.Newf(exitcode.NotFound,
-			"node not found (the reference given is not shown) — verify it exists; the URN form is hrn:node:<root>:<slug>:<loc>")
+			"node not found (the reference given is not shown) — verify it exists; the URN form is ama:node:<root>:<slug>:<loc>")
 	}
 	// An event code URN resolves to the register entry's own node id (#1138,
 	// #3255). Kind "action" is a grant action now, not a node.

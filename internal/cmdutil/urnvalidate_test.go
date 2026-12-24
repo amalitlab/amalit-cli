@@ -82,7 +82,7 @@ func TestValidateURNPath(t *testing.T) {
 func TestValidateAgentURNPathAcceptsUserAuthorContext(t *testing.T) {
 	valid := []string{
 		"triage",
-		"hadronmemory.com:triage",
+		"us.amalit.ai:triage",
 		"@holger:triage",
 		"agent:@holger:triage",
 	}
@@ -116,44 +116,44 @@ func TestCanonicalizeURNSpec047GoldenSet(t *testing.T) {
 		want  string
 	}{
 		{
-			input: "hrn:app:@holger::gmail-app",
-			want:  "hrn:app:@holger::gmail-app",
+			input: "ama:app:@holger::gmail-app",
+			want:  "ama:app:@holger::gmail-app",
 		},
 		{
-			input: "hrn:agent:@holger::inbox-triage",
-			want:  "hrn:agent:@holger::inbox-triage",
+			input: "ama:agent:@holger::inbox-triage",
+			want:  "ama:agent:@holger::inbox-triage",
 		},
 		{
-			input: "hrn:memory:@holger::inbox-triage",
-			want:  "hrn:memory:@holger::inbox-triage",
+			input: "ama:memory:@holger::inbox-triage",
+			want:  "ama:memory:@holger::inbox-triage",
 		},
 		{
-			input: "hrn:node:@holger::gmail-app::inbox-triage::system::review:sort-imports",
-			want:  "hrn:node:@holger::gmail-app::inbox-triage::system::review:sort-imports",
+			input: "ama:node:@holger::gmail-app::inbox-triage::system::review:sort-imports",
+			want:  "ama:node:@holger::gmail-app::inbox-triage::system::review:sort-imports",
 		},
 		{
-			input: "hrn:node:micromentor.org::coding-app::@holger:triage::system::review:foo",
-			want:  "hrn:node:micromentor.org::coding-app::@holger:triage::system::review:foo",
+			input: "ama:node:micromentor.org::coding-app::@holger:triage::system::review:foo",
+			want:  "ama:node:micromentor.org::coding-app::@holger:triage::system::review:foo",
 		},
 		{
-			input: "hrn:agent:micromentor.org::app:gmail::agent:@holger:triage",
-			want:  "hrn:agent:micromentor.org::gmail::@holger:triage",
+			input: "ama:agent:micromentor.org::app:gmail::agent:@holger:triage",
+			want:  "ama:agent:micromentor.org::gmail::@holger:triage",
 		},
 		{
-			input: "hrn:agent:@holger::@holger:triage",
-			want:  "hrn:agent:@holger::triage",
+			input: "ama:agent:@holger::@holger:triage",
+			want:  "ama:agent:@holger::triage",
 		},
 		// Grammar-v2 flat forms (#480). The golden set had only v1 spellings,
 		// so it could not tell "we track urn-lib-go" from "we track the copy we
 		// happen to be pinned to" — and the pin was a month stale, predating the
 		// only tagged release. These pin the v2 side of the parity claim.
 		{
-			input: "hrn:mem:acme.com:kb",
-			want:  "hrn:mem:acme.com:kb",
+			input: "ama:mem:acme.com:kb",
+			want:  "ama:mem:acme.com:kb",
 		},
 		{
-			input: "hrn:node:acme.com:kb:findings:flaky-ci",
-			want:  "hrn:node:acme.com:kb:findings:flaky-ci",
+			input: "ama:node:acme.com:kb:findings:flaky-ci",
+			want:  "ama:node:acme.com:kb:findings:flaky-ci",
 		},
 	}
 	for _, tt := range tests {
@@ -187,8 +187,8 @@ func TestCanonicalizeURNSpec047GoldenSet(t *testing.T) {
 // change in that contract instead of hiding it.
 func TestCanonicalizeURNRejectsV2OnlyTypes(t *testing.T) {
 	for _, input := range []string{
-		"hrn:worker:hadronmemory.com:hadron-dev-team:jonas",
-		"hrn:apprun:acme.com:app:run1",
+		"ama:worker:us.amalit.ai:hadron-dev-team:jonas",
+		"ama:apprun:acme.com:app:run1",
 	} {
 		t.Run(input, func(t *testing.T) {
 			got, err := CanonicalizeURN("--urn", input)
@@ -204,10 +204,10 @@ func TestCanonicalizeURNRejectsV2OnlyTypes(t *testing.T) {
 
 func TestCanonicalizeURNRejectsIllegalHandleNamespace(t *testing.T) {
 	tests := []string{
-		"hrn:user:@holger",
-		"hrn:app:hadronmemory.com::@foo",
-		"hrn:app:@::gmail-app",
-		"hrn:node:hadronmemory.com::gmail-app::inbox-triage::system::@foo:bar",
+		"ama:user:@holger",
+		"ama:app:us.amalit.ai::@foo",
+		"ama:app:@::gmail-app",
+		"ama:node:us.amalit.ai::gmail-app::inbox-triage::system::@foo:bar",
 	}
 	for _, input := range tests {
 		t.Run(input, func(t *testing.T) {

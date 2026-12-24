@@ -20,13 +20,13 @@ type dryCase1938 struct {
 
 func dryCases1938() []dryCase1938 {
 	cases := []dryCase1938{
-		{"supersede", []string{"spec", "supersede", "msg:010:02", "-m", specMem, "--title", "W2 v2", "--dry-run"}, func() map[string]string { return supersedeRawMocks(cleanSpecDetailContent, cleanSpecDetailContent) }, "GetSpecNodeForEdit", "hrn:mem:micromentor.org:platform-specs"},
-		{"extract", []string{"spec", "extract", "cor:dmo:060:02", "-m", specMem, "--to-feature", "020", "--title", "Node type", "--dry-run"}, extractMocks, "GetSpecNodeRaw", "hrn:mem:micromentor.org:platform-specs"},
+		{"supersede", []string{"spec", "supersede", "msg:010:02", "-m", specMem, "--title", "W2 v2", "--dry-run"}, func() map[string]string { return supersedeRawMocks(cleanSpecDetailContent, cleanSpecDetailContent) }, "GetSpecNodeForEdit", "ama:mem:micromentor.org:platform-specs"},
+		{"extract", []string{"spec", "extract", "cor:dmo:060:02", "-m", specMem, "--to-feature", "020", "--title", "Node type", "--dry-run"}, extractMocks, "GetSpecNodeRaw", "ama:mem:micromentor.org:platform-specs"},
 		{"node", []string{"node", "update", testNodeURN, "--name", "Renamed", "--dry-run"}, func() map[string]string {
 			m := bodyOnlyStubs(delimiterBody)
-			m["DryRunMemoryIdentity"] = `{"data":{"memory":{"id":"mem1","urn":"hrn:mem:acme.com:kb"}}}`
+			m["DryRunMemoryIdentity"] = `{"data":{"memory":{"id":"mem1","urn":"ama:mem:acme.com:kb"}}}`
 			return m
-		}, "GetNodeRaw", "hrn:mem:acme.com:kb"},
+		}, "GetNodeRaw", "ama:mem:acme.com:kb"},
 	}
 	by := cases[0]
 	by.name = "supersede-by"
@@ -290,7 +290,7 @@ func TestDryRun1938MemoryIdentityFailureNeverAuditsOrPlans(t *testing.T) {
 		want        int
 	}{
 		{"not-visible", `{"data":{"memory":null}}`, exitcode.NotFound},
-		{"wrong-id", `{"data":{"memory":{"id":"other","urn":"hrn:mem:acme.com:other"}}}`, exitcode.NotFound},
+		{"wrong-id", `{"data":{"memory":{"id":"other","urn":"ama:mem:acme.com:other"}}}`, exitcode.NotFound},
 		{"no-urn", `{"data":{"memory":{"id":"mem1","urn":""}}}`, exitcode.NotFound},
 		{"lookup-failed", `{"errors":[{"message":"lookup failed","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`, exitcode.Error},
 	} {

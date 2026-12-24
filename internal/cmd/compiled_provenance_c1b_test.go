@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-const c1bRef = "hrn:node:acme.com:iris-system:boot:compiled"
+const c1bRef = "ama:node:acme.com:iris-system:boot:compiled"
 const c1bPage = `{"nodeId":"compiled1","revNo":7,"contentHash":"recordedhash","version":1,"pruned":false,"items":[{"order":0,"depth":0,"parent":null,"kind":"source","nodeId":"source1","revNo":3,"hash":"sourcehash","replacesNodeId":null,"position":null,"selection":{"rev":null,"approved":true,"signed":false},"pruned":null}],"total":1,"hasMore":false}`
 
 func TestC1bExactRevisionReadKeepsMaskedSourceStatus(t *testing.T) {

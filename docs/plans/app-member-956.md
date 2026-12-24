@@ -19,7 +19,7 @@ The App is the root `--app` flag, else the active App. No positional App.
 - **`--app ""` refuses.** `Factory.App()` treats a blank flag like an absent one; `memberTargetApp`
   checks `Flag("app").Changed` first. The resolved ref (and which branch supplied it) is frozen once and
   used for the prompt, the mutation and the receipt.
-- **`--user` is passed through verbatim** (id / email / handle / `hrn:user:`): no trim, no case fold,
+- **`--user` is passed through verbatim** (id / handle / `hrn:user:`; an email is refused before any request, hadron-internal#117): no trim, no case fold,
   no pre-resolution, no `list` call to "detect" a role change. Consequently every add and remove is
   confirmed; `--yes` skips, non-TTY without it exits 2 with zero requests.
 - **Remove uses `Confirm`, not `ConfirmDeletion`** (review:confirm-prompt-tells-the-truth): the change is

@@ -60,8 +60,8 @@ func warnConflictingMemory(errOut io.Writer, memory, ref string) {
 // node-URN parser accepts, <root>:<slug>, or <root>:<agent>:app-mem:<slug>.
 func memoryAtoms(memory string, fromParser bool) (string, bool) {
 	body := memory
-	lower := strings.ToLower(memory)
-	for _, prefix := range []string{"hrn:memory:", "urn:memory:", "hrn:mem:", "urn:mem:"} {
+	lower := urnlib.NormalizeScheme(strings.ToLower(memory))
+	for _, prefix := range []string{cmdutil.MemoryPrefixV1, cmdutil.MemoryPrefixV2} {
 		if strings.HasPrefix(lower, prefix) {
 			body = memory[len(prefix):]
 			break
@@ -81,7 +81,7 @@ func memoryAtoms(memory string, fromParser bool) (string, bool) {
 	if !fromParser {
 		if strings.Contains(body, "::") {
 			// Legacy spellings (compound, nested, handle-owned): the parser decides.
-			parts, err := urnlib.SplitNodeUrn("hrn:node:" + body + "::probe")
+			parts, err := urnlib.SplitNodeUrn("ama:node:" + body + "::probe")
 			if err != nil || parts.MemoryURN != strings.Join(atoms, ":") {
 				return "", false
 			}

@@ -75,7 +75,7 @@ It also prints the Agent's grant-request report, covering only the
 Apps you manage, so an empty report does not mean nothing was written; a server
 that predates it gets the older call and the output says "no report from this
 server". A failed call is never retried or repeated with the older one.`,
-		Example: `  amalit agent subscription add --org hrn:org:acme.com --agent hrn:agent:hadronmemory.com:scribe
+		Example: `  amalit agent subscription add --org hrn:org:acme.com --agent hrn:agent:us.amalit.ai:scribe
   amalit agent subscription add --org hrn:org:acme.com --agent <agent-id> --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {

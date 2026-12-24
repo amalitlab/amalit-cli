@@ -22,7 +22,7 @@ func TestUsageEventsAppKeyAbsentRequestIsUnchanged(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d", code)
 	}
-	want := `{"memoryId":"hrn:mem:acme.com:kb","eventType":"read","limit":5,"offset":10,"since":"2026-10-22T00:00:00Z","until":"2026-10-23T00:00:00Z"}`
+	want := `{"memoryId":"ama:mem:acme.com:kb","eventType":"read","limit":5,"offset":10,"since":"2026-10-22T00:00:00Z","until":"2026-10-23T00:00:00Z"}`
 	if got := string(calls["UsageEventsPage"]); got != want {
 		t.Errorf("request changed with the flag absent:\n got %s\nwant %s", got, want)
 	}
@@ -118,7 +118,7 @@ func TestUsageEventsAppKeySentVerbatimAndComposes(t *testing.T) {
 		t.Fatal(err)
 	}
 	for k, want := range map[string]any{
-		"appKey": "01abcDEF-key", "memoryId": "hrn:mem:acme.com:kb", "eventType": "read",
+		"appKey": "01abcDEF-key", "memoryId": "ama:mem:acme.com:kb", "eventType": "read",
 		"limit": float64(5), "since": "2026-10-22T00:00:00Z", "until": "2026-10-23T00:00:00Z",
 	} {
 		if vars[k] != want {
@@ -310,7 +310,7 @@ func TestUsageEventsAppKeyComposesWithLoc(t *testing.T) {
 	if err := json.Unmarshal(calls["UsageEventsPageByAppKey"], &vars); err != nil {
 		t.Fatal(err)
 	}
-	if vars["loc"] != "a:b:c" || vars["memoryId"] != "hrn:mem:acme.com:kb" || vars["appKey"] != "k1" {
+	if vars["loc"] != "a:b:c" || vars["memoryId"] != "ama:mem:acme.com:kb" || vars["appKey"] != "k1" {
 		t.Errorf("by-key variables = %v", vars)
 	}
 }

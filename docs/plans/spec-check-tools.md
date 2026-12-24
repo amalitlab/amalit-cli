@@ -24,6 +24,11 @@ realities the issue's "extraction is a one-liner" assumption missed:
 2. **Genuine non-tools.** `hadron_token` (the web sign-in cookie) and `hadron_chatbot`
    (the `hadron_chatbot_*` tool-family prefix, written as a glob) are `hadron_*`
    identifiers that legitimately appear in prose but aren't tools.
+   Five more name SQL objects, a cookie and a database row exactly (cli#4419):
+   `hadron_refresh_task_blocked` and `hadron_git_mirror_rearm_slug_write` (SQL triggers),
+   `hadron_record_user_merge` (a `SECURITY DEFINER` SQL function), `hadron_connect_bind`
+   (a cookie) and `hadron_server` (a database row). Matching is exact, so a near-miss
+   such as `hadron_servers` is still flagged.
 
 ## Design (agreed with the owner)
 
@@ -79,7 +84,7 @@ hadron spec check-tools [-m <memory>] [--prefix <loc>] [--json]
 
 ## Verification
 
-Dogfooded end-to-end against the live `hadronmemory.com::specs` corpus: `spec
+Dogfooded end-to-end against the live `us.amalit.ai::specs` corpus: `spec
 check-tools` reported **clean** against the 47-tool manifest (when first written) — the whole pipeline
 (bulk read → extract → manifest + ignore-list) validated on real data. `make
 tools-manifest-check` passes against a fresh server `main`.
@@ -95,8 +100,8 @@ reproducible). It reads two lexical shapes in every non-test `src/mcp` module �
 `offTeamTool(…)(` form — takes the first quoted `hadron_*` name at or after each
 opener, and subtracts that disabled set from the **MCP** registry before the runner
 union. The runner tool `hadron_task_create` therefore stays, through the runner
-registry. Subtraction also closes the one-line-after leak, where a disabled name on
-the line after a kept single-line `server.tool(` was read as registered.
+registry. A registration is only the first argument of `server.tool(` (cli#4266),
+which may be on the next line with code (cli#4291); no other quoted name is read as registered.
 
 The generator refuses (exit 2) when the helper is not found or disables nothing, so a
 rename or reversal on the server fails the nightly drift check instead of silently

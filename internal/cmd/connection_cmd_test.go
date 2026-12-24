@@ -7,7 +7,7 @@ import (
 )
 
 const connGrantJSON = `{"id":"cg_1","connectionId":"conn_123","granteeAppId":"capp100000000000000000000",
-	"granteeAppName":"Inbox Bot","granteeAppUrn":"hrn:app:acme.com::inbox-bot",
+	"granteeAppName":"Inbox Bot","granteeAppUrn":"ama:app:acme.com::inbox-bot",
 	"scopes":["mail.read","mail.send"],"expiresAt":null,"createdAt":"2026-07-01T00:00:00Z"}`
 
 // create forwards connection/app/scopes; --scopes is deduped + comma-split, and
@@ -24,7 +24,7 @@ func TestConnectionGrantCreate(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
-	if !strings.Contains(out.String(), "cg_1") || !strings.Contains(out.String(), "hrn:app:acme.com::inbox-bot") {
+	if !strings.Contains(out.String(), "cg_1") || !strings.Contains(out.String(), "ama:app:acme.com::inbox-bot") {
 		t.Errorf("unexpected output: %s", out.String())
 	}
 	var vars struct {
@@ -34,7 +34,7 @@ func TestConnectionGrantCreate(t *testing.T) {
 		ExpiresAt     *string  `json:"expiresAt"`
 	}
 	_ = json.Unmarshal(captured["CreateConnectionGrant"], &vars)
-	if vars.ConnectionRef != "conn_123" || vars.AppRef != "hrn:app:acme.com:inbox-bot" {
+	if vars.ConnectionRef != "conn_123" || vars.AppRef != "ama:app:acme.com:inbox-bot" {
 		t.Errorf("unexpected create vars: %+v", vars)
 	}
 	if strings.Join(vars.Scopes, ",") != "mail.read,mail.send" {

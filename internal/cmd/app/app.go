@@ -50,8 +50,9 @@ func newCmdUse(f *cmdutil.Factory) *cobra.Command {
 		Use:     "set-active <app-ref>",
 		Aliases: []string{"use"},
 		Short:   "Set the default App context for future invocations",
-		Long: `Set the default App stored in ~/.config/amalit/config.toml, as
-hrn:app:<root>:<slug> (canonical), the <root>:<slug> short form, or an App id.
+		Long: `Set the default App stored in ~/.config/amalit/config.toml (or, with a context
+active, in that context; it then applies only to that context's server), as
+ama:app:<root>:<slug> (canonical), the <root>:<slug> short form, or an App id.
 The value is shape-checked before it is stored and kept in canonical form.
 Pass an empty string ("") to clear it. A single invocation can override the
 default with the global --app flag.`,
@@ -68,7 +69,7 @@ default with the global --app flag.`,
 					return err
 				}
 				return output.Write(f.IOStreams, f.JSON, map[string]string{"app": ""}, func(w io.Writer) error {
-					_, err := fmt.Fprintln(w, "✓ Cleared default App context")
+					_, err := fmt.Fprintln(w, "✓ Cleared default App context"+cmdutil.ContextNote(cfg))
 					return err
 				})
 			}
@@ -80,7 +81,7 @@ default with the global --app flag.`,
 				return err
 			}
 			return output.Write(f.IOStreams, f.JSON, map[string]string{"app": appRef}, func(w io.Writer) error {
-				_, err := fmt.Fprintf(w, "✓ Default App set to %s\n", appRef)
+				_, err := fmt.Fprintf(w, "✓ Default App set to %s%s\n", appRef, cmdutil.ContextNote(cfg))
 				return err
 			})
 		},

@@ -77,7 +77,7 @@ func TestNodeAddIDAndEdges1341(t *testing.T) {
 	captured, out, err := run1341(t, responses, "node", "add", "-m", "acme.com::kb", "--loc", "findings:new", "--name", "New",
 		"--id", "01a1b2c3d4e5f60718293a4b5c6d7e8f",
 		"--edge", "routes-to=start-here",
-		"--edge", `{"target":"hrn:node:acme.com:kb:other","name":"cites","loc":"findings:new:cites:other","description":"why","runnable":true}`)
+		"--edge", `{"target":"ama:node:acme.com:kb:other","name":"cites","loc":"findings:new:cites:other","description":"why","runnable":true}`)
 	if err != nil {
 		t.Fatalf("execute: %v\n%s", err, out)
 	}
@@ -85,7 +85,7 @@ func TestNodeAddIDAndEdges1341(t *testing.T) {
 	if in["id"] != "01a1b2c3d4e5f60718293a4b5c6d7e8f" {
 		t.Errorf("input.id = %v", in["id"])
 	}
-	want := `[{"name":"routes-to","targetRef":"start-here"},{"description":"why","isRunnable":true,"loc":"findings:new:cites:other","name":"cites","targetRef":"hrn:node:acme.com:kb:other"}]`
+	want := `[{"name":"routes-to","targetRef":"start-here"},{"description":"why","isRunnable":true,"loc":"findings:new:cites:other","name":"cites","targetRef":"ama:node:acme.com:kb:other"}]`
 	if got := asJSON(setOnly(in["edges"])); got != want {
 		t.Errorf("input.edges =\n %s\nwant\n %s", got, want)
 	}
@@ -176,21 +176,21 @@ func TestNodeSetProperties1341(t *testing.T) {
 	}
 }
 
-const edgeJSON1341 = `{"id":"e1","urn":"hrn:edge:acme.com:kb:findings:a:routes-to:b","loc":"findings:a:routes-to:b","name":"routes-to","description":null,"isRunnable":false,"priority":0,
+const edgeJSON1341 = `{"id":"e1","urn":"ama:edge:acme.com:kb:findings:a:routes-to:b","loc":"findings:a:routes-to:b","name":"routes-to","description":null,"isRunnable":false,"priority":0,
 	"source":{"id":"n1","loc":"findings:a"},"target":{"id":"n2","loc":"b"}}`
 
 // edge get reaches the uniform single-edge read.
 func TestEdgeGet1341(t *testing.T) {
 	responses := map[string]string{"GetEdge": `{"data":{"edge":` + edgeJSON1341 + `}}`}
-	captured, out, err := run1341(t, responses, "edge", "get", "hrn:edge:acme.com:kb:findings:a:routes-to:b", "--json")
+	captured, out, err := run1341(t, responses, "edge", "get", "ama:edge:acme.com:kb:findings:a:routes-to:b", "--json")
 	if err != nil {
 		t.Fatalf("execute: %v\n%s", err, out)
 	}
-	if v := vars1341(t, captured, "GetEdge"); v["ref"] != "hrn:edge:acme.com:kb:findings:a:routes-to:b" {
+	if v := vars1341(t, captured, "GetEdge"); v["ref"] != "ama:edge:acme.com:kb:findings:a:routes-to:b" {
 		t.Errorf("vars = %v", v)
 	}
 	var dto map[string]any
-	if err := json.Unmarshal([]byte(out), &dto); err != nil || dto["urn"] != "hrn:edge:acme.com:kb:findings:a:routes-to:b" || dto["sourceLoc"] != "findings:a" {
+	if err := json.Unmarshal([]byte(out), &dto); err != nil || dto["urn"] != "ama:edge:acme.com:kb:findings:a:routes-to:b" || dto["sourceLoc"] != "findings:a" {
 		t.Errorf("--json = %s (%v)", out, err)
 	}
 	_, _, err = run1341(t, map[string]string{"GetEdge": `{"data":{"edge":null}}`}, "edge", "get", "e404")
@@ -202,13 +202,13 @@ func TestEdgeGet1341(t *testing.T) {
 // edge list with no node reaches the uniform edges list and every filter.
 func TestEdgeListUniform1341(t *testing.T) {
 	responses := map[string]string{"ListEdges": `{"data":{"edges":{"total":1,"items":[` + edgeJSON1341 + `]}}}`}
-	captured, out, err := run1341(t, responses, "edge", "list", "-m", "hrn:mem:acme.com:kb", "--source", "01a193c927a37e02b84d8c84eb2ecdfe", "--target", "hrn:node:acme.com:kb:start-here",
+	captured, out, err := run1341(t, responses, "edge", "list", "-m", "ama:mem:acme.com:kb", "--source", "01a193c927a37e02b84d8c84eb2ecdfe", "--target", "ama:node:acme.com:kb:start-here",
 		"--runnable=false", "--include-deleted", "--org", "acme.com", "--limit", "5", "--offset", "10", "--json")
 	if err != nil {
 		t.Fatalf("execute: %v\n%s", err, out)
 	}
 	v := vars1341(t, captured, "ListEdges")
-	if asJSON(v["filter"]) != `{"includeDeleted":true,"isRunnable":false,"memoryRef":"hrn:mem:acme.com:kb","sourceRef":"01a193c927a37e02b84d8c84eb2ecdfe","targetRef":"hrn:node:acme.com:kb:start-here"}` ||
+	if asJSON(v["filter"]) != `{"includeDeleted":true,"isRunnable":false,"memoryRef":"ama:mem:acme.com:kb","sourceRef":"01a193c927a37e02b84d8c84eb2ecdfe","targetRef":"ama:node:acme.com:kb:start-here"}` ||
 		v["orgId"] != "acme.com" || v["limit"] != float64(5) || v["offset"] != float64(10) {
 		t.Errorf("vars = %v", v)
 	}
@@ -226,7 +226,7 @@ func TestEdgeListUniform1341(t *testing.T) {
 	refused1341(t, captured, err, "--source with a node", "ListEdges", "GetNode")
 	// --source/--target take an id or a node URN; a bare loc would silently
 	// match nothing, so it is refused before anything is sent.
-	for _, bad := range [][]string{{"--source", "start-here"}, {"--target", "findings:flaky-ci", "-m", "hrn:mem:acme.com:kb"}} {
+	for _, bad := range [][]string{{"--source", "start-here"}, {"--target", "findings:flaky-ci", "-m", "ama:mem:acme.com:kb"}} {
 		captured, _, err = run1341(t, responses, append([]string{"edge", "list"}, bad...)...)
 		refused1341(t, captured, err, strings.Join(bad, " "), "ListEdges")
 	}
@@ -234,16 +234,16 @@ func TestEdgeListUniform1341(t *testing.T) {
 
 // asset list --all reaches the cross-memory asset list and every filter.
 func TestAssetListAll1341(t *testing.T) {
-	responses := map[string]string{"ListAssets": `{"data":{"assets":{"total":1,"items":[{"id":"a1","urn":"hrn:asset:acme.com:kb:assets:a1","filename":"f.png","mimeType":"image/png","sizeBytes":3,
+	responses := map[string]string{"ListAssets": `{"data":{"assets":{"total":1,"items":[{"id":"a1","urn":"ama:asset:acme.com:kb:assets:a1","filename":"f.png","mimeType":"image/png","sizeBytes":3,
 		"description":null,"scanStatus":"CLEAN","scanSignature":null,"uploadedAt":"2026-10-31T00:00:00Z","uploadedBy":null,"deletedAt":null,"memoryId":"mem1",
 		"publicUrl":null,"publicLinkEnabled":false,"canManagePublicLink":false,"publicLinkAvailable":false}]}}}`}
-	captured, out, err := run1341(t, responses, "asset", "list", "--all", "-m", "hrn:mem:acme.com:kb", "-m", "hrn:mem:acme.com:other",
+	captured, out, err := run1341(t, responses, "asset", "list", "--all", "-m", "ama:mem:acme.com:kb", "-m", "ama:mem:acme.com:other",
 		"--org", "acme.com", "--mine", "--mime", "image/png", "--scan-status", "CLEAN", "--include-deleted", "--limit", "5", "--json")
 	if err != nil {
 		t.Fatalf("execute: %v\n%s", err, out)
 	}
 	v := vars1341(t, captured, "ListAssets")
-	if asJSON(v["filter"]) != `{"includeDeleted":true,"memoryRefs":["hrn:mem:acme.com:kb","hrn:mem:acme.com:other"],"mimeType":"image/png","mine":true,"scanStatus":"CLEAN"}` ||
+	if asJSON(v["filter"]) != `{"includeDeleted":true,"memoryRefs":["ama:mem:acme.com:kb","ama:mem:acme.com:other"],"mimeType":"image/png","mine":true,"scanStatus":"CLEAN"}` ||
 		v["orgId"] != "acme.com" || v["limit"] != float64(5) {
 		t.Errorf("vars = %v", v)
 	}
@@ -254,7 +254,7 @@ func TestAssetListAll1341(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &dto); err != nil || dto.Total != 1 || len(dto.Assets) != 1 || dto.Assets[0]["memoryId"] != "mem1" {
 		t.Errorf("--json = %s (%v)", out, err)
 	}
-	captured, _, err = run1341(t, responses, "asset", "list", "--org", "acme.com", "-m", "hrn:mem:acme.com:kb")
+	captured, _, err = run1341(t, responses, "asset", "list", "--org", "acme.com", "-m", "ama:mem:acme.com:kb")
 	refused1341(t, captured, err, "--org without --all", "ListAssets", "MemoryAssets")
 	captured, _, err = run1341(t, responses, "asset", "list", "--all", "--scan-status", "MAYBE")
 	refused1341(t, captured, err, "bad --scan-status", "ListAssets")
@@ -263,15 +263,15 @@ func TestAssetListAll1341(t *testing.T) {
 // comment delete --thread reaches deleteCommentThread, with its required reason.
 func TestCommentDeleteThread1341(t *testing.T) {
 	responses := map[string]string{"DeleteCommentThread": `{"data":{"deleteCommentThread":true}}`}
-	captured, out, err := run1341(t, responses, "comment", "delete", "hrn:node:acme.com:kb:comments:c1", "--thread", "--reason", "spam", "--yes", "--json")
+	captured, out, err := run1341(t, responses, "comment", "delete", "ama:node:acme.com:kb:comments:c1", "--thread", "--reason", "spam", "--yes", "--json")
 	if err != nil {
 		t.Fatalf("execute: %v\n%s", err, out)
 	}
-	if v := vars1341(t, captured, "DeleteCommentThread"); v["ref"] != "hrn:node:acme.com:kb:comments:c1" || v["reason"] != "spam" {
+	if v := vars1341(t, captured, "DeleteCommentThread"); v["ref"] != "ama:node:acme.com:kb:comments:c1" || v["reason"] != "spam" {
 		t.Errorf("vars = %v", v)
 	}
 	var dto map[string]any
-	if err := json.Unmarshal([]byte(out), &dto); err != nil || dto["deleted"] != true || dto["thread"] != "hrn:node:acme.com:kb:comments:c1" {
+	if err := json.Unmarshal([]byte(out), &dto); err != nil || dto["deleted"] != true || dto["thread"] != "ama:node:acme.com:kb:comments:c1" {
 		t.Errorf("--json = %s (%v)", out, err)
 	}
 	for _, bad := range [][]string{
@@ -280,7 +280,7 @@ func TestCommentDeleteThread1341(t *testing.T) {
 		{"--thread", "--reason", "spam"},
 		{"--reason", "spam", "--expected-revision", "3", "--yes"},
 	} {
-		captured, _, err := run1341(t, responses, append([]string{"comment", "delete", "hrn:node:acme.com:kb:comments:c1"}, bad...)...)
+		captured, _, err := run1341(t, responses, append([]string{"comment", "delete", "ama:node:acme.com:kb:comments:c1"}, bad...)...)
 		refused1341(t, captured, err, strings.Join(bad, " "), "DeleteCommentThread", "DeleteComment")
 	}
 }
@@ -289,7 +289,7 @@ func TestCommentDeleteThread1341(t *testing.T) {
 // prints the passages a chunk search returns.
 func TestSearchRankingArguments1341(t *testing.T) {
 	env := `{"data":{"findNodes":{"total":0,"degraded":null,"reason":null,"hits":[],
-		"passages":[{"parentNodeId":"n1","parentNodeUrn":"hrn:node:acme.com:kb:a","chunkIndex":2,"charStart":10,"charEnd":40}]}}}`
+		"passages":[{"parentNodeId":"n1","parentNodeUrn":"ama:node:acme.com:kb:a","chunkIndex":2,"charStart":10,"charEnd":40}]}}}`
 	captured, out, err := run1341(t, map[string]string{"SearchNodes": env}, "search", "flaky", "--mode", "vector", "--expand", "2",
 		"--field", "name", "--field", "content", "--granularity", "chunk", "--min-score", "0.4", "--json")
 	if err != nil {
@@ -302,7 +302,7 @@ func TestSearchRankingArguments1341(t *testing.T) {
 	var dto struct {
 		Passages []map[string]any `json:"passages"`
 	}
-	if err := json.Unmarshal([]byte(out), &dto); err != nil || len(dto.Passages) != 1 || dto.Passages[0]["parentNodeUrn"] != "hrn:node:acme.com:kb:a" {
+	if err := json.Unmarshal([]byte(out), &dto); err != nil || len(dto.Passages) != 1 || dto.Passages[0]["parentNodeUrn"] != "ama:node:acme.com:kb:a" {
 		t.Errorf("--json = %s (%v)", out, err)
 	}
 	captured, _, _ = run1341(t, map[string]string{"SearchNodes": searchEnvelope}, "search", "flaky")
@@ -370,12 +370,12 @@ func TestAssetUploadAgentRequest1341(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{
 		"GetMemory":           assetMemoryResp,
 		"BeginAssetUpload":    `{"data":{"beginAssetUploadV2":{"uploadId":"up1","putUrl":"` + fx.storeURL + `","putHeaders":[],"storageKey":"k","maxSizeBytes":10485760,"allowedMimeType":"image/png","expiresAt":"2026-08-06T01:00:00Z"}}}`,
-		"CompleteAssetUpload": `{"data":{"completeAssetUpload":{"id":"a1","urn":"hrn:asset:acme.com:kb:assets:a1","filename":"logo.png","mimeType":"image/png","sizeBytes":7,"scanStatus":"PENDING","uploadedAt":"2026-08-06T00:00:00Z","memoryId":"mem1","publicUrl":null}}}`,
+		"CompleteAssetUpload": `{"data":{"completeAssetUpload":{"id":"a1","urn":"ama:asset:acme.com:kb:assets:a1","filename":"logo.png","mimeType":"image/png","sizeBytes":7,"scanStatus":"PENDING","uploadedAt":"2026-08-06T00:00:00Z","memoryId":"mem1","publicUrl":null}}}`,
 	})
 	p := writeTempFile(t, "logo.png", "PNGDATA")
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"asset", "upload", p, "-m", "hrn:mem:acme.com:kb", "--agent-request", "req-7", "--server", gql.URL})
+	root.SetArgs([]string{"asset", "upload", p, "-m", "ama:mem:acme.com:kb", "--agent-request", "req-7", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -385,7 +385,7 @@ func TestAssetUploadAgentRequest1341(t *testing.T) {
 	gql2, captured2 := captureGraphQL(t, map[string]string{"GetMemory": assetMemoryResp})
 	f2, _ := testFactory(t)
 	root2 := NewRootCmd(f2)
-	root2.SetArgs([]string{"asset", "upload", p, "-m", "hrn:mem:acme.com:kb", "--agent-request", "", "--server", gql2.URL})
+	root2.SetArgs([]string{"asset", "upload", p, "-m", "ama:mem:acme.com:kb", "--agent-request", "", "--server", gql2.URL})
 	refused1341(t, captured2, root2.Execute(), "empty --agent-request", "BeginAssetUpload")
 }
 
@@ -433,9 +433,9 @@ func TestSearchPassagesKey1341(t *testing.T) {
 		t.Errorf("a node search must not emit passages, got %s (%v)", out, err)
 	}
 	one := `{"data":{"findNodes":{"total":0,"degraded":null,"reason":null,"hits":[],
-		"passages":[{"parentNodeId":"n1","parentNodeUrn":"hrn:node:acme.com:kb:a","chunkIndex":2,"charStart":10,"charEnd":40}]}}}`
+		"passages":[{"parentNodeId":"n1","parentNodeUrn":"ama:node:acme.com:kb:a","chunkIndex":2,"charStart":10,"charEnd":40}]}}}`
 	_, out, err = run1341(t, map[string]string{"SearchNodes": one}, "search", "flaky", "--granularity", "chunk", "-l")
-	if err != nil || !strings.Contains(out, "hrn:node:acme.com:kb:a") {
+	if err != nil || !strings.Contains(out, "ama:node:acme.com:kb:a") {
 		t.Errorf("-l must still print the passages, got %s (%v)", out, err)
 	}
 }
@@ -445,7 +445,7 @@ func TestSearchPassagesKey1341(t *testing.T) {
 // drain the collection.
 func TestAssetListExplicitOffsetZeroIsOnePage1483(t *testing.T) {
 	row := assetJSON("a1", "one.png", "image/png", 10, "CLEAN", "null")
-	allPage := `{"data":{"assets":{"total":3,"items":[{"id":"a1","urn":"hrn:asset:acme.com:kb:assets:a1","filename":"f.png","mimeType":"image/png","sizeBytes":3,
+	allPage := `{"data":{"assets":{"total":3,"items":[{"id":"a1","urn":"ama:asset:acme.com:kb:assets:a1","filename":"f.png","mimeType":"image/png","sizeBytes":3,
 		"description":null,"scanStatus":"CLEAN","scanSignature":null,"uploadedAt":"2026-10-31T00:00:00Z","uploadedBy":null,"deletedAt":null,"memoryId":"mem1",
 		"publicUrl":null,"publicLinkEnabled":false,"canManagePublicLink":false,"publicLinkAvailable":false}]}}}`
 	for _, tc := range []struct {

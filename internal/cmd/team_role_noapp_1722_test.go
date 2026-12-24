@@ -101,8 +101,8 @@ func TestTeamRoleNoApp1722(t *testing.T) {
 // explicit/config scopes outside git. JSON listing avoids decorating reads;
 // assert the actual operation's appRef, not only a rendered label.
 func TestTeamRoleScopeSources1722(t *testing.T) {
-	const flagApp = "hrn:app:acme.com:flag-team"
-	const configApp = "hrn:app:acme.com:config-team"
+	const flagApp = "ama:app:acme.com:flag-team"
+	const configApp = "ama:app:acme.com:config-team"
 	const boundApp = "capp100000000000000000000"
 	for _, tc := range []struct {
 		name, flag, config, binding, want string

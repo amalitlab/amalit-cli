@@ -327,12 +327,12 @@ func (p *Poller) relaunchPass(ctx context.Context) {
 // proved (cli#2161); a non-empty value is named in the new agent's first
 // prompt, because `session recover` does not read checkpoints.
 func (p *Poller) relaunchRunner(d *RelaunchDependencies, initial RelaunchSnapshot, row RelaunchWorker, journal hostrelaunch.Journal, generation uint64, checkpoint *string) (hostrelaunch.Runner, hostrelaunch.Target, string, bool) {
-	target, ref, w, token, ok := p.relaunchTarget(initial, row)
-	if !ok {
-		if p.sayUnproven(row.WorkerID, row.SessionID, hostrelaunch.UnprovenWorktree) && p.emit != nil {
-			p.emit(Event{Time: p.now().UTC(), Kind: "relaunch-unproven", Type: "worker.relaunch", Outcome: "skipped", Detail: hostrelaunch.UnprovenWorktree, WorkerID: row.WorkerID, SessionID: row.SessionID})
+	target, ref, w, token, code := p.relaunchSkip(initial, row)
+	if code != "" {
+		if p.sayUnproven(row.WorkerID, row.SessionID, code) && p.emit != nil {
+			p.emit(Event{Time: p.now().UTC(), Kind: skipKind(code), Type: "worker.relaunch", Outcome: "skipped", Detail: code, WorkerID: row.WorkerID, SessionID: row.SessionID})
 		}
-		return hostrelaunch.Runner{}, hostrelaunch.Target{}, hostrelaunch.UnprovenWorktree, false
+		return hostrelaunch.Runner{}, hostrelaunch.Target{}, code, false
 	}
 	if target.SessionID == "" {
 		p.workerProven(row.WorkerID)
@@ -457,23 +457,99 @@ func (p *Poller) relaunchRunner(d *RelaunchDependencies, initial RelaunchSnapsho
 	return runner, target, "", true
 }
 
+// relaunchTarget is the one place a desired row becomes a target this host may act on. ok is false for a row there is
+// nothing to do for; relaunchSkip says why.
 func (p *Poller) relaunchTarget(s RelaunchSnapshot, row RelaunchWorker) (hostrelaunch.Target, string, WorkerConfig, string, bool) {
+	t, ref, w, token, skip := p.relaunchSkip(s, row)
+	return t, ref, w, token, skip == ""
+}
+
+// relaunchSkip is relaunchTarget with the reason: "" when the row is actionable, else the closed code a pass names.
+// A definite mismatch between the row and this host's config has its own local code (cli#4425); anything else that
+// is not yet proven (an identity not read, not exactly one tree, a tree that does not resolve) stays
+// RELAUNCH_UNPROVEN_WORKTREE.
+func (p *Poller) relaunchSkip(s RelaunchSnapshot, row RelaunchWorker) (hostrelaunch.Target, string, WorkerConfig, string, string) {
 	p.mu.Lock()
 	ref := p.workerRefs[row.WorkerID]
+	known := p.refsRead || len(p.workerRefs) > 0
 	p.mu.Unlock()
-	w, ok := p.config().Worker(ref)
-	if !ok || s.AppID == "" || s.HostID == "" || s.Server == "" || !SameFamily(w.Family, row.Family) || len(row.Worktrees) != 1 {
-		return hostrelaunch.Target{}, "", WorkerConfig{}, "", false
+	c := p.config() // once: the worker, the mismatch and the tree are judged against the same config
+	none := func(code string) (hostrelaunch.Target, string, WorkerConfig, string, string) {
+		return hostrelaunch.Target{}, "", WorkerConfig{}, "", code
+	}
+	if ref == "" && !known {
+		// No registration answer has been read yet (startup, an outage): the worker's identity is unproven, which
+		// is not the same as the config lacking it. NOT_CONFIGURED needs the registration to have said so.
+		return none(hostrelaunch.UnprovenWorktree)
+	}
+	w, _ := c.Worker(ref)
+	if code := staticMismatch(c, p.state, ref, row); code != "" {
+		return none(code)
+	}
+	if s.AppID == "" || s.HostID == "" || s.Server == "" || len(row.Worktrees) != 1 {
+		return none(hostrelaunch.UnprovenWorktree)
 	}
 	token := row.Worktrees[0]
-	if !ValidNameToken(token) || !contains(p.state.worktreesFor(ref, w.Worktrees), token) {
-		return hostrelaunch.Target{}, "", WorkerConfig{}, "", false
+	if !ValidNameToken(token) {
+		return none(hostrelaunch.UnprovenWorktree)
 	}
-	dir, ok := containedWorktree(p.config(), token)
+	dir, ok := containedWorktree(c, token)
 	if !ok {
-		return hostrelaunch.Target{}, "", WorkerConfig{}, "", false
+		return none(hostrelaunch.UnprovenWorktree)
 	}
-	return hostrelaunch.Target{AppID: s.AppID, HostID: s.HostID, WorkerID: row.WorkerID, SessionID: row.SessionID, Server: strings.TrimRight(s.Server, "/"), Worktree: dir}, ref, w, token, true
+	return hostrelaunch.Target{AppID: s.AppID, HostID: s.HostID, WorkerID: row.WorkerID, SessionID: row.SessionID, Server: strings.TrimRight(s.Server, "/"), Worktree: dir}, ref, w, token, ""
+}
+
+// staticMismatch is the code of the first definite disagreement between a desired row and this host's config, "" when
+// there is none. ref "" means the registration answered and the worker matched no config entry (the caller
+// treats an unread registration as unproven before it asks). It reads only the config and the state, never the host or Orca, so `host status` can run it before
+// any outage (cli#4425). ref is the configured reference the worker resolved to at registration, "" when it did not.
+func staticMismatch(c *Config, st *State, ref string, row RelaunchWorker) string {
+	w, ok := c.Worker(ref)
+	if !ok {
+		return hostrelaunch.NotConfigured
+	}
+	if !SameFamily(w.Family, row.Family) {
+		return hostrelaunch.FamilyMismatch
+	}
+	if len(row.Worktrees) == 1 && ValidNameToken(row.Worktrees[0]) && !contains(st.worktreesFor(ref, w.Worktrees), row.Worktrees[0]) {
+		return hostrelaunch.WorktreeMismatch
+	}
+	return ""
+}
+
+// RelaunchMismatch is a desired row this host will not act on for want of a matching config entry.
+type RelaunchMismatch struct {
+	WorkerID, Ref, Code, Desired string
+}
+
+// RelaunchMismatches lists the rows of a desired-state snapshot that disagree with this host's config (cli#4425), in
+// the snapshot's order. refs maps a worker id to its configured reference (RefsFromRegistration).
+func RelaunchMismatches(c *Config, st *State, refs map[string]string, snap RelaunchSnapshot) []RelaunchMismatch {
+	out := []RelaunchMismatch{}
+	for _, row := range snap.Workers {
+		ref := refs[row.WorkerID]
+		if code := staticMismatch(c, st, ref, row); code != "" {
+			out = append(out, RelaunchMismatch{WorkerID: row.WorkerID, Ref: ref, Code: code, Desired: row.Desired})
+		}
+	}
+	return out
+}
+
+// RefsFromRegistration maps worker ids to the configured references the server's registration resolved them to,
+// the same way a poller does after registering.
+func RefsFromRegistration(c *Config, answered []RegisteredHostWorker) map[string]string {
+	sent := []RegisteredWorker{}
+	for _, ref := range c.WorkerRefs() {
+		sent = append(sent, RegisteredWorker{Worker: ref})
+	}
+	refs := map[string]string{}
+	for _, w := range answered {
+		if ref := refFor(w, sent); ref != "" {
+			refs[w.WorkerID] = ref
+		}
+	}
+	return refs
 }
 
 // containedWorktree is token's directory with symlinks resolved, when it is a tree this host may act in. Under

@@ -145,20 +145,15 @@ func (g managerGrantDTO) cells() []string {
 // already ended comes back with its first end and is printed as it is.
 func writeManagerGrant(f *cmdutil.Factory, dto managerGrantDTO) error {
 	return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-		for i, v := range dto.cells() {
-			if _, e := fmt.Fprintf(w, "%s: %s\n", managerGrantNames[i], output.SafeCell(v)); e != nil {
-				return e
-			}
-		}
-		return nil
+		return writeGrantFields(w, managerGrantNames, dto.cells(), managerGrantValuesAt, dto.Action)
 	})
 }
 
 func newCmdTeamGrantCreate(f *cmdutil.Factory) *cobra.Command {
-	var app, action, values, reason, holder, holderID, startsAt, expiresAt string
+	var app, action, values, actFile, reason, holder, holderID, startsAt, expiresAt string
 	var maxUses int
 	cmd := &cobra.Command{
-		Use:   "create --app <app> --action <name> --values <json|@file> --reason <text> --holder worker|agent|app [--holder-id <id>]",
+		Use:   "create --app <app> --action <name> (--values <json|@file> | --act-file <path|->) --reason <text> --holder worker|agent|app [--holder-id <id>]",
 		Short: "Create a pending grant in an App you manage",
 		Long: `Create a grant in an App, as the person who manages it, for a worker of that
 App (--holder worker), an agent installed in it (--holder agent) or the App
@@ -195,6 +190,10 @@ its defaults. A flag given empty is refused (exit 2) before anything is sent.
 Prints the pending grant (see below). Next step: 'amalit team grant
 request-signature <grant-id>', then give the URL to the person who signs.
 
+` + actFileHelp + `
+
+` + describedNotEnforcedHelp + `
+
 ` + managerGrantFieldsHelp + `
 
 ` + managerGrantAccessHelp + `
@@ -203,7 +202,9 @@ Needs a server with grant signing switched on. Without it the command says it
 does not offer grant requests and grant signing, and exits 2.`,
 		Example: `  amalit team grant create --app acme.com:eng --action node.read --values '{"node":["<node-id>"]}' --reason 'read the plan' --holder worker --holder-id <worker-id>
   amalit team grant create --app acme.com:eng --action memory.read --values '{"memory":["<memory-id>"]}' --reason 'read the handbook' --holder app
-  amalit team grant create --app acme.com:eng --action memory.read --values '{"memory":"<org-id>"}' --reason 'read every organization memory' --holder app`,
+  amalit team grant create --app acme.com:eng --action memory.read --values '{"memory":"<org-id>"}' --reason 'read every organization memory' --holder app
+  amalit team grant create --app acme.com:eng --action act.described --act-file words.txt --expires-at 2026-12-31T00:00:00Z --reason 'rotate the key' --holder worker --holder-id <worker-id>
+  echo 'Restart the staging worker once' | amalit team grant create --app acme.com:eng --action act.described --act-file - --max-uses 1 --reason 'one restart' --holder worker --holder-id <worker-id>`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			fl := cmd.Flags()
@@ -222,10 +223,7 @@ does not offer grant requests and grant signing, and exits 2.`,
 			if strings.TrimSpace(reason) == "" {
 				return exitcode.Newf(exitcode.Usage, "--reason is required")
 			}
-			if !fl.Changed("values") {
-				return exitcode.Newf(exitcode.Usage, "--values is required")
-			}
-			raw, err := cmdutil.ParseJSONValue(values, cmdutil.JSONValueSpelling{Name: "--values", FileExample: "--values @values.json", Clear: "a different --action"})
+			raw, err := grantValuesArg(fl, f.IOStreams.In, f.IOStreams.IsInputTerminal(), action, values, actFile)
 			if err != nil {
 				return err
 			}
@@ -285,9 +283,10 @@ does not offer grant requests and grant signing, and exits 2.`,
 		},
 	}
 	fl := cmd.Flags()
-	fl.StringVar(&app, "app", "", "the App to create the grant in, as hrn:app:<root>:<slug>, <root>:<slug> or an App id (required)")
+	fl.StringVar(&app, "app", "", "the App to create the grant in, as ama:app:<root>:<slug>, <root>:<slug> or an App id (required)")
 	fl.StringVar(&action, "action", "", "the action to grant (required)")
-	fl.StringVar(&values, "values", "", "the action's parameters as a JSON object, or @file (required)")
+	fl.StringVar(&values, "values", "", "the action's parameters as a JSON object, or @file (this or --act-file)")
+	fl.StringVar(&actFile, "act-file", "", "the raw words of an act.described grant, from a file or - for standard input (instead of --values)")
 	fl.StringVar(&reason, "reason", "", "why the grant is made, shown to the signer (required)")
 	fl.StringVar(&holder, "holder", "worker", "who holds the grant: worker, agent (installed in the App) or app (the App itself, for memory.read and memory.write)")
 	fl.StringVar(&holderID, "holder-id", "", "the holder's id or URN (required for worker and agent; with --holder app, omit it)")
@@ -305,9 +304,9 @@ func newCmdTeamGrantAppList(f *cmdutil.Factory) *cobra.Command {
 		Long: `List one page of an App's grants, in every state, as the person who manages it:
 pending, active, spent, expired, revoked, withdrawn and holder gone. ('amalit team
 grant list' is different: it reads the bound worker's own grants.) <app> is an
-App ref (hrn:app:<root>:<slug>, <root>:<slug> or an id).
+App ref (ama:app:<root>:<slug>, <root>:<slug> or an id).
 
-` + managerGrantFieldsHelp + `
+` + managerGrantFieldsHelp + "\n\n" + describedAppTableHelp + `
 
 Text mode prints a table with one column per field, in the server's order (newest
 first), and a "total/offset/limit" line. --limit 0 prints only the total count;
@@ -383,8 +382,10 @@ an App that does not exist. Text mode says so; --json stays the bare page.
 				if e := table.Flush(); e != nil {
 					return e
 				}
-				_, e := fmt.Fprintf(w, "total: %d; offset: %d; limit: %d\n", dto.Total, offset, limit)
-				return e
+				if _, e := fmt.Fprintf(w, "total: %d; offset: %d; limit: %d\n", dto.Total, offset, limit); e != nil {
+					return e
+				}
+				return writeDescribedNoteIfAny(w, dto.Items, func(g managerGrantDTO) string { return g.Action })
 			})
 		},
 	}
@@ -431,6 +432,8 @@ whether the holder may revoke; a worker needs the claim from one who may. The fu
 rules are in 'amalit agentic-usage'.
 
 ` + managerGrantFieldsHelp + `
+
+` + describedViewHelp + `
 
 ` + managerGrantAccessHelp,
 		Example: "  amalit team grant revoke <grant-id>\n  amalit team grant revoke <grant-id> --instruction task:<task-URN>",
@@ -498,6 +501,8 @@ command prints the returned grant and does not say it withdrew anything. An ende
 grant keeps its first end.
 
 ` + managerGrantFieldsHelp + `
+
+` + describedViewHelp + `
 
 ` + managerGrantAccessHelp,
 		Example: "  amalit team grant withdraw <grant-id>",

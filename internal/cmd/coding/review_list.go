@@ -59,9 +59,9 @@ This is a read-only view: a broken check is a row, not an exit code — a
 listing full of them still exits 0. (A usage, auth or not-found error
 exits non-zero as everywhere else.) ` + "`coding review lint`" + ` is the
 command whose exit code reflects findings.`,
-		Example: `  amalit coding review list -m hrn:mem:hadronmemory.com:hadron-cli
+		Example: `  amalit coding review list -m hrn:mem:us.amalit.ai:hadron-cli
   amalit coding review list -m hrn:mem:micromentor.org:mmdata --broken
-  amalit coding review list -m hrn:mem:hadronmemory.com:hadron-portal --json`,
+  amalit coding review list -m hrn:mem:us.amalit.ai:hadron-portal --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			mem, err := codingScope(cmd, f, memory)
@@ -101,7 +101,7 @@ command whose exit code reflects findings.`,
 	// -m is OPTIONAL since #551, and the comment #533 left here is why this one
 	// replaces it rather than sitting beside it: it said "there is no fallback",
 	// which was true when written and is the exact sentence the fallback
-	// falsifies. There are now four sources (flag, .hadron/config.json, the
+	// falsifies. There are now four sources (flag, .amalit/config.json, the
 	// configured memory, the repository name), and codingScope reports which one
 	// answered.
 	return cmd

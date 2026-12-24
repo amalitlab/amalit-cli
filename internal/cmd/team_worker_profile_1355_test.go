@@ -13,7 +13,7 @@ import (
 // id or URN) without claiming anything about the masked working state.
 
 const (
-	profileNames   = `{"data":{"worker":{"appName":"Eng Team","ownerName":"acme.com","appUrn":"hrn:app:acme.com:eng-team"}}}`
+	profileNames   = `{"data":{"worker":{"appName":"Eng Team","ownerName":"acme.com","appUrn":"ama:app:acme.com:eng-team"}}}`
 	profileNamesNA = `{"data":{"worker":{"appName":null,"ownerName":null,"appUrn":null}}}`
 	// What a server that predates #1149 answers to the names selection.
 	oldServerNames = `{"errors":[{"message":"Cannot query field \"appName\" on type \"Worker\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
@@ -23,7 +23,7 @@ const (
 // profileWorkerJSON is a worker as a non-participant reads it: identity scalars
 // only; every working-state field null (repos [] and reportsToRetired false are
 // the masked spellings of the two non-null fields).
-const profileWorkerJSON = `{"id":"` + profileHexID + `","urn":"hrn:worker:acme.com:eng-team:iris","slug":"iris",
+const profileWorkerJSON = `{"id":"` + profileHexID + `","urn":"ama:worker:acme.com:eng-team:iris","slug":"iris",
 	"appId":"capp100000000000000000000","agentId":"agt1","name":"Iris","role":"backend-engineer",
 	"prompt":null,"signature":null,"trailer":null,"memoryId":null,"family":null,"hasLiveSession":null,
 	"reportsTo":null,"reportsToRetired":false,"repos":[],"checkStatus":null,"bootPromptRef":null,
@@ -86,7 +86,8 @@ func runWorkerGet(t *testing.T, worker, names string, args ...string) (string, *
 }
 
 func TestWorkerGetProfileByURNIsDirectAndHonest(t *testing.T) {
-	for _, ref := range []string{"hrn:worker:acme.com:eng-team:iris", profileHexID} {
+	// cli#4311: a worker URN in any of the three schemes is direct (no roster scan).
+	for _, ref := range []string{"ama:worker:acme.com:eng-team:iris", "hrn:worker:acme.com:eng-team:iris", "urn:worker:acme.com:eng-team:iris", profileHexID} {
 		t.Run(ref, func(t *testing.T) {
 			// --app is given on purpose: an ambient scope must not trigger a
 			// roster scan or an App lookup for a self-contained reference.
@@ -94,7 +95,7 @@ func TestWorkerGetProfileByURNIsDirectAndHonest(t *testing.T) {
 			if err != nil {
 				t.Fatalf("execute: %v\n%s", err, out)
 			}
-			// cli#1677: the five reads after the worker row are independent and go
+			// cli#1677: the reads after the worker row (cli#4407 added the own open-task limit) are independent and go
 			// out together, so their ARRIVAL order is not a contract. What is: the
 			// row first, then each read exactly once, and nothing else (no roster,
 			// no App lookup). A re-added or duplicated request changes this count.
@@ -103,11 +104,11 @@ func TestWorkerGetProfileByURNIsDirectAndHonest(t *testing.T) {
 				t.Errorf("first operation = %s, want GetWorker", ops[0])
 			}
 			sort.Strings(ops[1:])
-			wantRest := "GetWorkerAvailability,GetWorkerBootPromptServe,GetWorkerModelGroups,GetWorkerProfile,GetWorkerRendered,GetWorkerTerminal"
-			if got := strings.Join(ops[1:], ","); got != wantRest || len(ops) != 7 {
+			wantRest := "GetWorkerAvailability,GetWorkerBootPromptServe,GetWorkerModelGroups,GetWorkerOpenTaskLimit,GetWorkerProfile,GetWorkerRendered,GetWorkerTerminal"
+			if got := strings.Join(ops[1:], ","); got != wantRest || len(ops) != 8 {
 				t.Errorf("operations = %s, want GetWorker then exactly %s (no roster, no App lookup)", log.String(), wantRest)
 			}
-			for _, want := range []string{"Iris", "backend-engineer", "app: hrn:app:acme.com:eng-team — Eng Team", "owner: acme.com", "working state: not visible to you"} {
+			for _, want := range []string{"Iris", "backend-engineer", "app: ama:app:acme.com:eng-team — Eng Team", "owner: acme.com", "working state: not visible to you"} {
 				if !strings.Contains(out, want) {
 					t.Errorf("profile output missing %q:\n%s", want, out)
 				}
@@ -123,7 +124,7 @@ func TestWorkerGetProfileByURNIsDirectAndHonest(t *testing.T) {
 }
 
 func TestWorkerGetProfileJSONKeepsMasksNull(t *testing.T) {
-	out, _, err := runWorkerGet(t, profileWorkerJSON, profileNames, "hrn:worker:acme.com:eng-team:iris", "--json")
+	out, _, err := runWorkerGet(t, profileWorkerJSON, profileNames, "ama:worker:acme.com:eng-team:iris", "--json")
 	if err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -151,7 +152,7 @@ func TestWorkerGetParticipantAddsNamesAndKeepsTheRest(t *testing.T) {
 	if log.count("TeamAppIdentity") != 0 {
 		t.Errorf("participant read must not look the App up again: %s", log)
 	}
-	for _, want := range []string{"app: hrn:app:acme.com:eng-team — Eng Team", "owner: acme.com", "driven:", "held by: nobody", "boot prompt:", "You are Iris."} {
+	for _, want := range []string{"app: ama:app:acme.com:eng-team — Eng Team", "owner: acme.com", "driven:", "held by: nobody", "boot prompt:", "You are Iris."} {
 		if !strings.Contains(out, want) {
 			t.Errorf("participant output missing %q:\n%s", want, out)
 		}
@@ -172,7 +173,7 @@ func TestWorkerGetParticipantAddsNamesAndKeepsTheRest(t *testing.T) {
 
 func TestWorkerGetRetiredProfile(t *testing.T) {
 	retired := strings.Replace(profileWorkerJSON, `"retiredAt":null`, `"retiredAt":"2026-09-01T00:00:00Z"`, 1)
-	out, _, err := runWorkerGet(t, retired, profileNames, "hrn:worker:acme.com:eng-team:iris")
+	out, _, err := runWorkerGet(t, retired, profileNames, "ama:worker:acme.com:eng-team:iris")
 	if err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -182,7 +183,7 @@ func TestWorkerGetRetiredProfile(t *testing.T) {
 }
 
 func TestWorkerGetMissingNamesAreUnavailableNotAbsent(t *testing.T) {
-	out, _, err := runWorkerGet(t, profileWorkerJSON, profileNamesNA, "hrn:worker:acme.com:eng-team:iris")
+	out, _, err := runWorkerGet(t, profileWorkerJSON, profileNamesNA, "ama:worker:acme.com:eng-team:iris")
 	if err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -192,7 +193,7 @@ func TestWorkerGetMissingNamesAreUnavailableNotAbsent(t *testing.T) {
 	if !strings.Contains(out, "app: capp100000000000000000000") {
 		t.Errorf("without a name the App line falls back to the id:\n%s", out)
 	}
-	js, _, _ := runWorkerGet(t, profileWorkerJSON, profileNamesNA, "hrn:worker:acme.com:eng-team:iris", "--json")
+	js, _, _ := runWorkerGet(t, profileWorkerJSON, profileNamesNA, "ama:worker:acme.com:eng-team:iris", "--json")
 	var dto map[string]any
 	_ = json.Unmarshal([]byte(js), &dto)
 	if v, ok := dto["appName"]; !ok || v != nil {
@@ -211,7 +212,7 @@ func TestWorkerGetOldServerKeepsTodaysOutput(t *testing.T) {
 	if log.count("TeamAppIdentity") != 1 {
 		t.Errorf("old-server path keeps today's App lookup: %s", log)
 	}
-	if !strings.Contains(out, "app: hrn:app:acme.com:eng-team — Eng Team") || strings.Contains(out, "owner:") {
+	if !strings.Contains(out, "app: ama:app:acme.com:eng-team — Eng Team") || strings.Contains(out, "owner:") {
 		t.Errorf("old-server output must be today's:\n%s", out)
 	}
 	js, _, _ := runWorkerGet(t, irisWorkerJSON, oldServerNames, "wkr1", "--json")
@@ -231,7 +232,7 @@ func TestWorkerGetNamesErrorsPropagate(t *testing.T) {
 		{"server error", `{"errors":[{"message":"boom","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			out, _, err := runWorkerGet(t, profileWorkerJSON, tc.resp, "hrn:worker:acme.com:eng-team:iris")
+			out, _, err := runWorkerGet(t, profileWorkerJSON, tc.resp, "ama:worker:acme.com:eng-team:iris")
 			if err == nil {
 				t.Fatalf("a names-read failure must surface, got success:\n%s", out)
 			}

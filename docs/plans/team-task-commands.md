@@ -43,7 +43,7 @@ from a bound worktree (Chip reproduced it: exit 8 bound, exit 0 unbound). It
 now always goes as the person, like `setAgentTaskStallSchedule` (#866). The
 worker's OWN record (`setWorkerAvailability`) stays authored: a worker may
 mark itself unavailable. See
-`hrn:node:hadronmemory.com:hadron-cli:findings:manager-only-writes-must-not-ride-the-worker-session`.
+`hrn:node:us.amalit.ai:hadron-cli:findings:manager-only-writes-must-not-ride-the-worker-session`.
 
 Reads (`get`, `list`, `tree`, `events`, `roster`, `availability get`) are
 plain: no header, no read-state effects.

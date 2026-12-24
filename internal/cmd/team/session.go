@@ -253,15 +253,19 @@ const sessionScanRestarts = 3
 // fail-closed (cor:api:120:04) — when the restarts run out the read fails and
 // never reports a partial list as complete, or as "unbound".
 func scanSessions(ctx context.Context, client graphql.Client, repo, workerRef *string, visit func(gen.TeamSessionFields) bool) error {
-	return scanSessionsFiltered(ctx, client, repo, workerRef, nil, nil, visit)
+	return scanSessionsFiltered(ctx, client, repo, workerRef, nil, nil, nil, visit)
 }
-func scanSessionsFiltered(ctx context.Context, client graphql.Client, repo, workerRef, customer, typ *string, visit func(gen.TeamSessionFields) bool) error {
+
+// sort (cli#4126, --sort) is the caller's order and the server's to apply: the
+// restart recovery below then leaves the rows as read and never re-sorts them
+// newest first, which would override the order that was asked for.
+func scanSessionsFiltered(ctx context.Context, client graphql.Client, repo, workerRef, customer, typ *string, sort []*gen.SessionSortInput, visit func(gen.TeamSessionFields) bool) error {
 	limit := sessionPageSize
 	seen := map[string]bool{}
 	var rows []gen.TeamSessionFields
 	restarts, readAtRestart := 0, -1
 	finish := func() error {
-		if restarts > 0 {
+		if restarts > 0 && len(sort) == 0 {
 			sortNewestFirst(rows)
 		}
 		for _, r := range rows {
@@ -273,7 +277,7 @@ func scanSessionsFiltered(ctx context.Context, client graphql.Client, repo, work
 	}
 	for offset := 0; ; {
 		off := offset
-		resp, err := sessionPage1337(ctx, client, repo, workerRef, customer, typ, &limit, &off)
+		resp, err := sessionPage1337(ctx, client, repo, workerRef, customer, typ, &limit, &off, sort)
 		if err != nil {
 			return api.MapError(err)
 		}
@@ -314,6 +318,13 @@ func scanSessionsFiltered(ctx context.Context, client graphql.Client, repo, work
 			if restarts < sessionScanRestarts {
 				restarts++
 				readAtRestart = len(seen)
+				if len(sort) > 0 {
+					// A sorted list cannot be put back in order client-side, and a row
+					// that a concurrent insert moved in front would otherwise stay
+					// where this scan appended it. Read it again from nothing, so the
+					// rows are exactly one pass in the server's order.
+					seen, rows = map[string]bool{}, nil
+				}
 				offset = 0
 				continue
 			}
@@ -999,8 +1010,12 @@ spent its claim. With no binding file, an agent the host poller relaunched
 sends the worker it was relaunched for instead: a relaunch under an open
 session sets that worker's id in AMALIT_LAUNCHED_WORKER and its server in
 AMALIT_LAUNCHED_SERVER, so a relaunched or moved worker binds its own claim
-or live session rather than listing yours. The pair counts only against that
-server; against any other it is ignored. A session quiet past its liveness
+or live session rather than listing yours. With no --server, AMALIT_SERVER,
+saved context or configured server naming one, the command also talks to
+AMALIT_LAUNCHED_SERVER, so a host with no sign-in to the default server
+resumes; if you are not signed in there it refuses naming that server, with
+no fallback to the default server. The pair counts only against that server; against any
+other it is ignored. A session quiet past its liveness
 window with no claim is not found that way. A person's own shell has no such
 variables, so a hand start still lists. A binding for one worker and a
 relaunch for another refuse before anything is sent (exit 2).
@@ -1419,7 +1434,9 @@ ends the recovered session: run start again to pick it up.`,
 						"the worker (the ref given is not shown) is live — being driven by %s, last seen %s (worker session %s). Live means DRIVEN RECENTLY, derived server-side, not merely a session left open; it lapses on its own once nobody is driving. --force takes over now (informed override, cor:agt:020:03)",
 						who, seen, detail.SessionID)
 				}
-				return api.MapError(err)
+				// cli#4412: keep the server's code, so --json carries error.serverCode on a bind refusal as it does on cast
+				// and chat (BOOT_PROMPT_INSTALL_LICENSE_INACTIVE and every other coded refusal of the bind).
+				return api.MapErrorKeepingCode(err)
 			}
 			if resp.StartSession == nil {
 				return exitcode.Newf(exitcode.Error, "server returned no session")
@@ -3399,11 +3416,23 @@ func newCmdSessionList(f *cmdutil.Factory) *cobra.Command {
 	var customer, sessionType string
 	var active bool
 	var limit, offset int
+	var sortFlag []string
 	cmd := &cobra.Command{
 		Use:     "list [--active] [--as <worker>] [--repo <r>] | (--pr | --issue | --commit | --branch) <ref> [-m <team-memory>]",
 		Aliases: []string{"ls"},
 		Short:   "List worker sessions — open sessions and provenance",
-		Long: `List sessions, newest first, with each session's worker joined in.
+		Long: `List sessions, newest first unless --sort says otherwise, with each session's worker joined in.
+
+A session may have an agent and no worker. Its WORKER cell reads agent:<URN>,
+or agent:<id> when you cannot read the agent (one word, so a script can split the
+table on whitespace), and ROLE is a dash; the same holds in the --pr, --issue,
+--commit and --branch tables. The agent is looked up once per distinct agent and
+only for the table: --json keeps agentId and a null workerId and looks nothing up.
+A lookup that fails for any reason other than an unreadable agent (credentials
+rejected, the server unreachable) prints one warning on stderr naming the kind of
+failure, and the rows it could not look up show the raw agent id; after rejected
+credentials or an unavailable server no further agent is looked up. A row with a
+worker, or one whose worker you cannot read, prints as it always did.
 
 WHOSE SESSIONS: every session the server lets you SEE, not only yours — the
 sessions of Apps in any org you belong to, of Apps you own, and the ones
@@ -3422,6 +3451,13 @@ worker's sessions (server-side, via the worker binding on the session).
 --active narrows client-side over the full list; plain listings page
 server-side.
 
+--sort field[:asc|desc] orders the sessions by endedAt, errorCount, startedAt, turnCount
+or type (asc is the default direction); repeat the flag or separate keys with commas to
+break ties, in the order given (for example --sort type,startedAt:desc). The server does the
+ordering and the list is shown as it returned it. A field named twice is refused by the
+server and its answer is shown. It needs a server that has the sort argument; an older one
+refuses it. Without --sort no sort is sent. It does not combine with --pr/--issue/--commit/--branch.
+
 --pr <ref> is THE provenance query: which sessions produced this PR? It
 looks the normalized ref up in the team worklog (` + "`session log`" + ` writes it)
 and resolves each recorded session — several rows per PR are expected and
@@ -3436,6 +3472,7 @@ the session table. SESSION MODEL is the session's initial model and may differ
 from a later milestone's REPORTED MODEL.`,
 		Example: `  amalit team session list --active --as Iris --app acme.com:eng-team
   amalit team session list --repo acme/widgets
+  amalit team session list --sort turnCount:desc --limit 10
   # which sessions produced a PR or commit (refs as ` + "`session log`" + ` recorded them)
   amalit team session list --pr acme/widgets#371 --app acme.com:eng-team
   amalit team session list --commit acme/widgets@1234567 --app acme.com:eng-team`,
@@ -3453,6 +3490,11 @@ from a later milestone's REPORTED MODEL.`,
 			if limit < 0 || offset < 0 {
 				return exitcode.Newf(exitcode.Usage, "--limit and --offset must be non-negative")
 			}
+			sortKeys, err := cmdutil.ParseSortFlag(sortFlag, sessionSortFields())
+			if err != nil {
+				return err
+			}
+			sortInputs := sessionSortInputs(sortKeys)
 			kind, ref := "", ""
 			switch {
 			case pr != "":
@@ -3465,8 +3507,8 @@ from a later milestone's REPORTED MODEL.`,
 				kind, ref = "branch", branch
 			}
 			if ref != "" && (active || as != "" || repo != "" ||
-				cmd.Flags().Changed("limit") || cmd.Flags().Changed("offset") || cmd.Flags().Changed("customer") || cmd.Flags().Changed("type")) {
-				return exitcode.Newf(exitcode.Usage, "--%s is the worklog provenance query — it does not combine with --active/--as/--repo/--customer/--type/--limit/--offset", kind)
+				cmd.Flags().Changed("limit") || cmd.Flags().Changed("offset") || cmd.Flags().Changed("customer") || cmd.Flags().Changed("type") || cmd.Flags().Changed("sort")) {
+				return exitcode.Newf(exitcode.Usage, "--%s is the worklog provenance query — it does not combine with --active/--as/--repo/--customer/--type/--sort/--limit/--offset", kind)
 			}
 			client, err := f.GraphQLClient()
 			if err != nil {
@@ -3506,7 +3548,7 @@ from a later milestone's REPORTED MODEL.`,
 			if active {
 				// The active filter is client-side and needs the whole list;
 				// --limit/--offset then slice the filtered result.
-				err = scanSessionsFiltered(ctx, client, optStr(repo), asWorkerRef, changedString1337(cmd, "customer", customer), changedString1337(cmd, "type", sessionType), func(s gen.TeamSessionFields) bool {
+				err = scanSessionsFiltered(ctx, client, optStr(repo), asWorkerRef, changedString1337(cmd, "customer", customer), changedString1337(cmd, "type", sessionType), sortInputs, func(s gen.TeamSessionFields) bool {
 					if s.EndedAt != nil {
 						return true
 					}
@@ -3529,7 +3571,7 @@ from a later milestone's REPORTED MODEL.`,
 			} else if !cmd.Flags().Changed("limit") && !cmd.Flags().Changed("offset") {
 				// No --limit/--offset: the whole list, not one server page
 				// (cli#967).
-				err = scanSessionsFiltered(ctx, client, optStr(repo), asWorkerRef, changedString1337(cmd, "customer", customer), changedString1337(cmd, "type", sessionType), func(s gen.TeamSessionFields) bool {
+				err = scanSessionsFiltered(ctx, client, optStr(repo), asWorkerRef, changedString1337(cmd, "customer", customer), changedString1337(cmd, "type", sessionType), sortInputs, func(s gen.TeamSessionFields) bool {
 					sessions = append(sessions, sessionDTOFromFields(s, nil))
 					return true
 				})
@@ -3544,7 +3586,7 @@ from a later milestone's REPORTED MODEL.`,
 				if cmd.Flags().Changed("offset") {
 					off = &offset
 				}
-				resp, err := sessionPage1337(ctx, client, optStr(repo), asWorkerRef, changedString1337(cmd, "customer", customer), changedString1337(cmd, "type", sessionType), lim, off)
+				resp, err := sessionPage1337(ctx, client, optStr(repo), asWorkerRef, changedString1337(cmd, "customer", customer), changedString1337(cmd, "type", sessionType), lim, off, sortInputs)
 				if err != nil {
 					return api.MapError(err)
 				}
@@ -3580,22 +3622,19 @@ from a later milestone's REPORTED MODEL.`,
 				// not run this branch, so an agent path must not pay for a round
 				// trip it never renders (the PR #504 rule).
 				userLabel := sessionUserLabeller(ctx, client)
+				agentLabel := sessionAgentLabeller(ctx, client, f.IOStreams.ErrOut)
 				t := output.NewTable(w, "WORKER", "ROLE", "USER", "REPO", "PR", "STARTED", "ENDED", "TOOL", "SESSION")
 				for _, s := range sessions {
 					pr := "—"
 					if s.PRNumber != nil {
 						pr = fmt.Sprintf("#%d", *s.PRNumber)
 					}
-					// A session whose worker is unreadable (or that predates
-					// worker binding) shows the raw ids rather than nothing.
-					worker := s.WorkerName
-					if worker == nil {
-						worker = s.WorkerID
-					}
-					if worker == nil {
-						worker = s.AgentID
-					}
-					t.Row(output.SafeCell(dash(worker)), output.SafeCell(dash(s.boundRole())), output.SafeCell(userLabel(s.UserID)), output.SafeCell(dash(s.Repo)), output.SafeCell(pr), output.SafeCell(s.StartedAt), output.SafeCell(dash(s.EndedAt)), output.SafeCell(dash(s.Tool)), output.SafeCell(s.ID))
+					// A row with a readable worker shows its name; an
+					// agent-only row names its agent (cli#4234); a row whose
+					// worker the caller cannot read shows the raw worker id
+					// rather than nothing (see sessionWorkerCell).
+					worker := sessionWorkerCell(s, agentLabel, withIDFallback)
+					t.Row(output.SafeCell(worker), output.SafeCell(dash(s.boundRole())), output.SafeCell(userLabel(s.UserID)), output.SafeCell(dash(s.Repo)), output.SafeCell(pr), output.SafeCell(s.StartedAt), output.SafeCell(dash(s.EndedAt)), output.SafeCell(dash(s.Tool)), output.SafeCell(s.ID))
 				}
 				return t.Flush()
 			})
@@ -3618,6 +3657,7 @@ from a later milestone's REPORTED MODEL.`,
 	cmd.MarkFlagsMutuallyExclusive("pr", "issue", "commit", "branch")
 	cmd.Flags().IntVar(&limit, "limit", 0, "max results (one page of that size); unset lists everything")
 	cmd.Flags().IntVar(&offset, "offset", 0, "results to skip (one page, like --limit)")
+	cmd.Flags().StringArrayVar(&sortFlag, "sort", nil, "order by field[:asc|desc], repeatable or comma-separated; fields: "+strings.Join(sessionSortFields(), ", ")+" (unset: newest first)")
 	return cmd
 }
 
@@ -3812,10 +3852,11 @@ func runProvenanceQuery(cmd *cobra.Command, f *cmdutil.Factory, client graphql.C
 			return err
 		}
 		userLabel := sessionUserLabeller(ctx, client)
+		agentLabel := sessionAgentLabeller(ctx, client, f.IOStreams.ErrOut)
 		// Same treatment as the listing table above (#486).
 		t := output.NewTable(w, "WORKER", "ROLE", "USER", "TOOL", "HOST", "SESSION MODEL", "STARTED", "TRANSCRIPT", "SESSION")
 		for _, s := range sessions {
-			t.Row(output.SafeCell(dash(s.WorkerName)), output.SafeCell(dash(s.boundRole())), output.SafeCell(userLabel(s.UserID)), output.SafeCell(dash(s.Tool)), output.SafeCell(dash(s.Host)), output.SafeCell(dash(s.LLMModel)), output.SafeCell(s.StartedAt), output.SafeCell(dash(s.TranscriptPath)), output.SafeCell(s.ID))
+			t.Row(output.SafeCell(sessionWorkerCell(s, agentLabel, noIDFallback)), output.SafeCell(dash(s.boundRole())), output.SafeCell(userLabel(s.UserID)), output.SafeCell(dash(s.Tool)), output.SafeCell(dash(s.Host)), output.SafeCell(dash(s.LLMModel)), output.SafeCell(s.StartedAt), output.SafeCell(dash(s.TranscriptPath)), output.SafeCell(s.ID))
 		}
 		if err := t.Flush(); err != nil {
 			return err
@@ -4303,6 +4344,143 @@ func sessionUserLabeller(ctx context.Context, client graphql.Client) func(*strin
 		}
 		return label(*id)
 	}
+}
+
+// agentOnly reports whether the row is a session that has an agent and no worker (hadron-server#7430): the server's
+// Session type offers the agent's id only. A row whose worker the caller cannot read still carries workerId, so it is
+// not this (cli#4234).
+func (s sessionDTO) agentOnly() bool {
+	return s.AgentID != nil && *s.AgentID != "" && s.WorkerID == nil && s.WorkerName == nil
+}
+
+// sessionAgentCell is the WORKER cell of an agent-only row: "agent:<URN>", or "agent:<id>" when the caller cannot
+// read the agent. One word, with no space, so a script that splits the table on whitespace keeps the cell whole
+// (cli#4271; the form "agent <URN>" of cli#4234 broke that).
+func sessionAgentCell(ref string) string { return "agent:" + ref }
+
+// agentLookupFailure is the kind of an agent lookup's failure. The zero value is "answered": the lookup got an
+// answer, and an agent the caller cannot read is such an answer. String is the text the warning prints, so identity
+// and display are separate (cli#4368: this was a string whose value was the warning text).
+type agentLookupFailure int
+
+const (
+	agentLookupAnswered agentLookupFailure = iota
+	agentLookupCredentials
+	agentLookupUnavailable
+	agentLookupFailed
+)
+
+// String is the failure kind as the warning names it, and nothing more (never whether the agent exists).
+func (k agentLookupFailure) String() string {
+	switch k {
+	case agentLookupCredentials:
+		return "credentials rejected"
+	case agentLookupUnavailable:
+		return "server unavailable"
+	case agentLookupFailed:
+		return "request failed"
+	}
+	return ""
+}
+
+// repeats reports whether the failure will recur for every further agent in the table, so the table stops looking
+// them up: rejected credentials and an unavailable server do. A "request failed" may be this one agent's and does not.
+func (k agentLookupFailure) repeats() bool {
+	return k == agentLookupCredentials || k == agentLookupUnavailable
+}
+
+// describeSessionAgent names an agent for the WORKER cell. agent(ref:) answers null for an Agent that is absent or
+// that the caller cannot read, and so does a FORBIDDEN or NOT_FOUND refusal: those read as the raw id. Any other
+// failure (credentials rejected, the server unreachable or faulting) is NOT "unreadable": the cell still shows the
+// raw id, never failing the listing, and the second result names the failure KIND for a warning. It never says
+// whether the agent exists (cli#4271, gate: no new oracle).
+func describeSessionAgent(ctx context.Context, client graphql.Client, agentID string) (label string, failure agentLookupFailure) {
+	resp, err := gen.SessionAgentLabel(ctx, client, agentID)
+	if err != nil {
+		return sessionAgentCell(agentID), sessionAgentLookupFailure(err)
+	}
+	if resp == nil || resp.Agent == nil || resp.Agent.Urn == "" {
+		return sessionAgentCell(agentID), agentLookupAnswered
+	}
+	return sessionAgentCell(resp.Agent.Urn), agentLookupAnswered
+}
+
+// sessionAgentLookupFailure names the kind of an agent lookup's failure, or agentLookupAnswered when it reads as an
+// unreadable agent.
+//
+// It is NOT isDefinitiveRefusal, and the two must stay apart (cli#4284). isDefinitiveRefusal asks "was this call
+// provably not applied", for a write, and counts rejected credentials as a refusal; reusing it here would make the
+// table stay silent about rejected credentials, which is exactly what its warning is for. This asks "does the answer
+// show the agent is unreadable": a typed FORBIDDEN or NOT_FOUND does, and must be indistinguishable from a null
+// answer in the row and on stderr (cor:api:140:03: something you may not read answers like something that is
+// missing). A bare HTTP 403 carries no typed answer from the server, so it shows nothing about the agent and warns.
+// A bare HTTP 404 maps to not-found here and stays silent; whether it should warn too is open (named on #4284).
+func sessionAgentLookupFailure(err error) agentLookupFailure {
+	switch exitcode.FromError(api.MapError(err)) {
+	case exitcode.Forbidden, exitcode.NotFound:
+		return agentLookupAnswered
+	case exitcode.AuthRequired:
+		return agentLookupCredentials
+	case exitcode.Unavailable:
+		return agentLookupUnavailable
+	}
+	return agentLookupFailed
+}
+
+// idFallback says whether sessionWorkerCell may show a raw worker or agent id for a row it cannot name. The plain
+// table does (a session that predates worker binding still shows who it was); the --pr/--issue/--commit/--branch
+// table prints a dash.
+type idFallback bool
+
+const (
+	withIDFallback idFallback = true
+	noIDFallback   idFallback = false
+)
+
+// sessionWorkerCell is the WORKER cell of both session tables: the worker's name, else for an agent-only row its
+// agent (looked up once per distinct agent through label; nil for a table that must not look one up), else the raw
+// worker id if the table falls back to ids, else a dash. An empty worker name is a dash, as it always was; a cell
+// never names a worker an agent-only row does not have.
+func sessionWorkerCell(s sessionDTO, label func(string) string, fallback idFallback) string {
+	if s.WorkerName != nil {
+		return dash(s.WorkerName)
+	}
+	if s.agentOnly() && label != nil {
+		return label(*s.AgentID)
+	}
+	if fallback == withIDFallback {
+		for _, id := range []*string{s.WorkerID, s.AgentID} {
+			if id != nil && *id != "" {
+				return *id
+			}
+		}
+	}
+	return "—"
+}
+
+// sessionAgentLabeller memoizes describeSessionAgent across a table: one lookup per distinct agent, however many
+// rows it drives. A failure that is not an unreadable agent prints ONE warning on warn for the table, naming its kind
+// only. After a failure that will repeat (rejected credentials, an unavailable server) it makes no further lookups:
+// every later agent prints its raw id, readable or not (cli#4284). Called only from a human render, never for --json
+// (the PR #504 rule). The one warning names the FIRST failure kind: a "request failed" followed by rejected
+// credentials stops the table without a second warning. "Server unavailable" covers a dropped connection and a 5xx
+// answered with no GraphQL error body (the failure-kind table test of session list pins 500 and 503);
+// a 5xx that carries a GraphQL error body is "request failed" and does not stop the table. So one plain faulting
+// answer also stops the table; that is the issue's rule, not an accident (cli#4284).
+func sessionAgentLabeller(ctx context.Context, client graphql.Client, warn io.Writer) func(string) string {
+	warned, stopped := false, false
+	return holderLabeller(func(id string) string {
+		if stopped {
+			return sessionAgentCell(id)
+		}
+		label, failure := describeSessionAgent(ctx, client, id)
+		if failure != agentLookupAnswered && !warned {
+			warned = true
+			_, _ = fmt.Fprintf(warn, "warning: could not look up an agent for a session row (%s); the rows it could not name show the raw agent id\n", failure)
+		}
+		stopped = failure.repeats()
+		return label
+	})
 }
 
 // isDefinitiveRefusal reports whether err proves the server REFUSED the call,

@@ -68,3 +68,17 @@ func TestReadWorkerInputUsesTheWorkersOwnAppOnAMultiAppHost6368(t *testing.T) {
 		t.Fatalf("the worker's own App resolves it: %+v, %v", res, err)
 	}
 }
+
+// hadron-cli#4418: `session reset-context` passes ORCA_TERMINAL_HANDLE where it has one, so the real reader must
+// accept a terminal handle as well as a worker id, and name that terminal in the result.
+func TestReadWorkerInputAcceptsATerminalHandle4418(t *testing.T) {
+	r := newRig(t)
+	r.joshua(draftScreen)
+	res, err := readWorkerInput(context.Background(), r.f, r.env, "term_j", "")
+	if err != nil || res.Input != tp.InputDraft || res.Terminal == nil || *res.Terminal != "term_j" {
+		t.Fatalf("a handle reads that terminal's box and names it: %+v, %v", res, err)
+	}
+	if _, err := readWorkerInput(context.Background(), r.f, r.env, "term_nope", ""); exitcode.FromError(err) == 0 {
+		t.Fatal("a handle that names no terminal and no worker is an error")
+	}
+}

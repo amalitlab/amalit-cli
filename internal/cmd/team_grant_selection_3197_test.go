@@ -13,7 +13,7 @@ import (
 // cli#3197: one signing request over a selection of grants (hadron-server#5001,
 // cor:acl:140:07). Every pin here is red on a main without the three verbs.
 
-const ceremonySel3197 = "https://hadronmemory.com/grant-selection-signing/sel1?a=b&c=%2Fd/é"
+const ceremonySel3197 = "https://us.amalit.ai/grant-selection-signing/sel1?a=b&c=%2Fd/é"
 
 func item3197(id, grant, url string) string {
 	u, _ := json.Marshal(url)

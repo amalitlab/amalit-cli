@@ -282,13 +282,13 @@ func TestNeutraliseEnvelopeValueKeepsTypesAndOnlyChangesStrings2846(t *testing.T
 // exception to neutralising every envelope string.
 func TestEnvelopeStagedSecretChangeStaysByteForByte2846(t *testing.T) {
 	const tail = "/ceremony/\u200bx\u009b"
-	srv, _ := fake2738(t, only2738(200, stagedURL2738("https://hadronmemory.com"+tail)))
+	srv, _ := fake2738(t, only2738(200, stagedURL2738("https://us.amalit.ai"+tail)))
 	stdout, stderr, code := run2738(t, srv.URL, "protect", "sec-1", "--on", "--json")
 	if code != exitcode.Conflict {
 		t.Fatalf("exit %d\n%s%s", code, stdout, stderr)
 	}
 	e := envelope2738(t, stdout, stderr)
-	if e["requestId"] != req2738 || e["ceremonyUrl"] != "https://hadronmemory.com"+tail {
+	if e["requestId"] != req2738 || e["ceremonyUrl"] != "https://us.amalit.ai"+tail {
 		t.Errorf("the staged request id and ceremony URL decode to exactly what was sent: %v", e)
 	}
 	// ...while the bytes on the wire carry no raw C1 or format character (cli#2846 blind N1).

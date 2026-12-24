@@ -319,9 +319,9 @@ of a citation, not a pointer anyone maintains.
 `go test ./...` and `make lint` (0 issues) green. Live, read-only:
 
 ```
-$ hadron spec citations -m hadronmemory.com::specs --src ../hadron-server/src
+$ hadron spec citations -m us.amalit.ai::specs --src ../hadron-server/src
   ✓ 23 citation(s) in 13 file(s) resolve            → exit 0
-$ hadron spec citations -m hadronmemory.com::specs --src ../hadron-portal/src
+$ hadron spec citations -m us.amalit.ai::specs --src ../hadron-portal/src
   ✓ 3 citation(s) in 3 file(s) resolve              → exit 0
 $ hadron spec citations … --src <probe with a bogus citation>
   cor:api:999:01  error  unresolved                 → exit 5
@@ -330,7 +330,7 @@ $ hadron spec citations … --src <probe with a bogus citation>
 23 citations from 18 `Spec:` lines is Decision 1 working: five of them would have
 gone unchecked by a one-citation-per-anchor matcher.
 
-**No live instance of the `superseded` rule exists** — `hadronmemory.com::specs`
+**No live instance of the `superseded` rule exists** — `us.amalit.ai::specs`
 currently has zero specs tagged `superseded`, so the corpus has not yet
 exercised the failure the issue describes. The rule is covered by unit and
 command tests (including the missing-`superseded-by`-edge case, the partial

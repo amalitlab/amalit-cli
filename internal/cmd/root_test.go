@@ -144,6 +144,19 @@ func unstubbedDefault(op string) (string, bool) {
 	switch op {
 	case "GetAppSelfJoin":
 		return `{"data":{"app":{"selfJoin":null}}}`, true
+	// cli#3709: `agent get` and `app get` read the lower chat limits in a query of their
+	// own. Unstubbed, the server predates hadron-server#6103 (the validation refusal, so
+	// the get still answers); the tests of the limits stub these themselves.
+	case "GetAgentChatTurnLimits", "GetAppChatTurnLimits":
+		return `{"errors":[{"message":"Cannot query field \"chatTurnLimits\" on type \"Agent\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"chatTurnLimitMaximums\" on type \"Query\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
+	// cli#1905: `agent get` reads the memory items with their retrieval mark in a query of its
+	// own. Unstubbed, the server predates hadron-server#7373 (the validation refusal, so the get
+	// still answers and memoryItems is absent); the tests of the mark stub it themselves.
+	case "GetAgentMemoryItems":
+		return `{"errors":[{"message":"Cannot query field \"retrieval\" on type \"AgentMemoryItem\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
+	// cli#4357: unstaged, the server predates hadron-server#7905 and refuses the people fields, so the roster still shows its workers.
+	case "TeamRosterPeople":
+		return `{"errors":[{"message":"Cannot query field \"people\" on type \"TeamRoster\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"peopleTotal\" on type \"TeamRoster\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"peopleTruncated\" on type \"TeamRoster\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
 	// cli#3787: the roster's and `worker get`'s terminal label reads the host
 	// context beside the report (setup source, registrations, sweep runs, sweep
 	// mode). Unstubbed, the viewer is refused all four, for which the label
@@ -183,6 +196,9 @@ func unstubbedDefault(op string) (string, bool) {
 	// #3894: an unstubbed legacy server has no Agent.waitingTaskWeight (#6500).
 	case "GetAgentWaitingTaskWeight":
 		return missingFieldJSON("waitingTaskWeight"), true
+	// #4407: an unstubbed legacy server has no Agent.weightExpression (hadron-server#8214).
+	case "GetAgentWeightExpression":
+		return missingFieldJSON("weightExpression"), true
 	// cli#1655 defaults model ONLY the synthetic exact missing-capability
 	// policy. They are not a stock pre-2708 provider (its missing
 	// installMethod/importer produce mixed errors). Modern preview/provenance
@@ -257,6 +273,14 @@ func unstubbedDefault(op string) (string, bool) {
 		// An older server does not know Worker.availability; the ordinary lookup
 		// must work and shows no availability line.
 		return `{"errors":[{"message":"Cannot query field \"availability\" on type \"Worker\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
+	case "AgentTaskWeight":
+		// `team task get`'s separate own-weight read (cli#4407). An older server does not know
+		// AgentTask.weight; the ordinary read must work and shows the weight unknown.
+		return `{"errors":[{"message":"Cannot query field \"weight\" on type \"AgentTask\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
+	case "GetWorkerOpenTaskLimit":
+		// `team worker get`'s separate own-limit read (cli#4407). An older server does not know
+		// Worker.openTaskLimit; the ordinary lookup must work and shows no limit line.
+		return `{"errors":[{"message":"Cannot query field \"openTaskLimit\" on type \"Worker\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
 	case "GetWorkerRendered":
 		// `team worker get`'s separate rendered signature/trailer read
 		// (cli#1525). An older server does not know Worker.renderedSignature;

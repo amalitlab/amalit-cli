@@ -1,0 +1,21 @@
+# cli#3928 (hadron-server#589, cor:api:020:01): the nodes of one memory whose stored
+# properties.appliesWhen.changedPathGlobs match any of the paths, in the server's loc
+# order. The server judges access, patterns and limits.
+query MatchPaths(
+  $memoryRef: ID!
+  # @genqlient(omitempty: true)
+  $parentRel: String
+  $paths: [String!]!
+) {
+  matchPaths(memoryRef: $memoryRef, parentRel: $parentRel, paths: $paths) {
+    matches {
+      urn
+      loc
+      name
+      patterns
+      appliesWhen
+      inheritedFrom { agentId agentUrn }
+    }
+    skipped { urn loc reason }
+  }
+}

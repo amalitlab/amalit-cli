@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"strconv"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -28,18 +29,33 @@ type workerLoadDTO struct {
 	Load                   float64             `json:"load"`
 	OpenTaskCount          int                 `json:"openTaskCount"`
 	OpenTaskLimit          int                 `json:"openTaskLimit"`
+	AgentOpenTaskLimit     int                 `json:"agentOpenTaskLimit"`
+	WorkerOpenTaskLimit    *int                `json:"workerOpenTaskLimit"`
 	WaitingTaskWeight      float64             `json:"waitingTaskWeight"`
+	HasWeightExpression    bool                `json:"hasWeightExpression"`
+	WeightExpression       *string             `json:"weightExpression"`
 	HoldsSessionEndingTask bool                `json:"holdsSessionEndingTask"`
 	HasRoom                bool                `json:"hasRoom"`
 	Tasks                  []workerLoadTaskDTO `json:"tasks"`
 }
 
 type workerLoadTaskDTO struct {
-	TaskID string  `json:"taskId"`
-	Handle *string `json:"handle"`
-	Status string  `json:"status"`
-	Weight float64 `json:"weight"`
-	Reason string  `json:"reason"`
+	TaskID           string               `json:"taskId"`
+	Handle           *string              `json:"handle"`
+	Status           string               `json:"status"`
+	Weight           float64              `json:"weight"`
+	TaskWeight       float64              `json:"taskWeight"`
+	Basis            string               `json:"basis"`
+	ExpressionResult *float64             `json:"expressionResult"`
+	Inputs           []workerLoadInputDTO `json:"inputs"`
+	FallbackReason   *string              `json:"fallbackReason"`
+	Reason           string               `json:"reason"`
+}
+
+// workerLoadInputDTO is one input the Agent's weight expression read, with the value the server gave it.
+type workerLoadInputDTO struct {
+	Name  string `json:"name"`
+	Value string `json:"value"`
 }
 
 func newCmdWorkerLoad(f *cmdutil.Factory) *cobra.Command {
@@ -69,7 +85,15 @@ App, or a retired one, is refused WORKER_NOT_FOUND (exit 4); an App you may
 not read answers exactly like one that does not exist, APP_NOT_FOUND (exit
 4). --json carries the server's code as error.serverCode.
 
-Needs server ` + api.WaitingTaskWeightServerFloor + ` or later (the day it merged); an older server
+When the Agent has a weight expression the load also shows each task's own
+weight, the rule that gave the counted weight (its BASIS), what the expression
+gave and the inputs it read. The expression text is shown only to a reader the
+server allows; for anyone else it is printed as "-", which does not mean the
+Agent has no expression (the yes or no beside it says that). The worker's own
+limit is printed beside the Agent's. The CLI shows what the server returns and
+checks none of it.
+
+Needs server ` + api.TaskWeightServerFloor + ` or later (the day it merged); an older server
 refuses the query as an unknown field (exit 2).`,
 		Example: `  amalit team worker load Iris --app acme.com:eng-team
   amalit team worker load Iris --app acme.com:eng-team --json`,
@@ -97,6 +121,9 @@ refuses the query as an unknown field (exit 2).`,
 				if api.IsFrameworkValidationOnlyFor(err, "teamWorkerLoad") {
 					return exitcode.Newf(exitcode.Usage, "this server does not have the worker-load preview yet (it needs server %s or later)", api.WaitingTaskWeightServerFloor)
 				}
+				if api.IsFrameworkValidationOnlyFor(err, workerLoadWeightFields...) {
+					return exitcode.Newf(exitcode.Usage, "this server does not have the task weights in the worker-load preview yet (it needs server %s or later)", api.TaskWeightServerFloor)
+				}
 				return api.MapErrorKeepingCode(err)
 			}
 			l := resp.TeamWorkerLoad
@@ -105,16 +132,31 @@ refuses the query as an unknown field (exit 2).`,
 			}
 			dto := workerLoadDTO{
 				AppID: l.AppId, WorkerID: l.WorkerId, AsOf: l.AsOf, Load: l.Load, OpenTaskCount: l.OpenTaskCount,
-				OpenTaskLimit: l.OpenTaskLimit, WaitingTaskWeight: l.WaitingTaskWeight,
+				OpenTaskLimit: l.OpenTaskLimit, AgentOpenTaskLimit: l.AgentOpenTaskLimit, WorkerOpenTaskLimit: l.WorkerOpenTaskLimit,
+				WaitingTaskWeight: l.WaitingTaskWeight, HasWeightExpression: l.HasWeightExpression, WeightExpression: l.WeightExpression,
 				HoldsSessionEndingTask: l.HoldsSessionEndingTask, HasRoom: l.HasRoom, Tasks: []workerLoadTaskDTO{},
 			}
 			for _, t := range l.Tasks {
-				dto.Tasks = append(dto.Tasks, workerLoadTaskDTO{TaskID: t.TaskId, Handle: t.Handle, Status: t.Status, Weight: t.Weight, Reason: t.Reason})
+				inputs := []workerLoadInputDTO{}
+				for _, in := range t.Inputs {
+					inputs = append(inputs, workerLoadInputDTO{Name: in.Name, Value: in.Value})
+				}
+				dto.Tasks = append(dto.Tasks, workerLoadTaskDTO{
+					TaskID: t.TaskId, Handle: t.Handle, Status: t.Status, Weight: t.Weight, TaskWeight: t.TaskWeight,
+					Basis: string(t.Basis), ExpressionResult: t.ExpressionResult, Inputs: inputs, FallbackReason: t.FallbackReason, Reason: t.Reason,
+				})
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error { return renderWorkerLoad(w, dto) })
 		},
 	}
 	return cmd
+}
+
+// workerLoadWeightFields are the fields hadron-server#8214 added to the load: a server that rejects any of
+// them, and nothing else, predates it.
+var workerLoadWeightFields = []string{
+	"agentOpenTaskLimit", "workerOpenTaskLimit", "hasWeightExpression", "weightExpression",
+	"taskWeight", "basis", "expressionResult", "inputs", "fallbackReason",
 }
 
 // loadNumber prints a weight or a load as served, shortest exact form ("1", "0.25", "1.255"),
@@ -130,6 +172,9 @@ func renderWorkerLoad(w io.Writer, d workerLoadDTO) error {
 		output.SafeCell(d.WorkerID), output.SafeCell(d.AsOf), loadNumber(d.Load), d.OpenTaskLimit, d.OpenTaskCount, loadNumber(d.WaitingTaskWeight), room); err != nil {
 		return err
 	}
+	if err := writeLoadLimits(w, d); err != nil {
+		return err
+	}
 	if d.HoldsSessionEndingTask {
 		if _, err := fmt.Fprintln(w, "holds a task that ends its session: no room whatever the load"); err != nil {
 			return err
@@ -141,11 +186,72 @@ func renderWorkerLoad(w io.Writer, d workerLoadDTO) error {
 	if len(d.Tasks) == 0 {
 		return nil
 	}
-	t := output.NewTable(w, "TASK", "STATUS", "WEIGHT", "REASON")
+	t := output.NewTable(w, "TASK", "STATUS", "WEIGHT", "OWN", "BASIS", "REASON")
 	for _, task := range d.Tasks {
-		t.Row(output.SafeCell(taskCellHandle(task)), output.SafeCell(task.Status), loadNumber(task.Weight), output.SafeCell(task.Reason))
+		t.Row(output.SafeCell(taskCellHandle(task)), output.SafeCell(task.Status), loadNumber(task.Weight), loadNumber(task.TaskWeight),
+			output.SafeCell(task.Basis), output.SafeCell(task.Reason))
 	}
-	return t.Flush()
+	if err := t.Flush(); err != nil {
+		return err
+	}
+	for _, task := range d.Tasks {
+		if line := expressionDetail(task); line != "" {
+			if _, err := fmt.Fprintln(w, line); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// writeLoadLimits prints the Agent's limit, the worker's own (a dash when it has none: it follows the
+// Agent's) and whether the Agent has a weight expression. The text is the server's, shown only to a reader
+// who may manage the Agent: a dash for anyone else, and a dash is never "no expression" (the yes or no says that).
+func writeLoadLimits(w io.Writer, d workerLoadDTO) error {
+	worker := "-"
+	if d.WorkerOpenTaskLimit != nil {
+		worker = strconv.Itoa(*d.WorkerOpenTaskLimit)
+	}
+	expr := "no"
+	if d.HasWeightExpression {
+		text := "-"
+		if d.WeightExpression != nil {
+			text = output.SafeCell(*d.WeightExpression)
+		}
+		expr = "yes   text: " + text
+	}
+	_, err := fmt.Fprintf(w, "limit: agent %d   worker %s   weight expression: %s\n", d.AgentOpenTaskLimit, worker, expr)
+	return err
+}
+
+// expressionDetail is one line under the table for a task whose weight came from the expression or fell
+// back from it; a task on the default rule has none.
+func expressionDetail(t workerLoadTaskDTO) string {
+	name := output.SafeCell(taskCellHandle(t))
+	switch t.Basis {
+	case "EXPRESSION":
+		line := name + ": expression gave "
+		if t.ExpressionResult != nil {
+			line += loadNumber(*t.ExpressionResult)
+		} else {
+			line += "-"
+		}
+		if len(t.Inputs) > 0 {
+			read := make([]string, 0, len(t.Inputs))
+			for _, in := range t.Inputs {
+				read = append(read, output.SafeCell(in.Name)+"="+output.SafeCell(in.Value))
+			}
+			line += "; read " + strings.Join(read, ", ")
+		}
+		return line
+	case "FALLBACK":
+		line := name + ": expression gave no weight"
+		if t.FallbackReason != nil && *t.FallbackReason != "" {
+			line += ": " + output.SafeCell(*t.FallbackReason)
+		}
+		return line
+	}
+	return ""
 }
 
 func taskCellHandle(t workerLoadTaskDTO) string {

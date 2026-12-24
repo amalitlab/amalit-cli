@@ -50,7 +50,7 @@ func TestMcpC3TeamPauseResumeWire(t *testing.T) {
 				args := []string{"team", verb, "--json"}
 				app := "capp100000000000000000000"
 				if explicit {
-					app = "hrn:app:other.org:team"
+					app = "ama:app:other.org:team"
 					args = append(args, "--app", app)
 				}
 				calls, r := runManager1336(t, responses, args...)
@@ -104,7 +104,7 @@ func TestMcpC3TeamPauseTextAndServerTruth(t *testing.T) {
 }
 
 func TestMcpC3ChangeAgentWireAndAttribution(t *testing.T) {
-	for _, agent := range []string{agent1336, "hrn:agent:acme.com:qa-engineer"} {
+	for _, agent := range []string{agent1336, "ama:agent:acme.com:qa-engineer"} {
 		calls, r := runManager1336(t, managerResponses1336(), "team", "worker", "change-agent", "Iris", "--agent", agent, "--yes", "--json")
 		if r.err != nil {
 			t.Fatal(r.err)
@@ -228,7 +228,7 @@ func TestMcpC3ChangeAgentTTYYes(t *testing.T) {
 }
 
 func TestMcpC3AgentInputShapeNotResolution(t *testing.T) {
-	for _, agent := range []string{"cagent0000000000000000000", "urn:agent:acme.com:qa", "hrn:agent:unknown.example:missing"} {
+	for _, agent := range []string{"cagent0000000000000000000", "urn:agent:acme.com:qa", "hrn:agent:unknown.example:missing", "ama:agent:unknown.example:missing"} {
 		responses := managerResponses1336()
 		responses["ChangeWorkerAgent"] = gqlErrorJSON("WORKER_AGENT_NOT_INSTALLED")
 		calls, r := runManager1336(t, responses, "team", "worker", "change-agent", "Iris", "--agent", agent, "--yes", "--json")
@@ -304,8 +304,8 @@ func TestMcpC3LostMutationAnswerIsNotRetried(t *testing.T) {
 // A direct worker ref identifies its own App. Ambient context must not be
 // presented as the destination of this ticker-replacing write (LOCAL #1385).
 func TestMcpC3ChangeAgentPromptDirectScope(t *testing.T) {
-	const ambient = "hrn:app:ambient.example:unrelated"
-	for _, worker := range []string{"hrn:worker:other.example:team:iris", "0123456789abcdef0123456789abcdef", "cworker000000000000000000", "Iris"} {
+	const ambient = "ama:app:ambient.example:unrelated"
+	for _, worker := range []string{"hrn:worker:other.example:team:iris", "ama:worker:other.example:team:iris", "0123456789abcdef0123456789abcdef", "cworker000000000000000000", "Iris"} {
 		t.Run(worker, func(t *testing.T) {
 			writeTeamBinding(t)
 			srv, calls := attnServer(t, managerResponses1336())
@@ -366,7 +366,7 @@ func TestMcpC3ChangeAgentNameNeedsScopeBeforePrompt(t *testing.T) {
 }
 
 func TestMcpC3ChangeAgentDirectRefSkipsAmbientRoster(t *testing.T) {
-	for _, ref := range []string{"hrn:worker:other.example:team:iris", "0123456789abcdef0123456789abcdef", "cworker000000000000000000"} {
+	for _, ref := range []string{"hrn:worker:other.example:team:iris", "ama:worker:other.example:team:iris", "0123456789abcdef0123456789abcdef", "cworker000000000000000000"} {
 		t.Run(ref, func(t *testing.T) {
 			responses := managerResponses1336()
 			responses["Workers"] = gqlErrorJSON("FORBIDDEN")

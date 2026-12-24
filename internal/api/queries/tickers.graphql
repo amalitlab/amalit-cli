@@ -1,9 +1,11 @@
 # Ticker commands only; wake transport belongs to #906.
 fragment TickerFields on Ticker {
  id urn name slug app { id } cadenceSeconds anchorAt quietHours
- channels { id name } relevance reasons alarmReasons enabled owner { id name urn }
+ channels { id name } relevance reasons alarmReasons enabled owner { id name handle urn }
  nextTickAt lastTickAt createdAt updatedAt
  tickCode registerTaskLoc
+ # #6311: a server without these rejects them; api.DropUnknownFields resends without them (cli#3944).
+ eventReasons eventTag eventAssigneeRole
 }
 fragment TickerSubscriptionFields on TickerSubscription {
  id worker { id name urn } createdBy { id name urn } viaGrant createdAt endedAt endedReason
@@ -41,7 +43,7 @@ query TickerSubscribers($ref: String!, $first: Int!,
 # @genqlient(for: "TickerInput.relevance", omitempty: true)
 # @genqlient(for: "TickerInput.reasons", omitempty: true)
 # @genqlient(for: "TickerInput.enabled", omitempty: true)
-# @genqlient(for: "TickerInput.eventReasons", omitempty: true)
+# @genqlient(for: "TickerInput.eventReasons", omitempty: true, bind: "*github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes.EventReasons")
 # @genqlient(for: "TickerInput.eventTag", omitempty: true)
 # @genqlient(for: "TickerInput.eventAssigneeRole", omitempty: true)
 mutation CreateTicker(
@@ -61,7 +63,7 @@ mutation CreateTicker(
 # @genqlient(for: "TickerPatch.relevance", omitempty: true)
 # @genqlient(for: "TickerPatch.reasons", omitempty: true)
 # @genqlient(for: "TickerPatch.enabled", omitempty: true)
-# @genqlient(for: "TickerPatch.eventReasons", omitempty: true)
+# @genqlient(for: "TickerPatch.eventReasons", omitempty: true, bind: "*github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes.EventReasons")
 # @genqlient(for: "TickerPatch.eventTag", omitempty: true)
 # @genqlient(for: "TickerPatch.clearEventTag", omitempty: true)
 # @genqlient(for: "TickerPatch.eventAssigneeRole", omitempty: true)

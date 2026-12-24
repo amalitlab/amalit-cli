@@ -47,6 +47,13 @@ func TestConfigConcurrentSetKeepsAllKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	keys := []string{"app", "memory", "server"}
+	// A server value must be an http(s) URL (cli#4385); the others are stored as given.
+	val := func(k string) string {
+		if k == "server" {
+			return "https://v-server.example"
+		}
+		return "v-" + k
+	}
 	var wg sync.WaitGroup
 	for _, k := range keys {
 		wg.Add(1)
@@ -56,7 +63,7 @@ func TestConfigConcurrentSetKeepsAllKeys(t *testing.T) {
 			if err != nil {
 				return
 			}
-			_ = c.Set(k, "v-"+k)
+			_ = c.Set(k, val(k))
 		}(k)
 	}
 	wg.Wait()
@@ -66,7 +73,7 @@ func TestConfigConcurrentSetKeepsAllKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, k := range keys {
-		if got, _ := c.Get(k); got != "v-"+k {
+		if got, _ := c.Get(k); got != val(k) {
 			t.Errorf("key %q lost under concurrency: got %q", k, got)
 		}
 	}

@@ -83,7 +83,7 @@ the same when someone lands on the node from search, and the routing line in
 the router's BODY — which is what a human or an LLM actually scans.
 
 That is the mirrored model, the default. With ` + "`--route-model leaf`" + ` (or
-` + "`preflightRouteModel`" + ` in .hadron/config.json) the new node owns ONE edge,
+` + "`preflightRouteModel`" + ` in .amalit/config.json) the new node owns ONE edge,
 to the router or to the area node named by --attach-to, labelled ` + "`to <action>`" + `.
 Nothing is written on the router's outgoing set and there is no back-edge
 (--no-back-edge and --no-body-line are accepted and do nothing); the body line
@@ -522,7 +522,7 @@ func attachTarget(root, attachTo string, leaf bool) (string, error) {
 		return root, nil
 	}
 	if !leaf {
-		return "", exitcode.Newf(exitcode.Usage, "--attach-to needs --route-model leaf (or %s in .hadron/config.json)", routeModelConfigKey)
+		return "", exitcode.Newf(exitcode.Usage, "--attach-to needs --route-model leaf (or %s in .amalit/config.json)", routeModelConfigKey)
 	}
 	if err := cmdutil.ValidateURNPath("--attach-to", a); err != nil {
 		return "", err

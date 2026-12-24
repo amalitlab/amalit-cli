@@ -19,9 +19,9 @@ func TestSchemaSnapshotCarriesWelcomeContract3737(t *testing.T) {
 	}
 	sdl := string(raw)
 	// The mutation's own description, whitespace-folded: the SDL wraps it.
-	i := strings.Index(sdl, "  runChatTurn(aiConfigChoice: String, chatId: String!, clientKey: String!, userMessage: String): ChatTurnResult!")
+	i := strings.Index(sdl, "  runChatTurn(aiConfigChoice: String, chatId: String!, clientKey: String!, retrievalQuery: String, userMessage: String): ChatTurnResult!")
 	if i < 0 {
-		t.Fatal("snapshot lacks runChatTurn(aiConfigChoice: String, chatId: String!, clientKey: String!, userMessage: String): the delivered #6226 signature")
+		t.Fatal("snapshot lacks runChatTurn(aiConfigChoice: String, chatId: String!, clientKey: String!, retrievalQuery: String, userMessage: String): the delivered #6226 signature")
 	}
 	end := strings.LastIndex(sdl[:i], `"""`)
 	if end < 0 || strings.TrimSpace(sdl[end+3:i]) != "" {

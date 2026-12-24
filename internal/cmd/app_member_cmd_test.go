@@ -19,17 +19,17 @@ import (
 // write, no retry, no pre-read) are all "zero or exactly one call".
 
 const (
-	memberApp       = "hrn:app:acme.com:eng-team"
-	memberActiveApp = "hrn:app:acme.com:active"
+	memberApp       = "ama:app:acme.com:eng-team"
+	memberActiveApp = "ama:app:acme.com:active"
 )
 
 const ensureMemberResp = `{"data":{"ensureAppMember":{"role":"member","createdAt":"2026-10-25T00:00:00Z",
-	"user":{"id":"usr1","handle":"ada","urn":"hrn:user:ada"}}}}`
+	"user":{"id":"usr1","handle":"ada","urn":"ama:user:ada"}}}}`
 
 const removeMemberResp = `{"data":{"removeAppMember":true}}`
 
-const appMembersResp = `{"data":{"app":{"id":"capp100000000000000000000","urn":"hrn:app:acme.com:eng-team","members":[
-	{"role":"owner","createdAt":"2026-10-01T00:00:00Z","user":{"id":"usr1","handle":"ada","urn":"hrn:user:ada"}},
+const appMembersResp = `{"data":{"app":{"id":"capp100000000000000000000","urn":"ama:app:acme.com:eng-team","members":[
+	{"role":"owner","createdAt":"2026-10-01T00:00:00Z","user":{"id":"usr1","handle":"ada","urn":"ama:user:ada"}},
 	{"role":"member","createdAt":"2026-10-02T00:00:00Z","user":{"id":"usr2","handle":null,"urn":null}}]}}}`
 
 func memberGQLError(msg, code string) string {
@@ -97,7 +97,7 @@ func memberVar(t *testing.T, raw json.RawMessage, key string) any {
 
 // Test 1: every userRef form reaches the server byte-identical.
 func TestAppMemberUserRefPassesThroughUnchanged(t *testing.T) {
-	for _, ref := range []string{"usr1", "Ada@Acme.COM", "Ada", "hrn:user:ada", " ada "} {
+	for _, ref := range []string{"usr1", "Ada", "hrn:user:ada", "ama:user:ada", " ada "} {
 		srv, _, vars := countingGraphQL(t, map[string]string{"EnsureAppMember": ensureMemberResp, "RemoveAppMember": removeMemberResp})
 		for _, verb := range []string{"add", "remove"} {
 			f, _ := testFactory(t)
@@ -223,7 +223,7 @@ func TestAppMemberAddRequiresRole(t *testing.T) {
 func TestAppMemberConfirmation(t *testing.T) {
 	for _, verb := range []string{"add", "remove"} {
 		op := map[string]string{"add": "EnsureAppMember", "remove": "RemoveAppMember"}[verb]
-		base := []string{"app", "member", verb, "--user", "Ada@acme.com", "--app", memberApp}
+		base := []string{"app", "member", verb, "--user", "Ada", "--app", memberApp}
 		if verb == "add" {
 			base = append(base, "--role", "owner")
 		}
@@ -270,7 +270,7 @@ func TestAppMemberConfirmation(t *testing.T) {
 			if err != nil || n != 1 {
 				t.Fatalf("want success + 1 call, got err=%v calls=%d", err, n)
 			}
-			for _, want := range []string{memberApp, `"Ada@acme.com"`} {
+			for _, want := range []string{memberApp, `"Ada"`} {
 				if !strings.Contains(prompt, want) {
 					t.Errorf("prompt must name %s: %q", want, prompt)
 				}
@@ -374,7 +374,7 @@ func TestAppMemberDefiniteRefusalsKeepServerText(t *testing.T) {
 // points at `app member list`.
 func TestAppMemberOutcomeUnknown(t *testing.T) {
 	partial := `{"data":{"ensureAppMember":null},"errors":[{"message":"boom","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`
-	nested := `{"data":{"ensureAppMember":{"role":"member","createdAt":"2026-10-25T00:00:00Z","user":{"id":"u","handle":null,"urn":"hrn:user:ada"}}},` +
+	nested := `{"data":{"ensureAppMember":{"role":"member","createdAt":"2026-10-25T00:00:00Z","user":{"id":"u","handle":null,"urn":"ama:user:ada"}}},` +
 		`"errors":[{"message":"Forbidden: nested field not readable","path":["ensureAppMember","user","handle"],"extensions":{"code":"FORBIDDEN"}}]}`
 	cases := map[string]string{
 		"partial data with nested FORBIDDEN": nested,
@@ -466,7 +466,7 @@ func TestAppMemberRemoveForbiddenIsNotTranslated(t *testing.T) {
 	srv, _, _ := countingGraphQL(t, map[string]string{"RemoveAppMember": memberGQLError(msg, "UNTYPED_SERVER_ERROR")})
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"app", "member", "remove", "--user", "nobody@example.com", "--app", memberApp, "--yes", "--server", srv.URL})
+	root.SetArgs([]string{"app", "member", "remove", "--user", "nobody", "--app", memberApp, "--yes", "--server", srv.URL})
 	err := root.Execute()
 	if err == nil || !strings.Contains(err.Error(), msg) {
 		t.Fatalf("want the Forbidden text verbatim: %v", err)
@@ -503,7 +503,7 @@ func TestAppMemberList(t *testing.T) {
 		_ = vars
 	})
 	t.Run("empty", func(t *testing.T) {
-		srv, _, _ := countingGraphQL(t, map[string]string{"AppMembers": `{"data":{"app":{"id":"a","urn":"hrn:app:acme.com:eng-team","members":[]}}}`})
+		srv, _, _ := countingGraphQL(t, map[string]string{"AppMembers": `{"data":{"app":{"id":"a","urn":"ama:app:acme.com:eng-team","members":[]}}}`})
 		f, out := testFactory(t)
 		root := NewRootCmd(f)
 		root.SetArgs([]string{"app", "member", "list", "--app", memberApp, "--server", srv.URL})

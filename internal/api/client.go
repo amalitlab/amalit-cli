@@ -625,6 +625,10 @@ type nullSafeGraphQLClient struct {
 }
 
 func (c *nullSafeGraphQLClient) MakeRequest(ctx context.Context, req *graphql.Request, resp *graphql.Response) error {
+	return markSentMutation(req.Query, c.makeRequest(ctx, req, resp))
+}
+
+func (c *nullSafeGraphQLClient) makeRequest(ctx context.Context, req *graphql.Request, resp *graphql.Response) error {
 	hc := &headerCapture{}
 	err := c.inner.MakeRequest(context.WithValue(ctx, headerCaptureKey{}, hc), req, resp)
 	if err == nil {

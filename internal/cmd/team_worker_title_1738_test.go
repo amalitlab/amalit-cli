@@ -174,7 +174,7 @@ func TestWorkerTerminalTitleNamedAndGateway1738(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			t.Error(err)
 		}
-		if req.OperationName != "GetWorkerInApp" || req.Variables["appRef"] != "hrn:app:acme.com:eng-team" || strings.Contains(req.Query, "mutation ") {
+		if req.OperationName != "GetWorkerInApp" || req.Variables["appRef"] != "ama:app:acme.com:eng-team" || strings.Contains(req.Query, "mutation ") {
 			t.Errorf("request=%+v", req)
 		}
 		w.Header().Set("Content-Type", "application/json")

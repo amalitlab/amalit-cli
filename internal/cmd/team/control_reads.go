@@ -39,20 +39,23 @@ holds a worker's name once they bind it (team session start) until they release
 it (team worker release); a held name is theirs to bind and nobody else's.
 Reads one page, oldest casting first (a casting is one worker, the named cast of
 an agent), and changes no hold or session.
---user accepts a user id, handle, URN or email. A missing user, no holds and
+--user accepts a user id, handle or URN, not an email. A missing user, no holds and
 holds confined to unreadable Apps return the same empty page: no reason is
 inferred. Retired castings are hidden unless --include-retired. Pagination
 and the total apply after the server's App-read filter. --app does not narrow
 this cross-App query. --json returns {items:[],total:N}, retaining nullable
 server values; hasLiveSession says whether the worker has a live session and is
 not its availability. Text mode prints one row per held worker.`, Example: "  amalit team worker held --user alice --limit 20 --json", Args: cobra.NoArgs}
-	c.Flags().StringVar(&user, "user", "", "user id, handle, URN or email (required)")
+	c.Flags().StringVar(&user, "user", "", "user id, handle or URN (required)")
 	c.Flags().BoolVar(&retired, "include-retired", false, "include retired castings")
 	c.Flags().IntVar(&limit, "limit", 20, "page size, 0 counts only")
 	c.Flags().IntVar(&offset, "offset", 0, "page offset")
 	c.RunE = func(cmd *cobra.Command, _ []string) error {
 		if strings.TrimSpace(user) == "" {
 			return exitcode.Newf(exitcode.Usage, "--user is required")
+		}
+		if err := cmdutil.RefuseEmailUserRef(user); err != nil {
+			return err
 		}
 		if limit < 0 || offset < 0 || int64(limit) > 2147483647 || int64(offset) > 2147483647 {
 			return exitcode.Newf(exitcode.Usage, "limit and offset take GraphQL whole numbers from 0 to 2147483647")

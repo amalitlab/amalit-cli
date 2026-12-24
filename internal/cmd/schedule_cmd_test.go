@@ -8,7 +8,7 @@ import (
 
 const scheduleJSON = `{"id":"sch1","organizationId":"org1","appId":"capp100000000000000000000","agentId":null,
 	"name":"nightly-digest","cron":"0 6 * * *","timezone":"America/New_York","enabled":true,
-	"entryNodeUrn":"hrn:node:acme.com::ops::tasks:digest","aiConfigName":null,
+	"entryNodeUrn":"ama:node:acme.com::ops::tasks:digest","aiConfigName":null,
 	"userId":"u1","createdBy":"u1","eventData":{"topic":"sec"},"policy":null,
 	"lastRunAt":null,"nextRunAt":"2026-07-07T10:00:00Z","createdAt":"2026-07-05T00:00:00Z"}`
 
@@ -30,13 +30,13 @@ func TestScheduleCreate(t *testing.T) {
 	}
 	_ = json.Unmarshal(captured["CreateAgentSchedule"], &vars)
 	in := vars.Input
-	if in["appRef"] != "hrn:app:acme.com:ops" || in["name"] != "nightly-digest" || in["cron"] != "0 6 * * *" {
+	if in["appRef"] != "ama:app:acme.com:ops" || in["name"] != "nightly-digest" || in["cron"] != "0 6 * * *" {
 		t.Errorf("core fields wrong: %v", in)
 	}
 	if in["timezone"] != "America/New_York" {
 		t.Errorf("--tz should map to timezone, got %v", in["timezone"])
 	}
-	if in["entryNodeUrn"] != "hrn:node:acme.com::ops::tasks:digest" {
+	if in["entryNodeUrn"] != "ama:node:acme.com::ops::tasks:digest" {
 		t.Errorf("entry must be canonicalized, got %v", in["entryNodeUrn"])
 	}
 	if in["enabled"] != true {
@@ -61,7 +61,7 @@ func TestScheduleCreateDisabledOmitsOptionals(t *testing.T) {
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"schedule", "create", "--app", "capp100000000000000000000", "--name", "n", "--cron", "* * * * *",
-		"--entry", "hrn:node:acme.com::ops::x", "--disabled", "--server", gql.URL})
+		"--entry", "ama:node:acme.com::ops::x", "--disabled", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -91,7 +91,7 @@ func TestScheduleLs(t *testing.T) {
 	}
 	var vars map[string]any
 	_ = json.Unmarshal(captured["AgentSchedules"], &vars)
-	if vars["appRef"] != "hrn:app:acme.com:ops" {
+	if vars["appRef"] != "ama:app:acme.com:ops" {
 		t.Errorf("--app should map to appRef, got %v", vars["appRef"])
 	}
 	if !strings.Contains(out.String(), "nightly-digest") {

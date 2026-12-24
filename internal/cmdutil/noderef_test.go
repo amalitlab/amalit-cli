@@ -19,16 +19,16 @@ func TestBatchNodeRefComposes(t *testing.T) {
 		ref    string
 		want   string
 	}{
-		{"bare loc + memory", "acme.com::kb", "alpha", "hrn:node:acme.com:kb:alpha"},
-		{"single-colon memory", "acme.com:kb", "alpha", "hrn:node:acme.com:kb:alpha"},
-		{"colon-bearing loc", "acme.com::kb", "findings:a", "hrn:node:acme.com:kb:findings:a"},
-		{"full URN, no memory", "", "acme.com::kb::alpha", "hrn:node:acme.com::kb::alpha"},
-		{"already prefixed", "", "hrn:node:acme.com:kb:alpha", "hrn:node:acme.com:kb:alpha"},
+		{"bare loc + memory", "acme.com::kb", "alpha", "ama:node:acme.com:kb:alpha"},
+		{"single-colon memory", "acme.com:kb", "alpha", "ama:node:acme.com:kb:alpha"},
+		{"colon-bearing loc", "acme.com::kb", "findings:a", "ama:node:acme.com:kb:findings:a"},
+		{"full URN, no memory", "", "acme.com::kb::alpha", "ama:node:acme.com::kb::alpha"},
+		{"already prefixed", "", "ama:node:acme.com:kb:alpha", "ama:node:acme.com:kb:alpha"},
 		{"legacy prefix passes through", "", "urn:node:acme.com::kb::alpha", "urn:node:acme.com::kb::alpha"},
-		{"trimmed", "", "  acme.com::kb::alpha  ", "hrn:node:acme.com::kb::alpha"},
+		{"trimmed", "", "  acme.com::kb::alpha  ", "ama:node:acme.com::kb::alpha"},
 		// A COMPOUND app-mem memory can't be a fixed-arity flat v2 node URN, so
 		// it joins into the legacy <memory>::<loc> form (accepted forever, #239).
-		{"compound memory", "acme.com::juno:app-mem:ops", "alpha", "hrn:node:acme.com::juno:app-mem:ops::alpha"},
+		{"compound memory", "acme.com::juno:app-mem:ops", "alpha", "ama:node:acme.com::juno:app-mem:ops::alpha"},
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {
@@ -75,9 +75,9 @@ func TestBatchNodeRefRejectsUnqualified(t *testing.T) {
 // the WHOLE nodeBatch(refs:) call — taking every valid ref with it (#305).
 func TestBatchNodeRefValidatesPrefixedRefs(t *testing.T) {
 	bad := []struct{ name, ref string }{
-		{"wrong entity type", "hrn:mem:acme.com:kb"},
-		{"memory urn, node expected", "hrn:memory:acme.com::kb"},
-		{"prefixed but not qualified", "hrn:node:acme.com"},
+		{"wrong entity type", "ama:mem:acme.com:kb"},
+		{"memory urn, node expected", "ama:memory:acme.com::kb"},
+		{"prefixed but not qualified", "ama:node:acme.com"},
 		{"legacy scheme, wrong kind", "urn:mem:acme.com:kb"},
 	}
 	for _, tt := range bad {
@@ -97,10 +97,10 @@ func TestBatchNodeRefValidatesPrefixedRefs(t *testing.T) {
 	// check validates, it does not rewrite. Rewriting would flatten a compound
 	// app-mem memory, whose "::" marks the memory/loc boundary.
 	for _, ok := range []string{
-		"hrn:node:acme.com:kb:alpha",
-		"hrn:node:acme.com::kb::alpha",
+		"ama:node:acme.com:kb:alpha",
+		"ama:node:acme.com::kb::alpha",
 		"urn:node:acme.com::kb::alpha",
-		"hrn:node:acme.com::juno:app-mem:ops::alpha",
+		"ama:node:acme.com::juno:app-mem:ops::alpha",
 	} {
 		got, err := BatchNodeRef("", ok)
 		if err != nil {
@@ -135,7 +135,7 @@ func TestIsNodeID(t *testing.T) {
 		"019e61808abb79a38c66c4cd5a46fb14a", // 33 chars
 		"019e61808abb79a38c66c4cd5a46fb1g",  // non-hex
 		"acme.com::kb::start-here",          // fully-qualified URN
-		"hrn:node:acme.com:kb:start-here",   // prefixed URN
+		"ama:node:acme.com:kb:start-here",   // prefixed URN
 		"",
 	} {
 		if IsNodeID(ref) {
@@ -185,7 +185,7 @@ func TestBareIDWinsOverMemoryFlag(t *testing.T) {
 	if err != nil {
 		t.Fatalf("bare loc + -m should compose: %v", err)
 	}
-	if got != "hrn:node:acme.com:kb:start-here" {
+	if got != "ama:node:acme.com:kb:start-here" {
 		t.Errorf("composition changed: %q", got)
 	}
 }
@@ -210,13 +210,13 @@ func TestLocsThatACUIDShapedRuleWouldSwallow(t *testing.T) {
 // A ref that already names its own memory must be recognizable as such, so a
 // command whose -m is required for another reason doesn't re-scope it. Getting
 // this wrong is silent: NodeURN happily composes a URN INSIDE the wrong
-// memory (hrn:node:acme.com:kb:hrn:node:…), which then resolves to nothing.
+// memory (ama:node:acme.com:kb:ama:node:…), which then resolves to nothing.
 func TestIsQualifiedNodeRef(t *testing.T) {
 	qualified := []string{
-		"hrn:node:hadronmemory.com:dev:conventions:output-contract",
-		"urn:node:hadronmemory.com:dev:conventions:output-contract",
-		"hadronmemory.com::dev::conventions:output-contract",
-		"hadronmemory.com::dev::start-here",
+		"ama:node:us.amalit.ai:dev:conventions:output-contract",
+		"urn:node:us.amalit.ai:dev:conventions:output-contract",
+		"us.amalit.ai::dev::conventions:output-contract",
+		"us.amalit.ai::dev::start-here",
 	}
 	for _, ref := range qualified {
 		if !IsQualifiedNodeRef(ref) {
@@ -245,10 +245,10 @@ func TestComposesWithMemory(t *testing.T) {
 		"sheds:rolling-checkpoint":                      true,
 		"start-here":                                    true,
 		"01a1d9c2453a782189ceeafb18c37d61":              false, // a node id
-		"hrn:node:acme.com:kb:findings:x":               false, // a qualified URN
+		"ama:node:acme.com:kb:findings:x":               false, // a qualified URN
 		"acme.com::kb::findings:x":                      false, // a legacy qualified ref
-		"hrn:eventcode:acme.com:agent:task.finish.open": false, // an event code URN (#3255)
-		"hrn:action:acme.com:agent:task.finish.open":    false, // the retired spelling: scheme-qualified, sent as typed
+		"ama:eventcode:acme.com:agent:task.finish.open": false, // an event code URN (#3255)
+		"ama:action:acme.com:agent:task.finish.open":    false, // the retired spelling: scheme-qualified, sent as typed
 	} {
 		if got := ComposesWithMemory(ref); got != want {
 			t.Errorf("ComposesWithMemory(%q) = %v, want %v", ref, got, want)

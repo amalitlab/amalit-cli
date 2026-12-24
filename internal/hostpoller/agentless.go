@@ -14,7 +14,7 @@ import (
 // host's proof that no agent process runs in a short-lived worker's worktree.
 // A worker.end FAILED report whose reason LEADS with it asks the server to end
 // the session itself; endAgentlessSession is the same proof by mutation
-// (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed).
+// (hrn:node:us.amalit.ai:specs:cor:agt:050:10, Proposed).
 const AgentAbsent = "AGENT_ABSENT"
 
 // absenceProof is what the strict census says about one worker's worktrees.
@@ -117,12 +117,12 @@ func (p *Poller) sweepAgentlessEnd(ctx context.Context, d *RelaunchDependencies,
 		}
 		return outcome, code
 	}
-	target, _, _, token, ok := p.relaunchTarget(initial, row)
-	if !ok {
-		if !p.sayUnproven(row.WorkerID, row.SessionID, hostrelaunch.UnprovenWorktree) {
-			return "SKIPPED", hostrelaunch.UnprovenWorktree
+	target, _, _, token, code := p.relaunchSkip(initial, row)
+	if code != "" {
+		if !p.sayUnproven(row.WorkerID, row.SessionID, code) {
+			return "SKIPPED", code
 		}
-		return finish("SKIPPED", hostrelaunch.UnprovenWorktree, "the worker's worktree could not be resolved on this host")
+		return finish("SKIPPED", code, skipDetail(code))
 	}
 	p.workerProven(row.WorkerID)
 	release, err := p.reserveWorktreeLaunch(token)

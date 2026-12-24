@@ -74,6 +74,10 @@ cross-test-build:
 	GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go test -c -o /dev/null ./internal/hostpoller
 	GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go test -c -o /dev/null ./internal/hostpoller
 	GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go test -c -o /dev/null ./internal/hostpoller
+	GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go test -c -o /dev/null ./internal/cmd/team
+	GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go test -c -o /dev/null ./internal/cmd/team
+	GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go test -c -o /dev/null ./internal/delivery
+	GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go test -c -o /dev/null ./internal/delivery
 
 # cli#2341: go vet type-checks the test files too. Vet every package for the
 # non-linux release targets so a constraint (a unix-only test helper, a /proc
@@ -165,7 +169,7 @@ schema-check:
 # hadron-server checkout — the union of the MCP + runner tool registries that
 # `amalit spec check-tools` embeds. Regenerate whenever server tools are added,
 # removed, or renamed. The hand-maintained internal/cmd/spec/mcp-tools-ignore.txt
-# (known non-tool hadron_* identifiers) is separate and NOT touched here.
+# (known non-tool hadron_* / amalit_* identifiers) is separate and NOT touched here.
 # Same redirect hazard as `schema`, and found by looking rather than by being
 # bitten: a failing generator here emptied the manifest `spec check-tools`
 # embeds, which would then report every server tool as missing.

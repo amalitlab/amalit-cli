@@ -21,13 +21,13 @@ func newCmdUse(f *cmdutil.Factory) *cobra.Command {
 		Short:   "Set the default memory for spec commands",
 		Long: `Set the default memory (URN or ID) that ` + "`amalit spec`" + ` commands use
 when -m/--memory is omitted, stored as spec_memory in
-~/.config/amalit/config.toml. Pass an empty string ("") to clear it.
+~/.config/amalit/config.toml. Pass an empty string ("") to clear it. With a context active (amalit context), the value is saved in that context, which applies it only to its own server.
 
 Resolution order for a spec command's memory: the -m/--memory flag, then
 AMALIT_SPEC_MEMORY / this spec_memory default, then the global active memory
 (amalit memory set-active). This is separate from the global default so
 switching your working memory does not change your spec corpus.`,
-		Example: `  amalit spec use hrn:mem:hadronmemory.com:specs
+		Example: `  amalit spec use hrn:mem:us.amalit.ai:specs
   amalit spec use ""  # clear the spec default`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -40,7 +40,7 @@ switching your working memory does not change your spec corpus.`,
 					return err
 				}
 				return output.Write(f.IOStreams, f.JSON, map[string]string{"spec_memory": ""}, func(w io.Writer) error {
-					_, err := fmt.Fprintln(w, "✓ Cleared default spec memory")
+					_, err := fmt.Fprintln(w, "✓ Cleared default spec memory"+cmdutil.ContextNote(cfg))
 					return err
 				})
 			}
@@ -48,7 +48,7 @@ switching your working memory does not change your spec corpus.`,
 				return err
 			}
 			return output.Write(f.IOStreams, f.JSON, map[string]string{"spec_memory": args[0]}, func(w io.Writer) error {
-				_, err := fmt.Fprintf(w, "✓ Default spec memory set to %s\n", args[0])
+				_, err := fmt.Fprintf(w, "✓ Default spec memory set to %s%s\n", args[0], cmdutil.ContextNote(cfg))
 				return err
 			})
 		},

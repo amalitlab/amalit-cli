@@ -1537,6 +1537,11 @@ func codeForExtension(code string) int {
 		return exitcode.TaskUsedNeedsReason
 	case code == "AUTHORING_ATTESTATION_MISSING":
 		return exitcode.AuthoringClaimMissing
+	// cli#4288 (blankGrantUseNote): the use was recorded without a note, so there
+	// is nothing to blank. A manager alone reads it (every other caller gets
+	// GRANT_NOT_MANAGER, 8), and the next step differs from a refusal: 21.
+	case code == "GRANT_USE_HAS_NO_NOTE":
+		return exitcode.GrantUseHasNoNote
 	// cli#3557 (hadron-server#5839): a purge of named Agents refused whole
 	// because a live row still refers to one (or a system memory could not be
 	// purged). The state blocks it until the blockers are cleared: a conflict.
@@ -2137,7 +2142,8 @@ func codeForExtension(code string) int {
 	// refusal is a permission one, not a usage one — the caller cannot fix
 	// it by rewording the argument.
 	case code == "TASK_NOT_OWNER" || code == "TASK_NOT_ASSIGNEE" ||
-		code == "ALARM_NOT_IN_CHAIN" || code == "AVAILABILITY_NOT_PERMITTED" || code == "WORKER_LEAVE_ALONE_NOT_PERMITTED":
+		code == "ALARM_NOT_IN_CHAIN" || code == "AVAILABILITY_NOT_PERMITTED" || code == "WORKER_LEAVE_ALONE_NOT_PERMITTED" ||
+		code == "WORKER_OPEN_TASK_LIMIT_NOT_PERMITTED": // cli#4407 (server #8214): who may set a worker's own limit
 		return exitcode.Forbidden
 	// Host operations (hadron-cli#871 over server #1876, cor:agt:070:03/:05).
 	// Who may issue a worktree operation is the server's rule — a
@@ -2758,4 +2764,51 @@ func AgentPurgeRefused(err error) (AgentPurgeRefusal, bool) {
 		return out, true
 	}
 	return AgentPurgeRefusal{}, false
+}
+
+// IsRequiredArgumentMissing reports whether EVERY error in err is the
+// validator refusing a call that left out the required argument arg: code
+// GRAPHQL_VALIDATION_FAILED (or none), no path, and a message in one of the two
+// forms a server that still requires the argument gives, before executing
+// anything:
+//
+//	... argument "<arg>" of type "<T>!" is required, but it was not provided.
+//	Variable "$<arg>" of type "<T>" used in position expecting type "<T>!".
+//
+// The second is what the real server answers an operation that declares the
+// variable nullable and passes it on (cli#4138 LOCAL F1, measured with
+// graphql-js). It reads each error's own message, never the rendered error
+// text, and a mixed envelope is not this.
+func IsRequiredArgumentMissing(err error, arg string) bool {
+	list := graphQLErrors(err)
+	if len(list) == 0 {
+		return false
+	}
+	for _, e := range list {
+		if e == nil || len(e.Path) != 0 {
+			return false
+		}
+		if code := extensionCode(e); code != "" && code != "GRAPHQL_VALIDATION_FAILED" {
+			return false
+		}
+		if !requiredArgumentMessage(e.Message, arg) {
+			return false
+		}
+	}
+	return true
+}
+
+func requiredArgumentMessage(msg, arg string) bool {
+	if strings.Contains(msg, `argument "`+arg+`"`) && strings.Contains(msg, "is required, but it was not provided") {
+		return true
+	}
+	// Variable "$role" of type "MemoryShareRole" used in position expecting type "MemoryShareRole!".
+	const mid = `" used in position expecting type "`
+	head := `Variable "$` + arg + `" of type "`
+	if !strings.HasPrefix(msg, head) || !strings.HasSuffix(msg, `!".`) {
+		return false
+	}
+	rest := strings.TrimSuffix(strings.TrimPrefix(msg, head), `!".`)
+	have, want, ok := strings.Cut(rest, mid)
+	return ok && have != "" && have == want
 }

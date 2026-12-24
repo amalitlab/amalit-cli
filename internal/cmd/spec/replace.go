@@ -101,13 +101,13 @@ example, leave an abstract out of sync with its content. A failed re-lint does
 not undo the replacement: the report says re-lint incomplete; after an applied replacement, JSON carries
 relintStatus (complete|incomplete) and relintError when incomplete.`,
 		Example: `  # Preview a corpus-wide rename
-  amalit spec replace h-read-node hadron_get_node -m hrn:mem:hadronmemory.com:specs --dry-run
+  amalit spec replace h-read-node hadron_get_node -m hrn:mem:us.amalit.ai:specs --dry-run
 
   # Apply it (whole-token only), across one module
-  amalit spec replace h-read-node hadron_get_node -m hrn:mem:hadronmemory.com:specs --prefix cor:api --yes
+  amalit spec replace h-read-node hadron_get_node -m hrn:mem:us.amalit.ai:specs --prefix cor:api --yes
 
   # Regex with a backref
-  amalit spec replace 'h-chat-(\w+)' 'hadron_chatbot_$1' -m hrn:mem:hadronmemory.com:specs --regex --yes`,
+  amalit spec replace 'h-chat-(\w+)' 'hadron_chatbot_$1' -m hrn:mem:us.amalit.ai:specs --regex --yes`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			prefix, err := validateSpecPrefix(prefix, cmd.Flags().Changed("prefix"))

@@ -50,3 +50,16 @@ would change a ruled rule (a launch binds a new session; never forced).
   never to a wrong narrowing.
 - The `HADRON_LAUNCHED_SERVER` empty check is defensive. It decides nothing while the CLI resolves a
   server, so no test can isolate it.
+
+## Addendum: the launched server also chooses the server (hadron-cli#4405)
+
+When the default server moved, a worker moved to a host with no sign-in to the new default failed
+`session start` with "not signed in" before the pair could narrow anything, because nothing read
+`AMALIT_LAUNCHED_SERVER` to pick the server. `config.configuredServer` now does, below every
+explicit choice. Precedence, highest first: `--server`; `AMALIT_SERVER`; the active context's
+server; a server written in `config.toml`; `AMALIT_LAUNCHED_SERVER`; the hosted default. A person's
+shell (no variable) is unchanged. The variable names a server and nothing else: not signed in there
+is the usual refusal naming that server (exit 3), never a fallback to the default server or another
+sign-in, and #3785's rule stands (the launched worker is sent only against the server it names).
+Pins: `internal/config/launched_server_4405_test.go`, `internal/cmdutil/launched_server_4405_test.go`,
+`internal/cmd/team_resume_launched_server_4405_test.go`.

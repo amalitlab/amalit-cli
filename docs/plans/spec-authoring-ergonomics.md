@@ -1,7 +1,7 @@
 # Spec authoring ergonomics (#69 items 1 & 2)
 
 Reduce the friction of authoring a new spec module and its first
-feature/rule, hit while building `cor:brd` in `hadronmemory.com::specs`.
+feature/rule, hit while building `cor:brd` in `us.amalit.ai::specs`.
 Two independent items, shipped as two PRs.
 
 ## Item 2 — tier-aware `spec new` templates (this PR)

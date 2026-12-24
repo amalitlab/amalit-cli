@@ -2,6 +2,7 @@ package cmdutil
 
 import (
 	"fmt"
+	urnlib "github.com/amalitlab/urn-lib-go"
 	"strings"
 
 	"github.com/Khan/genqlient/graphql"
@@ -53,9 +54,9 @@ func ResolveUser(cmd *cobra.Command, client graphql.Client, ref string) (fields 
 	// excluded (user(ref:) never matches an email); a bare token could be
 	// either a PK or a handle, so try both forms.
 	if !strings.Contains(token, "@") {
-		refs := []string{"hrn:user:" + token}
+		refs := []string{"ama:user:" + token}
 		if !wasQualified {
-			refs = []string{token, "hrn:user:" + token}
+			refs = []string{token, "ama:user:" + token}
 		}
 		for _, r := range refs {
 			resp, err := gen.GetUser(cmd.Context(), client, r)
@@ -141,8 +142,8 @@ func ResolveUser(cmd *cobra.Command, client graphql.Client, ref string) (fields 
 // token.
 func normalizeUserToken(ref string) (token string, qualified bool, err error) {
 	token = strings.TrimSpace(ref)
-	for _, p := range []string{"hrn:user:", "urn:user:"} {
-		if rest := strings.TrimPrefix(token, p); rest != token {
+	for _, p := range []string{"ama:user:"} {
+		if rest := strings.TrimPrefix(urnlib.NormalizeScheme(token), p); rest != urnlib.NormalizeScheme(token) {
 			token = strings.TrimSpace(rest)
 			qualified = true
 			break

@@ -340,7 +340,7 @@ func TestNodeGetLiveReadErrorIsNotSwallowed4091(t *testing.T) {
 // each raw-JSON field (data, properties, an edge's data): the conversion from
 // the live type to the printed one must keep the server's bytes.
 const richNode4091 = `{"data":{"node":{"id":"n1","urn":"hrn:node:acme.com:kb:findings:flaky","eventCodeUrn":null,
- "portalUrl":"https://hadronmemory.com/app/u/hrn:node:acme.com:kb:findings:flaky","memoryId":"mem1","memory":{"urn":"hrn:mem:acme.com:kb"},
+ "portalUrl":"https://us.amalit.ai/app/u/hrn:node:acme.com:kb:findings:flaky","memoryId":"mem1","memory":{"urn":"hrn:mem:acme.com:kb"},
  "loc":"findings:flaky","name":"flaky <&>","description":"A description.","abstract":"An abstract.","abstractOriginHash":"8eb3757c",
  "nodeType":"info","role":"finding","objectType":"thing","tags":["ci","a&b"],"content":"Body <b>&</b>.",
  "data":{"k":"<a&b>"},"properties":{"p":"x>y&z"},"seq":4,"isRunnable":true,

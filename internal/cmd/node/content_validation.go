@@ -50,7 +50,7 @@ func validationTasksFrom(set *gen.ContentValidationNodeNodeValidationTasksNodeVa
 			broken = true
 			continue
 		}
-		if entry.TaskId == nil || strings.TrimSpace(*entry.TaskId) == "" || entry.TaskRef == nil || !strings.HasPrefix(*entry.TaskRef, "hrn:node:") || entry.Revision == nil || *entry.Revision < 1 {
+		if entry.TaskId == nil || strings.TrimSpace(*entry.TaskId) == "" || entry.TaskRef == nil || !cmdutil.HasURNType(*entry.TaskRef, "node") || entry.Revision == nil || *entry.Revision < 1 {
 			return malformed()
 		}
 		task := validationTask{id: *entry.TaskId, ref: *entry.TaskRef, revision: *entry.Revision}

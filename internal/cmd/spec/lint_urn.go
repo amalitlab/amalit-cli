@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	urnlib "github.com/amalitlab/urn-lib-go"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 )
 
 // A worked example is the one part of a spec a reader EXECUTES, so when prose
@@ -54,7 +56,7 @@ import (
 // because a leading `@` sits between two non-word characters where no word
 // boundary exists, and Go's RE2 has no lookbehind to express "not mid-token".
 var urnLiteralRE = regexp.MustCompile(
-	`(?:(?:hrn|urn):node:[@A-Za-z0-9._:-]+)|(?:^|[^@A-Za-z0-9._:-])(@?[A-Za-z0-9._-]+(?:::[@A-Za-z0-9._:-]+){2,})`)
+	`(?:(?:ama|hrn|urn):node:[@A-Za-z0-9._:-]+)|(?:^|[^@A-Za-z0-9._:-])(@?[A-Za-z0-9._-]+(?:::[@A-Za-z0-9._:-]+){2,})`)
 
 // urnExampleFinding is one literal's verdict.
 type urnExampleFinding struct {
@@ -102,9 +104,7 @@ func scanURNExamples(body string) []urnExampleFinding {
 // is counting separators to decide whether to ASK, not answering.
 func v1ChainSegments(literal string) int {
 	path := literal
-	for _, p := range []string{"hrn:node:", "urn:node:"} {
-		path = strings.TrimPrefix(path, p)
-	}
+	path = strings.TrimPrefix(urnlib.NormalizeScheme(path), cmdutil.NodeURNPrefix)
 	if !strings.Contains(path, "::") {
 		return 0
 	}

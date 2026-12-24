@@ -131,8 +131,8 @@ Every ` + "`review`" + ` and ` + "`preflight`" + ` subcommand takes -m/--memory,
 checkout and the memory is resolved from the repository, in this order —
 
   1. -m/--memory
-  2. ` + "`memory`" + ` (or ` + "`coding.memory`" + `) in .hadron/config.json, searched
-     upward from the working directory
+  2. ` + "`memory`" + ` (or ` + "`coding.memory`" + `) in .amalit/config.json (or .hadron/config.json
+     where a repo has only that), searched upward from the working directory
   3. the configured memory (` + "`amalit config set memory …`" + `)
   4. the git remote's repository name, matched against the memories you can
      read — exactly, never fuzzily, and an ambiguous match lists the

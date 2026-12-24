@@ -15,7 +15,7 @@ func TestHelpPolish2539(t *testing.T) {
 	}{
 		{[]string{"server-info", "--help"}, []string{"(queried anonymously — server-info is public)"}, []string{"(queried anonymously ...)"}},
 		{[]string{"--help"}, []string{"check that you are signed in", "the saved org and search scope", "never ran that command", "check that you are signed in (needs the network)"}, []string{"ask whether this request's credential"}},
-		{[]string{"config", "get", "--help"}, []string{`{"server": "https://srv.hadronmemory.com"}`}, nil},
+		{[]string{"config", "get", "--help"}, []string{`{"server": "https://api-us.amalit.ai"}`}, nil},
 		{[]string{"config", "set", "--help"}, []string{"✓ <key> = <value>", "Removing prints '✓ <key> = ' with nothing after the equals sign"}, nil},
 		{[]string{"config", "list", "--help"}, []string{"Every value is a\nstring"}, nil},
 		{[]string{"version", "--help"}, []string{"release archive", "/releases", "The numbers are those of your build", "amalit dev (none, unknown)"}, nil},

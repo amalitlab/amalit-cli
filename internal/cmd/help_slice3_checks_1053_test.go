@@ -42,7 +42,10 @@ func TestSlice3PagesSayWhatRound1FoundMissing1053(t *testing.T) {
 		// F4: what ADOPTABLE means and what to do next
 		{[]string{"schedule", "preview"}, []string{"See what a schedule would be allowed to read and write", `"amalit schedule create" with the same arguments`}},
 		// F5: how to call the webhook
-		{[]string{"webhook", "create"}, []string{"CALLING IT:", "hpt query parameter", "answers 202 with its run id"}},
+		{[]string{"webhook", "create"}, []string{"CALLING IT:", "hpt query parameter", "answers 202 with its run id", "beginning with __ are reserved for the platform", "WEBHOOK_BODY_KEY_RESERVED", "are ordinary data"}},
+		// run input: top-level __ keys are reserved on a manual run
+		{[]string{"run", "trigger"}, []string{"beginning with __ are reserved for the platform", "RUN_INPUT_KEY_RESERVED", "are ordinary data"}},
+		{[]string{"task", "run"}, []string{"beginning with __ are reserved for the platform", "RUN_INPUT_KEY_RESERVED", "are ordinary data"}},
 		// F6: task run prints unless --app
 		{[]string{"task"}, []string{"Nothing executes unless you pass --app", "STARTS a real run"}},
 		// F7: what a ticker is

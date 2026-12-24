@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -28,6 +29,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/upgrade"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/config"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
@@ -51,6 +53,13 @@ type platformDeps struct {
 	// worktreeRun is the runner a worktree.create's `orca worktree create` goes through; the poller closes it
 	// over that one call (orcaterm.WorktreeCreateGuard).
 	worktreeRun func(orcaBin string) orcaterm.Runner
+}
+
+// hostVersionCheck is the start-up version check of `team host run`, on both paths (hadron-cli#4142): production
+// asks GitHub for the latest release of a release build and nothing else. A variable so a test never reaches the
+// network.
+var hostVersionCheck = func(ctx context.Context) upgrade.VersionCheck {
+	return upgrade.Check(ctx, upgrade.DefaultEnv(&http.Client{}))
 }
 
 // worktreeCreateTimeout bounds one `orca worktree create`: a checkout of a large repository, not a terminal call.
@@ -96,8 +105,10 @@ func (h platformHost) who() string {
 
 func runPlatformHosts(cmd *cobra.Command, f *cmdutil.Factory, once bool) error {
 	deps := platformDepsFor()
-	if err := OrcaLaunchPlatformError(deps.goos); err != nil {
-		return err
+	if !deliveryOnlyHost(deps.goos) {
+		if err := OrcaLaunchPlatformError(deps.goos); err != nil {
+			return err
+		}
 	}
 	entries, err := deps.credentials()
 	if err != nil {
@@ -120,6 +131,10 @@ func runPlatformHosts(cmd *cobra.Command, f *cmdutil.Factory, once bool) error {
 	ctx, stop := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	emit := hostEventPrinter(f)
+	emitVersionCheck(ctx, emit)
+	if deliveryOnlyHost(deps.goos) {
+		emitDeliveryOnly(emit)
+	}
 	slots := make([]*hostSlot, 0, len(entries))
 	started := map[string]hostcred.Entry{}
 	// Each started host holds its state directory's run lock for the life of this process (BLIND P2-1 and D-1 on
@@ -352,7 +367,10 @@ func startLockedHost(ctx context.Context, h platformHost, deps platformDeps, fac
 		return build(r), nil
 	})
 	profiles := hostpoller.AssignmentProfiles{Get: p.Current, Lookup: hostpoller.PlatformAccountLookup(facts)}
-	if err := deps.wire(p, cfg, h.srv, profiles); err != nil {
+	if deliveryOnlyHost(deps.goos) {
+		// No launch, end prompt or relaunch is wired: the relaunch sweep is a Linux loop (hadron-cli#4142).
+		p.SetDeliveryOnly(deliveryOnlyWhy)
+	} else if err := deps.wire(p, cfg, h.srv, profiles); err != nil {
 		return h, nil, err
 	}
 	p.SetOrcaWorktrees(facts, deps.worktreeRun(orcaBin))

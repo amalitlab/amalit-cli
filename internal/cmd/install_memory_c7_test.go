@@ -6,19 +6,19 @@ import (
 	"testing"
 )
 
-const c7Install = "hrn:app:acme.com:eng-team/hrn:agent:acme.com:support-bot"
-const c7MemoryURN = "hrn:mem:acme.com:eng-team-support-bot"
+const c7Install = "ama:app:acme.com:eng-team/ama:agent:acme.com:support-bot"
+const c7MemoryURN = "ama:mem:acme.com:eng-team-support-bot"
 const c7MemoryResponse = `{"data":{"installMemory":{"id":"imem1","urn":"` + c7MemoryURN + `","name":"Install memory"}}}`
 
 func TestC7CustomizeReadsWithoutCreating(t *testing.T) {
 	for _, body := range []string{c7MemoryResponse, `{"data":{"installMemory":null}}`} {
 		t.Run(body, func(t *testing.T) {
-			calls, out, err := runTeamTask(t, map[string]string{"InstallMemory": body}, "app", "agent", "customize", "hrn:app:acme.com:eng-team", "hrn:agent:acme.com:support-bot", "--json")
+			calls, out, err := runTeamTask(t, map[string]string{"InstallMemory": body}, "app", "agent", "customize", "ama:app:acme.com:eng-team", "ama:agent:acme.com:support-bot", "--json")
 			if err != nil {
 				t.Fatal(err)
 			}
 			c := c2Mutation(t, calls, "InstallMemory")
-			if c.Vars["appRef"] != "hrn:app:acme.com:eng-team" || c.Vars["agentRef"] != "hrn:agent:acme.com:support-bot" {
+			if c.Vars["appRef"] != "ama:app:acme.com:eng-team" || c.Vars["agentRef"] != "ama:agent:acme.com:support-bot" {
 				t.Fatalf("wrong lookup %s", c.RawVars)
 			}
 			if len(*calls) != 1 || !json.Valid([]byte(out)) {
@@ -49,7 +49,7 @@ func TestC7CreateSendsInstallInsteadOfMemory(t *testing.T) {
 	if _, has := input["memoryRef"]; has {
 		t.Fatalf("install must omit memoryRef: %s", c.RawVars)
 	}
-	if !strings.Contains(string(input["install"]), `"appRef":"hrn:app:acme.com:eng-team"`) || !strings.Contains(string(input["install"]), `"agentRef":"hrn:agent:acme.com:support-bot"`) {
+	if !strings.Contains(string(input["install"]), `"appRef":"ama:app:acme.com:eng-team"`) || !strings.Contains(string(input["install"]), `"agentRef":"ama:agent:acme.com:support-bot"`) {
 		t.Fatalf("install lost: %s", c.RawVars)
 	}
 	if len(*calls) != 1 {
@@ -77,7 +77,7 @@ func TestC7InvalidInstallSelectorsMakeNoRequests(t *testing.T) {
 		{"node", "add", "--install", c7Install, "-m", c7MemoryURN, "--loc", "x", "--name", "X"},
 		{"node", "list", "--install", ""},
 		{"node", "get", "x", "--install", "eng-team/support-bot"},
-		{"node", "get", "hrn:node:acme.com:other:x", "--install", c7Install},
+		{"node", "get", "ama:node:acme.com:other:x", "--install", c7Install},
 		{"node", "list", "--install", c7Install, "--memory", ""},
 	}
 	for _, args := range cases {
@@ -118,7 +118,7 @@ func TestC7ExistingMemoryReadAndUpdateSelectors(t *testing.T) {
 				}
 			} else {
 				resolve := c2Mutation(t, calls, "ResolveUrn")
-				if resolve.Vars["urn"] != "hrn:node:acme.com:eng-team-support-bot:custom" {
+				if resolve.Vars["urn"] != "ama:node:acme.com:eng-team-support-bot:custom" {
 					t.Fatalf("wrong node resolved %s", resolve.RawVars)
 				}
 			}

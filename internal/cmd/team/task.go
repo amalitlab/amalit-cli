@@ -83,7 +83,7 @@ else the worktree binding; commands that take a task id, a qualified handle or
 an unambiguous handle work out the App from it. A task is named by its id or its handle (AT0.7: AT0 holds
 tasks outside any project, AT1, AT2, … are projects, AT1.2 is a task under AT1);
 if you belong to more than one App, a bare handle is refused: pass --app <app>,
-or qualify it as hrn:agenttask:acme.com:eng-team:AT1.2. --app qualifies a bare
+or qualify it as ama:agenttask:acme.com:eng-team:AT1.2. --app qualifies a bare
 handle on every command (in every task argument and in --parent/--blocked-by);
 it must be the App's URN or <root>:<slug>, not an App id. A task id, or a qualified
 handle in that same App, is sent unchanged; one naming another App is refused.
@@ -140,9 +140,11 @@ answers). Each page below says what its command takes.`,
 	cmd.AddCommand(newCmdTeamTaskStart(f))
 	cmd.AddCommand(newCmdTeamTaskProgress(f))
 	cmd.AddCommand(newCmdTeamTaskSetWaiting(f))
+	cmd.AddCommand(newCmdTeamTaskWeight(f))
 	cmd.AddCommand(newCmdTeamTaskClearWaiting(f))
 	cmd.AddCommand(newCmdTeamTaskFinish(f))
 	cmd.AddCommand(newCmdTeamTaskHandBack(f))
+	cmd.AddCommand(newCmdTeamTaskReject(f))
 	cmd.AddCommand(newCmdTeamTaskCancel(f))
 	cmd.AddCommand(newCmdTeamTaskRelease(f))
 	cmd.AddCommand(newCmdTeamTaskPark(f))
@@ -253,6 +255,7 @@ func newCmdTeamTaskCreate(f *cmdutil.Factory) *cobra.Command {
 	var excludeWorkers []string
 	var closeSession, noCloseSession, project, isProject, finishWithChild bool
 	var batchFile, rawInstruction, schedule string
+	var dryRun bool
 	var distinctAssignees bool
 	cmd := &cobra.Command{
 		Use:   "create <title> | create --batch-file <path|->",
@@ -411,6 +414,17 @@ them needs a server released on or after 2026-11-24, which is the floor for
 every task command. A server that lacks any one of them refuses every task
 command, even a plain create; there is no fallback.
 
+Who would get it: --dry-run sends the same requirements and prints, writing
+nothing, the worker the matcher would pick (and the family it would run as, and
+whether a host must start it), each other worker out of the running with every
+reason, free workers ranked after the pick as eligible, and, with --batch-file
+--distinct-assignees, a worker taken by an earlier task and whether and at which
+position the real call would be refused. It checks only the fields that decide
+the match (roles, family, tier, names, assignee, blockers), not the title or
+references. The answer is a snapshot: a real create a moment later can pick
+another worker. Exit 0 whatever the answer: in --json, pick is null when nobody
+would match. A server without the match preview refuses it; nothing is created.
+
 Several at once: --batch-file <path|-> creates 1 to 25 tasks in one call, all or
 none (a path, or - for piped stdin). The file is a JSON array; each item is
 {"task": {...}, "blockedByPositions": [...]}. "task" takes the same fields as the
@@ -457,7 +471,11 @@ warnings list.` + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
   # two tasks in one call, the second blocked by the first (positions are 1-based)
   # tasks.json: [{"task": {"title": "Build the export"}},
   #              {"task": {"title": "Retest the export"}, "blockedByPositions": [1]}]
-  amalit team task create --app acme.com:eng-team --batch-file tasks.json`,
+  amalit team task create --app acme.com:eng-team --batch-file tasks.json
+
+  # who would a QA seat reach? (a read; nothing is created)
+  amalit team task create "Check it" --require-role qa-engineer --dry-run
+  amalit team task create --batch-file tasks.json --distinct-assignees --dry-run`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if cmd.Flags().Changed("batch-file") {
 				if len(args) != 0 {
@@ -468,6 +486,14 @@ warnings list.` + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
 			return cobra.ExactArgs(1)(cmd, args)
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if dryRun {
+				// cli#3820: a dry run writes nothing, so a flag that only matters to a write is refused first.
+				for _, name := range []string{"schedule", "instruction"} {
+					if cmd.Flags().Changed(name) {
+						return exitcode.Newf(exitcode.Usage, "--dry-run does not combine with --%s: a dry run writes nothing", name)
+					}
+				}
+			}
 			if cmd.Flags().Changed("batch-file") && cmd.Flags().Changed("instruction") {
 				return errNoTaskInstructionForBatch
 			}
@@ -480,7 +506,7 @@ warnings list.` + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
 				// Only this command's own flags: --json, --app and --server are
 				// persistent and do combine with a batch.
 				cmd.LocalNonPersistentFlags().VisitAll(func(fl *pflag.Flag) {
-					if fl.Name != "batch-file" && fl.Name != "distinct-assignees" && cmd.Flags().Changed(fl.Name) {
+					if fl.Name != "batch-file" && fl.Name != "distinct-assignees" && fl.Name != "dry-run" && cmd.Flags().Changed(fl.Name) {
 						clash = append(clash, "--"+fl.Name)
 					}
 				})
@@ -491,7 +517,7 @@ warnings list.` + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
 				if cmd.Flags().Changed("distinct-assignees") {
 					distinct = &distinctAssignees // presence, not value: a given =false is sent as false
 				}
-				return runTaskBatchCreate(cmd, f, batchFile, distinct)
+				return runTaskBatchCreate(cmd, f, batchFile, distinct, dryRun)
 			}
 			if cmd.Flags().Changed("schedule") {
 				seen := map[string]bool{}
@@ -709,6 +735,19 @@ warnings list.` + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
 					return err
 				}
 			}
+			if dryRun {
+				if input.AppRef == nil {
+					return exitcode.Newf(exitcode.Usage, "--dry-run needs the App the task would be created in: pass --app or run in a bound worktree")
+				}
+				item, ask, err := dryRunItemFromInput(&input)
+				if err != nil {
+					return err
+				}
+				for _, name := range dryRunIgnoredFlags(cmd) {
+					fmt.Fprintf(f.IOStreams.ErrOut, "note: --%s has no effect on a dry run (it does not decide the match)\n", name)
+				}
+				return runTaskDryRun(ctx, f, *input.AppRef, nil, []*gen.PreviewAgentTaskMatchItemInput{item}, []dryRunAsk{ask}, mapTaskError)
+			}
 			mctx, sink := api.WithWarningSink(ctx)
 			var fields gen.AgentTaskFields
 			var skipped []*gen.AgentTaskCreateCreateAgentTaskMatchSkippedAgentTaskSkippedCandidate
@@ -885,6 +924,7 @@ warnings list.` + "\n\n" + taskInstructionHelpShort(taskInstructionFloor),
 	cmd.Flags().BoolVar(&noCloseSession, "no-close-session", false, "finishing or cancelling does not ask the assignee to end its worker session (the default)")
 	cmd.Flags().StringVar(&properties, "properties", "", "the task's own JSON object, or @file")
 	cmd.Flags().StringVar(&batchFile, "batch-file", "", "create 1-25 tasks in one call from a JSON array of {task, blockedByPositions} items (a path, or - for piped stdin); not with the single-create flags")
+	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "show who the matcher would pick, without creating anything")
 	cmd.Flags().BoolVar(&distinctAssignees, "distinct-assignees", false, "with --batch-file: every task that asks for a match goes to a different worker; any failed match refuses the whole call, naming the task and the reason")
 	return cmd
 }
@@ -1290,19 +1330,33 @@ Who may: `+taskAssignerDoc+`.`,
 // ---- finish ---------------------------------------------------------------
 
 func newCmdTeamTaskFinish(f *cmdutil.Factory) *cobra.Command {
-	var outcome, summary, evidence, findingsFile string
+	var outcome, summary, evidence, findingsFile, carriedWords string
 	var workedFrom []string
 	cmd := &cobra.Command{
 		Use:   "finish <taskId> --outcome <word>",
 		Short: "Finish a started task with its result",
-		Long: `Finish a STARTED task with its result: its assignee only.
+		Long: `Finish a STARTED task with its result: its assignee only, except that a worker of the task's App may finish a task assigned to a person by quoting that person's words with --carried-words.
 FINISHED is an end state, and the tasks it blocked stop waiting for it.
 
 --outcome is one word, up to 64 letters, digits, underscores, hyphens or dots,
 e.g. succeeded or failed. --summary (one line) and --evidence (a URL or node
 URN) are optional; they are the place for a written account of the work.
 
-Refusals: a PENDING task exits 5 ("start it first"): run ` + "`task start`" + `,
+--carried-words <text> finishes a task assigned to a PERSON as another worker of
+the task's App, with that person's words. The words are kept exactly as given and
+are required: blank is refused before anything is sent. The task keeps them with the worker that carried them, and both show on the
+receipt, on ` + "`task get`" + ` and in --json as result.carriedWords and result.carriedBy.
+A pending task is started and finished in that one act; a blocked one exits 5.
+A task assigned to a worker or to no one exits 8 (TASK_NOT_ASSIGNEE), and so does
+a finish WITHOUT --carried-words by someone who is not the assignee (that refusal
+names the flag); the assignee giving words exits 2. A carried finish never
+activates a grant. --carried-words cannot be combined with --findings-file (exit 2,
+nothing sent). It needs ` + api.CarriedFinishServerNeed + `: an older
+one is refused with exit 2 and nothing is finished (a server that refuses an input
+without naming it gets a refusal that says so, not that it is old), while every
+other finish and read goes on working. Omitting the flag keeps the request and output as they were.
+
+Refusals: a PENDING task exits 5 ("start it first"; not so for a carried finish): run ` + "`task start`" + `,
 then finish. A review-seat task with no verdict recorded exits 5
 (SEAT_VERDICT_REQUIRED): record it with ` + "`coding pr verdict`" + ` while the task is
 started, then finish (a seat never bound, a superseded one, and outcome failed or
@@ -1352,7 +1406,8 @@ and in --json as result.workedFromRoleTaskRefs [{nodeId, urn, revision}].`,
 		Example: `  amalit team task finish AT0.7 --outcome succeeded --summary "Login redirect fixed" --evidence https://github.com/acme/app/pull/9
   amalit team task finish AT0.8 --outcome failed --summary "Cannot reproduce on staging"
   amalit team task finish AT0.7 --outcome changes-requested --findings-file findings.json
-  amalit team task finish AT0.9 --outcome succeeded --worked-from hrn:node:acme.com:eng-system:tasks:build-it --worked-from hrn:node:acme.com:eng-system:tasks:review-it`,
+  amalit team task finish AT0.9 --outcome succeeded --worked-from hrn:node:acme.com:eng-system:tasks:build-it --worked-from hrn:node:acme.com:eng-system:tasks:review-it
+  amalit team task finish AT0.12 --outcome succeeded --carried-words "Ship it, but not before the Friday freeze. - Ana"   # a person's task, with their words`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -1373,6 +1428,13 @@ and in --json as result.workedFromRoleTaskRefs [{nodeId, urn, revision}].`,
 			refs, err := workedFromRefs(workedFrom)
 			if err != nil {
 				return err
+			}
+			carried := cmd.Flags().Changed("carried-words")
+			if carried && isBlankWords(carriedWords) {
+				return exitcode.Newf(exitcode.Usage, "--carried-words: the person's words are required and may not be blank; nothing was sent")
+			}
+			if carried && cmd.Flags().Changed("findings-file") {
+				return exitcode.Newf(exitcode.Usage, "--carried-words cannot be combined with --findings-file; nothing was sent")
 			}
 			var findings []*gen.AgentTaskFindingInput
 			withFindings := cmd.Flags().Changed("findings-file")
@@ -1396,14 +1458,41 @@ and in --json as result.workedFromRoleTaskRefs [{nodeId, urn, revision}].`,
 				WorkedFromRoleTaskRefs: refs,
 			}
 			mctx, sink := api.WithWarningSink(ctx)
-			resp, err := gen.AgentTaskFinish(mctx, client, taskId, &result)
-			if err != nil {
-				return mapTaskError(err)
+			var fields gen.AgentTaskFields
+			var carriedBy *taskPartyDTO
+			var carriedText *string
+			if carried {
+				// Exactly as given: the words are the person's, not ours to trim. Their own document, so an older
+				// server refuses this one and nothing else (cli#3761).
+				result.CarriedWords = &carriedWords
+				resp, err := gen.AgentTaskFinishCarried(mctx, client, taskId, &result)
+				if err != nil {
+					if api.IsCarriedFinishUnsupported(err) {
+						return exitcode.Newf(exitcode.Usage, "this server does not support finishing a task with a person's words (--carried-words) yet (it needs %s); nothing was finished", api.CarriedFinishServerNeed)
+					}
+					if api.IsCarriedFinishInputRefused(err) {
+						// The server names no input, so this does not say the server is old: --carried-words is only the
+						// newest input the finish sends (#4251).
+						return exitcode.Newf(exitcode.Usage, "the server refused an input of this finish without naming it; if --carried-words is the one, it needs %s; nothing was finished", api.CarriedFinishServerNeed)
+					}
+					return mapTaskError(err)
+				}
+				fields = resp.FinishAgentTask.AgentTaskFields
+				if c := resp.FinishAgentTask.Carried; c != nil {
+					carriedText, carriedBy = c.CarriedWords, partyDTO(c.CarriedBy)
+				}
+			} else {
+				resp, err := gen.AgentTaskFinish(mctx, client, taskId, &result)
+				if err != nil {
+					return mapUncarriedFinishError(err)
+				}
+				fields = resp.FinishAgentTask.AgentTaskFields
 			}
-			task, err := taskDTOFromWrite(resp.FinishAgentTask.AgentTaskFields)
+			task, err := taskDTOFromWrite(fields)
 			if err != nil {
 				return err
 			}
+			setCarried(task.Result, carriedText, carriedBy)
 			return writeTaskMutation(f, task, taskWarningsFor(sink, "finishAgentTask"), func(w io.Writer) error {
 				out := ""
 				if task.Result != nil {
@@ -1417,16 +1506,41 @@ and in --json as result.workedFromRoleTaskRefs [{nodeId, urn, revision}].`,
 						return err
 					}
 				}
+				if err := carriedLines(w, task.Result, "  "); err != nil {
+					return err
+				}
 				return workedFromLines(w, task.Result, "  ")
 			})
 		},
 	}
+	cmd.Flags().StringVar(&carriedWords, "carried-words", "", "finish a task assigned to a person with their words, quoted exactly (required and not blank; needs "+api.CarriedFinishServerNeed+")")
 	cmd.Flags().StringVar(&outcome, "outcome", "", "one-word result, e.g. succeeded or failed (required)")
 	cmd.Flags().StringVar(&summary, "summary", "", "one-line result summary")
 	cmd.Flags().StringVar(&evidence, "evidence", "", "URL or node URN backing the result")
 	cmd.Flags().StringVar(&findingsFile, "findings-file", "", "JSON findings array file, or - for piped stdin (needs a server from 2026-11-24)")
 	cmd.Flags().StringArrayVar(&workedFrom, "worked-from", nil, "role task node id or URN you followed; repeat for each, at most 10 (live, runnable, readable, no repeats)")
 	return cmd
+}
+
+// isBlankWords mirrors the server's "blank" for carried words (hadron-server `carriedWordsInput`, which tests
+// `value.trim()`), JavaScript's `String.prototype.trim()` (an empty result is none): that set of white space and line terminators, including U+FEFF, which Go's unicode.IsSpace
+// leaves out (and U+0085, which it counts and JavaScript does not). The words themselves are never trimmed (#4251).
+func isBlankWords(s string) bool {
+	return strings.TrimFunc(s, func(r rune) bool {
+		switch r {
+		case '\t', '\n', '\v', '\f', '\r', ' ', '\u00a0', '\u1680', '\u2028', '\u2029', '\u202f', '\u205f', '\u3000', '\ufeff':
+			return true
+		}
+		return r >= '\u2000' && r <= '\u200a'
+	}) == ""
+}
+
+// mapUncarriedFinishError is mapTaskError for a finish WITHOUT --carried-words: a refusal for not being the assignee
+// also names the carried finish, the one way a worker that is not the assignee may finish a task (a person's, with
+// their words). The carried finish does not use it (it maps through mapTaskError): it already knows the way and the
+// refusal is about something else (#4251).
+func mapUncarriedFinishError(err error) error {
+	return mapTaskErrorHint(err, "TASK_NOT_ASSIGNEE", "to finish a task assigned to a person as another worker of the App, quote their words with --carried-words (see `task finish --help`)")
 }
 
 // maxWorkedFrom is the server's cap on workedFromRoleTaskRefs (cor:agt:050:30).
@@ -1475,9 +1589,12 @@ func newCmdTeamTaskHandBack(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "hand-back <taskRef> --code <code> [--text <text>]",
 		Short: "Hand a started task back with a reason",
-		Long: `Hand a STARTED task back to the queue with a reason: its assignee only.
-The task returns to PENDING for the platform's matcher; nothing is finished
-and nothing is lost.
+		Long: `Hand a STARTED task back to the queue with a reason: its assignee only. This
+says "I can't do this, find someone else": the task returns to PENDING for the
+platform's matcher, which gives it to someone else, and the worker that handed
+it back is excluded from it. Nothing is finished and nothing is lost. Only a
+started task can be handed back. To say "this task is wrong, its owner decides"
+instead, use ` + "`team task reject`" + `: the task is parked, not re-matched.
 
 --code is required, one of: ` + strings.Join(handBackCodes, ", ") + `
 (case-insensitive; the enum names such as MISSING_INPUT are accepted too).
@@ -1527,6 +1644,119 @@ shows the same line later; handBack is null for a task never handed back.`,
 				}
 				return nil
 			})
+		},
+	}
+	cmd.Flags().StringVar(&code, "code", "", "why: "+strings.Join(handBackCodes, " | ")+" (required)")
+	cmd.Flags().StringVar(&text, "text", "", "optional account of the reason (up to 2,000 characters)")
+	return cmd
+}
+
+// ---- reject -----------------------------------------------------------------
+
+// taskRejectionDTO is the task's latest rejection (cor:agt:050:02), shown by
+// `team task reject` only: other task reads do not select it (cli#3670).
+type taskRejectionDTO struct {
+	Code       string  `json:"code"`
+	Text       *string `json:"text"`
+	RejectedAt string  `json:"rejectedAt"`
+}
+
+// taskRejectDTO is the --json shape of `team task reject`: the task and its
+// warnings as every task write prints them, plus the rejection.
+type taskRejectDTO struct {
+	taskMutationDTO
+	Rejection *taskRejectionDTO `json:"rejection"`
+}
+
+// rejectionLine is "Rejected: <code> at <time>[: <text>]", through the same
+// sanitisers as the hand-back line.
+func rejectionLine(r *taskRejectionDTO) string {
+	line := "Rejected: " + output.SafeCell(r.Code) + " at " + output.SafeCell(r.RejectedAt)
+	if r.Text != nil {
+		if text := strings.TrimSpace(output.SafeLine(*r.Text, 2048)); text != "" {
+			line += ": " + text
+		}
+	}
+	return line
+}
+
+func newCmdTeamTaskReject(f *cmdutil.Factory) *cobra.Command {
+	var code, text string
+	cmd := &cobra.Command{
+		Use:   "reject <taskRef> --code <code> [--text <text>]",
+		Short: "Refuse a task back to its owner, who decides",
+		Long: `Refuse a PENDING or STARTED task back to its owner with a reason: its
+assignee only. This says "this task is wrong, its owner decides": the task is
+parked in the backlog with no assignee, it is not matched to anyone, and the
+worker that rejected it is not excluded from it. The server wakes the task's
+owner with the code; the text stays on the task, and ` + "`task get`" + ` does not show it
+yet (this command's own result does). A pending or a started task can be rejected. To say "I can't do this, find
+someone else" instead, use ` + "`team task hand-back`" + `: the task is queued again for the
+matcher and the returning worker is excluded (only a started task can be handed back).
+
+--code is required, one of: ` + strings.Join(handBackCodes, ", ") + `
+(case-insensitive; the enum names such as MISSING_INPUT are accepted too).
+--text is optional, up to 2,000 characters after trimming; the server is the
+authority on the limit and the CLI does not pre-trim it. The text is kept on
+the task only.
+
+The server's refusals print as it gives them: an unknown task exits 4; someone
+else's task exits 8; an ended task exits 5; no bound worker session exits 2.
+
+Success prints the task and the "Rejected:" line; --json returns the task with
+its rejection {code, text, rejectedAt} and a warnings list.`,
+		Example: `  amalit team task reject AT0.7 --code out-of-scope --text "this is a server change, not a CLI one"
+  amalit team task reject AT0.8 --code duplicate`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			ref, err := taskRefArg(f, args)
+			if err != nil {
+				return err
+			}
+			c, err := handBackCodeFrom(code)
+			if err != nil {
+				return err
+			}
+			client, err := f.GraphQLClient()
+			if err != nil {
+				return err
+			}
+			reason := gen.AgentTaskHandBackInput{Code: c, Text: optStr(text)}
+			mctx, sink := api.WithWarningSink(cmd.Context())
+			resp, err := gen.AgentTaskReject(mctx, client, ref, &reason)
+			if err != nil {
+				return mapTaskError(err)
+			}
+			// A null answer without an error says nothing about whether the
+			// rejection took effect: the same refusal as a malformed one.
+			if resp == nil || resp.RejectAgentTask == nil {
+				return exitcode.Newf(exitcode.Error, "rejectAgentTask returned no task; the rejection may already have taken effect: check the task with `amalit team task get <task>` before retrying, and do not resend automatically")
+			}
+			task, err := taskDTOFromWrite(resp.RejectAgentTask.AgentTaskFields)
+			if err != nil {
+				return err
+			}
+			warnings := taskWarningsFor(sink, "rejectAgentTask")
+			dto := taskRejectDTO{taskMutationDTO: taskMutationDTO{taskDTO: task, Warnings: warnings}}
+			if r := resp.RejectAgentTask.Rejection; r != nil {
+				dto.Rejection = &taskRejectionDTO{Code: string(r.Code), Text: r.Text, RejectedAt: r.RejectedAt}
+			}
+			if err := output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
+				if _, err := fmt.Fprintf(w, "✓ rejected task %s (%s)\n", taskRef(task.Handle, task.ID), task.Status); err != nil {
+					return err
+				}
+				if dto.Rejection != nil {
+					_, err := fmt.Fprintf(w, "  %s\n", rejectionLine(dto.Rejection))
+					return err
+				}
+				return nil
+			}); err != nil {
+				return err
+			}
+			if f.JSON {
+				return nil
+			}
+			return writeTaskWarnings(f, warnings)
 		},
 	}
 	cmd.Flags().StringVar(&code, "code", "", "why: "+strings.Join(handBackCodes, " | ")+" (required)")

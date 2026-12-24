@@ -1,7 +1,7 @@
 package team
 
 // `team dark` — whether the App's team is dark (cli#3093 over hadron-server#5038,
-// Refs #4531). The rule is hrn:node:hadronmemory.com:specs:cor:agt:050:34
+// Refs #4531). The rule is hrn:node:us.amalit.ai:specs:cor:agt:050:34
 // (Proposed): the server detects, decides and records; the CLI renders the
 // teamHealth answer and derives nothing but the display-only episode duration.
 
@@ -57,7 +57,8 @@ episode and records the team.dark alarm (see "team events"); this command only
 reads that state.
 
 It prints dark (yes or no); for an open episode its start, as the server sent
-it, and how long it has lasted; the window in seconds; and one line per worker,
+it, and how long it has lasted; the App's window in seconds (` + cmdutil.DarkWindowDefaultHelp + ` unless
+"amalit app update --team-dark-window-seconds" set another); and one line per worker,
 in the server's order: name, role, and the age in seconds of its oldest wake
 that is due and unacknowledged ("-" when it has none). The
 duration uses this computer's clock, for display only. The answer carries

@@ -19,6 +19,8 @@ import (
 type deliveryCall struct {
 	op, auth, session string
 	vars              map[string]json.RawMessage
+	// query is the GraphQL document as the client sent it, so a test can see which fields a request selected (cli#4259).
+	query string
 }
 
 // deliveryFakeKey is the host key the client under test sends.
@@ -46,11 +48,12 @@ func deliveryHandler(t deliveryReporter, mu *sync.Mutex, calls *[]deliveryCall, 
 		}
 		var body struct {
 			OperationName string                     `json:"operationName"`
+			Query         string                     `json:"query"`
 			Variables     map[string]json.RawMessage `json:"variables"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		mu.Lock()
-		*calls = append(*calls, deliveryCall{body.OperationName, r.Header.Get("Authorization"), r.Header.Get(api.SessionHeader), body.Variables})
+		*calls = append(*calls, deliveryCall{body.OperationName, r.Header.Get("Authorization"), r.Header.Get(api.SessionHeader), body.Variables, body.Query})
 		q := bodies[body.OperationName]
 		resp := `{"errors":[{"message":"unexpected"}]}`
 		if len(q) > 0 {
@@ -75,7 +78,7 @@ func deliveryFake(t *testing.T, bodies map[string][]string) (*hostServer, func()
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &hostServer{client: client, app: "hrn:app:hadronmemory.com:team", now: func() time.Time { return deliveryNow }}
+	s := &hostServer{client: client, app: "hrn:app:us.amalit.ai:team", now: func() time.Time { return deliveryNow }}
 	return s, func() []deliveryCall { mu.Lock(); defer mu.Unlock(); return append([]deliveryCall{}, calls...) }
 }
 
@@ -130,7 +133,7 @@ func TestBatchesPageToExhaustionWithTheHostKeyAndNoSession(t *testing.T) {
 		if c.auth != "Bearer hk_host_key" || c.session != "" {
 			t.Fatalf("call %d: auth %q session %q: the host key, never a session", i, c.auth, c.session)
 		}
-		if string(c.vars["first"]) != "200" || string(c.vars["appRef"]) != `"hrn:app:hadronmemory.com:team"` {
+		if string(c.vars["first"]) != "200" || string(c.vars["appRef"]) != `"hrn:app:us.amalit.ai:team"` {
 			t.Fatalf("call %d vars %v", i, c.vars)
 		}
 		if _, named := c.vars["workerRefs"]; named {

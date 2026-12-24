@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -10,6 +11,8 @@ import (
 	"testing"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	tp "github.com/amalitlab/amalit-cli/v2/internal/terminalprobe"
 	"github.com/amalitlab/amalit-cli/v2/internal/testagentpid"
 )
 
@@ -39,6 +42,15 @@ func TestMain(m *testing.M) {
 		fmt.Fprintf(os.Stderr, "agent pid sandbox: %v\n", err)
 		os.Exit(1)
 	}
+	// hadron-cli#4418: a reset-context run clears the agent in place, so every run needs a terminal to type into. A
+	// test never inherits the terminal of the agent running the suite: the package default is a fixed handle whose
+	// prompt box reads empty, and a helper that is never started. A test of another shape sets the variable, the
+	// terminal read (team.SetOwnInputReaderForTest) or the starter itself, and t.Setenv/Cleanup put this back.
+	_ = os.Setenv(team.OrcaTerminalHandleEnv, "term_default")
+	team.SetOwnInputReaderForTest(func(context.Context, *cmdutil.Factory, string, string) (tp.InputResult, error) {
+		return tp.InputResult{Contract: tp.InputContract, Input: tp.InputEmpty}, nil
+	})
+	team.SetClearHelperStarterForTest(func(string, string) error { return nil })
 	dir, err := os.MkdirTemp("", "hadron-cmd-tests-")
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "sandbox: %v\n", err)

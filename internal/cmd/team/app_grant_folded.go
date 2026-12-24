@@ -20,8 +20,9 @@ import (
 // actions workers.staff and app.members, which a worker or an Agent may hold.
 // An AppGrant of either name allows nothing since #6241, and the server is to
 // drop both names from AppGrantName once the clients have moved, so `team grant
-// add` never sends them to grantApp. `rm` still revokes a pre-fold AppGrant row
-// of the name, reported as the AppGrant it is, never as a Grant.
+// add` never sends them to grantApp. cli#4420: `rm` revokes the signed Grants
+// only; the server dropped both names from AppGrantName (#6242), so no pre-fold
+// AppGrant row is tried.
 // TICKER_SUBSCRIBE_WORKERS stays on grantApp / revokeAppGrant (Q3).
 var foldedAppGrantActions = map[gen.AppGrantName]string{
 	gen.AppGrantNameWorkersStaff: "workers.staff",
@@ -46,8 +47,9 @@ var grantEndStates = map[gen.GrantState]bool{
 	gen.GrantStateSpent:      true,
 }
 
-// foldedRevokeDTO is rm's --json for a folded name: every Grant it revoked, and
-// the pre-fold AppGrant row it revoked, or null when there was none.
+// foldedRevokeDTO is rm's --json for a folded name: every Grant it revoked. The
+// appGrant key is kept for scripts that read it and is always null since cli#4420
+// (the pre-fold AppGrant row is no longer revoked here).
 type foldedRevokeDTO struct {
 	Grants   []managerGrantDTO `json:"grants"`
 	AppGrant *appGrantDTO      `json:"appGrant"`
@@ -155,59 +157,11 @@ func liveFoldedGrants(ctx context.Context, client graphql.Client, appRef, action
 	}
 }
 
-// revokePreFoldRow revokes a worker's pre-fold AppGrant row of a folded name,
-// through an operation whose document names the value as a literal.
-//
-// TODO(hadron-server#6159): delete this step, its four operations and
-// preFoldGone once the server has dropped WORKERS_STAFF and APP_MEMBERS from
-// AppGrantName; from then on every call is refused statically and tolerated.
-func revokePreFoldRow(ctx context.Context, client graphql.Client, appRef, workerID string, name gen.AppGrantName, claim *gen.ActInstructionInput) (*gen.TeamAppGrantFields, error) {
-	switch {
-	case name == gen.AppGrantNameWorkersStaff && claim == nil:
-		r, err := gen.TeamPreFoldGrantRmWorkersStaff(ctx, client, appRef, workerID)
-		if r == nil || r.RevokeAppGrant == nil {
-			return nil, err
-		}
-		return &r.RevokeAppGrant.TeamAppGrantFields, err
-	case name == gen.AppGrantNameWorkersStaff:
-		r, err := gen.TeamPreFoldGrantRmWorkersStaffInstructed(ctx, client, appRef, workerID, claim)
-		if r == nil || r.RevokeAppGrant == nil {
-			return nil, err
-		}
-		return &r.RevokeAppGrant.TeamAppGrantFields, err
-	case name == gen.AppGrantNameAppMembers && claim == nil:
-		r, err := gen.TeamPreFoldGrantRmAppMembers(ctx, client, appRef, workerID)
-		if r == nil || r.RevokeAppGrant == nil {
-			return nil, err
-		}
-		return &r.RevokeAppGrant.TeamAppGrantFields, err
-	case name == gen.AppGrantNameAppMembers:
-		r, err := gen.TeamPreFoldGrantRmAppMembersInstructed(ctx, client, appRef, workerID, claim)
-		if r == nil || r.RevokeAppGrant == nil {
-			return nil, err
-		}
-		return &r.RevokeAppGrant.TeamAppGrantFields, err
-	default:
-		return nil, exitcode.Newf(exitcode.Error, "internal: no pre-fold revoke for this grant name")
-	}
-}
-
-// preFoldGone reports a pre-fold revoke answer that means there is no such row
-// to revoke, and nothing else: every error must be one of the two (a mixed
-// answer is a real refusal, cli#3741). APP_GRANT_NOT_FOUND from the resolver
-// itself (hadron-server resolvers.ticker.ts changeGrant) means no live row. A
-// static validation refusal of the name's literal means the server's
-// AppGrantName no longer has it (#6159), so it can hold no such row. The
-// concealed BAD_USER_INPUT is never read as either: it covers unrelated input
-// too (findings:new-enum-variable-coercion-hides-schema-skew).
-func preFoldGone(err error, name gen.AppGrantName) bool {
-	return api.OnlyErrorCodesAtField(err, "revokeAppGrant", "APP_GRANT_NOT_FOUND") || api.IsGraphQLValidationOnlyFor(err, string(name))
-}
-
 // rmFoldedGrant revokes every pending or active Grant of the folded name's action that
-// the holder has in the App, then, for a worker, a pre-fold AppGrant row of the
-// name. The App's grants are read as the person (a worker session reads an
-// empty page); the revocations carry the instruction when one was given.
+// the holder has in the App. The App's grants are read as the person (a worker
+// session reads an empty page); the revocations carry the instruction when one was
+// given. cli#4420 (QZF): it no longer tries a pre-fold AppGrant row: the server
+// dropped both names from AppGrantName (hadron-server#6242).
 func rmFoldedGrant(readCtx context.Context, f *cmdutil.Factory, client graphql.Client, writeCtx context.Context, appRef, holder, holderRef string, name gen.AppGrantName, claim *gen.ActInstructionInput) error {
 	id, err := foldedHolderID(readCtx, client, appRef, holder, holderRef, true)
 	if err != nil {
@@ -218,7 +172,11 @@ func rmFoldedGrant(readCtx context.Context, f *cmdutil.Factory, client graphql.C
 		return err
 	}
 	dto := foldedRevokeDTO{Grants: []managerGrantDTO{}}
-	failAfter := func(err error) error {
+	// failAfter ends the command on err. It names what this run revoked, and what
+	// it did not try (grants after the one that failed), so the user is never left
+	// guessing what is still live (cli#4125 item 1).
+	var stillLive []string
+	failAfter := func(err error, notTried []string) error {
 		if len(dto.Grants) > 0 {
 			revoked := make([]string, 0, len(dto.Grants))
 			for _, g := range dto.Grants {
@@ -226,14 +184,33 @@ func rmFoldedGrant(readCtx context.Context, f *cmdutil.Factory, client graphql.C
 			}
 			_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "note: revoked before the failure: %s\n", strings.Join(revoked, ", "))
 		}
+		if len(stillLive) > 0 {
+			_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "note: still live after its revoke: %s\n", strings.Join(stillLive, ", "))
+		}
+		if len(notTried) > 0 {
+			_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "note: not tried: %s\n", strings.Join(notTried, ", "))
+		}
 		return err
 	}
-	for _, gid := range ids {
+	// notTriedFrom lists the grants from index i on.
+	notTriedFrom := func(i int) []string {
+		out := make([]string, 0, len(ids)-i)
+		for _, gid := range ids[i:] {
+			out = append(out, output.SafeCell(gid))
+		}
+		return out
+	}
+	// stillLive collects each revoke the server answered PENDING or ACTIVE. Such a
+	// revoke does not stop the loop: a revoke only narrows access, so trying the
+	// rest never widens anything, and the failure at the end names every grant
+	// still live. An error (a refusal, a broken connection) does stop it, as the
+	// next call would meet the same fault; what was not tried is named.
+	for i, gid := range ids {
 		var g *gen.GrantManagerFields
 		if claim == nil {
 			resp, e := gen.TeamRevokeGrant(writeCtx, client, gid)
 			if e != nil {
-				return failAfter(api.MapError(e))
+				return failAfter(api.MapError(e), notTriedFrom(i+1))
 			}
 			if resp != nil && resp.RevokeGrant != nil {
 				g = &resp.RevokeGrant.GrantManagerFields
@@ -241,41 +218,36 @@ func rmFoldedGrant(readCtx context.Context, f *cmdutil.Factory, client graphql.C
 		} else {
 			resp, e := gen.TeamRevokeGrantInstructed(writeCtx, client, gid, claim)
 			if e != nil {
-				return failAfter(api.MapError(e))
+				return failAfter(api.MapError(e), notTriedFrom(i+1))
 			}
 			if resp != nil && resp.RevokeGrant != nil {
 				g = &resp.RevokeGrant.GrantManagerFields
 			}
 		}
 		if g == nil {
-			return failAfter(exitcode.Newf(exitcode.Error, "server returned no grant result"))
+			return failAfter(exitcode.Newf(exitcode.Error, "server returned no grant result for %s", output.SafeCell(gid)), notTriedFrom(i+1))
 		}
 		switch {
 		case g.State == gen.GrantStateRevoked:
 			dto.Grants = append(dto.Grants, managerGrantFrom(g))
 		case grantEndStates[g.State]:
-			// It ended (expired, was spent, was revoked by someone else) between
-			// the read and this call, and the server returned it as it is: not
-			// revoked by this command, and said so (cli#4116 item 12).
+			// It ended (withdrawn, holder gone, expired or spent) between the read
+			// and this call, and the server returned it as it is: not revoked by
+			// this command, and said so (cli#4116 item 12). One revoked by someone
+			// else in that gap is answered REVOKED, which the case above lists
+			// with the grants this run revoked, with no note: the server does not
+			// say who ended it.
 			_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "note: grant %s had already ended (%s) and was not revoked\n", output.SafeCell(g.Id), output.SafeCell(string(g.State)))
 		default:
 			// revokeGrant ends a grant at once (cor:acl:140:05): an answer still
 			// PENDING or ACTIVE means the revoke did not take (cli#4116 item 14).
-			return failAfter(exitcode.Newf(exitcode.Error, "grant %s came back %s: the revoke did not take", output.SafeCell(g.Id), output.SafeCell(string(g.State))))
+			stillLive = append(stillLive, fmt.Sprintf("%s came back %s", output.SafeCell(g.Id), output.SafeCell(string(g.State))))
 		}
 	}
-	if holder != "agent" {
-		g, e := revokePreFoldRow(writeCtx, client, appRef, id, name, claim)
-		switch {
-		case e != nil && !preFoldGone(e, name):
-			return failAfter(api.MapError(e))
-		case e == nil && g != nil && g.App != nil && g.Worker != nil:
-			dto.AppGrant = &appGrantDTO{ID: g.Id, AppID: g.App.Id, WorkerID: g.Worker.Id, Name: string(g.Name), GrantedAt: g.GrantedAt, RevokedAt: g.RevokedAt}
-		case e == nil:
-			return failAfter(exitcode.Newf(exitcode.Error, "the earlier App grant was revoked, but the server returned it without its App or worker"))
-		}
+	if len(stillLive) > 0 {
+		return failAfter(exitcode.Newf(exitcode.Error, "%d grant(s) still live, %s: the revoke did not take", len(stillLive), strings.Join(stillLive, "; ")), nil)
 	}
-	if len(dto.Grants) == 0 && dto.AppGrant == nil {
+	if len(dto.Grants) == 0 {
 		return exitcode.Newf(exitcode.NotFound, "the %s named holds no live grant of that name in this App (the ref given is not shown): nothing was revoked", holder)
 	}
 	return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
@@ -283,10 +255,6 @@ func rmFoldedGrant(readCtx context.Context, f *cmdutil.Factory, client graphql.C
 			if _, e := fmt.Fprintf(w, "Grant %s: %s for %s %s in App %s; state %s; revoked %s\n", output.SafeCell(g.ID), output.SafeCell(g.Action), strings.ToLower(output.SafeCell(g.HolderKind)), output.SafeCell(g.HolderID), output.SafeCell(g.AppID), output.SafeCell(g.State), output.SafeCell(dashIfNil(g.RevokedAt))); e != nil {
 				return e
 			}
-		}
-		if d := dto.AppGrant; d != nil {
-			_, e := fmt.Fprintf(w, "App grant %s (given before the move to signed grants): %s for worker %s in App %s; granted %s; revoked %s\n", output.SafeCell(d.ID), output.SafeCell(d.Name), output.SafeCell(d.WorkerID), output.SafeCell(d.AppID), output.SafeCell(d.GrantedAt), output.SafeCell(strOr(d.RevokedAt)))
-			return e
 		}
 		return nil
 	})

@@ -11,26 +11,26 @@ func TestCanonicalResourceURN(t *testing.T) {
 		name, kind, raw, want string
 	}{
 		// The reported cases: the server hands back the raw stored column.
-		{"memory gains its prefix", "memory", "hadronmemory.com:dev", "hrn:mem:hadronmemory.com:dev"},
-		{"agent gains its prefix", "agent", "hadronmemory.com:ada", "hrn:agent:hadronmemory.com:ada"},
-		{"app gains its prefix", "app", "acme.com:support", "hrn:app:acme.com:support"},
+		{"memory gains its prefix", "memory", "us.amalit.ai:dev", "ama:mem:us.amalit.ai:dev"},
+		{"agent gains its prefix", "agent", "us.amalit.ai:ada", "ama:agent:us.amalit.ai:ada"},
+		{"app gains its prefix", "app", "acme.com:support", "ama:app:acme.com:support"},
 		// Idempotent: the node branch already emits prefixed, and every kind
 		// will once the server catches up — this must be a no-op then.
 		{"already-prefixed node is untouched", "node",
-			"hrn:node:hadronmemory.com:dev:preflight", "hrn:node:hadronmemory.com:dev:preflight"},
+			"ama:node:us.amalit.ai:dev:preflight", "ama:node:us.amalit.ai:dev:preflight"},
 		{"already-prefixed memory is untouched", "memory",
-			"hrn:mem:acme.com:kb", "hrn:mem:acme.com:kb"},
-		// A urn: scheme normalizes to hrn:, matching the rest of the CLI.
-		{"urn scheme normalizes", "memory", "urn:mem:acme.com:kb", "hrn:mem:acme.com:kb"},
+			"ama:mem:acme.com:kb", "ama:mem:acme.com:kb"},
+		// A urn: scheme normalizes to ama:, matching the rest of the CLI.
+		{"urn scheme normalizes", "memory", "urn:mem:acme.com:kb", "ama:mem:acme.com:kb"},
 		// A bare LEGACY (v1-separated) stored value — the historical rows the
 		// stored column can still hold (PR #424 review).
-		{"legacy bare memory", "memory", "acme.com::kb", "hrn:mem:acme.com:kb"},
-		{"legacy bare agent", "agent", "acme.com::ada", "hrn:agent:acme.com:ada"},
+		{"legacy bare memory", "memory", "acme.com::kb", "ama:mem:acme.com:kb"},
+		{"legacy bare agent", "agent", "acme.com::ada", "ama:agent:acme.com:ada"},
 		{"legacy bare compound memory", "memory",
-			"acme.com::ada::app-user:u1", "hrn:mem:acme.com:ada:app-user:u1"},
+			"acme.com::ada::app-user:u1", "ama:mem:acme.com:ada:app-user:u1"},
 		// A multi-atom slug (a compound per-user memory) keeps every atom.
 		{"compound memory slug survives", "memory",
-			"acme.com:ada:app-user:u1", "hrn:mem:acme.com:ada:app-user:u1"},
+			"acme.com:ada:app-user:u1", "ama:mem:acme.com:ada:app-user:u1"},
 		// aiServiceConfig has NO URN — the field carries its id, which must not
 		// be dressed up as one.
 		{"config id is left alone", "aiServiceConfig", "cfg_123", "cfg_123"},
@@ -51,13 +51,13 @@ func TestCanonicalResourceURN(t *testing.T) {
 // The point of the issue: whatever `access check` prints must be accepted back.
 func TestEmittedResourceURNRoundTripsAsInput(t *testing.T) {
 	for _, tc := range []struct{ kind, raw string }{
-		{"memory", "hadronmemory.com:dev"},
+		{"memory", "us.amalit.ai:dev"},
 		{"memory", "acme.com::kb"},
 		{"memory", "acme.com::ada::app-user:u1"},
-		{"agent", "hadronmemory.com:ada"},
+		{"agent", "us.amalit.ai:ada"},
 		{"agent", "acme.com::ada"},
 		{"app", "acme.com:support"},
-		{"node", "hrn:node:hadronmemory.com:dev:preflight"},
+		{"node", "ama:node:us.amalit.ai:dev:preflight"},
 	} {
 		emitted := canonicalResourceURN(tc.kind, tc.raw)
 		if _, err := normalizeResourceRef(emitted); err != nil {

@@ -56,7 +56,7 @@ func canonicalResourceURN(kind, raw string) string {
 	}
 	// Already prefixed (with either scheme, and either the v1 or v2 type word):
 	// normalize the scheme and leave the body alone.
-	if normalized := urnlib.NormalizeScheme(value); strings.HasPrefix(normalized, "hrn:") {
+	if normalized := urnlib.NormalizeScheme(value); strings.HasPrefix(normalized, urnlib.CanonicalScheme+":") {
 		return normalized
 	}
 	// A bare STORED value may be v1-separated (acme.com::kb) — the stored
@@ -104,7 +104,7 @@ func canonicalResourceURN(kind, raw string) string {
 // and there is a second reason it is harmless that is worth writing down
 // because it is not obvious: ADDING organization here would change nothing for
 // a realistic value. An org URN body is a SINGLE atom, so a bare
-// "hadronmemory.com" fails the len(atoms) < 2 guard below and returns raw by
+// "us.amalit.ai" fails the len(atoms) < 2 guard below and returns raw by
 // that route instead. Closing the gap would be inert, not merely unnecessary.
 //
 // A consequence for anyone maintaining the tests: no assertion can pin this

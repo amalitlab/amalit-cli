@@ -45,6 +45,7 @@ see Hadron as they do, within that one org.
   Stop:   amalit auth impersonate --stop        (no user, no --org)
 
 <user> is a user id, handle, @handle or email; it must match exactly one user.
+The CLI looks it up among the users you can see and sends the server the ID.
 --org (required to start) is the org's id or URN, and the user must be a member.
 You cannot impersonate yourself, and an ADMIN cannot impersonate an OWNER. Start
 it from your own login: a worker-bound session, an App key, a run or another
@@ -102,7 +103,9 @@ func runStartImpersonation(cmd *cobra.Command, f *cmdutil.Factory, userRef, org,
 	if err != nil {
 		return err
 	}
-	if authpkg.ResolveImpersonationToken(f.TokenStore(), server) != "" {
+	if existing, rerr := authpkg.ResolveImpersonationToken(f.TokenStore(), server); rerr != nil {
+		return rerr
+	} else if existing != "" {
 		return exitcode.Newf(exitcode.Usage,
 			"already impersonating — run `amalit auth impersonate --stop` first")
 	}

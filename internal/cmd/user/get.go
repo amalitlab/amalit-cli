@@ -1,10 +1,12 @@
 package user
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"strings"
 
+	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
@@ -37,9 +39,15 @@ type userMembershipDTO struct {
 type userDetailDTO struct {
 	userDTO
 	OrganizationMemberships []userMembershipDTO `json:"organizationMemberships"`
+	// OrganizationMembershipsWithheld is the server's own word that the list was hidden from this caller, so
+	// `[]` with false is a person with no organizations and `[]` with true says nothing about them
+	// (hadron-cli#4182). A pointer: a server that predates the flag does not say, and the key is then absent
+	// rather than a guess presented as the server's answer.
+	OrganizationMembershipsWithheld *bool `json:"organizationMembershipsWithheld,omitempty"`
 }
 
-// membershipsVisible reports whether an EMPTY organizationMemberships answer means "has none". The server
+// membershipsVisible is the FALLBACK for a server that does not offer organizationMembershipsWithheld: it
+// infers from who is asking whether an EMPTY organizationMemberships answer means "has none". The server
 // shows the list to the person acting as themselves and to a platform ADMIN or OWNER, and answers an empty list
 // to everyone else, and to every caller under impersonation or an App key, so for them an empty answer says
 // nothing about the person. Only the two visible cases may say "none" (#3921 delta 1).
@@ -51,11 +59,107 @@ func membershipsVisible(targetID string, me *gen.UserOrganizationMembershipsMeUs
 		return true
 	}
 	for _, r := range me.Roles {
-		if r == gen.RoleAdmin || r == gen.RoleOwner {
+		if (r == gen.RoleAdmin) || (r == gen.RoleOwner) {
 			return true
 		}
 	}
 	return false
+}
+
+// membershipsRead is the list of a person's organizations as the server answered it.
+type membershipsRead struct{ rows []userMembershipDTO }
+
+// withheldState is whether the list was hidden from the caller. server is the server's own flag
+// (organizationMembershipsWithheld), nil when the server predates it; hidden is the decision the text uses:
+// the server's word when it gave one, else the inference of membershipsVisible.
+type withheldState struct {
+	server *bool
+	hidden bool
+}
+
+// readOrganizationMemberships reads a user's organization list and whether the server withheld it. It asks the
+// server first (UserOrganizationMembershipsWithheld): the flag decides. A server that predates the flag refuses
+// that document by validation naming only that field; then, and only then, the command falls back to the
+// older read and infers from who is asking (membershipsVisible), as before hadron-server#7504. Any other error,
+// including another validation refusal, is the user's error and is never read as an old server. A server older
+// than the list itself exits 2 as it always did (hadron-cli#3921, #4182).
+func readOrganizationMemberships(ctx context.Context, client graphql.Client, userID string) (membershipsRead, withheldState, error) {
+	resp, err := gen.UserOrganizationMembershipsWithheld(ctx, client, userID)
+	if err == nil {
+		if resp == nil || resp.User == nil {
+			return membershipsRead{}, withheldState{}, exitcode.Newf(exitcode.NotFound, "user not found (the ref given is not shown)")
+		}
+		flag := resp.User.OrganizationMembershipsWithheld
+		rows := mapMemberships[orgOfWithheld](resp.User.OrganizationMemberships)
+		return membershipsRead{rows: rows}, withheldState{server: &flag, hidden: flag}, nil
+	}
+	if !api.IsUserOrganizationMembershipsWithheldUnsupported(err) {
+		if refusal, ok := unsupportedMembershipsRefusal(err); ok {
+			return membershipsRead{}, withheldState{}, refusal
+		}
+		return membershipsRead{}, withheldState{}, api.MapError(err)
+	}
+	// The second request is deliberate: it is made only against a server that predates the flag, so the
+	// extra round trip is the price of reading the list there at all (hadron-cli#4182).
+	old, err := gen.UserOrganizationMemberships(ctx, client, userID)
+	if err != nil {
+		if refusal, ok := unsupportedMembershipsRefusal(err); ok {
+			return membershipsRead{}, withheldState{}, refusal
+		}
+		return membershipsRead{}, withheldState{}, api.MapError(err)
+	}
+	if old == nil || old.User == nil {
+		return membershipsRead{}, withheldState{}, exitcode.Newf(exitcode.NotFound, "user not found (the ref given is not shown)")
+	}
+	rows := mapMemberships[orgOfOld](old.User.OrganizationMemberships)
+	impersonating := old.AuthContext != nil && old.AuthContext.Impersonation != nil
+	return membershipsRead{rows: rows}, withheldState{hidden: !membershipsVisible(userID, old.Me, impersonating)}, nil
+}
+
+// unsupportedMembershipsRefusal is the exit-2 answer for a server older than the list itself, and false for any
+// other error, which the caller maps as it always did.
+func unsupportedMembershipsRefusal(err error) (error, bool) {
+	if !api.IsUserOrganizationMembershipsUnsupported(err) {
+		return nil, false
+	}
+	return exitcode.Newf(exitcode.Usage, "this server does not list organization memberships yet (it needs server %s or later); nothing was read", api.UserOrganizationMembershipsServerFloor), true
+}
+
+// The two reads select the same rows under different generated names, so one mapper serves both through their getters.
+type (
+	orgOfWithheld = gen.UserOrganizationMembershipsWithheldUserOrganizationMembershipsUserOrganizationMembershipOrganization
+	orgOfOld      = gen.UserOrganizationMembershipsUserOrganizationMembershipsUserOrganizationMembershipOrganization
+)
+
+type membershipOrg[O any] interface {
+	*O
+	GetId() string
+	GetUrn() string
+	GetName() string
+}
+
+type membershipRow[O any] interface {
+	GetRole() gen.Role
+	GetOrganization() *O
+}
+
+// mapMemberships maps the server's rows to the DTO, skipping a null row and leaving the organization empty when
+// the row names none. Never nil, so --json renders [] and not null.
+func mapMemberships[O any, PO membershipOrg[O], M membershipRow[O]](ms []M) []userMembershipDTO {
+	rows := []userMembershipDTO{}
+	var null M // the nil pointer of the row type
+	for _, m := range ms {
+		if any(m) == any(null) {
+			continue
+		}
+		d := userMembershipDTO{Role: string(m.GetRole())}
+		if o := m.GetOrganization(); o != nil {
+			po := PO(o)
+			d.Organization = userOrganizationDTO{ID: po.GetId(), URN: po.GetUrn(), Name: po.GetName()}
+		}
+		rows = append(rows, d)
+	}
+	return rows
 }
 
 func newCmdGet(f *cmdutil.Factory) *cobra.Command {
@@ -76,15 +180,21 @@ The server shows the organization list to the person themselves and to a user wi
 the platform role ADMIN or OWNER (the roles amalit user set-roles changes), and
 answers an empty list to everyone else. It also answers an empty list when the
 request is an impersonation (a read-only token that acts as another user) or an App
-key (a credential issued to an App rather than a person), so an empty answer is
-ambiguous. The line therefore reads "organizations: none" only where you may see
-the list, that is when <user> is you or you hold platform ADMIN or OWNER, and
-"organizations: not shown to you" otherwise, which is not "has none". (Not a
-dash: on this screen a dash already means a field the user simply has no value for.)
+key (a credential issued to an App rather than a person). The server says which it
+is: when it offers organizationMembershipsWithheld, that flag decides. The line
+reads "organizations: none" when the list was shown and is empty, and
+"organizations: not shown to you" when the server withheld it, which is not "has
+none". (Not a dash: on this screen a dash already means a field the user simply has
+no value for.) A server without the flag is read as before: the line says "none"
+only where you may see the list, that is when <user> is you or you hold platform
+ADMIN or OWNER and the request is not an impersonation.
 
 --json is the user record's keys plus organizationMemberships: an array of
 {organization: {id, urn, name}, role}, exactly as the server answered, [] when it
-answered none. It never carries the word "none"; apply the rule above yourself.
+answered none, and organizationMembershipsWithheld: true when the server hid the
+list, false when it showed it (so [] with false is a person with no organizations).
+A server without the flag leaves organizationMembershipsWithheld out: that is not
+a false. The array never carries the word "none".
 
 Needs server ` + api.UserOrganizationMembershipsServerFloor + ` or later; an older server refuses
 the read (exit 2) and nothing is printed.`,
@@ -106,30 +216,12 @@ the read (exit 2) and nothing is printed.`,
 			if err != nil {
 				return err
 			}
-			resp, err := gen.UserOrganizationMemberships(cmd.Context(), client, fields.Id)
+			memberships, withheld, err := readOrganizationMemberships(cmd.Context(), client, fields.Id)
 			if err != nil {
-				if api.IsUserOrganizationMembershipsUnsupported(err) {
-					return exitcode.Newf(exitcode.Usage, "this server does not list organization memberships yet (it needs server %s or later); nothing was read", api.UserOrganizationMembershipsServerFloor)
-				}
-				return api.MapError(err)
+				return err
 			}
-			if resp == nil || resp.User == nil {
-				return exitcode.Newf(exitcode.NotFound, "user not found (the ref given is not shown)")
-			}
-			memberships := []userMembershipDTO{}
-			for _, m := range resp.User.OrganizationMemberships {
-				if m == nil {
-					continue
-				}
-				d := userMembershipDTO{Role: string(m.Role)}
-				if m.Organization != nil {
-					d.Organization = userOrganizationDTO{ID: m.Organization.Id, URN: m.Organization.Urn, Name: m.Organization.Name}
-				}
-				memberships = append(memberships, d)
-			}
-			dto := userDetailDTO{userDTO: userDTOFromFields(fields), OrganizationMemberships: memberships}
-			impersonating := resp.AuthContext != nil && resp.AuthContext.Impersonation != nil
-			visible := membershipsVisible(dto.ID, resp.Me, impersonating)
+			dto := userDetailDTO{userDTO: userDTOFromFields(fields), OrganizationMemberships: memberships.rows, OrganizationMembershipsWithheld: withheld.server}
+			visible := !withheld.hidden
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				head := dash(dto.Name)
 				if head == "—" && dto.Handle != nil && *dto.Handle != "" {
@@ -149,7 +241,7 @@ the read (exit 2) and nothing is printed.`,
 				case len(dto.OrganizationMemberships) > 0:
 					fmt.Fprintln(w, "  organizations:")
 					for _, m := range dto.OrganizationMemberships {
-						fmt.Fprintf(w, "    %s  %s  %s\n", output.SafeCell(m.Organization.Name), output.SafeCell(m.Organization.URN), output.SafeCell(m.Role))
+						fmt.Fprintf(w, "    %s (%s)  %s\n", output.SafeCell(m.Organization.Name), output.SafeCell(m.Organization.URN), output.SafeCell(m.Role))
 					}
 				case visible:
 					fmt.Fprintln(w, "  organizations: none")

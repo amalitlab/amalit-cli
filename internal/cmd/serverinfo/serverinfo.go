@@ -75,7 +75,7 @@ check you are signed in, use 'amalit auth status'.
 
 The server is chosen by --server, then the AMALIT_SERVER environment variable,
 then 'amalit config get server', then the hosted default
-(https://srv.hadronmemory.com).
+(https://api-us.amalit.ai).
 
 Output, one line per field:
   hadron-server <version>   the server's API version (see below)

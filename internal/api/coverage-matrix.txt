@@ -27,7 +27,7 @@
 # reached list query's filter input. A gap here is not a claim of full parity: while any line
 # says gap, the CLI does not cover the platform.
 
-[Query] 267: 236 command, 9 gap, 22 excluded
+[Query] 267: 240 command, 5 gap, 22 excluded
 accountLogins  command team usage login list
 accountUsageAccounts  command team usage accounts
 accountUsageProjection  command team usage project
@@ -108,7 +108,7 @@ chatEffectiveToolChoice  command chat tool-choice
 chatHistory  command conversation history
 chatServedPrompts  command chat served-prompts
 chatToolChoiceFor  command ai-config tool-choice
-chatTurnLimitMaximums  gap #3709
+chatTurnLimitMaximums  command agent get
 checkNodeSchema  command node check-schema
 comment  command comment get
 commentThreads  command comment list
@@ -159,7 +159,7 @@ hostRegistrations  command team host list
 hostRegistrationsPage  command team host list
 hostSetup  command team host setup
 hostSweepRuns  command team host sweep-runs
-hostWorkerView  gap #3959
+hostWorkerView  command team host workers
 impersonationSession  command admin impersonation get
 impersonationSessions  command admin impersonation list
 installMemory  command node list
@@ -168,7 +168,7 @@ latestAppRun  command run latest
 marketplaceAgents  command marketplace agents
 marketplaceMemories  command marketplace memories
 marketplaceOrganizations  command marketplace orgs
-matchPaths  gap #3928
+matchPaths  command node match-paths
 mcpServer  command mcp-server get
 mcpServerTools  command mcp-server tools
 mcpServers  command mcp-server list
@@ -213,7 +213,7 @@ organizations  command org list
 ownerLimits  command billing limits
 piiAccessRecords  command app pii record
 previewAgentSchedule  command schedule preview
-previewAgentTaskMatch  gap #3980
+previewAgentTaskMatch  command team task create
 previewAutomation  command automation preview
 principalGrant  command grant get
 principalGrants  command grant list
@@ -253,7 +253,7 @@ selectedSkillFilePlan  command skill export
 serverInfo  command server-info
 session  command team session end
 sessionBootPrompt  command team session boot-prompt
-sessions  excluded not-a-capability: superseded by its sessionsPage twin, which the same command reads (cli#1339); Proposed class unruled under #1334 (33-row review)
+sessions  excluded not-a-capability: superseded by its sessionsPage twin, which the same command reads (cli#1339); the twin takes no `sort` yet, so sorting these waits on hadron-server#7322 and is tracked in cli#4126; Proposed class unruled under #1334 (33-row review)
 sessionsPage  command team session list
 signingRequest  command node signing-request get
 skillPlan  command skill status
@@ -281,7 +281,7 @@ ticker  command ticker get
 tickers  command ticker list
 tickersPage  command ticker list
 usageActivity  command usage activity
-usageEvents  excluded not-a-capability: superseded by its usageEventsPage twin, which the same command reads (cli#1339); Proposed class unruled under #1334 (33-row review)
+usageEvents  excluded not-a-capability: superseded by its usageEventsPage twin, which the same command reads (cli#1339); the twin takes no `sort` yet, so sorting these waits on hadron-server#7322 and is tracked in cli#4126; Proposed class unruled under #1334 (33-row review)
 usageEventsPage  command usage events
 user  command team worker get
 users  command user search
@@ -296,7 +296,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 399: 373 command, 10 gap, 16 excluded
+[Mutation] 403: 377 command, 10 gap, 16 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -329,6 +329,7 @@ attachMemoryToApp  command memory attach
 authorizeContextResetStop  excluded host-protocol: the host-side stop authorization went with the removed reset handler (cli#3017); nothing claims or stops a reset, so the mutation is never sent
 beginAssetUploadV2  command asset upload
 beginMergeUsersConsent  gap #1304
+blankGrantUseNote  command team grant blank-use-note
 calendarCreateEvent  command calendar event create
 calendarDeleteEvent  command calendar event delete
 calendarRespondToEvent  command calendar event respond
@@ -519,7 +520,7 @@ registerHost  command team host run
 registerSessionCheckpoint  command team session shed
 reinstallApp  command app reinstall
 reinstallAppWithGrantReport  command app reinstall
-rejectAgentTask  gap #3670
+rejectAgentTask  command team task reject
 releaseAgentTaskExternalId  command team task release
 releaseEditorLock  command agent lock release
 releaseWorker  command team worker release
@@ -589,6 +590,7 @@ setAgentModelGroup  command agent model-group set
 setAgentTaskPriority  command team task add-blocker
 setAgentTaskStallSchedule  command team stall-schedule set
 setAgentTaskWaiting  command team task set-waiting
+setAgentTaskWeight  command team task weight
 setAiModelPrice  command billing prices set
 setAppAgentBootPrompt  command app agent set-boot-prompt
 setAppChatbotAiConfig  command app chatbot-ai-config set
@@ -622,6 +624,8 @@ setUserApiKeyHidden  command auth token hide
 setWorkerAvailability  command team availability set
 setWorkerBootPrompt  command team worker set-boot-prompt
 setWorkerLeaveAlone  command team worker leave-alone
+setWorkerLifecycle  gap #3710
+setWorkerOpenTaskLimit  command team worker limit
 setWorkerReportsTo  command team worker set-reports-to
 setWorkerWakeSettings  command team wake-settings set
 softDeleteAsset  command asset rm
@@ -697,55 +701,36 @@ withdrawReviewVerdict  command coding pr withdraw
 withdrawSecretChangeRequest  command secret change withdraw
 withdrawSigningRequest  command node signing-request withdraw
 
-[Arguments] 49: 29 gap, 20 excluded
+[Arguments] 30: 12 gap, 18 excluded
 Mutation.createApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiProvider)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
-Mutation.createApp(role)  excluded deprecated: the App's own role was removed (cli#2515, ruled in cli#2497); the server still accepts and ignores it until its notice period ends, so the CLI refuses the flag locally (exit 2, cli#2515) and never puts a role on the wire
 Mutation.createAppUser(email)  excluded not-a-capability: accepts only empty values (SDL); an address is established through verified sign-in; cor:api:240:02 (argument that changes nothing); Proposed class unruled under #1334 (33-row review)
 Mutation.createAppWithGrantReport(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createAppWithGrantReport(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createAppWithGrantReport(aiProvider)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
-Mutation.createAppWithGrantReport(role)  excluded deprecated: @deprecated: Deprecated (#4464): App.role is a constant READER and the role input is accepted and ignored; the field and the input will be removed no earlier than 2026-12-21.
 Mutation.createEdge(type)  gap #3919
 Mutation.createMemory(draftCorpus)  excluded deprecated: @deprecated: Accepted and ignored.
 Mutation.createNode(input.edges.type)  gap #3919
 Mutation.createReviewNode(input.edges.type)  gap #3919
 Mutation.createSpecNode(input.edges.type)  gap #3919
 Mutation.createTaskNode(input.edges.type)  gap #3919
-Mutation.createTicker(input.eventAssigneeRole)  gap #3944
-Mutation.createTicker(input.eventReasons)  gap #3944
-Mutation.createTicker(input.eventTag)  gap #3944
-Mutation.finishAgentTask(result.carriedWords)  gap #3980
 Mutation.mergeUsers(input.consentProof)  gap #1304
 Mutation.reportExternalTasks(instruction)  gap #3039: no --instruction flag; the gate scopes the command to a thin client with no holder claim
-Mutation.updateAgent(chatTurnLimits)  gap #3709
+Mutation.setWorkerOpenTaskLimit(input.appRef)  excluded not-a-capability: another spelling of naming the worker; `team worker limit` resolves the worker (a name within --app, or an id or URN) and sends its id (cli#4407)
 Mutation.updateApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.updateApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.updateApp(aiProvider)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
-Mutation.updateApp(chatTurnLimits)  gap #3709
-Mutation.updateApp(role)  excluded deprecated: the App's own role was removed (cli#2515, ruled in cli#2497); the server still accepts and ignores it until its notice period ends, so the CLI refuses the flag locally (exit 2, cli#2515) and never puts a role on the wire
-Mutation.updateApp(teamDarkWindowSeconds)  gap #3912
 Mutation.updateEdge(type)  gap #3919
 Mutation.updateMemory(orgRef)  excluded not-a-capability: updateMemory accepts only the memory's current organization and refuses any other with USE_TRANSFER_MEMORY_OWNERSHIP; moving a memory is `memory transfer` (transferMemoryOwnership); Proposed class unruled under #1334 (33-row review)
 Mutation.updateNode(input.edges.type)  gap #3919
-Mutation.updateNodes(input.authoredWith)  gap #4129
 Mutation.updateReviewNode(input.edges.type)  gap #3919
 Mutation.updateSpecNode(input.edges.type)  gap #3919
 Mutation.updateTaskNode(input.edges.type)  gap #3919
-Mutation.updateTicker(input.clearEventAssigneeRole)  gap #3944
-Mutation.updateTicker(input.clearEventTag)  gap #3944
-Mutation.updateTicker(input.eventAssigneeRole)  gap #3944
-Mutation.updateTicker(input.eventReasons)  gap #3944
-Mutation.updateTicker(input.eventTag)  gap #3944
-Query.agentTasksPage(sort)  gap #4156
 Query.appKeysPage(offset)  excluded not-a-capability: offset is the server's exclusive alternative to the after cursor (never combined with it); the CLI pages by the opaque cursor only (cli#3985); Proposed class unruled under #1334 (33-row review)
-Query.assets(sort)  gap #4156
 Query.exchangeMessages(filter)  excluded deprecated: the server says raw provider filters are gone and only unreadOnly translates; `email messages --unread` reaches that; Proposed class unruled under #1334 (33-row review)
-Query.memoryAssets(sort)  gap #4156
 Query.myUserApiKeysPage(offset)  excluded not-a-capability: offset is the server's exclusive alternative to the after cursor (never combined with it); the CLI pages by the opaque cursor only (cli#3985); Proposed class unruled under #1334 (33-row review)
 Query.node(memoryRef)  excluded not-a-capability: the CLI composes -m and a bare loc into the full node URN, which the SDL documents as the equivalent address (the one case memoryRef adds, forcing loc reading of an unprefixed 3+-segment ref, the hrn:node: form already removes); Proposed class unruled under #1334 (33-row review)
-Query.teamWorkItems(sort)  gap #4156
 Query.webPollsPage(offset)  excluded not-a-capability: offset is the server's exclusive alternative to the after cursor (never combined with it); the CLI pages by the opaque cursor only (cli#2032); Proposed class unruled under #1334 (33-row review)
 
 [Filters] 78: 71 flag, 7 excluded

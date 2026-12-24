@@ -418,9 +418,9 @@ type shedOptions struct {
 	claim            *gqltypes.AuthoredWithInput
 	claimRefusal     string
 	claimFromTaskUse bool // the claim was set with `amalit task use`
-	// pin is this command's own agent, pinned ONCE at the start of `reset-context` (hadron-cli#6368): the same
-	// proof decides the terminal check and the end, so no later pin can succeed where the first did not.
-	pin ownAgent
+	// clearHandle is the Orca terminal this agent runs in when no host launched it and the clear path was chosen
+	// (hadron-cli#4142): the receipt says clear-pending and a detached helper types the agent's clear command there.
+	clearHandle string
 }
 
 func runShed(ctx context.Context, f *cmdutil.Factory, o shedOptions) shedOutcome {

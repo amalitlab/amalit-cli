@@ -2,6 +2,9 @@ package store
 
 import (
 	"errors"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
+	"github.com/gofrs/flock"
+	"path/filepath"
 	"sync"
 	"testing"
 	"time"
@@ -109,5 +112,29 @@ func TestKeyringReadThroughDoesNotUndoALogout4143(t *testing.T) {
 	}
 	if v, ok := k.item(legacyKeyringService, "h"); ok {
 		t.Fatalf("hadron's entry %q is still there after the logout", v)
+	}
+}
+
+// #4158 (SECURITY F2, BLIND F1): the keyring read-through, which takes the real
+// config lock, returns its timeout unchanged and wrapping ErrLockTimeout, so a
+// caller can tell it from "not signed in".
+func TestKeyringReadThroughReturnsTheLockTimeout4158(t *testing.T) {
+	setupConfigDir(t)
+	dir, err := config.EnsureDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	held := flock.New(filepath.Join(dir, ".lock"))
+	if err := held.Lock(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = held.Unlock() }()
+	prev := config.LockWait
+	config.LockWait = 100 * time.Millisecond
+	defer func() { config.LockWait = prev }()
+
+	k := &lockedKeychain4143{items: map[string]string{}} // nothing under either service: the read-through takes the lock
+	if _, err := getWithLegacy(k, "h"); !errors.Is(err, config.ErrLockTimeout) {
+		t.Fatalf("err = %v; want the lock timeout", err)
 	}
 }

@@ -36,6 +36,7 @@ import (
 	commentcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/comment"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmd/configcmd"
 	connectioncmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/connection"
+	contextcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/contextcmd"
 	conversationcmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/conversation"
 	discoverycmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/discovery"
 	drivecmd "github.com/amalitlab/amalit-cli/v2/internal/cmd/drive"
@@ -109,12 +110,14 @@ Getting started:
   amalit search "<words>"    find notes across them
 
 Which server, App and memory a command uses: by default the hosted server
-(https://srv.hadronmemory.com) and no App. A setting saved with
+(https://api-us.amalit.ai) and no App. A setting saved with
 'amalit config set' (or 'app set-active', 'memory set-active', 'org use',
 'scope use') applies to every later command until you change it, including
 the saved org and search scope; 'amalit config list' shows them. The
 --server and --app flags override the saved setting for one command; the
-AMALIT_SERVER environment variable overrides the saved server too.
+AMALIT_SERVER environment variable overrides the saved server too. To work
+with several servers, save one 'amalit context' per server and pick it with
+--context, AMALIT_CONTEXT or 'amalit context use'.
 
 --json prints machine-readable JSON instead of text on commands that have a
 JSON form (most do); 'amalit agentic-usage' documents every shape. -v and
@@ -168,6 +171,7 @@ never ran that command, this does not apply to you.`,
 
 	root.PersistentFlags().BoolVar(&f.JSON, "json", false, "output JSON instead of text")
 	root.PersistentFlags().StringVar(&f.ServerFlag, "server", "", "Hadron server base URL (overrides config)")
+	root.PersistentFlags().StringVar(&f.ContextFlag, "context", "", "named context to use for this invocation (see 'amalit context'; AMALIT_CONTEXT also selects one)")
 	root.PersistentFlags().StringVar(&f.AppFlag, "app", "", "App context for this invocation: hrn:app:<root>:<slug>, <root>:<slug>, or an App id (overrides config)")
 	// hadron-cli#1234, ruling 0129: no flag takes the passphrase itself.
 	root.PersistentFlags().StringArrayVar(&unlock.Memories, "unlock", nil, "read an encrypted memory you own for this invocation (repeatable, up to 8); the passphrase is prompted, never an argument")
@@ -235,6 +239,7 @@ never ran that command, this does not apply to you.`,
 	root.AddCommand(versioncmd.NewCmdVersion(f))
 	root.AddCommand(upgradecmd.NewCmdUpgrade(f))
 	root.AddCommand(serverinfo.NewCmdServerInfo(f))
+	root.AddCommand(contextcmd.NewCmdContext(f))
 	root.AddCommand(agentic.NewCmdAgenticUsage(f))
 
 	installAuthoredWith(root, f)
@@ -663,6 +668,14 @@ func renderError(f *cmdutil.Factory, err error) int {
 		var matched interface{ BatchReason() string }
 		if errors.As(err, &matched) && matched.BatchReason() != "" {
 			failure["reason"] = matched.BatchReason()
+		}
+		// cli#4141: a caller that can never confirm names the server's reason (IMPERSONATION, RUN, WORKER_SESSION,
+		// APP_KEY, or a later one), so a script can branch on it beside serverCode. Absent when none was sent. It is written AFTER the batch
+		// reason above, which shares the key, so a typed confirmation refusal always wins the field (the two never
+		// occur together; the order makes it explicit).
+		var unavailable interface{ ConfirmationUnavailableReason() string }
+		if errors.As(err, &unavailable) && unavailable.ConfirmationUnavailableReason() != "" {
+			failure["reason"] = unavailable.ConfirmationUnavailableReason()
 		}
 		hasThreadWrapper := false
 		details := api.CommentRecoveryDetails(err)

@@ -209,6 +209,30 @@ mutation AgentTaskFinish(
   }
 }
 
+# cli#3761 (hadron-server#3672 / #6637, cor:agt:050:08, ruling 0241): a worker of the task's App that is not the
+# assignee finishes a task assigned to a PERSON by quoting that person's words. The words go in their own document,
+# and the shared AgentTaskFields stays as it was, so a server without the field still serves every other task
+# command; this one is refused before it runs, and finishes nothing. `carried` is the same result read back with the
+# words and the worker that carried them.
+mutation AgentTaskFinishCarried(
+  $taskId: ID!
+  $result: AgentTaskResultInput!
+) {
+  finishAgentTask(taskRef: $taskId, result: $result) {
+    ...AgentTaskFields
+    carried: result { carriedWords carriedBy { ...AgentTaskPartyFields } }
+  }
+}
+
+# cli#3761: the carried words and carrier of a finished task, read on their own for the same reason (`task get`
+# asks it only of a task that has a result, and takes a server that lacks the fields as having none).
+query AgentTaskCarried($id: ID!) {
+  agentTask(ref: $id) {
+    id
+    result { carriedWords carriedBy { ...AgentTaskPartyFields } }
+  }
+}
+
 # @genqlient(for: "AgentTaskHandBackInput.text", omitempty: true)
 mutation AgentTaskHandBack(
   $taskRef: ID!
@@ -216,6 +240,24 @@ mutation AgentTaskHandBack(
 ) {
   handBackAgentTask(taskRef: $taskRef, reason: $reason) {
     ...AgentTaskFields
+  }
+}
+
+# cli#3670 (hadron-server#6054, cor:agt:050:02): the assignee refuses a pending or
+# started task back to its owner. The task is parked in the backlog with no
+# assignee; the latest rejection rides along, which no other read selects.
+# @genqlient(for: "AgentTaskHandBackInput.text", omitempty: true)
+mutation AgentTaskReject(
+  $taskRef: ID!
+  $reason: AgentTaskHandBackInput!
+) {
+  rejectAgentTask(taskRef: $taskRef, reason: $reason) {
+    ...AgentTaskFields
+    rejection {
+      code
+      text
+      rejectedAt
+    }
   }
 }
 
@@ -1383,6 +1425,122 @@ query TeamMetrics(
   }
 }
 
+# TeamMetrics plus the three project fields of server#6313 (cli#3953): blockers
+# and last activity per started project, and the projects not started. A separate
+# document, so a server without the fields is read with TeamMetrics above, which
+# stays unchanged.
+query TeamMetricsFull(
+  $appRef: ID!
+  # @genqlient(omitempty: true)
+  $since: DateTime
+  # @genqlient(omitempty: true)
+  $until: DateTime
+) {
+  teamMetrics(appRef: $appRef, since: $since, until: $until) {
+    appId
+    asOf
+    window {
+      since
+      until
+    }
+    startedOwned {
+      all {
+        ...TeamMetricsCountFields
+      }
+      byOwner {
+        owner {
+          id
+          kind
+          name
+          urn
+        }
+        tasks {
+          ...TeamMetricsCountFields
+        }
+        byProject {
+          project {
+            ...TeamMetricsProjectFields
+          }
+          tasks {
+            ...TeamMetricsCountFields
+          }
+        }
+        projectsTruncated
+      }
+      ownersTruncated
+    }
+    projects {
+      items {
+        project {
+          ...TeamMetricsProjectFields
+        }
+        children {
+          status
+          tasks {
+            ...TeamMetricsCountFields
+          }
+        }
+        blockers {
+          total
+          truncated
+          entries {
+            blocked {
+              ...TeamMetricsTaskRefFields
+            }
+            blocker {
+              ...TeamMetricsTaskRefFields
+            }
+          }
+        }
+        lastActivityAt
+      }
+      truncated
+    }
+    projectsNotStarted {
+      total
+      truncated
+      items {
+        project {
+          ...TeamMetricsProjectFields
+        }
+        createdAt
+        ageSeconds
+      }
+    }
+    workers {
+      active {
+        ...TeamMetricsCountFields
+      }
+      idle {
+        ...TeamMetricsCountFields
+      }
+      overdue {
+        ...TeamMetricsCountFields
+      }
+      inop {
+        ...TeamMetricsCountFields
+      }
+    }
+    flow {
+      completed {
+        ...TeamMetricsCountFields
+      }
+      started {
+        ...TeamMetricsCountFields
+      }
+    }
+  }
+}
+
+fragment TeamMetricsTaskRefFields on TeamMetricsTaskRef {
+  id
+  handle
+  name
+  assignee {
+    ...AgentTaskPartyFields
+  }
+}
+
 fragment TeamMetricsCountFields on TeamMetricsCount {
   total
   ids
@@ -1473,5 +1631,50 @@ mutation TeamStallScheduleSetNoWaiting($appRef: ID!, $input: AgentTaskStallSched
   setAgentTaskStallSchedule(appRef: $appRef, input: $input) {
     ...AgentTaskStallScheduleFields
     relaunchAlarmMinutes
+  }
+}
+
+# cli#3820 (hadron-server#6431, cor:agt:060:10): `team task create --dry-run`.
+# Read-only: the server answers who the matcher would pick for each task and why
+# every other candidate is out, and writes nothing. $distinctAssignees is
+# omitempty like the create's, so an unset flag sends no key at all; so are the
+# item fields below: the server asks for assigner authority when priority or
+# blockedBy is merely PRESENT, so an unset one must be absent, not null (local F1).
+# @genqlient(for: "PreviewAgentTaskMatchItemInput.blockedBy", omitempty: true)
+# @genqlient(for: "PreviewAgentTaskMatchItemInput.blockedByPositions", omitempty: true)
+# @genqlient(for: "PreviewAgentTaskMatchItemInput.closeSessionWhenDone", omitempty: true)
+# @genqlient(for: "PreviewAgentTaskMatchItemInput.parentTaskRef", omitempty: true)
+# @genqlient(for: "PreviewAgentTaskMatchItemInput.priority", omitempty: true)
+query AgentTaskMatchPreview(
+  $appRef: ID!
+  # @genqlient(omitempty: true)
+  $distinctAssignees: Boolean
+  $tasks: [PreviewAgentTaskMatchItemInput!]!
+) {
+  previewAgentTaskMatch(appRef: $appRef, distinctAssignees: $distinctAssignees, tasks: $tasks) {
+    takenAt
+    refusal {
+      position
+      reason
+    }
+    items {
+      position
+      named
+      failureReason
+      pick {
+        name
+        workerId
+        family
+        live
+        needsHostStart
+      }
+      candidates {
+        name
+        workerId
+        eligible
+        reasons
+        takenByPosition
+      }
+    }
   }
 }

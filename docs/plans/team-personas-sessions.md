@@ -11,7 +11,7 @@
 > hadron-server [#928](https://github.com/hadron-memory/hadron-server/issues/928)
 > (persona columns on Agent + coding-session fields and `agentRef` on Session),
 > shipped in hadron-server PR #929. Decision record:
-> `hrn:node:hadronmemory.com:hadron-cli:reference:team-command-design`; full
+> `hrn:node:us.amalit.ai:hadron-cli:reference:team-command-design`; full
 > rationale in hadron-concept
 > `design-discussions/platform-apps/2026-08-11-agent-personas/` (registry
 > D-2026-08-11-001…008).

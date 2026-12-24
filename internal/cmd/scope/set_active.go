@@ -27,7 +27,7 @@ func newCmdSetActive(f *cmdutil.Factory) *cobra.Command {
 		Use:     "set-active <name|id|app|global>",
 		Aliases: []string{"use"},
 		Short:   "Set the default search scope for future invocations",
-		Long: `Set the default scope stored in ~/.config/amalit/config.toml.
+		Long: `Set the default scope stored in ~/.config/amalit/config.toml. With a context active (amalit context), the value is saved in that context, which applies it only to its own server.
 
 ` + "`amalit search`" + ` applies it whenever --scope is not given, and SAYS SO on every
 result — a narrowing you did not ask for and cannot see is indistinguishable
@@ -52,7 +52,7 @@ Pass an empty string ("") to clear it.`,
 					return err
 				}
 				return output.Write(f.IOStreams, f.JSON, defaultScopeDTO{}, func(w io.Writer) error {
-					_, err := fmt.Fprintln(w, "✓ Cleared the default search scope")
+					_, err := fmt.Fprintln(w, "✓ Cleared the default search scope"+cmdutil.ContextNote(cfg))
 					return err
 				})
 			}
@@ -98,7 +98,7 @@ Pass an empty string ("") to clear it.`,
 				return err
 			}
 			return output.Write(f.IOStreams, f.JSON, defaultScopeDTO{Scope: ref}, func(w io.Writer) error {
-				_, err := fmt.Fprintf(w, "✓ Default search scope set to %s\n", ref)
+				_, err := fmt.Fprintf(w, "✓ Default search scope set to %s%s\n", ref, cmdutil.ContextNote(cfg))
 				return err
 			})
 		},

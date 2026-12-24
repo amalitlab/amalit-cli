@@ -33,8 +33,8 @@ against urn-lib-go v0.0.13 (still the latest) and the running server:
 
 | literal | server | `SplitNodeUrn` | |
 |---|---|---|---|
-| `…::experiments::review:sort` | `hadronmemory.com:experiments` | same | agree |
-| `…::experiments::services::db-helpers::query` | `hadronmemory.com:experiments:services:db-helpers` | `hadronmemory.com:experiments` | **disagree** |
+| `…::experiments::review:sort` | `us.amalit.ai:experiments` | same | agree |
+| `…::experiments::services::db-helpers::query` | `us.amalit.ai:experiments:services:db-helpers` | `us.amalit.ai:experiments` | **disagree** |
 
 They agree at three segments and diverge from the fourth on. `cor:urn:010:04`'s
 example is a **five**-segment chain.

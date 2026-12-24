@@ -77,6 +77,7 @@ func newCmdList(f *cmdutil.Factory) *cobra.Command {
 	var mime, org, scanStatus string
 	var mine, includeDeleted, all bool
 	var limit, offset int
+	var sortFlags []string
 	cmd := &cobra.Command{
 		Use:     "list -m <memory> | --all",
 		Aliases: []string{"ls"},
@@ -96,12 +97,21 @@ Everyone who can read the memory sees every uploader's files; --mine keeps only
 yours. --include-deleted adds files deleted in the last 24 hours (asset restore
 can still bring them back) and files the virus scan blocked.
 
-Every asset is listed by default. --limit and --offset fetch one page instead.`,
+Every asset is listed by default. --limit and --offset fetch one page instead.
+
+--sort <field>[:asc|desc] orders the whole list, not a page, and is repeatable:
+the first key orders it and each later one breaks ties, the asset's id last.
+The fields are filename, mimeType, scanStatus, sizeBytes and uploadedAt; a
+missing value sorts last in both directions; the direction is asc unless
+given. Left out, the server's order (newest first) stands. A field twice is
+the server's refusal (BAD_USER_INPUT, exit 2). An older server does not take
+--sort: exit 2, nothing read.`,
 		Example: `  amalit asset list -m hrn:mem:acme.com:kb
   amalit asset list -m hrn:mem:acme.com:kb --mine --mime image/png
   amalit asset list -m hrn:mem:acme.com:kb --include-deleted --json
   amalit asset list --all --mine
-  amalit asset list --all --org acme.com --scan-status BLOCKED`,
+  amalit asset list --all --org acme.com --scan-status BLOCKED
+  amalit asset list -m hrn:mem:acme.com:kb --sort sizeBytes:desc --sort filename`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			changed := cmd.Flags().Changed
@@ -122,6 +132,10 @@ Every asset is listed by default. --limit and --offset fetch one page instead.`,
 			if limit < 0 || offset < 0 {
 				return exitcode.Newf(exitcode.Usage, "--limit and --offset must not be negative")
 			}
+			sortIn, err := parseAssetSort(cmd, sortFlags)
+			if err != nil {
+				return err
+			}
 			// `--limit 0` would ask the server for a zero-row page, which
 			// silently reads as "no assets" rather than as the mistake it is.
 			if cmd.Flags().Changed("limit") && limit == 0 {
@@ -131,7 +145,7 @@ Every asset is listed by default. --limit and --offset fetch one page instead.`,
 			if all {
 				return listAllAssets(cmd, f, allAssetsArgs{
 					memories: memories, org: org, mime: mime, scanStatus: scanStatus,
-					mine: mine, includeDeleted: includeDeleted, limit: limit, offset: offset,
+					mine: mine, includeDeleted: includeDeleted, limit: limit, offset: offset, sort: sortIn,
 				})
 			}
 
@@ -161,6 +175,36 @@ Every asset is listed by default. --limit and --offset fetch one page instead.`,
 				pageSize = limit
 			}
 			for {
+				var (
+					rows    []assetDTO
+					hasMore bool
+				)
+				if len(sortIn) > 0 {
+					// The sorted document: an older server rejects one that names `sort` (cli#4126).
+					resp, err := gen.MemoryAssetsSorted(cmd.Context(), client, memID,
+						optString(mime), optBool(mine), optBool(includeDeleted), &skip, &pageSize, sortIn)
+					if err != nil {
+						return mapSortedError(err)
+					}
+					if resp.MemoryAssets == nil {
+						break
+					}
+					total, hasMore = resp.MemoryAssets.Total, resp.MemoryAssets.HasMore
+					for _, a := range resp.MemoryAssets.Assets {
+						if a != nil {
+							rows = append(rows, assetDTOFrom(a))
+						}
+					}
+					if len(resp.MemoryAssets.Assets) == 0 {
+						break
+					}
+					skip += len(resp.MemoryAssets.Assets)
+					collected = append(collected, rows...)
+					if single || !hasMore {
+						break
+					}
+					continue
+				}
 				resp, err := gen.MemoryAssets(cmd.Context(), client, memID,
 					optString(mime), optBool(mine), optBool(includeDeleted), &skip, &pageSize)
 				if err != nil {
@@ -175,15 +219,7 @@ Every asset is listed by default. --limit and --offset fetch one page instead.`,
 					if a == nil {
 						continue
 					}
-					collected = append(collected, assetDTO{
-						ID: a.Id, URN: a.Urn, Filename: a.Filename, MimeType: a.MimeType,
-						SizeBytes: a.SizeBytes, Description: a.Description,
-						ScanStatus: string(a.ScanStatus), ScanSignature: a.ScanSignature,
-						UploadedAt: a.UploadedAt,
-						UploadedBy: a.UploadedBy, DeletedAt: a.DeletedAt,
-						MemoryID: a.MemoryId, PublicURL: a.PublicUrl,
-						PublicLinkEnabled: a.PublicLinkEnabled, CanManagePublicLink: a.CanManagePublicLink, PublicLinkAvailable: a.PublicLinkAvailable,
-					})
+					collected = append(collected, assetDTOFrom(a))
 				}
 				if single || !page.HasMore || len(page.Assets) == 0 {
 					break
@@ -218,6 +254,7 @@ Every asset is listed by default. --limit and --offset fetch one page instead.`,
 	cmd.Flags().BoolVar(&includeDeleted, "include-deleted", false, "include soft-deleted assets (restorable within the retention window)")
 	cmd.Flags().IntVar(&limit, "limit", 0, "maximum assets to fetch in one page (default: all)")
 	cmd.Flags().IntVar(&offset, "offset", 0, "pagination offset (implies a single page)")
+	cmd.Flags().StringArrayVar(&sortFlags, "sort", nil, "order by field[:asc|desc], repeatable or comma-separated; fields: "+strings.Join(assetSortFields(), ", ")+" (unset: server order)")
 	return cmd
 }
 
@@ -254,6 +291,7 @@ type allAssetsArgs struct {
 	org, mime, scanStatus string
 	mine, includeDeleted  bool
 	limit, offset         int
+	sort                  []*gen.AssetSortInput
 }
 
 // listAllAssets is asset list --all: the cross-memory assets() list (#891).
@@ -315,27 +353,40 @@ func listAllAssets(cmd *cobra.Command, f *cmdutil.Factory, a allAssetsArgs) erro
 		size = a.limit
 	}
 	for {
-		resp, err := gen.ListAssets(cmd.Context(), client, filter, &size, &skip, orgArg)
-		if err != nil {
-			return api.MapError(err)
-		}
-		page := resp.Assets
-		dto.Total = page.Total
-		for _, x := range page.Items {
-			if x == nil {
-				continue
+		var (
+			rows   []assetDTO
+			total  int
+			served int
+		)
+		if len(a.sort) > 0 {
+			// The sorted document: an older server rejects one that names `sort` (cli#4126).
+			resp, err := gen.ListAssetsSorted(cmd.Context(), client, filter, &size, &skip, orgArg, a.sort)
+			if err != nil {
+				return mapSortedError(err)
 			}
-			dto.Assets = append(dto.Assets, assetDTO{
-				ID: x.Id, URN: x.Urn, Filename: x.Filename, MimeType: x.MimeType,
-				SizeBytes: x.SizeBytes, Description: x.Description,
-				ScanStatus: string(x.ScanStatus), ScanSignature: x.ScanSignature,
-				UploadedAt: x.UploadedAt, UploadedBy: x.UploadedBy, DeletedAt: x.DeletedAt,
-				MemoryID: x.MemoryId, PublicURL: x.PublicUrl,
-				PublicLinkEnabled: x.PublicLinkEnabled, CanManagePublicLink: x.CanManagePublicLink, PublicLinkAvailable: x.PublicLinkAvailable,
-			})
+			total, served = resp.Assets.Total, len(resp.Assets.Items)
+			for _, x := range resp.Assets.Items {
+				if x != nil {
+					rows = append(rows, assetDTOFrom(x))
+				}
+			}
+		} else {
+			resp, err := gen.ListAssets(cmd.Context(), client, filter, &size, &skip, orgArg)
+			if err != nil {
+				return api.MapError(err)
+			}
+			total, served = resp.Assets.Total, len(resp.Assets.Items)
+			for _, x := range resp.Assets.Items {
+				if x != nil {
+					rows = append(rows, assetDTOFrom(x))
+				}
+			}
 		}
-		skip += len(page.Items)
-		if single || len(page.Items) == 0 || skip >= page.Total {
+		dto.Total = total
+		dto.Assets = append(dto.Assets, rows...)
+		// Advance by the rows served, nil items included, as the page's own count.
+		skip += served
+		if single || served == 0 || skip >= total {
 			break
 		}
 	}
@@ -378,4 +429,73 @@ func humanSize(n int) string {
 		exp++
 	}
 	return fmt.Sprintf("%.1f %cB", float64(n)/float64(div), "KMGTPE"[exp])
+}
+
+// assetSortFields are the AssetSortField values the schema offers, the only keys --sort takes.
+func assetSortFields() []string {
+	out := make([]string, 0, len(gen.AllAssetSortField))
+	for _, f := range gen.AllAssetSortField {
+		out = append(out, string(f))
+	}
+	return out
+}
+
+// parseAssetSort reads --sort before anything is sent (cli#4126): keys only from the schema's enum. A field given
+// twice is the server's refusal, shown as it comes.
+func parseAssetSort(cmd *cobra.Command, values []string) ([]*gen.AssetSortInput, error) {
+	if !cmd.Flags().Changed("sort") {
+		return nil, nil
+	}
+	keys, err := cmdutil.ParseSortFlag(values, assetSortFields())
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*gen.AssetSortInput, 0, len(keys))
+	for _, k := range keys {
+		in := &gen.AssetSortInput{Field: gen.AssetSortField(k.Field)}
+		in.Direction = k.Direction
+		out = append(out, in)
+	}
+	return out, nil
+}
+
+// mapSortedError maps a sorted read's error: a server from before hadron-server#6967 rejected the document before
+// anything was read (exit 2, fixed words); every other error, a refused sort included, goes through MapError as is.
+func mapSortedError(err error) error {
+	if api.IsSortUnsupported(err) {
+		return exitcode.Newf(exitcode.Usage, "this server does not take --sort (it is too old): nothing was read; list without --sort")
+	}
+	return api.MapError(err)
+}
+
+// assetRow is what every asset-listing document selects, through the getters genqlient generates on each document's
+// own item type, so one copy of the mapping serves all four documents.
+type assetRow interface {
+	GetId() string
+	GetUrn() string
+	GetFilename() string
+	GetMimeType() string
+	GetSizeBytes() int
+	GetDescription() *string
+	GetScanStatus() gen.AssetScanStatus
+	GetScanSignature() *string
+	GetUploadedAt() string
+	GetUploadedBy() *string
+	GetDeletedAt() *string
+	GetMemoryId() string
+	GetPublicUrl() *string
+	GetPublicLinkEnabled() bool
+	GetCanManagePublicLink() bool
+	GetPublicLinkAvailable() bool
+}
+
+func assetDTOFrom(a assetRow) assetDTO {
+	return assetDTO{
+		ID: a.GetId(), URN: a.GetUrn(), Filename: a.GetFilename(), MimeType: a.GetMimeType(),
+		SizeBytes: a.GetSizeBytes(), Description: a.GetDescription(),
+		ScanStatus: string(a.GetScanStatus()), ScanSignature: a.GetScanSignature(),
+		UploadedAt: a.GetUploadedAt(), UploadedBy: a.GetUploadedBy(), DeletedAt: a.GetDeletedAt(),
+		MemoryID: a.GetMemoryId(), PublicURL: a.GetPublicUrl(),
+		PublicLinkEnabled: a.GetPublicLinkEnabled(), CanManagePublicLink: a.GetCanManagePublicLink(), PublicLinkAvailable: a.GetPublicLinkAvailable(),
+	}
 }

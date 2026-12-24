@@ -64,10 +64,10 @@ func TestAgentMemoryAddOmitsUnsetRole(t *testing.T) {
 	}
 }
 
-func TestAgentMemorySetRoleRequiresRoleAndSendsOneCall(t *testing.T) {
+func TestAgentMemorySetRoleRequiresSomethingToChangeAndSendsOneCall(t *testing.T) {
 	calls, _, err := runAgentMemory(t, nil, "set-role", "agt1", "mem1")
 	if err == nil || exitCodeFor(err) != exitcode.Usage || len(calls.ops) != 0 {
-		t.Fatalf("missing --role must be a usage error with no call: err=%v ops=%v", err, calls.ops)
+		t.Fatalf("neither --role nor --retrieval must be a usage error with no call: err=%v ops=%v", err, calls.ops)
 	}
 	calls, _, err = runAgentMemory(t, map[string]string{
 		"UpdateAgentMemoryRole": `{"data":{"updateAgentMemoryRole":` + agentJSON + `}}`,
@@ -239,5 +239,123 @@ func TestAgentMemoryOutputShapes(t *testing.T) {
 	}
 	if strings.ContainsAny(out, "\x1b") || strings.Count(out, "\n") != 1 {
 		t.Fatalf("text output must be one control-free line: %q", out)
+	}
+}
+
+// cli#1905 (cor:dmo:050:09): the retrieval mark. Sent only when the flag is given.
+func TestAgentMemoryRetrievalOnTheWire1905(t *testing.T) {
+	add := map[string]string{"AddMemoryToAgent": `{"data":{"addMemoryToAgent":` + agentJSON + `}}`}
+	upd := map[string]string{"UpdateAgentMemoryRole": `{"data":{"updateAgentMemoryRole":` + agentJSON + `}}`}
+	for _, tc := range []struct {
+		name, op  string
+		resp      map[string]string
+		args      []string
+		retrieval any // nil: the key must be absent
+		role      any // nil: the key must be absent
+	}{
+		{"add flag", "AddMemoryToAgent", add, []string{"add", "a", "m", "--retrieval"}, true, nil},
+		{"add false", "AddMemoryToAgent", add, []string{"add", "a", "m", "--retrieval=false"}, false, nil},
+		{"add no flag", "AddMemoryToAgent", add, []string{"add", "a", "m", "--role", "read"}, nil, "read"},
+		{"set mark, no role", "UpdateAgentMemoryRole", upd, []string{"set-role", "a", "m", "--retrieval"}, true, nil},
+		{"clear mark, no role", "UpdateAgentMemoryRole", upd, []string{"set-role", "a", "m", "--retrieval=false"}, false, nil},
+		{"role only", "UpdateAgentMemoryRole", upd, []string{"set-role", "a", "m", "--role", "read"}, nil, "read"},
+		{"both", "UpdateAgentMemoryRole", upd, []string{"set-role", "a", "m", "--role", "read-write", "--retrieval"}, true, "read-write"},
+	} {
+		calls, _, err := runAgentMemory(t, tc.resp, tc.args...)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		v := calls.vars[tc.op]
+		for key, want := range map[string]any{"retrieval": tc.retrieval, "role": tc.role} {
+			got, present := v[key]
+			if want == nil && present {
+				t.Errorf("%s: %s must be omitted, got %v", tc.name, key, got)
+			}
+			if want != nil && got != want {
+				t.Errorf("%s: %s = %v, want %v", tc.name, key, got, want)
+			}
+		}
+	}
+}
+
+func TestAgentMemoryRetrievalRefusalMaps1905(t *testing.T) {
+	calls, _, err := runAgentMemory(t, map[string]string{
+		"UpdateAgentMemoryRole": `{"errors":[{"message":"refused","extensions":{"code":"FORBIDDEN"}}]}`,
+	}, "set-role", "a", "m", "--retrieval")
+	if err == nil || exitCodeFor(err) != exitcode.Forbidden || len(calls.ops) != 1 {
+		t.Fatalf("err=%v ops=%v", err, calls.ops)
+	}
+}
+
+func TestAgentGetShowsRetrievalMark1905(t *testing.T) {
+	items := `{"data":{"agent":{"id":"agt1","memoryItems":[` +
+		`{"role":"read","retrieval":true,"memory":{"id":"m1","urn":"hrn:mem:acme.com:notes","name":"Notes"}},` +
+		`{"role":"read-write","retrieval":false,"memory":{"id":"m2","urn":"hrn:mem:acme.com:wiki","name":"Wiki"}}]}}}`
+	resp := map[string]string{"GetAgent": `{"data":{"agent":` + agentJSON + `}}`, "GetAgentMemoryItems": items}
+
+	f, out := testFactory(t)
+	gql := fakeGraphQL(t, resp)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"agent", "get", "agt1", "--json", "--server", gql.URL})
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		MemoryItems []map[string]any `json:"memoryItems"`
+	}
+	if err := json.Unmarshal([]byte(out.String()), &got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got.MemoryItems) != 2 || got.MemoryItems[0]["retrieval"] != true || got.MemoryItems[1]["retrieval"] != false ||
+		got.MemoryItems[0]["memoryUrn"] != "hrn:mem:acme.com:notes" || got.MemoryItems[1]["role"] != "read-write" {
+		t.Fatalf("memoryItems: %v", got.MemoryItems)
+	}
+
+	f, out = testFactory(t)
+	root = NewRootCmd(f)
+	root.SetArgs([]string{"agent", "get", "agt1", "--server", gql.URL})
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "hrn:mem:acme.com:notes (Notes)  role: read  retrieval: true") ||
+		!strings.Contains(out.String(), "hrn:mem:acme.com:wiki (Wiki)  role: read-write  retrieval: false") {
+		t.Fatalf("text:\n%s", out.String())
+	}
+}
+
+// A server before hadron-server#7373 has no retrieval field: agent get still answers, and the
+// key is absent (unknown), not [].
+func TestAgentGetOnServerWithoutRetrieval1905(t *testing.T) {
+	resp := map[string]string{
+		"GetAgent":            `{"data":{"agent":` + agentJSON + `}}`,
+		"GetAgentMemoryItems": `{"errors":[{"message":"Cannot query field \"retrieval\" on type \"AgentMemoryItem\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
+	}
+	f, out := testFactory(t)
+	gql := fakeGraphQL(t, resp)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"agent", "get", "agt1", "--json", "--server", gql.URL})
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out.String(), "memoryItems") {
+		t.Fatalf("memoryItems must be absent:\n%s", out.String())
+	}
+}
+
+// F1 (local review): the items fallback accepts ONLY the retrieval validation refusal. Any other
+// failure of that read is the command's failure, with no output.
+func TestAgentGetItemsFallbackIsNarrow1905(t *testing.T) {
+	for name, refusal := range map[string]string{
+		"forbidden":        `{"errors":[{"message":"refused","extensions":{"code":"FORBIDDEN"}}]}`,
+		"other field name": `{"errors":[{"message":"Cannot query field \"memoryItems\" on type \"Agent\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
+	} {
+		f, out := testFactory(t)
+		gql := fakeGraphQL(t, map[string]string{"GetAgent": `{"data":{"agent":` + agentJSON + `}}`, "GetAgentMemoryItems": refusal})
+		root := NewRootCmd(f)
+		root.SetArgs([]string{"agent", "get", "agt1", "--json", "--server", gql.URL})
+		err := root.Execute()
+		if err == nil || out.String() != "" {
+			t.Fatalf("%s: want a failure with no output, got err=%v out=%q", name, err, out.String())
+		}
 	}
 }

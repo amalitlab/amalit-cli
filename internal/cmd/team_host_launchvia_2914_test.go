@@ -83,8 +83,8 @@ func TestOrcaLaunchNeedsLinux2914(t *testing.T) {
 	}
 	for _, goos := range []string{"darwin", "windows", "freebsd"} {
 		err := team.OrcaLaunchPlatformError(goos)
-		if exitCodeFor(err) != exitcode.Usage || !strings.Contains(err.Error(), "needs Linux") || !strings.Contains(err.Error(), "cannot run workers") {
-			t.Errorf("%s: want a usage refusal naming Linux and that the host cannot run workers, got %v", goos, err)
+		if exitCodeFor(err) != exitcode.Usage || !strings.Contains(err.Error(), "needs Linux") || strings.Contains(err.Error(), "cannot run workers") {
+			t.Errorf("%s: want a usage refusal naming Linux, and not claiming the host cannot run (a macOS host delivers, #4142), got %v", goos, err)
 		}
 	}
 }

@@ -7,8 +7,16 @@ import (
 )
 
 const (
-	memoryPrefixV1 = "hrn:memory:"
-	memoryPrefixV2 = "hrn:mem:"
+	memoryPrefixV1 = "ama:memory:"
+	memoryPrefixV2 = "ama:mem:"
+)
+
+// MemoryPrefixV1 and MemoryPrefixV2 are the canonical-scheme prefixes of the v1
+// (<org>::<slug>) and flat v2 memory URN, for callers outside this package that
+// test or compose one.
+const (
+	MemoryPrefixV1 = memoryPrefixV1
+	MemoryPrefixV2 = memoryPrefixV2
 )
 
 // stripMemoryPrefix removes an hrn:/urn: memory scheme prefix — v1 "memory" or
@@ -99,4 +107,22 @@ func NodeURN(memory, loc string) string {
 		return ""
 	}
 	return nodeURN
+}
+
+// platformSpecsMemories are the platform law corpus's memory URNs: the
+// renamed root and the one a server that has not moved yet still emits. A
+// check that names only one would silently stop applying against the other
+// (the frame lint, #4193 review).
+var platformSpecsMemories = []string{"ama:mem:us.amalit.ai:specs", "ama:mem:hadronmemory.com:specs"}
+
+// IsPlatformSpecsMemory reports whether ref names the platform specs corpus,
+// under either root.
+func IsPlatformSpecsMemory(ref string) bool {
+	canon := CanonicalMemoryRef(ref)
+	for _, m := range platformSpecsMemories {
+		if canon == m {
+			return true
+		}
+	}
+	return false
 }

@@ -21,7 +21,7 @@ func TestAgentCreateInstallInto(t *testing.T) {
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"agent", "create", "--org", "acme.com", "--name", "Support Bot",
-		"--install-into", "hrn:app:acme.com:eng-team", "--json", "--server", gql.URL})
+		"--install-into", "ama:app:acme.com:eng-team", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -32,7 +32,7 @@ func TestAgentCreateInstallInto(t *testing.T) {
 	if err := json.Unmarshal(captured["InstallAgentIntoApp"], &vars); err != nil {
 		t.Fatalf("captured vars: %v", err)
 	}
-	if vars["appRef"] != "hrn:app:acme.com:eng-team" {
+	if vars["appRef"] != "ama:app:acme.com:eng-team" {
 		t.Errorf("appRef must pass through verbatim: %v", vars)
 	}
 	if vars["agentRef"] != "agt1" {
@@ -67,10 +67,10 @@ func TestAgentCreateInstallInto(t *testing.T) {
 		t.Fatalf("install report missing: %s", out.String())
 	}
 	if dto.Install.Status != "installed" || dto.Install.AppID != "capp100000000000000000000" ||
-		dto.Install.AppURN != "hrn:app:acme.com:eng-team" {
+		dto.Install.AppURN != "ama:app:acme.com:eng-team" {
 		t.Errorf("install report: %+v", dto.Install)
 	}
-	if dto.Install.AppRef != "hrn:app:acme.com:eng-team" {
+	if dto.Install.AppRef != "ama:app:acme.com:eng-team" {
 		t.Errorf("appRef echoes what the caller passed: %+v", dto.Install)
 	}
 	if dto.Install.Error != "" {
@@ -152,7 +152,7 @@ func TestAgentCreateInstallIntoFailureKeepsTheAgentAndSaysSo(t *testing.T) {
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"agent", "create", "--org", "acme.com", "--name", "Support Bot",
-		"--install-into", "hrn:app:acme.com:eng-team", "--server", gql.URL})
+		"--install-into", "ama:app:acme.com:eng-team", "--server", gql.URL})
 	err := root.Execute()
 	if err == nil {
 		t.Fatalf("a failed install must be a non-zero exit, got success")
@@ -191,7 +191,7 @@ func TestAgentCreateInstallIntoFailureIsReportedInJSON(t *testing.T) {
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"agent", "create", "--org", "acme.com", "--name", "Support Bot",
-		"--install-into", "hrn:app:acme.com:eng-team", "--json", "--server", gql.URL})
+		"--install-into", "ama:app:acme.com:eng-team", "--json", "--server", gql.URL})
 	if err := root.Execute(); err == nil {
 		t.Fatalf("expected a non-zero exit")
 	}
@@ -247,7 +247,7 @@ func TestAgentCreateInstallIntoSuppressesTheNote(t *testing.T) {
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"agent", "create", "--org", "acme.com", "--name", "Support Bot",
-		"--install-into", "hrn:app:acme.com:eng-team", "--server", gql.URL})
+		"--install-into", "ama:app:acme.com:eng-team", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -286,7 +286,7 @@ func TestAgentCreateInstallIntoLostAnswerIsUnknownNotFailed(t *testing.T) {
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"agent", "create", "--org", "acme.com", "--name", "Support Bot",
-		"--install-into", "hrn:app:acme.com:eng-team", "--json", "--server", srv.URL})
+		"--install-into", "ama:app:acme.com:eng-team", "--json", "--server", srv.URL})
 	err := root.Execute()
 	if err == nil {
 		t.Fatalf("expected a non-zero exit")
@@ -325,7 +325,7 @@ func TestAgentCreateInstallIntoFailurePreservesExitCode(t *testing.T) {
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"agent", "create", "--org", "acme.com", "--name", "Support Bot",
-		"--install-into", "hrn:app:acme.com:eng-team", "--server", gql.URL})
+		"--install-into", "ama:app:acme.com:eng-team", "--server", gql.URL})
 	err := root.Execute()
 	if err == nil {
 		t.Fatalf("expected an error")

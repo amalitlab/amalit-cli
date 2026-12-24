@@ -422,7 +422,9 @@ func TestHostRunPlatformEventsNameTheirHost3237(t *testing.T) {
 			t.Fatalf("not one JSON event per line: %q", line)
 		}
 		lines++
-		if ev.HostID == "" || strings.HasPrefix(ev.Time, "0001-") {
+		// The start-up notes of the process (the CLI version, this machine being delivery-only: #4142) are about
+		// the process, not one host, so they name none.
+		if (ev.HostID == "" && ev.Kind != "cli-version" && ev.Kind != "delivery-only") || strings.HasPrefix(ev.Time, "0001-") {
 			t.Errorf("event %s: hostId %q, time %q", ev.Kind, ev.HostID, ev.Time)
 		}
 		hosts[ev.HostID+" "+ev.Kind] = true

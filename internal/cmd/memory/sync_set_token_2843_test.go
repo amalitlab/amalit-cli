@@ -19,7 +19,7 @@ import (
 // the memory instead.
 func TestSetTokenSuccessPathJudgesPrintedForms2843(t *testing.T) {
 	const token = `a\"b`
-	const urn = `hrn:mem:acme.com:a"b`
+	const urn = `ama:mem:acme.com:a"b`
 	// Text: the quoted receipt must not re-form the token; the typed ref
 	// names the memory instead.
 	out, err := setTokenRun(t, "acme.com:kb", urn, token, false)
@@ -29,7 +29,7 @@ func TestSetTokenSuccessPathJudgesPrintedForms2843(t *testing.T) {
 	if strings.Contains(out, token) {
 		t.Errorf("the quoted receipt re-forms the token, got %q", out)
 	}
-	if !strings.Contains(out, `hrn:mem:acme.com:kb`) {
+	if !strings.Contains(out, `ama:mem:acme.com:kb`) {
 		t.Errorf("the typed ref must name the memory instead, got %q", out)
 	}
 	// --json: the envelope-encoded memory field is judged too.
@@ -43,17 +43,17 @@ func TestSetTokenSuccessPathJudgesPrintedForms2843(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &dto); err != nil {
 		t.Fatalf("receipt is not JSON: %v (%q)", err, out)
 	}
-	if dto.Memory != `hrn:mem:acme.com:kb` {
+	if dto.Memory != `ama:mem:acme.com:kb` {
 		t.Errorf("--json memory must fall back to the typed ref, got %q", dto.Memory)
 	}
 	// The token-free urn path stays byte-identical (TestSetTokenUrnSpliced-
 	// WhenTokenFree2704 pins the splice; this pins it under the new guard
 	// with a quote in play that the encoder must not mistake for a leak).
-	out, err = setTokenRun(t, "01a13b5bc06c79faa2a41a99322be113", `hrn:mem:acme.com:kb"q`, "tok-2843", false)
+	out, err = setTokenRun(t, "01a13b5bc06c79faa2a41a99322be113", `ama:mem:acme.com:kb"q`, "tok-2843", false)
 	if err != nil {
 		t.Fatalf("set-token failed: %v", err)
 	}
-	if !strings.Contains(out, `"hrn:mem:acme.com:kb\"q"`) {
+	if !strings.Contains(out, `"ama:mem:acme.com:kb\"q"`) {
 		t.Errorf("a token-free urn (quotes and all) must splice into the receipt, got %q", out)
 	}
 	// The envelope arm alone: a decoded quote beyond quoteCapped's 300-rune
@@ -61,7 +61,7 @@ func TestSetTokenSuccessPathJudgesPrintedForms2843(t *testing.T) {
 	// capped form, so it is safe there), but the --json envelope encodes the
 	// FULL urn — without the envelopeReformsToken arm the receipt re-forms
 	// the token in the memory field.
-	longUrn := "hrn:mem:acme.com:" + strings.Repeat("k", 320) + `a"b`
+	longUrn := "ama:mem:acme.com:" + strings.Repeat("k", 320) + `a"b`
 	out, err = setTokenRun(t, "acme.com:kb", longUrn, token, true)
 	if err != nil {
 		t.Fatalf("set-token --json failed: %v", err)
@@ -69,7 +69,7 @@ func TestSetTokenSuccessPathJudgesPrintedForms2843(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &dto); err != nil {
 		t.Fatalf("receipt is not JSON: %v (%q)", err, out)
 	}
-	if dto.Memory != `hrn:mem:acme.com:kb` {
+	if dto.Memory != `ama:mem:acme.com:kb` {
 		t.Errorf("--json must not splice a urn whose envelope re-forms the token past the cap, got %q", dto.Memory)
 	}
 }
@@ -95,7 +95,7 @@ func TestSetTokenGuardGrouping2843(t *testing.T) {
 	if err != nil {
 		t.Fatalf("set-token failed: %v", err)
 	}
-	if !strings.Contains(out, `hrn:mem:acme.com:kb`) {
+	if !strings.Contains(out, `ama:mem:acme.com:kb`) {
 		t.Errorf("an empty urn must fall back to the typed ref, got %q", out)
 	}
 	var dto struct {
@@ -108,14 +108,14 @@ func TestSetTokenGuardGrouping2843(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &dto); err != nil {
 		t.Fatalf("receipt is not JSON: %v (%q)", err, out)
 	}
-	if dto.Memory != `hrn:mem:acme.com:kb` {
+	if dto.Memory != `ama:mem:acme.com:kb` {
 		t.Errorf("--json empty urn must fall back to the typed ref, got %q", dto.Memory)
 	}
 	// Quote-dirty only: the token is strconv.Quote's four-character spelling
 	// of a NUL; the urn carries the decoded byte, so the raw urn and both
 	// envelope encodings are clean and only the quoted form carries it.
 	const token = "\\" + "x00" // four literal characters: backslash x 0 0
-	const urn = "hrn:mem:acme.com:kb-" + "\x00"
+	const urn = "ama:mem:acme.com:kb-" + "\x00"
 	out, err = setTokenRun(t, "acme.com:kb", urn, token, false)
 	if err != nil {
 		t.Fatalf("set-token failed: %v", err)
@@ -123,7 +123,7 @@ func TestSetTokenGuardGrouping2843(t *testing.T) {
 	if strings.Contains(out, token) {
 		t.Errorf("the quoted receipt re-forms the token, got %q", out)
 	}
-	if !strings.Contains(out, `hrn:mem:acme.com:kb`) {
+	if !strings.Contains(out, `ama:mem:acme.com:kb`) {
 		t.Errorf("the typed ref must name the memory instead, got %q", out)
 	}
 }

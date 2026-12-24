@@ -14,6 +14,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/Khan/genqlient/graphql"
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
@@ -43,6 +44,24 @@ type wakeSettingsDTO struct {
 	Subscriptions           []wakeSubscriptionDTO `json:"subscriptions"`
 	EffectiveCadenceSeconds *int                  `json:"effectiveCadenceSeconds"`
 	Dormant                 bool                  `json:"dormant"`
+	// Absent on a server without opt-outs; [] means none (cli#3944).
+	OptOuts *[]wakeOptOutDTO `json:"optOuts,omitempty"`
+}
+
+// wakeOptOutDTO is one role-Agent ticker the worker ended for itself
+// (cor:agt:080:20).
+type wakeOptOutDTO struct {
+	ID          string  `json:"id"`
+	TickerID    string  `json:"tickerId"`
+	TickerURN   *string `json:"tickerUrn"`
+	TickerName  string  `json:"tickerName"`
+	CreatedAt   string  `json:"createdAt"`
+	EndedAt     *string `json:"endedAt"`
+	EndedReason *string `json:"endedReason"`
+}
+
+func dropOptOutsForOldServer(c graphql.Client) graphql.Client {
+	return api.DropUnknownFields(c, "WorkerWakeSettings.optOuts")
 }
 
 func wakeSettingsDTOFrom(s *gen.WorkerWakeSettingsFields) wakeSettingsDTO {
@@ -66,6 +85,24 @@ func wakeSettingsDTOFrom(s *gen.WorkerWakeSettingsFields) wakeSettingsDTO {
 			d.Ticker = &wakeTickerDTO{ID: t.Id, URN: t.Urn, Name: t.Name, CadenceSeconds: t.CadenceSeconds, Enabled: t.Enabled}
 		}
 		dto.Subscriptions = append(dto.Subscriptions, d)
+	}
+	if s.OptOuts != nil {
+		out := []wakeOptOutDTO{}
+		for _, x := range s.OptOuts {
+			if x == nil {
+				continue
+			}
+			o := wakeOptOutDTO{ID: x.Id, CreatedAt: x.CreatedAt, EndedAt: x.EndedAt}
+			if x.EndedReason != nil {
+				r := *x.EndedReason
+				o.EndedReason = &r
+			}
+			if t := x.Ticker; t != nil {
+				o.TickerID, o.TickerURN, o.TickerName = t.Id, t.Urn, t.Name
+			}
+			out = append(out, o)
+		}
+		dto.OptOuts = &out
 	}
 	return dto
 }
@@ -94,7 +131,7 @@ func wakeWorkerRef(v string) (string, error) {
 	ref := strings.TrimSpace(v)
 	if !workerRefIsSelfSufficient(ref) {
 		return "", exitcode.Newf(exitcode.Usage,
-			"pass a worker id or fully-qualified hrn:worker: URN (names are not addresses); `amalit team worker list` shows the refs; the value given is not shown")
+			"pass a worker id or fully-qualified ama:worker: URN (names are not addresses); `amalit team worker list` shows the refs; the value given is not shown")
 	}
 	return ref, nil
 }
@@ -130,7 +167,8 @@ func newCmdTeamWakeSettingsGet(f *cmdutil.Factory) *cobra.Command {
 		Short: "Show a worker's wake settings",
 		Long: `Show one worker's wake settings exactly as the server returns them: the
 mention setting (IMMEDIATE or OFF), the pause, the live ticker subscriptions
-and the effective cadence they give, and dormant. A
+and the effective cadence they give, dormant, and the role Agent's tickers the
+worker has opted out of (left out by a server without them). A
 worker with no stored settings shows the server's defaults.`,
 		Example: `  amalit team wake-settings get --worker hrn:worker:acme.com:ops:iris
   amalit team wake-settings get --worker <worker-id> --json`,
@@ -144,7 +182,7 @@ worker with no stored settings shows the server's defaults.`,
 			if err != nil {
 				return err
 			}
-			resp, err := gen.WorkerWakeSettings(cmd.Context(), client, ref)
+			resp, err := gen.WorkerWakeSettings(cmd.Context(), dropOptOutsForOldServer(client), ref)
 			if err != nil {
 				return wakeSettingsError(err)
 			}
@@ -292,6 +330,18 @@ func renderWakeSettings(w io.Writer, d wakeSettingsDTO) error {
 			return err
 		}
 	}
+	if d.OptOuts != nil {
+		if len(*d.OptOuts) == 0 {
+			if err := line("opted out of", "none"); err != nil {
+				return err
+			}
+		}
+		for _, o := range *d.OptOuts {
+			if err := line("opted out of", optOutText(o)); err != nil {
+				return err
+			}
+		}
+	}
 	if len(d.Subscriptions) == 0 {
 		return line("subscriptions", "none")
 	}
@@ -305,4 +355,33 @@ func renderWakeSettings(w io.Writer, d wakeSettingsDTO) error {
 		t.Row(s.ID, tk, tkID, tkURN, cad, en, yesNo(s.ViaGrant), s.CreatedAt)
 	}
 	return t.Flush()
+}
+
+// optOutText is one opt-out as a line: the ticker (its name and URN or id, or
+// that the server named none), when it began, and, once it has ended, when and
+// why (cli#4220 F8). Every value from the server goes through SafeCell.
+func optOutText(o wakeOptOutDTO) string {
+	ref := o.TickerID
+	if o.TickerURN != nil {
+		ref = *o.TickerURN
+	}
+	var b strings.Builder
+	switch name := output.SafeCell(o.TickerName); {
+	case o.TickerName == "" && ref == "":
+		b.WriteString("a ticker the server did not name")
+	case ref == "":
+		b.WriteString(name)
+	case o.TickerName == "":
+		b.WriteString(output.SafeCell(ref))
+	default:
+		b.WriteString(name + " (" + output.SafeCell(ref) + ")")
+	}
+	b.WriteString(" since " + output.SafeCell(o.CreatedAt))
+	if o.EndedAt != nil {
+		b.WriteString(", ended " + output.SafeCell(*o.EndedAt))
+		if o.EndedReason != nil && *o.EndedReason != "" {
+			b.WriteString(" (" + output.SafeCell(*o.EndedReason) + ")")
+		}
+	}
+	return b.String()
 }

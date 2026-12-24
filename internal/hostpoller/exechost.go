@@ -146,7 +146,8 @@ func (ExecHost) RemoveWorktree(ctx context.Context, path string) error {
 }
 
 // Occupied looks for a process whose working directory is inside path, via
-// /proc (Linux). Without /proc it cannot tell and reports none.
+// /proc (Linux). Where there is no /proc (macOS) it cannot tell and fails closed with an error, which
+// worktree.remove reads as a refusal (hadron-cli#4142); the Windows scan does the same (hadron-cli#4166).
 func (ExecHost) Occupied(_ context.Context, path string) (string, error) {
 	return occupied(path)
 }

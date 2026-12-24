@@ -43,7 +43,7 @@ the last two were only visible once a guard test existed:
 2. **Error hints** — including the `node get` message the issue quotes, plus
    the `-m` hints in `noderef.go`, `headless.go`, `chat`, and `spec`.
 3. **Concrete examples** — ~190 of them (`-m acme.com::kb`,
-   `hadronmemory.com::dev::start-here`, `--agent acme.com::support-bot`). This
+   `us.amalit.ai::dev::start-here`, `--agent acme.com::support-bot`). This
    is the largest category and the most consequential, because an example is
    what people paste.
 4. **Factually wrong strings** that only the v2 sweep surfaced:
@@ -85,8 +85,8 @@ directly — no patched binary, no guessing:
 |---|---|
 | `cloneMemory(targetUrn: "hrn:mem:holger:urn-probe-v2")` | `ORGANIZATION_NOT_FOUND: hrn:org:holger` |
 | `cloneMemory(targetUrn: "holger::urn-probe-v1")` | `ORGANIZATION_NOT_FOUND: hrn:org:holger` |
-| `cloneMemory(targetUrn: "hrn:mem:hadronmemory.com:urn-probe-clone-v2")` | minted `hrn:mem:hadronmemory.com:urn-probe-clone-v2` |
-| `extractParentNodeToMemory(targetUrn: "hrn:mem:hadronmemory.com:urn-probe-extract-v2")` | minted `hrn:mem:hadronmemory.com:urn-probe-extract-v2` |
+| `cloneMemory(targetUrn: "hrn:mem:us.amalit.ai:urn-probe-clone-v2")` | minted `hrn:mem:us.amalit.ai:urn-probe-clone-v2` |
+| `extractParentNodeToMemory(targetUrn: "hrn:mem:us.amalit.ai:urn-probe-extract-v2")` | minted `hrn:mem:us.amalit.ai:urn-probe-extract-v2` |
 
 The first two rows are the load-bearing ones: v1 and v2 fail *identically* on a
 handle-rooted target, which shows the server parses both spellings the same way
@@ -139,7 +139,7 @@ exemption classes teach the reader something true; neither presents v1 as the
 spelling to use.
 
 One transcript is deliberately left in v1. `docs/how-to/maintain-product-specs.md`
-shows `spec describe` printing `hadronmemory.com::platform-specs`, which is what
+shows `spec describe` printing `us.amalit.ai::platform-specs`, which is what
 it really prints — `canonicalMemoryURN` → `memoryRefV1`, the documented
 exception in CLAUDE.md (a flat v2 node URN cannot round-trip a COMPOUND app-mem
 memory). Rewriting the transcript would have made the doc lie. That the `spec`
@@ -149,13 +149,13 @@ group still *emits* v1 to the user is a separate question, noted for follow-up.
 
 | ref | result |
 |---|---|
-| `hrn:node:hadronmemory.com:hadron-cli:preflight` | exit 0 |
-| `hadronmemory.com::hadron-cli::preflight` | exit 0 |
-| `urn:node:hadronmemory.com::hadron-cli::preflight` | exit 0 |
-| `-m hrn:mem:hadronmemory.com:hadron-cli` | exit 0 |
-| `-m hadronmemory.com:hadron-cli` | exit 0 |
-| `-m hadronmemory.com::hadron-cli` | exit 0 |
-| `hadronmemory.com:hadron-cli:preflight` (ambiguous) | exit 2, unchanged |
+| `hrn:node:us.amalit.ai:hadron-cli:preflight` | exit 0 |
+| `us.amalit.ai::hadron-cli::preflight` | exit 0 |
+| `urn:node:us.amalit.ai::hadron-cli::preflight` | exit 0 |
+| `-m hrn:mem:us.amalit.ai:hadron-cli` | exit 0 |
+| `-m us.amalit.ai:hadron-cli` | exit 0 |
+| `-m us.amalit.ai::hadron-cli` | exit 0 |
+| `us.amalit.ai:hadron-cli:preflight` (ambiguous) | exit 2, unchanged |
 
 The last row matters: a scheme-less single-colon node ref stays rejected. There
 is no scheme-less v2 node form — a loc contains single colons, so

@@ -34,19 +34,19 @@ func TestAccessCheckEmitsCanonicalResourceURN(t *testing.T) {
 		name, kind, serverUrn, want string
 	}{
 		// --- pre-#966 server: the shim restores the round trip ---
-		{"memory/legacy-bare", "memory", "hadronmemory.com:dev", "hrn:mem:hadronmemory.com:dev"},
-		{"agent/legacy-bare", "agent", "hadronmemory.com:ada", "hrn:agent:hadronmemory.com:ada"},
+		{"memory/legacy-bare", "memory", "us.amalit.ai:dev", "ama:mem:us.amalit.ai:dev"},
+		{"agent/legacy-bare", "agent", "us.amalit.ai:ada", "ama:agent:us.amalit.ai:ada"},
 		// --- current server: emitted prefixed, must pass through UNMODIFIED ---
-		{"memory/current", "memory", "hrn:mem:hadronmemory.com:dev", "hrn:mem:hadronmemory.com:dev"},
-		{"agent/current", "agent", "hrn:agent:hadronmemory.com:ada", "hrn:agent:hadronmemory.com:ada"},
-		{"app/current", "app", "hrn:app:hadronmemory.com:hadron-dev-team", "hrn:app:hadronmemory.com:hadron-dev-team"},
+		{"memory/current", "memory", "ama:mem:us.amalit.ai:dev", "ama:mem:us.amalit.ai:dev"},
+		{"agent/current", "agent", "ama:agent:us.amalit.ai:ada", "ama:agent:us.amalit.ai:ada"},
+		{"app/current", "app", "ama:app:us.amalit.ai:hadron-dev-team", "ama:app:us.amalit.ai:hadron-dev-team"},
 		// --- unknown-kind verbatim pass-through (NOT the prefixed branch) ---
 		// organization is absent from urnTypeWordForKind, so this exits at the
 		// !ok check and is returned verbatim — it does NOT exercise scheme
 		// normalization, and must not be read as covering it (@codex, #601).
 		// Asserted anyway because verbatim is the right ANSWER here: a current
 		// server emits organization already canonical.
-		{"org/verbatim", "organization", "hrn:org:hadronmemory.com", "hrn:org:hadronmemory.com"},
+		{"org/verbatim", "organization", "ama:org:us.amalit.ai", "ama:org:us.amalit.ai"},
 		// And the limit stated out loud: a BARE organization from a pre-#966
 		// server is NOT repaired — the shim does nothing at all for this kind
 		// (@copilot, #601).
@@ -55,9 +55,9 @@ func TestAccessCheckEmitsCanonicalResourceURN(t *testing.T) {
 		// urnTypeWordForKind is a no-op for a realistic value — an org body is a
 		// single atom, so it fails the len(atoms) < 2 guard and returns raw by
 		// the other route. Measured, not assumed: that mutation fails nothing.
-		{"org/bare-not-repaired", "organization", "hadronmemory.com", "hadronmemory.com"},
+		{"org/bare-not-repaired", "organization", "us.amalit.ai", "us.amalit.ai"},
 		// The node branch always emitted prefixed — it must not be touched.
-		{"node", "node", "hrn:node:hadronmemory.com:dev:preflight", "hrn:node:hadronmemory.com:dev:preflight"},
+		{"node", "node", "ama:node:us.amalit.ai:dev:preflight", "ama:node:us.amalit.ai:dev:preflight"},
 		// An AiServiceConfig has no URN: the field carries its id, verbatim.
 		{"config", "aiServiceConfig", "cfg_123", "cfg_123"},
 	}
@@ -74,7 +74,7 @@ func TestAccessCheckEmitsCanonicalResourceURN(t *testing.T) {
 			})
 			f, out := testFactory(t)
 			root := NewRootCmd(f)
-			root.SetArgs([]string{"access", "check", "alice@acme.com", "hrn:mem:acme.com:kb",
+			root.SetArgs([]string{"access", "check", "alice@acme.com", "ama:mem:acme.com:kb",
 				"--json", "--server", gql.URL})
 			if err := root.Execute(); err != nil {
 				t.Fatalf("execute: %v", err)
@@ -95,7 +95,7 @@ func TestAccessCheckEmitsCanonicalResourceURN(t *testing.T) {
 			// The human line carries the same value — the issue reports both.
 			f2, out2 := testFactory(t)
 			root2 := NewRootCmd(f2)
-			root2.SetArgs([]string{"access", "check", "alice@acme.com", "hrn:mem:acme.com:kb", "--server", gql.URL})
+			root2.SetArgs([]string{"access", "check", "alice@acme.com", "ama:mem:acme.com:kb", "--server", gql.URL})
 			if err := root2.Execute(); err != nil {
 				t.Fatalf("execute: %v", err)
 			}
@@ -112,15 +112,15 @@ func TestAccessCheckJSON(t *testing.T) {
 			searchUserJSON("u1", "Alice", "alice@acme.com", "alice") + `]}}}`,
 		"EffectiveAccess": `{"data":{"effectiveAccess":{
 			"user":{"id":"u1","name":"Alice","email":"alice@acme.com","handle":"alice"},
-			"resourceUrn":"hrn:memory:acme.com::kb","resourceKind":"memory",
+			"resourceUrn":"ama:memory:acme.com::kb","resourceKind":"memory",
 			"canRead":true,"canWrite":true,"canManage":false,"canDelete":false,
 			"role":"writer",
 			"grants":[{"source":"MEMORY_SHARE","role":"writer","via":null},
-			          {"source":"ORG_ROLE","role":"READER","via":"hrn:org:acme.com"}]}}}`,
+			          {"source":"ORG_ROLE","role":"READER","via":"ama:org:acme.com"}]}}}`,
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"access", "check", "alice@acme.com", "hrn:memory:acme.com::kb", "--json", "--server", gql.URL})
+	root.SetArgs([]string{"access", "check", "alice@acme.com", "ama:memory:acme.com::kb", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -133,7 +133,7 @@ func TestAccessCheckJSON(t *testing.T) {
 	if err := json.Unmarshal(captured["EffectiveAccess"], &vars); err != nil {
 		t.Fatalf("decode vars: %v", err)
 	}
-	if vars.User != "u1" || vars.Resource != "hrn:memory:acme.com::kb" {
+	if vars.User != "u1" || vars.Resource != "ama:memory:acme.com::kb" {
 		t.Errorf("unexpected effectiveAccess vars: %+v", vars)
 	}
 
@@ -156,13 +156,13 @@ func TestAccessCheckNoAccessTable(t *testing.T) {
 			searchUserJSON("u2", "Bob", "bob@acme.com", "bob") + `]}}}`,
 		"EffectiveAccess": `{"data":{"effectiveAccess":{
 			"user":{"id":"u2","name":"Bob","email":"bob@acme.com","handle":"bob"},
-			"resourceUrn":"hrn:memory:acme.com::kb","resourceKind":"memory",
+			"resourceUrn":"ama:memory:acme.com::kb","resourceKind":"memory",
 			"canRead":false,"canWrite":false,"canManage":false,"canDelete":false,
 			"role":null,"grants":[]}}}`,
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"access", "check", "bob@acme.com", "hrn:memory:acme.com::kb", "--server", gql.URL})
+	root.SetArgs([]string{"access", "check", "bob@acme.com", "ama:memory:acme.com::kb", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -199,13 +199,13 @@ func TestAccessCheckHandleSigil(t *testing.T) {
 			searchUserJSON("u2", "Alice Smith", "asmith@acme.com", "alicesmith") + `]}}}`,
 		"EffectiveAccess": `{"data":{"effectiveAccess":{
 			"user":{"id":"u1","name":"Alice","email":"alice@acme.com","handle":"alice"},
-			"resourceUrn":"hrn:memory:acme.com::kb","resourceKind":"memory",
+			"resourceUrn":"ama:memory:acme.com::kb","resourceKind":"memory",
 			"canRead":true,"canWrite":false,"canManage":false,"canDelete":false,
 			"role":"reader","grants":[{"source":"MEMORY_MEMBER","role":"reader","via":null}]}}}`,
 	})
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"access", "check", "@alice", "hrn:memory:acme.com::kb", "--json", "--server", gql.URL})
+	root.SetArgs([]string{"access", "check", "@alice", "ama:memory:acme.com::kb", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -230,7 +230,7 @@ func TestAccessCheckAmbiguousUser(t *testing.T) {
 	})
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"access", "check", "alice", "hrn:memory:acme.com::kb", "--server", gql.URL})
+	root.SetArgs([]string{"access", "check", "alice", "ama:memory:acme.com::kb", "--server", gql.URL})
 	err := root.Execute()
 	if err == nil {
 		t.Fatal("expected ambiguity error")
@@ -291,7 +291,7 @@ func TestAccessCheckExactMatchBeyondFirstPage(t *testing.T) {
 			effectiveVars = envelope.Variables
 			_, _ = w.Write([]byte(`{"data":{"effectiveAccess":{
 				"user":{"id":"u-exact","name":"Zz Alice","email":"alice@acme.com","handle":"alice"},
-				"resourceUrn":"hrn:memory:acme.com::kb","resourceKind":"memory",
+				"resourceUrn":"ama:memory:acme.com::kb","resourceKind":"memory",
 				"canRead":true,"canWrite":false,"canManage":false,"canDelete":false,
 				"role":"reader","grants":[{"source":"MEMORY_MEMBER","role":"reader","via":null}]}}}`))
 		default:
@@ -303,7 +303,7 @@ func TestAccessCheckExactMatchBeyondFirstPage(t *testing.T) {
 
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"access", "check", "@alice", "hrn:memory:acme.com::kb", "--json", "--server", server.URL})
+	root.SetArgs([]string{"access", "check", "@alice", "ama:memory:acme.com::kb", "--json", "--server", server.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("expected the page-2 exact handle match to resolve, got: %v", err)
 	}
@@ -330,13 +330,13 @@ func TestAccessCheckFastPathHandle(t *testing.T) {
 			searchUserJSON("u9", "Alice", "alice@acme.com", "alice") + `}}`,
 		"EffectiveAccess": `{"data":{"effectiveAccess":{
 			"user":{"id":"u9","name":"Alice","email":"alice@acme.com","handle":"alice"},
-			"resourceUrn":"hrn:memory:acme.com::kb","resourceKind":"memory",
+			"resourceUrn":"ama:memory:acme.com::kb","resourceKind":"memory",
 			"canRead":true,"canWrite":false,"canManage":false,"canDelete":false,
 			"role":"reader","grants":[{"source":"MEMORY_MEMBER","role":"reader","via":null}]}}}`,
 	})
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"access", "check", "@alice", "hrn:memory:acme.com::kb", "--json", "--server", gql.URL})
+	root.SetArgs([]string{"access", "check", "@alice", "ama:memory:acme.com::kb", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}
@@ -347,8 +347,8 @@ func TestAccessCheckFastPathHandle(t *testing.T) {
 	if err := json.Unmarshal(captured["GetUser"], &getUserVars); err != nil {
 		t.Fatalf("decode GetUser vars: %v", err)
 	}
-	if getUserVars.Ref != "hrn:user:alice" {
-		t.Errorf("expected user(ref: hrn:user:alice), got %q", getUserVars.Ref)
+	if getUserVars.Ref != "ama:user:alice" {
+		t.Errorf("expected user(ref: ama:user:alice), got %q", getUserVars.Ref)
 	}
 	var vars struct {
 		User string `json:"user"`
@@ -369,13 +369,13 @@ func TestAccessCheckFastPathId(t *testing.T) {
 			searchUserJSON("usr_42", "Bob", "bob@acme.com", "bob") + `}}`,
 		"EffectiveAccess": `{"data":{"effectiveAccess":{
 			"user":{"id":"usr_42","name":"Bob","email":"bob@acme.com","handle":"bob"},
-			"resourceUrn":"hrn:memory:acme.com::kb","resourceKind":"memory",
+			"resourceUrn":"ama:memory:acme.com::kb","resourceKind":"memory",
 			"canRead":true,"canWrite":true,"canManage":false,"canDelete":false,
 			"role":"writer","grants":[{"source":"MEMORY_SHARE","role":"writer","via":null}]}}}`,
 	})
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"access", "check", "usr_42", "hrn:memory:acme.com::kb", "--json", "--server", gql.URL})
+	root.SetArgs([]string{"access", "check", "usr_42", "ama:memory:acme.com::kb", "--json", "--server", gql.URL})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}

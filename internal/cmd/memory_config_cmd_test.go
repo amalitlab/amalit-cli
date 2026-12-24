@@ -13,7 +13,7 @@ import (
 // against hadron-server#1325 part (b). The matrix is the one audited on the
 // issue (A1–A15, with A7 dropped by H2 and A9/A11/A12 deferred to (c)/#1334).
 
-const configMemoryRef = "hrn:mem:acme.com:kb"
+const configMemoryRef = "ama:mem:acme.com:kb"
 
 // ruleJSON is one NodeRoleRule as the server returns it, with the given
 // reference states. A reference whose state is not OK carries a null URN AND a
@@ -21,7 +21,7 @@ const configMemoryRef = "hrn:mem:acme.com:kb"
 func ruleJSON(id, role string, revision int, authorState, validationState string) string {
 	urn := func(state, loc string) string {
 		if state == "OK" {
-			return `"hrn:node:acme.com:kb:tasks:` + loc + `"`
+			return `"ama:node:acme.com:kb:tasks:` + loc + `"`
 		}
 		return "null"
 	}
@@ -110,7 +110,7 @@ func TestMemoryConfigGetEmptyConfig(t *testing.T) {
 // the server did not make.
 func TestMemoryConfigGetNonManagerIsConcealedNotFound(t *testing.T) {
 	gql, _ := captureGraphQL(t, map[string]string{
-		"MemoryConfig": gqlError("MEMORY_NOT_FOUND", `"ref":"hrn:mem:acme.com:kb"`),
+		"MemoryConfig": gqlError("MEMORY_NOT_FOUND", `"ref":"ama:mem:acme.com:kb"`),
 	})
 	out, code := runConfig(t, gql.URL, "memory", "config", "get", configMemoryRef)
 	if code != exitcode.NotFound {
@@ -158,7 +158,7 @@ func TestMemoryConfigGetRendersEachReferenceState(t *testing.T) {
 	}
 
 	text, _ := runConfig(t, gql.URL, "memory", "config", "get", configMemoryRef)
-	for _, want := range []string{"hrn:node:acme.com:kb:tasks:write", "BROKEN — the node was deleted", "UNREADABLE — it exists but you may not read it"} {
+	for _, want := range []string{"ama:node:acme.com:kb:tasks:write", "BROKEN — the node was deleted", "UNREADABLE — it exists but you may not read it"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("human output missing %q:\n%s", want, text)
 		}
@@ -184,7 +184,7 @@ func TestMemoryConfigRuleAddSendsOnlyGivenFields(t *testing.T) {
 		t.Errorf("memoryRef = %v", v["memoryRef"])
 	}
 	input, _ := v["input"].(map[string]any)
-	want := map[string]any{"role": "spec", "authorTaskRef": "hrn:node:acme.com::kb::tasks:write", "writers": "ADMIN"}
+	want := map[string]any{"role": "spec", "authorTaskRef": "ama:node:acme.com::kb::tasks:write", "writers": "ADMIN"}
 	if len(input) != len(want) {
 		t.Errorf("input = %v, want exactly %v (unset flags must be OMITTED, not null)", input, want)
 	}
@@ -256,14 +256,14 @@ func TestMemoryConfigRuleAddServerRefusals(t *testing.T) {
 	}{
 		"role exists":            {gqlError("NODE_ROLE_RULE_EXISTS", `"role":"spec"`), exitcode.Conflict},
 		"not a task":             {gqlError("NOT_A_TASK", `"field":"authorTask"`), exitcode.Usage},
-		"missing or unreadable":  {gqlError("NODE_NOT_FOUND", `"ref":"hrn:node:acme.com:kb:tasks:write"`), exitcode.NotFound},
-		"not a manager":          {gqlError("MEMORY_NOT_FOUND", `"ref":"hrn:mem:acme.com:kb"`), exitcode.NotFound},
+		"missing or unreadable":  {gqlError("NODE_NOT_FOUND", `"ref":"ama:node:acme.com:kb:tasks:write"`), exitcode.NotFound},
+		"not a manager":          {gqlError("MEMORY_NOT_FOUND", `"ref":"ama:mem:acme.com:kb"`), exitcode.NotFound},
 		"validate-by needs task": {gqlError("BAD_USER_INPUT", `"field":"validateBy","reason":"VALIDATION_TASK_REQUIRED"`), exitcode.Usage},
 	} {
 		t.Run(name, func(t *testing.T) {
 			gql, _ := captureGraphQL(t, map[string]string{"CreateNodeRoleRule": tc.resp})
 			_, code := runConfig(t, gql.URL, "memory", "config", "rule", "add", configMemoryRef, "spec",
-				"--author-task", "hrn:node:acme.com:kb:tasks:write")
+				"--author-task", "ama:node:acme.com:kb:tasks:write")
 			if code != tc.want {
 				t.Errorf("exit = %d, want %d", code, tc.want)
 			}
@@ -435,7 +435,7 @@ func TestMemoryConfigRuleWarningsAreReportedNotFatal(t *testing.T) {
 			`,"warnings":[{"code":"TASK_LESS_VISIBLE","role":"spec","field":"authorTask","taskUrn":null,"taskState":"UNREADABLE"}]}}}`,
 	})
 	out, code := runConfig(t, gql.URL, "memory", "config", "rule", "add", configMemoryRef, "spec",
-		"--author-task", "hrn:node:acme.com:kb:tasks:write", "--json")
+		"--author-task", "ama:node:acme.com:kb:tasks:write", "--json")
 	if code != exitcode.OK {
 		t.Fatalf("a warning must not change the exit code, got %d", code)
 	}
@@ -507,7 +507,7 @@ func TestMemoryConfigRuleRm(t *testing.T) {
 // as addressable by that id, never as broken, and --json must carry the id.
 func TestMemoryConfigGetOKReferenceWithNullURNUsesTheID(t *testing.T) {
 	rule := strings.Replace(ruleJSON("r1", "spec", 2, "OK", "NONE"),
-		`"authorTask":"hrn:node:acme.com:kb:tasks:write"`, `"authorTask":null`, 1)
+		`"authorTask":"ama:node:acme.com:kb:tasks:write"`, `"authorTask":null`, 1)
 	if strings.Contains(rule, "tasks:write") {
 		t.Fatalf("fixture still carries the author URN: %s", rule)
 	}

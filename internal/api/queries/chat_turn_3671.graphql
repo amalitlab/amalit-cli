@@ -4,24 +4,7 @@
 # UNKNOWN attempt is returned, not thrown.
 mutation RunChatTurn($chatId: String!, $userMessage: String!, $clientKey: String!) {
   runChatTurn(chatId: $chatId, userMessage: $userMessage, clientKey: $clientKey) {
-    turnId
-    state
-    replayed
-    assistantMessageId
-    errorCode
-    response {
-      chatEnded
-      conversationCompleted
-      conversationHandoff
-      detourReturned
-      displayMessage
-      newStageName
-      offTrackReason
-      onTrack
-      rejectedNextStage
-      routingSkipped
-      stageTransitioned
-    }
+    ...ChatTurnResultFields
   }
 }
 

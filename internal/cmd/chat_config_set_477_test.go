@@ -140,6 +140,9 @@ func TestChatConfigSetEditsNearestAncestorFile(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "a", "b", ".hadron")); err == nil {
 		t.Error("created a second config in the working directory")
 	}
+	if _, err := os.Stat(filepath.Join(dir, "a", "b", ".amalit")); err == nil {
+		t.Error("created an .amalit config next to the .hadron one that was found")
+	}
 }
 
 func TestChatConfigSetCreatesWhenAbsentWith0600(t *testing.T) {
@@ -148,7 +151,8 @@ func TestChatConfigSetCreatesWhenAbsentWith0600(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := filepath.Join(dir, "a", "b", ".hadron", "config.json")
+	// cli#4209: a repo with no config gets the .amalit/ folder.
+	p := filepath.Join(dir, "a", "b", ".amalit", "config.json")
 	fi, err := os.Stat(p)
 	if err != nil {
 		t.Fatalf("not created: %v", err)

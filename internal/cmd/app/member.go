@@ -67,8 +67,8 @@ it offers. Each member has one role, chosen from the roles the App offers.
 
 These commands act on the App set with the root --app flag, else the active App
 ("amalit app set-active"); there is no App argument. --user takes a user's ID,
-email, handle or hrn:user: URN, and is passed to the server unchanged, never
-looked up here.
+handle or hrn:user: URN, not an email, and is passed to the server unchanged,
+never looked up here.
 
 The roles an App offers are the roles its installed Agents offer, put together.
 "amalit app member roles" prints them, and "amalit agent update <ref>
@@ -91,13 +91,13 @@ func memberTargetApp(cmd *cobra.Command, f *cmdutil.Factory) (app, source string
 	return cmdutil.TargetApp(cmd, f)
 }
 
-// requireMemberUser refuses a blank --user. The value itself is passed on
-// unchanged — no trimming, case folding or resolving.
+// requireMemberUser refuses a blank --user and an email. An accepted value is
+// passed on unchanged — no trimming, case folding or resolving.
 func requireMemberUser(user string) error {
 	if strings.TrimSpace(user) == "" {
-		return exitcode.Newf(exitcode.Usage, "--user is required: an id, email, handle or hrn:user: URN")
+		return exitcode.Newf(exitcode.Usage, "--user is required: an id, handle or hrn:user: URN")
 	}
-	return nil
+	return cmdutil.RefuseEmailUserRef(user)
 }
 
 // memberWriteError classifies a failed membership write. A definite refusal
@@ -278,7 +278,7 @@ createdAt, status "member").
 
 If the answer is lost or unclear, the outcome is reported as unknown (not
 retried): check with "amalit app member list".`,
-		Example: `  amalit app member add --user ada@acme.com --role member --yes
+		Example: `  amalit app member add --user ada --role member --yes
   amalit app member add --app hrn:app:acme.com:eng-team --user hrn:user:ada --role owner`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -331,7 +331,7 @@ retried): check with "amalit app member list".`,
 			})
 		},
 	}
-	cmd.Flags().StringVar(&user, "user", "", "user to add: an id, email, handle or hrn:user: URN, passed to the server unchanged (required)")
+	cmd.Flags().StringVar(&user, "user", "", "user to add: an id, handle or hrn:user: URN, passed to the server unchanged (required)")
 	cmd.Flags().StringVar(&role, "role", "", "the member's role, as the server defines roles (required)")
 	cmd.Flags().BoolVarP(&yes, "yes", "y", false, "skip the confirmation prompt")
 	addMemberInstruction(cmd)
@@ -356,7 +356,7 @@ user exists.
 
 It asks for confirmation on a terminal; a script passes --yes, and without it a
 non-interactive run is refused before anything is sent.`,
-		Example: `  amalit app member remove --user ada@acme.com --yes`,
+		Example: `  amalit app member remove --user ada --yes`,
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			claim, instructed, err := memberInstruction(cmd, f)
@@ -400,7 +400,7 @@ non-interactive run is refused before anything is sent.`,
 			})
 		},
 	}
-	cmd.Flags().StringVar(&user, "user", "", "user to remove: an id, email, handle or hrn:user: URN, passed to the server unchanged (required)")
+	cmd.Flags().StringVar(&user, "user", "", "user to remove: an id, handle or hrn:user: URN, passed to the server unchanged (required)")
 	cmd.Flags().BoolVarP(&yes, "yes", "y", false, "skip the confirmation prompt")
 	addMemberInstruction(cmd)
 	return cmd

@@ -35,7 +35,7 @@ binary; the numbers drive the decisions that follow.
 
 | Memory | Inbound edges on `review` | Genuine defects |
 |---|---|---|
-| `hadronmemory.com::hadron-portal` | 25 | **0** — all 25 carry a real `Applies when …` condition |
+| `us.amalit.ai::hadron-portal` | 25 | **0** — all 25 carry a real `Applies when …` condition |
 | `micromentor.org::mmdata` | 54 | **4** |
 
 The portal's "7 of 24" from the issue **does not reproduce**; it appears to have
@@ -298,7 +298,7 @@ edges with ids, direction, name, loc — what `edge ls` uses), the node listing
   `UpdateEdge` per edge and **never** `UpdateNode` (the regression that would
   destroy sibling edges); `--fix` requires `--yes` non-interactively.
 - **Read-only live smoke test** against `micromentor.org::mmdata` and
-  `hadronmemory.com::hadron-portal`. On mmdata expect exactly **3 errors and 2
+  `us.amalit.ai::hadron-portal`. On mmdata expect exactly **3 errors and 2
   warnings** *(superseded — see [Verification (as built)](#verification-as-built))*:
 
   | Finding | Rule | Severity |
@@ -339,7 +339,7 @@ Checking both memories settled it: every node tagged `review` outside the
 | Memory | checks under `review:` | `review`-tagged outside it |
 |---|---|---|
 | `micromentor.org::mmdata` | 49 | 1 — a findings node |
-| `hadronmemory.com::hadron-portal` | 24 | 1 — a findings node |
+| `us.amalit.ai::hadron-portal` | 24 | 1 — a findings node |
 
 **As built: a checklist item is a node under the lint root's child prefix,
 neither tagged `meta` nor runnable.** The tag contributes nothing but noise and
@@ -415,7 +415,7 @@ memory currently trips it.
 ### 8. Label findings quote the body's trigger paragraph (#331)
 
 Added after `hadron coding review lint` found three bare-`Applies when` stems in
-`hadronmemory.com::hadron-server` (hadron-server#845) and `--fix` could repair
+`us.amalit.ai::hadron-server` (hadron-server#845) and `--fix` could repair
 none of them: the trigger text existed, but in the node body rather than the
 description.
 
@@ -442,7 +442,7 @@ live runs — no writes, `--fix` not exercised against a live memory:
 ```
 $ hadron coding review lint -m micromentor.org::mmdata          → exit 5
   3 errors, 5 warnings
-$ hadron coding review lint -m hadronmemory.com::hadron-portal  → exit 0
+$ hadron coding review lint -m us.amalit.ai::hadron-portal  → exit 0
   ✓ 24 check(s) OK
 $ hadron coding preflight lint -m micromentor.org::mmdata       → exit 0
   25 warnings (all route-label-phrasing), 0 errors
@@ -564,8 +564,8 @@ this today; its bodies are prose, so it only costs formatting.)
 `go test ./...` and `make lint` (0 issues) green. Live, read-only:
 
 ```
-$ hadron coding review list -m hadronmemory.com::hadron-cli     → 6 checks, all ok
-$ hadron coding preflight list -m hadronmemory.com::hadron-cli  → 9 routes, all ok
+$ hadron coding review list -m us.amalit.ai::hadron-cli     → 6 checks, all ok
+$ hadron coding preflight list -m us.amalit.ai::hadron-cli  → 9 routes, all ok
 $ hadron coding review list -m micromentor.org::mmdata --broken → 7 broken
 ```
 
@@ -614,7 +614,7 @@ hazard: that argument **replaces the router's whole outgoing edge set**, which o
 
 `preflight lint` reads outgoing edges. But every live router's **body** carries
 one bullet per route, and that body is how the node is actually consumed —
-`hadronmemory.com::hadron-cli`'s own preflight opens "Read this node, then follow
+`us.amalit.ai::hadron-cli`'s own preflight opens "Read this node, then follow
 the link that matches your task." An edge with no bullet is invisible to the
 reader even though the linter calls it healthy.
 
@@ -633,8 +633,8 @@ The three live routers each resolve differently:
 
 | Router | Body shape | Resolution |
 |---|---|---|
-| `hadronmemory.com::hadron-cli` | one flat routing list, no headings | automatic |
-| `hadronmemory.com::dev` | 11 headed sections carrying routing bullets | needs `--section` |
+| `us.amalit.ai::hadron-cli` | one flat routing list, no headings | automatic |
+| `us.amalit.ai::dev` | 11 headed sections carrying routing bullets | needs `--section` |
 | `micromentor.org::mm-app` | **no routing bullets at all** — the edge list *is* the router | needs `--no-body-line` |
 
 A heuristic that picked "the first list" would file a GraphQL route under
@@ -722,11 +722,11 @@ Live verification was read-only, and covers both directions thanks to
 `--dry-run`. Against the real memories:
 
 ```
-$ hadron coding preflight create findings:x -m hadronmemory.com::hadron-cli --dry-run …
+$ hadron coding preflight create findings:x -m us.amalit.ai::hadron-cli --dry-run …
   → exit 0; line resolves into the flat list
-$ hadron coding preflight create findings:x -m hadronmemory.com::dev --dry-run …
+$ hadron coding preflight create findings:x -m us.amalit.ai::dev --dry-run …
   → exit 2; "11 sections with routing lines — pass --section" + the 11 headings
-$ … -m hadronmemory.com::dev --section "GraphQL read and write" --link conventions:urn-format --dry-run --json
+$ … -m us.amalit.ai::dev --section "GraphQL read and write" --link conventions:urn-format --dry-run --json
   → exit 0; section resolves by prefix to "GraphQL read and write surfaces", link resolves
 $ … --root nonexistent-router …
   → exit 4, nothing written
@@ -770,7 +770,7 @@ partial-write-exits-1 contract, same `--dry-run`. What differs:
 
 `create`'s target is in `-m` by construction, so `[[loc]]` always resolves.
 `route`'s target usually is **not**: routing an existing node is the
-cross-memory case. Per [`cor:urn:020:01`](hrn:node:hadronmemory.com:specs:cor:urn:020:01)
+cross-memory case. Per [`cor:urn:020:01`](hrn:node:us.amalit.ai:specs:cor:urn:020:01)
 a bare wikilink resolves within the *containing* node's memory — so a bare
 `[[loc]]` in the router would point at nothing in the router's own memory and
 render as a dead link, silently.

@@ -3,6 +3,7 @@ package node
 import (
 	"errors"
 	"fmt"
+	urnlib "github.com/amalitlab/urn-lib-go"
 	"io"
 	"strings"
 
@@ -162,8 +163,8 @@ also take a revision URN (hrn:noderev:...), passed to the server as written.
 20 are listed unless --limit
 says otherwise. stderr says "showing a-b of N" with the real total and, when
 more exist, "more: --offset N"; --offset pages on. --limit 0 only counts.`,
-		Example: `  amalit node revision list hrn:node:hadronmemory.com:dev:start-here
-  amalit node revision list start-here -m hrn:mem:hadronmemory.com:dev --limit 5 --json`,
+		Example: `  amalit node revision list hrn:node:us.amalit.ai:dev:start-here
+  amalit node revision list start-here -m hrn:mem:us.amalit.ai:dev --limit 5 --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if limit < 0 {
@@ -508,11 +509,10 @@ func revisionNodeRef(cmd *cobra.Command, client graphql.Client, memory, ref stri
 	ref = strings.TrimSpace(ref)
 	if strings.TrimSpace(memory) == "" &&
 		!strings.Contains(ref, "::") &&
-		!strings.HasPrefix(ref, "hrn:") &&
-		!strings.HasPrefix(ref, "urn:") {
+		!urnlib.HasSchemePrefix(ref) {
 		if strings.Contains(ref, ":") {
 			return "", exitcode.Newf(exitcode.Usage,
-				"the node reference is not a fully-qualified node URN (the value given is not shown) — expected hrn:node:<root>:<slug>:<loc>, or pass -m hrn:mem:<root>:<slug> with a bare loc (or a node id to reach a soft-deleted node)")
+				"the node reference is not a fully-qualified node URN (the value given is not shown) — expected ama:node:<root>:<slug>:<loc>, or pass -m ama:mem:<root>:<slug> with a bare loc (or a node id to reach a soft-deleted node)")
 		}
 		return ref, nil
 	}

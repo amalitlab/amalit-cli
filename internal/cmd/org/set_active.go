@@ -63,7 +63,7 @@ func newCmdSetActive(f *cmdutil.Factory) *cobra.Command {
 		Use:     "set-active <orgRef>",
 		Aliases: []string{"use"},
 		Short:   "Set the active organization for future invocations",
-		Long: `Set the active organization stored in ~/.config/amalit/config.toml.
+		Long: `Set the active organization stored in ~/.config/amalit/config.toml. With a context active (amalit context), the value is saved in that context, which applies it only to its own server.
 
 The active organization is what ` + "`--scope global`" + ` resolves against: the server
 reads it as "this member's organization view". Without one, a search under
@@ -89,7 +89,7 @@ Pass an empty string ("") to clear it.`,
 					return err
 				}
 				return output.Write(f.IOStreams, f.JSON, activeOrgDTO{}, func(w io.Writer) error {
-					_, err := fmt.Fprintln(w, "✓ Cleared the active organization")
+					_, err := fmt.Fprintln(w, "✓ Cleared the active organization"+cmdutil.ContextNote(cfg))
 					return err
 				})
 			}
@@ -143,10 +143,10 @@ Pass an empty string ("") to clear it.`,
 			}
 			return output.Write(f.IOStreams, f.JSON, activeOrgDTO{Org: args[0], Name: name}, func(w io.Writer) error {
 				if name != "" {
-					_, err := fmt.Fprintf(w, "✓ Active organization set to %s (%s)\n", name, args[0])
+					_, err := fmt.Fprintf(w, "✓ Active organization set to %s (%s)%s\n", name, args[0], cmdutil.ContextNote(cfg))
 					return err
 				}
-				_, err := fmt.Fprintf(w, "✓ Active organization set to %s (unverified)\n", args[0])
+				_, err := fmt.Fprintf(w, "✓ Active organization set to %s (unverified)%s\n", args[0], cmdutil.ContextNote(cfg))
 				return err
 			})
 		},

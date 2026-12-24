@@ -9,6 +9,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
@@ -22,12 +23,15 @@ are local to this machine and user, not stored on the server, and every later
 amalit command uses them until you change them.
 
 The keys:
-  server       the Hadron server to talk to (default https://srv.hadronmemory.com)
+  server       the Hadron server to talk to (default https://api-us.amalit.ai)
   app          default App sent with requests (none by default)
   memory       default memory for commands that take -m/--memory
   spec_memory  default memory for 'amalit spec' commands
   org          active organization
   scope        default search scope for 'amalit search'
+  context      active context (set via 'amalit context use'); a context bundles
+               server, app, memory, spec_memory, org and scope for one server,
+               and while one is active these keys are read from and written to it
   skills.installPrompt  offer skill installation after login (default true)
 
 Start with 'amalit config list' to see every key and its current value. To
@@ -52,12 +56,14 @@ func newCmdGet(f *cmdutil.Factory) *cobra.Command {
 org, scope or skills.installPrompt ('amalit config --help' explains each).
 
 A key that was never set prints an empty line, except server, which prints
-the default (https://srv.hadronmemory.com), and skills.installPrompt (true). It prints the saved value only: the
+the default (https://api-us.amalit.ai), and skills.installPrompt (true). It prints the saved value only: the
 AMALIT_SERVER environment variable and the --server flag are not applied. An
-unknown key is refused with the list of known keys (exit 2).
+unknown key is refused with the list of known keys (exit 2). 'context' prints
+the context this command uses (--context and AMALIT_CONTEXT win over the saved
+choice); empty when there is none.
 
 --json prints one object with the key and its value as a string:
-{"server": "https://srv.hadronmemory.com"}.`,
+{"server": "https://api-us.amalit.ai"}.`,
 		Example: `  amalit config get server
   amalit config get app --json`,
 		Args: cobra.ExactArgs(1),
@@ -82,7 +88,8 @@ func newCmdSet(f *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{
 		Use:   "set <key> <value>",
 		Short: "Save a setting for every later command",
-		Long: `Save a setting in ~/.config/amalit/config.toml. Every later amalit command
+		Long: `Save a setting in ~/.config/amalit/config.toml (server, app, memory, spec_memory, org
+and scope go into the active context when one is set, and apply only to its server). Every later amalit command
 on this machine uses it until you change it; the --server and --app flags still
 override it for a single command.
 
@@ -99,8 +106,12 @@ To remove a saved value, set it to an empty string (""): the key is dropped
 from the file, server returns to its default, and skills.installPrompt returns
 to true. Removing prints '✓ <key> = ' with nothing after the equals sign.
 
-On success it prints '✓ <key> = <value>'; with --json, an object with the
-key and the value as stored: {"<key>": "<value>"}.`,
+On success it prints '✓ <key> = <value>', followed by '(in context <name>)'
+while a context is active; with --json, an object with the key and the value as
+stored: {"<key>": "<value>"}. While a context is active a value saved into it is
+applied only to its own server, so a read under --server naming another host
+does not show the value just written. <value> for server must be an http(s) URL
+with a host (exit 2 otherwise).`,
 		Example: `  amalit config set server https://hadron.internal.example
   amalit config set app hrn:app:acme.com:support
   amalit config set app ""`,
@@ -122,8 +133,13 @@ key and the value as stored: {"<key>": "<value>"}.`,
 			if err := cfg.Set(key, value); err != nil {
 				return err
 			}
+			// Only a key a context can hold lands in it; skills.installPrompt and context are machine-wide.
+			note := ""
+			if config.IsContextKey(key) {
+				note = cmdutil.ContextNote(cfg)
+			}
 			return output.Write(f.IOStreams, f.JSON, map[string]string{key: value}, func(w io.Writer) error {
-				_, err := fmt.Fprintf(w, "✓ %s = %s\n", key, value)
+				_, err := fmt.Fprintf(w, "✓ %s = %s%s\n", key, value, note)
 				return err
 			})
 		},

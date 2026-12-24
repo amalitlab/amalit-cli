@@ -132,7 +132,7 @@ match the server's writer).
 ## Verification
 
 - `make build`, `go test ./...`, `golangci-lint run`: green (0 issues).
-- Live smoke against `hadronmemory.com:dev`: 85 nodes in ~0.4 s, 3 data nodes
+- Live smoke against `us.amalit.ai:dev`: 85 nodes in ~0.4 s, 3 data nodes
   skipped, 6 `unavailable` reported; frontmatter, recomputed `contentHash`,
   nested `properties`, and inline `nodes:` edges all render faithfully.
 

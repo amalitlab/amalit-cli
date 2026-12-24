@@ -73,7 +73,7 @@ func planEntryJSON(name, action, body string) string {
 		bb, _ := json.Marshal(body)
 		b = string(bb)
 	}
-	return `{"urn":"hrn:node:example.com:demo:tasks:` + name + `","nodeId":"id-` + name + `","name":"` + name +
+	return `{"urn":"ama:node:example.com:demo:tasks:` + name + `","nodeId":"id-` + name + `","name":"` + name +
 		`","class":"never-exported","parseFailure":null,"movedFrom":null,"renderedBody":` + b +
 		`,"exportPlan":{"action":"` + action + `","preservesExistingFile":false,"reasons":[{"code":"c","message":"m"}]},"findings":[]}`
 }
@@ -456,11 +456,11 @@ func TestSkillPluginNamesWhereAScopeNameResolved(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out.String(), "Scope research (in App hrn:app:example.com:team, from --app)") {
+	if !strings.Contains(out.String(), "Scope research (in App ama:app:example.com:team, from --app)") {
 		t.Errorf("the render does not say which App the scope name resolved in:\n%s", out.String())
 	}
 	for _, c := range calls() {
-		if c.op == "ScopeExplain" && c.vars["appRef"] != "hrn:app:example.com:team" {
+		if c.op == "ScopeExplain" && c.vars["appRef"] != "ama:app:example.com:team" {
 			t.Errorf("ScopeExplain appRef = %v", c.vars["appRef"])
 		}
 	}

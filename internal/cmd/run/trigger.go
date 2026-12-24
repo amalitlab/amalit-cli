@@ -39,6 +39,9 @@ only usable by an authenticated user — an App-key caller gets UNAUTHENTICATED)
 reach the model only through {{name}} placeholders in the flow node's text (the
 entry node is the common case); on a model step, a placeholder that gets no
 value renders empty, with no error.
+Top-level arg names beginning with __ are reserved for the platform: the server
+refuses one with RUN_INPUT_KEY_RESERVED. Keys nested deeper in a JSON value are
+ordinary data.
 --ai-config selects a named AI config for the run, instead of the one the server
 would otherwise pick. --wait polls the run to a terminal status before returning,
 then exits non-zero if it ended in a non-COMPLETED status (FAILED/TIMED_OUT/

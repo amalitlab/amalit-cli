@@ -357,7 +357,7 @@ func TestTeamSafeCells1101(t *testing.T) {
 		{"worker-list", []string{"worker", "list"}, fixed(base), "WorkersRoster", []cellAttack{
 			{"worker", "Iris"},
 			{"role", "backend-engineer"},
-			{"urn", "hrn:worker:acme.com:eng-team:iris"},
+			{"urn", "ama:worker:acme.com:eng-team:iris"},
 			{"id", "wkr1"},
 		}},
 		{"worker-list-activity", []string{"worker", "list"}, workerActivity, "WorkersRoster", []cellAttack{
@@ -371,7 +371,7 @@ func TestTeamSafeCells1101(t *testing.T) {
 		{"worker-list-retired", []string{"worker", "list", "--include-retired"}, fixed(base), "WorkersRoster", []cellAttack{
 			{"retired-worker", "Uma"},
 			{"retired-at", "2026-08-13T00:00:00Z"},
-			{"retired-urn", "hrn:worker:acme.com:eng-team:uma"},
+			{"retired-urn", "ama:worker:acme.com:eng-team:uma"},
 			{"retired-id", "wkr2"},
 			{"retired-role", "qa"},
 		}},

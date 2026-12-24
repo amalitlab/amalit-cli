@@ -34,7 +34,7 @@ func ResolveAppRef(f *Factory, flag string) (string, error) {
 // for the headless-run surface (schedule/webhook/trigger entryNodeUrn). It is
 // the no-network half of ResolveNodeURN: a scheme-prefixed ref (hrn:/urn:)
 // passes through verbatim; a bare <org>::<memory>::<loc> gets the canonical
-// hrn:node: prefix; anything without the two `::` separators is rejected as
+// ama:node: prefix; anything without the two `::` separators is rejected as
 // ambiguous. The result is a URN the server stores, not a node ID — the entry
 // node is resolved at run time, not now.
 func CanonicalNodeURN(ref string) (string, error) {
@@ -45,7 +45,7 @@ func CanonicalNodeURN(ref string) (string, error) {
 	if urnlib.HasSchemePrefix(urn) {
 		if err := urnlib.AssertFullyQualifiedUrn(urn, "node"); err != nil {
 			return "", exitcode.Newf(exitcode.Usage,
-				"the node reference is not a fully-qualified node URN (the value given is not shown) — expected hrn:node:<root>:<slug>:<loc> (e.g. hrn:node:hadronmemory.com:dev:tasks:nightly-digest)")
+				"the node reference is not a fully-qualified node URN (the value given is not shown) — expected ama:node:<root>:<slug>:<loc> (e.g. ama:node:us.amalit.ai:dev:tasks:nightly-digest)")
 		}
 		return urn, nil
 	}
@@ -54,9 +54,9 @@ func CanonicalNodeURN(ref string) (string, error) {
 	// rejected as ambiguous rather than passed on (cf. ResolveNodeURN).
 	if strings.Count(urn, "::") < 2 || urnlib.AssertFullyQualifiedUrn(urn, "node") != nil {
 		return "", exitcode.Newf(exitcode.Usage,
-			"the node reference is not a fully-qualified node URN (the value given is not shown) — expected hrn:node:<root>:<slug>:<loc> (e.g. hrn:node:hadronmemory.com:dev:tasks:nightly-digest)")
+			"the node reference is not a fully-qualified node URN (the value given is not shown) — expected ama:node:<root>:<slug>:<loc> (e.g. ama:node:us.amalit.ai:dev:tasks:nightly-digest)")
 	}
-	return "hrn:node:" + urn, nil
+	return NodeURNPrefix + urn, nil
 }
 
 // KeyValsToJSON assembles repeated key=value flags into a JSON object (e.g.

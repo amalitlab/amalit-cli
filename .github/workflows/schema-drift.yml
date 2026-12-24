@@ -254,7 +254,7 @@ jobs:
             exit 0
           fi
           gh issue create --title "$title" --body "$(cat <<EOF
-          The nightly check found that the committed \`internal/cmd/spec/mcp-tools.txt\` manifest — the registered hadron_* tool names \`amalit spec check-tools\` embeds — is out of sync with hadron-server's tool registries (a tool added/removed/renamed).
+          The nightly check found that the committed \`internal/cmd/spec/mcp-tools.txt\` manifest — the registered hadron_* / amalit_* tool names \`amalit spec check-tools\` embeds — is out of sync with hadron-server's tool registries (a tool added/removed/renamed).
 
           Refresh locally and open a PR:
 
@@ -450,7 +450,7 @@ jobs:
     # prints the reproduce command. A step-level env left it empty there, so the
     # issue would have told the reader to run `-m ""`.
     env:
-      SPECS_MEMORY: ${{ vars.SPECS_MEMORY || 'hrn:mem:hadronmemory.com:specs' }}
+      SPECS_MEMORY: ${{ vars.SPECS_MEMORY || 'hrn:mem:us.amalit.ai:specs' }}
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
@@ -481,7 +481,7 @@ jobs:
       # manifest was stale.
       #
       # check-tools emits TWO kinds of finding and exits 5 for either:
-      #   unregistered-tool  a spec cites a hadron_* name that is not a tool
+      #   unregistered-tool  a spec cites a hadron_* or amalit_* name that is not a tool
       #   unavailable        a node listed but could not be read — NO token
       # They are different problems (citation rot vs a read-coverage gap), so
       # they are counted separately here and reported separately below. The
@@ -522,7 +522,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          title="Specs cite unregistered hadron_* tools"
+          title="Specs cite unregistered hadron_* / amalit_* tools"
           {
             jq -r '
               "**\(length) citation finding(s)** across \(group_by(.citation)|length) citation(s).", "",
@@ -542,7 +542,7 @@ jobs:
             echo "supersede rather than an edit - see docs/how-to/maintain-product-specs.md."
             echo
             echo "Do NOT add live-tool rot to \`internal/cmd/spec/mcp-tools-ignore.txt\`: that file"
-            echo "carries non-tool \`hadron_*\` identifiers that legitimately appear in prose,"
+            echo "carries non-tool \`hadron_*\` / \`amalit_*\` identifiers that legitimately appear in prose,"
             echo "and using it to silence real rot hides exactly what this check surfaces."
             echo "The one exception is its own commented section for tools hadron-server#3082"
             echo "disables and a not-planned spec still names (R5)."

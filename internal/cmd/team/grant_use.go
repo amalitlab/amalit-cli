@@ -157,7 +157,9 @@ func grantUseError(err error, dataSeen bool) error {
 	// TransportCause carries no retry hint; the shared transport text does.
 	why, ok := api.TransportCause(err)
 	if !ok {
-		why = api.MapError(err).Error()
+		// cli#4300: this door words the unknown outcome itself ("do not run this
+		// again yet"); the shared "before retrying" sentence would contradict it.
+		why = api.UnknownOutcomeCause(api.MapError(err))
 	}
 	return grantUseNotConfirmed(why, err)
 }

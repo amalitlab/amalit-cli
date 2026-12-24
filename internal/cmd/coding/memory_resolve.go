@@ -18,6 +18,8 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/repoconfig"
 )
 
 // Resolving `coding`'s memory from the repository instead of demanding -m (#551).
@@ -42,6 +44,9 @@ const (
 	memoryUnresolved memorySource = iota
 	memoryFromFlag
 	memoryFromProjectConfig
+	// memoryFromLegacyConfig is the project config read from the .hadron/
+	// fallback (cli#4209): named apart so the label never claims .amalit/.
+	memoryFromLegacyConfig
 	memoryFromUserConfig
 	memoryFromRepoName
 )
@@ -54,6 +59,8 @@ func (s memorySource) String() string {
 	case memoryFromFlag:
 		return "from -m"
 	case memoryFromProjectConfig:
+		return "from .amalit/config.json"
+	case memoryFromLegacyConfig:
 		return "from .hadron/config.json"
 	case memoryFromUserConfig:
 		return "from the configured memory"
@@ -64,7 +71,7 @@ func (s memorySource) String() string {
 	}
 }
 
-// projectCodingConfig is the coding slice of the repo-local .hadron/config.json.
+// projectCodingConfig is the coding slice of the repo-local .amalit/config.json.
 //
 // Two keys are read, most specific first: `coding.memory` for a repo whose
 // checklist lives somewhere other than its main memory, and the top-level
@@ -81,9 +88,16 @@ type projectCodingConfig struct {
 	// say, malformed means it was trying to say something and could not.
 	Path string
 	Err  error
+	// File is the config file that answered, "" when none did.
+	File string
+	// Skipped are the nearer config files that exist but could not be read
+	// and were walked past. They are carried so a refusal that says "no memory
+	// in <file>" does not name a file that exists without saying it was never
+	// read.
+	Skipped []string
 }
 
-// loadProjectCodingConfig reads .hadron/config.json from the working directory
+// loadProjectCodingConfig reads .amalit/config.json from the working directory
 // or any ancestor, mirroring chat's loadProjectChat so one repo layout serves
 // both. A MISSING file yields the zero value and never an error: this is a
 // convenience layered under the flag, and a repo without one must fall through
@@ -107,13 +121,23 @@ func loadProjectCodingConfig() projectCodingConfig {
 // from so tests can drive it without depending on where they happen to run.
 //
 // That matters more than it looks: the walk continues to the filesystem ROOT, so
-// a stray .hadron/config.json in a home directory would answer for every
+// a stray .amalit/config.json in a home directory would answer for every
 // repository under it — and, in a test, would silently change which branch of
 // the chain the assertions were exercising.
 func projectCodingConfigFrom(dir string) projectCodingConfig {
-	for {
-		path := filepath.Join(dir, ".hadron", "config.json")
-		if raw, readErr := os.ReadFile(path); readErr == nil {
+	var out projectCodingConfig
+	var skipped []string
+	// Per level .amalit/config.json is read before .hadron/config.json; the
+	// nearest level with either wins whole-file; an unreadable file is walked
+	// past and a malformed one ends the search with its error (cli#4209).
+	repoconfig.Walk(dir, func(level []repoconfig.Candidate) bool {
+		for _, cand := range level {
+			// An unreadable file is walked past, as chat does (which also lists
+			// it as skipped); it is never adopted and never ends the search.
+			if cand.ReadErr != nil {
+				skipped = append(skipped, cand.Path)
+				continue
+			}
 			var c struct {
 				Memory     string `json:"memory"`
 				RouteModel string `json:"preflightRouteModel"`
@@ -121,17 +145,17 @@ func projectCodingConfigFrom(dir string) projectCodingConfig {
 					Memory string `json:"memory"`
 				} `json:"coding"`
 			}
-			if err := json.Unmarshal(raw, &c); err != nil {
-				return projectCodingConfig{Path: path, Err: err}
+			if err := json.Unmarshal(cand.Raw, &c); err != nil {
+				out = projectCodingConfig{Path: cand.Path, Err: err}
+				return true
 			}
-			return projectCodingConfig{Memory: c.Memory, CodingMemory: c.Coding.Memory, RouteModel: c.RouteModel}
+			out = projectCodingConfig{Memory: c.Memory, CodingMemory: c.Coding.Memory, RouteModel: c.RouteModel, File: cand.Path}
+			return true
 		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return projectCodingConfig{}
-		}
-		dir = parent
-	}
+		return false
+	})
+	out.Skipped = skipped
+	return out
 }
 
 // reRemoteRepo pulls the repository NAME out of a git remote URL, for both the
@@ -205,7 +229,11 @@ func resolveCodingMemory(ctx context.Context, src memorySources, flag string) (r
 	}
 	for _, v := range []string{proj.CodingMemory, proj.Memory} {
 		if v = strings.TrimSpace(v); v != "" {
-			return resolvedMemory{newCodingMemory(v), memoryFromProjectConfig}, nil
+			from := memoryFromProjectConfig
+			if proj.File != "" && filepath.Base(filepath.Dir(proj.File)) == repoconfig.LegacyDir {
+				from = memoryFromLegacyConfig
+			}
+			return resolvedMemory{newCodingMemory(v), from}, nil
 		}
 	}
 	if v := strings.TrimSpace(src.cfgMemory); v != "" {
@@ -227,7 +255,7 @@ func resolveCodingMemory(ctx context.Context, src memorySources, flag string) (r
 
 	repo := src.repoName(ctx)
 	if repo == "" {
-		return resolvedMemory{}, unresolvedMemoryError("")
+		return resolvedMemory{}, unresolvedMemoryError("", proj.Skipped)
 	}
 	// THE LOOKUP IS OPPORTUNISTIC, SO ITS FAILURE IS NOT THE ANSWER.
 	//
@@ -244,17 +272,17 @@ func resolveCodingMemory(ctx context.Context, src memorySources, flag string) (r
 	// question they can act on now.
 	client, err := src.clientFor()
 	if err != nil {
-		return resolvedMemory{}, unresolvedMemoryError(repo)
+		return resolvedMemory{}, unresolvedMemoryError(repo, proj.Skipped)
 	}
 	matches, err := src.lookup(ctx, client, repo)
 	if err != nil {
-		return resolvedMemory{}, unresolvedMemoryError(repo)
+		return resolvedMemory{}, unresolvedMemoryError(repo, proj.Skipped)
 	}
 	switch len(matches) {
 	case 1:
 		return resolvedMemory{newCodingMemory(matches[0]), memoryFromRepoName}, nil
 	case 0:
-		return resolvedMemory{}, unresolvedMemoryError(repo)
+		return resolvedMemory{}, unresolvedMemoryError(repo, proj.Skipped)
 	default:
 		// AMBIGUOUS IS NOT UNRESOLVED, and it gets the candidates rather than
 		// the generic remedy (#551): the whole point of this branch is to spare
@@ -269,19 +297,31 @@ func resolveCodingMemory(ctx context.Context, src memorySources, flag string) (r
 // unresolvedMemoryError names every source that was tried, in order, so the
 // remedy is a choice rather than a guess. repo is the repository name the
 // git-remote branch looked for, empty when there was no remote to read.
-func unresolvedMemoryError(repo string) error {
-	tried := "no -m, no `memory` or `coding.memory` in .hadron/config.json, no configured memory"
+func unresolvedMemoryError(repo string, skipped []string) error {
+	amalit, hadron := repoconfig.Dir+"/"+repoconfig.File, repoconfig.LegacyDir+"/"+repoconfig.File
+	tried := "no -m, no `memory` or `coding.memory` in " + amalit + " or " + hadron + ", no configured memory"
 	if repo == "" {
 		tried += ", and no git remote to match a memory name against"
 	} else {
 		tried += fmt.Sprintf(", and no accessible memory is named %q", repo)
 	}
+	if len(skipped) > 0 {
+		// A file that exists but could not be read was never searched: say so
+		// rather than let the line above read as though it had been.
+		safe := make([]string, len(skipped))
+		for i, p := range skipped {
+			safe[i] = output.SafeCell(p)
+		}
+		tried += "; unreadable, so not searched: " + strings.Join(safe, ", ")
+	}
 	return exitcode.Newf(exitcode.Usage,
 		"could not tell which memory to use: %s.\n"+
 			"(Repository matching looks only at memories you own or that are shared with you — "+
 			"a PUBLIC memory in another organization is readable but is not assumed to be this repo's; name it with -m.)\n"+
-			"Pass -m hrn:mem:<root>:<slug>, or set one for this repository:\n"+
-			"  mkdir -p .hadron && echo '{\"memory\":\"hrn:mem:<root>:<slug>\"}' > .hadron/config.json\n"+
+			"Pass -m hrn:mem:<root>:<slug>, or set one for this repository: add\n"+
+			"  \"memory\": \"hrn:mem:<root>:<slug>\"\n"+
+			"to the repository's existing "+amalit+" (or "+hadron+", in a repo that has only that),\n"+
+			"or create "+amalit+" if the repository has neither,\n"+
 			"or globally with `amalit config set memory hrn:mem:<root>:<slug>`", tried)
 }
 
@@ -490,4 +530,13 @@ func reportMemorySource(f *cmdutil.Factory, rm resolvedMemory) {
 		return
 	}
 	fmt.Fprintf(f.IOStreams.ErrOut, "using memory %s (%s)\n", rm.raw, rm.source)
+}
+
+// configFileLabel names the per-repo config that answered: .hadron/config.json
+// when it came from the fallback folder, else .amalit/config.json (cli#4209).
+func configFileLabel(file string) string {
+	if file != "" && filepath.Base(filepath.Dir(file)) == repoconfig.LegacyDir {
+		return ".hadron/config.json"
+	}
+	return ".amalit/config.json"
 }

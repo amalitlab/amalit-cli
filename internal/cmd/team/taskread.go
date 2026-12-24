@@ -79,7 +79,7 @@ func reservedNoProjectParent(handle string) bool {
 
 // refNamesTask reports whether a task ref, as sent, names the task with this id
 // and handle: its id, its bare handle, or its handle qualified as
-// hrn:agenttask:<root>:<slug>:<handle> (typed, or composed from --app; flat or
+// ama:agenttask:<root>:<slug>:<handle> (typed, or composed from --app; flat or
 // embedded-App form). The ref is parsed (taskRefParts), so a malformed URN or an
 // extra segment does not match on a bare suffix.
 //
@@ -130,7 +130,7 @@ the App you name with --app, else in the App of this worktree's worker-session
 binding when it has one. With neither, the server works out the App and refuses
 a bare handle that is ambiguous (TASK_HANDLE_QUALIFY, for a person in several
 Apps): then use an id, --app, or a qualified handle such as
-hrn:agenttask:acme.com:eng-team:AT1.2. A task you may not read answers "not
+ama:agenttask:acme.com:eng-team:AT1.2. A task you may not read answers "not
 found", exit 4, exactly like a missing one (no existence oracle).
 
 On a server without finish-with-child, the choice is unknown (null in JSON).
@@ -142,6 +142,10 @@ the server answers (the server answers none once the end has passed), or "none".
 On a server without the mark the line reads "unknown (older server)" and both
 keys are left out of --json; the other fields are still shown. ` + "`task list`" + `
 does not show the mark.
+
+The "weight:" line is the task's own weight, 1 unless its assignee set it. On
+a server without it the line reads "unknown (older server)" and --json leaves
+weight out. Needs a server released on or after 2026-12-23.
 
 The "end conditions:" line lists the task's end conditions (PR_FROZEN,
 SEATS_STARTED), "none" when it has none; --json carries endConditions as an
@@ -211,7 +215,15 @@ original values.`,
 			if err != nil {
 				return err
 			}
+			if base.Result != nil {
+				if err := readCarried(cmd.Context(), client, taskId, base.Result); err != nil {
+					return err
+				}
+			}
 			detail := taskDetailDTO{taskDTO: base}
+			if detail.Weight, err = readTaskWeight(cmd.Context(), client, taskId); err != nil {
+				return err
+			}
 			if knownFinishWithChild {
 				detail.FinishWithChild = boolPtr(resp.AgentTask.FinishWithChild)
 			}
@@ -253,6 +265,13 @@ original values.`,
 				if _, err := fmt.Fprintf(w, "  waiting: %s\n", renderWaitingMark(detail.taskWaitingMark)); err != nil {
 					return err
 				}
+				weight := "unknown (older server)"
+				if detail.Weight != nil {
+					weight = loadNumber(*detail.Weight)
+				}
+				if _, err := fmt.Fprintf(w, "  weight: %s\n", weight); err != nil {
+					return err
+				}
 				return renderCloneLinks(w, detail)
 			})
 		},
@@ -260,6 +279,45 @@ original values.`,
 	cmd.Flags().IntVar(&clonesLimit, "clones-limit", 20, "clones page size (the server caps it at 200)")
 	cmd.Flags().IntVar(&clonesOffset, "clones-offset", 0, "offset into the clones page")
 	return cmd
+}
+
+// readTaskWeight reads AgentTask.weight in its own document (cli#4407, hadron-server#8214), so the shared task
+// read an older server answers is unchanged. Only a server that rejects the field, and nothing else, reads as an
+// unknown weight; any other error fails the command, as a failed second read would.
+func readTaskWeight(ctx context.Context, client graphql.Client, taskID string) (*float64, error) {
+	resp, err := gen.AgentTaskWeight(ctx, client, taskID)
+	if err != nil {
+		if api.IsFrameworkValidationOnlyFor(err, "weight") {
+			return nil, nil
+		}
+		return nil, mapTaskError(err)
+	}
+	if resp == nil || resp.AgentTask == nil {
+		return nil, nil
+	}
+	return &resp.AgentTask.Weight, nil
+}
+
+// readCarried adds the carried words and the carrier to a finished task's result (cli#3761). They are read on their
+// own, only for a task that has a result, so the fields the shared task read asks for do not change and a server
+// without them still serves every task command: its refusal of this read, by validation, means no task of it has
+// been finished by a carrier, and the result reads as it always did. Any other refusal is the read's failure: this is a
+// second request for every finished task, so a transient refusal of it fails the whole `task get`, as a failed second
+// page would; the words are not worth a silent gap in a record that may rest on them (#4251).
+func readCarried(ctx context.Context, client graphql.Client, taskID string, result *taskResultDTO) error {
+	resp, err := gen.AgentTaskCarried(ctx, client, taskID)
+	if err != nil {
+		if api.IsCarriedReadUnsupported(err) {
+			return nil
+		}
+		return mapTaskError(err)
+	}
+	if resp == nil || resp.AgentTask == nil || resp.AgentTask.Result == nil {
+		return nil
+	}
+	r := resp.AgentTask.Result
+	setCarried(result, r.CarriedWords, partyDTO(r.CarriedBy))
+	return nil
 }
 
 // taskDetailDTO is `task get`'s --json shape: the task plus its clone links
@@ -273,6 +331,9 @@ type taskDetailDTO struct {
 	*taskWaitingMark
 	ClonedFrom *taskDependencyDTO     `json:"clonedFrom"`
 	Clones     *taskDependencyPageDTO `json:"clones"`
+	// Weight (cli#4407) is the task's own weight, read in its own document; nil on a server without it,
+	// and then the key is absent.
+	Weight *float64 `json:"weight,omitempty"`
 }
 
 // taskWaitingMark is the waiting mark under the server's field names.
@@ -504,6 +565,9 @@ func renderTaskDetail(w io.Writer, task taskDTO) error {
 		if err := workedFromLines(w, task.Result, "    "); err != nil {
 			return err
 		}
+		if err := carriedLines(w, task.Result, "    "); err != nil {
+			return err
+		}
 	}
 	if err := line("  created: %s", output.SafeCell(task.CreatedAt)); err != nil {
 		return err
@@ -568,6 +632,7 @@ func newCmdTeamTaskList(f *cmdutil.Factory) *cobra.Command {
 	var times [6]string
 	var limit, offset int
 	var after string
+	var sortFlags []string
 	cmd := &cobra.Command{
 		Use:     "list",
 		Aliases: []string{"ls"},
@@ -583,6 +648,18 @@ TITLE, OWNER and ASSIGNEE ("(queued)" for a task waiting with no assignee,
 tier, model groups, a finish-by time or a match failure. --json is the list of tasks, each with the
 same fields. --limit pages (default 20, cap 200); the server's hasMore says
 whether rows remain past the page.
+
+SORTING. --sort <field>[:asc|desc] orders the whole list, not the page, and is
+repeatable: the first key orders it and each later one breaks ties, the task's
+id last. The fields are title, status, createdAt, updatedAt, startBy and
+finishBy; a missing time sorts last in both directions; the direction is asc
+unless given. Left out, the server's order (newest first) stands. A field twice
+is the server's refusal (BAD_USER_INPUT, exit 2). The server hands out no
+cursor on a sorted page and refuses --after with a sort, so a sorted list
+pages by --offset (stderr names the offset and the same --sort to repeat), and
+every page needs the same --sort and filters. An older server does not take
+--sort: exit 2, nothing read. --sort does not
+combine with --team or --after.
 
 PAGING. When rows remain, stderr names the cursor that continues the list:
 "continue with --after <cursor>". Pass it back with the same filters. A list
@@ -680,6 +757,7 @@ staleOverSeconds, tasks}, each task the plain task plus ownerTeam/assigneeTeam
 (team|outside|unknown|user|null), match (party|descendant), ageSeconds and
 ageFrom; --tree changes text only.`,
 		Example: `  amalit team task list --app acme.com:eng-team --assignee worker:Iris --status PENDING --status STARTED
+  amalit team task list --app acme.com:eng-team --status PENDING --sort status --sort createdAt:desc
   amalit team task list --app acme.com:eng-team --queued
   amalit team task list --app acme.com:eng-team --text "release notes" --status PENDING
   amalit team task list --app acme.com:eng-team --team=worker:Iris --tree --stale-over 1h`,
@@ -730,6 +808,10 @@ ageFrom; --tree changes text only.`,
 				return err
 			}
 			afterArg, err := checkAfterFlag(cmd, after)
+			if err != nil {
+				return err
+			}
+			sortIn, err := parseTaskSort(cmd, sortFlags, afterArg)
 			if err != nil {
 				return err
 			}
@@ -820,7 +902,7 @@ ageFrom; --tree changes text only.`,
 				project:  projectIn,
 				assignee: assigneeIn, owner: ownerIn, creator: creatorIn, parent: optStr(parent), queued: optBool(queued),
 				rootsOnly: optBool(rootsOnly), status: status, tag: optStr(tag), text: textArg, limit: limit, offset: offset,
-				after: afterArg, cursor: true,
+				after: afterArg, cursor: true, sort: sortIn, sortFlags: sortFlags,
 				matchFailed: matchFailedIn,
 				unresolved:  unresolvedIn,
 				tagsAny:     nilIfEmpty(tagsAny), tagsAll: nilIfEmpty(tagsAll), source: optStr(source), externalID: optStr(externalID), reference: refFilter, overdue: overdueIn,
@@ -854,11 +936,41 @@ ageFrom; --tree changes text only.`,
 	cmd.Flags().IntVar(&limit, "limit", taskListDefaultLimit, "page size (the server caps it at 200)")
 	cmd.Flags().IntVar(&offset, "offset", 0, "page offset")
 	cmd.Flags().StringVar(&after, "after", "", "continue after this cursor, as printed by the previous page (never with --offset)")
+	cmd.Flags().StringArrayVar(&sortFlags, "sort", nil, "order by field[:asc|desc], repeatable or comma-separated; fields: "+strings.Join(taskSortFields(), ", ")+" (unset: server order); pages by --offset, never with --after or --team")
 	cmd.Flags().StringVar(&team, "team", "", "a coordinator's team view: bare for the bound worker, or --team=worker:<ref>")
 	cmd.Flags().Lookup("team").NoOptDefVal = teamFlagBound
 	cmd.Flags().BoolVar(&tree, "tree", false, "with --team: render parent/child trees")
 	cmd.Flags().StringVar(&staleOver, "stale-over", "", "with --team: keep PENDING/STARTED tasks idle longer than this duration (e.g. 1h)")
 	return cmd
+}
+
+// taskSortFields are the AgentTaskSortField values the schema offers, the only keys --sort takes.
+func taskSortFields() []string {
+	out := make([]string, 0, len(gen.AllAgentTaskSortField))
+	for _, f := range gen.AllAgentTaskSortField {
+		out = append(out, string(f))
+	}
+	return out
+}
+
+// parseTaskSort reads --sort before anything is sent (cli#4126): keys only from the schema's enum, and never with
+// --after, which the server refuses together with a sort (it hands out no cursor on a sorted page).
+func parseTaskSort(cmd *cobra.Command, values []string, after *string) ([]*gen.AgentTaskSortInput, error) {
+	if !cmd.Flags().Changed("sort") {
+		return nil, nil
+	}
+	if after != nil {
+		return nil, exitcode.Newf(exitcode.Usage, "--sort pages by --offset: the server hands out no cursor on a sorted page and refuses --after with a sort (nothing was sent)")
+	}
+	keys, err := cmdutil.ParseSortFlag(values, taskSortFields())
+	if err != nil {
+		return nil, err
+	}
+	out := make([]*gen.AgentTaskSortInput, 0, len(keys))
+	for _, k := range keys {
+		out = append(out, &gen.AgentTaskSortInput{Field: gen.AgentTaskSortField(k.Field), Direction: k.Direction})
+	}
+	return out, nil
 }
 
 // checkAfterFlag validates --after before anything is sent (#3986, hadron-server#2753):
@@ -890,6 +1002,10 @@ type taskListQuery struct {
 	project *string
 	// after is --after (#3986): the cursor to continue from, never with offset.
 	after *string
+	// sort is --sort (cli#4126): the whole list in this order, read through the sorted document, by offset. sortFlags
+	// are the values as given, repeated on the continuation line.
+	sort      []*gen.AgentTaskSortInput
+	sortFlags []string
 	// cursor reads through the cursor documents (`team task list` only): the
 	// page then carries nextCursor, and an older server keeps the offset
 	// documents. Every other reader of taskListPage stays on offset.
@@ -1015,6 +1131,11 @@ func taskPageOf[E any, I interface {
 // It returns the page's metadata so callers never guess completeness from a
 // full page (cli#2734).
 func taskListPage(ctx context.Context, client graphql.Client, appRef string, q taskListQuery) ([]taskDTO, taskPageInfo, error) {
+	// A sorted list reads through its own document (an older server rejects one that names `sort`), by offset: the
+	// server returns no cursor on a sorted page and refuses `after` with `sort` (cli#4126).
+	if len(q.sort) > 0 {
+		return taskListPageSorted(ctx, client, appRef, q)
+	}
 	// The project document carries after and nextCursor itself: a server with
 	// projectRef is newer than the cursor, so there is nothing to fall back to.
 	if q.project != nil {
@@ -1050,6 +1171,28 @@ func taskListPage(ctx context.Context, client graphql.Client, appRef string, q t
 		return nil, taskPageInfo{}, exitcode.Newf(exitcode.Usage, "this server cannot follow a task cursor (it predates hadron-server#2753): nothing was read; page with --offset instead of --after")
 	}
 	return taskListPageOffset(ctx, client, appRef, q)
+}
+
+// taskListPageSorted is the page of a sorted list: the one document that carries every filter and `sort`, offset
+// paging, hasMore for the continuation. A server from before hadron-server#6967 rejects it before anything is read;
+// that is told apart and answered in fixed words, every other error (a field twice, BAD_USER_INPUT) is shown as is.
+func taskListPageSorted(ctx context.Context, client graphql.Client, appRef string, q taskListQuery) ([]taskDTO, taskPageInfo, error) {
+	r, err := gen.AgentTaskListSorted(ctx, client, appRef, q.unresolved, q.assignee, q.createdAfter, q.createdBefore, q.finishedAfter, q.finishedBefore,
+		q.matchFailed, &q.limit, &q.offset, q.overdue, q.owner, q.parent, q.queued, q.rootsOnly, q.reference, q.source, q.externalID, q.startedAfter, q.startedBefore,
+		q.status, q.tag, q.tagsAll, q.tagsAny, q.text, q.creator, q.project, q.sort)
+	if err != nil {
+		if api.IsSortUnsupported(err) {
+			return nil, taskPageInfo{}, exitcode.Newf(exitcode.Usage, "this server does not take --sort (it is too old): nothing was read; list without --sort")
+		}
+		return nil, taskPageInfo{}, mapFindingError(err)
+	}
+	if r.AgentTasksPage == nil {
+		return nil, taskPageInfo{}, malformedTaskPage("the page object is missing or null")
+	}
+	return taskPageOf(r.AgentTasksPage.Items, taskPageInfo{Total: r.AgentTasksPage.Total, HasMore: r.AgentTasksPage.HasMore},
+		func(t *gen.AgentTaskListSortedAgentTasksPageAgentTaskPageItemsAgentTask) gen.AgentTaskFields {
+			return t.AgentTaskFields
+		})
 }
 
 // taskListPageOffset is the page by limit and offset, through the documents an
@@ -1376,7 +1519,7 @@ func listTasks(ctx context.Context, f *cmdutil.Factory, scope appScope, q taskLi
 			// offset+limit would skip limit-len rows. Served is the page's own
 			// row count, so the offset sent is the server's. On stderr with
 			// the other continuation lines, so stdout stays the table alone.
-			_, err := fmt.Fprintf(f.IOStreams.ErrOut, "more tasks remain of %d total: continue with --offset %d\n", info.Total, q.offset+info.Served)
+			_, err := fmt.Fprintf(f.IOStreams.ErrOut, "more tasks remain of %d total: continue with --offset %d%s\n", info.Total, q.offset+info.Served, sortContinuation(q.sortFlags))
 			return err
 		}
 		return nil
@@ -1863,4 +2006,14 @@ func convertTaskGet(task any) (*gen.AgentTaskGetResponse, error) {
 		return nil, err
 	}
 	return resp, nil
+}
+
+// sortContinuation repeats the --sort values on a continuation line: every page of a sorted list needs the same sort.
+func sortContinuation(values []string) string {
+	var b strings.Builder
+	for _, v := range values {
+		b.WriteString(" --sort ")
+		b.WriteString(output.SafeLine(v, 256))
+	}
+	return b.String()
 }

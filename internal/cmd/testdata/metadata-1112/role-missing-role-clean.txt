@@ -1,4 +1,4 @@
-app: hrn:app:acme.com:eng-team — Eng Team (from the worktree binding)
+app: ama:app:acme.com:eng-team — Eng Team (from the worktree binding)
 ROLE              DESCRIPTION   AGENT
 backend-engineer  Backend role  backend-engineer
 fixture           —             —

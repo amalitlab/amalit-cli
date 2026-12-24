@@ -17,6 +17,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmd/bootcompile"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/chatlimits"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
@@ -81,6 +82,14 @@ type agentDTO struct {
 	// WaitingTaskWeight (#3894) is present only when the server reported it (an older server
 	// does not have the field, and "unknown" is not a number).
 	WaitingTaskWeight *float64 `json:"waitingTaskWeight,omitempty"`
+	// WeightExpression (#4407) is present only on a write that sent --weight-expression,
+	// --weight-expression-file or --clear-weight-expression: the text the server stored, or null.
+	WeightExpression json.RawMessage `json:"weightExpression,omitempty"`
+	// ChatTurnLimits (#3709) holds the lower chat limits this Agent stores, by key, and is
+	// absent when none is set or the server predates #6103. ChatTurnLimitMaximums is the
+	// platform's, present on a read when the server reports it.
+	ChatTurnLimits        chatlimits.Limits `json:"chatTurnLimits,omitempty"`
+	ChatTurnLimitMaximums chatlimits.Limits `json:"chatTurnLimitMaximums,omitempty"`
 	// DefaultChatHome (#3335) is present only when the server reported it: a write
 	// that sent a default-chat-home flag. A string, or null when the Agent has none.
 	DefaultChatHome json.RawMessage `json:"defaultChatHome,omitempty"`
@@ -453,8 +462,21 @@ func writeOfferReadiness(w io.Writer, r *OfferReadinessDTO) {
 	}
 }
 
+// agentMemoryItemDTO is one Memory attached to an Agent as `agent get` reports it (cli#1905,
+// cor:dmo:050:09). Retrieval is the retrieval mark: the Agent's chat turns also search the Memory.
+type agentMemoryItemDTO struct {
+	MemoryID   string `json:"memoryId"`
+	MemoryURN  string `json:"memoryUrn"`
+	MemoryName string `json:"memoryName"`
+	Role       string `json:"role"`
+	Retrieval  bool   `json:"retrieval"`
+}
+
 // Origin is get-only; null deliberately does not identify a concealment reason.
 type agentGetDTO struct {
+	// MemoryItems (cli#1905) is ABSENT when the server cannot report it (it predates
+	// hadron-server#7373, no retrieval field): absent says "unknown", [] says "none attached".
+	MemoryItems []agentMemoryItemDTO `json:"memoryItems,omitempty"`
 	// Lifecycle is `get`'s ONLY lifecycle field: an explicit null when the
 	// server cannot report it (it predates #4242), never omitted.
 	Lifecycle *string `json:"lifecycle"`
@@ -470,6 +492,15 @@ type agentGetDTO struct {
 	// WaitingTaskWeight (#3894) is present only when the server reported it (an older server
 	// does not have the field, and "unknown" is not a number).
 	WaitingTaskWeight *float64 `json:"waitingTaskWeight,omitempty"`
+	// WeightExpression (#4407) is the JSONLogic text, or null, when the server reports it, and ABSENT
+	// when it cannot (it predates hadron-server#8214). The server returns the text only to a reader who
+	// may manage the Agent: null therefore means "none" OR "not shown", and the CLI cannot tell which.
+	WeightExpression json.RawMessage `json:"weightExpression,omitempty"`
+	// ChatTurnLimits (#3709) holds the lower chat limits this Agent stores, by key, and is
+	// absent when none is set or the server predates #6103. ChatTurnLimitMaximums is the
+	// platform's, present on a read when the server reports it.
+	ChatTurnLimits        chatlimits.Limits `json:"chatTurnLimits,omitempty"`
+	ChatTurnLimitMaximums chatlimits.Limits `json:"chatTurnLimitMaximums,omitempty"`
 	agentBaseDTO
 	ClonedFromAgentRef *string `json:"clonedFromAgentRef"`
 	// cor:dmo:050:19: null when the caller does not manage the Agent (cor:dmo:050:13); null is never read as ready.
@@ -494,6 +525,11 @@ workers run (uses tasks, lifecycle, whether context resets after each task, the
 context cap, whether they may edit any task, that is its title, description, tags
 and references), whether it is listed on the marketplace, its member roles, and
 any surfaces and persona role. A value the Agent does not have prints "-".
+
+"weight expression" is the JSONLogic text that gives each task of the Agent's
+workers its weight. The server returns the text only to a reader who may manage
+the Agent, so a "-" there means none OR not shown to you, never "no expression".
+An older server (before 2026-12-23) prints "unknown" and --json leaves the key out.
 
 "offer readiness" says whether another organization could subscribe to, install
 and clone this Agent as it stands: ready, or not ready with each blocking reason
@@ -575,6 +611,43 @@ left out. Any other read failure is an error.`,
 				dto.WaitingTaskWeight = &weight
 			}
 
+			// #4407: the weight expression, in its own read so a server before hadron-server#8214 still answers.
+			exprResp, exprErr := gen.GetAgentWeightExpression(cmd.Context(), client, resp.Agent.Id)
+			if exprErr != nil && !api.IsFrameworkValidationOnlyFor(exprErr, "weightExpression") {
+				return api.MapError(exprErr)
+			}
+			if exprErr == nil && exprResp != nil && exprResp.Agent != nil {
+				dto.WeightExpression = weightExpressionRaw(exprResp.Agent.WeightExpression)
+			}
+
+			// #3709: the lower chat limits, in their own read so a server before #6103 still answers.
+			limitsResp, limitsErr := gen.GetAgentChatTurnLimits(cmd.Context(), client, resp.Agent.Id)
+			if limitsErr != nil && !api.IsFrameworkValidationOnlyFor(limitsErr, "chatTurnLimits", "chatTurnLimitMaximums") {
+				return api.MapError(limitsErr)
+			}
+			if limitsErr == nil && limitsResp != nil && limitsResp.Agent != nil {
+				if limitsResp.Agent.ChatTurnLimits != nil {
+					dto.ChatTurnLimits = chatlimits.ParseOrNote(f.IOStreams.ErrOut, *limitsResp.Agent.ChatTurnLimits)
+				}
+				dto.ChatTurnLimitMaximums = chatlimits.ParseOrNote(f.IOStreams.ErrOut, limitsResp.ChatTurnLimitMaximums)
+			}
+
+			// cli#1905: the memory items with their retrieval mark, in their own read so a server
+			// before hadron-server#7373 still answers.
+			itemsResp, itemsErr := gen.GetAgentMemoryItems(cmd.Context(), client, resp.Agent.Id)
+			if itemsErr != nil && !api.IsFrameworkValidationOnlyFor(itemsErr, "retrieval") {
+				return api.MapError(itemsErr)
+			}
+			if itemsErr == nil && itemsResp != nil && itemsResp.Agent != nil {
+				dto.MemoryItems = []agentMemoryItemDTO{}
+				for _, it := range itemsResp.Agent.MemoryItems {
+					dto.MemoryItems = append(dto.MemoryItems, agentMemoryItemDTO{
+						MemoryID: it.Memory.Id, MemoryURN: it.Memory.Urn, MemoryName: it.Memory.Name,
+						Role: it.Role, Retrieval: it.Retrieval,
+					})
+				}
+			}
+
 			// Read through the normal memory gate using the same client/credential.
 			// Never compose a URN from Agent metadata: unreadable and nonexistent
 			// must have the same id-only output. Even partial data with an error
@@ -620,6 +693,12 @@ left out. Any other read failure is an error.`,
 					weightLabel = strconv.FormatFloat(*dto.WaitingTaskWeight, 'f', -1, 64)
 				}
 				fmt.Fprintf(w, "  waiting task weight: %s\n", weightLabel)
+				fmt.Fprintf(w, "  weight expression: %s\n", weightExpressionLabel(dto.WeightExpression))
+				if len(dto.ChatTurnLimits) > 0 {
+					if err := chatlimits.Write(w, dto.ChatTurnLimits, dto.ChatTurnLimitMaximums); err != nil {
+						return err
+					}
+				}
 				if err := writeMayEditAnyTaskLine(w, dto.MayEditAnyTask); err != nil {
 					return err
 				}
@@ -633,6 +712,12 @@ left out. Any other read failure is an error.`,
 				}
 				if dto.PersonaRole != nil {
 					fmt.Fprintf(w, "  persona role: %s\n", output.SafeCell(dash(dto.PersonaRole)))
+				}
+				for i, it := range dto.MemoryItems {
+					if i == 0 {
+						fmt.Fprintln(w, "  memories:")
+					}
+					fmt.Fprintf(w, "    %s (%s)  role: %s  retrieval: %t\n", output.SafeCell(it.MemoryURN), output.SafeCell(it.MemoryName), output.SafeCell(it.Role), it.Retrieval)
 				}
 				return nil
 			})
@@ -665,6 +750,7 @@ func newCmdCreate(f *cmdutil.Factory) *cobra.Command {
 	var ownerMe, createUsesTasks, createReset, createMayEdit bool
 	var createContextCap, createOpenTaskLimit int
 	var createWaitingTaskWeight float64
+	var createExpr weightExpressionFlags
 	cmd := &cobra.Command{
 		Use:   "create --name <n> [--org <id> | --owner-me] [--install-into <app>]",
 		Short: "Create an agent (org-owned, or user-owned with --owner-me)",
@@ -809,6 +895,10 @@ including self-hosted or staging ones.`,
 			if err != nil {
 				return err
 			}
+			exprArg, err := createExpr.arg(cmd, f)
+			if err != nil {
+				return err
+			}
 			writeCtx := cmd.Context()
 			if mayArg != nil {
 				if writeCtx, err = mayEditAnyTaskWriteContext(cmd.Context(), f); err != nil {
@@ -839,7 +929,39 @@ including self-hosted or staging ones.`,
 			var mayValue *bool
 			var weightValue *float64
 			limitArg := openTaskLimitArg(cmd, createOpenTaskLimit)
+			var exprValue json.RawMessage
 			switch {
+			case exprArg != nil:
+				// #4407: the expression rides in its own document, which carries every other field too
+				// (the waiting-task weight, the limit and the may-edit setting included), so one call
+				// leaves nothing half changed.
+				resp, err := gen.CreateAgentWithWeightExpression(writeCtx, client, name, optStr(slug), lifecycleArg, optStr(org),
+					optStr(description), at, av, optStr(systemMemory), surfaces,
+					optStr(personaRole), rolesArg, usesTasksArg, resetArg, capArg, limitArg, mayArg, weightArg, exprArg)
+				if err != nil {
+					return weightExpressionWriteError(err)
+				}
+				if resp.CreateAgent == nil {
+					return exitcode.Newf(exitcode.Error, "server returned no agent")
+				}
+				createdFields = &resp.CreateAgent.AgentFields
+				if lifecycleArg != nil {
+					value := string(resp.CreateAgent.Lifecycle)
+					lifecycleValue = &value
+				}
+				if capArg != nil {
+					capValue = contextCapRaw(resp.CreateAgent.ContextCap)
+				}
+				if limitArg != nil {
+					limitValue = &resp.CreateAgent.OpenTaskLimit
+				}
+				if mayArg != nil {
+					mayValue = &resp.CreateAgent.MayEditAnyTask
+				}
+				if weightArg != nil {
+					weightValue = &resp.CreateAgent.WaitingTaskWeight
+				}
+				exprValue = weightExpressionRawWritten(resp.CreateAgent.WeightExpression)
 			case weightArg != nil:
 				// #3894: the weight rides in its own document, which carries every other
 				// field too (the limit and the may-edit setting included), so one call
@@ -1005,6 +1127,7 @@ including self-hosted or staging ones.`,
 			created.OpenTaskLimit = limitValue
 			created.MayEditAnyTask = mayValue
 			created.WaitingTaskWeight = weightValue
+			created.WeightExpression = exprValue
 
 			// Reaching here with an empty installInto now means ONE thing — the
 			// flag was not passed. "Asked for nothing" was refused above, so do
@@ -1045,6 +1168,7 @@ including self-hosted or staging ones.`,
 	cmd.Flags().IntVar(&createContextCap, "context-cap", 0, contextCapFlagUsage)
 	cmd.Flags().IntVar(&createOpenTaskLimit, "open-task-limit", 0, openTaskLimitFlagUsage)
 	cmd.Flags().Float64Var(&createWaitingTaskWeight, "waiting-task-weight", 0, waitingTaskWeightFlagUsage)
+	createExpr.register(cmd, false)
 	cmd.Flags().BoolVar(&createMayEdit, "may-edit-any-task", false, mayEditAnyTaskFlagUsage+" (server default false when left out; =false is sent as false)")
 	cmd.Flags().BoolVar(&createReset, "reset-context-after-task", false, "Record that this Agent's workers should get a fresh context after each task (server default false when left out). Recorded only. No host in this CLI resets a worker's context, so with these hosts the reset does not happen; the server records it as failed")
 	registerRetiredPersonaPromptFlags(cmd)
@@ -1074,6 +1198,8 @@ func newCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	var tasksIndex, processesIndex string
 	var updateContextCap, updateOpenTaskLimit int
 	var updateWaitingTaskWeight float64
+	var updateExpr weightExpressionFlags
+	var updateChatLimits chatlimits.Flags
 	var noContextCap bool
 	var defaultChatHome string
 	var clearDefaultChatHome, wrote bool
@@ -1143,9 +1269,16 @@ Default home for new chats:
   group chat names its host memory when it starts. --clear-default-chat-home
   removes the default; omitted keeps the current one; not both. Whoever manages
   the Agent may set it; the server refuses anyone else. It is a separate request:
-  sent first, so an older server's refusal leaves every other field unchanged, and
-  a refusal of the other fields leaves the home already set. With
-  --may-edit-any-task it goes in that flag's request instead.
+  sent first (after the chat limits, when --chat-limit is also given), so an older
+  server's refusal leaves every other field unchanged, and a refusal of the other
+  fields leaves the home already set. With --may-edit-any-task it goes in that
+  flag's request instead.
+
+--chat-limit KEY=N and --clear-chat-limit KEY (repeatable), or --clear-chat-limits, set
+the lower chat limits this Agent stores. They are a separate request, sent before the
+other fields: the CLI reads the stored object, merges your change and writes it back (the
+server replaces all limits), so a refused value leaves every other field unsent. A write
+by someone else between the read and the write can be overwritten.
 
 Server compatibility: --lifecycle, --context-cap, --default-chat-home and
 --may-edit-any-task (a server from ` + mayEditAnyTaskSince + ` or later) need a newer server than
@@ -1170,12 +1303,17 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 			if err != nil {
 				return err
 			}
-			if !changed("name") && !changed("description") && !changed("type") && !changed("visibility") &&
+			// #3709: validated before anything is sent; nil when no chat-limit flag was given.
+			limitsPlan, err := updateChatLimits.Plan()
+			if err != nil {
+				return err
+			}
+			if limitsPlan == nil && !changed("name") && !changed("description") && !changed("type") && !changed("visibility") &&
 				!changed("system-memory") && !changed("surface") && !changed("urn") &&
 				!changed("lifecycle") && !changed("persona-role") && !changed("uses-tasks") && !changed("reset-context-after-task") &&
 				!changed("tasks-index") && !changed("processes-index") && !changed("member-roles") &&
 				!changed("listed-on-marketplace") && !changed("register-mention-only") && !changed("clear-register-defaults") &&
-				!changed("context-cap") && !changed("no-context-cap") && !changed("open-task-limit") && !changed("may-edit-any-task") && !changed("waiting-task-weight") &&
+				!changed("context-cap") && !changed("no-context-cap") && !changed("open-task-limit") && !changed("may-edit-any-task") && !changed("waiting-task-weight") && !updateExpr.requested(cmd) &&
 				!changed("default-chat-home") && !changed("clear-default-chat-home") {
 				return exitcode.Newf(exitcode.Usage, "nothing to update — pass at least one field flag")
 			}
@@ -1220,6 +1358,10 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 			if err != nil {
 				return err
 			}
+			exprArg, err := updateExpr.arg(cmd, f)
+			if err != nil {
+				return err
+			}
 			writeCtx := cmd.Context()
 			if mayArg != nil {
 				if writeCtx, err = mayEditAnyTaskWriteContext(cmd.Context(), f); err != nil {
@@ -1232,15 +1374,51 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 			}
 			var updated *gen.AgentFields
 			var lifecycleValue *string
+			var chatLimitsOut chatlimits.Limits
+			chatLimitsHidden := false // the reply held limits this CLI cannot show: never print "none set" over them (#4172)
 			var capValue, homeValue json.RawMessage
+			// #3709: the lower chat limits go first, as their own pair of requests (read the
+			// stored object, write it merged), so a value the server refuses leaves everything
+			// else in this command unsent.
+			if limitsPlan != nil {
+				cur, err := gen.GetAgentChatTurnLimits(cmd.Context(), client, args[0])
+				if err != nil {
+					return api.MapError(err)
+				}
+				if cur.Agent == nil {
+					return exitcode.Newf(exitcode.NotFound, "Agent not found")
+				}
+				var stored json.RawMessage
+				if cur.Agent.ChatTurnLimits != nil {
+					stored = *cur.Agent.ChatTurnLimits
+				}
+				merged, err := limitsPlan.Merge(stored)
+				if err != nil {
+					return err
+				}
+				resp, err := gen.SetAgentChatTurnLimits(cmd.Context(), client, args[0], &merged)
+				if err != nil {
+					return api.MapError(err)
+				}
+				if resp.UpdateAgent == nil {
+					return exitcode.Newf(exitcode.Error, "server returned no agent")
+				}
+				updated = &resp.UpdateAgent.AgentFields
+				if resp.UpdateAgent.ChatTurnLimits != nil {
+					chatLimitsOut = chatlimits.ParseOrNote(f.IOStreams.ErrOut, *resp.UpdateAgent.ChatTurnLimits)
+					chatLimitsHidden = chatlimits.Hidden(*resp.UpdateAgent.ChatTurnLimits)
+				}
+				wrote = true
+			}
 			var limitValue *int
 			var mayValue *bool
 			var weightValue *float64
+			var exprValue json.RawMessage
 			// The default chat home is its own request, sent before the rest so a
 			// server that predates the field refuses before anything else is written.
 			// With --may-edit-any-task it rides in that write instead (#3990): sent
 			// first on its own it would be applied before a worker session is refused.
-			if homeArg != nil && mayArg == nil && weightArg == nil {
+			if homeArg != nil && mayArg == nil && weightArg == nil && exprArg == nil {
 				resp, err := gen.SetAgentDefaultChatHome(cmd.Context(), client, args[0], homeArg)
 				if err != nil {
 					return api.MapError(err)
@@ -1255,7 +1433,7 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 			if changed("name") || changed("description") || changed("type") || changed("visibility") ||
 				changed("system-memory") || changed("surface") || changed("urn") ||
 				changed("lifecycle") || changed("persona-role") || changed("uses-tasks") || changed("reset-context-after-task") || changed("member-roles") ||
-				changed("listed-on-marketplace") || registerArg != nil || capArg != nil || changed("open-task-limit") || mayArg != nil || weightArg != nil {
+				changed("listed-on-marketplace") || registerArg != nil || capArg != nil || changed("open-task-limit") || mayArg != nil || weightArg != nil || exprArg != nil {
 				var usesTasksArg, resetArg, listedArg *bool
 				if changed("uses-tasks") {
 					usesTasksArg = &usesTasks
@@ -1267,7 +1445,43 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 					listedArg = &listedOnMarketplace
 				}
 				limitArg := openTaskLimitArg(cmd, updateOpenTaskLimit)
-				if weightArg != nil {
+				if exprArg != nil {
+					// #4407: the expression rides in its own document, which carries every other field
+					// too (weight, limit, may-edit setting, chat home), so a refused expression leaves
+					// everything else unchanged.
+					resp, err := gen.UpdateAgentWithWeightExpression(writeCtx, client, args[0], lifecycleArg,
+						changedStr(cmd, "name", name), changedStr(cmd, "description", description),
+						at, av,
+						changedStr(cmd, "system-memory", systemMemory), surfacesArg, changedStr(cmd, "urn", urn),
+						changedStr(cmd, "persona-role", personaRole), usesTasksArg, resetArg, rolesArg, listedArg, registerArg, capArg, limitArg, mayArg, weightArg, homeArg, exprArg)
+					if err != nil {
+						return weightExpressionWriteError(err)
+					}
+					if resp.UpdateAgent == nil {
+						return exitcode.Newf(exitcode.Error, "server returned no agent")
+					}
+					updated = &resp.UpdateAgent.AgentFields
+					if lifecycleArg != nil {
+						value := string(resp.UpdateAgent.Lifecycle)
+						lifecycleValue = &value
+					}
+					if capArg != nil {
+						capValue = contextCapRaw(resp.UpdateAgent.ContextCap)
+					}
+					if limitArg != nil {
+						limitValue = &resp.UpdateAgent.OpenTaskLimit
+					}
+					if mayArg != nil {
+						mayValue = &resp.UpdateAgent.MayEditAnyTask
+					}
+					if homeArg != nil {
+						homeValue = chatHomeRaw(resp.UpdateAgent.DefaultChatHome)
+					}
+					if weightArg != nil {
+						weightValue = &resp.UpdateAgent.WaitingTaskWeight
+					}
+					exprValue = weightExpressionRawWritten(resp.UpdateAgent.WeightExpression)
+				} else if weightArg != nil {
 					// #3894: the weight rides in its own document, which carries every other
 					// field too (limit, may-edit setting, chat home), so a refused weight
 					// leaves the limit and everything else unchanged.
@@ -1422,9 +1636,19 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 			dto.OpenTaskLimit = limitValue
 			dto.MayEditAnyTask = mayValue
 			dto.WaitingTaskWeight = weightValue
+			dto.WeightExpression = exprValue
 			dto.DefaultChatHome = homeValue
+			dto.ChatTurnLimits = chatLimitsOut
 			wrote = false // everything asked for is written: a failure to print it is not a partial write
-			return emitAgent(f, dto, "✓ updated")
+			if err := emitAgent(f, dto, "✓ updated"); err != nil {
+				return err
+			}
+			// After the last limit is cleared emitAgent prints nothing and --json omits the key;
+			// say the empty state in text, as `app update` does.
+			if limitsPlan != nil && !f.JSON && len(dto.ChatTurnLimits) == 0 && !chatLimitsHidden {
+				return chatlimits.Write(f.IOStreams.Out, dto.ChatTurnLimits, nil)
+			}
+			return nil
 		},
 	}
 	// One update can be several requests. When a later one fails, say that earlier changes were
@@ -1455,6 +1679,8 @@ as a schema mismatch (exit 2) and every other agent command is unaffected.`,
 	cmd.Flags().IntVar(&updateContextCap, "context-cap", 0, contextCapFlagUsage+" (omitted keeps the current cap)")
 	cmd.Flags().IntVar(&updateOpenTaskLimit, "open-task-limit", 0, openTaskLimitFlagUsage)
 	cmd.Flags().Float64Var(&updateWaitingTaskWeight, "waiting-task-weight", 0, waitingTaskWeightFlagUsage)
+	updateExpr.register(cmd, true)
+	updateChatLimits.Register(cmd, "Agent")
 	cmd.Flags().BoolVar(&updateMayEdit, "may-edit-any-task", false, mayEditAnyTaskFlagUsage+" (=false turns it off; omitted keeps the current value)")
 	cmd.Flags().StringVar(&defaultChatHome, "default-chat-home", "", "default home for new chats: APP_SHARED, PERSONAL or PRIVATE (omitted keeps the current default; needs a newer server). Not with --clear-default-chat-home")
 	cmd.Flags().BoolVar(&clearDefaultChatHome, "clear-default-chat-home", false, "remove the Agent's default home for new chats (omitted keeps the current default). Not with --default-chat-home")
@@ -1561,8 +1787,16 @@ func emitAgent(f *cmdutil.Factory, dto agentDTO, verb string) error {
 		if err := writeWaitingTaskWeightLine(w, dto.WaitingTaskWeight); err != nil {
 			return err
 		}
+		if err := writeWeightExpressionWriteLine(w, dto.WeightExpression); err != nil {
+			return err
+		}
 		if err := writeMayEditAnyTaskLine(w, dto.MayEditAnyTask); err != nil {
 			return err
+		}
+		if len(dto.ChatTurnLimits) > 0 {
+			if err := chatlimits.Write(w, dto.ChatTurnLimits, nil); err != nil {
+				return err
+			}
 		}
 		return writeDefaultChatHomeLine(w, dto.DefaultChatHome)
 	})
@@ -1576,6 +1810,29 @@ func writeOpenTaskLimitLine(w io.Writer, limit *int) error {
 	}
 	_, err := fmt.Fprintf(w, "  open task limit: %d\n", *limit)
 	return err
+}
+
+// weightExpressionRaw is the expression as --json carries it: the text, or null.
+func weightExpressionRaw(e *string) json.RawMessage {
+	if e == nil {
+		return json.RawMessage("null")
+	}
+	b, _ := json.Marshal(*e)
+	return b
+}
+
+// weightExpressionLabel is the expression in the human view. A null is a dash, never "none": the server
+// returns null both for an Agent without an expression and to a reader who may not manage it. An absent
+// value is a server that predates the field.
+func weightExpressionLabel(raw json.RawMessage) string {
+	if len(raw) == 0 {
+		return "unknown (server before " + api.TaskWeightServerFloor + ")"
+	}
+	var text *string
+	if err := json.Unmarshal(raw, &text); err != nil || text == nil {
+		return "-"
+	}
+	return output.SafeCell(*text)
 }
 
 // writeWaitingTaskWeightLine prints the weight when the server reported it; an older server's
@@ -1722,7 +1979,8 @@ type agentInstallDTO struct {
 // installStatusFor distinguishes a refusal from an unknown outcome. Only
 // exitcode.Unavailable means the mutation may in fact have committed.
 func installStatusFor(err error) string {
-	if exitcode.FromError(err) == exitcode.Unavailable {
+	// cli#4300: an internal fault after the sent install is an unknown outcome too.
+	if api.IsUnknownOutcome(err) {
 		return "unknown"
 	}
 	return "failed"
@@ -1788,13 +2046,13 @@ func installCreatedAgent(ctx context.Context, client graphql.Client, appRef, age
 // install") on an install that actually succeeded. There, the honest
 // instruction is to look before acting.
 func installIncompleteError(cause error, agentID string) error {
-	if exitcode.FromError(cause) == exitcode.Unavailable {
-		return exitcode.Newf(exitcode.Unavailable,
+	if api.IsUnknownOutcome(cause) {
+		return api.KeepingCause(exitcode.Newf(exitcode.FromError(cause),
 			"agent was CREATED; whether it was installed into the --install-into App (the ref given is not shown) is UNKNOWN: %v\n"+
 				"The agent exists — do not re-run `agent create`, it would make a second one.\n"+
 				"Check before retrying: amalit app agent list <app-ref>\n"+
 				"If it is not there: amalit app agent add <app-ref> %s",
-			cause, agentID)
+			api.UnknownOutcomeCause(cause), agentID), cause)
 	}
 	return exitcode.Newf(exitcode.FromError(cause),
 		"agent was CREATED but NOT installed into the --install-into App (the ref given is not shown): %v\n"+

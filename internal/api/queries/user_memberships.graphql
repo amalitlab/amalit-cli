@@ -35,3 +35,24 @@ query UserOrganizationMemberships($ref: ID!) {
     }
   }
 }
+
+# The same read, asking the server whether the list was withheld (hadron-server#7504, cor:dmo:040:03):
+# `organizationMembershipsWithheld` is true exactly when the server hid the list from this caller (another
+# person's profile as a non-admin, an App key, a run, a worker session, an admin acting as someone else), so
+# an empty list with the flag false is a person with no organizations. `me` and `authContext` are not asked:
+# the flag decides, the caller's identity is no longer inferred from. A server that predates the flag refuses
+# this document by validation and the command falls back to UserOrganizationMemberships above.
+query UserOrganizationMembershipsWithheld($ref: ID!) {
+  user(ref: $ref) {
+    id
+    organizationMembershipsWithheld
+    organizationMemberships {
+      role
+      organization {
+        id
+        urn
+        name
+      }
+    }
+  }
+}

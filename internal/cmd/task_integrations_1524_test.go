@@ -1,7 +1,7 @@
 package cmd
 
 // hadron-cli#1524 (hadron-server#3125; plan
-// hrn:node:hadronmemory.com:hadron-dev-team-shared:plans:1524-find-untracked).
+// ama:node:us.amalit.ai:hadron-dev-team-shared:plans:1524-find-untracked).
 // C1: externalId on the task commands (S2, cor:agt:120:02).
 // C2: `app properties get|set|clear` over App.properties (S1, cor:dmo:050:20).
 // The CLI is a thin client: it sends values as given and maps the server's
@@ -229,7 +229,7 @@ func TestTaskListExternalID1524(t *testing.T) {
 const appRef1524 = "acme.com:support"
 
 func appPropsJSON1524(props string, rev string) string {
-	return `{"id":"capp1","urn":"hrn:app:acme.com:support","propertiesRevision":` + rev + `,"properties":` + props + `}`
+	return `{"id":"capp1","urn":"ama:app:acme.com:support","propertiesRevision":` + rev + `,"properties":` + props + `}`
 }
 
 func runApp1524(t *testing.T, responses map[string]string, stdin string, argv ...string) (*[]attnCall, string, error) {
@@ -273,7 +273,7 @@ func TestAppPropertiesSet1524(t *testing.T) {
 		if !compactEq1524(t, v["properties"], obj) {
 			t.Errorf("properties = %v", v["properties"])
 		}
-		if v["appRef"] != "hrn:app:acme.com:support" {
+		if v["appRef"] != "ama:app:acme.com:support" {
 			t.Errorf("appRef = %v", v["appRef"])
 		}
 		if _, present := v["expectedRevision"]; present {

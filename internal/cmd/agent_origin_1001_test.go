@@ -57,9 +57,24 @@ func TestAgentOrigin1001(t *testing.T) {
 						_, _ = w.Write([]byte(`{"data":{"agent":{"id":"agt1","openTaskLimit":1}}}`))
 						return
 					}
+					if req.OperationName == "GetAgentMemoryItems" { // cli#1905: a server before hadron-server#7373
+						w.Header().Set("Content-Type", "application/json")
+						_, _ = w.Write([]byte(missingFieldJSON("retrieval")))
+						return
+					}
+					if req.OperationName == "GetAgentChatTurnLimits" { // cli#3709: a server before #6103
+						w.Header().Set("Content-Type", "application/json")
+						_, _ = w.Write([]byte(missingFieldJSON("chatTurnLimits")))
+						return
+					}
 					if req.OperationName == "GetAgentWaitingTaskWeight" {
 						w.Header().Set("Content-Type", "application/json")
 						_, _ = w.Write([]byte(`{"data":{"agent":{"id":"agt1","waitingTaskWeight":1}}}`))
+						return
+					}
+					if req.OperationName == "GetAgentWeightExpression" { // cli#4407: a server before hadron-server#8214
+						w.Header().Set("Content-Type", "application/json")
+						_, _ = w.Write([]byte(`{"data":{"agent":{"id":"agt1","weightExpression":null}}}`))
 						return
 					}
 					if req.OperationName == "GetAgentMayEditAnyTask" {

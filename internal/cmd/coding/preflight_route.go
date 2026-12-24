@@ -52,7 +52,7 @@ only when it has all of them: the router's outgoing edge, the mirrored
 back-edge, and the routing line in the router's BODY — which is what a human
 or an LLM reading the router actually scans.
 
-With ` + "`--route-model leaf`" + ` (or ` + "`preflightRouteModel`" + ` in .hadron/config.json)
+With ` + "`--route-model leaf`" + ` (or ` + "`preflightRouteModel`" + ` in .amalit/config.json)
 the existing node gets ONE edge of its own, to the router or the --attach-to
 area node, labelled ` + "`to <action>`" + `: nothing is written on the router's outgoing
 set, there is no back-edge, and the body line is off unless --section is given
@@ -344,7 +344,7 @@ router body that was not updated. The message says which part is missing.`,
 	// -m is OPTIONAL since #551, and the comment #533 left here is why this one
 	// replaces it rather than sitting beside it: it said "there is no fallback",
 	// which was true when written and is the exact sentence the fallback
-	// falsifies. There are now four sources (flag, .hadron/config.json, the
+	// falsifies. There are now four sources (flag, .amalit/config.json, the
 	// configured memory, the repository name), and codingScope reports which one
 	// answered.
 	return cmd

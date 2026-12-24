@@ -3,7 +3,7 @@ package team
 // `team roster` — the server-derived team roster (#830 over server #1707).
 // The roster is RENDERED here, never re-derived: every state comes from the
 // teamRoster query. The states are defined by
-// hrn:node:hadronmemory.com:specs:cor:agt:050:22 (Proposed).
+// hrn:node:us.amalit.ai:specs:cor:agt:050:22 (Proposed).
 // The first-that-holds display order comes from the server, not the spec.
 
 import (
@@ -89,6 +89,22 @@ heldAt; in --json heldBy is {id, handle, urn, name} or null). The server
 withholds the holder's name from readers it does not trust with it: a
 withheld name arrives as null, exactly like an unset one, and the CLI renders
 it the same way (the handle) without masking or filling anything itself.
+
+PEOPLE (below the workers, and "people" in --json) lists who holds open tasks
+(PENDING or STARTED), the person whose oldest task is oldest first, each with
+their open tasks and the age of each since it was assigned to them. A person
+who left the App's organization is marked (former member) while a task of
+theirs is open. The server cuts the list at 50 people and 20 tasks each, and the
+command says so ("showing N of M"); --json carries peopleTotal, peopleTruncated
+and tasksTruncated. An empty list with a total of 0 means no one holds an open
+task; an empty list with a null total means you may not read the App's tasks (the
+text says "not shown", never "no one"). An older server does not serve people:
+the workers show as usual, the text says so, and --json gives people null.
+The ages are counted to the people read's own as-of (--json peopleAsOf): when that is not the
+footer's moment the PEOPLE header says "ages as of". If the people read fails (anything other
+than an older server) the command still exits with that failure's code and says the people read
+failed; in the text view the workers already read are shown above that line, and --json prints
+nothing partial.
 
 Read it with lastActiveAt: nothing clears a reportsTo claim automatically,
 and a state is a fact about now, not a judgement. The as-of value uses
@@ -202,7 +218,13 @@ control-free display text capped at 256 runes; --json preserves the original.`,
 					HeldAt:              w.HeldAt,
 				})
 			}
-			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
+			// A failed people read still shows the workers already read (text view) and then fails with its own exit
+			// code; --json prints nothing partial on a failure. "Older server" is not a failure (cli#4374).
+			peopleErr := loadRosterPeople(ctx, client, scope.Ref, &dto)
+			if peopleErr != nil && f.JSON {
+				return peopleErr
+			}
+			if err := output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				// Which roster, from where (#470) — before the rows, so an
 				// empty staff still names its App.
 				if _, err := fmt.Fprintf(w, "app: %s\n", appLabel()); err != nil {
@@ -244,9 +266,15 @@ control-free display text capped at 256 runes; --json preserves the original.`,
 				if _, err := fmt.Fprintln(w, capacityLine(dto.Workers)); err != nil {
 					return err
 				}
+				if err := renderRosterPeople(w, dto); err != nil {
+					return err
+				}
 				_, err := fmt.Fprintf(w, "as of %s\n", output.SafeCell(dto.AsOf))
 				return err
-			})
+			}); err != nil {
+				return err
+			}
+			return peopleErr
 		},
 	}
 	return cmd

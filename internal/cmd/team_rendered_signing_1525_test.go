@@ -18,7 +18,7 @@ import (
 // substitutes a variable itself.
 
 const (
-	renderedSig1525     = "— [Iris, Backend Engineer](https://hadronmemory.com/app/u/hrn:worker:acme.com:eng-team:iris) · claude-opus-5-5"
+	renderedSig1525     = "— [Iris, Backend Engineer](https://us.amalit.ai/app/u/hrn:worker:acme.com:eng-team:iris) · claude-opus-5-5"
 	renderedTrailer1525 = "Worker: Iris (backend-engineer) <hrn:worker:acme.com:eng-team:iris>"
 	// The worker as its holder reads it: templates visible.
 	signingWorkerJSON1525 = `{"id":"` + profileHexID + `","urn":"hrn:worker:acme.com:eng-team:iris","slug":"iris",

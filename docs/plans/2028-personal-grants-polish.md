@@ -69,7 +69,7 @@ Causal controls: 22 precise compiling non-equivalent mutants fail their
 intended assertions; an equivalent helper rewrite survives. The driver checks
 one exact source match, records each diff and named failing test, separates
 build errors, and restores source bytes. Diffs, failure sets and output hashes
-are in hrn:node:hadronmemory.com:hadron-dev-team-jane:work:cli-2028:author-checks.
+are in hrn:node:us.amalit.ai:hadron-dev-team-jane:work:cli-2028:author-checks.
 Independent exact-head LOCAL/FULL BLIND/compiled-fixture QA is required before
 readiness. No live server proof is claimed.
 

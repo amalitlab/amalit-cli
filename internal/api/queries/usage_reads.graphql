@@ -58,6 +58,40 @@ query UsageEventsPageByAppKey(
     }
   }
 }
+# cli#4126: the same page with `sort` (hadron-server#7485). A SEPARATE operation on
+# purpose, like UsageEventsPageByAppKey: a new argument in UsageEventsPage's document
+# would make every plain `usage events` fail against a server that predates it. It is
+# sent only when --sort is given; appKey is optional here so --app-key combines.
+# @genqlient(for: "UsageEventSortInput.direction", omitempty: true)
+query UsageEventsPageSorted(
+  # @genqlient(omitempty: true)
+  $appKey: ID
+  # @genqlient(omitempty: true)
+  $memoryId: ID
+  # @genqlient(omitempty: true)
+  $loc: String
+  # @genqlient(omitempty: true)
+  $nodeId: ID
+  # @genqlient(omitempty: true)
+  $eventType: String
+  $limit: Int!
+  # @genqlient(omitempty: true)
+  $offset: Int
+  # @genqlient(omitempty: true)
+  $since: DateTime
+  # @genqlient(omitempty: true)
+  $until: DateTime
+  $sort: [UsageEventSortInput!]!
+) {
+  usageEventsPage(appKey: $appKey, memoryRef: $memoryId, loc: $loc, nodeRef: $nodeId, type: $eventType, limit: $limit, offset: $offset, since: $since, until: $until, sort: $sort) {
+    total
+    hasMore
+    items {
+      id type createdAt memoryId nodeLoc provider model keyOwnerType
+      tokensIn tokensOut costMicroCents correctedCostMicroCents
+    }
+  }
+}
 query MemoryUsageSummary($memoryRef: ID!) {
   memoryUsageSummary(memoryRef: $memoryRef) { nodeLoc type count }
 }

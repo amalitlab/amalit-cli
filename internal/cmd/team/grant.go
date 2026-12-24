@@ -104,7 +104,7 @@ grants held by this worker's role agent in its own App while it is installed and
 licensed (every state). Grants held by another worker's, a person's or an App's
 are not listed.
 
-` + workerGrantFieldsHelp + `
+` + workerGrantFieldsHelp + "\n\n" + describedTableHelp + `
 
 Text mode prints a table with one column per field (ID, ACTION, VALUES, HOLDER
 KIND, HOLDER ID, STARTS, EXPIRES, MAX USES, USE COUNT, REASON, CREATED,
@@ -157,8 +157,10 @@ page (an unbound worktree is refused instead, see above).`, Example: "  amalit t
 			if e := table.Flush(); e != nil {
 				return e
 			}
-			_, e := fmt.Fprintf(w, "total: %d; offset: %d; limit: %d\n", dto.Total, offset, limit)
-			return e
+			if _, e := fmt.Fprintf(w, "total: %d; offset: %d; limit: %d\n", dto.Total, offset, limit); e != nil {
+				return e
+			}
+			return writeDescribedNoteIfAny(w, dto.Items, func(g workerGrantDTO) string { return g.Action })
 		})
 	}}
 	list.Flags().IntVar(&limit, "limit", 20, "page size, 0..200; 0 prints only the total count")
@@ -174,7 +176,7 @@ not visible here.
 
 ` + workerGrantAccess + `
 
-` + workerGrantFieldsHelp, Example: "  amalit team grant get <id> --json", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
+` + workerGrantFieldsHelp + "\n\n" + describedViewHelp, Example: "  amalit team grant get <id> --json", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		ctx, client, err := workerGrantClient(cmd.Context(), f)
 		if err != nil {
 			return err
@@ -188,16 +190,10 @@ not visible here.
 		}
 		dto := workerGrantFrom(resp.Grant)
 		return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-			names := workerGrantNames
-			for i, v := range dto.cells() {
-				if _, e := fmt.Fprintf(w, "%s: %s\n", names[i], output.SafeCell(v)); e != nil {
-					return e
-				}
-			}
-			return nil
+			return writeGrantFields(w, workerGrantNames, dto.cells(), workerGrantValuesAt, dto.Action)
 		})
 	}}
-	group.AddCommand(newCmdAppGrant(f, false), newCmdAppGrant(f, true), list, get, newCmdTeamGrantUse(f), newCmdTeamGrantRequest(f), newCmdTeamGrantCreate(f), newCmdTeamGrantAppList(f), newCmdTeamGrantAppWorkerList(f), newCmdTeamGrantRevoke(f), newCmdTeamGrantWithdraw(f), newCmdTeamGrantRequestSignature(f), newCmdTeamGrantRequestSelectionSignature(f), newCmdTeamGrantSigningRequest(f), newCmdTeamGrantActions(f), newCmdTeamGrantAction(f))
+	group.AddCommand(newCmdAppGrant(f, false), newCmdAppGrant(f, true), list, get, newCmdTeamGrantUse(f), newCmdTeamGrantUses(f), newCmdTeamGrantRequest(f), newCmdTeamGrantCreate(f), newCmdTeamGrantAppList(f), newCmdTeamGrantAppWorkerList(f), newCmdTeamGrantRevoke(f), newCmdTeamGrantWithdraw(f), newCmdTeamGrantBlankUseNote(f), newCmdTeamGrantRequestSignature(f), newCmdTeamGrantRequestSelectionSignature(f), newCmdTeamGrantSigningRequest(f), newCmdTeamGrantActions(f), newCmdTeamGrantAction(f))
 	return group
 }
 

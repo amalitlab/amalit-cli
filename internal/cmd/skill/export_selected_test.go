@@ -40,7 +40,7 @@ func TestSkillPlanQueriesSelectOutOfExportReason(t *testing.T) {
 func TestSelectedExportKeepsServerOutOfExportReason(t *testing.T) {
 	reason := "render failed: source could not be rendered"
 	plan := &selectedPlan{Entries: []*gen.SelectedSkillFilePlanSelectedSkillFilePlanSkillPlanEntriesSkillPlanEntry{{
-		Urn: "hrn:node:example.com:demo:tasks:a", NodeId: "n1", Name: "a", OutOfExportReason: &reason,
+		Urn: "ama:node:example.com:demo:tasks:a", NodeId: "n1", Name: "a", OutOfExportReason: &reason,
 	}}}
 	got := outOfExportItems("claudeSkill", adaptSelectedPlan(plan))
 	if len(got) != 1 || got[0].Reason != reason || got[0].Node != plan.Entries[0].Urn {
@@ -50,17 +50,17 @@ func TestSelectedExportKeepsServerOutOfExportReason(t *testing.T) {
 
 func TestSelectedNodeIdentityKey(t *testing.T) {
 	for _, tc := range []struct{ ref, want string }{
-		{"hrn:node:example.com:demo:tasks:demo", "hrn:node:example.com:demo:tasks:demo"},
-		{"hrn:node:example.com::demo::tasks:demo", "hrn:node:example.com:demo:tasks:demo"},
-		{"hrn:node:example.com::agent:app-mem:slug::tasks:demo", "hrn:node:example.com:agent:app-mem:slug:tasks:demo"},
-		{"hrn:node:@holger:inbox:tasks:demo", "hrn:node:holger:inbox:tasks:demo"},
+		{"ama:node:example.com:demo:tasks:demo", "ama:node:example.com:demo:tasks:demo"},
+		{"ama:node:example.com::demo::tasks:demo", "ama:node:example.com:demo:tasks:demo"},
+		{"ama:node:example.com::agent:app-mem:slug::tasks:demo", "ama:node:example.com:agent:app-mem:slug:tasks:demo"},
+		{"ama:node:@holger:inbox:tasks:demo", "ama:node:holger:inbox:tasks:demo"},
 	} {
 		got, err := nodeIdentityKey(tc.ref)
 		if err != nil || got != tc.want {
 			t.Errorf("nodeIdentityKey(%q) = %q, %v; want %q", tc.ref, got, err, tc.want)
 		}
 	}
-	if _, err := nodeIdentityKey("hrn:node:example.com:demo:tasks:demo#data"); err == nil {
+	if _, err := nodeIdentityKey("ama:node:example.com:demo:tasks:demo#data"); err == nil {
 		t.Fatal("a node-data fragment must not name a skill source")
 	}
 }

@@ -154,7 +154,7 @@ func TestReviewStatsAppFlagWins2190(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := callsFor(calls, "TeamReviewQualityReport"); len(got) != 1 || got[0].Vars["appRef"] != "hrn:app:acme.com:eng" {
+	if got := callsFor(calls, "TeamReviewQualityReport"); len(got) != 1 || got[0].Vars["appRef"] != "ama:app:acme.com:eng" {
 		t.Fatalf("%+v", got)
 	}
 }

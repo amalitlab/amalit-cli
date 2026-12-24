@@ -55,7 +55,7 @@ off the same parent, some of them carrying a ` + "`review`" + ` tag.
 
 Errors exit 5; --strict promotes warnings to errors too.`,
 		Example: `  amalit coding review lint -m hrn:mem:micromentor.org:mmdata
-  amalit coding review lint -m hrn:mem:hadronmemory.com:hadron-portal --json
+  amalit coding review lint -m hrn:mem:us.amalit.ai:hadron-portal --json
   amalit coding review lint -m hrn:mem:micromentor.org:mmdata --fix --yes`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -141,7 +141,7 @@ Errors exit 5; --strict promotes warnings to errors too.`,
 	// -m is OPTIONAL since #551, and the comment #533 left here is why this one
 	// replaces it rather than sitting beside it: it said "there is no fallback",
 	// which was true when written and is the exact sentence the fallback
-	// falsifies. There are now four sources (flag, .hadron/config.json, the
+	// falsifies. There are now four sources (flag, .amalit/config.json, the
 	// configured memory, the repository name), and codingScope reports which one
 	// answered.
 	return cmd

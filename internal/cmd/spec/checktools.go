@@ -27,11 +27,19 @@ var toolManifestRaw string
 //go:embed mcp-tools-ignore.txt
 var toolIgnoreRaw string
 
-// reToolToken matches a hadron_* tool-shaped token: an underscore-joined run of
-// lowercase-alphanumeric segments (digits included, so a name like
-// hadron_s3_v2 matches whole; a trailing "_" in "hadron_chatbot_*" is not
-// captured, keeping the token comparable to a registered name).
-var reToolToken = regexp.MustCompile(`hadron_[a-z0-9]+(?:_[a-z0-9]+)*`)
+// The two tool-name prefixes. The server renames its tools from hadron_* to
+// amalit_* one name at a time and keeps the old names callable
+// (amalit-server#4534), so both are tool names (cli#4250).
+const (
+	oldToolPrefix = "hadron_"
+	newToolPrefix = "amalit_"
+)
+
+// reToolToken matches a tool-shaped token under either prefix: an
+// underscore-joined run of lowercase-alphanumeric segments (digits included, so
+// a name like amalit_s3_v2 matches whole; a trailing "_" in "amalit_chatbot_*"
+// is not captured, keeping the token comparable to a registered name).
+var reToolToken = regexp.MustCompile(`(?:` + oldToolPrefix + "|" + newToolPrefix + `)[a-z0-9]+(?:_[a-z0-9]+)*`)
 
 // specToolFindingDTO is the stable --json shape for one finding. Kind is
 // "unregistered-tool" (Token names it) or "unavailable" (a spec listed by the
@@ -55,16 +63,18 @@ func newCmdCheckTools(f *cmdutil.Factory) *cobra.Command {
 	var memory, prefix string
 	cmd := &cobra.Command{
 		Use:   "check-tools [-m <memory>]",
-		Short: "Flag hadron_* tool references in specs that aren't real registered tools",
-		Long: `Scan every spec's body and abstract for ` + "`hadron_*`" + ` MCP/runner tool
-references and flag any that are not a real registered tool — the drift that let
+		Short: "Flag hadron_*/amalit_* tool references in specs that aren't real registered tools",
+		Long: `Scan every spec's body and abstract for ` + "`hadron_*`" + ` and ` + "`amalit_*`" + `
+MCP/runner tool references and flag any that are not a real registered tool — the drift that let
 stale ` + "`h-*`" + ` shorthand rot silently.
 
 The set of real tools is a manifest baked into this binary — the union of
 hadron-server's two tool registries (the MCP ` + "`server.tool()`" + ` names and the
 runner ` + "`RunToolDef`" + ` names), regenerated with ` + "`make tools-manifest`" + ` and
-kept honest by CI. A small hand-maintained ignore-list carries the known
-non-tool ` + "`hadron_*`" + ` identifiers that legitimately appear in prose (e.g. the
+kept honest by CI. A name registered or ignored under one prefix counts under
+the other too, because the server is renaming its tools and the old names stay
+callable. A small hand-maintained ignore-list carries the known
+non-tool identifiers that legitimately appear in prose (e.g. the
 ` + "`hadron_token`" + ` sign-in cookie), so they are never flagged.
 
 A retired spec (one marked superseded, whether replaced or rescinded) is
@@ -75,8 +85,8 @@ skipped"); a live spec is always checked.
 Exits 5 when any unregistered token is found (like ` + "`spec lint`" + `), so it can
 gate CI; ` + "`--json`" + ` emits the findings. A clean corpus prints a one-line OK and
 exits 0.`,
-		Example: `  amalit spec check-tools -m hrn:mem:hadronmemory.com:specs
-  amalit spec check-tools -m hrn:mem:hadronmemory.com:specs --prefix cor:api --json`,
+		Example: `  amalit spec check-tools -m hrn:mem:us.amalit.ai:specs
+  amalit spec check-tools -m hrn:mem:us.amalit.ai:specs --prefix cor:api --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			prefix, err := validateSpecPrefix(prefix, cmd.Flags().Changed("prefix"))
@@ -175,7 +185,7 @@ exits 0.`,
 
 			if err := output.Write(f.IOStreams, f.JSON, findings, func(w io.Writer) error {
 				if len(findings) == 0 {
-					fmt.Fprintf(w, "✓ no unregistered hadron_* tool references (checked against %d registered tools%s)\n", len(registered), retiredSkipNote(retired, "; "))
+					fmt.Fprintln(w, cleanReport(registered, retired))
 					return nil
 				}
 				t := output.NewTable(w, "CITATION", "KIND", "LOCATION", "DETAIL")
@@ -212,6 +222,12 @@ exits 0.`,
 	return cmd
 }
 
+// cleanReport is the text of a run with no findings.
+func cleanReport(registered map[string]bool, retired int) string {
+	return fmt.Sprintf("✓ no unregistered hadron_*/amalit_* tool references (checked against %d registered tools%s)",
+		toolCount(registered), retiredSkipNote(retired, "; "))
+}
+
 // retiredSkipNote says how many retired specs the scan skipped ("1 retired spec skipped"), led by
 // sep, or nothing when none were: the word is "retired" because a rescinded spec is skipped too.
 func retiredSkipNote(n int, sep string) string {
@@ -239,8 +255,8 @@ func parseToolList(raw string) map[string]bool {
 	return set
 }
 
-// checkToolField returns one finding per line for each hadron_* token that is
-// neither a registered tool nor on the ignore-list. A token seen twice on the
+// checkToolField returns one finding per line for each tool-shaped token that is
+// neither a registered tool nor on the ignore-list, under either prefix. A token seen twice on the
 // same line is reported once.
 func checkToolField(loc, field, text string, registered, ignored map[string]bool) []specToolFindingDTO {
 	var out []specToolFindingDTO
@@ -248,7 +264,7 @@ func checkToolField(loc, field, text string, registered, ignored map[string]bool
 		line = strings.TrimSuffix(line, "\r")
 		seen := map[string]bool{}
 		for _, tok := range reToolToken.FindAllString(line, -1) {
-			if registered[tok] || ignored[tok] || seen[tok] {
+			if listed(registered, tok) || listed(ignored, tok) || seen[tok] {
 				continue
 			}
 			seen[tok] = true
@@ -256,4 +272,36 @@ func checkToolField(loc, field, text string, registered, ignored map[string]bool
 		}
 	}
 	return out
+}
+
+// listed reports whether a name is in the set under either tool prefix. It is
+// symmetric, so an amalit_X citation passes as soon as hadron_X is registered,
+// before the server has renamed X (cli#4250).
+func listed(set map[string]bool, name string) bool {
+	other, ok := otherSpelling(name)
+	return set[name] || ok && set[other]
+}
+
+// otherSpelling swaps a tool name's prefix; ok is false for a name with neither.
+func otherSpelling(name string) (other string, ok bool) {
+	if rest, found := strings.CutPrefix(name, oldToolPrefix); found {
+		return newToolPrefix + rest, true
+	}
+	if rest, found := strings.CutPrefix(name, newToolPrefix); found {
+		return oldToolPrefix + rest, true
+	}
+	return "", false
+}
+
+// toolCount counts the tools in a manifest: one registered under both prefixes
+// is one tool.
+func toolCount(set map[string]bool) int {
+	n := 0
+	for name := range set {
+		rest, renamed := strings.CutPrefix(name, newToolPrefix)
+		if !renamed || !set[oldToolPrefix+rest] {
+			n++
+		}
+	}
+	return n
 }

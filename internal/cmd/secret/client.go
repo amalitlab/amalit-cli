@@ -402,9 +402,11 @@ func checkUseFlags(changed func(string) bool, mode, agent string, appHolder bool
 // read client may exist and names `client list`; the call is never resent.
 func issueError(err error) error {
 	mapped := api.MapErrorKeepingCode(err)
-	if exitcode.FromError(mapped) == exitcode.Unavailable {
-		msg := mapped.Error() + "; a pending read client may exist: check `amalit secret client list` before issuing again"
-		return api.WithServerCode(exitcode.Newf(exitcode.Unavailable, "%s", msg), err)
+	if api.IsUnknownOutcome(mapped) {
+		// cli#4300: an internal fault after the sent write is the same unknown outcome (exit 1 kept).
+		code := exitcode.FromError(mapped)
+		msg := api.UnknownOutcomeCause(mapped) + "; a pending read client may exist: check `amalit secret client list` before issuing again"
+		return api.KeepingCause(api.WithServerCode(exitcode.Newf(code, "%s", msg), err), mapped)
 	}
 	return mapped
 }
@@ -433,7 +435,9 @@ func withoutClientID(mapped, raw error, clientID string) error {
 	if clientID != "" {
 		msg = strings.ReplaceAll(msg, clientID, "[client id]")
 	}
-	safe := exitcode.Newf(exitcode.FromError(mapped), "%s", msg)
+	// The fault's own detail (serverCode, request id: CLI-written, no client id)
+	// stays reachable for the --json envelope; the raw cause does not (cli#4331).
+	safe := api.KeepingCause(exitcode.Newf(exitcode.FromError(mapped), "%s", msg), api.FaultOnly(mapped))
 	if clientID != "" && strings.Contains(api.ServerCodeOf(raw), clientID) {
 		return safe
 	}
@@ -445,13 +449,13 @@ func withoutClientID(mapped, raw error, clientID string) error {
 func signingStepError(err error, grantID, clientID string) error {
 	mapped := cmdutil.MapGrantSigningError(err)
 	msg := fmt.Sprintf("%s; the read client's grant %s was created and is pending, and allows nothing until a person signs it",
-		mapped.Error(), output.SafeCell(grantID))
-	if exitcode.FromError(mapped) == exitcode.Unavailable || errors.Is(err, cmdutil.ErrNoSigningRequest) {
+		api.UnknownOutcomeCause(mapped), output.SafeCell(grantID))
+	if api.IsUnknownOutcome(mapped) || errors.Is(err, cmdutil.ErrNoSigningRequest) {
 		// The answer was lost or empty: a signing request may or may not exist.
 		// Asking again is safe for a pending grant, so name that, never resend.
 		msg += fmt.Sprintf("; a signing request may exist: run `amalit team grant request-signature %s` to ask again", output.SafeCell(grantID))
 	}
-	return withoutClientID(api.WithServerCode(exitcode.Newf(exitcode.FromError(mapped), "%s", msg), err), err, clientID)
+	return withoutClientID(api.KeepingCause(api.WithServerCode(exitcode.Newf(exitcode.FromError(mapped), "%s", msg), err), mapped), err, clientID)
 }
 
 // pollSigning re-reads the signing request until its state is not OPEN or the

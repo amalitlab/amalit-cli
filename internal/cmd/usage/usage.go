@@ -78,10 +78,11 @@ func NewCmdUsage(f *cmdutil.Factory) *cobra.Command {
 func newEvents(f *cmdutil.Factory) *cobra.Command {
 	var memory, loc, node, eventType, since, until, appKey string
 	var limit, offset int
+	var sortFlag []string
 	cmd := &cobra.Command{
-		Use:   "events [--memory <ref>] [--loc <loc> | --node <ref>] [--type <type>] [--since <time>] [--until <time>] [--app-key <id>] [--limit N] [--offset N]",
+		Use:   "events [--memory <ref>] [--loc <loc> | --node <ref>] [--type <type>] [--since <time>] [--until <time>] [--app-key <id>] [--sort <field[:asc|desc]>] [--limit N] [--offset N]",
 		Short: "Read one page of accessible usage events",
-		Long: `List recent AI usage events, newest first: when each happened, its type, the
+		Long: `List recent AI usage events, newest first unless --sort says otherwise: when each happened, its type, the
 memory and node it was for, the provider and model, tokens in and out, and what
 it cost.
 
@@ -107,6 +108,12 @@ stderr). To go further
 back, run the command again with --offset set to the number of events already
 seen: stderr says "showing a-b of N" with the real total (for the same filters
 and window) and, when more exist, "more: --offset N". There is no cost sum.
+
+--sort field[:asc|desc] orders the events by createdAt, model or type (asc is the default
+direction); repeat the flag or separate keys with commas to break ties, in the order given
+(for example --sort type,createdAt:desc). A field named twice is refused by the server and
+its answer is shown. It needs a server that has the sort argument; an older one refuses it.
+Without --sort no sort is sent, and the page is the server's newest-first order.
 
 --since and --until bound the window by creation time: --since is INCLUSIVE and
 --until is EXCLUSIVE, so you get events with since <= CREATED < until. Either
@@ -145,6 +152,18 @@ printing any rows. Nothing is recorded and no model or provider is called.`,
 			}
 			if offset < 0 {
 				return exitcode.Newf(exitcode.Usage, "--offset must be non-negative")
+			}
+			sortFields := make([]string, 0, len(gen.AllUsageEventSortField))
+			for _, fld := range gen.AllUsageEventSortField {
+				sortFields = append(sortFields, string(fld))
+			}
+			sortKeys, err := cmdutil.ParseSortFlag(sortFlag, sortFields)
+			if err != nil {
+				return err
+			}
+			var sortInputs []*gen.UsageEventSortInput
+			for _, k := range sortKeys {
+				sortInputs = append(sortInputs, &gen.UsageEventSortInput{Field: gen.UsageEventSortField(k.Field), Direction: k.Direction})
 			}
 			if cmd.Flags().Changed("node") && cmd.Flags().Changed("loc") {
 				return exitcode.Newf(exitcode.Usage, "--node and --loc cannot be combined")
@@ -203,7 +222,21 @@ printing any rows. Nothing is recorded and no model or provider is called.`,
 			var rows []eventDTO
 			var total int
 			var hasMore bool
-			if appKeyArg != nil {
+			if len(sortInputs) > 0 {
+				// cli#4126: the separate sorted document, sent only for --sort. The
+				// order is the server's: nothing here re-sorts the page.
+				resp, err := gen.UsageEventsPageSorted(cmd.Context(), client, appKeyArg, mem, locArg, nodeArg, typeArg, limit, off, sinceArg, untilArg, sortInputs)
+				if err != nil {
+					return api.MapError(err)
+				}
+				if resp == nil || resp.UsageEventsPage == nil {
+					return exitcode.Newf(exitcode.Error, "server returned no usage events result")
+				}
+				total, hasMore = resp.UsageEventsPage.Total, resp.UsageEventsPage.HasMore
+				if rows, err = toEventDTOs(resp.UsageEventsPage.Items); err != nil {
+					return err
+				}
+			} else if appKeyArg != nil {
 				// A separate operation, so the plain request below keeps its exact
 				// document against servers that predate the argument (cli#1203).
 				resp, err := gen.UsageEventsPageByAppKey(cmd.Context(), client, *appKeyArg, mem, locArg, nodeArg, typeArg, limit, off, sinceArg, untilArg)
@@ -262,6 +295,7 @@ printing any rows. Nothing is recorded and no model or provider is called.`,
 	cmd.Flags().StringVar(&appKey, "app-key", "", "an App key id (the ID column of amalit app key list <app-ref>): that key's events (only for its App's manager or the key itself); passed to the server unchanged")
 	cmd.Flags().IntVar(&limit, "limit", 20, "page size (0-200; 0 counts only)")
 	cmd.Flags().IntVar(&offset, "offset", 0, "rows to skip (nonnegative)")
+	cmd.Flags().StringArrayVar(&sortFlag, "sort", nil, "order by field[:asc|desc], repeatable or comma-separated; fields: createdAt, model, type (unset: newest first)")
 	return cmd
 }
 

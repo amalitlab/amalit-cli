@@ -3,7 +3,7 @@
   "reportsToRetired": false,
   "teamPlacement": null,
   "id": "wkr1",
-  "urn": "hrn:worker:acme.com:eng-team:iris",
+  "urn": "ama:worker:acme.com:eng-team:iris",
   "portalUrl": null,
   "slug": "iris",
   "appId": "capp100000000000000000000",

@@ -135,16 +135,20 @@ const workerAvailabilityRecordJSON = `{"worker":{"id":"wkr2","kind":"WORKER","na
 // App answers every task-surface operation.
 func taskResponses() map[string]string {
 	return map[string]string{
-		"AgentTaskCreate":            `{"data":{"createAgentTask":` + taskFieldsJSON + `}}`,
-		"AgentTaskAssign":            `{"data":{"assignAgentTask":` + startedTaskFieldsJSON + `}}`,
-		"AgentTaskReassign":          `{"data":{"reassignAgentTask":` + startedTaskFieldsJSON + `}}`,
-		"AgentTaskStart":             `{"data":{"startAgentTask":` + startedTaskFieldsJSON + `}}`,
-		"AgentTaskProgress":          `{"data":{"recordAgentTaskProgress":` + startedTaskFieldsJSON + `}}`,
-		"AgentTaskFinish":            `{"data":{"finishAgentTask":` + finishedTaskFieldsJSON + `}}`,
-		"AgentTaskCancel":            `{"data":{"cancelAgentTask":` + finishedTaskFieldsJSON + `}}`,
-		"AgentTaskPark":              `{"data":{"parkAgentTask":` + backlogTaskFieldsJSON + `}}`,
-		"AgentTaskReady":             `{"data":{"makeAgentTaskReady":` + taskFieldsJSON + `}}`,
-		"AgentTaskGet":               `{"data":{"agentTask":` + taskFieldsJSON + `}}`,
+		"AgentTaskCreate":   `{"data":{"createAgentTask":` + taskFieldsJSON + `}}`,
+		"AgentTaskAssign":   `{"data":{"assignAgentTask":` + startedTaskFieldsJSON + `}}`,
+		"AgentTaskReassign": `{"data":{"reassignAgentTask":` + startedTaskFieldsJSON + `}}`,
+		"AgentTaskStart":    `{"data":{"startAgentTask":` + startedTaskFieldsJSON + `}}`,
+		"AgentTaskProgress": `{"data":{"recordAgentTaskProgress":` + startedTaskFieldsJSON + `}}`,
+		"AgentTaskFinish":   `{"data":{"finishAgentTask":` + finishedTaskFieldsJSON + `}}`,
+		"AgentTaskCancel":   `{"data":{"cancelAgentTask":` + finishedTaskFieldsJSON + `}}`,
+		"AgentTaskPark":     `{"data":{"parkAgentTask":` + backlogTaskFieldsJSON + `}}`,
+		"AgentTaskReady":    `{"data":{"makeAgentTaskReady":` + taskFieldsJSON + `}}`,
+		"AgentTaskGet":      `{"data":{"agentTask":` + taskFieldsJSON + `}}`,
+		// cli#4407: `task get` also reads the task's own weight, in its own document; the default is a server without it.
+		"AgentTaskWeight": `{"errors":[{"message":"Cannot query field \"weight\" on type \"AgentTask\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
+		// cli#3761: `task get` asks this of a task that has a result; nobody carried the words here.
+		"AgentTaskCarried":           `{"data":{"agentTask":{"id":"task1","result":{"carriedWords":null,"carriedBy":null}}}}`,
 		"AgentTaskList":              taskPage2734(taskFieldsJSON, 1, false),
 		"AgentTaskTree":              `{"data":{"agentTaskTree":[` + taskFieldsJSON + `]}}`,
 		"AgentTeamEventsPage":        `{"data":{"agentTeamEventsPage":{"events":[` + eventFieldsJSON + `],"hasMore":false,"nextCursor":null}}}`,
@@ -910,7 +914,7 @@ func TestAgenticUsageRosterLineCitesProposedStates2366(t *testing.T) {
 			continue
 		}
 		for _, want := range []string{
-			"hrn:node:hadronmemory.com:specs:cor:agt:050:22",
+			"hrn:node:us.amalit.ai:specs:cor:agt:050:22",
 			"Proposed", "the server's first-that-holds order",
 		} {
 			if !strings.Contains(line, want) {
@@ -1520,7 +1524,7 @@ func TestTeamEventsRosterAvailabilityScopeLines(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !strings.Contains(out, "app: hrn:app:acme.com:eng-team") {
+			if !strings.Contains(out, "app: ama:app:acme.com:eng-team") {
 				t.Fatalf("no scope line: %q", out)
 			}
 		})

@@ -249,7 +249,7 @@ func taskBatchWarnings(sink *api.WarningSink) []taskBatchWarningDTO {
 
 // runTaskBatchCreate is `task create --batch-file`: exactly one
 // createAgentTasks call, never retried (the call is not idempotent).
-func runTaskBatchCreate(cmd *cobra.Command, f *cmdutil.Factory, path string, distinct *bool) error {
+func runTaskBatchCreate(cmd *cobra.Command, f *cmdutil.Factory, path string, distinct *bool, dryRun bool) error {
 	data, err := readBatchFile(f.IOStreams, path)
 	if err != nil {
 		return err
@@ -270,6 +270,13 @@ func runTaskBatchCreate(cmd *cobra.Command, f *cmdutil.Factory, path string, dis
 	client, err := f.GraphQLClient()
 	if err != nil {
 		return err
+	}
+	if dryRun {
+		preview, asks, err := dryRunItemsFromBatch(items)
+		if err != nil {
+			return err
+		}
+		return runTaskDryRun(ctx, f, scope.Ref, distinct, preview, asks, func(err error) error { return mapTaskBatchError(err, len(items)) })
 	}
 	mctx, sink := api.WithWarningSink(ctx)
 	resp, err := gen.AgentTaskCreateBatch(mctx, client, scope.Ref, distinct, items)

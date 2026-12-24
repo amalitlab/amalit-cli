@@ -13,8 +13,8 @@ import (
 
 // batchNodeJSON is one node in the nodeBatch projection.
 func batchNodeJSON(id, loc string) string {
-	return `{"id":"` + id + `","urn":"hrn:node:acme.com:kb:` + loc + `",
-		"portalUrl":"https://hadronmemory.com/app/u/hrn:node:acme.com:kb:` + loc + `",
+	return `{"id":"` + id + `","urn":"ama:node:acme.com:kb:` + loc + `",
+		"portalUrl":"https://us.amalit.ai/app/u/ama:node:acme.com:kb:` + loc + `",
 		"memoryId":"mem1","loc":"` + loc + `","name":"` + loc + `",
 		"alias":null,"nodeType":"info","objectType":null,"isRunnable":false,"description":null,
 		"abstract":null,"abstractOriginHash":null,"tags":[],"seq":null,"data":null,"properties":null,
@@ -56,7 +56,7 @@ func TestNodeGetBatch(t *testing.T) {
 	if err := json.Unmarshal(captured["NodeBatch"], &vars); err != nil {
 		t.Fatalf("captured vars not JSON: %v", err)
 	}
-	want := []string{"hrn:node:acme.com:kb:alpha", "hrn:node:acme.com:kb:beta"}
+	want := []string{"ama:node:acme.com:kb:alpha", "ama:node:acme.com:kb:beta"}
 	if len(vars.Refs) != 2 || vars.Refs[0] != want[0] || vars.Refs[1] != want[1] {
 		t.Errorf("refs = %v, want the canonical node URNs %v", vars.Refs, want)
 	}
@@ -134,7 +134,7 @@ func TestNodeGetPrefixIsOneCall(t *testing.T) {
 	if vars["locPrefix"] != "findings:" {
 		t.Errorf("locPrefix = %v", vars["locPrefix"])
 	}
-	if vars["memory"] != "hrn:mem:acme.com:kb" {
+	if vars["memory"] != "ama:mem:acme.com:kb" {
 		t.Errorf("memory = %v, want the canonical memory ref", vars["memory"])
 	}
 	// refs must be ABSENT, not null — the server rejects "both forms provided".
@@ -158,7 +158,7 @@ func TestNodeGetBatchSurfacesUnavailable(t *testing.T) {
 	// alpha comes back; beta is refused — echoed by the server as the ref that
 	// was sent (hadron-server#813), so no client-side id → ref mapping is left.
 	gql, _ := captureGraphQL(t, map[string]string{
-		"NodeBatch": nodeBatchResult([]string{batchNodeJSON("n1", "alpha")}, `"hrn:node:acme.com:kb:beta"`),
+		"NodeBatch": nodeBatchResult([]string{batchNodeJSON("n1", "alpha")}, `"ama:node:acme.com:kb:beta"`),
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
@@ -184,7 +184,7 @@ func TestNodeGetBatchSurfacesUnavailable(t *testing.T) {
 	// server used to answer with a primary key the caller never supplied and
 	// could not act on, which the CLI had to map back (#303 review); #813
 	// made it echo the ref instead.
-	if dto.Unavailable[0] != "hrn:node:acme.com:kb:beta" {
+	if dto.Unavailable[0] != "ama:node:acme.com:kb:beta" {
 		t.Errorf("unavailable = %v, want the ref as sent", dto.Unavailable)
 	}
 }
@@ -309,9 +309,9 @@ func TestNodeGetBatchCarriesURNAndPortalURL(t *testing.T) {
 		t.Fatalf("execute: %v", err)
 	}
 	for _, want := range []string{
-		"urn: hrn:node:acme.com:kb:alpha",
-		"URL: https://hadronmemory.com/app/u/hrn:node:acme.com:kb:alpha",
-		"urn: hrn:node:acme.com:kb:beta",
+		"urn: ama:node:acme.com:kb:alpha",
+		"URL: https://us.amalit.ai/app/u/ama:node:acme.com:kb:alpha",
+		"urn: ama:node:acme.com:kb:beta",
 	} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("the batched read must print %q, same as a single-ref read:\n%s", want, out.String())

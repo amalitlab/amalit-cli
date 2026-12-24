@@ -25,7 +25,7 @@ const (
 	modelLeaf     routeModel = "leaf"
 )
 
-// routeModelConfigKey is the key in .hadron/config.json, the repo-local file
+// routeModelConfigKey is the key in .amalit/config.json, the repo-local file
 // the rest of this group already reads (`memory`, `coding.memory`).
 const routeModelConfigKey = "preflightRouteModel"
 
@@ -41,10 +41,10 @@ func parseRouteModel(v, source string) (routeModel, error) {
 func addRouteModelFlag(cmd *cobra.Command, dst *string) {
 	cmd.Flags().StringVar(dst, "route-model", "",
 		"who owns the route edge: leaf (the node owns one edge to the router) or mirrored (router edge + back-edge); default: "+
-			routeModelConfigKey+" in .hadron/config.json, else mirrored")
+			routeModelConfigKey+" in .amalit/config.json, else mirrored")
 }
 
-// resolveRouteModel is flag > .hadron/config.json > mirrored. A config file
+// resolveRouteModel is flag > .amalit/config.json > mirrored. A config file
 // that exists but does not parse is refused rather than skipped: silently
 // falling back to the default would write the model the repository was trying
 // to move off.
@@ -57,7 +57,7 @@ func resolveRouteModel(cmd *cobra.Command, flagValue string) (routeModel, error)
 		return "", exitcode.Newf(exitcode.Usage, "%s does not parse, so %s cannot be read: %v", cfg.Path, routeModelConfigKey, cfg.Err)
 	}
 	if cfg.RouteModel != "" {
-		return parseRouteModel(cfg.RouteModel, routeModelConfigKey+" in .hadron/config.json")
+		return parseRouteModel(cfg.RouteModel, routeModelConfigKey+" in "+configFileLabel(cfg.File))
 	}
 	return modelMirrored, nil
 }

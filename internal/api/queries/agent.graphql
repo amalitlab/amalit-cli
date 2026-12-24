@@ -446,21 +446,53 @@ mutation ReleaseEditorLock($agentRef: ID!) {
 # cli#58 slice 1: attach / re-role / detach a Memory on an Agent. Refs go to the
 # server verbatim (agentRef/memoryRef accept id, URN or handle; no client
 # pre-resolve). role is omitempty: an unset role on add is the server default;
-# updateAgentMemoryRole's role is required.
+# updateAgentMemoryRole's role is optional since #7373 (see UpdateAgentMemoryRole below).
 mutation AddMemoryToAgent(
   $agentRef: ID!
   $memoryRef: ID!
   # @genqlient(omitempty: true)
   $role: String
+  # cli#1905 (cor:dmo:050:09): the retrieval mark. omitempty: left out it is false on a new
+  # item, so the CLI sends it only when the user gave the flag, never false by default.
+  # @genqlient(omitempty: true)
+  $retrieval: Boolean
 ) {
-  addMemoryToAgent(agentRef: $agentRef, memoryRef: $memoryRef, role: $role) {
+  addMemoryToAgent(agentRef: $agentRef, memoryRef: $memoryRef, role: $role, retrieval: $retrieval) {
     ...AgentFields
   }
 }
 
-mutation UpdateAgentMemoryRole($agentRef: ID!, $memoryRef: ID!, $role: String!) {
-  updateAgentMemoryRole(agentRef: $agentRef, memoryRef: $memoryRef, role: $role) {
+# cli#1905: hadron-server#7373 is the floor for these two mutations: they always declare $retrieval,
+# so a server before it refuses even a call that omits the flag (only `agent get` has a fallback).
+# role is OPTIONAL since hadron-server#7373 (omitted keeps the item's role and the
+# caller is judged at read), so toggling the mark needs no role. Both are omitempty.
+mutation UpdateAgentMemoryRole(
+  $agentRef: ID!
+  $memoryRef: ID!
+  # @genqlient(omitempty: true)
+  $role: String
+  # @genqlient(omitempty: true)
+  $retrieval: Boolean
+) {
+  updateAgentMemoryRole(agentRef: $agentRef, memoryRef: $memoryRef, role: $role, retrieval: $retrieval) {
     ...AgentFields
+  }
+}
+
+# cli#1905: the Agent's memory items with their retrieval mark, in their own read so a
+# server before hadron-server#7373 (no retrieval field) still answers `agent get`.
+query GetAgentMemoryItems($ref: ID!) {
+  agent(ref: $ref) {
+    id
+    memoryItems {
+      role
+      retrieval
+      memory {
+        id
+        urn
+        name
+      }
+    }
   }
 }
 
@@ -587,5 +619,14 @@ query AgentTaskLint($ref: ID!) {
       quote
       message
     }
+  }
+}
+
+# cli#4234: the one thing `team session list` needs of an agent that drives a session with no worker: its URN, read
+# once per distinct agent and only for the human table. A caller who cannot read the agent gets null.
+query SessionAgentLabel($ref: ID!) {
+  agent(ref: $ref) {
+    id
+    urn
   }
 }

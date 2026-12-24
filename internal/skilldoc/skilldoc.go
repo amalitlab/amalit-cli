@@ -65,7 +65,7 @@ var descriptionMarkupRE = regexp.MustCompile(`<[^>]+>`)
 // HostClaudeSkill and HostCodexSkill are the skill hosts, each named by its
 // D12 key under `exports`, verbatim. There is ONE renderer: Codex reads the
 // same SKILL.md shape as Claude (measured on codex-cli 0.153.0,
-// hrn:node:hadronmemory.com:hadron-cli:reference:codex-skill-host), so what
+// hrn:node:us.amalit.ai:hadron-cli:reference:codex-skill-host), so what
 // differs per host is data — its limits and whether the retired keys alias to
 // it — and lives in Hosts. hadron-server's registry (src/lib/skilldoc/hosts.ts)
 // carries the same rows; the cross-host matrix
@@ -944,7 +944,7 @@ func splitPreamble(rest string) (preamble, body string) {
 // legacy `::` or `urn:` spelling, or a bare id is not ours (Holger,
 // 2026-09-16: no v1 support in this surface).
 func isNodeURN(tok string) bool {
-	return strings.HasPrefix(tok, "hrn:node:") && !strings.Contains(tok, "::") &&
+	return (strings.HasPrefix(tok, urnlib.CanonicalScheme+":node:") || strings.HasPrefix(tok, "hrn:node:")) && !strings.Contains(tok, "::") &&
 		urnlib.AssertFullyQualifiedUrn(tok, "node") == nil
 }
 

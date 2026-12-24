@@ -95,7 +95,9 @@ type Factory struct {
 	// Persistent flag values, bound by the root command.
 	JSON       bool
 	ServerFlag string
-	AppFlag    string
+	// ContextFlag is the --context flag: the named context for this invocation.
+	ContextFlag string
+	AppFlag     string
 
 	// Overridable for tests.
 	ConfigFn     func() (*config.Config, error)
@@ -127,11 +129,29 @@ func NewFactory() *Factory {
 }
 
 func (f *Factory) Config() (*config.Config, error) {
+	cfg, err := f.ConfigLenient()
+	if err != nil {
+		return nil, err
+	}
+	// A selected context that does not exist is refused here, never replaced by
+	// the top-level settings: that would send the command to another server.
+	if err := cfg.ContextErr(); err != nil {
+		return nil, err
+	}
+	return cfg, nil
+}
+
+// ConfigLenient is Config without the unknown-context refusal, for the
+// `amalit context` commands that repair it.
+func (f *Factory) ConfigLenient() (*config.Config, error) {
 	if f.cfg == nil {
 		cfg, err := f.ConfigFn()
 		if err != nil {
 			return nil, err
 		}
+		// An unknown name is remembered on cfg and reported by Config().
+		_ = cfg.UseContext(f.ContextFlag)
+		cfg.SetServerOverride(f.ServerFlag)
 		f.cfg = cfg
 	}
 	return f.cfg, nil
@@ -216,7 +236,11 @@ func (f *Factory) Token() (string, auth.TokenSource, error) {
 	// AMALIT_TOKEN still wins above — an explicit env credential is never
 	// silently overridden. An expired stored token is deleted inside
 	// ResolveImpersonationToken and we fall through to the real credential.
-	if impToken := auth.ResolveImpersonationToken(f.TokenStore(), server); impToken != "" {
+	impToken, err := auth.ResolveImpersonationToken(f.TokenStore(), server)
+	if err != nil {
+		return "", auth.SourceNone, err // the lock timed out: do not guess it is not impersonating
+	}
+	if impToken != "" {
 		return impToken, auth.SourceImpersonation, nil
 	}
 	// A corrupt/unreadable store surfaces as an error here rather than a false
@@ -286,7 +310,7 @@ func (f *Factory) graphQLClient(httpClient *http.Client) (graphql.Client, error)
 		return nil, err
 	}
 	if source == auth.SourceNone {
-		return nil, exitcode.Newf(exitcode.AuthRequired, "not signed in to %s — run `amalit auth login` or set %s", urlsec.Redact(server), store.EnvToken)
+		return nil, exitcode.Newf(exitcode.AuthRequired, "not signed in to %s — run `amalit auth login` or set %s%s", urlsec.Redact(server), store.EnvToken, f.movedDefaultHint(server))
 	}
 	client, err := api.NewClient(server, token, httpClient, api.WithDeliveryPending(f.DeliveryPending),
 		api.WithCredentialSent(f.Credentials(), CredentialKindFor(source)))
@@ -493,4 +517,23 @@ type personOnlyWorkerWriteKey struct{}
 func PersonOnlyWorkerWrite(ctx context.Context) bool {
 	v, _ := ctx.Value(personOnlyWorkerWriteKey{}).(bool)
 	return v
+}
+
+// legacyDefaultServer is the default host before the platform moved to
+// config.DefaultServer. A token stored for it was issued by that server, so it
+// is never sent to the new default: the user signs in again.
+const legacyDefaultServer = "https://srv.hadronmemory.com"
+
+// movedDefaultHint explains a "not signed in" on the new default host when a
+// credential for the old default is still stored: without it that looks like a
+// logout. It is empty in every other case, and never reads the token's value
+// into the message.
+func (f *Factory) movedDefaultHint(server string) string {
+	if server != config.DefaultServer {
+		return ""
+	}
+	if tok, err := f.TokenStore().Get(auth.Host(legacyDefaultServer)); err != nil || tok == "" {
+		return ""
+	}
+	return fmt.Sprintf("\n  (the default server moved from %s; the saved sign-in there does not carry over — sign in again, or pass --server %s to keep using the old host)", legacyDefaultServer, legacyDefaultServer)
 }
