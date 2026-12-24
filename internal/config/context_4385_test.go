@@ -8,7 +8,7 @@ import (
 
 // cli#4385 (pins and small fixes from the #4382 review).
 
-// hostOf: a saved or given server that is not a full URL, or that differs in case, names the same host.
+// sameServer: a saved or given server that is not a full URL, or that differs in case, names the same host.
 func TestHostRuleNormalisesTheServerHost4385(t *testing.T) {
 	c := ctxFixture(t)
 	if err := c.SetContext("team", "memory", "hrn:mem:team:m"); err != nil {
@@ -188,10 +188,10 @@ func TestSetContextValuesDoesNotRecreateARemovedContext4385(t *testing.T) {
 
 // BLIND F13: an IPv6 host keeps its brackets' meaning: [::1]:8080 is one host, [::1:8080] is another.
 func TestHostOfKeepsIPv6PortsApart4385(t *testing.T) {
-	if hostOf("https://[::1]:8080/x") != hostOf("[::1]:8080") {
+	if !sameServer("https://[::1]:8080/x", "[::1]:8080") {
 		t.Error("the same IPv6 host and port read as different hosts")
 	}
-	if hostOf("https://[::1]:8080") == hostOf("https://[::1:8080]") {
+	if sameServer("https://[::1]:8080", "https://[::1:8080]") {
 		t.Error("an IPv6 host with a port equals a different IPv6 host")
 	}
 }
