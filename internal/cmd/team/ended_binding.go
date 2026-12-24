@@ -31,8 +31,7 @@ type endedBindingCheck struct {
 	once sync.Once
 }
 
-// endedCheck is read by command goroutines while a new root command installs
-// it, so it is an atomic pointer (cli#4435: a plain global raced under -race).
+// endedCheck is accessed concurrently: always use Load/Store.
 var endedCheck atomic.Pointer[endedBindingCheck]
 
 // InstallEndedBindingCheck arms the notice for one root command. Each

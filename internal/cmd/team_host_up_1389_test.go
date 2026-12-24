@@ -436,11 +436,18 @@ func (fx *hostUpFixture1389) recorded() []attnCall {
 }
 
 // reposRead returns a copy of the worker refs whose repos were read, under the
-// same lock the handler appends with (cli#4435).
-func (fx *hostUpFixture1389) reposRead() []string {
+// same lock the handler appends with (cli#4435). Never range over fx.reposReads.
+func (fx *hostUpFixture1389) reposReadsSnapshot() []string {
 	fx.mu.Lock()
 	defer fx.mu.Unlock()
 	return append([]string(nil), fx.reposReads...)
+}
+
+// issuedSnapshot is the same locked copy for fx.issued.
+func (fx *hostUpFixture1389) issuedSnapshot() []map[string]any {
+	fx.mu.Lock()
+	defer fx.mu.Unlock()
+	return append([]map[string]any(nil), fx.issued...)
 }
 
 func (fx *hostUpFixture1389) mutations() []string {
@@ -561,8 +568,8 @@ func TestTeamHostUpApplyThenIdempotent1389(t *testing.T) {
 		{"appRef": "capp100000000000000000000", "hostId": "orca1", "worker": "wkr-jonas", "type": "worktree.create", "args": map[string]any{"workerId": "wkr-jonas", "repo": "amalitlab/hadron-cli", "baseBranch": "main", "branchName": "jonas/work", "label": "jonas"}},
 		{"appRef": "capp100000000000000000000", "hostId": "orca1", "worker": "wkr-jonas", "type": "worker.start", "args": map[string]any{"workerId": "wkr-jonas", "worktree": "hadron-cli/jonas", "family": "claude"}},
 	}
-	if !reflect.DeepEqual(fx.issued, want) {
-		t.Fatalf("issued = %v", fx.issued)
+	if !reflect.DeepEqual(fx.issuedSnapshot(), want) {
+		t.Fatalf("issued = %v", fx.issuedSnapshot())
 	}
 	for _, flags := range [][]string{{"--dry-run"}, {"--apply"}} {
 		again, raw, err := fx.run(flags...)
@@ -572,8 +579,8 @@ func TestTeamHostUpApplyThenIdempotent1389(t *testing.T) {
 		wantItems1389(t, "second run planned", again.Planned)
 		wantItems1389(t, "second run skipped", again.Skipped, "Iris - IN_SYNC", "Jonas - IN_SYNC")
 	}
-	if len(fx.issued) != 2 {
-		t.Fatalf("the second run issued again: %v", fx.issued)
+	if len(fx.issuedSnapshot()) != 2 {
+		t.Fatalf("the second run issued again: %v", fx.issuedSnapshot())
 	}
 }
 
@@ -591,8 +598,8 @@ func TestTeamHostUpMissingTerminalPlansOnlyStart1389(t *testing.T) {
 		t.Fatalf("%v\n%s", err, raw)
 	}
 	wantItems1389(t, "applied", dto.Applied, "Jonas worker.start NO_SESSION")
-	if len(fx.issued) != 1 || fx.issued[0]["type"] != "worker.start" {
-		t.Fatalf("issued = %v, want one new worker.start", fx.issued)
+	if len(fx.issuedSnapshot()) != 1 || fx.issuedSnapshot()[0]["type"] != "worker.start" {
+		t.Fatalf("issued = %v, want one new worker.start", fx.issuedSnapshot())
 	}
 }
 
@@ -715,8 +722,8 @@ func TestTeamHostUpRefusalStopsTheRun1389(t *testing.T) {
 			if m := fx.mutations(); !reflect.DeepEqual(m, []string{"IssueHostOperation"}) {
 				t.Fatalf("mutations = %v, want one refused attempt", m)
 			}
-			if len(fx.issued) != 0 || dto.Error == nil {
-				t.Fatalf("issued = %v, error = %v", fx.issued, dto.Error)
+			if len(fx.issuedSnapshot()) != 0 || dto.Error == nil {
+				t.Fatalf("issued = %v, error = %v", fx.issuedSnapshot(), dto.Error)
 			}
 		})
 	}
@@ -857,8 +864,8 @@ func TestTeamHostUpFollowsAnOperationToItsOutcome2064(t *testing.T) {
 	}
 	wantItems1389(t, "applied", dto.Applied, "Jonas worktree.create WORKTREE_MISSING", "Jonas worker.start NO_SESSION")
 	wantItems1389(t, "failed", dto.Failed)
-	if len(fx.issued) != 2 {
-		t.Fatalf("issued = %v", fx.issued)
+	if len(fx.issuedSnapshot()) != 2 {
+		t.Fatalf("issued = %v", fx.issuedSnapshot())
 	}
 }
 
@@ -961,8 +968,8 @@ func TestHostUpShowsOnlyRecordedRepair3476(t *testing.T) {
 			if !tc.want && !strings.Contains(raw, `"repair": null`) {
 				t.Fatalf("unavailable must remain unknown: %s", raw)
 			}
-			if len(fx.issued) != 0 {
-				t.Fatalf("open session relaunched: %v", fx.issued)
+			if len(fx.issuedSnapshot()) != 0 {
+				t.Fatalf("open session relaunched: %v", fx.issuedSnapshot())
 			}
 		})
 	}

@@ -152,14 +152,18 @@ func TestHostStatusCountsMarkersTheDeadlineCut3505(t *testing.T) {
 		hDone  = make(chan struct{})
 		hStart = time.Now()
 	)
+	// Both factories are built here, on the test goroutine: testFactory calls
+	// t.Setenv, which must not run concurrently (cli#4435).
+	runHuman := prepareStatus3509(t, context.Background(), cfg, humanSrv.URL)
+	runJSON := prepareStatus3509(t, context.Background(), cfg, jsonSrv.URL, "--json")
 	// The human run goes alongside the JSON one, so the pin costs one
 	// deadline, not two.
 	go func() {
 		defer close(hDone)
-		_, human, hErr = runStatus3509(t, context.Background(), cfg, humanSrv.URL)
+		_, human, hErr = runHuman()
 	}()
 	elapsed := runBounded3509(t, 12*time.Second, func() {
-		d, raw, jErr = runStatus3509(t, context.Background(), cfg, jsonSrv.URL, "--json")
+		d, raw, jErr = runJSON()
 	})
 	select {
 	case <-hDone:
