@@ -292,7 +292,7 @@ section between the markers.
 | `user delete` |  |  | y | #1052 | b566a82d5557 |  | unread |  |
 | `user get` |  |  | y | #1052 | 66670888eac0 |  | unread |  |
 | `user invite` |  |  | y | #1052 | bcfdd623e61c |  | unread |  |
-| `user merge` |  |  | y | #1052 | 9637b3b67d88 |  | unread |  |
+| `user merge` |  |  | y | #1052 | b8eb99974d2b |  | unread |  |
 | `user search` | ls, list |  | y | #1052 | 327af461b60a |  | unread |  |
 | `user set-roles` |  |  | y | #1052 | 6df3e7b7adf3 |  | unread |  |
 <!-- group:1052 end -->
@@ -552,7 +552,7 @@ section between the markers.
 | `team grant` |  |  | n | #1054 | 2602fa3a8a40 |  | unread |  |
 | `team grant action` |  |  | y | #1054 | 26cb07fdda15 |  | unread |  |
 | `team grant actions` |  |  | y | #1054 | fcbacc76e2c7 |  | unread |  |
-| `team grant add` |  |  | y | #1054 | 654b1b5d26f2 |  | unread |  |
+| `team grant add` |  |  | y | #1054 | aaf5a27e170b |  | unread |  |
 | `team grant app-list` |  |  | y | #1054 | a251525edf85 |  | unread |  |
 | `team grant app-worker-list` |  |  | y | #1054 | a7be98cbe3ae |  | unread |  |
 | `team grant blank-use-note` |  |  | y | #1054 | 63a73e2be2e5 |  | unread |  |
@@ -563,7 +563,7 @@ section between the markers.
 | `team grant request-selection-signature` |  |  | y | #1054 | 24d145b410a6 |  | unread |  |
 | `team grant request-signature` |  |  | y | #1054 | 45c8032ad67c |  | unread |  |
 | `team grant revoke` |  |  | y | #1054 | 66ca60225416 |  | unread |  |
-| `team grant rm` |  |  | y | #1054 | c9ac9807e3c5 |  | unread |  |
+| `team grant rm` |  |  | y | #1054 | 05d97d508fd6 |  | unread |  |
 | `team grant signing-request` |  |  | n | #1054 | 72a20a2d642e |  | unread |  |
 | `team grant signing-request get` |  |  | y | #1054 | 1213cdd3f9c2 |  | unread |  |
 | `team grant signing-request get-selection` |  |  | y | #1054 | 898bc0177580 |  | unread |  |
@@ -659,7 +659,7 @@ section between the markers.
 | `team stop lift` |  |  | n | #1054 | a7e1132cbd47 |  | unread |  |
 | `team stop list` | ls |  | n | #1054 | 6a0cddc5a188 |  | unread |  |
 | `team stop set` |  |  | y | #1054 | 05a8388e8b00 |  | unread |  |
-| `team task` |  |  | n | #1054 | cbf91b3327b6 |  | unread |  |
+| `team task` |  |  | n | #1054 | 5ea5cfc2c7bf |  | unread |  |
 | `team task add-blocker` |  |  | y | #1054 | 0fc8bbc09ddf |  | unread |  |
 | `team task assign` |  |  | y | #1054 | aef6946c213c |  | unread |  |
 | `team task cancel` |  |  | y | #1054 | 6dd0bc2558a5 |  | unread |  |
@@ -672,7 +672,7 @@ section between the markers.
 | `team task finding-dispositions` |  |  | y | #1054 | 42de88c16ac8 |  | unread |  |
 | `team task findings` |  |  | y | #1054 | 33fca6cf6643 |  | unread |  |
 | `team task finish` |  |  | y | #1054 | 760bcf53d674 |  | unread |  |
-| `team task get` |  |  | y | #1054 | 376afa16cfad |  | unread |  |
+| `team task get` |  |  | y | #1054 | 08ea0a3589aa |  | unread |  |
 | `team task hand-back` |  |  | y | #1054 | 9d9ddd9da222 |  | unread |  |
 | `team task link-defect` |  |  | y | #1054 | 495506fcca90 |  | unread |  |
 | `team task list` | ls |  | y | #1054 | 2d7e93bebe11 |  | unread |  |
