@@ -308,7 +308,7 @@ section between the markers.
 | `agent boot-prompt` |  |  | y | #1053 | 3a3ee051714a |  | unread |  |
 | `agent clone` |  |  | n | #1053 | 2da6030ff5ef |  | unread |  |
 | `agent compile` |  |  | y | #1053 | 6c2f8d04bd7d |  | unread |  |
-| `agent create` |  |  | y | #1053 | a0786f31c83f |  | unread |  |
+| `agent create` |  |  | y | #1053 | 1723d9db3fa5 |  | unread |  |
 | `agent get` |  |  | y | #1053 | e731be71cdb6 |  | unread |  |
 | `agent import` |  |  | n | #1053 | e5b49a71ab71 |  | unread |  |
 | `agent import publish` |  |  | y | #1053 | b5a166709c94 |  | unread |  |
