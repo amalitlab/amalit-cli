@@ -33,6 +33,18 @@ server refuses a value outside the set.`,
 	return cmd
 }
 
+const retrievalFlagUsage = "set (--retrieval) or clear (--retrieval=false) the retrieval mark: the Agent's chat turns also search this Memory (omitted: nothing is sent)"
+
+// retrievalFlag is the tri-state of --retrieval (cli#1905): nil when the user did not give
+// the flag, so the wire omits it (false on a new item, unchanged on an existing one) and a
+// default false never clears a mark.
+func retrievalFlag(cmd *cobra.Command, v bool) *bool {
+	if !cmd.Flags().Changed("retrieval") {
+		return nil
+	}
+	return &v
+}
+
 // memoryArgs refuses blank refs before any call is made. TrimSpace only
 // DETECTS blank input: the refs are returned exactly as typed, because the gate
 // is raw pass-through and the server owns what a reference means.
@@ -63,6 +75,7 @@ func emitAgentMemory(f *cmdutil.Factory, a *gen.AgentFields, verb, memoryRef str
 
 func newCmdAgentMemoryAdd(f *cmdutil.Factory) *cobra.Command {
 	var role string
+	var retrieval bool
 	cmd := &cobra.Command{
 		Use:   "add <agent> <memory> [--role <role>]",
 		Short: "Attach a Memory to an Agent",
@@ -72,12 +85,16 @@ read access to the Memory. If the Memory belongs to another organization, the
 Agent's organization needs a live subscription that allows the link: a
 READER-level one admits "read", a CONTRIBUTOR-level one "read-write".
 
-Without --role the server picks the default role. Prints "✓ attached <memory> on
+Without --role the server picks the default role. --retrieval marks the Memory
+for the Agent's chat retrieval (--retrieval=false leaves it unmarked); without the
+flag nothing is sent and a new item is unmarked. The mark limits and never grants:
+a chat turn reads the Memory only as far as its caller may. Prints "✓ attached <memory> on
 agent <name> (<urn>)"; --json is the Agent as the server returned it. Attaching
 does not copy or move the Memory. To change the role later use "amalit agent
 memory set-role"; to detach it, "amalit agent memory rm".`,
 		Example: `  amalit agent memory add hrn:agent:acme.com:bot hrn:mem:acme.com:notes --role read
-  amalit agent memory add hrn:agent:acme.com:bot hrn:mem:acme.com:notes --role read-write`,
+  amalit agent memory add hrn:agent:acme.com:bot hrn:mem:acme.com:notes --role read-write
+  amalit agent memory add hrn:agent:acme.com:bot hrn:mem:acme.com:notes --retrieval`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			agentRef, memoryRef, err := memoryArgs(args)
@@ -88,11 +105,12 @@ memory set-role"; to detach it, "amalit agent memory rm".`,
 			if cmd.Flags().Changed("role") {
 				rolePtr = &role
 			}
+			retrievalPtr := retrievalFlag(cmd, retrieval)
 			client, err := f.GraphQLClient()
 			if err != nil {
 				return err
 			}
-			resp, err := gen.AddMemoryToAgent(cmd.Context(), client, agentRef, memoryRef, rolePtr)
+			resp, err := gen.AddMemoryToAgent(cmd.Context(), client, agentRef, memoryRef, rolePtr, retrievalPtr)
 			if err != nil {
 				return api.MapError(err)
 			}
@@ -104,35 +122,49 @@ memory set-role"; to detach it, "amalit agent memory rm".`,
 		},
 	}
 	cmd.Flags().StringVar(&role, "role", "", "the Memory's role on the Agent: read or read-write (omitted: the server default; the server validates)")
+	cmd.Flags().BoolVar(&retrieval, "retrieval", false, retrievalFlagUsage)
 	return cmd
 }
 
 func newCmdAgentMemorySetRole(f *cmdutil.Factory) *cobra.Command {
 	var role string
+	var retrieval bool
 	cmd := &cobra.Command{
-		Use:   "set-role <agent> <memory> --role <role>",
-		Short: "Change an attached Memory's role on an Agent",
+		Use:   "set-role <agent> <memory> [--role <role>] [--retrieval[=false]]",
+		Short: "Change an attached Memory's role or retrieval mark on an Agent",
 		Long: `Change the role of a Memory that is already attached to an Agent: "read" (the
 Agent may read it) or "read-write" (it may also write). The same gates apply as
 on "amalit agent memory add": management access to the Agent and, for a Memory
 from another organization, a live subscription whose level admits the role
 (READER admits "read", CONTRIBUTOR "read-write"). Prints "✓ set role of <memory>
-on agent <name> (<urn>)"; --json is the Agent as the server returned it.`,
-		Example: `  amalit agent memory set-role hrn:agent:acme.com:bot hrn:mem:acme.com:notes --role read-write`,
-		Args:    cobra.ExactArgs(2),
+on agent <name> (<urn>)"; --json is the Agent as the server returned it.
+
+Name at least one of --role and --retrieval. --retrieval[=false] sets or clears
+the Memory's retrieval mark (the Agent's chat turns search it as well as the
+chat's home Memory; it limits and never grants). Without --role the item's role
+is kept, so toggling the mark needs no role.`,
+		Example: `  amalit agent memory set-role hrn:agent:acme.com:bot hrn:mem:acme.com:notes --role read-write
+  amalit agent memory set-role hrn:agent:acme.com:bot hrn:mem:acme.com:notes --retrieval
+  amalit agent memory set-role hrn:agent:acme.com:bot hrn:mem:acme.com:notes --retrieval=false`,
+		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			agentRef, memoryRef, err := memoryArgs(args)
 			if err != nil {
 				return err
 			}
-			if !cmd.Flags().Changed("role") {
-				return exitcode.Newf(exitcode.Usage, "--role is required")
+			var rolePtr *string
+			if cmd.Flags().Changed("role") {
+				rolePtr = &role
+			}
+			retrievalPtr := retrievalFlag(cmd, retrieval)
+			if rolePtr == nil && retrievalPtr == nil {
+				return exitcode.Newf(exitcode.Usage, "name at least one of --role and --retrieval")
 			}
 			client, err := f.GraphQLClient()
 			if err != nil {
 				return err
 			}
-			resp, err := gen.UpdateAgentMemoryRole(cmd.Context(), client, agentRef, memoryRef, role)
+			resp, err := gen.UpdateAgentMemoryRole(cmd.Context(), client, agentRef, memoryRef, rolePtr, retrievalPtr)
 			if err != nil {
 				return api.MapError(err)
 			}
@@ -143,7 +175,8 @@ on agent <name> (<urn>)"; --json is the Agent as the server returned it.`,
 			return emitAgentMemory(f, a, "✓ set role of", memoryRef)
 		},
 	}
-	cmd.Flags().StringVar(&role, "role", "", "the new role: read or read-write (required; the server validates)")
+	cmd.Flags().StringVar(&role, "role", "", "the new role: read or read-write (omitted: the role is kept; the server validates)")
+	cmd.Flags().BoolVar(&retrieval, "retrieval", false, retrievalFlagUsage)
 	return cmd
 }
 

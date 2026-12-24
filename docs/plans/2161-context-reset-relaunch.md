@@ -1,5 +1,8 @@
 # C12: a context reset relaunches at once (hadron-cli#2161)
 
+> **Superseded by amalit-cli#4418:** `session reset-context` no longer ends or signals the agent: it types `/clear` into the worker's own terminal, and refuses before writing when it cannot. The pid pin, exit helper and `exit-now` below describe the earlier design.
+
+
 Design as built. The design note is on the issue (comment 6902973636). Wolfgang adopted it in team chat #109662, and it supersedes his first default (a detached helper). Holger chose the names (#109658): the command is `hadron team session reset-context`, and handoff nodes go under `checkpoints:`.
 
 ## The problem

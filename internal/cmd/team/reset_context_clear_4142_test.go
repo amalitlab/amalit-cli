@@ -123,11 +123,8 @@ func TestClearTriggerTextOrderAndSize4142(t *testing.T) {
 	}
 }
 
-// The clear path never ends the agent: no pin, no signal, however the helper ends.
+// The clear path never ends the agent: no signal, however the helper ends.
 func TestClearHelperNeverEndsTheAgent4142(t *testing.T) {
-	oldPin := pinOwn
-	pinOwn = func(string) (ownAgent, bool) { t.Error("the helper pinned an agent to end it"); return nil, false }
-	defer func() { pinOwn = oldPin }()
 	for _, r := range [][]orca.TypeResult{{sent("i"), sent("i")}, {{Outcome: orca.TypeNotStarted}}, {{Outcome: orca.TypeTimeout}}} {
 		fakeTyping(t, r...)
 		helperRun(t)
