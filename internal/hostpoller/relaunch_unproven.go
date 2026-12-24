@@ -42,3 +42,24 @@ func (p *Poller) sayUnproven(workerID, sessionID, code string) bool {
 func (p *Poller) workerProven(workerID string) { delete(p.unproven, workerID) }
 
 func isUnproven(code string) bool { return strings.HasPrefix(code, hostrelaunch.Unproven) }
+
+// skipKind is the event kind of a skipped row: a definite mismatch with the config (cli#4425) is not a missing proof.
+func skipKind(code string) string {
+	if isUnproven(code) {
+		return "relaunch-unproven"
+	}
+	return "relaunch-mismatch"
+}
+
+// skipDetail is the one-line reason an event carries for a skip code.
+func skipDetail(code string) string {
+	switch code {
+	case hostrelaunch.FamilyMismatch:
+		return "the desired state's model family is not the family this host's config gives the worker"
+	case hostrelaunch.WorktreeMismatch:
+		return "the desired state's worktree is not one this host's config gives the worker"
+	case hostrelaunch.NotConfigured:
+		return "this host's config has no entry for the worker"
+	}
+	return "the worker's worktree could not be resolved on this host"
+}

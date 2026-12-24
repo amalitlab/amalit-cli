@@ -596,7 +596,7 @@ section between the markers.
 | `team host settings-check` |  |  | y | #1054 | 560f7d9958ca |  | unread |  |
 | `team host setup` |  |  | y | #1054 | ae56e81085d6 |  | unread |  |
 | `team host show` |  |  | y | #1054 | 7da6521f72bf |  | unread |  |
-| `team host status` |  |  | y | #1054 | bf6a0f3c6952 |  | unread |  |
+| `team host status` |  |  | y | #1054 | 0bbb994acfb6 |  | unread |  |
 | `team host sweep` |  |  | y | #1054 | 9a958c013fde |  | unread |  |
 | `team host sweep install` |  |  | y | #1054 | de83106d84d8 |  | unread |  |
 | `team host sweep status` |  |  | y | #1054 | f91477e4286f |  | unread |  |

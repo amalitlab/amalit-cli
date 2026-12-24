@@ -117,12 +117,12 @@ func (p *Poller) sweepAgentlessEnd(ctx context.Context, d *RelaunchDependencies,
 		}
 		return outcome, code
 	}
-	target, _, _, token, ok := p.relaunchTarget(initial, row)
-	if !ok {
-		if !p.sayUnproven(row.WorkerID, row.SessionID, hostrelaunch.UnprovenWorktree) {
-			return "SKIPPED", hostrelaunch.UnprovenWorktree
+	target, _, _, token, code := p.relaunchSkip(initial, row)
+	if code != "" {
+		if !p.sayUnproven(row.WorkerID, row.SessionID, code) {
+			return "SKIPPED", code
 		}
-		return finish("SKIPPED", hostrelaunch.UnprovenWorktree, "the worker's worktree could not be resolved on this host")
+		return finish("SKIPPED", code, skipDetail(code))
 	}
 	p.workerProven(row.WorkerID)
 	release, err := p.reserveWorktreeLaunch(token)
