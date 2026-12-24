@@ -318,10 +318,10 @@ section between the markers.
 | `agent lock` |  |  | n | #1053 | 79f6715f6a20 |  | unread |  |
 | `agent lock acquire` |  |  | y | #1053 | 13cb4325bcac |  | unread |  |
 | `agent lock release` |  |  | y | #1053 | 25d2a636bfa8 |  | unread |  |
-| `agent memory` |  |  | n | #1053 | f8dbc3b6ff33 |  | unread |  |
-| `agent memory add` |  |  | y | #1053 | fee5620a19fb |  | unread |  |
+| `agent memory` |  |  | n | #1053 | 5bd64e0586ca |  | unread |  |
+| `agent memory add` |  |  | y | #1053 | 552aaaef0520 |  | unread |  |
 | `agent memory rm` | remove |  | y | #1053 | 4280d39b2374 |  | unread |  |
-| `agent memory set-role` |  |  | y | #1053 | 5ca19f1cbbd0 |  | unread |  |
+| `agent memory set-role` |  |  | y | #1053 | 157070844882 |  | unread |  |
 | `agent model-group` | model-groups |  | n | #1053 | f9df839f44ce |  | unread |  |
 | `agent model-group delete` | rm |  | y | #1053 | e0849a77733c |  | unread |  |
 | `agent model-group list` | ls |  | y | #1053 | 555016c4bb4c |  | unread |  |

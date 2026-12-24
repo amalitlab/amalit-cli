@@ -67641,6 +67641,90 @@ type GetAgentMayEditAnyTaskResponse struct {
 // GetAgent returns GetAgentMayEditAnyTaskResponse.Agent, and is useful for accessing the field via an interface.
 func (v *GetAgentMayEditAnyTaskResponse) GetAgent() *GetAgentMayEditAnyTaskAgent { return v.Agent }
 
+// GetAgentMemoryItemsAgent includes the requested fields of the GraphQL type Agent.
+// The GraphQL type's documentation follows.
+//
+// The reusable definition a Builder creates and the marketplace can list.
+// Agents are installed into runtime Apps through the AppAgent N:M join: an App
+// may install many Agents, and an Agent may be installed in many Apps. The App,
+// not the Agent, is the org- or user-owned caller identity and deployment.
+type GetAgentMemoryItemsAgent struct {
+	Id          string                                                `json:"id"`
+	MemoryItems []*GetAgentMemoryItemsAgentMemoryItemsAgentMemoryItem `json:"memoryItems"`
+}
+
+// GetId returns GetAgentMemoryItemsAgent.Id, and is useful for accessing the field via an interface.
+func (v *GetAgentMemoryItemsAgent) GetId() string { return v.Id }
+
+// GetMemoryItems returns GetAgentMemoryItemsAgent.MemoryItems, and is useful for accessing the field via an interface.
+func (v *GetAgentMemoryItemsAgent) GetMemoryItems() []*GetAgentMemoryItemsAgentMemoryItemsAgentMemoryItem {
+	return v.MemoryItems
+}
+
+// GetAgentMemoryItemsAgentMemoryItemsAgentMemoryItem includes the requested fields of the GraphQL type AgentMemoryItem.
+type GetAgentMemoryItemsAgentMemoryItemsAgentMemoryItem struct {
+	Role string `json:"role"`
+	// #3951 (hrn:node:hadronmemory.com:specs:cor:dmo:050:09): true when the Agent's server-owned chat turns search this
+	// memory as well as the chat's home memory (hrn:node:hadronmemory.com:specs:cor:cht:020:01). It limits and never grants:
+	// a turn reads the memory only as far as its caller may.
+	Retrieval bool                                                      `json:"retrieval"`
+	Memory    *GetAgentMemoryItemsAgentMemoryItemsAgentMemoryItemMemory `json:"memory"`
+}
+
+// GetRole returns GetAgentMemoryItemsAgentMemoryItemsAgentMemoryItem.Role, and is useful for accessing the field via an interface.
+func (v *GetAgentMemoryItemsAgentMemoryItemsAgentMemoryItem) GetRole() string { return v.Role }
+
+// GetRetrieval returns GetAgentMemoryItemsAgentMemoryItemsAgentMemoryItem.Retrieval, and is useful for accessing the field via an interface.
+func (v *GetAgentMemoryItemsAgentMemoryItemsAgentMemoryItem) GetRetrieval() bool { return v.Retrieval }
+
+// GetMemory returns GetAgentMemoryItemsAgentMemoryItemsAgentMemoryItem.Memory, and is useful for accessing the field via an interface.
+func (v *GetAgentMemoryItemsAgentMemoryItemsAgentMemoryItem) GetMemory() *GetAgentMemoryItemsAgentMemoryItemsAgentMemoryItemMemory {
+	return v.Memory
+}
+
+// GetAgentMemoryItemsAgentMemoryItemsAgentMemoryItemMemory includes the requested fields of the GraphQL type Memory.
+// The GraphQL type's documentation follows.
+//
+// An Amalit memory (git repo + branch settings).
+type GetAgentMemoryItemsAgentMemoryItemsAgentMemoryItemMemory struct {
+	Id string `json:"id"`
+	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
+	// emitted by safeCanonicalUrn/emitEntityUrnV2 from the stored urn — so a v1
+	// double-colon chain, a legacy single-colon row and an already-v2 row all read
+	// back identically here. <slug...> is one atom for a migrated memory but still
+	// several for a compound pre-Stage-3 per-user one (<root>:<agent>:app-user:<id>).
+	//
+	// The STORED column is the bare form (<root>:<slug>, no scheme prefix — the
+	// chk_memory_urn_not_prefixed guardrail rejects writing a rendered one); this
+	// field is the rendered view of it. When emission throws, the stored value is
+	// served raw and logged, so a bare, unprefixed value is a possible read.
+	Urn  string `json:"urn"`
+	Name string `json:"name"`
+}
+
+// GetId returns GetAgentMemoryItemsAgentMemoryItemsAgentMemoryItemMemory.Id, and is useful for accessing the field via an interface.
+func (v *GetAgentMemoryItemsAgentMemoryItemsAgentMemoryItemMemory) GetId() string { return v.Id }
+
+// GetUrn returns GetAgentMemoryItemsAgentMemoryItemsAgentMemoryItemMemory.Urn, and is useful for accessing the field via an interface.
+func (v *GetAgentMemoryItemsAgentMemoryItemsAgentMemoryItemMemory) GetUrn() string { return v.Urn }
+
+// GetName returns GetAgentMemoryItemsAgentMemoryItemsAgentMemoryItemMemory.Name, and is useful for accessing the field via an interface.
+func (v *GetAgentMemoryItemsAgentMemoryItemsAgentMemoryItemMemory) GetName() string { return v.Name }
+
+// GetAgentMemoryItemsResponse is returned by GetAgentMemoryItems on success.
+type GetAgentMemoryItemsResponse struct {
+	// The uniform single-agent read. Uses the shared Agent read gate, including
+	// PUBLIC visibility and owner-aware access to user-owned Agents. An absent
+	// or unreadable Agent returns null; malformed or under-qualified refs remain
+	// input errors. Nested fields keep their own exposure gates.
+	//
+	// 'ref' accepts the entity's ID or URN.
+	Agent *GetAgentMemoryItemsAgent `json:"agent"`
+}
+
+// GetAgent returns GetAgentMemoryItemsResponse.Agent, and is useful for accessing the field via an interface.
+func (v *GetAgentMemoryItemsResponse) GetAgent() *GetAgentMemoryItemsAgent { return v.Agent }
+
 // GetAgentOpenTaskLimitAgent includes the requested fields of the GraphQL type Agent.
 // The GraphQL type's documentation follows.
 //
@@ -164651,6 +164735,7 @@ type __AddMemoryToAgentInput struct {
 	AgentRef  string  `json:"agentRef"`
 	MemoryRef string  `json:"memoryRef"`
 	Role      *string `json:"role,omitempty"`
+	Retrieval *bool   `json:"retrieval,omitempty"`
 }
 
 // GetAgentRef returns __AddMemoryToAgentInput.AgentRef, and is useful for accessing the field via an interface.
@@ -164661,6 +164746,9 @@ func (v *__AddMemoryToAgentInput) GetMemoryRef() string { return v.MemoryRef }
 
 // GetRole returns __AddMemoryToAgentInput.Role, and is useful for accessing the field via an interface.
 func (v *__AddMemoryToAgentInput) GetRole() *string { return v.Role }
+
+// GetRetrieval returns __AddMemoryToAgentInput.Retrieval, and is useful for accessing the field via an interface.
+func (v *__AddMemoryToAgentInput) GetRetrieval() *bool { return v.Retrieval }
 
 // __AddOrgMemberInput is used internally by genqlient
 type __AddOrgMemberInput struct {
@@ -172162,6 +172250,14 @@ type __GetAgentMayEditAnyTaskInput struct {
 // GetRef returns __GetAgentMayEditAnyTaskInput.Ref, and is useful for accessing the field via an interface.
 func (v *__GetAgentMayEditAnyTaskInput) GetRef() string { return v.Ref }
 
+// __GetAgentMemoryItemsInput is used internally by genqlient
+type __GetAgentMemoryItemsInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __GetAgentMemoryItemsInput.Ref, and is useful for accessing the field via an interface.
+func (v *__GetAgentMemoryItemsInput) GetRef() string { return v.Ref }
+
 // __GetAgentOpenTaskLimitInput is used internally by genqlient
 type __GetAgentOpenTaskLimitInput struct {
 	Ref string `json:"ref"`
@@ -179496,9 +179592,10 @@ func (v *__UpdateAgentInput) GetRegisterDefaults() *gqltypes.RegisterDefaultsInp
 
 // __UpdateAgentMemoryRoleInput is used internally by genqlient
 type __UpdateAgentMemoryRoleInput struct {
-	AgentRef  string `json:"agentRef"`
-	MemoryRef string `json:"memoryRef"`
-	Role      string `json:"role"`
+	AgentRef  string  `json:"agentRef"`
+	MemoryRef string  `json:"memoryRef"`
+	Role      *string `json:"role,omitempty"`
+	Retrieval *bool   `json:"retrieval,omitempty"`
 }
 
 // GetAgentRef returns __UpdateAgentMemoryRoleInput.AgentRef, and is useful for accessing the field via an interface.
@@ -179508,7 +179605,10 @@ func (v *__UpdateAgentMemoryRoleInput) GetAgentRef() string { return v.AgentRef 
 func (v *__UpdateAgentMemoryRoleInput) GetMemoryRef() string { return v.MemoryRef }
 
 // GetRole returns __UpdateAgentMemoryRoleInput.Role, and is useful for accessing the field via an interface.
-func (v *__UpdateAgentMemoryRoleInput) GetRole() string { return v.Role }
+func (v *__UpdateAgentMemoryRoleInput) GetRole() *string { return v.Role }
+
+// GetRetrieval returns __UpdateAgentMemoryRoleInput.Retrieval, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentMemoryRoleInput) GetRetrieval() *bool { return v.Retrieval }
 
 // __UpdateAgentScheduleInput is used internally by genqlient
 type __UpdateAgentScheduleInput struct {
@@ -182905,8 +183005,8 @@ func AddMemoryMember(
 
 // The mutation executed by AddMemoryToAgent.
 const AddMemoryToAgent_Operation = `
-mutation AddMemoryToAgent ($agentRef: ID!, $memoryRef: ID!, $role: String) {
-	addMemoryToAgent(agentRef: $agentRef, memoryRef: $memoryRef, role: $role) {
+mutation AddMemoryToAgent ($agentRef: ID!, $memoryRef: ID!, $role: String, $retrieval: Boolean) {
+	addMemoryToAgent(agentRef: $agentRef, memoryRef: $memoryRef, role: $role, retrieval: $retrieval) {
 		... AgentFields
 	}
 }
@@ -182945,13 +183045,14 @@ fragment AgentFields on Agent {
 // cli#58 slice 1: attach / re-role / detach a Memory on an Agent. Refs go to the
 // server verbatim (agentRef/memoryRef accept id, URN or handle; no client
 // pre-resolve). role is omitempty: an unset role on add is the server default;
-// updateAgentMemoryRole's role is required.
+// updateAgentMemoryRole's role is optional since #7373 (see UpdateAgentMemoryRole below).
 func AddMemoryToAgent(
 	ctx_ context.Context,
 	client_ graphql.Client,
 	agentRef string,
 	memoryRef string,
 	role *string,
+	retrieval *bool,
 ) (data_ *AddMemoryToAgentResponse, err_ error) {
 	req_ := &graphql.Request{
 		OpName: "AddMemoryToAgent",
@@ -182960,6 +183061,7 @@ func AddMemoryToAgent(
 			AgentRef:  agentRef,
 			MemoryRef: memoryRef,
 			Role:      role,
+			Retrieval: retrieval,
 		},
 	}
 
@@ -208883,6 +208985,51 @@ func GetAgentMayEditAnyTask(
 	}
 
 	data_ = &GetAgentMayEditAnyTaskResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by GetAgentMemoryItems.
+const GetAgentMemoryItems_Operation = `
+query GetAgentMemoryItems ($ref: ID!) {
+	agent(ref: $ref) {
+		id
+		memoryItems {
+			role
+			retrieval
+			memory {
+				id
+				urn
+				name
+			}
+		}
+	}
+}
+`
+
+// cli#1905: the Agent's memory items with their retrieval mark, in their own read so a
+// server before hadron-server#7373 (no retrieval field) still answers `agent get`.
+func GetAgentMemoryItems(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *GetAgentMemoryItemsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "GetAgentMemoryItems",
+		Query:  GetAgentMemoryItems_Operation,
+		Variables: &__GetAgentMemoryItemsInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &GetAgentMemoryItemsResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -238411,8 +238558,8 @@ func UpdateAgent(
 
 // The mutation executed by UpdateAgentMemoryRole.
 const UpdateAgentMemoryRole_Operation = `
-mutation UpdateAgentMemoryRole ($agentRef: ID!, $memoryRef: ID!, $role: String!) {
-	updateAgentMemoryRole(agentRef: $agentRef, memoryRef: $memoryRef, role: $role) {
+mutation UpdateAgentMemoryRole ($agentRef: ID!, $memoryRef: ID!, $role: String, $retrieval: Boolean) {
+	updateAgentMemoryRole(agentRef: $agentRef, memoryRef: $memoryRef, role: $role, retrieval: $retrieval) {
 		... AgentFields
 	}
 }
@@ -238448,12 +238595,15 @@ fragment AgentFields on Agent {
 }
 `
 
+// cli#1905: role is OPTIONAL since hadron-server#7373 (omitted keeps the item's role and the
+// caller is judged at read), so toggling the mark needs no role. Both are omitempty.
 func UpdateAgentMemoryRole(
 	ctx_ context.Context,
 	client_ graphql.Client,
 	agentRef string,
 	memoryRef string,
-	role string,
+	role *string,
+	retrieval *bool,
 ) (data_ *UpdateAgentMemoryRoleResponse, err_ error) {
 	req_ := &graphql.Request{
 		OpName: "UpdateAgentMemoryRole",
@@ -238462,6 +238612,7 @@ func UpdateAgentMemoryRole(
 			AgentRef:  agentRef,
 			MemoryRef: memoryRef,
 			Role:      role,
+			Retrieval: retrieval,
 		},
 	}
 
