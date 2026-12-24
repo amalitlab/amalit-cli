@@ -686,3 +686,7 @@ func knownKeys() string {
 	}
 	return out
 }
+
+// sameServer reports whether two server values name the same server for the host rule (cli#4438: red pin, the old
+// comparison).
+func sameServer(a, b string) bool { return hostOf(a) == hostOf(b) }
