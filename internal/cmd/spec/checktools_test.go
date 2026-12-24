@@ -149,3 +149,16 @@ func TestIgnoreListCoversNonToolIdentifiers(t *testing.T) {
 		}
 	}
 }
+
+// cli#4419: the ignore-list matches exactly. A near-miss of an ignored name is still a finding, so
+// widening an entry (say hadron_server to a prefix) fails here.
+func TestIgnoreListNearMissStillFlagged(t *testing.T) {
+	reg := parseToolList(toolManifestRaw)
+	ign := parseToolList(toolIgnoreRaw)
+	for _, tok := range []string{"hadron_servers", "hadron_connect_bind_x", "hadron_record_user_merge2"} {
+		got := checkToolField("cor:x:010:01", "content", "names "+tok, reg, ign)
+		if len(got) != 1 || got[0].Token != tok {
+			t.Errorf("%s should be flagged exactly once, got %+v", tok, got)
+		}
+	}
+}
