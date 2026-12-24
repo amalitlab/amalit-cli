@@ -96,8 +96,8 @@ func TestHostUpApplyRefusedWhenSweepModeWithheld3481(t *testing.T) {
 	if !strings.Contains(err.Error(), "sweep mode is withheld") || !strings.Contains(err.Error(), "nothing issued") {
 		t.Fatalf("refusal = %q", err)
 	}
-	if len(fx.issued) != 0 || len(fx.mutations()) != 0 {
-		t.Fatalf("an operation was issued: %v %v", fx.issued, fx.mutations())
+	if len(fx.issuedSnapshot()) != 0 || len(fx.mutations()) != 0 {
+		t.Fatalf("an operation was issued: %v %v", fx.issuedSnapshot(), fx.mutations())
 	}
 }
 

@@ -32,8 +32,8 @@ func TestHostUpApplyRefusedWhenAppSweepModeIsNotApply2652(t *testing.T) {
 			if strings.Contains(msg, fx.srv.URL) {
 				t.Fatalf("refusal prints the server URL: %q", msg)
 			}
-			if len(fx.issued) != 0 || len(fx.mutations()) != 0 {
-				t.Fatalf("an operation was issued: %v %v", fx.issued, fx.mutations())
+			if len(fx.issuedSnapshot()) != 0 || len(fx.mutations()) != 0 {
+				t.Fatalf("an operation was issued: %v %v", fx.issuedSnapshot(), fx.mutations())
 			}
 			if _, serr := os.Stat(fx.dir("Jonas")); !os.IsNotExist(serr) {
 				t.Fatalf("the worktree was created: %v", serr)
@@ -66,8 +66,8 @@ func TestHostUpApplyFailsClosedWhenSweepModeUnreadable2652(t *testing.T) {
 	if !strings.Contains(err.Error(), "could not read the App's sweep mode") || !strings.Contains(err.Error(), "nothing issued") {
 		t.Fatalf("refusal = %q", err)
 	}
-	if len(fx.issued) != 0 || len(fx.mutations()) != 0 {
-		t.Fatalf("an operation was issued: %v", fx.issued)
+	if len(fx.issuedSnapshot()) != 0 || len(fx.mutations()) != 0 {
+		t.Fatalf("an operation was issued: %v", fx.issuedSnapshot())
 	}
 }
 
@@ -84,8 +84,8 @@ func TestHostUpApplyFailsClosedWhenSweepModeAnswerHasNoApp2652(t *testing.T) {
 	if !strings.Contains(err.Error(), "could not read the App's sweep mode") || !strings.Contains(err.Error(), "nothing issued") {
 		t.Fatalf("refusal = %q", err)
 	}
-	if len(fx.issued) != 0 || len(fx.mutations()) != 0 {
-		t.Fatalf("an operation was issued: %v", fx.issued)
+	if len(fx.issuedSnapshot()) != 0 || len(fx.mutations()) != 0 {
+		t.Fatalf("an operation was issued: %v", fx.issuedSnapshot())
 	}
 }
 

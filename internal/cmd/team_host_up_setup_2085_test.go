@@ -37,10 +37,10 @@ func TestTeamHostUpServerSetupTakesWorkdirAndFamilyFromTheAssignment2085(t *test
 		t.Fatalf("%v\n%s", err, raw)
 	}
 	wantItems1389(t, "applied", dto.Applied, "Jonas worker.start NO_SESSION")
-	if len(fx.issued) != 1 || fx.issued[0]["type"] != "worker.start" {
-		t.Fatalf("issued = %v", fx.issued)
+	if len(fx.issuedSnapshot()) != 1 || fx.issuedSnapshot()[0]["type"] != "worker.start" {
+		t.Fatalf("issued = %v", fx.issuedSnapshot())
 	}
-	args := fx.issued[0]["args"].(map[string]any)
+	args := fx.issuedSnapshot()[0]["args"].(map[string]any)
 	if args["worktree"] != "hadron-cli/jonas-work" || args["family"] != "codex" {
 		t.Fatalf("the start carries the assignment's workdir and family: %v", args)
 	}
@@ -82,15 +82,15 @@ func TestTeamHostUpServerSetupCreatesAMissingWorktreeFromTheOneRepo2085(t *testi
 		t.Fatalf("%v\n%s", err, raw)
 	}
 	wantItems1389(t, "applied", dto.Applied, "Jonas worktree.create WORKTREE_MISSING", "Jonas worker.start NO_SESSION")
-	if len(fx.issued) != 2 || fx.issued[0]["type"] != "worktree.create" || fx.issued[1]["type"] != "worker.start" {
-		t.Fatalf("issued = %v", fx.issued)
+	if len(fx.issuedSnapshot()) != 2 || fx.issuedSnapshot()[0]["type"] != "worktree.create" || fx.issuedSnapshot()[1]["type"] != "worker.start" {
+		t.Fatalf("issued = %v", fx.issuedSnapshot())
 	}
-	args := fx.issued[0]["args"].(map[string]any)
+	args := fx.issuedSnapshot()[0]["args"].(map[string]any)
 	if args["repo"] != "amalitlab/hadron-cli" || args["baseBranch"] != "main" || args["branchName"] != "jonas/jonas" || args["label"] != "jonas" {
 		t.Fatalf("worktree.create args = %v", args)
 	}
-	if len(fx.reposReads) != 1 || fx.reposReads[0] != "wkr-jonas" {
-		t.Fatalf("repos read %v", fx.reposReads)
+	if len(fx.reposReadsSnapshot()) != 1 || fx.reposReadsSnapshot()[0] != "wkr-jonas" {
+		t.Fatalf("repos read %v", fx.reposReadsSnapshot())
 	}
 	for _, c := range fx.recorded() {
 		if c.Op == "HostUpWorkerRepos" && c.Session != "" {
@@ -131,8 +131,8 @@ func TestTeamHostUpServerSetupNeverGuessesARepo2085(t *testing.T) {
 					t.Fatalf("detail = %v", d)
 				}
 			}
-			if m := fx.mutations(); len(m) != 0 || len(fx.issued) != 0 {
-				t.Fatalf("mutations %v issued %v", m, fx.issued)
+			if m := fx.mutations(); len(m) != 0 || len(fx.issuedSnapshot()) != 0 {
+				t.Fatalf("mutations %v issued %v", m, fx.issuedSnapshot())
 			}
 		})
 	}
@@ -149,8 +149,8 @@ func TestTeamHostUpReadsReposOnlyForAMissingWorktreeUnderServer2085(t *testing.T
 	if _, raw, err := fx.run("--apply"); err != nil {
 		t.Fatalf("%v\n%s", err, raw)
 	}
-	if len(fx.reposReads) != 0 {
-		t.Fatalf("the worktree exists, yet the repos were read: %v", fx.reposReads)
+	if len(fx.reposReadsSnapshot()) != 0 {
+		t.Fatalf("the worktree exists, yet the repos were read: %v", fx.reposReadsSnapshot())
 	}
 	fx = newHostUpFixture1389(t)
 	fx.serverState("APPLY", serverWorker1389("wkr-jonas", "Jonas", "RUNNING", "LONG_LIVED", "", "hadron-cli/jonas"))
@@ -161,8 +161,8 @@ func TestTeamHostUpReadsReposOnlyForAMissingWorktreeUnderServer2085(t *testing.T
 		t.Fatalf("%v\n%s", err, raw)
 	}
 	wantItems1389(t, "skipped", dto.Skipped, "Jonas worktree.create NO_WORKTREE_SOURCE")
-	if len(fx.reposReads) != 0 || len(fx.issued) != 0 {
-		t.Fatalf("HOST never reads repos or creates: reads %v issued %v", fx.reposReads, fx.issued)
+	if len(fx.reposReadsSnapshot()) != 0 || len(fx.issuedSnapshot()) != 0 {
+		t.Fatalf("HOST never reads repos or creates: reads %v issued %v", fx.reposReadsSnapshot(), fx.issuedSnapshot())
 	}
 }
 
@@ -180,7 +180,7 @@ func TestTeamHostUpServerSetupNeverTouchesAnUnassignedWorker2085(t *testing.T) {
 	}
 	wantItems1389(t, "applied", dto.Applied, "Jonas worker.start NO_SESSION")
 	wantItems1389(t, "skipped", dto.Skipped, "Iris - NOT_ASSIGNED")
-	for _, in := range fx.issued {
+	for _, in := range fx.issuedSnapshot() {
 		if in["worker"] == "wkr-iris" {
 			t.Fatalf("an operation was issued for an unassigned worker: %v", in)
 		}
@@ -211,8 +211,8 @@ func TestTeamHostUpServerSetupReportsAnAssignedWorkerTheHostDoesNotRegister2085(
 		t.Fatalf("%v\n%s", err, raw)
 	}
 	wantItems1389(t, "skipped", dto.Skipped, "Jonas - NOT_REGISTERED")
-	if m := fx.mutations(); len(m) != 0 || len(fx.issued) != 0 {
-		t.Fatalf("mutations %v issued %v", m, fx.issued)
+	if m := fx.mutations(); len(m) != 0 || len(fx.issuedSnapshot()) != 0 {
+		t.Fatalf("mutations %v issued %v", m, fx.issuedSnapshot())
 	}
 }
 
@@ -242,7 +242,7 @@ func TestTeamHostUpHostSetupSourceHostIsUnchanged2085(t *testing.T) {
 		t.Fatalf("%v\n%s", err, raw)
 	}
 	wantItems1389(t, "applied", dto.Applied, "Jonas worker.start NO_SESSION")
-	args := fx.issued[0]["args"].(map[string]any)
+	args := fx.issuedSnapshot()[0]["args"].(map[string]any)
 	if args["worktree"] != "hadron-cli/jonas" || args["family"] != "claude" {
 		t.Fatalf("HOST keeps the registration's worktree and family: %v", args)
 	}
@@ -290,8 +290,8 @@ func TestTeamHostUpUnreadableHostSetupPlansNothing2085(t *testing.T) {
 			if exitCodeFor(err) != tc.exit {
 				t.Fatalf("exit %d (%v), want %d\n%s", exitCodeFor(err), err, tc.exit, raw)
 			}
-			if m := fx.mutations(); len(m) != 0 || len(fx.issued) != 0 {
-				t.Fatalf("mutations %v issued %v", m, fx.issued)
+			if m := fx.mutations(); len(m) != 0 || len(fx.issuedSnapshot()) != 0 {
+				t.Fatalf("mutations %v issued %v", m, fx.issuedSnapshot())
 			}
 		})
 	}
@@ -311,8 +311,8 @@ func TestTeamHostUpAnUnknownHostSetupSourceStopsTheRun2085(t *testing.T) {
 			if err == nil || exitCodeFor(err) != exitcode.Error {
 				t.Fatalf("want exit %d, got %v (exit %d)\n%s", exitcode.Error, err, exitCodeFor(err), raw)
 			}
-			if m := fx.mutations(); len(m) != 0 || len(fx.issued) != 0 {
-				t.Fatalf("nothing is planned or issued for a source nobody can name: mutations %v issued %v", m, fx.issued)
+			if m := fx.mutations(); len(m) != 0 || len(fx.issuedSnapshot()) != 0 {
+				t.Fatalf("nothing is planned or issued for a source nobody can name: mutations %v issued %v", m, fx.issuedSnapshot())
 			}
 		})
 	}
@@ -329,8 +329,8 @@ func TestTeamHostUpAssignedFamilyAndBranchAreTokens2085(t *testing.T) {
 		t.Fatalf("%v\n%s", err, raw)
 	}
 	wantItems1389(t, "skipped", dto.Skipped, "Jonas - SETUP_INVALID")
-	if m := fx.mutations(); len(m) != 0 || len(fx.issued) != 0 {
-		t.Fatalf("mutations %v issued %v", m, fx.issued)
+	if m := fx.mutations(); len(m) != 0 || len(fx.issuedSnapshot()) != 0 {
+		t.Fatalf("mutations %v issued %v", m, fx.issuedSnapshot())
 	}
 	// A worker name that cannot be a branch token gets no created worktree.
 	fx = newHostUpFixture1389(t)
@@ -342,7 +342,7 @@ func TestTeamHostUpAssignedFamilyAndBranchAreTokens2085(t *testing.T) {
 		t.Fatalf("%v\n%s", err, raw)
 	}
 	wantItems1389(t, "skipped", dto.Skipped, "Jo nas worktree.create NO_WORKTREE_SOURCE")
-	if len(fx.issued) != 0 || len(fx.reposReads) != 0 {
-		t.Fatalf("issued %v, repos read %v", fx.issued, fx.reposReads)
+	if len(fx.issuedSnapshot()) != 0 || len(fx.reposReadsSnapshot()) != 0 {
+		t.Fatalf("issued %v, repos read %v", fx.issuedSnapshot(), fx.reposReadsSnapshot())
 	}
 }

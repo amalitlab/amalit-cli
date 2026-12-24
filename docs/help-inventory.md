@@ -292,7 +292,7 @@ section between the markers.
 | `user delete` |  |  | y | #1052 | b566a82d5557 |  | unread |  |
 | `user get` |  |  | y | #1052 | 66670888eac0 |  | unread |  |
 | `user invite` |  |  | y | #1052 | bcfdd623e61c |  | unread |  |
-| `user merge` |  |  | y | #1052 | 9637b3b67d88 |  | unread |  |
+| `user merge` |  |  | y | #1052 | b8eb99974d2b |  | unread |  |
 | `user search` | ls, list |  | y | #1052 | 327af461b60a |  | unread |  |
 | `user set-roles` |  |  | y | #1052 | 6df3e7b7adf3 |  | unread |  |
 <!-- group:1052 end -->
@@ -817,8 +817,8 @@ section between the markers.
 | `completion` |  | generated | n | #1056 | c7793609e2a9 |  | unread |  |
 | `config` |  |  | n | #1056 | 06f22572910b |  | unread |  |
 | `config get` |  |  | y | #1056 | 630aacbd7aa2 |  | unread |  |
-| `config list` | ls |  | y | #1056 | 72df2c0d27b1 |  | unread |  |
-| `config set` |  |  | y | #1056 | 1bac119474b5 |  | unread |  |
+| `config list` | ls |  | y | #1056 | 5a04322e8c68 |  | unread |  |
+| `config set` |  |  | y | #1056 | 33afd8b236de |  | unread |  |
 | `context` |  |  | n | #1056 | 5d3e3480038a |  | unread |  |
 | `context add` |  |  | y | #1056 | ed9d93f51bbc |  | unread |  |
 | `context list` | ls |  | y | #1056 | ee202753c6ce |  | unread |  |
