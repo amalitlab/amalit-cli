@@ -149,6 +149,11 @@ func unstubbedDefault(op string) (string, bool) {
 	// the get still answers); the tests of the limits stub these themselves.
 	case "GetAgentChatTurnLimits", "GetAppChatTurnLimits":
 		return `{"errors":[{"message":"Cannot query field \"chatTurnLimits\" on type \"Agent\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"chatTurnLimitMaximums\" on type \"Query\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
+	// cli#1905: `agent get` reads the memory items with their retrieval mark in a query of its
+	// own. Unstubbed, the server predates hadron-server#7373 (the validation refusal, so the get
+	// still answers and memoryItems is absent); the tests of the mark stub it themselves.
+	case "GetAgentMemoryItems":
+		return `{"errors":[{"message":"Cannot query field \"retrieval\" on type \"AgentMemoryItem\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
 	// cli#4357: unstaged, the server predates hadron-server#7905 and refuses the people fields, so the roster still shows its workers.
 	case "TeamRosterPeople":
 		return `{"errors":[{"message":"Cannot query field \"people\" on type \"TeamRoster\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"peopleTotal\" on type \"TeamRoster\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"peopleTruncated\" on type \"TeamRoster\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true

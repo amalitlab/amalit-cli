@@ -462,8 +462,21 @@ func writeOfferReadiness(w io.Writer, r *OfferReadinessDTO) {
 	}
 }
 
+// agentMemoryItemDTO is one Memory attached to an Agent as `agent get` reports it (cli#1905,
+// cor:dmo:050:09). Retrieval is the retrieval mark: the Agent's chat turns also search the Memory.
+type agentMemoryItemDTO struct {
+	MemoryID   string `json:"memoryId"`
+	MemoryURN  string `json:"memoryUrn"`
+	MemoryName string `json:"memoryName"`
+	Role       string `json:"role"`
+	Retrieval  bool   `json:"retrieval"`
+}
+
 // Origin is get-only; null deliberately does not identify a concealment reason.
 type agentGetDTO struct {
+	// MemoryItems (cli#1905) is ABSENT when the server cannot report it (it predates
+	// hadron-server#7373, no retrieval field): absent says "unknown", [] says "none attached".
+	MemoryItems []agentMemoryItemDTO `json:"memoryItems,omitempty"`
 	// Lifecycle is `get`'s ONLY lifecycle field: an explicit null when the
 	// server cannot report it (it predates #4242), never omitted.
 	Lifecycle *string `json:"lifecycle"`
@@ -619,6 +632,22 @@ left out. Any other read failure is an error.`,
 				dto.ChatTurnLimitMaximums = chatlimits.ParseOrNote(f.IOStreams.ErrOut, limitsResp.ChatTurnLimitMaximums)
 			}
 
+			// cli#1905: the memory items with their retrieval mark, in their own read so a server
+			// before hadron-server#7373 still answers.
+			itemsResp, itemsErr := gen.GetAgentMemoryItems(cmd.Context(), client, resp.Agent.Id)
+			if itemsErr != nil && !api.IsFrameworkValidationOnlyFor(itemsErr, "retrieval") {
+				return api.MapError(itemsErr)
+			}
+			if itemsErr == nil && itemsResp != nil && itemsResp.Agent != nil {
+				dto.MemoryItems = []agentMemoryItemDTO{}
+				for _, it := range itemsResp.Agent.MemoryItems {
+					dto.MemoryItems = append(dto.MemoryItems, agentMemoryItemDTO{
+						MemoryID: it.Memory.Id, MemoryURN: it.Memory.Urn, MemoryName: it.Memory.Name,
+						Role: it.Role, Retrieval: it.Retrieval,
+					})
+				}
+			}
+
 			// Read through the normal memory gate using the same client/credential.
 			// Never compose a URN from Agent metadata: unreadable and nonexistent
 			// must have the same id-only output. Even partial data with an error
@@ -683,6 +712,12 @@ left out. Any other read failure is an error.`,
 				}
 				if dto.PersonaRole != nil {
 					fmt.Fprintf(w, "  persona role: %s\n", output.SafeCell(dash(dto.PersonaRole)))
+				}
+				for i, it := range dto.MemoryItems {
+					if i == 0 {
+						fmt.Fprintln(w, "  memories:")
+					}
+					fmt.Fprintf(w, "    %s (%s)  role: %s  retrieval: %t\n", output.SafeCell(it.MemoryURN), output.SafeCell(it.MemoryName), output.SafeCell(it.Role), it.Retrieval)
 				}
 				return nil
 			})
