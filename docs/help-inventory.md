@@ -817,8 +817,8 @@ section between the markers.
 | `completion` |  | generated | n | #1056 | c7793609e2a9 |  | unread |  |
 | `config` |  |  | n | #1056 | 06f22572910b |  | unread |  |
 | `config get` |  |  | y | #1056 | 630aacbd7aa2 |  | unread |  |
-| `config list` | ls |  | y | #1056 | 72df2c0d27b1 |  | unread |  |
-| `config set` |  |  | y | #1056 | 1bac119474b5 |  | unread |  |
+| `config list` | ls |  | y | #1056 | 5a04322e8c68 |  | unread |  |
+| `config set` |  |  | y | #1056 | 33afd8b236de |  | unread |  |
 | `context` |  |  | n | #1056 | 37bd9dff06d3 |  | unread |  |
 | `context add` |  |  | y | #1056 | ed9d93f51bbc |  | unread |  |
 | `context list` | ls |  | y | #1056 | ee202753c6ce |  | unread |  |

@@ -138,8 +138,10 @@ func TestConfigServerDisplayRedacted4393(t *testing.T) {
 	if got := runConfigCmd(t, false, "get", "server"); got != credServer+"\n" {
 		t.Fatalf("get server must stay exact, got %q", got)
 	}
-	oneJSONString(t, "get", runConfigCmd(t, true, "get", "server"), credServer)
 	var m map[string]string
+	if err := json.Unmarshal([]byte(runConfigCmd(t, true, "get", "server")), &m); err != nil || m["server"] != credServer {
+		t.Fatalf("get --json must stay exact: %v %v", m["server"], err)
+	}
 	if err := json.Unmarshal([]byte(runConfigCmd(t, true, "list")), &m); err != nil || m["server"] != credServer {
 		t.Fatalf("list --json must stay exact: %v %v", m["server"], err)
 	}
