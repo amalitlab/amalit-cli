@@ -42,7 +42,8 @@ func newCmdTeamTask(f *cmdutil.Factory) *cobra.Command {
 		Long: `Create, assign, carry and finish the team App's agent tasks. The server
 owns the lifecycle, the matcher and every permission check; each lifecycle
 write sends one mutation and prints the task the server returns, and each read
-prints the view its page describes.
+prints the view its page describes. To read one task with its description,
+use ` + "`team task get <handle>`" + ` (there is no show or view verb).
 
 A typical flow, from the person or worker handing out the work to the
 assignee working in its bound worktree (the handles here and on every page are

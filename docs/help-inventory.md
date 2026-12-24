@@ -659,7 +659,7 @@ section between the markers.
 | `team stop lift` |  |  | n | #1054 | a7e1132cbd47 |  | unread |  |
 | `team stop list` | ls |  | n | #1054 | 6a0cddc5a188 |  | unread |  |
 | `team stop set` |  |  | y | #1054 | 05a8388e8b00 |  | unread |  |
-| `team task` |  |  | n | #1054 | cbf91b3327b6 |  | unread |  |
+| `team task` |  |  | n | #1054 | 5ea5cfc2c7bf |  | unread |  |
 | `team task add-blocker` |  |  | y | #1054 | 0fc8bbc09ddf |  | unread |  |
 | `team task assign` |  |  | y | #1054 | aef6946c213c |  | unread |  |
 | `team task cancel` |  |  | y | #1054 | 6dd0bc2558a5 |  | unread |  |
@@ -672,7 +672,7 @@ section between the markers.
 | `team task finding-dispositions` |  |  | y | #1054 | 42de88c16ac8 |  | unread |  |
 | `team task findings` |  |  | y | #1054 | 33fca6cf6643 |  | unread |  |
 | `team task finish` |  |  | y | #1054 | 760bcf53d674 |  | unread |  |
-| `team task get` |  |  | y | #1054 | 376afa16cfad |  | unread |  |
+| `team task get` |  |  | y | #1054 | 08ea0a3589aa |  | unread |  |
 | `team task hand-back` |  |  | y | #1054 | 9d9ddd9da222 |  | unread |  |
 | `team task link-defect` |  |  | y | #1054 | 495506fcca90 |  | unread |  |
 | `team task list` | ls |  | y | #1054 | 2d7e93bebe11 |  | unread |  |
