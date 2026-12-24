@@ -193,14 +193,14 @@ func TestAppWorkerListLimitZeroCountsOnly4119(t *testing.T) {
 }
 
 func TestAppWorkerListFiltersAreSentAsGivenAndRefusedWhenUnknown4119(t *testing.T) {
-	s := &workerGrantsServer4119{rows: []string{appGrantRow4119("g1", "WORKERS_STAFF", "")}}
-	if _, _, err := runWorkerGrants4119(t, s, "team", "grant", "app-worker-list", "acme.com:eng", "--name", "WORKERS_STAFF", "--state", "live", "--json"); err != nil {
+	s := &workerGrantsServer4119{rows: []string{appGrantRow4119("g1", "TICKER_SUBSCRIBE_WORKERS", "")}}
+	if _, _, err := runWorkerGrants4119(t, s, "team", "grant", "app-worker-list", "acme.com:eng", "--name", "TICKER_SUBSCRIBE_WORKERS", "--state", "live", "--json"); err != nil {
 		t.Fatal(err)
 	}
-	if s.pages[0]["name"] != "WORKERS_STAFF" || s.pages[0]["state"] != "LIVE" {
+	if s.pages[0]["name"] != "TICKER_SUBSCRIBE_WORKERS" || s.pages[0]["state"] != "LIVE" {
 		t.Fatalf("filters %v", s.pages[0])
 	}
-	for _, bad := range [][]string{{"--name", "workers_staff_typo"}, {"--name", ""}, {"--state", "active"}, {"--state", "allowing"}, {"--state", ""}, {"--limit", "-1"}, {"--limit", "-5"}, {"--limit", "1", "--offset", "-1"}} {
+	for _, bad := range [][]string{{"--name", "workers_staff_typo"}, {"--name", "WORKERS_STAFF"}, {"--name", "APP_MEMBERS"}, {"--name", "app_members"}, {"--name", ""}, {"--state", "active"}, {"--state", "allowing"}, {"--state", ""}, {"--limit", "-1"}, {"--limit", "-5"}, {"--limit", "1", "--offset", "-1"}} {
 		s2 := &workerGrantsServer4119{rows: nil}
 		_, _, err := runWorkerGrants4119(t, s2, append([]string{"team", "grant", "app-worker-list", "acme.com:eng"}, bad...)...)
 		if err == nil || exitCodeFor(err) != exitcode.Usage {
@@ -236,14 +236,20 @@ func TestAppWorkerListEmptyPageIsNotNoGrants4119(t *testing.T) {
 
 // Condition 2: never signed Grants, never active or allowing.
 func TestAppWorkerListTextNeverShowsActiveOrAllowing4119(t *testing.T) {
-	s := &workerGrantsServer4119{rows: []string{appGrantRow4119("g1", "WORKERS_STAFF", ""), appGrantRow4119("g2", "APP_MEMBERS", "2026-12-05T00:00:00Z")}}
+	s := &workerGrantsServer4119{rows: []string{appGrantRow4119("g1", "TICKER_SUBSCRIBE_WORKERS", ""), appGrantRow4119("g2", "TICKER_SUBSCRIBE_WORKERS", "2026-12-05T00:00:00Z")}}
 	out, _, err := runWorkerGrants4119(t, s, "team", "grant", "app-worker-list", "acme.com:eng")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"g1", "g2", "WORKERS_STAFF", "APP_MEMBERS", "wkr-g1", "2026-12-05T00:00:00Z", "allow nothing", "not a signed Grant", "total: 2"} {
+	for _, want := range []string{"g1", "g2", "TICKER_SUBSCRIBE_WORKERS", "wkr-g1", "2026-12-05T00:00:00Z", "not a signed Grant", "total: 2"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("text lacks %q:\n%s", want, out)
+		}
+	}
+	// #4411: the server's AppGrantName has one value, so the note names no other and no row "allows nothing".
+	for _, gone := range []string{"WORKERS_STAFF", "APP_MEMBERS", "allow nothing", "pre-fold"} {
+		if strings.Contains(out, gone) {
+			t.Errorf("text still mentions %q:\n%s", gone, out)
 		}
 	}
 	head := strings.SplitN(out, "\n", 2)[0]
@@ -314,9 +320,15 @@ func TestAppWorkerListHelpNamesTheCaveats4119(t *testing.T) {
 		t.Fatal(err)
 	}
 	h := out.String()
-	for _, want := range []string{"retires the App grant record", "not a signed Grant", "allow nothing", "none are visible to you", "amalit team grant app-list"} {
+	for _, want := range []string{"retires the App grant record", "not a signed Grant", "none are visible to you", "amalit team grant app-list", "TICKER_SUBSCRIBE_WORKERS"} {
 		if !strings.Contains(h, want) {
 			t.Errorf("help lacks %q:\n%s", want, h)
+		}
+	}
+	// #4411: the one grant name; no other name, no pre-fold wording, and the example uses the one name.
+	for _, gone := range []string{"WORKERS_STAFF", "APP_MEMBERS", "pre-fold", "allow nothing"} {
+		if strings.Contains(h, gone) {
+			t.Errorf("help still mentions %q:\n%s", gone, h)
 		}
 	}
 }

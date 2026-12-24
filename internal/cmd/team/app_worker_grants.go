@@ -13,7 +13,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// cli#4119: `team grant app-worker-list`, the read of an App's pre-fold App grant
+// cli#4119: `team grant app-worker-list`, the read of an App's App grant
 // rows (appWorkerGrants, hadron-server#7219 / #7257; cor:agt:080:24).
 //
 // TRANSITIONAL. hadron-server#6159 retires the AppGrant record, its enum and this
@@ -29,10 +29,9 @@ import (
 // clamps at 200).
 const appWorkerGrantPage = 200
 
-// appWorkerGrantDTO is the stable --json shape of one pre-fold App grant row. It
-// carries no state, active or allows field on purpose: only revokedAt tells a live
-// row from a revoked one, and WORKERS_STAFF and APP_MEMBERS rows allow nothing
-// either way (cor:agt:080:24, hadron-server#6241).
+// appWorkerGrantDTO is the stable --json shape of one App grant row. It carries no
+// state, active or allows field on purpose: only revokedAt tells a live row from a
+// revoked one (cor:agt:080:24, cor:acl:140:02).
 type appWorkerGrantDTO struct {
 	ID        string  `json:"id"`
 	AppID     string  `json:"appId"`
@@ -52,20 +51,17 @@ func newCmdTeamGrantAppWorkerList(f *cmdutil.Factory) *cobra.Command {
 	var name, state string
 	cmd := &cobra.Command{
 		Use:   "app-worker-list <app>",
-		Short: "List an App's pre-fold App grant rows (transitional)",
+		Short: "List an App's App grant rows (transitional)",
 		Long: `List the App grant rows of one App: the named AppGrant records
-(TICKER_SUBSCRIBE_WORKERS, and the pre-fold WORKERS_STAFF and APP_MEMBERS), live
-and revoked, newest first, as the person who manages it. <app> is an App ref
+(the one grant name is TICKER_SUBSCRIBE_WORKERS), live and revoked, newest first, as the person who manages it. <app> is an App ref
 (ama:app:<root>:<slug>, <root>:<slug> or an id). 'amalit team grant app-list'
 lists the signed Grants; these rows are not signed Grants and are not listed there.
 
 Each row is an App grant record: id, appId, workerId, name, grantedAt and
-revokedAt. Only revokedAt tells a live row from a revoked one. WORKERS_STAFF and
-APP_MEMBERS rows allow nothing, live or revoked, since staffing and App-member
-changes moved to signed Grants (the workers.staff and app.members actions); a row
-of either name is a leftover record, not a signed Grant, and it is not shown as
-active or allowing. A live row is revoked with 'amalit team grant rm <holder-ref>
-<name>', which reports it as the App grant it is.
+revokedAt. Only revokedAt tells a live row from a revoked one; a row is an App
+grant record, not a signed Grant, and it is not shown as active or allowing. A
+live row is revoked with 'amalit team grant rm <holder-ref> <name>', which reports
+it as the App grant it is.
 
 By default every page is read to the end. --limit N reads one page of N at
 --offset, and --limit 0 prints only the total. --name narrows to one grant name;
@@ -80,7 +76,7 @@ does not exist: none are visible to you is all an empty page says.
 TRANSITIONAL: this read goes away when the server retires the App grant record
 (the folded App grants change). A server that no longer has it is reported as
 such, with no error trace.`,
-		Example: "  amalit team grant app-worker-list acme.com:eng\n  amalit team grant app-worker-list acme.com:eng --name WORKERS_STAFF --state live --json",
+		Example: "  amalit team grant app-worker-list acme.com:eng\n  amalit team grant app-worker-list acme.com:eng --name TICKER_SUBSCRIBE_WORKERS --state live --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ref := strings.TrimSpace(args[0])
@@ -98,7 +94,7 @@ such, with no error trace.`,
 			if cmd.Flags().Changed("name") {
 				n := gen.AppGrantName(strings.ToUpper(strings.TrimSpace(name)))
 				if !appGrantNameKnown(n) {
-					return exitcode.Newf(exitcode.Usage, "--name %q is not an App grant name: use TICKER_SUBSCRIBE_WORKERS, WORKERS_STAFF or APP_MEMBERS", name)
+					return exitcode.Newf(exitcode.Usage, "--name %q is not an App grant name: the one name is TICKER_SUBSCRIBE_WORKERS", name)
 				}
 				nameArg = &n
 			}
@@ -179,18 +175,16 @@ such, with no error trace.`,
 	fl := cmd.Flags()
 	fl.IntVar(&limit, "limit", 0, "read one page of this size, 0 prints only the total; when omitted every page is read to the end")
 	fl.IntVar(&offset, "offset", 0, "with --limit, the page start, 0..2147483647")
-	fl.StringVar(&name, "name", "", "only this grant name: TICKER_SUBSCRIBE_WORKERS, WORKERS_STAFF or APP_MEMBERS")
+	fl.StringVar(&name, "name", "", "only this grant name: TICKER_SUBSCRIBE_WORKERS (the one App grant name)")
 	fl.StringVar(&state, "state", "", "only live rows (no revokedAt) or revoked rows: live or revoked")
 	return cmd
 }
 
+// appGrantNameKnown: the server's AppGrantName has one value, TICKER_SUBSCRIBE_WORKERS
+// (cor:agt:080:24, cor:acl:140:02; #4411). It is named here and not read from the
+// generated enum, which lists the names the snapshot still carries.
 func appGrantNameKnown(n gen.AppGrantName) bool {
-	for _, k := range gen.AllAppGrantName {
-		if k == n {
-			return true
-		}
-	}
-	return false
+	return n == gen.AppGrantNameTickerSubscribeWorkers
 }
 
 // writeAppWorkerGrants prints the table and the notes that keep a row from
@@ -223,6 +217,6 @@ func writeAppWorkerGrants(w io.Writer, dto appWorkerGrantPageDTO, offset int, by
 	if _, e := fmt.Fprintf(w, "total: %d\n", dto.Total); e != nil {
 		return e
 	}
-	_, e := fmt.Fprintln(w, "These are App grant records, not a signed Grant. WORKERS_STAFF and APP_MEMBERS rows allow nothing, live or revoked; only REVOKED tells a live row from a revoked one. This read goes away with hadron-server#6159.")
+	_, e := fmt.Fprintln(w, "These are App grant records, not a signed Grant; only REVOKED tells a live row from a revoked one. This read goes away with hadron-server#6159.")
 	return e
 }
