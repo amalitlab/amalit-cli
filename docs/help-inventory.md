@@ -819,7 +819,7 @@ section between the markers.
 | `config get` |  |  | y | #1056 | 630aacbd7aa2 |  | unread |  |
 | `config list` | ls |  | y | #1056 | 72df2c0d27b1 |  | unread |  |
 | `config set` |  |  | y | #1056 | 1bac119474b5 |  | unread |  |
-| `context` |  |  | n | #1056 | 37bd9dff06d3 |  | unread |  |
+| `context` |  |  | n | #1056 | 5d3e3480038a |  | unread |  |
 | `context add` |  |  | y | #1056 | ed9d93f51bbc |  | unread |  |
 | `context list` | ls |  | y | #1056 | ee202753c6ce |  | unread |  |
 | `context rm` |  |  | y | #1056 | 2d8d8330ef0d |  | unread |  |

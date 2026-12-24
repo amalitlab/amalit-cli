@@ -189,14 +189,18 @@ func ValidContextName(name string) bool {
 // With no context active it is the top-level value, as it always was. With one
 // active, a saved setting belongs to a server (an App, memory or org of one
 // server means nothing, or something else, on another), so a source applies
-// only when ITS server host is the host this command will use:
+// only when ITS server is the server this command will use (sameServer: the
+// scheme, host and port all equal, cli#4438):
 //   - the active context's values, when its server (else the top-level one,
-//     which a context without its own server shares) is that host;
-//   - the top-level values, when the top-level server is that host.
+//     which a context without its own server shares) is that server;
+//   - the top-level values, when the top-level server is that server.
 //
 // So a context made for a second server never sends the first server's App,
 // memory or org to it, and --server / AMALIT_SERVER naming another host drops
-// the saved values that belonged to the one it replaced (cli#4383).
+// the saved values that belonged to the one it replaced (cli#4383). So does an
+// http spelling of an https server, or the reverse (cli#4438). The rule governs
+// saved settings only: the stored credential is chosen by auth.Host, which still
+// ignores the scheme (cli#4451).
 func (c *Config) get(key string) string {
 	if c.context == "" || key == "context" || key == "server" {
 		if c.context != "" && key == "server" {
@@ -206,19 +210,18 @@ func (c *Config) get(key string) string {
 		}
 		return c.v.GetString(key)
 	}
-	eff := hostOf(c.effectiveServer())
+	eff := c.effectiveServer()
 	top := c.v.GetString("server")
 	ctxServer := c.contexts[c.context]["server"]
-	ctxHost := hostOf(top)
-	if ctxServer != "" {
-		ctxHost = hostOf(ctxServer)
+	if ctxServer == "" {
+		ctxServer = top
 	}
-	if ctxHost == eff {
+	if sameServer(ctxServer, eff) {
 		if val := c.contexts[c.context][key]; val != "" {
 			return val
 		}
 	}
-	if hostOf(top) == eff {
+	if sameServer(top, eff) {
 		return c.v.GetString(key)
 	}
 	return ""
@@ -281,14 +284,24 @@ func (c *Config) configuredServer() string {
 // that belong to another host are not applied to it.
 func (c *Config) SetServerOverride(server string) { c.serverOverride = server }
 
-// hostOf names the host a server value points at, for the host rule: lowercase, a scheme-less value read as https, and
-// a default port (443 for https, 80 for http) dropped, so "API.example.com" and "https://api.example.com:443/x" are the
-// same host as "https://api.example.com". A value that cannot be read returns itself lowercased and never matches a real
-// host, so the saved settings are dropped (it fails closed).
-func hostOf(raw string) string {
+// sameServer reports whether two server values name the same server for the host rule: the same scheme, host and port
+// once serverKey has normalized both. A value that cannot be read matches nothing, not even an identical unreadable
+// value, so a source whose server cannot be read never lends its settings (it fails closed, cli#4438).
+func sameServer(a, b string) bool {
+	ka, okA := serverKey(a)
+	kb, okB := serverKey(b)
+	return okA && okB && ka == kb
+}
+
+// serverKey names the server a value points at, for the host rule: the scheme and host lowercased, a scheme-less value
+// read as https, and a default port (443 for https, 80 for http) dropped, so "API.example.com" and
+// "HTTPS://api.example.com:443/x" are the same server as "https://api.example.com", while "http://api.example.com" is
+// another one: http and https are different origins (cli#4438, QAAT). An empty value is the empty key. ok is false for a
+// value that cannot be read (no host after parsing).
+func serverKey(raw string) (key string, ok bool) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
-		return ""
+		return "", true
 	}
 	withScheme := raw
 	if !strings.Contains(raw, "://") {
@@ -296,13 +309,13 @@ func hostOf(raw string) string {
 	}
 	u, err := url.Parse(withScheme)
 	if err != nil || u.Hostname() == "" {
-		return strings.ToLower(raw)
+		return "", false
 	}
-	host, port := strings.ToLower(u.Hostname()), u.Port()
-	if port == "" || (port == "443" && u.Scheme == "https") || (port == "80" && u.Scheme == "http") {
-		return host
+	scheme, host, port := strings.ToLower(u.Scheme), strings.ToLower(u.Hostname()), u.Port()
+	if port == "" || (port == "443" && scheme == "https") || (port == "80" && scheme == "http") {
+		return scheme + "://" + host, true
 	}
-	return net.JoinHostPort(host, port)
+	return scheme + "://" + net.JoinHostPort(host, port), true
 }
 
 // SetContext creates or replaces one key of a named context (value "" removes
@@ -686,7 +699,3 @@ func knownKeys() string {
 	}
 	return out
 }
-
-// sameServer reports whether two server values name the same server for the host rule (cli#4438: red pin, the old
-// comparison).
-func sameServer(a, b string) bool { return hostOf(a) == hostOf(b) }
