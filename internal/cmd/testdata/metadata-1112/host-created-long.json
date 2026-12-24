@@ -33,6 +33,8 @@
     "workers": []
   },
   "readError": null,
+  "mismatches": [],
+  "mismatchReadError": null,
   "delivery": {
     "enabled": false,
     "ackMixed": false,
