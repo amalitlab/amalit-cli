@@ -96541,6 +96541,130 @@ func (v *PRSeatResponse) GetAssignReviewSeat() *PRSeatAssignReviewSeatPrProtocol
 	return v.AssignReviewSeat
 }
 
+// PRTaskReferencesAgentTask includes the requested fields of the GraphQL type AgentTask.
+// The GraphQL type's documentation follows.
+//
+// One piece of work a team App has assigned, or wants assigned
+// (hrn:node:hadronmemory.com:specs:cor:agt:050:01). The platform records who holds it, since when and how it
+// ended; it never reads what the work is. Readable by the App's participants,
+// workers acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+type PRTaskReferencesAgentTask struct {
+	Id string `json:"id"`
+	// #2649 (hrn:node:hadronmemory.com:specs:cor:agt:050:01): the task's ordered, typed references to other things. Each
+	// target is the string as stored: never fetched or resolved, so it says nothing about the target's content or whether
+	// it exists. Empty when none.
+	References []*PRTaskReferencesAgentTaskReferencesAgentTaskReference `json:"references"`
+}
+
+// GetId returns PRTaskReferencesAgentTask.Id, and is useful for accessing the field via an interface.
+func (v *PRTaskReferencesAgentTask) GetId() string { return v.Id }
+
+// GetReferences returns PRTaskReferencesAgentTask.References, and is useful for accessing the field via an interface.
+func (v *PRTaskReferencesAgentTask) GetReferences() []*PRTaskReferencesAgentTaskReferencesAgentTaskReference {
+	return v.References
+}
+
+// PRTaskReferencesAgentTaskReferencesAgentTaskReference includes the requested fields of the GraphQL type AgentTaskReference.
+// The GraphQL type's documentation follows.
+//
+// #2649 (hrn:node:hadronmemory.com:specs:cor:agt:050:01): one typed reference, as stored. The platform never resolves target.
+type PRTaskReferencesAgentTaskReferencesAgentTaskReference struct {
+	Kind AgentTaskReferenceKind `json:"kind"`
+	// Stored exactly as given (at most 512 characters).
+	Target string `json:"target"`
+	// Optional, at most 120 characters; null when none was given.
+	Label *string `json:"label"`
+}
+
+// GetKind returns PRTaskReferencesAgentTaskReferencesAgentTaskReference.Kind, and is useful for accessing the field via an interface.
+func (v *PRTaskReferencesAgentTaskReferencesAgentTaskReference) GetKind() AgentTaskReferenceKind {
+	return v.Kind
+}
+
+// GetTarget returns PRTaskReferencesAgentTaskReferencesAgentTaskReference.Target, and is useful for accessing the field via an interface.
+func (v *PRTaskReferencesAgentTaskReferencesAgentTaskReference) GetTarget() string { return v.Target }
+
+// GetLabel returns PRTaskReferencesAgentTaskReferencesAgentTaskReference.Label, and is useful for accessing the field via an interface.
+func (v *PRTaskReferencesAgentTaskReferencesAgentTaskReference) GetLabel() *string { return v.Label }
+
+// PRTaskReferencesResponse is returned by PRTaskReferences on success.
+type PRTaskReferencesResponse struct {
+	// #1705 — one agent task, or null when it does not exist or the caller may
+	// not read it (no existence oracle). Readers: the App's participants, workers
+	// acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+	AgentTask *PRTaskReferencesAgentTask `json:"agentTask"`
+}
+
+// GetAgentTask returns PRTaskReferencesResponse.AgentTask, and is useful for accessing the field via an interface.
+func (v *PRTaskReferencesResponse) GetAgentTask() *PRTaskReferencesAgentTask { return v.AgentTask }
+
+// PRTaskSetReferencesResponse is returned by PRTaskSetReferences on success.
+type PRTaskSetReferencesResponse struct {
+	// #2645 — edit descriptive fields using assignment authority (Proposed Editing rule,
+	// hrn:node:hadronmemory.com:specs:cor:agt:050:09). Owner, reporting-chain coordinator or App manager;
+	// an assignee alone may write only properties (hrn:node:hadronmemory.com:specs:cor:agt:050:28) and references
+	// (#3441); any other field it names refuses the whole call TASK_NOT_OWNER. Never an App key. Ended tasks refuse TASK_ENDED. Omitted fields stay unchanged;
+	// empty optional fields clear, tags/requirements replace whole. An edit is not progress and clears no wake.
+	// Source is fixed. Event carries changed field names only (hrn:node:hadronmemory.com:specs:cor:agt:050:11).
+	// #3323: the App-manager arm also admits the manager's held worker on an instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12), recorded as one app.manager-act event, ids only.
+	UpdateAgentTask *PRTaskSetReferencesUpdateAgentTask `json:"updateAgentTask"`
+}
+
+// GetUpdateAgentTask returns PRTaskSetReferencesResponse.UpdateAgentTask, and is useful for accessing the field via an interface.
+func (v *PRTaskSetReferencesResponse) GetUpdateAgentTask() *PRTaskSetReferencesUpdateAgentTask {
+	return v.UpdateAgentTask
+}
+
+// PRTaskSetReferencesUpdateAgentTask includes the requested fields of the GraphQL type AgentTask.
+// The GraphQL type's documentation follows.
+//
+// One piece of work a team App has assigned, or wants assigned
+// (hrn:node:hadronmemory.com:specs:cor:agt:050:01). The platform records who holds it, since when and how it
+// ended; it never reads what the work is. Readable by the App's participants,
+// workers acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+type PRTaskSetReferencesUpdateAgentTask struct {
+	Id string `json:"id"`
+	// #2649 (hrn:node:hadronmemory.com:specs:cor:agt:050:01): the task's ordered, typed references to other things. Each
+	// target is the string as stored: never fetched or resolved, so it says nothing about the target's content or whether
+	// it exists. Empty when none.
+	References []*PRTaskSetReferencesUpdateAgentTaskReferencesAgentTaskReference `json:"references"`
+}
+
+// GetId returns PRTaskSetReferencesUpdateAgentTask.Id, and is useful for accessing the field via an interface.
+func (v *PRTaskSetReferencesUpdateAgentTask) GetId() string { return v.Id }
+
+// GetReferences returns PRTaskSetReferencesUpdateAgentTask.References, and is useful for accessing the field via an interface.
+func (v *PRTaskSetReferencesUpdateAgentTask) GetReferences() []*PRTaskSetReferencesUpdateAgentTaskReferencesAgentTaskReference {
+	return v.References
+}
+
+// PRTaskSetReferencesUpdateAgentTaskReferencesAgentTaskReference includes the requested fields of the GraphQL type AgentTaskReference.
+// The GraphQL type's documentation follows.
+//
+// #2649 (hrn:node:hadronmemory.com:specs:cor:agt:050:01): one typed reference, as stored. The platform never resolves target.
+type PRTaskSetReferencesUpdateAgentTaskReferencesAgentTaskReference struct {
+	Kind AgentTaskReferenceKind `json:"kind"`
+	// Stored exactly as given (at most 512 characters).
+	Target string `json:"target"`
+	// Optional, at most 120 characters; null when none was given.
+	Label *string `json:"label"`
+}
+
+// GetKind returns PRTaskSetReferencesUpdateAgentTaskReferencesAgentTaskReference.Kind, and is useful for accessing the field via an interface.
+func (v *PRTaskSetReferencesUpdateAgentTaskReferencesAgentTaskReference) GetKind() AgentTaskReferenceKind {
+	return v.Kind
+}
+
+// GetTarget returns PRTaskSetReferencesUpdateAgentTaskReferencesAgentTaskReference.Target, and is useful for accessing the field via an interface.
+func (v *PRTaskSetReferencesUpdateAgentTaskReferencesAgentTaskReference) GetTarget() string {
+	return v.Target
+}
+
+// GetLabel returns PRTaskSetReferencesUpdateAgentTaskReferencesAgentTaskReference.Label, and is useful for accessing the field via an interface.
+func (v *PRTaskSetReferencesUpdateAgentTaskReferencesAgentTaskReference) GetLabel() *string {
+	return v.Label
+}
+
 // PRUndisposedSeatsAgentTasksPageAgentTaskPage includes the requested fields of the GraphQL type AgentTaskPage.
 // The GraphQL type's documentation follows.
 //
@@ -174226,6 +174350,26 @@ func (v *__PRSeatInput) GetHead() string { return v.Head }
 // GetSupersedes returns __PRSeatInput.Supersedes, and is useful for accessing the field via an interface.
 func (v *__PRSeatInput) GetSupersedes() *string { return v.Supersedes }
 
+// __PRTaskReferencesInput is used internally by genqlient
+type __PRTaskReferencesInput struct {
+	TaskRef string `json:"taskRef"`
+}
+
+// GetTaskRef returns __PRTaskReferencesInput.TaskRef, and is useful for accessing the field via an interface.
+func (v *__PRTaskReferencesInput) GetTaskRef() string { return v.TaskRef }
+
+// __PRTaskSetReferencesInput is used internally by genqlient
+type __PRTaskSetReferencesInput struct {
+	TaskRef string                `json:"taskRef"`
+	Input   *UpdateAgentTaskInput `json:"input,omitempty"`
+}
+
+// GetTaskRef returns __PRTaskSetReferencesInput.TaskRef, and is useful for accessing the field via an interface.
+func (v *__PRTaskSetReferencesInput) GetTaskRef() string { return v.TaskRef }
+
+// GetInput returns __PRTaskSetReferencesInput.Input, and is useful for accessing the field via an interface.
+func (v *__PRTaskSetReferencesInput) GetInput() *UpdateAgentTaskInput { return v.Input }
+
 // __PRUndisposedSeatsInput is used internally by genqlient
 type __PRUndisposedSeatsInput struct {
 	AppRef        string `json:"appRef"`
@@ -219525,6 +219669,90 @@ func PRSeat(
 	}
 
 	data_ = &PRSeatResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by PRTaskReferences.
+const PRTaskReferences_Operation = `
+query PRTaskReferences ($taskRef: ID!) {
+	agentTask(ref: $taskRef) {
+		id
+		references {
+			kind
+			target
+			label
+		}
+	}
+}
+`
+
+// cli#4448 (pr freeze --when-green): the build task's references, read to find the PR, and the
+// append of a pull-request reference when it has none. The server's references input replaces the
+// whole list, so the write sends the list it read plus the new item, and both answers carry only
+// the references (the narrow selection keeps the wait independent of the full task fragment).
+func PRTaskReferences(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	taskRef string,
+) (data_ *PRTaskReferencesResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "PRTaskReferences",
+		Query:  PRTaskReferences_Operation,
+		Variables: &__PRTaskReferencesInput{
+			TaskRef: taskRef,
+		},
+	}
+
+	data_ = &PRTaskReferencesResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by PRTaskSetReferences.
+const PRTaskSetReferences_Operation = `
+mutation PRTaskSetReferences ($taskRef: ID!, $input: UpdateAgentTaskInput!) {
+	updateAgentTask(taskRef: $taskRef, input: $input) {
+		id
+		references {
+			kind
+			target
+			label
+		}
+	}
+}
+`
+
+func PRTaskSetReferences(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	taskRef string,
+	input *UpdateAgentTaskInput,
+) (data_ *PRTaskSetReferencesResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "PRTaskSetReferences",
+		Query:  PRTaskSetReferences_Operation,
+		Variables: &__PRTaskSetReferencesInput{
+			TaskRef: taskRef,
+			Input:   input,
+		},
+	}
+
+	data_ = &PRTaskSetReferencesResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
