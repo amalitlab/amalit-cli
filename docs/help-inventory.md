@@ -318,10 +318,10 @@ section between the markers.
 | `agent lock` |  |  | n | #1053 | 79f6715f6a20 |  | unread |  |
 | `agent lock acquire` |  |  | y | #1053 | 13cb4325bcac |  | unread |  |
 | `agent lock release` |  |  | y | #1053 | 25d2a636bfa8 |  | unread |  |
-| `agent memory` |  |  | n | #1053 | f8dbc3b6ff33 |  | unread |  |
-| `agent memory add` |  |  | y | #1053 | fee5620a19fb |  | unread |  |
+| `agent memory` |  |  | n | #1053 | 5bd64e0586ca |  | unread |  |
+| `agent memory add` |  |  | y | #1053 | 552aaaef0520 |  | unread |  |
 | `agent memory rm` | remove |  | y | #1053 | 4280d39b2374 |  | unread |  |
-| `agent memory set-role` |  |  | y | #1053 | 5ca19f1cbbd0 |  | unread |  |
+| `agent memory set-role` |  |  | y | #1053 | 157070844882 |  | unread |  |
 | `agent model-group` | model-groups |  | n | #1053 | f9df839f44ce |  | unread |  |
 | `agent model-group delete` | rm |  | y | #1053 | e0849a77733c |  | unread |  |
 | `agent model-group list` | ls |  | y | #1053 | 555016c4bb4c |  | unread |  |
@@ -596,7 +596,7 @@ section between the markers.
 | `team host settings-check` |  |  | y | #1054 | 560f7d9958ca |  | unread |  |
 | `team host setup` |  |  | y | #1054 | ae56e81085d6 |  | unread |  |
 | `team host show` |  |  | y | #1054 | 7da6521f72bf |  | unread |  |
-| `team host status` |  |  | y | #1054 | bf6a0f3c6952 |  | unread |  |
+| `team host status` |  |  | y | #1054 | 0bbb994acfb6 |  | unread |  |
 | `team host sweep` |  |  | y | #1054 | 9a958c013fde |  | unread |  |
 | `team host sweep install` |  |  | y | #1054 | de83106d84d8 |  | unread |  |
 | `team host sweep status` |  |  | y | #1054 | f91477e4286f |  | unread |  |
@@ -632,7 +632,7 @@ section between the markers.
 | `team saturation-wake-roles` |  |  | n | #1054 | bb64b0f3d0b8 |  | unread |  |
 | `team saturation-wake-roles get` |  |  | n | #1054 | 6d1fdbac5902 |  | unread |  |
 | `team saturation-wake-roles set` |  |  | y | #1054 | d0524eddc0e6 |  | unread |  |
-| `team session` | sessions |  | n | #1054 | 21496c15797f |  | unread |  |
+| `team session` | sessions |  | n | #1054 | f59a30b2417b |  | unread |  |
 | `team session boot-prompt` |  |  | y | #1054 | 1a7c24486a28 |  | unread |  |
 | `team session end` |  |  | y | #1054 | 1e73e1cbb18c |  | unread |  |
 | `team session install-pii-hook` |  |  | y | #1054 | 76cc7ea7ee2c |  | unread |  |
@@ -641,7 +641,7 @@ section between the markers.
 | `team session outcome` |  |  | y | #1054 | 1ba775f471c2 |  | unread |  |
 | `team session record-pii-access` |  |  | y | #1054 | 7a8e1b3f35d4 |  | unread |  |
 | `team session recover` |  |  | y | #1054 | f663a7afe82d |  | unread |  |
-| `team session reset-context` |  |  | y | #1054 | 796e44eab576 |  | unread |  |
+| `team session reset-context` |  |  | y | #1054 | a55e55ffb5b8 |  | unread |  |
 | `team session restart` |  |  | y | #1054 | ccf83a99cb17 |  | unread |  |
 | `team session resume-claim` |  |  | y | #1054 | ef68146aa069 |  | unread |  |
 | `team session served-prompts` |  |  | y | #1054 | 817dde6e54e5 |  | unread |  |

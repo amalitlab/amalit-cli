@@ -15,6 +15,11 @@
 
 hadron_token      # the web sign-in cookie (cor:aut) — a credential, not a tool
 hadron_chatbot    # the "hadron_chatbot_*" tool-family prefix, written as a glob
+hadron_refresh_task_blocked         # SQL trigger, prisma/task-blocker-invariants.sql (cor:agt:050:13)
+hadron_record_user_merge           # SECURITY DEFINER SQL function (cor:api:010:02)
+hadron_git_mirror_rearm_slug_write # SQL trigger (cor:int:010:01)
+hadron_connect_bind                # cookie name (cor:dmo:080:04)
+hadron_server                      # name of a database row (cor:urn:010:01)
 
 # --- disabled by hadron-server#3082 (S1), cited by a not-planned spec (V4, R5) ---
 # One entry per disabled MCP tool a spec still names. Remove an entry when the spec

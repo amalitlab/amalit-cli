@@ -18,6 +18,16 @@ const (
 	UnprovenProcess      = Unproven + "_PROCESS"       // the process census proved nothing
 )
 
+// The static mismatches between a desired row and this host's config (cli#4425). LOCAL codes: they name why the
+// poller will not act on a row on this host (the poller's log, its sweep run line, `host status`); they are never
+// sent as a worker report's "relaunch refused" reason, whose closed set is the server's (cor:agt:070:01). Each is
+// definite, so unlike RELAUNCH_UNPROVEN_* none of them is a proof that may arrive later.
+const (
+	FamilyMismatch   = "FAMILY_MISMATCH"   // the row's model family is not the family the host config gives the worker
+	WorktreeMismatch = "WORKTREE_MISMATCH" // the row's worktree is not one the host config gives the worker
+	NotConfigured    = "NOT_CONFIGURED"    // the host's config has no entry for the worker (not "no launcher profile")
+)
+
 // MissingProof is a readiness or proof error that names its condition.
 type MissingProof struct {
 	Condition string

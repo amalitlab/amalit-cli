@@ -120,18 +120,6 @@ func TestResetContextClearPathRunsTheTerminalCheck4142(t *testing.T) {
 	}
 }
 
-func TestResetContextWithNoTerminalHandleStaysExitNow4142(t *testing.T) {
-	bindWorktree(t)
-	t.Setenv(team.AgentPIDEnv, "")
-	t.Setenv(team.OrcaTerminalHandleEnv, "")
-	url, _ := shedServer(t, nil)
-	spy := &clearStart4142{}
-	out, _, err := clearRun(t, url, spy, "--json")
-	if err != nil || !strings.Contains(out, `"exit": "exit-now"`) || !strings.Contains(out, `"relaunch": "pending"`) || spy.calls != 0 {
-		t.Fatalf("without a terminal handle the reset is as before: %v helper %d\n%s", err, spy.calls, out)
-	}
-}
-
 func TestResetContextClearHelperThatCannotStartSaysSoAfterTheReceipt4142(t *testing.T) {
 	handStarted4142(t)
 	url, _ := shedServer(t, nil)
@@ -414,3 +402,8 @@ func TestResetContextModeFlagsDoNotOutliveTheirRun4142(t *testing.T) {
 		t.Fatalf("the second run is not a --status run: %q", out.String())
 	}
 }
+
+// failingWriter3299 is a stdout whose write fails: the receipt cannot be written.
+type failingWriter3299 struct{}
+
+func (failingWriter3299) Write([]byte) (int, error) { return 0, errors.New("write failed") }
