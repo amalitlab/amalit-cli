@@ -754,6 +754,8 @@ fragment TeamSessionFields on Session {
 # All SessionInput fields except id are optional; omitempty keeps an unset
 # flag off the wire entirely (the create treats null and omitted alike, but
 # the omitted form is the repo-wide convention — see CLAUDE.md).
+# accountLabel (#7987, cli#4414) arrived with a refresh and is not set yet (gap #4387): omit it.
+# @genqlient(for: "SessionInput.accountLabel", omitempty: true)
 # @genqlient(for: "SessionInput.agentRef", omitempty: true)
 # appRef (#943) arrived with a schema refresh, and a refreshed input field does
 # NOT inherit the surrounding omitempty — without this line every session start
@@ -905,6 +907,7 @@ mutation CreateResumeClaim($sessionId: ID!) {
 # named. Every input field is optional provenance (or the CHOOSE pick), so each
 # is omitted when unset rather than sent as null.
 # @genqlient(for: "ResumeSessionInput.session", omitempty: true)
+# @genqlient(for: "ResumeSessionInput.accountLabel", omitempty: true)
 # @genqlient(for: "ResumeSessionInput.description", omitempty: true)
 # @genqlient(for: "ResumeSessionInput.tool", omitempty: true)
 # @genqlient(for: "ResumeSessionInput.host", omitempty: true)

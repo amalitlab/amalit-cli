@@ -32973,22 +32973,16 @@ func (v *AppFilter) GetAgentRef() *string { return v.AgentRef }
 // GetOwnedByMe returns AppFilter.OwnedByMe, and is useful for accessing the field via an interface.
 func (v *AppFilter) GetOwnedByMe() *bool { return v.OwnedByMe }
 
-// #1747, #3308 — the closed list of named App grants (hrn:node:hadronmemory.com:specs:cor:agt:080:24). Giving any grant stays person-only (hrn:node:hadronmemory.com:specs:cor:dmo:050:12).
+// #1747, #3308, #6242 — the closed list of named App grants (hrn:node:hadronmemory.com:specs:cor:agt:080:24). Giving any grant stays person-only (hrn:node:hadronmemory.com:specs:cor:dmo:050:12). WORKERS_STAFF and APP_MEMBERS left the list in #6242: workers.staff and app.members are signed Grant actions only, and a client that still sends either name to grantApp, revokeAppGrant or appWorkerGrants is refused as an unknown enum value.
 type AppGrantName string
 
 const (
-	// Legacy AppGrant name; it no longer authorizes App-member changes. Use a signed Grant for the app.members action instead.
-	AppGrantNameAppMembers AppGrantName = "APP_MEMBERS"
 	// Subscribe and unsubscribe OTHER workers of the App, at any cadence.
 	AppGrantNameTickerSubscribeWorkers AppGrantName = "TICKER_SUBSCRIBE_WORKERS"
-	// Legacy AppGrant name; it no longer authorizes staffing acts. Use a signed Grant for the workers.staff action instead.
-	AppGrantNameWorkersStaff AppGrantName = "WORKERS_STAFF"
 )
 
 var AllAppGrantName = []AppGrantName{
-	AppGrantNameAppMembers,
 	AppGrantNameTickerSubscribeWorkers,
-	AppGrantNameWorkersStaff,
 }
 
 // #7219 — which AppGrant rows appWorkerGrants returns: LIVE rows have no revokedAt, REVOKED rows have one.
@@ -95720,7 +95714,8 @@ func (v *OrgGithubFields) GetHasGithubAppPrivateKey() bool { return v.HasGithubA
 //
 // A company or team that owns one or more Amalit memories.
 type OrgMembersOrganization struct {
-	Id      string                                    `json:"id"`
+	Id string `json:"id"`
+	// The roster, read by a person (a member, or a platform admin). An empty list for an App key and for a caller with no user id.
 	Members []*OrgMembersOrganizationMembersOrgMember `json:"members"`
 }
 
@@ -109653,6 +109648,10 @@ var AllResumeOutcome = []ResumeOutcome{
 
 // #1956 — resumeSession's optional input. Provenance for a session the redemption starts; on an open session it resumes, only `llmModel` and `family` are refreshed (#2086).
 type ResumeSessionInput struct {
+	// #7987: the account label (see SessionInput.accountLabel), recorded on a session the redemption starts only. An open
+	// session it resumes keeps the label of its start: never overwritten, never filled. A label that breaks SessionInput.accountLabel's
+	// rule: BAD_USER_INPUT, before any claim is spent.
+	AccountLabel *string `json:"accountLabel,omitempty"`
 	// What the next session is about, when the redemption starts one (its plan).
 	Description *string `json:"description,omitempty"`
 	// #4291: recorded on a session the redemption starts, and refreshed on an open session it resumes. Omitted or null never clears.
@@ -109686,6 +109685,9 @@ type ResumeSessionInput struct {
 	// Recorded on a session the redemption starts only.
 	TranscriptPath *string `json:"transcriptPath,omitempty"`
 }
+
+// GetAccountLabel returns ResumeSessionInput.AccountLabel, and is useful for accessing the field via an interface.
+func (v *ResumeSessionInput) GetAccountLabel() *string { return v.AccountLabel }
 
 // GetDescription returns ResumeSessionInput.Description, and is useful for accessing the field via an interface.
 func (v *ResumeSessionInput) GetDescription() *string { return v.Description }
@@ -116379,6 +116381,13 @@ func (v *SessionInboxResponse) GetDeliveryBatches() *SessionInboxDeliveryBatches
 }
 
 type SessionInput struct {
+	// #7987 (account usage S2; the draft account-use attribution rule, not yet in the corpus):
+	// the subscription account this session runs on, as the label the host's collector writes on its account-usage
+	// snapshots (hrn:node:hadronmemory.com:specs:cor:agt:140:01). Trimmed, then held to the collector's rule: not blank, no @
+	// (never an email address), no control character, at most 64 bytes; otherwise BAD_USER_INPUT before anything is
+	// written, without echoing the value. Recorded once, at this start, and never changed after: a resume neither overwrites nor
+	// fills it, so every use of the session is attributed to this account (accountUseByWorker). Omitted or null records none.
+	AccountLabel *string `json:"accountLabel,omitempty"`
 	// #928 / cor:api:140: the role-Agent driving this session, as a PK or URN.
 	// Resolves to Session.agentId. The caller must be able to READ the agent
 	// (PUBLIC, or owner / org member) - a session is never attributed to an
@@ -116518,6 +116527,9 @@ type SessionInput struct {
 	// proceed only on explicit override, never silently).
 	WorkerRef *string `json:"workerRef,omitempty"`
 }
+
+// GetAccountLabel returns SessionInput.AccountLabel, and is useful for accessing the field via an interface.
+func (v *SessionInput) GetAccountLabel() *string { return v.AccountLabel }
 
 // GetAgentRef returns SessionInput.AgentRef, and is useful for accessing the field via an interface.
 func (v *SessionInput) GetAgentRef() *string { return v.AgentRef }
@@ -126161,7 +126173,7 @@ func (v *TeamAppGrantAddGrantAppAppGrant) __premarshalJSON() (*__premarshalTeamA
 
 // TeamAppGrantAddResponse is returned by TeamAppGrantAdd on success.
 type TeamAppGrantAddResponse struct {
-	// #1747 — give a worker a named App grant (hrn:node:hadronmemory.com:specs:cor:agt:080:24). Whoever manages the App only. Idempotent. Person-only (hrn:node:hadronmemory.com:specs:cor:dmo:050:12, #3277): never a worker session (a worker never gives a grant to itself) in any shape, a run principal, an impersonation or an App key, even when the worker's holder manages the App. WORKERS_STAFF and APP_MEMBERS are accepted for compatibility but no longer authorize acts; use signed Grant actions instead.
+	// #1747 — give a worker a named App grant (hrn:node:hadronmemory.com:specs:cor:agt:080:24). Whoever manages the App only. Idempotent. Person-only (hrn:node:hadronmemory.com:specs:cor:dmo:050:12, #3277): never a worker session (a worker never gives a grant to itself) in any shape, a run principal, an impersonation or an App key, even when the worker's holder manages the App. The only name is TICKER_SUBSCRIBE_WORKERS: WORKERS_STAFF and APP_MEMBERS were removed in #6242 (they are signed Grant actions, not App grants), so a client that still sends either is refused.
 	GrantApp *TeamAppGrantAddGrantAppAppGrant `json:"grantApp"`
 }
 
@@ -127060,7 +127072,7 @@ func (v *TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrantWorker) Get
 
 // TeamAppWorkerGrantsResponse is returned by TeamAppWorkerGrants on success.
 type TeamAppWorkerGrantsResponse struct {
-	// #7219 (hrn:node:hadronmemory.com:specs:cor:agt:080:24, hrn:node:hadronmemory.com:specs:cor:api:120:04): the AppGrant rows of one App, all three names, live and revoked, newest first (grantedAt, then id), for whoever manages the App as a person (the reach appGrants gives). name and state narrow the rows (absent = all). limit is clamped like every list (default 20, at most 200; 0 returns the count only), offset is floored at 0. Anyone else (a member who does not manage, an outsider, an App key, a run, an impersonation, a worker session) and an unknown or deleted App get the same empty page, never an error. Only revokedAt tells a live row from a revoked one: WORKERS_STAFF and APP_MEMBERS rows allow nothing whether live or not. The wider audience hrn:node:hadronmemory.com:specs:cor:agt:080:24 proposes (anyone who can see the App's workers) is not built; today only the manager reads.
+	// #7219 (hrn:node:hadronmemory.com:specs:cor:agt:080:24, hrn:node:hadronmemory.com:specs:cor:api:120:04): the AppGrant rows of one App, live and revoked, newest first (grantedAt, then id), for whoever manages the App as a person (the reach appGrants gives). name and state narrow the rows (absent = all). limit is clamped like every list (default 20, at most 200; 0 returns the count only), offset is floored at 0. Anyone else (a member who does not manage, an outsider, an App key, a run, an impersonation, a worker session) and an unknown or deleted App get the same empty page, never an error. Only revokedAt tells a live row from a revoked one. The wider audience hrn:node:hadronmemory.com:specs:cor:agt:080:24 proposes (anyone who can see the App's workers) is not built; today only the manager reads.
 	AppWorkerGrants *TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPage `json:"appWorkerGrants"`
 }
 
@@ -230009,6 +230021,7 @@ fragment WorkerReportingRefFields on Worker {
 // All SessionInput fields except id are optional; omitempty keeps an unset
 // flag off the wire entirely (the create treats null and omitted alike, but
 // the omitted form is the repo-wide convention — see CLAUDE.md).
+// accountLabel (#7987, cli#4414) arrived with a refresh and is not set yet (gap #4387): omit it.
 // appRef (#943) arrived with a schema refresh, and a refreshed input field does
 // NOT inherit the surrounding omitempty — without this line every session start
 // would newly put `"appRef": null` on the wire.
