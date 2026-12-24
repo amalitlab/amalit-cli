@@ -104,3 +104,60 @@ func oneJSONString(t *testing.T, cmd, raw, want string) {
 		t.Fatalf("config %s --json = %q, want skills.installPrompt = %q as a string", cmd, raw, want)
 	}
 }
+
+// #4393 pins: the server value is redacted (no userinfo, no query) in the
+// human text of `config set` and `config list`, and nowhere else. `config get`
+// and every --json shape stay exact so a script round-trips the saved value.
+const credServer = "https://user:s3cret@api.example.com/path?token=abc"
+
+func TestConfigServerDisplayRedacted4393(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("HOME", t.TempDir())
+
+	setOut := runConfigCmd(t, false, "set", "server", credServer)
+	for _, leak := range []string{"s3cret", "user:", "token=abc"} {
+		if strings.Contains(setOut, leak) {
+			t.Fatalf("set echo leaks %q: %q", leak, setOut)
+		}
+	}
+	if !strings.Contains(setOut, "https://api.example.com/path") {
+		t.Fatalf("set echo should show the redacted server, got %q", setOut)
+	}
+
+	listOut := runConfigCmd(t, false, "list")
+	for _, leak := range []string{"s3cret", "user:", "token=abc"} {
+		if strings.Contains(listOut, leak) {
+			t.Fatalf("list text leaks %q: %q", leak, listOut)
+		}
+	}
+	if !strings.Contains(listOut, "https://api.example.com/path") {
+		t.Fatalf("list should show the redacted server, got %q", listOut)
+	}
+
+	// Exact-value routes.
+	if got := runConfigCmd(t, false, "get", "server"); got != credServer+"\n" {
+		t.Fatalf("get server must stay exact, got %q", got)
+	}
+	oneJSONString(t, "get", runConfigCmd(t, true, "get", "server"), credServer)
+	var m map[string]string
+	if err := json.Unmarshal([]byte(runConfigCmd(t, true, "list")), &m); err != nil || m["server"] != credServer {
+		t.Fatalf("list --json must stay exact: %v %v", m["server"], err)
+	}
+	if err := json.Unmarshal([]byte(runConfigCmd(t, true, "set", "server", credServer)), &m); err != nil || m["server"] != credServer {
+		t.Fatalf("set --json must stay exact: %v %v", m["server"], err)
+	}
+}
+
+// Only the server is redacted; clearing it still prints an empty value, and
+// other keys print as before.
+func TestConfigServerRedactionScope4393(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("HOME", t.TempDir())
+
+	if got := runConfigCmd(t, false, "set", "server", ""); got != "✓ server = \n" {
+		t.Fatalf("clearing server = %q", got)
+	}
+	if got := runConfigCmd(t, false, "set", "memory", "a::b?x=1"); !strings.Contains(got, "a::b?x=1") {
+		t.Fatalf("non-server key must print verbatim, got %q", got)
+	}
+}
