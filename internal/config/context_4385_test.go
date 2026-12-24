@@ -40,9 +40,7 @@ func TestServerlessContextKeepsItsValuesOnTheDefaultHost4385(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := c.SetContext("plain", "memory", "hrn:mem:plain:m"); err != nil {
-		t.Fatal(err)
-	}
+	legacyServerless4439(t, map[string]string{"memory": "hrn:mem:plain:m"})
 	if err := c.SetActiveContext("plain"); err != nil {
 		t.Fatal(err)
 	}
@@ -113,11 +111,12 @@ func TestMachineWideKeysAndAnEmptiedContext4385(t *testing.T) {
 	if _, ok := reload(t).Contexts()["team"]; !ok {
 		t.Fatal("a context emptied key by key vanished")
 	}
-	if err := reload(t).Set("memory", "hrn:mem:t:again"); err != nil {
-		t.Fatalf("setting into an emptied context: %v", err)
+	// Emptied means server-less too, so no setting may go in (amalit-cli#4439): refused, and the context stays.
+	if err := reload(t).Set("memory", "hrn:mem:t:again"); err == nil {
+		t.Fatal("setting into an emptied (server-less) context was accepted")
 	}
-	if got := reload(t).Memory(); got != "hrn:mem:t:again" {
-		t.Errorf("memory = %q", got)
+	if _, ok := reload(t).Contexts()["team"]; !ok {
+		t.Error("the refused setter removed the emptied context")
 	}
 }
 

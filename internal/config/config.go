@@ -321,11 +321,11 @@ func (c *Config) SetContext(name, key, value string) error {
 		if c.contexts[name] == nil {
 			c.contexts[name] = map[string]string{}
 		}
-		if value == "" {
-			delete(c.contexts[name], key)
-		} else {
-			c.contexts[name][key] = value
+		next := withContextValues(c.contexts[name], map[string]string{key: value})
+		if err := refuseServerlessSettings(next); err != nil {
+			return err
 		}
+		c.contexts[name] = next
 		return c.write()
 	})
 }
@@ -353,23 +353,11 @@ func (c *Config) SetContextValues(name string, values map[string]string) error {
 			}
 			c.contexts[name] = map[string]string{}
 		}
-		next := make(map[string]string, len(c.contexts[name])+len(values))
-		for k, v := range c.contexts[name] {
-			next[k] = v
-		}
-		for k, v := range values {
-			if v == "" {
-				delete(next, k)
-			} else {
-				next[k] = v
-			}
-		}
+		next := withContextValues(c.contexts[name], values)
 		// The invariant lives here, under the lock and on the freshly reloaded file, so no caller (context unset, context
-		// add, a direct call) can race it: a context that has a server does not lose it while it holds other settings.
-		if next["server"] == "" {
-			if err := refuseOrphaningSettings(c.contexts[name]["server"] != "", len(next)); err != nil {
-				return err
-			}
+		// add, a direct call) can race it: no write leaves a context with settings and no server of its own.
+		if err := refuseServerlessSettings(next); err != nil {
+			return err
 		}
 		c.contexts[name] = next
 		return c.write()
@@ -527,14 +515,11 @@ func (c *Config) Set(key, value string) error {
 			if c.contexts[c.context] == nil {
 				return exitcode.Newf(exitcode.NotFound, "the active context no longer exists (another command removed it); nothing was written")
 			}
-			if value == "" {
-				if err := c.refuseServerRemoval(key); err != nil {
-					return err
-				}
-				delete(c.contexts[c.context], key)
-			} else {
-				c.contexts[c.context][key] = value
+			next := withContextValues(c.contexts[c.context], map[string]string{key: value})
+			if err := refuseServerlessSettings(next); err != nil {
+				return err
 			}
+			c.contexts[c.context] = next
 			return c.write()
 		}
 		c.v.Set(key, value)
@@ -549,30 +534,36 @@ func ValidServerURL(v string) bool {
 	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Hostname() != ""
 }
 
-// refuseOrphaningSettings is the one server rule behind every way to clear a context's server: a context that loses its
-// server may not keep other settings, since they belong to that server and would otherwise apply to the machine-wide
-// one. otherSettings counts the settings that would remain beside the cleared server.
-func refuseOrphaningSettings(hadServer bool, otherSettings int) error {
-	if hadServer && otherSettings > 0 {
-		return exitcode.Newf(exitcode.Usage, "%s", errServerWithSettings)
+// withContextValues returns a copy of a context's settings with values applied (a value "" removes its key). It never
+// edits its input, so a refused write leaves the stored context as it was.
+func withContextValues(current, values map[string]string) map[string]string {
+	next := make(map[string]string, len(current)+len(values))
+	for k, v := range current {
+		next[k] = v
+	}
+	for k, v := range values {
+		if v == "" {
+			delete(next, k)
+		} else {
+			next[k] = v
+		}
+	}
+	return next
+}
+
+// refuseServerlessSettings is the one server rule behind every write to a context (amalit-cli#4439, QAAS: no server-less
+// context holds settings). It judges the result: next, the settings the context would hold, may not have settings and no
+// server of its own. Settings belong to a named server; without one they would silently apply to the machine-wide server.
+// The only server-less context is an empty one. Call it with the lock held, on the freshly reloaded file, before storing.
+func refuseServerlessSettings(next map[string]string) error {
+	if next["server"] == "" && len(next) > 0 {
+		return exitcode.Newf(exitcode.Usage, "%s", errServerlessSettings)
 	}
 	return nil
 }
 
-// refuseServerRemoval is the one rule behind every way to clear a context's server (context unset, config set server "",
-// config unset): while the context holds other settings they belong to that server and would otherwise apply to the
-// machine-wide one. Call it with the lock held, after reload.
-func (c *Config) refuseServerRemoval(key string) error {
-	if key != "server" {
-		return nil
-	}
-	// hadServer is true on purpose: a context holding settings but no server is refused here as it always was; whether
-	// such a context may exist at all is amalit-cli#4439's decision, not this rule's.
-	return refuseOrphaningSettings(true, len(c.contexts[c.context])-1)
-}
-
-// errServerWithSettings is the one message for every refusal to clear a context's server while it holds other settings.
-const errServerWithSettings = "unset the other settings of this context first, or remove the context: they belong to its server and would otherwise apply to the machine-wide one"
+// errServerlessSettings is the one message for every refusal of a context that would hold settings and no server.
+const errServerlessSettings = "a context's settings belong to its own server, so a context with settings must have one: give --server in the same write, unset the other settings first, or remove the context"
 
 // Unset removes a key and persists the file (locked + fresh-read, as Set).
 func (c *Config) Unset(key string) error {
@@ -587,10 +578,11 @@ func (c *Config) Unset(key string) error {
 			if c.contexts[c.context] == nil {
 				return exitcode.Newf(exitcode.NotFound, "the active context no longer exists (another command removed it); nothing was changed")
 			}
-			if err := c.refuseServerRemoval(key); err != nil {
+			next := withContextValues(c.contexts[c.context], map[string]string{key: ""})
+			if err := refuseServerlessSettings(next); err != nil {
 				return err
 			}
-			delete(c.contexts[c.context], key)
+			c.contexts[c.context] = next
 			return c.write()
 		}
 		// viper has no delete; rebuild the settings map without the key.
