@@ -23,6 +23,8 @@
   "kept": {},
   "registration": null,
   "readError": "a\nb\u001b[31mc‮\u2028\u2029​",
+  "mismatches": [],
+  "mismatchReadError": "not checked: the registration could not be read",
   "delivery": {
     "enabled": false,
     "ackMixed": false,

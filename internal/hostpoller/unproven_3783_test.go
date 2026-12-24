@@ -91,7 +91,7 @@ func TestUnprovenProcessCensusAndWorktreeAreNamed3783(t *testing.T) {
 	passes3783(t, f, 3)
 	wantLines3783(t, *lines, "id-iris RELAUNCH_UNPROVEN_PROCESS")
 
-	f.source.snapshot.Workers[0].Worktrees = []string{"repo/unknown"}
+	f.source.snapshot.Workers[0].Worktrees = []string{"repo/iris", "repo/unknown"} // not exactly one tree: a resolution failure, not a mismatch (cli#4425)
 	passes3783(t, f, 2)
 	wantLines3783(t, *lines, "id-iris RELAUNCH_UNPROVEN_PROCESS", "id-iris RELAUNCH_UNPROVEN_WORKTREE")
 }

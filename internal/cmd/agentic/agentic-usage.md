@@ -5513,9 +5513,17 @@ A missing proof refuses, spending no launch attempt, with a code naming it
 run as a system unit needs `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS`),
 `_SYSTEMD` (the scopes could not be listed), `_DAEMON_SCOPE` (zero or several),
 `_TERMINAL_LIST`, `_HOST_READ` (the desired state could not be read), `_JOURNAL`,
-`_WORKTREE` (no one configured, contained worktree), `_BINDING` and `_PROCESS`
-(the census proved nothing). Match the prefix `RELAUNCH_UNPROVEN` to catch them
-all. The poller writes an unproven event line once per episode: the first, then
+`_WORKTREE` (not exactly one tree, or one that does not resolve), `_BINDING` and
+`_PROCESS` (the census proved nothing). Match the prefix `RELAUNCH_UNPROVEN` to
+catch them all. A desired row that disagrees with the host's config is not a
+missing proof but a definite mismatch, with a local code of its own and no such
+prefix (cli#4425): `FAMILY_MISMATCH` (the desired family is not the configured
+one), `WORKTREE_MISMATCH` (the worktree is not one the config gives the worker)
+and `NOT_CONFIGURED` (no config entry for the worker, which is not "no launcher
+profile"). The poller neither relaunches nor ends such a row, says each code
+once per episode (event kind `relaunch-mismatch`), and records it on the sweep
+run line; `team host status` lists every such row (`mismatches` in `--json`).
+They are never sent as a worker report's refusal reason. The poller writes an unproven event line once per episode: the first, then
 only a changed code or session, and again after it was proven in between; a line
 that spent an attempt is always written. `team host sweep` prints and records its
 result on every run. The daemon is checked again

@@ -31,6 +31,8 @@
     "workers": []
   },
   "readError": null,
+  "mismatches": [],
+  "mismatchReadError": "relaunch source returned no canonical App or matching host",
   "delivery": {
     "enabled": false,
     "ackMixed": false,
