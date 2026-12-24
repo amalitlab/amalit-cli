@@ -57,8 +57,13 @@ func refused(t *testing.T, err error, rig *shedRig, signals *int, reason string)
 	if err == nil || exitCodeFor(err) != exitcode.Conflict {
 		t.Fatalf("want a refusal (exit 5), got %v", err)
 	}
-	if !strings.Contains(err.Error(), "("+reason+")") || !strings.Contains(err.Error(), "--no-terminal-check") {
-		t.Fatalf("the refusal names the reason %q and the override: %v", reason, err)
+	if !strings.Contains(err.Error(), "("+reason+")") {
+		t.Fatalf("the refusal names the reason %q: %v", reason, err)
+	}
+	// With no terminal to type into, the override cannot help (#4418), so only the other reasons name it.
+	noTerminal := reason == "no_terminal" || reason == "orca_unreachable" || reason == "no_binding" || reason == "unsupported"
+	if !noTerminal && !strings.Contains(err.Error(), "--no-terminal-check") {
+		t.Fatalf("the refusal names the override for %q: %v", reason, err)
 	}
 	if len(rig.calls) != 0 {
 		t.Fatalf("a refusal writes nothing, but the server was called: %v", rig.calls)

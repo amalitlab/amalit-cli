@@ -1,4 +1,4 @@
-//go:build linux
+//go:build !windows
 
 package cmd
 
@@ -42,8 +42,8 @@ var shapes4418 = []shape4418{
 	{name: "relaunched by the host, no pid (the Orca runtime is the parent)", env: "term_c", found: "term_c"},
 	{name: "relaunched by the host, no pid, no handle in its environment", found: "term_c"},
 	{name: "hand-started in an Orca pane", env: "term_c", found: "term_c"},
-	{name: "no pid, an exit helper configured on the host", env: "term_c", found: "term_c", helper: true},
-	{name: "a pid and an exit helper configured on the host", pid: true, env: "term_c", found: "term_c", helper: true},
+	{name: "no pid, a leftover session-exit-helper file on the host (no longer read)", env: "term_c", found: "term_c", helper: true},
+	{name: "a pid, a leftover session-exit-helper file on the host (no longer read)", pid: true, env: "term_c", found: "term_c", helper: true},
 }
 
 type shapeRun4418 struct {
@@ -175,10 +175,11 @@ func TestResetContextRefusesBeforeWritingWhenNoTerminalCanBeTypedInto4418(t *tes
 				t.Errorf("a refusal writes no relaunch stamp (stat: %v)", serr)
 			}
 			msg := err.Error()
-			for _, want := range []string{"Nothing was written", "session shed"} {
-				if !strings.Contains(msg, want) {
-					t.Errorf("the refusal must say %q: %s", want, msg)
-				}
+			if !strings.Contains(msg, "Nothing was written") {
+				t.Errorf("the refusal must say nothing was written: %s", msg)
+			}
+			if (c.reason == "no_terminal" || c.reason == "orca_unreachable") && !strings.Contains(msg, "session shed") {
+				t.Errorf("with no terminal the refusal must name session shed: %s", msg)
 			}
 		})
 	}
@@ -208,11 +209,13 @@ func TestResetContextNoTerminalCheckStillClearsAndStillNeedsATerminal4418(t *tes
 	}
 }
 
-// End to end, per row: a stub agent (a real process, the parent of the command's environment) is running, the
-// command resets, the helper types into a fake Orca, and afterwards the SAME process is still running, its worktree
-// and binding are untouched, and exactly /clear then the trigger were typed. Nothing is ended, so nothing is
-// relaunched. (The agent here is a stub; a live worker is never used.)
-func TestResetContextEndToEndEveryShapeLeavesTheSameAgentRunning4418(t *testing.T) {
+// Per row: the command runs with a real process standing for the agent (for a pid row, the test runner's own parent,
+// an ancestor the old code WOULD have signalled; for the others a stub), and afterwards that process is alive, the
+// binding is intact, no stamp is written and the clear helper was started once for the worker's terminal. The typing
+// the helper does (/clear, then the trigger) is pinned against a fake Orca in
+// TestResetContextClearHelperRunsEndToEndAgainstAFakeOrca4142. The exit-helper file rows only show that a leftover
+// file is ignored: its reader is deleted, so those rows cannot fail except by someone bringing it back with a run.
+func TestResetContextEveryShapeEndsNothingAndStartsTheClear4418(t *testing.T) {
 	for _, s := range shapes4418 {
 		t.Run(s.name, func(t *testing.T) {
 			// the stub agent: a live process whose pid a host would have exported
@@ -220,10 +223,13 @@ func TestResetContextEndToEndEveryShapeLeavesTheSameAgentRunning4418(t *testing.
 			if err := agent.Start(); err != nil {
 				t.Fatal(err)
 			}
-			t.Cleanup(func() { _ = agent.Process.Kill(); _ = agent.Wait() })
+			stub := agent.Process
+			t.Cleanup(func() { _ = stub.Kill(); _ = agent.Wait() })
+			proc := stub
 			r, url := stage4418(t, s, emptyBoxAt4418(s.found))
 			if s.pid {
-				t.Setenv(team.AgentPIDEnv, strconv.Itoa(agent.Process.Pid))
+				t.Setenv(team.AgentPIDEnv, strconv.Itoa(os.Getppid()))
+				proc = nil
 			}
 			if _, _, err := clearRun(t, url, r.spy, "--json"); err != nil {
 				t.Fatalf("reset: %v", err)
@@ -231,8 +237,15 @@ func TestResetContextEndToEndEveryShapeLeavesTheSameAgentRunning4418(t *testing.
 			if r.spy.calls != 1 || r.spy.handle != s.found {
 				t.Fatalf("the clear is started for the worker's terminal: %+v", r.spy)
 			}
-			if err := agent.Process.Signal(syscall.Signal(0)); err != nil {
-				t.Fatalf("the agent process is gone: %v", err)
+			if proc != nil {
+				if err := proc.Signal(syscall.Signal(0)); err != nil {
+					t.Fatalf("the agent process is gone: %v", err)
+				}
+			}
+			if s.pid {
+				if err := syscall.Kill(os.Getppid(), 0); err != nil {
+					t.Fatalf("the ancestor named in the pid variable is gone: %v", err)
+				}
 			}
 			if _, err := os.Stat(filepath.Join(os.Getenv(team.GitDirEnv), "hadron-team-session.json")); err != nil {
 				t.Errorf("the binding is intact: %v", err)

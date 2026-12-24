@@ -25,10 +25,12 @@ import (
 const AgentPIDEnv = delivery.AgentPIDEnv
 
 const (
-	relaunchNone = "none"
-	agentNone    = "none"
-
+	// The receipt's shape is a public contract (--json): since #4418 nothing is relaunched and no exit helper
+	// consumes a prompt file, so these two fields are always "none" and stay only so the shape does not change.
+	relaunchNone   = "none"
 	promptFileNone = "none"
+
+	agentNone = "none"
 )
 
 // resetContextDTO is the stable --json shape of `session reset-context`.
