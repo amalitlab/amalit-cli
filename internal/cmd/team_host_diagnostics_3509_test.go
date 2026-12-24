@@ -24,7 +24,7 @@ const hostUpRepairRecorded3509 = `{"data":{"worker":{"id":"{ID}","terminal":{"re
 
 func (fx *hostUpFixture1389) repairCalls() []attnCall {
 	var out []attnCall
-	for _, c := range fx.calls {
+	for _, c := range fx.recorded() {
 		if c.Op == "HostUpWorkerRepair" {
 			out = append(out, c)
 		}
