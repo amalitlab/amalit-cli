@@ -59,9 +59,6 @@ func stage4418(t *testing.T, s shape4418, answer func(*shapeRun4418) (tp.InputRe
 	bindWorktree(t)
 	r := &shapeRun4418{spy: &clearStart4142{}}
 	t.Setenv(team.AgentPIDEnv, "")
-	if s.pid {
-		t.Setenv(team.AgentPIDEnv, strconv.Itoa(os.Getppid()))
-	}
 	t.Setenv(team.OrcaTerminalHandleEnv, s.env)
 	t.Cleanup(team.SetOwnInputReaderForTest(func(context.Context, *cmdutil.Factory, string, string) (tp.InputResult, error) {
 		r.reads++
@@ -225,11 +222,13 @@ func TestResetContextEveryShapeEndsNothingAndStartsTheClear4418(t *testing.T) {
 			}
 			stub := agent.Process
 			t.Cleanup(func() { _ = stub.Kill(); _ = agent.Wait() })
-			proc := stub
 			r, url := stage4418(t, s, emptyBoxAt4418(s.found))
 			if s.pid {
-				t.Setenv(team.AgentPIDEnv, strconv.Itoa(os.Getppid()))
-				proc = nil
+				// Never a real ancestor (the go test parent, a shell): were a regression to signal the pid
+				// in this variable, only the disposable stub may die. That stub is not an ancestor, so the
+				// old code's ancestry check would have refused it too; that is why this proves "ends nothing"
+				// only by the stub staying alive, and the absence of any signal call is pinned by the code.
+				t.Setenv(team.AgentPIDEnv, strconv.Itoa(stub.Pid))
 			}
 			if _, _, err := clearRun(t, url, r.spy, "--json"); err != nil {
 				t.Fatalf("reset: %v", err)
@@ -237,15 +236,8 @@ func TestResetContextEveryShapeEndsNothingAndStartsTheClear4418(t *testing.T) {
 			if r.spy.calls != 1 || r.spy.handle != s.found {
 				t.Fatalf("the clear is started for the worker's terminal: %+v", r.spy)
 			}
-			if proc != nil {
-				if err := proc.Signal(syscall.Signal(0)); err != nil {
-					t.Fatalf("the agent process is gone: %v", err)
-				}
-			}
-			if s.pid {
-				if err := syscall.Kill(os.Getppid(), 0); err != nil {
-					t.Fatalf("the ancestor named in the pid variable is gone: %v", err)
-				}
+			if err := stub.Signal(syscall.Signal(0)); err != nil {
+				t.Fatalf("the agent process is gone: %v", err)
 			}
 			if _, err := os.Stat(filepath.Join(os.Getenv(team.GitDirEnv), "hadron-team-session.json")); err != nil {
 				t.Errorf("the binding is intact: %v", err)

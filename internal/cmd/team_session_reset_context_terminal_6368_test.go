@@ -5,6 +5,7 @@ package cmd
 import (
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -32,7 +33,13 @@ type ownTerminal struct {
 // hostRun makes this test a host-run worker whose terminal reads as ot says. It returns the signals sent.
 func hostRun(t *testing.T, ot *ownTerminal) *int {
 	t.Helper()
-	t.Setenv(team.AgentPIDEnv, strconv.Itoa(os.Getppid()))
+	// a disposable stub, never a real ancestor: a regression that signals this pid must not reach the test runner
+	stub := exec.Command("sleep", "60")
+	if err := stub.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = stub.Process.Kill(); _ = stub.Wait() })
+	t.Setenv(team.AgentPIDEnv, strconv.Itoa(stub.Process.Pid))
 	t.Setenv(team.OrcaTerminalHandleEnv, "term_c")
 	signals := 0 // a reset signals nothing any more (hadron-cli#4418); the count stays so the refusals still pin it
 	t.Cleanup(team.SetClearHelperStarterForTest(func(string, string) error { return nil }))
