@@ -1434,7 +1434,9 @@ ends the recovered session: run start again to pick it up.`,
 						"the worker (the ref given is not shown) is live — being driven by %s, last seen %s (worker session %s). Live means DRIVEN RECENTLY, derived server-side, not merely a session left open; it lapses on its own once nobody is driving. --force takes over now (informed override, cor:agt:020:03)",
 						who, seen, detail.SessionID)
 				}
-				return api.MapError(err)
+				// cli#4412: keep the server's code, so --json carries error.serverCode on a bind refusal as it does on cast
+				// and chat (BOOT_PROMPT_INSTALL_LICENSE_INACTIVE and every other coded refusal of the bind).
+				return api.MapErrorKeepingCode(err)
 			}
 			if resp.StartSession == nil {
 				return exitcode.Newf(exitcode.Error, "server returned no session")
