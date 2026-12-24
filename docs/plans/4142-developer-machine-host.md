@@ -1,5 +1,8 @@
 # A developer machine as a team host (#4142), as built
 
+> **Superseded by amalit-cli#4418:** `session reset-context` no longer ends or signals the agent: it types `/clear` into the worker's own terminal, and refuses before writing when it cannot. The pid pin, exit helper and `exit-now` below describe the earlier design.
+
+
 Design-as-built for amalit-cli#4142, delivered in three PRs (ruling R7 of the
 change-manager gate): **A** #4163 (merged `732ae065`), **B** #4171 (merged
 `0c1aa5b5`), **C** this one (documents). The issue closes only after a run on a

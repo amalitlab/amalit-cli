@@ -632,7 +632,7 @@ section between the markers.
 | `team saturation-wake-roles` |  |  | n | #1054 | bb64b0f3d0b8 |  | unread |  |
 | `team saturation-wake-roles get` |  |  | n | #1054 | 6d1fdbac5902 |  | unread |  |
 | `team saturation-wake-roles set` |  |  | y | #1054 | d0524eddc0e6 |  | unread |  |
-| `team session` | sessions |  | n | #1054 | 21496c15797f |  | unread |  |
+| `team session` | sessions |  | n | #1054 | f59a30b2417b |  | unread |  |
 | `team session boot-prompt` |  |  | y | #1054 | 1a7c24486a28 |  | unread |  |
 | `team session end` |  |  | y | #1054 | 1e73e1cbb18c |  | unread |  |
 | `team session install-pii-hook` |  |  | y | #1054 | 76cc7ea7ee2c |  | unread |  |
@@ -641,7 +641,7 @@ section between the markers.
 | `team session outcome` |  |  | y | #1054 | 1ba775f471c2 |  | unread |  |
 | `team session record-pii-access` |  |  | y | #1054 | 7a8e1b3f35d4 |  | unread |  |
 | `team session recover` |  |  | y | #1054 | f663a7afe82d |  | unread |  |
-| `team session reset-context` |  |  | y | #1054 | 796e44eab576 |  | unread |  |
+| `team session reset-context` |  |  | y | #1054 | a55e55ffb5b8 |  | unread |  |
 | `team session restart` |  |  | y | #1054 | ccf83a99cb17 |  | unread |  |
 | `team session resume-claim` |  |  | y | #1054 | ef68146aa069 |  | unread |  |
 | `team session served-prompts` |  |  | y | #1054 | 817dde6e54e5 |  | unread |  |
