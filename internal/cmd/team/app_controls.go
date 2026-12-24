@@ -104,13 +104,11 @@ the read and its revoke as WITHDRAWN, HOLDER_GONE, EXPIRED or SPENT is not
 counted, and a stderr note names it and its state; one revoked by someone else
 in that gap comes back REVOKED and is listed with the ones rm revoked, with no
 note. If a revoke is answered pending or active, rm keeps going: it tries every
-live grant and the earlier App grant, then fails (exit 1) naming each grant
+live grant, then fails (exit 1) naming each grant
 still live. A revoke the server refuses or that breaks off stops rm, since the
-next would meet the same fault; the failure names what it did not try. For a
-worker rm also revokes an App grant of the name given before the move to signed
-grants, if one is live; that row is printed as an App grant, never as a signed
-grant. A server that no longer knows the old name has no such row. When nothing
-was revoked, rm exits 4.`
+next would meet the same fault; the failure names what it did not try. rm
+revokes signed grants only: the server no longer has an App grant of either
+name, so none is tried. When nothing was revoked, rm exits 4.`
 
 const appGrantHelp = `
 
@@ -145,8 +143,9 @@ the binding supplies it.
 workerId, name, grantedAt and revokedAt (null until revoked). For WORKERS_STAFF
 and APP_MEMBERS, add prints the pending grant with the fields 'amalit team grant
 create' prints, and rm prints {grants:[...], appGrant:{...}|null}: the signed
-grants it revoked, and the earlier App grant it revoked, if any. 'amalit team
-grant app-list' lists the App's signed grants; no command lists App grants of
+grants it revoked (appGrant is always null, kept for scripts that read it).
+'amalit team grant
+app-list' lists the App's signed grants; no command lists App grants of
 the old kind.`
 
 func newCmdAppGrant(f *cmdutil.Factory, remove bool) *cobra.Command {

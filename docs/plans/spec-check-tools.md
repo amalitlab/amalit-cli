@@ -24,6 +24,11 @@ realities the issue's "extraction is a one-liner" assumption missed:
 2. **Genuine non-tools.** `hadron_token` (the web sign-in cookie) and `hadron_chatbot`
    (the `hadron_chatbot_*` tool-family prefix, written as a glob) are `hadron_*`
    identifiers that legitimately appear in prose but aren't tools.
+   Five more name SQL objects, a cookie and a database row exactly (cli#4419):
+   `hadron_refresh_task_blocked` and `hadron_git_mirror_rearm_slug_write` (SQL triggers),
+   `hadron_record_user_merge` (a `SECURITY DEFINER` SQL function), `hadron_connect_bind`
+   (a cookie) and `hadron_server` (a database row). Matching is exact, so a near-miss
+   such as `hadron_servers` is still flagged.
 
 ## Design (agreed with the owner)
 

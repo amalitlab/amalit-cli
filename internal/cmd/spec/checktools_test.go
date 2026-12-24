@@ -130,3 +130,35 @@ func TestEmbeddedToolManifestHoldsSplitModuleTools(t *testing.T) {
 		t.Errorf("findings = %+v, want only hadron_not_a_real_tool", got)
 	}
 }
+
+// cli#4419: five hadron_* identifiers in the specs corpus are real non-tool names (SQL
+// objects, a cookie, a database row). Each must stay on the ignore-list, or `spec check-tools`
+// flags the corpus as drifted for a name that is correct as written.
+func TestIgnoreListCoversNonToolIdentifiers(t *testing.T) {
+	reg := parseToolList(toolManifestRaw)
+	ign := parseToolList(toolIgnoreRaw)
+	for _, tok := range []string{
+		"hadron_refresh_task_blocked",        // SQL trigger (cor:agt:050:13)
+		"hadron_record_user_merge",           // SECURITY DEFINER SQL function (cor:api:010:02)
+		"hadron_git_mirror_rearm_slug_write", // SQL trigger (cor:int:010:01)
+		"hadron_connect_bind",                // cookie name (cor:dmo:080:04)
+		"hadron_server",                      // database row name (cor:urn:010:01)
+	} {
+		if got := checkToolField("cor:x:010:01", "content", "names `"+tok+"` exactly", reg, ign); len(got) != 0 {
+			t.Errorf("%s is a non-tool identifier but was flagged: %+v", tok, got)
+		}
+	}
+}
+
+// cli#4419: the ignore-list matches exactly. A near-miss of an ignored name is still a finding, so
+// widening an entry (say hadron_server to a prefix) fails here.
+func TestIgnoreListNearMissStillFlagged(t *testing.T) {
+	reg := parseToolList(toolManifestRaw)
+	ign := parseToolList(toolIgnoreRaw)
+	for _, tok := range []string{"hadron_servers", "hadron_connect_bind_x", "hadron_record_user_merge2"} {
+		got := checkToolField("cor:x:010:01", "content", "names "+tok, reg, ign)
+		if len(got) != 1 || got[0].Token != tok {
+			t.Errorf("%s should be flagged exactly once, got %+v", tok, got)
+		}
+	}
+}
