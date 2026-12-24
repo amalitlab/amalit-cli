@@ -42,6 +42,10 @@ func runInventoryStop2476(t *testing.T, f inventoryFixture1126, existingBody, pa
 	if err := os.WriteFile(dest, []byte(original), 0o640); err != nil {
 		t.Fatal(err)
 	}
+	// os.WriteFile is subject to the umask; pin the mode the test asserts on.
+	if err := os.Chmod(dest, 0o640); err != nil {
+		t.Fatal(err)
+	}
 	existing := ""
 	if existingBody != "" {
 		existing = filepath.Join(dir, "existing.md")

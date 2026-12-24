@@ -177,6 +177,10 @@ func TestHelpInventoryDigestFailurePreservesFile2479(t *testing.T) {
 			if err := os.WriteFile(dest, []byte(original), 0o640); err != nil {
 				t.Fatal(err)
 			}
+			// os.WriteFile is subject to the umask; pin the mode the test asserts on.
+			if err := os.Chmod(dest, 0o640); err != nil {
+				t.Fatal(err)
+			}
 			generator, err := filepath.Abs(filepath.Join("..", "..", "scripts", "gen-help-inventory.sh"))
 			if err != nil {
 				t.Fatal(err)
