@@ -1,5 +1,11 @@
 # Folded App grants through `Grant` (cli#3695), as built
 
+> **Partly superseded by amalit-cli#4420 and #4421:** `grant rm` of `WORKERS_STAFF`
+> or `APP_MEMBERS` no longer revokes a pre-fold `AppGrant` row (the "pre-fold
+> row" in the command table and step 4 of the `rm` flow below). The `--json`
+> `appGrant` key stays but is always `null`. The `Grant` side of this plan, and
+> the `TICKER_SUBSCRIBE_WORKERS` route, still describe the command.
+
 Companion of hadron-server#6159 (server slice: PR #6241). The named App grants
 `WORKERS_STAFF` and `APP_MEMBERS` moved to signed `Grant`s of the actions
 `workers.staff` and `app.members` (cor:agt:080:24, cor:acl:140:02). Either a
