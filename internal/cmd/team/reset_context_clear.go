@@ -27,7 +27,7 @@ import (
 // cleared context from the checkpoint. It writes no relaunch stamp, ends nothing, signals nothing.
 
 const (
-	// agentClearPending is the receipt's exit value on this path. Like signal-pending and helper-pending it is NOT
+	// agentClearPending is the receipt's exit value on this path. Like helper-pending it is NOT
 	// success: the helper acts after the receipt, and what became of it is in the status record.
 	agentClearPending = "clear-pending"
 

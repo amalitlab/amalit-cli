@@ -28,7 +28,7 @@ not Linux still refuse. The how-to is
     `hadron-team-reset-status.json` beside the session binding (version 1, mode
     0600, no screen text).
   - Not built for Windows. A pinned host agent and a configured exit helper keep
-    their paths; with no terminal handle the receipt is `exit-now` as before.
+    their paths at the time of this note (both removed by #4418); with no terminal handle the receipt was `exit-now`, and a reset now refuses before writing.
 - **New and not yet run on a real Mac:** both changes were proven by unit tests,
   a native macOS run of the new tests and a fake `orca`. The real-Mac run is the
   closing check.
