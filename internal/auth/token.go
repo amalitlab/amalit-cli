@@ -51,3 +51,7 @@ func ResolveToken(st store.Store, serverURL string) (string, TokenSource, error)
 		return token, SourceStore, nil
 	}
 }
+
+// TokenKey and TokenKeys are stubs for the red commit (cli#4451).
+func TokenKey(serverURL string) string    { return Host(serverURL) }
+func TokenKeys(serverURL string) []string { return []string{Host(serverURL)} }
