@@ -186,8 +186,8 @@ func TestSetContextValuesDoesNotRecreateARemovedContext4385(t *testing.T) {
 	_ = c
 }
 
-// BLIND F13: an IPv6 host keeps its brackets' meaning: [::1]:8080 is one host, [::1:8080] is another.
-func TestHostOfKeepsIPv6PortsApart4385(t *testing.T) {
+// BLIND F13: for the host rule (sameServer), an IPv6 host keeps its brackets' meaning: [::1]:8080 is one host, [::1:8080] is another.
+func TestSameServerKeepsIPv6PortsApart4385(t *testing.T) {
 	if !sameServer("https://[::1]:8080/x", "[::1]:8080") {
 		t.Error("the same IPv6 host and port read as different hosts")
 	}

@@ -42,9 +42,9 @@ settings only to its own server, and the machine-wide ones only to the default
 server, so a context for a second server never receives the first one's App,
 memory or org; --server or AMALIT_SERVER naming another server drops both.
 Another host, port or scheme is another server: https://x and http://x are two.
-With no context active the machine-wide settings apply as they always did. Clear one
-setting of a context with 'amalit context unset'; in a context whose server is
-the machine-wide one, that lets the machine-wide value show again.
+With no context active the machine-wide settings apply as they always did.
+Clear one setting of a context with 'amalit context unset'; in a context whose
+server is the machine-wide one, that lets the machine-wide value show again.
 A context name that does not exist is refused; it never falls back to the
 default server. 'amalit context use --none' clears a stale saved name.
 
