@@ -379,8 +379,14 @@ func TestHostKeyNeverReachesAnythingWritten(t *testing.T) {
 	for _, p := range []string{e.servicePath(), e.timerPath()} {
 		b, _ := os.ReadFile(p)
 		all += string(b)
-		if fi, _ := os.Stat(p); fi.Mode().Perm() != 0o644 {
-			t.Errorf("%s mode %v", p, fi.Mode())
+		fi, err := os.Stat(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// The installer requests 0644 and the umask may trim it, so the mode is
+		// bounded rather than pinned: no bit beyond 0644, owner can read and write.
+		if perm := fi.Mode().Perm(); perm&^0o644 != 0 || perm&0o600 != 0o600 {
+			t.Errorf("%s mode %v: want no bit beyond 0644 and owner rw", p, fi.Mode())
 		}
 	}
 	if strings.Contains(all, sentinel) || strings.Contains(all, keyFile) {
