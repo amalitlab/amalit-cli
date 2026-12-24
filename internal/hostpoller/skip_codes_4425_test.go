@@ -17,6 +17,13 @@ func mismatchLines4425(f *loopFixture2060) *[]string {
 	lines := &[]string{}
 	f.p.emit = func(e Event) {
 		if e.Kind == "relaunch-unproven" || e.Kind == "relaunch-mismatch" {
+			wantKind := "relaunch-mismatch"
+			if strings.HasPrefix(e.Detail, "RELAUNCH_UNPROVEN") {
+				wantKind = "relaunch-unproven"
+			}
+			if e.Kind != wantKind {
+				panic("event kind " + e.Kind + " for " + e.Detail)
+			}
 			*lines = append(*lines, e.WorkerID+" "+e.Detail)
 		}
 	}
@@ -152,5 +159,23 @@ func TestAnUnreadIdentityIsNotNotConfigured4425(t *testing.T) {
 	row.WorkerID = "id-ghost"
 	if got := skipOf4425(t, f, row); got != hostrelaunch.NotConfigured {
 		t.Fatalf("skip after registration = %q, want %q", got, hostrelaunch.NotConfigured)
+	}
+}
+
+// Each arm of a resolution failure stays unproven, not a mismatch: an invalid token, and a configured tree that has
+// no directory (the containedWorktree failure).
+func TestEveryResolutionFailureArmStaysUnproven4425(t *testing.T) {
+	f := newLoopFixture2060(t)
+	passes3783(t, f, 1)
+	c := f.p.config()
+	w := c.Workers["iris"]
+	w.Worktrees = append(append([]string{}, w.Worktrees...), "repo/gone") // configured, never created on disk
+	c.Workers["iris"] = w
+	for name, trees := range map[string][]string{"invalid token": {"../escape"}, "configured tree with no directory": {"repo/gone"}, "no trees": {}} {
+		row := f.source.snapshot.Workers[0]
+		row.Worktrees = trees
+		if got := skipOf4425(t, f, row); got != hostrelaunch.UnprovenWorktree {
+			t.Errorf("%s: skip = %q, want %q", name, got, hostrelaunch.UnprovenWorktree)
+		}
 	}
 }
