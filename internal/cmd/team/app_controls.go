@@ -128,8 +128,8 @@ agent rather than a signed-in person.
 APP_MEMBERS only). Pass a worker as an id, URN or name in the App, and an Agent
 as an id or URN. An Agent id (32 lowercase hex) is sent as it is, with no
 lookup, so a person who manages the App can name an Agent they cannot read. For
-rm the id is the holder id in the App's grant list ('amalit team grant app-list
-<app>', paged with --limit and --offset); for add, ask whoever manages that
+rm the id is the holder id in the App's grant list (paged with --limit and
+--offset): 'amalit team grant app-list <app>'. For add, ask whoever manages that
 Agent. The server judges the App's management for every caller, never the
 Agent's read access; for add it also requires the Agent to be installed and
 licensed in this App, and refuses any other id with GRANT_HOLDER_NOT_ALLOWED

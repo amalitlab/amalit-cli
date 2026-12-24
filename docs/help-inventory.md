@@ -552,7 +552,7 @@ section between the markers.
 | `team grant` |  |  | n | #1054 | 2602fa3a8a40 |  | unread |  |
 | `team grant action` |  |  | y | #1054 | 26cb07fdda15 |  | unread |  |
 | `team grant actions` |  |  | y | #1054 | fcbacc76e2c7 |  | unread |  |
-| `team grant add` |  |  | y | #1054 | d5daf45b7082 |  | unread |  |
+| `team grant add` |  |  | y | #1054 | 654b1b5d26f2 |  | unread |  |
 | `team grant app-list` |  |  | y | #1054 | a251525edf85 |  | unread |  |
 | `team grant app-worker-list` |  |  | y | #1054 | a7be98cbe3ae |  | unread |  |
 | `team grant blank-use-note` |  |  | y | #1054 | 63a73e2be2e5 |  | unread |  |
@@ -563,7 +563,7 @@ section between the markers.
 | `team grant request-selection-signature` |  |  | y | #1054 | 24d145b410a6 |  | unread |  |
 | `team grant request-signature` |  |  | y | #1054 | 45c8032ad67c |  | unread |  |
 | `team grant revoke` |  |  | y | #1054 | 66ca60225416 |  | unread |  |
-| `team grant rm` |  |  | y | #1054 | 8e611b27be1b |  | unread |  |
+| `team grant rm` |  |  | y | #1054 | c9ac9807e3c5 |  | unread |  |
 | `team grant signing-request` |  |  | n | #1054 | 72a20a2d642e |  | unread |  |
 | `team grant signing-request get` |  |  | y | #1054 | 1213cdd3f9c2 |  | unread |  |
 | `team grant signing-request get-selection` |  |  | y | #1054 | 898bc0177580 |  | unread |  |
