@@ -155,8 +155,13 @@ func TestServerKeyTable4454(t *testing.T) {
 // match an unreadable one, for the top-level server and for a context that shares it.
 func TestEmptySavedServerNeverLendsToAnUnreadableOne4454(t *testing.T) {
 	ctxFixture(t)
-	writeRawConfig(t, "memory = \"hrn:mem:top:m\"\n[contexts.team]\norg = \"o\"\n")
+	// An explicit empty server: without the line viper supplies the default server, which is not empty.
+	writeRawConfig(t, "server = \"\"\nmemory = \"hrn:mem:top:m\"\n[contexts.team]\norg = \"o\"\n")
 	t.Setenv(EnvContext, "team")
+	// Positive control: with no server anywhere, an effective server that is also empty is the same (empty) server.
+	if got := reload(t).Memory(); got != "hrn:mem:top:m" {
+		t.Fatalf("the control config did not hold an empty server: memory = %q", got)
+	}
 	for _, override := range []string{"https://bad host", "not a url", "https://"} {
 		c := reload(t)
 		c.SetServerOverride(override)
