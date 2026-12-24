@@ -62,7 +62,7 @@ func TestTeamHostUpReadsTheServersDesiredState1389(t *testing.T) {
 	if host != "orca1" || app == "" {
 		t.Fatalf("hostDesiredState vars = appRef %q hostId %q", app, host)
 	}
-	for _, c := range fx.calls {
+	for _, c := range fx.recorded() {
 		if c.Session != "" {
 			t.Fatalf("%s carried X-Hadron-Session %q", c.Op, c.Session)
 		}

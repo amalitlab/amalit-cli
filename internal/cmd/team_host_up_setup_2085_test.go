@@ -57,7 +57,7 @@ func TestTeamHostUpServerSetupTakesWorkdirAndFamilyFromTheAssignment2085(t *test
 		t.Fatalf("hostSetup vars: host %q app %q", host, app)
 	}
 	reads := 0
-	for _, c := range fx.calls {
+	for _, c := range fx.recorded() {
 		if c.Op == "TeamHostSetup" {
 			reads++
 			if c.Session != "" {
@@ -92,7 +92,7 @@ func TestTeamHostUpServerSetupCreatesAMissingWorktreeFromTheOneRepo2085(t *testi
 	if len(fx.reposReads) != 1 || fx.reposReads[0] != "wkr-jonas" {
 		t.Fatalf("repos read %v", fx.reposReads)
 	}
-	for _, c := range fx.calls {
+	for _, c := range fx.recorded() {
 		if c.Op == "HostUpWorkerRepos" && c.Session != "" {
 			t.Fatalf("Worker.repos carried X-Hadron-Session %q", c.Session)
 		}

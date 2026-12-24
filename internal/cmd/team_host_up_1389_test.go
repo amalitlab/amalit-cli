@@ -426,11 +426,18 @@ func (fx *hostUpFixture1389) run(extra ...string) (hostUpOut1389, string, error)
 	return dto, out.String(), err
 }
 
-func (fx *hostUpFixture1389) mutations() []string {
+// recorded returns a copy of the calls the handler has appended so far. The
+// handler goroutine appends under fx.mu, so every reader goes through here
+// rather than ranging over fx.calls (cli#4427: an unlocked read raced it).
+func (fx *hostUpFixture1389) recorded() []attnCall {
 	fx.mu.Lock()
 	defer fx.mu.Unlock()
+	return append([]attnCall(nil), fx.calls...)
+}
+
+func (fx *hostUpFixture1389) mutations() []string {
 	var got []string
-	for _, c := range fx.calls {
+	for _, c := range fx.recorded() {
 		if strings.HasPrefix(strings.TrimSpace(c.Query), "mutation") {
 			got = append(got, c.Op)
 		}
@@ -502,7 +509,7 @@ func TestTeamHostUpDryRunPlansOnlyWhatIsMissing1389(t *testing.T) {
 	if m := fx.mutations(); len(m) != 0 {
 		t.Fatalf("a dry run sent mutations: %v", m)
 	}
-	for _, c := range fx.calls {
+	for _, c := range fx.recorded() {
 		if c.Session != "" {
 			t.Fatalf("%s carried X-Hadron-Session %q; host up reads never carry the worker session", c.Op, c.Session)
 		}
@@ -529,7 +536,7 @@ func TestTeamHostUpApplyThenIdempotent1389(t *testing.T) {
 	if err != nil {
 		t.Fatalf("%v\n%s", err, raw)
 	}
-	for _, c := range fx.calls {
+	for _, c := range fx.recorded() {
 		if c.Session != "" {
 			t.Fatalf("%s carried X-Hadron-Session %q from the bound worktree", c.Op, c.Session)
 		}
@@ -718,7 +725,7 @@ func TestTeamHostUpRefusedRegistrationReadStopsTheRun2064(t *testing.T) {
 		t.Fatalf("exit %d (%v), want %d\n%s", exitCodeFor(err), err, exitcode.Forbidden, raw)
 	}
 	reads := 0
-	for _, c := range fx.calls {
+	for _, c := range fx.recorded() {
 		if c.Op == "HostRegistrations" {
 			reads++
 		}
