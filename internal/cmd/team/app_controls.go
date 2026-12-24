@@ -184,9 +184,9 @@ func newCmdAppGrant(f *cmdutil.Factory, remove bool) *cobra.Command {
 			return exitcode.Newf(exitcode.Usage, "worker reference must not be empty")
 		}
 		name := gen.AppGrantName(args[1])
-		if !slices.Contains(gen.AllAppGrantName, name) {
-			known := make([]string, 0, len(gen.AllAppGrantName))
-			for _, n := range gen.AllAppGrantName {
+		if !slices.Contains(knownGrantNames(), name) {
+			known := make([]string, 0, 3)
+			for _, n := range knownGrantNames() {
 				known = append(known, string(n))
 			}
 			return exitcode.Newf(exitcode.Usage, "name must be one of %s", strings.Join(known, ", "))

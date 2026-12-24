@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/Khan/genqlient/graphql"
@@ -24,9 +25,29 @@ import (
 // only; the server dropped both names from AppGrantName (#6242), so no pre-fold
 // AppGrant row is tried.
 // TICKER_SUBSCRIBE_WORKERS stays on grantApp / revokeAppGrant (Q3).
+//
+// cli#4414: the server's AppGrantName enum no longer lists either name, so the
+// generated client has no constant for them; the CLI keeps them as its own
+// spellings of the two signed-Grant actions.
+const (
+	appGrantNameWorkersStaff gen.AppGrantName = "WORKERS_STAFF"
+	appGrantNameAppMembers   gen.AppGrantName = "APP_MEMBERS"
+)
+
 var foldedAppGrantActions = map[gen.AppGrantName]string{
-	gen.AppGrantNameWorkersStaff: "workers.staff",
-	gen.AppGrantNameAppMembers:   "app.members",
+	appGrantNameWorkersStaff: "workers.staff",
+	appGrantNameAppMembers:   "app.members",
+}
+
+// knownGrantNames is every name `team grant add|rm` accepts, sorted: the server's
+// AppGrantName values plus the two folded names the CLI still maps to signed Grants.
+func knownGrantNames() []gen.AppGrantName {
+	names := append([]gen.AppGrantName{}, gen.AllAppGrantName...)
+	for n := range foldedAppGrantActions {
+		names = append(names, n)
+	}
+	slices.Sort(names)
+	return names
 }
 
 // foldedGrantPage is the appGrants page size the rm scan asks for: the

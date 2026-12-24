@@ -274,6 +274,69 @@ type AccountUsageWindowProjection {
   window: AccountUsageWindow!
 }
 
+"""#7987: a page of accountUseByWorker."""
+type AccountUseByWorkerPage {
+  """Pass as after for the next page; null on the last."""
+  nextCursor: String
+  rows: [AccountUseRow!]!
+
+  """
+  The start of the App's earliest session that recorded an account; use before it carries none (no backfill). Null when no session has.
+  """
+  since: DateTime
+}
+
+"""
+#7987: one group of accountUseByWorker: the use of one account by one worker under one task. A null part is unattributed.
+"""
+type AccountUseRow {
+  """
+  The label the session recorded at its start; null when it recorded none, or the session is another App's.
+  """
+  account: String
+
+  """The usage events in the group."""
+  events: Int!
+
+  """
+  Null when the worker held no started task of the App at the use, or several (see taskAmbiguousEvents), or when the task could not be proven: an earlier holder's use of a task that moved to another worker, or a use beside a task that has since left the worker or whose history proves nothing (the draft's S9 and S10).
+  """
+  task: AccountUseTask
+
+  """
+  Of events, those recorded while the worker held several started tasks; 0 on a row with a task.
+  """
+  taskAmbiguousEvents: Int!
+
+  """
+  Input tokens over the group's events, as a decimal string (it can exceed an Int).
+  """
+  tokensIn: String!
+
+  """Output tokens over the group's events, as a decimal string."""
+  tokensOut: String!
+
+  """
+  Null when the session had no worker, was deleted (soft), or is another App's, or its worker is not this App's.
+  """
+  worker: AccountUseWorker
+}
+
+"""#7987: the task a use is attributed to: a task of the App."""
+type AccountUseTask {
+  handle: String
+  id: ID!
+  title: String!
+}
+
+"""
+#7987: the worker a use is attributed to: an App worker, retired or not.
+"""
+type AccountUseWorker {
+  id: ID!
+  name: String!
+}
+
 type AcknowledgeWakesResult {
   """Wakes that moved the delivery record."""
   acknowledged: Int!
@@ -3482,21 +3545,11 @@ type AppGrant {
 }
 
 """
-#1747, #3308 — the closed list of named App grants (hrn:node:hadronmemory.com:specs:cor:agt:080:24). Giving any grant stays person-only (hrn:node:hadronmemory.com:specs:cor:dmo:050:12).
+#1747, #3308, #6242 — the closed list of named App grants (hrn:node:hadronmemory.com:specs:cor:agt:080:24). Giving any grant stays person-only (hrn:node:hadronmemory.com:specs:cor:dmo:050:12). WORKERS_STAFF and APP_MEMBERS left the list in #6242: workers.staff and app.members are signed Grant actions only, and a client that still sends either name to grantApp, revokeAppGrant or appWorkerGrants is refused as an unknown enum value.
 """
 enum AppGrantName {
-  """
-  Legacy AppGrant name; it no longer authorizes App-member changes. Use a signed Grant for the app.members action instead.
-  """
-  APP_MEMBERS
-
   """Subscribe and unsubscribe OTHER workers of the App, at any cadence."""
   TICKER_SUBSCRIBE_WORKERS
-
-  """
-  Legacy AppGrant name; it no longer authorizes staffing acts. Use a signed Grant for the workers.staff action instead.
-  """
-  WORKERS_STAFF
 }
 
 """
@@ -8203,7 +8256,7 @@ type GraphEdge {
 }
 
 """
-Paged envelope for memoryEdges — total is the memory's full edge count.
+Paged envelope for memoryEdges — total is the count of the edges the caller may list.
 """
 type GraphEdgesPage {
   edges: [GraphEdge!]!
@@ -10693,7 +10746,7 @@ type Mutation {
   approveMemoryNodes(memoryRef: String!): ApproveMemoryNodesResult!
 
   """
-  Each account approves with its own JWT from a verified login at or after consent creation (millisecond resolution). API keys, Apps, impersonation and any session-bound caller cannot approve. Source and target name the exact ordered pair. No admin substitute.
+  Each account approves with its own JWT from a verified login at or after consent creation (millisecond resolution). Only a person acting as themselves may approve; any other principal refuses FORBIDDEN, before the proof is read (hrn:node:hadronmemory.com:specs:cor:api:010:02). A missing, stale or mismatched login or proof refuses MERGE_CONSENT_REQUIRED. Source and target name the exact ordered pair. No admin substitute.
   """
   approveMergeUsersConsent(proof: String!, source: String!, target: String!): Boolean!
 
@@ -10795,7 +10848,7 @@ type Mutation {
   beginAssetUploadV2(input: BeginAssetUploadV2Input!): BeginAssetUploadResult!
 
   """
-  A platform admin using an unbound user JWT begins an exact ordered-pair, full-consolidation consent, valid for 15 minutes; API keys, Apps, impersonation and session-bound callers refuse FORBIDDEN. Returns its opaque proof once.
+  Either account's holder, or a platform admin as support, using an unbound user JWT begins an exact ordered-pair, full-consolidation consent, valid for 15 minutes; no platform role is required of a holder (hrn:node:hadronmemory.com:specs:cor:api:010:02). Only a person acting as themselves may begin; any other principal refuses FORBIDDEN. A person who is neither account's holder nor a platform admin, and a ref that names no live account for a caller who is not a platform admin, refuse FORBIDDEN too. Every attempt that passes that person gate by a caller who is not a platform admin is charged to the CREDENTIALS rate class before any ref resolves, refused or not; while that class is ENFORCING, it answers RATE_LIMITED once the budget is spent (in LOG_ONLY mode the charge is only counted). Returns its opaque proof once, bound to the caller. A consent a holder started cannot be executed yet: mergeUsers still requires a platform admin who is the consent's requester.
   """
   beginMergeUsersConsent(source: String!, target: String!): UserMergeConsentRequest!
 
@@ -12958,7 +13011,7 @@ type Mutation {
   freezePullRequestHead(head: String!, taskRef: ID!): PrProtocolResult!
 
   """
-  #1747 — give a worker a named App grant (hrn:node:hadronmemory.com:specs:cor:agt:080:24). Whoever manages the App only. Idempotent. Person-only (hrn:node:hadronmemory.com:specs:cor:dmo:050:12, #3277): never a worker session (a worker never gives a grant to itself) in any shape, a run principal, an impersonation or an App key, even when the worker's holder manages the App. WORKERS_STAFF and APP_MEMBERS are accepted for compatibility but no longer authorize acts; use signed Grant actions instead.
+  #1747 — give a worker a named App grant (hrn:node:hadronmemory.com:specs:cor:agt:080:24). Whoever manages the App only. Idempotent. Person-only (hrn:node:hadronmemory.com:specs:cor:dmo:050:12, #3277): never a worker session (a worker never gives a grant to itself) in any shape, a run principal, an impersonation or an App key, even when the worker's holder manages the App. The only name is TICKER_SUBSCRIBE_WORKERS: WORKERS_STAFF and APP_MEMBERS were removed in #6242 (they are signed Grant actions, not App grants), so a client that still sends either is refused.
   """
   grantApp(appRef: String!, name: AppGrantName!, workerRef: String!): AppGrant!
 
@@ -17528,6 +17581,10 @@ type Organization {
   cor:acl:080:04 — opt-in marketplace catalogue flag (advertisement, not access).
   """
   listedOnMarketplace: Boolean!
+
+  """
+  The roster, read by a person (a member, or a platform admin). An empty list for an App key and for a caller with no user id.
+  """
   members: [OrgMember!]!
   memories: [Memory!]!
   name: String!
@@ -18148,6 +18205,31 @@ type Query {
   UNKNOWN; under 5% used, or fewer than 3 snapshots spanning an hour, is INSUFFICIENT_DATA and gives no run-out time.
   """
   accountUsageProjection(account: String!, appRef: ID!, family: String, host: String, whatIf: AccountUsageWhatIfInput): AccountUsageProjection!
+
+  """
+  #7987 (account usage S2) — where an App's use went: the App's usage events in [from, to), grouped by account, worker
+  and task, per the draft account-use attribution rule (Proposed, not yet in the corpus). A use is the worker's whose session made
+  it, under the account label that session recorded at its start (SessionInput.accountLabel), and the task's that worker
+  held when it held exactly one started task of the App (from the later of its start and its assignment to that worker,
+  up to the first of its finish and cancellation). With none the row has no task; with several it has no task and counts
+  the use in taskAmbiguousEvents, never giving it to one of them. Two limits under-attribute, never misattribute (the
+  draft's S9 and S10): a task names only its current holder, so an earlier holder's use of a task that has since moved to
+  another worker has no task; and a use has no task when the task's history shows the worker holding another task then
+  that has left it since (handed back, rejected, parked, moved away or cancelled), or cannot prove who held a
+  task when. A usage event with no session is outside the rule and not reported, even one the App stamped: the account
+  is recorded on the session, so it has none. So, per the draft's S8 (what an erasure takes with it), the two paths that
+  remove sessions for good, person-data erasure and the miscast-worker delete (a pristine casting only), take a removed
+  session's use from every App: its events lose the session and are no longer reported. Otherwise nothing is dropped: a
+  session with no worker, a deleted (soft) session and a session that recorded no account are reported with no worker or
+  no account. An event the App stamped from another App's session is reported with neither, so another App's worker or
+  account is never named, and a session's worker that is not this App's own is never named either. The window is at most 31 days; to after
+  from. account narrows to one label; workerRef (an id or worker URN) to one worker of this App, and one of another App
+  answers BAD_USER_INPUT exactly like one that names nothing. Rows are ordered by account (none last), worker name (none
+  last), then task (none first), and paged by first (default 50, 1 to 200) and the opaque cursor after. Arguments are
+  judged after the gate. Readers: as accountUsageProjection's (hrn:node:hadronmemory.com:specs:cor:agt:140:03): the App's
+  participants and its own key; anyone else is refused APP_NOT_FOUND. No cost is shown: the account-usage reads show none.
+  """
+  accountUseByWorker(account: String, after: String, appRef: ID!, first: Int, from: DateTime!, to: DateTime!, workerRef: ID): AccountUseByWorkerPage!
 
   """
   #3708: one registered action by its exact name, read under the same gate as grantActions. An unknown name and every refused caller answer null.
@@ -18948,7 +19030,7 @@ type Query {
   appTickerSettings(appRef: String!): AppTickerSettings!
 
   """
-  #7219 (hrn:node:hadronmemory.com:specs:cor:agt:080:24, hrn:node:hadronmemory.com:specs:cor:api:120:04): the AppGrant rows of one App, all three names, live and revoked, newest first (grantedAt, then id), for whoever manages the App as a person (the reach appGrants gives). name and state narrow the rows (absent = all). limit is clamped like every list (default 20, at most 200; 0 returns the count only), offset is floored at 0. Anyone else (a member who does not manage, an outsider, an App key, a run, an impersonation, a worker session) and an unknown or deleted App get the same empty page, never an error. Only revokedAt tells a live row from a revoked one: WORKERS_STAFF and APP_MEMBERS rows allow nothing whether live or not. The wider audience hrn:node:hadronmemory.com:specs:cor:agt:080:24 proposes (anyone who can see the App's workers) is not built; today only the manager reads.
+  #7219 (hrn:node:hadronmemory.com:specs:cor:agt:080:24, hrn:node:hadronmemory.com:specs:cor:api:120:04): the AppGrant rows of one App, live and revoked, newest first (grantedAt, then id), for whoever manages the App as a person (the reach appGrants gives). name and state narrow the rows (absent = all). limit is clamped like every list (default 20, at most 200; 0 returns the count only), offset is floored at 0. Anyone else (a member who does not manage, an outsider, an App key, a run, an impersonation, a worker session) and an unknown or deleted App get the same empty page, never an error. Only revokedAt tells a live row from a revoked one. The wider audience hrn:node:hadronmemory.com:specs:cor:agt:080:24 proposes (anyone who can see the App's workers) is not built; today only the manager reads.
   """
   appWorkerGrants(appRef: String!, limit: Int, name: AppGrantName, offset: Int, state: AppGrantState): AppGrantsPage!
 
@@ -20078,7 +20160,9 @@ type Query {
   already holds the nodes by the time it draws edges, so it maps id -> node
   itself. Scoped by the edge's denormalized memoryId (edges whose SOURCE is in
   the memory); a cross-memory edge may reference a target outside this memory,
-  which the client drops as a dangling endpoint. Same access gate, paging, and
+  which the client drops as a dangling endpoint. An edge whose target is in a
+  memory the caller cannot read is left out, and total counts only the edges
+  returned. Same access gate, paging, and
   deterministic loc-ascending order as memoryNodes. Temporarily OFF by default like
   memoryNodes (#2990): the empty page (edges [], total 0) for every memory.
   """
@@ -22756,6 +22840,13 @@ enum ResumeOutcome {
 """
 input ResumeSessionInput {
   """
+  #7987: the account label (see SessionInput.accountLabel), recorded on a session the redemption starts only. An open
+  session it resumes keeps the label of its start: never overwritten, never filled. A label that breaks SessionInput.accountLabel's
+  rule: BAD_USER_INPUT, before any claim is spent.
+  """
+  accountLabel: String
+
+  """
   What the next session is about, when the redemption starts one (its plan).
   """
   description: String
@@ -23967,6 +24058,16 @@ enum SessionEndReason {
 }
 
 input SessionInput {
+  """
+  #7987 (account usage S2; the draft account-use attribution rule, not yet in the corpus):
+  the subscription account this session runs on, as the label the host's collector writes on its account-usage
+  snapshots (hrn:node:hadronmemory.com:specs:cor:agt:140:01). Trimmed, then held to the collector's rule: not blank, no @
+  (never an email address), no control character, at most 64 bytes; otherwise BAD_USER_INPUT before anything is
+  written, without echoing the value. Recorded once, at this start, and never changed after: a resume neither overwrites nor
+  fills it, so every use of the session is attributed to this account (accountUseByWorker). Omitted or null records none.
+  """
+  accountLabel: String
+
   """
   #928 / cor:api:140: the role-Agent driving this session, as a PK or URN.
   Resolves to Session.agentId. The caller must be able to READ the agent
