@@ -238595,7 +238595,9 @@ fragment AgentFields on Agent {
 }
 `
 
-// cli#1905: role is OPTIONAL since hadron-server#7373 (omitted keeps the item's role and the
+// cli#1905: hadron-server#7373 is the floor for these two mutations: they always declare $retrieval,
+// so a server before it refuses even a call that omits the flag (only `agent get` has a fallback).
+// role is OPTIONAL since hadron-server#7373 (omitted keeps the item's role and the
 // caller is judged at read), so toggling the mark needs no role. Both are omitempty.
 func UpdateAgentMemoryRole(
 	ctx_ context.Context,

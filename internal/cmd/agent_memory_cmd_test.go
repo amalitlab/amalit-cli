@@ -341,3 +341,21 @@ func TestAgentGetOnServerWithoutRetrieval1905(t *testing.T) {
 		t.Fatalf("memoryItems must be absent:\n%s", out.String())
 	}
 }
+
+// F1 (local review): the items fallback accepts ONLY the retrieval validation refusal. Any other
+// failure of that read is the command's failure, with no output.
+func TestAgentGetItemsFallbackIsNarrow1905(t *testing.T) {
+	for name, refusal := range map[string]string{
+		"forbidden":        `{"errors":[{"message":"refused","extensions":{"code":"FORBIDDEN"}}]}`,
+		"other field name": `{"errors":[{"message":"Cannot query field \"memoryItems\" on type \"Agent\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
+	} {
+		f, out := testFactory(t)
+		gql := fakeGraphQL(t, map[string]string{"GetAgent": `{"data":{"agent":` + agentJSON + `}}`, "GetAgentMemoryItems": refusal})
+		root := NewRootCmd(f)
+		root.SetArgs([]string{"agent", "get", "agt1", "--json", "--server", gql.URL})
+		err := root.Execute()
+		if err == nil || out.String() != "" {
+			t.Fatalf("%s: want a failure with no output, got err=%v out=%q", name, err, out.String())
+		}
+	}
+}

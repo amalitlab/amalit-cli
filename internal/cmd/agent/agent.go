@@ -462,7 +462,6 @@ func writeOfferReadiness(w io.Writer, r *OfferReadinessDTO) {
 	}
 }
 
-// Origin is get-only; null deliberately does not identify a concealment reason.
 // agentMemoryItemDTO is one Memory attached to an Agent as `agent get` reports it (cli#1905,
 // cor:dmo:050:09). Retrieval is the retrieval mark: the Agent's chat turns also search the Memory.
 type agentMemoryItemDTO struct {
@@ -473,6 +472,7 @@ type agentMemoryItemDTO struct {
 	Retrieval  bool   `json:"retrieval"`
 }
 
+// Origin is get-only; null deliberately does not identify a concealment reason.
 type agentGetDTO struct {
 	// MemoryItems (cli#1905) is ABSENT when the server cannot report it (it predates
 	// hadron-server#7373, no retrieval field): absent says "unknown", [] says "none attached".
