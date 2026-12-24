@@ -61,6 +61,8 @@ func TestWorkerLimitClearSendsAnExplicitNull4407(t *testing.T) {
 	if v, ok := vars["openTaskLimit"]; !ok || string(v) != "null" {
 		t.Fatalf("--clear must send openTaskLimit: null, got %s", got[0].RawVars)
 	}
+	// The fixture answers openTaskLimit 3 (the limit that applies) whatever was sent; what is pinned is the dash
+	// for the cleared own limit next to the server's own numbers.
 	if !strings.Contains(r.out, "own -, agent 5, applies 3") {
 		t.Errorf("a cleared limit prints a dash:\n%s", r.out)
 	}

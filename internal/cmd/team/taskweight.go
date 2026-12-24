@@ -101,11 +101,11 @@ func parseTaskWeight(raw string) (float64, error) {
 	raw = strings.TrimSpace(raw)
 	// A plain decimal, optionally with an exponent: ParseFloat would also take hex floats, "inf" and "nan".
 	if !plainDecimalRE.MatchString(raw) {
-		return 0, exitcode.Newf(exitcode.Usage, "the weight must be a decimal number; the value given is not shown")
+		return 0, exitcode.Newf(exitcode.Usage, "the weight must be a finite decimal number; the value given is not shown")
 	}
 	v, err := strconv.ParseFloat(raw, 64)
 	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) {
-		return 0, exitcode.Newf(exitcode.Usage, "the weight must be a finite number; the value given is not shown")
+		return 0, exitcode.Newf(exitcode.Usage, "the weight must be a finite decimal number; the value given is not shown")
 	}
 	return v, nil
 }

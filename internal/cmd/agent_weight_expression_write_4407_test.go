@@ -192,6 +192,8 @@ func TestOnlyWeightExpressionDocumentsNameTheExpression4407(t *testing.T) {
 			continue
 		}
 		found++
+		// TeamWorkerLoad (the load preview) selects the field on purpose and refuses a server without it by
+		// design; every other document must stay valid on a server older than #8214.
 		if !strings.Contains(op.Name, "WeightExpression") && op.Name != "TeamWorkerLoad" {
 			t.Errorf("%s names weightExpression; a server older than #8214 would reject it", op.Name)
 		}
