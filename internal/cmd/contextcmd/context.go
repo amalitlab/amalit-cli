@@ -40,8 +40,9 @@ into that context, so a setting made for one server never leaks into another.
 A saved setting belongs to a server. While a context is active it applies its
 settings only to its own server, and the machine-wide ones only to the default
 server, so a context for a second server never receives the first one's App,
-memory or org; --server or AMALIT_SERVER naming another host drops both. With no
-context active the machine-wide settings apply as they always did. Clear one
+memory or org; --server or AMALIT_SERVER naming another server drops both.
+Another host, port or scheme is another server: https://x and http://x are two.
+With no context active the machine-wide settings apply as they always did. Clear one
 setting of a context with 'amalit context unset'; in a context whose server is
 the machine-wide one, that lets the machine-wide value show again.
 A context name that does not exist is refused; it never falls back to the
@@ -179,8 +180,9 @@ func newCmdAdd(f *cmdutil.Factory) *cobra.Command {
 		Short: "Create a context, or change the settings you name on an existing one",
 		Long: `Create a context, or change the settings named by flags on an existing one
 (a setting you do not name is kept; a flag given an empty value, such as
---scope "", removes that setting, except --server, which a context must keep). A new context needs --server, an http(s) URL
-with a host. The name is lowercase letters, digits, '-' or '_'. The settings are
+--scope "", removes that setting; --server stays while the context holds any other). A new context needs --server, an
+http(s) URL with a host. A context with no server holds no settings, so a write that would leave one with a setting is
+refused (exit 2): give the server first, 'amalit context add <name> --server <url>', or remove the context. The name is lowercase letters, digits, '-' or '_'. The settings are
 written together, or not at all. Nothing is checked against the server, and this
 does not select the context: run 'amalit context use <name>' for that.
 Sign in to the server with 'amalit auth login --server <url>' (or
@@ -251,7 +253,7 @@ func newCmdUnset(f *cmdutil.Factory) *cobra.Command {
 		Short: "Remove one setting from a context",
 		Long: `Remove one setting (server, app, memory, spec_memory, org or scope) from the
 named context; its other settings stay. Removing the server is refused while the context holds other
-settings, since they belong to that server. A name that does not exist, or a key
+settings, since they belong to that server: unset those first. A context with no server holds no settings. A name that does not exist, or a key
 a context cannot hold, is refused (exit 2). Clearing a setting in a context
 whose server is the machine-wide one lets the machine-wide value show again.
 

@@ -189,14 +189,18 @@ func ValidContextName(name string) bool {
 // With no context active it is the top-level value, as it always was. With one
 // active, a saved setting belongs to a server (an App, memory or org of one
 // server means nothing, or something else, on another), so a source applies
-// only when ITS server host is the host this command will use:
+// only when ITS server is the server this command will use (sameServer: the
+// scheme, host and port all equal, cli#4438):
 //   - the active context's values, when its server (else the top-level one,
-//     which a context without its own server shares) is that host;
-//   - the top-level values, when the top-level server is that host.
+//     which a context without its own server shares) is that server;
+//   - the top-level values, when the top-level server is that server.
 //
 // So a context made for a second server never sends the first server's App,
 // memory or org to it, and --server / AMALIT_SERVER naming another host drops
-// the saved values that belonged to the one it replaced (cli#4383).
+// the saved values that belonged to the one it replaced (cli#4383). So does an
+// http spelling of an https server, or the reverse (cli#4438). The rule governs
+// saved settings only: the stored credential is chosen by auth.Host, which still
+// ignores the scheme (cli#4451).
 func (c *Config) get(key string) string {
 	if c.context == "" || key == "context" || key == "server" {
 		if c.context != "" && key == "server" {
@@ -206,19 +210,18 @@ func (c *Config) get(key string) string {
 		}
 		return c.v.GetString(key)
 	}
-	eff := hostOf(c.effectiveServer())
+	eff := c.effectiveServer()
 	top := c.v.GetString("server")
 	ctxServer := c.contexts[c.context]["server"]
-	ctxHost := hostOf(top)
-	if ctxServer != "" {
-		ctxHost = hostOf(ctxServer)
+	if ctxServer == "" {
+		ctxServer = top
 	}
-	if ctxHost == eff {
+	if sameServer(ctxServer, eff) {
 		if val := c.contexts[c.context][key]; val != "" {
 			return val
 		}
 	}
-	if hostOf(top) == eff {
+	if sameServer(top, eff) {
 		return c.v.GetString(key)
 	}
 	return ""
@@ -281,14 +284,24 @@ func (c *Config) configuredServer() string {
 // that belong to another host are not applied to it.
 func (c *Config) SetServerOverride(server string) { c.serverOverride = server }
 
-// hostOf names the host a server value points at, for the host rule: lowercase, a scheme-less value read as https, and
-// a default port (443 for https, 80 for http) dropped, so "API.example.com" and "https://api.example.com:443/x" are the
-// same host as "https://api.example.com". A value that cannot be read returns itself lowercased and never matches a real
-// host, so the saved settings are dropped (it fails closed).
-func hostOf(raw string) string {
+// sameServer reports whether two server values name the same server for the host rule: the same scheme, host and port
+// once serverKey has normalized both. A value that cannot be read matches nothing, not even an identical unreadable
+// value, so a source whose server cannot be read never lends its settings (it fails closed, cli#4438).
+func sameServer(a, b string) bool {
+	ka, okA := serverKey(a)
+	kb, okB := serverKey(b)
+	return okA && okB && ka == kb
+}
+
+// serverKey names the server a value points at, for the host rule: the scheme and host lowercased, a scheme-less value
+// read as https, and a default port (443 for https, 80 for http) dropped, so "API.example.com" and
+// "HTTPS://api.example.com:443/x" are the same server as "https://api.example.com", while "http://api.example.com" is
+// another one: http and https are different origins (cli#4438, QAAT). An empty value is the empty key. ok is false for a
+// value that cannot be read (no host after parsing).
+func serverKey(raw string) (key string, ok bool) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
-		return ""
+		return "", true
 	}
 	withScheme := raw
 	if !strings.Contains(raw, "://") {
@@ -296,13 +309,13 @@ func hostOf(raw string) string {
 	}
 	u, err := url.Parse(withScheme)
 	if err != nil || u.Hostname() == "" {
-		return strings.ToLower(raw)
+		return "", false
 	}
-	host, port := strings.ToLower(u.Hostname()), u.Port()
-	if port == "" || (port == "443" && u.Scheme == "https") || (port == "80" && u.Scheme == "http") {
-		return host
+	scheme, host, port := strings.ToLower(u.Scheme), strings.ToLower(u.Hostname()), u.Port()
+	if port == "" || (port == "443" && scheme == "https") || (port == "80" && scheme == "http") {
+		return scheme + "://" + host, true
 	}
-	return net.JoinHostPort(host, port)
+	return scheme + "://" + net.JoinHostPort(host, port), true
 }
 
 // SetContext creates or replaces one key of a named context (value "" removes
@@ -318,14 +331,12 @@ func (c *Config) SetContext(name, key, value string) error {
 		if err := c.reload(); err != nil {
 			return err
 		}
-		if c.contexts[name] == nil {
-			c.contexts[name] = map[string]string{}
+		current := c.contexts[name] // nil for a new context: nothing is created until the write is accepted
+		next := withContextValues(current, map[string]string{key: value})
+		if err := refuseServerlessSettings(name, current, next); err != nil {
+			return err
 		}
-		if value == "" {
-			delete(c.contexts[name], key)
-		} else {
-			c.contexts[name][key] = value
-		}
+		c.contexts[name] = next
 		return c.write()
 	})
 }
@@ -353,23 +364,12 @@ func (c *Config) SetContextValues(name string, values map[string]string) error {
 			}
 			c.contexts[name] = map[string]string{}
 		}
-		next := make(map[string]string, len(c.contexts[name])+len(values))
-		for k, v := range c.contexts[name] {
-			next[k] = v
-		}
-		for k, v := range values {
-			if v == "" {
-				delete(next, k)
-			} else {
-				next[k] = v
-			}
-		}
+		current := c.contexts[name]
+		next := withContextValues(current, values)
 		// The invariant lives here, under the lock and on the freshly reloaded file, so no caller (context unset, context
-		// add, a direct call) can race it: a context that has a server does not lose it while it holds other settings.
-		if next["server"] == "" {
-			if err := refuseOrphaningSettings(c.contexts[name]["server"] != "", len(next)); err != nil {
-				return err
-			}
+		// add, a direct call) can race it: no write leaves a context with settings and no server of its own.
+		if err := refuseServerlessSettings(name, current, next); err != nil {
+			return err
 		}
 		c.contexts[name] = next
 		return c.write()
@@ -527,14 +527,11 @@ func (c *Config) Set(key, value string) error {
 			if c.contexts[c.context] == nil {
 				return exitcode.Newf(exitcode.NotFound, "the active context no longer exists (another command removed it); nothing was written")
 			}
-			if value == "" {
-				if err := c.refuseServerRemoval(key); err != nil {
-					return err
-				}
-				delete(c.contexts[c.context], key)
-			} else {
-				c.contexts[c.context][key] = value
+			next := withContextValues(c.contexts[c.context], map[string]string{key: value})
+			if err := refuseServerlessSettings(c.context, c.contexts[c.context], next); err != nil {
+				return err
 			}
+			c.contexts[c.context] = next
 			return c.write()
 		}
 		c.v.Set(key, value)
@@ -549,30 +546,56 @@ func ValidServerURL(v string) bool {
 	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Hostname() != ""
 }
 
-// refuseOrphaningSettings is the one server rule behind every way to clear a context's server: a context that loses its
-// server may not keep other settings, since they belong to that server and would otherwise apply to the machine-wide
-// one. otherSettings counts the settings that would remain beside the cleared server.
-func refuseOrphaningSettings(hadServer bool, otherSettings int) error {
-	if hadServer && otherSettings > 0 {
-		return exitcode.Newf(exitcode.Usage, "%s", errServerWithSettings)
+// withContextValues returns a copy of a context's settings with values applied (a value "" removes its key; loadContexts has
+// already dropped stored empties, so every value in current is a setting). It never edits its input, so a refused write leaves the stored context as
+// it was.
+func withContextValues(current, values map[string]string) map[string]string {
+	next := make(map[string]string, len(current)+len(values))
+	for k, v := range current {
+		next[k] = v
 	}
-	return nil
+	for k, v := range values {
+		if v == "" {
+			delete(next, k)
+		} else {
+			next[k] = v
+		}
+	}
+	return next
 }
 
-// refuseServerRemoval is the one rule behind every way to clear a context's server (context unset, config set server "",
-// config unset): while the context holds other settings they belong to that server and would otherwise apply to the
-// machine-wide one. Call it with the lock held, after reload.
-func (c *Config) refuseServerRemoval(key string) error {
-	if key != "server" {
+// refuseServerlessSettings is the one server rule behind every write to a context (amalit-cli#4439, QAAS: no server-less
+// context holds settings). It judges the result: next, the settings the context would hold, may not have settings and no
+// server of its own. Settings belong to a named server; without one they would silently apply to the machine-wide server.
+// The only server-less context is an empty one.
+//
+// One exception, for a file an older CLI wrote: a context that is already server-less may shrink (every setting of next is
+// one it already held), so it can be pared down key by key to empty. Nothing may be added to it or changed in it.
+//
+// current is what the context holds now (nil for a new one). Call it with the lock held, on the freshly reloaded file,
+// before storing anything.
+func refuseServerlessSettings(name string, current, next map[string]string) error {
+	if next["server"] != "" || len(next) == 0 {
 		return nil
 	}
-	// hadServer is true on purpose: a context holding settings but no server is refused here as it always was; whether
-	// such a context may exist at all is amalit-cli#4439's decision, not this rule's.
-	return refuseOrphaningSettings(true, len(c.contexts[c.context])-1)
+	if current["server"] == "" && onlyRemovals(current, next) {
+		return nil
+	}
+	if current["server"] != "" {
+		return exitcode.Newf(exitcode.Usage, "context %s: its settings belong to its server, so the server stays while it holds any: unset its other settings first ('amalit context unset %s <key>'), or remove the context ('amalit context rm %s')", name, name, name)
+	}
+	return exitcode.Newf(exitcode.Usage, "context %s has no server, and a context with settings must have one: run 'amalit context add %s --server <url>' first, or remove the context ('amalit context rm %s')", name, name, name)
 }
 
-// errServerWithSettings is the one message for every refusal to clear a context's server while it holds other settings.
-const errServerWithSettings = "unset the other settings of this context first, or remove the context: they belong to its server and would otherwise apply to the machine-wide one"
+// onlyRemovals reports whether every setting of next is one current already holds with the same value.
+func onlyRemovals(current, next map[string]string) bool {
+	for k, v := range next {
+		if current[k] != v {
+			return false
+		}
+	}
+	return true
+}
 
 // Unset removes a key and persists the file (locked + fresh-read, as Set).
 func (c *Config) Unset(key string) error {
@@ -587,10 +610,11 @@ func (c *Config) Unset(key string) error {
 			if c.contexts[c.context] == nil {
 				return exitcode.Newf(exitcode.NotFound, "the active context no longer exists (another command removed it); nothing was changed")
 			}
-			if err := c.refuseServerRemoval(key); err != nil {
+			next := withContextValues(c.contexts[c.context], map[string]string{key: ""})
+			if err := refuseServerlessSettings(c.context, c.contexts[c.context], next); err != nil {
 				return err
 			}
-			delete(c.contexts[c.context], key)
+			c.contexts[c.context] = next
 			return c.write()
 		}
 		// viper has no delete; rebuild the settings map without the key.

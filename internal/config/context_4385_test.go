@@ -1,10 +1,14 @@
 package config
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+)
 
 // cli#4385 (pins and small fixes from the #4382 review).
 
-// hostOf: a saved or given server that is not a full URL, or that differs in case, names the same host.
+// sameServer: a saved or given server that is not a full URL, or that differs in case, names the same host.
 func TestHostRuleNormalisesTheServerHost4385(t *testing.T) {
 	c := ctxFixture(t)
 	if err := c.SetContext("team", "memory", "hrn:mem:team:m"); err != nil {
@@ -40,9 +44,7 @@ func TestServerlessContextKeepsItsValuesOnTheDefaultHost4385(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := c.SetContext("plain", "memory", "hrn:mem:plain:m"); err != nil {
-		t.Fatal(err)
-	}
+	legacyServerless4439(t, "plain", map[string]string{"memory": "hrn:mem:plain:m"})
 	if err := c.SetActiveContext("plain"); err != nil {
 		t.Fatal(err)
 	}
@@ -113,11 +115,16 @@ func TestMachineWideKeysAndAnEmptiedContext4385(t *testing.T) {
 	if _, ok := reload(t).Contexts()["team"]; !ok {
 		t.Fatal("a context emptied key by key vanished")
 	}
-	if err := reload(t).Set("memory", "hrn:mem:t:again"); err != nil {
-		t.Fatalf("setting into an emptied context: %v", err)
+	// Emptied means server-less too, so no setting may go in (amalit-cli#4439): refused, and the context stays.
+	before := configBytes4392(t)
+	if err := reload(t).Set("memory", "hrn:mem:t:again"); err == nil || exitcode.FromError(err) != exitcode.Usage {
+		t.Fatalf("setting into an emptied (server-less) context: err = %v, want a usage refusal", err)
 	}
-	if got := reload(t).Memory(); got != "hrn:mem:t:again" {
-		t.Errorf("memory = %q", got)
+	if string(configBytes4392(t)) != string(before) {
+		t.Error("the refused setter changed config.toml")
+	}
+	if _, ok := reload(t).Contexts()["team"]; !ok {
+		t.Error("the refused setter removed the emptied context")
 	}
 }
 
@@ -181,10 +188,10 @@ func TestSetContextValuesDoesNotRecreateARemovedContext4385(t *testing.T) {
 
 // BLIND F13: an IPv6 host keeps its brackets' meaning: [::1]:8080 is one host, [::1:8080] is another.
 func TestHostOfKeepsIPv6PortsApart4385(t *testing.T) {
-	if hostOf("https://[::1]:8080/x") != hostOf("[::1]:8080") {
+	if !sameServer("https://[::1]:8080/x", "[::1]:8080") {
 		t.Error("the same IPv6 host and port read as different hosts")
 	}
-	if hostOf("https://[::1]:8080") == hostOf("https://[::1:8080]") {
+	if sameServer("https://[::1]:8080", "https://[::1:8080]") {
 		t.Error("an IPv6 host with a port equals a different IPv6 host")
 	}
 }

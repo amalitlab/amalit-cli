@@ -289,9 +289,7 @@ func TestSavedSettingsApplyOnlyToTheirOwnServer4383(t *testing.T) {
 	}
 	// A context that sets no server of its own shares the top-level one, so it falls back to the top-level values.
 	t.Setenv("AMALIT_SERVER", "")
-	if err := c.SetContext("plain", "memory", "hrn:mem:plain:m"); err != nil {
-		t.Fatal(err)
-	}
+	legacyServerless4439(t, "plain", map[string]string{"memory": "hrn:mem:plain:m"})
 	if err := c.SetActiveContext("plain"); err != nil {
 		t.Fatal(err)
 	}
