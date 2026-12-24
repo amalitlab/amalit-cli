@@ -141,11 +141,11 @@ the binding supplies it.
 
 --json for TICKER_SUBSCRIBE_WORKERS prints the returned App grant: id, appId,
 workerId, name, grantedAt and revokedAt (null until revoked). For WORKERS_STAFF
-and APP_MEMBERS, add prints the pending grant with the fields 'amalit team grant
-create' prints, and rm prints {grants:[...], appGrant:{...}|null}: the signed
-grants it revoked (appGrant is always null, kept for scripts that read it).
-'amalit team grant app-list' lists
-the App's signed grants; no command lists App grants of the old kind.`
+and APP_MEMBERS, add prints the pending grant with the fields
+'amalit team grant create' prints, and rm prints {grants:[...], appGrant:{...}|null}:
+the signed grants it revoked (appGrant is always null, kept for scripts that
+read it). 'amalit team grant app-list' lists the App's signed grants; no
+command lists App grants of the old kind.`
 
 func newCmdAppGrant(f *cmdutil.Factory, remove bool) *cobra.Command {
 	verb, short := "add", "Give a worker or an Agent a named App grant"
