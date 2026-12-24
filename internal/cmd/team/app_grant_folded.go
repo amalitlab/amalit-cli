@@ -30,13 +30,13 @@ import (
 // generated client has no constant for them; the CLI keeps them as its own
 // spellings of the two signed-Grant actions.
 const (
-	appGrantNameWorkersStaff gen.AppGrantName = "WORKERS_STAFF"
-	appGrantNameAppMembers   gen.AppGrantName = "APP_MEMBERS"
+	foldedNameWorkersStaff gen.AppGrantName = "WORKERS_STAFF"
+	foldedNameAppMembers   gen.AppGrantName = "APP_MEMBERS"
 )
 
 var foldedAppGrantActions = map[gen.AppGrantName]string{
-	appGrantNameWorkersStaff: "workers.staff",
-	appGrantNameAppMembers:   "app.members",
+	foldedNameWorkersStaff: "workers.staff",
+	foldedNameAppMembers:   "app.members",
 }
 
 // knownGrantNames is every name `team grant add|rm` accepts, sorted: the server's

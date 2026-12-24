@@ -109567,7 +109567,7 @@ type ResumeSessionInput struct {
 	// #7987: the account label (see SessionInput.accountLabel), recorded on a session the redemption starts only. An open
 	// session it resumes keeps the label of its start: never overwritten, never filled. A label that breaks SessionInput.accountLabel's
 	// rule: BAD_USER_INPUT, before any claim is spent.
-	AccountLabel *string `json:"accountLabel"`
+	AccountLabel *string `json:"accountLabel,omitempty"`
 	// What the next session is about, when the redemption starts one (its plan).
 	Description *string `json:"description,omitempty"`
 	// #4291: recorded on a session the redemption starts, and refreshed on an open session it resumes. Omitted or null never clears.
@@ -116303,7 +116303,7 @@ type SessionInput struct {
 	// (never an email address), no control character, at most 64 bytes; otherwise BAD_USER_INPUT before anything is
 	// written, without echoing the value. Recorded once, at this start, and never changed after: a resume neither overwrites nor
 	// fills it, so every use of the session is attributed to this account (accountUseByWorker). Omitted or null records none.
-	AccountLabel *string `json:"accountLabel"`
+	AccountLabel *string `json:"accountLabel,omitempty"`
 	// #928 / cor:api:140: the role-Agent driving this session, as a PK or URN.
 	// Resolves to Session.agentId. The caller must be able to READ the agent
 	// (PUBLIC, or owner / org member) - a session is never attributed to an
@@ -229874,6 +229874,7 @@ fragment WorkerReportingRefFields on Worker {
 // All SessionInput fields except id are optional; omitempty keeps an unset
 // flag off the wire entirely (the create treats null and omitted alike, but
 // the omitted form is the repo-wide convention — see CLAUDE.md).
+// accountLabel (#7987, cli#4414) arrived with a refresh and is not set yet (gap #4387): omit it.
 // appRef (#943) arrived with a schema refresh, and a refreshed input field does
 // NOT inherit the surrounding omitempty — without this line every session start
 // would newly put `"appRef": null` on the wire.
