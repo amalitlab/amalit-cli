@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
 	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
@@ -37,18 +36,16 @@ type resetContextDTO struct {
 	Reason   *string `json:"reason"`
 }
 
-func TestResetContextWritesTheCheckpointClaimThenTheRelaunchStamp2161(t *testing.T) {
+func TestResetContextWritesTheCheckpointThenTheClaimAndNoStamp2161(t *testing.T) {
 	bindWorktree(t)
-	t.Setenv(team.AgentPIDEnv, "") // not launched by Orca: nothing is signalled
 	url, rig := shedServer(t, nil)
-	before := time.Now().UTC().Add(-time.Second)
 	out, err := runResetContext(t, url, "--json")
 	if err != nil {
 		t.Fatalf("reset-context: %v", err)
 	}
 	var d resetContextDTO
-	if e := json.Unmarshal([]byte(out), &d); e != nil || d.Status != "written" || d.Claim != "written" || d.Node == nil || d.Relaunch != "pending" || d.Exit != "exit-now" {
-		t.Fatalf("want written/written/pending/exit-now, got %s (%v)", out, e)
+	if e := json.Unmarshal([]byte(out), &d); e != nil || d.Status != "written" || d.Claim != "written" || d.Node == nil || d.Relaunch != "none" || d.Exit != "clear-pending" {
+		t.Fatalf("want written/written/none/clear-pending, got %s (%v)", out, e)
 	}
 	var in struct {
 		Input struct{ Loc string } `json:"input"`
@@ -60,31 +57,15 @@ func TestResetContextWritesTheCheckpointClaimThenTheRelaunchStamp2161(t *testing
 	if last := rig.calls[len(rig.calls)-1]; last != "CreateResumeClaim" {
 		t.Fatalf("the claim is still the last server call: %v", rig.calls)
 	}
-	raw, err := os.ReadFile(filepath.Join(os.Getenv(team.GitDirEnv), delivery.RelaunchStampFile))
-	if err != nil {
-		t.Fatalf("no relaunch stamp beside the binding: %v", err)
-	}
-	var s delivery.RelaunchStamp
-	if err := json.Unmarshal(raw, &s); err != nil {
-		t.Fatal(err)
-	}
-	// The URN the CLI really writes is one the poller's reader accepts
-	// (Jibril's delta: the validator must match production checkpoints).
-	if !delivery.ValidCheckpointURN(s.Checkpoint) {
-		t.Fatalf("the written checkpoint %q fails the stamp validator", s.Checkpoint)
-	}
-	if s.Version != 1 || s.WorkerID != "wkr1" || s.SessionID != "s-new" || s.Checkpoint != *d.Node || s.RequestedAt.Before(before) || s.RequestedAt.After(time.Now().UTC()) {
-		t.Fatalf("stamp %+v", s)
-	}
-	info, _ := os.Stat(filepath.Join(os.Getenv(team.GitDirEnv), delivery.RelaunchStampFile))
-	if info.Mode().Perm() != 0o600 {
-		t.Fatalf("stamp mode %v", info.Mode().Perm())
+	// Nothing exits, so nothing asks a host to relaunch it (hadron-cli#4418).
+	if _, err := os.Lstat(filepath.Join(os.Getenv(team.GitDirEnv), delivery.RelaunchStampFile)); !os.IsNotExist(err) {
+		t.Fatalf("a reset that ends nothing left a relaunch stamp: %v", err)
 	}
 }
 
 // A failed checkpoint asks for no relaunch: a fresh agent would have nothing
 // to recover from, so no stamp is written and nothing is ended.
-func TestResetContextWithoutACheckpointAsksForNoRelaunch2161(t *testing.T) {
+func TestResetContextWithoutACheckpointClearsNothing2161(t *testing.T) {
 	bindWorktree(t)
 	t.Setenv(team.AgentPIDEnv, "")
 	url, _ := shedServer(t, map[string]string{"CreateNode": `{"errors":[{"message":"boom"}]}`})
@@ -113,28 +94,20 @@ func TestShedStillWritesNoRelaunchStamp2161(t *testing.T) {
 	}
 }
 
-// Jibril's P3: a failed resume claim still asks for the relaunch. Recovery
-// does not need the claim (the relaunch keeps the binding, which session
-// recover reads), and the stamp carries the checkpoint the new agent's first
-// prompt names, so nothing is lost.
-func TestResetContextWithAFailedClaimStillRelaunchesWithTheCheckpoint2161(t *testing.T) {
+// A failed resume claim still clears: recovery does not need the claim (the binding stays, which session recover
+// reads), and the clear's trigger names the checkpoint, so nothing is lost.
+func TestResetContextWithAFailedClaimStillClearsWithTheCheckpoint2161(t *testing.T) {
 	bindWorktree(t)
-	t.Setenv(team.AgentPIDEnv, "")
 	url, _ := shedServer(t, map[string]string{"CreateResumeClaim": `{"errors":[{"message":"boom"}]}`})
 	out, err := runResetContext(t, url, "--json")
 	if err != nil {
 		t.Fatalf("reset-context: %v", err)
 	}
 	var d resetContextDTO
-	if e := json.Unmarshal([]byte(out), &d); e != nil || d.Status != "written" || d.Claim != "failed" || d.Relaunch != "pending" || d.Node == nil {
-		t.Fatalf("want written/failed/pending, got %s (%v)", out, e)
+	if e := json.Unmarshal([]byte(out), &d); e != nil || d.Status != "written" || d.Claim != "failed" || d.Exit != "clear-pending" || d.Node == nil {
+		t.Fatalf("want written/failed/clear-pending, got %s (%v)", out, e)
 	}
-	raw, err := os.ReadFile(filepath.Join(os.Getenv(team.GitDirEnv), delivery.RelaunchStampFile))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var s delivery.RelaunchStamp
-	if err := json.Unmarshal(raw, &s); err != nil || s.Checkpoint != *d.Node || !delivery.ValidCheckpointURN(s.Checkpoint) {
-		t.Fatalf("stamp %s (%v)", raw, err)
+	if _, err := os.Lstat(filepath.Join(os.Getenv(team.GitDirEnv), delivery.RelaunchStampFile)); !os.IsNotExist(err) {
+		t.Fatalf("no stamp: %v", err)
 	}
 }

@@ -23,12 +23,13 @@ import (
 // nothing off Linux and on the exit-helper path, so those hosts get no check.
 
 const (
-	refusalDraft      = "draft"
-	refusalMenu       = "menu_or_question"
-	refusalNoTerminal = "no_terminal"
-	refusalOrca       = "orca_unreachable"
-	refusalProbe      = "probe_failed"
-	refusalNoBinding  = "no_binding"
+	refusalDraft       = "draft"
+	refusalMenu        = "menu_or_question"
+	refusalNoTerminal  = "no_terminal"
+	refusalOrca        = "orca_unreachable"
+	refusalProbe       = "probe_failed"
+	refusalNoBinding   = "no_binding"
+	refusalUnsupported = "clear_unsupported"
 )
 
 // readOwnInput reads the prompt box of this worker's terminal. A variable only so a test can stand in for Orca.
@@ -41,46 +42,64 @@ func SetOwnInputReaderForTest(fn func(ctx context.Context, f *cmdutil.Factory, w
 	return func() { readOwnInput = old }
 }
 
-// terminalRefusal is why the reset must not run now, "" when it may. pinned is the one proof that this command runs
-// inside a host-launched agent (the pid the Orca launch exported, an ancestor of this command): only then is a
-// terminal read. It reads nothing for a worker that is not host-run, and writes nothing at all.
-func terminalRefusal(ctx context.Context, f *cmdutil.Factory, pinned bool) string {
-	if !pinned {
-		return ""
+// clearTerminal finds the terminal the clear is typed into, or says why there is none. It reads, and writes nothing.
+//
+// The terminal is the one Orca opened this agent in (ORCA_TERMINAL_HANDLE) when the environment carries it, else
+// the one terminal the worker's binding has on this host. How the agent was launched (a host with a pid, a host
+// relaunch without one, a hand start in a pane) is no part of the answer: only whether a terminal can be typed into.
+// noCheck skips the judgement of the prompt box (a draft, a menu), never the finding of the terminal.
+func clearTerminal(ctx context.Context, f *cmdutil.Factory, noCheck bool) (handle, reason string) {
+	if !clearSupported {
+		return "", refusalUnsupported
+	}
+	env := orcaHandle()
+	if noCheck && env != "" {
+		return env, ""
 	}
 	b, _, err := readBindingFile(ctx)
 	if err != nil || b == nil || b.WorkerID == "" {
-		// Fail closed: a host-run worker whose binding cannot be read is not checked and not reset either, so a
-		// later successful read inside the reset can never get past the check.
-		return refusalNoBinding
+		return "", refusalNoBinding
 	}
-	res, err := readOwnInput(ctx, f, b.WorkerID, b.AppID)
+	target := env
+	if target == "" {
+		target = b.WorkerID
+	}
+	res, err := readOwnInput(ctx, f, target, b.AppID)
 	if err != nil {
 		switch exitcode.FromError(err) {
 		case exitcode.NotFound:
-			return refusalNoTerminal
+			return "", refusalNoTerminal
 		case exitcode.OrcaUnreachable:
-			return refusalOrca
+			return "", refusalOrca
 		}
-		return refusalProbe
+		return "", refusalProbe
 	}
-	switch res.Input {
-	case tp.InputEmpty:
-		return ""
-	case tp.InputDraft:
-		return refusalDraft
-	case tp.InputMenu:
-		return refusalMenu
+	if !noCheck {
+		switch res.Input {
+		case tp.InputEmpty:
+		case tp.InputDraft:
+			return "", refusalDraft
+		case tp.InputMenu:
+			return "", refusalMenu
+		default:
+			if res.Reason != nil && *res.Reason != "" {
+				return "", string(*res.Reason)
+			}
+			return "", string(tp.Unrecognized) // an unknown screen with no (or an empty) reason still refuses
+		}
 	}
-	if res.Reason != nil && *res.Reason != "" {
-		return string(*res.Reason)
+	if env != "" {
+		return env, ""
 	}
-	return string(tp.Unrecognized) // an unknown screen with no (or an empty) reason still refuses
+	if res.Terminal == nil || *res.Terminal == "" {
+		return "", refusalNoTerminal
+	}
+	return *res.Terminal, ""
 }
 
 // refuseResetContext is the refusal as an error: exit 5, with the reason and the way past it.
 func refuseResetContext(reason string) error {
-	return exitcode.Newf(exitcode.Conflict, "reset-context refused (%s): this worker's terminal %s. Nothing was written and nothing was ended. Wait, or ask the person; pass --no-terminal-check only when sure nobody is there", reason, refusalWhy(reason))
+	return exitcode.Newf(exitcode.Conflict, "reset-context refused (%s): this worker's terminal %s. Nothing was written and nothing was ended. Wait, or ask the person; pass --no-terminal-check only when sure nobody is there. A reset needs a terminal it can type /clear into; with none, run `amalit team session shed` and clear by hand", reason, refusalWhy(reason))
 }
 
 func refusalWhy(reason string) string {
@@ -93,6 +112,8 @@ func refusalWhy(reason string) string {
 		return "was not found on this host, so its screen cannot be read"
 	case refusalOrca:
 		return "cannot be read: Orca did not answer"
+	case refusalUnsupported:
+		return "cannot be typed into on this platform (the reset types the agent's clear command through Orca)"
 	case refusalNoBinding:
 		return "has no readable session binding, so its terminal cannot be looked up"
 	}
