@@ -308,7 +308,7 @@ section between the markers.
 | `agent boot-prompt` |  |  | y | #1053 | 3a3ee051714a |  | unread |  |
 | `agent clone` |  |  | n | #1053 | 2da6030ff5ef |  | unread |  |
 | `agent compile` |  |  | y | #1053 | 6c2f8d04bd7d |  | unread |  |
-| `agent create` |  |  | y | #1053 | a0786f31c83f |  | unread |  |
+| `agent create` |  |  | y | #1053 | 1723d9db3fa5 |  | unread |  |
 | `agent get` |  |  | y | #1053 | e731be71cdb6 |  | unread |  |
 | `agent import` |  |  | n | #1053 | e5b49a71ab71 |  | unread |  |
 | `agent import publish` |  |  | y | #1053 | b5a166709c94 |  | unread |  |
@@ -358,7 +358,7 @@ section between the markers.
 | `agent ticker-templates delete` |  |  | y | #1053 | 3b98fee7c2e8 |  | unread |  |
 | `agent ticker-templates list` | ls |  | y | #1053 | 5380630a0bba |  | unread |  |
 | `agent ticker-templates update` |  |  | y | #1053 | 144193149a14 |  | unread |  |
-| `agent update` |  |  | y | #1053 | 28b96f2d1152 |  | unread |  |
+| `agent update` |  |  | y | #1053 | bb50b1ae5ab7 |  | unread |  |
 | `ai-config` | ai-configs |  | n | #1053 | 580deea221cc |  | unread |  |
 | `ai-config create` |  |  | y | #1053 | 8b97ee7a3fb3 |  | unread |  |
 | `ai-config endpoints` |  |  | n | #1053 | a8c813b2cb71 |  | unread |  |
@@ -659,7 +659,7 @@ section between the markers.
 | `team stop lift` |  |  | n | #1054 | a7e1132cbd47 |  | unread |  |
 | `team stop list` | ls |  | n | #1054 | 6a0cddc5a188 |  | unread |  |
 | `team stop set` |  |  | y | #1054 | 05a8388e8b00 |  | unread |  |
-| `team task` |  |  | n | #1054 | 83b0d91d2857 |  | unread |  |
+| `team task` |  |  | n | #1054 | cbf91b3327b6 |  | unread |  |
 | `team task add-blocker` |  |  | y | #1054 | 0fc8bbc09ddf |  | unread |  |
 | `team task assign` |  |  | y | #1054 | aef6946c213c |  | unread |  |
 | `team task cancel` |  |  | y | #1054 | 6dd0bc2558a5 |  | unread |  |
@@ -689,6 +689,7 @@ section between the markers.
 | `team task start` |  |  | y | #1054 | 596cd89ace90 |  | unread |  |
 | `team task tree` |  |  | y | #1054 | af6fec69de26 |  | unread |  |
 | `team task update` |  |  | y | #1054 | 8b7632e7d58e |  | unread |  |
+| `team task weight` |  |  | y | #1054 | 7d57e9bd9e9a |  | unread |  |
 | `team ticker` |  |  | n | #1054 | ffc3a65d50a9 |  | unread |  |
 | `team ticker settings` |  |  | n | #1054 | 7ede12ad9a5c |  | unread |  |
 | `team ticker settings get` |  |  | y | #1054 | 0481271ecee6 |  | unread |  |
@@ -714,7 +715,7 @@ section between the markers.
 | `team wakes` |  |  | n | #1054 | c79079e180a1 |  | unread |  |
 | `team wakes ack` |  |  | y | #1054 | 9f58d578ac23 |  | unread |  |
 | `team wakes due` |  |  | y | #1054 | 9eeff0baddb3 |  | unread |  |
-| `team worker` | workers, staff |  | n | #1054 | 1cfd6d57718d |  | unread |  |
+| `team worker` | workers, staff |  | n | #1054 | c07bf7cbbfad |  | unread |  |
 | `team worker approve` |  |  | y | #1054 | 43d6c0f318e3 |  | unread |  |
 | `team worker cast` |  |  | y | #1054 | b54141ae6fa0 |  | unread |  |
 | `team worker change-agent` |  |  | y | #1054 | 0bfb776387b7 |  | unread |  |
@@ -723,6 +724,7 @@ section between the markers.
 | `team worker get` |  |  | y | #1054 | 5b10fb8b5de0 |  | unread |  |
 | `team worker held` |  |  | y | #1054 | 6fbc16839e5c |  | unread |  |
 | `team worker leave-alone` |  |  | y | #1054 | adad16e9a2af |  | unread |  |
+| `team worker limit` |  |  | y | #1054 | a94686a53498 |  | unread |  |
 | `team worker list` | ls |  | y | #1054 | 71da2d9d48bf |  | unread |  |
 | `team worker load` |  |  | y | #1054 | a332f6c81937 |  | unread |  |
 | `team worker onboard` |  |  | y | #1054 | c78449a3345e |  | unread |  |

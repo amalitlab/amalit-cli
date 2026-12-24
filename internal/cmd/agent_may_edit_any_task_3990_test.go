@@ -439,7 +439,8 @@ func TestNoSharedAgentDocumentNamesMayEditAnyTask3990(t *testing.T) {
 		}
 		// #3894: the waiting-task weight documents carry every other field on purpose, so one
 		// write leaves nothing half changed; a server with the weight has the setting.
-		if !strings.Contains(op.Name, "MayEditAnyTask") && !strings.Contains(op.Name, "WaitingTaskWeight") {
+		// #4407: the weight-expression documents do the same, on a server that has the expression.
+		if !strings.Contains(op.Name, "MayEditAnyTask") && !strings.Contains(op.Name, "WaitingTaskWeight") && !strings.Contains(op.Name, "WeightExpression") {
 			t.Errorf("%s names mayEditAnyTask; a server older than #5902 would reject it", op.Name)
 		}
 		found++
