@@ -607,6 +607,11 @@ type workerGetDTO struct {
 	// withheld from this caller OR no record, which the CLI cannot tell apart,
 	// so it never claims either.
 	Availability *workerGetAvailabilityDTO `json:"availability"`
+	// OpenTaskLimit is the worker's OWN open-task limit (cli#4407, hadron-server#8214), read in its own
+	// operation. Always present; null means it has none of its own (it follows its Agent's), the working
+	// state is masked from this caller, or the server predates the field: the CLI cannot tell these
+	// apart, so it prints a line only for a number.
+	OpenTaskLimit *int `json:"openTaskLimit"`
 	// SignatureLint and PromptLintWarnings are the advisory lint reads
 	// (cli#2007, cor:agt:040:13), each its own operation. Always present; null
 	// means UNAVAILABLE, masked or nothing served, never "no warnings":
@@ -725,6 +730,8 @@ type workerGetExtras struct {
 	renderedErr                          error
 	availability                         *workerGetAvailabilityDTO
 	availabilityErr                      error
+	openTaskLimit                        *int
+	openTaskLimitErr                     error
 	previewResp                          *gen.GetWorkerBootPromptServeResponse
 	previewErr                           error
 	previewMissingField                  bool
@@ -760,6 +767,7 @@ func readWorkerGetExtras(ctx context.Context, client graphql.Client, id, session
 		r.renderedSig, r.renderedTrailer, _, r.renderedErr = readWorkerRendered(ctx, client, id, session)
 	})
 	run(func() { r.availability, r.availabilityErr = readWorkerAvailability(ctx, client, id) })
+	run(func() { r.openTaskLimit, r.openTaskLimitErr = readWorkerOpenTaskLimit(ctx, client, id) })
 	run(func() {
 		guard := &bootpreview.ValidationRead{Client: client}
 		r.previewResp, r.previewErr = gen.GetWorkerBootPromptServe(ctx, guard, id)
@@ -898,6 +906,12 @@ THE FIELDS:
                  "no record" for it. --json carries availability (the record,
                  or null). An older server without it reads as null.
 
+  own open task limit   the worker's own limit, printed only when it has
+                 one; --json carries openTaskLimit, null when it has none,
+                 when the working state is not visible to you, or on an older
+                 server (the CLI cannot tell these apart). Needs a server from
+                 2026-12-23 or later.
+
   model groups   the model groups the worker's model is currently in, computed
                  live by the server: live matching information,
                  never authorization. Nothing is printed for a real empty
@@ -981,6 +995,9 @@ and every worker's state in ` + "`team roster`" + `.`,
 			if reads.renderedErr != nil {
 				return reads.renderedErr
 			}
+			if reads.openTaskLimitErr != nil {
+				return reads.openTaskLimitErr
+			}
 			if reads.availabilityErr != nil {
 				return reads.availabilityErr
 			}
@@ -1010,7 +1027,7 @@ and every worker's state in ` + "`team roster`" + `.`,
 				preview = &p
 			}
 			dto := workerGetDTO{workerDTO: workerDTOFromFields(w), AppName: appName, OwnerName: ownerName, Terminal: terminal, ModelGroups: modelGroups,
-				RenderedSignature: renderedSig, RenderedTrailer: renderedTrailer, Availability: reads.availability, appURN: appURN,
+				RenderedSignature: renderedSig, RenderedTrailer: renderedTrailer, Availability: reads.availability, OpenTaskLimit: reads.openTaskLimit, appURN: appURN,
 				SignatureLint: reads.signatureLint, PromptLintWarnings: reads.promptLint.Page}
 			dto.AgentURN = reads.agentURN
 			// One fixed stderr class when a lint that should have answered did not.
@@ -1152,6 +1169,10 @@ and every worker's state in ` + "`team roster`" + `.`,
 				// is withheld or no record — never "available", never filled
 				// from `team availability get`.
 				writeWorkerAvailability(out, dto.Availability)
+				// The worker's own limit (cli#4407): a line only for a number; a null may be a mask.
+				if dto.OpenTaskLimit != nil {
+					fmt.Fprintf(out, "  own open task limit: %d\n", *dto.OpenTaskLimit)
+				}
 				// Model groups (cli#1485 S3): names when there are any, nothing for a
 				// real [] (no model, or no group matches), "unavailable" for null.
 				// Live matching information, never authorization.

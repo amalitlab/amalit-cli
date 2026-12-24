@@ -1,0 +1,10 @@
+# hadron-cli#4407 (hadron-server#8214): the worker's OWN open-task limit (setWorkerOpenTaskLimit),
+# null when it follows its Agent's. A working-state field, masked like lifecycleOverride, so a
+# null is "none" OR "not visible to you". A separate operation, like GetWorkerAvailability: it is
+# NOT part of WorkerFields (shared by many commands whose wire shape must not change), and a
+# server without the field rejects only this read.
+query GetWorkerOpenTaskLimit($ref: ID!) {
+  worker(ref: $ref) {
+    openTaskLimit
+  }
+}

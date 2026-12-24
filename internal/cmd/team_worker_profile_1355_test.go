@@ -95,7 +95,7 @@ func TestWorkerGetProfileByURNIsDirectAndHonest(t *testing.T) {
 			if err != nil {
 				t.Fatalf("execute: %v\n%s", err, out)
 			}
-			// cli#1677: the five reads after the worker row are independent and go
+			// cli#1677: the reads after the worker row (cli#4407 added the own open-task limit) are independent and go
 			// out together, so their ARRIVAL order is not a contract. What is: the
 			// row first, then each read exactly once, and nothing else (no roster,
 			// no App lookup). A re-added or duplicated request changes this count.
@@ -104,8 +104,8 @@ func TestWorkerGetProfileByURNIsDirectAndHonest(t *testing.T) {
 				t.Errorf("first operation = %s, want GetWorker", ops[0])
 			}
 			sort.Strings(ops[1:])
-			wantRest := "GetWorkerAvailability,GetWorkerBootPromptServe,GetWorkerModelGroups,GetWorkerProfile,GetWorkerRendered,GetWorkerTerminal"
-			if got := strings.Join(ops[1:], ","); got != wantRest || len(ops) != 7 {
+			wantRest := "GetWorkerAvailability,GetWorkerBootPromptServe,GetWorkerModelGroups,GetWorkerOpenTaskLimit,GetWorkerProfile,GetWorkerRendered,GetWorkerTerminal"
+			if got := strings.Join(ops[1:], ","); got != wantRest || len(ops) != 8 {
 				t.Errorf("operations = %s, want GetWorker then exactly %s (no roster, no App lookup)", log.String(), wantRest)
 			}
 			for _, want := range []string{"Iris", "backend-engineer", "app: ama:app:acme.com:eng-team — Eng Team", "owner: acme.com", "working state: not visible to you"} {

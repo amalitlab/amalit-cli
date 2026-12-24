@@ -1,5 +1,7 @@
 # #3894 (hadron-server#6500, #6113): one worker's open-task load, as the matcher reads it.
 # Its own document, so a server without teamWorkerLoad rejects only this command.
+# The weight-expression and per-worker-limit fields (hadron-server#8214) are selected in the
+# same document: the command refuses a server without them, with the date it needs.
 query TeamWorkerLoad($appRef: ID!, $workerRef: ID!) {
   teamWorkerLoad(appRef: $appRef, workerRef: $workerRef) {
     appId
@@ -8,7 +10,11 @@ query TeamWorkerLoad($appRef: ID!, $workerRef: ID!) {
     load
     openTaskCount
     openTaskLimit
+    agentOpenTaskLimit
+    workerOpenTaskLimit
     waitingTaskWeight
+    hasWeightExpression
+    weightExpression
     holdsSessionEndingTask
     hasRoom
     tasks {
@@ -16,6 +22,14 @@ query TeamWorkerLoad($appRef: ID!, $workerRef: ID!) {
       handle
       status
       weight
+      taskWeight
+      basis
+      expressionResult
+      inputs {
+        name
+        value
+      }
+      fallbackReason
       reason
     }
   }

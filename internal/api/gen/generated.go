@@ -26481,6 +26481,38 @@ func (v *AgentTaskUpdateUpdateAgentTask) __premarshalJSON() (*__premarshalAgentT
 	return &retval, nil
 }
 
+// AgentTaskWeightAgentTask includes the requested fields of the GraphQL type AgentTask.
+// The GraphQL type's documentation follows.
+//
+// One piece of work a team App has assigned, or wants assigned
+// (hrn:node:hadronmemory.com:specs:cor:agt:050:01). The platform records who holds it, since when and how it
+// ended; it never reads what the work is. Readable by the App's participants,
+// workers acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+type AgentTaskWeightAgentTask struct {
+	Id string `json:"id"`
+	// #6114 (slice 2 of #6106; draft rule, Proposed): the task's own weight, 1 unless its assignee set it (setAgentTaskWeight),
+	// 0.1 to 100. An input of the assignee's Agent's weightExpression (task.weight); without an expression it is not used.
+	// Returns to 1 whenever the task's assignee changes. Readable as the task is.
+	Weight float64 `json:"weight"`
+}
+
+// GetId returns AgentTaskWeightAgentTask.Id, and is useful for accessing the field via an interface.
+func (v *AgentTaskWeightAgentTask) GetId() string { return v.Id }
+
+// GetWeight returns AgentTaskWeightAgentTask.Weight, and is useful for accessing the field via an interface.
+func (v *AgentTaskWeightAgentTask) GetWeight() float64 { return v.Weight }
+
+// AgentTaskWeightResponse is returned by AgentTaskWeight on success.
+type AgentTaskWeightResponse struct {
+	// #1705 — one agent task, or null when it does not exist or the caller may
+	// not read it (no existence oracle). Readers: the App's participants, workers
+	// acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+	AgentTask *AgentTaskWeightAgentTask `json:"agentTask"`
+}
+
+// GetAgentTask returns AgentTaskWeightResponse.AgentTask, and is useful for accessing the field via an interface.
+func (v *AgentTaskWeightResponse) GetAgentTask() *AgentTaskWeightAgentTask { return v.AgentTask }
+
 // The team's append-only event stream. `after` continues strictly past an
 // event id; alarmsOnly is `team events --alarms` and the alarm leg of
 // `team task tree`.
@@ -66982,6 +67014,47 @@ func (v *GetAgentWaitingTaskWeightResponse) GetAgent() *GetAgentWaitingTaskWeigh
 	return v.Agent
 }
 
+// GetAgentWeightExpressionAgent includes the requested fields of the GraphQL type Agent.
+// The GraphQL type's documentation follows.
+//
+// The reusable definition a Builder creates and the marketplace can list.
+// Agents are installed into runtime Apps through the AppAgent N:M join: an App
+// may install many Agents, and an Agent may be installed in many Apps. The App,
+// not the Agent, is the org- or user-owned caller identity and deployment.
+type GetAgentWeightExpressionAgent struct {
+	Id string `json:"id"`
+	// #6114 (slice 2 of #6106; draft rule, Proposed, unminted): the weight expression, a JSONLogic expression as text (at most
+	// 2,000 characters) that gives each open task of this Agent's workers its weight toward openTaskLimit, in place of the
+	// waitingTaskWeight rule. It reads only the task's own facts: task.status, task.openChildren, task.source,
+	// task.referenceKinds, task.referenceUrls, task.requiredRole and task.weight (never the task's properties), with the
+	// edge-condition operators, and no clock. A failure or a missing (null) input gives weight 1; every result is held to
+	// 0.1..100. Null when there is none, AND for every reader who does not manage the Agent: only whoever manages it (the
+	// updateAgent gate) reads it back. Set by whoever manages the Agent, like openTaskLimit. There is no if operator: choose a
+	// weight with and/or, as {"or":[{"and":[{"in":["github.com",{"var":"task.source"}]},3]},1]} (3 for a task whose
+	// source names the tracker, else 1). Arithmetic on a true/false gives no number, so it weighs every task 1.
+	WeightExpression *string `json:"weightExpression"`
+}
+
+// GetId returns GetAgentWeightExpressionAgent.Id, and is useful for accessing the field via an interface.
+func (v *GetAgentWeightExpressionAgent) GetId() string { return v.Id }
+
+// GetWeightExpression returns GetAgentWeightExpressionAgent.WeightExpression, and is useful for accessing the field via an interface.
+func (v *GetAgentWeightExpressionAgent) GetWeightExpression() *string { return v.WeightExpression }
+
+// GetAgentWeightExpressionResponse is returned by GetAgentWeightExpression on success.
+type GetAgentWeightExpressionResponse struct {
+	// The uniform single-agent read. Uses the shared Agent read gate, including
+	// PUBLIC visibility and owner-aware access to user-owned Agents. An absent
+	// or unreadable Agent returns null; malformed or under-qualified refs remain
+	// input errors. Nested fields keep their own exposure gates.
+	//
+	// 'ref' accepts the entity's ID or URN.
+	Agent *GetAgentWeightExpressionAgent `json:"agent"`
+}
+
+// GetAgent returns GetAgentWeightExpressionResponse.Agent, and is useful for accessing the field via an interface.
+func (v *GetAgentWeightExpressionResponse) GetAgent() *GetAgentWeightExpressionAgent { return v.Agent }
+
 // GetAppChatTurnLimitsApp includes the requested fields of the GraphQL type App.
 // The GraphQL type's documentation follows.
 //
@@ -72507,6 +72580,54 @@ type GetWorkerModelGroupsWorker struct {
 
 // GetModelGroups returns GetWorkerModelGroupsWorker.ModelGroups, and is useful for accessing the field via an interface.
 func (v *GetWorkerModelGroupsWorker) GetModelGroups() []string { return v.ModelGroups }
+
+// GetWorkerOpenTaskLimitResponse is returned by GetWorkerOpenTaskLimit on success.
+type GetWorkerOpenTaskLimitResponse struct {
+	// One Worker by ref (#974) — its id, its URN (#991), or (with appRef) its
+	// NAME (#1015), the ergonomic handle a human already knows. The name form is
+	// ADDITIVE: it is activated by appRef, since a name is unique only within an
+	// App. Without appRef the ref must be an id or URN, and anything else refuses
+	// WORKER_NOT_FOUND as before. An id or URN wins over appRef rather than being
+	// checked against it, so a typo'd URN never degrades into a roster search.
+	//
+	// Selecting `prompt` re-renders the worker's boot briefing live from the
+	// role agent's template — the read that lets an agent recover a briefing it
+	// lost to a context compaction, instead of opening a second session or
+	// forcing a takeover of itself.
+	//
+	// Authorization (#1149, hrn:node:hadronmemory.com:specs:cor:dmo:050:11): by id or URN,
+	// any signed-in user reads the worker's PROFILE (identity scalars, appName,
+	// ownerName, appUrn), and `agent` when the Agent's own visibility admits
+	// them; the working-state fields stay masked unless the caller participates
+	// in the App (an AppMember at any role, org CONTRIBUTOR+, the owner of a
+	// user-owned App, or the App's own key). An anonymous caller, another App's
+	// key or run, a support session outside the App's org and a deleted App are
+	// refused WORKER_NOT_FOUND exactly as an absent worker. The NAME form stays
+	// participant-only: its gate runs BEFORE the lookup and a denial is reported
+	// as WORKER_NOT_FOUND, so the roster is not an existence oracle.
+	Worker *GetWorkerOpenTaskLimitWorker `json:"worker"`
+}
+
+// GetWorker returns GetWorkerOpenTaskLimitResponse.Worker, and is useful for accessing the field via an interface.
+func (v *GetWorkerOpenTaskLimitResponse) GetWorker() *GetWorkerOpenTaskLimitWorker { return v.Worker }
+
+// GetWorkerOpenTaskLimitWorker includes the requested fields of the GraphQL type Worker.
+// The GraphQL type's documentation follows.
+//
+// A Worker (#974, cor:dmo:050:11) — the named casting of an installed Agent
+// into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
+// The Agent carries the reusable persona dressing; the Worker is the local
+// named identity that does attributable work. Names are unique per App,
+// case-insensitively, forever (retirement and uninstall never free them —
+// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// by its id or by the computed `urn` below (#991).
+type GetWorkerOpenTaskLimitWorker struct {
+	// #6114 (slice 2 of #6106; draft rule, Proposed): the worker's own open-task limit (setWorkerOpenTaskLimit), 1 to 100; null when it follows its Agent's. It can only lower the Agent's: the limit that applies is the lesser of the two. WORKING-STATE field (#1149), masked like lifecycleOverride.
+	OpenTaskLimit *int `json:"openTaskLimit"`
+}
+
+// GetOpenTaskLimit returns GetWorkerOpenTaskLimitWorker.OpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *GetWorkerOpenTaskLimitWorker) GetOpenTaskLimit() *int { return v.OpenTaskLimit }
 
 // GetWorkerProfileResponse is returned by GetWorkerProfile on success.
 type GetWorkerProfileResponse struct {
@@ -124589,6 +124710,27 @@ var AllTaskWakeEvent = []TaskWakeEvent{
 	TaskWakeEventRejected,
 }
 
+// #6114: the rule that gave an open task its weight.
+type TaskWeightBasis string
+
+const (
+	// No expression: every other open task weighs 1.
+	TaskWeightBasisDefault TaskWeightBasis = "DEFAULT"
+	// The Agent's weight expression.
+	TaskWeightBasisExpression TaskWeightBasis = "EXPRESSION"
+	// The Agent has an expression, but it failed or lacked an input: weight 1.
+	TaskWeightBasisFallback TaskWeightBasis = "FALLBACK"
+	// No expression: a started task waiting on an open child weighs the Agent's waitingTaskWeight.
+	TaskWeightBasisWaiting TaskWeightBasis = "WAITING"
+)
+
+var AllTaskWeightBasis = []TaskWeightBasis{
+	TaskWeightBasisDefault,
+	TaskWeightBasisExpression,
+	TaskWeightBasisFallback,
+	TaskWeightBasisWaiting,
+}
+
 // TeamActionRegisterIndexActionRegisterIndexActionRegisterIndexPage includes the requested fields of the GraphQL type ActionRegisterIndexPage.
 // The GraphQL type's documentation follows.
 //
@@ -144680,8 +144822,16 @@ type TeamWorkerLoadTeamWorkerLoad struct {
 	OpenTaskCount int `json:"openTaskCount"`
 	// Its effective open-task limit. #6114: the lesser of agentOpenTaskLimit and workerOpenTaskLimit.
 	OpenTaskLimit int `json:"openTaskLimit"`
+	// #6114: the limit of the Agent it is matched under (its open session's, else its own).
+	AgentOpenTaskLimit int `json:"agentOpenTaskLimit"`
+	// #6114: its own lower limit (Worker.openTaskLimit); null when it has none.
+	WorkerOpenTaskLimit *int `json:"workerOpenTaskLimit"`
 	// Its effective waiting-task weight.
 	WaitingTaskWeight float64 `json:"waitingTaskWeight"`
+	// #6114: the Agent it is matched under has a weight expression: every task's weight comes from it (basis EXPRESSION or FALLBACK).
+	HasWeightExpression bool `json:"hasWeightExpression"`
+	// #6114: that expression's text, only for a reader who manages that Agent (the updateAgent gate); null for everyone else.
+	WeightExpression *string `json:"weightExpression"`
 	// It holds a task that ends its session when it finishes: then it has no room, whatever the load.
 	HoldsSessionEndingTask bool `json:"holdsSessionEndingTask"`
 	// Would the matcher give it another task by the room test: no session-ending task held, and load below the limit.
@@ -144707,8 +144857,20 @@ func (v *TeamWorkerLoadTeamWorkerLoad) GetOpenTaskCount() int { return v.OpenTas
 // GetOpenTaskLimit returns TeamWorkerLoadTeamWorkerLoad.OpenTaskLimit, and is useful for accessing the field via an interface.
 func (v *TeamWorkerLoadTeamWorkerLoad) GetOpenTaskLimit() int { return v.OpenTaskLimit }
 
+// GetAgentOpenTaskLimit returns TeamWorkerLoadTeamWorkerLoad.AgentOpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoad) GetAgentOpenTaskLimit() int { return v.AgentOpenTaskLimit }
+
+// GetWorkerOpenTaskLimit returns TeamWorkerLoadTeamWorkerLoad.WorkerOpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoad) GetWorkerOpenTaskLimit() *int { return v.WorkerOpenTaskLimit }
+
 // GetWaitingTaskWeight returns TeamWorkerLoadTeamWorkerLoad.WaitingTaskWeight, and is useful for accessing the field via an interface.
 func (v *TeamWorkerLoadTeamWorkerLoad) GetWaitingTaskWeight() float64 { return v.WaitingTaskWeight }
+
+// GetHasWeightExpression returns TeamWorkerLoadTeamWorkerLoad.HasWeightExpression, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoad) GetHasWeightExpression() bool { return v.HasWeightExpression }
+
+// GetWeightExpression returns TeamWorkerLoadTeamWorkerLoad.WeightExpression, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoad) GetWeightExpression() *string { return v.WeightExpression }
 
 // GetHoldsSessionEndingTask returns TeamWorkerLoadTeamWorkerLoad.HoldsSessionEndingTask, and is useful for accessing the field via an interface.
 func (v *TeamWorkerLoadTeamWorkerLoad) GetHoldsSessionEndingTask() bool {
@@ -144732,6 +144894,16 @@ type TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask struct {
 	Handle *string `json:"handle"`
 	Status string  `json:"status"`
 	Weight float64 `json:"weight"`
+	// #6114: the task's own weight (AgentTask.weight).
+	TaskWeight float64 `json:"taskWeight"`
+	// #6114: which rule gave the weight.
+	Basis TaskWeightBasis `json:"basis"`
+	// #6114: the expression's result before the floor (0.1) and the ceiling (100); null unless basis is EXPRESSION.
+	ExpressionResult *float64 `json:"expressionResult"`
+	// #6114: each input the expression read, with the value it was given (empty without an expression). Facts of this task only.
+	Inputs []*TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTaskInputsTaskWeightInputValue `json:"inputs"`
+	// #6114: why the expression gave no weight (basis FALLBACK), e.g. missing input task.source. Never the expression text.
+	FallbackReason *string `json:"fallbackReason"`
 	// The hrn:node:hadronmemory.com:specs:cor:agt:050:04 fact the weight used, e.g. waiting: 2 open children. Never a child's title.
 	Reason string `json:"reason"`
 }
@@ -144748,8 +144920,54 @@ func (v *TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask) GetStatus() string
 // GetWeight returns TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask.Weight, and is useful for accessing the field via an interface.
 func (v *TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask) GetWeight() float64 { return v.Weight }
 
+// GetTaskWeight returns TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask.TaskWeight, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask) GetTaskWeight() float64 {
+	return v.TaskWeight
+}
+
+// GetBasis returns TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask.Basis, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask) GetBasis() TaskWeightBasis {
+	return v.Basis
+}
+
+// GetExpressionResult returns TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask.ExpressionResult, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask) GetExpressionResult() *float64 {
+	return v.ExpressionResult
+}
+
+// GetInputs returns TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask.Inputs, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask) GetInputs() []*TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTaskInputsTaskWeightInputValue {
+	return v.Inputs
+}
+
+// GetFallbackReason returns TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask.FallbackReason, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask) GetFallbackReason() *string {
+	return v.FallbackReason
+}
+
 // GetReason returns TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask.Reason, and is useful for accessing the field via an interface.
 func (v *TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTask) GetReason() string { return v.Reason }
+
+// TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTaskInputsTaskWeightInputValue includes the requested fields of the GraphQL type TaskWeightInputValue.
+// The GraphQL type's documentation follows.
+//
+// #6114: one input a weight expression read, and its value as JSON text.
+type TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTaskInputsTaskWeightInputValue struct {
+	// The variable, e.g. task.source.
+	Name string `json:"name"`
+	// Its value for this task as JSON (null as the text null).
+	Value string `json:"value"`
+}
+
+// GetName returns TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTaskInputsTaskWeightInputValue.Name, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTaskInputsTaskWeightInputValue) GetName() string {
+	return v.Name
+}
+
+// GetValue returns TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTaskInputsTaskWeightInputValue.Value, and is useful for accessing the field via an interface.
+func (v *TeamWorkerLoadTeamWorkerLoadTasksTeamWorkerLoadTaskInputsTaskWeightInputValue) GetValue() string {
+	return v.Value
+}
 
 // TelegramConnectionResponse is returned by TelegramConnection on success.
 type TelegramConnectionResponse struct {
@@ -165192,6 +165410,14 @@ func (v *__AgentTaskUpdateInstructedInput) GetInstruction() *ActInstructionInput
 	return v.Instruction
 }
 
+// __AgentTaskWeightInput is used internally by genqlient
+type __AgentTaskWeightInput struct {
+	Id string `json:"id"`
+}
+
+// GetId returns __AgentTaskWeightInput.Id, and is useful for accessing the field via an interface.
+func (v *__AgentTaskWeightInput) GetId() string { return v.Id }
+
 // __AgentTeamEventsPageInput is used internally by genqlient
 type __AgentTeamEventsPageInput struct {
 	AppRef         string   `json:"appRef"`
@@ -170698,6 +170924,14 @@ type __GetAgentWaitingTaskWeightInput struct {
 // GetRef returns __GetAgentWaitingTaskWeightInput.Ref, and is useful for accessing the field via an interface.
 func (v *__GetAgentWaitingTaskWeightInput) GetRef() string { return v.Ref }
 
+// __GetAgentWeightExpressionInput is used internally by genqlient
+type __GetAgentWeightExpressionInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __GetAgentWeightExpressionInput.Ref, and is useful for accessing the field via an interface.
+func (v *__GetAgentWeightExpressionInput) GetRef() string { return v.Ref }
+
 // __GetAppChatTurnLimitsInput is used internally by genqlient
 type __GetAppChatTurnLimitsInput struct {
 	Ref string `json:"ref"`
@@ -171073,6 +171307,14 @@ type __GetWorkerModelGroupsInput struct {
 
 // GetRef returns __GetWorkerModelGroupsInput.Ref, and is useful for accessing the field via an interface.
 func (v *__GetWorkerModelGroupsInput) GetRef() string { return v.Ref }
+
+// __GetWorkerOpenTaskLimitInput is used internally by genqlient
+type __GetWorkerOpenTaskLimitInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __GetWorkerOpenTaskLimitInput.Ref, and is useful for accessing the field via an interface.
+func (v *__GetWorkerOpenTaskLimitInput) GetRef() string { return v.Ref }
 
 // __GetWorkerProfileInput is used internally by genqlient
 type __GetWorkerProfileInput struct {
@@ -190692,6 +190934,44 @@ func AgentTaskUpdateInstructed(
 	return data_, err_
 }
 
+// The query executed by AgentTaskWeight.
+const AgentTaskWeight_Operation = `
+query AgentTaskWeight ($id: ID!) {
+	agentTask(ref: $id) {
+		id
+		weight
+	}
+}
+`
+
+// hadron-cli#4407 (hadron-server#8214): the task's own weight (setAgentTaskWeight), 1 unless its assignee
+// set it. Its own document, so a server without the field rejects only this read and `team task get`
+// still answers with the weight unknown: the shared task documents above stay valid on an older server.
+func AgentTaskWeight(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	id string,
+) (data_ *AgentTaskWeightResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentTaskWeight",
+		Query:  AgentTaskWeight_Operation,
+		Variables: &__AgentTaskWeightInput{
+			Id: id,
+		},
+	}
+
+	data_ = &AgentTaskWeightResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by AgentTeamEventsPage.
 const AgentTeamEventsPage_Operation = `
 query AgentTeamEventsPage ($appRef: ID!, $after: ID, $before: ID, $newestFirst: Boolean, $codePrefix: String, $alarmsOnly: Boolean, $alarmsInEffect: Boolean, $limit: Int, $since: DateTime, $taskId: ID, $types: [String!]) {
@@ -207043,6 +207323,45 @@ func GetAgentWaitingTaskWeight(
 	return data_, err_
 }
 
+// The query executed by GetAgentWeightExpression.
+const GetAgentWeightExpression_Operation = `
+query GetAgentWeightExpression ($ref: ID!) {
+	agent(ref: $ref) {
+		id
+		weightExpression
+	}
+}
+`
+
+// hadron-cli#4407 (hadron-server#8214): the Agent's weight expression, a JSONLogic text. Its own
+// document, like GetAgentWaitingTaskWeight, so a server without the field rejects only this one
+// and `agent get` still answers. The server returns the text only to a reader who may manage the
+// Agent and null to everyone else, so null is "none" OR "not shown": the CLI cannot tell which.
+func GetAgentWeightExpression(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *GetAgentWeightExpressionResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "GetAgentWeightExpression",
+		Query:  GetAgentWeightExpression_Operation,
+		Variables: &__GetAgentWeightExpressionInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &GetAgentWeightExpressionResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by GetAppChatTurnLimits.
 const GetAppChatTurnLimits_Operation = `
 query GetAppChatTurnLimits ($ref: ID!) {
@@ -209629,6 +209948,45 @@ func GetWorkerModelGroups(
 	}
 
 	data_ = &GetWorkerModelGroupsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by GetWorkerOpenTaskLimit.
+const GetWorkerOpenTaskLimit_Operation = `
+query GetWorkerOpenTaskLimit ($ref: ID!) {
+	worker(ref: $ref) {
+		openTaskLimit
+	}
+}
+`
+
+// hadron-cli#4407 (hadron-server#8214): the worker's OWN open-task limit (setWorkerOpenTaskLimit),
+// null when it follows its Agent's. A working-state field, masked like lifecycleOverride, so a
+// null is "none" OR "not visible to you". A separate operation, like GetWorkerAvailability: it is
+// NOT part of WorkerFields (shared by many commands whose wire shape must not change), and a
+// server without the field rejects only this read.
+func GetWorkerOpenTaskLimit(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *GetWorkerOpenTaskLimitResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "GetWorkerOpenTaskLimit",
+		Query:  GetWorkerOpenTaskLimit_Operation,
+		Variables: &__GetWorkerOpenTaskLimitInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &GetWorkerOpenTaskLimitResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -235323,7 +235681,11 @@ query TeamWorkerLoad ($appRef: ID!, $workerRef: ID!) {
 		load
 		openTaskCount
 		openTaskLimit
+		agentOpenTaskLimit
+		workerOpenTaskLimit
 		waitingTaskWeight
+		hasWeightExpression
+		weightExpression
 		holdsSessionEndingTask
 		hasRoom
 		tasks {
@@ -235331,6 +235693,14 @@ query TeamWorkerLoad ($appRef: ID!, $workerRef: ID!) {
 			handle
 			status
 			weight
+			taskWeight
+			basis
+			expressionResult
+			inputs {
+				name
+				value
+			}
+			fallbackReason
 			reason
 		}
 	}
@@ -235339,6 +235709,8 @@ query TeamWorkerLoad ($appRef: ID!, $workerRef: ID!) {
 
 // #3894 (hadron-server#6500, #6113): one worker's open-task load, as the matcher reads it.
 // Its own document, so a server without teamWorkerLoad rejects only this command.
+// The weight-expression and per-worker-limit fields (hadron-server#8214) are selected in the
+// same document: the command refuses a server without them, with the date it needs.
 func TeamWorkerLoad(
 	ctx_ context.Context,
 	client_ graphql.Client,

@@ -476,6 +476,10 @@ type agentGetDTO struct {
 	// WaitingTaskWeight (#3894) is present only when the server reported it (an older server
 	// does not have the field, and "unknown" is not a number).
 	WaitingTaskWeight *float64 `json:"waitingTaskWeight,omitempty"`
+	// WeightExpression (#4407) is the JSONLogic text, or null, when the server reports it, and ABSENT
+	// when it cannot (it predates hadron-server#8214). The server returns the text only to a reader who
+	// may manage the Agent: null therefore means "none" OR "not shown", and the CLI cannot tell which.
+	WeightExpression json.RawMessage `json:"weightExpression,omitempty"`
 	// ChatTurnLimits (#3709) holds the lower chat limits this Agent stores, by key, and is
 	// absent when none is set or the server predates #6103. ChatTurnLimitMaximums is the
 	// platform's, present on a read when the server reports it.
@@ -505,6 +509,11 @@ workers run (uses tasks, lifecycle, whether context resets after each task, the
 context cap, whether they may edit any task, that is its title, description, tags
 and references), whether it is listed on the marketplace, its member roles, and
 any surfaces and persona role. A value the Agent does not have prints "-".
+
+"weight expression" is the JSONLogic text that gives each task of the Agent's
+workers its weight. The server returns the text only to a reader who may manage
+the Agent, so a "-" there means none OR not shown to you, never "no expression".
+An older server (before 2026-12-23) prints "unknown" and --json leaves the key out.
 
 "offer readiness" says whether another organization could subscribe to, install
 and clone this Agent as it stands: ready, or not ready with each blocking reason
@@ -586,6 +595,15 @@ left out. Any other read failure is an error.`,
 				dto.WaitingTaskWeight = &weight
 			}
 
+			// #4407: the weight expression, in its own read so a server before hadron-server#8214 still answers.
+			exprResp, exprErr := gen.GetAgentWeightExpression(cmd.Context(), client, resp.Agent.Id)
+			if exprErr != nil && !api.IsFrameworkValidationOnlyFor(exprErr, "weightExpression") {
+				return api.MapError(exprErr)
+			}
+			if exprErr == nil && exprResp != nil && exprResp.Agent != nil {
+				dto.WeightExpression = weightExpressionRaw(exprResp.Agent.WeightExpression)
+			}
+
 			// #3709: the lower chat limits, in their own read so a server before #6103 still answers.
 			limitsResp, limitsErr := gen.GetAgentChatTurnLimits(cmd.Context(), client, resp.Agent.Id)
 			if limitsErr != nil && !api.IsFrameworkValidationOnlyFor(limitsErr, "chatTurnLimits", "chatTurnLimitMaximums") {
@@ -643,6 +661,7 @@ left out. Any other read failure is an error.`,
 					weightLabel = strconv.FormatFloat(*dto.WaitingTaskWeight, 'f', -1, 64)
 				}
 				fmt.Fprintf(w, "  waiting task weight: %s\n", weightLabel)
+				fmt.Fprintf(w, "  weight expression: %s\n", weightExpressionLabel(dto.WeightExpression))
 				if len(dto.ChatTurnLimits) > 0 {
 					if err := chatlimits.Write(w, dto.ChatTurnLimits, dto.ChatTurnLimitMaximums); err != nil {
 						return err
@@ -1667,6 +1686,29 @@ func writeOpenTaskLimitLine(w io.Writer, limit *int) error {
 	}
 	_, err := fmt.Fprintf(w, "  open task limit: %d\n", *limit)
 	return err
+}
+
+// weightExpressionRaw is the expression as --json carries it: the text, or null.
+func weightExpressionRaw(e *string) json.RawMessage {
+	if e == nil {
+		return json.RawMessage("null")
+	}
+	b, _ := json.Marshal(*e)
+	return b
+}
+
+// weightExpressionLabel is the expression in the human view. A null is a dash, never "none": the server
+// returns null both for an Agent without an expression and to a reader who may not manage it. An absent
+// value is a server that predates the field.
+func weightExpressionLabel(raw json.RawMessage) string {
+	if len(raw) == 0 {
+		return "unknown (server before " + api.TaskWeightServerFloor + ")"
+	}
+	var text *string
+	if err := json.Unmarshal(raw, &text); err != nil || text == nil {
+		return "-"
+	}
+	return output.SafeCell(*text)
 }
 
 // writeWaitingTaskWeightLine prints the weight when the server reported it; an older server's

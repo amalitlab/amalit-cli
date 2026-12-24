@@ -1,0 +1,7 @@
+# hadron-cli#4407 (hadron-server#8214): the Agent's weight expression, a JSONLogic text. Its own
+# document, like GetAgentWaitingTaskWeight, so a server without the field rejects only this one
+# and `agent get` still answers. The server returns the text only to a reader who may manage the
+# Agent and null to everyone else, so null is "none" OR "not shown": the CLI cannot tell which.
+query GetAgentWeightExpression($ref: ID!) {
+  agent(ref: $ref) { id weightExpression }
+}
