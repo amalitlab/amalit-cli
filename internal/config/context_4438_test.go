@@ -93,6 +93,16 @@ func TestSameServerTable4438(t *testing.T) {
 		{"https://x.example:8443", "https://x.example", false},
 		{"https://[::1]:8080/x", "[::1]:8080", true},
 		{"https://[::1]:8080", "https://[::1:8080]", false},
+		// A default port is the default of its own scheme only (cli#4454).
+		{"http://x.example:443", "http://x.example", false},
+		{"https://x.example:80", "https://x.example", false},
+		{"http://x.example:443", "https://x.example", false},
+		{"https://x.example:80", "http://x.example", false},
+		// An empty value is the empty server: it matches itself and no readable or unreadable one.
+		{"", "", true},
+		{"", "https://x.example", false},
+		{"", "https://bad host", false},
+		{"", "not a url", false},
 	} {
 		if got := sameServer(tc.a, tc.b); got != tc.want {
 			t.Errorf("sameServer(%q, %q) = %v, want %v", tc.a, tc.b, got, tc.want)
@@ -114,5 +124,47 @@ func writeRawConfig(t *testing.T, body string) {
 	}
 	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// serverKey names the server a value points at (cli#4454): the empty value is the empty key and is readable; a value with no
+// host is not readable; a default port is dropped only under its own scheme.
+func TestServerKeyTable4454(t *testing.T) {
+	for _, tc := range []struct {
+		raw, key string
+		ok       bool
+	}{
+		{"", "", true},
+		{"   ", "", true},
+		{"https://bad host", "", false},
+		{"not a url", "", false},
+		{"https://", "", false},
+		{"HTTPS://X.example:443/p", "https://x.example", true},
+		{"http://x.example:80", "http://x.example", true},
+		{"x.example", "https://x.example", true},
+		{"http://x.example:443", "http://x.example:443", true},
+		{"https://x.example:80", "https://x.example:80", true},
+	} {
+		if key, ok := serverKey(tc.raw); key != tc.key || ok != tc.ok {
+			t.Errorf("serverKey(%q) = (%q, %v), want (%q, %v)", tc.raw, key, ok, tc.key, tc.ok)
+		}
+	}
+}
+
+// An empty saved server never lends its settings to an effective server that cannot be read (cli#4454): the empty key must not
+// match an unreadable one, for the top-level server and for a context that shares it.
+func TestEmptySavedServerNeverLendsToAnUnreadableOne4454(t *testing.T) {
+	ctxFixture(t)
+	writeRawConfig(t, "memory = \"hrn:mem:top:m\"\n[contexts.team]\norg = \"o\"\n")
+	t.Setenv(EnvContext, "team")
+	for _, override := range []string{"https://bad host", "not a url", "https://"} {
+		c := reload(t)
+		c.SetServerOverride(override)
+		if got := c.Memory(); got != "" {
+			t.Errorf("--server %q (unreadable) received the top-level memory %q of a config with no server", override, got)
+		}
+		if got := c.Org(); got != "" {
+			t.Errorf("--server %q (unreadable) received the context's org %q of a context with no server", override, got)
+		}
 	}
 }
