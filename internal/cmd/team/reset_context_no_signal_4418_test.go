@@ -23,7 +23,7 @@ func TestResetContextSourcesHoldNoSignalCall4418(t *testing.T) {
 	scanned := 0
 	for _, f := range files {
 		base := filepath.Base(f)
-		if strings.HasSuffix(base, "_test.go") || !(base == "session_reset_context.go" || strings.HasPrefix(base, "reset_context_")) {
+		if strings.HasSuffix(base, "_test.go") || (base != "session_reset_context.go" && !strings.HasPrefix(base, "reset_context_")) {
 			continue
 		}
 		scanned++
