@@ -292,7 +292,7 @@ section between the markers.
 | `user delete` |  |  | y | #1052 | b566a82d5557 |  | unread |  |
 | `user get` |  |  | y | #1052 | 66670888eac0 |  | unread |  |
 | `user invite` |  |  | y | #1052 | bcfdd623e61c |  | unread |  |
-| `user merge` |  |  | y | #1052 | 9637b3b67d88 |  | unread |  |
+| `user merge` |  |  | y | #1052 | b8eb99974d2b |  | unread |  |
 | `user search` | ls, list |  | y | #1052 | 327af461b60a |  | unread |  |
 | `user set-roles` |  |  | y | #1052 | 6df3e7b7adf3 |  | unread |  |
 <!-- group:1052 end -->
