@@ -332,3 +332,114 @@ func TestWhenGreenGHFailureExitsSeven4448(t *testing.T) {
 	installGH4448(t, "ERR:HTTP 401: Bad credentials\nmore detail")
 	wantExit4448(t, runWhenGreen4448(t, refsReply4448(prRef4448(prURL4448)), "--when-green"), exitcode.Unavailable, "Bad credentials")
 }
+
+// #4456 SECURITY F1: gh is pointed only at github.com or the caller's own GH_HOST, since the PR URL usually
+// comes from task data and gh attaches an enterprise token to any other host. The enterprise-token
+// variables reach gh only for a PR on that GH_HOST.
+func TestWhenGreenContactsOnlyGitHubOrTheCallersGHHost4456(t *testing.T) {
+	t.Setenv("GH_ENTERPRISE_TOKEN", "ghe-secret")
+	t.Setenv("GITHUB_ENTERPRISE_TOKEN", "ghe-secret-2")
+	t.Setenv("GH_HOST", "")
+	planted := "https://ghe.attacker.example/acme/app/pull/9"
+	gh := installGH4448(t, ghSnapshot4448(headA4448, "OPEN", passed4448("build")))
+	wantExit4448(t, runWhenGreen4448(t, refsReply4448(prRef4448(planted)), "--when-green"), exitcode.Usage, "github.com")
+	r := runWhenGreen4448(t, refsReply4448(), "--when-green", "--pr", planted)
+	wantExit4448(t, r, exitcode.Usage)
+	if gh.calls() != 0 || strings.Contains(r.errOut, "attacker") {
+		t.Errorf("gh was run (%d) or the host was echoed: %s", gh.calls(), r.errOut)
+	}
+
+	// github.com: allowed, and the enterprise tokens are not in gh's environment.
+	gh = installGH4448(t, ghSnapshot4448(headA4448, "OPEN", passed4448("build")))
+	if r := runWhenGreen4448(t, refsReply4448(prRef4448(prURL4448)), "--when-green"); r.err != nil {
+		t.Fatalf("%v\n%s", r.err, r.errOut)
+	}
+	if env := gh.file("env.log"); strings.Contains(env, "ghe-secret") {
+		t.Error("an enterprise token reached gh for a github.com PR")
+	}
+
+	// The caller's own GH_HOST: allowed, and gh keeps the enterprise token it is meant to use there.
+	t.Setenv("GH_HOST", "GHE.Corp.example")
+	gh = installGH4448(t, ghSnapshot4448(headA4448, "OPEN", passed4448("build")))
+	own := "https://ghe.corp.example/acme/app/pull/9"
+	if r := runWhenGreen4448(t, refsReply4448(prRef4448(own)), "--when-green"); r.err != nil {
+		t.Fatalf("a PR on the caller's GH_HOST was refused: %v\n%s", r.err, r.errOut)
+	}
+	if env := gh.file("env.log"); !strings.Contains(env, "GH_ENTERPRISE_TOKEN=ghe-secret") || !strings.Contains(env, "GITHUB_ENTERPRISE_TOKEN=ghe-secret-2") {
+		t.Error("the enterprise token was dropped for the caller's own GH_HOST")
+	}
+	// GH_HOST set, but the PR is on yet another host: refused.
+	wantExit4448(t, runWhenGreen4448(t, refsReply4448(prRef4448(planted)), "--when-green"), exitcode.Usage)
+}
+
+// #4456 SECURITY F2: the environment arms. Every AMALIT_* and HADRON_* variable is dropped whatever its
+// case, and gh's prompt and update notice are switched off.
+func TestWhenGreenGHEnvironmentArms4456(t *testing.T) {
+	t.Setenv("HADRON_TOKEN", "hadron-secret")
+	t.Setenv("amalit_lower", "lower-secret")
+	t.Setenv("GH_PROMPT_DISABLED", "0")
+	gh := installGH4448(t, ghSnapshot4448(headA4448, "OPEN", passed4448("build")))
+	if r := runWhenGreen4448(t, refsReply4448(prRef4448(prURL4448)), "--when-green"); r.err != nil {
+		t.Fatalf("%v\n%s", r.err, r.errOut)
+	}
+	env := gh.file("env.log")
+	for _, secret := range []string{"hadron-secret", "lower-secret", "GH_PROMPT_DISABLED=0"} {
+		if strings.Contains(env, secret) {
+			t.Errorf("gh's environment carries %q", secret)
+		}
+	}
+	for _, want := range []string{"GH_PROMPT_DISABLED=1", "GH_NO_UPDATE_NOTIFIER=1"} {
+		if !strings.Contains(env, want) {
+			t.Errorf("gh's environment lacks %s", want)
+		}
+	}
+}
+
+// #4456 SECURITY F2: gh's error is its first line only, cut to 200 characters and made terminal-safe. The
+// error value is checked as well as its rendering, since the renderer sanitizes too. The long line is 230
+// characters: over the 200 cut, under the 256 that SafeCell itself would keep.
+func TestWhenGreenGHErrorIsOneSafeBoundedLine4456(t *testing.T) {
+	for _, tc := range []struct{ stderr, absent string }{
+		{"HTTP 502: \x1b[31mupstream\x1b[0m\nSECOND-LINE-SECRET\n", "SECOND-LINE-SECRET"},
+		{"HTTP 502: " + strings.Repeat("x", 230) + "\n", strings.Repeat("x", 210)},
+	} {
+		installGH4448(t, "ERR:"+tc.stderr)
+		r := runWhenGreen4448(t, refsReply4448(prRef4448(prURL4448)), "--when-green")
+		wantExit4448(t, r, exitcode.Unavailable, "HTTP 502")
+		all := r.errOut + r.out + r.err.Error()
+		if strings.Contains(all, "\x1b") || strings.Contains(all, tc.absent) {
+			t.Errorf("gh's error was not cut to one safe, bounded line: %q", all)
+		}
+	}
+}
+
+// #4456 SECURITY F2: the regex is anchored (a prefix before a valid URL is refused), a task reference that is
+// not a PR URL never reaches gh, and a head that is not 40 hex is not frozen.
+func TestWhenGreenInputShapeArms4456(t *testing.T) {
+	gh := installGH4448(t, ghSnapshot4448(headA4448, "OPEN", passed4448("build")))
+	wantExit4448(t, runWhenGreen4448(t, refsReply4448(), "--when-green", "--pr", "--repo=x "+prURL4448), exitcode.Usage)
+	wantExit4448(t, runWhenGreen4448(t, refsReply4448(prRef4448("-R x "+prURL4448)), "--when-green"), exitcode.Usage)
+	wantExit4448(t, runWhenGreen4448(t, refsReply4448(prRef4448("acme/app#9")), "--when-green"), exitcode.Usage)
+	if gh.calls() != 0 {
+		t.Errorf("gh ran %d times for a malformed PR", gh.calls())
+	}
+	installGH4448(t, ghSnapshot4448("not-a-sha", "OPEN", passed4448("build")))
+	wantExit4448(t, runWhenGreen4448(t, refsReply4448(prRef4448(prURL4448)), "--when-green"), exitcode.Unavailable)
+}
+
+// #4456 LOCAL F1/F2: SKIPPED and NEUTRAL pass; a queued re-run (no start time yet, empty or zero) is newer
+// than an older success, so the check stays pending.
+func TestWhenGreenSkippedPassesAndAQueuedRerunIsPending4456(t *testing.T) {
+	installGH4448(t, ghSnapshot4448(headA4448, "OPEN", passed4448("build"),
+		checkRun4448("docs", "COMPLETED", "SKIPPED", "2026-12-24T10:00:00Z"),
+		checkRun4448("notice", "COMPLETED", "NEUTRAL", "2026-12-24T10:00:00Z")))
+	if r := runWhenGreen4448(t, refsReply4448(prRef4448(prURL4448)), "--when-green"); r.err != nil || r.freezes != 1 {
+		t.Errorf("SKIPPED/NEUTRAL did not count as passed: %v\n%s", r.err, r.errOut)
+	}
+	for _, queued := range []string{"", "0001-01-01T00:00:00Z"} {
+		installGH4448(t, ghSnapshot4448(headA4448, "OPEN",
+			checkRun4448("build", "COMPLETED", "SUCCESS", "2026-12-24T10:00:00Z"),
+			checkRun4448("build", "QUEUED", "", queued)))
+		wantExit4448(t, runWhenGreen4448(t, refsReply4448(prRef4448(prURL4448)), "--when-green", "--timeout", "60ms"), exitcode.Cancelled, "CI / build")
+	}
+}

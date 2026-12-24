@@ -746,7 +746,7 @@ section between the markers.
 |---|---|---|---|---|---|---|---|---|
 | `coding` |  |  | n | #1055 | 602cf126096e |  | unread |  |
 | `coding pr` |  |  | y | #1055 | 417611b0a4ee |  | unread |  |
-| `coding pr freeze` |  |  | y | #1055 | bfde2f534d9f |  | unread |  |
+| `coding pr freeze` |  |  | y | #1055 | 3929b896822b |  | unread |  |
 | `coding pr readiness` |  |  | y | #1055 | 33a33168b0e7 |  | unread |  |
 | `coding pr ready` |  |  | y | #1055 | 7171335ced04 |  | unread |  |
 | `coding pr schedule` |  |  | y | #1055 | abf3dc14a9a3 |  | unread |  |

@@ -15,8 +15,13 @@ The platform stays unaware of GitHub (the 2026-11-23 line): no server change, no
   caller's environment). amalit never reads, stores or sends that credential. gh is started with the
   caller's environment minus every `AMALIT_*` and `HADRON_*` variable, so the amalit token, launch
   grants and host keys never reach it, and with `GH_PROMPT_DISABLED=1` and `GH_NO_UPDATE_NOTIFIER=1`.
-- **The PR URL must have the shape** `https://<host>/<owner>/<repo>/pull/<n>`. It is passed to gh as an
-  argument (exec, no shell), and the shape check also keeps it from being read as a gh flag.
+- **The PR URL must have the shape** `https://<host>/<owner>/<repo>/pull/<n>`, with no port. It is passed
+  to gh as an argument (exec, no shell), and the anchored shape also keeps it from being read as a gh flag.
+- **Only github.com, or the caller's own `GH_HOST`, is contacted** (SECURITY F1 on #4456). The URL
+  usually comes from the build task's reference, which anyone who may update the task can set. gh
+  attaches `GH_ENTERPRISE_TOKEN` / `GITHUB_ENTERPRISE_TOKEN` to requests for any host other than
+  github.com. So any other host is refused (exit 2, the value not echoed, gh not run), and those two
+  variables are given to gh only for a PR on the caller's `GH_HOST`.
 - **One gh read is capped at 60 seconds.** Its failure message is gh's first stderr line, made safe for
   a terminal and cut at 200 characters.
 
@@ -25,7 +30,8 @@ The platform stays unaware of GitHub (the 2026-11-23 line): no server change, no
   configured, so a "required only" rule would freeze with nothing checked. Counting every check matches
   drive-my-pr's "CI on that exact head is green".
 - **The newest run of a check wins**, by `startedAt`, keyed by kind, workflow and name. A re-run that
-  passed clears an earlier failure.
+  passed clears an earlier failure. A run with no start time yet (empty, or the zero time) is a queued
+  re-run and counts as the newest, so it is never hidden behind an older success.
 - **A check run** passes on SUCCESS, NEUTRAL or SKIPPED. It is pending until it is COMPLETED with a
   conclusion, and fails on any other conclusion, including one this CLI does not know.
 - **A commit status** passes on SUCCESS, is pending on PENDING or EXPECTED, and fails otherwise.

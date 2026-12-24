@@ -43,9 +43,30 @@ const (
 	prGHReadTimeout        = 60 * time.Second
 )
 
-// A GitHub pull request URL: https, a host, owner, repository and number, nothing after but a slash. The
-// shape also keeps the value from ever reading as a gh flag.
-var prPullURL = regexp.MustCompile(`^https://[A-Za-z0-9.-]+(:[0-9]+)?/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[1-9][0-9]*/?$`)
+// A GitHub pull request URL: https, a host (no port), owner, repository and number, nothing after but a
+// slash. The anchored shape also keeps the value from ever reading as a gh flag.
+var prPullURL = regexp.MustCompile(`^https://([A-Za-z0-9.-]+)/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[1-9][0-9]*/?$`)
+
+// prHost names the host a PR URL that matched prPullURL points at, lowercased.
+func prHost(prURL string) string {
+	m := prPullURL.FindStringSubmatch(prURL)
+	if m == nil {
+		return ""
+	}
+	return strings.ToLower(m[1])
+}
+
+// prHostAllowed says whether gh may be pointed at the PR's host: github.com, or the host the caller chose
+// for gh with GH_HOST. The URL normally comes from task data that anyone who may update the task can set,
+// and gh contacts the host named in it, attaching an enterprise token from the environment to any host other
+// than github.com (#4456 SECURITY F1); so no other host is contacted at all.
+func prHostAllowed(host string) bool {
+	if host == "github.com" {
+		return true
+	}
+	chosen := strings.ToLower(strings.TrimSpace(os.Getenv("GH_HOST")))
+	return chosen != "" && host == chosen
+}
 
 type prWhenGreenOpts struct {
 	head     string // optional: the head the caller expects; must be the PR's head at the start
@@ -101,7 +122,7 @@ func readPRWithGH(ctx context.Context, prURL string) (prSnapshot, error) {
 	ctx, cancel := context.WithTimeout(ctx, prGHReadTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, ghPath, "pr", "view", prURL, "--json", "headRefOid,state,statusCheckRollup")
-	cmd.Env = ghEnviron(os.Environ())
+	cmd.Env = ghEnviron(os.Environ(), prHost(prURL))
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr, cmd.Stdin = &stdout, &stderr, nil
 	if err := cmd.Run(); err != nil {
@@ -129,13 +150,25 @@ func readPRWithGH(ctx context.Context, prURL string) (prSnapshot, error) {
 }
 
 // ghEnviron is the environment gh runs with: the caller's, minus every AMALIT_* and HADRON_* variable (the
-// amalit token, launch grants and host keys among them), with gh's prompts and update notice turned off.
-func ghEnviron(in []string) []string {
+// amalit token, launch grants and host keys among them), with gh's prompts and update notice turned off. The
+// enterprise-token variables stay only when the PR is on the caller's own GH_HOST (other than github.com),
+// the one case where gh is meant to send them.
+func ghEnviron(in []string, host string) []string {
+	ghHost := ""
+	for _, kv := range in {
+		if name, value, _ := strings.Cut(kv, "="); name == "GH_HOST" {
+			ghHost = strings.ToLower(strings.TrimSpace(value))
+		}
+	}
+	keepEnterprise := host != "" && host != "github.com" && host == ghHost
 	out := make([]string, 0, len(in)+2)
 	for _, kv := range in {
 		name, _, _ := strings.Cut(kv, "=")
 		upper := strings.ToUpper(name)
 		if strings.HasPrefix(upper, "AMALIT_") || strings.HasPrefix(upper, "HADRON_") || upper == "GH_PROMPT_DISABLED" || upper == "GH_NO_UPDATE_NOTIFIER" {
+			continue
+		}
+		if (upper == "GH_ENTERPRISE_TOKEN" || upper == "GITHUB_ENTERPRISE_TOKEN") && !keepEnterprise {
 			continue
 		}
 		out = append(out, kv)
@@ -179,14 +212,20 @@ func judgeChecks(items []ghRollupItem) []prCheckDTO {
 			}
 		}
 		key := it.Typename + "\x00" + c.Workflow + "\x00" + c.Name
-		if prev, ok := newest[key]; ok && prev.started > it.StartedAt {
+		started := it.StartedAt
+		if started == "" || strings.HasPrefix(started, "0001-01-01") {
+			// A run that has not started (queued) is newer than any run that has: a queued re-run must not
+			// hide behind an older success (#4456 LOCAL F2).
+			started = "9999"
+		}
+		if prev, ok := newest[key]; ok && prev.started > started {
 			continue
 		}
 		prevOrder := i
 		if prev, ok := newest[key]; ok {
 			prevOrder = prev.order
 		}
-		newest[key] = kept{dto: c, started: it.StartedAt, order: prevOrder}
+		newest[key] = kept{dto: c, started: started, order: prevOrder}
 	}
 	all := make([]kept, 0, len(newest))
 	for _, k := range newest {
@@ -228,7 +267,10 @@ func shortSHA(sha string) string {
 // whether --pr must be added to the task. It reads only; the write happens after the PR is confirmed open.
 func resolveWhenGreenPR(ctx context.Context, client graphql.Client, task, flagPR string) (string, []*gen.AgentTaskReferenceInput, bool, error) {
 	if flagPR != "" && !prPullURL.MatchString(flagPR) {
-		return "", nil, false, exitcode.Newf(exitcode.Usage, "--pr must be a pull request URL, https://<host>/<owner>/<repo>/pull/<number> (the value given is not shown)")
+		return "", nil, false, exitcode.Newf(exitcode.Usage, "--pr must be a pull request URL, https://github.com/<owner>/<repo>/pull/<number> (the value given is not shown)")
+	}
+	if flagPR != "" && !prHostAllowed(prHost(flagPR)) {
+		return "", nil, false, exitcode.Newf(exitcode.Usage, "--pr names a host other than github.com and your GH_HOST, which --when-green does not ask gh to contact (the value given is not shown)")
 	}
 	resp, err := gen.PRTaskReferences(ctx, client, task)
 	if err != nil {
@@ -264,7 +306,9 @@ func resolveWhenGreenPR(ctx context.Context, client graphql.Client, task, flagPR
 	case len(prs) > 1:
 		return "", nil, false, exitcode.Newf(exitcode.Usage, "the build task references %d pull requests: pass --pr <PR URL> to name the one to watch", len(prs))
 	case !prPullURL.MatchString(prs[0]):
-		return "", nil, false, exitcode.Newf(exitcode.Usage, "the build task's pull-request reference is not a pull request URL gh can read (https://<host>/<owner>/<repo>/pull/<number>); fix it with amalit team task update --ref")
+		return "", nil, false, exitcode.Newf(exitcode.Usage, "the build task's pull-request reference is not a pull request URL gh can read (https://github.com/<owner>/<repo>/pull/<number>); fix it with amalit team task update --ref")
+	case !prHostAllowed(prHost(prs[0])):
+		return "", nil, false, exitcode.Newf(exitcode.Usage, "the build task's pull-request reference names a host other than github.com and your GH_HOST, which --when-green does not ask gh to contact (the value is not shown)")
 	}
 	return prs[0], nil, false, nil
 }

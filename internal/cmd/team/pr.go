@@ -545,7 +545,10 @@ it succeeds. It reads the PR from the build task's pull-request reference (or
 --pr <PR URL>, which is added as that reference when the task has none) and
 asks your own gh (gh pr view; signed in with gh auth login) for the PR's head
 and its checks every 30 seconds. The CLI holds no GitHub credential: gh uses
-its own sign-in, and runs without any AMALIT_ or HADRON_ variable. Every check
+its own sign-in, and runs without any AMALIT_ or HADRON_ variable. The PR must
+be on github.com, or on the host you set for gh in GH_HOST; any other host is
+refused (exit 2), and gh is given GH_ENTERPRISE_TOKEN or GITHUB_ENTERPRISE_TOKEN
+only for a PR on that GH_HOST. Every check
 GitHub reports at the head counts, not only required ones; the newest run of a
 check wins. A check passes on success, neutral or skipped. Once all of them
 pass on two reads in a row, that head is frozen. A head given as well must be
