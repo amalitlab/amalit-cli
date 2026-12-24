@@ -1,0 +1,9 @@
+# hadron-cli#4407 (hadron-server#8214): set the task's own weight, as its current assignee. The weight goes on
+# the wire exactly as typed and is never rounded or range-checked here: the server judges it (BAD_USER_INPUT)
+# and every other refusal (TASK_NOT_ASSIGNEE, TASK_ENDED). Its own document: no other task write selects weight.
+mutation AgentTaskSetWeight($taskRef: ID!, $weight: Float!) {
+  setAgentTaskWeight(taskRef: $taskRef, weight: $weight) {
+    ...AgentTaskFields
+    weight
+  }
+}

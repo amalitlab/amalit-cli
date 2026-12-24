@@ -24999,6 +24999,386 @@ func (v *AgentTaskSetWaitingSetAgentTaskWaitingAgentTask) __premarshalJSON() (*_
 	return &retval, nil
 }
 
+// AgentTaskSetWeightResponse is returned by AgentTaskSetWeight on success.
+type AgentTaskSetWeightResponse struct {
+	// #6114 (slice 2 of #6106; draft rule, Proposed, unminted): set the task's own weight (AgentTask.weight), an input of its
+	// assignee's Agent's weightExpression. Only the task's CURRENT assignee, on its own task: never the sender, the owner,
+	// whoever may assign it or whoever manages the App. weight: 0.1 to 100 with at most two decimal places. A later change of
+	// assignee returns it to 1 (the weight was the previous assignee's own statement). Without an expression on the assignee's
+	// Agent the weight is stored but not used. Writes no event.
+	// Refusals: BAD_USER_INPUT (judged first), TASK_NOT_FOUND, TASK_NOT_ASSIGNEE, TASK_ENDED (finished or cancelled), APP_UNINSTALLED.
+	SetAgentTaskWeight *AgentTaskSetWeightSetAgentTaskWeightAgentTask `json:"setAgentTaskWeight"`
+}
+
+// GetSetAgentTaskWeight returns AgentTaskSetWeightResponse.SetAgentTaskWeight, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightResponse) GetSetAgentTaskWeight() *AgentTaskSetWeightSetAgentTaskWeightAgentTask {
+	return v.SetAgentTaskWeight
+}
+
+// AgentTaskSetWeightSetAgentTaskWeightAgentTask includes the requested fields of the GraphQL type AgentTask.
+// The GraphQL type's documentation follows.
+//
+// One piece of work a team App has assigned, or wants assigned
+// (hrn:node:hadronmemory.com:specs:cor:agt:050:01). The platform records who holds it, since when and how it
+// ended; it never reads what the work is. Readable by the App's participants,
+// workers acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+type AgentTaskSetWeightSetAgentTaskWeightAgentTask struct {
+	AgentTaskFields `json:"-"`
+	// #6114 (slice 2 of #6106; draft rule, Proposed): the task's own weight, 1 unless its assignee set it (setAgentTaskWeight),
+	// 0.1 to 100. An input of the assignee's Agent's weightExpression (task.weight); without an expression it is not used.
+	// Returns to 1 whenever the task's assignee changes. Readable as the task is.
+	Weight float64 `json:"weight"`
+}
+
+// GetWeight returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.Weight, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetWeight() float64 { return v.Weight }
+
+// GetPriority returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.Priority, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetPriority() int {
+	return v.AgentTaskFields.Priority
+}
+
+// GetBlocked returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.Blocked, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetBlocked() bool {
+	return v.AgentTaskFields.Blocked
+}
+
+// GetBlockedBy returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.BlockedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetBlockedBy() *AgentTaskFieldsBlockedByAgentTaskDependencyPage {
+	return v.AgentTaskFields.BlockedBy
+}
+
+// GetBlocks returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.Blocks, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetBlocks() *AgentTaskFieldsBlocksAgentTaskDependencyPage {
+	return v.AgentTaskFields.Blocks
+}
+
+// GetId returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.Id, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetId() string { return v.AgentTaskFields.Id }
+
+// GetHandle returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.Handle, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetHandle() string {
+	return v.AgentTaskFields.Handle
+}
+
+// GetTaskNumber returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.TaskNumber, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetTaskNumber() string {
+	return v.AgentTaskFields.TaskNumber
+}
+
+// GetAppId returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.AppId, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetAppId() string {
+	return v.AgentTaskFields.AppId
+}
+
+// GetTitle returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.Title, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetTitle() string {
+	return v.AgentTaskFields.Title
+}
+
+// GetDescription returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.Description, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetDescription() *string {
+	return v.AgentTaskFields.Description
+}
+
+// GetStatus returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.Status, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetStatus() AgentTaskStatus {
+	return v.AgentTaskFields.Status
+}
+
+// GetQueued returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.Queued, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetQueued() bool {
+	return v.AgentTaskFields.Queued
+}
+
+// GetWaitingOnChildren returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.WaitingOnChildren, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetWaitingOnChildren() bool {
+	return v.AgentTaskFields.WaitingOnChildren
+}
+
+// GetOwner returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.Owner, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetOwner() *AgentTaskFieldsOwnerAgentTaskParty {
+	return v.AgentTaskFields.Owner
+}
+
+// GetAssignee returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.Assignee, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetAssignee() *AgentTaskFieldsAssigneeAgentTaskParty {
+	return v.AgentTaskFields.Assignee
+}
+
+// GetAssignedBy returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.AssignedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetAssignedBy() *AgentTaskFieldsAssignedByAgentTaskParty {
+	return v.AgentTaskFields.AssignedBy
+}
+
+// GetCreatedBy returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.CreatedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetCreatedBy() *AgentTaskFieldsCreatedByAgentTaskParty {
+	return v.AgentTaskFields.CreatedBy
+}
+
+// GetIsProject returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.IsProject, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetIsProject() bool {
+	return v.AgentTaskFields.IsProject
+}
+
+// GetParentTaskId returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.ParentTaskId, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetParentTaskId() *string {
+	return v.AgentTaskFields.ParentTaskId
+}
+
+// GetTags returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.Tags, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetTags() []string {
+	return v.AgentTaskFields.Tags
+}
+
+// GetSource returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.Source, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetSource() *string {
+	return v.AgentTaskFields.Source
+}
+
+// GetExternalId returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.ExternalId, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetExternalId() *string {
+	return v.AgentTaskFields.ExternalId
+}
+
+// GetReferences returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.References, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetReferences() []*AgentTaskFieldsReferencesAgentTaskReference {
+	return v.AgentTaskFields.References
+}
+
+// GetHandBack returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.HandBack, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetHandBack() *AgentTaskFieldsHandBackAgentTaskHandBack {
+	return v.AgentTaskFields.HandBack
+}
+
+// GetMatchFailure returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.MatchFailure, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetMatchFailure() *AgentTaskFieldsMatchFailureAgentTaskMatchFailure {
+	return v.AgentTaskFields.MatchFailure
+}
+
+// GetStartBy returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.StartBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetStartBy() *string {
+	return v.AgentTaskFields.StartBy
+}
+
+// GetFinishBy returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.FinishBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetFinishBy() *string {
+	return v.AgentTaskFields.FinishBy
+}
+
+// GetCreatedAt returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.CreatedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetCreatedAt() string {
+	return v.AgentTaskFields.CreatedAt
+}
+
+// GetUpdatedAt returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetUpdatedAt() *string {
+	return v.AgentTaskFields.UpdatedAt
+}
+
+// GetStartedAt returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.StartedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetStartedAt() *string {
+	return v.AgentTaskFields.StartedAt
+}
+
+// GetFinishedAt returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.FinishedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetFinishedAt() *string {
+	return v.AgentTaskFields.FinishedAt
+}
+
+// GetCancelledAt returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.CancelledAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetCancelledAt() *string {
+	return v.AgentTaskFields.CancelledAt
+}
+
+// GetCloseSessionWhenDone returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.CloseSessionWhenDone, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetCloseSessionWhenDone() bool {
+	return v.AgentTaskFields.CloseSessionWhenDone
+}
+
+// GetRunSettings returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.RunSettings, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetRunSettings() *AgentTaskFieldsRunSettingsAgentTaskRunSettings {
+	return v.AgentTaskFields.RunSettings
+}
+
+// GetAppliedRunSettings returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.AppliedRunSettings, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetAppliedRunSettings() *AgentTaskFieldsAppliedRunSettingsAgentTaskAppliedRunSettings {
+	return v.AgentTaskFields.AppliedRunSettings
+}
+
+// GetRequirements returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.Requirements, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetRequirements() *AgentTaskFieldsRequirementsAgentTaskRequirements {
+	return v.AgentTaskFields.Requirements
+}
+
+// GetResult returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.Result, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetResult() *AgentTaskFieldsResultAgentTaskResult {
+	return v.AgentTaskFields.Result
+}
+
+// GetProperties returns AgentTaskSetWeightSetAgentTaskWeightAgentTask.Properties, and is useful for accessing the field via an interface.
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) GetProperties() *json.RawMessage {
+	return v.AgentTaskFields.Properties
+}
+
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*AgentTaskSetWeightSetAgentTaskWeightAgentTask
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.AgentTaskSetWeightSetAgentTaskWeightAgentTask = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentTaskFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalAgentTaskSetWeightSetAgentTaskWeightAgentTask struct {
+	Weight float64 `json:"weight"`
+
+	Priority int `json:"priority"`
+
+	Blocked bool `json:"blocked"`
+
+	BlockedBy *AgentTaskFieldsBlockedByAgentTaskDependencyPage `json:"blockedBy"`
+
+	Blocks *AgentTaskFieldsBlocksAgentTaskDependencyPage `json:"blocks"`
+
+	Id string `json:"id"`
+
+	Handle string `json:"handle"`
+
+	TaskNumber string `json:"taskNumber"`
+
+	AppId string `json:"appId"`
+
+	Title string `json:"title"`
+
+	Description *string `json:"description"`
+
+	Status AgentTaskStatus `json:"status"`
+
+	Queued bool `json:"queued"`
+
+	WaitingOnChildren bool `json:"waitingOnChildren"`
+
+	Owner *AgentTaskFieldsOwnerAgentTaskParty `json:"owner"`
+
+	Assignee *AgentTaskFieldsAssigneeAgentTaskParty `json:"assignee"`
+
+	AssignedBy *AgentTaskFieldsAssignedByAgentTaskParty `json:"assignedBy"`
+
+	CreatedBy *AgentTaskFieldsCreatedByAgentTaskParty `json:"createdBy"`
+
+	IsProject bool `json:"isProject"`
+
+	ParentTaskId *string `json:"parentTaskId"`
+
+	Tags []string `json:"tags"`
+
+	Source *string `json:"source"`
+
+	ExternalId *string `json:"externalId"`
+
+	References []*AgentTaskFieldsReferencesAgentTaskReference `json:"references"`
+
+	HandBack *AgentTaskFieldsHandBackAgentTaskHandBack `json:"handBack"`
+
+	MatchFailure *AgentTaskFieldsMatchFailureAgentTaskMatchFailure `json:"matchFailure"`
+
+	StartBy *string `json:"startBy"`
+
+	FinishBy *string `json:"finishBy"`
+
+	CreatedAt string `json:"createdAt"`
+
+	UpdatedAt *string `json:"updatedAt"`
+
+	StartedAt *string `json:"startedAt"`
+
+	FinishedAt *string `json:"finishedAt"`
+
+	CancelledAt *string `json:"cancelledAt"`
+
+	CloseSessionWhenDone bool `json:"closeSessionWhenDone"`
+
+	RunSettings *AgentTaskFieldsRunSettingsAgentTaskRunSettings `json:"runSettings"`
+
+	AppliedRunSettings *AgentTaskFieldsAppliedRunSettingsAgentTaskAppliedRunSettings `json:"appliedRunSettings"`
+
+	Requirements *AgentTaskFieldsRequirementsAgentTaskRequirements `json:"requirements"`
+
+	Result *AgentTaskFieldsResultAgentTaskResult `json:"result"`
+
+	Properties *json.RawMessage `json:"properties"`
+}
+
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *AgentTaskSetWeightSetAgentTaskWeightAgentTask) __premarshalJSON() (*__premarshalAgentTaskSetWeightSetAgentTaskWeightAgentTask, error) {
+	var retval __premarshalAgentTaskSetWeightSetAgentTaskWeightAgentTask
+
+	retval.Weight = v.Weight
+	retval.Priority = v.AgentTaskFields.Priority
+	retval.Blocked = v.AgentTaskFields.Blocked
+	retval.BlockedBy = v.AgentTaskFields.BlockedBy
+	retval.Blocks = v.AgentTaskFields.Blocks
+	retval.Id = v.AgentTaskFields.Id
+	retval.Handle = v.AgentTaskFields.Handle
+	retval.TaskNumber = v.AgentTaskFields.TaskNumber
+	retval.AppId = v.AgentTaskFields.AppId
+	retval.Title = v.AgentTaskFields.Title
+	retval.Description = v.AgentTaskFields.Description
+	retval.Status = v.AgentTaskFields.Status
+	retval.Queued = v.AgentTaskFields.Queued
+	retval.WaitingOnChildren = v.AgentTaskFields.WaitingOnChildren
+	retval.Owner = v.AgentTaskFields.Owner
+	retval.Assignee = v.AgentTaskFields.Assignee
+	retval.AssignedBy = v.AgentTaskFields.AssignedBy
+	retval.CreatedBy = v.AgentTaskFields.CreatedBy
+	retval.IsProject = v.AgentTaskFields.IsProject
+	retval.ParentTaskId = v.AgentTaskFields.ParentTaskId
+	retval.Tags = v.AgentTaskFields.Tags
+	retval.Source = v.AgentTaskFields.Source
+	retval.ExternalId = v.AgentTaskFields.ExternalId
+	retval.References = v.AgentTaskFields.References
+	retval.HandBack = v.AgentTaskFields.HandBack
+	retval.MatchFailure = v.AgentTaskFields.MatchFailure
+	retval.StartBy = v.AgentTaskFields.StartBy
+	retval.FinishBy = v.AgentTaskFields.FinishBy
+	retval.CreatedAt = v.AgentTaskFields.CreatedAt
+	retval.UpdatedAt = v.AgentTaskFields.UpdatedAt
+	retval.StartedAt = v.AgentTaskFields.StartedAt
+	retval.FinishedAt = v.AgentTaskFields.FinishedAt
+	retval.CancelledAt = v.AgentTaskFields.CancelledAt
+	retval.CloseSessionWhenDone = v.AgentTaskFields.CloseSessionWhenDone
+	retval.RunSettings = v.AgentTaskFields.RunSettings
+	retval.AppliedRunSettings = v.AgentTaskFields.AppliedRunSettings
+	retval.Requirements = v.AgentTaskFields.Requirements
+	retval.Result = v.AgentTaskFields.Result
+	retval.Properties = v.AgentTaskFields.Properties
+	return &retval, nil
+}
+
 // Sortable fields of agentTasks and agentTasksPage (#603). Left out: owner, assignee, tags, project and blocked (derived or joined, not stored on the task).
 type AgentTaskSortField string
 
@@ -52546,6 +52926,342 @@ type CreateAgentWithWaitingTaskWeightResponse struct {
 
 // GetCreateAgent returns CreateAgentWithWaitingTaskWeightResponse.CreateAgent, and is useful for accessing the field via an interface.
 func (v *CreateAgentWithWaitingTaskWeightResponse) GetCreateAgent() *CreateAgentWithWaitingTaskWeightCreateAgent {
+	return v.CreateAgent
+}
+
+// CreateAgentWithWeightExpressionCreateAgent includes the requested fields of the GraphQL type Agent.
+// The GraphQL type's documentation follows.
+//
+// The reusable definition a Builder creates and the marketplace can list.
+// Agents are installed into runtime Apps through the AppAgent N:M join: an App
+// may install many Agents, and an Agent may be installed in many Apps. The App,
+// not the Agent, is the org- or user-owned caller identity and deployment.
+type CreateAgentWithWeightExpressionCreateAgent struct {
+	AgentFields `json:"-"`
+	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #6211 (hrn:node:hadronmemory.com:specs:cor:agt:050:10 and hrn:node:hadronmemory.com:specs:cor:agt:070:08, A worker's own lifecycle): a worker with its own lifecycle (Worker.lifecycleOverride, setWorkerLifecycle) follows that one instead, for whether it runs, when its session ends and what a start applies; contextCap and resetContextAfterTask keep following this value. Every rule below that names a SHORT_LIVED worker means the worker's effective lifecycle. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
+	Lifecycle AgentLifecycle `json:"lifecycle"`
+	// #4225 (S4b of #4229; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 12, Proposed; G4): the context size, in tokens,
+	// above which a worker of this LONG_LIVED Agent whose host reports it idle at an empty prompt is reset (one
+	// worker.reset-context, at most one an hour per worker), but only on a host that declares worker.reset-context. The
+	// cap is stored either way. When no host declares it, nothing is issued and nothing is recorded. Null (the default)
+	// is no cap. A busy worker is never reset for it, and a SHORT_LIVED Agent's workers ignore it. Set by whoever
+	// manages the Agent.
+	ContextCap *int `json:"contextCap"`
+	// How many pending or started tasks the platform's matcher lets one worker of this Agent hold (free for work,
+	// hrn:node:hadronmemory.com:specs:cor:agt:060:05). 1 (the default): a worker that holds any open task is given no
+	// other. A higher value lets the matcher assign while the worker holds fewer open tasks than this. It bounds the
+	// matcher only: an assigner may still assign a task directly to a worker that holds others. A whole number from 1
+	// to 100. Set by whoever manages the Agent, like usesTasks.
+	OpenTaskLimit int `json:"openTaskLimit"`
+	// #5902 (hrn:node:hadronmemory.com:specs:cor:agt:050:09): the 'edit any task' setting. When true, a worker bound to this Agent may edit (updateAgentTask) any task of the App it works in where this Agent is installed and licensed, under the owner's limits. It counts only when the Agent and the App belong to the same organization, or to the same person; in any other App it has no effect. Limits: an ended task refuses, a started task is not moved, source stays fixed. Editing only: it admits only title, description, tags and references; a call naming any other field (requirements, closeSessionWhenDone, endConditions, startBy, finishBy, finishWithChild, source, or for a non-assignee properties) is refused whole TASK_NOT_OWNER as with it off, and it never admits assign, reassign, cancel, park, make ready, priority or blockers. Read on the worker's own Agent only, never inherited through extendsAgentId. An edit only this setting admitted records task.edited with authority agent-property. Default false. Set by whoever manages the Agent, never under a worker session (AGENT_MANAGEMENT_WORKER_SESSION_REFUSED).
+	MayEditAnyTask bool `json:"mayEditAnyTask"`
+	// #6113 (hrn:node:hadronmemory.com:specs:cor:agt:060:05, hrn:node:hadronmemory.com:specs:cor:agt:050:04): how much a
+	// started task that only waits on an open child counts toward openTaskLimit; every other open task counts 1. A worker
+	// has room while the sum of its open tasks' weights is below the limit. A decimal from 0.1 to 1 with at most two
+	// places, default 1 (the count rule as it was). Set by whoever manages the Agent, like openTaskLimit.
+	WaitingTaskWeight float64 `json:"waitingTaskWeight"`
+	// #6114 (slice 2 of #6106; draft rule, Proposed, unminted): the weight expression, a JSONLogic expression as text (at most
+	// 2,000 characters) that gives each open task of this Agent's workers its weight toward openTaskLimit, in place of the
+	// waitingTaskWeight rule. It reads only the task's own facts: task.status, task.openChildren, task.source,
+	// task.referenceKinds, task.referenceUrls, task.requiredRole and task.weight (never the task's properties), with the
+	// edge-condition operators, and no clock. A failure or a missing (null) input gives weight 1; every result is held to
+	// 0.1..100. Null when there is none, AND for every reader who does not manage the Agent: only whoever manages it (the
+	// updateAgent gate) reads it back. Set by whoever manages the Agent, like openTaskLimit. There is no if operator: choose a
+	// weight with and/or, as {"or":[{"and":[{"in":["github.com",{"var":"task.source"}]},3]},1]} (3 for a task whose
+	// source names the tracker, else 1). Arithmetic on a true/false gives no number, so it weighs every task 1.
+	WeightExpression *string `json:"weightExpression"`
+}
+
+// GetLifecycle returns CreateAgentWithWeightExpressionCreateAgent.Lifecycle, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetLifecycle() AgentLifecycle {
+	return v.Lifecycle
+}
+
+// GetContextCap returns CreateAgentWithWeightExpressionCreateAgent.ContextCap, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetContextCap() *int { return v.ContextCap }
+
+// GetOpenTaskLimit returns CreateAgentWithWeightExpressionCreateAgent.OpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetOpenTaskLimit() int { return v.OpenTaskLimit }
+
+// GetMayEditAnyTask returns CreateAgentWithWeightExpressionCreateAgent.MayEditAnyTask, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetMayEditAnyTask() bool {
+	return v.MayEditAnyTask
+}
+
+// GetWaitingTaskWeight returns CreateAgentWithWeightExpressionCreateAgent.WaitingTaskWeight, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetWaitingTaskWeight() float64 {
+	return v.WaitingTaskWeight
+}
+
+// GetWeightExpression returns CreateAgentWithWeightExpressionCreateAgent.WeightExpression, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetWeightExpression() *string {
+	return v.WeightExpression
+}
+
+// GetId returns CreateAgentWithWeightExpressionCreateAgent.Id, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetId() string { return v.AgentFields.Id }
+
+// GetUrn returns CreateAgentWithWeightExpressionCreateAgent.Urn, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetUrn() string { return v.AgentFields.Urn }
+
+// GetName returns CreateAgentWithWeightExpressionCreateAgent.Name, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetName() string { return v.AgentFields.Name }
+
+// GetDescription returns CreateAgentWithWeightExpressionCreateAgent.Description, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetDescription() *string {
+	return v.AgentFields.Description
+}
+
+// GetType returns CreateAgentWithWeightExpressionCreateAgent.Type, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetType() AgentType { return v.AgentFields.Type }
+
+// GetVisibility returns CreateAgentWithWeightExpressionCreateAgent.Visibility, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetVisibility() AgentVisibility {
+	return v.AgentFields.Visibility
+}
+
+// GetOrganizationId returns CreateAgentWithWeightExpressionCreateAgent.OrganizationId, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetOrganizationId() *string {
+	return v.AgentFields.OrganizationId
+}
+
+// GetSurfaces returns CreateAgentWithWeightExpressionCreateAgent.Surfaces, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetSurfaces() []string {
+	return v.AgentFields.Surfaces
+}
+
+// GetSystemMemoryId returns CreateAgentWithWeightExpressionCreateAgent.SystemMemoryId, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetSystemMemoryId() *string {
+	return v.AgentFields.SystemMemoryId
+}
+
+// GetTasksIndexRef returns CreateAgentWithWeightExpressionCreateAgent.TasksIndexRef, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetTasksIndexRef() *string {
+	return v.AgentFields.TasksIndexRef
+}
+
+// GetProcessesIndexRef returns CreateAgentWithWeightExpressionCreateAgent.ProcessesIndexRef, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetProcessesIndexRef() *string {
+	return v.AgentFields.ProcessesIndexRef
+}
+
+// GetExtendsAgentId returns CreateAgentWithWeightExpressionCreateAgent.ExtendsAgentId, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetExtendsAgentId() *string {
+	return v.AgentFields.ExtendsAgentId
+}
+
+// GetBootPromptRef returns CreateAgentWithWeightExpressionCreateAgent.BootPromptRef, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetBootPromptRef() *string {
+	return v.AgentFields.BootPromptRef
+}
+
+// GetBootPromptTargetDeleted returns CreateAgentWithWeightExpressionCreateAgent.BootPromptTargetDeleted, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetBootPromptTargetDeleted() *bool {
+	return v.AgentFields.BootPromptTargetDeleted
+}
+
+// GetAiProvider returns CreateAgentWithWeightExpressionCreateAgent.AiProvider, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetAiProvider() *string {
+	return v.AgentFields.AiProvider
+}
+
+// GetAiModel returns CreateAgentWithWeightExpressionCreateAgent.AiModel, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetAiModel() *string {
+	return v.AgentFields.AiModel
+}
+
+// GetHasAiApiKey returns CreateAgentWithWeightExpressionCreateAgent.HasAiApiKey, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetHasAiApiKey() bool {
+	return v.AgentFields.HasAiApiKey
+}
+
+// GetPersonaRole returns CreateAgentWithWeightExpressionCreateAgent.PersonaRole, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetPersonaRole() *string {
+	return v.AgentFields.PersonaRole
+}
+
+// GetUsesTasks returns CreateAgentWithWeightExpressionCreateAgent.UsesTasks, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetUsesTasks() bool {
+	return v.AgentFields.UsesTasks
+}
+
+// GetResetContextAfterTask returns CreateAgentWithWeightExpressionCreateAgent.ResetContextAfterTask, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetResetContextAfterTask() bool {
+	return v.AgentFields.ResetContextAfterTask
+}
+
+// GetListedOnMarketplace returns CreateAgentWithWeightExpressionCreateAgent.ListedOnMarketplace, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetListedOnMarketplace() bool {
+	return v.AgentFields.ListedOnMarketplace
+}
+
+// GetRegisterDefaults returns CreateAgentWithWeightExpressionCreateAgent.RegisterDefaults, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetRegisterDefaults() *AgentFieldsRegisterDefaults {
+	return v.AgentFields.RegisterDefaults
+}
+
+// GetInstallationPolicy returns CreateAgentWithWeightExpressionCreateAgent.InstallationPolicy, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetInstallationPolicy() *AgentFieldsInstallationPolicy {
+	return v.AgentFields.InstallationPolicy
+}
+
+// GetCreatedAt returns CreateAgentWithWeightExpressionCreateAgent.CreatedAt, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionCreateAgent) GetCreatedAt() string {
+	return v.AgentFields.CreatedAt
+}
+
+func (v *CreateAgentWithWeightExpressionCreateAgent) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*CreateAgentWithWeightExpressionCreateAgent
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.CreateAgentWithWeightExpressionCreateAgent = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalCreateAgentWithWeightExpressionCreateAgent struct {
+	Lifecycle AgentLifecycle `json:"lifecycle"`
+
+	ContextCap *int `json:"contextCap"`
+
+	OpenTaskLimit int `json:"openTaskLimit"`
+
+	MayEditAnyTask bool `json:"mayEditAnyTask"`
+
+	WaitingTaskWeight float64 `json:"waitingTaskWeight"`
+
+	WeightExpression *string `json:"weightExpression"`
+
+	Id string `json:"id"`
+
+	Urn string `json:"urn"`
+
+	Name string `json:"name"`
+
+	Description *string `json:"description"`
+
+	Type AgentType `json:"type"`
+
+	Visibility AgentVisibility `json:"visibility"`
+
+	OrganizationId *string `json:"organizationId"`
+
+	Surfaces []string `json:"surfaces"`
+
+	SystemMemoryId *string `json:"systemMemoryId"`
+
+	TasksIndexRef *string `json:"tasksIndexRef"`
+
+	ProcessesIndexRef *string `json:"processesIndexRef"`
+
+	ExtendsAgentId *string `json:"extendsAgentId"`
+
+	BootPromptRef *string `json:"bootPromptRef"`
+
+	BootPromptTargetDeleted *bool `json:"bootPromptTargetDeleted"`
+
+	AiProvider *string `json:"aiProvider"`
+
+	AiModel *string `json:"aiModel"`
+
+	HasAiApiKey bool `json:"hasAiApiKey"`
+
+	PersonaRole *string `json:"personaRole"`
+
+	UsesTasks bool `json:"usesTasks"`
+
+	ResetContextAfterTask bool `json:"resetContextAfterTask"`
+
+	ListedOnMarketplace bool `json:"listedOnMarketplace"`
+
+	RegisterDefaults *AgentFieldsRegisterDefaults `json:"registerDefaults"`
+
+	InstallationPolicy *AgentFieldsInstallationPolicy `json:"installationPolicy"`
+
+	CreatedAt string `json:"createdAt"`
+}
+
+func (v *CreateAgentWithWeightExpressionCreateAgent) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *CreateAgentWithWeightExpressionCreateAgent) __premarshalJSON() (*__premarshalCreateAgentWithWeightExpressionCreateAgent, error) {
+	var retval __premarshalCreateAgentWithWeightExpressionCreateAgent
+
+	retval.Lifecycle = v.Lifecycle
+	retval.ContextCap = v.ContextCap
+	retval.OpenTaskLimit = v.OpenTaskLimit
+	retval.MayEditAnyTask = v.MayEditAnyTask
+	retval.WaitingTaskWeight = v.WaitingTaskWeight
+	retval.WeightExpression = v.WeightExpression
+	retval.Id = v.AgentFields.Id
+	retval.Urn = v.AgentFields.Urn
+	retval.Name = v.AgentFields.Name
+	retval.Description = v.AgentFields.Description
+	retval.Type = v.AgentFields.Type
+	retval.Visibility = v.AgentFields.Visibility
+	retval.OrganizationId = v.AgentFields.OrganizationId
+	retval.Surfaces = v.AgentFields.Surfaces
+	retval.SystemMemoryId = v.AgentFields.SystemMemoryId
+	retval.TasksIndexRef = v.AgentFields.TasksIndexRef
+	retval.ProcessesIndexRef = v.AgentFields.ProcessesIndexRef
+	retval.ExtendsAgentId = v.AgentFields.ExtendsAgentId
+	retval.BootPromptRef = v.AgentFields.BootPromptRef
+	retval.BootPromptTargetDeleted = v.AgentFields.BootPromptTargetDeleted
+	retval.AiProvider = v.AgentFields.AiProvider
+	retval.AiModel = v.AgentFields.AiModel
+	retval.HasAiApiKey = v.AgentFields.HasAiApiKey
+	retval.PersonaRole = v.AgentFields.PersonaRole
+	retval.UsesTasks = v.AgentFields.UsesTasks
+	retval.ResetContextAfterTask = v.AgentFields.ResetContextAfterTask
+	retval.ListedOnMarketplace = v.AgentFields.ListedOnMarketplace
+	retval.RegisterDefaults = v.AgentFields.RegisterDefaults
+	retval.InstallationPolicy = v.AgentFields.InstallationPolicy
+	retval.CreatedAt = v.AgentFields.CreatedAt
+	return &retval, nil
+}
+
+// CreateAgentWithWeightExpressionResponse is returned by CreateAgentWithWeightExpression on success.
+type CreateAgentWithWeightExpressionResponse struct {
+	// Create an agent. Provide orgRef to create an ORG-owned agent (requires org
+	// ADMIN); OMIT orgRef to create a USER-OWNED agent owned by the caller — its
+	// URN is rooted on the caller's bare handle (hrn:agent:<handle>:<slug>, grammar
+	// v2 — no @ sigil) and its system memory is user-owned too. Exactly one owner
+	// (org XOR user).
+	//
+	// personaRole is the persona dressing (hrn:node:hadronmemory.com:specs:cor:agt:020:01), the reusable role.
+	// A new Agent has no boot prompt: write its boot:source, compile it and
+	// approve the compiled revision (hrn:node:hadronmemory.com:specs:cor:agt:040:10,
+	// hrn:node:hadronmemory.com:specs:cor:agt:040:12). The NAMED identity is a
+	// Worker, cast with castWorker; names never live on agents.
+	//
+	// orgRef accepts the org's ID or URN; an empty orgRef is BAD_USER_INPUT. An empty
+	// systemMemoryRef means none (a system memory is provisioned).
+	CreateAgent *CreateAgentWithWeightExpressionCreateAgent `json:"createAgent"`
+}
+
+// GetCreateAgent returns CreateAgentWithWeightExpressionResponse.CreateAgent, and is useful for accessing the field via an interface.
+func (v *CreateAgentWithWeightExpressionResponse) GetCreateAgent() *CreateAgentWithWeightExpressionCreateAgent {
 	return v.CreateAgent
 }
 
@@ -120252,6 +120968,104 @@ func (v *SetWorkerLeaveAloneSetWorkerLeaveAlone) GetBy() *string { return v.By }
 // GetAt returns SetWorkerLeaveAloneSetWorkerLeaveAlone.At, and is useful for accessing the field via an interface.
 func (v *SetWorkerLeaveAloneSetWorkerLeaveAlone) GetAt() *string { return v.At }
 
+// SetWorkerOpenTaskLimitInstructedResponse is returned by SetWorkerOpenTaskLimitInstructed on success.
+type SetWorkerOpenTaskLimitInstructedResponse struct {
+	// #6114 (slice 2 of #6106; draft rule spec-drafts:agt:task-weight-and-worker-limit, Proposed) — set a worker's own
+	// open-task limit, or clear it with null, as whoever manages the App (setWorkerLifecycle's door). It can only LOWER the
+	// limit of the worker's Agent: a value above that Agent's current openTaskLimit is BAD_USER_INPUT. The limit the matcher
+	// applies is the lesser of the two, so a later lowering of the Agent's needs no rewrite. Takes no task from a worker.
+	// openTaskLimit is required (1 to 100, or null): omitted is BAD_USER_INPUT. A call that changes nothing writes nothing.
+	// Refusals: BAD_USER_INPUT, WORKER_NOT_FOUND (also for a non-participant), WORKER_OPEN_TASK_LIMIT_NOT_PERMITTED (a
+	// participant who does not manage the App; a worker's session without an instruction; an App key), WORKER_RETIRED.
+	SetWorkerOpenTaskLimit *SetWorkerOpenTaskLimitInstructedSetWorkerOpenTaskLimit `json:"setWorkerOpenTaskLimit"`
+}
+
+// GetSetWorkerOpenTaskLimit returns SetWorkerOpenTaskLimitInstructedResponse.SetWorkerOpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *SetWorkerOpenTaskLimitInstructedResponse) GetSetWorkerOpenTaskLimit() *SetWorkerOpenTaskLimitInstructedSetWorkerOpenTaskLimit {
+	return v.SetWorkerOpenTaskLimit
+}
+
+// SetWorkerOpenTaskLimitInstructedSetWorkerOpenTaskLimit includes the requested fields of the GraphQL type WorkerOpenTaskLimit.
+// The GraphQL type's documentation follows.
+//
+// #6114: a worker's open-task limit after setWorkerOpenTaskLimit.
+type SetWorkerOpenTaskLimitInstructedSetWorkerOpenTaskLimit struct {
+	WorkerId string `json:"workerId"`
+	// The limit of the worker's Agent (Agent.openTaskLimit).
+	AgentOpenTaskLimit int `json:"agentOpenTaskLimit"`
+	// The limit that applies: the lesser of the two (the Agent's when the worker has none).
+	OpenTaskLimit int `json:"openTaskLimit"`
+	// The worker's own limit; null when it follows its Agent.
+	WorkerOpenTaskLimit *int `json:"workerOpenTaskLimit"`
+}
+
+// GetWorkerId returns SetWorkerOpenTaskLimitInstructedSetWorkerOpenTaskLimit.WorkerId, and is useful for accessing the field via an interface.
+func (v *SetWorkerOpenTaskLimitInstructedSetWorkerOpenTaskLimit) GetWorkerId() string {
+	return v.WorkerId
+}
+
+// GetAgentOpenTaskLimit returns SetWorkerOpenTaskLimitInstructedSetWorkerOpenTaskLimit.AgentOpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *SetWorkerOpenTaskLimitInstructedSetWorkerOpenTaskLimit) GetAgentOpenTaskLimit() int {
+	return v.AgentOpenTaskLimit
+}
+
+// GetOpenTaskLimit returns SetWorkerOpenTaskLimitInstructedSetWorkerOpenTaskLimit.OpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *SetWorkerOpenTaskLimitInstructedSetWorkerOpenTaskLimit) GetOpenTaskLimit() int {
+	return v.OpenTaskLimit
+}
+
+// GetWorkerOpenTaskLimit returns SetWorkerOpenTaskLimitInstructedSetWorkerOpenTaskLimit.WorkerOpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *SetWorkerOpenTaskLimitInstructedSetWorkerOpenTaskLimit) GetWorkerOpenTaskLimit() *int {
+	return v.WorkerOpenTaskLimit
+}
+
+// SetWorkerOpenTaskLimitResponse is returned by SetWorkerOpenTaskLimit on success.
+type SetWorkerOpenTaskLimitResponse struct {
+	// #6114 (slice 2 of #6106; draft rule spec-drafts:agt:task-weight-and-worker-limit, Proposed) — set a worker's own
+	// open-task limit, or clear it with null, as whoever manages the App (setWorkerLifecycle's door). It can only LOWER the
+	// limit of the worker's Agent: a value above that Agent's current openTaskLimit is BAD_USER_INPUT. The limit the matcher
+	// applies is the lesser of the two, so a later lowering of the Agent's needs no rewrite. Takes no task from a worker.
+	// openTaskLimit is required (1 to 100, or null): omitted is BAD_USER_INPUT. A call that changes nothing writes nothing.
+	// Refusals: BAD_USER_INPUT, WORKER_NOT_FOUND (also for a non-participant), WORKER_OPEN_TASK_LIMIT_NOT_PERMITTED (a
+	// participant who does not manage the App; a worker's session without an instruction; an App key), WORKER_RETIRED.
+	SetWorkerOpenTaskLimit *SetWorkerOpenTaskLimitSetWorkerOpenTaskLimit `json:"setWorkerOpenTaskLimit"`
+}
+
+// GetSetWorkerOpenTaskLimit returns SetWorkerOpenTaskLimitResponse.SetWorkerOpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *SetWorkerOpenTaskLimitResponse) GetSetWorkerOpenTaskLimit() *SetWorkerOpenTaskLimitSetWorkerOpenTaskLimit {
+	return v.SetWorkerOpenTaskLimit
+}
+
+// SetWorkerOpenTaskLimitSetWorkerOpenTaskLimit includes the requested fields of the GraphQL type WorkerOpenTaskLimit.
+// The GraphQL type's documentation follows.
+//
+// #6114: a worker's open-task limit after setWorkerOpenTaskLimit.
+type SetWorkerOpenTaskLimitSetWorkerOpenTaskLimit struct {
+	WorkerId string `json:"workerId"`
+	// The limit of the worker's Agent (Agent.openTaskLimit).
+	AgentOpenTaskLimit int `json:"agentOpenTaskLimit"`
+	// The limit that applies: the lesser of the two (the Agent's when the worker has none).
+	OpenTaskLimit int `json:"openTaskLimit"`
+	// The worker's own limit; null when it follows its Agent.
+	WorkerOpenTaskLimit *int `json:"workerOpenTaskLimit"`
+}
+
+// GetWorkerId returns SetWorkerOpenTaskLimitSetWorkerOpenTaskLimit.WorkerId, and is useful for accessing the field via an interface.
+func (v *SetWorkerOpenTaskLimitSetWorkerOpenTaskLimit) GetWorkerId() string { return v.WorkerId }
+
+// GetAgentOpenTaskLimit returns SetWorkerOpenTaskLimitSetWorkerOpenTaskLimit.AgentOpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *SetWorkerOpenTaskLimitSetWorkerOpenTaskLimit) GetAgentOpenTaskLimit() int {
+	return v.AgentOpenTaskLimit
+}
+
+// GetOpenTaskLimit returns SetWorkerOpenTaskLimitSetWorkerOpenTaskLimit.OpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *SetWorkerOpenTaskLimitSetWorkerOpenTaskLimit) GetOpenTaskLimit() int { return v.OpenTaskLimit }
+
+// GetWorkerOpenTaskLimit returns SetWorkerOpenTaskLimitSetWorkerOpenTaskLimit.WorkerOpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *SetWorkerOpenTaskLimitSetWorkerOpenTaskLimit) GetWorkerOpenTaskLimit() *int {
+	return v.WorkerOpenTaskLimit
+}
+
 // SetWorkerReportsToResponse is returned by SetWorkerReportsTo on success.
 type SetWorkerReportsToResponse struct {
 	// #1726 — set, hand over or clear (reportsTo: null) who a worker reports to:
@@ -150455,6 +151269,346 @@ func (v *UpdateAgentWithWaitingTaskWeightUpdateAgent) __premarshalJSON() (*__pre
 	return &retval, nil
 }
 
+// UpdateAgentWithWeightExpressionResponse is returned by UpdateAgentWithWeightExpression on success.
+type UpdateAgentWithWeightExpressionResponse struct {
+	// Update an Agent.
+	//
+	// urn renames the slug (org-owned agents only). personaRole is normalized
+	// (explicit null or blank clears, omitted preserves). Worker castings
+	// referencing this agent are unaffected —
+	// the named identity lives on the Worker.
+	//
+	// Accepts the entity's ID or URN.
+	UpdateAgent *UpdateAgentWithWeightExpressionUpdateAgent `json:"updateAgent"`
+}
+
+// GetUpdateAgent returns UpdateAgentWithWeightExpressionResponse.UpdateAgent, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionResponse) GetUpdateAgent() *UpdateAgentWithWeightExpressionUpdateAgent {
+	return v.UpdateAgent
+}
+
+// UpdateAgentWithWeightExpressionUpdateAgent includes the requested fields of the GraphQL type Agent.
+// The GraphQL type's documentation follows.
+//
+// The reusable definition a Builder creates and the marketplace can list.
+// Agents are installed into runtime Apps through the AppAgent N:M join: an App
+// may install many Agents, and an Agent may be installed in many Apps. The App,
+// not the Agent, is the org- or user-owned caller identity and deployment.
+type UpdateAgentWithWeightExpressionUpdateAgent struct {
+	AgentFields `json:"-"`
+	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #6211 (hrn:node:hadronmemory.com:specs:cor:agt:050:10 and hrn:node:hadronmemory.com:specs:cor:agt:070:08, A worker's own lifecycle): a worker with its own lifecycle (Worker.lifecycleOverride, setWorkerLifecycle) follows that one instead, for whether it runs, when its session ends and what a start applies; contextCap and resetContextAfterTask keep following this value. Every rule below that names a SHORT_LIVED worker means the worker's effective lifecycle. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
+	Lifecycle AgentLifecycle `json:"lifecycle"`
+	// #4225 (S4b of #4229; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 12, Proposed; G4): the context size, in tokens,
+	// above which a worker of this LONG_LIVED Agent whose host reports it idle at an empty prompt is reset (one
+	// worker.reset-context, at most one an hour per worker), but only on a host that declares worker.reset-context. The
+	// cap is stored either way. When no host declares it, nothing is issued and nothing is recorded. Null (the default)
+	// is no cap. A busy worker is never reset for it, and a SHORT_LIVED Agent's workers ignore it. Set by whoever
+	// manages the Agent.
+	ContextCap *int `json:"contextCap"`
+	// How many pending or started tasks the platform's matcher lets one worker of this Agent hold (free for work,
+	// hrn:node:hadronmemory.com:specs:cor:agt:060:05). 1 (the default): a worker that holds any open task is given no
+	// other. A higher value lets the matcher assign while the worker holds fewer open tasks than this. It bounds the
+	// matcher only: an assigner may still assign a task directly to a worker that holds others. A whole number from 1
+	// to 100. Set by whoever manages the Agent, like usesTasks.
+	OpenTaskLimit int `json:"openTaskLimit"`
+	// #5902 (hrn:node:hadronmemory.com:specs:cor:agt:050:09): the 'edit any task' setting. When true, a worker bound to this Agent may edit (updateAgentTask) any task of the App it works in where this Agent is installed and licensed, under the owner's limits. It counts only when the Agent and the App belong to the same organization, or to the same person; in any other App it has no effect. Limits: an ended task refuses, a started task is not moved, source stays fixed. Editing only: it admits only title, description, tags and references; a call naming any other field (requirements, closeSessionWhenDone, endConditions, startBy, finishBy, finishWithChild, source, or for a non-assignee properties) is refused whole TASK_NOT_OWNER as with it off, and it never admits assign, reassign, cancel, park, make ready, priority or blockers. Read on the worker's own Agent only, never inherited through extendsAgentId. An edit only this setting admitted records task.edited with authority agent-property. Default false. Set by whoever manages the Agent, never under a worker session (AGENT_MANAGEMENT_WORKER_SESSION_REFUSED).
+	MayEditAnyTask bool `json:"mayEditAnyTask"`
+	// #6113 (hrn:node:hadronmemory.com:specs:cor:agt:060:05, hrn:node:hadronmemory.com:specs:cor:agt:050:04): how much a
+	// started task that only waits on an open child counts toward openTaskLimit; every other open task counts 1. A worker
+	// has room while the sum of its open tasks' weights is below the limit. A decimal from 0.1 to 1 with at most two
+	// places, default 1 (the count rule as it was). Set by whoever manages the Agent, like openTaskLimit.
+	WaitingTaskWeight float64 `json:"waitingTaskWeight"`
+	// #6114 (slice 2 of #6106; draft rule, Proposed, unminted): the weight expression, a JSONLogic expression as text (at most
+	// 2,000 characters) that gives each open task of this Agent's workers its weight toward openTaskLimit, in place of the
+	// waitingTaskWeight rule. It reads only the task's own facts: task.status, task.openChildren, task.source,
+	// task.referenceKinds, task.referenceUrls, task.requiredRole and task.weight (never the task's properties), with the
+	// edge-condition operators, and no clock. A failure or a missing (null) input gives weight 1; every result is held to
+	// 0.1..100. Null when there is none, AND for every reader who does not manage the Agent: only whoever manages it (the
+	// updateAgent gate) reads it back. Set by whoever manages the Agent, like openTaskLimit. There is no if operator: choose a
+	// weight with and/or, as {"or":[{"and":[{"in":["github.com",{"var":"task.source"}]},3]},1]} (3 for a task whose
+	// source names the tracker, else 1). Arithmetic on a true/false gives no number, so it weighs every task 1.
+	WeightExpression *string `json:"weightExpression"`
+	// #5027 (hrn:node:hadronmemory.com:specs:cor:acl:030:01): the home a chat takes when startChat names neither memoryRef nor scope. Null (the default) keeps the behaviour from before this field existed. Set by whoever manages the Agent (hrn:node:hadronmemory.com:specs:cor:dmo:050:13), like usesTasks.
+	DefaultChatHome *ChatHome `json:"defaultChatHome"`
+}
+
+// GetLifecycle returns UpdateAgentWithWeightExpressionUpdateAgent.Lifecycle, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetLifecycle() AgentLifecycle {
+	return v.Lifecycle
+}
+
+// GetContextCap returns UpdateAgentWithWeightExpressionUpdateAgent.ContextCap, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetContextCap() *int { return v.ContextCap }
+
+// GetOpenTaskLimit returns UpdateAgentWithWeightExpressionUpdateAgent.OpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetOpenTaskLimit() int { return v.OpenTaskLimit }
+
+// GetMayEditAnyTask returns UpdateAgentWithWeightExpressionUpdateAgent.MayEditAnyTask, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetMayEditAnyTask() bool {
+	return v.MayEditAnyTask
+}
+
+// GetWaitingTaskWeight returns UpdateAgentWithWeightExpressionUpdateAgent.WaitingTaskWeight, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetWaitingTaskWeight() float64 {
+	return v.WaitingTaskWeight
+}
+
+// GetWeightExpression returns UpdateAgentWithWeightExpressionUpdateAgent.WeightExpression, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetWeightExpression() *string {
+	return v.WeightExpression
+}
+
+// GetDefaultChatHome returns UpdateAgentWithWeightExpressionUpdateAgent.DefaultChatHome, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetDefaultChatHome() *ChatHome {
+	return v.DefaultChatHome
+}
+
+// GetId returns UpdateAgentWithWeightExpressionUpdateAgent.Id, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetId() string { return v.AgentFields.Id }
+
+// GetUrn returns UpdateAgentWithWeightExpressionUpdateAgent.Urn, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetUrn() string { return v.AgentFields.Urn }
+
+// GetName returns UpdateAgentWithWeightExpressionUpdateAgent.Name, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetName() string { return v.AgentFields.Name }
+
+// GetDescription returns UpdateAgentWithWeightExpressionUpdateAgent.Description, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetDescription() *string {
+	return v.AgentFields.Description
+}
+
+// GetType returns UpdateAgentWithWeightExpressionUpdateAgent.Type, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetType() AgentType { return v.AgentFields.Type }
+
+// GetVisibility returns UpdateAgentWithWeightExpressionUpdateAgent.Visibility, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetVisibility() AgentVisibility {
+	return v.AgentFields.Visibility
+}
+
+// GetOrganizationId returns UpdateAgentWithWeightExpressionUpdateAgent.OrganizationId, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetOrganizationId() *string {
+	return v.AgentFields.OrganizationId
+}
+
+// GetSurfaces returns UpdateAgentWithWeightExpressionUpdateAgent.Surfaces, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetSurfaces() []string {
+	return v.AgentFields.Surfaces
+}
+
+// GetSystemMemoryId returns UpdateAgentWithWeightExpressionUpdateAgent.SystemMemoryId, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetSystemMemoryId() *string {
+	return v.AgentFields.SystemMemoryId
+}
+
+// GetTasksIndexRef returns UpdateAgentWithWeightExpressionUpdateAgent.TasksIndexRef, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetTasksIndexRef() *string {
+	return v.AgentFields.TasksIndexRef
+}
+
+// GetProcessesIndexRef returns UpdateAgentWithWeightExpressionUpdateAgent.ProcessesIndexRef, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetProcessesIndexRef() *string {
+	return v.AgentFields.ProcessesIndexRef
+}
+
+// GetExtendsAgentId returns UpdateAgentWithWeightExpressionUpdateAgent.ExtendsAgentId, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetExtendsAgentId() *string {
+	return v.AgentFields.ExtendsAgentId
+}
+
+// GetBootPromptRef returns UpdateAgentWithWeightExpressionUpdateAgent.BootPromptRef, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetBootPromptRef() *string {
+	return v.AgentFields.BootPromptRef
+}
+
+// GetBootPromptTargetDeleted returns UpdateAgentWithWeightExpressionUpdateAgent.BootPromptTargetDeleted, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetBootPromptTargetDeleted() *bool {
+	return v.AgentFields.BootPromptTargetDeleted
+}
+
+// GetAiProvider returns UpdateAgentWithWeightExpressionUpdateAgent.AiProvider, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetAiProvider() *string {
+	return v.AgentFields.AiProvider
+}
+
+// GetAiModel returns UpdateAgentWithWeightExpressionUpdateAgent.AiModel, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetAiModel() *string {
+	return v.AgentFields.AiModel
+}
+
+// GetHasAiApiKey returns UpdateAgentWithWeightExpressionUpdateAgent.HasAiApiKey, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetHasAiApiKey() bool {
+	return v.AgentFields.HasAiApiKey
+}
+
+// GetPersonaRole returns UpdateAgentWithWeightExpressionUpdateAgent.PersonaRole, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetPersonaRole() *string {
+	return v.AgentFields.PersonaRole
+}
+
+// GetUsesTasks returns UpdateAgentWithWeightExpressionUpdateAgent.UsesTasks, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetUsesTasks() bool {
+	return v.AgentFields.UsesTasks
+}
+
+// GetResetContextAfterTask returns UpdateAgentWithWeightExpressionUpdateAgent.ResetContextAfterTask, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetResetContextAfterTask() bool {
+	return v.AgentFields.ResetContextAfterTask
+}
+
+// GetListedOnMarketplace returns UpdateAgentWithWeightExpressionUpdateAgent.ListedOnMarketplace, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetListedOnMarketplace() bool {
+	return v.AgentFields.ListedOnMarketplace
+}
+
+// GetRegisterDefaults returns UpdateAgentWithWeightExpressionUpdateAgent.RegisterDefaults, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetRegisterDefaults() *AgentFieldsRegisterDefaults {
+	return v.AgentFields.RegisterDefaults
+}
+
+// GetInstallationPolicy returns UpdateAgentWithWeightExpressionUpdateAgent.InstallationPolicy, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetInstallationPolicy() *AgentFieldsInstallationPolicy {
+	return v.AgentFields.InstallationPolicy
+}
+
+// GetCreatedAt returns UpdateAgentWithWeightExpressionUpdateAgent.CreatedAt, and is useful for accessing the field via an interface.
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) GetCreatedAt() string {
+	return v.AgentFields.CreatedAt
+}
+
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*UpdateAgentWithWeightExpressionUpdateAgent
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.UpdateAgentWithWeightExpressionUpdateAgent = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalUpdateAgentWithWeightExpressionUpdateAgent struct {
+	Lifecycle AgentLifecycle `json:"lifecycle"`
+
+	ContextCap *int `json:"contextCap"`
+
+	OpenTaskLimit int `json:"openTaskLimit"`
+
+	MayEditAnyTask bool `json:"mayEditAnyTask"`
+
+	WaitingTaskWeight float64 `json:"waitingTaskWeight"`
+
+	WeightExpression *string `json:"weightExpression"`
+
+	DefaultChatHome *ChatHome `json:"defaultChatHome"`
+
+	Id string `json:"id"`
+
+	Urn string `json:"urn"`
+
+	Name string `json:"name"`
+
+	Description *string `json:"description"`
+
+	Type AgentType `json:"type"`
+
+	Visibility AgentVisibility `json:"visibility"`
+
+	OrganizationId *string `json:"organizationId"`
+
+	Surfaces []string `json:"surfaces"`
+
+	SystemMemoryId *string `json:"systemMemoryId"`
+
+	TasksIndexRef *string `json:"tasksIndexRef"`
+
+	ProcessesIndexRef *string `json:"processesIndexRef"`
+
+	ExtendsAgentId *string `json:"extendsAgentId"`
+
+	BootPromptRef *string `json:"bootPromptRef"`
+
+	BootPromptTargetDeleted *bool `json:"bootPromptTargetDeleted"`
+
+	AiProvider *string `json:"aiProvider"`
+
+	AiModel *string `json:"aiModel"`
+
+	HasAiApiKey bool `json:"hasAiApiKey"`
+
+	PersonaRole *string `json:"personaRole"`
+
+	UsesTasks bool `json:"usesTasks"`
+
+	ResetContextAfterTask bool `json:"resetContextAfterTask"`
+
+	ListedOnMarketplace bool `json:"listedOnMarketplace"`
+
+	RegisterDefaults *AgentFieldsRegisterDefaults `json:"registerDefaults"`
+
+	InstallationPolicy *AgentFieldsInstallationPolicy `json:"installationPolicy"`
+
+	CreatedAt string `json:"createdAt"`
+}
+
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *UpdateAgentWithWeightExpressionUpdateAgent) __premarshalJSON() (*__premarshalUpdateAgentWithWeightExpressionUpdateAgent, error) {
+	var retval __premarshalUpdateAgentWithWeightExpressionUpdateAgent
+
+	retval.Lifecycle = v.Lifecycle
+	retval.ContextCap = v.ContextCap
+	retval.OpenTaskLimit = v.OpenTaskLimit
+	retval.MayEditAnyTask = v.MayEditAnyTask
+	retval.WaitingTaskWeight = v.WaitingTaskWeight
+	retval.WeightExpression = v.WeightExpression
+	retval.DefaultChatHome = v.DefaultChatHome
+	retval.Id = v.AgentFields.Id
+	retval.Urn = v.AgentFields.Urn
+	retval.Name = v.AgentFields.Name
+	retval.Description = v.AgentFields.Description
+	retval.Type = v.AgentFields.Type
+	retval.Visibility = v.AgentFields.Visibility
+	retval.OrganizationId = v.AgentFields.OrganizationId
+	retval.Surfaces = v.AgentFields.Surfaces
+	retval.SystemMemoryId = v.AgentFields.SystemMemoryId
+	retval.TasksIndexRef = v.AgentFields.TasksIndexRef
+	retval.ProcessesIndexRef = v.AgentFields.ProcessesIndexRef
+	retval.ExtendsAgentId = v.AgentFields.ExtendsAgentId
+	retval.BootPromptRef = v.AgentFields.BootPromptRef
+	retval.BootPromptTargetDeleted = v.AgentFields.BootPromptTargetDeleted
+	retval.AiProvider = v.AgentFields.AiProvider
+	retval.AiModel = v.AgentFields.AiModel
+	retval.HasAiApiKey = v.AgentFields.HasAiApiKey
+	retval.PersonaRole = v.AgentFields.PersonaRole
+	retval.UsesTasks = v.AgentFields.UsesTasks
+	retval.ResetContextAfterTask = v.AgentFields.ResetContextAfterTask
+	retval.ListedOnMarketplace = v.AgentFields.ListedOnMarketplace
+	retval.RegisterDefaults = v.AgentFields.RegisterDefaults
+	retval.InstallationPolicy = v.AgentFields.InstallationPolicy
+	retval.CreatedAt = v.AgentFields.CreatedAt
+	return &retval, nil
+}
+
 // UpdateAiServiceConfigResponse is returned by UpdateAiServiceConfig on success.
 type UpdateAiServiceConfigResponse struct {
 	// 036-ai-service-config: update a named AI config. All fields optional.
@@ -165364,6 +166518,18 @@ func (v *__AgentTaskSetWaitingInput) GetReason() string { return v.Reason }
 // GetUntil returns __AgentTaskSetWaitingInput.Until, and is useful for accessing the field via an interface.
 func (v *__AgentTaskSetWaitingInput) GetUntil() *string { return v.Until }
 
+// __AgentTaskSetWeightInput is used internally by genqlient
+type __AgentTaskSetWeightInput struct {
+	TaskRef string  `json:"taskRef"`
+	Weight  float64 `json:"weight"`
+}
+
+// GetTaskRef returns __AgentTaskSetWeightInput.TaskRef, and is useful for accessing the field via an interface.
+func (v *__AgentTaskSetWeightInput) GetTaskRef() string { return v.TaskRef }
+
+// GetWeight returns __AgentTaskSetWeightInput.Weight, and is useful for accessing the field via an interface.
+func (v *__AgentTaskSetWeightInput) GetWeight() float64 { return v.Weight }
+
 // __AgentTaskStartInput is used internally by genqlient
 type __AgentTaskStartInput struct {
 	TaskId string `json:"taskId"`
@@ -168144,6 +169310,94 @@ func (v *__CreateAgentWithWaitingTaskWeightInput) GetMayEditAnyTask() *bool { re
 // GetWaitingTaskWeight returns __CreateAgentWithWaitingTaskWeightInput.WaitingTaskWeight, and is useful for accessing the field via an interface.
 func (v *__CreateAgentWithWaitingTaskWeightInput) GetWaitingTaskWeight() *float64 {
 	return v.WaitingTaskWeight
+}
+
+// __CreateAgentWithWeightExpressionInput is used internally by genqlient
+type __CreateAgentWithWeightExpressionInput struct {
+	Name                  string                          `json:"name"`
+	Slug                  *string                         `json:"slug,omitempty"`
+	Lifecycle             *AgentLifecycle                 `json:"lifecycle,omitempty"`
+	OrgRef                *string                         `json:"orgRef,omitempty"`
+	Description           *string                         `json:"description,omitempty"`
+	AgentType             *AgentType                      `json:"agentType,omitempty"`
+	Visibility            *AgentVisibility                `json:"visibility,omitempty"`
+	SystemMemoryRef       *string                         `json:"systemMemoryRef,omitempty"`
+	Surfaces              []string                        `json:"surfaces,omitempty"`
+	PersonaRole           *string                         `json:"personaRole,omitempty"`
+	MemberRoles           []string                        `json:"memberRoles,omitempty"`
+	UsesTasks             *bool                           `json:"usesTasks,omitempty"`
+	ResetContextAfterTask *bool                           `json:"resetContextAfterTask,omitempty"`
+	ContextCap            *gqltypes.ContextCapInput       `json:"contextCap,omitempty"`
+	OpenTaskLimit         *int                            `json:"openTaskLimit,omitempty"`
+	MayEditAnyTask        *bool                           `json:"mayEditAnyTask,omitempty"`
+	WaitingTaskWeight     *float64                        `json:"waitingTaskWeight,omitempty"`
+	WeightExpression      *gqltypes.WeightExpressionInput `json:"weightExpression,omitempty"`
+}
+
+// GetName returns __CreateAgentWithWeightExpressionInput.Name, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWeightExpressionInput) GetName() string { return v.Name }
+
+// GetSlug returns __CreateAgentWithWeightExpressionInput.Slug, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWeightExpressionInput) GetSlug() *string { return v.Slug }
+
+// GetLifecycle returns __CreateAgentWithWeightExpressionInput.Lifecycle, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWeightExpressionInput) GetLifecycle() *AgentLifecycle { return v.Lifecycle }
+
+// GetOrgRef returns __CreateAgentWithWeightExpressionInput.OrgRef, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWeightExpressionInput) GetOrgRef() *string { return v.OrgRef }
+
+// GetDescription returns __CreateAgentWithWeightExpressionInput.Description, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWeightExpressionInput) GetDescription() *string { return v.Description }
+
+// GetAgentType returns __CreateAgentWithWeightExpressionInput.AgentType, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWeightExpressionInput) GetAgentType() *AgentType { return v.AgentType }
+
+// GetVisibility returns __CreateAgentWithWeightExpressionInput.Visibility, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWeightExpressionInput) GetVisibility() *AgentVisibility {
+	return v.Visibility
+}
+
+// GetSystemMemoryRef returns __CreateAgentWithWeightExpressionInput.SystemMemoryRef, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWeightExpressionInput) GetSystemMemoryRef() *string {
+	return v.SystemMemoryRef
+}
+
+// GetSurfaces returns __CreateAgentWithWeightExpressionInput.Surfaces, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWeightExpressionInput) GetSurfaces() []string { return v.Surfaces }
+
+// GetPersonaRole returns __CreateAgentWithWeightExpressionInput.PersonaRole, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWeightExpressionInput) GetPersonaRole() *string { return v.PersonaRole }
+
+// GetMemberRoles returns __CreateAgentWithWeightExpressionInput.MemberRoles, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWeightExpressionInput) GetMemberRoles() []string { return v.MemberRoles }
+
+// GetUsesTasks returns __CreateAgentWithWeightExpressionInput.UsesTasks, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWeightExpressionInput) GetUsesTasks() *bool { return v.UsesTasks }
+
+// GetResetContextAfterTask returns __CreateAgentWithWeightExpressionInput.ResetContextAfterTask, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWeightExpressionInput) GetResetContextAfterTask() *bool {
+	return v.ResetContextAfterTask
+}
+
+// GetContextCap returns __CreateAgentWithWeightExpressionInput.ContextCap, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWeightExpressionInput) GetContextCap() *gqltypes.ContextCapInput {
+	return v.ContextCap
+}
+
+// GetOpenTaskLimit returns __CreateAgentWithWeightExpressionInput.OpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWeightExpressionInput) GetOpenTaskLimit() *int { return v.OpenTaskLimit }
+
+// GetMayEditAnyTask returns __CreateAgentWithWeightExpressionInput.MayEditAnyTask, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWeightExpressionInput) GetMayEditAnyTask() *bool { return v.MayEditAnyTask }
+
+// GetWaitingTaskWeight returns __CreateAgentWithWeightExpressionInput.WaitingTaskWeight, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWeightExpressionInput) GetWaitingTaskWeight() *float64 {
+	return v.WaitingTaskWeight
+}
+
+// GetWeightExpression returns __CreateAgentWithWeightExpressionInput.WeightExpression, and is useful for accessing the field via an interface.
+func (v *__CreateAgentWithWeightExpressionInput) GetWeightExpression() *gqltypes.WeightExpressionInput {
+	return v.WeightExpression
 }
 
 // __CreateAiServiceConfigInput is used internally by genqlient
@@ -175668,6 +176922,36 @@ func (v *__SetWorkerLeaveAloneInput) GetInput() *SetWorkerLeaveAloneInput { retu
 // GetInstruction returns __SetWorkerLeaveAloneInput.Instruction, and is useful for accessing the field via an interface.
 func (v *__SetWorkerLeaveAloneInput) GetInstruction() *ActInstructionInput { return v.Instruction }
 
+// __SetWorkerOpenTaskLimitInput is used internally by genqlient
+type __SetWorkerOpenTaskLimitInput struct {
+	Worker        string `json:"worker"`
+	OpenTaskLimit *int   `json:"openTaskLimit"`
+}
+
+// GetWorker returns __SetWorkerOpenTaskLimitInput.Worker, and is useful for accessing the field via an interface.
+func (v *__SetWorkerOpenTaskLimitInput) GetWorker() string { return v.Worker }
+
+// GetOpenTaskLimit returns __SetWorkerOpenTaskLimitInput.OpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *__SetWorkerOpenTaskLimitInput) GetOpenTaskLimit() *int { return v.OpenTaskLimit }
+
+// __SetWorkerOpenTaskLimitInstructedInput is used internally by genqlient
+type __SetWorkerOpenTaskLimitInstructedInput struct {
+	Worker        string               `json:"worker"`
+	OpenTaskLimit *int                 `json:"openTaskLimit"`
+	Instruction   *ActInstructionInput `json:"instruction,omitempty"`
+}
+
+// GetWorker returns __SetWorkerOpenTaskLimitInstructedInput.Worker, and is useful for accessing the field via an interface.
+func (v *__SetWorkerOpenTaskLimitInstructedInput) GetWorker() string { return v.Worker }
+
+// GetOpenTaskLimit returns __SetWorkerOpenTaskLimitInstructedInput.OpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *__SetWorkerOpenTaskLimitInstructedInput) GetOpenTaskLimit() *int { return v.OpenTaskLimit }
+
+// GetInstruction returns __SetWorkerOpenTaskLimitInstructedInput.Instruction, and is useful for accessing the field via an interface.
+func (v *__SetWorkerOpenTaskLimitInstructedInput) GetInstruction() *ActInstructionInput {
+	return v.Instruction
+}
+
 // __SetWorkerReportsToInput is used internally by genqlient
 type __SetWorkerReportsToInput struct {
 	WorkerRef string  `json:"workerRef"`
@@ -178692,6 +179976,112 @@ func (v *__UpdateAgentWithWaitingTaskWeightInput) GetWaitingTaskWeight() *float6
 // GetDefaultChatHome returns __UpdateAgentWithWaitingTaskWeightInput.DefaultChatHome, and is useful for accessing the field via an interface.
 func (v *__UpdateAgentWithWaitingTaskWeightInput) GetDefaultChatHome() *gqltypes.ChatHomeInput {
 	return v.DefaultChatHome
+}
+
+// __UpdateAgentWithWeightExpressionInput is used internally by genqlient
+type __UpdateAgentWithWeightExpressionInput struct {
+	Ref                   string                          `json:"ref"`
+	Lifecycle             *AgentLifecycle                 `json:"lifecycle,omitempty"`
+	Name                  *string                         `json:"name,omitempty"`
+	Description           *string                         `json:"description,omitempty"`
+	AgentType             *AgentType                      `json:"agentType,omitempty"`
+	Visibility            *AgentVisibility                `json:"visibility,omitempty"`
+	SystemMemoryRef       *string                         `json:"systemMemoryRef,omitempty"`
+	Surfaces              []string                        `json:"surfaces,omitempty"`
+	Urn                   *string                         `json:"urn,omitempty"`
+	PersonaRole           *string                         `json:"personaRole,omitempty"`
+	UsesTasks             *bool                           `json:"usesTasks,omitempty"`
+	ResetContextAfterTask *bool                           `json:"resetContextAfterTask,omitempty"`
+	MemberRoles           []string                        `json:"memberRoles,omitempty"`
+	ListedOnMarketplace   *bool                           `json:"listedOnMarketplace,omitempty"`
+	RegisterDefaults      *gqltypes.RegisterDefaultsInput `json:"registerDefaults,omitempty"`
+	ContextCap            *gqltypes.ContextCapInput       `json:"contextCap,omitempty"`
+	OpenTaskLimit         *int                            `json:"openTaskLimit,omitempty"`
+	MayEditAnyTask        *bool                           `json:"mayEditAnyTask,omitempty"`
+	WaitingTaskWeight     *float64                        `json:"waitingTaskWeight,omitempty"`
+	DefaultChatHome       *gqltypes.ChatHomeInput         `json:"defaultChatHome,omitempty"`
+	WeightExpression      *gqltypes.WeightExpressionInput `json:"weightExpression,omitempty"`
+}
+
+// GetRef returns __UpdateAgentWithWeightExpressionInput.Ref, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWeightExpressionInput) GetRef() string { return v.Ref }
+
+// GetLifecycle returns __UpdateAgentWithWeightExpressionInput.Lifecycle, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWeightExpressionInput) GetLifecycle() *AgentLifecycle { return v.Lifecycle }
+
+// GetName returns __UpdateAgentWithWeightExpressionInput.Name, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWeightExpressionInput) GetName() *string { return v.Name }
+
+// GetDescription returns __UpdateAgentWithWeightExpressionInput.Description, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWeightExpressionInput) GetDescription() *string { return v.Description }
+
+// GetAgentType returns __UpdateAgentWithWeightExpressionInput.AgentType, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWeightExpressionInput) GetAgentType() *AgentType { return v.AgentType }
+
+// GetVisibility returns __UpdateAgentWithWeightExpressionInput.Visibility, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWeightExpressionInput) GetVisibility() *AgentVisibility {
+	return v.Visibility
+}
+
+// GetSystemMemoryRef returns __UpdateAgentWithWeightExpressionInput.SystemMemoryRef, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWeightExpressionInput) GetSystemMemoryRef() *string {
+	return v.SystemMemoryRef
+}
+
+// GetSurfaces returns __UpdateAgentWithWeightExpressionInput.Surfaces, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWeightExpressionInput) GetSurfaces() []string { return v.Surfaces }
+
+// GetUrn returns __UpdateAgentWithWeightExpressionInput.Urn, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWeightExpressionInput) GetUrn() *string { return v.Urn }
+
+// GetPersonaRole returns __UpdateAgentWithWeightExpressionInput.PersonaRole, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWeightExpressionInput) GetPersonaRole() *string { return v.PersonaRole }
+
+// GetUsesTasks returns __UpdateAgentWithWeightExpressionInput.UsesTasks, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWeightExpressionInput) GetUsesTasks() *bool { return v.UsesTasks }
+
+// GetResetContextAfterTask returns __UpdateAgentWithWeightExpressionInput.ResetContextAfterTask, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWeightExpressionInput) GetResetContextAfterTask() *bool {
+	return v.ResetContextAfterTask
+}
+
+// GetMemberRoles returns __UpdateAgentWithWeightExpressionInput.MemberRoles, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWeightExpressionInput) GetMemberRoles() []string { return v.MemberRoles }
+
+// GetListedOnMarketplace returns __UpdateAgentWithWeightExpressionInput.ListedOnMarketplace, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWeightExpressionInput) GetListedOnMarketplace() *bool {
+	return v.ListedOnMarketplace
+}
+
+// GetRegisterDefaults returns __UpdateAgentWithWeightExpressionInput.RegisterDefaults, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWeightExpressionInput) GetRegisterDefaults() *gqltypes.RegisterDefaultsInput {
+	return v.RegisterDefaults
+}
+
+// GetContextCap returns __UpdateAgentWithWeightExpressionInput.ContextCap, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWeightExpressionInput) GetContextCap() *gqltypes.ContextCapInput {
+	return v.ContextCap
+}
+
+// GetOpenTaskLimit returns __UpdateAgentWithWeightExpressionInput.OpenTaskLimit, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWeightExpressionInput) GetOpenTaskLimit() *int { return v.OpenTaskLimit }
+
+// GetMayEditAnyTask returns __UpdateAgentWithWeightExpressionInput.MayEditAnyTask, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWeightExpressionInput) GetMayEditAnyTask() *bool { return v.MayEditAnyTask }
+
+// GetWaitingTaskWeight returns __UpdateAgentWithWeightExpressionInput.WaitingTaskWeight, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWeightExpressionInput) GetWaitingTaskWeight() *float64 {
+	return v.WaitingTaskWeight
+}
+
+// GetDefaultChatHome returns __UpdateAgentWithWeightExpressionInput.DefaultChatHome, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWeightExpressionInput) GetDefaultChatHome() *gqltypes.ChatHomeInput {
+	return v.DefaultChatHome
+}
+
+// GetWeightExpression returns __UpdateAgentWithWeightExpressionInput.WeightExpression, and is useful for accessing the field via an interface.
+func (v *__UpdateAgentWithWeightExpressionInput) GetWeightExpression() *gqltypes.WeightExpressionInput {
+	return v.WeightExpression
 }
 
 // __UpdateAiServiceConfigInput is used internally by genqlient
@@ -190331,6 +191721,157 @@ func AgentTaskSetWaiting(
 	return data_, err_
 }
 
+// The mutation executed by AgentTaskSetWeight.
+const AgentTaskSetWeight_Operation = `
+mutation AgentTaskSetWeight ($taskRef: ID!, $weight: Float!) {
+	setAgentTaskWeight(taskRef: $taskRef, weight: $weight) {
+		... AgentTaskFields
+		weight
+	}
+}
+fragment AgentTaskFields on AgentTask {
+	priority
+	blocked
+	blockedBy(limit: 20, offset: 0) {
+		total
+		hasMore
+		items {
+			... AgentTaskDependencyFields
+		}
+	}
+	blocks(limit: 20, offset: 0) {
+		total
+		hasMore
+		items {
+			... AgentTaskDependencyFields
+		}
+	}
+	id
+	handle
+	taskNumber
+	appId
+	title
+	description
+	status
+	queued
+	waitingOnChildren
+	owner {
+		... AgentTaskPartyFields
+	}
+	assignee {
+		... AgentTaskPartyFields
+	}
+	assignedBy {
+		... AgentTaskPartyFields
+	}
+	createdBy {
+		... AgentTaskPartyFields
+	}
+	isProject
+	parentTaskId
+	tags
+	source
+	externalId
+	references {
+		kind
+		target
+		label
+	}
+	handBack {
+		code
+		text
+		handedBackAt
+	}
+	matchFailure {
+		reason
+		failedAt
+	}
+	startBy
+	finishBy
+	createdAt
+	updatedAt
+	startedAt
+	finishedAt
+	cancelledAt
+	closeSessionWhenDone
+	runSettings {
+		family
+		model
+		tier
+		effort
+	}
+	appliedRunSettings {
+		family
+		model
+		effort
+	}
+	requirements {
+		minTier
+		role
+		roles
+		teamWorkerId
+		familyIn
+		familyNotIn
+		modelGroupIn
+		modelGroupNotIn
+		excludeWorkerIds
+	}
+	result {
+		outcome
+		summary
+		evidence
+		workedFromRoleTaskRefs {
+			nodeId
+			urn
+			revision
+		}
+	}
+	properties
+}
+fragment AgentTaskDependencyFields on AgentTask {
+	id
+	handle
+	title
+	status
+}
+fragment AgentTaskPartyFields on AgentTaskParty {
+	id
+	kind
+	name
+	urn
+}
+`
+
+// hadron-cli#4407 (hadron-server#8214): set the task's own weight, as its current assignee. The weight goes on
+// the wire exactly as typed and is never rounded or range-checked here: the server judges it (BAD_USER_INPUT)
+// and every other refusal (TASK_NOT_ASSIGNEE, TASK_ENDED). Its own document: no other task write selects weight.
+func AgentTaskSetWeight(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	taskRef string,
+	weight float64,
+) (data_ *AgentTaskSetWeightResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentTaskSetWeight",
+		Query:  AgentTaskSetWeight_Operation,
+		Variables: &__AgentTaskSetWeightInput{
+			TaskRef: taskRef,
+			Weight:  weight,
+		},
+	}
+
+	data_ = &AgentTaskSetWeightResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by AgentTaskStart.
 const AgentTaskStart_Operation = `
 mutation AgentTaskStart ($taskId: ID!) {
@@ -199803,6 +201344,110 @@ func CreateAgentWithWaitingTaskWeight(
 	}
 
 	data_ = &CreateAgentWithWaitingTaskWeightResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by CreateAgentWithWeightExpression.
+const CreateAgentWithWeightExpression_Operation = `
+mutation CreateAgentWithWeightExpression ($name: String!, $slug: String, $lifecycle: AgentLifecycle, $orgRef: ID, $description: String, $agentType: AgentType, $visibility: AgentVisibility, $systemMemoryRef: ID, $surfaces: [String!], $personaRole: String, $memberRoles: [String!], $usesTasks: Boolean, $resetContextAfterTask: Boolean, $contextCap: Int, $openTaskLimit: Int, $mayEditAnyTask: Boolean, $waitingTaskWeight: Float, $weightExpression: String) {
+	createAgent(contextCap: $contextCap, openTaskLimit: $openTaskLimit, mayEditAnyTask: $mayEditAnyTask, waitingTaskWeight: $waitingTaskWeight, weightExpression: $weightExpression, name: $name, slug: $slug, lifecycle: $lifecycle, orgRef: $orgRef, description: $description, type: $agentType, visibility: $visibility, systemMemoryRef: $systemMemoryRef, surfaces: $surfaces, personaRole: $personaRole, memberRoles: $memberRoles, usesTasks: $usesTasks, resetContextAfterTask: $resetContextAfterTask) {
+		... AgentFields
+		lifecycle
+		contextCap
+		openTaskLimit
+		mayEditAnyTask
+		waitingTaskWeight
+		weightExpression
+	}
+}
+fragment AgentFields on Agent {
+	id
+	urn
+	name
+	description
+	type
+	visibility
+	organizationId
+	surfaces
+	systemMemoryId
+	tasksIndexRef
+	processesIndexRef
+	extendsAgentId
+	bootPromptRef
+	bootPromptTargetDeleted
+	aiProvider
+	aiModel
+	hasAiApiKey
+	personaRole
+	usesTasks
+	resetContextAfterTask
+	listedOnMarketplace
+	registerDefaults {
+		mentionOnly
+	}
+	installationPolicy {
+		memberRoles
+	}
+	createdAt
+}
+`
+
+func CreateAgentWithWeightExpression(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	name string,
+	slug *string,
+	lifecycle *AgentLifecycle,
+	orgRef *string,
+	description *string,
+	agentType *AgentType,
+	visibility *AgentVisibility,
+	systemMemoryRef *string,
+	surfaces []string,
+	personaRole *string,
+	memberRoles []string,
+	usesTasks *bool,
+	resetContextAfterTask *bool,
+	contextCap *gqltypes.ContextCapInput,
+	openTaskLimit *int,
+	mayEditAnyTask *bool,
+	waitingTaskWeight *float64,
+	weightExpression *gqltypes.WeightExpressionInput,
+) (data_ *CreateAgentWithWeightExpressionResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "CreateAgentWithWeightExpression",
+		Query:  CreateAgentWithWeightExpression_Operation,
+		Variables: &__CreateAgentWithWeightExpressionInput{
+			Name:                  name,
+			Slug:                  slug,
+			Lifecycle:             lifecycle,
+			OrgRef:                orgRef,
+			Description:           description,
+			AgentType:             agentType,
+			Visibility:            visibility,
+			SystemMemoryRef:       systemMemoryRef,
+			Surfaces:              surfaces,
+			PersonaRole:           personaRole,
+			MemberRoles:           memberRoles,
+			UsesTasks:             usesTasks,
+			ResetContextAfterTask: resetContextAfterTask,
+			ContextCap:            contextCap,
+			OpenTaskLimit:         openTaskLimit,
+			MayEditAnyTask:        mayEditAnyTask,
+			WaitingTaskWeight:     waitingTaskWeight,
+			WeightExpression:      weightExpression,
+		},
+	}
+
+	data_ = &CreateAgentWithWeightExpressionResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -227525,6 +229170,92 @@ func SetWorkerLeaveAlone(
 	return data_, err_
 }
 
+// The mutation executed by SetWorkerOpenTaskLimit.
+const SetWorkerOpenTaskLimit_Operation = `
+mutation SetWorkerOpenTaskLimit ($worker: String!, $openTaskLimit: Int) {
+	setWorkerOpenTaskLimit(input: {worker:$worker,openTaskLimit:$openTaskLimit}) {
+		workerId
+		agentOpenTaskLimit
+		openTaskLimit
+		workerOpenTaskLimit
+	}
+}
+`
+
+// hadron-cli#4407 (hadron-server#8214): set a worker's own open-task limit, or clear it. The server requires
+// openTaskLimit in the input: an omitted field is BAD_USER_INPUT and an explicit null clears. The input object is
+// built here from variables so $openTaskLimit is ALWAYS sent (never omitempty): a nil pointer is the explicit null of
+// --clear, and the command never reaches the call without exactly one of a number or --clear. The server judges the
+// number (1 to the Agent's limit) and who may.
+func SetWorkerOpenTaskLimit(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	worker string,
+	openTaskLimit *int,
+) (data_ *SetWorkerOpenTaskLimitResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "SetWorkerOpenTaskLimit",
+		Query:  SetWorkerOpenTaskLimit_Operation,
+		Variables: &__SetWorkerOpenTaskLimitInput{
+			Worker:        worker,
+			OpenTaskLimit: openTaskLimit,
+		},
+	}
+
+	data_ = &SetWorkerOpenTaskLimitResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by SetWorkerOpenTaskLimitInstructed.
+const SetWorkerOpenTaskLimitInstructed_Operation = `
+mutation SetWorkerOpenTaskLimitInstructed ($worker: String!, $openTaskLimit: Int, $instruction: ActInstructionInput!) {
+	setWorkerOpenTaskLimit(input: {worker:$worker,openTaskLimit:$openTaskLimit}, instruction: $instruction) {
+		workerId
+		agentOpenTaskLimit
+		openTaskLimit
+		workerOpenTaskLimit
+	}
+}
+`
+
+// The same write on an instruction (cli#2448 pattern): a separate document keeps the no-flag bytes unchanged.
+func SetWorkerOpenTaskLimitInstructed(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	worker string,
+	openTaskLimit *int,
+	instruction *ActInstructionInput,
+) (data_ *SetWorkerOpenTaskLimitInstructedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "SetWorkerOpenTaskLimitInstructed",
+		Query:  SetWorkerOpenTaskLimitInstructed_Operation,
+		Variables: &__SetWorkerOpenTaskLimitInstructedInput{
+			Worker:        worker,
+			OpenTaskLimit: openTaskLimit,
+			Instruction:   instruction,
+		},
+	}
+
+	data_ = &SetWorkerOpenTaskLimitInstructedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by SetWorkerReportsTo.
 const SetWorkerReportsTo_Operation = `
 mutation SetWorkerReportsTo ($workerRef: ID!, $reportsTo: ID) {
@@ -237446,6 +239177,117 @@ func UpdateAgentWithWaitingTaskWeight(
 	}
 
 	data_ = &UpdateAgentWithWaitingTaskWeightResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by UpdateAgentWithWeightExpression.
+const UpdateAgentWithWeightExpression_Operation = `
+mutation UpdateAgentWithWeightExpression ($ref: ID!, $lifecycle: AgentLifecycle, $name: String, $description: String, $agentType: AgentType, $visibility: AgentVisibility, $systemMemoryRef: ID, $surfaces: [String!], $urn: String, $personaRole: String, $usesTasks: Boolean, $resetContextAfterTask: Boolean, $memberRoles: [String!], $listedOnMarketplace: Boolean, $registerDefaults: RegisterDefaultsInput, $contextCap: Int, $openTaskLimit: Int, $mayEditAnyTask: Boolean, $waitingTaskWeight: Float, $defaultChatHome: ChatHome, $weightExpression: String) {
+	updateAgent(contextCap: $contextCap, openTaskLimit: $openTaskLimit, mayEditAnyTask: $mayEditAnyTask, waitingTaskWeight: $waitingTaskWeight, weightExpression: $weightExpression, defaultChatHome: $defaultChatHome, ref: $ref, lifecycle: $lifecycle, name: $name, description: $description, type: $agentType, visibility: $visibility, systemMemoryRef: $systemMemoryRef, surfaces: $surfaces, urn: $urn, personaRole: $personaRole, usesTasks: $usesTasks, resetContextAfterTask: $resetContextAfterTask, memberRoles: $memberRoles, listedOnMarketplace: $listedOnMarketplace, registerDefaults: $registerDefaults) {
+		... AgentFields
+		lifecycle
+		contextCap
+		openTaskLimit
+		mayEditAnyTask
+		waitingTaskWeight
+		weightExpression
+		defaultChatHome
+	}
+}
+fragment AgentFields on Agent {
+	id
+	urn
+	name
+	description
+	type
+	visibility
+	organizationId
+	surfaces
+	systemMemoryId
+	tasksIndexRef
+	processesIndexRef
+	extendsAgentId
+	bootPromptRef
+	bootPromptTargetDeleted
+	aiProvider
+	aiModel
+	hasAiApiKey
+	personaRole
+	usesTasks
+	resetContextAfterTask
+	listedOnMarketplace
+	registerDefaults {
+		mentionOnly
+	}
+	installationPolicy {
+		memberRoles
+	}
+	createdAt
+}
+`
+
+func UpdateAgentWithWeightExpression(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+	lifecycle *AgentLifecycle,
+	name *string,
+	description *string,
+	agentType *AgentType,
+	visibility *AgentVisibility,
+	systemMemoryRef *string,
+	surfaces []string,
+	urn *string,
+	personaRole *string,
+	usesTasks *bool,
+	resetContextAfterTask *bool,
+	memberRoles []string,
+	listedOnMarketplace *bool,
+	registerDefaults *gqltypes.RegisterDefaultsInput,
+	contextCap *gqltypes.ContextCapInput,
+	openTaskLimit *int,
+	mayEditAnyTask *bool,
+	waitingTaskWeight *float64,
+	defaultChatHome *gqltypes.ChatHomeInput,
+	weightExpression *gqltypes.WeightExpressionInput,
+) (data_ *UpdateAgentWithWeightExpressionResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "UpdateAgentWithWeightExpression",
+		Query:  UpdateAgentWithWeightExpression_Operation,
+		Variables: &__UpdateAgentWithWeightExpressionInput{
+			Ref:                   ref,
+			Lifecycle:             lifecycle,
+			Name:                  name,
+			Description:           description,
+			AgentType:             agentType,
+			Visibility:            visibility,
+			SystemMemoryRef:       systemMemoryRef,
+			Surfaces:              surfaces,
+			Urn:                   urn,
+			PersonaRole:           personaRole,
+			UsesTasks:             usesTasks,
+			ResetContextAfterTask: resetContextAfterTask,
+			MemberRoles:           memberRoles,
+			ListedOnMarketplace:   listedOnMarketplace,
+			RegisterDefaults:      registerDefaults,
+			ContextCap:            contextCap,
+			OpenTaskLimit:         openTaskLimit,
+			MayEditAnyTask:        mayEditAnyTask,
+			WaitingTaskWeight:     waitingTaskWeight,
+			DefaultChatHome:       defaultChatHome,
+			WeightExpression:      weightExpression,
+		},
+	}
+
+	data_ = &UpdateAgentWithWeightExpressionResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

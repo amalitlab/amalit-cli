@@ -296,7 +296,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 403: 375 command, 12 gap, 16 excluded
+[Mutation] 403: 377 command, 10 gap, 16 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -590,7 +590,7 @@ setAgentModelGroup  command agent model-group set
 setAgentTaskPriority  command team task add-blocker
 setAgentTaskStallSchedule  command team stall-schedule set
 setAgentTaskWaiting  command team task set-waiting
-setAgentTaskWeight  gap #4407
+setAgentTaskWeight  command team task weight
 setAiModelPrice  command billing prices set
 setAppAgentBootPrompt  command app agent set-boot-prompt
 setAppChatbotAiConfig  command app chatbot-ai-config set
@@ -625,7 +625,7 @@ setWorkerAvailability  command team availability set
 setWorkerBootPrompt  command team worker set-boot-prompt
 setWorkerLeaveAlone  command team worker leave-alone
 setWorkerLifecycle  gap #3710
-setWorkerOpenTaskLimit  gap #4407
+setWorkerOpenTaskLimit  command team worker limit
 setWorkerReportsTo  command team worker set-reports-to
 setWorkerWakeSettings  command team wake-settings set
 softDeleteAsset  command asset rm
@@ -701,9 +701,8 @@ withdrawReviewVerdict  command coding pr withdraw
 withdrawSecretChangeRequest  command secret change withdraw
 withdrawSigningRequest  command node signing-request withdraw
 
-[Arguments] 33: 16 gap, 17 excluded
+[Arguments] 32: 14 gap, 18 excluded
 Mutation.addMemoryToAgent(retrieval)  gap #1905
-Mutation.createAgent(weightExpression)  gap #4407
 Mutation.createApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiProvider)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
@@ -719,7 +718,7 @@ Mutation.createSpecNode(input.edges.type)  gap #4150
 Mutation.createTaskNode(input.edges.type)  gap #4150
 Mutation.mergeUsers(input.consentProof)  gap #1304
 Mutation.reportExternalTasks(instruction)  gap #3039: no --instruction flag; the gate scopes the command to a thin client with no holder claim
-Mutation.updateAgent(weightExpression)  gap #4407
+Mutation.setWorkerOpenTaskLimit(input.appRef)  excluded not-a-capability: another spelling of naming the worker; `team worker limit` resolves the worker (a name within --app, or an id or URN) and sends its id (cli#4407)
 Mutation.updateAgentMemoryRole(retrieval)  gap #1905
 Mutation.updateApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.updateApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)

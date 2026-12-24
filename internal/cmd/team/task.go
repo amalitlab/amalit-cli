@@ -140,6 +140,7 @@ answers). Each page below says what its command takes.`,
 	cmd.AddCommand(newCmdTeamTaskStart(f))
 	cmd.AddCommand(newCmdTeamTaskProgress(f))
 	cmd.AddCommand(newCmdTeamTaskSetWaiting(f))
+	cmd.AddCommand(newCmdTeamTaskWeight(f))
 	cmd.AddCommand(newCmdTeamTaskClearWaiting(f))
 	cmd.AddCommand(newCmdTeamTaskFinish(f))
 	cmd.AddCommand(newCmdTeamTaskHandBack(f))

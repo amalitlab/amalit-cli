@@ -77,6 +77,7 @@ RELATED, NOT HERE:
 	cmd.AddCommand(newCmdWorkerLeaveAlone(f))
 	cmd.AddCommand(newCmdWorkerRelease(f))
 	cmd.AddCommand(newCmdWorkerRetire(f))
+	cmd.AddCommand(newCmdWorkerLimit(f))
 	cmd.AddCommand(newCmdWorkerRm(f))
 	cmd.AddCommand(newCmdWorkerOnboard(f))
 	cmd.AddCommand(newCmdWorkerFindFiltered(f))
