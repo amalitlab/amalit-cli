@@ -16,8 +16,7 @@ meant for one server was also sent to another.
 - Selection, first match wins: `--context`, `AMALIT_CONTEXT`, saved `context` key,
   none. `--server` and `AMALIT_SERVER` still override the context's server.
 - A saved setting belongs to a server. With a context active, a source applies a key only when its server host is the
-  host the command will use: the context's values when its server (else the top-level one, which a server-less context
-  shares) is that host, the top-level values when the top-level server is that host. So a context for a second server
+  host the command will use: the context's values when its server (else, for a file an older CLI wrote, the top-level one) is that host, the top-level values when the top-level server is that host. So a context for a second server
   never receives the first server's App, memory or org (review finding, cli#4383), and `--server` / `AMALIT_SERVER`
   naming a different host drops the saved values of the host it replaced. With no context active nothing changes.
 - "The same server" (`sameServer`, cli#4438) means the same scheme, host and port: the scheme and host are lowercased, a
@@ -25,6 +24,14 @@ meant for one server was also sent to another.
   `https://x` are two servers (QAAT, Holger 2026-12-24), so a setup that switches between the two spellings keeps its
   saved App, memory or org only for the spelling they were saved under. A value that cannot be read matches nothing,
   not even an identical unreadable value (it fails closed).
+- No server-less context holds settings (cli#4439, QAAS, Holger 2026-12-24). `refuseServerlessSettings` judges the result
+  of every context write (`SetContext`, `SetContextValues`, the active-context `Set`/`Unset`): a context may not end with
+  settings and no `server`; the one server-less context is an empty one. The refusal names the context and the step that
+  works: `amalit context add <name> --server <url>` first, or `amalit context rm <name>`; removing a server that still has
+  settings says to unset them first.
+- Reading is unchanged for a file an older CLI wrote: a server-less context with settings still shares the top-level
+  server. Writes may only shrink it (so it can be pared down key by key), never add to it or change it; giving it a
+  server or removing it also works.
 - While a context is active, `Set`/`Unset` for a context key write into the
   context (`app set-active`, `memory set-active`, `org use`, `scope use`, `spec use`,
   `config set`), so a setting made for one server cannot leak into another.

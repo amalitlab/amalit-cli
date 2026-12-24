@@ -70,9 +70,7 @@ func TestLaunchedServerIsUsedOnlyWhenNothingExplicitNamesOne4405(t *testing.T) {
 // below).
 func TestLaunchedServerWithAServerlessContext4405(t *testing.T) {
 	c := launchedFixture(t, launched4405)
-	if err := c.SetContext("plain", "memory", "hrn:mem:plain:m"); err != nil {
-		t.Fatal(err)
-	}
+	legacyServerless4439(t, "plain", map[string]string{"memory": "hrn:mem:plain:m"})
 	if err := c.SetActiveContext("plain"); err != nil {
 		t.Fatal(err)
 	}
@@ -111,9 +109,7 @@ func TestContextServerBeatsTheLaunchedServerWithNoFileServer4405(t *testing.T) {
 // uses: a context saved for the default host does not send its memory to it.
 func TestLaunchedServerIsTheHostTheHostRuleChecks4405(t *testing.T) {
 	c := launchedFixture(t, "")
-	if err := c.SetContext("plain", "memory", "hrn:mem:plain:m"); err != nil {
-		t.Fatal(err)
-	}
+	legacyServerless4439(t, "plain", map[string]string{"memory": "hrn:mem:plain:m"})
 	if err := c.SetActiveContext("plain"); err != nil {
 		t.Fatal(err)
 	}
