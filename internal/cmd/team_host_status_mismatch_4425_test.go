@@ -95,3 +95,30 @@ func TestHostStatusSaysWhenMismatchesCouldNotBeChecked4425(t *testing.T) {
 		t.Fatalf("an unreadable desired state must be reported:\n%s", out)
 	}
 }
+
+// With no registration to read identities from, the check is not run and status says so, never "no mismatches".
+func TestHostStatusSaysWhenThereIsNoRegistrationToCheckAgainst4425(t *testing.T) {
+	cfg := writeHostConfig(t, "    worktrees: [repo/iris]\n")
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			OperationName string `json:"operationName"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		w.Header().Set("Content-Type", "application/json")
+		if req.OperationName == "HostRegistrations" {
+			_, _ = w.Write([]byte(`{"data":{"hostRegistrations":[]}}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"data":{"worker":{"id":"w","leaveAlone":false}}}`))
+	}))
+	defer srv.Close()
+	f, out := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"team", "host", "status", "--config", cfg, "--server", srv.URL, "--json"})
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), `"mismatchReadError": "not checked: `) {
+		t.Fatalf("a skipped check must be said:\n%s", out.String())
+	}
+}

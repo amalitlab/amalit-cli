@@ -260,6 +260,8 @@ type Poller struct {
 	// workerRefs maps a resolved worker id to its configured reference, from
 	// the last registration's answer.
 	workerRefs map[string]string
+	// refsRead is whether a registration answer has been read, so an absent worker id is a definite no (cli#4425).
+	refsRead bool
 	// lastRefused is the refusal set last reported, so a steady one is said once.
 	lastRefused string
 	// refusalsUnknownSaid: the "server cannot report refusals" event was emitted.
@@ -539,6 +541,7 @@ func (p *Poller) register(ctx context.Context) error {
 	}
 	p.mu.Lock()
 	p.workerRefs = refs
+	p.refsRead = true
 	p.mu.Unlock()
 	if ans.RefusedKnown {
 		p.reportRefused(ans.Refused)

@@ -2,5 +2,6 @@ host fixture-host for hrn:app:acme.com:eng-team, checking in every 30s
 WORKER  FAMILY  LAUNCH          WORKTREES  LEAVE ALONE
 iris    claude  fixture-worker             unknown
 Leave-alone markers unreadable: 1
+desired state not readable, so mismatches were not checked (not checked: the registration could not be read)
 registration: not readable (fixture)
 delivery: disabled, ack-mixed off

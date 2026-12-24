@@ -24,7 +24,7 @@
   "registration": null,
   "readError": "fixture",
   "mismatches": [],
-  "mismatchReadError": null,
+  "mismatchReadError": "not checked: the registration could not be read",
   "delivery": {
     "enabled": false,
     "ackMixed": false,

@@ -471,12 +471,19 @@ func (p *Poller) relaunchTarget(s RelaunchSnapshot, row RelaunchWorker) (hostrel
 func (p *Poller) relaunchSkip(s RelaunchSnapshot, row RelaunchWorker) (hostrelaunch.Target, string, WorkerConfig, string, string) {
 	p.mu.Lock()
 	ref := p.workerRefs[row.WorkerID]
+	known := p.refsRead || len(p.workerRefs) > 0
 	p.mu.Unlock()
+	c := p.config() // once: the worker, the mismatch and the tree are judged against the same config
 	none := func(code string) (hostrelaunch.Target, string, WorkerConfig, string, string) {
 		return hostrelaunch.Target{}, "", WorkerConfig{}, "", code
 	}
-	w, _ := p.config().Worker(ref)
-	if code := staticMismatch(p.config(), p.state, ref, row); code != "" {
+	if ref == "" && !known {
+		// No registration answer has been read yet (startup, an outage): the worker's identity is unproven, which
+		// is not the same as the config lacking it. NOT_CONFIGURED needs the registration to have said so.
+		return none(hostrelaunch.UnprovenWorktree)
+	}
+	w, _ := c.Worker(ref)
+	if code := staticMismatch(c, p.state, ref, row); code != "" {
 		return none(code)
 	}
 	if s.AppID == "" || s.HostID == "" || s.Server == "" || len(row.Worktrees) != 1 {
@@ -486,7 +493,7 @@ func (p *Poller) relaunchSkip(s RelaunchSnapshot, row RelaunchWorker) (hostrelau
 	if !ValidNameToken(token) {
 		return none(hostrelaunch.UnprovenWorktree)
 	}
-	dir, ok := containedWorktree(p.config(), token)
+	dir, ok := containedWorktree(c, token)
 	if !ok {
 		return none(hostrelaunch.UnprovenWorktree)
 	}
@@ -494,7 +501,8 @@ func (p *Poller) relaunchSkip(s RelaunchSnapshot, row RelaunchWorker) (hostrelau
 }
 
 // staticMismatch is the code of the first definite disagreement between a desired row and this host's config, "" when
-// there is none. It reads only the config and the state, never the host or Orca, so `host status` can run it before
+// there is none. ref "" means the registration answered and the worker matched no config entry (the caller
+// treats an unread registration as unproven before it asks). It reads only the config and the state, never the host or Orca, so `host status` can run it before
 // any outage (cli#4425). ref is the configured reference the worker resolved to at registration, "" when it did not.
 func staticMismatch(c *Config, st *State, ref string, row RelaunchWorker) string {
 	w, ok := c.Worker(ref)

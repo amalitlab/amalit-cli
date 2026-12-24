@@ -140,3 +140,17 @@ func TestAgentlessEndNamesAMismatchAndEndsNothing4425(t *testing.T) {
 		t.Fatalf("agentless end = %s %s, want SKIPPED FAMILY_MISMATCH", outcome, code)
 	}
 }
+
+// An identity not yet read (no registration answer) is unproven, not a definite NOT_CONFIGURED.
+func TestAnUnreadIdentityIsNotNotConfigured4425(t *testing.T) {
+	f := newLoopFixture2060(t) // no Step yet: nothing registered, workerRefs empty
+	row := f.source.snapshot.Workers[0]
+	if got := skipOf4425(t, f, row); got != hostrelaunch.UnprovenWorktree {
+		t.Fatalf("skip before any registration = %q, want %q", got, hostrelaunch.UnprovenWorktree)
+	}
+	passes3783(t, f, 1) // registered: an id the answer does not know is now a definite NOT_CONFIGURED
+	row.WorkerID = "id-ghost"
+	if got := skipOf4425(t, f, row); got != hostrelaunch.NotConfigured {
+		t.Fatalf("skip after registration = %q, want %q", got, hostrelaunch.NotConfigured)
+	}
+}

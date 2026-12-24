@@ -1371,10 +1371,15 @@ proof.`,
 					dto.LeaveAloneUnreadableCount++
 				}
 			}
+			notChecked := func(why string) {
+				msg := "not checked: " + why
+				dto.MismatchReadError = &msg
+			}
 			resp, err := gen.HostRegistrations(cmd.Context(), srv.client, cfg.App)
 			if err != nil {
 				msg := api.MapError(err).Error()
 				dto.ReadError = &msg
+				notChecked("the registration could not be read")
 			} else {
 				hostID := state.RegisteredHostID()
 				for _, r := range resp.HostRegistrations {
@@ -1401,6 +1406,8 @@ proof.`,
 				}
 				if dto.Registration != nil {
 					statusMismatches(cmd.Context(), srv, cfg, state, resp.HostRegistrations, &dto)
+				} else {
+					notChecked("this host has no registration to read the workers' identities from")
 				}
 			}
 			dto.Delivery = hostDeliveryStatus(cfg, time.Now())
