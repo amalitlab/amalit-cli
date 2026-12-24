@@ -160,10 +160,10 @@ func TestHostStatusCountsMarkersTheDeadlineCut3505(t *testing.T) {
 	// deadline, not two.
 	go func() {
 		defer close(hDone)
-		_, human, hErr = runHuman()
+		_, human, hErr = runHuman(t.Errorf)
 	}()
 	elapsed := runBounded3509(t, 12*time.Second, func() {
-		d, raw, jErr = runJSON()
+		d, raw, jErr = runJSON(t.Errorf)
 	})
 	select {
 	case <-hDone:

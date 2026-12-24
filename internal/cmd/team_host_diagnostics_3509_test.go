@@ -284,23 +284,24 @@ type statusDoc3509 struct {
 
 func runStatus3509(t *testing.T, ctx context.Context, cfg, server string, args ...string) (statusDoc3509, string, error) {
 	t.Helper()
-	return prepareStatus3509(t, ctx, cfg, server, args...)()
+	return prepareStatus3509(t, ctx, cfg, server, args...)(t.Fatalf)
 }
 
 // prepareStatus3509 builds the factory now, on the test goroutine (testFactory
 // calls t.Setenv, which must not run concurrently), and returns the run for a
-// helper goroutine to execute (cli#4435).
-func prepareStatus3509(t *testing.T, ctx context.Context, cfg, server string, args ...string) func() (statusDoc3509, string, error) {
+// helper goroutine to execute (cli#4435). The run takes the failure function:
+// t.Fatalf on the test goroutine, t.Errorf on a helper goroutine.
+func prepareStatus3509(t *testing.T, ctx context.Context, cfg, server string, args ...string) func(fail func(string, ...any)) (statusDoc3509, string, error) {
 	t.Helper()
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs(append([]string{"team", "host", "status", "--config", cfg, "--server", server}, args...))
-	return func() (statusDoc3509, string, error) {
+	return func(fail func(string, ...any)) (statusDoc3509, string, error) {
 		err := root.ExecuteContext(ctx)
 		var d statusDoc3509
 		if len(args) > 0 && args[len(args)-1] == "--json" {
 			if jerr := json.Unmarshal([]byte(out.String()), &d); jerr != nil {
-				t.Errorf("not the status document: %v\n%s", jerr, out.String())
+				fail("not the status document: %v\n%s", jerr, out.String())
 			}
 		}
 		return d, out.String(), err

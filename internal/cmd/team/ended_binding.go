@@ -31,7 +31,9 @@ type endedBindingCheck struct {
 	once sync.Once
 }
 
-// endedCheck is accessed concurrently: always use Load/Store.
+// endedCheck is accessed concurrently: always use Load/Store. It holds ONE
+// check, installed per root command; a process runs one root, so overlapping
+// roots are unsupported (a second install replaces the first and its once).
 var endedCheck atomic.Pointer[endedBindingCheck]
 
 // InstallEndedBindingCheck arms the notice for one root command. Each
