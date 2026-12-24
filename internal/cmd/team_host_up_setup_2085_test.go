@@ -89,8 +89,8 @@ func TestTeamHostUpServerSetupCreatesAMissingWorktreeFromTheOneRepo2085(t *testi
 	if args["repo"] != "amalitlab/hadron-cli" || args["baseBranch"] != "main" || args["branchName"] != "jonas/jonas" || args["label"] != "jonas" {
 		t.Fatalf("worktree.create args = %v", args)
 	}
-	if len(fx.reposReads) != 1 || fx.reposReads[0] != "wkr-jonas" {
-		t.Fatalf("repos read %v", fx.reposReads)
+	if len(fx.reposRead()) != 1 || fx.reposRead()[0] != "wkr-jonas" {
+		t.Fatalf("repos read %v", fx.reposRead())
 	}
 	for _, c := range fx.recorded() {
 		if c.Op == "HostUpWorkerRepos" && c.Session != "" {
@@ -149,8 +149,8 @@ func TestTeamHostUpReadsReposOnlyForAMissingWorktreeUnderServer2085(t *testing.T
 	if _, raw, err := fx.run("--apply"); err != nil {
 		t.Fatalf("%v\n%s", err, raw)
 	}
-	if len(fx.reposReads) != 0 {
-		t.Fatalf("the worktree exists, yet the repos were read: %v", fx.reposReads)
+	if len(fx.reposRead()) != 0 {
+		t.Fatalf("the worktree exists, yet the repos were read: %v", fx.reposRead())
 	}
 	fx = newHostUpFixture1389(t)
 	fx.serverState("APPLY", serverWorker1389("wkr-jonas", "Jonas", "RUNNING", "LONG_LIVED", "", "hadron-cli/jonas"))
@@ -161,8 +161,8 @@ func TestTeamHostUpReadsReposOnlyForAMissingWorktreeUnderServer2085(t *testing.T
 		t.Fatalf("%v\n%s", err, raw)
 	}
 	wantItems1389(t, "skipped", dto.Skipped, "Jonas worktree.create NO_WORKTREE_SOURCE")
-	if len(fx.reposReads) != 0 || len(fx.issued) != 0 {
-		t.Fatalf("HOST never reads repos or creates: reads %v issued %v", fx.reposReads, fx.issued)
+	if len(fx.reposRead()) != 0 || len(fx.issued) != 0 {
+		t.Fatalf("HOST never reads repos or creates: reads %v issued %v", fx.reposRead(), fx.issued)
 	}
 }
 
@@ -342,7 +342,7 @@ func TestTeamHostUpAssignedFamilyAndBranchAreTokens2085(t *testing.T) {
 		t.Fatalf("%v\n%s", err, raw)
 	}
 	wantItems1389(t, "skipped", dto.Skipped, "Jo nas worktree.create NO_WORKTREE_SOURCE")
-	if len(fx.issued) != 0 || len(fx.reposReads) != 0 {
-		t.Fatalf("issued %v, repos read %v", fx.issued, fx.reposReads)
+	if len(fx.issued) != 0 || len(fx.reposRead()) != 0 {
+		t.Fatalf("issued %v, repos read %v", fx.issued, fx.reposRead())
 	}
 }

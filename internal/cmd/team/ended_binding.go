@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"sync/atomic"
 
 	"github.com/Khan/genqlient/graphql"
 
@@ -30,26 +31,28 @@ type endedBindingCheck struct {
 	once sync.Once
 }
 
-var endedCheck *endedBindingCheck
+// endedCheck is read by command goroutines while a new root command installs
+// it, so it is an atomic pointer (cli#4435: a plain global raced under -race).
+var endedCheck atomic.Pointer[endedBindingCheck]
 
 // InstallEndedBindingCheck arms the notice for one root command. Each
 // NewRootCmd installs a fresh one, so one command checks at most once.
 func InstallEndedBindingCheck(f *cmdutil.Factory) {
-	endedCheck = &endedBindingCheck{f: f}
+	endedCheck.Store(&endedBindingCheck{f: f})
 }
 
 // suppressEndedBindingCheck is for the commands that judge the bound session
 // themselves (`session start`, `session end`, `whoami --check`), so the notice
 // never doubles their own answer.
 func suppressEndedBindingCheck() {
-	if c := endedCheck; c != nil {
+	if c := endedCheck.Load(); c != nil {
 		c.once.Do(func() {})
 	}
 }
 
 // noteEndedBinding runs the check for b, at most once per command.
 func noteEndedBinding(ctx context.Context, b *binding) {
-	c := endedCheck
+	c := endedCheck.Load()
 	if c == nil || b == nil || b.SessionID == "" {
 		return
 	}

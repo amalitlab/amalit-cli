@@ -435,6 +435,14 @@ func (fx *hostUpFixture1389) recorded() []attnCall {
 	return append([]attnCall(nil), fx.calls...)
 }
 
+// reposRead returns a copy of the worker refs whose repos were read, under the
+// same lock the handler appends with (cli#4435).
+func (fx *hostUpFixture1389) reposRead() []string {
+	fx.mu.Lock()
+	defer fx.mu.Unlock()
+	return append([]string(nil), fx.reposReads...)
+}
+
 func (fx *hostUpFixture1389) mutations() []string {
 	var got []string
 	for _, c := range fx.recorded() {
