@@ -8472,12 +8472,9 @@ last two are signed grants a worker or an Agent (`--holder agent`) holds. add ma
 a PENDING grant through createGrant (values {}, --reason required, shown to the
 signer; never grantApp, so no unsigned grant) and prints it as `team grant create`
 does; next is `team grant request-signature <grant-id>`. rm pages `appGrants` to the
-end, revokes each of the holder's PENDING or ACTIVE grants of the action (expired or spent ones allow nothing and are left; a grant counts only if it comes back REVOKED; one that comes back in an end state ended meanwhile and gets a stderr note `note: grant <id> had already ended (<STATE>) and was not revoked`; one revoked by someone else in that gap comes back REVOKED and is listed with no note; one that comes back PENDING or ACTIVE does not stop the loop: rm tries every live grant and the earlier App grant, then fails, exit 1, naming each grant still live and, in a stderr note, those it revoked; a revoke the server refuses or that breaks off stops the loop, and the stderr note `not tried: <ids>` names the grants and the earlier App grant it did not reach, cli#4125) (revokeGrant, with
-the instruction when given), and for a worker also revokes a live pre-fold App grant
-of the name (revokeAppGrant with the name as a document literal; APP_GRANT_NOT_FOUND,
-or a static validation refusal of that literal from a server whose AppGrantName has
-dropped it, each alone, means none; any other answer fails). JSON {grants:[<team grant create fields>...],
-appGrant:{id,appId,workerId,name,grantedAt,revokedAt}|null}; nothing revoked exits 4.
+end, revokes each of the holder's PENDING or ACTIVE grants of the action (expired or spent ones allow nothing and are left; a grant counts only if it comes back REVOKED; one that comes back in an end state ended meanwhile and gets a stderr note `note: grant <id> had already ended (<STATE>) and was not revoked`; one revoked by someone else in that gap comes back REVOKED and is listed with no note; one that comes back PENDING or ACTIVE does not stop the loop: rm tries every live grant, then fails, exit 1, naming each grant still live and, in a stderr note, those it revoked; a revoke the server refuses or that breaks off stops the loop, and the stderr note `not tried: <ids>` names the grants it did not reach, cli#4125) (revokeGrant, with
+the instruction when given); signed grants only: no App grant of either name is tried (cli#4420: the server dropped both names). JSON {grants:[<team grant create fields>...],
+appGrant:null (always null, kept for scripts)}; nothing revoked exits 4.
 `--holder agent` and `--reason` are refused (exit 2) for TICKER_SUBSCRIBE_WORKERS.
 Revoking takes effect at the holder's next call.
 rm confirms on a terminal, or requires --yes. Refusals retain normal CLI exit codes.

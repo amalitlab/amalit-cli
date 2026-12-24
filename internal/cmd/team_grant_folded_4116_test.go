@@ -8,12 +8,10 @@ import (
 	"net/http/httptest"
 	"net/http/httputil"
 	"net/url"
-	"os"
 	"strings"
 	"testing"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
-	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
@@ -194,7 +192,7 @@ func TestGrantRmFoldedPromptNamesTheHolderKind4116(t *testing.T) {
 }
 
 // Item 6: the text output of a folded add (the receipt, and the next step on
-// stderr) and of a folded rm (each revoked Grant, then the pre-fold row).
+// stderr) and of a folded rm (each revoked Grant).
 func TestGrantFoldedTextOutput4116(t *testing.T) {
 	t.Run("add", func(t *testing.T) {
 		run := runTeamTaskFactory(t, responses3695(), "team", "grant", "add", "holder-ref", "WORKERS_STAFF", "--reason", "staff")
@@ -215,60 +213,11 @@ func TestGrantFoldedTextOutput4116(t *testing.T) {
 		if run.Err != nil {
 			t.Fatal(run.Err)
 		}
-		want := "Grant g1: workers.staff for worker " + worker3695 + " in App app1; state REVOKED; revoked 2026-12-18T00:00:00Z\n" +
-			"App grant ag1 (given before the move to signed grants): WORKERS_STAFF for worker " + worker3695 + " in App app1; granted 2026-11-13; revoked 2026-12-18\n"
+		want := "Grant g1: workers.staff for worker " + worker3695 + " in App app1; state REVOKED; revoked 2026-12-18T00:00:00Z\n"
 		if out := run.Out.String(); out != want {
 			t.Fatalf("stdout\n%q\nwant\n%q", out, want)
 		}
 	})
-}
-
-// Item 7: the instructed APP_MEMBERS pre-fold revoke at command level carries
-// the claim and the session, like the WORKERS_STAFF one.
-func TestGrantRmFoldedInstructedAppMembers4116(t *testing.T) {
-	teamGitDir(t)
-	srv, calls := snapshotServer1614(t, func(c snapshotCall1614) string {
-		switch c.OperationName {
-		case "GetBoundSessionEnd":
-			return `{"data":{"session":{"id":"s-new","endedAt":null,"endReason":null}}}`
-		case "TeamAppIdentity":
-			return teamAppIdentityJSON
-		case "GetWorkerIdInApp":
-			return `{"data":{"worker":{"id":"` + worker3695 + `"}}}`
-		case "TeamAppGrants":
-			return `{"data":{"appGrants":{"total":0,"items":[]}}}`
-		case "TeamPreFoldGrantRmAppMembersInstructed":
-			return `{"data":{"revokeAppGrant":{"id":"ag1","name":"APP_MEMBERS","grantedAt":"2026-11-13","revokedAt":"2026-12-18","app":{"id":"app1"},"worker":{"id":"` + worker3695 + `"}}}}`
-		}
-		t.Errorf("unexpected operation %s", c.OperationName)
-		return `{}`
-	})
-	writeTeamBindingIn(t, os.Getenv(team.GitDirEnv), srv.URL)
-	f, out := testFactory(t)
-	root := NewRootCmd(f)
-	root.SetArgs([]string{"team", "grant", "rm", "holder-ref", "APP_MEMBERS", "--yes", "--instruction", "task:one", "--app", app1594, "--json", "--server", srv.URL})
-	if err := root.Execute(); err != nil {
-		t.Fatal(err)
-	}
-	var pre *snapshotCall1614
-	for i, c := range *calls {
-		switch c.OperationName {
-		case "TeamPreFoldGrantRmAppMembers", "TeamPreFoldGrantRmWorkersStaff", "TeamPreFoldGrantRmWorkersStaffInstructed":
-			t.Fatalf("%s sent for an instructed APP_MEMBERS rm", c.OperationName)
-		case "TeamPreFoldGrantRmAppMembersInstructed":
-			pre = &(*calls)[i]
-		}
-	}
-	if pre == nil || pre.Session == "" || pre.Variables["workerRef"] != worker3695 {
-		t.Fatalf("the instructed APP_MEMBERS pre-fold revoke must carry the claim and the session: %#v", pre)
-	}
-	instruction, ok := pre.Variables["instruction"].(map[string]any)
-	if !ok || instruction["kind"] != "TASK" || instruction["ref"] != "one" {
-		t.Fatalf("the pre-fold revoke's instruction is %#v, want kind TASK ref one (from --instruction task:one)", pre.Variables["instruction"])
-	}
-	if !strings.Contains(out.String(), `"APP_MEMBERS"`) {
-		t.Fatalf("out %s", out.String())
-	}
 }
 
 // Item 11 (spec check, cor:acl:140:03): rm sends revokeGrant for a PENDING or
@@ -405,7 +354,7 @@ func runRevokeByRef4116(t *testing.T, r map[string]string, answers map[string]st
 
 // cli#4125 item 1: a revoke that does not take (the answer is still PENDING or
 // ACTIVE) does not stop the loop. rm tries every live grant of the holder, and
-// then the pre-fold row, and fails at the end naming each grant still live, so
+// fails at the end naming each grant still live, so
 // the user learns the whole state in one run. The exit stays non-zero (exit 1)
 // whenever anything is left live.
 func TestGrantRmFoldedKeepsGoingPastARevokeThatDidNotTake4125(t *testing.T) {
@@ -438,14 +387,9 @@ func TestGrantRmFoldedKeepsGoingPastARevokeThatDidNotTake4125(t *testing.T) {
 	if got := len(calls3695(run.Calls, "TeamRevokeGrant")); got != 4 {
 		t.Fatalf("revokeGrant sent %d times, want 4 (one per live grant)", got)
 	}
-	if got := len(calls3695(run.Calls, "TeamPreFoldGrantRmWorkersStaff")); got != 1 {
-		t.Fatalf("the pre-fold row was tried %d times, want 1", got)
-	}
 	e := errOut4116(t, run)
-	// The earlier App grant (the fixture's pre-fold revoke succeeds as ag1) is revoked too, after
-	// the signed ones, so the note names it (blind P2 on #4140).
-	if !strings.Contains(e, "revoked before the failure: g1, g4, App grant ag1") {
-		t.Fatalf("stderr does not name what was revoked, the earlier App grant included: %q", e)
+	if !strings.Contains(e, "revoked before the failure: g1, g4") {
+		t.Fatalf("stderr does not name what was revoked: %q", e)
 	}
 	if !strings.Contains(e, "still live after its revoke: g2 came back ACTIVE, g3 came back PENDING") {
 		t.Fatalf("stderr does not name the grants still live: %q", e)
@@ -454,8 +398,8 @@ func TestGrantRmFoldedKeepsGoingPastARevokeThatDidNotTake4125(t *testing.T) {
 
 // cli#4125 item 1, the other branch: a revoke that fails outright (the server
 // refuses or the transport breaks) stops the loop, since the next one would meet
-// the same fault, and the failure names every grant it did not try and the
-// pre-fold row, so none is left unnamed.
+// the same fault, and the failure names every grant it did not try, so none is
+// left unnamed.
 func TestGrantRmFoldedNamesWhatItDidNotTryAfterAnError4125(t *testing.T) {
 	r := responses3695()
 	r["TeamAppGrants"] = `{"data":{"appGrants":{"total":3,"items":[` +
@@ -477,7 +421,7 @@ func TestGrantRmFoldedNamesWhatItDidNotTryAfterAnError4125(t *testing.T) {
 	if !strings.Contains(e, "revoked before the failure: g1") {
 		t.Fatalf("stderr does not name what was revoked: %q", e)
 	}
-	if !strings.Contains(e, "not tried: g3, the earlier App grant") {
+	if !strings.Contains(e, "not tried: g3\n") {
 		t.Fatalf("stderr does not name what was not tried: %q", e)
 	}
 }

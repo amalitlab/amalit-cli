@@ -40,18 +40,7 @@ func responses3695() map[string]string {
 	r["TeamAppGrantAdd"] = `{"data":{"grantApp":{"id":"ag1","name":"TICKER_SUBSCRIBE_WORKERS","grantedAt":"2026-12-18","revokedAt":null,"app":{"id":"app1"},"worker":{"id":"` + worker3695 + `"}}}}`
 	r["TeamRevokeGrant"] = `{"data":{"revokeGrant":` + grant3695("g1", "workers.staff", "WORKER", worker3695, "REVOKED") + `}}`
 	r["TeamAppGrantRm"] = `{"data":{"revokeAppGrant":{"id":"ag1","name":"TICKER_SUBSCRIBE_WORKERS","grantedAt":"2026-11-13","revokedAt":"2026-12-18","app":{"id":"app1"},"worker":{"id":"` + worker3695 + `"}}}}`
-	for _, n := range []string{"WORKERS_STAFF", "APP_MEMBERS"} {
-		r["TeamPreFoldGrantRm"+preFoldOp3695(n)] = `{"data":{"revokeAppGrant":{"id":"ag1","name":"` + n + `","grantedAt":"2026-11-13","revokedAt":"2026-12-18","app":{"id":"app1"},"worker":{"id":"` + worker3695 + `"}}}}`
-	}
 	return r
-}
-
-// preFoldOp3695 names the literal-enum pre-fold revoke operation for a name.
-func preFoldOp3695(name string) string {
-	if name == "APP_MEMBERS" {
-		return "AppMembers"
-	}
-	return "WorkersStaff"
 }
 
 func calls3695(calls *[]attnCall, op string) []attnCall {
@@ -183,9 +172,9 @@ func TestGrantFoldedRefusesBeforeRequests3695(t *testing.T) {
 
 // Acceptance 3: rm of a folded name revokes every live Grant of that action the
 // holder has in the App (paging the App's grants to exhaustion), skips ended
-// ones and other holders' and other actions', and also revokes a pre-fold
-// AppGrant row of the name, which is reported as an AppGrant, never a Grant.
-func TestGrantRmFoldedRevokesGrantsAndPreFoldRow3695(t *testing.T) {
+// ones and other holders' and other actions', and nothing else (cli#4420: no
+// pre-fold AppGrant row is tried).
+func TestGrantRmFoldedRevokesGrants3695(t *testing.T) {
 	r := responses3695()
 	page1 := `{"data":{"appGrants":{"total":5,"items":[` +
 		grant3695("g1", "workers.staff", "WORKER", worker3695, "ACTIVE") + `,` +
@@ -227,16 +216,6 @@ func TestGrantRmFoldedRevokesGrantsAndPreFoldRow3695(t *testing.T) {
 	if !reflect.DeepEqual(revoked, []string{"g1", "g5"}) {
 		t.Fatalf("revoked %v, want [g1 g5]", revoked)
 	}
-	legacy := calls3695(calls, "TeamPreFoldGrantRmWorkersStaff")
-	if len(legacy) != 1 || legacy[0].Vars["workerRef"] != worker3695 {
-		t.Fatalf("pre-fold revoke = %#v", legacy)
-	}
-	// The name is a literal in the document, so a server whose AppGrantName has
-	// dropped it refuses the document statically, naming it; as a variable it
-	// would come back as the concealed BAD_USER_INPUT.
-	if _, asVar := legacy[0].Vars["name"]; asVar || !strings.Contains(legacy[0].Query, "name: WORKERS_STAFF") {
-		t.Fatalf("pre-fold revoke must carry the name as a document literal: vars %v query %q", legacy[0].Vars, legacy[0].Query)
-	}
 	if n := len(calls3695(calls, "TeamAppGrantRm")); n != 0 {
 		t.Fatal("the variable-name revokeAppGrant was sent for a folded name")
 	}
@@ -247,11 +226,8 @@ func TestGrantRmFoldedRevokesGrantsAndPreFoldRow3695(t *testing.T) {
 	if err := json.Unmarshal([]byte(out.String()), &dto); err != nil {
 		t.Fatal(err, out.String())
 	}
-	if len(dto.Grants) != 2 || dto.AppGrant == nil || dto.AppGrant["name"] != "WORKERS_STAFF" || dto.AppGrant["workerId"] != worker3695 {
+	if len(dto.Grants) != 2 || dto.AppGrant != nil {
 		t.Fatalf("--json = %s", out.String())
-	}
-	if _, isGrant := dto.AppGrant["action"]; isGrant {
-		t.Fatal("the pre-fold AppGrant row is shown as a Grant")
 	}
 }
 
@@ -263,7 +239,7 @@ func TestGrantRmFoldedAgentSendsNoAppGrantRevoke3695(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, op := range []string{"TeamAppGrantRm", "TeamPreFoldGrantRmAppMembers"} {
+	for _, op := range []string{"TeamAppGrantRm"} {
 		if n := len(calls3695(calls, op)); n != 0 {
 			t.Fatalf("%s sent for an Agent holder", op)
 		}
@@ -276,82 +252,13 @@ func TestGrantRmFoldedAgentSendsNoAppGrantRevoke3695(t *testing.T) {
 	}
 }
 
-// Nothing to revoke at all is a not-found, not a silent success.
-func TestGrantRmFoldedNothingHeldIsNotFound3695(t *testing.T) {
-	r := responses3695()
-	r["TeamAppGrants"] = `{"data":{"appGrants":{"total":0,"items":[]}}}`
-	r["TeamPreFoldGrantRmAppMembers"] = `{"errors":[{"message":"That worker does not hold this grant.","path":["revokeAppGrant"],"extensions":{"code":"APP_GRANT_NOT_FOUND"}}]}`
-	calls, _, err := runTeamTask(t, r, "team", "grant", "rm", "holder-ref", "APP_MEMBERS", "--yes")
-	if exitCodeFor(err) != exitcode.NotFound {
-		t.Fatalf("err %v", err)
-	}
-	if n := len(calls3695(calls, "TeamRevokeGrant")); n != 0 {
-		t.Fatal("revokeGrant sent with nothing held")
-	}
-}
-
-// Against a server whose AppGrantName no longer has the folded names, the
-// literal in the pre-fold document fails static validation, naming the value:
-// there is no such row to revoke, and the Grant revocation still stands.
-func TestGrantRmFoldedAfterEnumDropStillRevokesGrants3695(t *testing.T) {
-	r := responses3695()
-	r["TeamAppGrants"] = `{"data":{"appGrants":{"total":1,"items":[` + grant3695("g1", "workers.staff", "WORKER", worker3695, "ACTIVE") + `]}}}`
-	r["TeamPreFoldGrantRmWorkersStaff"] = `{"errors":[{"message":"Value \"WORKERS_STAFF\" does not exist in \"AppGrantName\" enum.","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
-	_, out, err := runTeamTask(t, r, "team", "grant", "rm", "holder-ref", "WORKERS_STAFF", "--yes", "--json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(out, `"g1"`) || !strings.Contains(out, `"appGrant": null`) {
-		t.Fatalf("out %s", out)
-	}
-}
-
-// Only those two answers, and only alone, mean "no pre-fold row" (cli#3741): a
-// resolver's BAD_USER_INPUT, a not-found below the field, and a mixed envelope
-// are real refusals, and the command fails after naming what it revoked.
-func TestGrantRmFoldedPreFoldToleranceIsNarrow3695(t *testing.T) {
-	for name, body := range map[string]string{
-		"resolver bad input":          `{"errors":[{"message":"Unknown grant name.","path":["revokeAppGrant"],"extensions":{"code":"BAD_USER_INPUT"}}]}`,
-		"not found plus forbidden":    `{"errors":[{"message":"none","path":["revokeAppGrant"],"extensions":{"code":"APP_GRANT_NOT_FOUND"}},{"message":"no","path":["revokeAppGrant"],"extensions":{"code":"FORBIDDEN"}}]}`,
-		"concealed plus forbidden":    `{"errors":[{"message":"Invalid GraphQL variable input.","extensions":{"code":"BAD_USER_INPUT"}},{"message":"no","extensions":{"code":"FORBIDDEN"}}]}`,
-		"not found without path":      `{"errors":[{"message":"none","extensions":{"code":"APP_GRANT_NOT_FOUND"}}]}`,
-		"concealed bad input":         `{"errors":[{"message":"Invalid GraphQL variable input.","extensions":{"code":"BAD_USER_INPUT"}}]}`,
-		"validation of another value": `{"errors":[{"message":"Value \"APP_MEMBERS\" does not exist in \"AppGrantName\" enum.","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
-		"validation plus forbidden":   `{"errors":[{"message":"Value \"WORKERS_STAFF\" does not exist in \"AppGrantName\" enum.","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"no","extensions":{"code":"FORBIDDEN"}}]}`,
-	} {
-		t.Run(name, func(t *testing.T) {
-			r := responses3695()
-			r["TeamAppGrants"] = `{"data":{"appGrants":{"total":1,"items":[` + grant3695("g1", "workers.staff", "WORKER", worker3695, "ACTIVE") + `]}}}`
-			r["TeamPreFoldGrantRmWorkersStaff"] = body
-			run := runTeamTaskFactory(t, r, "team", "grant", "rm", "holder-ref", "WORKERS_STAFF", "--yes", "--json")
-			if run.Err == nil {
-				t.Fatal("a real refusal of the pre-fold step was swallowed")
-			}
-			if errOut := errOut4116(t, run); !strings.Contains(errOut, "revoked before the failure: g1") {
-				t.Fatalf("stderr does not name the grant already revoked: %q", errOut)
-			}
-		})
-	}
-}
-
-// Any other failure of the pre-fold step is the command's failure.
-func TestGrantRmFoldedPreFoldOtherErrorFails3695(t *testing.T) {
-	r := responses3695()
-	r["TeamAppGrants"] = `{"data":{"appGrants":{"total":0,"items":[]}}}`
-	r["TeamPreFoldGrantRmWorkersStaff"] = `{"errors":[{"message":"no","extensions":{"code":"FORBIDDEN"}}]}`
-	_, _, err := runTeamTask(t, r, "team", "grant", "rm", "holder-ref", "WORKERS_STAFF", "--yes")
-	if exitCodeFor(err) != exitcode.Forbidden {
-		t.Fatalf("err %v", err)
-	}
-}
-
 // rm of TICKER_SUBSCRIBE_WORKERS is unchanged: revokeAppGrant only.
 func TestGrantRmTickerStaysOnRevokeAppGrant3695(t *testing.T) {
 	calls, _, err := runTeamTask(t, responses3695(), "team", "grant", "rm", "worker-id", "TICKER_SUBSCRIBE_WORKERS", "--yes", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if n := len(calls3695(calls, "TeamAppGrants")) + len(calls3695(calls, "TeamRevokeGrant")) + len(calls3695(calls, "TeamPreFoldGrantRmWorkersStaff")) + len(calls3695(calls, "TeamPreFoldGrantRmAppMembers")); n != 0 {
+	if n := len(calls3695(calls, "TeamAppGrants")) + len(calls3695(calls, "TeamRevokeGrant")); n != 0 {
 		t.Fatal("Grant path used for TICKER_SUBSCRIBE_WORKERS")
 	}
 	if rm := calls3695(calls, "TeamAppGrantRm"); len(rm) != 1 || rm[0].Vars["workerRef"] != "worker-id" {
@@ -361,7 +268,7 @@ func TestGrantRmTickerStaysOnRevokeAppGrant3695(t *testing.T) {
 
 // The instructed rm of a folded name: the App's grants are read as the person
 // (no worker session: a worker session reads an empty page), and each revoke,
-// of the Grant and of the pre-fold row, carries the claim and the session.
+// of the Grant, carries the claim and the session.
 func TestGrantRmFoldedInstructed3695(t *testing.T) {
 	teamGitDir(t)
 	srv, calls := snapshotServer1614(t, func(c snapshotCall1614) string {
@@ -376,8 +283,6 @@ func TestGrantRmFoldedInstructed3695(t *testing.T) {
 			return `{"data":{"appGrants":{"total":1,"items":[` + grant3695("g1", "workers.staff", "WORKER", worker3695, "ACTIVE") + `]}}}`
 		case "TeamRevokeGrantInstructed":
 			return `{"data":{"revokeGrant":` + grant3695("g1", "workers.staff", "WORKER", worker3695, "REVOKED") + `}}`
-		case "TeamPreFoldGrantRmWorkersStaffInstructed":
-			return `{"errors":[{"message":"none","path":["revokeAppGrant"],"extensions":{"code":"APP_GRANT_NOT_FOUND"}}]}`
 		}
 		t.Errorf("unexpected operation %s", c.OperationName)
 		return `{}`
@@ -396,7 +301,7 @@ func TestGrantRmFoldedInstructed3695(t *testing.T) {
 	if c, ok := seen["TeamAppGrants"]; !ok || c.Session != "" {
 		t.Fatalf("appGrants read must go as the person: %#v", c)
 	}
-	for _, op := range []string{"TeamRevokeGrantInstructed", "TeamPreFoldGrantRmWorkersStaffInstructed"} {
+	for _, op := range []string{"TeamRevokeGrantInstructed"} {
 		c, ok := seen[op]
 		if !ok || c.Session == "" || c.Variables["instruction"] == nil {
 			t.Fatalf("%s must carry the claim and the session: %#v", op, c)
