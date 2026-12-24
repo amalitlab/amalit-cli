@@ -1687,7 +1687,8 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   user into the surviving target and returns the target. `<source>` is
   soft-deleted; `--into <target>` survives. Each ref is a user id, bare handle, or
   `hrn:user:<handle>` URN, passed through verbatim (the server resolves and
-  authorizes — platform ADMIN/OWNER, or an org ADMIN/OWNER over both members). No
+  authorizes: only the person who started the merge consent can execute it, once
+  both accounts have approved; no platform role is needed). No
   server dry-run; the confirmation is the last local safety boundary, so it's gated
   — pass `--yes` non-interactively. Data is safe (memberships, owned memories,
   grants and connections transfer atomically, and role collisions keep the

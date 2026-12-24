@@ -116,10 +116,10 @@ server-side dry-run, so it prompts for confirmation on a terminal and requires
 --yes to run non-interactively — the confirmation is the last local safety
 boundary.
 
-Authorization is enforced by the server (platform ADMIN/OWNER, or an
-organization ADMIN/OWNER when source and target are both live members of an
-organization you administer); the CLI adds no local authorization or collision
-checks.
+Only the person who started the merge consent can execute the merge, once both
+accounts have approved. A caller without that approved proof gets
+MERGE_CONSENT_REQUIRED. No platform role is needed to start or to execute. The
+server enforces this; the CLI adds no local authorization or collision checks.
 
 Both account owners must consent. The server refuses a merge without proof
 that both people signed in to agree, and refuses API-token callers, so from

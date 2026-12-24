@@ -11,7 +11,18 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/config"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
+
+// shownValue is a saved value as the human text prints it: the server URL goes through urlsec.Redact (no userinfo,
+// no query), as 'context show' does; an empty server stays empty and every other key is unchanged. get and --json
+// never use it: they return the exact saved value (#4393).
+func shownValue(key, value string) string {
+	if key == "server" && value != "" {
+		return urlsec.Redact(value)
+	}
+	return value
+}
 
 func NewCmdConfig(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
@@ -107,8 +118,9 @@ from the file, server returns to its default, and skills.installPrompt returns
 to true. Removing prints '✓ <key> = ' with nothing after the equals sign.
 
 On success it prints '✓ <key> = <value>', followed by '(in context <name>)'
-while a context is active; with --json, an object with the key and the value as
-stored: {"<key>": "<value>"}. While a context is active a value saved into it is
+while a context is active; a server URL is shown without its user:password@ and
+query, as 'context show' does. With --json, an object with the key and the exact
+value as stored: {"<key>": "<value>"}. While a context is active a value saved into it is
 applied only to its own server, so a read under --server naming another host
 does not show the value just written. <value> for server must be an http(s) URL
 with a host (exit 2 otherwise).`,
@@ -139,7 +151,7 @@ with a host (exit 2 otherwise).`,
 				note = cmdutil.ContextNote(cfg)
 			}
 			return output.Write(f.IOStreams, f.JSON, map[string]string{key: value}, func(w io.Writer) error {
-				_, err := fmt.Fprintf(w, "✓ %s = %s%s\n", key, value, note)
+				_, err := fmt.Fprintf(w, "✓ %s = %s%s\n", key, shownValue(key, value), note)
 				return err
 			})
 		},
@@ -161,7 +173,10 @@ It does show the server URL and the App, memory and org you work with.
 Review the saved values before sharing them: a server URL or another setting
 can itself contain sensitive information.
 
---json prints one object of every key to its value. Every value is a
+The text shows a server URL without its user:password@ and query (as 'context
+show' does); 'amalit config get server' and --json print the exact saved value.
+
+--json prints one object of every key to its exact value. Every value is a
 string, including skills.installPrompt ("true", not true).`,
 		Example: `  amalit config list
   amalit config list --json`,
@@ -180,7 +195,7 @@ string, including skills.installPrompt ("true", not true).`,
 				sort.Strings(keys)
 				t := output.NewTable(w)
 				for _, k := range keys {
-					t.Row(output.SafeCell(k), output.SafeCell(all[k]))
+					t.Row(output.SafeCell(k), output.SafeCell(shownValue(k, all[k])))
 				}
 				return t.Flush()
 			})

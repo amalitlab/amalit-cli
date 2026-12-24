@@ -15,7 +15,7 @@ func TestSweepReconciliationLeavesOpenSessionRecoveryToPoller2056(t *testing.T) 
 		}
 		wantItems1389(t, "skipped", dto.Skipped, "Jonas worker.relaunch RELAUNCH_UNPROVEN")
 	}
-	if len(fx.mutations()) != 0 || len(fx.issued) != 0 {
+	if len(fx.mutations()) != 0 || len(fx.issuedSnapshot()) != 0 {
 		t.Fatalf("sweep took launch ownership: %v", fx.mutations())
 	}
 }

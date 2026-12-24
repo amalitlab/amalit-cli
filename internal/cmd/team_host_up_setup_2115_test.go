@@ -40,7 +40,7 @@ func TestHostUpHostSetupFallbackNamesOnlyMissingRoot2115(t *testing.T) {
 			if exitCodeFor(err) == 0 || strings.Contains(raw, `"hostSetupSource": "HOST"`) {
 				t.Fatalf("exit %d, output %s: a non-root hostSetup failure must stop the run", exitCodeFor(err), raw)
 			}
-			if len(fx.mutations()) != 0 || len(fx.issued) != 0 {
+			if len(fx.mutations()) != 0 || len(fx.issuedSnapshot()) != 0 {
 				t.Fatalf("unread setup issued operations: %v", fx.mutations())
 			}
 		})
@@ -58,7 +58,7 @@ func TestHostUpRejectsDuplicateSameHostAssignments2115(t *testing.T) {
 		t.Fatalf("duplicate assignment silently won: %s", raw)
 	}
 	wantDuplicateAbort2147(t, err, "wkr-jonas")
-	if len(fx.mutations()) != 0 || len(fx.issued) != 0 {
+	if len(fx.mutations()) != 0 || len(fx.issuedSnapshot()) != 0 {
 		t.Fatalf("duplicate setup issued operations: %v", fx.mutations())
 	}
 }
@@ -95,7 +95,7 @@ func TestHostUpRejectsConflictingDuplicateAssignments2147(t *testing.T) {
 				t.Fatalf("a conflicting duplicate silently won: %s", raw)
 			}
 			wantDuplicateAbort2147(t, err, "wkr-jonas")
-			if len(fx.mutations()) != 0 || len(fx.issued) != 0 {
+			if len(fx.mutations()) != 0 || len(fx.issuedSnapshot()) != 0 {
 				t.Fatalf("issued operations: %v", fx.mutations())
 			}
 		})
@@ -116,8 +116,8 @@ func TestHostUpDuplicateRowForASkippedWorkerStillAbortsEverything2147(t *testing
 		t.Fatalf("a duplicate for a skipped worker was ignored: %s", raw)
 	}
 	wantDuplicateAbort2147(t, err, "wkr-ghost")
-	if len(fx.mutations()) != 0 || len(fx.issued) != 0 {
-		t.Fatalf("Jonas was started although the source is malformed: %v %v", fx.mutations(), fx.issued)
+	if len(fx.mutations()) != 0 || len(fx.issuedSnapshot()) != 0 {
+		t.Fatalf("Jonas was started although the source is malformed: %v %v", fx.mutations(), fx.issuedSnapshot())
 	}
 }
 
@@ -146,7 +146,7 @@ func TestHostUpEmptyWorkerIDRowsNeverMatchAndTwoAreDuplicates2147(t *testing.T) 
 			t.Fatalf("two empty-id rows were accepted: %s", raw)
 		}
 		wantDuplicateAbort2147(t, err, "")
-		if len(fx.mutations()) != 0 || len(fx.issued) != 0 {
+		if len(fx.mutations()) != 0 || len(fx.issuedSnapshot()) != 0 {
 			t.Fatalf("issued operations: %v", fx.mutations())
 		}
 	})

@@ -88,8 +88,8 @@ func TestTeamHostUpAppliesFromTheServersDesiredState1389(t *testing.T) {
 		t.Fatalf("%v\n%s", err, raw)
 	}
 	wantItems1389(t, "applied", dto.Applied, "Jonas worker.start NO_SESSION")
-	if len(fx.issued) != 1 || fx.issued[0]["type"] != "worker.start" {
-		t.Fatalf("issued = %v", fx.issued)
+	if len(fx.issuedSnapshot()) != 1 || fx.issuedSnapshot()[0]["type"] != "worker.start" {
+		t.Fatalf("issued = %v", fx.issuedSnapshot())
 	}
 }
 
@@ -195,7 +195,7 @@ func TestTeamHostUpQueueTransitions2069(t *testing.T) {
 		if id := dto.Failed[0].OperationID; id == nil || *id != "hop1" {
 			t.Fatalf("operationId = %v", id)
 		}
-		if fx.stored[0]["status"] != "ISSUED" || len(fx.issued) != 1 {
+		if fx.stored[0]["status"] != "ISSUED" || len(fx.issuedSnapshot()) != 1 {
 			t.Fatalf("the stalled operation was not left running once: %v", fx.stored)
 		}
 	})
@@ -209,8 +209,8 @@ func TestTeamHostUpQueueTransitions2069(t *testing.T) {
 			t.Fatalf("%v\n%s", err, raw)
 		}
 		wantItems1389(t, "applied", dto.Applied, "Jonas worker.start NO_SESSION")
-		if len(fx.issued) != 1 {
-			t.Fatalf("issued = %v", fx.issued)
+		if len(fx.issuedSnapshot()) != 1 {
+			t.Fatalf("issued = %v", fx.issuedSnapshot())
 		}
 	})
 	t.Run("adopted then failed", func(t *testing.T) {
