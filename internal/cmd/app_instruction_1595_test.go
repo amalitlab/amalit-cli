@@ -151,7 +151,7 @@ func TestCredential1595RebindDuringClientSetup(t *testing.T) {
 			t.Setenv("AMALIT_TOKEN", "")
 			f.TokenStoreFn = func() store.Store {
 				rewriteBinding1592(t, func(b map[string]any) { b["sessionId"] = "successor" })
-				return memStore{auth.Host(srv.URL): "hdr_user_test"}
+				return memStore{auth.TokenKey(srv.URL): "hdr_user_test"}
 			}
 			root := NewRootCmd(f)
 			root.SetArgs(append(append([]string{"--server", srv.URL}, tc.args...), "--instruction", "live-chat:client:7", "--json"))

@@ -480,7 +480,7 @@ func TestLogin508AcceptedOfferExportFailureKeepsLogin(t *testing.T) {
 		!strings.Contains(note, "amalit auth login --install-skills --server "+cmdutil.ShellQuote(e.f.ServerFlag)) || !strings.Contains(note, "to retry") {
 		t.Errorf("missing retry note with the exact reinstall command:\n%s", note)
 	}
-	if tok, err := (store.Keyring{}).Get(authflow.Host(e.f.ServerFlag)); err != nil || tok != newTok {
+	if tok, err := (store.Keyring{}).Get(authflow.TokenKey(e.f.ServerFlag)); err != nil || tok != newTok {
 		t.Errorf("the login token must stay stored after the export failure (%v)", err)
 	}
 	e.assertInstalled(t, false, false)
@@ -507,7 +507,7 @@ func TestLogin508ExplicitInstallFailureStatesLogin(t *testing.T) {
 	if !strings.Contains(e.out.String(), "✓ Signed in to ") {
 		t.Errorf("stdout must have reported the login before the failure:\n%s", e.out.String())
 	}
-	if tok, gerr := (store.Keyring{}).Get(authflow.Host(e.f.ServerFlag)); gerr != nil || tok != newTok {
+	if tok, gerr := (store.Keyring{}).Get(authflow.TokenKey(e.f.ServerFlag)); gerr != nil || tok != newTok {
 		t.Errorf("the login token must be stored despite the installation failure (%v)", gerr)
 	}
 	e.assertInstalled(t, false, false)

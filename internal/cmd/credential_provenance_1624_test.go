@@ -67,7 +67,7 @@ func refusingServer1624(t *testing.T, onPost func()) (*httptest.Server, func() [
 func withStoredLogin1624(t *testing.T, f *cmdutil.Factory, srvURL string, extra map[string]string) memStore {
 	t.Helper()
 	t.Setenv(store.EnvToken, "")
-	st := memStore{auth.Host(srvURL): "hdr_user_stored"}
+	st := memStore{auth.TokenKey(srvURL): "hdr_user_stored"}
 	for k, v := range extra {
 		st[k] = v
 	}

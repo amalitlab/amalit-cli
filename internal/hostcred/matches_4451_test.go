@@ -2,22 +2,26 @@ package hostcred
 
 import "testing"
 
-// cli#4451: an entry matches by the scheme-aware token key; an https entry also
-// matches through its old, scheme-less spelling, an http entry never does.
+// cli#4451: an entry matches by scheme AND host as written. An entry stored for
+// https://x is never the entry for http://x (and the reverse). Spelling is left
+// exactly as it was: normalizing case or the default port here would make a file
+// that holds one server spelled two ways (a valid file until now) fail to load as
+// a repeated server.
 func TestEntryMatchesSchemeAware4451(t *testing.T) {
 	cases := []struct {
 		entryServer, server string
 		want                bool
 	}{
 		{"https://x", "https://x", true},
-		{"https://x:443", "https://X", true},
-		{"HTTPS://x/", "https://x:443", true},
+		{"https://x", "HTTPS://x/", true},
+		{"https://x:8443", "https://x:8443", true},
 		{"https://x", "https://x:8443", false},
-		{"http://x:80", "http://x", true},
 		{"http://x", "https://x", false},
 		{"https://x", "http://x", false},
 		{"http://localhost", "https://localhost", false},
 		{"https://localhost", "http://localhost", false},
+		// Unchanged: spelling is compared as written.
+		{"https://x", "https://X", false},
 	}
 	for _, c := range cases {
 		e := Entry{Server: c.entryServer, AppID: "a1"}

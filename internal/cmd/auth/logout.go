@@ -52,11 +52,16 @@ there was nothing to remove (both exit 0). Check with amalit auth status.`,
 			// a token written to the plaintext file on a headless box would
 			// otherwise survive a logout that resolves to the keychain, and
 			// vice-versa (#116).
-			removed, err := store.Purge(auth.Host(server))
-			if err != nil {
-				return err
+			// An https server's old host-only key goes too, or the fallback read
+			// would sign the user in again (cli#4451).
+			removed := impRemoved
+			for _, key := range auth.TokenKeys(server) {
+				gone, err := store.Purge(key)
+				if err != nil {
+					return err
+				}
+				removed = removed || gone
 			}
-			removed = removed || impRemoved
 			if !removed {
 				dto := map[string]string{"server": urlsec.Redact(server), "status": "no_stored_credential"}
 				return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {

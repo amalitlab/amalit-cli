@@ -532,7 +532,7 @@ func (f *Factory) movedDefaultHint(server string) string {
 	if server != config.DefaultServer {
 		return ""
 	}
-	if tok, err := f.TokenStore().Get(auth.Host(legacyDefaultServer)); err != nil || tok == "" {
+	if tok, err := auth.StoredToken(f.TokenStore(), legacyDefaultServer); err != nil || tok == "" {
 		return ""
 	}
 	return fmt.Sprintf("\n  (the default server moved from %s; the saved sign-in there does not carry over — sign in again, or pass --server %s to keep using the old host)", legacyDefaultServer, legacyDefaultServer)

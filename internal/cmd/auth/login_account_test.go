@@ -64,7 +64,7 @@ func newAcctEnv(t *testing.T, status int, appKey bool, jsonMode bool) *acctEnv {
 	f.ServerFlag = srv.URL
 	f.HTTPClient = srv.Client()
 	f.TokenStoreFn = func() store.Store { return store.Keyring{} }
-	return &acctEnv{f: f, out: out, errOut: errOut, st: store.Keyring{}, host: auth.Host(srv.URL), srv: srv}
+	return &acctEnv{f: f, out: out, errOut: errOut, st: store.Keyring{}, host: auth.TokenKey(srv.URL), srv: srv}
 }
 
 func (e *acctEnv) login(t *testing.T, args ...string) error {

@@ -5,6 +5,7 @@ package cmd
 // its userinfo on the screen and into the JSON an agent parses.
 
 import (
+	authpkg "github.com/amalitlab/amalit-cli/v2/internal/auth"
 	"strings"
 	"testing"
 
@@ -175,7 +176,7 @@ func TestAuthLogoutWithAStoredCredentialDropsUserinfo3823(t *testing.T) {
 	host := "127.0.0.1:9"
 	// logout purges the real backends, so the credential goes into the file
 	// backend under the test's isolated config home.
-	if err := (store.File{}).Set(host, "hdr_user_stored3823"); err != nil {
+	if err := (store.File{}).Set(authpkg.TokenKey("http://"+host), "hdr_user_stored3823"); err != nil {
 		t.Fatal(err)
 	}
 	root := NewRootCmd(f)

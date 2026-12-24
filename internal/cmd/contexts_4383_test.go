@@ -223,7 +223,7 @@ func TestAContextNeverSendsAnotherHostsToken4383(t *testing.T) {
 	}
 	t.Run("the context that owns the token sends it", func(t *testing.T) {
 		a, _ := setup(t)
-		if err := run(t, map[string]string{auth.Host(a.URL): "tok-A"}, "--context", "a", "memory", "ls"); err != nil {
+		if err := run(t, map[string]string{auth.TokenKey(a.URL): "tok-A"}, "--context", "a", "memory", "ls"); err != nil {
 			t.Fatal(err)
 		}
 		if got := a.seen(); len(got) == 0 || got[0] != "Bearer tok-A" {
@@ -232,7 +232,7 @@ func TestAContextNeverSendsAnotherHostsToken4383(t *testing.T) {
 	})
 	t.Run("another context's server sees its own token, never A's", func(t *testing.T) {
 		a, b := setup(t)
-		tokens := map[string]string{auth.Host(a.URL): "tok-A", auth.Host(b.URL): "tok-B"}
+		tokens := map[string]string{auth.TokenKey(a.URL): "tok-A", auth.TokenKey(b.URL): "tok-B"}
 		if err := run(t, tokens, "--context", "b", "memory", "ls"); err != nil {
 			t.Fatal(err)
 		}
@@ -245,7 +245,7 @@ func TestAContextNeverSendsAnotherHostsToken4383(t *testing.T) {
 	})
 	t.Run("a context whose server has no stored token sends nothing, not another host's token", func(t *testing.T) {
 		a, b := setup(t)
-		err := run(t, map[string]string{auth.Host(a.URL): "tok-A"}, "--context", "b", "memory", "ls")
+		err := run(t, map[string]string{auth.TokenKey(a.URL): "tok-A"}, "--context", "b", "memory", "ls")
 		if err == nil || !strings.Contains(err.Error(), "not signed in") {
 			t.Fatalf("err = %v, want the not-signed-in refusal", err)
 		}
@@ -262,7 +262,7 @@ func TestAContextNeverSendsAnotherHostsToken4383(t *testing.T) {
 		if err := c.SetContext("a", "server", b.URL); err != nil { // context a now points at B
 			t.Fatal(err)
 		}
-		err = run(t, map[string]string{auth.Host(a.URL): "tok-A"}, "--context", "a", "memory", "ls")
+		err = run(t, map[string]string{auth.TokenKey(a.URL): "tok-A"}, "--context", "a", "memory", "ls")
 		if err == nil || !strings.Contains(err.Error(), "not signed in") {
 			t.Fatalf("err = %v, want the not-signed-in refusal for the new server", err)
 		}
@@ -272,7 +272,7 @@ func TestAContextNeverSendsAnotherHostsToken4383(t *testing.T) {
 	})
 	t.Run("--server beats the context's server, and the token follows the server that is used", func(t *testing.T) {
 		a, b := setup(t)
-		tokens := map[string]string{auth.Host(a.URL): "tok-A", auth.Host(b.URL): "tok-B"}
+		tokens := map[string]string{auth.TokenKey(a.URL): "tok-A", auth.TokenKey(b.URL): "tok-B"}
 		if err := run(t, tokens, "--context", "a", "--server", b.URL, "memory", "ls"); err != nil {
 			t.Fatal(err)
 		}
@@ -321,7 +321,7 @@ func TestAnUnknownContextIsRefusedAndNothingIsSent4383(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			f.TokenStoreFn = func() store.Store { return memStore{auth.Host(srv.URL): "tok"} }
+			f.TokenStoreFn = func() store.Store { return memStore{auth.TokenKey(srv.URL): "tok"} }
 			root := NewRootCmd(f)
 			root.SetArgs(tc.argv)
 			err = root.Execute()

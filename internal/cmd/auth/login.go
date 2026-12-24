@@ -152,7 +152,7 @@ only whether the credential authenticates.`,
 
 			st := f.TokenStore()
 			warnIfPlaintext(f.IOStreams, st)
-			host := auth.Host(server)
+			host := auth.TokenKey(server)
 			if err := st.Set(host, token); err != nil {
 				return fmt.Errorf("storing token: %w", err)
 			}

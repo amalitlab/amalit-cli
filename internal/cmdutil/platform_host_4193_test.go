@@ -51,7 +51,7 @@ func (fixedStore) Delete(string) error      { return nil }
 func TestNotSignedInOnTheMovedDefaultSaysSo4193(t *testing.T) {
 	t.Setenv(store.EnvToken, "")
 	t.Setenv("AMALIT_SERVER", "")
-	old := fixedStore{auth.Host(legacyDefaultServer): "old-host-token"}
+	old := fixedStore{auth.TokenKey(legacyDefaultServer): "old-host-token"}
 
 	f := NewFactory()
 	f.ServerFlag = config.DefaultServer

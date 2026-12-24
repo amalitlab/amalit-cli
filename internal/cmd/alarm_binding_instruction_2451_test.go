@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"github.com/amalitlab/amalit-cli/v2/internal/auth"
 	"os"
 	"path/filepath"
 	"strings"
@@ -31,7 +32,7 @@ func TestAlarmInstructionChangedBinding2451(t *testing.T) {
 			t.Fatal(err)
 		}
 		changed = true
-		return memStore{strings.TrimPrefix(srv.URL, "http://"): "hdr_user_test"}
+		return memStore{auth.TokenKey(srv.URL): "hdr_user_test"}
 	}
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"--server", srv.URL, "team", "alarm", "ack", "alarm1", "--instruction", "live-chat:opaque"})

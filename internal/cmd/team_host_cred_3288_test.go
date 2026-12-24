@@ -120,8 +120,9 @@ func TestHostLeave3288RefusesTheDeadKeyProbeOnASchemeChange(t *testing.T) {
 	if r.code != exitcode.NotFound || len(readStore3239(t)) != 1 {
 		t.Fatalf("the entry is kept: exit %d, %d entries", r.code, len(readStore3239(t)))
 	}
-	if !strings.Contains(r.err.Error(), "scheme") {
-		t.Errorf("the refusal names the scheme change: %v", r.err)
+	// cli#4451: the store no longer matches an entry across schemes, so the refusal is the plain "no host here".
+	if !strings.Contains(r.err.Error(), "holds no host of this App on http://") {
+		t.Errorf("the refusal says this machine holds no host on the session's scheme: %v", r.err)
 	}
 	if s.count("HostCredentialStatus") != 0 {
 		t.Errorf("the stored key is not presented: %v", s.ops())
