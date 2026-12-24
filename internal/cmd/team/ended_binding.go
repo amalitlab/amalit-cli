@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"sync/atomic"
 
 	"github.com/Khan/genqlient/graphql"
 
@@ -30,26 +31,29 @@ type endedBindingCheck struct {
 	once sync.Once
 }
 
-var endedCheck *endedBindingCheck
+// endedCheck is accessed concurrently: always use Load/Store. It holds ONE
+// check, installed per root command; a process runs one root, so overlapping
+// roots are unsupported (a second install replaces the first and its once).
+var endedCheck atomic.Pointer[endedBindingCheck]
 
 // InstallEndedBindingCheck arms the notice for one root command. Each
 // NewRootCmd installs a fresh one, so one command checks at most once.
 func InstallEndedBindingCheck(f *cmdutil.Factory) {
-	endedCheck = &endedBindingCheck{f: f}
+	endedCheck.Store(&endedBindingCheck{f: f})
 }
 
 // suppressEndedBindingCheck is for the commands that judge the bound session
 // themselves (`session start`, `session end`, `whoami --check`), so the notice
 // never doubles their own answer.
 func suppressEndedBindingCheck() {
-	if c := endedCheck; c != nil {
+	if c := endedCheck.Load(); c != nil {
 		c.once.Do(func() {})
 	}
 }
 
 // noteEndedBinding runs the check for b, at most once per command.
 func noteEndedBinding(ctx context.Context, b *binding) {
-	c := endedCheck
+	c := endedCheck.Load()
 	if c == nil || b == nil || b.SessionID == "" {
 		return
 	}
