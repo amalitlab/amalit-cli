@@ -179,17 +179,6 @@ func TestSetContextValuesDoesNotRecreateARemovedContext4385(t *testing.T) {
 	_ = c
 }
 
-// BLIND F15: a refused key leaves the whole context as it was.
-func TestSetContextValuesIsAllOrNothing4385(t *testing.T) {
-	c := ctxFixture(t)
-	if err := c.SetContextValues("team", map[string]string{"org": "x", "not_a_key": "y"}); err == nil {
-		t.Fatal("an unknown key was accepted")
-	}
-	if got := reload(t).Contexts()["team"]["org"]; got != "" {
-		t.Errorf("the good key was written although another was refused: org = %q", got)
-	}
-}
-
 // BLIND F13: an IPv6 host keeps its brackets' meaning: [::1]:8080 is one host, [::1:8080] is another.
 func TestHostOfKeepsIPv6PortsApart4385(t *testing.T) {
 	if hostOf("https://[::1]:8080/x") != hostOf("[::1]:8080") {

@@ -71,7 +71,7 @@ func TestContextAddRefusesAServerWithoutAHost4385(t *testing.T) {
 	}
 }
 
-// BLIND F10: context add is all-or-nothing and an explicit empty value clears a key.
+// BLIND F10: an explicit empty value clears a key. (All-or-nothing is pinned at the config level, #4392 F15.)
 func TestContextAddClearsAKeyWithAnEmptyValue4385(t *testing.T) {
 	testFactory(t)
 	if _, _, err := run4385(t, "context", "add", "t", "--server", "https://a.example.com", "--scope", "s1", "--org", "o1"); err != nil {
@@ -86,13 +86,7 @@ func TestContextAddClearsAKeyWithAnEmptyValue4385(t *testing.T) {
 	if got := contextValue4383(t, "t", "org"); got != "o1" {
 		t.Errorf("a flag not given changed org to %q", got)
 	}
-	// A bad value in any flag leaves the context exactly as it was (nothing half written).
-	if _, _, err := run4385(t, "context", "add", "t", "--org", "o2", "--app", "not an app"); err == nil {
-		t.Fatal("a bad --app was accepted")
-	}
-	if got := contextValue4383(t, "t", "org"); got != "o1" {
-		t.Errorf("a refused add still wrote org = %q", got)
-	}
+	// A refused write leaves the file untouched: pinned at the config level (TestSetContextValuesRefusalLeavesTheFileUnchangedWithExit24392).
 }
 
 // LOCAL F3: context unset clears one setting of a context.
