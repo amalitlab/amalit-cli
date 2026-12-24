@@ -107,8 +107,9 @@ func newCmdTeamTaskGet(f *cmdutil.Factory) *cobra.Command {
 	var clonesLimit, clonesOffset int
 	cmd := &cobra.Command{
 		Use:   "get <taskId>",
-		Short: "Show one task",
-		Long: `Show one task: its status, owner, assignee, priority, blocked state, the
+		Short: "Read one task with its description",
+		Long: `Read one task: its description (the full brief, the way to read what a task
+asks for; there is no show or view verb), its status, owner, assignee, priority, blocked state, the
 project marker, the close-session and finish-with-child choices, its result once finished, the
 first 20 dependencies in each direction (total/hasMore included;
 ` + "`task dependencies`" + ` pages the rest) and its clone links. Check it before a
