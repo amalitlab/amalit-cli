@@ -28,17 +28,20 @@ type weightExpressionFlags struct {
 	clear      bool
 }
 
-const weightExpressionHelp = `--weight-expression <json> sets how much each task of this Agent's workers counts
-toward its open-task limit: a JSONLogic expression, sent as text exactly as you
-give it (the server parses and judges it; an invalid one is refused as
-BAD_USER_INPUT, exit 2). Prefer --weight-expression-file <path>, or "-" for
-stdin, over inline text: JSON is awkward to quote in a shell. Give the
-expression through one of --weight-expression and --weight-expression-file, not
-both. A blank expression is refused here (exit 2) before any request: it would
-read as none. A task with no expression counts as its own weight, or 1, as the
-server decides. A new expression takes no task from a worker. Needs server ` + "2026-12-23" + ` or
-later; an older server refuses the write by validation (exit 2) and nothing
-changes, while a write without these flags still works.`
+const weightExpressionHelp = `--weight-expression <json> sets the Agent's weight expression: a JSONLogic
+expression, sent as text, that gives each open task of this Agent's workers its
+weight toward the Agent's open-task limit, in place of the waiting-task-weight
+rule. Without an expression that rule applies, and a task's own weight (set with
+` + "`team task weight`" + `) is not used. The server parses and judges the expression (an
+invalid one is refused as BAD_USER_INPUT, exit 2). The text goes exactly as you
+give it, a trailing newline from a file or stdin included. Prefer
+--weight-expression-file <path>, or "-" for stdin, over inline text: JSON is
+awkward to quote in a shell. Give the expression through one of
+--weight-expression and --weight-expression-file, not both. A blank expression is
+refused here (exit 2) before any request: it would read as none. A new expression
+takes no task from a worker. Needs server ` + api.TaskWeightServerFloor + ` or later; an older server
+refuses the write by validation (exit 2) and nothing changes, while a write
+without these flags still works.`
 
 // register adds the flags; clear is for update only (create has no expression to clear).
 func (w *weightExpressionFlags) register(cmd *cobra.Command, withClear bool) {
@@ -53,7 +56,8 @@ func (w *weightExpressionFlags) register(cmd *cobra.Command, withClear bool) {
 // requested reports whether any of the three flags was passed, so "nothing to update" counts them.
 func (w *weightExpressionFlags) requested(cmd *cobra.Command) bool {
 	c := cmd.Flags().Changed
-	return c("weight-expression") || c("weight-expression-file") || c("clear-weight-expression")
+	// --clear-weight-expression=false asks for nothing: it must not count as a field to update.
+	return c("weight-expression") || c("weight-expression-file") || (c("clear-weight-expression") && w.clear)
 }
 
 // arg is the wire value: nil (omitted) when no flag was passed, an explicit null for --clear-weight-expression, else
@@ -97,7 +101,7 @@ func (w *weightExpressionFlags) arg(cmd *cobra.Command, f *cmdutil.Factory) (*gq
 // refusal keeps its own mapping, and a server older than the expression is told so.
 func weightExpressionWriteError(err error) error {
 	if api.IsWeightExpressionUnsupported(err) {
-		return exitcode.Newf(exitcode.Usage, "this server does not have the weight expression yet (it needs server %s or later); nothing was changed. A write without these flags still works", "2026-12-23")
+		return exitcode.Newf(exitcode.Usage, "this server does not have the weight expression yet (it needs server %s or later); nothing was changed. A write without these flags still works", api.TaskWeightServerFloor)
 	}
 	return agentWriteError(err)
 }

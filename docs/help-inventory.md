@@ -358,7 +358,7 @@ section between the markers.
 | `agent ticker-templates delete` |  |  | y | #1053 | 3b98fee7c2e8 |  | unread |  |
 | `agent ticker-templates list` | ls |  | y | #1053 | 5380630a0bba |  | unread |  |
 | `agent ticker-templates update` |  |  | y | #1053 | 144193149a14 |  | unread |  |
-| `agent update` |  |  | y | #1053 | bd8ad0206db3 |  | unread |  |
+| `agent update` |  |  | y | #1053 | bb50b1ae5ab7 |  | unread |  |
 | `ai-config` | ai-configs |  | n | #1053 | 580deea221cc |  | unread |  |
 | `ai-config create` |  |  | y | #1053 | 8b97ee7a3fb3 |  | unread |  |
 | `ai-config endpoints` |  |  | n | #1053 | a8c813b2cb71 |  | unread |  |
@@ -689,7 +689,7 @@ section between the markers.
 | `team task start` |  |  | y | #1054 | 596cd89ace90 |  | unread |  |
 | `team task tree` |  |  | y | #1054 | af6fec69de26 |  | unread |  |
 | `team task update` |  |  | y | #1054 | 8b7632e7d58e |  | unread |  |
-| `team task weight` |  |  | y | #1054 | 908d6a82b4d8 |  | unread |  |
+| `team task weight` |  |  | y | #1054 | 7d57e9bd9e9a |  | unread |  |
 | `team ticker` |  |  | n | #1054 | ffc3a65d50a9 |  | unread |  |
 | `team ticker settings` |  |  | n | #1054 | 7ede12ad9a5c |  | unread |  |
 | `team ticker settings get` |  |  | y | #1054 | 0481271ecee6 |  | unread |  |

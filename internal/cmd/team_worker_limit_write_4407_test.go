@@ -61,7 +61,7 @@ func TestWorkerLimitClearSendsAnExplicitNull4407(t *testing.T) {
 	if v, ok := vars["openTaskLimit"]; !ok || string(v) != "null" {
 		t.Fatalf("--clear must send openTaskLimit: null, got %s", got[0].RawVars)
 	}
-	if !strings.Contains(r.out, "own -, agent 5, applies 5") && !strings.Contains(r.out, "own -") {
+	if !strings.Contains(r.out, "own -, agent 5, applies 3") {
 		t.Errorf("a cleared limit prints a dash:\n%s", r.out)
 	}
 }
@@ -197,5 +197,17 @@ func TestWorkerLimitHelpStatesNoLimitAsLaw4407(t *testing.T) {
 		if !strings.Contains(help, want) {
 			t.Errorf("help lacks %q", want)
 		}
+	}
+}
+
+// A NAME resolves within --app and the write names the resolved worker's id on the wire.
+func TestWorkerLimitResolvesANameWithinTheApp4407(t *testing.T) {
+	calls, r := run1594(run1592{response: limitResponses4407("3")}).exec(t, "team", "worker", "limit", "Iris", "3", "--app", alias1594)
+	if r.err != nil {
+		t.Fatal(r.err)
+	}
+	got := writes1592(calls, "SetWorkerOpenTaskLimit")
+	if len(got) != 1 || got[0].Vars["worker"] != "wkr1" {
+		t.Fatalf("the write must name the resolved worker's id: %+v", got)
 	}
 }

@@ -61,7 +61,7 @@ func TestTaskWeightIsSentAsTypedAndTheServerJudges4407(t *testing.T) {
 
 // What cannot be sent at all is a usage error before any request.
 func TestTaskWeightNotANumberIsAUsageErrorBeforeAnyRequest4407(t *testing.T) {
-	for _, bad := range []string{"heavy", "", "NaN", "Inf", "+Inf", "-Inf", "1,5", "2.5kg"} {
+	for _, bad := range []string{"heavy", "", "NaN", "Inf", "+Inf", "-Inf", "1,5", "2.5kg", "0x1p-2", "infinity", "1e999", "1_0"} {
 		t.Run(bad, func(t *testing.T) {
 			calls, _, err := runTeamTask(t, weightResp4407("1"), "team", "task", "weight", "task1", bad)
 			if err == nil || exitCodeFor(err) != exitcode.Usage {

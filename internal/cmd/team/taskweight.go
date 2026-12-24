@@ -2,12 +2,13 @@ package team
 
 // `team task weight <task> <weight>` (cli#4407 over hadron-server#8214; the draft rule is Proposed): set the task's
 // own weight, as its current assignee. The CLI is a pass-through: the number goes to the server as typed and the
-// server judges it and who may; the only refusal here is what cannot be sent at all (not a number, NaN, an infinity).
+// server judges it and who may; the only refusal here is what cannot be sent at all (not a decimal number, an infinity).
 
 import (
 	"fmt"
 	"io"
 	"math"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -36,7 +37,8 @@ func newCmdTeamTaskWeight(f *cmdutil.Factory) *cobra.Command {
 current assignee, on a task that has not ended (TASK_NOT_ASSIGNEE, exit 8, and
 TASK_ENDED, exit 5, for anyone else or a finished task). A task weighs 1 until
 its assignee sets it, and returns to that when its assignee changes. The CLI
-sends the number as you typed it and checks nothing but that it is a number:
+sends the number you give as a number (007 goes as 7, 1e3 as 1000) and
+checks nothing but that it is a decimal number:
 the server judges the value, and its refusal (BAD_USER_INPUT, exit 2) is shown
 as it answers, whatever the number. The weight counts only where the Agent has
 a weight expression that reads it.
@@ -93,8 +95,15 @@ the write by validation (exit 2) and nothing changes.`,
 
 // parseTaskWeight reads the weight argument. Only what cannot go on the wire is refused: not a number, NaN and the
 // infinities (JSON has no form for them). Range and decimals are the server's.
+var plainDecimalRE = regexp.MustCompile(`^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$`)
+
 func parseTaskWeight(raw string) (float64, error) {
-	v, err := strconv.ParseFloat(strings.TrimSpace(raw), 64)
+	raw = strings.TrimSpace(raw)
+	// A plain decimal, optionally with an exponent: ParseFloat would also take hex floats, "inf" and "nan".
+	if !plainDecimalRE.MatchString(raw) {
+		return 0, exitcode.Newf(exitcode.Usage, "the weight must be a decimal number; the value given is not shown")
+	}
+	v, err := strconv.ParseFloat(raw, 64)
 	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) {
 		return 0, exitcode.Newf(exitcode.Usage, "the weight must be a finite number; the value given is not shown")
 	}

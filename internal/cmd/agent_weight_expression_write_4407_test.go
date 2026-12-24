@@ -7,6 +7,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/formatter"
+	"github.com/vektah/gqlparser/v2/parser"
+
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
@@ -15,7 +19,7 @@ import (
 // exactly as given and the server judges it. Omitted sends nothing, clear sends an explicit null, a blank text is a
 // usage error before any request. One document carries every other field, so the flags combine.
 
-const expr4407 = `{"if":[{"<":[{"var":"task.weight"},2]},1,{"var":"task.weight"}]}`
+const expr4407 = `{"or":[{"and":[{"in":["github.com",{"var":"task.source"}]},3]},1]}`
 
 func agentWithExpr4407(expr string) string {
 	return strings.Replace(agentJSON, `"usesTasks":true,`, `"usesTasks":true,"weightExpression":`+expr+`,`, 1)
@@ -113,14 +117,87 @@ func TestAgentClearWeightExpressionSendsAnExplicitNull4407(t *testing.T) {
 
 // Omitted sends nothing: the plain document goes out and no weightExpression key rides any write.
 func TestAgentWriteWithoutTheExpressionFlagsDoesNotSendIt4407(t *testing.T) {
-	calls, _, err := runTeamTask(t, map[string]string{"UpdateAgent": `{"data":{"updateAgent":` + agentJSON + `}}`}, "agent", "update", "agt1", "--description", "x")
+	for name, argv := range map[string][]string{
+		"update": {"agent", "update", "agt1", "--description", "x"},
+		"create": {"agent", "create", "--name", "Engineer"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			resp := map[string]string{"UpdateAgent": `{"data":{"updateAgent":` + agentJSON + `}}`, "CreateAgent": `{"data":{"createAgent":` + agentJSON + `}}`}
+			calls, _, err := runTeamTask(t, resp, argv...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			n := 0
+			for _, c := range *calls {
+				if strings.Contains(c.Query, "mutation") {
+					n++
+					if strings.Contains(c.Query, "weightExpression") {
+						t.Fatalf("%s carries weightExpression without the flag", c.Op)
+					}
+				}
+			}
+			if n != 1 {
+				t.Fatalf("%d mutations went out, want the one plain write", n)
+			}
+		})
+	}
+}
+
+// --clear-weight-expression=false asks for nothing: with no other field it is "nothing to update" (exit 2) and sends
+// nothing; with another field the write goes out WITHOUT the expression.
+func TestAgentClearWeightExpressionFalseIsNotAField4407(t *testing.T) {
+	calls, _, err := runTeamTask(t, exprResp4407("null"), "agent", "update", "agt1", "--clear-weight-expression=false")
+	if err == nil || exitCodeFor(err) != exitcode.Usage || !strings.Contains(err.Error(), "nothing to update") {
+		t.Fatalf("want a nothing-to-update usage error: %v", err)
+	}
+	if len(*calls) != 0 {
+		t.Errorf("%d requests went out", len(*calls))
+	}
+	calls, _, err = runTeamTask(t, map[string]string{"UpdateAgent": `{"data":{"updateAgent":` + agentJSON + `}}`}, "agent", "update", "agt1", "--clear-weight-expression=false", "--description", "x")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range *calls {
-		if strings.Contains(c.Query, "weightExpression") && strings.HasPrefix(c.Op, "Update") {
-			t.Fatalf("%s carries weightExpression without the flag", c.Op)
+		if strings.Contains(c.Query, "weightExpression") {
+			t.Errorf("%s carries weightExpression", c.Op)
 		}
+	}
+}
+
+// The scan that makes the .graphql header true: only the weight-expression write documents (and the reads that name
+// the field on purpose) send or select weightExpression; no shared agent document does.
+func TestOnlyWeightExpressionDocumentsNameTheExpression4407(t *testing.T) {
+	files, err := filepath.Glob("../api/queries/*.graphql")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no documents to scan: %v", err)
+	}
+	doc := &ast.QueryDocument{}
+	for _, file := range files {
+		body, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		parsed, err := parser.ParseQuery(&ast.Source{Name: file, Input: string(body)})
+		if err != nil {
+			t.Fatalf("%s: %v", file, err)
+		}
+		doc.Operations = append(doc.Operations, parsed.Operations...)
+		doc.Fragments = append(doc.Fragments, parsed.Fragments...)
+	}
+	found := 0
+	for _, op := range doc.Operations {
+		var buf strings.Builder
+		formatter.NewFormatter(&buf).FormatQueryDocument(&ast.QueryDocument{Operations: ast.OperationList{op}, Fragments: doc.Fragments})
+		if !strings.Contains(buf.String(), "weightExpression") {
+			continue
+		}
+		found++
+		if !strings.Contains(op.Name, "WeightExpression") && op.Name != "TeamWorkerLoad" {
+			t.Errorf("%s names weightExpression; a server older than #8214 would reject it", op.Name)
+		}
+	}
+	if found < 2 {
+		t.Fatalf("the scan found %d operations naming weightExpression, so it checks nothing", found)
 	}
 }
 
@@ -138,7 +215,7 @@ func TestAgentWeightExpressionUsageErrorsSendNothing4407(t *testing.T) {
 		"both sources":          {"--weight-expression", expr4407, "--weight-expression-file", empty},
 		"clear with text":       {"--clear-weight-expression", "--weight-expression", expr4407},
 		"clear with file":       {"--clear-weight-expression", "--weight-expression-file", empty},
-		"clear with other flag": {"--clear-weight-expression", "--weight-expression", ""},
+		"clear with blank text": {"--clear-weight-expression", "--weight-expression", ""},
 	}
 	for name, extra := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -216,7 +293,7 @@ func TestAgentWeightExpressionHelp4407(t *testing.T) {
 				t.Errorf("%s help states a server limit as law (%q)", sub, banned)
 			}
 		}
-		for _, want := range []string{"--weight-expression", "--weight-expression-file", "the server parses and judges it", "Needs server 2026-12-23 or later"} {
+		for _, want := range []string{"--weight-expression", "--weight-expression-file", "The server parses and judges the expression", "in place of the waiting-task-weight rule", "Without an expression that rule applies", "is not used", "a trailing newline from a file or stdin included", "Needs server 2026-12-23 or later"} {
 			if !strings.Contains(help, want) {
 				t.Errorf("%s help lacks %q", sub, want)
 			}

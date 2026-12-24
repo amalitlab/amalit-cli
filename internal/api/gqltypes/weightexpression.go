@@ -14,6 +14,9 @@ type WeightExpressionInput struct {
 	Clear bool
 }
 
+// The zero value is NOT a clear and NOT omitted: it marshals as the empty text, which the server reads as none. The
+// CLI never constructs it; weightexpression_test.go pins all three forms.
+//
 // MarshalJSON implements the wire form described above.
 func (w WeightExpressionInput) MarshalJSON() ([]byte, error) {
 	if w.Clear {

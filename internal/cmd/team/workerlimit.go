@@ -31,7 +31,7 @@ type workerLimitDTO struct {
 }
 
 func newCmdWorkerLimit(f *cmdutil.Factory) *cobra.Command {
-	var clear bool
+	var clearLimit bool
 	var instructionRaw string
 	cmd := &cobra.Command{
 		Use:   "limit <name-or-id> (<n> | --clear) [--instruction <kind>:<ref>]",
@@ -58,7 +58,7 @@ write by validation (exit 2) and nothing changes.`,
   amalit team worker limit Iris --clear --app acme.com:eng-team`,
 		Args: cobra.RangeArgs(1, 2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			limit, err := parseWorkerLimit(args, clear)
+			limit, err := parseWorkerLimit(args, clearLimit)
 			if err != nil {
 				return err
 			}
@@ -79,7 +79,7 @@ write by validation (exit 2) and nothing changes.`,
 				resp, e := gen.SetWorkerOpenTaskLimit(cmd.Context(), client, w.Id, limit)
 				if e == nil && resp != nil && resp.SetWorkerOpenTaskLimit != nil {
 					v := resp.SetWorkerOpenTaskLimit
-					got = &workerLimitDTO{v.WorkerId, v.AgentOpenTaskLimit, v.OpenTaskLimit, v.WorkerOpenTaskLimit}
+					got = &workerLimitDTO{WorkerID: v.WorkerId, AgentOpenTaskLimit: v.AgentOpenTaskLimit, OpenTaskLimit: v.OpenTaskLimit, WorkerOpenTaskLimit: v.WorkerOpenTaskLimit}
 				}
 				err = e
 			} else {
@@ -90,7 +90,7 @@ write by validation (exit 2) and nothing changes.`,
 				resp, e := gen.SetWorkerOpenTaskLimitInstructed(ctx, client, w.Id, limit, claim)
 				if e == nil && resp != nil && resp.SetWorkerOpenTaskLimit != nil {
 					v := resp.SetWorkerOpenTaskLimit
-					got = &workerLimitDTO{v.WorkerId, v.AgentOpenTaskLimit, v.OpenTaskLimit, v.WorkerOpenTaskLimit}
+					got = &workerLimitDTO{WorkerID: v.WorkerId, AgentOpenTaskLimit: v.AgentOpenTaskLimit, OpenTaskLimit: v.OpenTaskLimit, WorkerOpenTaskLimit: v.WorkerOpenTaskLimit}
 				}
 				err = e
 			}
@@ -113,18 +113,18 @@ write by validation (exit 2) and nothing changes.`,
 			})
 		},
 	}
-	cmd.Flags().BoolVar(&clear, "clear", false, "clear the worker's own limit so it follows its Agent (instead of a number)")
+	cmd.Flags().BoolVar(&clearLimit, "clear", false, "clear the worker's own limit so it follows its Agent (instead of a number)")
 	cmd.Flags().StringVar(&instructionRaw, "instruction", "", instruction.StaffingFlagUsage)
 	return cmd
 }
 
 // parseWorkerLimit returns the value to send: a pointer to the number, or nil for --clear (sent as an explicit
 // null: the server requires the field). Exactly one of the two. The range is the server's.
-func parseWorkerLimit(args []string, clear bool) (*int, error) {
+func parseWorkerLimit(args []string, clearLimit bool) (*int, error) {
 	switch {
-	case clear && len(args) == 2:
+	case clearLimit && len(args) == 2:
 		return nil, exitcode.Newf(exitcode.Usage, "give a number or --clear, not both")
-	case clear:
+	case clearLimit:
 		return nil, nil
 	case len(args) != 2:
 		return nil, exitcode.Newf(exitcode.Usage, "give a whole number or --clear")
