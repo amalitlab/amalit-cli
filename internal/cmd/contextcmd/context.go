@@ -5,7 +5,6 @@ package contextcmd
 import (
 	"fmt"
 	"io"
-	"net/url"
 	"sort"
 
 	"github.com/spf13/cobra"
@@ -215,8 +214,7 @@ verbatim: only what is printed is redacted.`,
 				}
 			}
 			if v, ok := values["server"]; ok {
-				u, perr := url.Parse(v)
-				if v == "" || perr != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
+				if !config.ValidServerURL(v) {
 					return exitcode.Newf(exitcode.Usage, "--server must be an http(s) URL with a host (the value is not shown)")
 				}
 			}
@@ -267,15 +265,23 @@ Prints '✓ context <name>: <key> removed'; --json prints {"name", "key", "value
 				return err
 			}
 			name, key := args[0], args[1]
+			if key == "spec-memory" {
+				key = "spec_memory" // the spelling of context add's flag
+			}
 			if _, ok := cfg.Contexts()[name]; !ok {
 				return cfg.UnknownContext()
 			}
+			_, wasSet := cfg.Contexts()[name][key]
 			// Clearing the server of a context that holds other settings is refused inside SetContextValues, under the
 			// lock, so a setting added meanwhile cannot slip past a check made here.
 			if err := cfg.SetContextValues(name, map[string]string{key: ""}); err != nil {
 				return err
 			}
 			return output.Write(f.IOStreams, f.JSON, map[string]any{"name": name, "key": key, "values": shown(cfg.Contexts()[name])}, func(w io.Writer) error {
+				if !wasSet {
+					_, err := fmt.Fprintf(w, "✓ context %s: %s was not set (nothing changed)\n", output.SafeCell(name), output.SafeCell(key))
+					return err
+				}
 				_, err := fmt.Fprintf(w, "✓ context %s: %s removed\n", output.SafeCell(name), output.SafeCell(key))
 				return err
 			})

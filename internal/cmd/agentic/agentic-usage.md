@@ -113,7 +113,8 @@ Hadron portal. `auth token` requires a user login — an app/agent key can't
 manage user tokens; the raw key is shown once, so store it on creation. The
 server defaults to
 `https://api-us.amalit.ai`; override per-invocation with `--server
-<url>` or persistently with `amalit config set server <url>`. The CLI refuses
+<url>` or persistently with `amalit config set server <url>` (the value must be an
+http(s) URL with a host, else exit 2 and nothing is written). The CLI refuses
 to send your token to a non-`https` server (cleartext credentials); a loopback
 host is exempt, and `AMALIT_ALLOW_HTTP=1` overrides the check for a trusted
 self-hosted backend.
@@ -4727,7 +4728,7 @@ While a context is active a saved setting applies only to its own server (the ma
 - `amalit context list [--json]`: text columns `*` (active), NAME, SERVER; `--json` is an array of `{"name", "active", "values"}` (`[]` when none). A stale selected name is said on stderr; exit 0.
 - `amalit context show [<name>] [--json]`: text starts `context <name>` (and `(active)`), then one `<key>  <value>` row per setting; `--json` is `{"name", "active", "values"}`. No name and none active, or an unknown name: exit 2.
 - `amalit context add <name> [--server <url>] [--app ..] [--memory ..] [--spec-memory ..] [--org ..] [--scope ..] [--json]`: creates or changes a context in one write; a new one needs `--server` (an http(s) URL with a host, else exit 2); a flag given `""` removes that setting (except `--server`, which is refused); `--json` is `{"name", "values"}`. Does not select it.
-- `amalit context unset <name> <key> [--json]`: removes one setting; `server` is refused while the context holds other settings; `--json` is `{"name", "key", "values"}`. Unknown name or key: exit 2.
+- `amalit context unset <name> <key> [--json]`: removes one setting (`spec_memory` or `spec-memory`, the spelling of `context add --spec-memory`); `server` is refused while the context holds other settings; a key the context never held prints `✓ context <name>: <key> was not set (nothing changed)` instead of `removed` (exit 0, file untouched); `--json` is `{"name", "key", "values"}` (unchanged: it does not say whether the key was set). Unknown name or key: exit 2.
 - `amalit context use <name> | --none [--json]`: saves the choice; `--json` is `{"context": "<name>"}` (`""` for `--none`). Unknown name: exit 2.
 - `amalit context rm <name> [--yes] [--json]`: deletes a context (token untouched; the saved choice is cleared if it was this one); `--json` is `{"removed": "<name>"}`. Unknown name: exit 4.
 

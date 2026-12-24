@@ -366,16 +366,20 @@ func (c *Config) SetContextValues(name string, values map[string]string) error {
 		}
 		// The invariant lives here, under the lock and on the freshly reloaded file, so no caller (context unset, context
 		// add, a direct call) can race it: a context that has a server does not lose it while it holds other settings.
-		if c.contexts[name]["server"] != "" && next["server"] == "" && len(next) > 0 {
-			return exitcode.Newf(exitcode.Usage, "%s", errServerWithSettings)
+		if next["server"] == "" {
+			if err := refuseOrphaningSettings(c.contexts[name]["server"] != "", len(next)); err != nil {
+				return err
+			}
 		}
 		c.contexts[name] = next
 		return c.write()
 	})
 }
 
-// UnknownContext is the one refusal for a context name that does not exist: usage (exit 2), naming the known ones
-// and how to clear a stale saved choice, whichever command met it.
+// UnknownContext is the refusal for a context name that does not exist where a command is given or selects one: usage
+// (exit 2), naming the known ones and how to clear a stale saved choice. Every command that looks a context up by name
+// returns it (show, use, unset, a selected --context or AMALIT_CONTEXT) except RemoveContext, which keeps its not-found
+// exit (4) for a name to delete that is not there.
 func (c *Config) UnknownContext() error {
 	return exitcode.Newf(exitcode.Usage, "that context does not exist (known: %s); list them with 'amalit context list', clear a stale saved one with 'amalit context use --none'", c.contextNames())
 }
@@ -508,10 +512,8 @@ func (c *Config) Set(key, value string) error {
 	if key == "context" {
 		return c.SetActiveContext(value)
 	}
-	if key == "server" && value != "" {
-		if u, err := url.Parse(value); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
-			return exitcode.Newf(exitcode.Usage, "server must be an http(s) URL with a host (the value is not shown)")
-		}
+	if key == "server" && value != "" && !ValidServerURL(value) {
+		return exitcode.Newf(exitcode.Usage, "server must be an http(s) URL with a host (the value is not shown)")
 	}
 	return WithLock(func() error {
 		if err := c.reload(); err != nil {
@@ -540,14 +542,33 @@ func (c *Config) Set(key, value string) error {
 	})
 }
 
+// ValidServerURL is the one definition of a value that can name a server: an http or https URL with a host. `context add
+// --server` and `config set server` both call it, so the two cannot drift; each keeps its own refusal wording.
+func ValidServerURL(v string) bool {
+	u, err := url.Parse(v)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Hostname() != ""
+}
+
+// refuseOrphaningSettings is the one server rule behind every way to clear a context's server: a context that loses its
+// server may not keep other settings, since they belong to that server and would otherwise apply to the machine-wide
+// one. otherSettings counts the settings that would remain beside the cleared server.
+func refuseOrphaningSettings(hadServer bool, otherSettings int) error {
+	if hadServer && otherSettings > 0 {
+		return exitcode.Newf(exitcode.Usage, "%s", errServerWithSettings)
+	}
+	return nil
+}
+
 // refuseServerRemoval is the one rule behind every way to clear a context's server (context unset, config set server "",
 // config unset): while the context holds other settings they belong to that server and would otherwise apply to the
 // machine-wide one. Call it with the lock held, after reload.
 func (c *Config) refuseServerRemoval(key string) error {
-	if key == "server" && len(c.contexts[c.context]) > 1 {
-		return exitcode.Newf(exitcode.Usage, "%s", errServerWithSettings)
+	if key != "server" {
+		return nil
 	}
-	return nil
+	// hadServer is true on purpose: a context holding settings but no server is refused here as it always was; whether
+	// such a context may exist at all is amalit-cli#4439's decision, not this rule's.
+	return refuseOrphaningSettings(true, len(c.contexts[c.context])-1)
 }
 
 // errServerWithSettings is the one message for every refusal to clear a context's server while it holds other settings.
