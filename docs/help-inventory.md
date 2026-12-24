@@ -820,11 +820,11 @@ section between the markers.
 | `config list` | ls |  | y | #1056 | 72df2c0d27b1 |  | unread |  |
 | `config set` |  |  | y | #1056 | 1bac119474b5 |  | unread |  |
 | `context` |  |  | n | #1056 | 37bd9dff06d3 |  | unread |  |
-| `context add` |  |  | y | #1056 | 61af85201140 |  | unread |  |
+| `context add` |  |  | y | #1056 | 6c41c79b77f1 |  | unread |  |
 | `context list` | ls |  | y | #1056 | ee202753c6ce |  | unread |  |
 | `context rm` |  |  | y | #1056 | 2d8d8330ef0d |  | unread |  |
 | `context show` |  |  | y | #1056 | a2e9013d64a1 |  | unread |  |
-| `context unset` |  |  | y | #1056 | 2bf02d81527c |  | unread |  |
+| `context unset` |  |  | y | #1056 | 72f587ea7499 |  | unread |  |
 | `context use` |  |  | y | #1056 | deb8ce9dcdf2 |  | unread |  |
 | `help` |  | generated | y | #1056 | c8e6698a27cc |  | unread |  |
 | `server-info` | serverinfo |  | y | #1056 | 3dcb113ffc2f |  | unread |  |

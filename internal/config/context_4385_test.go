@@ -1,6 +1,10 @@
 package config
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+)
 
 // cli#4385 (pins and small fixes from the #4382 review).
 
@@ -40,7 +44,7 @@ func TestServerlessContextKeepsItsValuesOnTheDefaultHost4385(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	legacyServerless4439(t, map[string]string{"memory": "hrn:mem:plain:m"})
+	legacyServerless4439(t, "plain", map[string]string{"memory": "hrn:mem:plain:m"})
 	if err := c.SetActiveContext("plain"); err != nil {
 		t.Fatal(err)
 	}
@@ -112,8 +116,12 @@ func TestMachineWideKeysAndAnEmptiedContext4385(t *testing.T) {
 		t.Fatal("a context emptied key by key vanished")
 	}
 	// Emptied means server-less too, so no setting may go in (amalit-cli#4439): refused, and the context stays.
-	if err := reload(t).Set("memory", "hrn:mem:t:again"); err == nil {
-		t.Fatal("setting into an emptied (server-less) context was accepted")
+	before := configBytes4392(t)
+	if err := reload(t).Set("memory", "hrn:mem:t:again"); err == nil || exitcode.FromError(err) != exitcode.Usage {
+		t.Fatalf("setting into an emptied (server-less) context: err = %v, want a usage refusal", err)
+	}
+	if string(configBytes4392(t)) != string(before) {
+		t.Error("the refused setter changed config.toml")
 	}
 	if _, ok := reload(t).Contexts()["team"]; !ok {
 		t.Error("the refused setter removed the emptied context")

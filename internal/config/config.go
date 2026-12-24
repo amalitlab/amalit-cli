@@ -318,11 +318,9 @@ func (c *Config) SetContext(name, key, value string) error {
 		if err := c.reload(); err != nil {
 			return err
 		}
-		if c.contexts[name] == nil {
-			c.contexts[name] = map[string]string{}
-		}
-		next := withContextValues(c.contexts[name], map[string]string{key: value})
-		if err := refuseServerlessSettings(next); err != nil {
+		current := c.contexts[name] // nil for a new context: nothing is created until the write is accepted
+		next := withContextValues(current, map[string]string{key: value})
+		if err := refuseServerlessSettings(name, current, next); err != nil {
 			return err
 		}
 		c.contexts[name] = next
@@ -353,10 +351,11 @@ func (c *Config) SetContextValues(name string, values map[string]string) error {
 			}
 			c.contexts[name] = map[string]string{}
 		}
-		next := withContextValues(c.contexts[name], values)
+		current := c.contexts[name]
+		next := withContextValues(current, values)
 		// The invariant lives here, under the lock and on the freshly reloaded file, so no caller (context unset, context
 		// add, a direct call) can race it: no write leaves a context with settings and no server of its own.
-		if err := refuseServerlessSettings(next); err != nil {
+		if err := refuseServerlessSettings(name, current, next); err != nil {
 			return err
 		}
 		c.contexts[name] = next
@@ -516,7 +515,7 @@ func (c *Config) Set(key, value string) error {
 				return exitcode.Newf(exitcode.NotFound, "the active context no longer exists (another command removed it); nothing was written")
 			}
 			next := withContextValues(c.contexts[c.context], map[string]string{key: value})
-			if err := refuseServerlessSettings(next); err != nil {
+			if err := refuseServerlessSettings(c.context, c.contexts[c.context], next); err != nil {
 				return err
 			}
 			c.contexts[c.context] = next
@@ -534,8 +533,9 @@ func ValidServerURL(v string) bool {
 	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Hostname() != ""
 }
 
-// withContextValues returns a copy of a context's settings with values applied (a value "" removes its key). It never
-// edits its input, so a refused write leaves the stored context as it was.
+// withContextValues returns a copy of a context's settings with values applied (a value "" removes its key; loadContexts has
+// already dropped stored empties, so every value in current is a setting). It never edits its input, so a refused write leaves the stored context as
+// it was.
 func withContextValues(current, values map[string]string) map[string]string {
 	next := make(map[string]string, len(current)+len(values))
 	for k, v := range current {
@@ -554,16 +554,35 @@ func withContextValues(current, values map[string]string) map[string]string {
 // refuseServerlessSettings is the one server rule behind every write to a context (amalit-cli#4439, QAAS: no server-less
 // context holds settings). It judges the result: next, the settings the context would hold, may not have settings and no
 // server of its own. Settings belong to a named server; without one they would silently apply to the machine-wide server.
-// The only server-less context is an empty one. Call it with the lock held, on the freshly reloaded file, before storing.
-func refuseServerlessSettings(next map[string]string) error {
-	if next["server"] == "" && len(next) > 0 {
-		return exitcode.Newf(exitcode.Usage, "%s", errServerlessSettings)
+// The only server-less context is an empty one.
+//
+// One exception, for a file an older CLI wrote: a context that is already server-less may shrink (every setting of next is
+// one it already held), so it can be pared down key by key to empty. Nothing may be added to it or changed in it.
+//
+// current is what the context holds now (nil for a new one). Call it with the lock held, on the freshly reloaded file,
+// before storing anything.
+func refuseServerlessSettings(name string, current, next map[string]string) error {
+	if next["server"] != "" || len(next) == 0 {
+		return nil
 	}
-	return nil
+	if current["server"] == "" && onlyRemovals(current, next) {
+		return nil
+	}
+	if current["server"] != "" {
+		return exitcode.Newf(exitcode.Usage, "context %s: its settings belong to its server, so the server stays while it holds any: unset its other settings first ('amalit context unset %s <key>'), or remove the context ('amalit context rm %s')", name, name, name)
+	}
+	return exitcode.Newf(exitcode.Usage, "context %s has no server, and a context with settings must have one: run 'amalit context add %s --server <url>' first, or remove the context ('amalit context rm %s')", name, name, name)
 }
 
-// errServerlessSettings is the one message for every refusal of a context that would hold settings and no server.
-const errServerlessSettings = "a context's settings belong to its own server, so a context with settings must have one: give --server in the same write, unset the other settings first, or remove the context"
+// onlyRemovals reports whether every setting of next is one current already holds with the same value.
+func onlyRemovals(current, next map[string]string) bool {
+	for k, v := range next {
+		if current[k] != v {
+			return false
+		}
+	}
+	return true
+}
 
 // Unset removes a key and persists the file (locked + fresh-read, as Set).
 func (c *Config) Unset(key string) error {
@@ -579,7 +598,7 @@ func (c *Config) Unset(key string) error {
 				return exitcode.Newf(exitcode.NotFound, "the active context no longer exists (another command removed it); nothing was changed")
 			}
 			next := withContextValues(c.contexts[c.context], map[string]string{key: ""})
-			if err := refuseServerlessSettings(next); err != nil {
+			if err := refuseServerlessSettings(c.context, c.contexts[c.context], next); err != nil {
 				return err
 			}
 			c.contexts[c.context] = next
