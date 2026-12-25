@@ -71,7 +71,7 @@ override the session, so starting one while it is set is refused.`,
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if stop {
-				return runStopImpersonation(cmd, f)
+				return runStopImpersonation(cmd, f, store.Purge)
 			}
 			if org == "" {
 				return exitcode.Newf(exitcode.Usage, "--org is required to start impersonation")
@@ -177,7 +177,9 @@ func runStartImpersonation(cmd *cobra.Command, f *cmdutil.Factory, userRef, org,
 	})
 }
 
-func runStopImpersonation(cmd *cobra.Command, f *cmdutil.Factory) error {
+// runStopImpersonation ends the stored impersonation sessions; purge removes a
+// key from every store backend (store.Purge; a test passes its own).
+func runStopImpersonation(cmd *cobra.Command, f *cmdutil.Factory, purge func(string) (bool, error)) error {
 	server, err := f.Server()
 	if err != nil {
 		return err
@@ -186,17 +188,24 @@ func runStopImpersonation(cmd *cobra.Command, f *cmdutil.Factory) error {
 	// old scheme-less key, cli#4481).
 	keys := authpkg.ImpersonationKeys(server)
 	var stored []string
+	var readErr error
 	for _, key := range keys {
 		t, err := f.TokenStore().Get(key)
 		// Distinguish "nothing filed" from "the store is unreadable" — reporting a
 		// corrupt auth.json as "no active session" would leave a live session the
-		// user believes is stopped (PR #345 review).
+		// user believes is stopped (PR #345 review). An unreadable key does not
+		// stop the others: every session that was read is still stopped and
+		// purged below, and the read error is returned at the end (cli#4488).
 		if err != nil && !errors.Is(err, store.ErrNotFound) {
-			return fmt.Errorf("reading the stored impersonation token: %w", err)
+			readErr = errors.Join(readErr, fmt.Errorf("reading the stored impersonation token: %w", err))
+			continue
 		}
 		if t != "" {
 			stored = append(stored, t)
 		}
+	}
+	if len(stored) == 0 && readErr != nil {
+		return readErr
 	}
 	if len(stored) == 0 {
 		dto := impersonateResult{Status: "no_active_session"}
@@ -213,19 +222,26 @@ func runStopImpersonation(cmd *cobra.Command, f *cmdutil.Factory) error {
 	// stop is sent with that session's own token, which ends that session.
 	// Either way we clear the local tokens below.
 	for _, token := range pickStopTokens(stored) {
-		if client, err := api.NewClient(server, token, f.HTTPClient, api.WithCredentialSent(f.Credentials(), api.CredentialImpersonation)); err == nil {
-			if _, err := gen.StopImpersonation(cmd.Context(), client, nil); err != nil {
-				fmt.Fprintf(f.IOStreams.ErrOut,
-					"warning: server stop failed (%v); the session will lapse by TTL\n", api.MapError(err))
-			}
+		client, err := api.NewClient(server, token, f.HTTPClient, api.WithCredentialSent(f.Credentials(), api.CredentialImpersonation))
+		if err != nil {
+			fmt.Fprintf(f.IOStreams.ErrOut,
+				"warning: could not stop the session on the server (%v); it will lapse by TTL\n", err)
+			continue
+		}
+		if _, err := gen.StopImpersonation(cmd.Context(), client, nil); err != nil {
+			fmt.Fprintf(f.IOStreams.ErrOut,
+				"warning: server stop failed (%v); the session will lapse by TTL\n", api.MapError(err))
 		}
 	}
 	// Purge from EVERY backend, not just the one resolved now — the same
 	// cross-backend rule `auth logout` follows. Deleting only the selected
 	// store can leave a live token that reappears when availability flips.
 	// Every key goes, even past a failure on one (cli#4481).
-	if _, err := purgeTokenKeys(keys, purgeKey); err != nil {
-		return fmt.Errorf("clearing the impersonation token: %w", err)
+	if _, err := purgeTokenKeys(keys, purge); err != nil {
+		return errors.Join(readErr, fmt.Errorf("clearing the impersonation token: %w", err))
+	}
+	if readErr != nil {
+		return readErr
 	}
 
 	dto := impersonateResult{Status: "stopped"}

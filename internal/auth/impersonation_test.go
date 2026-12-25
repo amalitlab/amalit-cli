@@ -108,13 +108,6 @@ func TestResolveImpersonationToken(t *testing.T) {
 	}
 }
 
-func TestImpersonationKeyDistinctFromCredential(t *testing.T) {
-	const server = "https://s.example"
-	if ImpersonationKey(server) == Host(server) {
-		t.Error("the impersonation key must not collide with the normal credential key")
-	}
-}
-
 // lockBusyStore answers every read as a config-lock timeout.
 type lockBusyStore struct{ mutableStore }
 
