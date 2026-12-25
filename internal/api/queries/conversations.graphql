@@ -14,15 +14,21 @@ query MyConversationsPage($agentRef: ID!, $limit: Int!, $offset: Int!) {
   }
 }
 
-query ConversationHistory(
+# cli#4478: chatHistoryPage (hadron-server #2213 S5): the same window as chatHistory, plus total (the whole
+# conversation) and hasMore (false means no older page can be reached, not that you have everything). No offset.
+query ConversationHistoryPage(
   $chatId: String!
   $limit: Int!
   # @genqlient(omitempty: true)
   $beforeSeq: Int
 ) {
-  chatHistory(chatId: $chatId, limit: $limit, beforeSeq: $beforeSeq) {
-    seq role content createdAt
-    sentByApp { appId forUserId }
+  chatHistoryPage(chatId: $chatId, limit: $limit, beforeSeq: $beforeSeq) {
+    total
+    hasMore
+    items {
+      seq role content createdAt
+      sentByApp { appId forUserId }
+    }
   }
 }
 
@@ -30,14 +36,18 @@ query ConversationHistory(
 # (hadron-server#7206): `conversation history` re-runs it once when the validator
 # refuses `sentByApp` (cli#4176). Delete it, and that fallback, once no supported
 # server predates #7206.
-query ConversationHistoryUnmarked(
+query ConversationHistoryPageUnmarked(
   $chatId: String!
   $limit: Int!
   # @genqlient(omitempty: true)
   $beforeSeq: Int
 ) {
-  chatHistory(chatId: $chatId, limit: $limit, beforeSeq: $beforeSeq) {
-    seq role content createdAt
+  chatHistoryPage(chatId: $chatId, limit: $limit, beforeSeq: $beforeSeq) {
+    total
+    hasMore
+    items {
+      seq role content createdAt
+    }
   }
 }
 

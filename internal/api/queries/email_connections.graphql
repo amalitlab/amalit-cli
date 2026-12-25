@@ -67,12 +67,23 @@ query EmailMessages(
   }
 }
 
-query EmailFolders($connectionId: ID!) {
-  exchangeFolders(connectionId: $connectionId) {
-    id
-    displayName
-    totalItemCount
-    unreadItemCount
+# cli#4478: the paged twin of `exchangeFolders` (hadron-server #2213 S5), ordered by id.
+query EmailFoldersPage(
+  $connectionId: ID!
+  # @genqlient(omitempty: true)
+  $limit: Int
+  # @genqlient(omitempty: true)
+  $offset: Int
+) {
+  exchangeFoldersPage(connectionId: $connectionId, limit: $limit, offset: $offset) {
+    total
+    hasMore
+    items {
+      id
+      displayName
+      totalItemCount
+      unreadItemCount
+    }
   }
 }
 

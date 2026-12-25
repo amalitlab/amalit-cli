@@ -24,14 +24,22 @@ query AiServiceConfigWithEndpoint($ref: ID!) {
   }
 }
 
-query ResolveAiServiceConfigsWithEndpoint(
+query ResolveAiServiceConfigsPageWithEndpoint(
   # @genqlient(omitempty: true)
   $appRef: ID
   # @genqlient(omitempty: true)
   $agentRef: ID
+  # @genqlient(omitempty: true)
+  $limit: Int
+  # @genqlient(omitempty: true)
+  $offset: Int
 ) {
-  resolveAiServiceConfigs(appRef: $appRef, agentRef: $agentRef) {
-    ...AiServiceConfigEndpointFields
+  resolveAiServiceConfigsPage(appRef: $appRef, agentRef: $agentRef, limit: $limit, offset: $offset) {
+    total
+    hasMore
+    items {
+      ...AiServiceConfigEndpointFields
+    }
   }
 }
 
@@ -121,14 +129,22 @@ query AiServiceConfigWithUrn($ref: ID!) {
   }
 }
 
-query ResolveAiServiceConfigsWithEndpointAndUrn(
+query ResolveAiServiceConfigsPageWithEndpointAndUrn(
   # @genqlient(omitempty: true)
   $appRef: ID
   # @genqlient(omitempty: true)
   $agentRef: ID
+  # @genqlient(omitempty: true)
+  $limit: Int
+  # @genqlient(omitempty: true)
+  $offset: Int
 ) {
-  resolveAiServiceConfigs(appRef: $appRef, agentRef: $agentRef) {
-    ...AiServiceConfigEndpointFields
-    urn
+  resolveAiServiceConfigsPage(appRef: $appRef, agentRef: $agentRef, limit: $limit, offset: $offset) {
+    total
+    hasMore
+    items {
+      ...AiServiceConfigEndpointFields
+      urn
+    }
   }
 }

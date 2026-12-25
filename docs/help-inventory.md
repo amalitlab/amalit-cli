@@ -363,7 +363,7 @@ section between the markers.
 | `ai-config create` |  |  | y | #1053 | 8b97ee7a3fb3 |  | unread |  |
 | `ai-config endpoints` |  |  | n | #1053 | a8c813b2cb71 |  | unread |  |
 | `ai-config get` |  |  | y | #1053 | eea0ce062e3d |  | unread |  |
-| `ai-config list` | ls |  | y | #1053 | 8316d96446ff |  | unread |  |
+| `ai-config list` | ls |  | y | #1053 | 1928264b5cd9 |  | unread |  |
 | `ai-config rm` | delete |  | y | #1053 | 814284442f8e |  | unread |  |
 | `ai-config test` |  |  | y | #1053 | 229cd60eefee |  | unread |  |
 | `ai-config tool-choice` |  |  | y | #1053 | 65e3897e03be |  | unread |  |
@@ -447,7 +447,7 @@ section between the markers.
 | `mcp-server delete` | rm |  | y | #1053 | 47035535225b |  | unread |  |
 | `mcp-server get` | show |  | y | #1053 | 16d23bbaec16 |  | unread |  |
 | `mcp-server list` | ls |  | y | #1053 | 06b713c2b2cb |  | unread |  |
-| `mcp-server tools` |  |  | y | #1053 | c5d7c6ed22c4 |  | unread |  |
+| `mcp-server tools` |  |  | y | #1053 | a60d1ed4f3ab |  | unread |  |
 | `mcp-server update` |  |  | y | #1053 | 88d118f3d263 |  | unread |  |
 | `run` |  |  | n | #1053 | 053bd521ba15 |  | unread |  |
 | `run cancel` |  |  | y | #1053 | 96817faa9d3b |  | unread |  |
@@ -518,7 +518,7 @@ section between the markers.
 | `chat tool-choice` |  |  | y | #1054 | f3cfed289967 |  | unread |  |
 | `chat turn` |  |  | y | #1054 | 62192bf9df91 |  | unread |  |
 | `conversation` |  |  | n | #1054 | 37faeab7425b |  | unread |  |
-| `conversation history` |  |  | y | #1054 | 60d34b265028 |  | unread |  |
+| `conversation history` |  |  | y | #1054 | 7d8b7d37d2a2 |  | unread |  |
 | `conversation list` | ls |  | y | #1054 | 9d8410ba3241 |  | unread |  |
 | `team` |  |  | n | #1054 | 826813556487 |  | unread |  |
 | `team alarm` |  |  | y | #1054 | 07fadcd6f490 |  | unread |  |
@@ -870,13 +870,13 @@ section between the markers.
 | `calendar event update` |  |  | y | #1184 | a748a9455bd8 |  | unread |  |
 | `calendar events` |  |  | y | #1184 | decdf1f7f475 |  | unread |  |
 | `calendar freebusy` |  |  | y | #1184 | 606aa8b9a214 |  | unread |  |
-| `calendar list` | ls |  | y | #1184 | f2197ac53601 |  | unread |  |
+| `calendar list` | ls |  | y | #1184 | 8a406e6890dd |  | unread |  |
 | `drive` |  |  | y | #1184 | 817a702a9f97 |  | unread |  |
 | `drive create-doc` |  |  | y | #1184 | cd2066533829 |  | unread |  |
 | `drive export` |  |  | y | #1184 | 169ce978442a |  | unread |  |
 | `drive get` |  |  | y | #1184 | b9a41ffef650 |  | unread |  |
 | `drive list` | ls |  | y | #1184 | 97c741fa5684 |  | unread |  |
-| `email` |  |  | y | #1184 | 65076dd6a524 |  | unread |  |
+| `email` |  |  | y | #1184 | db108374e39d |  | unread |  |
 | `email categorize` |  |  | y | #1184 | bc65c367c453 |  | unread |  |
 | `email connections` |  |  | y | #1184 | b2670e065445 |  | unread |  |
 | `email delete` |  |  | y | #1184 | f2ccff0c4cb3 |  | unread |  |
@@ -886,7 +886,7 @@ section between the markers.
 | `email draft send` |  |  | y | #1184 | a4b49cc29e9a |  | unread |  |
 | `email draft update` |  |  | y | #1184 | 01eb007e6122 |  | unread |  |
 | `email flag` |  |  | y | #1184 | d46fe78f494f |  | unread |  |
-| `email folders` |  |  | y | #1184 | 65d2af192287 |  | unread |  |
+| `email folders` |  |  | y | #1184 | 2313187dae41 |  | unread |  |
 | `email mark-read` |  |  | y | #1184 | 669f4faee406 |  | unread |  |
 | `email messages` |  |  | y | #1184 | 2e1cd1b6619a |  | unread |  |
 | `email move` |  |  | y | #1184 | e635cdd71d7d |  | unread |  |

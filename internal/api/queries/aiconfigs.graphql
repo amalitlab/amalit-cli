@@ -1,22 +1,32 @@
-query ResolveAiServiceConfigs(
+# cli#4478: the paged twin of `resolveAiServiceConfigs` (hadron-server #2213 S4), ordered by name after the
+# innermost-owner dedup; total counts every config the caller may list. Offset paging only.
+query ResolveAiServiceConfigsPage(
   # @genqlient(omitempty: true)
   $appRef: ID
   # @genqlient(omitempty: true)
   $agentRef: ID
+  # @genqlient(omitempty: true)
+  $limit: Int
+  # @genqlient(omitempty: true)
+  $offset: Int
 ) {
-  resolveAiServiceConfigs(appRef: $appRef, agentRef: $agentRef) {
-    id
-    name
-    ownerType
-    ownerId
-    provider
-    model
-    hasApiKey
-    apiKeyPreview
-    params
-    enabled
-    createdAt
-    updatedAt
+  resolveAiServiceConfigsPage(appRef: $appRef, agentRef: $agentRef, limit: $limit, offset: $offset) {
+    total
+    hasMore
+    items {
+      id
+      name
+      ownerType
+      ownerId
+      provider
+      model
+      hasApiKey
+      apiKeyPreview
+      params
+      enabled
+      createdAt
+      updatedAt
+    }
   }
 }
 
@@ -103,28 +113,36 @@ mutation DeleteAiServiceConfig($id: ID!) {
   deleteAiServiceConfig(ref: $id)
 }
 
-# cli#1882: ResolveAiServiceConfigs plus the server-computed `urn`. A separate
-# document so an older server without the field keeps working (the command
-# falls back to ResolveAiServiceConfigs on a missing-`urn` validation error).
-query ResolveAiServiceConfigsWithUrn(
+# cli#1882 and cli#4478: ResolveAiServiceConfigsPage plus the server-computed `urn`. A separate document so an older
+# server without the field keeps working (the command falls back to ResolveAiServiceConfigsPage on a missing-`urn`
+# validation error).
+query ResolveAiServiceConfigsPageWithUrn(
   # @genqlient(omitempty: true)
   $appRef: ID
   # @genqlient(omitempty: true)
   $agentRef: ID
+  # @genqlient(omitempty: true)
+  $limit: Int
+  # @genqlient(omitempty: true)
+  $offset: Int
 ) {
-  resolveAiServiceConfigs(appRef: $appRef, agentRef: $agentRef) {
-    id
-    name
-    ownerType
-    ownerId
-    provider
-    model
-    hasApiKey
-    apiKeyPreview
-    params
-    enabled
-    createdAt
-    updatedAt
-    urn
+  resolveAiServiceConfigsPage(appRef: $appRef, agentRef: $agentRef, limit: $limit, offset: $offset) {
+    total
+    hasMore
+    items {
+      id
+      name
+      ownerType
+      ownerId
+      provider
+      model
+      hasApiKey
+      apiKeyPreview
+      params
+      enabled
+      createdAt
+      updatedAt
+      urn
+    }
   }
 }

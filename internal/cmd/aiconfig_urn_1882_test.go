@@ -19,8 +19,8 @@ const aiURNMissing = `{"errors":[{"message":"Cannot query field \"urn\" on type 
 func TestAiConfigUrnOperationsAreSeparateDocuments(t *testing.T) {
 	for _, op := range []string{
 		gen.AiServiceConfigWithEndpoint_Operation,
-		gen.ResolveAiServiceConfigsWithEndpoint_Operation,
-		gen.ResolveAiServiceConfigs_Operation,
+		gen.ResolveAiServiceConfigsPageWithEndpoint_Operation,
+		gen.ResolveAiServiceConfigsPage_Operation,
 		gen.AiServiceConfigsMasked_Operation,
 		gen.CreateAiServiceConfigWithEndpoint_Operation,
 		gen.UpdateAiServiceConfigWithEndpoint_Operation,
@@ -31,8 +31,8 @@ func TestAiConfigUrnOperationsAreSeparateDocuments(t *testing.T) {
 	}
 	for _, op := range []string{
 		gen.AiServiceConfigWithUrn_Operation,
-		gen.ResolveAiServiceConfigsWithEndpointAndUrn_Operation,
-		gen.ResolveAiServiceConfigsWithUrn_Operation,
+		gen.ResolveAiServiceConfigsPageWithEndpointAndUrn_Operation,
+		gen.ResolveAiServiceConfigsPageWithUrn_Operation,
 		gen.AiServiceConfigsMaskedWithUrn_Operation,
 	} {
 		if !operationSelects(op, "urn") {
@@ -122,12 +122,12 @@ func TestAiConfigGetIdPathForbiddenIsShownUnchanged(t *testing.T) {
 
 func TestAiConfigOlderServerWithoutUrn(t *testing.T) {
 	gql, _ := captureGraphQL(t, map[string]string{
-		"AiServiceConfigWithUrn":                    aiURNMissing,
-		"AiServiceConfigWithEndpoint":               `{"data":{"aiServiceConfig":` + aiDefaultCfgJSON + `}}`,
-		"ResolveAiServiceConfigsWithUrn":            aiURNMissing,
-		"ResolveAiServiceConfigs":                   aiConfigsJSON,
-		"ResolveAiServiceConfigsWithEndpointAndUrn": aiURNMissing,
-		"ResolveAiServiceConfigsWithEndpoint":       `{"data":{"resolveAiServiceConfigs":[` + aiDefaultCfgJSON + `]}}`,
+		"AiServiceConfigWithUrn":                        aiURNMissing,
+		"AiServiceConfigWithEndpoint":                   `{"data":{"aiServiceConfig":` + aiDefaultCfgJSON + `}}`,
+		"ResolveAiServiceConfigsPageWithUrn":            aiURNMissing,
+		"ResolveAiServiceConfigsPage":                   aiConfigsJSON,
+		"ResolveAiServiceConfigsPageWithEndpointAndUrn": aiURNMissing,
+		"ResolveAiServiceConfigsPageWithEndpoint":       `{"data":{"resolveAiServiceConfigsPage":{"total":0,"hasMore":false,"items":[` + aiDefaultCfgJSON + `]}}}`,
 	})
 	for _, args := range [][]string{
 		{"ai-config", "get", "cfg1"},
@@ -158,7 +158,7 @@ func TestAiConfigOlderServerUrnRefIsNotFound(t *testing.T) {
 }
 
 func TestAiConfigListShowsUrnColumnOnlyWhenPresent(t *testing.T) {
-	gql, _ := captureGraphQL(t, map[string]string{"ResolveAiServiceConfigsWithEndpointAndUrn": `{"data":{"resolveAiServiceConfigs":[` + aiURNCfgJSON + `]}}`})
+	gql, _ := captureGraphQL(t, map[string]string{"ResolveAiServiceConfigsPageWithEndpointAndUrn": `{"data":{"resolveAiServiceConfigsPage":{"total":0,"hasMore":false,"items":[` + aiURNCfgJSON + `]}}}`})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"ai-config", "list", "--app", "acme.com:juno-app", "--with-endpoints", "--server", gql.URL})
@@ -241,7 +241,7 @@ func TestAiConfigUrnIsTerminalSafeInTextOutput(t *testing.T) {
 		resp map[string]string
 	}{
 		"get":        {[]string{"ai-config", "get", "cfg1"}, map[string]string{"AiServiceConfigWithUrn": `{"data":{"aiServiceConfig":` + one + `}}`}},
-		"list":       {[]string{"ai-config", "list", "--app", "acme.com:juno-app", "--with-endpoints"}, map[string]string{"ResolveAiServiceConfigsWithEndpointAndUrn": `{"data":{"resolveAiServiceConfigs":[` + one + `]}}`}},
+		"list":       {[]string{"ai-config", "list", "--app", "acme.com:juno-app", "--with-endpoints"}, map[string]string{"ResolveAiServiceConfigsPageWithEndpointAndUrn": `{"data":{"resolveAiServiceConfigsPage":{"total":0,"hasMore":false,"items":[` + one + `]}}}`}},
 		"owner-list": {[]string{"ai-config", "list", "--all-owners"}, map[string]string{"AiServiceConfigsMaskedWithUrn": `{"data":{"aiServiceConfigs":{"items":[` + item + `],"total":1}}}`}},
 	} {
 		gql, _ := captureGraphQL(t, tc.resp)
@@ -265,7 +265,7 @@ func TestAiConfigOlderServerFallbackErrorSurfaces(t *testing.T) {
 		resp map[string]string
 	}{
 		{[]string{"ai-config", "list", "--all-owners"}, map[string]string{"AiServiceConfigsMaskedWithUrn": aiURNMissing, "AiServiceConfigsMasked": forbidden}},
-		{[]string{"ai-config", "list", "--app", "acme.com:juno-app"}, map[string]string{"ResolveAiServiceConfigsWithUrn": aiURNMissing, "ResolveAiServiceConfigs": forbidden}},
+		{[]string{"ai-config", "list", "--app", "acme.com:juno-app"}, map[string]string{"ResolveAiServiceConfigsPageWithUrn": aiURNMissing, "ResolveAiServiceConfigsPage": forbidden}},
 		{[]string{"ai-config", "get", "cfg1"}, map[string]string{"AiServiceConfigWithUrn": aiURNMissing, "AiServiceConfigWithEndpoint": forbidden}},
 	} {
 		gql, _ := captureGraphQL(t, tc.resp)
