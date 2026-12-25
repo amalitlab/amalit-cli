@@ -23,6 +23,8 @@ import (
 //
 // Every method is a no-op on a nil receiver, so code that can run without a
 // find-untracked run around it (the reconcile pass has its own tests) needs no check.
+// phaseLog is used from the run's single goroutine only: the runner and the adapter calls return to it
+// before the next phase starts, so it takes no lock.
 type phaseLog struct {
 	w     io.Writer
 	now   func() time.Time

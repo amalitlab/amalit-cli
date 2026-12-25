@@ -166,3 +166,27 @@ func TestCursorReadFailureIsNotBlamedOnTheLockWait4496(t *testing.T) {
 		t.Fatalf("the failure is the reconcile pass's: %q", got)
 	}
 }
+
+// After idle() no phase is current, so a failure reported later (a result that cannot be written) is not
+// blamed on the list the run had finished (local review F1 of #4500).
+func TestIdleLeavesNoPhaseToBlame4496(t *testing.T) {
+	var sb strings.Builder
+	p := newPhaseLog(&sb)
+	p.enter(phaseList, "listing from adapter x")
+	p.idle()
+	if got := p.where(); got != "" {
+		t.Fatalf("an idle run is in no phase, got %q", got)
+	}
+}
+
+// The first failure recorded is the one reported (local review F2 of #4500).
+func TestFailedInKeepsTheFirstFailure4496(t *testing.T) {
+	var sb strings.Builder
+	p := newPhaseLog(&sb)
+	p.enter(phaseList, "listing from adapter x")
+	p.failedIn("first")
+	p.failedIn("second")
+	if got := p.where(); got != "first" {
+		t.Fatalf("the first failure wins, got %q", got)
+	}
+}
