@@ -1,6 +1,6 @@
 # Provenance of signaturePayload.v3.fixture.json
 
-This is a byte-for-byte copy of `src/lib/signaturePayload.v3.fixture.draft.json`
+This is a byte-for-byte copy of `src/modules/platform/lib/signaturePayload.v3.fixture.json`
 at hadron-server `0a6a226f77947d99c13b94381b661054f87ce471` (shipped in
 hadron-server #3120).
 
