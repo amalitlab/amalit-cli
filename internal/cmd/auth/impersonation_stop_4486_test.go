@@ -83,7 +83,7 @@ func TestImpersonateStopEndsEachLiveSession4486(t *testing.T) {
 			f.ServerFlag = srv.URL
 			f.HTTPClient = srv.Client()
 			f.TokenStoreFn = func() store.Store { return store.Keyring{} }
-			if err := impStop(f); err != nil {
+			if err := impStop(f, store.Purge); err != nil {
 				t.Fatal(err)
 			}
 			if got := bearers(); !slices.Equal(got, tc.want) {
@@ -101,11 +101,8 @@ func TestImpersonateStopEndsEachLiveSession4486(t *testing.T) {
 // cli#4486 item 2: a failed impersonation purge does not skip the credential keys;
 // logout tries every key and returns the failure.
 func TestLogoutPurgesCredentialKeysPastAFailedImpersonationPurge4486(t *testing.T) {
-	f, purged := impEnv(t, nil, impKeyNew)
-	cmd := newCmdLogout(f)
-	cmd.SilenceErrors, cmd.SilenceUsage = true, true
-	cmd.SetArgs(nil)
-	if err := cmd.Execute(); err == nil {
+	f, purge, purged := impEnv(t, nil, impKeyNew)
+	if err := runLogout(f, purge); err == nil {
 		t.Error("logout hid the failed impersonation purge")
 	}
 	want := []string{impKeyNew, impKeyOld, "https://x4481.example", "x4481.example"}

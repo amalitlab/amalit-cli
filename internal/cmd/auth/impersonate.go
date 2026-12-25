@@ -71,7 +71,7 @@ override the session, so starting one while it is set is refused.`,
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if stop {
-				return runStopImpersonation(cmd, f)
+				return runStopImpersonation(cmd, f, store.Purge)
 			}
 			if org == "" {
 				return exitcode.Newf(exitcode.Usage, "--org is required to start impersonation")
@@ -177,7 +177,9 @@ func runStartImpersonation(cmd *cobra.Command, f *cmdutil.Factory, userRef, org,
 	})
 }
 
-func runStopImpersonation(cmd *cobra.Command, f *cmdutil.Factory) error {
+// runStopImpersonation ends the stored impersonation sessions; purge removes a
+// key from every store backend (store.Purge; a test passes its own).
+func runStopImpersonation(cmd *cobra.Command, f *cmdutil.Factory, purge func(string) (bool, error)) error {
 	server, err := f.Server()
 	if err != nil {
 		return err
@@ -224,7 +226,7 @@ func runStopImpersonation(cmd *cobra.Command, f *cmdutil.Factory) error {
 	// cross-backend rule `auth logout` follows. Deleting only the selected
 	// store can leave a live token that reappears when availability flips.
 	// Every key goes, even past a failure on one (cli#4481).
-	if _, err := purgeTokenKeys(keys, purgeKey); err != nil {
+	if _, err := purgeTokenKeys(keys, purge); err != nil {
 		return fmt.Errorf("clearing the impersonation token: %w", err)
 	}
 

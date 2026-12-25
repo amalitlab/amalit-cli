@@ -23,9 +23,9 @@ func ImpersonationKey(serverURL string) string {
 // ImpersonationKeys lists the keys a server's impersonation token may sit
 // under, in the order to read them, as TokenKeys does for the credential: the
 // ImpersonationKey, then, for an https server only, the old scheme-less key
-// an earlier CLI wrote. An impersonation over https is never read for http:
-// Holger's ruling on question QACW chose option A, an https-only fallback to
-// the old key, as for the credential (cli#4481).
+// an earlier CLI wrote. The rule: a token stored for https is never read for
+// http, and the old key is read for https only, so an earlier https session keeps
+// working while nothing reaches http (cli#4481).
 func ImpersonationKeys(serverURL string) []string {
 	keys := TokenKeys(serverURL)
 	out := make([]string, len(keys))
