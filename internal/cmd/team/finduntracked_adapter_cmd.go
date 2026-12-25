@@ -112,6 +112,7 @@ func runAdapterCommand(cmd *cobra.Command, f *cmdutil.Factory, path string, u ad
 		}
 	}
 	// cli#4496: the phases and the elapsed time go to stderr as the run goes, also under --json.
+	defer ignoreBrokenPipe()()
 	p := newPhaseLog(f.IOStreams.ErrOut)
 	err = runAdapterPhases(withPhaseLog(ctx, p), f, path, o, p)
 	at := p.where() // before finish closes the phase

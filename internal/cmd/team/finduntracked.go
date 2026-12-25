@@ -98,7 +98,7 @@ phase starts and one per page it reads, so a slow run can be told from a hung on
 and from the feed lock's wait: "find-untracked: asking the adapter to describe
 itself", "waiting for the feed lock",
 "reconciling: page N, M changes read so far", "listing from adapter <name>: page
-N, M items read so far", and at the end "done in <time> (lock, reconcile, list,
+N, M items read so far", and at the end "done in <time> (describe, lock, reconcile, list,
 held and claim times)" or, when the run failed or was interrupted, "stopped after
 <time> while <phase>". The lines carry only what the CLI knows: no repository
 count and no task count (the adapter's repositories and the pending changes are
