@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"os"
 	"os/exec"
 	"runtime"
 	"slices"
@@ -64,7 +65,12 @@ func (BrowserStrategy) Login(ctx context.Context, opts LoginOptions) (*Token, er
 	}
 	openBrowser := opts.OpenBrowser
 	if openBrowser == nil {
-		openBrowser = OpenInBrowser
+		openBrowser = func(target string) error {
+			if err := browserUnavailable(runtime.GOOS); err != nil {
+				return err
+			}
+			return OpenInBrowser(target)
+		}
 	}
 
 	readCode := opts.ReadCode
@@ -429,6 +435,28 @@ func requireAccountScope(supported []string, serverURL string) error {
 	return exitcode.Newf(exitcode.Error,
 		"%s does not offer the %q OAuth scope (it advertises: %s); the CLI needs a server that issues %q keys (hadron-server#1261) — %s",
 		serverURL, accountScope, advertised, accountScope, withTokenHint)
+}
+
+// browserUnavailable says why no browser can be opened on this host, or nil when one can (cli#4498). xdg-open's
+// Start() succeeds as soon as it is launched, and it can exit 0 on a host with no display, so the failure never
+// shows; the environment decides instead. macOS and Windows always have an opener (over SSH too: it is theirs to
+// run). Elsewhere a browser can open when BROWSER names one (xdg-open honours it: a WSL bridge, a terminal browser)
+// or when DISPLAY or WAYLAND_DISPLAY is set. A forwarded display (ssh -X) counts: the browser runs on this host and
+// the loopback redirect reaches it, so the display decides before SSH does, and a stale SSH variable on a desktop
+// session changes nothing. With none of them there is nothing to open and the loopback redirect cannot be completed
+// from another machine, so the open failure takes the code-entry path, chosen on this side (cor:aut:030:01: the
+// server never infers it).
+func browserUnavailable(goos string) error {
+	if goos == "darwin" || goos == "windows" {
+		return nil
+	}
+	if os.Getenv("BROWSER") != "" || os.Getenv("DISPLAY") != "" || os.Getenv("WAYLAND_DISPLAY") != "" {
+		return nil
+	}
+	if os.Getenv("SSH_CONNECTION") != "" || os.Getenv("SSH_TTY") != "" {
+		return errors.New("no display in this SSH session (DISPLAY and WAYLAND_DISPLAY are not set; ssh -X or -Y forwards one)")
+	}
+	return errors.New("no display (DISPLAY and WAYLAND_DISPLAY are not set)")
 }
 
 // OpenInBrowser launches the platform's URL opener. The target is passed as
