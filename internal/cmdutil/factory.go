@@ -550,7 +550,7 @@ func (f *Factory) schemelessSignInHint(server string) string {
 // schemelessSignInHintFor is schemelessSignInHint on the keys the server reads,
 // its old host-only key and a store read.
 func schemelessSignInHintFor(server string, keys []string, old string, get func(string) (string, error)) string {
-	if len(keys) > 1 || old == keys[0] { // https reads the old key; a scheme-less input is its own key
+	if len(keys) != 1 || old == keys[0] { // https reads the old key; a scheme-less input is its own key; no key, no hint
 		return ""
 	}
 	if tok, err := get(old); err != nil || tok == "" {
