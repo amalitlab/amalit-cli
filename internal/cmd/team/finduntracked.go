@@ -95,7 +95,8 @@ note on stderr, and the reconcile object in --json.
 
 PROGRESS (stderr, always, also with --json): the command prints a line when each
 phase starts and one per page it reads, so a slow run can be told from a hung one
-and from the feed lock's wait: "find-untracked: waiting for the feed lock",
+and from the feed lock's wait: "find-untracked: asking the adapter to describe
+itself", "waiting for the feed lock",
 "reconciling: page N, M changes read so far", "listing from adapter <name>: page
 N, M items read so far", and at the end "done in <time> (lock, reconcile, list,
 held and claim times)" or, when the run failed or was interrupted, "stopped after

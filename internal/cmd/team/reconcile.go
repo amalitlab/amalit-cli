@@ -104,12 +104,12 @@ func reconcile(ctx context.Context, client graphql.Client, store *intake.CursorS
 
 func reconcileLocked(ctx context.Context, client graphql.Client, store *intake.CursorStore, key, appRef string, runner *intake.Runner, desc intake.Describe) (dto reconcileDTO, adapterFailure, fatal error) {
 	dto = newReconcileDTO()
+	log := phaseLogOf(ctx)
+	log.enter(phaseReconcile, "reconciling: reading the cursor")
 	cursor, err := store.Get(key)
 	if err != nil {
 		return dto, nil, exitcode.Newf(exitcode.Error, "the reconcile cursor store: %v", err)
 	}
-	log := phaseLogOf(ctx)
-	log.enter(phaseReconcile, "reconciling: reading the task change feed")
 	limit := reconcilePage
 	changesRead := 0
 	for pages := 0; ; pages++ {
@@ -122,6 +122,7 @@ func reconcileLocked(ctx context.Context, client graphql.Client, store *intake.C
 		if cursor != "" {
 			after = &cursor
 		}
+		log.switchTo(phaseReconcile, fmt.Sprintf("reconciling: reading page %d of the task change feed", pages+1))
 		resp, err := gen.IntakeExternalIdChanges(ctx, client, appRef, after, &limit)
 		if err != nil {
 			if api.IsGraphQLValidationOnlyFor(err, "agentTaskExternalIdChanges") {
@@ -149,6 +150,7 @@ func reconcileLocked(ctx context.Context, client graphql.Client, store *intake.C
 			dto.Error, dto.Complete = &msg, false
 			return dto, exitcode.Newf(exitcode.Error, "%s", msg), nil
 		}
+		log.switchTo(phaseReconcile, fmt.Sprintf("reconciling: telling the adapter of the changes of page %d", pages+1))
 		for _, ch := range page.Changes {
 			if ch == nil { // a null element cannot be told to an adapter
 				dto.Skipped++
@@ -172,6 +174,9 @@ func reconcileLocked(ctx context.Context, client graphql.Client, store *intake.C
 				// next run retries this one.
 				if err := store.Set(key, cursor); err != nil {
 					return dto, nil, exitcode.Newf(exitcode.Error, "the reconcile cursor store: %v", err)
+				}
+				if ctx.Err() != nil { // an interrupt here makes the list fail in its turn: this is where it struck
+					log.failedIn(fmt.Sprintf("reconciling: telling the adapter of the changes of page %d", pages+1))
 				}
 				msg := output.SafeLine(ferr.Error(), 300)
 				dto.Error, dto.Complete = &msg, false

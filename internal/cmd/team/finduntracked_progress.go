@@ -33,11 +33,16 @@ type phaseLog struct {
 	// cur is the phase being timed, curSince when it began, and curWhat how the run says it
 	// ("listing from adapter x"), kept for the line that tells where an interrupt struck.
 	cur, curWhat string
-	curSince     time.Time
+	// failed is where the run failed when that is not the phase it ended in: a refused adapter call of the
+	// reconcile pass is only reported once the list has run, and an interrupt in the pass makes every later
+	// step fail in its turn. The first such failure is the one that says where the run stopped.
+	failed   string
+	curSince time.Time
 }
 
 // Phase names: short, stable, and the words of the closing line's breakdown.
 const (
+	phaseDescribe  = "describe"
 	phaseLock      = "lock"
 	phaseReconcile = "reconcile"
 	phaseList      = "list"
@@ -114,10 +119,30 @@ func (p *phaseLog) progress(format string, args ...any) {
 
 // where is how the run was occupied when it was asked, for the error of an interrupt.
 func (p *phaseLog) where() string {
-	if p == nil || p.curWhat == "" {
+	if p == nil {
 		return ""
 	}
+	if p.failed != "" {
+		return p.failed
+	}
 	return p.curWhat
+}
+
+// failedIn records where the run failed, when the phase it is in (or ended in) is not it.
+func (p *phaseLog) failedIn(what string) {
+	if p == nil || p.failed != "" {
+		return
+	}
+	p.failed = what
+}
+
+// idle ends the timing of the current phase and leaves none: the work the run was doing is done, so a
+// failure reported after this (the pass's refused call, reported at the end) is not blamed on it.
+func (p *phaseLog) idle() {
+	if p == nil {
+		return
+	}
+	p.stop()
 }
 
 // elapsed rounds so a short phase still reads as something and a long one is not noise.
@@ -158,8 +183,8 @@ func (p *phaseLog) finish(err error) {
 	p.line("done in %s%s", elapsed(total), parts)
 }
 
-// nameInterrupt makes an interrupt's error say what the run was doing. The exit code
-// stays 6; only the message of a bare "interrupted" gains the phase.
+// nameInterrupt makes an interrupt's error say what the run was doing. The exit code stays 6 and the
+// error it wraps stays reachable (errors.Is, errors.As); only the message of a bare "interrupted" gains the phase.
 func nameInterrupt(err error, where string) error {
 	if err == nil || where == "" {
 		return err
@@ -168,5 +193,13 @@ func nameInterrupt(err error, where string) error {
 	if !errors.As(err, &ee) || ee.Code != exitcode.Cancelled || ee.Error() != "interrupted" {
 		return err
 	}
-	return exitcode.Newf(exitcode.Cancelled, "interrupted while %s", where)
+	return exitcode.New(exitcode.Cancelled, &interruptedIn{where: where, err: ee})
 }
+
+type interruptedIn struct {
+	where string
+	err   error
+}
+
+func (e *interruptedIn) Error() string { return "interrupted while " + e.where }
+func (e *interruptedIn) Unwrap() error { return e.err }

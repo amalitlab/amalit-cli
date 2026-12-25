@@ -3,11 +3,14 @@ package team
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/intake"
 )
 
 // A clock the test moves, so the elapsed times are exact.
@@ -98,5 +101,68 @@ func TestNameInterruptOnlyRewritesABareInterrupt4496(t *testing.T) {
 	}
 	if nameInterrupt(nil, "x") != nil {
 		t.Error("nil stays nil")
+	}
+}
+
+// An interrupt while the run waits for the feed lock says so (blind review F3 of #4496): another run holds
+// the lock, this one is cancelled while it waits, and the phase it was in is the lock wait.
+func TestInterruptDuringTheFeedLockWaitNamesTheLock4496(t *testing.T) {
+	store := &intake.CursorStore{Path: filepath.Join(t.TempDir(), "intake-cursors.json")}
+	held := make(chan struct{})
+	release := make(chan struct{})
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_ = store.Serialize(context.Background(), "feed", func() error {
+			close(held)
+			<-release
+			return nil
+		})
+	}()
+	<-held
+	defer func() { close(release); <-done }()
+
+	var sb strings.Builder
+	p := newPhaseLog(&sb)
+	ctx, cancel := context.WithCancel(withPhaseLog(context.Background(), p))
+	go func() { time.Sleep(200 * time.Millisecond); cancel() }()
+	_, _, err := reconcile(ctx, nil, store, "feed", "app", nil, intake.Describe{})
+	if err == nil {
+		t.Fatal("a cancelled wait ends the run with an error")
+	}
+	at := p.where()
+	if !strings.Contains(at, "waiting for the feed lock") {
+		t.Fatalf("the run was in the lock wait: %q", at)
+	}
+	if got := nameInterrupt(err, at); !strings.Contains(got.Error(), "interrupted while waiting for the feed lock") {
+		t.Fatalf("the error names the lock wait: %v", got)
+	}
+}
+
+// The wrapped cause stays reachable after the phase is named (blind review F6).
+func TestNameInterruptKeepsTheCause4496(t *testing.T) {
+	cause := exitcode.Newf(exitcode.Cancelled, "interrupted")
+	got := nameInterrupt(cause, "listing")
+	if !errors.Is(got, cause) {
+		t.Fatalf("errors.Is must still reach the original error: %v", got)
+	}
+}
+
+// A cursor file that cannot be read is a failure of the reconcile pass, not of the lock wait it came after
+// (blind review F5 of #4496).
+func TestCursorReadFailureIsNotBlamedOnTheLockWait4496(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "intake-cursors.json")
+	if err := os.WriteFile(path, []byte("not json"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var sb strings.Builder
+	p := newPhaseLog(&sb)
+	p.enter(phaseLock, "waiting for the feed lock")
+	_, _, fatal := reconcileLocked(withPhaseLog(context.Background(), p), nil, &intake.CursorStore{Path: path}, "k", "app", nil, intake.Describe{})
+	if fatal == nil {
+		t.Fatal("an unreadable cursor file ends the run")
+	}
+	if got := p.where(); !strings.Contains(got, "reconciling") || strings.Contains(got, "lock") {
+		t.Fatalf("the failure is the reconcile pass's: %q", got)
 	}
 }

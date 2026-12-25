@@ -197,12 +197,7 @@ func requireCalls(desc intake.Describe, track bool) error {
 // runFindUntrackedAdapter runs the flow with the adapter already described
 // (runAdapterCommand does that first, before any App or binding resolution).
 func runFindUntrackedAdapter(ctx context.Context, f *cmdutil.Factory, b *binding, appRef string, runner *intake.Runner, desc intake.Describe, o adapterOpts) error {
-	// cli#4496: the phases and the elapsed time go to stderr as the run goes, also under --json.
-	p := newPhaseLog(f.IOStreams.ErrOut)
-	err := runFindUntrackedPhases(withPhaseLog(ctx, p), f, b, appRef, runner, desc, o, p)
-	at := p.where() // before finish closes the phase
-	p.finish(err)
-	return nameInterrupt(err, at)
+	return runFindUntrackedPhases(ctx, f, b, appRef, runner, desc, o, phaseLogOf(ctx))
 }
 
 func runFindUntrackedPhases(ctx context.Context, f *cmdutil.Factory, b *binding, appRef string, runner *intake.Runner, desc intake.Describe, o adapterOpts, p *phaseLog) error {
@@ -260,7 +255,7 @@ func runFindUntrackedPhases(ctx context.Context, f *cmdutil.Factory, b *binding,
 			return true, nil
 		}
 		if o.track {
-			p.switchTo(phaseClaim, fmt.Sprintf("claiming items of page %d of %s", pages, listing))
+			p.switchTo(phaseClaim, fmt.Sprintf("claiming items from page %d of adapter %s", pages, output.SafeCell(desc.Name)))
 		}
 		for _, it := range pg.Items {
 			if held[it.ExternalID] { // Hadron is authoritative (rule 2)
@@ -303,9 +298,11 @@ func runFindUntrackedPhases(ctx context.Context, f *cmdutil.Factory, b *binding,
 		stopReason = "walk_failed"
 	}
 	if stopErr == nil {
+		p.idle() // the walk ended without a failure: nothing below is its fault
 		stopErr = recErr
 		if recErr != nil {
 			stopReason = "reconcile_failed"
+			p.failedIn("reconciling: the adapter refused a change")
 		}
 	}
 	complete := stopErr == nil && !limitReached
