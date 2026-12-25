@@ -55,11 +55,12 @@ there was nothing to remove (both exit 0). Check with amalit auth status.`,
 			// vice-versa (#116).
 			// An https server's old host-only key goes too, or the fallback read
 			// would sign the user in again (cli#4451).
-			removed, purgeErr := purgeTokenKeys(auth.TokenKeys(server), store.Purge)
+			keyRemoved, purgeErr := purgeTokenKeys(auth.TokenKeys(server), store.Purge)
 			if purgeErr != nil {
 				return purgeErr
 			}
-			if !(impRemoved || removed) {
+			removed := impRemoved || keyRemoved
+			if !removed {
 				dto := map[string]string{"server": urlsec.Redact(server), "status": "no_stored_credential"}
 				return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 					_, err := fmt.Fprintf(w, "no stored credential for %s\n", urlsec.Redact(server))
