@@ -51,7 +51,7 @@ func TestFindUntrackedPrintsItsPhasesOnStderrUnderJSON4496(t *testing.T) {
 	}
 	lines := progressLines4496(errOut)
 	lock, rec, list := indexOf4496(lines, "waiting for the feed lock"), indexOf4496(lines, "reconciling"), indexOf4496(lines, "listing from adapter fake-gh")
-	if lock < 0 || rec < 0 || list < 0 || !(lock < rec && rec < list) {
+	if lock < 0 || rec < 0 || list < 0 || lock >= rec || rec >= list {
 		t.Fatalf("want the lock, reconcile and list lines in that order, got %q (stderr %q)", lines, errOut)
 	}
 	if indexOf4496(lines, "listing from adapter fake-gh: page 1, 2 items read so far") < 0 || indexOf4496(lines, "listing from adapter fake-gh: page 2, 3 items read so far") < 0 {
@@ -120,7 +120,7 @@ func TestFindUntrackedInterruptNamesItsPhase4496(t *testing.T) {
 		}
 		cancel()
 	}()
-	_, _, errOut, err := run1961Ctx4496(t, ctx, path, "--json")
+	errOut, err := run1961Ctx4496(t, ctx, path, "--json")
 	if err == nil || exitCodeFor(err) != exitcode.Cancelled {
 		t.Fatalf("an interrupt still exits %d: %v", exitcode.Cancelled, err)
 	}
@@ -136,15 +136,57 @@ func TestFindUntrackedInterruptNamesItsPhase4496(t *testing.T) {
 // run1961Ctx4496 is run1961 with a context the test cancels: the in-process way to
 // interrupt a run (a real SIGINT is pinned on the compiled binary in
 // find_untracked_sigint_1961_test.go).
-func run1961Ctx4496(t *testing.T, ctx context.Context, adapter string, argv ...string) (*[]attnCall, string, string, error) {
+func run1961Ctx4496(t *testing.T, ctx context.Context, adapter string, argv ...string) (string, error) {
 	t.Helper()
 	t.Setenv(adapterEnvForTest, "")
 	writeTeamBinding(t)
-	srv, calls := attnServer(t, withEmptyChanges1962(map[string]string{}))
+	srv, _ := attnServer(t, withEmptyChanges1962(map[string]string{"IntakeTasksByExternalIds": `{"data":{"agentTasksPage":{"items":[],"total":0,"hasMore":false}}}`}))
 	setTeamBindingServer(t, srv.URL)
-	f, out := testFactory(t)
+	f, _ := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs(append([]string{"--server", srv.URL, "team", "task", "find-untracked", "--adapter", adapter}, argv...))
 	err := root.ExecuteContext(ctx)
-	return calls, out.String(), f.IOStreams.ErrOut.(*strings.Builder).String(), err
+	return f.IOStreams.ErrOut.(*strings.Builder).String(), err
+}
+
+// A run that stops on the Hadron side says so: the held check is its own phase, not
+// the adapter's list.
+func TestFindUntrackedStoppedLineNamesTheHeldCheck4496(t *testing.T) {
+	path, _ := fakeAdapter1961(t, "", twoPageList4496(), "")
+	_, _, errOut, err := run1961(t, path, map[string]string{"IntakeTasksByExternalIds": `{"errors":[{"message":"boom","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`}, "--json")
+	if err == nil {
+		t.Fatal("a failed held check ends the run non-zero")
+	}
+	lines := progressLines4496(errOut)
+	if last := lines[len(lines)-1]; !strings.HasPrefix(last, "stopped after ") || !strings.Contains(last, "checking page 1") {
+		t.Fatalf("the last line says the run stopped in the held check: %q", lines)
+	}
+}
+
+// After a page is checked the run is back in the adapter's list, so an interrupt
+// during the SECOND list call is named a list interrupt, not the held check of page 1.
+func TestFindUntrackedInterruptOnALaterPageNamesTheList4496(t *testing.T) {
+	dir := t.TempDir()
+	started := filepath.Join(dir, "started")
+	list := `case "$req" in *'"cursor":"p2"'*) : > '` + started + `'; sleep 30;; *) echo '{"items":[` + item1961(itemA1961, "one") + `],"nextCursor":"p2"}';; esac`
+	path, _ := fakeAdapter1961(t, "", list, "")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go func() {
+		for i := 0; i < 400; i++ {
+			if _, err := os.Stat(started); err == nil {
+				cancel()
+				return
+			}
+			time.Sleep(25 * time.Millisecond)
+		}
+		cancel()
+	}()
+	errOut, err := run1961Ctx4496(t, ctx, path, "--json")
+	if err == nil || exitCodeFor(err) != exitcode.Cancelled {
+		t.Fatalf("an interrupt still exits %d: %v", exitcode.Cancelled, err)
+	}
+	if !strings.Contains(err.Error(), "interrupted while listing from adapter fake-gh") || strings.Contains(err.Error(), "checking page") {
+		t.Fatalf("a later page's list call is named as the list: %v (stderr %q)", err, errOut)
+	}
 }

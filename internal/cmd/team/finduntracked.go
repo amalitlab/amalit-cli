@@ -91,7 +91,19 @@ run only what is new, and nothing is told twice. A change the adapter refuses
 holds the cursor there so the next run retries it: the list and claim still run,
 the run exits 1, and the output's reconcile object names the refusal. An
 adapter whose describe does not list a call is simply not told. The summary is a
-note on stderr, and the reconcile object in --json.`,
+note on stderr, and the reconcile object in --json.
+
+PROGRESS (stderr, always, also with --json): the command prints a line when each
+phase starts and one per page it reads, so a slow run can be told from a hung one
+and from the feed lock's wait: "find-untracked: waiting for the feed lock",
+"reconciling: page N, M changes read so far", "listing from adapter <name>: page
+N, M items read so far", and at the end "done in <time> (lock, reconcile, list,
+held and claim times)" or, when the run failed or was interrupted, "stopped after
+<time> while <phase>". The lines carry only what the CLI knows: no repository
+count and no task count (the adapter's repositories and the pending changes are
+not known to it). An interrupted run (exit 6) names its phase in the error:
+"interrupted while listing from adapter <name>". stdout, the --json shape and
+every exit code are unchanged.`,
 		Example: `  # with your team's intake adapter: list one worker's items, then claim three
   amalit team task find-untracked --adapter ~/bin/hadron-task-adapter-github --for Marco
   amalit team task find-untracked --adapter ~/bin/hadron-task-adapter-github --track --limit 3`,

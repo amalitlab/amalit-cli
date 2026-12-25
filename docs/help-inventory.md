@@ -668,7 +668,7 @@ section between the markers.
 | `team task create` |  |  | y | #1054 | a33f3e54222c |  | unread |  |
 | `team task dependencies` |  |  | y | #1054 | 9a869f1c0ff2 |  | unread |  |
 | `team task dispose-finding` |  |  | y | #1054 | 2c592af0bbcb |  | unread |  |
-| `team task find-untracked` |  |  | y | #1054 | 170b99c3a535 |  | unread |  |
+| `team task find-untracked` |  |  | y | #1054 | b4615ad38c0b |  | unread |  |
 | `team task finding-dispositions` |  |  | y | #1054 | 42de88c16ac8 |  | unread |  |
 | `team task findings` |  |  | y | #1054 | 33fca6cf6643 |  | unread |  |
 | `team task finish` |  |  | y | #1054 | 760bcf53d674 |  | unread |  |

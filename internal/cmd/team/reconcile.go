@@ -84,6 +84,7 @@ func reconcile(ctx context.Context, client graphql.Client, store *intake.CursorS
 	dto = newReconcileDTO()
 	// One run at a time per feed: the cursor read, the adapter's effects and the
 	// cursor write are one critical section (cli#1975, LOCAL P2).
+	phaseLogOf(ctx).enter(phaseLock, "waiting for the feed lock (one run reconciles a feed at a time)")
 	serr := store.Serialize(ctx, key, func() error {
 		dto, adapterFailure, fatal = reconcileLocked(ctx, client, store, key, appRef, runner, desc)
 		return nil
@@ -107,7 +108,10 @@ func reconcileLocked(ctx context.Context, client graphql.Client, store *intake.C
 	if err != nil {
 		return dto, nil, exitcode.Newf(exitcode.Error, "the reconcile cursor store: %v", err)
 	}
+	log := phaseLogOf(ctx)
+	log.enter(phaseReconcile, "reconciling: reading the task change feed")
 	limit := reconcilePage
+	changesRead := 0
 	for pages := 0; ; pages++ {
 		if pages >= reconcileMaxPages {
 			dto.Complete = false
@@ -126,6 +130,8 @@ func reconcileLocked(ctx context.Context, client graphql.Client, store *intake.C
 			return dto, nil, mapTaskError(err)
 		}
 		page := resp.AgentTaskExternalIdChanges
+		changesRead += len(page.Changes)
+		log.progress("reconciling: page %d, %d changes read so far", pages+1, changesRead)
 		// A non-empty page must move the cursor. One whose resulting cursor is
 		// the `after` just sent would be replayed on every page and every run:
 		// refuse it before any effect, persist nothing (the list walk refuses a
