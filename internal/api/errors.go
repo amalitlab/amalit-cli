@@ -1304,6 +1304,47 @@ func WorkerHeldDetail(err error) (HeldDetail, bool) {
 	return HeldDetail{}, false
 }
 
+// DrivenElsewhere is the payload of a SESSION_DRIVEN_ELSEWHERE refusal (amalit-server#8433, cli#4475): the session
+// the caller tried to resume is live and was last driven from DrivenFrom. Both fields are the server's own text, and
+// DrivenFrom is self-reported by whoever sent it: print them through output.SafeLine. Empty when the server omitted one.
+type DrivenElsewhere struct {
+	DrivenFrom string
+	LastSeenAt string
+}
+
+// ResumeDrivenElsewhere extracts the SESSION_DRIVEN_ELSEWHERE payload from err's extensions; ok is false for any other
+// error. Call it BEFORE MapError wraps the error.
+func ResumeDrivenElsewhere(err error) (DrivenElsewhere, bool) {
+	for _, e := range graphQLErrors(err) {
+		if e == nil || extensionCode(e) != "SESSION_DRIVEN_ELSEWHERE" {
+			continue
+		}
+		d := DrivenElsewhere{}
+		d.DrivenFrom, _ = e.Extensions["drivenFrom"].(string)
+		d.LastSeenAt, _ = e.Extensions["lastSeenAt"].(string)
+		return d, true
+	}
+	return DrivenElsewhere{}, false
+}
+
+// DrivenElsewhereDetails is the --json envelope's `extensions` for a SESSION_DRIVEN_ELSEWHERE refusal: the code and
+// exactly the fields the server sent. Nil for any other error.
+func DrivenElsewhereDetails(err error) map[string]any {
+	for _, e := range graphQLErrors(err) {
+		if e == nil || extensionCode(e) != "SESSION_DRIVEN_ELSEWHERE" {
+			continue
+		}
+		details := map[string]any{"code": "SESSION_DRIVEN_ELSEWHERE"}
+		for _, key := range []string{"drivenFrom", "lastSeenAt"} {
+			if v, ok := e.Extensions[key].(string); ok {
+				details[key] = v
+			}
+		}
+		return details
+	}
+	return nil
+}
+
 // ResumeMismatch is the payload of a RESUME_REFUSED with reason
 // WORKER_MISMATCH (hadron-server#3822, cli#1839): the caller named the worker
 // it expected to recover, and nothing of that worker's waits while a claim or
@@ -2054,6 +2095,10 @@ func codeForExtension(code string) int {
 	case code == "NOTHING_TO_RESUME":
 		return exitcode.NotFound
 	case code == "RESUME_REFUSED":
+		return exitcode.Conflict
+	// cli#4475 over amalit-server#8433: a live open session last driven from another
+	// host. Before any write, the claim unspent; `session start --force` is the way through.
+	case code == "SESSION_DRIVEN_ELSEWHERE":
 		return exitcode.Conflict
 	// createResumeClaim on an ENDED session: the session's state, so a
 	// Conflict like the rest; a rotation writes its claim with

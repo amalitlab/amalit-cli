@@ -44,6 +44,7 @@ type resumeFlags struct {
 	accountLabel                        *string // amalit-cli#4387: sent when given; the server never overwrites or fills it on an open session
 	pick, tool, host, model, transcript string
 	transcriptGiven                     bool // --transcript was passed (cli#3524)
+	force                               bool // --force: the informed takeover of a live session last driven from another host (cli#4475)
 	description, family                 *string
 	effort                              *gen.EffortLevel // cli#2206: reported on a resume only when --effort is given
 }
@@ -71,7 +72,10 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 	// Everything that can refuse locally refuses BEFORE resumeSession, which
 	// spends a claim. A flag the server's input cannot carry is refused rather
 	// than dropped: a resumed session would silently lack it.
-	for _, name := range []string{"force", "repo", "branch", "reports-to", "memory", "agent", "customer", "language", "parent-session", "plan", "pr-number", "previous-session", "type"} {
+	// --force is not among them: on a resume it means only "take the session over from another host"
+	// (SESSION_DRIVEN_ELSEWHERE, cli#4475). It ends nothing and replaces no binding; the live-binding refusal below and
+	// WORKER_MISMATCH stand.
+	for _, name := range []string{"repo", "branch", "reports-to", "memory", "agent", "customer", "language", "parent-session", "plan", "pr-number", "previous-session", "type"} {
 		if cmd.Flags().Changed(name) {
 			return exitcode.Newf(exitcode.Usage,
 				"--%s does not apply to a resume (start with no worker named); name the worker with --as to use it", name)
@@ -161,7 +165,7 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 	// launch grant, so the not-applied case never reaches here.
 	rf.model = bindModel(f.IOStreams.ErrOut, rf.model, false)
 	rf.transcript = bindTranscript(f.IOStreams.ErrOut, rf.transcript, rf.transcriptGiven)
-	resp, err := gen.ResumeTeamSession(ctx, client, &gen.ResumeSessionInput{
+	input := &gen.ResumeSessionInput{
 		Session:      pick,
 		AccountLabel: rf.accountLabel,
 		Description:  rf.description, Family: rf.family,
@@ -171,7 +175,25 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 		LlmModel:          optStr(rf.model),
 		TranscriptPath:    optStr(rf.transcript),
 		Effort:            rf.effort,
-	})
+	}
+	resp, err := gen.ResumeTeamSession(ctx, client, input)
+	// cor:agt:020:03 (cli#4475): the first request never carries force, so a server that does not know the field is never
+	// sent it, and an override is always an informed one. A live session last driven from another host refuses
+	// SESSION_DRIVEN_ELSEWHERE before any write, with the claim unspent. Without --force that refusal is the answer; with
+	// it, say who drives the session and since when, then retry ONCE with force.
+	tookOverLive := false
+	if d, ok := api.ResumeDrivenElsewhere(err); ok {
+		if !rf.force {
+			return drivenElsewhereRefusal(d, err)
+		}
+		fmt.Fprintf(f.IOStreams.ErrOut, "note: this worker's session is live and was last driven from host %s (last seen %s); taking it over from this host (--force)\n",
+			output.SafeLine(firstNonEmpty(d.DrivenFrom, "(not named)"), 128), output.SafeLine(firstNonEmpty(d.LastSeenAt, "(not named)"), 128))
+		yes := true
+		forced := *input
+		forced.Force = &yes
+		resp, err = gen.ResumeTeamSession(ctx, client, &forced)
+		tookOverLive = err == nil
+	}
 	if err != nil {
 		if m, ok := api.ResumeWorkerMismatch(err); ok {
 			if fromLaunch {
@@ -259,7 +281,23 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 	if r.Outcome == gen.ResumeOutcomeStarted {
 		live = liveNo
 	}
+	if tookOverLive {
+		live = liveYes // the server refused as live, and the forced retry took the session over (cli#4475)
+	}
 	return finishBind(cmd, f, client, s, w, path, lapsedBinding, existing, live, "", &outcome, tool)
+}
+
+// drivenElsewhereRefusal is the refusal of a resume without --force when the session is live and another host last drove
+// it: exit 5, the server code kept for --json. Nothing was resumed, no claim was spent and no binding was written.
+func drivenElsewhereRefusal(d api.DrivenElsewhere, raw error) error {
+	from := output.SafeLine(firstNonEmpty(d.DrivenFrom, "another host"), 128)
+	seen := ""
+	if d.LastSeenAt != "" {
+		seen = " (last seen " + output.SafeLine(d.LastSeenAt, 128) + ")"
+	}
+	msg := fmt.Sprintf("this worker's session is live and was last driven from host %s%s, so nothing was resumed: no claim was spent and no binding was written. "+
+		"If it is yours to take over (that host stopped, or you moved it here), run `amalit team session start --force`; --force on a resume ends nothing and replaces no binding", from, seen)
+	return api.WithServerCode(exitcode.New(exitcode.Conflict, &causedRefusal{msg: msg, err: raw}), raw)
 }
 
 // sessionOr is the session's recorded value, or the flag when it has none.
@@ -345,6 +383,11 @@ checkout, a host whose worktree went away. A fresh context in THIS worktree
 needs no claim, since the binding here still carries the worker
 (` + "`team session whoami`" + `), and a resume here refuses (exit 5) because it is
 still bound. An unused claim lapses on its own.
+
+A claim redeemed from a DIFFERENT host than the one that last drove a LIVE
+session is refused SESSION_DRIVEN_ELSEWHERE (exit 5) and stays unspent, so the
+retry redeems it: run ` + "`amalit team session start --force`" + ` once you know that host
+stopped (it prints the host and when it was last seen first).
 
 The claim is server-side and judged by your own token. The receipt names no
 claim id: there is nothing to keep, pass on or protect. It is single use, and

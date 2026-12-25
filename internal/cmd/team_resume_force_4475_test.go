@@ -21,7 +21,7 @@ const drivenElsewhere4475 = `{"errors":[{"message":"live elsewhere","extensions"
 // resumeRun4475 runs `team session start <args>` against a server whose ResumeTeamSession answers come from answers,
 // in order (the last one repeats). It returns the error, the variables of every ResumeTeamSession request, every
 // other operation seen, and stderr.
-func resumeRun4475(t *testing.T, answers []string, args ...string) (err error, inputs []map[string]any, other map[string]int, stderr string) {
+func resumeRun4475(t *testing.T, answers []string, args ...string) (inputs []map[string]any, other map[string]int, stderr string, err error) {
 	t.Helper()
 	teamGitDir(t)
 	t.Setenv("AMALIT_LAUNCH_GRANT", "")
@@ -49,11 +49,11 @@ func resumeRun4475(t *testing.T, answers []string, args ...string) (err error, i
 	root := NewRootCmd(f)
 	root.SetArgs(append([]string{"team", "session", "start", "--server", srv.URL}, args...))
 	err = root.Execute()
-	return err, inputs, other, errBuf.String()
+	return inputs, other, errBuf.String(), err
 }
 
 func TestResumeForceIsInformedAndRetriesOnce4475(t *testing.T) {
-	err, inputs, other, stderr := resumeRun4475(t, []string{drivenElsewhere4475, resumeStubs("RESUMED")["ResumeTeamSession"]}, "--force")
+	inputs, other, stderr, err := resumeRun4475(t, []string{drivenElsewhere4475, resumeStubs("RESUMED")["ResumeTeamSession"]}, "--force")
 	if err != nil {
 		t.Fatalf("a forced resume must succeed after the refusal: %v", err)
 	}
@@ -78,7 +78,7 @@ func TestResumeForceIsInformedAndRetriesOnce4475(t *testing.T) {
 
 // With no refusal there is nothing to override: force is never sent.
 func TestResumeForceNotSentWhenNotRefused4475(t *testing.T) {
-	err, inputs, _, stderr := resumeRun4475(t, []string{resumeStubs("RESUMED")["ResumeTeamSession"]}, "--force")
+	inputs, _, stderr, err := resumeRun4475(t, []string{resumeStubs("RESUMED")["ResumeTeamSession"]}, "--force")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +95,7 @@ func TestResumeForceNotSentWhenNotRefused4475(t *testing.T) {
 
 // Without --force the request is the ordinary one, and the refusal shows both facts, names --force and exits 5.
 func TestResumeWithoutForceRefusesWithTheDriverAndExit5_4475(t *testing.T) {
-	err, inputs, _, _ := resumeRun4475(t, []string{drivenElsewhere4475})
+	inputs, _, _, err := resumeRun4475(t, []string{drivenElsewhere4475})
 	if code := exitCodeFor(err); code != exitcode.Conflict {
 		t.Fatalf("exit = %d, want %d (Conflict); err: %v", code, exitcode.Conflict, err)
 	}
@@ -114,7 +114,7 @@ func TestResumeWithoutForceRefusesWithTheDriverAndExit5_4475(t *testing.T) {
 
 // A second refusal after the forced retry is the answer: no third request.
 func TestResumeForceDoesNotLoop4475(t *testing.T) {
-	err, inputs, _, _ := resumeRun4475(t, []string{drivenElsewhere4475}, "--force")
+	inputs, _, _, err := resumeRun4475(t, []string{drivenElsewhere4475}, "--force")
 	if err == nil {
 		t.Fatal("a refusal that persists after force must be an error")
 	}
@@ -129,7 +129,7 @@ func TestResumeForceDoesNotLoop4475(t *testing.T) {
 // The driver's host is self-reported text: control characters never reach the terminal.
 func TestResumeForceShowsTheDriverSafely4475(t *testing.T) {
 	forged := strings.Replace(drivenElsewhere4475, `host-a`, `host-a\u001b[2J\nforged: line`, 1)
-	_, _, _, stderr := resumeRun4475(t, []string{forged, resumeStubs("RESUMED")["ResumeTeamSession"]}, "--force")
+	_, _, stderr, _ := resumeRun4475(t, []string{forged, resumeStubs("RESUMED")["ResumeTeamSession"]}, "--force")
 	if strings.ContainsAny(stderr, "\x1b") || strings.Contains(stderr, "\nforged: line") {
 		t.Errorf("drivenFrom must go through SafeLine: %q", stderr)
 	}

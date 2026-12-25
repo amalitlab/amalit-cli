@@ -1379,7 +1379,7 @@ func (m *hostMover) targetDeps() hostmove.TargetDeps {
 				}
 				select {
 				case <-ctx.Done():
-					return exitcode.Newf(exitcode.Conflict, "the agent was launched but has not resumed session %s within %s: read its terminal. If the session is no longer live, write a claim (`amalit team session resume-claim --session %s`) and have it run `amalit team session start`", sessionID, m.o.bindTimeout, sessionID)
+					return exitcode.Newf(exitcode.Conflict, "the agent was launched but has not resumed session %s within %s: read its terminal. If the session is no longer live, write a claim (`amalit team session resume-claim --session %s`) and have it run `amalit team session start --force`", sessionID, m.o.bindTimeout, sessionID)
 				case <-time.After(hostMovePoll):
 				}
 			}

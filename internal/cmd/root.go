@@ -688,6 +688,9 @@ func renderError(f *cmdutil.Factory, err error) int {
 		if details == nil {
 			details = api.ResumeMismatchDetails(err)
 		}
+		if details == nil {
+			details = api.DrivenElsewhereDetails(err)
+		}
 		if cloneDetails := api.CloneAgentDetails(err); cloneDetails != nil {
 			details = cloneDetails
 		}

@@ -643,11 +643,11 @@ section between the markers.
 | `team session recover` |  |  | y | #1054 | f663a7afe82d |  | unread |  |
 | `team session reset-context` |  |  | y | #1054 | a55e55ffb5b8 |  | unread |  |
 | `team session restart` |  |  | y | #1054 | ccf83a99cb17 |  | unread |  |
-| `team session resume-claim` |  |  | y | #1054 | ef68146aa069 |  | unread |  |
+| `team session resume-claim` |  |  | y | #1054 | a70cd5c7a29e |  | unread |  |
 | `team session served-prompts` |  |  | y | #1054 | 817dde6e54e5 |  | unread |  |
 | `team session set-model` |  |  | y | #1054 | 4bb88b4aa69a |  | unread |  |
 | `team session shed` |  |  | y | #1054 | 848d421cc07c |  | unread |  |
-| `team session start` |  |  | y | #1054 | cfa99d9a79dd |  | unread |  |
+| `team session start` |  |  | y | #1054 | 38eb68653dc8 |  | unread |  |
 | `team session sync-model` |  |  | y | #1054 | 05abe4068d10 |  | unread |  |
 | `team session take-checkpoint` |  |  | y | #1054 | 9c0200ac85c2 |  | unread |  |
 | `team session whoami` |  |  | y | #1054 | da3ed2cc22bf |  | unread |  |
