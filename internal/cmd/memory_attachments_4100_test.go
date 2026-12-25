@@ -131,7 +131,7 @@ func TestMemoryAttachmentsHelpAndUsage4100(t *testing.T) {
 	if h := text4100(t, "memory", "attach", "--help"); !strings.Contains(h, lists) {
 		t.Errorf("attach help lacks %q:\n%s", lists, h)
 	}
-	const absent = "If the memory isn't attached to that App, the command still succeeds only for the memory's owner and, for an organization's knowledge, group and app memories, its administrators and owners. Anyone else is refused, so detaching your own attachment twice fails the second time. That includes whoever manages the App: managing an App gives a say only over a link of that memory in that App, so with no link its manager is refused too."
+	const absent = "If the memory isn't attached to that App, the command still succeeds only for the memory's owner and, for an organization's knowledge, group and app memories, its administrators and owners. Anyone else is refused, so detaching your own attachment twice fails the second time. That includes whoever manages the App: managing an App gives a say only over an attachment of that memory to that App, so with no attachment its manager is refused too."
 	usage := strings.ReplaceAll(strings.Join(strings.Fields(text4100(t, "agentic-usage")), " "), "`", "")
 	for name, text := range map[string]string{"detach help": text4100(t, "memory", "detach", "--help"), "agentic-usage": usage} {
 		if !strings.Contains(text, absent) {
@@ -141,7 +141,7 @@ func TestMemoryAttachmentsHelpAndUsage4100(t *testing.T) {
 		// neither text may say the manager succeeds.
 		for _, stale := range []string{"anyone who could detach any attachment", "owner, whoever manages the App and, for an organization's knowledge"} {
 			if strings.Contains(text, stale) {
-				t.Errorf("%s still says a missing link succeeds for the App's manager (%q)", name, stale)
+				t.Errorf("%s still says a missing attachment succeeds for the App's manager (%q)", name, stale)
 			}
 		}
 	}

@@ -89,7 +89,7 @@ section between the markers.
 | `memory config template list` | ls |  | y | #1051 | a41ea240f998 |  | unread |  |
 | `memory config template rm` | remove |  | y | #1051 | 51b1a40b8222 |  | unread |  |
 | `memory config template update` |  |  | y | #1051 | 0462c432ebf7 |  | unread |  |
-| `memory detach` |  |  | y | #1051 | 37d1ece4eb4d |  | unread |  |
+| `memory detach` |  |  | y | #1051 | a21f2c7d2da4 |  | unread |  |
 | `memory encrypt` |  |  | y | #1051 | 4c2e2b859df1 |  | unread |  |
 | `memory export` |  |  | y | #1051 | 4bac2fd1afe6 |  | unread |  |
 | `memory extract` |  |  | y | #1051 | 8f923efda7b5 |  | unread |  |
