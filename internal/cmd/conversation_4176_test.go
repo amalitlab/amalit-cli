@@ -19,9 +19,9 @@ const (
 )
 
 func mark4176History(forUser string) string {
-	return `{"data":{"chatHistory":[` +
+	return `{"data":{"chatHistoryPage":{"total":0,"hasMore":false,"items":[` +
 		`{"seq":1,"role":"user","content":"plain","createdAt":"t1","sentByApp":null},` +
-		`{"seq":2,"role":"user","content":"marked","createdAt":"t2","sentByApp":{"appId":"` + mark4176App + `","forUserId":"` + forUser + `"}}]}}`
+		`{"seq":2,"role":"user","content":"marked","createdAt":"t2","sentByApp":{"appId":"` + mark4176App + `","forUserId":"` + forUser + `"}}]}}}`
 }
 
 func mark4176MeResp() string {
@@ -40,7 +40,7 @@ func mark4176NoLeak(t *testing.T, out string) {
 }
 
 func TestConversationHistoryMarkForYou4176(t *testing.T) {
-	_, out, err := runTeamTask(t, map[string]string{"ConversationHistory": mark4176History(mark4176Me), "Me": mark4176MeResp(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
+	_, out, err := runTeamTask(t, map[string]string{"ConversationHistoryPage": mark4176History(mark4176Me), "Me": mark4176MeResp(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func TestConversationHistoryMarkForYou4176(t *testing.T) {
 }
 
 func TestConversationHistoryMarkForSomeone4176(t *testing.T) {
-	_, out, err := runTeamTask(t, map[string]string{"ConversationHistory": mark4176History(mark4176Other), "Me": mark4176MeResp(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
+	_, out, err := runTeamTask(t, map[string]string{"ConversationHistoryPage": mark4176History(mark4176Other), "Me": mark4176MeResp(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +68,7 @@ func TestConversationHistoryMarkAppUnreadable4176(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			for forUser, want := range map[string]string{mark4176Me: "sent by an App for you", mark4176Other: "sent by an App for someone"} {
-				_, out, err := runTeamTask(t, map[string]string{"ConversationHistory": mark4176History(forUser), "Me": mark4176MeResp(), "ConversationMarkApp": appResp}, "conversation", "history", conv3326Chat)
+				_, out, err := runTeamTask(t, map[string]string{"ConversationHistoryPage": mark4176History(forUser), "Me": mark4176MeResp(), "ConversationMarkApp": appResp}, "conversation", "history", conv3326Chat)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -82,7 +82,7 @@ func TestConversationHistoryMarkAppUnreadable4176(t *testing.T) {
 }
 
 func TestConversationHistoryMarkCallerUnreadableIsSomeone4176(t *testing.T) {
-	_, out, err := runTeamTask(t, map[string]string{"ConversationHistory": mark4176History(mark4176Me), "Me": `{"errors":[{"message":"no","extensions":{"code":"UNAUTHENTICATED"}}],"data":null}`, "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
+	_, out, err := runTeamTask(t, map[string]string{"ConversationHistoryPage": mark4176History(mark4176Me), "Me": `{"errors":[{"message":"no","extensions":{"code":"UNAUTHENTICATED"}}],"data":null}`, "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,10 +92,10 @@ func TestConversationHistoryMarkCallerUnreadableIsSomeone4176(t *testing.T) {
 }
 
 func TestConversationHistoryMarkReadsEachAppOnce4176(t *testing.T) {
-	two := `{"data":{"chatHistory":[` +
+	two := `{"data":{"chatHistoryPage":{"total":0,"hasMore":false,"items":[` +
 		`{"seq":1,"role":"user","content":"a","createdAt":"t","sentByApp":{"appId":"` + mark4176App + `","forUserId":"` + mark4176Me + `"}},` +
-		`{"seq":2,"role":"user","content":"b","createdAt":"t","sentByApp":{"appId":"` + mark4176App + `","forUserId":"` + mark4176Other + `"}}]}}`
-	calls, out, err := runTeamTask(t, map[string]string{"ConversationHistory": two, "Me": mark4176MeResp(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
+		`{"seq":2,"role":"user","content":"b","createdAt":"t","sentByApp":{"appId":"` + mark4176App + `","forUserId":"` + mark4176Other + `"}}]}}}`
+	calls, out, err := runTeamTask(t, map[string]string{"ConversationHistoryPage": two, "Me": mark4176MeResp(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,12 +111,12 @@ func TestConversationHistoryMarkReadsEachAppOnce4176(t *testing.T) {
 }
 
 func TestConversationHistoryMarkJSON4176(t *testing.T) {
-	calls, out, err := runTeamTask(t, map[string]string{"ConversationHistory": mark4176History(mark4176Other)}, "conversation", "history", conv3326Chat, "--json")
+	calls, out, err := runTeamTask(t, map[string]string{"ConversationHistoryPage": mark4176History(mark4176Other)}, "conversation", "history", conv3326Chat, "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range *calls {
-		if c.Op != "ConversationHistory" {
+		if c.Op != "ConversationHistoryPage" {
 			t.Fatalf("--json resolves no name, so it makes no %s read", c.Op)
 		}
 	}
@@ -137,8 +137,8 @@ func TestConversationHistoryMarkJSON4176(t *testing.T) {
 
 func TestConversationHistoryOlderServerPrintsWithoutMarks4176(t *testing.T) {
 	refusal := `{"errors":[{"message":"Cannot query field \"sentByApp\" on type \"ChatMessage\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
-	plain := `{"data":{"chatHistory":[{"seq":1,"role":"user","content":"plain","createdAt":"t1"}]}}`
-	resp := map[string]string{"ConversationHistory": refusal, "ConversationHistoryUnmarked": plain}
+	plain := `{"data":{"chatHistoryPage":{"total":0,"hasMore":false,"items":[{"seq":1,"role":"user","content":"plain","createdAt":"t1"}]}}}`
+	resp := map[string]string{"ConversationHistoryPage": refusal, "ConversationHistoryPageUnmarked": plain}
 	for _, asJSON := range []bool{false, true} {
 		argv := []string{"conversation", "history", conv3326Chat}
 		if asJSON {
@@ -168,19 +168,19 @@ func TestConversationHistoryOlderServerPrintsWithoutMarks4176(t *testing.T) {
 
 func TestConversationHistoryOtherErrorsAreNotTheFallback4176(t *testing.T) {
 	forbidden := `{"errors":[{"message":"nope","extensions":{"code":"FORBIDDEN"}}],"data":null}`
-	calls, _, errOut, err := runTeamTaskAll1524(t, map[string]string{"ConversationHistory": forbidden, "ConversationHistoryUnmarked": `{"data":{"chatHistory":[]}}`}, "conversation", "history", conv3326Chat)
+	calls, _, errOut, err := runTeamTaskAll1524(t, map[string]string{"ConversationHistoryPage": forbidden, "ConversationHistoryPageUnmarked": `{"data":{"chatHistoryPage":{"total":0,"hasMore":false,"items":[]}}}`}, "conversation", "history", conv3326Chat)
 	if err == nil || strings.Contains(errOut, "no marks shown") {
 		t.Fatalf("a refusal must surface, not retry: err=%v stderr=%q", err, errOut)
 	}
 	for _, c := range *calls {
-		if c.Op == "ConversationHistoryUnmarked" {
+		if c.Op == "ConversationHistoryPageUnmarked" {
 			t.Fatal("retried on a non-validation error")
 		}
 	}
 }
 
 func TestConversationHistoryMarkIsOnItsHeaderLine4176(t *testing.T) {
-	_, out, err := runTeamTask(t, map[string]string{"ConversationHistory": mark4176History(mark4176Me), "Me": mark4176MeResp(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
+	_, out, err := runTeamTask(t, map[string]string{"ConversationHistoryPage": mark4176History(mark4176Me), "Me": mark4176MeResp(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
 	if err != nil {
 		t.Fatal(err)
 	}

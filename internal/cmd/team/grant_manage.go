@@ -34,9 +34,10 @@ agent whose grant request an install copied into the grant, never merged with
 requestedByUserId), startsAt and expiresAt (the window it
 allows in), maxUses and useCount, reason, createdAt, activatedAt (empty until a
 person signs it), revokedAt, revokedByUserId (who revoked or withdrew it),
-holderDepartedAt (when its holder went), allows and state. state is the server's
-own word, printed as sent: PENDING, ACTIVE, SPENT, EXPIRED, REVOKED, WITHDRAWN
-or HOLDER_GONE. It is never worked out here from the timestamps. state and allows
+holderDepartedAt (when its holder went), secretDeletedAt (when the App secret it
+names was deleted), allows and state. state is the server's own word, printed as
+sent: PENDING, ACTIVE, SPENT, EXPIRED, REVOKED, WITHDRAWN, HOLDER_GONE or
+SECRET_DELETED. It is never worked out here from the timestamps. state and allows
 are both shown as returned. A dash means the value is unset. --json keeps the
 server values and nulls.
 
@@ -49,13 +50,14 @@ is for the grant's issuer (while still a member of the App's organization) or
 whoever manages the App; withdraw is for the person or worker session that
 requested the grant, and only while it is pending. A refusal comes back with its
 code: GRANT_NOT_MANAGER (not allowed, unknown and not visible are one answer)
-and GRANT_NOT_REQUESTER exit 8, GRANT_NOT_FOUND exits 4, GRANT_NOT_PENDING exits
-5, GRANT_ACTION_UNKNOWN, GRANT_VALUES_INVALID and GRANT_TERMS_INVALID exit 2.
+and GRANT_NOT_REQUESTER exit 8, GRANT_NOT_FOUND exits 4, GRANT_NOT_PENDING and
+GRANT_LIMIT_REACHED (create: the requester or the App is at its pending-grant
+cap) exit 5, GRANT_ACTION_UNKNOWN, GRANT_VALUES_INVALID and GRANT_TERMS_INVALID exit 2.
 Nothing here signs or activates a grant: ask for a signature with 'amalit team
 grant request-signature <grant-id>'.`
 
 var managerGrantNames = []string{"id", "appId", "action", "values", "holderKind", "holderId", "issuerUserId", "requestedByUserId", "requestedByWorkerId", "requestedBySessionId", "requestedByAgentId",
-	"startsAt", "expiresAt", "maxUses", "useCount", "reason", "createdAt", "activatedAt", "revokedAt", "revokedByUserId", "holderDepartedAt", "allows", "state"}
+	"startsAt", "expiresAt", "maxUses", "useCount", "reason", "createdAt", "activatedAt", "revokedAt", "revokedByUserId", "holderDepartedAt", "secretDeletedAt", "allows", "state"}
 
 // managerGrantDTO is the stable --json shape of a grant as the App's manager
 // reads it. It is a DTO, never the generated struct, so --json survives a
@@ -86,6 +88,7 @@ type managerGrantDTO struct {
 	RevokedAt          *string `json:"revokedAt"`
 	RevokedByUserID    *string `json:"revokedByUserId"`
 	HolderDepartedAt   *string `json:"holderDepartedAt"`
+	SecretDeletedAt    *string `json:"secretDeletedAt"`
 	Allows             bool    `json:"allows"`
 	State              string  `json:"state"`
 }
@@ -120,6 +123,7 @@ func managerGrantFrom(g *gen.GrantManagerFields) managerGrantDTO {
 		RevokedAt:            g.RevokedAt,
 		RevokedByUserID:      g.RevokedByUserId,
 		HolderDepartedAt:     g.HolderDepartedAt,
+		SecretDeletedAt:      g.SecretDeletedAt,
 		Allows:               g.Allows,
 		State:                string(g.State),
 	}
@@ -137,7 +141,7 @@ func (g managerGrantDTO) cells() []string {
 	}
 	return []string{g.ID, g.AppID, g.Action, value, g.HolderKind, g.HolderID, dashIfNil(g.IssuerUserID), dashIfNil(g.RequestedByUserID), dashIfNil(g.RequestedByWorkerID),
 		dashIfNil(g.RequestedBySessionID), dashIfNil(g.RequestedByAgentID), dashIfNil(g.StartsAt), dashIfNil(g.ExpiresAt), max, strconv.Itoa(g.UseCount), g.Reason, g.CreatedAt, dashIfNil(g.ActivatedAt),
-		dashIfNil(g.RevokedAt), dashIfNil(g.RevokedByUserID), dashIfNil(g.HolderDepartedAt), strconv.FormatBool(g.Allows), g.State}
+		dashIfNil(g.RevokedAt), dashIfNil(g.RevokedByUserID), dashIfNil(g.HolderDepartedAt), dashIfNil(g.SecretDeletedAt), strconv.FormatBool(g.Allows), g.State}
 }
 
 // writeManagerGrant prints one grant as "field: value" lines, exactly the
@@ -370,7 +374,7 @@ an App that does not exist. Text mode says so; --json stays the bare page.
 					return e
 				}
 				heads := []string{"ID", "APP", "ACTION", "VALUES", "HOLDER KIND", "HOLDER ID", "ISSUER", "REQUESTED BY USER", "REQUESTED BY WORKER", "REQUESTED BY SESSION", "REQUESTED BY AGENT",
-					"STARTS", "EXPIRES", "MAX USES", "USE COUNT", "REASON", "CREATED", "ACTIVATED", "REVOKED", "REVOKED BY", "HOLDER DEPARTED", "ALLOWS", "STATE"}
+					"STARTS", "EXPIRES", "MAX USES", "USE COUNT", "REASON", "CREATED", "ACTIVATED", "REVOKED", "REVOKED BY", "HOLDER DEPARTED", "SECRET DELETED", "ALLOWS", "STATE"}
 				table := output.NewTable(w, heads...)
 				for _, g := range dto.Items {
 					cells := g.cells()

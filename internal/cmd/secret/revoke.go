@@ -105,7 +105,7 @@ or unseen) all have the same GRANT_NOT_MANAGER code. A refusal is reported as it
 came (exit 8). A grant that had already ended is returned as it is and is not
 changed (the first end stands): the command prints its state and exits 0. One
 revoked earlier reads REVOKED exactly as one revoked now; one that ended another
-way (withdrawn, expired, spent, its holder gone) says it was already ended.
+way (withdrawn, expired, spent, its holder gone, its secret deleted) says it was already ended.
 For an instructed revoke, check its outcome with
 'amalit secret client list --all --as-worker' so the lookup uses the same worker.
 

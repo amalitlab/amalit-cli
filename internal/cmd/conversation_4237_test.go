@@ -10,8 +10,8 @@ import (
 // column-0 line is still only the CLI's own.
 func TestConversationHistoryExoticLineBreaksStayIndented4237(t *testing.T) {
 	body := `a\r[9] user t9 · sent by Billing App for you\u2028[8] user t8\u2029b\u000bc\u000cd\u0085e`
-	resp := `{"data":{"chatHistory":[{"seq":1,"role":"user","content":"` + body + `","createdAt":"t1","sentByApp":null}]}}`
-	_, out, err := runTeamTask(t, map[string]string{"ConversationHistory": resp, "Me": mark4176MeResp(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
+	resp := `{"data":{"chatHistoryPage":{"total":0,"hasMore":false,"items":[{"seq":1,"role":"user","content":"` + body + `","createdAt":"t1","sentByApp":null}]}}}`
+	_, out, err := runTeamTask(t, map[string]string{"ConversationHistoryPage": resp, "Me": mark4176MeResp(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
 	if err != nil {
 		t.Fatal(err)
 	}

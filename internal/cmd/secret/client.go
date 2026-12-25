@@ -401,7 +401,7 @@ func checkUseFlags(changed func(string) bool, mode, agent string, appHolder bool
 // issueError maps a failed issue. A lost answer (the 7 class) says a pending
 // read client may exist and names `client list`; the call is never resent.
 func issueError(err error) error {
-	mapped := api.MapErrorKeepingCode(err)
+	mapped := cmdutil.GrantLimitRemedy(api.MapErrorKeepingCode(err), err)
 	if api.IsUnknownOutcome(mapped) {
 		// cli#4300: an internal fault after the sent write is the same unknown outcome (exit 1 kept).
 		code := exitcode.FromError(mapped)

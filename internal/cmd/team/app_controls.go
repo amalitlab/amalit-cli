@@ -100,7 +100,7 @@ for an AI worker acting on its holder's say-so (described below).
 For WORKERS_STAFF and APP_MEMBERS, rm reads all of the App's grants and revokes
 every pending or active one of that action the holder has; an expired or spent
 grant already allows nothing and is left as it is. A grant that ends between
-the read and its revoke as WITHDRAWN, HOLDER_GONE, EXPIRED or SPENT is not
+the read and its revoke as WITHDRAWN, HOLDER_GONE, SECRET_DELETED, EXPIRED or SPENT is not
 counted, and a stderr note names it and its state; one revoked by someone else
 in that gap comes back REVOKED and is listed with the ones rm revoked, with no
 note. If a revoke is answered pending or active, rm keeps going: it tries every

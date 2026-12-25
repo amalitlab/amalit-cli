@@ -260,7 +260,7 @@ func TestAuthStatusCredentialSources1726(t *testing.T) {
 				defer srv.Close()
 				f, out := testFactory(t)
 				t.Setenv("AMALIT_TOKEN", tc.env)
-				host, impKey := authpkg.TokenKey(srv.URL), authpkg.ImpersonationHostKey(srv.URL)
+				host, impKey := authpkg.TokenKey(srv.URL), authpkg.ImpersonationKey(srv.URL)
 				values := map[string]string{}
 				if !tc.absentLogin {
 					values[host] = tc.stored
@@ -330,7 +330,7 @@ func TestAuthStatusStoredCredentialErrorStopsBeforeRequest1726(t *testing.T) {
 			t.Setenv("AMALIT_TOKEN", "")
 			var stderr strings.Builder
 			f.IOStreams.ErrOut = &stderr
-			st := &authStatusStore1726{values: map[string]string{}, impersonationKey: authpkg.ImpersonationHostKey(srv.URL), failOrdinary: true}
+			st := &authStatusStore1726{values: map[string]string{}, impersonationKey: authpkg.ImpersonationKey(srv.URL), failOrdinary: true}
 			f.TokenStoreFn = func() store.Store { return st }
 			root := NewRootCmd(f)
 			args := []string{"auth", "status", "--server", srv.URL}
@@ -437,7 +437,7 @@ func TestAuthWhoamiImpersonationPointerTarget1726(t *testing.T) {
 func TestAuthStatusStoreDiscriminator1754(t *testing.T) {
 	server := "https://fixture.example"
 	st := &authStatusStore1726{values: map[string]string{}, failOrdinary: true}
-	exact := authpkg.ImpersonationHostKey(server)
+	exact := authpkg.ImpersonationKey(server)
 	// Bind the selector without depending on a future key's textual format.
 	st.impersonationKey = exact
 	if _, err := st.Get(exact); !errors.Is(err, store.ErrNotFound) {

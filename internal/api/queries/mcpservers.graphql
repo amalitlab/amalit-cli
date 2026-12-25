@@ -41,12 +41,24 @@ query McpServer($ref: ID!) {
 
 # Live tools/list as admitted by the registry row (allowlist + grammar applied);
 # runToolName is the mcp__<slug>__<tool> an author pastes into data.tools.
-query McpServerTools($ref: ID!) {
-  mcpServerTools(ref: $ref) {
-    name
-    description
-    runToolName
-    inputSchema
+# cli#4478: the paged twin (hadron-server #2213 S5), ordered by name; total counts only the tools a run can call. The
+# page is null for a missing server and for a non-member.
+query McpServerToolsPage(
+  $ref: ID!
+  # @genqlient(omitempty: true)
+  $limit: Int
+  # @genqlient(omitempty: true)
+  $offset: Int
+) {
+  mcpServerToolsPage(ref: $ref, limit: $limit, offset: $offset) {
+    total
+    hasMore
+    items {
+      name
+      description
+      runToolName
+      inputSchema
+    }
   }
 }
 

@@ -10,6 +10,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
@@ -239,6 +240,7 @@ func TestSecretClientRevokeStatesAndMalformedAnswers2680(t *testing.T) {
 		{"pending is not revoked", revoked2680("PENDING"), exitcode.Unavailable, "still PENDING"},
 		{"already expired stands", revoked2680("EXPIRED"), 0, "already ended"},
 		{"already withdrawn stands", revoked2680("WITHDRAWN"), 0, "already ended"},
+		{"already ended by a deleted secret stands (cli#4476)", revoked2680("SECRET_DELETED"), 0, "already ended"},
 		{"null answer", `{"data":{"revokeGrant":null}}`, exitcode.Unavailable, "not confirmed"},
 		{"missing answer", `{"data":{}}`, exitcode.Unavailable, "not confirmed"},
 	} {
@@ -254,6 +256,25 @@ func TestSecretClientRevokeStatesAndMalformedAnswers2680(t *testing.T) {
 			}
 			if !strings.Contains(got, tc.want) {
 				t.Errorf("want %q in %q", tc.want, got)
+			}
+		})
+	}
+}
+
+// cli#4476: every GrantState is either live (the revoke did not take: exit 7) or an
+// end state the answer may already be in (exit 0). It walks the generated enum, so a
+// state the server adds fails here first, as it does for the folded rm.
+func TestSecretClientRevokeEveryGrantStateIsPlaced4476(t *testing.T) {
+	for _, st := range gen.AllGrantState {
+		t.Run(string(st), func(t *testing.T) {
+			srv, calls := attnServer(t, map[string]string{"MySecretReadClients": readClients2680(clientRow2680("c1", "gr-c1")), "RevokeSecretReadClientGrant": revoked2680(string(st))})
+			_, err := runRevoke2680(t, srv.URL, "c1", "--yes")
+			want := 0
+			if st == gen.GrantStateActive || st == gen.GrantStatePending {
+				want = exitcode.Unavailable
+			}
+			if exitCodeFor(err) != want || revokes2680(calls) != 1 {
+				t.Fatalf("state %s: exit=%d want=%d sends=%d err=%v", st, exitCodeFor(err), want, revokes2680(calls), err)
 			}
 		})
 	}

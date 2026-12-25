@@ -2083,6 +2083,11 @@ func codeForExtension(code string) int {
 	// is the same class: re-sending it cannot succeed.
 	case code == "HOST_KEY_REQUIRED" || code == "APP_KEY_SCOPE_REQUIRED" || code == "LAUNCH_GRANT_INVALID":
 		return exitcode.Forbidden
+	// FRESH_SIGN_IN_REQUIRED (cli#4489, server 0.132.0): deleting an account needs a person on a portal sign-in at most ten
+	// minutes old. Re-sending cannot succeed from here (no flag supplies one), so it is not the usage error the _REQUIRED
+	// suffix rule below would make it; like HOST_KEY_REQUIRED, the caller is the wrong kind for the act.
+	case code == "FRESH_SIGN_IN_REQUIRED":
+		return exitcode.Forbidden
 	// Resume claims (hadron-cli#842 over server #1956, cor:agt:020:03).
 	// NOTHING_TO_RESUME is the one answer for absent, expired, used and
 	// someone else's alike: there is nothing of yours to bind, which is
@@ -2410,6 +2415,8 @@ func codeForExtension(code string) int {
 	//     caller's own input, which it fixes: 2.
 	//   - GRANT_NOT_PENDING, GRANT_EXPIRED, GRANT_TERMS_UNREPRESENTABLE: the
 	//     grant's (or its stored terms') state, which no retry changes: 5.
+	//   - GRANT_LIMIT_REACHED (createGrant, cli#4479): the pending-grant cap, a
+	//     state that a freed slot clears: 5.
 	//   - GRANT_NOT_REQUESTER (withdrawGrant, cli#1846): only the recorded
 	//     requester may withdraw a grant: 8.
 	case code == "GRANT_REQUESTER_NOT_WORKER" || code == "GRANT_HOLDER_NOT_ALLOWED" || code == "GRANT_NOT_MANAGER" || code == "GRANT_NOT_REQUESTER":
@@ -2425,13 +2432,21 @@ func codeForExtension(code string) int {
 		return exitcode.Usage
 	case code == "GRANT_NOT_PENDING" || code == "GRANT_EXPIRED" || code == "GRANT_TERMS_UNREPRESENTABLE":
 		return exitcode.Conflict
+	// cli#4479 (createGrant, hadron-server#8391): the requester already has 50 live
+	// pending grants in the App, or the App has 500. Like the state refusals above it
+	// is not the caller's input (no flag changes it) and not a permission; it clears
+	// when a slot is freed (a withdrawal, revocation, signature or expiry), so a
+	// retry after that works. A conflict: 5, never the default 1. MAX_USES_TOO_LARGE
+	// is GRANT_TERMS_INVALID's reason, the caller's input: 2 above.
+	case code == "GRANT_LIMIT_REACHED":
+		return exitcode.Conflict
 	// cli#3885 (recordGrantUse, hadron-server#6405): the grant cannot take this
 	// use as it stands (its state, or its enforcement level): 5. Retrying blind
 	// does not help; a pending or not-yet-started grant can be used later.
 	// GRANT_NOT_COVERING is a value outside the signed terms, so the caller is
 	// not permitted the act: 8.
 	case code == "GRANT_NOT_RECORDABLE" || code == "GRANT_PENDING" || code == "GRANT_SPENT" || code == "GRANT_REVOKED" ||
-		code == "GRANT_WITHDRAWN" || code == "GRANT_HOLDER_GONE" || code == "GRANT_NOT_STARTED":
+		code == "GRANT_WITHDRAWN" || code == "GRANT_HOLDER_GONE" || code == "GRANT_SECRET_DELETED" || code == "GRANT_NOT_STARTED":
 		return exitcode.Conflict
 	case code == "GRANT_NOT_COVERING":
 		return exitcode.Forbidden

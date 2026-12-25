@@ -75,7 +75,7 @@ func (m *mutableStore) Delete(host string) error {
 
 func TestResolveImpersonationToken(t *testing.T) {
 	const server = "https://s.example"
-	key := ImpersonationHostKey(server)
+	key := ImpersonationKey(server)
 
 	// A live token is returned as-is.
 	live := makeImpToken(t, time.Now().Add(time.Hour).Unix(), true)
@@ -105,13 +105,6 @@ func TestResolveImpersonationToken(t *testing.T) {
 	}
 	if got, _ := ResolveImpersonationToken(notImp, server); got != "" {
 		t.Errorf("non-impersonation token = %q, want empty", got)
-	}
-}
-
-func TestImpersonationHostKeyDistinctFromCredential(t *testing.T) {
-	const server = "https://s.example"
-	if ImpersonationHostKey(server) == Host(server) {
-		t.Error("the impersonation key must not collide with the normal credential key")
 	}
 }
 

@@ -208,7 +208,7 @@ section between the markers.
 | `auth` |  |  | n | #1052 | 441dc359a4af |  | unread |  |
 | `auth grants` |  |  | y | #1052 | 7cd79f7104b7 |  | unread |  |
 | `auth impersonate` |  |  | y | #1052 | bbb3be68d6d4 |  | unread |  |
-| `auth login` |  |  | y | #1052 | 0cbea244a1d4 |  | unread |  |
+| `auth login` |  |  | y | #1052 | 29ffa302cdf5 |  | unread |  |
 | `auth logout` |  |  | y | #1052 | 4f38ce173138 |  | unread |  |
 | `auth passkey` |  |  | n | #1052 | 8d5450e3ec51 |  | unread |  |
 | `auth passkey list` | ls |  | y | #1052 | 7d9555ecf455 |  | unread |  |
@@ -273,7 +273,7 @@ section between the markers.
 | `secret client` |  |  | n | #1052 | 486bc0508939 |  | unread |  |
 | `secret client issue` |  |  | y | #1052 | a0f939b4542b |  | unread |  |
 | `secret client list` | ls |  | y | #1052 | b10c2b23c56d |  | unread |  |
-| `secret client revoke` |  |  | y | #1052 | 3d0cae4d8ef4 |  | unread |  |
+| `secret client revoke` |  |  | y | #1052 | ff409ee32997 |  | unread |  |
 | `secret create` |  |  | y | #1052 | 94d568059e3e |  | unread |  |
 | `secret events` |  |  | y | #1052 | 4ab866dc06d5 |  | unread |  |
 | `secret exec` |  |  | y | #1052 | 1e222d9cb208 |  | unread |  |
@@ -289,7 +289,7 @@ section between the markers.
 | `ticket list` | ls |  | y | #1052 | 45dd54926caf |  | unread |  |
 | `ticket mint` |  |  | y | #1052 | e25b2bf3810b |  | unread |  |
 | `user` | users |  | y | #1052 | 5c3b8ec36fa0 |  | unread |  |
-| `user delete` |  |  | y | #1052 | b566a82d5557 |  | unread |  |
+| `user delete` |  |  | y | #1052 | eeed62928390 |  | unread |  |
 | `user get` |  |  | y | #1052 | 66670888eac0 |  | unread |  |
 | `user invite` |  |  | y | #1052 | bcfdd623e61c |  | unread |  |
 | `user merge` |  |  | y | #1052 | b8eb99974d2b |  | unread |  |
@@ -363,7 +363,7 @@ section between the markers.
 | `ai-config create` |  |  | y | #1053 | 8b97ee7a3fb3 |  | unread |  |
 | `ai-config endpoints` |  |  | n | #1053 | a8c813b2cb71 |  | unread |  |
 | `ai-config get` |  |  | y | #1053 | eea0ce062e3d |  | unread |  |
-| `ai-config list` | ls |  | y | #1053 | 8316d96446ff |  | unread |  |
+| `ai-config list` | ls |  | y | #1053 | 1928264b5cd9 |  | unread |  |
 | `ai-config rm` | delete |  | y | #1053 | 814284442f8e |  | unread |  |
 | `ai-config test` |  |  | y | #1053 | 229cd60eefee |  | unread |  |
 | `ai-config tool-choice` |  |  | y | #1053 | 65e3897e03be |  | unread |  |
@@ -447,7 +447,7 @@ section between the markers.
 | `mcp-server delete` | rm |  | y | #1053 | 47035535225b |  | unread |  |
 | `mcp-server get` | show |  | y | #1053 | 16d23bbaec16 |  | unread |  |
 | `mcp-server list` | ls |  | y | #1053 | 06b713c2b2cb |  | unread |  |
-| `mcp-server tools` |  |  | y | #1053 | c5d7c6ed22c4 |  | unread |  |
+| `mcp-server tools` |  |  | y | #1053 | a60d1ed4f3ab |  | unread |  |
 | `mcp-server update` |  |  | y | #1053 | 88d118f3d263 |  | unread |  |
 | `run` |  |  | n | #1053 | 053bd521ba15 |  | unread |  |
 | `run cancel` |  |  | y | #1053 | 96817faa9d3b |  | unread |  |
@@ -518,7 +518,7 @@ section between the markers.
 | `chat tool-choice` |  |  | y | #1054 | f3cfed289967 |  | unread |  |
 | `chat turn` |  |  | y | #1054 | 62192bf9df91 |  | unread |  |
 | `conversation` |  |  | n | #1054 | 37faeab7425b |  | unread |  |
-| `conversation history` |  |  | y | #1054 | 60d34b265028 |  | unread |  |
+| `conversation history` |  |  | y | #1054 | 7d8b7d37d2a2 |  | unread |  |
 | `conversation list` | ls |  | y | #1054 | 9d8410ba3241 |  | unread |  |
 | `team` |  |  | n | #1054 | 826813556487 |  | unread |  |
 | `team alarm` |  |  | y | #1054 | 07fadcd6f490 |  | unread |  |
@@ -553,25 +553,25 @@ section between the markers.
 | `team grant action` |  |  | y | #1054 | 26cb07fdda15 |  | unread |  |
 | `team grant actions` |  |  | y | #1054 | fcbacc76e2c7 |  | unread |  |
 | `team grant add` |  |  | y | #1054 | aaf5a27e170b |  | unread |  |
-| `team grant app-list` |  |  | y | #1054 | a251525edf85 |  | unread |  |
+| `team grant app-list` |  |  | y | #1054 | 359dff4713f3 |  | unread |  |
 | `team grant app-worker-list` |  |  | y | #1054 | a7be98cbe3ae |  | unread |  |
 | `team grant blank-use-note` |  |  | y | #1054 | 63a73e2be2e5 |  | unread |  |
-| `team grant create` |  |  | y | #1054 | e30ca359f7ea |  | unread |  |
-| `team grant get` |  |  | y | #1054 | 04d60c34f6a1 |  | unread |  |
-| `team grant list` | ls |  | y | #1054 | 979aaa59aef5 |  | unread |  |
-| `team grant request` |  |  | y | #1054 | 4f2c69a50323 |  | unread |  |
+| `team grant create` |  |  | y | #1054 | 9f13e359a407 |  | unread |  |
+| `team grant get` |  |  | y | #1054 | 11ef503b7d5f |  | unread |  |
+| `team grant list` | ls |  | y | #1054 | 5783fdc5f370 |  | unread |  |
+| `team grant request` |  |  | y | #1054 | eb416b7ad742 |  | unread |  |
 | `team grant request-selection-signature` |  |  | y | #1054 | 24d145b410a6 |  | unread |  |
-| `team grant request-signature` |  |  | y | #1054 | 45c8032ad67c |  | unread |  |
-| `team grant revoke` |  |  | y | #1054 | 66ca60225416 |  | unread |  |
-| `team grant rm` |  |  | y | #1054 | 05d97d508fd6 |  | unread |  |
-| `team grant signing-request` |  |  | n | #1054 | 72a20a2d642e |  | unread |  |
-| `team grant signing-request get` |  |  | y | #1054 | 1213cdd3f9c2 |  | unread |  |
+| `team grant request-signature` |  |  | y | #1054 | 122424d22d3d |  | unread |  |
+| `team grant revoke` |  |  | y | #1054 | 23aa06123976 |  | unread |  |
+| `team grant rm` |  |  | y | #1054 | 8497f67f276d |  | unread |  |
+| `team grant signing-request` |  |  | n | #1054 | 6afe5bb69e0a |  | unread |  |
+| `team grant signing-request get` |  |  | y | #1054 | d55080558f49 |  | unread |  |
 | `team grant signing-request get-selection` |  |  | y | #1054 | 898bc0177580 |  | unread |  |
-| `team grant signing-request withdraw` |  |  | y | #1054 | 9232935a17bd |  | unread |  |
+| `team grant signing-request withdraw` |  |  | y | #1054 | da52dc369d09 |  | unread |  |
 | `team grant signing-request withdraw-selection` |  |  | y | #1054 | 7c434db0aae1 |  | unread |  |
-| `team grant use` |  |  | y | #1054 | 488f3df09f6c |  | unread |  |
+| `team grant use` |  |  | y | #1054 | a46f6bc7fc98 |  | unread |  |
 | `team grant uses` |  |  | y | #1054 | 82b13a822791 |  | unread |  |
-| `team grant withdraw` |  |  | y | #1054 | 5ed6f1f3b7ad |  | unread |  |
+| `team grant withdraw` |  |  | y | #1054 | de94631f59d9 |  | unread |  |
 | `team health` |  |  | n | #1054 | 156fcfaae30b |  | unread |  |
 | `team health install` |  |  | y | #1054 | c8322ca1fc1c |  | unread |  |
 | `team health status` |  |  | y | #1054 | 84b1bd7eff21 |  | unread |  |
@@ -870,13 +870,13 @@ section between the markers.
 | `calendar event update` |  |  | y | #1184 | a748a9455bd8 |  | unread |  |
 | `calendar events` |  |  | y | #1184 | decdf1f7f475 |  | unread |  |
 | `calendar freebusy` |  |  | y | #1184 | 606aa8b9a214 |  | unread |  |
-| `calendar list` | ls |  | y | #1184 | f2197ac53601 |  | unread |  |
+| `calendar list` | ls |  | y | #1184 | 8a406e6890dd |  | unread |  |
 | `drive` |  |  | y | #1184 | 817a702a9f97 |  | unread |  |
 | `drive create-doc` |  |  | y | #1184 | cd2066533829 |  | unread |  |
 | `drive export` |  |  | y | #1184 | 169ce978442a |  | unread |  |
 | `drive get` |  |  | y | #1184 | b9a41ffef650 |  | unread |  |
 | `drive list` | ls |  | y | #1184 | 97c741fa5684 |  | unread |  |
-| `email` |  |  | y | #1184 | 65076dd6a524 |  | unread |  |
+| `email` |  |  | y | #1184 | db108374e39d |  | unread |  |
 | `email categorize` |  |  | y | #1184 | bc65c367c453 |  | unread |  |
 | `email connections` |  |  | y | #1184 | b2670e065445 |  | unread |  |
 | `email delete` |  |  | y | #1184 | f2ccff0c4cb3 |  | unread |  |
@@ -886,7 +886,7 @@ section between the markers.
 | `email draft send` |  |  | y | #1184 | a4b49cc29e9a |  | unread |  |
 | `email draft update` |  |  | y | #1184 | 01eb007e6122 |  | unread |  |
 | `email flag` |  |  | y | #1184 | d46fe78f494f |  | unread |  |
-| `email folders` |  |  | y | #1184 | 65d2af192287 |  | unread |  |
+| `email folders` |  |  | y | #1184 | 2313187dae41 |  | unread |  |
 | `email mark-read` |  |  | y | #1184 | 669f4faee406 |  | unread |  |
 | `email messages` |  |  | y | #1184 | 2e1cd1b6619a |  | unread |  |
 | `email move` |  |  | y | #1184 | e635cdd71d7d |  | unread |  |

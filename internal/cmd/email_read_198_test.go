@@ -173,7 +173,7 @@ func TestEmailMessagesTextTreatsMailAsData198(t *testing.T) {
 // unchanged (no reconnect advice from provider prose); a null list is unavailable;
 // and no error text carries mail.
 func TestEmailMessagesAndFoldersErrors198(t *testing.T) {
-	for _, op := range []struct{ cmd, op, field string }{{"messages", "EmailMessages", "exchangeMessages"}, {"folders", "EmailFolders", "exchangeFolders"}} {
+	for _, op := range []struct{ cmd, op, field string }{{"messages", "EmailMessages", "exchangeMessages"}, {"folders", "EmailFoldersPage", "exchangeFoldersPage"}} {
 		for _, tc := range []struct {
 			name, wire string
 			want       int
@@ -181,7 +181,7 @@ func TestEmailMessagesAndFoldersErrors198(t *testing.T) {
 			{"owner refusal", `{"errors":[{"message":"Forbidden","extensions":{"code":"FORBIDDEN"}}]}`, 8},
 			{"unknown tool error keeps the fallback", `{"errors":[{"message":"reconnect your account now","extensions":{"code":"EMAIL_TOOL_ERROR","emailErrorCode":"unknown"}}]}`, 1},
 			{"null list", `{"data":{"` + op.field + `":null}}`, 7},
-			{"null row", `{"data":{"` + op.field + `":[null]}}`, 7},
+			{"null row", `{"data":{"` + op.field + `":` + oneNullRow198(op.field) + `}}`, 7},
 		} {
 			t.Run(op.cmd+" "+tc.name, func(t *testing.T) {
 				out, _, err := runEmail198(t, map[string]string{op.op: tc.wire}, op.cmd, "--connection", "c", "--json")
@@ -216,12 +216,12 @@ func TestEmailMessagesAndFoldersNeedAConnection198(t *testing.T) {
 }
 
 func TestEmailFolders198(t *testing.T) {
-	out, ops, err := runEmail198(t, map[string]string{"EmailFolders": `{"data":{"exchangeFolders":[{"id":"f1","displayName":"Inbox","totalItemCount":10,"unreadItemCount":2},{"id":"f2","displayName":"Odd\u001b[31m","totalItemCount":null,"unreadItemCount":null}]}}`},
+	out, ops, err := runEmail198(t, map[string]string{"EmailFoldersPage": `{"data":{"exchangeFoldersPage":{"total":0,"hasMore":false,"items":[{"id":"f1","displayName":"Inbox","totalItemCount":10,"unreadItemCount":2},{"id":"f2","displayName":"Odd\u001b[31m","totalItemCount":null,"unreadItemCount":null}]}}}`},
 		"folders", "--connection", " conn-1 ", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if reqs198(t).Load() != 1 || len(ops) != 1 || vars198(t, ops, "EmailFolders")["connectionId"] != "conn-1" {
+	if reqs198(t).Load() != 1 || len(ops) != 1 || vars198(t, ops, "EmailFoldersPage")["connectionId"] != "conn-1" {
 		t.Fatalf("ops = %v", ops)
 	}
 	var rows []map[string]any
@@ -231,11 +231,11 @@ func TestEmailFolders198(t *testing.T) {
 	if len(rows) != 2 || len(rows[0]) != 4 || rows[1]["totalItemCount"] != nil || rows[1]["unreadItemCount"] != nil || rows[0]["unreadItemCount"] != float64(2) {
 		t.Errorf("rows = %v", rows)
 	}
-	text, _, err := runEmail198(t, map[string]string{"EmailFolders": `{"data":{"exchangeFolders":[{"id":"f2","displayName":"Odd\u001b[31m","totalItemCount":null,"unreadItemCount":null}]}}`}, "folders", "--connection", "c")
+	text, _, err := runEmail198(t, map[string]string{"EmailFoldersPage": `{"data":{"exchangeFoldersPage":{"total":0,"hasMore":false,"items":[{"id":"f2","displayName":"Odd\u001b[31m","totalItemCount":null,"unreadItemCount":null}]}}}`}, "folders", "--connection", "c")
 	if err != nil || strings.ContainsRune(text, '\x1b') {
 		t.Errorf("text mode leaked an escape: %v\n%q", err, text)
 	}
-	empty, _, err := runEmail198(t, map[string]string{"EmailFolders": `{"data":{"exchangeFolders":[]}}`}, "folders", "--connection", "c", "--json")
+	empty, _, err := runEmail198(t, map[string]string{"EmailFoldersPage": `{"data":{"exchangeFoldersPage":{"total":0,"hasMore":false,"items":[]}}}`}, "folders", "--connection", "c", "--json")
 	if err != nil || strings.TrimSpace(empty) != "[]" {
 		t.Errorf("empty = %q, %v", empty, err)
 	}
@@ -337,7 +337,7 @@ func TestEmailReadDocuments198(t *testing.T) {
 		fields          []string
 	}{
 		{"EmailMessages", gen.EmailMessages_Operation, "exchangeMessages", []string{"connectionId", "top", "unreadOnly"}, []string{"id", "subject", "from", "receivedDateTime", "bodyPreview", "body", "hasAttachments", "isRead"}},
-		{"EmailFolders", gen.EmailFolders_Operation, "exchangeFolders", []string{"connectionId"}, []string{"id", "displayName", "totalItemCount", "unreadItemCount"}},
+		{"EmailFoldersPage", gen.EmailFoldersPage_Operation, "exchangeFoldersPage", []string{"connectionId", "limit", "offset"}, []string{"total", "hasMore", "items"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			doc, err := parser.ParseQuery(&ast.Source{Input: tc.doc})
@@ -402,7 +402,7 @@ func TestEmailReadsMakeOneHTTPRequest198(t *testing.T) {
 		args []string
 	}{
 		{"messages", map[string]string{"EmailMessages": `{"data":{"exchangeMessages":[]}}`}, []string{"messages", "--connection", "c"}},
-		{"folders", map[string]string{"EmailFolders": `{"data":{"exchangeFolders":[]}}`}, []string{"folders", "--connection", "c"}},
+		{"folders", map[string]string{"EmailFoldersPage": `{"data":{"exchangeFoldersPage":{"total":0,"hasMore":false,"items":[]}}}`}, []string{"folders", "--connection", "c"}},
 		{"paged connections", map[string]string{"EmailConnectionsPage": `{"data":{"exchangeConnectionsPage":{"items":[],"total":0,"hasMore":false}}}`}, []string{"connections", "--org", "o", "--limit", "5"}},
 		{"bare connections", map[string]string{"EmailConnections": `{"data":{"exchangeConnections":[]}}`}, []string{"connections", "--org", "o"}},
 	} {
@@ -519,4 +519,12 @@ func TestEmailConnectionsPagingHintUsesEffectiveOffset198(t *testing.T) {
 	if !strings.Contains(out, "--offset 1") || strings.Contains(out, "--offset -") {
 		t.Errorf("a negative offset must continue from the clamped skip (--offset 1):\n%s", out)
 	}
+}
+
+// oneNullRow198 is a list answer holding one null row: a bare list for messages, a page for folders (cli#4478).
+func oneNullRow198(field string) string {
+	if field == "exchangeFoldersPage" {
+		return `{"total":1,"hasMore":false,"items":[null]}`
+	}
+	return `[null]`
 }

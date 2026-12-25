@@ -50,7 +50,9 @@ the command says "does not offer" and exits 2.
 Exit codes: 0 done; 2 usage (bad input, a binding for another server or App, or
 a server without signing); 4 not found or not visible; 5 the grant or request is
 no longer in a state that allows it (GRANT_NOT_PENDING, GRANT_EXPIRED,
-GRANT_TERMS_UNREPRESENTABLE, SIGNING_REQUEST_ENDED); 8 not permitted
+GRANT_TERMS_UNREPRESENTABLE, SIGNING_REQUEST_ENDED), or the pending-grant cap is
+reached (GRANT_LIMIT_REACHED: withdraw one of your pending grants, or wait for one
+to be signed or to expire, then ask again); 8 not permitted
 (GRANT_REQUESTER_NOT_WORKER, GRANT_HOLDER_NOT_ALLOWED,
 SIGNING_REQUEST_NOT_REQUESTER, FORBIDDEN). --json errors carry serverCode.`
 
@@ -355,7 +357,7 @@ func newCmdTeamGrantRequestSignature(f *cmdutil.Factory) *cobra.Command {
 func newCmdTeamGrantSigningRequest(f *cmdutil.Factory) *cobra.Command {
 	group := &cobra.Command{Use: "signing-request <command>", Short: "Read or withdraw a grant signing request", Long: "Read or withdraw a grant signing request. 'get' and 'withdraw' take\na one-grant request; 'get-selection' and 'withdraw-selection' take a selection\nmade by 'amalit team grant request-selection-signature'.\n\n" + grantSigningRefusedHelp + "\n\n" + grantSigningCallersHelp + "\n\n" + grantRequestHelp}
 	get := signingRequestVerb(f, "get <request-id>", "Read a grant signing request",
-		"Shows whether the URL you handed over was signed. <request-id> is the id printed\nby 'amalit team grant request-signature'. state is the server's own word,\nprinted as sent:\n  OPEN       not signed yet: the person can still sign; ask them, or wait\n  COMPLETED  signed and recorded: read the grant with 'amalit team grant get\n             <grant-id>' (the id 'amalit team grant request' printed)\n  DECLINED   the signer turned it down: change the request or ask someone else\n  EXPIRED    its lifetime passed (24 hours by default): run\n             'amalit team grant request-signature <grant-id>' again\n  STALE      the grant was revoked, its holder went, or its terms changed:\n             request again\n  WITHDRAWN  the requester withdrew it: run request-signature again if still\n             wanted",
+		"Shows whether the URL you handed over was signed. <request-id> is the id printed\nby 'amalit team grant request-signature'. state is the server's own word,\nprinted as sent:\n  OPEN       not signed yet: the person can still sign; ask them, or wait\n  COMPLETED  signed and recorded: read the grant with 'amalit team grant get\n             <grant-id>' (the id 'amalit team grant request' printed)\n  DECLINED   the signer turned it down: change the request or ask someone else\n  EXPIRED    its lifetime passed (24 hours by default): run\n             'amalit team grant request-signature <grant-id>' again\n  STALE      the grant was revoked, its holder went, its secret was deleted,\n             or its terms changed: request again\n  WITHDRAWN  the requester withdrew it: run request-signature again if still\n             wanted",
 		"  amalit team grant signing-request get <request-id> --json",
 		func(ctx context.Context, c graphql.Client, id string) (*gen.TeamGrantSigningRequestFields, error) {
 			resp, err := gen.TeamGrantSigningRequest(ctx, c, id)

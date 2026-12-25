@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/parser"
@@ -358,6 +359,7 @@ func TestGrantRequest1868RefusalExits(t *testing.T) {
 	}{
 		{0, "GRANT_REQUESTER_NOT_WORKER", exitcode.Forbidden}, {0, "GRANT_HOLDER_NOT_ALLOWED", exitcode.Forbidden},
 		{0, "GRANT_ACTION_UNKNOWN", exitcode.Usage}, {0, "GRANT_VALUES_INVALID", exitcode.Usage}, {0, "GRANT_TERMS_INVALID", exitcode.Usage},
+		{0, "GRANT_LIMIT_REACHED", exitcode.Conflict}, // cli#4479
 		{1, "GRANT_NOT_PENDING", exitcode.Conflict}, {1, "GRANT_EXPIRED", exitcode.Conflict}, {1, "GRANT_TERMS_UNREPRESENTABLE", exitcode.Conflict},
 		{1, "GRANT_NOT_FOUND", exitcode.NotFound}, {1, "FORBIDDEN", exitcode.Forbidden},
 		{2, "SIGNING_REQUEST_NOT_FOUND", exitcode.NotFound}, {2, "SIGNING_REQUEST_NOT_REQUESTER", exitcode.Forbidden}, {2, "SIGNING_REQUEST_ENDED", exitcode.Conflict},
@@ -367,11 +369,18 @@ func TestGrantRequest1868RefusalExits(t *testing.T) {
 		v := grantVerbs1868()[tc.verb]
 		t.Run(v.name+"/"+tc.code, func(t *testing.T) {
 			_, _, err := runTeamTask(t, map[string]string{v.op: gqlErrorJSON(tc.code)}, v.args...)
-			if exitCodeFor(err) != tc.want || err == nil || !strings.Contains(err.Error(), "refused: "+tc.code) || serverCode1669(err) != tc.code {
+			// The pending-grant cap prints the CLI's own remedy, not the server's text (cli#4463).
+			wantText := "refused: " + tc.code
+			if tc.code == "GRANT_LIMIT_REACHED" {
+				wantText = cmdutil.GrantLimitReachedMessage
+			}
+			if exitCodeFor(err) != tc.want || err == nil || !strings.Contains(err.Error(), wantText) || serverCode1669(err) != tc.code {
 				t.Fatalf("exit %d err %v, want %d", exitCodeFor(err), err, tc.want)
 			}
 			_, out, err := runTeamTask(t, map[string]string{v.op: gqlErrorJSON(tc.code)}, append(append([]string{}, v.args...), "--json")...)
-			if exitCodeFor(err) != tc.want || !strings.Contains(out+errString1868(err), tc.code) {
+			// The cap's remedy text does not repeat the code; the envelope's serverCode carries it (cli#4463).
+			named := strings.Contains(out+errString1868(err), tc.code) || (tc.code == "GRANT_LIMIT_REACHED" && serverCode1669(err) == tc.code)
+			if exitCodeFor(err) != tc.want || !named {
 				t.Fatalf("json: exit %d out %q err %v", exitCodeFor(err), out, err)
 			}
 		})

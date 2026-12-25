@@ -17,7 +17,7 @@ func TestCalendar230Reads(t *testing.T) {
 		args           []string
 		vars           map[string]any
 	}{
-		{"list", "CalendarList", `{"data":{"calendars":[{"id":"cal","name":"Synthetic","description":null,"timeZone":null,"isPrimary":true,"canEdit":false}]}}`, []string{"list"}, map[string]any{"connectionRef": "conn"}},
+		{"list", "CalendarListPage", `{"data":{"calendarsPage":{"total":0,"hasMore":false,"items":[{"id":"cal","name":"Synthetic","description":null,"timeZone":null,"isPrimary":true,"canEdit":false}]}}}`, []string{"list"}, map[string]any{"connectionRef": "conn", "limit": float64(200), "offset": float64(0)}},
 		{"events", "CalendarEvents", `{"data":{"calendarEvents":[` + calendarEvent230 + `]}}`, []string{"events"}, map[string]any{"connectionRef": "conn", "top": float64(25)}},
 		{"get", "CalendarGetEvent", `{"data":{"calendarEvent":` + calendarEvent230 + `}}`, []string{"event", "get", "e"}, map[string]any{"connectionRef": "conn", "eventId": "e"}},
 		{"freebusy", "CalendarFreeBusy", `{"data":{"calendarSchedule":[{"id":"cal","error":null,"busy":[]}]}}`, []string{"freebusy", "--from", "2026-10-23T09:00:00+02:00", "--to", "2026-10-23T10:00:00+02:00", "--schedule", "cal"}, map[string]any{"connectionRef": "conn", "start": "2026-10-23T09:00:00+02:00", "end": "2026-10-23T10:00:00+02:00", "schedules": []any{"cal"}}},
@@ -105,7 +105,7 @@ func TestCalendar230FailuresAndEmpty(t *testing.T) {
 		args      []string
 		op, field string
 	}{
-		{[]string{"list"}, "CalendarList", "calendars"},
+		{[]string{"list"}, "CalendarListPage", "calendarsPage"},
 		{[]string{"events"}, "CalendarEvents", "calendarEvents"},
 		{[]string{"event", "get", "e"}, "CalendarGetEvent", "calendarEvent"},
 		{[]string{"freebusy", "--from", "2026-10-23T09:00:00Z", "--to", "2026-10-23T10:00:00Z"}, "CalendarFreeBusy", "calendarSchedule"},
@@ -119,6 +119,9 @@ func TestCalendar230FailuresAndEmpty(t *testing.T) {
 				want := 7
 				if mode == "empty" {
 					wire = `{"data":{"` + tc.field + `":[]}}`
+					if tc.op == "CalendarListPage" {
+						wire = `{"data":{"calendarsPage":{"total":0,"hasMore":false,"items":[]}}}`
+					}
 					want = 0
 				}
 				if mode == "refused" {
@@ -157,7 +160,7 @@ func TestCalendar230FailuresAndEmpty(t *testing.T) {
 
 func TestCalendar230Documents(t *testing.T) {
 	for _, tc := range []struct{ doc, op, field string }{
-		{gen.CalendarList_Operation, "CalendarList", "calendars"}, {gen.CalendarEvents_Operation, "CalendarEvents", "calendarEvents"},
+		{gen.CalendarListPage_Operation, "CalendarListPage", "calendarsPage"}, {gen.CalendarEvents_Operation, "CalendarEvents", "calendarEvents"},
 		{gen.CalendarGetEvent_Operation, "CalendarGetEvent", "calendarEvent"}, {gen.CalendarFreeBusy_Operation, "CalendarFreeBusy", "calendarSchedule"},
 	} {
 		doc, e := parser.ParseQuery(&ast.Source{Input: tc.doc})

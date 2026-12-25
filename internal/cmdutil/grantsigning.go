@@ -41,7 +41,31 @@ func MapGrantSigningError(err error) error {
 	if api.IsGraphQLValidationOnlyFor(err, grantSigningFields...) {
 		return api.WithServerCode(exitcode.Newf(exitcode.Usage, "this server does not offer grant requests and grant signing"), err)
 	}
-	return api.MapErrorKeepingCode(err)
+	return GrantLimitRemedy(api.MapErrorKeepingCode(err), err)
+}
+
+// GrantLimitReachedMessage is what a command prints when the server refuses a new
+// grant (or a secret read client, which is a grant) with GRANT_LIMIT_REACHED
+// (cli#4463; cor:acl:140:01, :05): the pending-grant cap, cleared by freeing a slot.
+// The server's text is deliberately unspecific, so this says neither how many
+// grants are waiting nor whether the requester's own queue or the App's is full:
+// the CLI does not guess what the server leaves unsaid, and never repeats a number
+// the server's text happens to carry.
+const GrantLimitReachedMessage = "too many grants are waiting to be signed: withdraw a pending grant you requested " +
+	"(amalit team grant withdraw <grant-id>), or wait for one to be signed or to expire, then try again"
+
+// GrantLimitRemedy replaces the message of a mapped GRANT_LIMIT_REACHED refusal
+// with GrantLimitReachedMessage. The exit class stays the mapped one (the row in
+// api.errors: a conflict, 5) and the server code is kept for --json. Any other
+// error, and an internal fault riding the same envelope, comes back as it was.
+func GrantLimitRemedy(mapped, raw error) error {
+	if mapped == nil || !api.HasErrorCode(raw, "GRANT_LIMIT_REACHED") {
+		return mapped
+	}
+	if _, fault := api.InternalFaultOf(mapped); fault {
+		return mapped
+	}
+	return api.WithServerCode(exitcode.Newf(exitcode.FromError(mapped), "%s", GrantLimitReachedMessage), raw)
 }
 
 // grantSelectionFields are the schema names a selection operation can be refused

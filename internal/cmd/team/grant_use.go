@@ -65,7 +65,8 @@ exception says so: when the server was never reached, no use was recorded.
 A refusal records nothing and shows the server's code: 2 BAD_USER_INPUT;
 4 GRANT_NOT_FOUND (also a grant that does not reach you: one answer for all);
 5 GRANT_NOT_RECORDABLE, GRANT_PENDING, GRANT_SPENT, GRANT_EXPIRED,
-GRANT_REVOKED, GRANT_WITHDRAWN, GRANT_HOLDER_GONE, GRANT_NOT_STARTED;
+GRANT_REVOKED, GRANT_WITHDRAWN, GRANT_HOLDER_GONE, GRANT_SECRET_DELETED (the
+App secret it names was deleted), GRANT_NOT_STARTED;
 8 GRANT_NOT_COVERING (a value outside the signed terms).
 
 A server without this operation gets "needs a newer server" (exit 2).`,

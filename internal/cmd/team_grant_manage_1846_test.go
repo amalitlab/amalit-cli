@@ -20,7 +20,7 @@ import (
 const managerGrant1846 = `{"id":"g1","appId":"capp1","action":"node.read","values":["one"],"holderKind":"WORKER","holderId":"wkr1","issuerUserId":"u-issuer","requestedByUserId":"u-req","requestedByWorkerId":null,"requestedBySessionId":null,"requestedByAgentId":null,"startsAt":null,"expiresAt":"exp","maxUses":2,"useCount":1,"reason":"why","createdAt":"created","activatedAt":"act","revokedAt":"first-end","revokedByUserId":"u-rev","holderDepartedAt":"gone-at","allows":false,"state":"HOLDER_GONE","futureServerField":"must not leak"}`
 
 var managerFields1846 = []string{"id", "appId", "action", "values", "holderKind", "holderId", "issuerUserId", "requestedByUserId", "requestedByWorkerId", "requestedBySessionId", "requestedByAgentId",
-	"startsAt", "expiresAt", "maxUses", "useCount", "reason", "createdAt", "activatedAt", "revokedAt", "revokedByUserId", "holderDepartedAt", "allows", "state"}
+	"startsAt", "expiresAt", "maxUses", "useCount", "reason", "createdAt", "activatedAt", "revokedAt", "revokedByUserId", "holderDepartedAt", "secretDeletedAt", "allows", "state"}
 
 func gqlRefusal1846(code string) string {
 	return `{"errors":[{"message":"refused","extensions":{"code":"` + code + `"}}],"data":null}`
@@ -185,6 +185,16 @@ func TestGrantManageCreateUsageRefusals1846(t *testing.T) {
 	}
 }
 
+// cli#4479: a max-uses count above the server's ceiling is GRANT_TERMS_INVALID with the reason MAX_USES_TOO_LARGE: the
+// caller's own input, exit 2, the same as every other terms refusal; it must not ride the new limit rule.
+func TestGrantManageMaxUsesTooLargeStaysUsage4479(t *testing.T) {
+	refusal := `{"errors":[{"message":"refused","extensions":{"code":"GRANT_TERMS_INVALID","reason":"MAX_USES_TOO_LARGE"}}],"data":null}`
+	_, _, _, err := runManage1846(t, map[string]string{"TeamCreateGrant": refusal}, createArgs1846()...)
+	if exitCodeFor(err) != exitcode.Usage {
+		t.Fatalf("exit %d, want %d (%v)", exitCodeFor(err), exitcode.Usage, err)
+	}
+}
+
 // Acceptance 2, 3, 5, 14, 16: typed refusals keep their codes and exits; none
 // echoes a submitted value.
 func TestGrantManageRefusalCodes1846(t *testing.T) {
@@ -198,6 +208,9 @@ func TestGrantManageRefusalCodes1846(t *testing.T) {
 		{"create action unknown", "TeamCreateGrant", "GRANT_ACTION_UNKNOWN", createArgs1846(), exitcode.Usage},
 		{"create values invalid", "TeamCreateGrant", "GRANT_VALUES_INVALID", createArgs1846(), exitcode.Usage},
 		{"create terms invalid", "TeamCreateGrant", "GRANT_TERMS_INVALID", createArgs1846(), exitcode.Usage},
+		// cli#4479 (hadron-server#8391): the requester or the App is at its live-pending-grant cap. A state, not an input
+		// the caller can change: 5, beside GRANT_NOT_PENDING, never the default 1.
+		{"create limit reached", "TeamCreateGrant", "GRANT_LIMIT_REACHED", createArgs1846(), exitcode.Conflict},
 		{"revoke not manager", "TeamRevokeGrant", "GRANT_NOT_MANAGER", []string{"team", "grant", "revoke", "g1"}, exitcode.Forbidden},
 		{"withdraw not found", "TeamWithdrawGrant", "GRANT_NOT_FOUND", []string{"team", "grant", "withdraw", "g1"}, exitcode.NotFound},
 		{"withdraw not requester", "TeamWithdrawGrant", "GRANT_NOT_REQUESTER", []string{"team", "grant", "withdraw", "g1"}, exitcode.Forbidden},

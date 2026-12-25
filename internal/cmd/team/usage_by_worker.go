@@ -92,9 +92,10 @@ func runUsageByWorker(cmd *cobra.Command, f *cmdutil.Factory, since, account, wo
 			return exitcode.Newf(exitcode.Usage, "--%s reads the recorded account-usage objects; --by-worker reads the App's attributed use: use one or the other", name)
 		}
 	}
-	for name, v := range map[string]string{"account": account, "worker": worker} {
-		if cmd.Flags().Changed(name) && strings.TrimSpace(v) == "" {
-			return exitcode.Newf(exitcode.Usage, "--%s must not be empty; omit it for no filter", name)
+	// An ordered slice, not a map: with both empty the error names --account, every time (cli#4469).
+	for _, fl := range []struct{ name, v string }{{"account", account}, {"worker", worker}} {
+		if cmd.Flags().Changed(fl.name) && strings.TrimSpace(fl.v) == "" {
+			return exitcode.Newf(exitcode.Usage, "--%s must not be empty; omit it for no filter", fl.name)
 		}
 	}
 	ctx := cmd.Context()
@@ -128,6 +129,7 @@ func runUsageByWorker(cmd *cobra.Command, f *cmdutil.Factory, since, account, wo
 	}
 	first := byWorkerPageSize
 	seen := map[string]bool{}
+	nulls := 0
 	for {
 		resp, err := gen.AccountUseByWorker(ctx, client, scope.Ref, dto.From, dto.To, acct, wrk, &first, after)
 		if err != nil {
@@ -139,9 +141,12 @@ func runUsageByWorker(cmd *cobra.Command, f *cmdutil.Factory, since, account, wo
 		}
 		dto.Since = page.Since
 		for _, r := range page.Rows {
-			if r != nil {
-				dto.Rows = append(dto.Rows, useRowFrom(*r))
+			if r == nil {
+				// A row the server sent as null is use we cannot show; dropping it would under-count without a word (cli#4469).
+				nulls++
+				continue
 			}
+			dto.Rows = append(dto.Rows, useRowFrom(*r))
 		}
 		if page.NextCursor == nil || *page.NextCursor == "" {
 			break
@@ -151,6 +156,9 @@ func runUsageByWorker(cmd *cobra.Command, f *cmdutil.Factory, since, account, wo
 		}
 		seen[*page.NextCursor] = true
 		after = page.NextCursor
+	}
+	if nulls > 0 {
+		return exitcode.Newf(exitcode.Error, "the server returned %d empty row(s) in the answer; refusing to show a count that would be short", nulls)
 	}
 	if !f.JSON {
 		if err := useSinceNote(f.IOStreams.ErrOut, dto, from); err != nil {

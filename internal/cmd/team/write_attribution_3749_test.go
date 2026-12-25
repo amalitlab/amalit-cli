@@ -69,9 +69,9 @@ func TestEveryPasskeyConfirmedDoorCarriesTheSession4212(t *testing.T) {
 			t.Errorf("%s answers PASSKEY_CONFIRMATION_UNAVAILABLE to a worker session but is not in authoredWriteField", field.Name)
 		}
 	}
-	// 4 = createUserApiKey, addOrgMember, updateOrgMember, createUserInvitation. deleteUser was the fifth at cli#4212;
-	// from amalit-server 97dc567693 its description says FRESH_SIGN_IN_REQUIRED refuses a worker session before the
-	// passkey confirmation, so it no longer answers PASSKEY_CONFIRMATION_UNAVAILABLE (it stays listed as App-less/authored).
+	// 4 = createUserApiKey, addOrgMember, updateOrgMember, createUserInvitation. deleteUser was a fifth at cli#4212; from server
+	// 9e3e55af3 (hadron-internal#29) its description says a caller who is not a person on a fresh sign-in is refused
+	// FRESH_SIGN_IN_REQUIRED first, so the derivation no longer finds it. It stays in appLessWriteField and authoredWriteField.
 	if doors < 4 {
 		t.Fatalf("found %d passkey-confirmed doors, want at least 4: the derivation reads nothing", doors)
 	}

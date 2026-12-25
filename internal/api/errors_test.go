@@ -138,6 +138,7 @@ func TestMapError(t *testing.T) {
 		{"GRANT_REVOKED", gqlErr("GRANT_REVOKED"), exitcode.Conflict},
 		{"GRANT_WITHDRAWN", gqlErr("GRANT_WITHDRAWN"), exitcode.Conflict},
 		{"GRANT_HOLDER_GONE", gqlErr("GRANT_HOLDER_GONE"), exitcode.Conflict},
+		{"GRANT_SECRET_DELETED", gqlErr("GRANT_SECRET_DELETED"), exitcode.Conflict},
 		{"GRANT_NOT_STARTED", gqlErr("GRANT_NOT_STARTED"), exitcode.Conflict},
 		{"GRANT_NOT_COVERING", gqlErr("GRANT_NOT_COVERING"), exitcode.Forbidden},
 		{"GRANT_TERMS_UNREPRESENTABLE", gqlErr("GRANT_TERMS_UNREPRESENTABLE"), exitcode.Conflict},
@@ -252,8 +253,8 @@ func TestMapError(t *testing.T) {
 		{"include cycle", gqlErr("INCLUDE_CYCLE"), exitcode.Usage},
 		{"include edge derived", gqlErr("INCLUDE_EDGE_DERIVED"), exitcode.Usage},
 		{"resume refused", gqlErr("RESUME_REFUSED"), exitcode.Conflict},
-		// cli#4475 over amalit-server#8433: a live session last driven from another host; --force is the way through.
-		{"session driven elsewhere", gqlErr("SESSION_DRIVEN_ELSEWHERE"), exitcode.Conflict},
+		// cli#4489 (server 0.132.0): deleting an account needs a person on a fresh portal sign-in; the caller cannot supply one here.
+		{"fresh sign-in required", gqlErr("FRESH_SIGN_IN_REQUIRED"), exitcode.Forbidden},
 		{"resume ambiguous", gqlErr("RESUME_AMBIGUOUS"), exitcode.Usage},
 		{"session ended", gqlErr("SESSION_ENDED"), exitcode.Conflict},
 		{"worker not held", gqlErr("WORKER_NOT_HELD"), exitcode.Conflict},

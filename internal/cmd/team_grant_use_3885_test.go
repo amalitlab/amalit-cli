@@ -64,7 +64,7 @@ func TestGrantUse3885Refusals(t *testing.T) {
 		"GRANT_NOT_RECORDABLE": exitcode.Conflict, "GRANT_PENDING": exitcode.Conflict,
 		"GRANT_SPENT": exitcode.Conflict, "GRANT_EXPIRED": exitcode.Conflict,
 		"GRANT_REVOKED": exitcode.Conflict, "GRANT_WITHDRAWN": exitcode.Conflict,
-		"GRANT_HOLDER_GONE": exitcode.Conflict, "GRANT_NOT_STARTED": exitcode.Conflict,
+		"GRANT_HOLDER_GONE": exitcode.Conflict, "GRANT_SECRET_DELETED": exitcode.Conflict, "GRANT_NOT_STARTED": exitcode.Conflict,
 		"GRANT_NOT_COVERING": exitcode.Forbidden,
 	} {
 		t.Run(code, func(t *testing.T) {

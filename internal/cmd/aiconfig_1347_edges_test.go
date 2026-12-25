@@ -168,7 +168,7 @@ func TestAiConfig1347StyleFilePrecedenceAndClearWire(t *testing.T) {
 	if !strings.Contains(gen.ClearAiServiceConfigApiStyle_Operation, "apiStyle: null") {
 		t.Fatal("style clear must send literal null")
 	}
-	for _, op := range []string{gen.CreateAiServiceConfig_Operation, gen.UpdateAiServiceConfig_Operation, gen.ResolveAiServiceConfigs_Operation} {
+	for _, op := range []string{gen.CreateAiServiceConfig_Operation, gen.UpdateAiServiceConfig_Operation, gen.ResolveAiServiceConfigsPage_Operation} {
 		if operationSelects(op, "apiStyle") {
 			t.Fatal("legacy invocation now needs style fields")
 		}

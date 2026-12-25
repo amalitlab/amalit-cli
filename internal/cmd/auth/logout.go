@@ -37,41 +37,7 @@ there was nothing to remove (both exit 0). Check with amalit auth status.`,
   unset AMALIT_TOKEN; amalit auth logout; amalit auth status`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			server, err := f.Server()
-			if err != nil {
-				return err
-			}
-			// An active impersonation session must not survive logout: it is
-			// filed under its own key, so purging only the credential key
-			// would leave Factory.Token() still resolving it — "logged out"
-			// while still authenticated as the target (PR #345 review).
-			impRemoved, err := store.Purge(auth.ImpersonationHostKey(server))
-			if err != nil {
-				return err
-			}
-			// Delete from EVERY backend, not just the one Resolve() picks now:
-			// a token written to the plaintext file on a headless box would
-			// otherwise survive a logout that resolves to the keychain, and
-			// vice-versa (#116).
-			// An https server's old host-only key goes too, or the fallback read
-			// would sign the user in again (cli#4451).
-			keyRemoved, purgeErr := purgeTokenKeys(auth.TokenKeys(server), store.Purge)
-			if purgeErr != nil {
-				return purgeErr
-			}
-			removed := impRemoved || keyRemoved
-			if !removed {
-				dto := map[string]string{"server": urlsec.Redact(server), "status": "no_stored_credential"}
-				return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-					_, err := fmt.Fprintf(w, "no stored credential for %s\n", urlsec.Redact(server))
-					return err
-				})
-			}
-			dto := map[string]string{"server": urlsec.Redact(server), "status": "logged_out"}
-			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-				_, err := fmt.Fprintf(w, "✓ Logged out of %s\n", urlsec.Redact(server))
-				return err
-			})
+			return runLogout(f, store.Purge)
 		},
 	}
 }
@@ -86,4 +52,44 @@ func purgeTokenKeys(keys []string, purge func(string) (bool, error)) (removed bo
 		err = errors.Join(err, perr)
 	}
 	return removed, err
+}
+
+// runLogout signs out of the current server; purge removes a key from every
+// store backend (store.Purge; a test passes its own).
+func runLogout(f *cmdutil.Factory, purge func(string) (bool, error)) error {
+	server, err := f.Server()
+	if err != nil {
+		return err
+	}
+	// An active impersonation session must not survive logout: it is
+	// filed under its own key, so purging only the credential key
+	// would leave Factory.Token() still resolving it — "logged out"
+	// while still authenticated as the target (PR #345 review).
+	// Both keys go, even past a failure on the first (cli#4481), and a
+	// failure here does not skip the credential keys below: every key is
+	// tried and the failures are joined (cli#4486).
+	impRemoved, impErr := purgeTokenKeys(auth.ImpersonationKeys(server), purge)
+	// Delete from EVERY backend, not just the one Resolve() picks now:
+	// a token written to the plaintext file on a headless box would
+	// otherwise survive a logout that resolves to the keychain, and
+	// vice-versa (#116).
+	// An https server's old host-only key goes too, or the fallback read
+	// would sign the user in again (cli#4451).
+	keyRemoved, purgeErr := purgeTokenKeys(auth.TokenKeys(server), purge)
+	if err := errors.Join(impErr, purgeErr); err != nil {
+		return err
+	}
+	removed := impRemoved || keyRemoved
+	if !removed {
+		dto := map[string]string{"server": urlsec.Redact(server), "status": "no_stored_credential"}
+		return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
+			_, err := fmt.Fprintf(w, "no stored credential for %s\n", urlsec.Redact(server))
+			return err
+		})
+	}
+	dto := map[string]string{"server": urlsec.Redact(server), "status": "logged_out"}
+	return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
+		_, err := fmt.Fprintf(w, "✓ Logged out of %s\n", urlsec.Redact(server))
+		return err
+	})
 }

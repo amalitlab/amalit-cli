@@ -39903,11 +39903,32 @@ func (v *CalendarGetEventResponse) GetCalendarEvent() *CalendarGetEventCalendarE
 	return v.CalendarEvent
 }
 
-// CalendarListCalendarsCalendarInfo includes the requested fields of the GraphQL type CalendarInfo.
+// CalendarListPageCalendarsPageCalendarInfoPage includes the requested fields of the GraphQL type CalendarInfoPage.
+// The GraphQL type's documentation follows.
+//
+// #2213 S5 — one page of the calendars the provider tool returned for an account, by id. `total` counts the distinct ids the provider tool returned for this request: a repeated id keeps the first and is dropped before counting, so `total` and the pages agree. `hasMore` is whether rows remain past this page. Paging bounds the response, not the tool call: each request calls the tool once and nothing is cached, so two pages may come from different replies and `total` can change between them. If the tool limits its reply, `hasMore: false` means the tool sent no more, not that the account holds no more. A client that wants the whole list should ask for the cap (200) rather than loop with the default of 20. A limit or offset is never a refusal: a limit over 200 is served as 200, 0 counts only (default 20), and a page past the end is empty. A reply with a row that has no usable id (missing, null, empty, or neither a string nor a safe integer; a safe integer is read as its digits) cannot be paged and answers PAGE_ROW_KEY_INVALID on every page of it, `limit: 0` included. Offset only, no cursor (hrn:node:hadronmemory.com:specs:cor:api:120:04).
+type CalendarListPageCalendarsPageCalendarInfoPage struct {
+	Total   int                                                               `json:"total"`
+	HasMore bool                                                              `json:"hasMore"`
+	Items   []*CalendarListPageCalendarsPageCalendarInfoPageItemsCalendarInfo `json:"items"`
+}
+
+// GetTotal returns CalendarListPageCalendarsPageCalendarInfoPage.Total, and is useful for accessing the field via an interface.
+func (v *CalendarListPageCalendarsPageCalendarInfoPage) GetTotal() int { return v.Total }
+
+// GetHasMore returns CalendarListPageCalendarsPageCalendarInfoPage.HasMore, and is useful for accessing the field via an interface.
+func (v *CalendarListPageCalendarsPageCalendarInfoPage) GetHasMore() bool { return v.HasMore }
+
+// GetItems returns CalendarListPageCalendarsPageCalendarInfoPage.Items, and is useful for accessing the field via an interface.
+func (v *CalendarListPageCalendarsPageCalendarInfoPage) GetItems() []*CalendarListPageCalendarsPageCalendarInfoPageItemsCalendarInfo {
+	return v.Items
+}
+
+// CalendarListPageCalendarsPageCalendarInfoPageItemsCalendarInfo includes the requested fields of the GraphQL type CalendarInfo.
 // The GraphQL type's documentation follows.
 //
 // One calendar the connected account can see.
-type CalendarListCalendarsCalendarInfo struct {
+type CalendarListPageCalendarsPageCalendarInfoPageItemsCalendarInfo struct {
 	Id          string  `json:"id"`
 	Name        string  `json:"name"`
 	Description *string `json:"description"`
@@ -39918,33 +39939,45 @@ type CalendarListCalendarsCalendarInfo struct {
 	CanEdit bool `json:"canEdit"`
 }
 
-// GetId returns CalendarListCalendarsCalendarInfo.Id, and is useful for accessing the field via an interface.
-func (v *CalendarListCalendarsCalendarInfo) GetId() string { return v.Id }
+// GetId returns CalendarListPageCalendarsPageCalendarInfoPageItemsCalendarInfo.Id, and is useful for accessing the field via an interface.
+func (v *CalendarListPageCalendarsPageCalendarInfoPageItemsCalendarInfo) GetId() string { return v.Id }
 
-// GetName returns CalendarListCalendarsCalendarInfo.Name, and is useful for accessing the field via an interface.
-func (v *CalendarListCalendarsCalendarInfo) GetName() string { return v.Name }
-
-// GetDescription returns CalendarListCalendarsCalendarInfo.Description, and is useful for accessing the field via an interface.
-func (v *CalendarListCalendarsCalendarInfo) GetDescription() *string { return v.Description }
-
-// GetTimeZone returns CalendarListCalendarsCalendarInfo.TimeZone, and is useful for accessing the field via an interface.
-func (v *CalendarListCalendarsCalendarInfo) GetTimeZone() *string { return v.TimeZone }
-
-// GetIsPrimary returns CalendarListCalendarsCalendarInfo.IsPrimary, and is useful for accessing the field via an interface.
-func (v *CalendarListCalendarsCalendarInfo) GetIsPrimary() bool { return v.IsPrimary }
-
-// GetCanEdit returns CalendarListCalendarsCalendarInfo.CanEdit, and is useful for accessing the field via an interface.
-func (v *CalendarListCalendarsCalendarInfo) GetCanEdit() bool { return v.CanEdit }
-
-// CalendarListResponse is returned by CalendarList on success.
-type CalendarListResponse struct {
-	// Calendars the connected account can see. Grant scope: calendar.read.
-	Calendars []*CalendarListCalendarsCalendarInfo `json:"calendars"`
+// GetName returns CalendarListPageCalendarsPageCalendarInfoPageItemsCalendarInfo.Name, and is useful for accessing the field via an interface.
+func (v *CalendarListPageCalendarsPageCalendarInfoPageItemsCalendarInfo) GetName() string {
+	return v.Name
 }
 
-// GetCalendars returns CalendarListResponse.Calendars, and is useful for accessing the field via an interface.
-func (v *CalendarListResponse) GetCalendars() []*CalendarListCalendarsCalendarInfo {
-	return v.Calendars
+// GetDescription returns CalendarListPageCalendarsPageCalendarInfoPageItemsCalendarInfo.Description, and is useful for accessing the field via an interface.
+func (v *CalendarListPageCalendarsPageCalendarInfoPageItemsCalendarInfo) GetDescription() *string {
+	return v.Description
+}
+
+// GetTimeZone returns CalendarListPageCalendarsPageCalendarInfoPageItemsCalendarInfo.TimeZone, and is useful for accessing the field via an interface.
+func (v *CalendarListPageCalendarsPageCalendarInfoPageItemsCalendarInfo) GetTimeZone() *string {
+	return v.TimeZone
+}
+
+// GetIsPrimary returns CalendarListPageCalendarsPageCalendarInfoPageItemsCalendarInfo.IsPrimary, and is useful for accessing the field via an interface.
+func (v *CalendarListPageCalendarsPageCalendarInfoPageItemsCalendarInfo) GetIsPrimary() bool {
+	return v.IsPrimary
+}
+
+// GetCanEdit returns CalendarListPageCalendarsPageCalendarInfoPageItemsCalendarInfo.CanEdit, and is useful for accessing the field via an interface.
+func (v *CalendarListPageCalendarsPageCalendarInfoPageItemsCalendarInfo) GetCanEdit() bool {
+	return v.CanEdit
+}
+
+// CalendarListPageResponse is returned by CalendarListPage on success.
+type CalendarListPageResponse struct {
+	// #2213 S5 (amalit-server#8378) — `calendars` as a page: the same gate (owner-only; an App needs a grant covering
+	// calendar.read) and refusals, in the same order, before the tool is called. Ordered by `id` (unique). The old field keeps
+	// the tool's own order, and the page does not: a client that shows the tool's order must not read it from the page. Sizes, `total` and `hasMore` are described on its page type, `CalendarInfoPage`.
+	CalendarsPage *CalendarListPageCalendarsPageCalendarInfoPage `json:"calendarsPage"`
+}
+
+// GetCalendarsPage returns CalendarListPageResponse.CalendarsPage, and is useful for accessing the field via an interface.
+func (v *CalendarListPageResponse) GetCalendarsPage() *CalendarListPageCalendarsPageCalendarInfoPage {
+	return v.CalendarsPage
 }
 
 // CalendarReadEvent includes the GraphQL fields of CalendarEvent requested by the fragment CalendarReadEvent.
@@ -49688,158 +49721,208 @@ var AllContentValidator = []ContentValidator{
 	ContentValidatorPlatform,
 }
 
-// ConversationHistoryChatHistoryChatMessage includes the requested fields of the GraphQL type ChatMessage.
+// ConversationHistoryPageChatHistoryPageChatMessagePage includes the requested fields of the GraphQL type ChatMessagePage.
+// The GraphQL type's documentation follows.
+//
+// #2212 A4 — one page of a chat's messages, oldest-first, counted over the whole chat. See chatHistoryPage for hasMore.
+type ConversationHistoryPageChatHistoryPageChatMessagePage struct {
+	Total   int                                                                      `json:"total"`
+	HasMore bool                                                                     `json:"hasMore"`
+	Items   []*ConversationHistoryPageChatHistoryPageChatMessagePageItemsChatMessage `json:"items"`
+}
+
+// GetTotal returns ConversationHistoryPageChatHistoryPageChatMessagePage.Total, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryPageChatHistoryPageChatMessagePage) GetTotal() int { return v.Total }
+
+// GetHasMore returns ConversationHistoryPageChatHistoryPageChatMessagePage.HasMore, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryPageChatHistoryPageChatMessagePage) GetHasMore() bool { return v.HasMore }
+
+// GetItems returns ConversationHistoryPageChatHistoryPageChatMessagePage.Items, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryPageChatHistoryPageChatMessagePage) GetItems() []*ConversationHistoryPageChatHistoryPageChatMessagePageItemsChatMessage {
+	return v.Items
+}
+
+// ConversationHistoryPageChatHistoryPageChatMessagePageItemsChatMessage includes the requested fields of the GraphQL type ChatMessage.
 // The GraphQL type's documentation follows.
 //
 // One chat message in history, as returned by chatHistory.
-type ConversationHistoryChatHistoryChatMessage struct {
+type ConversationHistoryPageChatHistoryPageChatMessagePageItemsChatMessage struct {
 	Seq       *int   `json:"seq"`
 	Role      string `json:"role"`
 	Content   string `json:"content"`
 	CreatedAt string `json:"createdAt"`
 	// #7051: set when an organization App's key sent this message for a person, with no one signed in. Null on a message a signed-in person sent and on one the platform wrote (a runChatTurn reply).
-	SentByApp *ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp `json:"sentByApp"`
+	SentByApp *ConversationHistoryPageChatHistoryPageChatMessagePageItemsChatMessageSentByAppChatSentByApp `json:"sentByApp"`
 }
 
-// GetSeq returns ConversationHistoryChatHistoryChatMessage.Seq, and is useful for accessing the field via an interface.
-func (v *ConversationHistoryChatHistoryChatMessage) GetSeq() *int { return v.Seq }
+// GetSeq returns ConversationHistoryPageChatHistoryPageChatMessagePageItemsChatMessage.Seq, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryPageChatHistoryPageChatMessagePageItemsChatMessage) GetSeq() *int {
+	return v.Seq
+}
 
-// GetRole returns ConversationHistoryChatHistoryChatMessage.Role, and is useful for accessing the field via an interface.
-func (v *ConversationHistoryChatHistoryChatMessage) GetRole() string { return v.Role }
+// GetRole returns ConversationHistoryPageChatHistoryPageChatMessagePageItemsChatMessage.Role, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryPageChatHistoryPageChatMessagePageItemsChatMessage) GetRole() string {
+	return v.Role
+}
 
-// GetContent returns ConversationHistoryChatHistoryChatMessage.Content, and is useful for accessing the field via an interface.
-func (v *ConversationHistoryChatHistoryChatMessage) GetContent() string { return v.Content }
+// GetContent returns ConversationHistoryPageChatHistoryPageChatMessagePageItemsChatMessage.Content, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryPageChatHistoryPageChatMessagePageItemsChatMessage) GetContent() string {
+	return v.Content
+}
 
-// GetCreatedAt returns ConversationHistoryChatHistoryChatMessage.CreatedAt, and is useful for accessing the field via an interface.
-func (v *ConversationHistoryChatHistoryChatMessage) GetCreatedAt() string { return v.CreatedAt }
+// GetCreatedAt returns ConversationHistoryPageChatHistoryPageChatMessagePageItemsChatMessage.CreatedAt, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryPageChatHistoryPageChatMessagePageItemsChatMessage) GetCreatedAt() string {
+	return v.CreatedAt
+}
 
-// GetSentByApp returns ConversationHistoryChatHistoryChatMessage.SentByApp, and is useful for accessing the field via an interface.
-func (v *ConversationHistoryChatHistoryChatMessage) GetSentByApp() *ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp {
+// GetSentByApp returns ConversationHistoryPageChatHistoryPageChatMessagePageItemsChatMessage.SentByApp, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryPageChatHistoryPageChatMessagePageItemsChatMessage) GetSentByApp() *ConversationHistoryPageChatHistoryPageChatMessagePageItemsChatMessageSentByAppChatSentByApp {
 	return v.SentByApp
 }
 
-// ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp includes the requested fields of the GraphQL type ChatSentByApp.
+// ConversationHistoryPageChatHistoryPageChatMessagePageItemsChatMessageSentByAppChatSentByApp includes the requested fields of the GraphQL type ChatSentByApp.
 // The GraphQL type's documentation follows.
 //
 // #7051: the mark on a chat message an App's key wrote for a person: the App that sent it and the person
 // it acted for. The person is not the message's author: createdBy stays empty. Written by the server only, never by a client,
 // and it carries no key id.
-type ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp struct {
+type ConversationHistoryPageChatHistoryPageChatMessagePageItemsChatMessageSentByAppChatSentByApp struct {
 	AppId     string `json:"appId"`
 	ForUserId string `json:"forUserId"`
 }
 
-// GetAppId returns ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp.AppId, and is useful for accessing the field via an interface.
-func (v *ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp) GetAppId() string {
+// GetAppId returns ConversationHistoryPageChatHistoryPageChatMessagePageItemsChatMessageSentByAppChatSentByApp.AppId, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryPageChatHistoryPageChatMessagePageItemsChatMessageSentByAppChatSentByApp) GetAppId() string {
 	return v.AppId
 }
 
-// GetForUserId returns ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp.ForUserId, and is useful for accessing the field via an interface.
-func (v *ConversationHistoryChatHistoryChatMessageSentByAppChatSentByApp) GetForUserId() string {
+// GetForUserId returns ConversationHistoryPageChatHistoryPageChatMessagePageItemsChatMessageSentByAppChatSentByApp.ForUserId, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryPageChatHistoryPageChatMessagePageItemsChatMessageSentByAppChatSentByApp) GetForUserId() string {
 	return v.ForUserId
 }
 
-// ConversationHistoryResponse is returned by ConversationHistory on success.
-type ConversationHistoryResponse struct {
-	// Message history for a saved chat. Returns plain role/content pairs
-	// suitable for feeding back into an LLM.
+// ConversationHistoryPageResponse is returned by ConversationHistoryPage on success.
+type ConversationHistoryPageResponse struct {
+	// #2212 A4 (hrn:node:hadronmemory.com:specs:cor:api:120:04): chatHistory as a page. The same gate and refusals as
+	// chatHistory (unauthenticated; Forbidden for an impersonated session; chat not found when no chat you may read
+	// matches; Forbidden when its memory is not readable), the same window (the newest limit messages, after beforeSeq),
+	// the same order (oldest-first within the page) and the same messages. As there, an encrypted chat without a session
+	// key answers SESSION_EXPIRED when the page would return a message, and each message returned is recorded as read. A
+	// call that returns no message (limit: 0, an empty chat, or a cursor with nothing below it) decrypts nothing: it
+	// answers items: [] with total and hasMore (counts, no content) and raises no SESSION_EXPIRED, as chatHistory(limit: 0)
+	// raises none.
 	//
-	// limit bounds the transcript to its MOST RECENT messages (default 20),
-	// and they are returned oldest-first. Stated because it was not: the window
-	// used to be taken from the other end, so a chat longer than the limit
-	// returned its opening forever (#1111), and a client author had no written
-	// contract to check that against. Contract: cor:cht:050:01.
+	// total counts every message of the chat you may read, messages without a seq included. beforeSeq does not change
+	// it: it is a position, not a filter.
 	//
-	// beforeSeq (#1116) pages BACKWARD: only messages with seq strictly LESS
-	// than it are considered, and the window then returns the newest "limit"
-	// of those -- the page immediately preceding the cursor, still oldest-first.
-	// It is the mirror of teamChatMessages' sinceSeq: pass the OLDEST seq you
-	// hold, as you would pass the newest to page forward. Omit it for the tail.
+	// hasMore is true only if passing the lowest seq on this page as beforeSeq would return at least one message this
+	// page did not. A page that reaches the messages with no seq (pre-#919 transcripts; they are the oldest,
+	// hrn:node:hadronmemory.com:specs:cor:cht:050:02) offers no such cursor, so it answers false even when older
+	// seq-less messages exist: they are counted in total and readable through chatHistory
+	// (hrn:node:hadronmemory.com:specs:cor:cht:050:01: a cursor is not a completeness guarantee). Two legacy messages
+	// sharing a seq (#992) can be split: when the page's lowest message shares its seq with an older one, the cursor at
+	// that seq excludes the older one, so paging skips it; hasMore then says only whether messages below that seq remain.
+	// The skipped message is counted in total and readable through chatHistory.
 	//
-	// There is no total -- the field returns the page and nothing else. A
-	// page SHORTER than the limit is a truthful end-of-data under that cursor,
-	// and only here: this resolver applies every filter inside the query and
-	// never drops a row after the database take, so the take IS the page. Do
-	// not carry the same-looking inference to reads that overfetch and
-	// post-filter; there a short page can still mean rows were removed.
-	// Two boundaries worth knowing before you build on it:
-	// - A message with NO seq is older than every numbered one
-	// (cor:cht:050:02), so every cursor includes such messages. They are
-	// reachable, but they cannot themselves BE a cursor -- a legacy chat
-	// holding more counterless messages than one page cannot be paged
-	// through them. Only pre-#919 transcripts are affected.
-	// - seq is unique going forward but NOT on pre-#919 rows. Where two
-	// legacy messages share a seq, a cursor at that value excludes both,
-	// so paging can skip the sibling. See #992 for the underlying gap.
-	ChatHistory []*ConversationHistoryChatHistoryChatMessage `json:"chatHistory"`
+	// Capped, where chatHistory is not: default page 20, limit: 0 is count-only (no messages; hasMore says whether this
+	// cursor has any), a negative limit is 0, and a limit over 200 is served as 200, never refused. There is no offset
+	// and no nextCursor: page back with beforeSeq.
+	ChatHistoryPage *ConversationHistoryPageChatHistoryPageChatMessagePage `json:"chatHistoryPage"`
 }
 
-// GetChatHistory returns ConversationHistoryResponse.ChatHistory, and is useful for accessing the field via an interface.
-func (v *ConversationHistoryResponse) GetChatHistory() []*ConversationHistoryChatHistoryChatMessage {
-	return v.ChatHistory
+// GetChatHistoryPage returns ConversationHistoryPageResponse.ChatHistoryPage, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryPageResponse) GetChatHistoryPage() *ConversationHistoryPageChatHistoryPageChatMessagePage {
+	return v.ChatHistoryPage
 }
 
-// ConversationHistoryUnmarkedChatHistoryChatMessage includes the requested fields of the GraphQL type ChatMessage.
+// ConversationHistoryPageUnmarkedChatHistoryPageChatMessagePage includes the requested fields of the GraphQL type ChatMessagePage.
+// The GraphQL type's documentation follows.
+//
+// #2212 A4 — one page of a chat's messages, oldest-first, counted over the whole chat. See chatHistoryPage for hasMore.
+type ConversationHistoryPageUnmarkedChatHistoryPageChatMessagePage struct {
+	Total   int                                                                              `json:"total"`
+	HasMore bool                                                                             `json:"hasMore"`
+	Items   []*ConversationHistoryPageUnmarkedChatHistoryPageChatMessagePageItemsChatMessage `json:"items"`
+}
+
+// GetTotal returns ConversationHistoryPageUnmarkedChatHistoryPageChatMessagePage.Total, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryPageUnmarkedChatHistoryPageChatMessagePage) GetTotal() int {
+	return v.Total
+}
+
+// GetHasMore returns ConversationHistoryPageUnmarkedChatHistoryPageChatMessagePage.HasMore, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryPageUnmarkedChatHistoryPageChatMessagePage) GetHasMore() bool {
+	return v.HasMore
+}
+
+// GetItems returns ConversationHistoryPageUnmarkedChatHistoryPageChatMessagePage.Items, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryPageUnmarkedChatHistoryPageChatMessagePage) GetItems() []*ConversationHistoryPageUnmarkedChatHistoryPageChatMessagePageItemsChatMessage {
+	return v.Items
+}
+
+// ConversationHistoryPageUnmarkedChatHistoryPageChatMessagePageItemsChatMessage includes the requested fields of the GraphQL type ChatMessage.
 // The GraphQL type's documentation follows.
 //
 // One chat message in history, as returned by chatHistory.
-type ConversationHistoryUnmarkedChatHistoryChatMessage struct {
+type ConversationHistoryPageUnmarkedChatHistoryPageChatMessagePageItemsChatMessage struct {
 	Seq       *int   `json:"seq"`
 	Role      string `json:"role"`
 	Content   string `json:"content"`
 	CreatedAt string `json:"createdAt"`
 }
 
-// GetSeq returns ConversationHistoryUnmarkedChatHistoryChatMessage.Seq, and is useful for accessing the field via an interface.
-func (v *ConversationHistoryUnmarkedChatHistoryChatMessage) GetSeq() *int { return v.Seq }
-
-// GetRole returns ConversationHistoryUnmarkedChatHistoryChatMessage.Role, and is useful for accessing the field via an interface.
-func (v *ConversationHistoryUnmarkedChatHistoryChatMessage) GetRole() string { return v.Role }
-
-// GetContent returns ConversationHistoryUnmarkedChatHistoryChatMessage.Content, and is useful for accessing the field via an interface.
-func (v *ConversationHistoryUnmarkedChatHistoryChatMessage) GetContent() string { return v.Content }
-
-// GetCreatedAt returns ConversationHistoryUnmarkedChatHistoryChatMessage.CreatedAt, and is useful for accessing the field via an interface.
-func (v *ConversationHistoryUnmarkedChatHistoryChatMessage) GetCreatedAt() string { return v.CreatedAt }
-
-// ConversationHistoryUnmarkedResponse is returned by ConversationHistoryUnmarked on success.
-type ConversationHistoryUnmarkedResponse struct {
-	// Message history for a saved chat. Returns plain role/content pairs
-	// suitable for feeding back into an LLM.
-	//
-	// limit bounds the transcript to its MOST RECENT messages (default 20),
-	// and they are returned oldest-first. Stated because it was not: the window
-	// used to be taken from the other end, so a chat longer than the limit
-	// returned its opening forever (#1111), and a client author had no written
-	// contract to check that against. Contract: cor:cht:050:01.
-	//
-	// beforeSeq (#1116) pages BACKWARD: only messages with seq strictly LESS
-	// than it are considered, and the window then returns the newest "limit"
-	// of those -- the page immediately preceding the cursor, still oldest-first.
-	// It is the mirror of teamChatMessages' sinceSeq: pass the OLDEST seq you
-	// hold, as you would pass the newest to page forward. Omit it for the tail.
-	//
-	// There is no total -- the field returns the page and nothing else. A
-	// page SHORTER than the limit is a truthful end-of-data under that cursor,
-	// and only here: this resolver applies every filter inside the query and
-	// never drops a row after the database take, so the take IS the page. Do
-	// not carry the same-looking inference to reads that overfetch and
-	// post-filter; there a short page can still mean rows were removed.
-	// Two boundaries worth knowing before you build on it:
-	// - A message with NO seq is older than every numbered one
-	// (cor:cht:050:02), so every cursor includes such messages. They are
-	// reachable, but they cannot themselves BE a cursor -- a legacy chat
-	// holding more counterless messages than one page cannot be paged
-	// through them. Only pre-#919 transcripts are affected.
-	// - seq is unique going forward but NOT on pre-#919 rows. Where two
-	// legacy messages share a seq, a cursor at that value excludes both,
-	// so paging can skip the sibling. See #992 for the underlying gap.
-	ChatHistory []*ConversationHistoryUnmarkedChatHistoryChatMessage `json:"chatHistory"`
+// GetSeq returns ConversationHistoryPageUnmarkedChatHistoryPageChatMessagePageItemsChatMessage.Seq, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryPageUnmarkedChatHistoryPageChatMessagePageItemsChatMessage) GetSeq() *int {
+	return v.Seq
 }
 
-// GetChatHistory returns ConversationHistoryUnmarkedResponse.ChatHistory, and is useful for accessing the field via an interface.
-func (v *ConversationHistoryUnmarkedResponse) GetChatHistory() []*ConversationHistoryUnmarkedChatHistoryChatMessage {
-	return v.ChatHistory
+// GetRole returns ConversationHistoryPageUnmarkedChatHistoryPageChatMessagePageItemsChatMessage.Role, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryPageUnmarkedChatHistoryPageChatMessagePageItemsChatMessage) GetRole() string {
+	return v.Role
+}
+
+// GetContent returns ConversationHistoryPageUnmarkedChatHistoryPageChatMessagePageItemsChatMessage.Content, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryPageUnmarkedChatHistoryPageChatMessagePageItemsChatMessage) GetContent() string {
+	return v.Content
+}
+
+// GetCreatedAt returns ConversationHistoryPageUnmarkedChatHistoryPageChatMessagePageItemsChatMessage.CreatedAt, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryPageUnmarkedChatHistoryPageChatMessagePageItemsChatMessage) GetCreatedAt() string {
+	return v.CreatedAt
+}
+
+// ConversationHistoryPageUnmarkedResponse is returned by ConversationHistoryPageUnmarked on success.
+type ConversationHistoryPageUnmarkedResponse struct {
+	// #2212 A4 (hrn:node:hadronmemory.com:specs:cor:api:120:04): chatHistory as a page. The same gate and refusals as
+	// chatHistory (unauthenticated; Forbidden for an impersonated session; chat not found when no chat you may read
+	// matches; Forbidden when its memory is not readable), the same window (the newest limit messages, after beforeSeq),
+	// the same order (oldest-first within the page) and the same messages. As there, an encrypted chat without a session
+	// key answers SESSION_EXPIRED when the page would return a message, and each message returned is recorded as read. A
+	// call that returns no message (limit: 0, an empty chat, or a cursor with nothing below it) decrypts nothing: it
+	// answers items: [] with total and hasMore (counts, no content) and raises no SESSION_EXPIRED, as chatHistory(limit: 0)
+	// raises none.
+	//
+	// total counts every message of the chat you may read, messages without a seq included. beforeSeq does not change
+	// it: it is a position, not a filter.
+	//
+	// hasMore is true only if passing the lowest seq on this page as beforeSeq would return at least one message this
+	// page did not. A page that reaches the messages with no seq (pre-#919 transcripts; they are the oldest,
+	// hrn:node:hadronmemory.com:specs:cor:cht:050:02) offers no such cursor, so it answers false even when older
+	// seq-less messages exist: they are counted in total and readable through chatHistory
+	// (hrn:node:hadronmemory.com:specs:cor:cht:050:01: a cursor is not a completeness guarantee). Two legacy messages
+	// sharing a seq (#992) can be split: when the page's lowest message shares its seq with an older one, the cursor at
+	// that seq excludes the older one, so paging skips it; hasMore then says only whether messages below that seq remain.
+	// The skipped message is counted in total and readable through chatHistory.
+	//
+	// Capped, where chatHistory is not: default page 20, limit: 0 is count-only (no messages; hasMore says whether this
+	// cursor has any), a negative limit is 0, and a limit over 200 is served as 200, never refused. There is no offset
+	// and no nextCursor: page back with beforeSeq.
+	ChatHistoryPage *ConversationHistoryPageUnmarkedChatHistoryPageChatMessagePage `json:"chatHistoryPage"`
+}
+
+// GetChatHistoryPage returns ConversationHistoryPageUnmarkedResponse.ChatHistoryPage, and is useful for accessing the field via an interface.
+func (v *ConversationHistoryPageUnmarkedResponse) GetChatHistoryPage() *ConversationHistoryPageUnmarkedChatHistoryPageChatMessagePage {
+	return v.ChatHistoryPage
 }
 
 // ConversationMarkAppApp includes the requested fields of the GraphQL type App.
@@ -65053,36 +65136,66 @@ type EmailFlagMessageResponse struct {
 // GetEmailFlagMessage returns EmailFlagMessageResponse.EmailFlagMessage, and is useful for accessing the field via an interface.
 func (v *EmailFlagMessageResponse) GetEmailFlagMessage() bool { return v.EmailFlagMessage }
 
-// EmailFoldersExchangeFoldersExchangeFolder includes the requested fields of the GraphQL type ExchangeFolder.
-type EmailFoldersExchangeFoldersExchangeFolder struct {
+// EmailFoldersPageExchangeFoldersPageExchangeFolderPage includes the requested fields of the GraphQL type ExchangeFolderPage.
+// The GraphQL type's documentation follows.
+//
+// #2213 S5 — one page of the folders the provider tool returned for a mailbox, by id. `total` counts the distinct ids the provider tool returned for this request: a repeated id keeps the first and is dropped before counting, so `total` and the pages agree. `hasMore` is whether rows remain past this page. Paging bounds the response, not the tool call: each request calls the tool once and nothing is cached, so two pages may come from different replies and `total` can change between them. If the tool limits its reply, `hasMore: false` means the tool sent no more, not that the account holds no more. A client that wants the whole list should ask for the cap (200) rather than loop with the default of 20. A limit or offset is never a refusal: a limit over 200 is served as 200, 0 counts only (default 20), and a page past the end is empty. A reply with a row that has no usable id (missing, null, empty, or neither a string nor a safe integer; a safe integer is read as its digits) cannot be paged and answers PAGE_ROW_KEY_INVALID on every page of it, `limit: 0` included. Offset only, no cursor (hrn:node:hadronmemory.com:specs:cor:api:120:04).
+type EmailFoldersPageExchangeFoldersPageExchangeFolderPage struct {
+	Total   int                                                                         `json:"total"`
+	HasMore bool                                                                        `json:"hasMore"`
+	Items   []*EmailFoldersPageExchangeFoldersPageExchangeFolderPageItemsExchangeFolder `json:"items"`
+}
+
+// GetTotal returns EmailFoldersPageExchangeFoldersPageExchangeFolderPage.Total, and is useful for accessing the field via an interface.
+func (v *EmailFoldersPageExchangeFoldersPageExchangeFolderPage) GetTotal() int { return v.Total }
+
+// GetHasMore returns EmailFoldersPageExchangeFoldersPageExchangeFolderPage.HasMore, and is useful for accessing the field via an interface.
+func (v *EmailFoldersPageExchangeFoldersPageExchangeFolderPage) GetHasMore() bool { return v.HasMore }
+
+// GetItems returns EmailFoldersPageExchangeFoldersPageExchangeFolderPage.Items, and is useful for accessing the field via an interface.
+func (v *EmailFoldersPageExchangeFoldersPageExchangeFolderPage) GetItems() []*EmailFoldersPageExchangeFoldersPageExchangeFolderPageItemsExchangeFolder {
+	return v.Items
+}
+
+// EmailFoldersPageExchangeFoldersPageExchangeFolderPageItemsExchangeFolder includes the requested fields of the GraphQL type ExchangeFolder.
+type EmailFoldersPageExchangeFoldersPageExchangeFolderPageItemsExchangeFolder struct {
 	Id              string `json:"id"`
 	DisplayName     string `json:"displayName"`
 	TotalItemCount  *int   `json:"totalItemCount"`
 	UnreadItemCount *int   `json:"unreadItemCount"`
 }
 
-// GetId returns EmailFoldersExchangeFoldersExchangeFolder.Id, and is useful for accessing the field via an interface.
-func (v *EmailFoldersExchangeFoldersExchangeFolder) GetId() string { return v.Id }
+// GetId returns EmailFoldersPageExchangeFoldersPageExchangeFolderPageItemsExchangeFolder.Id, and is useful for accessing the field via an interface.
+func (v *EmailFoldersPageExchangeFoldersPageExchangeFolderPageItemsExchangeFolder) GetId() string {
+	return v.Id
+}
 
-// GetDisplayName returns EmailFoldersExchangeFoldersExchangeFolder.DisplayName, and is useful for accessing the field via an interface.
-func (v *EmailFoldersExchangeFoldersExchangeFolder) GetDisplayName() string { return v.DisplayName }
+// GetDisplayName returns EmailFoldersPageExchangeFoldersPageExchangeFolderPageItemsExchangeFolder.DisplayName, and is useful for accessing the field via an interface.
+func (v *EmailFoldersPageExchangeFoldersPageExchangeFolderPageItemsExchangeFolder) GetDisplayName() string {
+	return v.DisplayName
+}
 
-// GetTotalItemCount returns EmailFoldersExchangeFoldersExchangeFolder.TotalItemCount, and is useful for accessing the field via an interface.
-func (v *EmailFoldersExchangeFoldersExchangeFolder) GetTotalItemCount() *int { return v.TotalItemCount }
+// GetTotalItemCount returns EmailFoldersPageExchangeFoldersPageExchangeFolderPageItemsExchangeFolder.TotalItemCount, and is useful for accessing the field via an interface.
+func (v *EmailFoldersPageExchangeFoldersPageExchangeFolderPageItemsExchangeFolder) GetTotalItemCount() *int {
+	return v.TotalItemCount
+}
 
-// GetUnreadItemCount returns EmailFoldersExchangeFoldersExchangeFolder.UnreadItemCount, and is useful for accessing the field via an interface.
-func (v *EmailFoldersExchangeFoldersExchangeFolder) GetUnreadItemCount() *int {
+// GetUnreadItemCount returns EmailFoldersPageExchangeFoldersPageExchangeFolderPageItemsExchangeFolder.UnreadItemCount, and is useful for accessing the field via an interface.
+func (v *EmailFoldersPageExchangeFoldersPageExchangeFolderPageItemsExchangeFolder) GetUnreadItemCount() *int {
 	return v.UnreadItemCount
 }
 
-// EmailFoldersResponse is returned by EmailFolders on success.
-type EmailFoldersResponse struct {
-	ExchangeFolders []*EmailFoldersExchangeFoldersExchangeFolder `json:"exchangeFolders"`
+// EmailFoldersPageResponse is returned by EmailFoldersPage on success.
+type EmailFoldersPageResponse struct {
+	// #2213 S5 (amalit-server#8378) — `exchangeFolders` as a page: the same owner-only gate and refusals, in the same order,
+	// before the tool is called. Ordered by `id` (unique). The old field keeps the tool's own order, and the page does not: a
+	// client that shows the tool's order must not read it from the page. Sizes, `total` and `hasMore` are described on its page type, `ExchangeFolderPage`.
+	ExchangeFoldersPage *EmailFoldersPageExchangeFoldersPageExchangeFolderPage `json:"exchangeFoldersPage"`
 }
 
-// GetExchangeFolders returns EmailFoldersResponse.ExchangeFolders, and is useful for accessing the field via an interface.
-func (v *EmailFoldersResponse) GetExchangeFolders() []*EmailFoldersExchangeFoldersExchangeFolder {
-	return v.ExchangeFolders
+// GetExchangeFoldersPage returns EmailFoldersPageResponse.ExchangeFoldersPage, and is useful for accessing the field via an interface.
+func (v *EmailFoldersPageResponse) GetExchangeFoldersPage() *EmailFoldersPageExchangeFoldersPageExchangeFolderPage {
+	return v.ExchangeFoldersPage
 }
 
 // EmailMarkReadResponse is returned by EmailMarkRead on success.
@@ -75463,7 +75576,8 @@ var AllGrantHolderKind = []GrantHolderKind{
 // its grants (hadron-server#3711 / #3876, cor:acl:140:05). One selection for all
 // four, so the fields are pinned in one place. revokedByUserId and
 // holderDepartedAt come back only through the manager's read; every other read
-// answers null. state is the server's word, printed as sent and never derived.
+// answers null. secretDeletedAt (cli#4476, amalit-server#8528) is the stamp beside
+// state SECRET_DELETED; selecting it needs a server that carries #8528. state is the server's word, printed as sent and never derived.
 // requestedByAgentId (cli#3377, hadron-server#5526 / #4175) is the agent whose
 // grant request an install copied into the grant — its OWN requester kind,
 // never merged with requestedByUserId/WorkerId/SessionId, and null on every
@@ -75498,6 +75612,8 @@ type GrantManagerFields struct {
 	RevokedByUserId *string `json:"revokedByUserId"`
 	// #3711: when the holder went (a person erased, a worker retired, an agent or App deleted); a fact, not a state. Only the App's manager reads it (appGrants); every other read answers null.
 	HolderDepartedAt *string `json:"holderDepartedAt"`
+	// #8528 (hrn:node:hadronmemory.com:specs:cor:acl:140:03): when the App secret the grant names was deleted, a fact and not a state; null while the secret stands. Read by anyone who can read the grant (it is a stamp on that grant, no other tenant's data). Set once, with state SECRET_DELETED.
+	SecretDeletedAt *string `json:"secretDeletedAt"`
 	// Whether the grant allows its action right now, judged on the database clock by the one live function (activated, not revoked, holder not gone, App not deleted, started, not expired, not spent). A fact about this instant, never a lifecycle name. #7737: a headless run of the agent reads false for a grant of a described act (act.described), a production read (prod.read), staffing workers (workers.staff) or managing members (app.members), whatever its state: such a grant reaches the agent's workers, not its runs (hrn:node:hadronmemory.com:specs:cor:acl:140:06). The worker's own read answers as the live function does.
 	Allows bool `json:"allows"`
 	// #4173: the lifecycle state (hrn:node:hadronmemory.com:specs:cor:acl:140:03), the same on every surface that returns the grant.
@@ -75566,6 +75682,9 @@ func (v *GrantManagerFields) GetRevokedByUserId() *string { return v.RevokedByUs
 
 // GetHolderDepartedAt returns GrantManagerFields.HolderDepartedAt, and is useful for accessing the field via an interface.
 func (v *GrantManagerFields) GetHolderDepartedAt() *string { return v.HolderDepartedAt }
+
+// GetSecretDeletedAt returns GrantManagerFields.SecretDeletedAt, and is useful for accessing the field via an interface.
+func (v *GrantManagerFields) GetSecretDeletedAt() *string { return v.SecretDeletedAt }
 
 // GetAllows returns GrantManagerFields.Allows, and is useful for accessing the field via an interface.
 func (v *GrantManagerFields) GetAllows() bool { return v.Allows }
@@ -84701,13 +84820,34 @@ type McpServerResponse struct {
 // GetMcpServer returns McpServerResponse.McpServer, and is useful for accessing the field via an interface.
 func (v *McpServerResponse) GetMcpServer() *McpServerMcpServer { return v.McpServer }
 
-// McpServerToolsMcpServerToolsMcpServerTool includes the requested fields of the GraphQL type McpServerTool.
+// McpServerToolsPageMcpServerToolsPageMcpServerToolPage includes the requested fields of the GraphQL type McpServerToolPage.
+// The GraphQL type's documentation follows.
+//
+// #2213 S5 — one page of the admissible tools an external MCP server advertises, by name. `total` counts the distinct admissible tool names for this request (allowlist, name grammar, length): a repeated name keeps the first and is dropped before counting. `hasMore` is whether distinct tools remain past this page, so it agrees with `total`. Each request lists the tools once and nothing is cached, so two pages may come from different replies and `total` can change between them. A limit or offset is never a refusal: a limit over 200 is served as 200, 0 counts only (default 20), and a page past the end is empty. Offset only, no cursor (hrn:node:hadronmemory.com:specs:cor:api:120:04).
+type McpServerToolsPageMcpServerToolsPageMcpServerToolPage struct {
+	Total   int                                                                        `json:"total"`
+	HasMore bool                                                                       `json:"hasMore"`
+	Items   []*McpServerToolsPageMcpServerToolsPageMcpServerToolPageItemsMcpServerTool `json:"items"`
+}
+
+// GetTotal returns McpServerToolsPageMcpServerToolsPageMcpServerToolPage.Total, and is useful for accessing the field via an interface.
+func (v *McpServerToolsPageMcpServerToolsPageMcpServerToolPage) GetTotal() int { return v.Total }
+
+// GetHasMore returns McpServerToolsPageMcpServerToolsPageMcpServerToolPage.HasMore, and is useful for accessing the field via an interface.
+func (v *McpServerToolsPageMcpServerToolsPageMcpServerToolPage) GetHasMore() bool { return v.HasMore }
+
+// GetItems returns McpServerToolsPageMcpServerToolsPageMcpServerToolPage.Items, and is useful for accessing the field via an interface.
+func (v *McpServerToolsPageMcpServerToolsPageMcpServerToolPage) GetItems() []*McpServerToolsPageMcpServerToolsPageMcpServerToolPageItemsMcpServerTool {
+	return v.Items
+}
+
+// McpServerToolsPageMcpServerToolsPageMcpServerToolPageItemsMcpServerTool includes the requested fields of the GraphQL type McpServerTool.
 // The GraphQL type's documentation follows.
 //
 // One tool an external MCP server advertises, as admitted by the
 // registry row (allowlist + name grammar + length cap applied) — what
 // this query returns IS what a run can declare in data.tools.
-type McpServerToolsMcpServerToolsMcpServerTool struct {
+type McpServerToolsPageMcpServerToolsPageMcpServerToolPageItemsMcpServerTool struct {
 	// The tool's name on the external server.
 	Name        string  `json:"name"`
 	Description *string `json:"description"`
@@ -84717,36 +84857,40 @@ type McpServerToolsMcpServerToolsMcpServerTool struct {
 	InputSchema *json.RawMessage `json:"inputSchema"`
 }
 
-// GetName returns McpServerToolsMcpServerToolsMcpServerTool.Name, and is useful for accessing the field via an interface.
-func (v *McpServerToolsMcpServerToolsMcpServerTool) GetName() string { return v.Name }
+// GetName returns McpServerToolsPageMcpServerToolsPageMcpServerToolPageItemsMcpServerTool.Name, and is useful for accessing the field via an interface.
+func (v *McpServerToolsPageMcpServerToolsPageMcpServerToolPageItemsMcpServerTool) GetName() string {
+	return v.Name
+}
 
-// GetDescription returns McpServerToolsMcpServerToolsMcpServerTool.Description, and is useful for accessing the field via an interface.
-func (v *McpServerToolsMcpServerToolsMcpServerTool) GetDescription() *string { return v.Description }
+// GetDescription returns McpServerToolsPageMcpServerToolsPageMcpServerToolPageItemsMcpServerTool.Description, and is useful for accessing the field via an interface.
+func (v *McpServerToolsPageMcpServerToolsPageMcpServerToolPageItemsMcpServerTool) GetDescription() *string {
+	return v.Description
+}
 
-// GetRunToolName returns McpServerToolsMcpServerToolsMcpServerTool.RunToolName, and is useful for accessing the field via an interface.
-func (v *McpServerToolsMcpServerToolsMcpServerTool) GetRunToolName() string { return v.RunToolName }
+// GetRunToolName returns McpServerToolsPageMcpServerToolsPageMcpServerToolPageItemsMcpServerTool.RunToolName, and is useful for accessing the field via an interface.
+func (v *McpServerToolsPageMcpServerToolsPageMcpServerToolPageItemsMcpServerTool) GetRunToolName() string {
+	return v.RunToolName
+}
 
-// GetInputSchema returns McpServerToolsMcpServerToolsMcpServerTool.InputSchema, and is useful for accessing the field via an interface.
-func (v *McpServerToolsMcpServerToolsMcpServerTool) GetInputSchema() *json.RawMessage {
+// GetInputSchema returns McpServerToolsPageMcpServerToolsPageMcpServerToolPageItemsMcpServerTool.InputSchema, and is useful for accessing the field via an interface.
+func (v *McpServerToolsPageMcpServerToolsPageMcpServerToolPageItemsMcpServerTool) GetInputSchema() *json.RawMessage {
 	return v.InputSchema
 }
 
-// McpServerToolsResponse is returned by McpServerTools on success.
-type McpServerToolsResponse struct {
-	// Live tools/list passthrough for one registered server (org member) —
-	// what authors browse to pick data.tools entries. Applies the same
-	// admissibility filter as run-tool materialization, so what it returns
-	// IS what a run can call: a disabled server errors with
-	// MCP_SERVER_DISABLED rather than listing uncallable tools. Null when
-	// the row does not exist or the caller is not a member of its org;
-	// errors with MCP_TOOL_* codes when the conduit or the external server
-	// fails.
-	McpServerTools []*McpServerToolsMcpServerToolsMcpServerTool `json:"mcpServerTools"`
+// McpServerToolsPageResponse is returned by McpServerToolsPage on success.
+type McpServerToolsPageResponse struct {
+	// #2213 S5 (amalit-server#8378) — `mcpServerTools` as a page: the same answers in the same order, before the tool is
+	// called and before anything is counted (null for a missing server and for a non-member alike; MCP_SERVER_DISABLED for a
+	// member of a disabled server, so a non-member learns nothing about `enabled`). `total` counts only the ADMISSIBLE tools
+	// (allowlist, name grammar, length: what a run can call). Ordered by `name`; a duplicate upstream name keeps the first and
+	// drops the rest before counting. The old field keeps the upstream's own order, and the page does not: a client that shows the
+	// upstream's order must not read it from the page. A page past the end is an empty page, not null. Sizes, `total` and `hasMore` are described on `McpServerToolPage`.
+	McpServerToolsPage *McpServerToolsPageMcpServerToolsPageMcpServerToolPage `json:"mcpServerToolsPage"`
 }
 
-// GetMcpServerTools returns McpServerToolsResponse.McpServerTools, and is useful for accessing the field via an interface.
-func (v *McpServerToolsResponse) GetMcpServerTools() []*McpServerToolsMcpServerToolsMcpServerTool {
-	return v.McpServerTools
+// GetMcpServerToolsPage returns McpServerToolsPageResponse.McpServerToolsPage, and is useful for accessing the field via an interface.
+func (v *McpServerToolsPageResponse) GetMcpServerToolsPage() *McpServerToolsPageMcpServerToolsPageMcpServerToolPage {
+	return v.McpServerToolsPage
 }
 
 // McpServersMcpServersMcpServersPage includes the requested fields of the GraphQL type McpServersPage.
@@ -108769,7 +108913,32 @@ func (v *ReserveSpecCitationResponse) GetReserveSpecCitation() *ReserveSpecCitat
 	return v.ReserveSpecCitation
 }
 
-// ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig includes the requested fields of the GraphQL type AiServiceConfig.
+// ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPage includes the requested fields of the GraphQL type AiServiceConfigPage.
+// The GraphQL type's documentation follows.
+//
+// #8375 (#2213 S4) — one page of the masked AI configs a chat context can resolve.
+type ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPage struct {
+	Total   int                                                                                              `json:"total"`
+	HasMore bool                                                                                             `json:"hasMore"`
+	Items   []*ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig `json:"items"`
+}
+
+// GetTotal returns ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPage.Total, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPage) GetTotal() int {
+	return v.Total
+}
+
+// GetHasMore returns ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPage.HasMore, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPage) GetHasMore() bool {
+	return v.HasMore
+}
+
+// GetItems returns ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPage.Items, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPage) GetItems() []*ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig {
+	return v.Items
+}
+
+// ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig includes the requested fields of the GraphQL type AiServiceConfig.
 // The GraphQL type's documentation follows.
 //
 // 036-ai-service-config: a named AI service configuration (masked
@@ -108779,7 +108948,7 @@ func (v *ReserveSpecCitationResponse) GetReserveSpecCitation() *ReserveSpecCitat
 // returns the first ENABLED config with the requested name. Well-known
 // fallback name: 'default' (conventional extras: 'fast', 'frontier').
 // Name is unique per owner.
-type ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig struct {
+type ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig struct {
 	Id        string            `json:"id"`
 	Name      string            `json:"name"`
 	OwnerType AiConfigOwnerType `json:"ownerType"`
@@ -108800,98 +108969,106 @@ type ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig struct {
 	UpdatedAt *string `json:"updatedAt"`
 }
 
-// GetId returns ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig.Id, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig) GetId() string { return v.Id }
+// GetId returns ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Id, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetId() string {
+	return v.Id
+}
 
-// GetName returns ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig.Name, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig) GetName() string {
+// GetName returns ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Name, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetName() string {
 	return v.Name
 }
 
-// GetOwnerType returns ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig.OwnerType, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig) GetOwnerType() AiConfigOwnerType {
+// GetOwnerType returns ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.OwnerType, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetOwnerType() AiConfigOwnerType {
 	return v.OwnerType
 }
 
-// GetOwnerId returns ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig.OwnerId, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig) GetOwnerId() string {
+// GetOwnerId returns ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.OwnerId, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetOwnerId() string {
 	return v.OwnerId
 }
 
-// GetProvider returns ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig.Provider, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig) GetProvider() string {
+// GetProvider returns ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Provider, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetProvider() string {
 	return v.Provider
 }
 
-// GetModel returns ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig.Model, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig) GetModel() string {
+// GetModel returns ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Model, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetModel() string {
 	return v.Model
 }
 
-// GetHasApiKey returns ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig.HasApiKey, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig) GetHasApiKey() bool {
+// GetHasApiKey returns ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.HasApiKey, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetHasApiKey() bool {
 	return v.HasApiKey
 }
 
-// GetApiKeyPreview returns ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig.ApiKeyPreview, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig) GetApiKeyPreview() *string {
+// GetApiKeyPreview returns ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.ApiKeyPreview, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetApiKeyPreview() *string {
 	return v.ApiKeyPreview
 }
 
-// GetParams returns ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig.Params, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig) GetParams() *json.RawMessage {
+// GetParams returns ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Params, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetParams() *json.RawMessage {
 	return v.Params
 }
 
-// GetEnabled returns ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig.Enabled, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig) GetEnabled() bool {
+// GetEnabled returns ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Enabled, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetEnabled() bool {
 	return v.Enabled
 }
 
-// GetCreatedAt returns ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig.CreatedAt, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig) GetCreatedAt() string {
+// GetCreatedAt returns ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.CreatedAt, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetCreatedAt() string {
 	return v.CreatedAt
 }
 
-// GetUpdatedAt returns ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig.UpdatedAt, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig) GetUpdatedAt() *string {
+// GetUpdatedAt returns ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetUpdatedAt() *string {
 	return v.UpdatedAt
 }
 
-// ResolveAiServiceConfigsResponse is returned by ResolveAiServiceConfigs on success.
-type ResolveAiServiceConfigsResponse struct {
-	// 036-ai-service-config: the MASKED set of configs RESOLVABLE in an
-	// execution context — every distinct config name a chat in this context
-	// could select. Populates a config picker in the chatbot UI.
-	//
-	// Same walk and tenant rule as resolveAIConfig (App -> Agent -> Org ->
-	// HadronServer; a person's App lists only its own and the named Agent's
-	// configurations), but returns ALL names instead of resolving
-	// one: configs are deduped by name with the innermost owner winning, so
-	// each entry is the row the resolution walk selects for that name; this
-	// masked listing does not grant permission to decrypt it. Only
-	// the Agent named here contributes — sibling Agents installed in the same
-	// App are not consulted. Disabled configs are skipped. Never returns key
-	// material. hasApiKey remains visible; params and apiKeyPreview are null
-	// unless the caller manages the selected source.
-	//
-	// Auth: scoped to one App's chat context. A non-admin caller MUST pass an
-	// appRef, be a member of that App (or the owner of a personal App), and (when an agentRef is given) the Agent
-	// must be installed and live-licensed in that App. Because the result is
-	// masked (no key material), App membership — not org admin — is the bar, unlike
-	// resolveAIConfig and the aiServiceConfigs management list. Platform
-	// ADMIN/OWNER are always allowed and may omit appRef.
-	//
-	// appRef/agentRef accept the entity's ID or URN.
-	ResolveAiServiceConfigs []*ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig `json:"resolveAiServiceConfigs"`
+// ResolveAiServiceConfigsPageResponse is returned by ResolveAiServiceConfigsPage on success.
+type ResolveAiServiceConfigsPageResponse struct {
+	// #8375 (#2213 S4, hrn:node:hadronmemory.com:specs:cor:api:120:04): `resolveAiServiceConfigs` as a page. The same read gate, refusals
+	// (an Agent not installed in the App answers as no such Agent) and per-row masking, answered before anything is counted. The rows are
+	// the deduped set (innermost owner wins per name) in `name` order, which is unique after the dedup, so an offset is repeatable;
+	// `total` counts every config the caller may list, masked rows included. Offset paging only, no cursor.
+	ResolveAiServiceConfigsPage *ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPage `json:"resolveAiServiceConfigsPage"`
 }
 
-// GetResolveAiServiceConfigs returns ResolveAiServiceConfigsResponse.ResolveAiServiceConfigs, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsResponse) GetResolveAiServiceConfigs() []*ResolveAiServiceConfigsResolveAiServiceConfigsAiServiceConfig {
-	return v.ResolveAiServiceConfigs
+// GetResolveAiServiceConfigsPage returns ResolveAiServiceConfigsPageResponse.ResolveAiServiceConfigsPage, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageResponse) GetResolveAiServiceConfigsPage() *ResolveAiServiceConfigsPageResolveAiServiceConfigsPageAiServiceConfigPage {
+	return v.ResolveAiServiceConfigsPage
 }
 
-// ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig includes the requested fields of the GraphQL type AiServiceConfig.
+// ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPage includes the requested fields of the GraphQL type AiServiceConfigPage.
+// The GraphQL type's documentation follows.
+//
+// #8375 (#2213 S4) — one page of the masked AI configs a chat context can resolve.
+type ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPage struct {
+	Total   int                                                                                                                `json:"total"`
+	HasMore bool                                                                                                               `json:"hasMore"`
+	Items   []*ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig `json:"items"`
+}
+
+// GetTotal returns ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPage.Total, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPage) GetTotal() int {
+	return v.Total
+}
+
+// GetHasMore returns ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPage.HasMore, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPage) GetHasMore() bool {
+	return v.HasMore
+}
+
+// GetItems returns ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPage.Items, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPage) GetItems() []*ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig {
+	return v.Items
+}
+
+// ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig includes the requested fields of the GraphQL type AiServiceConfig.
 // The GraphQL type's documentation follows.
 //
 // 036-ai-service-config: a named AI service configuration (masked
@@ -108901,7 +109078,7 @@ func (v *ResolveAiServiceConfigsResponse) GetResolveAiServiceConfigs() []*Resolv
 // returns the first ENABLED config with the requested name. Well-known
 // fallback name: 'default' (conventional extras: 'fast', 'frontier').
 // Name is unique per owner.
-type ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig struct {
+type ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig struct {
 	AiServiceConfigEndpointFields `json:"-"`
 	// The config's URN, computed from its owner's current URN plus its name
 	// (hrn:node:hadronmemory.com:specs:cor:urn:010:01): hrn:aiconf:<org>:org:<name>,
@@ -108913,92 +109090,92 @@ type ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceCo
 	Urn *string `json:"urn"`
 }
 
-// GetUrn returns ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig.Urn, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig) GetUrn() *string {
+// GetUrn returns ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Urn, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetUrn() *string {
 	return v.Urn
 }
 
-// GetId returns ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig.Id, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig) GetId() string {
+// GetId returns ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Id, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetId() string {
 	return v.AiServiceConfigEndpointFields.Id
 }
 
-// GetName returns ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig.Name, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig) GetName() string {
+// GetName returns ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Name, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetName() string {
 	return v.AiServiceConfigEndpointFields.Name
 }
 
-// GetOwnerType returns ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig.OwnerType, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig) GetOwnerType() AiConfigOwnerType {
+// GetOwnerType returns ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.OwnerType, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetOwnerType() AiConfigOwnerType {
 	return v.AiServiceConfigEndpointFields.OwnerType
 }
 
-// GetOwnerId returns ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig.OwnerId, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig) GetOwnerId() string {
+// GetOwnerId returns ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.OwnerId, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetOwnerId() string {
 	return v.AiServiceConfigEndpointFields.OwnerId
 }
 
-// GetProvider returns ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig.Provider, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig) GetProvider() string {
+// GetProvider returns ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Provider, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetProvider() string {
 	return v.AiServiceConfigEndpointFields.Provider
 }
 
-// GetModel returns ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig.Model, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig) GetModel() string {
+// GetModel returns ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Model, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetModel() string {
 	return v.AiServiceConfigEndpointFields.Model
 }
 
-// GetHasApiKey returns ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig.HasApiKey, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig) GetHasApiKey() bool {
+// GetHasApiKey returns ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.HasApiKey, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetHasApiKey() bool {
 	return v.AiServiceConfigEndpointFields.HasApiKey
 }
 
-// GetApiKeyPreview returns ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig.ApiKeyPreview, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig) GetApiKeyPreview() *string {
+// GetApiKeyPreview returns ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.ApiKeyPreview, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetApiKeyPreview() *string {
 	return v.AiServiceConfigEndpointFields.ApiKeyPreview
 }
 
-// GetParams returns ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig.Params, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig) GetParams() *json.RawMessage {
+// GetParams returns ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Params, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetParams() *json.RawMessage {
 	return v.AiServiceConfigEndpointFields.Params
 }
 
-// GetEndpoint returns ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig.Endpoint, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig) GetEndpoint() *string {
+// GetEndpoint returns ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Endpoint, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetEndpoint() *string {
 	return v.AiServiceConfigEndpointFields.Endpoint
 }
 
-// GetEffectiveEndpoint returns ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig.EffectiveEndpoint, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig) GetEffectiveEndpoint() *string {
+// GetEffectiveEndpoint returns ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.EffectiveEndpoint, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetEffectiveEndpoint() *string {
 	return v.AiServiceConfigEndpointFields.EffectiveEndpoint
 }
 
-// GetEnabled returns ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig.Enabled, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig) GetEnabled() bool {
+// GetEnabled returns ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Enabled, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetEnabled() bool {
 	return v.AiServiceConfigEndpointFields.Enabled
 }
 
-// GetCreatedAt returns ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig.CreatedAt, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig) GetCreatedAt() string {
+// GetCreatedAt returns ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.CreatedAt, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetCreatedAt() string {
 	return v.AiServiceConfigEndpointFields.CreatedAt
 }
 
-// GetUpdatedAt returns ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig.UpdatedAt, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig) GetUpdatedAt() *string {
+// GetUpdatedAt returns ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetUpdatedAt() *string {
 	return v.AiServiceConfigEndpointFields.UpdatedAt
 }
 
-func (v *ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig) UnmarshalJSON(b []byte) error {
+func (v *ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
 		return nil
 	}
 
 	var firstPass struct {
-		*ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig
+		*ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig
 		graphql.NoUnmarshalJSON
 	}
-	firstPass.ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig = v
+	firstPass.ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig = v
 
 	err := json.Unmarshal(b, &firstPass)
 	if err != nil {
@@ -109013,7 +109190,7 @@ func (v *ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServi
 	return nil
 }
 
-type __premarshalResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig struct {
+type __premarshalResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig struct {
 	Urn *string `json:"urn"`
 
 	Id string `json:"id"`
@@ -109045,7 +109222,7 @@ type __premarshalResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfig
 	UpdatedAt *string `json:"updatedAt"`
 }
 
-func (v *ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig) MarshalJSON() ([]byte, error) {
+func (v *ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) MarshalJSON() ([]byte, error) {
 	premarshaled, err := v.__premarshalJSON()
 	if err != nil {
 		return nil, err
@@ -109053,8 +109230,8 @@ func (v *ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServi
 	return json.Marshal(premarshaled)
 }
 
-func (v *ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig) __premarshalJSON() (*__premarshalResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig, error) {
-	var retval __premarshalResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig
+func (v *ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) __premarshalJSON() (*__premarshalResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig, error) {
+	var retval __premarshalResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig
 
 	retval.Urn = v.Urn
 	retval.Id = v.AiServiceConfigEndpointFields.Id
@@ -109074,40 +109251,46 @@ func (v *ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServi
 	return &retval, nil
 }
 
-// ResolveAiServiceConfigsWithEndpointAndUrnResponse is returned by ResolveAiServiceConfigsWithEndpointAndUrn on success.
-type ResolveAiServiceConfigsWithEndpointAndUrnResponse struct {
-	// 036-ai-service-config: the MASKED set of configs RESOLVABLE in an
-	// execution context — every distinct config name a chat in this context
-	// could select. Populates a config picker in the chatbot UI.
-	//
-	// Same walk and tenant rule as resolveAIConfig (App -> Agent -> Org ->
-	// HadronServer; a person's App lists only its own and the named Agent's
-	// configurations), but returns ALL names instead of resolving
-	// one: configs are deduped by name with the innermost owner winning, so
-	// each entry is the row the resolution walk selects for that name; this
-	// masked listing does not grant permission to decrypt it. Only
-	// the Agent named here contributes — sibling Agents installed in the same
-	// App are not consulted. Disabled configs are skipped. Never returns key
-	// material. hasApiKey remains visible; params and apiKeyPreview are null
-	// unless the caller manages the selected source.
-	//
-	// Auth: scoped to one App's chat context. A non-admin caller MUST pass an
-	// appRef, be a member of that App (or the owner of a personal App), and (when an agentRef is given) the Agent
-	// must be installed and live-licensed in that App. Because the result is
-	// masked (no key material), App membership — not org admin — is the bar, unlike
-	// resolveAIConfig and the aiServiceConfigs management list. Platform
-	// ADMIN/OWNER are always allowed and may omit appRef.
-	//
-	// appRef/agentRef accept the entity's ID or URN.
-	ResolveAiServiceConfigs []*ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig `json:"resolveAiServiceConfigs"`
+// ResolveAiServiceConfigsPageWithEndpointAndUrnResponse is returned by ResolveAiServiceConfigsPageWithEndpointAndUrn on success.
+type ResolveAiServiceConfigsPageWithEndpointAndUrnResponse struct {
+	// #8375 (#2213 S4, hrn:node:hadronmemory.com:specs:cor:api:120:04): `resolveAiServiceConfigs` as a page. The same read gate, refusals
+	// (an Agent not installed in the App answers as no such Agent) and per-row masking, answered before anything is counted. The rows are
+	// the deduped set (innermost owner wins per name) in `name` order, which is unique after the dedup, so an offset is repeatable;
+	// `total` counts every config the caller may list, masked rows included. Offset paging only, no cursor.
+	ResolveAiServiceConfigsPage *ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPage `json:"resolveAiServiceConfigsPage"`
 }
 
-// GetResolveAiServiceConfigs returns ResolveAiServiceConfigsWithEndpointAndUrnResponse.ResolveAiServiceConfigs, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointAndUrnResponse) GetResolveAiServiceConfigs() []*ResolveAiServiceConfigsWithEndpointAndUrnResolveAiServiceConfigsAiServiceConfig {
-	return v.ResolveAiServiceConfigs
+// GetResolveAiServiceConfigsPage returns ResolveAiServiceConfigsPageWithEndpointAndUrnResponse.ResolveAiServiceConfigsPage, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointAndUrnResponse) GetResolveAiServiceConfigsPage() *ResolveAiServiceConfigsPageWithEndpointAndUrnResolveAiServiceConfigsPageAiServiceConfigPage {
+	return v.ResolveAiServiceConfigsPage
 }
 
-// ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig includes the requested fields of the GraphQL type AiServiceConfig.
+// ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPage includes the requested fields of the GraphQL type AiServiceConfigPage.
+// The GraphQL type's documentation follows.
+//
+// #8375 (#2213 S4) — one page of the masked AI configs a chat context can resolve.
+type ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPage struct {
+	Total   int                                                                                                          `json:"total"`
+	HasMore bool                                                                                                         `json:"hasMore"`
+	Items   []*ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig `json:"items"`
+}
+
+// GetTotal returns ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPage.Total, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPage) GetTotal() int {
+	return v.Total
+}
+
+// GetHasMore returns ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPage.HasMore, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPage) GetHasMore() bool {
+	return v.HasMore
+}
+
+// GetItems returns ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPage.Items, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPage) GetItems() []*ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig {
+	return v.Items
+}
+
+// ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig includes the requested fields of the GraphQL type AiServiceConfig.
 // The GraphQL type's documentation follows.
 //
 // 036-ai-service-config: a named AI service configuration (masked
@@ -109117,91 +109300,91 @@ func (v *ResolveAiServiceConfigsWithEndpointAndUrnResponse) GetResolveAiServiceC
 // returns the first ENABLED config with the requested name. Well-known
 // fallback name: 'default' (conventional extras: 'fast', 'frontier').
 // Name is unique per owner.
-type ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig struct {
+type ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig struct {
 	AiServiceConfigEndpointFields `json:"-"`
 }
 
-// GetId returns ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig.Id, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig) GetId() string {
+// GetId returns ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Id, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetId() string {
 	return v.AiServiceConfigEndpointFields.Id
 }
 
-// GetName returns ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig.Name, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig) GetName() string {
+// GetName returns ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Name, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetName() string {
 	return v.AiServiceConfigEndpointFields.Name
 }
 
-// GetOwnerType returns ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig.OwnerType, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig) GetOwnerType() AiConfigOwnerType {
+// GetOwnerType returns ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.OwnerType, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetOwnerType() AiConfigOwnerType {
 	return v.AiServiceConfigEndpointFields.OwnerType
 }
 
-// GetOwnerId returns ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig.OwnerId, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig) GetOwnerId() string {
+// GetOwnerId returns ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.OwnerId, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetOwnerId() string {
 	return v.AiServiceConfigEndpointFields.OwnerId
 }
 
-// GetProvider returns ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig.Provider, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig) GetProvider() string {
+// GetProvider returns ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Provider, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetProvider() string {
 	return v.AiServiceConfigEndpointFields.Provider
 }
 
-// GetModel returns ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig.Model, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig) GetModel() string {
+// GetModel returns ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Model, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetModel() string {
 	return v.AiServiceConfigEndpointFields.Model
 }
 
-// GetHasApiKey returns ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig.HasApiKey, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig) GetHasApiKey() bool {
+// GetHasApiKey returns ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.HasApiKey, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetHasApiKey() bool {
 	return v.AiServiceConfigEndpointFields.HasApiKey
 }
 
-// GetApiKeyPreview returns ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig.ApiKeyPreview, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig) GetApiKeyPreview() *string {
+// GetApiKeyPreview returns ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.ApiKeyPreview, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetApiKeyPreview() *string {
 	return v.AiServiceConfigEndpointFields.ApiKeyPreview
 }
 
-// GetParams returns ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig.Params, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig) GetParams() *json.RawMessage {
+// GetParams returns ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Params, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetParams() *json.RawMessage {
 	return v.AiServiceConfigEndpointFields.Params
 }
 
-// GetEndpoint returns ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig.Endpoint, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig) GetEndpoint() *string {
+// GetEndpoint returns ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Endpoint, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetEndpoint() *string {
 	return v.AiServiceConfigEndpointFields.Endpoint
 }
 
-// GetEffectiveEndpoint returns ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig.EffectiveEndpoint, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig) GetEffectiveEndpoint() *string {
+// GetEffectiveEndpoint returns ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.EffectiveEndpoint, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetEffectiveEndpoint() *string {
 	return v.AiServiceConfigEndpointFields.EffectiveEndpoint
 }
 
-// GetEnabled returns ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig.Enabled, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig) GetEnabled() bool {
+// GetEnabled returns ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Enabled, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetEnabled() bool {
 	return v.AiServiceConfigEndpointFields.Enabled
 }
 
-// GetCreatedAt returns ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig.CreatedAt, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig) GetCreatedAt() string {
+// GetCreatedAt returns ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.CreatedAt, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetCreatedAt() string {
 	return v.AiServiceConfigEndpointFields.CreatedAt
 }
 
-// GetUpdatedAt returns ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig.UpdatedAt, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig) GetUpdatedAt() *string {
+// GetUpdatedAt returns ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetUpdatedAt() *string {
 	return v.AiServiceConfigEndpointFields.UpdatedAt
 }
 
-func (v *ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig) UnmarshalJSON(b []byte) error {
+func (v *ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
 		return nil
 	}
 
 	var firstPass struct {
-		*ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig
+		*ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig
 		graphql.NoUnmarshalJSON
 	}
-	firstPass.ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig = v
+	firstPass.ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig = v
 
 	err := json.Unmarshal(b, &firstPass)
 	if err != nil {
@@ -109216,7 +109399,7 @@ func (v *ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConf
 	return nil
 }
 
-type __premarshalResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig struct {
+type __premarshalResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig struct {
 	Id string `json:"id"`
 
 	Name string `json:"name"`
@@ -109246,7 +109429,7 @@ type __premarshalResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiSer
 	UpdatedAt *string `json:"updatedAt"`
 }
 
-func (v *ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig) MarshalJSON() ([]byte, error) {
+func (v *ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) MarshalJSON() ([]byte, error) {
 	premarshaled, err := v.__premarshalJSON()
 	if err != nil {
 		return nil, err
@@ -109254,8 +109437,8 @@ func (v *ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConf
 	return json.Marshal(premarshaled)
 }
 
-func (v *ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig) __premarshalJSON() (*__premarshalResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig, error) {
-	var retval __premarshalResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig
+func (v *ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) __premarshalJSON() (*__premarshalResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig, error) {
+	var retval __premarshalResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig
 
 	retval.Id = v.AiServiceConfigEndpointFields.Id
 	retval.Name = v.AiServiceConfigEndpointFields.Name
@@ -109274,40 +109457,46 @@ func (v *ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConf
 	return &retval, nil
 }
 
-// ResolveAiServiceConfigsWithEndpointResponse is returned by ResolveAiServiceConfigsWithEndpoint on success.
-type ResolveAiServiceConfigsWithEndpointResponse struct {
-	// 036-ai-service-config: the MASKED set of configs RESOLVABLE in an
-	// execution context — every distinct config name a chat in this context
-	// could select. Populates a config picker in the chatbot UI.
-	//
-	// Same walk and tenant rule as resolveAIConfig (App -> Agent -> Org ->
-	// HadronServer; a person's App lists only its own and the named Agent's
-	// configurations), but returns ALL names instead of resolving
-	// one: configs are deduped by name with the innermost owner winning, so
-	// each entry is the row the resolution walk selects for that name; this
-	// masked listing does not grant permission to decrypt it. Only
-	// the Agent named here contributes — sibling Agents installed in the same
-	// App are not consulted. Disabled configs are skipped. Never returns key
-	// material. hasApiKey remains visible; params and apiKeyPreview are null
-	// unless the caller manages the selected source.
-	//
-	// Auth: scoped to one App's chat context. A non-admin caller MUST pass an
-	// appRef, be a member of that App (or the owner of a personal App), and (when an agentRef is given) the Agent
-	// must be installed and live-licensed in that App. Because the result is
-	// masked (no key material), App membership — not org admin — is the bar, unlike
-	// resolveAIConfig and the aiServiceConfigs management list. Platform
-	// ADMIN/OWNER are always allowed and may omit appRef.
-	//
-	// appRef/agentRef accept the entity's ID or URN.
-	ResolveAiServiceConfigs []*ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig `json:"resolveAiServiceConfigs"`
+// ResolveAiServiceConfigsPageWithEndpointResponse is returned by ResolveAiServiceConfigsPageWithEndpoint on success.
+type ResolveAiServiceConfigsPageWithEndpointResponse struct {
+	// #8375 (#2213 S4, hrn:node:hadronmemory.com:specs:cor:api:120:04): `resolveAiServiceConfigs` as a page. The same read gate, refusals
+	// (an Agent not installed in the App answers as no such Agent) and per-row masking, answered before anything is counted. The rows are
+	// the deduped set (innermost owner wins per name) in `name` order, which is unique after the dedup, so an offset is repeatable;
+	// `total` counts every config the caller may list, masked rows included. Offset paging only, no cursor.
+	ResolveAiServiceConfigsPage *ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPage `json:"resolveAiServiceConfigsPage"`
 }
 
-// GetResolveAiServiceConfigs returns ResolveAiServiceConfigsWithEndpointResponse.ResolveAiServiceConfigs, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithEndpointResponse) GetResolveAiServiceConfigs() []*ResolveAiServiceConfigsWithEndpointResolveAiServiceConfigsAiServiceConfig {
-	return v.ResolveAiServiceConfigs
+// GetResolveAiServiceConfigsPage returns ResolveAiServiceConfigsPageWithEndpointResponse.ResolveAiServiceConfigsPage, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithEndpointResponse) GetResolveAiServiceConfigsPage() *ResolveAiServiceConfigsPageWithEndpointResolveAiServiceConfigsPageAiServiceConfigPage {
+	return v.ResolveAiServiceConfigsPage
 }
 
-// ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig includes the requested fields of the GraphQL type AiServiceConfig.
+// ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPage includes the requested fields of the GraphQL type AiServiceConfigPage.
+// The GraphQL type's documentation follows.
+//
+// #8375 (#2213 S4) — one page of the masked AI configs a chat context can resolve.
+type ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPage struct {
+	Total   int                                                                                                     `json:"total"`
+	HasMore bool                                                                                                    `json:"hasMore"`
+	Items   []*ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig `json:"items"`
+}
+
+// GetTotal returns ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPage.Total, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPage) GetTotal() int {
+	return v.Total
+}
+
+// GetHasMore returns ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPage.HasMore, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPage) GetHasMore() bool {
+	return v.HasMore
+}
+
+// GetItems returns ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPage.Items, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPage) GetItems() []*ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig {
+	return v.Items
+}
+
+// ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig includes the requested fields of the GraphQL type AiServiceConfig.
 // The GraphQL type's documentation follows.
 //
 // 036-ai-service-config: a named AI service configuration (masked
@@ -109317,7 +109506,7 @@ func (v *ResolveAiServiceConfigsWithEndpointResponse) GetResolveAiServiceConfigs
 // returns the first ENABLED config with the requested name. Well-known
 // fallback name: 'default' (conventional extras: 'fast', 'frontier').
 // Name is unique per owner.
-type ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig struct {
+type ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig struct {
 	Id        string            `json:"id"`
 	Name      string            `json:"name"`
 	OwnerType AiConfigOwnerType `json:"ownerType"`
@@ -109346,102 +109535,83 @@ type ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig struct
 	Urn *string `json:"urn"`
 }
 
-// GetId returns ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig.Id, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig) GetId() string {
+// GetId returns ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Id, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetId() string {
 	return v.Id
 }
 
-// GetName returns ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig.Name, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig) GetName() string {
+// GetName returns ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Name, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetName() string {
 	return v.Name
 }
 
-// GetOwnerType returns ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig.OwnerType, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig) GetOwnerType() AiConfigOwnerType {
+// GetOwnerType returns ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.OwnerType, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetOwnerType() AiConfigOwnerType {
 	return v.OwnerType
 }
 
-// GetOwnerId returns ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig.OwnerId, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig) GetOwnerId() string {
+// GetOwnerId returns ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.OwnerId, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetOwnerId() string {
 	return v.OwnerId
 }
 
-// GetProvider returns ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig.Provider, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig) GetProvider() string {
+// GetProvider returns ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Provider, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetProvider() string {
 	return v.Provider
 }
 
-// GetModel returns ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig.Model, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig) GetModel() string {
+// GetModel returns ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Model, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetModel() string {
 	return v.Model
 }
 
-// GetHasApiKey returns ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig.HasApiKey, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig) GetHasApiKey() bool {
+// GetHasApiKey returns ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.HasApiKey, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetHasApiKey() bool {
 	return v.HasApiKey
 }
 
-// GetApiKeyPreview returns ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig.ApiKeyPreview, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig) GetApiKeyPreview() *string {
+// GetApiKeyPreview returns ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.ApiKeyPreview, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetApiKeyPreview() *string {
 	return v.ApiKeyPreview
 }
 
-// GetParams returns ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig.Params, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig) GetParams() *json.RawMessage {
+// GetParams returns ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Params, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetParams() *json.RawMessage {
 	return v.Params
 }
 
-// GetEnabled returns ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig.Enabled, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig) GetEnabled() bool {
+// GetEnabled returns ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Enabled, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetEnabled() bool {
 	return v.Enabled
 }
 
-// GetCreatedAt returns ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig.CreatedAt, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig) GetCreatedAt() string {
+// GetCreatedAt returns ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.CreatedAt, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetCreatedAt() string {
 	return v.CreatedAt
 }
 
-// GetUpdatedAt returns ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig.UpdatedAt, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig) GetUpdatedAt() *string {
+// GetUpdatedAt returns ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetUpdatedAt() *string {
 	return v.UpdatedAt
 }
 
-// GetUrn returns ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig.Urn, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig) GetUrn() *string {
+// GetUrn returns ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig.Urn, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPageItemsAiServiceConfig) GetUrn() *string {
 	return v.Urn
 }
 
-// ResolveAiServiceConfigsWithUrnResponse is returned by ResolveAiServiceConfigsWithUrn on success.
-type ResolveAiServiceConfigsWithUrnResponse struct {
-	// 036-ai-service-config: the MASKED set of configs RESOLVABLE in an
-	// execution context — every distinct config name a chat in this context
-	// could select. Populates a config picker in the chatbot UI.
-	//
-	// Same walk and tenant rule as resolveAIConfig (App -> Agent -> Org ->
-	// HadronServer; a person's App lists only its own and the named Agent's
-	// configurations), but returns ALL names instead of resolving
-	// one: configs are deduped by name with the innermost owner winning, so
-	// each entry is the row the resolution walk selects for that name; this
-	// masked listing does not grant permission to decrypt it. Only
-	// the Agent named here contributes — sibling Agents installed in the same
-	// App are not consulted. Disabled configs are skipped. Never returns key
-	// material. hasApiKey remains visible; params and apiKeyPreview are null
-	// unless the caller manages the selected source.
-	//
-	// Auth: scoped to one App's chat context. A non-admin caller MUST pass an
-	// appRef, be a member of that App (or the owner of a personal App), and (when an agentRef is given) the Agent
-	// must be installed and live-licensed in that App. Because the result is
-	// masked (no key material), App membership — not org admin — is the bar, unlike
-	// resolveAIConfig and the aiServiceConfigs management list. Platform
-	// ADMIN/OWNER are always allowed and may omit appRef.
-	//
-	// appRef/agentRef accept the entity's ID or URN.
-	ResolveAiServiceConfigs []*ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig `json:"resolveAiServiceConfigs"`
+// ResolveAiServiceConfigsPageWithUrnResponse is returned by ResolveAiServiceConfigsPageWithUrn on success.
+type ResolveAiServiceConfigsPageWithUrnResponse struct {
+	// #8375 (#2213 S4, hrn:node:hadronmemory.com:specs:cor:api:120:04): `resolveAiServiceConfigs` as a page. The same read gate, refusals
+	// (an Agent not installed in the App answers as no such Agent) and per-row masking, answered before anything is counted. The rows are
+	// the deduped set (innermost owner wins per name) in `name` order, which is unique after the dedup, so an offset is repeatable;
+	// `total` counts every config the caller may list, masked rows included. Offset paging only, no cursor.
+	ResolveAiServiceConfigsPage *ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPage `json:"resolveAiServiceConfigsPage"`
 }
 
-// GetResolveAiServiceConfigs returns ResolveAiServiceConfigsWithUrnResponse.ResolveAiServiceConfigs, and is useful for accessing the field via an interface.
-func (v *ResolveAiServiceConfigsWithUrnResponse) GetResolveAiServiceConfigs() []*ResolveAiServiceConfigsWithUrnResolveAiServiceConfigsAiServiceConfig {
-	return v.ResolveAiServiceConfigs
+// GetResolveAiServiceConfigsPage returns ResolveAiServiceConfigsPageWithUrnResponse.ResolveAiServiceConfigsPage, and is useful for accessing the field via an interface.
+func (v *ResolveAiServiceConfigsPageWithUrnResponse) GetResolveAiServiceConfigsPage() *ResolveAiServiceConfigsPageWithUrnResolveAiServiceConfigsPageAiServiceConfigPage {
+	return v.ResolveAiServiceConfigsPage
 }
 
 // ResolveCommentThreadResolveCommentThreadComment includes the requested fields of the GraphQL type Comment.
@@ -127189,6 +127359,11 @@ func (v *TeamAppGrantsAppGrantsGrantsPageItemsGrant) GetHolderDepartedAt() *stri
 	return v.GrantManagerFields.HolderDepartedAt
 }
 
+// GetSecretDeletedAt returns TeamAppGrantsAppGrantsGrantsPageItemsGrant.SecretDeletedAt, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantsAppGrantsGrantsPageItemsGrant) GetSecretDeletedAt() *string {
+	return v.GrantManagerFields.SecretDeletedAt
+}
+
 // GetAllows returns TeamAppGrantsAppGrantsGrantsPageItemsGrant.Allows, and is useful for accessing the field via an interface.
 func (v *TeamAppGrantsAppGrantsGrantsPageItemsGrant) GetAllows() bool {
 	return v.GrantManagerFields.Allows
@@ -127267,6 +127442,8 @@ type __premarshalTeamAppGrantsAppGrantsGrantsPageItemsGrant struct {
 
 	HolderDepartedAt *string `json:"holderDepartedAt"`
 
+	SecretDeletedAt *string `json:"secretDeletedAt"`
+
 	Allows bool `json:"allows"`
 
 	State GrantState `json:"state"`
@@ -127304,6 +127481,7 @@ func (v *TeamAppGrantsAppGrantsGrantsPageItemsGrant) __premarshalJSON() (*__prem
 	retval.RevokedAt = v.GrantManagerFields.RevokedAt
 	retval.RevokedByUserId = v.GrantManagerFields.RevokedByUserId
 	retval.HolderDepartedAt = v.GrantManagerFields.HolderDepartedAt
+	retval.SecretDeletedAt = v.GrantManagerFields.SecretDeletedAt
 	retval.Allows = v.GrantManagerFields.Allows
 	retval.State = v.GrantManagerFields.State
 	return &retval, nil
@@ -128079,6 +128257,11 @@ func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetHolderDepartedAt() *str
 	return v.GrantManagerFields.HolderDepartedAt
 }
 
+// GetSecretDeletedAt returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.SecretDeletedAt, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetSecretDeletedAt() *string {
+	return v.GrantManagerFields.SecretDeletedAt
+}
+
 // GetAllows returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.Allows, and is useful for accessing the field via an interface.
 func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetAllows() bool {
 	return v.GrantManagerFields.Allows
@@ -128159,6 +128342,8 @@ type __premarshalTeamBlankGrantUseNoteBlankGrantUseNoteGrant struct {
 
 	HolderDepartedAt *string `json:"holderDepartedAt"`
 
+	SecretDeletedAt *string `json:"secretDeletedAt"`
+
 	Allows bool `json:"allows"`
 
 	State GrantState `json:"state"`
@@ -128197,6 +128382,7 @@ func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) __premarshalJSON() (*__pre
 	retval.RevokedAt = v.GrantManagerFields.RevokedAt
 	retval.RevokedByUserId = v.GrantManagerFields.RevokedByUserId
 	retval.HolderDepartedAt = v.GrantManagerFields.HolderDepartedAt
+	retval.SecretDeletedAt = v.GrantManagerFields.SecretDeletedAt
 	retval.Allows = v.GrantManagerFields.Allows
 	retval.State = v.GrantManagerFields.State
 	return &retval, nil
@@ -131108,6 +131294,11 @@ func (v *TeamCreateGrantCreateGrant) GetHolderDepartedAt() *string {
 	return v.GrantManagerFields.HolderDepartedAt
 }
 
+// GetSecretDeletedAt returns TeamCreateGrantCreateGrant.SecretDeletedAt, and is useful for accessing the field via an interface.
+func (v *TeamCreateGrantCreateGrant) GetSecretDeletedAt() *string {
+	return v.GrantManagerFields.SecretDeletedAt
+}
+
 // GetAllows returns TeamCreateGrantCreateGrant.Allows, and is useful for accessing the field via an interface.
 func (v *TeamCreateGrantCreateGrant) GetAllows() bool { return v.GrantManagerFields.Allows }
 
@@ -131182,6 +131373,8 @@ type __premarshalTeamCreateGrantCreateGrant struct {
 
 	HolderDepartedAt *string `json:"holderDepartedAt"`
 
+	SecretDeletedAt *string `json:"secretDeletedAt"`
+
 	Allows bool `json:"allows"`
 
 	State GrantState `json:"state"`
@@ -131219,6 +131412,7 @@ func (v *TeamCreateGrantCreateGrant) __premarshalJSON() (*__premarshalTeamCreate
 	retval.RevokedAt = v.GrantManagerFields.RevokedAt
 	retval.RevokedByUserId = v.GrantManagerFields.RevokedByUserId
 	retval.HolderDepartedAt = v.GrantManagerFields.HolderDepartedAt
+	retval.SecretDeletedAt = v.GrantManagerFields.SecretDeletedAt
 	retval.Allows = v.GrantManagerFields.Allows
 	retval.State = v.GrantManagerFields.State
 	return &retval, nil
@@ -138943,6 +139137,11 @@ func (v *TeamRevokeGrantInstructedRevokeGrant) GetHolderDepartedAt() *string {
 	return v.GrantManagerFields.HolderDepartedAt
 }
 
+// GetSecretDeletedAt returns TeamRevokeGrantInstructedRevokeGrant.SecretDeletedAt, and is useful for accessing the field via an interface.
+func (v *TeamRevokeGrantInstructedRevokeGrant) GetSecretDeletedAt() *string {
+	return v.GrantManagerFields.SecretDeletedAt
+}
+
 // GetAllows returns TeamRevokeGrantInstructedRevokeGrant.Allows, and is useful for accessing the field via an interface.
 func (v *TeamRevokeGrantInstructedRevokeGrant) GetAllows() bool { return v.GrantManagerFields.Allows }
 
@@ -139019,6 +139218,8 @@ type __premarshalTeamRevokeGrantInstructedRevokeGrant struct {
 
 	HolderDepartedAt *string `json:"holderDepartedAt"`
 
+	SecretDeletedAt *string `json:"secretDeletedAt"`
+
 	Allows bool `json:"allows"`
 
 	State GrantState `json:"state"`
@@ -139056,6 +139257,7 @@ func (v *TeamRevokeGrantInstructedRevokeGrant) __premarshalJSON() (*__premarshal
 	retval.RevokedAt = v.GrantManagerFields.RevokedAt
 	retval.RevokedByUserId = v.GrantManagerFields.RevokedByUserId
 	retval.HolderDepartedAt = v.GrantManagerFields.HolderDepartedAt
+	retval.SecretDeletedAt = v.GrantManagerFields.SecretDeletedAt
 	retval.Allows = v.GrantManagerFields.Allows
 	retval.State = v.GrantManagerFields.State
 	return &retval, nil
@@ -139160,6 +139362,11 @@ func (v *TeamRevokeGrantRevokeGrant) GetHolderDepartedAt() *string {
 	return v.GrantManagerFields.HolderDepartedAt
 }
 
+// GetSecretDeletedAt returns TeamRevokeGrantRevokeGrant.SecretDeletedAt, and is useful for accessing the field via an interface.
+func (v *TeamRevokeGrantRevokeGrant) GetSecretDeletedAt() *string {
+	return v.GrantManagerFields.SecretDeletedAt
+}
+
 // GetAllows returns TeamRevokeGrantRevokeGrant.Allows, and is useful for accessing the field via an interface.
 func (v *TeamRevokeGrantRevokeGrant) GetAllows() bool { return v.GrantManagerFields.Allows }
 
@@ -139234,6 +139441,8 @@ type __premarshalTeamRevokeGrantRevokeGrant struct {
 
 	HolderDepartedAt *string `json:"holderDepartedAt"`
 
+	SecretDeletedAt *string `json:"secretDeletedAt"`
+
 	Allows bool `json:"allows"`
 
 	State GrantState `json:"state"`
@@ -139271,6 +139480,7 @@ func (v *TeamRevokeGrantRevokeGrant) __premarshalJSON() (*__premarshalTeamRevoke
 	retval.RevokedAt = v.GrantManagerFields.RevokedAt
 	retval.RevokedByUserId = v.GrantManagerFields.RevokedByUserId
 	retval.HolderDepartedAt = v.GrantManagerFields.HolderDepartedAt
+	retval.SecretDeletedAt = v.GrantManagerFields.SecretDeletedAt
 	retval.Allows = v.GrantManagerFields.Allows
 	retval.State = v.GrantManagerFields.State
 	return &retval, nil
@@ -144680,6 +144890,11 @@ func (v *TeamWithdrawGrantWithdrawGrant) GetHolderDepartedAt() *string {
 	return v.GrantManagerFields.HolderDepartedAt
 }
 
+// GetSecretDeletedAt returns TeamWithdrawGrantWithdrawGrant.SecretDeletedAt, and is useful for accessing the field via an interface.
+func (v *TeamWithdrawGrantWithdrawGrant) GetSecretDeletedAt() *string {
+	return v.GrantManagerFields.SecretDeletedAt
+}
+
 // GetAllows returns TeamWithdrawGrantWithdrawGrant.Allows, and is useful for accessing the field via an interface.
 func (v *TeamWithdrawGrantWithdrawGrant) GetAllows() bool { return v.GrantManagerFields.Allows }
 
@@ -144754,6 +144969,8 @@ type __premarshalTeamWithdrawGrantWithdrawGrant struct {
 
 	HolderDepartedAt *string `json:"holderDepartedAt"`
 
+	SecretDeletedAt *string `json:"secretDeletedAt"`
+
 	Allows bool `json:"allows"`
 
 	State GrantState `json:"state"`
@@ -144791,6 +145008,7 @@ func (v *TeamWithdrawGrantWithdrawGrant) __premarshalJSON() (*__premarshalTeamWi
 	retval.RevokedAt = v.GrantManagerFields.RevokedAt
 	retval.RevokedByUserId = v.GrantManagerFields.RevokedByUserId
 	retval.HolderDepartedAt = v.GrantManagerFields.HolderDepartedAt
+	retval.SecretDeletedAt = v.GrantManagerFields.SecretDeletedAt
 	retval.Allows = v.GrantManagerFields.Allows
 	retval.State = v.GrantManagerFields.State
 	return &retval, nil
@@ -167846,13 +168064,21 @@ func (v *__CalendarGetEventInput) GetEventId() string { return v.EventId }
 // GetCalendarId returns __CalendarGetEventInput.CalendarId, and is useful for accessing the field via an interface.
 func (v *__CalendarGetEventInput) GetCalendarId() *string { return v.CalendarId }
 
-// __CalendarListInput is used internally by genqlient
-type __CalendarListInput struct {
+// __CalendarListPageInput is used internally by genqlient
+type __CalendarListPageInput struct {
 	ConnectionRef string `json:"connectionRef"`
+	Limit         *int   `json:"limit,omitempty"`
+	Offset        *int   `json:"offset,omitempty"`
 }
 
-// GetConnectionRef returns __CalendarListInput.ConnectionRef, and is useful for accessing the field via an interface.
-func (v *__CalendarListInput) GetConnectionRef() string { return v.ConnectionRef }
+// GetConnectionRef returns __CalendarListPageInput.ConnectionRef, and is useful for accessing the field via an interface.
+func (v *__CalendarListPageInput) GetConnectionRef() string { return v.ConnectionRef }
+
+// GetLimit returns __CalendarListPageInput.Limit, and is useful for accessing the field via an interface.
+func (v *__CalendarListPageInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __CalendarListPageInput.Offset, and is useful for accessing the field via an interface.
+func (v *__CalendarListPageInput) GetOffset() *int { return v.Offset }
 
 // __CalendarRespondToEventInput is used internally by genqlient
 type __CalendarRespondToEventInput struct {
@@ -168786,37 +169012,37 @@ type __ContentValidationNodeInput struct {
 // GetRef returns __ContentValidationNodeInput.Ref, and is useful for accessing the field via an interface.
 func (v *__ContentValidationNodeInput) GetRef() string { return v.Ref }
 
-// __ConversationHistoryInput is used internally by genqlient
-type __ConversationHistoryInput struct {
+// __ConversationHistoryPageInput is used internally by genqlient
+type __ConversationHistoryPageInput struct {
 	ChatId    string `json:"chatId"`
 	Limit     int    `json:"limit"`
 	BeforeSeq *int   `json:"beforeSeq,omitempty"`
 }
 
-// GetChatId returns __ConversationHistoryInput.ChatId, and is useful for accessing the field via an interface.
-func (v *__ConversationHistoryInput) GetChatId() string { return v.ChatId }
+// GetChatId returns __ConversationHistoryPageInput.ChatId, and is useful for accessing the field via an interface.
+func (v *__ConversationHistoryPageInput) GetChatId() string { return v.ChatId }
 
-// GetLimit returns __ConversationHistoryInput.Limit, and is useful for accessing the field via an interface.
-func (v *__ConversationHistoryInput) GetLimit() int { return v.Limit }
+// GetLimit returns __ConversationHistoryPageInput.Limit, and is useful for accessing the field via an interface.
+func (v *__ConversationHistoryPageInput) GetLimit() int { return v.Limit }
 
-// GetBeforeSeq returns __ConversationHistoryInput.BeforeSeq, and is useful for accessing the field via an interface.
-func (v *__ConversationHistoryInput) GetBeforeSeq() *int { return v.BeforeSeq }
+// GetBeforeSeq returns __ConversationHistoryPageInput.BeforeSeq, and is useful for accessing the field via an interface.
+func (v *__ConversationHistoryPageInput) GetBeforeSeq() *int { return v.BeforeSeq }
 
-// __ConversationHistoryUnmarkedInput is used internally by genqlient
-type __ConversationHistoryUnmarkedInput struct {
+// __ConversationHistoryPageUnmarkedInput is used internally by genqlient
+type __ConversationHistoryPageUnmarkedInput struct {
 	ChatId    string `json:"chatId"`
 	Limit     int    `json:"limit"`
 	BeforeSeq *int   `json:"beforeSeq,omitempty"`
 }
 
-// GetChatId returns __ConversationHistoryUnmarkedInput.ChatId, and is useful for accessing the field via an interface.
-func (v *__ConversationHistoryUnmarkedInput) GetChatId() string { return v.ChatId }
+// GetChatId returns __ConversationHistoryPageUnmarkedInput.ChatId, and is useful for accessing the field via an interface.
+func (v *__ConversationHistoryPageUnmarkedInput) GetChatId() string { return v.ChatId }
 
-// GetLimit returns __ConversationHistoryUnmarkedInput.Limit, and is useful for accessing the field via an interface.
-func (v *__ConversationHistoryUnmarkedInput) GetLimit() int { return v.Limit }
+// GetLimit returns __ConversationHistoryPageUnmarkedInput.Limit, and is useful for accessing the field via an interface.
+func (v *__ConversationHistoryPageUnmarkedInput) GetLimit() int { return v.Limit }
 
-// GetBeforeSeq returns __ConversationHistoryUnmarkedInput.BeforeSeq, and is useful for accessing the field via an interface.
-func (v *__ConversationHistoryUnmarkedInput) GetBeforeSeq() *int { return v.BeforeSeq }
+// GetBeforeSeq returns __ConversationHistoryPageUnmarkedInput.BeforeSeq, and is useful for accessing the field via an interface.
+func (v *__ConversationHistoryPageUnmarkedInput) GetBeforeSeq() *int { return v.BeforeSeq }
 
 // __ConversationMarkAppInput is used internally by genqlient
 type __ConversationMarkAppInput struct {
@@ -171750,13 +171976,21 @@ func (v *__EmailFlagMessageInput) GetMessageId() string { return v.MessageId }
 // GetFlag returns __EmailFlagMessageInput.Flag, and is useful for accessing the field via an interface.
 func (v *__EmailFlagMessageInput) GetFlag() *EmailFlag { return v.Flag }
 
-// __EmailFoldersInput is used internally by genqlient
-type __EmailFoldersInput struct {
+// __EmailFoldersPageInput is used internally by genqlient
+type __EmailFoldersPageInput struct {
 	ConnectionId string `json:"connectionId"`
+	Limit        *int   `json:"limit,omitempty"`
+	Offset       *int   `json:"offset,omitempty"`
 }
 
-// GetConnectionId returns __EmailFoldersInput.ConnectionId, and is useful for accessing the field via an interface.
-func (v *__EmailFoldersInput) GetConnectionId() string { return v.ConnectionId }
+// GetConnectionId returns __EmailFoldersPageInput.ConnectionId, and is useful for accessing the field via an interface.
+func (v *__EmailFoldersPageInput) GetConnectionId() string { return v.ConnectionId }
+
+// GetLimit returns __EmailFoldersPageInput.Limit, and is useful for accessing the field via an interface.
+func (v *__EmailFoldersPageInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __EmailFoldersPageInput.Offset, and is useful for accessing the field via an interface.
+func (v *__EmailFoldersPageInput) GetOffset() *int { return v.Offset }
 
 // __EmailMarkReadInput is used internally by genqlient
 type __EmailMarkReadInput struct {
@@ -173740,13 +173974,21 @@ type __McpServerInput struct {
 // GetRef returns __McpServerInput.Ref, and is useful for accessing the field via an interface.
 func (v *__McpServerInput) GetRef() string { return v.Ref }
 
-// __McpServerToolsInput is used internally by genqlient
-type __McpServerToolsInput struct {
-	Ref string `json:"ref"`
+// __McpServerToolsPageInput is used internally by genqlient
+type __McpServerToolsPageInput struct {
+	Ref    string `json:"ref"`
+	Limit  *int   `json:"limit,omitempty"`
+	Offset *int   `json:"offset,omitempty"`
 }
 
-// GetRef returns __McpServerToolsInput.Ref, and is useful for accessing the field via an interface.
-func (v *__McpServerToolsInput) GetRef() string { return v.Ref }
+// GetRef returns __McpServerToolsPageInput.Ref, and is useful for accessing the field via an interface.
+func (v *__McpServerToolsPageInput) GetRef() string { return v.Ref }
+
+// GetLimit returns __McpServerToolsPageInput.Limit, and is useful for accessing the field via an interface.
+func (v *__McpServerToolsPageInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __McpServerToolsPageInput.Offset, and is useful for accessing the field via an interface.
+func (v *__McpServerToolsPageInput) GetOffset() *int { return v.Offset }
 
 // __McpServersInput is used internally by genqlient
 type __McpServersInput struct {
@@ -175774,53 +176016,87 @@ func (v *__ReserveSpecCitationInput) GetLoc() string { return v.Loc }
 // GetName returns __ReserveSpecCitationInput.Name, and is useful for accessing the field via an interface.
 func (v *__ReserveSpecCitationInput) GetName() *string { return v.Name }
 
-// __ResolveAiServiceConfigsInput is used internally by genqlient
-type __ResolveAiServiceConfigsInput struct {
+// __ResolveAiServiceConfigsPageInput is used internally by genqlient
+type __ResolveAiServiceConfigsPageInput struct {
 	AppRef   *string `json:"appRef,omitempty"`
 	AgentRef *string `json:"agentRef,omitempty"`
+	Limit    *int    `json:"limit,omitempty"`
+	Offset   *int    `json:"offset,omitempty"`
 }
 
-// GetAppRef returns __ResolveAiServiceConfigsInput.AppRef, and is useful for accessing the field via an interface.
-func (v *__ResolveAiServiceConfigsInput) GetAppRef() *string { return v.AppRef }
+// GetAppRef returns __ResolveAiServiceConfigsPageInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__ResolveAiServiceConfigsPageInput) GetAppRef() *string { return v.AppRef }
 
-// GetAgentRef returns __ResolveAiServiceConfigsInput.AgentRef, and is useful for accessing the field via an interface.
-func (v *__ResolveAiServiceConfigsInput) GetAgentRef() *string { return v.AgentRef }
+// GetAgentRef returns __ResolveAiServiceConfigsPageInput.AgentRef, and is useful for accessing the field via an interface.
+func (v *__ResolveAiServiceConfigsPageInput) GetAgentRef() *string { return v.AgentRef }
 
-// __ResolveAiServiceConfigsWithEndpointAndUrnInput is used internally by genqlient
-type __ResolveAiServiceConfigsWithEndpointAndUrnInput struct {
+// GetLimit returns __ResolveAiServiceConfigsPageInput.Limit, and is useful for accessing the field via an interface.
+func (v *__ResolveAiServiceConfigsPageInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __ResolveAiServiceConfigsPageInput.Offset, and is useful for accessing the field via an interface.
+func (v *__ResolveAiServiceConfigsPageInput) GetOffset() *int { return v.Offset }
+
+// __ResolveAiServiceConfigsPageWithEndpointAndUrnInput is used internally by genqlient
+type __ResolveAiServiceConfigsPageWithEndpointAndUrnInput struct {
 	AppRef   *string `json:"appRef,omitempty"`
 	AgentRef *string `json:"agentRef,omitempty"`
+	Limit    *int    `json:"limit,omitempty"`
+	Offset   *int    `json:"offset,omitempty"`
 }
 
-// GetAppRef returns __ResolveAiServiceConfigsWithEndpointAndUrnInput.AppRef, and is useful for accessing the field via an interface.
-func (v *__ResolveAiServiceConfigsWithEndpointAndUrnInput) GetAppRef() *string { return v.AppRef }
+// GetAppRef returns __ResolveAiServiceConfigsPageWithEndpointAndUrnInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__ResolveAiServiceConfigsPageWithEndpointAndUrnInput) GetAppRef() *string { return v.AppRef }
 
-// GetAgentRef returns __ResolveAiServiceConfigsWithEndpointAndUrnInput.AgentRef, and is useful for accessing the field via an interface.
-func (v *__ResolveAiServiceConfigsWithEndpointAndUrnInput) GetAgentRef() *string { return v.AgentRef }
+// GetAgentRef returns __ResolveAiServiceConfigsPageWithEndpointAndUrnInput.AgentRef, and is useful for accessing the field via an interface.
+func (v *__ResolveAiServiceConfigsPageWithEndpointAndUrnInput) GetAgentRef() *string {
+	return v.AgentRef
+}
 
-// __ResolveAiServiceConfigsWithEndpointInput is used internally by genqlient
-type __ResolveAiServiceConfigsWithEndpointInput struct {
+// GetLimit returns __ResolveAiServiceConfigsPageWithEndpointAndUrnInput.Limit, and is useful for accessing the field via an interface.
+func (v *__ResolveAiServiceConfigsPageWithEndpointAndUrnInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __ResolveAiServiceConfigsPageWithEndpointAndUrnInput.Offset, and is useful for accessing the field via an interface.
+func (v *__ResolveAiServiceConfigsPageWithEndpointAndUrnInput) GetOffset() *int { return v.Offset }
+
+// __ResolveAiServiceConfigsPageWithEndpointInput is used internally by genqlient
+type __ResolveAiServiceConfigsPageWithEndpointInput struct {
 	AppRef   *string `json:"appRef,omitempty"`
 	AgentRef *string `json:"agentRef,omitempty"`
+	Limit    *int    `json:"limit,omitempty"`
+	Offset   *int    `json:"offset,omitempty"`
 }
 
-// GetAppRef returns __ResolveAiServiceConfigsWithEndpointInput.AppRef, and is useful for accessing the field via an interface.
-func (v *__ResolveAiServiceConfigsWithEndpointInput) GetAppRef() *string { return v.AppRef }
+// GetAppRef returns __ResolveAiServiceConfigsPageWithEndpointInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__ResolveAiServiceConfigsPageWithEndpointInput) GetAppRef() *string { return v.AppRef }
 
-// GetAgentRef returns __ResolveAiServiceConfigsWithEndpointInput.AgentRef, and is useful for accessing the field via an interface.
-func (v *__ResolveAiServiceConfigsWithEndpointInput) GetAgentRef() *string { return v.AgentRef }
+// GetAgentRef returns __ResolveAiServiceConfigsPageWithEndpointInput.AgentRef, and is useful for accessing the field via an interface.
+func (v *__ResolveAiServiceConfigsPageWithEndpointInput) GetAgentRef() *string { return v.AgentRef }
 
-// __ResolveAiServiceConfigsWithUrnInput is used internally by genqlient
-type __ResolveAiServiceConfigsWithUrnInput struct {
+// GetLimit returns __ResolveAiServiceConfigsPageWithEndpointInput.Limit, and is useful for accessing the field via an interface.
+func (v *__ResolveAiServiceConfigsPageWithEndpointInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __ResolveAiServiceConfigsPageWithEndpointInput.Offset, and is useful for accessing the field via an interface.
+func (v *__ResolveAiServiceConfigsPageWithEndpointInput) GetOffset() *int { return v.Offset }
+
+// __ResolveAiServiceConfigsPageWithUrnInput is used internally by genqlient
+type __ResolveAiServiceConfigsPageWithUrnInput struct {
 	AppRef   *string `json:"appRef,omitempty"`
 	AgentRef *string `json:"agentRef,omitempty"`
+	Limit    *int    `json:"limit,omitempty"`
+	Offset   *int    `json:"offset,omitempty"`
 }
 
-// GetAppRef returns __ResolveAiServiceConfigsWithUrnInput.AppRef, and is useful for accessing the field via an interface.
-func (v *__ResolveAiServiceConfigsWithUrnInput) GetAppRef() *string { return v.AppRef }
+// GetAppRef returns __ResolveAiServiceConfigsPageWithUrnInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__ResolveAiServiceConfigsPageWithUrnInput) GetAppRef() *string { return v.AppRef }
 
-// GetAgentRef returns __ResolveAiServiceConfigsWithUrnInput.AgentRef, and is useful for accessing the field via an interface.
-func (v *__ResolveAiServiceConfigsWithUrnInput) GetAgentRef() *string { return v.AgentRef }
+// GetAgentRef returns __ResolveAiServiceConfigsPageWithUrnInput.AgentRef, and is useful for accessing the field via an interface.
+func (v *__ResolveAiServiceConfigsPageWithUrnInput) GetAgentRef() *string { return v.AgentRef }
+
+// GetLimit returns __ResolveAiServiceConfigsPageWithUrnInput.Limit, and is useful for accessing the field via an interface.
+func (v *__ResolveAiServiceConfigsPageWithUrnInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __ResolveAiServiceConfigsPageWithUrnInput.Offset, and is useful for accessing the field via an interface.
+func (v *__ResolveAiServiceConfigsPageWithUrnInput) GetOffset() *int { return v.Offset }
 
 // __ResolveCommentThreadInput is used internally by genqlient
 type __ResolveCommentThreadInput struct {
@@ -197144,34 +197420,44 @@ func CalendarGetEvent(
 	return data_, err_
 }
 
-// The query executed by CalendarList.
-const CalendarList_Operation = `
-query CalendarList ($connectionRef: ID!) {
-	calendars(connectionRef: $connectionRef) {
-		id
-		name
-		description
-		timeZone
-		isPrimary
-		canEdit
+// The query executed by CalendarListPage.
+const CalendarListPage_Operation = `
+query CalendarListPage ($connectionRef: ID!, $limit: Int, $offset: Int) {
+	calendarsPage(connectionRef: $connectionRef, limit: $limit, offset: $offset) {
+		total
+		hasMore
+		items {
+			id
+			name
+			description
+			timeZone
+			isPrimary
+			canEdit
+		}
 	}
 }
 `
 
-func CalendarList(
+// cli#4478: the paged twin of `calendars` (hadron-server #2213 S5). Ordered by id; total is what the provider returned
+// for this request. An omitted limit or offset is the server's default.
+func CalendarListPage(
 	ctx_ context.Context,
 	client_ graphql.Client,
 	connectionRef string,
-) (data_ *CalendarListResponse, err_ error) {
+	limit *int,
+	offset *int,
+) (data_ *CalendarListPageResponse, err_ error) {
 	req_ := &graphql.Request{
-		OpName: "CalendarList",
-		Query:  CalendarList_Operation,
-		Variables: &__CalendarListInput{
+		OpName: "CalendarListPage",
+		Query:  CalendarListPage_Operation,
+		Variables: &__CalendarListPageInput{
 			ConnectionRef: connectionRef,
+			Limit:         limit,
+			Offset:        offset,
 		},
 	}
 
-	data_ = &CalendarListResponse{}
+	data_ = &CalendarListPageResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -200349,40 +200635,46 @@ func ContentValidationNode(
 	return data_, err_
 }
 
-// The query executed by ConversationHistory.
-const ConversationHistory_Operation = `
-query ConversationHistory ($chatId: String!, $limit: Int!, $beforeSeq: Int) {
-	chatHistory(chatId: $chatId, limit: $limit, beforeSeq: $beforeSeq) {
-		seq
-		role
-		content
-		createdAt
-		sentByApp {
-			appId
-			forUserId
+// The query executed by ConversationHistoryPage.
+const ConversationHistoryPage_Operation = `
+query ConversationHistoryPage ($chatId: String!, $limit: Int!, $beforeSeq: Int) {
+	chatHistoryPage(chatId: $chatId, limit: $limit, beforeSeq: $beforeSeq) {
+		total
+		hasMore
+		items {
+			seq
+			role
+			content
+			createdAt
+			sentByApp {
+				appId
+				forUserId
+			}
 		}
 	}
 }
 `
 
-func ConversationHistory(
+// cli#4478: chatHistoryPage (hadron-server #2213 S5): the same window as chatHistory, plus total (the whole
+// conversation) and hasMore (false means no older page can be reached, not that you have everything). No offset.
+func ConversationHistoryPage(
 	ctx_ context.Context,
 	client_ graphql.Client,
 	chatId string,
 	limit int,
 	beforeSeq *int,
-) (data_ *ConversationHistoryResponse, err_ error) {
+) (data_ *ConversationHistoryPageResponse, err_ error) {
 	req_ := &graphql.Request{
-		OpName: "ConversationHistory",
-		Query:  ConversationHistory_Operation,
-		Variables: &__ConversationHistoryInput{
+		OpName: "ConversationHistoryPage",
+		Query:  ConversationHistoryPage_Operation,
+		Variables: &__ConversationHistoryPageInput{
 			ChatId:    chatId,
 			Limit:     limit,
 			BeforeSeq: beforeSeq,
 		},
 	}
 
-	data_ = &ConversationHistoryResponse{}
+	data_ = &ConversationHistoryPageResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -200394,14 +200686,18 @@ func ConversationHistory(
 	return data_, err_
 }
 
-// The query executed by ConversationHistoryUnmarked.
-const ConversationHistoryUnmarked_Operation = `
-query ConversationHistoryUnmarked ($chatId: String!, $limit: Int!, $beforeSeq: Int) {
-	chatHistory(chatId: $chatId, limit: $limit, beforeSeq: $beforeSeq) {
-		seq
-		role
-		content
-		createdAt
+// The query executed by ConversationHistoryPageUnmarked.
+const ConversationHistoryPageUnmarked_Operation = `
+query ConversationHistoryPageUnmarked ($chatId: String!, $limit: Int!, $beforeSeq: Int) {
+	chatHistoryPage(chatId: $chatId, limit: $limit, beforeSeq: $beforeSeq) {
+		total
+		hasMore
+		items {
+			seq
+			role
+			content
+			createdAt
+		}
 	}
 }
 `
@@ -200410,24 +200706,24 @@ query ConversationHistoryUnmarked ($chatId: String!, $limit: Int!, $beforeSeq: I
 // (hadron-server#7206): `conversation history` re-runs it once when the validator
 // refuses `sentByApp` (cli#4176). Delete it, and that fallback, once no supported
 // server predates #7206.
-func ConversationHistoryUnmarked(
+func ConversationHistoryPageUnmarked(
 	ctx_ context.Context,
 	client_ graphql.Client,
 	chatId string,
 	limit int,
 	beforeSeq *int,
-) (data_ *ConversationHistoryUnmarkedResponse, err_ error) {
+) (data_ *ConversationHistoryPageUnmarkedResponse, err_ error) {
 	req_ := &graphql.Request{
-		OpName: "ConversationHistoryUnmarked",
-		Query:  ConversationHistoryUnmarked_Operation,
-		Variables: &__ConversationHistoryUnmarkedInput{
+		OpName: "ConversationHistoryPageUnmarked",
+		Query:  ConversationHistoryPageUnmarked_Operation,
+		Variables: &__ConversationHistoryPageUnmarkedInput{
 			ChatId:    chatId,
 			Limit:     limit,
 			BeforeSeq: beforeSeq,
 		},
 	}
 
-	data_ = &ConversationHistoryUnmarkedResponse{}
+	data_ = &ConversationHistoryPageUnmarkedResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -207575,32 +207871,41 @@ func EmailFlagMessage(
 	return data_, err_
 }
 
-// The query executed by EmailFolders.
-const EmailFolders_Operation = `
-query EmailFolders ($connectionId: ID!) {
-	exchangeFolders(connectionId: $connectionId) {
-		id
-		displayName
-		totalItemCount
-		unreadItemCount
+// The query executed by EmailFoldersPage.
+const EmailFoldersPage_Operation = `
+query EmailFoldersPage ($connectionId: ID!, $limit: Int, $offset: Int) {
+	exchangeFoldersPage(connectionId: $connectionId, limit: $limit, offset: $offset) {
+		total
+		hasMore
+		items {
+			id
+			displayName
+			totalItemCount
+			unreadItemCount
+		}
 	}
 }
 `
 
-func EmailFolders(
+// cli#4478: the paged twin of `exchangeFolders` (hadron-server #2213 S5), ordered by id.
+func EmailFoldersPage(
 	ctx_ context.Context,
 	client_ graphql.Client,
 	connectionId string,
-) (data_ *EmailFoldersResponse, err_ error) {
+	limit *int,
+	offset *int,
+) (data_ *EmailFoldersPageResponse, err_ error) {
 	req_ := &graphql.Request{
-		OpName: "EmailFolders",
-		Query:  EmailFolders_Operation,
-		Variables: &__EmailFoldersInput{
+		OpName: "EmailFoldersPage",
+		Query:  EmailFoldersPage_Operation,
+		Variables: &__EmailFoldersPageInput{
 			ConnectionId: connectionId,
+			Limit:        limit,
+			Offset:       offset,
 		},
 	}
 
-	data_ = &EmailFoldersResponse{}
+	data_ = &EmailFoldersPageResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -215916,34 +216221,44 @@ func McpServer(
 	return data_, err_
 }
 
-// The query executed by McpServerTools.
-const McpServerTools_Operation = `
-query McpServerTools ($ref: ID!) {
-	mcpServerTools(ref: $ref) {
-		name
-		description
-		runToolName
-		inputSchema
+// The query executed by McpServerToolsPage.
+const McpServerToolsPage_Operation = `
+query McpServerToolsPage ($ref: ID!, $limit: Int, $offset: Int) {
+	mcpServerToolsPage(ref: $ref, limit: $limit, offset: $offset) {
+		total
+		hasMore
+		items {
+			name
+			description
+			runToolName
+			inputSchema
+		}
 	}
 }
 `
 
 // Live tools/list as admitted by the registry row (allowlist + grammar applied);
 // runToolName is the mcp__<slug>__<tool> an author pastes into data.tools.
-func McpServerTools(
+// cli#4478: the paged twin (hadron-server #2213 S5), ordered by name; total counts only the tools a run can call. The
+// page is null for a missing server and for a non-member.
+func McpServerToolsPage(
 	ctx_ context.Context,
 	client_ graphql.Client,
 	ref string,
-) (data_ *McpServerToolsResponse, err_ error) {
+	limit *int,
+	offset *int,
+) (data_ *McpServerToolsPageResponse, err_ error) {
 	req_ := &graphql.Request{
-		OpName: "McpServerTools",
-		Query:  McpServerTools_Operation,
-		Variables: &__McpServerToolsInput{
-			Ref: ref,
+		OpName: "McpServerToolsPage",
+		Query:  McpServerToolsPage_Operation,
+		Variables: &__McpServerToolsPageInput{
+			Ref:    ref,
+			Limit:  limit,
+			Offset: offset,
 		},
 	}
 
-	data_ = &McpServerToolsResponse{}
+	data_ = &McpServerToolsPageResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -224300,42 +224615,52 @@ func ReserveSpecCitation(
 	return data_, err_
 }
 
-// The query executed by ResolveAiServiceConfigs.
-const ResolveAiServiceConfigs_Operation = `
-query ResolveAiServiceConfigs ($appRef: ID, $agentRef: ID) {
-	resolveAiServiceConfigs(appRef: $appRef, agentRef: $agentRef) {
-		id
-		name
-		ownerType
-		ownerId
-		provider
-		model
-		hasApiKey
-		apiKeyPreview
-		params
-		enabled
-		createdAt
-		updatedAt
+// The query executed by ResolveAiServiceConfigsPage.
+const ResolveAiServiceConfigsPage_Operation = `
+query ResolveAiServiceConfigsPage ($appRef: ID, $agentRef: ID, $limit: Int, $offset: Int) {
+	resolveAiServiceConfigsPage(appRef: $appRef, agentRef: $agentRef, limit: $limit, offset: $offset) {
+		total
+		hasMore
+		items {
+			id
+			name
+			ownerType
+			ownerId
+			provider
+			model
+			hasApiKey
+			apiKeyPreview
+			params
+			enabled
+			createdAt
+			updatedAt
+		}
 	}
 }
 `
 
-func ResolveAiServiceConfigs(
+// cli#4478: the paged twin of `resolveAiServiceConfigs` (hadron-server #2213 S4), ordered by name after the
+// innermost-owner dedup; total counts every config the caller may list. Offset paging only.
+func ResolveAiServiceConfigsPage(
 	ctx_ context.Context,
 	client_ graphql.Client,
 	appRef *string,
 	agentRef *string,
-) (data_ *ResolveAiServiceConfigsResponse, err_ error) {
+	limit *int,
+	offset *int,
+) (data_ *ResolveAiServiceConfigsPageResponse, err_ error) {
 	req_ := &graphql.Request{
-		OpName: "ResolveAiServiceConfigs",
-		Query:  ResolveAiServiceConfigs_Operation,
-		Variables: &__ResolveAiServiceConfigsInput{
+		OpName: "ResolveAiServiceConfigsPage",
+		Query:  ResolveAiServiceConfigsPage_Operation,
+		Variables: &__ResolveAiServiceConfigsPageInput{
 			AppRef:   appRef,
 			AgentRef: agentRef,
+			Limit:    limit,
+			Offset:   offset,
 		},
 	}
 
-	data_ = &ResolveAiServiceConfigsResponse{}
+	data_ = &ResolveAiServiceConfigsPageResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -224347,11 +224672,15 @@ func ResolveAiServiceConfigs(
 	return data_, err_
 }
 
-// The query executed by ResolveAiServiceConfigsWithEndpoint.
-const ResolveAiServiceConfigsWithEndpoint_Operation = `
-query ResolveAiServiceConfigsWithEndpoint ($appRef: ID, $agentRef: ID) {
-	resolveAiServiceConfigs(appRef: $appRef, agentRef: $agentRef) {
-		... AiServiceConfigEndpointFields
+// The query executed by ResolveAiServiceConfigsPageWithEndpoint.
+const ResolveAiServiceConfigsPageWithEndpoint_Operation = `
+query ResolveAiServiceConfigsPageWithEndpoint ($appRef: ID, $agentRef: ID, $limit: Int, $offset: Int) {
+	resolveAiServiceConfigsPage(appRef: $appRef, agentRef: $agentRef, limit: $limit, offset: $offset) {
+		total
+		hasMore
+		items {
+			... AiServiceConfigEndpointFields
+		}
 	}
 }
 fragment AiServiceConfigEndpointFields on AiServiceConfig {
@@ -224372,22 +224701,26 @@ fragment AiServiceConfigEndpointFields on AiServiceConfig {
 }
 `
 
-func ResolveAiServiceConfigsWithEndpoint(
+func ResolveAiServiceConfigsPageWithEndpoint(
 	ctx_ context.Context,
 	client_ graphql.Client,
 	appRef *string,
 	agentRef *string,
-) (data_ *ResolveAiServiceConfigsWithEndpointResponse, err_ error) {
+	limit *int,
+	offset *int,
+) (data_ *ResolveAiServiceConfigsPageWithEndpointResponse, err_ error) {
 	req_ := &graphql.Request{
-		OpName: "ResolveAiServiceConfigsWithEndpoint",
-		Query:  ResolveAiServiceConfigsWithEndpoint_Operation,
-		Variables: &__ResolveAiServiceConfigsWithEndpointInput{
+		OpName: "ResolveAiServiceConfigsPageWithEndpoint",
+		Query:  ResolveAiServiceConfigsPageWithEndpoint_Operation,
+		Variables: &__ResolveAiServiceConfigsPageWithEndpointInput{
 			AppRef:   appRef,
 			AgentRef: agentRef,
+			Limit:    limit,
+			Offset:   offset,
 		},
 	}
 
-	data_ = &ResolveAiServiceConfigsWithEndpointResponse{}
+	data_ = &ResolveAiServiceConfigsPageWithEndpointResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -224399,12 +224732,16 @@ func ResolveAiServiceConfigsWithEndpoint(
 	return data_, err_
 }
 
-// The query executed by ResolveAiServiceConfigsWithEndpointAndUrn.
-const ResolveAiServiceConfigsWithEndpointAndUrn_Operation = `
-query ResolveAiServiceConfigsWithEndpointAndUrn ($appRef: ID, $agentRef: ID) {
-	resolveAiServiceConfigs(appRef: $appRef, agentRef: $agentRef) {
-		... AiServiceConfigEndpointFields
-		urn
+// The query executed by ResolveAiServiceConfigsPageWithEndpointAndUrn.
+const ResolveAiServiceConfigsPageWithEndpointAndUrn_Operation = `
+query ResolveAiServiceConfigsPageWithEndpointAndUrn ($appRef: ID, $agentRef: ID, $limit: Int, $offset: Int) {
+	resolveAiServiceConfigsPage(appRef: $appRef, agentRef: $agentRef, limit: $limit, offset: $offset) {
+		total
+		hasMore
+		items {
+			... AiServiceConfigEndpointFields
+			urn
+		}
 	}
 }
 fragment AiServiceConfigEndpointFields on AiServiceConfig {
@@ -224425,22 +224762,26 @@ fragment AiServiceConfigEndpointFields on AiServiceConfig {
 }
 `
 
-func ResolveAiServiceConfigsWithEndpointAndUrn(
+func ResolveAiServiceConfigsPageWithEndpointAndUrn(
 	ctx_ context.Context,
 	client_ graphql.Client,
 	appRef *string,
 	agentRef *string,
-) (data_ *ResolveAiServiceConfigsWithEndpointAndUrnResponse, err_ error) {
+	limit *int,
+	offset *int,
+) (data_ *ResolveAiServiceConfigsPageWithEndpointAndUrnResponse, err_ error) {
 	req_ := &graphql.Request{
-		OpName: "ResolveAiServiceConfigsWithEndpointAndUrn",
-		Query:  ResolveAiServiceConfigsWithEndpointAndUrn_Operation,
-		Variables: &__ResolveAiServiceConfigsWithEndpointAndUrnInput{
+		OpName: "ResolveAiServiceConfigsPageWithEndpointAndUrn",
+		Query:  ResolveAiServiceConfigsPageWithEndpointAndUrn_Operation,
+		Variables: &__ResolveAiServiceConfigsPageWithEndpointAndUrnInput{
 			AppRef:   appRef,
 			AgentRef: agentRef,
+			Limit:    limit,
+			Offset:   offset,
 		},
 	}
 
-	data_ = &ResolveAiServiceConfigsWithEndpointAndUrnResponse{}
+	data_ = &ResolveAiServiceConfigsPageWithEndpointAndUrnResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -224452,46 +224793,54 @@ func ResolveAiServiceConfigsWithEndpointAndUrn(
 	return data_, err_
 }
 
-// The query executed by ResolveAiServiceConfigsWithUrn.
-const ResolveAiServiceConfigsWithUrn_Operation = `
-query ResolveAiServiceConfigsWithUrn ($appRef: ID, $agentRef: ID) {
-	resolveAiServiceConfigs(appRef: $appRef, agentRef: $agentRef) {
-		id
-		name
-		ownerType
-		ownerId
-		provider
-		model
-		hasApiKey
-		apiKeyPreview
-		params
-		enabled
-		createdAt
-		updatedAt
-		urn
+// The query executed by ResolveAiServiceConfigsPageWithUrn.
+const ResolveAiServiceConfigsPageWithUrn_Operation = `
+query ResolveAiServiceConfigsPageWithUrn ($appRef: ID, $agentRef: ID, $limit: Int, $offset: Int) {
+	resolveAiServiceConfigsPage(appRef: $appRef, agentRef: $agentRef, limit: $limit, offset: $offset) {
+		total
+		hasMore
+		items {
+			id
+			name
+			ownerType
+			ownerId
+			provider
+			model
+			hasApiKey
+			apiKeyPreview
+			params
+			enabled
+			createdAt
+			updatedAt
+			urn
+		}
 	}
 }
 `
 
-// cli#1882: ResolveAiServiceConfigs plus the server-computed `urn`. A separate
-// document so an older server without the field keeps working (the command
-// falls back to ResolveAiServiceConfigs on a missing-`urn` validation error).
-func ResolveAiServiceConfigsWithUrn(
+// cli#1882 and cli#4478: ResolveAiServiceConfigsPage plus the server-computed `urn`. A separate document so an older
+// server without the field keeps working (the command falls back to ResolveAiServiceConfigsPage on a missing-`urn`
+// validation error).
+func ResolveAiServiceConfigsPageWithUrn(
 	ctx_ context.Context,
 	client_ graphql.Client,
 	appRef *string,
 	agentRef *string,
-) (data_ *ResolveAiServiceConfigsWithUrnResponse, err_ error) {
+	limit *int,
+	offset *int,
+) (data_ *ResolveAiServiceConfigsPageWithUrnResponse, err_ error) {
 	req_ := &graphql.Request{
-		OpName: "ResolveAiServiceConfigsWithUrn",
-		Query:  ResolveAiServiceConfigsWithUrn_Operation,
-		Variables: &__ResolveAiServiceConfigsWithUrnInput{
+		OpName: "ResolveAiServiceConfigsPageWithUrn",
+		Query:  ResolveAiServiceConfigsPageWithUrn_Operation,
+		Variables: &__ResolveAiServiceConfigsPageWithUrnInput{
 			AppRef:   appRef,
 			AgentRef: agentRef,
+			Limit:    limit,
+			Offset:   offset,
 		},
 	}
 
-	data_ = &ResolveAiServiceConfigsWithUrnResponse{}
+	data_ = &ResolveAiServiceConfigsPageWithUrnResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -231537,6 +231886,7 @@ fragment GrantManagerFields on Grant {
 	revokedAt
 	revokedByUserId
 	holderDepartedAt
+	secretDeletedAt
 	allows
 	state
 }
@@ -231827,6 +232177,7 @@ fragment GrantManagerFields on Grant {
 	revokedAt
 	revokedByUserId
 	holderDepartedAt
+	secretDeletedAt
 	allows
 	state
 }
@@ -232826,6 +233177,7 @@ fragment GrantManagerFields on Grant {
 	revokedAt
 	revokedByUserId
 	holderDepartedAt
+	secretDeletedAt
 	allows
 	state
 }
@@ -235272,6 +235624,7 @@ fragment GrantManagerFields on Grant {
 	revokedAt
 	revokedByUserId
 	holderDepartedAt
+	secretDeletedAt
 	allows
 	state
 }
@@ -235331,6 +235684,7 @@ fragment GrantManagerFields on Grant {
 	revokedAt
 	revokedByUserId
 	holderDepartedAt
+	secretDeletedAt
 	allows
 	state
 }
@@ -237077,6 +237431,7 @@ fragment GrantManagerFields on Grant {
 	revokedAt
 	revokedByUserId
 	holderDepartedAt
+	secretDeletedAt
 	allows
 	state
 }

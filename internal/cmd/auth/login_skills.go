@@ -111,13 +111,14 @@ func installLoginSkills(cmd *cobra.Command, f *cmdutil.Factory, server, token st
 }
 
 // reportLoginSkills preserves a successful login when its optional offer could
-// not run. An explicit --install-skills request reports a failure to the caller.
+// not run. The offer is optional: when --install-skills was not passed, a failure
+// of it prints nothing and the login ends with its normal success output
+// (amalit-cli#4499; a note telling the person to log in a second time read as the
+// login having gone wrong). An explicit --install-skills request reports a failure
+// to the caller.
 func reportLoginSkills(cmd *cobra.Command, f *cmdutil.Factory, server, token string, install, noInstall bool) (*skill.InstallReport, error) {
 	report, err := installLoginSkills(cmd, f, server, token, install, noInstall)
 	if err != nil && !install {
-		if _, writeErr := fmt.Fprintln(f.IOStreams.ErrOut, "note: signed in, but skill installation could not finish; run "+loginInstallCommand(server)+" to retry"); writeErr != nil {
-			return report, writeErr
-		}
 		return report, nil
 	}
 	if err != nil {
