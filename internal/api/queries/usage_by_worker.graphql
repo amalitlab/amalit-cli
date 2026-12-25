@@ -1,0 +1,31 @@
+# cli#4387: where an App's account use went (amalit-server#7987/#8139, accountUseByWorker).
+# A SEPARATE document, like usage_projection.graphql: a server that predates the field fails
+# validation of this document only, and the failure maps to "server too old". Optional
+# variables are omitted when unset (the server reads omitted as "no filter" / "first page").
+query AccountUseByWorker(
+  $appRef: ID!
+  $from: DateTime!
+  $to: DateTime!
+  # @genqlient(omitempty: true)
+  $account: String
+  # @genqlient(omitempty: true)
+  $workerRef: ID
+  # @genqlient(omitempty: true)
+  $first: Int
+  # @genqlient(omitempty: true)
+  $after: String
+) {
+  accountUseByWorker(appRef: $appRef, from: $from, to: $to, account: $account, workerRef: $workerRef, first: $first, after: $after) {
+    since
+    nextCursor
+    rows {
+      account
+      worker { id name }
+      task { id handle title }
+      events
+      taskAmbiguousEvents
+      tokensIn
+      tokensOut
+    }
+  }
+}
