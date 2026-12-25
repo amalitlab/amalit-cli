@@ -256,3 +256,35 @@ func TestResumeForceLeavesTheOtherRefusalsAlone4475(t *testing.T) {
 		}
 	})
 }
+
+// A live session moved between two hosts (`team host move`): the moved agent has no binding and was launched for the
+// worker, so its resume names that worker, is refused as driven from the source host, and a forced retry binds it.
+func TestMovedAgentResumesALiveSessionWithForce4475(t *testing.T) {
+	teamGitDir(t)
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
+	answers := []string{drivenElsewhere4475, resumeStubs("RESUMED")["ResumeTeamSession"]}
+	var inputs []map[string]any
+	var vars map[string]json.RawMessage
+	srv, captured := captureGraphQLFunc(t, func(op string) string {
+		if op == "ResumeTeamSession" {
+			inputs = append(inputs, resumeInput(t, vars[op]))
+			return answers[min(len(inputs)-1, len(answers)-1)]
+		}
+		return resumeStubs("RESUMED")[op]
+	})
+	vars = captured
+	t.Setenv("AMALIT_LAUNCHED_WORKER", "wkr1")
+	t.Setenv("AMALIT_LAUNCHED_SERVER", srv.URL)
+	f, _ := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"team", "session", "start", "--server", srv.URL, "--force"})
+	if err := root.Execute(); err != nil {
+		t.Fatalf("the moved agent must resume: %v", err)
+	}
+	if len(inputs) != 2 || inputs[0]["expectedWorkerRef"] != "wkr1" || inputs[1]["expectedWorkerRef"] != "wkr1" {
+		t.Fatalf("both requests name the launched worker: %v", inputs)
+	}
+	if _, has := inputs[0]["force"]; has || inputs[1]["force"] != true {
+		t.Errorf("force only on the retry: %v", inputs)
+	}
+}
