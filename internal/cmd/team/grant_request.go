@@ -50,7 +50,9 @@ the command says "does not offer" and exits 2.
 Exit codes: 0 done; 2 usage (bad input, a binding for another server or App, or
 a server without signing); 4 not found or not visible; 5 the grant or request is
 no longer in a state that allows it (GRANT_NOT_PENDING, GRANT_EXPIRED,
-GRANT_TERMS_UNREPRESENTABLE, SIGNING_REQUEST_ENDED); 8 not permitted
+GRANT_TERMS_UNREPRESENTABLE, SIGNING_REQUEST_ENDED), or the pending-grant cap is
+reached (GRANT_LIMIT_REACHED: withdraw one of your pending grants, or wait for one
+to be signed or to expire, then ask again); 8 not permitted
 (GRANT_REQUESTER_NOT_WORKER, GRANT_HOLDER_NOT_ALLOWED,
 SIGNING_REQUEST_NOT_REQUESTER, FORBIDDEN). --json errors carry serverCode.`
 

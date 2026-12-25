@@ -553,25 +553,25 @@ section between the markers.
 | `team grant action` |  |  | y | #1054 | 26cb07fdda15 |  | unread |  |
 | `team grant actions` |  |  | y | #1054 | fcbacc76e2c7 |  | unread |  |
 | `team grant add` |  |  | y | #1054 | aaf5a27e170b |  | unread |  |
-| `team grant app-list` |  |  | y | #1054 | a251525edf85 |  | unread |  |
+| `team grant app-list` |  |  | y | #1054 | 7236d90187d5 |  | unread |  |
 | `team grant app-worker-list` |  |  | y | #1054 | a7be98cbe3ae |  | unread |  |
 | `team grant blank-use-note` |  |  | y | #1054 | 63a73e2be2e5 |  | unread |  |
-| `team grant create` |  |  | y | #1054 | e30ca359f7ea |  | unread |  |
+| `team grant create` |  |  | y | #1054 | c190802b28da |  | unread |  |
 | `team grant get` |  |  | y | #1054 | 04d60c34f6a1 |  | unread |  |
 | `team grant list` | ls |  | y | #1054 | 979aaa59aef5 |  | unread |  |
-| `team grant request` |  |  | y | #1054 | 4f2c69a50323 |  | unread |  |
+| `team grant request` |  |  | y | #1054 | eb416b7ad742 |  | unread |  |
 | `team grant request-selection-signature` |  |  | y | #1054 | 24d145b410a6 |  | unread |  |
-| `team grant request-signature` |  |  | y | #1054 | 45c8032ad67c |  | unread |  |
-| `team grant revoke` |  |  | y | #1054 | 66ca60225416 |  | unread |  |
+| `team grant request-signature` |  |  | y | #1054 | 122424d22d3d |  | unread |  |
+| `team grant revoke` |  |  | y | #1054 | 02f06ae6aef2 |  | unread |  |
 | `team grant rm` |  |  | y | #1054 | 05d97d508fd6 |  | unread |  |
-| `team grant signing-request` |  |  | n | #1054 | 72a20a2d642e |  | unread |  |
-| `team grant signing-request get` |  |  | y | #1054 | 1213cdd3f9c2 |  | unread |  |
+| `team grant signing-request` |  |  | n | #1054 | 6afe5bb69e0a |  | unread |  |
+| `team grant signing-request get` |  |  | y | #1054 | bec1041abfa2 |  | unread |  |
 | `team grant signing-request get-selection` |  |  | y | #1054 | 898bc0177580 |  | unread |  |
-| `team grant signing-request withdraw` |  |  | y | #1054 | 9232935a17bd |  | unread |  |
+| `team grant signing-request withdraw` |  |  | y | #1054 | da52dc369d09 |  | unread |  |
 | `team grant signing-request withdraw-selection` |  |  | y | #1054 | 7c434db0aae1 |  | unread |  |
 | `team grant use` |  |  | y | #1054 | 488f3df09f6c |  | unread |  |
 | `team grant uses` |  |  | y | #1054 | 82b13a822791 |  | unread |  |
-| `team grant withdraw` |  |  | y | #1054 | 5ed6f1f3b7ad |  | unread |  |
+| `team grant withdraw` |  |  | y | #1054 | 0b8ab50a457e |  | unread |  |
 | `team health` |  |  | n | #1054 | 156fcfaae30b |  | unread |  |
 | `team health install` |  |  | y | #1054 | c8322ca1fc1c |  | unread |  |
 | `team health status` |  |  | y | #1054 | 84b1bd7eff21 |  | unread |  |
