@@ -7,7 +7,8 @@ import (
 
 // amalit-cli#4461 over amalit-server#8430: a repeat of a pending ask returns the FIRST grant and its
 // terms. Text mode says so when the returned terms differ from what this call sent, judged by the
-// terms and never by createdAt against the client's clock (the gate's binding condition on #4461): the client's clock can run ahead of the database's.
+// terms and never by createdAt against the client's clock (the gate's binding condition on #4461):
+// the client's clock can run ahead of the database's.
 
 func returnedGrant4461(startsAt, expiresAt, maxUses, reason, createdAt string) string {
 	q := func(s string) string {

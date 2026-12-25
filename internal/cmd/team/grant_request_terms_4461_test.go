@@ -27,6 +27,10 @@ func TestTermsNotApplied4461(t *testing.T) {
 		{"expiry: a different instant", gen.CreateGrantInput{Reason: "r", ExpiresAt: p4461("2026-12-31T00:00:00Z")}, workerGrantDTO{Reason: "r", ExpiresAt: p4461("2026-12-31T00:00:01Z")}, []string{"expiry"}},
 		// The server stores a timestamp to the millisecond, so a finer one sent comes back truncated: the same instant.
 		{"expiry: sub-millisecond precision sent, stored to the millisecond", gen.CreateGrantInput{Reason: "r", ExpiresAt: p4461("2026-12-31T00:00:00.123456Z")}, workerGrantDTO{Reason: "r", ExpiresAt: p4461("2026-12-31T00:00:00.123Z")}, nil},
+		// The server turns the sent text into a JavaScript Date and stores toISOString(), which truncates extra fractional digits
+		// (checked: .9996 becomes .999, not 1.000), so truncation here is the same operation, not a guess.
+		{"expiry: .9996 is stored as .999, not rounded up", gen.CreateGrantInput{Reason: "r", ExpiresAt: p4461("2026-12-31T00:00:00.9996Z")}, workerGrantDTO{Reason: "r", ExpiresAt: p4461("2026-12-31T00:00:00.999Z")}, nil},
+		{"expiry: a full millisecond apart is a difference", gen.CreateGrantInput{Reason: "r", ExpiresAt: p4461("2026-12-31T00:00:00.124Z")}, workerGrantDTO{Reason: "r", ExpiresAt: p4461("2026-12-31T00:00:00.123Z")}, []string{"expiry"}},
 		{"a sent date this CLI cannot parse is not judged", gen.CreateGrantInput{Reason: "r", ExpiresAt: p4461("tomorrow")}, workerGrantDTO{Reason: "r", ExpiresAt: p4461("2026-12-31T00:00:00Z")}, nil},
 		{"a returned date this CLI cannot parse is not judged", gen.CreateGrantInput{Reason: "r", ExpiresAt: p4461("2026-12-31T00:00:00Z")}, workerGrantDTO{Reason: "r", ExpiresAt: p4461("soon")}, nil},
 		{"count sent, returned null", gen.CreateGrantInput{Reason: "r", MaxUses: p4461(3)}, workerGrantDTO{Reason: "r"}, []string{"count"}},
