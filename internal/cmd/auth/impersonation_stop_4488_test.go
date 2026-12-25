@@ -161,12 +161,16 @@ func TestImpersonateStopFailedServerStopStillStopsTheOtherSession4488(t *testing
 func TestImpersonateStopWarnsWhenTheClientCannotBeBuilt4488(t *testing.T) {
 	const server = "http://x4488.example"
 	key := server + "#impersonation"
-	r := newStopRig(t, server, nil, map[string]string{key: impToken(t, time.Hour, "s1")}, store.Keyring{})
+	tok := impToken(t, time.Hour, "s1")
+	r := newStopRig(t, server, nil, map[string]string{key: tok}, store.Keyring{})
 	if err := runStopImpersonation(stopCmd(r.f), r.f, r.purge); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(r.errOut.String(), "warning: could not stop the session on the server") {
 		t.Errorf("the client error was dropped silently; stderr %q", r.errOut.String())
+	}
+	if strings.Contains(r.errOut.String(), tok) {
+		t.Error("the warning printed the impersonation token")
 	}
 	if !slices.Equal(r.purged, []string{key}) {
 		t.Errorf("purged %q, want %q", r.purged, []string{key})
@@ -200,5 +204,18 @@ func TestLogoutReportsEitherPurgeFailure4488(t *testing.T) {
 		if !slices.Equal(r.purged, keys) {
 			t.Errorf("%s: purged %q, want every key %q", name, r.purged, keys)
 		}
+	}
+}
+
+// An unreadable key and a failed purge are both reported: neither error hides the other.
+func TestImpersonateStopReportsBothTheReadAndThePurgeError4488(t *testing.T) {
+	srv, _ := failingStopServer(t, false)
+	newKey := srv.URL + "#impersonation"
+	oldKey := strings.TrimPrefix(srv.URL, "https://") + "#impersonation"
+	r := newStopRig(t, srv.URL, srv.Client(), map[string]string{newKey: impToken(t, time.Hour, "s1")}, unreadableKeyStore{bad: oldKey})
+	r.fail[newKey] = true
+	err := runStopImpersonation(stopCmd(r.f), r.f, r.purge)
+	if err == nil || !strings.Contains(err.Error(), "keychain: item unreadable") || !strings.Contains(err.Error(), "purge failed: "+newKey) {
+		t.Errorf("err = %v, want both the read error and the purge error", err)
 	}
 }
