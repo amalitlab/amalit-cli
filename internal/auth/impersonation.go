@@ -12,12 +12,30 @@ import (
 )
 
 // ImpersonationHostKey derives the store key an active impersonation token is
-// filed under, from the same host key a normal credential uses. Store backends
-// (keyring / file) treat the key as opaque, so a suffixed host keeps the
-// impersonation token beside — not overwriting — the admin's own credential.
+// filed under, from the key a normal credential uses (TokenKey, so the scheme
+// is part of it: cli#4481). Store backends (keyring / file) treat the key as
+// opaque, so a suffixed key keeps the impersonation token beside — not
+// overwriting — the admin's own credential.
 func ImpersonationHostKey(serverURL string) string {
-	return Host(serverURL) + "#impersonation"
+	return TokenKey(serverURL) + "#impersonation"
 }
+
+// ImpersonationHostKeys lists the keys a server's impersonation token may sit
+// under, in the order to read them, as TokenKeys does for the credential: the
+// ImpersonationHostKey, then, for an https server only, the old scheme-less key
+// an earlier CLI wrote. An impersonation over https is never read for http
+// (QACW = A, cli#4481).
+func ImpersonationHostKeys(serverURL string) []string {
+	keys := TokenKeys(serverURL)
+	out := make([]string, len(keys))
+	for i, k := range keys {
+		out[i] = k + "#impersonation"
+	}
+	return out
+}
+
+// purgeKey removes a key from every store backend; a test replaces it.
+var purgeKey = store.Purge
 
 // impJWTClaims is the subset of an impersonation JWT the CLI reads locally
 // (unverified — the server re-validates the session on every request; this is
@@ -59,8 +77,9 @@ func decodeImpClaims(token string) (impJWTClaims, bool) {
 	return claims, true
 }
 
-// ResolveImpersonationToken returns a LIVE stored impersonation token for the
-// server, or "" if none is filed. A stored-but-expired token is purged on a
+// ResolveImpersonationToken returns the first LIVE stored impersonation token
+// for the server, reading ImpersonationHostKeys in order, or "" if none is
+// filed. A stored-but-expired token is purged from the key it was read from on a
 // BEST-EFFORT basis as a side effect (across backends; purge errors are
 // ignored) so `Token()` can fall through to the real credential without the
 // caller re-checking. Treat the cleanup as opportunistic, not guaranteed —
@@ -71,19 +90,21 @@ func decodeImpClaims(token string) (impJWTClaims, bool) {
 // admin's own credential would drop the read-only session. Every other failure
 // reads as no token, as before.
 func ResolveImpersonationToken(st store.Store, serverURL string) (string, error) {
-	key := ImpersonationHostKey(serverURL)
-	token, err := st.Get(key)
-	if errors.Is(err, config.ErrLockTimeout) {
-		return "", err
+	for _, key := range ImpersonationHostKeys(serverURL) {
+		token, err := st.Get(key)
+		if errors.Is(err, config.ErrLockTimeout) {
+			return "", err
+		}
+		if err != nil || token == "" {
+			continue
+		}
+		if !ImpersonationTokenLive(token) {
+			// Best-effort cleanup across all backends; ignore errors — the caller
+			// just proceeds with the next key or the real credential.
+			_, _ = purgeKey(key)
+			continue
+		}
+		return token, nil
 	}
-	if err != nil || token == "" {
-		return "", nil
-	}
-	if !ImpersonationTokenLive(token) {
-		// Best-effort cleanup across all backends; ignore errors — the caller
-		// just proceeds with the real credential.
-		_, _ = store.Purge(key)
-		return "", nil
-	}
-	return token, nil
+	return "", nil
 }
