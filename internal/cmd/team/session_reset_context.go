@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -182,7 +183,7 @@ Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5
 				return refuseResetContext(reason)
 			}
 			o.clearHandle = handle
-			return runResetContext(cmd.Context(), f, *o)
+			return runResetContext(cmd.Context(), f, *o, commandPrefix(cmd))
 		},
 	}
 	cmd.SetHelpFunc(func(c *cobra.Command, args []string) {
@@ -224,27 +225,49 @@ func printResetPrompt(ctx context.Context, f *cmdutil.Factory, o shedOptions) er
 
 // leftoverHelperNotice prints one stderr line for each session-exit-helper file still in the config directory (amalit)
 // or the legacy one (hadron): the reset no longer reads it (cli#4418), so a host that kept its helper would otherwise
-// get the in-place clear with no hint that the helper is ignored (cli#4430). Nothing under --json, nothing when no file
-// exists, and a stat error other than "does not exist" is ignored: the hint never changes the result or the exit code.
-func leftoverHelperNotice(f *cmdutil.Factory) {
+// get the in-place clear with no hint that the helper is ignored (cli#4430). Nothing under --json and nothing when no
+// file exists. ANY stat error means no hint (not only "does not exist": a path that cannot be read, a dangling link or an
+// unresolvable directory is not a file to tell anyone to delete), and so does a directory of that name: the hint never
+// changes the result or the exit code. A file is named once even when both directories lead to it (a legacy directory
+// that links to the new one), under the config directory's path. prefix is the command's own "<binary>: <path>:".
+func leftoverHelperNotice(f *cmdutil.Factory, prefix string) {
 	if f.JSON {
 		return
 	}
-	for _, dir := range []func() (string, error){config.Dir, config.LegacyDir} {
-		base, err := dir()
-		if err != nil {
-			continue
-		}
+	var bases []string
+	if dir, err := config.Dir(); err == nil {
+		bases = append(bases, dir)
+	}
+	if dir, err := config.LegacyDir(); err == nil {
+		bases = append(bases, dir)
+	}
+	var seen []os.FileInfo
+	for _, base := range bases {
 		path := filepath.Join(base, "session-exit-helper")
-		if st, err := os.Stat(path); err != nil || st.IsDir() {
+		st, err := os.Stat(path)
+		if err != nil || st.IsDir() {
 			continue
 		}
-		_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "amalit: team session reset-context: %s is no longer used (a reset clears in place and runs no exit helper); you can delete it\n", path)
+		if slices.ContainsFunc(seen, func(o os.FileInfo) bool { return os.SameFile(o, st) }) {
+			continue
+		}
+		seen = append(seen, st)
+		_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "%s %s is no longer used (a reset clears in place and runs no exit helper); you can delete it\n", prefix, path)
 	}
 }
 
-func runResetContext(ctx context.Context, f *cmdutil.Factory, o shedOptions) error {
-	leftoverHelperNotice(f)
+// commandPrefix is the "<binary>: <subcommand path>:" a line of this command's stderr starts with, taken from the
+// command itself: "amalit: team session reset-context:" for `amalit team session reset-context`.
+func commandPrefix(cmd *cobra.Command) string {
+	binary, path, found := strings.Cut(cmd.CommandPath(), " ")
+	if !found {
+		return binary + ":"
+	}
+	return binary + ": " + path + ":"
+}
+
+func runResetContext(ctx context.Context, f *cmdutil.Factory, o shedOptions, prefix string) error {
+	leftoverHelperNotice(f, prefix)
 	shed := runShed(ctx, f, o)
 	out := shed.dto
 	d := resetContextDTO{Status: out.Status, Node: out.Node, Claim: out.Claim, Relaunch: relaunchNone, Exit: agentNone, Reason: out.Reason, Handover: out.Handover, PromptFile: promptFileNone}
