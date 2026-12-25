@@ -252,6 +252,8 @@ func TestMapError(t *testing.T) {
 		{"include cycle", gqlErr("INCLUDE_CYCLE"), exitcode.Usage},
 		{"include edge derived", gqlErr("INCLUDE_EDGE_DERIVED"), exitcode.Usage},
 		{"resume refused", gqlErr("RESUME_REFUSED"), exitcode.Conflict},
+		// cli#4489 (server 0.132.0): deleting an account needs a person on a fresh portal sign-in; the caller cannot supply one here.
+		{"fresh sign-in required", gqlErr("FRESH_SIGN_IN_REQUIRED"), exitcode.Forbidden},
 		{"resume ambiguous", gqlErr("RESUME_AMBIGUOUS"), exitcode.Usage},
 		{"session ended", gqlErr("SESSION_ENDED"), exitcode.Conflict},
 		{"worker not held", gqlErr("WORKER_NOT_HELD"), exitcode.Conflict},

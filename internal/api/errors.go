@@ -2042,6 +2042,11 @@ func codeForExtension(code string) int {
 	// is the same class: re-sending it cannot succeed.
 	case code == "HOST_KEY_REQUIRED" || code == "APP_KEY_SCOPE_REQUIRED" || code == "LAUNCH_GRANT_INVALID":
 		return exitcode.Forbidden
+	// FRESH_SIGN_IN_REQUIRED (cli#4489, server 0.132.0): deleting an account needs a person on a portal sign-in at most ten
+	// minutes old. Re-sending cannot succeed from here (no flag supplies one), so it is not the usage error the _REQUIRED
+	// suffix rule below would make it; like HOST_KEY_REQUIRED, the caller is the wrong kind for the act.
+	case code == "FRESH_SIGN_IN_REQUIRED":
+		return exitcode.Forbidden
 	// Resume claims (hadron-cli#842 over server #1956, cor:agt:020:03).
 	// NOTHING_TO_RESUME is the one answer for absent, expired, used and
 	// someone else's alike: there is nothing of yours to bind, which is

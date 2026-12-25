@@ -289,7 +289,7 @@ section between the markers.
 | `ticket list` | ls |  | y | #1052 | 45dd54926caf |  | unread |  |
 | `ticket mint` |  |  | y | #1052 | e25b2bf3810b |  | unread |  |
 | `user` | users |  | y | #1052 | 5c3b8ec36fa0 |  | unread |  |
-| `user delete` |  |  | y | #1052 | b566a82d5557 |  | unread |  |
+| `user delete` |  |  | y | #1052 | eeed62928390 |  | unread |  |
 | `user get` |  |  | y | #1052 | 66670888eac0 |  | unread |  |
 | `user invite` |  |  | y | #1052 | bcfdd623e61c |  | unread |  |
 | `user merge` |  |  | y | #1052 | b8eb99974d2b |  | unread |  |
