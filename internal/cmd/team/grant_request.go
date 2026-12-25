@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"time"
 
 	"github.com/Khan/genqlient/graphql"
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
@@ -166,6 +167,11 @@ timestamp such as 2026-12-01T09:00:00Z (the server parses it); --max-uses is a
 count; leave them out to let the server apply its defaults.
 
 Prints the pending grant in its sixteen fields (see 'amalit team grant get').
+Asking again for the same holder, action and values returns the FIRST pending
+grant with its own terms and writes nothing; when a term you gave (start,
+expiry, count, reason) is not the one it carries, a note on stderr says the
+grant already exists and its terms stand. Equal terms print no note, and --json
+is unchanged.
 It needs a server released on or after 2026-11-30; some servers released on
 2026-11-29 also work.
 Next step: 'amalit team grant request-signature <id>', then give the URL to a
@@ -238,6 +244,10 @@ person.
 			}
 			dto := workerGrantFrom(resp.CreateGrant)
 			if !f.JSON {
+				if dropped := termsNotApplied(in, dto); len(dropped) > 0 {
+					_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "a pending grant for the same holder, action and values already exists (created %s); its terms stand. Not applied from this request: %s. Only its requester may withdraw it, and whoever manages the App may revoke it\n",
+						output.SafeCell(dto.CreatedAt), strings.Join(dropped, ", "))
+				}
 				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "pending until a person signs it; next: amalit team grant request-signature %s\n", output.SafeCell(dto.ID))
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
@@ -256,6 +266,43 @@ person.
 	fl.StringVar(&expiresAt, "expires-at", "", "when the grant stops allowing, a timestamp the server parses")
 	fl.IntVar(&maxUses, "max-uses", 0, "how many uses the grant allows")
 	return cmd
+}
+
+// termsNotApplied names the terms this request sent that the returned grant does not carry. A repeat of a
+// pending ask returns the FIRST grant with ITS terms and writes nothing (amalit-server#8430), so a returned
+// term that differs from the one sent is the sign that the request found an existing grant. It is judged
+// by the terms, never by createdAt against this machine's clock: createdAt is the database's, and a client
+// clock running ahead would make a grant this call just created look old (the gate's binding condition,
+// amalit-cli#4461). A term the caller left out is not compared (the server applied its default, nothing
+// was dropped); dates are compared as instants, and a date this CLI cannot parse is not judged, since
+// the server parses more spellings than RFC 3339 and a guess would be a false claim.
+func termsNotApplied(sent gen.CreateGrantInput, got workerGrantDTO) []string {
+	var dropped []string
+	differ := func(name string, sentAt *string, gotAt *string) {
+		if sentAt == nil {
+			return
+		}
+		want, err := time.Parse(time.RFC3339, strings.TrimSpace(*sentAt))
+		if err != nil {
+			return
+		}
+		if gotAt != nil {
+			have, err := time.Parse(time.RFC3339, *gotAt)
+			if err != nil || have.Equal(want) {
+				return
+			}
+		}
+		dropped = append(dropped, name)
+	}
+	differ("start", sent.StartsAt, got.StartsAt)
+	differ("expiry", sent.ExpiresAt, got.ExpiresAt)
+	if sent.MaxUses != nil && (got.MaxUses == nil || *got.MaxUses != *sent.MaxUses) {
+		dropped = append(dropped, "count")
+	}
+	if strings.TrimSpace(sent.Reason) != strings.TrimSpace(got.Reason) {
+		dropped = append(dropped, "reason")
+	}
+	return dropped
 }
 
 // signingRequestVerb builds a verb that takes one id and prints a signing request.
