@@ -33,7 +33,15 @@ func newCmdDelete(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "delete [--user <user>] [--reason <text>]",
 		Short: "Delete your own account, or (platform admin) another user's",
-		Long: `Delete a user account for good. With no --user it deletes YOUR OWN account,
+		Long: `Since server 0.132.0 the server deletes an account only for a person on a
+recent portal sign-in, so from the CLI this command answers with a pointer and
+deletes nothing: delete your own account from the account page in the portal
+after signing in again. It exits 8 with the server code FRESH_SIGN_IN_REQUIRED
+in --json's serverCode. Naming a user with --user needs the same fresh portal
+sign-in by the admin, and the portal has no page for admin deletion yet. A
+server older than 0.132.0 still deletes as described below.
+
+Delete a user account for good. With no --user it deletes YOUR OWN account,
 which needs no role. A platform admin may name another account with --user
 (a user id, handle, @handle or hrn:user:<handle>). Everyone else who names a
 target gets the same refusal (exit 8) whether or not that user exists.
@@ -45,15 +53,6 @@ scrubbed record for audit and billing. An organization where you are the only
 OWNER but others remain blocks the deletion (server code SOLE_ORG_OWNER,
 nothing is deleted): transfer ownership first. Needs a user login; an App or
 agent key is refused.
-
-Since server 0.132.0 the server deletes an account only for a person on a
-portal sign-in at most ten minutes old, so from the CLI this command now
-answers with a pointer and deletes nothing: delete your own account from the
-account page in the portal after signing in again. It exits 8 with the server
-code FRESH_SIGN_IN_REQUIRED in --json's serverCode. Naming another user with
---user needs the same fresh portal sign-in by the admin, and the portal has no
-page for admin deletion yet. A server older than 0.132.0 still deletes as
-described here.
 
 --reason (1-500 characters) is required by the server when you name another
 user, and optional for your own account. It asks for confirmation on a
@@ -138,9 +137,9 @@ exits 8 and ACT_CONFIRMATION_LIMIT exits 5; nothing is staged for either.`,
 // one plain line naming where it is done, never the raw error. The admin path (--user) has no portal page of its own, and
 // the line says so rather than naming a page that does not exist. The server's code stays in --json's serverCode.
 func freshSignInPointer(raw error, named bool) error {
-	msg := "account deletion needs a fresh sign-in in the portal (a sign-in at most ten minutes old), so it cannot be done from the CLI: sign in to the portal again and delete your account from the account page in the portal. Nothing was deleted."
+	msg := "account deletion needs a fresh sign-in in the portal (a recent one), so it cannot be done from the CLI: sign in to the portal again and delete your account from the account page in the portal. Nothing was deleted."
 	if named {
-		msg = "deleting another user's account needs a fresh sign-in in the portal by the admin (a sign-in at most ten minutes old), so it cannot be done from the CLI, and there is no portal page for admin deletion yet. Nothing was deleted."
+		msg = "deleting an account by naming it with --user needs a fresh sign-in in the portal by the admin (a recent one), so it cannot be done from the CLI, and there is no portal page for admin deletion yet. To delete your own account, omit --user and use the account page in the portal. Nothing was deleted."
 	}
 	return api.WithServerCode(exitcode.Newf(exitcode.Forbidden, "%s", msg), raw)
 }
