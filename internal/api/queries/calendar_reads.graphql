@@ -18,9 +18,19 @@ fragment CalendarReadEvent on CalendarEvent {
   updatedAt
 }
 
-query CalendarList($connectionRef: ID!) {
-  calendars(connectionRef: $connectionRef) {
-    id name description timeZone isPrimary canEdit
+# cli#4478: the paged twin of `calendars` (hadron-server #2213 S5). Ordered by id; total is what the provider returned
+# for this request. An omitted limit or offset is the server's default.
+query CalendarListPage(
+  $connectionRef: ID!
+  # @genqlient(omitempty: true)
+  $limit: Int
+  # @genqlient(omitempty: true)
+  $offset: Int
+) {
+  calendarsPage(connectionRef: $connectionRef, limit: $limit, offset: $offset) {
+    total
+    hasMore
+    items { id name description timeZone isPrimary canEdit }
   }
 }
 

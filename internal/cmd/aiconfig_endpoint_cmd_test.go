@@ -23,7 +23,7 @@ func TestAiConfigEndpointOperationsKeepLegacySelections(t *testing.T) {
 	for _, op := range []string{
 		gen.CreateAiServiceConfig_Operation,
 		gen.UpdateAiServiceConfig_Operation,
-		gen.ResolveAiServiceConfigs_Operation,
+		gen.ResolveAiServiceConfigsPage_Operation,
 	} {
 		for _, field := range []string{"endpoint", "effectiveEndpoint"} {
 			if operationSelects(op, field) {
@@ -35,7 +35,7 @@ func TestAiConfigEndpointOperationsKeepLegacySelections(t *testing.T) {
 		gen.CreateAiServiceConfigWithEndpoint_Operation,
 		gen.UpdateAiServiceConfigWithEndpoint_Operation,
 		gen.AiServiceConfigWithEndpoint_Operation,
-		gen.ResolveAiServiceConfigsWithEndpoint_Operation,
+		gen.ResolveAiServiceConfigsPageWithEndpoint_Operation,
 	} {
 		for _, field := range []string{"endpoint", "effectiveEndpoint"} {
 			if !operationSelects(op, field) {
@@ -45,7 +45,7 @@ func TestAiConfigEndpointOperationsKeepLegacySelections(t *testing.T) {
 	}
 }
 
-const aiEndpointCfgJSON = `{"id":"cfg1","name":"default","ownerType":"APP","ownerId":"app1",
+const aiEndpointCfgJSON = `{"id":"cfg1","name":"coding","ownerType":"APP","ownerId":"app1",
   "provider":"glm","model":"glm-4","hasApiKey":true,"apiKeyPreview":"…1234",
   "params":null,"endpoint":"https://api.z.ai/api/coding/paas/v4",
   "effectiveEndpoint":"https://api.z.ai/api/coding/paas/v4",
@@ -182,9 +182,9 @@ func TestAiConfigUpdateEndpointSetClearAndOmit(t *testing.T) {
 
 func TestAiConfigInspectEndpointsAndSuggestions(t *testing.T) {
 	gql, _ := captureGraphQL(t, map[string]string{
-		"AiServiceConfigWithUrn":                    `{"data":{"aiServiceConfig":` + aiDefaultCfgJSON + `}}`,
-		"ResolveAiServiceConfigsWithEndpointAndUrn": `{"data":{"resolveAiServiceConfigs":[` + aiDefaultCfgJSON + `,` + aiEndpointCfgJSON + `]}}`,
-		"AiProviderEndpoints":                       `{"data":{"aiProviderEndpoints":[{"url":"https://api.z.ai/api/paas/v4","label":"Z.ai general","isDefault":true,"note":"Pay as you go"},{"url":"https://api.z.ai/api/coding/paas/v4","label":"Z.ai Coding Plan","isDefault":false,"note":"Subscription terms apply"}]}}`,
+		"AiServiceConfigWithUrn":                        `{"data":{"aiServiceConfig":` + aiDefaultCfgJSON + `}}`,
+		"ResolveAiServiceConfigsPageWithEndpointAndUrn": `{"data":{"resolveAiServiceConfigsPage":{"total":0,"hasMore":false,"items":[` + aiDefaultCfgJSON + `,` + aiEndpointCfgJSON + `]}}}`,
+		"AiProviderEndpoints":                           `{"data":{"aiProviderEndpoints":[{"url":"https://api.z.ai/api/paas/v4","label":"Z.ai general","isDefault":true,"note":"Pay as you go"},{"url":"https://api.z.ai/api/coding/paas/v4","label":"Z.ai Coding Plan","isDefault":false,"note":"Subscription terms apply"}]}}`,
 	})
 	for _, tc := range []struct {
 		args []string
@@ -210,8 +210,8 @@ func TestAiConfigInspectEndpointsAndSuggestions(t *testing.T) {
 
 func TestAiConfigEndpointJSONShapes(t *testing.T) {
 	gql, _ := captureGraphQL(t, map[string]string{
-		"ResolveAiServiceConfigsWithEndpointAndUrn": `{"data":{"resolveAiServiceConfigs":[` + aiDefaultCfgJSON + `]}}`,
-		"AiProviderEndpoints":                       `{"data":{"aiProviderEndpoints":[]}}`,
+		"ResolveAiServiceConfigsPageWithEndpointAndUrn": `{"data":{"resolveAiServiceConfigsPage":{"total":0,"hasMore":false,"items":[` + aiDefaultCfgJSON + `]}}}`,
+		"AiProviderEndpoints":                           `{"data":{"aiProviderEndpoints":[]}}`,
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)

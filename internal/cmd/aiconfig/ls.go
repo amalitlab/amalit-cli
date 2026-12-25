@@ -1,6 +1,7 @@
 package aiconfig
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 
@@ -9,7 +10,9 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/pagedread"
 )
 
 // aiConfigDTO is the stable --json shape for a masked AiServiceConfig.
@@ -48,7 +51,13 @@ Output is masked: never key material, only hasApiKey and a short apiKeyPreview.
 you must be a member of that App. --agent narrows to an agent installed in it.
 Both accept an ID or a URN. --with-endpoints adds the stored endpoint and the
 server-resolved effective endpoint; it requires a server with endpoint support.
-The default list remains usable with older servers.
+
+The resolved list is read to its end unless you pass --limit or --offset (and
+no owner flag), which read one page of it: configs come in name order after the
+innermost-owner dedup, --limit takes 0..200 (0 counts only), the text ends with
+the total and, when more follow, the --offset that continues, and --json is
+{items, total, hasMore}. The total counts the configs you may list; no provider
+is called. A server older than 0.128.0 has no paged read and refuses.
 
 For the uniform management list (including disabled configs), pass both
 --owner-type and --owner-id. Owner types: APP, AGENT, ORGANIZATION,
@@ -60,19 +69,27 @@ The global --app remains context; it never supplies this owner filter.
 --agent and --with-endpoints describe the resolved mode; the management
 page already includes endpoint and API style fields in JSON.
 
+Only --owner-type, --owner-id and --all-owners select the management list;
+--limit and --offset on their own page the resolved list above.
 The management list is one name-ascending page (id breaks ties). --limit
 defaults to the server's 20, cap 200; --limit 0 returns only the count.
 --offset defaults to 0; increase it by the number of returned items to
-continue. JSON is {items:[],total:N}; resolved-mode JSON remains an array.
+continue. Its JSON is {items:[],total:N}.
 Both views are masked: only hasApiKey and apiKeyPreview, never the key.`,
 		Example: `  amalit ai-config list --app acme.com:juno-app
   amalit ai-config list --app acme.com:juno-app --agent acme.com:juno --json
   amalit ai-config list --owner-type APP --owner-id acme.com:juno-app --json
+  amalit ai-config list --app acme.com:juno-app --limit 50 --offset 50
   amalit ai-config list --all-owners --limit 0 --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if masked.requested(cmd) {
 				return masked.run(cmd, f)
+			}
+			pf := pagedread.Flags{Limit: masked.limit, Offset: masked.offset}
+			limit, offset, paged, err := pf.Resolve(cmd)
+			if err != nil {
+				return err
 			}
 			client, err := f.GraphQLClient()
 			if err != nil {
@@ -82,30 +99,62 @@ Both views are masked: only hasApiKey and apiKeyPreview, never the key.`,
 			if err != nil {
 				return err
 			}
-			if withEndpoints {
-				configs := make([]urnConfigDTO, 0)
-				resp, err := gen.ResolveAiServiceConfigsWithEndpointAndUrn(cmd.Context(), client, optional(appCtx), optional(agent))
-				switch {
-				case err == nil:
-					for _, c := range resp.ResolveAiServiceConfigs {
-						if c != nil {
-							configs = append(configs, urnConfigDTO{endpointConfigDTO: dtoFromEndpointFields(c.AiServiceConfigEndpointFields), URN: c.Urn})
-						}
-					}
-				case isMissingURNField(err):
-					old, oldErr := gen.ResolveAiServiceConfigsWithEndpoint(cmd.Context(), client, optional(appCtx), optional(agent))
-					if oldErr != nil {
-						return mapEndpointError(oldErr)
-					}
-					for _, c := range old.ResolveAiServiceConfigs {
-						if c != nil {
-							configs = append(configs, urnConfigDTO{endpointConfigDTO: dtoFromEndpointFields(c.AiServiceConfigEndpointFields)})
-						}
-					}
-				default:
+			const field, minServer = "resolveAiServiceConfigsPage", "0.128.0"
+			// refuse maps one failed request: an older server with no page field is refused naming the
+			// version; anything else is mapped as before (endpoint refusals keep their own sentence).
+			refuse := func(err error, endpoints bool) error {
+				if api.IsFrameworkValidationOnlyFor(err, field) {
+					return pagedread.RefuseOlder(err, field, minServer)
+				}
+				if endpoints {
 					return mapEndpointError(err)
 				}
-				return output.Write(f.IOStreams, f.JSON, configs, func(w io.Writer) error {
+				return api.MapError(err)
+			}
+			// Each page is read with the urn, and without it once a server that predates it refuses it
+			// (the same probe the unpaged list made); the answer is remembered so later pages do not repeat it.
+			noURN := false
+			if withEndpoints {
+				fetch := func(ctx context.Context, limit, offset *int) (pagedread.Page[urnConfigDTO], error) {
+					p := pagedread.Page[urnConfigDTO]{Items: []urnConfigDTO{}}
+					if !noURN {
+						resp, err := gen.ResolveAiServiceConfigsPageWithEndpointAndUrn(ctx, client, optional(appCtx), optional(agent), limit, offset)
+						switch {
+						case err == nil:
+							pg := resp.ResolveAiServiceConfigsPage
+							if pg == nil {
+								return p, noPage()
+							}
+							p.Total, p.HasMore = pg.Total, pg.HasMore
+							for _, c := range pg.Items {
+								if c != nil {
+									p.Items = append(p.Items, urnConfigDTO{endpointConfigDTO: dtoFromEndpointFields(c.AiServiceConfigEndpointFields), URN: c.Urn})
+								}
+							}
+							return p, nil
+						case isMissingURNField(err):
+							noURN = true
+						default:
+							return p, refuse(err, true)
+						}
+					}
+					old, err := gen.ResolveAiServiceConfigsPageWithEndpoint(ctx, client, optional(appCtx), optional(agent), limit, offset)
+					if err != nil {
+						return p, refuse(err, true)
+					}
+					pg := old.ResolveAiServiceConfigsPage
+					if pg == nil {
+						return p, noPage()
+					}
+					p.Total, p.HasMore = pg.Total, pg.HasMore
+					for _, c := range pg.Items {
+						if c != nil {
+							p.Items = append(p.Items, urnConfigDTO{endpointConfigDTO: dtoFromEndpointFields(c.AiServiceConfigEndpointFields)})
+						}
+					}
+					return p, nil
+				}
+				render := func(w io.Writer, configs []urnConfigDTO) error {
 					showURN := false
 					for _, c := range configs {
 						showURN = showURN || hasURN(c.URN)
@@ -129,44 +178,61 @@ Both views are masked: only hasApiKey and apiKeyPreview, never the key.`,
 						t.Row(row...)
 					}
 					return t.Flush()
-				})
+				}
+				return listResolved(cmd, f, paged, limit, offset, fetch, func(c urnConfigDTO) string { return c.Name }, render)
 			}
-			configs := make([]urnMaskedDTO, 0)
-			resp, err := gen.ResolveAiServiceConfigsWithUrn(cmd.Context(), client, optional(appCtx), optional(agent))
-			switch {
-			case err == nil:
-				for _, c := range resp.ResolveAiServiceConfigs {
+			fetch := func(ctx context.Context, limit, offset *int) (pagedread.Page[urnMaskedDTO], error) {
+				p := pagedread.Page[urnMaskedDTO]{Items: []urnMaskedDTO{}}
+				if !noURN {
+					resp, err := gen.ResolveAiServiceConfigsPageWithUrn(ctx, client, optional(appCtx), optional(agent), limit, offset)
+					switch {
+					case err == nil:
+						pg := resp.ResolveAiServiceConfigsPage
+						if pg == nil {
+							return p, noPage()
+						}
+						p.Total, p.HasMore = pg.Total, pg.HasMore
+						for _, c := range pg.Items {
+							if c == nil {
+								continue
+							}
+							p.Items = append(p.Items, urnMaskedDTO{aiConfigDTO: aiConfigDTO{
+								ID: c.Id, Name: c.Name, OwnerType: string(c.OwnerType), OwnerID: c.OwnerId,
+								Provider: c.Provider, Model: c.Model, HasAPIKey: c.HasApiKey,
+								APIKeyPreview: c.ApiKeyPreview, Params: c.Params, Enabled: c.Enabled,
+								CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
+							}, URN: c.Urn})
+						}
+						return p, nil
+					case isMissingURNField(err):
+						noURN = true
+					default:
+						return p, refuse(err, false)
+					}
+				}
+				old, err := gen.ResolveAiServiceConfigsPage(ctx, client, optional(appCtx), optional(agent), limit, offset)
+				if err != nil {
+					return p, refuse(err, false)
+				}
+				pg := old.ResolveAiServiceConfigsPage
+				if pg == nil {
+					return p, noPage()
+				}
+				p.Total, p.HasMore = pg.Total, pg.HasMore
+				for _, c := range pg.Items {
 					if c == nil {
 						continue
 					}
-					configs = append(configs, urnMaskedDTO{aiConfigDTO: aiConfigDTO{
-						ID: c.Id, Name: c.Name, OwnerType: string(c.OwnerType), OwnerID: c.OwnerId,
-						Provider: c.Provider, Model: c.Model, HasAPIKey: c.HasApiKey,
-						APIKeyPreview: c.ApiKeyPreview, Params: c.Params, Enabled: c.Enabled,
-						CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
-					}, URN: c.Urn})
-				}
-			case isMissingURNField(err):
-				old, oldErr := gen.ResolveAiServiceConfigs(cmd.Context(), client, optional(appCtx), optional(agent))
-				if oldErr != nil {
-					return api.MapError(oldErr)
-				}
-				for _, c := range old.ResolveAiServiceConfigs {
-					if c == nil {
-						continue
-					}
-					configs = append(configs, urnMaskedDTO{aiConfigDTO: aiConfigDTO{
+					p.Items = append(p.Items, urnMaskedDTO{aiConfigDTO: aiConfigDTO{
 						ID: c.Id, Name: c.Name, OwnerType: string(c.OwnerType), OwnerID: c.OwnerId,
 						Provider: c.Provider, Model: c.Model, HasAPIKey: c.HasApiKey,
 						APIKeyPreview: c.ApiKeyPreview, Params: c.Params, Enabled: c.Enabled,
 						CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
 					}})
 				}
-			default:
-				return api.MapError(err)
+				return p, nil
 			}
-
-			return output.Write(f.IOStreams, f.JSON, configs, func(w io.Writer) error {
+			render := func(w io.Writer, configs []urnMaskedDTO) error {
 				showURN := false
 				for _, c := range configs {
 					showURN = showURN || hasURN(c.URN)
@@ -192,7 +258,8 @@ Both views are masked: only hasApiKey and apiKeyPreview, never the key.`,
 					t.Row(row...)
 				}
 				return t.Flush()
-			})
+			}
+			return listResolved(cmd, f, paged, limit, offset, fetch, func(c urnMaskedDTO) string { return c.Name }, render)
 		},
 	}
 	cmd.Flags().StringVar(&agent, "agent", "", "Agent ID or URN to narrow the context")
@@ -200,9 +267,36 @@ Both views are masked: only hasApiKey and apiKeyPreview, never the key.`,
 	cmd.Flags().StringVar(&masked.ownerType, "owner-type", "", "masked owner list: APP, AGENT, ORGANIZATION or HADRON_SERVER (with --owner-id)")
 	cmd.Flags().StringVar(&masked.ownerID, "owner-id", "", "masked list owner ID or URN (HADRON_SERVER: ID only)")
 	cmd.Flags().BoolVar(&masked.allOwners, "all-owners", false, "masked cross-owner list; server requires platform ADMIN/OWNER")
-	cmd.Flags().IntVar(&masked.limit, "limit", 20, "masked list page size (server default 20, cap 200; 0 counts only)")
-	cmd.Flags().IntVar(&masked.offset, "offset", 0, "masked list offset (server default 0)")
+	cmd.Flags().IntVar(&masked.limit, "limit", 20, "page size, 0..200 (0 counts only): with an owner flag the masked list's (server default 20), otherwise one page of the resolved list (default: all of it)")
+	cmd.Flags().IntVar(&masked.offset, "offset", 0, "offset of the page: with an owner flag the masked list's, otherwise the resolved list's (default: all of it)")
 	return cmd
+}
+
+// noPage is the answer to a page the server left null: the field is not nullable, so it is a server fault.
+func noPage() error {
+	return exitcode.Newf(exitcode.Unavailable, "server returned no AI config page")
+}
+
+// listResolved reads the resolved list to its end, or one page when --limit/--offset asked for one, and prints it:
+// a bare array for the whole list, {items, total, hasMore} and a footer for a page.
+func listResolved[T any](cmd *cobra.Command, f *cmdutil.Factory, paged bool, limit, offset *int, fetch pagedread.Fetch[T], key func(T) string, render func(io.Writer, []T) error) error {
+	if !paged {
+		rows, err := pagedread.ReadAll(cmd.Context(), fetch, key, f.IOStreams.ErrOut)
+		if err != nil {
+			return err
+		}
+		return output.Write(f.IOStreams, f.JSON, rows, func(w io.Writer) error { return render(w, rows) })
+	}
+	p, err := fetch(cmd.Context(), limit, offset)
+	if err != nil {
+		return err
+	}
+	return output.Write(f.IOStreams, f.JSON, p, func(w io.Writer) error {
+		if err := render(w, p.Items); err != nil {
+			return err
+		}
+		return pagedread.Footer(w, len(p.Items), p.Total, p.HasMore, pagedread.Start(offset), "configs you may list")
+	})
 }
 
 // optional returns nil for an empty string so the GraphQL variable is

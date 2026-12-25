@@ -1,6 +1,7 @@
 package email
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"math"
@@ -15,6 +16,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/pagedread"
 )
 
 // hadron-cli#198 Slice A: the read cut. Each command makes exactly one request,
@@ -169,6 +171,7 @@ func nullableInt(v *int) string {
 
 func newFolders(f *cmdutil.Factory) *cobra.Command {
 	var connection string
+	var pf pagedread.Flags
 	c := &cobra.Command{Use: "folders --connection <id>", Short: "List a connection's mail folders", Args: cobra.NoArgs,
 		Long: `List the mail folders of one mail connection: each folder's ID, name, how many
 items it holds and how many are unread. --connection is the ID that "amalit
@@ -176,17 +179,33 @@ email connections" prints. This only reads.
 
 Only the mailbox's owner (or an App with a covering grant) may read it; an org
 admin who is not the owner is refused, and so is an impersonated session. The
-server's refusal is shown as it comes. One request; folder names come from
-outside Hadron and are printed as data.
+server's refusal is shown as it comes. Folder names come from outside Hadron
+and are printed as data.
+
+The list is read to its end unless you pass --limit or --offset, which read one
+page. Folders come in ID order (the provider's own order is not kept). Every
+request asks the provider again; the total is the number of folders the
+provider returned for that request, so two pages can come from different
+replies and a list that changed meanwhile can miss or repeat a folder (the
+read to the end says so on stderr). --limit 200 reads up to 200 folders in one
+provider call. A server older than 0.130.0 has no paged read and refuses.
 
 Details:
   --json is an array of id, displayName, totalItemCount and unreadItemCount;
-  counts the provider leaves out are null and an empty result is []. Errors keep
-  the usual exit codes; unknown provider errors do not tell you to reconnect.`,
+  counts the provider leaves out are null and an empty result is []. With
+  --limit or --offset it is {items, total, hasMore} with the same item shape,
+  and the text ends with the total and, when more follow, the --offset that
+  continues. Errors keep the usual exit codes; unknown provider errors do not
+  tell you to reconnect.`,
 		Example: `  amalit email folders --connection <id>
-  amalit email folders --connection <id> --json`,
+  amalit email folders --connection <id> --json
+  amalit email folders --connection <id> --limit 50 --offset 50`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			id, err := connectionArg(connection)
+			if err != nil {
+				return err
+			}
+			limit, offset, paged, err := pf.Resolve(cmd)
 			if err != nil {
 				return err
 			}
@@ -194,34 +213,61 @@ Details:
 			if err != nil {
 				return err
 			}
-			r, err := gen.EmailFolders(cmd.Context(), client, id)
-			if err != nil {
-				return api.MapError(err)
-			}
-			if r == nil || r.ExchangeFolders == nil {
-				return exitcode.Newf(exitcode.Unavailable, "server returned no folder list")
-			}
-			rows := []folderDTO{}
-			for _, v := range r.ExchangeFolders {
-				if v == nil {
-					return exitcode.Newf(exitcode.Unavailable, "server returned a null folder row")
+			fetch := func(ctx context.Context, limit, offset *int) (pagedread.Page[folderDTO], error) {
+				r, err := gen.EmailFoldersPage(ctx, client, id, limit, offset)
+				if err != nil {
+					return pagedread.Page[folderDTO]{}, pagedread.RefuseOlder(err, "exchangeFoldersPage", "0.130.0")
 				}
-				rows = append(rows, folderDTO{ID: v.Id, DisplayName: v.DisplayName, TotalItemCount: v.TotalItemCount, UnreadItemCount: v.UnreadItemCount})
-			}
-			return output.Write(f.IOStreams, f.JSON, rows, func(w io.Writer) error {
-				if len(rows) == 0 {
-					_, e := fmt.Fprintln(w, "No folders returned for this connection.")
-					return e
+				if r == nil || r.ExchangeFoldersPage == nil {
+					return pagedread.Page[folderDTO]{}, exitcode.Newf(exitcode.Unavailable, "server returned no folder page")
 				}
+				p := pagedread.Page[folderDTO]{Items: []folderDTO{}, Total: r.ExchangeFoldersPage.Total, HasMore: r.ExchangeFoldersPage.HasMore}
+				for _, v := range r.ExchangeFoldersPage.Items {
+					if v == nil {
+						return pagedread.Page[folderDTO]{}, exitcode.Newf(exitcode.Unavailable, "server returned a null folder row")
+					}
+					p.Items = append(p.Items, folderDTO{ID: v.Id, DisplayName: v.DisplayName, TotalItemCount: v.TotalItemCount, UnreadItemCount: v.UnreadItemCount})
+				}
+				return p, nil
+			}
+			table := func(w io.Writer, rows []folderDTO) error {
 				t := output.NewTable(w, "ID", "NAME", "ITEMS", "UNREAD")
 				for _, v := range rows {
 					t.Row(output.SafeCell(strconv.Quote(v.ID)), output.SafeCell(strconv.Quote(v.DisplayName)), nullableInt(v.TotalItemCount), nullableInt(v.UnreadItemCount))
 				}
 				return t.Flush()
+			}
+			if !paged {
+				rows, err := pagedread.ReadAll(cmd.Context(), fetch, func(v folderDTO) string { return v.ID }, f.IOStreams.ErrOut)
+				if err != nil {
+					return err
+				}
+				return output.Write(f.IOStreams, f.JSON, rows, func(w io.Writer) error {
+					if len(rows) == 0 {
+						_, e := fmt.Fprintln(w, "No folders returned for this connection.")
+						return e
+					}
+					return table(w, rows)
+				})
+			}
+			p, err := fetch(cmd.Context(), limit, offset)
+			if err != nil {
+				return err
+			}
+			return output.Write(f.IOStreams, f.JSON, p, func(w io.Writer) error {
+				if len(p.Items) == 0 {
+					if _, e := fmt.Fprintln(w, "No folders on this page."); e != nil {
+						return e
+					}
+				} else if e := table(w, p.Items); e != nil {
+					return e
+				}
+				return pagedread.Footer(w, len(p.Items), p.Total, p.HasMore, pagedread.Start(offset), "folders the provider returned for this request")
 			})
 		}}
 	c.Flags().StringVar(&connection, "connection", "", "connection id, as listed by amalit email connections (required)")
 	_ = c.MarkFlagRequired("connection")
+	pf.Add(c, "folders")
 	return c
 }
 

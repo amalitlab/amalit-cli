@@ -68,8 +68,8 @@ func TestMcpServerGetNotFound(t *testing.T) {
 
 func TestMcpServerTools(t *testing.T) {
 	gql, _ := captureGraphQL(t, map[string]string{
-		"McpServerTools": `{"data":{"mcpServerTools":[
-			{"name":"get_forecast","description":"Weather","runToolName":"mcp__weather__get_forecast","inputSchema":{"type":"object"}}]}}`,
+		"McpServerToolsPage": `{"data":{"mcpServerToolsPage":{"total":0,"hasMore":false,"items":[
+			{"name":"get_forecast","description":"Weather","runToolName":"mcp__weather__get_forecast","inputSchema":{"type":"object"}}]}}}`,
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
@@ -86,7 +86,7 @@ func TestMcpServerTools(t *testing.T) {
 // NotFound, not a successful empty list.
 func TestMcpServerToolsNotFound(t *testing.T) {
 	gql, _ := captureGraphQL(t, map[string]string{
-		"McpServerTools": `{"data":{"mcpServerTools":null}}`,
+		"McpServerToolsPage": `{"data":{"mcpServerToolsPage":null}}`,
 	})
 	f, _ := testFactory(t)
 	root := NewRootCmd(f)

@@ -2659,7 +2659,7 @@ func TestAppDelete(t *testing.T) {
 
 // aiConfigsJSON is a masked two-config picker result: one App-owned config
 // with a key preview, one Org-owned config without a key.
-const aiConfigsJSON = `{"data":{"resolveAiServiceConfigs":[
+const aiConfigsJSON = `{"data":{"resolveAiServiceConfigsPage":{"total":0,"hasMore":false,"items":[
 	{"id":"cfg1","name":"default","ownerType":"APP","ownerId":"capp100000000000000000000",
 	 "provider":"anthropic","model":"claude-opus-4-8","hasApiKey":true,
 	 "apiKeyPreview":"…7f3a","params":{"maxTokens":4096},"enabled":true,
@@ -2668,11 +2668,11 @@ const aiConfigsJSON = `{"data":{"resolveAiServiceConfigs":[
 	 "provider":"openai","model":"gpt-4o-mini","hasApiKey":false,
 	 "apiKeyPreview":null,"params":null,"enabled":true,
 	 "createdAt":"2026-06-11T00:00:00Z","updatedAt":null}
-]}}`
+]}}}`
 
 func TestAiConfigLs(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{
-		"ResolveAiServiceConfigsWithUrn": aiConfigsJSON,
+		"ResolveAiServiceConfigsPageWithUrn": aiConfigsJSON,
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
@@ -2693,7 +2693,7 @@ func TestAiConfigLs(t *testing.T) {
 
 	// --app and --agent map to the appRef/agentRef variables (ID or URN, verbatim).
 	var vars map[string]any
-	_ = json.Unmarshal(captured["ResolveAiServiceConfigsWithUrn"], &vars)
+	_ = json.Unmarshal(captured["ResolveAiServiceConfigsPageWithUrn"], &vars)
 	if vars["appRef"] != "ama:app:acme.com:juno-app" || vars["agentRef"] != "acme.com:juno" {
 		t.Errorf("unexpected vars: %v", vars)
 	}
@@ -2701,7 +2701,7 @@ func TestAiConfigLs(t *testing.T) {
 
 func TestAiConfigLsJSONOmitsUnsetAgent(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{
-		"ResolveAiServiceConfigsWithUrn": aiConfigsJSON,
+		"ResolveAiServiceConfigsPageWithUrn": aiConfigsJSON,
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
@@ -2731,7 +2731,7 @@ func TestAiConfigLsJSONOmitsUnsetAgent(t *testing.T) {
 	}
 
 	var vars map[string]any
-	_ = json.Unmarshal(captured["ResolveAiServiceConfigsWithUrn"], &vars)
+	_ = json.Unmarshal(captured["ResolveAiServiceConfigsPageWithUrn"], &vars)
 	if vars["appRef"] != "ama:app:acme.com:juno-app" {
 		t.Errorf("appRef should map from --app, got %v", vars["appRef"])
 	}

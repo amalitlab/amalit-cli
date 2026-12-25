@@ -21,7 +21,12 @@ func haInstance1105A(id, cell string) string {
 // aiConfig1105A is a masked config; withEndpoint adds the endpoint fields the
 // WithEndpoint operations select.
 func aiConfig1105A(id, cell string, withEndpoint bool) string {
-	s := `{"id":` + q1105(id+cell) + `,"name":` + q1105(cell) + `,"ownerType":"APP","ownerId":` + q1105(cell) +
+	// The server's resolved list carries each name once (cli#4478), so the second row's name is told apart.
+	name := cell
+	if id == "b" {
+		name = cell + "2"
+	}
+	s := `{"id":` + q1105(id+cell) + `,"name":` + q1105(name) + `,"ownerType":"APP","ownerId":` + q1105(cell) +
 		`,"provider":` + q1105(cell) + `,"model":` + q1105(cell) + `,"hasApiKey":true,"apiKeyPreview":` + q1105(cell) +
 		`,"params":null,"enabled":true,"createdAt":` + q1105(cell) + `,"updatedAt":null`
 	if withEndpoint {
@@ -43,8 +48,11 @@ func TestSafeCell1105AMcpServer(t *testing.T) {
 			}},
 		{name: "mcp-server tools", args: []string{"mcp-server", "tools", "mcp_1"}, lines: 3,
 			resp: func(cell string) map[string]string {
-				tool := `{"name":` + q1105(cell) + `,"description":` + q1105(cell) + `,"runToolName":` + q1105(cell) + `,"inputSchema":null}`
-				return map[string]string{"McpServerTools": `{"data":{"mcpServerTools":[` + tool + `,` + tool + `]}}`}
+				// A tool name is listed once (cli#4478), so the second row's name is told apart.
+				tool := func(name string) string {
+					return `{"name":` + q1105(name) + `,"description":` + q1105(cell) + `,"runToolName":` + q1105(cell) + `,"inputSchema":null}`
+				}
+				return map[string]string{"McpServerToolsPage": `{"data":{"mcpServerToolsPage":{"total":0,"hasMore":false,"items":[` + tool(cell) + `,` + tool(cell+"2") + `]}}}`}
 			}},
 		{name: "mcp-server get", args: []string{"mcp-server", "get", "mcp_1"}, lines: 9, resp: one("McpServer", "mcpServer")},
 		{name: "mcp-server create", args: []string{"mcp-server", "create", "--org", "acme.com", "--slug", "w", "--name", "W", "--url", "https://x"},
@@ -79,7 +87,7 @@ func TestSafeCell1105AHa(t *testing.T) {
 func TestSafeCell1105AAiConfig(t *testing.T) {
 	list := func(op string, withEndpoint bool) func(string) map[string]string {
 		return func(cell string) map[string]string {
-			return map[string]string{op: `{"data":{"resolveAiServiceConfigs":[` + aiConfig1105A("a", cell, withEndpoint) + `,` + aiConfig1105A("b", cell, withEndpoint) + `]}}`}
+			return map[string]string{op: `{"data":{"resolveAiServiceConfigsPage":{"total":0,"hasMore":false,"items":[` + aiConfig1105A("a", cell, withEndpoint) + `,` + aiConfig1105A("b", cell, withEndpoint) + `]}}}`}
 		}
 	}
 	one := func(op, field string, withEndpoint bool) func(string) map[string]string {
@@ -89,9 +97,9 @@ func TestSafeCell1105AAiConfig(t *testing.T) {
 	}
 	for _, c := range []safeCell1105Case{
 		{name: "ai-config list", args: []string{"ai-config", "list", "--app", "acme.com:juno-app"}, lines: 3,
-			resp: list("ResolveAiServiceConfigsWithUrn", false)},
+			resp: list("ResolveAiServiceConfigsPageWithUrn", false)},
 		{name: "ai-config list --with-endpoints", args: []string{"ai-config", "list", "--app", "acme.com:juno-app", "--with-endpoints"}, lines: 3,
-			resp: list("ResolveAiServiceConfigsWithEndpointAndUrn", true)},
+			resp: list("ResolveAiServiceConfigsPageWithEndpointAndUrn", true)},
 		{name: "ai-config endpoints", args: []string{"ai-config", "endpoints", "glm"}, lines: 3,
 			resp: func(cell string) map[string]string {
 				e := `{"url":` + q1105(cell) + `,"label":` + q1105(cell) + `,"isDefault":true,"note":` + q1105(cell) + `}`

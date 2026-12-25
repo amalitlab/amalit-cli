@@ -65,7 +65,7 @@ type maskedListFlags struct {
 }
 
 func (o *maskedListFlags) requested(cmd *cobra.Command) bool {
-	for _, name := range []string{"owner-type", "owner-id", "all-owners", "limit", "offset"} {
+	for _, name := range []string{"owner-type", "owner-id", "all-owners"} {
 		if cmd.Flags().Changed(name) {
 			return true
 		}

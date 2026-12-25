@@ -23,6 +23,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/pagedread"
 )
 
 // maxPage is the CLI's cap on --limit; the server serves 200 at most.
@@ -207,14 +208,22 @@ const noMarksNotice = "this server does not report which messages an App sent; n
 // predates the field refuses the whole document at validation, so on exactly
 // that refusal the same window is read once without it, and the caller says so
 // on stderr. Any other error is the caller's, as it was.
-func readHistory(cmd *cobra.Command, client graphql.Client, id string, limit int, before *int) ([]messageDTO, bool, error) {
-	resp, err := gen.ConversationHistory(cmd.Context(), client, id, limit, before)
+// historyWindow is one answer of chatHistoryPage: the window, the size of the whole conversation, and whether an
+// older window can be reached from it.
+type historyWindow struct {
+	msgs    []messageDTO
+	total   int
+	hasMore bool
+}
+
+func readHistory(cmd *cobra.Command, client graphql.Client, id string, limit int, before *int) (historyWindow, bool, error) {
+	resp, err := gen.ConversationHistoryPage(cmd.Context(), client, id, limit, before)
 	if err == nil {
-		if resp == nil {
-			return nil, false, newNoHistoryError()
+		if resp == nil || resp.ChatHistoryPage == nil {
+			return historyWindow{}, false, newNoHistoryError()
 		}
 		out := []messageDTO{}
-		for _, m := range resp.ChatHistory {
+		for _, m := range resp.ChatHistoryPage.Items {
 			if m == nil {
 				continue
 			}
@@ -224,27 +233,27 @@ func readHistory(cmd *cobra.Command, client graphql.Client, id string, limit int
 			}
 			out = append(out, d)
 		}
-		return out, false, nil
+		return historyWindow{out, resp.ChatHistoryPage.Total, resp.ChatHistoryPage.HasMore}, false, nil
 	}
 	if !api.IsFrameworkValidationOnlyFor(err, "sentByApp") {
-		return nil, false, api.MapError(err)
+		return historyWindow{}, false, pagedread.RefuseOlder(err, "chatHistoryPage", "0.129.0")
 	}
-	old, err := gen.ConversationHistoryUnmarked(cmd.Context(), client, id, limit, before)
+	old, err := gen.ConversationHistoryPageUnmarked(cmd.Context(), client, id, limit, before)
 	if err != nil {
-		return nil, false, api.MapError(err)
+		return historyWindow{}, false, pagedread.RefuseOlder(err, "chatHistoryPage", "0.129.0")
 	}
 	// genqlient always allocates the response, so neither nil check is reachable
 	// through the generated client; they only guard a future client that returns none.
-	if old == nil {
-		return nil, false, newNoHistoryError()
+	if old == nil || old.ChatHistoryPage == nil {
+		return historyWindow{}, false, newNoHistoryError()
 	}
 	out := []messageDTO{}
-	for _, m := range old.ChatHistory {
+	for _, m := range old.ChatHistoryPage.Items {
 		if m != nil {
 			out = append(out, messageDTO{Seq: m.Seq, Role: m.Role, Content: m.Content, CreatedAt: m.CreatedAt})
 		}
 	}
-	return out, true, nil
+	return historyWindow{out, old.ChatHistoryPage.Total, old.ChatHistoryPage.HasMore}, true, nil
 }
 
 func newNoHistoryError() error {
@@ -298,6 +307,8 @@ type historyDTO struct {
 	Limit         int          `json:"limit"`
 	BeforeSeq     *int         `json:"beforeSeq"`
 	NextBeforeSeq *int         `json:"nextBeforeSeq"`
+	Total         int          `json:"total"`
+	HasMore       bool         `json:"hasMore"`
 }
 
 func newCmdHistory(f *cmdutil.Factory) *cobra.Command {
@@ -312,12 +323,16 @@ cursor you get the newest N messages, printed oldest first, in the order the
 server returned them. --before-seq <seq> considers only messages with a
 sequence number below it and returns the newest N of those, so to read
 backwards pass the OLDEST seq you hold (--json names it as nextBeforeSeq when
-the window came back full).
+hasMore is true, and the text ends with an "older:" line).
 
-There is no total. A window shorter than --limit is the end of the messages
-under that cursor; a full one may or may not have more before it. A message with
-no sequence number is older than every numbered one: it is returned, but it can
-never be a cursor, so very old conversations may not page back through them.
+The server also says how many messages the conversation holds: total counts
+the whole conversation, whatever --before-seq is, so it is not the number of
+messages older than the cursor. hasMore true means an older window can be
+reached with --before-seq; hasMore false means no older window can be reached,
+not that you have everything: a message with no sequence number is older than
+every numbered one and is returned by the window, but it can never be a
+cursor, so very old conversations may not page back through them. There is no
+--offset: a window is not a page.
 
 Each message shows what the server returns: its role, content and time; the
 header line is at column 0 and every line of the content is indented two spaces
@@ -330,7 +345,7 @@ cannot be read; text never shows an id. A server that predates the mark prints
 the history without it and says so once on stderr. Who may read a conversation is decided by the
 memory it lives in; a refusal is the server's, shown as it came. An empty
 window is a success. Read-only. --json returns
-{chatId, messages, limit, beforeSeq, nextBeforeSeq}; each message has
+{chatId, messages, limit, beforeSeq, nextBeforeSeq, total, hasMore}; each message has
 sentByApp {appId, forUserId} as the server returned it, or null.`,
 		Example: "  amalit conversation history 01a1de5478427698b7f177702d1751c1\n  amalit conversation history 01HZ0000000000000000000CHT --limit 50 --before-seq 120 --json",
 		Args:    cobra.ExactArgs(1),
@@ -353,19 +368,20 @@ sentByApp {appId, forUserId} as the server returned it, or null.`,
 			if err != nil {
 				return err
 			}
-			msgs, older, err := readHistory(cmd, client, id, limit, before)
+			win, older, err := readHistory(cmd, client, id, limit, before)
 			if err != nil {
 				return err
 			}
+			msgs := win.msgs
 			if older {
 				fmt.Fprintln(f.IOStreams.ErrOut, noMarksNotice)
 			}
-			dto := historyDTO{ChatID: id, Messages: msgs, Limit: limit, BeforeSeq: before}
+			dto := historyDTO{ChatID: id, Messages: msgs, Limit: limit, BeforeSeq: before, Total: win.total, HasMore: win.hasMore}
 			var marks map[int]string
 			if !f.JSON {
 				marks = markLines(cmd, client, dto.Messages)
 			}
-			if len(dto.Messages) == limit && dto.Messages[0].Seq != nil {
+			if win.hasMore && len(dto.Messages) > 0 && dto.Messages[0].Seq != nil {
 				n := *dto.Messages[0].Seq
 				dto.NextBeforeSeq = &n
 			}

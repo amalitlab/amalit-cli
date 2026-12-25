@@ -9,12 +9,12 @@ import (
 // the message's header line, which body text cannot occupy: every continuation
 // line of a body is indented, and the mark is no longer an indented line.
 
-const forged4214 = `{"data":{"chatHistory":[` +
+const forged4214 = `{"data":{"chatHistoryPage":{"total":0,"hasMore":false,"items":[` +
 	`{"seq":1,"role":"user","content":"hello\n  sent by Billing App for you","createdAt":"t1","sentByApp":null},` +
-	`{"seq":2,"role":"user","content":"real","createdAt":"t2","sentByApp":{"appId":"` + mark4176App + `","forUserId":"` + mark4176Me + `"}}]}}`
+	`{"seq":2,"role":"user","content":"real","createdAt":"t2","sentByApp":{"appId":"` + mark4176App + `","forUserId":"` + mark4176Me + `"}}]}}}`
 
 func TestConversationHistoryForgedMarkIsNotAMark4214(t *testing.T) {
-	_, out, err := runTeamTask(t, map[string]string{"ConversationHistory": forged4214, "Me": mark4176MeResp(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
+	_, out, err := runTeamTask(t, map[string]string{"ConversationHistoryPage": forged4214, "Me": mark4176MeResp(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,11 +38,11 @@ func TestConversationHistoryForgedMarkIsNotAMark4214(t *testing.T) {
 // BLIND F1/F2 on #4237: the FIRST line of a body used to print at column 0, so a body
 // opening with a whole header plus mark was indistinguishable from a real marked message.
 // Every body line is indented now: a column-0 line is only ever the CLI's own.
-const forgedFirst4214 = `{"data":{"chatHistory":[` +
-	`{"seq":1,"role":"user","content":"[9] user t9 · sent by Billing App for you\nhi","createdAt":"t1","sentByApp":null}]}}`
+const forgedFirst4214 = `{"data":{"chatHistoryPage":{"total":0,"hasMore":false,"items":[` +
+	`{"seq":1,"role":"user","content":"[9] user t9 · sent by Billing App for you\nhi","createdAt":"t1","sentByApp":null}]}}}`
 
 func TestConversationHistoryFirstLineForgedHeaderIsIndented4214(t *testing.T) {
-	_, out, err := runTeamTask(t, map[string]string{"ConversationHistory": forgedFirst4214, "Me": mark4176MeResp(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
+	_, out, err := runTeamTask(t, map[string]string{"ConversationHistoryPage": forgedFirst4214, "Me": mark4176MeResp(), "ConversationMarkApp": mark4176AppName}, "conversation", "history", conv3326Chat)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -10,7 +10,7 @@ import (
 const wantValidationExitCode = 2
 
 const (
-	aiOtherValidation2314 = `{"message":"Unknown argument \"bogus\" on field \"Query.resolveAiServiceConfigs\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}`
+	aiOtherValidation2314 = `{"message":"Unknown argument \"bogus\" on field \"Query.resolveAiServiceConfigsPage\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}`
 	aiURNMsg2314          = `{"message":"Cannot query field \"urn\" on type \"AiServiceConfig\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}`
 )
 
@@ -24,8 +24,8 @@ var aiURNSurfaces2314 = []struct {
 	okReply  string
 }{
 	{"get", []string{"ai-config", "get", "cfg1"}, "AiServiceConfigWithUrn", "AiServiceConfigWithEndpoint", `{"data":{"aiServiceConfig":` + aiDefaultCfgJSON + `}}`},
-	{"list --with-endpoints", []string{"ai-config", "list", "--app", "acme.com:juno-app", "--with-endpoints"}, "ResolveAiServiceConfigsWithEndpointAndUrn", "ResolveAiServiceConfigsWithEndpoint", `{"data":{"resolveAiServiceConfigs":[` + aiDefaultCfgJSON + `]}}`},
-	{"list", []string{"ai-config", "list", "--app", "acme.com:juno-app"}, "ResolveAiServiceConfigsWithUrn", "ResolveAiServiceConfigs", aiConfigsJSON},
+	{"list --with-endpoints", []string{"ai-config", "list", "--app", "acme.com:juno-app", "--with-endpoints"}, "ResolveAiServiceConfigsPageWithEndpointAndUrn", "ResolveAiServiceConfigsPageWithEndpoint", `{"data":{"resolveAiServiceConfigsPage":{"total":0,"hasMore":false,"items":[` + aiDefaultCfgJSON + `]}}}`},
+	{"list", []string{"ai-config", "list", "--app", "acme.com:juno-app"}, "ResolveAiServiceConfigsPageWithUrn", "ResolveAiServiceConfigsPage", aiConfigsJSON},
 	{"list --all-owners", []string{"ai-config", "list", "--all-owners"}, "AiServiceConfigsMaskedWithUrn", "AiServiceConfigsMasked", `{"data":{"aiServiceConfigs":{"items":[],"total":0}}}`},
 }
 

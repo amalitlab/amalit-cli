@@ -110,11 +110,11 @@ func TestConversationBadInputIsRefusedBeforeAnyRequest3326(t *testing.T) {
 const conv3326Messages = `[{"seq":3,"role":"user","content":"hello","createdAt":"2026-11-01T00:00:01Z"},{"seq":4,"role":"assistant","content":"hi there","createdAt":"2026-11-01T00:00:02Z"},{"seq":null,"role":"user","content":"legacy","createdAt":"2026-10-01T00:00:00Z"}]`
 
 func TestConversationHistoryDefaultsAndOrder3326(t *testing.T) {
-	calls, out, err := runTeamTask(t, map[string]string{"ConversationHistory": `{"data":{"chatHistory":` + conv3326Messages + `}}`}, "conversation", "history", conv3326Chat, "--json")
+	calls, out, err := runTeamTask(t, map[string]string{"ConversationHistoryPage": `{"data":{"chatHistoryPage":{"total":0,"hasMore":false,"items":` + conv3326Messages + `}}}`}, "conversation", "history", conv3326Chat, "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(*calls) != 1 || (*calls)[0].Op != "ConversationHistory" || (*calls)[0].Session != "" {
+	if len(*calls) != 1 || (*calls)[0].Op != "ConversationHistoryPage" || (*calls)[0].Session != "" {
 		t.Fatalf("calls: %+v", *calls)
 	}
 	v := (*calls)[0].Vars
@@ -142,7 +142,7 @@ func TestConversationHistoryDefaultsAndOrder3326(t *testing.T) {
 }
 
 func TestConversationHistoryMapsLimitAndBeforeSeq3326(t *testing.T) {
-	calls, _, err := runTeamTask(t, map[string]string{"ConversationHistory": `{"data":{"chatHistory":[]}}`}, "conversation", "history", conv3326Chat, "--limit", "5", "--before-seq", "40", "--json")
+	calls, _, err := runTeamTask(t, map[string]string{"ConversationHistoryPage": `{"data":{"chatHistoryPage":{"total":0,"hasMore":false,"items":[]}}}`}, "conversation", "history", conv3326Chat, "--limit", "5", "--before-seq", "40", "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,7 +157,7 @@ func TestConversationHistoryEmptyPageIsASuccess3326(t *testing.T) {
 		if jsonOut {
 			argv = append(argv, "--json")
 		}
-		_, out, err := runTeamTask(t, map[string]string{"ConversationHistory": `{"data":{"chatHistory":[]}}`}, argv...)
+		_, out, err := runTeamTask(t, map[string]string{"ConversationHistoryPage": `{"data":{"chatHistoryPage":{"total":0,"hasMore":false,"items":[]}}}`}, argv...)
 		if err != nil {
 			t.Fatalf("json=%v: %v", jsonOut, err)
 		}
@@ -167,23 +167,28 @@ func TestConversationHistoryEmptyPageIsASuccess3326(t *testing.T) {
 	}
 }
 
-func TestConversationHistoryNextCursorOnlyOnAFullPage3326(t *testing.T) {
-	full := `{"data":{"chatHistory":[{"seq":7,"role":"user","content":"a","createdAt":"t"},{"seq":8,"role":"assistant","content":"b","createdAt":"t"}]}}`
-	_, out, err := runTeamTask(t, map[string]string{"ConversationHistory": full}, "conversation", "history", conv3326Chat, "--limit", "2", "--json")
-	if err != nil {
-		t.Fatal(err)
+// cli#4478: the cursor follows the server's hasMore, not the window being full. A full window with hasMore false
+// has no older window to reach; a short window with hasMore true still names the cursor.
+func TestConversationHistoryNextCursorFollowsHasMore3326(t *testing.T) {
+	items := `[{"seq":7,"role":"user","content":"a","createdAt":"t"},{"seq":8,"role":"assistant","content":"b","createdAt":"t"}]`
+	page := func(hasMore string) string {
+		return `{"data":{"chatHistoryPage":{"total":9,"hasMore":` + hasMore + `,"items":` + items + `}}}`
 	}
-	var d struct{ NextBeforeSeq *int }
-	if err := json.Unmarshal([]byte(out), &d); err != nil || d.NextBeforeSeq == nil || *d.NextBeforeSeq != 7 {
-		t.Fatalf("a full page names the oldest seq as the next cursor: %v %s", err, out)
-	}
-	_, out, err = runTeamTask(t, map[string]string{"ConversationHistory": full}, "conversation", "history", conv3326Chat, "--limit", "5", "--json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	d = struct{ NextBeforeSeq *int }{}
-	if err := json.Unmarshal([]byte(out), &d); err != nil || d.NextBeforeSeq != nil {
-		t.Fatalf("a short page is the end under that cursor: %v %s", err, out)
+	for _, tc := range []struct {
+		hasMore, limit string
+		want           int
+	}{{"true", "2", 7}, {"true", "5", 7}, {"false", "2", 0}, {"false", "5", 0}} {
+		_, out, err := runTeamTask(t, map[string]string{"ConversationHistoryPage": page(tc.hasMore)}, "conversation", "history", conv3326Chat, "--limit", tc.limit, "--json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var d struct{ NextBeforeSeq *int }
+		if err := json.Unmarshal([]byte(out), &d); err != nil {
+			t.Fatal(err, out)
+		}
+		if (tc.want == 0) != (d.NextBeforeSeq == nil) || (d.NextBeforeSeq != nil && *d.NextBeforeSeq != tc.want) {
+			t.Fatalf("hasMore=%s limit=%s: nextBeforeSeq = %v, want %d (0 = none): %s", tc.hasMore, tc.limit, d.NextBeforeSeq, tc.want, out)
+		}
 	}
 }
 
@@ -199,7 +204,7 @@ func TestConversationOperationsAreQueriesOnly3326(t *testing.T) {
 		t.Fatal(perr)
 	}
 	// The list, the history, its older-server twin and the App-name read (cli#4176).
-	want := map[string]bool{"MyConversationsPage": true, "ConversationHistory": true, "ConversationHistoryUnmarked": true, "ConversationMarkApp": true}
+	want := map[string]bool{"MyConversationsPage": true, "ConversationHistoryPage": true, "ConversationHistoryPageUnmarked": true, "ConversationMarkApp": true}
 	if len(doc.Operations) != 4 {
 		t.Fatalf("want 4 operations, got %d", len(doc.Operations))
 	}
@@ -217,7 +222,7 @@ func TestConversationOperationsAreQueriesOnly3326(t *testing.T) {
 			t.Fatalf("%s is a %s", op.Name, op.Operation)
 		}
 	}
-	calls, _, err := runTeamTask(t, map[string]string{"ConversationHistory": `{"data":{"chatHistory":[]}}`}, "conversation", "history", conv3326Chat, "--json")
+	calls, _, err := runTeamTask(t, map[string]string{"ConversationHistoryPage": `{"data":{"chatHistoryPage":{"total":0,"hasMore":false,"items":[]}}}`}, "conversation", "history", conv3326Chat, "--json")
 	if err != nil {
 		t.Fatal(err)
 	}

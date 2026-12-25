@@ -52,9 +52,9 @@ func pageOf4478(field string, item func(i int) string, from, n, total int, hasMo
 	return fmt.Sprintf(`{"data":{"%s":{"items":[%s],"total":%d,"hasMore":%t}}}`, field, strings.Join(rows, ","), total, hasMore)
 }
 
-func intVar4478(vars map[string]any, name string) (int, bool) {
-	v, ok := vars[name].(float64)
-	return int(v), ok
+func intVar4478(vars map[string]any, name string) int {
+	v, _ := vars[name].(float64)
+	return int(v)
 }
 
 const aiConfigItem4478 = `{"id":"c%d","name":"n%d","ownerType":"APP","ownerId":"o","provider":"openai","model":"m","hasApiKey":false,"apiKeyPreview":null,"params":null,"enabled":true,"createdAt":"2026-01-01T00:00:00Z","updatedAt":null,"urn":null}`
@@ -99,7 +99,7 @@ func TestPagedListsReadToTheEnd4478(t *testing.T) {
 				if op != tc.op {
 					return `{"errors":[{"message":"unexpected operation ` + op + `"}]}`
 				}
-				off, _ := intVar4478(vars, "offset")
+				off := intVar4478(vars, "offset")
 				if off == 0 {
 					return pageOf4478(tc.field, tc.item, 0, 3, 5, true)
 				}
@@ -117,10 +117,10 @@ func TestPagedListsReadToTheEnd4478(t *testing.T) {
 			if len(got) != 2 {
 				t.Fatalf("want 2 requests, got %+v", got)
 			}
-			if l, _ := intVar4478(got[0].Vars, "limit"); l != 200 {
+			if l := intVar4478(got[0].Vars, "limit"); l != 200 {
 				t.Errorf("first request limit = %v, want 200", got[0].Vars["limit"])
 			}
-			if o, _ := intVar4478(got[1].Vars, "offset"); o != 3 {
+			if o := intVar4478(got[1].Vars, "offset"); o != 3 {
 				t.Errorf("second request offset = %v, want 3 (the rows received, not 200)", got[1].Vars["offset"])
 			}
 		})
@@ -150,10 +150,10 @@ func TestPagedListsOnePage4478(t *testing.T) {
 			if len(got) != 1 {
 				t.Fatalf("one page is one request, got %+v", got)
 			}
-			if l, _ := intVar4478(got[0].Vars, "limit"); l != 2 {
+			if l := intVar4478(got[0].Vars, "limit"); l != 2 {
 				t.Errorf("limit = %v", got[0].Vars["limit"])
 			}
-			if o, _ := intVar4478(got[0].Vars, "offset"); o != 2 {
+			if o := intVar4478(got[0].Vars, "offset"); o != 2 {
 				t.Errorf("offset = %v", got[0].Vars["offset"])
 			}
 			text, _, err := run4478(t, srv.URL, append(tc.args, "--limit", "2", "--offset", "2")...)
@@ -195,7 +195,7 @@ func TestPagedListsRefuseAnEmptyPageThatSaysMore4478(t *testing.T) {
 func TestPagedListsDropARepeatedRowAndWarn4478(t *testing.T) {
 	tc := pagedLists4478[0]
 	srv, _ := pagedServer4478(t, func(_ string, vars map[string]any) string {
-		if off, _ := intVar4478(vars, "offset"); off == 0 {
+		if off := intVar4478(vars, "offset"); off == 0 {
 			return pageOf4478(tc.field, tc.item, 0, 2, 3, true)
 		}
 		return pageOf4478(tc.field, tc.item, 1, 2, 3, false) // row 1 again, then row 2
@@ -237,7 +237,7 @@ func TestPagedListsRefuseAnOlderServer4478(t *testing.T) {
 func TestMcpToolsPageNullIsNotFound4478(t *testing.T) {
 	item := pagedLists4478[2].item
 	srv, calls := pagedServer4478(t, func(_ string, vars map[string]any) string {
-		if off, _ := intVar4478(vars, "offset"); off == 0 {
+		if off := intVar4478(vars, "offset"); off == 0 {
 			return pageOf4478("mcpServerToolsPage", item, 0, 2, 4, true)
 		}
 		return `{"data":{"mcpServerToolsPage":null}}`
@@ -265,7 +265,7 @@ func TestAIConfigLimitAloneSelectsTheResolvedList4478(t *testing.T) {
 	if len(got) != 1 || got[0].Op != "ResolveAiServiceConfigsPageWithUrn" {
 		t.Fatalf("want one resolved page read, got %+v", got)
 	}
-	if l, _ := intVar4478(got[0].Vars, "limit"); l != 5 {
+	if l := intVar4478(got[0].Vars, "limit"); l != 5 {
 		t.Errorf("limit = %v", got[0].Vars["limit"])
 	}
 }
