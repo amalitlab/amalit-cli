@@ -41,6 +41,7 @@ func noBindingRefusal(what string, asMe bool) error {
 }
 
 type resumeFlags struct {
+	accountLabel                        *string // amalit-cli#4387: sent when given; the server never overwrites or fills it on an open session
 	pick, tool, host, model, transcript string
 	transcriptGiven                     bool // --transcript was passed (cli#3524)
 	description, family                 *string
@@ -161,8 +162,9 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 	rf.model = bindModel(f.IOStreams.ErrOut, rf.model, false)
 	rf.transcript = bindTranscript(f.IOStreams.ErrOut, rf.transcript, rf.transcriptGiven)
 	resp, err := gen.ResumeTeamSession(ctx, client, &gen.ResumeSessionInput{
-		Session:     pick,
-		Description: rf.description, Family: rf.family,
+		Session:      pick,
+		AccountLabel: rf.accountLabel,
+		Description:  rf.description, Family: rf.family,
 		ExpectedWorkerRef: expectedWorker,
 		Tool:              optStr(rf.tool),
 		Host:              optStr(host),

@@ -813,7 +813,7 @@ func heldRefusal(workerID, holder string, heldAt *string) error {
 }
 
 func newCmdSessionStart(f *cmdutil.Factory) *cobra.Command {
-	var as, repo, branch, transcript, host, tool, model, teamMemory, reportsTo, launchGrantFlag, pick string
+	var as, repo, branch, transcript, host, tool, model, teamMemory, reportsTo, launchGrantFlag, pick, accountLabel string
 	var force bool
 	var extra sessionStartInputs
 	cmd := &cobra.Command{
@@ -1059,10 +1059,15 @@ ends the recovered session: run start again to pick it up.`,
 			if err := extra.validate(cmd, grant == "" && strings.TrimSpace(as) == ""); err != nil {
 				return err
 			}
+			acctLabel, err := accountLabelArg(cmd, accountLabel)
+			if err != nil {
+				return err
+			}
 			if grant == "" && strings.TrimSpace(as) == "" {
 				// hadron-cli#842: no worker named and no grant is a RESUME.
 				return runSessionResume(cmd, f, resumeFlags{
-					pick: pick, tool: tool, host: host, model: model, transcript: transcript, transcriptGiven: cmd.Flags().Changed("transcript"), description: changedString1337(cmd, "description", extra.description), family: changedString1337(cmd, "family", extra.family), effort: extra.effortLevel(cmd),
+					accountLabel: acctLabel,
+					pick:         pick, tool: tool, host: host, model: model, transcript: transcript, transcriptGiven: cmd.Flags().Changed("transcript"), description: changedString1337(cmd, "description", extra.description), family: changedString1337(cmd, "family", extra.family), effort: extra.effortLevel(cmd),
 				})
 			}
 			if cmd.Flags().Changed("session") {
@@ -1365,6 +1370,7 @@ ends the recovered session: run start again to pick it up.`,
 				Tool:                 optStr(tool),
 				TranscriptPath:       optStr(transcript),
 				LlmModel:             optStr(model),
+				AccountLabel:         acctLabel,
 			}
 			// #940/#432: the server refuses a taken worker atomically
 			// (WORKER_TAKEN) unless force rides along — the activity check
@@ -1553,6 +1559,7 @@ ends the recovered session: run start again to pick it up.`,
 	cmd.Flags().StringVar(&branch, "branch", "", "branch the session works on")
 	cmd.Flags().StringVar(&transcript, "transcript", "", "path of the driving tool's transcript on this host")
 	cmd.Flags().StringVar(&host, "host", "", "machine identifier (defaults to this hostname)")
+	cmd.Flags().StringVar(&accountLabel, "account-label", "", "the subscription account this session runs on, as the usage collector labels it (default: $"+accountLabelEnv+"); recorded once at a start, never changed by a resume; a label, never an email address (at most 64 bytes)")
 	cmd.Flags().StringVar(&tool, "tool", "", "driving tool, e.g. claude-code or codex")
 	cmd.Flags().StringVar(&model, "model", "", "full model id driving the session, e.g. claude-opus-5-5; an alias such as sonnet is not reported")
 	cmd.Flags().StringVar(&reportsTo, "reports-to", "", "worker to report to at bind (name, URN or id); omit to preserve")

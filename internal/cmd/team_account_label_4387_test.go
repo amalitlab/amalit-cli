@@ -11,7 +11,7 @@ import (
 // (team chat #205392): nothing is inferred from the usage YAML or an account profile name. The server
 // records it once at a start and never changes it after, so the CLI only sends it and reports nothing.
 
-func startWithLabelArgs(t *testing.T, env string, argv ...string) (map[string]json.RawMessage, error, string) {
+func startWithLabelArgs(t *testing.T, env string, argv ...string) (map[string]json.RawMessage, error) {
 	t.Helper()
 	teamGitDir(t)
 	t.Setenv("AMALIT_ACCOUNT_LABEL", env)
@@ -24,11 +24,11 @@ func startWithLabelArgs(t *testing.T, env string, argv ...string) (map[string]js
 		"TeamMemoryApp":    `{"data":{"memory":{"id":"m1","appId":"capp100000000000000000000"}}}`,
 		"StartTeamSession": `{"data":{"startSession":` + startedSessionJSON + `}}`,
 	})
-	f, out := testFactory(t)
+	f, _ := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs(append([]string{"team", "session", "start", "--as", "Iris", "--tool", "claude-code", "-m", "acme.com::eng-team", "--json", "--server", gql.URL}, argv...))
 	err := root.Execute()
-	return captured, err, out.String()
+	return captured, err
 }
 
 func labelSentInput4387(t *testing.T, captured map[string]json.RawMessage, op string) map[string]any {
@@ -47,7 +47,7 @@ func labelSentInput4387(t *testing.T, captured map[string]json.RawMessage, op st
 }
 
 func TestStartSendsTheAccountLabelFromTheFlag4387(t *testing.T) {
-	captured, err, _ := startWithLabelArgs(t, "", "--account-label", " claude-main ")
+	captured, err := startWithLabelArgs(t, "", "--account-label", " claude-main ")
 	if err != nil {
 		t.Fatalf("start: %v", err)
 	}
@@ -57,14 +57,14 @@ func TestStartSendsTheAccountLabelFromTheFlag4387(t *testing.T) {
 }
 
 func TestStartSendsTheAccountLabelFromTheEnvAndTheFlagWins4387(t *testing.T) {
-	captured, err, _ := startWithLabelArgs(t, "codex-1")
+	captured, err := startWithLabelArgs(t, "codex-1")
 	if err != nil {
 		t.Fatalf("start: %v", err)
 	}
 	if got := labelSentInput4387(t, captured, "StartTeamSession")["accountLabel"]; got != "codex-1" {
 		t.Errorf("env: accountLabel = %v", got)
 	}
-	captured, err, _ = startWithLabelArgs(t, "codex-1", "--account-label", "claude-main")
+	captured, err = startWithLabelArgs(t, "codex-1", "--account-label", "claude-main")
 	if err != nil {
 		t.Fatalf("start: %v", err)
 	}
@@ -75,7 +75,7 @@ func TestStartSendsTheAccountLabelFromTheEnvAndTheFlagWins4387(t *testing.T) {
 
 // Unset, the field is omitted: null is not "none" to a server that has the field, and a server without it refuses it.
 func TestStartOmitsTheAccountLabelWhenNoneIsGiven4387(t *testing.T) {
-	captured, err, _ := startWithLabelArgs(t, "")
+	captured, err := startWithLabelArgs(t, "")
 	if err != nil {
 		t.Fatalf("start: %v", err)
 	}
@@ -117,7 +117,7 @@ func TestAccountLabelTheServerWouldRefuseIsRefusedFirst4387(t *testing.T) {
 		"a control char":   "a\x07b",
 		"over 64 bytes":    strings.Repeat("x", 65),
 	} {
-		captured, err, _ := startWithLabelArgs(t, "", "--account-label", label)
+		captured, err := startWithLabelArgs(t, "", "--account-label", label)
 		if exitCodeFor(err) != 2 {
 			t.Errorf("%s: want a usage error, got %v", name, err)
 			continue
@@ -130,7 +130,7 @@ func TestAccountLabelTheServerWouldRefuseIsRefusedFirst4387(t *testing.T) {
 		}
 	}
 	// The same rule judges the env, naming the variable.
-	_, err, _ := startWithLabelArgs(t, "me@example.com")
+	_, err := startWithLabelArgs(t, "me@example.com")
 	if exitCodeFor(err) != 2 || !strings.Contains(err.Error(), "AMALIT_ACCOUNT_LABEL") {
 		t.Errorf("env: want a usage error naming AMALIT_ACCOUNT_LABEL, got %v", err)
 	}
