@@ -165,34 +165,35 @@ func TestResolveRange(t *testing.T) {
 }
 
 func TestFooter(t *testing.T) {
+	zero := 0
 	var b bytes.Buffer
-	_ = Footer(&b, 2, 9, true, 4, "things", false)
+	_ = Footer(&b, 2, 9, true, 4, "things", nil)
 	if got := b.String(); !strings.Contains(got, "showing 2 of 9 (things)") || !strings.Contains(got, "more follow: --offset 6") {
 		t.Fatal(got)
 	}
 	b.Reset()
-	_ = Footer(&b, 2, 2, false, 0, "things", false)
+	_ = Footer(&b, 2, 2, false, 0, "things", nil)
 	if b.Len() != 0 {
 		t.Fatalf("a page holding the whole list prints no footer: %q", b.String())
 	}
 	b.Reset()
-	_ = Footer(&b, 0, 9, true, 0, "things", true)
+	_ = Footer(&b, 0, 9, true, 0, "things", &zero)
 	if got := b.String(); !strings.Contains(got, "total 9") || strings.Contains(got, "empty") || strings.Contains(got, "showing") {
 		t.Fatalf("--limit 0 prints the count, not a fault: %q", got)
 	}
 	b.Reset()
-	_ = Footer(&b, 0, 9, true, 4, "things", false)
+	_ = Footer(&b, 0, 9, true, 4, "things", nil)
 	if strings.Contains(b.String(), "--offset") {
 		t.Fatalf("an empty page names no next offset: %q", b.String())
 	}
 	b.Reset()
-	_ = Footer(&b, 2, 2, true, 4, "things", false)
+	_ = Footer(&b, 2, 2, true, 4, "things", nil)
 	if !strings.Contains(b.String(), "more follow: --offset 6") {
 		t.Fatalf("hasMore with a full total still names the next offset: %q", b.String())
 	}
 	b.Reset()
-	_ = Footer(&b, 0, 0, true, 4, "things", false)
-	if strings.Contains(b.String(), "--offset") {
-		t.Fatalf("an empty page names no next offset: %q", b.String())
+	_ = Footer(&b, 0, 0, true, 4, "things", nil)
+	if got := b.String(); strings.Contains(got, "--offset") || !strings.Contains(got, "this page was empty") {
+		t.Fatalf("an empty page that says more is reported, with no next offset: %q", got)
 	}
 }

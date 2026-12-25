@@ -225,7 +225,7 @@ func readHistory(cmd *cobra.Command, client graphql.Client, id string, limit int
 		out := []messageDTO{}
 		for _, m := range resp.ChatHistoryPage.Items {
 			if m == nil {
-				continue
+				return historyWindow{}, false, nullMessage()
 			}
 			d := messageDTO{Seq: m.Seq, Role: m.Role, Content: m.Content, CreatedAt: m.CreatedAt}
 			if m.SentByApp != nil {
@@ -249,11 +249,17 @@ func readHistory(cmd *cobra.Command, client graphql.Client, id string, limit int
 	}
 	out := []messageDTO{}
 	for _, m := range old.ChatHistoryPage.Items {
-		if m != nil {
-			out = append(out, messageDTO{Seq: m.Seq, Role: m.Role, Content: m.Content, CreatedAt: m.CreatedAt})
+		if m == nil {
+			return historyWindow{}, false, nullMessage()
 		}
+		out = append(out, messageDTO{Seq: m.Seq, Role: m.Role, Content: m.Content, CreatedAt: m.CreatedAt})
 	}
 	return historyWindow{out, old.ChatHistoryPage.Total, old.ChatHistoryPage.HasMore}, true, nil
+}
+
+// nullMessage is a null item in a page: skipping it would let nextBeforeSeq step past a message nobody saw.
+func nullMessage() error {
+	return exitcode.Newf(exitcode.Unavailable, "server returned a null message in the history page")
 }
 
 func newNoHistoryError() error {

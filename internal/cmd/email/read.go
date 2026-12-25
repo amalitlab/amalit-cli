@@ -255,14 +255,16 @@ Details:
 				return err
 			}
 			return output.Write(f.IOStreams, f.JSON, p, func(w io.Writer) error {
-				if len(p.Items) == 0 {
+				if pagedread.CountOnly(limit) {
+					// --limit 0 asked for the count alone: no rows, no "empty page" line.
+				} else if len(p.Items) == 0 {
 					if _, e := fmt.Fprintln(w, "No folders on this page."); e != nil {
 						return e
 					}
 				} else if e := table(w, p.Items); e != nil {
 					return e
 				}
-				return pagedread.Footer(w, len(p.Items), p.Total, p.HasMore, pagedread.Start(offset), "folders the provider returned for this request", limit != nil && *limit == 0)
+				return pagedread.Footer(w, len(p.Items), p.Total, p.HasMore, pagedread.Start(offset), "folders the provider returned for this request", limit)
 			})
 		}}
 	c.Flags().StringVar(&connection, "connection", "", "connection id, as listed by amalit email connections (required)")

@@ -180,12 +180,14 @@ func list(f *cmdutil.Factory) *cobra.Command {
 			if _, e := fmt.Fprintf(w, "connection: %q (from --connection)\nReturned calendars (data):\n", o.connection); e != nil {
 				return e
 			}
-			enc := json.NewEncoder(w)
-			enc.SetIndent("", "  ")
-			if e := enc.Encode(p.Items); e != nil {
-				return e
+			if !pagedread.CountOnly(limit) {
+				enc := json.NewEncoder(w)
+				enc.SetIndent("", "  ")
+				if e := enc.Encode(p.Items); e != nil {
+					return e
+				}
 			}
-			return pagedread.Footer(w, len(p.Items), p.Total, p.HasMore, pagedread.Start(offset), "calendars the provider returned for this request", limit != nil && *limit == 0)
+			return pagedread.Footer(w, len(p.Items), p.Total, p.HasMore, pagedread.Start(offset), "calendars the provider returned for this request", limit)
 		})
 	}}
 	scope(c, o)

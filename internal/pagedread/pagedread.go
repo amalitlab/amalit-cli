@@ -65,10 +65,10 @@ func (p *Flags) Resolve(cmd *cobra.Command) (limit, offset *int, paged bool, err
 
 // ReadAll reads the list to its end: PageMax rows a request, the offset advanced by the rows received, stopping on
 // hasMore false and never on a short page or on total (cli#1547). A row seen twice is dropped (a list can shift
-// between two replies). It warns once on warn when a row was dropped or total changed between requests; what
+// between two replies). It warns once on warn when a row was dropped or total changed between requests; owner
 // names whose list it is ("the provider's" for a provider-backed list, "the" otherwise).
 // An empty page that still says hasMore, or an endless list, is refused as unavailable (exit 7).
-func ReadAll[T any](ctx context.Context, fetch Fetch[T], key func(T) string, warn io.Writer, what string) ([]T, error) {
+func ReadAll[T any](ctx context.Context, fetch Fetch[T], key func(T) string, warn io.Writer, owner string) ([]T, error) {
 	out := []T{}
 	seen := map[string]bool{}
 	offset, firstTotal := 0, -1
@@ -105,20 +105,21 @@ func ReadAll[T any](ctx context.Context, fetch Fetch[T], key func(T) string, war
 		}
 	}
 	if changed || repeated {
-		fmt.Fprintf(warn, "%s list changed while reading; rows may be missing or repeated\n", what)
+		fmt.Fprintf(warn, "warning: %s list changed while reading; rows may be missing or repeated\n", owner)
 	}
 	return out, nil
 }
 
 // Footer ends a page. When the page holds fewer rows than the total it says "showing N of T (what T counts)", and
 // when more follow it names the --offset that continues; a page that holds the whole list prints nothing. countOnly
-// (--limit 0) prints the total alone, since an empty page is what was asked for. start is the effective offset.
-func Footer(w io.Writer, shown, total int, hasMore bool, start int, totalMeans string, countOnly bool) error {
+// (--limit 0) prints the total alone, since an empty page is what was asked for. An empty page that still says hasMore
+// is reported whatever the total. start is the effective offset.
+func Footer(w io.Writer, shown, total int, hasMore bool, start int, totalMeans string, limit *int) error {
 	var line string
 	switch {
-	case countOnly:
+	case CountOnly(limit):
 		line = fmt.Sprintf("total %d (%s); --limit 0 reads the count only", total, totalMeans)
-	case shown < total:
+	case shown < total || (hasMore && shown == 0):
 		line = fmt.Sprintf("showing %d of %d (%s)", shown, total, totalMeans)
 		if hasMore && shown > 0 {
 			line += fmt.Sprintf("; more follow: --offset %d", start+shown)
@@ -133,6 +134,9 @@ func Footer(w io.Writer, shown, total int, hasMore bool, start int, totalMeans s
 	_, err := fmt.Fprintln(w, line)
 	return err
 }
+
+// CountOnly reports whether --limit 0 was given: the page is empty by request and only the total is wanted.
+func CountOnly(limit *int) bool { return limit != nil && *limit == 0 }
 
 // Start is the effective offset of a page: the flag as given, or 0.
 func Start(offset *int) int {

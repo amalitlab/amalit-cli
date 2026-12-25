@@ -83,7 +83,7 @@ refuses.`,
 				return table.Flush()
 			}
 			if !paged {
-				tools, err := pagedread.ReadAll(cmd.Context(), fetch, func(t mcpToolDTO) string { return t.Name }, f.IOStreams.ErrOut, "the provider's")
+				tools, err := pagedread.ReadAll(cmd.Context(), fetch, func(t mcpToolDTO) string { return t.Name }, f.IOStreams.ErrOut, "the MCP server's")
 				if err != nil {
 					return err
 				}
@@ -94,10 +94,12 @@ refuses.`,
 				return err
 			}
 			return output.Write(f.IOStreams, f.JSON, p, func(w io.Writer) error {
-				if err := table(w, p.Items); err != nil {
-					return err
+				if !pagedread.CountOnly(limit) {
+					if err := table(w, p.Items); err != nil {
+						return err
+					}
 				}
-				return pagedread.Footer(w, len(p.Items), p.Total, p.HasMore, pagedread.Start(offset), "tools a run could call", limit != nil && *limit == 0)
+				return pagedread.Footer(w, len(p.Items), p.Total, p.HasMore, pagedread.Start(offset), "tools a run could call", limit)
 			})
 		},
 	}

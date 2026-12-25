@@ -181,7 +181,8 @@ Both views are masked: only hasApiKey and apiKeyPreview, never the key.`,
 					}
 					return t.Flush()
 				}
-				return listResolved(cmd, f, paged, limit, offset, fetch, func(c urnConfigDTO) string { return c.Name } /* the server lists each name once, after its owner dedup */, render)
+				// The server lists each config name once, after its owner dedup, so the name is the de-dupe key.
+				return listResolved(cmd, f, paged, limit, offset, fetch, func(c urnConfigDTO) string { return c.Name }, render)
 			}
 			fetch := func(ctx context.Context, limit, offset *int) (pagedread.Page[urnMaskedDTO], error) {
 				p := pagedread.Page[urnMaskedDTO]{Items: []urnMaskedDTO{}}
@@ -261,7 +262,8 @@ Both views are masked: only hasApiKey and apiKeyPreview, never the key.`,
 				}
 				return t.Flush()
 			}
-			return listResolved(cmd, f, paged, limit, offset, fetch, func(c urnMaskedDTO) string { return c.Name } /* the server lists each name once, after its owner dedup */, render)
+			// The server lists each config name once, after its owner dedup, so the name is the de-dupe key.
+			return listResolved(cmd, f, paged, limit, offset, fetch, func(c urnMaskedDTO) string { return c.Name }, render)
 		},
 	}
 	cmd.Flags().StringVar(&agent, "agent", "", "Agent ID or URN to narrow the context")
@@ -270,7 +272,7 @@ Both views are masked: only hasApiKey and apiKeyPreview, never the key.`,
 	cmd.Flags().StringVar(&masked.ownerID, "owner-id", "", "masked list owner ID or URN (HADRON_SERVER: ID only)")
 	cmd.Flags().BoolVar(&masked.allOwners, "all-owners", false, "masked cross-owner list; server requires platform ADMIN/OWNER")
 	cmd.Flags().IntVar(&masked.limit, "limit", 20, "page size, 0..200 (0 counts only): with an owner flag the masked list's (server default 20); without one, one page of the resolved list (the resolved list is read whole when neither --limit nor --offset is given)")
-	cmd.Flags().IntVar(&masked.offset, "offset", 0, "offset of the page: with an owner flag the masked list's, otherwise the resolved list's (default: all of it)")
+	cmd.Flags().IntVar(&masked.offset, "offset", 0, "offset of the page: with an owner flag the masked list's, otherwise the resolved list's (the resolved list is read whole when neither --limit nor --offset is given)")
 	return cmd
 }
 
@@ -299,10 +301,12 @@ func listResolved[T any](cmd *cobra.Command, f *cmdutil.Factory, paged bool, lim
 		return err
 	}
 	return output.Write(f.IOStreams, f.JSON, p, func(w io.Writer) error {
-		if err := render(w, p.Items); err != nil {
-			return err
+		if !pagedread.CountOnly(limit) {
+			if err := render(w, p.Items); err != nil {
+				return err
+			}
 		}
-		return pagedread.Footer(w, len(p.Items), p.Total, p.HasMore, pagedread.Start(offset), "configs you may list", limit != nil && *limit == 0)
+		return pagedread.Footer(w, len(p.Items), p.Total, p.HasMore, pagedread.Start(offset), "configs you may list", limit)
 	})
 }
 

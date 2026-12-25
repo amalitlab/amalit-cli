@@ -363,7 +363,7 @@ section between the markers.
 | `ai-config create` |  |  | y | #1053 | 8b97ee7a3fb3 |  | unread |  |
 | `ai-config endpoints` |  |  | n | #1053 | a8c813b2cb71 |  | unread |  |
 | `ai-config get` |  |  | y | #1053 | eea0ce062e3d |  | unread |  |
-| `ai-config list` | ls |  | y | #1053 | 85b5f752527b |  | unread |  |
+| `ai-config list` | ls |  | y | #1053 | 1928264b5cd9 |  | unread |  |
 | `ai-config rm` | delete |  | y | #1053 | 814284442f8e |  | unread |  |
 | `ai-config test` |  |  | y | #1053 | 229cd60eefee |  | unread |  |
 | `ai-config tool-choice` |  |  | y | #1053 | 65e3897e03be |  | unread |  |

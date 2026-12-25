@@ -208,7 +208,7 @@ func TestPagedListsDropARepeatedRowAndWarn4478(t *testing.T) {
 	if json.Unmarshal([]byte(out), &rows) != nil || len(rows) != 3 {
 		t.Fatalf("want 3 distinct rows, got %q", out)
 	}
-	if !strings.Contains(errText, "list changed while reading") {
+	if !strings.Contains(errText, "warning: the provider's list changed while reading; rows may be missing or repeated") {
 		t.Fatalf("want a warning on stderr, got %q", errText)
 	}
 }
@@ -374,7 +374,8 @@ func TestPagedListsCountOnlyAndWholePage4478(t *testing.T) {
 				return pageOf4478(tc.field, tc.item, 0, 2, 2, false)
 			})
 			out, _, err := run4478(t, srv.URL, append(append([]string{}, tc.args...), "--limit", "0")...)
-			if err != nil || !strings.Contains(out, "total 7") || strings.Contains(out, "empty") || strings.Contains(out, "more follow") {
+			lines := strings.Split(strings.TrimSpace(out), "\n")
+			if err != nil || !strings.HasPrefix(lines[len(lines)-1], "total 7") || strings.Contains(out, "empty") || strings.Contains(out, "more follow") || strings.Contains(out, "cal0") || strings.Contains(out, "f0") || strings.Contains(out, "t0") || strings.Contains(out, "n0") {
 				t.Fatalf("--limit 0 must print the count: %q (%v)", out, err)
 			}
 			out, _, err = run4478(t, srv.URL, append(append([]string{}, tc.args...), "--limit", "5")...)
@@ -382,5 +383,58 @@ func TestPagedListsCountOnlyAndWholePage4478(t *testing.T) {
 				t.Fatalf("a page holding the whole list prints no footer: %q (%v)", out, err)
 			}
 		})
+	}
+}
+
+// A null row in a page is a server fault (exit 7), whole or one page, on every list: skipping it would let the next
+// request's offset step over a row nobody saw.
+func TestPagedListsRefuseANullRow4478(t *testing.T) {
+	cases := []struct {
+		name, field string
+		args        []string
+	}{
+		{"calendar", "calendarsPage", pagedLists4478[0].args},
+		{"folders", "exchangeFoldersPage", pagedLists4478[1].args},
+		{"mcp", "mcpServerToolsPage", pagedLists4478[2].args},
+		{"ai-config", "resolveAiServiceConfigsPage", pagedLists4478[3].args},
+		{"ai-config endpoints", "resolveAiServiceConfigsPage", append(append([]string{}, pagedLists4478[3].args...), "--with-endpoints")},
+	}
+	for _, tc := range cases {
+		for _, mode := range [][]string{nil, {"--limit", "5"}} {
+			t.Run(tc.name+strings.Join(mode, " "), func(t *testing.T) {
+				srv, _ := pagedServer4478(t, func(string, map[string]any) string {
+					return `{"data":{"` + tc.field + `":{"items":[null],"total":1,"hasMore":false}}}`
+				})
+				_, _, err := run4478(t, srv.URL, append(append([]string{}, tc.args...), mode...)...)
+				if exitCodeFor(err) != 7 || err == nil || (!strings.Contains(err.Error(), "null") && !strings.Contains(err.Error(), "incomplete")) {
+					t.Fatalf("want unavailable (7) naming a null row, got %v", err)
+				}
+			})
+		}
+	}
+}
+
+// The ai-config list has no provider, so its warning says "the list".
+func TestAIConfigDropARepeatedRowWarnsWithoutAProvider4478(t *testing.T) {
+	tc := pagedLists4478[3]
+	srv, _ := pagedServer4478(t, func(_ string, vars map[string]any) string {
+		if intVar4478(vars, "offset") == 0 {
+			return pageOf4478(tc.field, tc.item, 0, 2, 3, true)
+		}
+		return pageOf4478(tc.field, tc.item, 1, 2, 3, false)
+	})
+	_, errText, err := run4478(t, srv.URL, tc.args...)
+	if err != nil || !strings.Contains(errText, "warning: the list changed while reading; rows may be missing or repeated") {
+		t.Fatalf("got %q (%v)", errText, err)
+	}
+}
+
+func TestConversationHistoryRefusesANullMessage4478(t *testing.T) {
+	srv, _ := pagedServer4478(t, func(string, map[string]any) string {
+		return `{"data":{"chatHistoryPage":{"items":[null],"total":1,"hasMore":false}}}`
+	})
+	_, _, err := run4478(t, srv.URL, "conversation", "history", "chat1")
+	if exitCodeFor(err) != 7 {
+		t.Fatalf("want unavailable (7), got %v", err)
 	}
 }
