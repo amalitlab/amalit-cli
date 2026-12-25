@@ -544,12 +544,16 @@ func (f *Factory) movedDefaultHint(server string) string {
 // looks like a logout. It is empty in every other case and never reads the
 // token's value into the message.
 func (f *Factory) schemelessSignInHint(server string) string {
-	keys := auth.TokenKeys(server)
-	old := auth.Host(server)
+	return schemelessSignInHintFor(server, auth.TokenKeys(server), auth.Host(server), f.TokenStore().Get)
+}
+
+// schemelessSignInHintFor is schemelessSignInHint on the keys the server reads,
+// its old host-only key and a store read.
+func schemelessSignInHintFor(server string, keys []string, old string, get func(string) (string, error)) string {
 	if len(keys) > 1 || old == keys[0] { // https reads the old key; a scheme-less input is its own key
 		return ""
 	}
-	if tok, err := f.TokenStore().Get(old); err != nil || tok == "" {
+	if tok, err := get(old); err != nil || tok == "" {
 		return ""
 	}
 	return fmt.Sprintf("\n  (a sign-in for %s saved by an earlier amalit has no scheme and is only used for https servers; sign in again with `amalit auth login --server %s`)", old, urlsec.Redact(server))
