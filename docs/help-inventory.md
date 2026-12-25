@@ -273,7 +273,7 @@ section between the markers.
 | `secret client` |  |  | n | #1052 | 486bc0508939 |  | unread |  |
 | `secret client issue` |  |  | y | #1052 | a0f939b4542b |  | unread |  |
 | `secret client list` | ls |  | y | #1052 | b10c2b23c56d |  | unread |  |
-| `secret client revoke` |  |  | y | #1052 | 3d0cae4d8ef4 |  | unread |  |
+| `secret client revoke` |  |  | y | #1052 | ff409ee32997 |  | unread |  |
 | `secret create` |  |  | y | #1052 | 94d568059e3e |  | unread |  |
 | `secret events` |  |  | y | #1052 | 4ab866dc06d5 |  | unread |  |
 | `secret exec` |  |  | y | #1052 | 1e222d9cb208 |  | unread |  |
