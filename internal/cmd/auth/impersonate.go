@@ -216,7 +216,7 @@ func runStopImpersonation(cmd *cobra.Command, f *cmdutil.Factory) error {
 	// Purge from EVERY backend, not just the one resolved now — the same
 	// cross-backend rule `auth logout` follows. Deleting only the selected
 	// store can leave a live token that reappears when availability flips.
-	if _, err := store.Purge(key); err != nil {
+	if _, err := purgeKey(key); err != nil {
 		return fmt.Errorf("clearing the impersonation token: %w", err)
 	}
 

@@ -45,7 +45,7 @@ there was nothing to remove (both exit 0). Check with amalit auth status.`,
 			// filed under its own key, so purging only the credential key
 			// would leave Factory.Token() still resolving it — "logged out"
 			// while still authenticated as the target (PR #345 review).
-			impRemoved, err := store.Purge(auth.ImpersonationHostKey(server))
+			impRemoved, err := purgeKey(auth.ImpersonationHostKey(server))
 			if err != nil {
 				return err
 			}
@@ -55,7 +55,7 @@ there was nothing to remove (both exit 0). Check with amalit auth status.`,
 			// vice-versa (#116).
 			// An https server's old host-only key goes too, or the fallback read
 			// would sign the user in again (cli#4451).
-			keyRemoved, purgeErr := purgeTokenKeys(auth.TokenKeys(server), store.Purge)
+			keyRemoved, purgeErr := purgeTokenKeys(auth.TokenKeys(server), purgeKey)
 			if purgeErr != nil {
 				return purgeErr
 			}
@@ -87,3 +87,6 @@ func purgeTokenKeys(keys []string, purge func(string) (bool, error)) (removed bo
 	}
 	return removed, err
 }
+
+// purgeKey removes a key from every store backend; a test replaces it.
+var purgeKey = store.Purge

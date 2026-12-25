@@ -19,6 +19,15 @@ func ImpersonationHostKey(serverURL string) string {
 	return Host(serverURL) + "#impersonation"
 }
 
+// ImpersonationHostKeys lists the keys a server's impersonation token may sit
+// under, in the order to read them.
+func ImpersonationHostKeys(serverURL string) []string {
+	return []string{ImpersonationHostKey(serverURL)}
+}
+
+// purgeKey removes a key from every store backend; a test replaces it.
+var purgeKey = store.Purge
+
 // impJWTClaims is the subset of an impersonation JWT the CLI reads locally
 // (unverified — the server re-validates the session on every request; this is
 // only used to skip an already-expired stored token).
@@ -82,7 +91,7 @@ func ResolveImpersonationToken(st store.Store, serverURL string) (string, error)
 	if !ImpersonationTokenLive(token) {
 		// Best-effort cleanup across all backends; ignore errors — the caller
 		// just proceeds with the real credential.
-		_, _ = store.Purge(key)
+		_, _ = purgeKey(key)
 		return "", nil
 	}
 	return token, nil
