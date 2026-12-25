@@ -32606,6 +32606,9 @@ type AppAgentEffectiveRosterResponse struct {
 	// list).
 	//
 	// 'ref' accepts the entity's ID or URN.
+	//
+	// hrn:node:hadronmemory.com:specs:cor:api:120:01: an App the caller may not read answers as a missing App does, `null`
+	// with no error, by ID and by URN alike.
 	App *AppAgentEffectiveRosterApp `json:"app"`
 }
 
@@ -32797,6 +32800,9 @@ type AppAgentInstallationRosterResponse struct {
 	// list).
 	//
 	// 'ref' accepts the entity's ID or URN.
+	//
+	// hrn:node:hadronmemory.com:specs:cor:api:120:01: an App the caller may not read answers as a missing App does, `null`
+	// with no error, by ID and by URN alike.
 	App *AppAgentInstallationRosterApp `json:"app"`
 }
 
@@ -33055,6 +33061,9 @@ type AppAgentRosterResponse struct {
 	// list).
 	//
 	// 'ref' accepts the entity's ID or URN.
+	//
+	// hrn:node:hadronmemory.com:specs:cor:api:120:01: an App the caller may not read answers as a missing App does, `null`
+	// with no error, by ID and by URN alike.
 	App *AppAgentRosterApp `json:"app"`
 }
 
@@ -33793,6 +33802,9 @@ type AppMemberRolesResponse struct {
 	// list).
 	//
 	// 'ref' accepts the entity's ID or URN.
+	//
+	// hrn:node:hadronmemory.com:specs:cor:api:120:01: an App the caller may not read answers as a missing App does, `null`
+	// with no error, by ID and by URN alike.
 	App *AppMemberRolesApp `json:"app"`
 }
 
@@ -33873,6 +33885,9 @@ type AppMembersResponse struct {
 	// list).
 	//
 	// 'ref' accepts the entity's ID or URN.
+	//
+	// hrn:node:hadronmemory.com:specs:cor:api:120:01: an App the caller may not read answers as a missing App does, `null`
+	// with no error, by ID and by URN alike.
 	App *AppMembersApp `json:"app"`
 }
 
@@ -34181,6 +34196,9 @@ type AppPropertiesGetResponse struct {
 	// list).
 	//
 	// 'ref' accepts the entity's ID or URN.
+	//
+	// hrn:node:hadronmemory.com:specs:cor:api:120:01: an App the caller may not read answers as a missing App does, `null`
+	// with no error, by ID and by URN alike.
 	App *AppPropertiesGetApp `json:"app"`
 }
 
@@ -49849,6 +49867,9 @@ type ConversationMarkAppResponse struct {
 	// list).
 	//
 	// 'ref' accepts the entity's ID or URN.
+	//
+	// hrn:node:hadronmemory.com:specs:cor:api:120:01: an App the caller may not read answers as a missing App does, `null`
+	// with no error, by ID and by URN alike.
 	App *ConversationMarkAppApp `json:"app"`
 }
 
@@ -60369,6 +60390,9 @@ type CreateUserApiKeyResponse struct {
 	// impersonated session is, before this door runs (this door's own FORBIDDEN for it is not reached today), whether or not passkey
 	// confirmation is on. More than five open requests of one person
 	// are refused ACT_CONFIRMATION_LIMIT.
+	//
+	// A person-only act (hrn:node:hadronmemory.com:specs:cor:dmo:050:12, hadron-internal#127): where passkey confirmation is
+	// off, a worker session or a run is refused FORBIDDEN and nothing is minted; where it is on, the refusal above answers them.
 	CreateUserApiKey *CreateUserApiKeyCreateUserApiKeyUserApiKeyCreateResult `json:"createUserApiKey"`
 }
 
@@ -61656,8 +61680,18 @@ func (v *DeleteUserApiKeyResponse) GetDeleteUserApiKey() *DeleteUserApiKeyDelete
 // DeleteUserResponse is returned by DeleteUser on success.
 type DeleteUserResponse struct {
 	// Delete a user account (self-serve account deletion, Apple 5.1.1(v) /
-	// GDPR erasure posture). Requires a user credential (JWT or hdr_user key);
-	// App-key callers are rejected.
+	// GDPR erasure posture). A caller with no user (an App key) is refused
+	// UNAUTHENTICATED.
+	//
+	// Who may call it (hadron-internal#29, hrn:node:hadronmemory.com:specs:cor:aut:020:03): on the self path and the
+	// admin-names-another path alike, only a person on a fresh portal sign-in: the portal's sign-in JWT on /graphql, whose
+	// sign-in (an identity provider or an email link) is no more than ten minutes old by the server clock
+	// (hrn:node:hadronmemory.com:specs:cor:aut:040:09's window). Every other caller is refused FRESH_SIGN_IN_REQUIRED and
+	// nothing changes: an hdr_user key (OAuth-issued and key-minted keys included), a worker or other session-bound
+	// credential, an App, a run, a sign-in JWT outside the portal or with no sign-in time, and a sign-in older than ten
+	// minutes (sign in again and retry). An impersonated session is refused IMPERSONATION_READ_ONLY before this door runs,
+	// as every mutation of one is. It is judged first, before the userRef, the target, the
+	// reason and SOLE_ORG_OWNER. Where the passkey switches are off, the fresh sign-in alone suffices.
 	//
 	// Omitting userRef (or passing null) deletes the CALLER's own account
 	// (no role needed). A userRef that is supplied but empty after trimming
@@ -61689,11 +61723,9 @@ type DeleteUserResponse struct {
 	// are both on, the deletion is never done in the call. A person acting as themselves is refused PASSKEY_CONFIRMATION_REQUIRED
 	// with extensions.requestId and extensions.ceremonyUrl, a server page link to copy verbatim; the act happens only when
 	// they complete that page with their own passkey, and nothing else changes. A person with no registered passkey is
-	// refused PASSKEY_REGISTRATION_REQUIRED, and a worker session, an App key or a run is refused
-	// PASSKEY_CONFIRMATION_UNAVAILABLE with extensions.reason WORKER_SESSION, APP_KEY or RUN (one reason, judged in the order RUN,
-	// WORKER_SESSION, APP_KEY) and no request; neither stages anything. An impersonated session is refused IMPERSONATION_READ_ONLY,
-	// as every mutation of an impersonated session is, before this door runs; the reason IMPERSONATION is a backstop that is not
-	// reached today. More than five open requests of one person
+	// refused PASSKEY_REGISTRATION_REQUIRED and nothing is staged. A worker session, an App key, a run or an impersonated
+	// session never reaches this confirmation here: FRESH_SIGN_IN_REQUIRED refuses it first (an impersonated session is
+	// refused IMPERSONATION_READ_ONLY before this door runs, as every mutation of one is). More than five open requests of one person
 	// are refused ACT_CONFIRMATION_LIMIT.
 	// The sole-owner block is judged again when the page completes.
 	DeleteUser bool `json:"deleteUser"`
@@ -68042,6 +68074,9 @@ type GetAppChatTurnLimitsResponse struct {
 	// list).
 	//
 	// 'ref' accepts the entity's ID or URN.
+	//
+	// hrn:node:hadronmemory.com:specs:cor:api:120:01: an App the caller may not read answers as a missing App does, `null`
+	// with no error, by ID and by URN alike.
 	App *GetAppChatTurnLimitsApp `json:"app"`
 	// #6103: platform maximums for the seven configurable Agent and App chat limits.
 	ChatTurnLimitMaximums json.RawMessage `json:"chatTurnLimitMaximums"`
@@ -68095,6 +68130,9 @@ type GetAppChatbotAiConfigResponse struct {
 	// list).
 	//
 	// 'ref' accepts the entity's ID or URN.
+	//
+	// hrn:node:hadronmemory.com:specs:cor:api:120:01: an App the caller may not read answers as a missing App does, `null`
+	// with no error, by ID and by URN alike.
 	App *GetAppChatbotAiConfigApp `json:"app"`
 }
 
@@ -68147,6 +68185,9 @@ type GetAppMetadataResponse struct {
 	// list).
 	//
 	// 'ref' accepts the entity's ID or URN.
+	//
+	// hrn:node:hadronmemory.com:specs:cor:api:120:01: an App the caller may not read answers as a missing App does, `null`
+	// with no error, by ID and by URN alike.
 	App *GetAppMetadataApp `json:"app"`
 }
 
@@ -68183,6 +68224,9 @@ type GetAppRenameURNResponse struct {
 	// list).
 	//
 	// 'ref' accepts the entity's ID or URN.
+	//
+	// hrn:node:hadronmemory.com:specs:cor:api:120:01: an App the caller may not read answers as a missing App does, `null`
+	// with no error, by ID and by URN alike.
 	App *GetAppRenameURNApp `json:"app"`
 }
 
@@ -68243,6 +68287,9 @@ type GetAppSelfJoinResponse struct {
 	// list).
 	//
 	// 'ref' accepts the entity's ID or URN.
+	//
+	// hrn:node:hadronmemory.com:specs:cor:api:120:01: an App the caller may not read answers as a missing App does, `null`
+	// with no error, by ID and by URN alike.
 	App *GetAppSelfJoinApp `json:"app"`
 }
 
@@ -68340,6 +68387,9 @@ type GetAppSharedMemoryResponse struct {
 	// list).
 	//
 	// 'ref' accepts the entity's ID or URN.
+	//
+	// hrn:node:hadronmemory.com:specs:cor:api:120:01: an App the caller may not read answers as a missing App does, `null`
+	// with no error, by ID and by URN alike.
 	App *GetAppSharedMemoryApp `json:"app"`
 }
 
@@ -68377,6 +68427,9 @@ type GetAppSweepModeResponse struct {
 	// list).
 	//
 	// 'ref' accepts the entity's ID or URN.
+	//
+	// hrn:node:hadronmemory.com:specs:cor:api:120:01: an App the caller may not read answers as a missing App does, `null`
+	// with no error, by ID and by URN alike.
 	App *GetAppSweepModeApp `json:"app"`
 }
 
@@ -75681,8 +75734,8 @@ var AllGrantSigningSelectionState = []GrantSigningSelectionState{
 }
 
 // #4173 (hrn:node:hadronmemory.com:specs:cor:acl:140:03): where a grant stands, worked out from its record on every read and never stored. An
-// ended grant keeps its first end. A grant withdrawn before #4173 shipped reads REVOKED (its withdrawal was not recorded separately). No
-// name exists yet for an end from a deleted secret or from protection being turned on.
+// ended grant keeps its first end. A grant withdrawn before #4173 shipped reads REVOKED (its withdrawal was not recorded separately). #8528:
+// an end from a deleted App secret is SECRET_DELETED; an end from protection being turned on reads REVOKED (as built).
 type GrantState string
 
 const (
@@ -75696,6 +75749,8 @@ const (
 	GrantStatePending GrantState = "PENDING"
 	// Ended by a person's revoke.
 	GrantStateRevoked GrantState = "REVOKED"
+	// #8528: the App secret the grant names was deleted. Ends a pending or an active secret.reveal or secret.use grant; an earlier end stands.
+	GrantStateSecretDeleted GrantState = "SECRET_DELETED"
 	// Its use limit was reached.
 	GrantStateSpent GrantState = "SPENT"
 	// Its pending request was withdrawn.
@@ -75708,6 +75763,7 @@ var AllGrantState = []GrantState{
 	GrantStateHolderGone,
 	GrantStatePending,
 	GrantStateRevoked,
+	GrantStateSecretDeleted,
 	GrantStateSpent,
 	GrantStateWithdrawn,
 }
@@ -77232,6 +77288,9 @@ type HostPlanAppResponse struct {
 	// list).
 	//
 	// 'ref' accepts the entity's ID or URN.
+	//
+	// hrn:node:hadronmemory.com:specs:cor:api:120:01: an App the caller may not read answers as a missing App does, `null`
+	// with no error, by ID and by URN alike.
 	App *HostPlanAppApp `json:"app"`
 }
 
@@ -112157,7 +112216,10 @@ type RevokeUserApiKeyResponse struct {
 	// roots and siblings stay live; unknown legacy parents are not inferred.
 	// Returns the named UserApiKey with its revokedAt. Idempotent for
 	// already-revoked keys. NOT_FOUND for both unknown and foreign keys;
-	// UNAUTHENTICATED for AppKey-resolved callers.
+	// UNAUTHENTICATED for AppKey-resolved callers. Only the key's own user, as
+	// themselves (a person-only act, hrn:node:hadronmemory.com:specs:cor:dmo:050:12,
+	// hadron-internal#127): FORBIDDEN from a worker session or a run, judged before
+	// the key is looked up, so nothing is revoked.
 	RevokeUserApiKey *RevokeUserApiKeyRevokeUserApiKey `json:"revokeUserApiKey"`
 }
 
@@ -127252,6 +127314,9 @@ type TeamAppIdentityResponse struct {
 	// list).
 	//
 	// 'ref' accepts the entity's ID or URN.
+	//
+	// hrn:node:hadronmemory.com:specs:cor:api:120:01: an App the caller may not read answers as a missing App does, `null`
+	// with no error, by ID and by URN alike.
 	App *TeamAppIdentityApp `json:"app"`
 }
 
@@ -128246,6 +128311,9 @@ type TeamChannelLocationResponse struct {
 	// list).
 	//
 	// 'ref' accepts the entity's ID or URN.
+	//
+	// hrn:node:hadronmemory.com:specs:cor:api:120:01: an App the caller may not read answers as a missing App does, `null`
+	// with no error, by ID and by URN alike.
 	App *TeamChannelLocationApp `json:"app"`
 }
 
@@ -128959,6 +129027,9 @@ type TeamChatReadMetadataResponse struct {
 	// list).
 	//
 	// 'ref' accepts the entity's ID or URN.
+	//
+	// hrn:node:hadronmemory.com:specs:cor:api:120:01: an App the caller may not read answers as a missing App does, `null`
+	// with no error, by ID and by URN alike.
 	App *TeamChatReadMetadataApp `json:"app"`
 }
 
@@ -131113,7 +131184,7 @@ func (v *TeamCreateGrantCreateGrant) __premarshalJSON() (*__premarshalTeamCreate
 
 // TeamCreateGrantResponse is returned by TeamCreateGrant on success.
 type TeamCreateGrantResponse struct {
-	// #3690 PR 2 (hrn:node:hadronmemory.com:specs:cor:acl:140:05) — ask for a grant. A bound worker session may call it, in its own App, for itself or its role agent (installed and licensed in the App). #3711: a PERSON who manages the App may call it too, naming the App in input.appRef, for any holder CreateGrantInput.holderKind allows (a worker of the App, an agent installed and licensed in it, the App itself for memory.read, memory.write and secret.use, or a person for secret.reveal); the row records that person, never a worker. Either way the row is born pending and allows nothing until it is signed (#3649). Returns the grant as grant(ref:) reads it (a manager reads it as appGrants does). Refusals, each before any write and none naming a submitted value: GRANT_REQUESTER_NOT_WORKER, GRANT_NOT_MANAGER (a person arm caller who does not manage the App, and an unknown App: the same answer), GRANT_HOLDER_NOT_ALLOWED (a holder kind or action CreateGrantInput.holderKind does not allow; a worker that is retired or not of this App; an agent that is deleted or not installed and licensed in this App; an App other than this one, or a deleted one, or for memory.read and memory.write an uninstalled one; a deleted person; or a worker session naming a worker or agent other than itself or its role agent), GRANT_ACTION_UNKNOWN, GRANT_VALUES_INVALID (a value that does not match the action's declared parameters, or an undeclared key, or a list above 100 entries per parameter, or a node-typed value that does not name a node the requester can read: a missing, deleted, unreadable and malformed id are the same answer, hrn:node:hadronmemory.com:specs:cor:acl:140:07), GRANT_TERMS_INVALID (including a reason above 2,000 Unicode code points; hrn:node:hadronmemory.com:specs:cor:acl:140:01), GRANT_LIMIT_REACHED (hadron-server#8391: the requester already has 50 live pending grants in this App, or the App has 500, grants an install wrote not counted; one fixed text that names no count and no other requester; a withdrawal, revocation, signature or expiry frees a slot; hrn:node:hadronmemory.com:specs:cor:acl:140:05). These write-path limits never prevent rebuilding an existing grant's signature terms. Over MCP only the person arm exists (amalit_create_grant). Present only where signing is switched on (PASSKEY_SIGNING_ENABLED). A memory.read grant with a branch (hadron-server#5412) is narrower than its words in one way: a memory its holder reaches only through branch grants is readable only by point read, listing and search (node(ref) and findNodes; amalit_get_node, amalit_get_nodes, amalit_list_nodes and amalit_find_nodes), and only inside the branch; every other surface (edges, comments, revisions, exports, assets, the memory record, graph view, sync) treats it as unreadable, and memory lists do not show it, so its holder finds it only by reference.
+	// #3690 PR 2 (hrn:node:hadronmemory.com:specs:cor:acl:140:05) — ask for a grant. A bound worker session may call it, in its own App, for itself or its role agent (installed and licensed in the App). #3711: a PERSON who manages the App may call it too, naming the App in input.appRef, for any holder CreateGrantInput.holderKind allows (a worker of the App, an agent installed and licensed in it, the App itself for memory.read, memory.write and secret.use, or a person for secret.reveal); a new row records that person, never a worker. Either way a new row is born pending and allows nothing until it is signed (#3649). If a pending grant for the same App, holder, action and values already exists, the call succeeds, writes nothing and returns that grant (the oldest) with its own terms and requester (hadron-server#8430, hrn:node:hadronmemory.com:specs:cor:acl:140:01); that grant may be someone else's ask (a manager, a worker, a run or an install): it keeps its recorded requester, and only that requester may withdraw it. The startsAt, expiresAt, maxUses and reason you send are checked as on any ask, but not compared or saved: compare the returned terms with what you sent. Returns the grant as grant(ref:) reads it (a manager reads it as appGrants does). Refusals, each before any write and none naming a submitted value: GRANT_REQUESTER_NOT_WORKER, GRANT_NOT_MANAGER (a person arm caller who does not manage the App, and an unknown App: the same answer), GRANT_HOLDER_NOT_ALLOWED (a holder kind or action CreateGrantInput.holderKind does not allow; a worker that is retired or not of this App; an agent that is deleted or not installed and licensed in this App; an App other than this one, or a deleted one, or for memory.read and memory.write an uninstalled one; a deleted person; or a worker session naming a worker or agent other than itself or its role agent), GRANT_ACTION_UNKNOWN, GRANT_VALUES_INVALID (a value that does not match the action's declared parameters, or an undeclared key, or a list above 100 entries per parameter, or a node-typed value that does not name a node the requester can read: a missing, deleted, unreadable and malformed id are the same answer, hrn:node:hadronmemory.com:specs:cor:acl:140:07), GRANT_TERMS_INVALID (including a reason above 2,000 Unicode code points; hrn:node:hadronmemory.com:specs:cor:acl:140:01), GRANT_LIMIT_REACHED (hadron-server#8391: the requester already has 50 live pending grants in this App, or the App has 500, grants an install wrote not counted; one fixed text that names no count and no other requester; a withdrawal, revocation, signature or expiry frees a slot; hrn:node:hadronmemory.com:specs:cor:acl:140:05). These write-path limits never prevent rebuilding an existing grant's signature terms. Over MCP only the person arm exists (amalit_create_grant). Present only where signing is switched on (PASSKEY_SIGNING_ENABLED). A memory.read grant with a branch (hadron-server#5412) is narrower than its words in one way: a memory its holder reaches only through branch grants is readable only by point read, listing and search (node(ref) and findNodes; amalit_get_node, amalit_get_nodes, amalit_list_nodes and amalit_find_nodes), and only inside the branch; every other surface (edges, comments, revisions, exports, assets, the memory record, graph view, sync) treats it as unreadable, and memory lists do not show it, so its holder finds it only by reference.
 	CreateGrant *TeamCreateGrantCreateGrant `json:"createGrant"`
 }
 
@@ -131303,6 +131374,9 @@ type TeamDefaultChannelResponse struct {
 	// list).
 	//
 	// 'ref' accepts the entity's ID or URN.
+	//
+	// hrn:node:hadronmemory.com:specs:cor:api:120:01: an App the caller may not read answers as a missing App does, `null`
+	// with no error, by ID and by URN alike.
 	App *TeamDefaultChannelApp `json:"app"`
 }
 
@@ -137593,7 +137667,7 @@ func (v *TeamRecordGrantUseRecordGrantUseGrantUseReceipt) GetExpiresAt() *string
 type TeamRecordGrantUseResponse struct {
 	// #6405 (hrn:node:hadronmemory.com:specs:cor:acl:140:03, the use-recording door, Proposed) — record that you are about to use a grant for an act the server cannot see (an action whose level is HARNESS_INSTRUCTION, such as prod.read). Call it BEFORE you act; the harness honours the grant, this call keeps its count. Only a bound worker session in its own App may call it, and only for a grant that reaches it: the worker holds it, or its role agent does where the action's reach allows. values names EVERY parameter of the grant's action, each as one string, exactly as you are about to act (for prod.read: target and query-shape); the server judges them against the signed terms in the same transaction that spends the use, so a grant for target=logs does not cover target=database. For act.described (#6406) the one value, act, is the signed words exactly as the grant shows them (one other character is GRANT_NOT_COVERING), and detail says what you are about to do and to what: the server compares only the words, and the worker judges whether they cover the act. detail is your own words about the act: 1 to 500 characters, never a secret, with no control, invisible or direction-changing character, except tab, line breaks, the zero-width joiner and non-joiner, and the text and emoji variation selectors. In one transaction the grant row is locked, one use is added and one USE event is written; two racing calls on a one-use grant record once, and the other reads GRANT_SPENT.
 	//
-	// A record is your own account made before you act; it is not proof the act happened and not an execution log. Refusals, in this order, each writing nothing: BAD_USER_INPUT (values or detail malformed in shape); GRANT_NOT_FOUND (unknown, another App's, not held by or not reaching you, a person's, or called by anything but a worker session: one answer for all, so the call is no existence oracle); GRANT_NOT_RECORDABLE (a SERVER- or CREDENTIAL-enforced grant: only its own door spends it); GRANT_PENDING; GRANT_SPENT; GRANT_EXPIRED; GRANT_REVOKED; GRANT_WITHDRAWN; GRANT_HOLDER_GONE; GRANT_NOT_STARTED (signed, start time not yet come); then, for a grant that is live, BAD_USER_INPUT (values that do not name exactly the action's parameters, which the holder signed, so naming them discloses nothing) and GRANT_NOT_COVERING (a value outside the signed terms). The session is judged once more just before the use is spent, so one that ended or expired while the call waited answers GRANT_NOT_FOUND there, after the others.
+	// A record is your own account made before you act; it is not proof the act happened and not an execution log. Refusals, in this order, each writing nothing: BAD_USER_INPUT (values or detail malformed in shape); GRANT_NOT_FOUND (unknown, another App's, not held by or not reaching you, a person's, or called by anything but a worker session: one answer for all, so the call is no existence oracle); GRANT_NOT_RECORDABLE (a SERVER- or CREDENTIAL-enforced grant: only its own door spends it); GRANT_PENDING; GRANT_SPENT; GRANT_EXPIRED; GRANT_REVOKED; GRANT_WITHDRAWN; GRANT_HOLDER_GONE; GRANT_SECRET_DELETED (the secret the grant names was deleted, #8528); GRANT_NOT_STARTED (signed, start time not yet come); then, for a grant that is live, BAD_USER_INPUT (values that do not name exactly the action's parameters, which the holder signed, so naming them discloses nothing) and GRANT_NOT_COVERING (a value outside the signed terms). The session is judged once more just before the use is spent, so one that ended or expired while the call waited answers GRANT_NOT_FOUND there, after the others.
 	RecordGrantUse *TeamRecordGrantUseRecordGrantUseGrantUseReceipt `json:"recordGrantUse"`
 }
 
