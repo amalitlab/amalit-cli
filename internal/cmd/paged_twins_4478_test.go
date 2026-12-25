@@ -157,7 +157,7 @@ func TestPagedListsOnePage4478(t *testing.T) {
 				t.Errorf("offset = %v", got[0].Vars["offset"])
 			}
 			text, _, err := run4478(t, srv.URL, append(tc.args, "--limit", "2", "--offset", "2")...)
-			if err != nil || !strings.Contains(text, "showing 2 of total 9") || !strings.Contains(text, "--offset 4") {
+			if err != nil || !strings.Contains(text, "showing 2 of 9") || !strings.Contains(text, "--offset 4") {
 				t.Fatalf("the text must end with the total and the offset that continues, got %q (%v)", text, err)
 			}
 		})
@@ -170,7 +170,7 @@ func TestPagedListsRefuseABadLimitBeforeAnyRequest4478(t *testing.T) {
 			t.Run(tc.name+" "+strings.Join(bad, " "), func(t *testing.T) {
 				srv, calls := pagedServer4478(t, func(string, map[string]any) string { return `{"data":{}}` })
 				_, _, err := run4478(t, srv.URL, append(append([]string{}, tc.args...), bad...)...)
-				if exitCodeFor(err) != 2 || len(calls()) != 0 || err == nil || !strings.Contains(err.Error(), " takes ") {
+				if exitCodeFor(err) != 2 || len(calls()) != 0 || err == nil || !strings.Contains(err.Error(), "takes 0..") {
 					t.Fatalf("want usage (2), \"--limit/--offset takes ...\" and no request, got %v, %+v", err, calls())
 				}
 			})
@@ -208,7 +208,7 @@ func TestPagedListsDropARepeatedRowAndWarn4478(t *testing.T) {
 	if json.Unmarshal([]byte(out), &rows) != nil || len(rows) != 3 {
 		t.Fatalf("want 3 distinct rows, got %q", out)
 	}
-	if !strings.Contains(errText, "changed while it was being read") {
+	if !strings.Contains(errText, "list changed while reading") {
 		t.Fatalf("want a warning on stderr, got %q", errText)
 	}
 }
@@ -359,5 +359,28 @@ func TestConversationHistoryRefusesAnOlderServer4478(t *testing.T) {
 	_, _, err := run4478(t, srv.URL, "conversation", "history", "chat1")
 	if exitCodeFor(err) != 2 || err == nil || !strings.Contains(err.Error(), "0.129.0") {
 		t.Fatalf("want usage (2) naming 0.129.0, got %v", err)
+	}
+}
+
+// --limit 0 asks for the count only: an empty page with hasMore is what was asked for, so the text prints the total
+// and no fault line; a page holding the whole list prints no footer (the issue's "showing N of T when N < T").
+func TestPagedListsCountOnlyAndWholePage4478(t *testing.T) {
+	for _, tc := range pagedLists4478 {
+		t.Run(tc.name, func(t *testing.T) {
+			srv, _ := pagedServer4478(t, func(_ string, vars map[string]any) string {
+				if _, has := vars["limit"]; has && intVar4478(vars, "limit") == 0 {
+					return pageOf4478(tc.field, tc.item, 0, 0, 7, true)
+				}
+				return pageOf4478(tc.field, tc.item, 0, 2, 2, false)
+			})
+			out, _, err := run4478(t, srv.URL, append(append([]string{}, tc.args...), "--limit", "0")...)
+			if err != nil || !strings.Contains(out, "total 7") || strings.Contains(out, "empty") || strings.Contains(out, "more follow") {
+				t.Fatalf("--limit 0 must print the count: %q (%v)", out, err)
+			}
+			out, _, err = run4478(t, srv.URL, append(append([]string{}, tc.args...), "--limit", "5")...)
+			if err != nil || strings.Contains(out, "showing") || strings.Contains(out, "more follow") {
+				t.Fatalf("a page holding the whole list prints no footer: %q (%v)", out, err)
+			}
+		})
 	}
 }

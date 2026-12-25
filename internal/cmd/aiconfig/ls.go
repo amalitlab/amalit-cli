@@ -55,7 +55,7 @@ server-resolved effective endpoint; it requires a server with endpoint support.
 The resolved list is read to its end unless you pass --limit or --offset (and
 no owner flag), which read one page of it: configs come in name order after the
 innermost-owner dedup, --limit takes 0..200 (0 counts only), the text ends with
-the total and, when more follow, the --offset that continues, and --json is
+"showing N of T" when the page holds fewer configs than the total (--limit 0 prints the total alone) and, when more follow, the --offset that continues, and --json is
 {items, total, hasMore}. The total counts the configs you may list; no provider
 is called. A server older than 0.128.0 has no paged read and refuses.
 
@@ -127,9 +127,10 @@ Both views are masked: only hasApiKey and apiKeyPreview, never the key.`,
 							}
 							p.Total, p.HasMore = pg.Total, pg.HasMore
 							for _, c := range pg.Items {
-								if c != nil {
-									p.Items = append(p.Items, urnConfigDTO{endpointConfigDTO: dtoFromEndpointFields(c.AiServiceConfigEndpointFields), URN: c.Urn})
+								if c == nil {
+									return p, nullRow()
 								}
+								p.Items = append(p.Items, urnConfigDTO{endpointConfigDTO: dtoFromEndpointFields(c.AiServiceConfigEndpointFields), URN: c.Urn})
 							}
 							return p, nil
 						case isMissingURNField(err):
@@ -148,9 +149,10 @@ Both views are masked: only hasApiKey and apiKeyPreview, never the key.`,
 					}
 					p.Total, p.HasMore = pg.Total, pg.HasMore
 					for _, c := range pg.Items {
-						if c != nil {
-							p.Items = append(p.Items, urnConfigDTO{endpointConfigDTO: dtoFromEndpointFields(c.AiServiceConfigEndpointFields)})
+						if c == nil {
+							return p, nullRow()
 						}
+						p.Items = append(p.Items, urnConfigDTO{endpointConfigDTO: dtoFromEndpointFields(c.AiServiceConfigEndpointFields)})
 					}
 					return p, nil
 				}
@@ -179,7 +181,7 @@ Both views are masked: only hasApiKey and apiKeyPreview, never the key.`,
 					}
 					return t.Flush()
 				}
-				return listResolved(cmd, f, paged, limit, offset, fetch, func(c urnConfigDTO) string { return c.Name }, render)
+				return listResolved(cmd, f, paged, limit, offset, fetch, func(c urnConfigDTO) string { return c.Name } /* the server lists each name once, after its owner dedup */, render)
 			}
 			fetch := func(ctx context.Context, limit, offset *int) (pagedread.Page[urnMaskedDTO], error) {
 				p := pagedread.Page[urnMaskedDTO]{Items: []urnMaskedDTO{}}
@@ -194,7 +196,7 @@ Both views are masked: only hasApiKey and apiKeyPreview, never the key.`,
 						p.Total, p.HasMore = pg.Total, pg.HasMore
 						for _, c := range pg.Items {
 							if c == nil {
-								continue
+								return p, nullRow()
 							}
 							p.Items = append(p.Items, urnMaskedDTO{aiConfigDTO: aiConfigDTO{
 								ID: c.Id, Name: c.Name, OwnerType: string(c.OwnerType), OwnerID: c.OwnerId,
@@ -221,7 +223,7 @@ Both views are masked: only hasApiKey and apiKeyPreview, never the key.`,
 				p.Total, p.HasMore = pg.Total, pg.HasMore
 				for _, c := range pg.Items {
 					if c == nil {
-						continue
+						return p, nullRow()
 					}
 					p.Items = append(p.Items, urnMaskedDTO{aiConfigDTO: aiConfigDTO{
 						ID: c.Id, Name: c.Name, OwnerType: string(c.OwnerType), OwnerID: c.OwnerId,
@@ -259,7 +261,7 @@ Both views are masked: only hasApiKey and apiKeyPreview, never the key.`,
 				}
 				return t.Flush()
 			}
-			return listResolved(cmd, f, paged, limit, offset, fetch, func(c urnMaskedDTO) string { return c.Name }, render)
+			return listResolved(cmd, f, paged, limit, offset, fetch, func(c urnMaskedDTO) string { return c.Name } /* the server lists each name once, after its owner dedup */, render)
 		},
 	}
 	cmd.Flags().StringVar(&agent, "agent", "", "Agent ID or URN to narrow the context")
@@ -267,9 +269,14 @@ Both views are masked: only hasApiKey and apiKeyPreview, never the key.`,
 	cmd.Flags().StringVar(&masked.ownerType, "owner-type", "", "masked owner list: APP, AGENT, ORGANIZATION or HADRON_SERVER (with --owner-id)")
 	cmd.Flags().StringVar(&masked.ownerID, "owner-id", "", "masked list owner ID or URN (HADRON_SERVER: ID only)")
 	cmd.Flags().BoolVar(&masked.allOwners, "all-owners", false, "masked cross-owner list; server requires platform ADMIN/OWNER")
-	cmd.Flags().IntVar(&masked.limit, "limit", 20, "page size, 0..200 (0 counts only): with an owner flag the masked list's (server default 20), otherwise one page of the resolved list (default: all of it)")
+	cmd.Flags().IntVar(&masked.limit, "limit", 20, "page size, 0..200 (0 counts only): with an owner flag the masked list's (server default 20); without one, one page of the resolved list (the resolved list is read whole when neither --limit nor --offset is given)")
 	cmd.Flags().IntVar(&masked.offset, "offset", 0, "offset of the page: with an owner flag the masked list's, otherwise the resolved list's (default: all of it)")
 	return cmd
+}
+
+// nullRow is a null item in a page: a skipped row would still count toward the offset the next request skips.
+func nullRow() error {
+	return exitcode.Newf(exitcode.Unavailable, "server returned a null AI config row")
 }
 
 // noPage is the answer to a page the server left null: the field is not nullable, so it is a server fault.
@@ -281,7 +288,7 @@ func noPage() error {
 // a bare array for the whole list, {items, total, hasMore} and a footer for a page.
 func listResolved[T any](cmd *cobra.Command, f *cmdutil.Factory, paged bool, limit, offset *int, fetch pagedread.Fetch[T], key func(T) string, render func(io.Writer, []T) error) error {
 	if !paged {
-		rows, err := pagedread.ReadAll(cmd.Context(), fetch, key, f.IOStreams.ErrOut)
+		rows, err := pagedread.ReadAll(cmd.Context(), fetch, key, f.IOStreams.ErrOut, "the")
 		if err != nil {
 			return err
 		}
@@ -295,7 +302,7 @@ func listResolved[T any](cmd *cobra.Command, f *cmdutil.Factory, paged bool, lim
 		if err := render(w, p.Items); err != nil {
 			return err
 		}
-		return pagedread.Footer(w, len(p.Items), p.Total, p.HasMore, pagedread.Start(offset), "configs you may list")
+		return pagedread.Footer(w, len(p.Items), p.Total, p.HasMore, pagedread.Start(offset), "configs you may list", limit != nil && *limit == 0)
 	})
 }
 

@@ -36,7 +36,7 @@ func TestReadAllAdvancesByRowsReceivedAndStopsOnHasMore(t *testing.T) {
 	all := []string{"a", "b", "c", "d", "e"}
 	// The server serves 2 a page though 200 were asked: the offset must follow the rows received, not the limit.
 	fetch, offsets := rows(all, 2, func(off, n int) bool { return off+n < len(all) })
-	got, err := ReadAll(context.Background(), fetch, key, &bytes.Buffer{})
+	got, err := ReadAll(context.Background(), fetch, key, &bytes.Buffer{}, "the")
 	if err != nil || strings.Join(got, "") != "abcde" {
 		t.Fatalf("got %v, %v", got, err)
 	}
@@ -49,7 +49,7 @@ func TestReadAllDoesNotStopOnAShortPage(t *testing.T) {
 	all := []string{"a", "b", "c"}
 	// A short page that still says hasMore is read on; stopping on "fewer than asked" would lose "c".
 	fetch, _ := rows(all, 1, func(off, n int) bool { return off+n < len(all) })
-	got, err := ReadAll(context.Background(), fetch, key, &bytes.Buffer{})
+	got, err := ReadAll(context.Background(), fetch, key, &bytes.Buffer{}, "the")
 	if err != nil || len(got) != 3 {
 		t.Fatalf("got %v, %v", got, err)
 	}
@@ -62,7 +62,7 @@ func TestReadAllDoesNotStopOnTotal(t *testing.T) {
 		n++
 		return Page[string]{Items: []string{strconv.Itoa(n)}, Total: 2, HasMore: n < 4}, nil
 	}
-	got, err := ReadAll(context.Background(), fetch, key, &bytes.Buffer{})
+	got, err := ReadAll(context.Background(), fetch, key, &bytes.Buffer{}, "the")
 	if err != nil || len(got) != 4 {
 		t.Fatalf("got %v, %v", got, err)
 	}
@@ -72,7 +72,7 @@ func TestReadAllRefusesAnEmptyPageThatSaysMore(t *testing.T) {
 	fetch := func(context.Context, *int, *int) (Page[string], error) {
 		return Page[string]{Items: []string{}, Total: 9, HasMore: true}, nil
 	}
-	_, err := ReadAll(context.Background(), fetch, key, &bytes.Buffer{})
+	_, err := ReadAll(context.Background(), fetch, key, &bytes.Buffer{}, "the")
 	if err == nil || exitcode.FromError(err) != exitcode.Unavailable {
 		t.Fatalf("want unavailable, got %v", err)
 	}
@@ -84,7 +84,7 @@ func TestReadAllStopsAnEndlessList(t *testing.T) {
 		n++
 		return Page[string]{Items: []string{strconv.Itoa(n)}, Total: 1, HasMore: true}, nil
 	}
-	_, err := ReadAll(context.Background(), fetch, key, &bytes.Buffer{})
+	_, err := ReadAll(context.Background(), fetch, key, &bytes.Buffer{}, "the")
 	if err == nil || n != maxRequests {
 		t.Fatalf("want a stop after %d requests, got %d, %v", maxRequests, n, err)
 	}
@@ -99,11 +99,11 @@ func TestReadAllDropsRepeatsAndWarnsOnce(t *testing.T) {
 		return p, nil
 	}
 	var warn bytes.Buffer
-	got, err := ReadAll(context.Background(), fetch, key, &warn)
+	got, err := ReadAll(context.Background(), fetch, key, &warn, "the")
 	if err != nil || strings.Join(got, "") != "abcd" {
 		t.Fatalf("got %v, %v", got, err)
 	}
-	if strings.Count(warn.String(), "warning") != 1 {
+	if strings.Count(warn.String(), "changed while reading") != 1 {
 		t.Fatalf("want one warning, got %q", warn.String())
 	}
 }
@@ -115,7 +115,7 @@ func TestReadAllWarnsWhenTotalChanges(t *testing.T) {
 		return Page[string]{Items: []string{strconv.Itoa(i)}, Total: 10 + i, HasMore: i < 2}, nil
 	}
 	var warn bytes.Buffer
-	if _, err := ReadAll(context.Background(), fetch, key, &warn); err != nil || !strings.Contains(warn.String(), "changed while") {
+	if _, err := ReadAll(context.Background(), fetch, key, &warn, "the"); err != nil || !strings.Contains(warn.String(), "list changed while reading") {
 		t.Fatalf("want a warning, got %q, %v", warn.String(), err)
 	}
 }
@@ -123,7 +123,7 @@ func TestReadAllWarnsWhenTotalChanges(t *testing.T) {
 func TestReadAllIsQuietWhenNothingMoved(t *testing.T) {
 	fetch, _ := rows([]string{"a", "b", "c"}, 2, func(off, n int) bool { return off+n < 3 })
 	var warn bytes.Buffer
-	if _, err := ReadAll(context.Background(), fetch, key, &warn); err != nil || warn.Len() != 0 {
+	if _, err := ReadAll(context.Background(), fetch, key, &warn, "the"); err != nil || warn.Len() != 0 {
 		t.Fatalf("want no warning, got %q, %v", warn.String(), err)
 	}
 }
@@ -166,17 +166,32 @@ func TestResolveRange(t *testing.T) {
 
 func TestFooter(t *testing.T) {
 	var b bytes.Buffer
-	_ = Footer(&b, 2, 9, true, 4, "things")
-	if got := b.String(); !strings.Contains(got, "showing 2 of total 9 (things)") || !strings.Contains(got, "more follow: --offset 6") {
+	_ = Footer(&b, 2, 9, true, 4, "things", false)
+	if got := b.String(); !strings.Contains(got, "showing 2 of 9 (things)") || !strings.Contains(got, "more follow: --offset 6") {
 		t.Fatal(got)
 	}
 	b.Reset()
-	_ = Footer(&b, 2, 2, false, 0, "things")
-	if strings.Contains(b.String(), "more follow") {
-		t.Fatal(b.String())
+	_ = Footer(&b, 2, 2, false, 0, "things", false)
+	if b.Len() != 0 {
+		t.Fatalf("a page holding the whole list prints no footer: %q", b.String())
 	}
 	b.Reset()
-	_ = Footer(&b, 0, 9, true, 4, "things")
+	_ = Footer(&b, 0, 9, true, 0, "things", true)
+	if got := b.String(); !strings.Contains(got, "total 9") || strings.Contains(got, "empty") || strings.Contains(got, "showing") {
+		t.Fatalf("--limit 0 prints the count, not a fault: %q", got)
+	}
+	b.Reset()
+	_ = Footer(&b, 0, 9, true, 4, "things", false)
+	if strings.Contains(b.String(), "--offset") {
+		t.Fatalf("an empty page names no next offset: %q", b.String())
+	}
+	b.Reset()
+	_ = Footer(&b, 2, 2, true, 4, "things", false)
+	if !strings.Contains(b.String(), "more follow: --offset 6") {
+		t.Fatalf("hasMore with a full total still names the next offset: %q", b.String())
+	}
+	b.Reset()
+	_ = Footer(&b, 0, 0, true, 4, "things", false)
 	if strings.Contains(b.String(), "--offset") {
 		t.Fatalf("an empty page names no next offset: %q", b.String())
 	}

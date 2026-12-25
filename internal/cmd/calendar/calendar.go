@@ -136,7 +136,7 @@ func render(f *cmdutil.Factory, connection, label string, value any) error {
 func list(f *cmdutil.Factory) *cobra.Command {
 	o := &options{}
 	var pf pagedread.Flags
-	c := &cobra.Command{Use: "list", Aliases: []string{"ls"}, Short: "List the calendars on a connection", Long: readHelp("List the calendars you can see on a connection, with each calendar's ID (use it as\n--calendar on the other commands), name, time zone, whether it is the primary\ncalendar and whether you can edit it.\n\nThe list is read to its end unless you pass --limit or --offset, which read one page: then the output ends\nwith the total and, when more follow, the --offset that continues, and --json is {items, total, hasMore}.\nCalendars come in ID order (the provider's own order is not kept). The total is the number of calendars the\nprovider returned for that request; every page asks the provider again, so two pages can come from different\nreplies and a list that changed meanwhile can miss or repeat a calendar (the read to the end says so on stderr).\nUse --limit 200 to read up to 200 calendars in one provider call.\nA server older than 0.130.0 has no paged read and refuses."), Example: "  amalit calendar list --connection <connection-id>\n  amalit calendar list --connection <connection-id> --limit 50 --offset 50", Args: cobra.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
+	c := &cobra.Command{Use: "list", Aliases: []string{"ls"}, Short: "List the calendars on a connection", Long: readHelp("List the calendars you can see on a connection, with each calendar's ID (use it as\n--calendar on the other commands), name, time zone, whether it is the primary\ncalendar and whether you can edit it.\n\nThe list is read to its end unless you pass --limit or --offset, which read one page: then the output ends\nwith \"showing N of T\" when the page holds fewer calendars than the total (--limit 0 prints the total alone) and, when more follow, the --offset that continues, and --json is {items, total, hasMore}.\nCalendars come in ID order (the provider's own order is not kept). The total is the number of calendars the\nprovider returned for that request; every page asks the provider again, so two pages can come from different\nreplies and a list that changed meanwhile can miss or repeat a calendar (the read to the end says so on stderr).\nUse --limit 200 to read up to 200 calendars in one provider call.\nA server older than 0.130.0 has no paged read and refuses."), Example: "  amalit calendar list --connection <connection-id>\n  amalit calendar list --connection <connection-id> --limit 50 --offset 50", Args: cobra.NoArgs, RunE: func(c *cobra.Command, _ []string) error {
 		if e := o.validate(); e != nil {
 			return e
 		}
@@ -166,7 +166,7 @@ func list(f *cmdutil.Factory) *cobra.Command {
 			return p, nil
 		}
 		if !paged {
-			rows, e := pagedread.ReadAll(c.Context(), fetch, func(v infoDTO) string { return v.ID }, f.IOStreams.ErrOut)
+			rows, e := pagedread.ReadAll(c.Context(), fetch, func(v infoDTO) string { return v.ID }, f.IOStreams.ErrOut, "the provider's")
 			if e != nil {
 				return e
 			}
@@ -185,7 +185,7 @@ func list(f *cmdutil.Factory) *cobra.Command {
 			if e := enc.Encode(p.Items); e != nil {
 				return e
 			}
-			return pagedread.Footer(w, len(p.Items), p.Total, p.HasMore, pagedread.Start(offset), "calendars the provider returned for this request")
+			return pagedread.Footer(w, len(p.Items), p.Total, p.HasMore, pagedread.Start(offset), "calendars the provider returned for this request", limit != nil && *limit == 0)
 		})
 	}}
 	scope(c, o)

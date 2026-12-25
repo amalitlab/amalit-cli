@@ -33,7 +33,7 @@ what you declare in a node's data.tools. This makes a live tools/list call to
 the external server.
 
 The list is read to its end unless you pass --limit or --offset, which read one
-page; then the output ends with the total and, when more follow, the --offset
+page; then the output ends with "showing N of T" when the page holds fewer rows than the total (--limit 0 prints the total alone) and, when more follow, the --offset
 that continues, and --json is {items, total, hasMore}. Tools come in name
 order, a repeated name once. The total counts only the tools a run could call
 (the allowlist and the name grammar applied), not everything the server
@@ -69,7 +69,7 @@ refuses.`,
 				p := pagedread.Page[mcpToolDTO]{Items: []mcpToolDTO{}, Total: pg.Total, HasMore: pg.HasMore}
 				for _, t := range pg.Items {
 					if t == nil {
-						continue
+						return pagedread.Page[mcpToolDTO]{}, exitcode.Newf(exitcode.Unavailable, "server returned a null tool row")
 					}
 					p.Items = append(p.Items, mcpToolDTO{Name: t.Name, Description: t.Description, RunToolName: t.RunToolName, InputSchema: t.InputSchema})
 				}
@@ -83,7 +83,7 @@ refuses.`,
 				return table.Flush()
 			}
 			if !paged {
-				tools, err := pagedread.ReadAll(cmd.Context(), fetch, func(t mcpToolDTO) string { return t.Name }, f.IOStreams.ErrOut)
+				tools, err := pagedread.ReadAll(cmd.Context(), fetch, func(t mcpToolDTO) string { return t.Name }, f.IOStreams.ErrOut, "the provider's")
 				if err != nil {
 					return err
 				}
@@ -97,7 +97,7 @@ refuses.`,
 				if err := table(w, p.Items); err != nil {
 					return err
 				}
-				return pagedread.Footer(w, len(p.Items), p.Total, p.HasMore, pagedread.Start(offset), "tools a run could call")
+				return pagedread.Footer(w, len(p.Items), p.Total, p.HasMore, pagedread.Start(offset), "tools a run could call", limit != nil && *limit == 0)
 			})
 		},
 	}

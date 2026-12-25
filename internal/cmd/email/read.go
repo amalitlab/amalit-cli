@@ -194,7 +194,7 @@ Details:
   --json is an array of id, displayName, totalItemCount and unreadItemCount;
   counts the provider leaves out are null and an empty result is []. With
   --limit or --offset it is {items, total, hasMore} with the same item shape,
-  and the text ends with the total and, when more follow, the --offset that
+  and the text ends with "showing N of T" when the page holds fewer rows than the total (--limit 0 prints the total alone) and, when more follow, the --offset that
   continues. Errors keep the usual exit codes; unknown provider errors do not
   tell you to reconnect.`,
 		Example: `  amalit email folders --connection <id>
@@ -238,7 +238,7 @@ Details:
 				return t.Flush()
 			}
 			if !paged {
-				rows, err := pagedread.ReadAll(cmd.Context(), fetch, func(v folderDTO) string { return v.ID }, f.IOStreams.ErrOut)
+				rows, err := pagedread.ReadAll(cmd.Context(), fetch, func(v folderDTO) string { return v.ID }, f.IOStreams.ErrOut, "the provider's")
 				if err != nil {
 					return err
 				}
@@ -262,7 +262,7 @@ Details:
 				} else if e := table(w, p.Items); e != nil {
 					return e
 				}
-				return pagedread.Footer(w, len(p.Items), p.Total, p.HasMore, pagedread.Start(offset), "folders the provider returned for this request")
+				return pagedread.Footer(w, len(p.Items), p.Total, p.HasMore, pagedread.Start(offset), "folders the provider returned for this request", limit != nil && *limit == 0)
 			})
 		}}
 	c.Flags().StringVar(&connection, "connection", "", "connection id, as listed by amalit email connections (required)")
