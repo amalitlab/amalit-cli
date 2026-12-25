@@ -208,7 +208,7 @@ section between the markers.
 | `auth` |  |  | n | #1052 | 441dc359a4af |  | unread |  |
 | `auth grants` |  |  | y | #1052 | 7cd79f7104b7 |  | unread |  |
 | `auth impersonate` |  |  | y | #1052 | bbb3be68d6d4 |  | unread |  |
-| `auth login` |  |  | y | #1052 | c94abf80b383 |  | unread |  |
+| `auth login` |  |  | y | #1052 | de641847c972 |  | unread |  |
 | `auth logout` |  |  | y | #1052 | 4f38ce173138 |  | unread |  |
 | `auth passkey` |  |  | n | #1052 | 8d5450e3ec51 |  | unread |  |
 | `auth passkey list` | ls |  | y | #1052 | 7d9555ecf455 |  | unread |  |

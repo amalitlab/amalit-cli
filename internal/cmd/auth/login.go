@@ -67,9 +67,9 @@ On a host with no browser, the sign-in address is printed and the CLI asks for
 the code the sign-in page shows once you finish, on any device. --no-browser
 asks for that straight away; without it the CLI switches to it by itself when a
 browser cannot be opened: on a host with no display (neither DISPLAY nor
-WAYLAND_DISPLAY set) or in an SSH session, where a browser would open on the
-other machine, and on any host where the opener fails. macOS and Windows always
-try the browser. Paste the code at the prompt (it is not shown as you
+WAYLAND_DISPLAY set, which is usual in an SSH session; ssh -X forwards one) and
+no BROWSER opener named, and on any host where the opener fails. macOS and
+Windows always try the browser. Paste the code at the prompt (it is not shown as you
 type); the CLI sends it to the server as it is and never prints or logs it. A
 code the server does not accept (wrong, expired or already used) gets one
 answer and exit 1, and the server limits how many tries a sign-in allows.

@@ -36,7 +36,7 @@ func fakeXdgOpen(t *testing.T) string {
 // hostEnv sets the three signals the decision reads; "" leaves a variable unset.
 func hostEnv(t *testing.T, display, wayland, ssh string) {
 	t.Helper()
-	for k, v := range map[string]string{"DISPLAY": display, "WAYLAND_DISPLAY": wayland, "SSH_CONNECTION": ssh, "SSH_TTY": ""} {
+	for k, v := range map[string]string{"DISPLAY": display, "WAYLAND_DISPLAY": wayland, "SSH_CONNECTION": ssh, "SSH_TTY": "", "BROWSER": ""} {
 		t.Setenv(k, v) // restores the original on cleanup
 		if v == "" {
 			_ = os.Unsetenv(k)
@@ -53,7 +53,6 @@ func TestLoginGoesToCodeEntryWhereNoBrowserCanOpen_4498(t *testing.T) {
 	}{
 		{"no display, not ssh", "", "", ""},
 		{"ssh, no display", "", "", "10.0.0.1 5000 10.0.0.2 22"},
-		{"ssh with a forwarded display", ":10.0", "", "10.0.0.1 5000 10.0.0.2 22"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			record := fakeXdgOpen(t)
@@ -78,6 +77,13 @@ func TestLoginGoesToCodeEntryWhereNoBrowserCanOpen_4498(t *testing.T) {
 			if n := strings.Count(errOut.String(), "/oauth/authorize?"); n != 1 {
 				t.Errorf("exactly one authorize address must be printed, got %d:\n%s", n, errOut.String())
 			}
+			if tc.ssh != "" && !strings.Contains(errOut.String(), "no display in this SSH session") {
+				t.Errorf("an SSH session's reason names it:\n%s", errOut.String())
+			}
+			if !strings.Contains(errOut.String(), "could not open browser automatically: no display") {
+				t.Errorf("the reason must be named on stderr:\n%s", errOut.String())
+			}
+			time.Sleep(300 * time.Millisecond) // the opener runs on its own: give a wrongly started one time to write
 			if b, _ := os.ReadFile(record); len(b) != 0 {
 				t.Errorf("no opener may be started where no browser can open, xdg-open got %q", b)
 			}
@@ -87,13 +93,15 @@ func TestLoginGoesToCodeEntryWhereNoBrowserCanOpen_4498(t *testing.T) {
 
 // A desktop session (a display, no SSH) still opens the browser and prints the default, loopback address.
 func TestLoginStillOpensTheBrowserOnADesktop_4498(t *testing.T) {
-	for _, tc := range []struct{ name, display, wayland string }{
-		{"x11", ":0", ""},
-		{"wayland", "", "wayland-0"},
+	for _, tc := range []struct{ name, display, wayland, ssh string }{
+		{"x11", ":0", "", ""},
+		{"wayland", "", "wayland-0", ""},
+		{"ssh -X: the browser runs here and shows there", ":10.0", "", "10.0.0.1 5000 10.0.0.2 22"},
+		{"a stale SSH variable on a desktop session", ":0", "", "10.0.0.1 5000 10.0.0.2 22"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			record := fakeXdgOpen(t)
-			hostEnv(t, tc.display, tc.wayland, "")
+			hostEnv(t, tc.display, tc.wayland, tc.ssh)
 			as := newFakeAS(t)
 			streams, _, errOut := output.Test()
 			ctx, cancel := context.WithCancel(loginCtx(t))
@@ -137,8 +145,9 @@ func TestBrowserUnavailable_4498(t *testing.T) {
 		{"linux desktop wayland", "linux", "", "wayland-0", "", "", false},
 		{"linux no display", "linux", "", "", "", "", true},
 		{"linux ssh, no display", "linux", "", "", "1.2.3.4 1 5.6.7.8 22", "", true},
-		{"linux ssh by connection, display forwarded", "linux", ":10.0", "", "1.2.3.4 1 5.6.7.8 22", "", true},
-		{"linux ssh by tty, display forwarded", "linux", ":10.0", "", "", "/dev/pts/3", true},
+		{"linux ssh by connection, display forwarded (ssh -X)", "linux", ":10.0", "", "1.2.3.4 1 5.6.7.8 22", "", false},
+		{"linux ssh by tty, display forwarded", "linux", ":10.0", "", "", "/dev/pts/3", false},
+		{"linux ssh by tty, no display", "linux", "", "", "", "/dev/pts/3", true},
 		{"freebsd no display", "freebsd", "", "", "", "", true},
 		{"darwin, no signals", "darwin", "", "", "", "", false},
 		{"darwin over ssh", "darwin", "", "", "1.2.3.4 1 5.6.7.8 22", "", false},
@@ -154,5 +163,19 @@ func TestBrowserUnavailable_4498(t *testing.T) {
 				t.Fatalf("browserUnavailable(%s) = %v, want unavailable=%v", tc.goos, err, tc.unavailable)
 			}
 		})
+	}
+}
+
+// BROWSER names an opener (a WSL bridge, a terminal browser) that xdg-open honours: it is the override for a host with
+// no display.
+func TestBrowserUnavailableHonoursBROWSER_4498(t *testing.T) {
+	hostEnv(t, "", "", "")
+	t.Setenv("BROWSER", "wslview")
+	if err := browserUnavailable("linux"); err != nil {
+		t.Fatalf("BROWSER set must keep the browser path, got %v", err)
+	}
+	t.Setenv("BROWSER", "")
+	if err := browserUnavailable("linux"); err == nil {
+		t.Fatal("an empty BROWSER is not an opener")
 	}
 }

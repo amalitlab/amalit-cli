@@ -34,7 +34,7 @@ Server-owned names are unchanged: `hrn:` URNs, the `hadron_*` MCP tools,
 
 ```
 amalit auth status            # server answer: AUTHENTICATED exit 0; REFUSED/ANONYMOUS exit 3; --json = {status} only, no cause
-amalit auth login             # interactive browser OAuth (human only); with no display or in an SSH session it goes to the --no-browser code entry by itself (cli#4498)
+amalit auth login             # interactive browser OAuth (human only); with no display (no DISPLAY, WAYLAND_DISPLAY or BROWSER; usual over plain SSH) it goes to the --no-browser code entry by itself (cli#4498)
 amalit auth login --no-browser   # no browser on this host: prints the sign-in address, then you paste the code its page shows (human at a terminal; stdin not a terminal exits 2 -> use --with-token / AMALIT_TOKEN; a refused code exits 1 with one fixed line; the code is never echoed or logged; needs server 2026-11-25 or later, an older one shows no code)
 echo $TOKEN | amalit auth login --with-token   # store a PAT
 AMALIT_TOKEN=hdr_user_...     # env var, overrides stored tokens (CI)
