@@ -36,9 +36,15 @@
 #     your PR (everything merged on the server since the old server_sha): expect an
 #     unrelated diff in schema.graphql and generated.go, and say so in the PR.
 #
+# PRE-MERGE PIN (amalit-cli#4475, the CLI half of amalit-server#8433): server_sha is the head
+# 0b4cbf123 of amalit-server PR #8544 (ResumeSessionInput.force, SESSION_DRIVEN_ELSEWHERE), which is not on main yet.
+# The export also carries main's SDL drift since the previous pin fa8e1c311. Exit: once #8544 merges, re-export at the
+# server main SHA carrying it, set server_sha to that and delete this block, before the ready call. If the PR head
+# moves first, re-pin to the new head.
+#
 # tsx= and graphql= are the exporter's tool versions, the single place they live: the
 # schema-drift workflow installs exactly these (scripts/read-tool-pins.sh reads them),
 # because a floating graphql minor can change printSchema bytes. Bump deliberately.
-server_sha=fa8e1c311df0b7f290f180035e38ea00be02b2bb
+server_sha=0b4cbf123bd474b0fa2a71fb06d6d06a4ecc3d15
 tsx=4.23.15
 graphql=16.15.0
