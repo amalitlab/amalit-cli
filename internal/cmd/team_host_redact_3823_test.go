@@ -5,10 +5,10 @@ package cmd
 // its userinfo on the screen and into the JSON an agent parses.
 
 import (
-	authpkg "github.com/amalitlab/amalit-cli/v2/internal/auth"
 	"strings"
 	"testing"
 
+	authpkg "github.com/amalitlab/amalit-cli/v2/internal/auth"
 	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
 )
 

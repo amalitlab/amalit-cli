@@ -1,12 +1,12 @@
 package cmd
 
 import (
-	"github.com/amalitlab/amalit-cli/v2/internal/auth"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/auth"
 	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
 )

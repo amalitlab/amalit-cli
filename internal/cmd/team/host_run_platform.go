@@ -248,8 +248,8 @@ func narrowEntries(f *cmdutil.Factory, entries []hostcred.Entry) ([]hostcred.Ent
 		if app != "" && e.AppID != app {
 			continue
 		}
-		// As the store matches it (hostcred.Entry.Matches): by host (hostnames ignore case), so a scheme, a path or a
-		// trailing slash does not decide it.
+		// A host-identity filter, by host alone (hostnames ignore case), so a scheme, a path or a trailing slash does not
+		// decide it. Deliberately not hostcred.Entry.Matches, which also compares the scheme since cli#4451.
 		if server != "" && !strings.EqualFold(auth.Host(e.Server), auth.Host(server)) {
 			continue
 		}

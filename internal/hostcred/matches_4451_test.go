@@ -21,7 +21,11 @@ func TestEntryMatchesSchemeAware4451(t *testing.T) {
 		{"http://localhost", "https://localhost", false},
 		{"https://localhost", "http://localhost", false},
 		// Unchanged: spelling is compared as written.
+		// Ralion's ruling (cli#4460, #204943): scheme case-insensitive, host exactly as written; a spelling mismatch fails closed.
 		{"https://x", "https://X", false},
+		{"https://X", "https://x", false},
+		{"https://x", "https://x:443", false},
+		{"http://x", "http://x:80", false},
 	}
 	for _, c := range cases {
 		e := Entry{Server: c.entryServer, AppID: "a1"}

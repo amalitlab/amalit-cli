@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"errors"
 	"fmt"
 	"io"
 
@@ -55,12 +56,14 @@ there was nothing to remove (both exit 0). Check with amalit auth status.`,
 			// An https server's old host-only key goes too, or the fallback read
 			// would sign the user in again (cli#4451).
 			removed := impRemoved
+			var purgeErr error
 			for _, key := range auth.TokenKeys(server) {
 				gone, err := store.Purge(key)
-				if err != nil {
-					return err
-				}
 				removed = removed || gone
+				purgeErr = errors.Join(purgeErr, err) // try every key: a failure on one must not leave the other signed in
+			}
+			if purgeErr != nil {
+				return purgeErr
 			}
 			if !removed {
 				dto := map[string]string{"server": urlsec.Redact(server), "status": "no_stored_credential"}

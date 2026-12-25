@@ -23,12 +23,12 @@ const (
 )
 
 type acctEnv struct {
-	f      *cmdutil.Factory
-	out    *strings.Builder
-	errOut *strings.Builder
-	st     store.Store
-	host   string
-	srv    *httptest.Server
+	f        *cmdutil.Factory
+	out      *strings.Builder
+	errOut   *strings.Builder
+	st       store.Store
+	tokenKey string
+	srv      *httptest.Server
 }
 
 // newAcctEnv serves AuthContext by Authorization header: newTok is dara, any
@@ -64,7 +64,7 @@ func newAcctEnv(t *testing.T, status int, appKey bool, jsonMode bool) *acctEnv {
 	f.ServerFlag = srv.URL
 	f.HTTPClient = srv.Client()
 	f.TokenStoreFn = func() store.Store { return store.Keyring{} }
-	return &acctEnv{f: f, out: out, errOut: errOut, st: store.Keyring{}, host: auth.TokenKey(srv.URL), srv: srv}
+	return &acctEnv{f: f, out: out, errOut: errOut, st: store.Keyring{}, tokenKey: auth.TokenKey(srv.URL), srv: srv}
 }
 
 func (e *acctEnv) login(t *testing.T, args ...string) error {
@@ -139,7 +139,7 @@ func TestLoginAccountReadFails(t *testing.T) {
 		if err := e.login(t, "--with-token"); err != nil {
 			t.Fatalf("json=%v: login must exit 0, got %v", jsonMode, err)
 		}
-		if got, err := e.st.Get(e.host); err != nil || got != newTok {
+		if got, err := e.st.Get(e.tokenKey); err != nil || got != newTok {
 			t.Errorf("token not kept: %v", err)
 		}
 		if !strings.Contains(e.errOut.String(), "amalit auth whoami") {

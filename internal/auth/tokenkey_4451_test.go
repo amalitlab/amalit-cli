@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
@@ -134,6 +135,47 @@ func TestTokenKeysFallbackIsHTTPSOnly4451(t *testing.T) {
 	for _, s := range []string{"http://x", "HTTP://x", "ftp://x", "localhost:8080"} {
 		if got := TokenKeys(s); len(got) != 1 {
 			t.Errorf("TokenKeys(%q) = %v, want the new key alone", s, got)
+		}
+	}
+}
+
+type errStore struct {
+	*mapStore
+	failKey string
+}
+
+func (s errStore) Get(k string) (string, error) {
+	if k == s.failKey {
+		return "", errors.New("keychain: access denied")
+	}
+	return s.mapStore.Get(k)
+}
+
+// A store failure on any key aborts the lookup: it never reads as "signed out" and never reaches the old key.
+func TestStoredTokenFailsLoudOnAStoreError4451(t *testing.T) {
+	st := errStore{newMapStore("x", "tok-old"), TokenKey("https://x")}
+	if tok, err := StoredToken(st, "https://x"); err == nil || tok != "" {
+		t.Errorf("StoredToken = (%q, %v), want the store error and no token", tok, err)
+	}
+}
+
+// An empty token under the new key is no credential, so the https fallback still answers.
+func TestStoredTokenEmptyNewKeyFallsBack4451(t *testing.T) {
+	st := newMapStore(TokenKey("https://x"), "", "x", "tok-old")
+	if tok, err := StoredToken(st, "https://x"); err != nil || tok != "tok-old" {
+		t.Errorf("StoredToken = (%q, %v), want tok-old", tok, err)
+	}
+	if tok, err := StoredToken(newMapStore(TokenKey("http://x"), "", "x", "tok-old"), "http://x"); err != nil || tok != "" {
+		t.Errorf("an http server read the old key: (%q, %v)", tok, err)
+	}
+}
+
+// Userinfo, query and fragment are not part of the key.
+func TestTokenKeyIgnoresUserinfoQueryFragment4451(t *testing.T) {
+	want := TokenKey("https://x")
+	for _, s := range []string{"https://user:pw@x", "https://x?a=b", "https://x/#f", "https://u@X:443/p?q#f"} {
+		if got := TokenKey(s); got != want {
+			t.Errorf("TokenKey(%q) = %q, want %q", s, got, want)
 		}
 	}
 }

@@ -21,8 +21,11 @@ const (
 )
 
 // Host extracts the scheme-less host from a server URL, as written. It is the
-// host-identity key (host_run_platform) and the OLD token-store key; the token
-// store is keyed by TokenKey (cli#4451).
+// host-identity key (host_run_platform) and the OLD token-store key.
+//
+// Deprecated for the token store: key credentials by TokenKey (cli#4451). The
+// old key's provenance is unknowable (a scheme-less entry could have come from
+// an http or an https login), so it is read for https servers only.
 func Host(serverURL string) string {
 	u, err := url.Parse(serverURL)
 	if err != nil || u.Host == "" {

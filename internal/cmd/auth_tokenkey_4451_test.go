@@ -17,7 +17,9 @@ func TestAuthLoginWritesSchemeAwareKey4451(t *testing.T) {
 	f.IOStreams.In = strings.NewReader("hdr_user_login4451\n")
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"auth", "login", "--with-token", "--no-install-skills", "--server", gql.URL})
-	_ = root.Execute()
+	if err := root.Execute(); err != nil {
+		t.Fatalf("login: %v", err)
+	}
 	if got := shared[auth.TokenKey(gql.URL)]; got != "hdr_user_login4451" {
 		t.Errorf("token not stored under TokenKey %q: %v", auth.TokenKey(gql.URL), shared)
 	}
@@ -57,5 +59,29 @@ func TestAuthLogoutPurgesBothKeys4451(t *testing.T) {
 	}
 	if !held("y4451.example") {
 		t.Error("http logout removed the old key, which belongs to an https sign-in")
+	}
+}
+
+// cli#4451: a "not signed in" on an http server says so when an earlier, scheme-less sign-in is still stored.
+func TestNotSignedInHintsAtASchemelessSignIn4451(t *testing.T) {
+	gql := fakeGraphQL(t, map[string]string{})
+	run := func(seed map[string]string) string {
+		t.Helper()
+		f, _ := testFactory(t)
+		t.Setenv("AMALIT_TOKEN", "")
+		f.TokenStoreFn = func() store.Store { return memStore(seed) }
+		root := NewRootCmd(f)
+		root.SetArgs([]string{"memory", "ls", "--server", gql.URL})
+		err := root.Execute()
+		if err == nil {
+			t.Fatal("want a not-signed-in refusal")
+		}
+		return err.Error()
+	}
+	if msg := run(map[string]string{auth.Host(gql.URL): "tok-old"}); !strings.Contains(msg, "no scheme and is only used for https") || strings.Contains(msg, "tok-old") {
+		t.Errorf("want the hint and never the token, got: %s", msg)
+	}
+	if msg := run(map[string]string{}); strings.Contains(msg, "no scheme") {
+		t.Errorf("no hint when nothing is stored: %s", msg)
 	}
 }
