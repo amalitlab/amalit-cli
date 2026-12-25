@@ -27,11 +27,11 @@
 # reached list query's filter input. A gap here is not a claim of full parity: while any line
 # says gap, the CLI does not cover the platform.
 
-[Query] 268: 240 command, 6 gap, 22 excluded
+[Query] 268: 241 command, 5 gap, 22 excluded
 accountLogins  command team usage login list
 accountUsageAccounts  command team usage accounts
 accountUsageProjection  command team usage project
-accountUseByWorker  gap #4387
+accountUseByWorker  command team usage show
 action  command team grant action
 actionRegisterIndex  command team register
 actionTickets  command ticket list
@@ -702,7 +702,7 @@ withdrawReviewVerdict  command coding pr withdraw
 withdrawSecretChangeRequest  command secret change withdraw
 withdrawSigningRequest  command node signing-request withdraw
 
-[Arguments] 32: 14 gap, 18 excluded
+[Arguments] 30: 12 gap, 18 excluded
 Mutation.createApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiProvider)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
@@ -718,9 +718,7 @@ Mutation.createSpecNode(input.edges.type)  gap #4150
 Mutation.createTaskNode(input.edges.type)  gap #4150
 Mutation.mergeUsers(input.consentProof)  gap #1304
 Mutation.reportExternalTasks(instruction)  gap #3039: no --instruction flag; the gate scopes the command to a thin client with no holder claim
-Mutation.resumeSession(input.accountLabel)  gap #4387
 Mutation.setWorkerOpenTaskLimit(input.appRef)  excluded not-a-capability: another spelling of naming the worker; `team worker limit` resolves the worker (a name within --app, or an id or URN) and sends its id (cli#4407)
-Mutation.startSession(input.accountLabel)  gap #4387
 Mutation.updateApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.updateApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.updateApp(aiProvider)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)

@@ -353,8 +353,10 @@ type showDTO struct {
 func newUsageShow(f *cmdutil.Factory) *cobra.Command {
 	var config, memory string
 	var limit int
+	var byWorker bool
+	var since, account, worker string
 	c := &cobra.Command{
-		Use:   "show [--config <usage.yaml> | -m <memory>]",
+		Use:   "show [--config <usage.yaml> | -m <memory>] | --by-worker [--since <t|7d>] [--account <label>] [--worker <ref>]",
 		Short: "Show each account's current use, resets and burn rate",
 		Long: `Read the recorded account-usage objects and show, per account, the current 5-hour
 and 7-day use, when each resets, the recent burn rate (percent per hour across
@@ -376,10 +378,32 @@ exhaustsBeforeReset}; primary and secondary (with minutes) appear only for codex
 accounts and sourceState only for codex and glm accounts. "Runs out first"
 ranks every window of every family by the same rule: the earliest exhaustsAt
 that falls before its window's reset, whatever the window's length. accounts is
-[] when nothing is recorded.`,
-		Example: "  amalit team usage show --config ./usage.yaml\n  amalit team usage show -m hrn:mem:acme.com:team --json",
+[] when nothing is recorded.
+
+--by-worker shows where the team App's use went instead (accountUseByWorker): one row
+per account, worker and task, with events, taskAmbiguousEvents (events while the worker
+held several started tasks: no task is guessed, the row has none) and tokens (decimal
+strings), as the server groups and orders them, every page. A part the server cannot
+name is a dash (null in --json); a row with no task is use it could not prove to one
+task. The account is recorded on a session once, at its start, so use before the
+first recorded one has no account (stderr says when --since reaches back past it).
+--since is the window's start: an RFC 3339 time or a duration back from now (7d, 48h;
+default 7d); it ends now, and the server refuses a window over 31 days. --account and
+--worker narrow to one account label or one worker of the App (its id or URN: a name is refused). --json: {app, from, to,
+since, rows:[{account, worker:{id,name}, task:{id,handle,title}, events,
+taskAmbiguousEvents, tokensIn, tokensOut}]}; rows is [] when none. The team App is
+--app, the App context, or the worktree binding.`,
+		Example: "  amalit team usage show --config ./usage.yaml\n  amalit team usage show -m hrn:mem:acme.com:team --json\n  amalit team usage show --by-worker --since 3d --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if byWorker {
+				return runUsageByWorker(cmd, f, since, account, worker)
+			}
+			for _, name := range []string{"since", "account", "worker"} {
+				if cmd.Flags().Changed(name) {
+					return exitcode.Newf(exitcode.Usage, "--%s narrows --by-worker; add --by-worker", name)
+				}
+			}
 			if limit < 1 || limit > 200 {
 				return exitcode.Newf(exitcode.Usage, "--limit must be 1 to 200")
 			}
@@ -442,6 +466,10 @@ that falls before its window's reset, whatever the window's length. accounts is
 	c.Flags().StringVar(&config, "config", "", "host usage YAML (only to take its memory)")
 	c.Flags().StringVarP(&memory, "memory", "m", "", "memory the records are in (default: memory: in --config)")
 	c.Flags().IntVar(&limit, "limit", 200, "newest records to read, 1 to 200")
+	c.Flags().BoolVar(&byWorker, "by-worker", false, "show the team App's account use by worker and task instead")
+	c.Flags().StringVar(&since, "since", "", "with --by-worker: window start, an RFC 3339 time or a duration back from now such as 7d or 48h (default 7d)")
+	c.Flags().StringVar(&account, "account", "", "with --by-worker: only this account label")
+	c.Flags().StringVar(&worker, "worker", "", "with --by-worker: only this worker of the App (its id or URN; a name is refused by the server)")
 	return c
 }
 

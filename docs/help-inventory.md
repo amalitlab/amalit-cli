@@ -647,7 +647,7 @@ section between the markers.
 | `team session served-prompts` |  |  | y | #1054 | 817dde6e54e5 |  | unread |  |
 | `team session set-model` |  |  | y | #1054 | 4bb88b4aa69a |  | unread |  |
 | `team session shed` |  |  | y | #1054 | 848d421cc07c |  | unread |  |
-| `team session start` |  |  | y | #1054 | 92cff4725aca |  | unread |  |
+| `team session start` |  |  | y | #1054 | cfa99d9a79dd |  | unread |  |
 | `team session sync-model` |  |  | y | #1054 | 05abe4068d10 |  | unread |  |
 | `team session take-checkpoint` |  |  | y | #1054 | 9c0200ac85c2 |  | unread |  |
 | `team session whoami` |  |  | y | #1054 | da3ed2cc22bf |  | unread |  |
@@ -705,7 +705,7 @@ section between the markers.
 | `team usage owner clear` |  |  | y | #1054 | 5e578a0ca2b0 |  | unread |  |
 | `team usage owner set` |  |  | y | #1054 | f798b3500cc1 |  | unread |  |
 | `team usage project` |  |  | y | #1054 | d22b1497caaa |  | unread |  |
-| `team usage show` |  |  | y | #1054 | b1882b89c118 |  | unread |  |
+| `team usage show` |  |  | y | #1054 | 97ef8a796c24 |  | unread |  |
 | `team usage status` |  |  | y | #1054 | d710201569e7 |  | unread |  |
 | `team usage uninstall` |  |  | y | #1054 | 4d3edd4acd98 |  | unread |  |
 | `team utilization` |  |  | y | #1054 | afcfdf79fcd4 |  | unread |  |

@@ -1163,6 +1163,164 @@ var AllAccountUsageWindow = []AccountUsageWindow{
 	AccountUsageWindowSevenDay,
 }
 
+// AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPage includes the requested fields of the GraphQL type AccountUseByWorkerPage.
+// The GraphQL type's documentation follows.
+//
+// #7987: a page of accountUseByWorker.
+type AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPage struct {
+	// The start of the App's earliest session that recorded an account; use before it carries none (no backfill). Null when no session has.
+	Since *string `json:"since"`
+	// Pass as after for the next page; null on the last.
+	NextCursor *string                                                                        `json:"nextCursor"`
+	Rows       []*AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRow `json:"rows"`
+}
+
+// GetSince returns AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPage.Since, and is useful for accessing the field via an interface.
+func (v *AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPage) GetSince() *string {
+	return v.Since
+}
+
+// GetNextCursor returns AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPage.NextCursor, and is useful for accessing the field via an interface.
+func (v *AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPage) GetNextCursor() *string {
+	return v.NextCursor
+}
+
+// GetRows returns AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPage.Rows, and is useful for accessing the field via an interface.
+func (v *AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPage) GetRows() []*AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRow {
+	return v.Rows
+}
+
+// AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRow includes the requested fields of the GraphQL type AccountUseRow.
+// The GraphQL type's documentation follows.
+//
+// #7987: one group of accountUseByWorker: the use of one account by one worker under one task. A null part is unattributed.
+type AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRow struct {
+	// The label the session recorded at its start; null when it recorded none, or the session is another App's.
+	Account *string `json:"account"`
+	// Null when the session had no worker, was deleted (soft), or is another App's, or its worker is not this App's.
+	Worker *AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRowWorkerAccountUseWorker `json:"worker"`
+	// Null when the worker held no started task of the App at the use, or several (see taskAmbiguousEvents), or when the task could not be proven: an earlier holder's use of a task that moved to another worker, or a use beside a task that has since left the worker or whose history proves nothing (the draft's S9 and S10).
+	Task *AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRowTaskAccountUseTask `json:"task"`
+	// The usage events in the group.
+	Events int `json:"events"`
+	// Of events, those recorded while the worker held several started tasks; 0 on a row with a task.
+	TaskAmbiguousEvents int `json:"taskAmbiguousEvents"`
+	// Input tokens over the group's events, as a decimal string (it can exceed an Int).
+	TokensIn string `json:"tokensIn"`
+	// Output tokens over the group's events, as a decimal string.
+	TokensOut string `json:"tokensOut"`
+}
+
+// GetAccount returns AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRow.Account, and is useful for accessing the field via an interface.
+func (v *AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRow) GetAccount() *string {
+	return v.Account
+}
+
+// GetWorker returns AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRow.Worker, and is useful for accessing the field via an interface.
+func (v *AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRow) GetWorker() *AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRowWorkerAccountUseWorker {
+	return v.Worker
+}
+
+// GetTask returns AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRow.Task, and is useful for accessing the field via an interface.
+func (v *AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRow) GetTask() *AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRowTaskAccountUseTask {
+	return v.Task
+}
+
+// GetEvents returns AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRow.Events, and is useful for accessing the field via an interface.
+func (v *AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRow) GetEvents() int {
+	return v.Events
+}
+
+// GetTaskAmbiguousEvents returns AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRow.TaskAmbiguousEvents, and is useful for accessing the field via an interface.
+func (v *AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRow) GetTaskAmbiguousEvents() int {
+	return v.TaskAmbiguousEvents
+}
+
+// GetTokensIn returns AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRow.TokensIn, and is useful for accessing the field via an interface.
+func (v *AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRow) GetTokensIn() string {
+	return v.TokensIn
+}
+
+// GetTokensOut returns AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRow.TokensOut, and is useful for accessing the field via an interface.
+func (v *AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRow) GetTokensOut() string {
+	return v.TokensOut
+}
+
+// AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRowTaskAccountUseTask includes the requested fields of the GraphQL type AccountUseTask.
+// The GraphQL type's documentation follows.
+//
+// #7987: the task a use is attributed to: a task of the App.
+type AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRowTaskAccountUseTask struct {
+	Id     string  `json:"id"`
+	Handle *string `json:"handle"`
+	Title  string  `json:"title"`
+}
+
+// GetId returns AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRowTaskAccountUseTask.Id, and is useful for accessing the field via an interface.
+func (v *AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRowTaskAccountUseTask) GetId() string {
+	return v.Id
+}
+
+// GetHandle returns AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRowTaskAccountUseTask.Handle, and is useful for accessing the field via an interface.
+func (v *AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRowTaskAccountUseTask) GetHandle() *string {
+	return v.Handle
+}
+
+// GetTitle returns AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRowTaskAccountUseTask.Title, and is useful for accessing the field via an interface.
+func (v *AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRowTaskAccountUseTask) GetTitle() string {
+	return v.Title
+}
+
+// AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRowWorkerAccountUseWorker includes the requested fields of the GraphQL type AccountUseWorker.
+// The GraphQL type's documentation follows.
+//
+// #7987: the worker a use is attributed to: an App worker, retired or not.
+type AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRowWorkerAccountUseWorker struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// GetId returns AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRowWorkerAccountUseWorker.Id, and is useful for accessing the field via an interface.
+func (v *AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRowWorkerAccountUseWorker) GetId() string {
+	return v.Id
+}
+
+// GetName returns AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRowWorkerAccountUseWorker.Name, and is useful for accessing the field via an interface.
+func (v *AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPageRowsAccountUseRowWorkerAccountUseWorker) GetName() string {
+	return v.Name
+}
+
+// AccountUseByWorkerResponse is returned by AccountUseByWorker on success.
+type AccountUseByWorkerResponse struct {
+	// #7987 (account usage S2) — where an App's use went: the App's usage events in [from, to), grouped by account, worker
+	// and task, per the draft account-use attribution rule (Proposed, not yet in the corpus). A use is the worker's whose session made
+	// it, under the account label that session recorded at its start (SessionInput.accountLabel), and the task's that worker
+	// held when it held exactly one started task of the App (from the later of its start and its assignment to that worker,
+	// up to the first of its finish and cancellation). With none the row has no task; with several it has no task and counts
+	// the use in taskAmbiguousEvents, never giving it to one of them. Two limits under-attribute, never misattribute (the
+	// draft's S9 and S10): a task names only its current holder, so an earlier holder's use of a task that has since moved to
+	// another worker has no task; and a use has no task when the task's history shows the worker holding another task then
+	// that has left it since (handed back, rejected, parked, moved away or cancelled), or cannot prove who held a
+	// task when. A usage event with no session is outside the rule and not reported, even one the App stamped: the account
+	// is recorded on the session, so it has none. So, per the draft's S8 (what an erasure takes with it), the two paths that
+	// remove sessions for good, person-data erasure and the miscast-worker delete (a pristine casting only), take a removed
+	// session's use from every App: its events lose the session and are no longer reported. Otherwise nothing is dropped: a
+	// session with no worker, a deleted (soft) session and a session that recorded no account are reported with no worker or
+	// no account. An event the App stamped from another App's session is reported with neither, so another App's worker or
+	// account is never named, and a session's worker that is not this App's own is never named either. The window is at most 31 days; to after
+	// from. account narrows to one label; workerRef (an id or worker URN) to one worker of this App, and one of another App
+	// answers BAD_USER_INPUT exactly like one that names nothing. Rows are ordered by account (none last), worker name (none
+	// last), then task (none first), and paged by first (default 50, 1 to 200) and the opaque cursor after. Arguments are
+	// judged after the gate. Readers: as accountUsageProjection's (hrn:node:hadronmemory.com:specs:cor:agt:140:03): the App's
+	// participants and its own key; anyone else is refused APP_NOT_FOUND. No cost is shown: the account-usage reads show none.
+	AccountUseByWorker *AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPage `json:"accountUseByWorker"`
+}
+
+// GetAccountUseByWorker returns AccountUseByWorkerResponse.AccountUseByWorker, and is useful for accessing the field via an interface.
+func (v *AccountUseByWorkerResponse) GetAccountUseByWorker() *AccountUseByWorkerAccountUseByWorkerAccountUseByWorkerPage {
+	return v.AccountUseByWorker
+}
+
 // AcknowledgeDeliveryBatchesAcknowledgeDeliveryBatchesAcknowledgeWakesResult includes the requested fields of the GraphQL type AcknowledgeWakesResult.
 type AcknowledgeDeliveryBatchesAcknowledgeDeliveryBatchesAcknowledgeWakesResult struct {
 	// Wakes that moved the delivery record.
@@ -164366,6 +164524,38 @@ func (v *__AccountUsageProjectionInput) GetFamily() *string { return v.Family }
 // GetWhatIf returns __AccountUsageProjectionInput.WhatIf, and is useful for accessing the field via an interface.
 func (v *__AccountUsageProjectionInput) GetWhatIf() *AccountUsageWhatIfInput { return v.WhatIf }
 
+// __AccountUseByWorkerInput is used internally by genqlient
+type __AccountUseByWorkerInput struct {
+	AppRef    string  `json:"appRef"`
+	From      string  `json:"from"`
+	To        string  `json:"to"`
+	Account   *string `json:"account,omitempty"`
+	WorkerRef *string `json:"workerRef,omitempty"`
+	First     *int    `json:"first,omitempty"`
+	After     *string `json:"after,omitempty"`
+}
+
+// GetAppRef returns __AccountUseByWorkerInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__AccountUseByWorkerInput) GetAppRef() string { return v.AppRef }
+
+// GetFrom returns __AccountUseByWorkerInput.From, and is useful for accessing the field via an interface.
+func (v *__AccountUseByWorkerInput) GetFrom() string { return v.From }
+
+// GetTo returns __AccountUseByWorkerInput.To, and is useful for accessing the field via an interface.
+func (v *__AccountUseByWorkerInput) GetTo() string { return v.To }
+
+// GetAccount returns __AccountUseByWorkerInput.Account, and is useful for accessing the field via an interface.
+func (v *__AccountUseByWorkerInput) GetAccount() *string { return v.Account }
+
+// GetWorkerRef returns __AccountUseByWorkerInput.WorkerRef, and is useful for accessing the field via an interface.
+func (v *__AccountUseByWorkerInput) GetWorkerRef() *string { return v.WorkerRef }
+
+// GetFirst returns __AccountUseByWorkerInput.First, and is useful for accessing the field via an interface.
+func (v *__AccountUseByWorkerInput) GetFirst() *int { return v.First }
+
+// GetAfter returns __AccountUseByWorkerInput.After, and is useful for accessing the field via an interface.
+func (v *__AccountUseByWorkerInput) GetAfter() *string { return v.After }
+
 // __AcknowledgeDeliveryBatchesInput is used internally by genqlient
 type __AcknowledgeDeliveryBatchesInput struct {
 	BatchIds []string        `json:"batchIds"`
@@ -182407,6 +182597,73 @@ func AccountUsageProjection(
 	}
 
 	data_ = &AccountUsageProjectionResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by AccountUseByWorker.
+const AccountUseByWorker_Operation = `
+query AccountUseByWorker ($appRef: ID!, $from: DateTime!, $to: DateTime!, $account: String, $workerRef: ID, $first: Int, $after: String) {
+	accountUseByWorker(appRef: $appRef, from: $from, to: $to, account: $account, workerRef: $workerRef, first: $first, after: $after) {
+		since
+		nextCursor
+		rows {
+			account
+			worker {
+				id
+				name
+			}
+			task {
+				id
+				handle
+				title
+			}
+			events
+			taskAmbiguousEvents
+			tokensIn
+			tokensOut
+		}
+	}
+}
+`
+
+// cli#4387: where an App's account use went (amalit-server#7987/#8139, accountUseByWorker).
+// A SEPARATE document, like usage_projection.graphql: a server that predates the field fails
+// validation of this document only, and the failure maps to "server too old". Optional
+// variables are omitted when unset (the server reads omitted as "no filter" / "first page").
+func AccountUseByWorker(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	from string,
+	to string,
+	account *string,
+	workerRef *string,
+	first *int,
+	after *string,
+) (data_ *AccountUseByWorkerResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AccountUseByWorker",
+		Query:  AccountUseByWorker_Operation,
+		Variables: &__AccountUseByWorkerInput{
+			AppRef:    appRef,
+			From:      from,
+			To:        to,
+			Account:   account,
+			WorkerRef: workerRef,
+			First:     first,
+			After:     after,
+		},
+	}
+
+	data_ = &AccountUseByWorkerResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
