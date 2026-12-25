@@ -1127,6 +1127,11 @@ func TestHostKeyFileMustNotBeReadableByOthers(t *testing.T) {
 	if err := os.WriteFile(key, []byte("hk_x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	// WriteFile's mode is cut by the umask (077 leaves 0600, which the code rightly accepts), so set the mode the test
+	// is about: world-readable, whatever umask the run has (cli#4459).
+	if err := os.Chmod(key, 0o644); err != nil {
+		t.Fatal(err)
+	}
 	c := &Config{KeyFile: key}
 	if _, err := c.ReadHostKey(); err == nil || !strings.Contains(err.Error(), "chmod 600") {
 		t.Errorf("a world-readable key file must be refused: %v", err)
