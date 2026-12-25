@@ -460,12 +460,11 @@ func TestLogin508NeverPrunes(t *testing.T) {
 	e.assertInstalled(t, false, true)
 }
 
-// #2500 pin: the automatic offer accepted, then the export fails — a
-// SUCCESSFUL login is preserved. The command exits 0, states the sign-in on
-// stdout, keeps the token stored, prints the retry note with the exact
-// reinstall command, and installs nothing. The note is the one at
-// login_skills.go's reportLoginSkills: load-bearing behavior with zero
-// coverage before this test.
+// #2500 pin, changed by amalit-cli#4499: the automatic offer accepted, then the export fails. A SUCCESSFUL
+// login is preserved and the failure is SILENT: exit 0, the sign-in on stdout, the token stored, nothing
+// installed, and nothing on stderr after the offer's own prompt (no note, no retry command). Nobody passed
+// --install-skills, so a failure of the optional offer is not something the person asked to see; the note
+// read as the login having gone wrong. reportLoginSkills in login_skills.go.
 func TestLogin508AcceptedOfferExportFailureKeepsLogin(t *testing.T) {
 	e := setupLogin508(t, true, false, "y\n", []string{".agents"}, nil, true)
 	e.setFailExport(true)
@@ -475,10 +474,11 @@ func TestLogin508AcceptedOfferExportFailureKeepsLogin(t *testing.T) {
 	if !strings.Contains(e.out.String(), "✓ Signed in to ") {
 		t.Errorf("stdout must still report the successful login:\n%s", e.out.String())
 	}
-	note := e.errOut.String()
-	if !strings.Contains(note, "note: signed in, but skill installation could not finish; run ") ||
-		!strings.Contains(note, "amalit auth login --install-skills --server "+cmdutil.ShellQuote(e.f.ServerFlag)) || !strings.Contains(note, "to retry") {
-		t.Errorf("missing retry note with the exact reinstall command:\n%s", note)
+	// Silence is the WHOLE of stderr: the offer's own prompt, which is printed before the export fails, and not a
+	// character after it (no note, no retry command, whatever its wording). Reworded text would still fail this.
+	const prompt = "Hadron can install your team's skills for "
+	if errOut := e.errOut.String(); !strings.HasPrefix(errOut, prompt) || !strings.HasSuffix(errOut, " Install now? [y/N] ") || strings.Contains(errOut, "\n") {
+		t.Errorf("stderr must be the offer's prompt alone (one line, no newline), got %q", errOut)
 	}
 	if tok, err := (store.Keyring{}).Get(authflow.TokenKey(e.f.ServerFlag)); err != nil || tok != newTok {
 		t.Errorf("the login token must stay stored after the export failure (%v)", err)
@@ -493,7 +493,7 @@ func TestLogin508AcceptedOfferExportFailureKeepsLogin(t *testing.T) {
 // the installation failure instead of swallowing it — non-zero exit, the error
 // naming that the sign-in succeeded, stdout's login line already printed, and
 // the token stored. The automatic path swallowing the same failure is pinned
-// above; the two must never converge.
+// above (silently, amalit-cli#4499); the two must never converge.
 func TestLogin508ExplicitInstallFailureStatesLogin(t *testing.T) {
 	e := setupLogin508(t, true, false, "", []string{".agents"}, nil, true)
 	e.setFailExport(true)
