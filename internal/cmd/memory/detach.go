@@ -32,12 +32,13 @@ func newCmdDetach(f *cmdutil.Factory) *cobra.Command {
 The memory itself is unchanged: it keeps its name, URN, class, owner and
 content, and any attachment to another App stays.
 
-If the memory isn't attached to that App, the command still succeeds for anyone
-who could detach any attachment: the memory's owner, whoever manages the App
-and, for an organization's knowledge, group and app memories, its
-administrators and owners. Anyone else is refused, so detaching your own
-attachment twice fails the second time. The refusal is FORBIDDEN if you can read
-the memory and MEMORY_NOT_FOUND if you can't.
+If the memory isn't attached to that App, the command still succeeds only for
+the memory's owner and, for an organization's knowledge, group and app
+memories, its administrators and owners. Anyone else is refused, so detaching
+your own attachment twice fails the second time. That includes whoever manages
+the App: managing an App gives a say only over an attachment of that memory to
+that App, so with no attachment its manager is refused too. The refusal is FORBIDDEN if
+you can read the memory and MEMORY_NOT_FOUND if you can't.
 
 Name the App with --app, or one of its rows in memory attachments with
 --handle: exactly one of the two. --handle also detaches an App you may not
