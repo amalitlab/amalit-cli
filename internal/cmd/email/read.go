@@ -255,14 +255,17 @@ Details:
 				return err
 			}
 			return output.Write(f.IOStreams, f.JSON, p, func(w io.Writer) error {
-				if pagedread.CountOnly(limit) {
+				switch {
+				case pagedread.CountOnly(limit):
 					// --limit 0 asked for the count alone: no rows, no "empty page" line.
-				} else if len(p.Items) == 0 {
+				case len(p.Items) == 0:
 					if _, e := fmt.Fprintln(w, "No folders on this page."); e != nil {
 						return e
 					}
-				} else if e := table(w, p.Items); e != nil {
-					return e
+				default:
+					if e := table(w, p.Items); e != nil {
+						return e
+					}
 				}
 				return pagedread.Footer(w, len(p.Items), p.Total, p.HasMore, pagedread.Start(offset), "folders the provider returned for this request", limit)
 			})

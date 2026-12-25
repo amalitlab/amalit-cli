@@ -177,10 +177,13 @@ func list(f *cmdutil.Factory) *cobra.Command {
 			return e
 		}
 		return output.Write(f.IOStreams, f.JSON, p, func(w io.Writer) error {
-			if _, e := fmt.Fprintf(w, "connection: %q (from --connection)\nReturned calendars (data):\n", o.connection); e != nil {
+			if _, e := fmt.Fprintf(w, "connection: %q (from --connection)\n", o.connection); e != nil {
 				return e
 			}
 			if !pagedread.CountOnly(limit) {
+				if _, e := fmt.Fprintln(w, "Returned calendars (data):"); e != nil {
+					return e
+				}
 				enc := json.NewEncoder(w)
 				enc.SetIndent("", "  ")
 				if e := enc.Encode(p.Items); e != nil {

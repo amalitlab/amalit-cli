@@ -365,18 +365,28 @@ func TestConversationHistoryRefusesAnOlderServer4478(t *testing.T) {
 // --limit 0 asks for the count only: an empty page with hasMore is what was asked for, so the text prints the total
 // and no fault line; a page holding the whole list prints no footer (the issue's "showing N of T when N < T").
 func TestPagedListsCountOnlyAndWholePage4478(t *testing.T) {
+	means := map[string]string{
+		"calendar list":    "calendars the provider returned for this request",
+		"email folders":    "folders the provider returned for this request",
+		"mcp-server tools": "tools a run could call",
+		"ai-config list":   "configs you may list",
+	}
 	for _, tc := range pagedLists4478 {
 		t.Run(tc.name, func(t *testing.T) {
 			srv, _ := pagedServer4478(t, func(_ string, vars map[string]any) string {
 				if _, has := vars["limit"]; has && intVar4478(vars, "limit") == 0 {
-					return pageOf4478(tc.field, tc.item, 0, 0, 7, true)
+					// A server that sends rows anyway: the command must still print none.
+					return pageOf4478(tc.field, tc.item, 0, 2, 7, true)
 				}
 				return pageOf4478(tc.field, tc.item, 0, 2, 2, false)
 			})
 			out, _, err := run4478(t, srv.URL, append(append([]string{}, tc.args...), "--limit", "0")...)
-			lines := strings.Split(strings.TrimSpace(out), "\n")
-			if err != nil || !strings.HasPrefix(lines[len(lines)-1], "total 7") || strings.Contains(out, "empty") || strings.Contains(out, "more follow") || strings.Contains(out, "cal0") || strings.Contains(out, "f0") || strings.Contains(out, "t0") || strings.Contains(out, "n0") {
-				t.Fatalf("--limit 0 must print the count: %q (%v)", out, err)
+			want := "total 7 (" + means[tc.name] + "); --limit 0 reads the count only\n"
+			if tc.name == "calendar list" {
+				want = "connection: \"conn\" (from --connection)\n" + want
+			}
+			if err != nil || out != want {
+				t.Fatalf("--limit 0 must print exactly the count:\n got %q\nwant %q (%v)", out, want, err)
 			}
 			out, _, err = run4478(t, srv.URL, append(append([]string{}, tc.args...), "--limit", "5")...)
 			if err != nil || strings.Contains(out, "showing") || strings.Contains(out, "more follow") {
@@ -386,18 +396,47 @@ func TestPagedListsCountOnlyAndWholePage4478(t *testing.T) {
 	}
 }
 
+// The warning names whose list moved: the MCP server's for mcp-server tools.
+func TestMcpToolsDropARepeatedRowNamesTheServer4478(t *testing.T) {
+	tc := pagedLists4478[2]
+	srv, _ := pagedServer4478(t, func(_ string, vars map[string]any) string {
+		if intVar4478(vars, "offset") == 0 {
+			return pageOf4478(tc.field, tc.item, 0, 2, 3, true)
+		}
+		return pageOf4478(tc.field, tc.item, 1, 2, 3, false)
+	})
+	_, errText, err := run4478(t, srv.URL, tc.args...)
+	if err != nil || !strings.Contains(errText, "warning: the MCP server's list changed while reading; rows may be missing or repeated") {
+		t.Fatalf("got %q (%v)", errText, err)
+	}
+}
+
+// The conversation history's older-server fallback refuses a null message too.
+func TestConversationHistoryFallbackRefusesANullMessage4478(t *testing.T) {
+	srv, _ := pagedServer4478(t, func(op string, _ map[string]any) string {
+		if op == "ConversationHistoryPageUnmarked" {
+			return `{"data":{"chatHistoryPage":{"items":[null],"total":1,"hasMore":false}}}`
+		}
+		return `{"errors":[{"message":"Cannot query field \"sentByApp\" on type \"ChatMessage\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+	})
+	_, _, err := run4478(t, srv.URL, "conversation", "history", "chat1")
+	if exitCodeFor(err) != 7 {
+		t.Fatalf("want unavailable (7), got %v", err)
+	}
+}
+
 // A null row in a page is a server fault (exit 7), whole or one page, on every list: skipping it would let the next
 // request's offset step over a row nobody saw.
 func TestPagedListsRefuseANullRow4478(t *testing.T) {
 	cases := []struct {
-		name, field string
-		args        []string
+		name, field, msg string
+		args             []string
 	}{
-		{"calendar", "calendarsPage", pagedLists4478[0].args},
-		{"folders", "exchangeFoldersPage", pagedLists4478[1].args},
-		{"mcp", "mcpServerToolsPage", pagedLists4478[2].args},
-		{"ai-config", "resolveAiServiceConfigsPage", pagedLists4478[3].args},
-		{"ai-config endpoints", "resolveAiServiceConfigsPage", append(append([]string{}, pagedLists4478[3].args...), "--with-endpoints")},
+		{"calendar", "calendarsPage", "incomplete calendar response", pagedLists4478[0].args},
+		{"folders", "exchangeFoldersPage", "null folder row", pagedLists4478[1].args},
+		{"mcp", "mcpServerToolsPage", "null tool row", pagedLists4478[2].args},
+		{"ai-config", "resolveAiServiceConfigsPage", "null AI config row", pagedLists4478[3].args},
+		{"ai-config endpoints", "resolveAiServiceConfigsPage", "null AI config row", append(append([]string{}, pagedLists4478[3].args...), "--with-endpoints")},
 	}
 	for _, tc := range cases {
 		for _, mode := range [][]string{nil, {"--limit", "5"}} {
@@ -406,7 +445,7 @@ func TestPagedListsRefuseANullRow4478(t *testing.T) {
 					return `{"data":{"` + tc.field + `":{"items":[null],"total":1,"hasMore":false}}}`
 				})
 				_, _, err := run4478(t, srv.URL, append(append([]string{}, tc.args...), mode...)...)
-				if exitCodeFor(err) != 7 || err == nil || (!strings.Contains(err.Error(), "null") && !strings.Contains(err.Error(), "incomplete")) {
+				if exitCodeFor(err) != 7 || err == nil || !strings.Contains(err.Error(), tc.msg) {
 					t.Fatalf("want unavailable (7) naming a null row, got %v", err)
 				}
 			})
