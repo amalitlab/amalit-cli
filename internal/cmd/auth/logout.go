@@ -45,11 +45,10 @@ there was nothing to remove (both exit 0). Check with amalit auth status.`,
 			// filed under its own key, so purging only the credential key
 			// would leave Factory.Token() still resolving it — "logged out"
 			// while still authenticated as the target (PR #345 review).
-			// Both keys go, even past a failure on the first (cli#4481).
-			impRemoved, err := purgeTokenKeys(auth.ImpersonationHostKeys(server), purgeKey)
-			if err != nil {
-				return err
-			}
+			// Both keys go, even past a failure on the first (cli#4481), and a
+			// failure here does not skip the credential keys below: every key is
+			// tried and the failures are joined (cli#4486).
+			impRemoved, impErr := purgeTokenKeys(auth.ImpersonationKeys(server), purgeKey)
 			// Delete from EVERY backend, not just the one Resolve() picks now:
 			// a token written to the plaintext file on a headless box would
 			// otherwise survive a logout that resolves to the keychain, and
@@ -57,8 +56,8 @@ there was nothing to remove (both exit 0). Check with amalit auth status.`,
 			// An https server's old host-only key goes too, or the fallback read
 			// would sign the user in again (cli#4451).
 			keyRemoved, purgeErr := purgeTokenKeys(auth.TokenKeys(server), purgeKey)
-			if purgeErr != nil {
-				return purgeErr
+			if err := errors.Join(impErr, purgeErr); err != nil {
+				return err
 			}
 			removed := impRemoved || keyRemoved
 			if !removed {
@@ -89,5 +88,7 @@ func purgeTokenKeys(keys []string, purge func(string) (bool, error)) (removed bo
 	return removed, err
 }
 
-// purgeKey removes a key from every store backend; a test replaces it.
+// purgeKey removes a key from every store backend. It is the one test hook for
+// the purges of logout and impersonate --stop; tests that replace it must not
+// run in parallel.
 var purgeKey = store.Purge

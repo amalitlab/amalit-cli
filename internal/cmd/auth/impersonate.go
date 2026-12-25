@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 
 	"github.com/spf13/cobra"
 
@@ -27,7 +28,7 @@ type impersonateResult struct {
 
 // newCmdImpersonate implements `amalit auth impersonate` — start or stop a
 // read-only admin impersonation session (support/diagnostics). The returned
-// short-TTL token is filed under a host-derived impersonation key and
+// short-TTL token is filed under a server-derived impersonation key and
 // preferred by Factory.Token(), so every subsequent command runs read-only as
 // the target until `--stop` (or the token expires).
 func newCmdImpersonate(f *cmdutil.Factory) *cobra.Command {
@@ -140,7 +141,7 @@ func runStartImpersonation(cmd *cobra.Command, f *cmdutil.Factory, userRef, org,
 	result := resp.StartImpersonation
 	// File the token under the impersonation key (beside, not over, the admin's
 	// own credential) so Factory.Token() prefers it until stop/expiry.
-	impKey := authpkg.ImpersonationHostKey(server)
+	impKey := authpkg.ImpersonationKey(server)
 	if err := f.TokenStore().Set(impKey, result.Token); err != nil {
 		return fmt.Errorf("storing the impersonation token: %w", err)
 	}
@@ -182,9 +183,9 @@ func runStopImpersonation(cmd *cobra.Command, f *cmdutil.Factory) error {
 		return err
 	}
 	// Read every key the session may sit under (an https server also reads the
-	// old scheme-less key, cli#4481), preferring a live token for the server stop.
-	keys := authpkg.ImpersonationHostKeys(server)
-	var token string
+	// old scheme-less key, cli#4481).
+	keys := authpkg.ImpersonationKeys(server)
+	var stored []string
 	for _, key := range keys {
 		t, err := f.TokenStore().Get(key)
 		// Distinguish "nothing filed" from "the store is unreadable" — reporting a
@@ -193,15 +194,11 @@ func runStopImpersonation(cmd *cobra.Command, f *cmdutil.Factory) error {
 		if err != nil && !errors.Is(err, store.ErrNotFound) {
 			return fmt.Errorf("reading the stored impersonation token: %w", err)
 		}
-		if authpkg.ImpersonationTokenLive(t) {
-			token = t
-			break
-		}
-		if token == "" {
-			token = t
+		if t != "" {
+			stored = append(stored, t)
 		}
 	}
-	if token == "" {
+	if len(stored) == 0 {
 		dto := impersonateResult{Status: "no_active_session"}
 		return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 			_, err := fmt.Fprintln(w, "No active impersonation session.")
@@ -209,19 +206,17 @@ func runStopImpersonation(cmd *cobra.Command, f *cmdutil.Factory) error {
 		})
 	}
 
-	// Best-effort server-side stop (the session row is the revocation source of
-	// truth; an expired token just means the session already lapsed). The live
-	// impersonation token is still filed, so f.GraphQLClient() resolves it and
-	// the stop self-terminates that session. Either way we clear the local
-	// token below.
-	if authpkg.ImpersonationTokenLive(token) {
-		server, err := f.Server()
-		if err == nil {
-			if client, err := api.NewClient(server, token, f.HTTPClient, api.WithCredentialSent(f.Credentials(), api.CredentialImpersonation)); err == nil {
-				if _, err := gen.StopImpersonation(cmd.Context(), client, nil); err != nil {
-					fmt.Fprintf(f.IOStreams.ErrOut,
-						"warning: server stop failed (%v); the session will lapse by TTL\n", api.MapError(err))
-				}
+	// Best-effort server-side stop of every live session found (the session row
+	// is the revocation source of truth; an expired token just means the session
+	// already lapsed). An older CLI's session under the old key and a newer one
+	// under the new key are two sessions, so each is stopped (cli#4486). Each
+	// stop is sent with that session's own token, which ends that session.
+	// Either way we clear the local tokens below.
+	for _, token := range pickStopTokens(stored) {
+		if client, err := api.NewClient(server, token, f.HTTPClient, api.WithCredentialSent(f.Credentials(), api.CredentialImpersonation)); err == nil {
+			if _, err := gen.StopImpersonation(cmd.Context(), client, nil); err != nil {
+				fmt.Fprintf(f.IOStreams.ErrOut,
+					"warning: server stop failed (%v); the session will lapse by TTL\n", api.MapError(err))
 			}
 		}
 	}
@@ -238,4 +233,17 @@ func runStopImpersonation(cmd *cobra.Command, f *cmdutil.Factory) error {
 		_, err := fmt.Fprintln(w, "Impersonation ended — restored your own session.")
 		return err
 	})
+}
+
+// pickStopTokens returns the stored tokens that need a server-side stop: the
+// live ones, in the order read, each once (one session filed under both keys is
+// one session). An expired or malformed token gets none: its session has lapsed.
+func pickStopTokens(stored []string) []string {
+	out := []string{}
+	for _, t := range stored {
+		if authpkg.ImpersonationTokenLive(t) && !slices.Contains(out, t) {
+			out = append(out, t)
+		}
+	}
+	return out
 }

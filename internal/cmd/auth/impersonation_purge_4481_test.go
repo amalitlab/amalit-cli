@@ -14,13 +14,13 @@ import (
 )
 
 const (
-	impNew4481 = "https://x4481.example#impersonation"
-	impOld4481 = "x4481.example#impersonation"
+	impKeyNew = "https://x4481.example#impersonation"
+	impKeyOld = "x4481.example#impersonation"
 )
 
-// impEnv4481 is a Factory on https://x4481.example over a mock keychain holding
+// impEnv is a Factory on https://x4481.example over a mock keychain holding
 // seed, with purgeKey recording each key and failing on failKey.
-func impEnv4481(t *testing.T, seed map[string]string, failKey string) (*cmdutil.Factory, *[]string) {
+func impEnv(t *testing.T, seed map[string]string, failKey string) (*cmdutil.Factory, *[]string) {
 	t.Helper()
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	t.Setenv("AMALIT_TOKEN", "")
@@ -49,7 +49,7 @@ func impEnv4481(t *testing.T, seed map[string]string, failKey string) (*cmdutil.
 	return f, &purged
 }
 
-func impStop4481(f *cmdutil.Factory) error {
+func impStop(f *cmdutil.Factory) error {
 	cmd := newCmdImpersonate(f)
 	cmd.SilenceErrors, cmd.SilenceUsage = true, true
 	cmd.SetArgs([]string{"--stop"})
@@ -61,20 +61,20 @@ func impStop4481(f *cmdutil.Factory) error {
 // makes no server call.
 func TestImpersonateStopPurgesBothKeys4481(t *testing.T) {
 	for name, seed := range map[string]map[string]string{
-		"new key only": {impNew4481: "not-live"},
-		"old key only": {impOld4481: "not-live"},
+		"new key only": {impKeyNew: "not-live"},
+		"old key only": {impKeyOld: "not-live"},
 	} {
-		f, purged := impEnv4481(t, seed, "")
-		if err := impStop4481(f); err != nil {
+		f, purged := impEnv(t, seed, "")
+		if err := impStop(f); err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		if !slices.Equal(*purged, []string{impNew4481, impOld4481}) {
+		if !slices.Equal(*purged, []string{impKeyNew, impKeyOld}) {
 			t.Errorf("%s: stop purged %q, want both keys in order", name, *purged)
 		}
 	}
-	f, purged := impEnv4481(t, map[string]string{impNew4481: "not-live", impOld4481: "not-live"}, impNew4481)
-	err := impStop4481(f)
-	if err == nil || !slices.Equal(*purged, []string{impNew4481, impOld4481}) {
+	f, purged := impEnv(t, map[string]string{impKeyNew: "not-live", impKeyOld: "not-live"}, impKeyNew)
+	err := impStop(f)
+	if err == nil || !slices.Equal(*purged, []string{impKeyNew, impKeyOld}) {
 		t.Errorf("a failed purge of the new key: err %v, purged %q; want the error and both keys tried", err, *purged)
 	}
 }
@@ -82,7 +82,7 @@ func TestImpersonateStopPurgesBothKeys4481(t *testing.T) {
 // Logout purges both impersonation keys, and a failure on the new one does not skip
 // the old one.
 func TestLogoutPurgesBothImpersonationKeys4481(t *testing.T) {
-	f, purged := impEnv4481(t, nil, impNew4481)
+	f, purged := impEnv(t, nil, impKeyNew)
 	cmd := newCmdLogout(f)
 	cmd.SilenceErrors, cmd.SilenceUsage = true, true
 	cmd.SetArgs(nil)
@@ -90,7 +90,7 @@ func TestLogoutPurgesBothImpersonationKeys4481(t *testing.T) {
 	if err == nil {
 		t.Error("logout hid the failed purge")
 	}
-	if len(*purged) < 2 || !slices.Equal((*purged)[:2], []string{impNew4481, impOld4481}) {
+	if len(*purged) < 2 || !slices.Equal((*purged)[:2], []string{impKeyNew, impKeyOld}) {
 		t.Errorf("logout purged %q, want both impersonation keys first", *purged)
 	}
 }

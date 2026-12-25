@@ -30,7 +30,7 @@ func TestCredentialFollowups1759PublicClientClassifiesSource(t *testing.T) {
 		}, 0},
 		{"impersonation", func(t *testing.T, srvURL string) (map[string]string, string) {
 			imp := impToken1624(t, time.Now().Add(time.Hour))
-			return map[string]string{auth.ImpersonationHostKey(srvURL): imp}, "Bearer " + imp
+			return map[string]string{auth.ImpersonationKey(srvURL): imp}, "Bearer " + imp
 		}, 0},
 	} {
 		for _, asJSON := range []bool{false, true} {
