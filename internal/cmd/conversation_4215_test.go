@@ -22,7 +22,7 @@ func TestConversationHistoryMarkReadGaps4215(t *testing.T) {
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			c.resp["ConversationHistory"] = mark4176History(mark4176Me)
+			c.resp["ConversationHistoryPage"] = mark4176History(mark4176Me)
 			_, out, errOut, err := runTeamTaskAll1524(t, c.resp, "conversation", "history", conv3326Chat)
 			if err != nil || errOut != "" {
 				t.Fatalf("err=%v stderr=%q", err, errOut)
@@ -43,7 +43,7 @@ func TestConversationHistoryMarkReadGaps4215(t *testing.T) {
 func TestConversationHistoryUnmarkedFallbackFailure4215(t *testing.T) {
 	refusal := `{"errors":[{"message":"Cannot query field \"sentByApp\" on type \"ChatMessage\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
 	forbidden := `{"errors":[{"message":"nope","extensions":{"code":"FORBIDDEN"}}],"data":null}`
-	calls, out, errOut, err := runTeamTaskAll1524(t, map[string]string{"ConversationHistory": refusal, "ConversationHistoryUnmarked": forbidden}, "conversation", "history", conv3326Chat)
+	calls, out, errOut, err := runTeamTaskAll1524(t, map[string]string{"ConversationHistoryPage": refusal, "ConversationHistoryPageUnmarked": forbidden}, "conversation", "history", conv3326Chat)
 	if err == nil {
 		t.Fatalf("a failed fallback read must surface: out=%q", out)
 	}
@@ -54,7 +54,7 @@ func TestConversationHistoryUnmarkedFallbackFailure4215(t *testing.T) {
 	for _, c := range *calls {
 		ops = append(ops, c.Op)
 	}
-	if strings.Join(ops, ",") != "ConversationHistory,ConversationHistoryUnmarked" {
+	if strings.Join(ops, ",") != "ConversationHistoryPage,ConversationHistoryPageUnmarked" {
 		t.Fatalf("want the refused read then one fallback read, got %v", ops)
 	}
 }
@@ -62,12 +62,12 @@ func TestConversationHistoryUnmarkedFallbackFailure4215(t *testing.T) {
 // BLIND F6: a validation error naming some OTHER field is not the older-server refusal.
 func TestConversationHistoryOtherValidationErrorIsNotTheFallback4215(t *testing.T) {
 	other := `{"errors":[{"message":"Cannot query field \"nope\" on type \"ChatMessage\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
-	calls, _, errOut, err := runTeamTaskAll1524(t, map[string]string{"ConversationHistory": other, "ConversationHistoryUnmarked": `{"data":{"chatHistory":[]}}`}, "conversation", "history", conv3326Chat)
+	calls, _, errOut, err := runTeamTaskAll1524(t, map[string]string{"ConversationHistoryPage": other, "ConversationHistoryPageUnmarked": `{"data":{"chatHistoryPage":{"total":0,"hasMore":false,"items":[]}}}`}, "conversation", "history", conv3326Chat)
 	if err == nil || strings.Contains(errOut, "no marks shown") {
 		t.Fatalf("err=%v stderr=%q", err, errOut)
 	}
 	for _, c := range *calls {
-		if c.Op == "ConversationHistoryUnmarked" {
+		if c.Op == "ConversationHistoryPageUnmarked" {
 			t.Fatal("retried on a validation error naming another field")
 		}
 	}
@@ -78,11 +78,11 @@ func TestConversationHistoryOtherValidationErrorIsNotTheFallback4215(t *testing.
 func TestConversationHistoryEmptyWindowIsNotAnError4215(t *testing.T) {
 	refusal := `{"errors":[{"message":"Cannot query field \"sentByApp\" on type \"ChatMessage\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
 	// A null window renders as an empty one: the CLI's answer, not the server contract's (cor:cht:050:01 is silent).
-	empty := map[string]string{"empty": `{"data":{"chatHistory":[]}}`, "null": `{"data":{"chatHistory":null}}`}
+	empty := map[string]string{"empty": `{"data":{"chatHistoryPage":{"total":0,"hasMore":false,"items":[]}}}`, "null": `{"data":{"chatHistoryPage":{"total":0,"hasMore":false,"items":null}}}`}
 	for name, body := range empty {
 		for path, resp := range map[string]map[string]string{
-			"marked":   {"ConversationHistory": body},
-			"unmarked": {"ConversationHistory": refusal, "ConversationHistoryUnmarked": body},
+			"marked":   {"ConversationHistoryPage": body},
+			"unmarked": {"ConversationHistoryPage": refusal, "ConversationHistoryPageUnmarked": body},
 		} {
 			t.Run(name+"/"+path, func(t *testing.T) {
 				_, out, _, err := runTeamTaskAll1524(t, resp, "conversation", "history", conv3326Chat)

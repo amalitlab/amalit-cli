@@ -111,7 +111,7 @@ func TestRefusalsNeverEchoThePositionalArg3029(t *testing.T) {
 		{"ha ops", null("HomeAssistantInstanceOps", "homeAssistantInstanceOps"), []string{"ha", "ops", p}, exitcode.NotFound, "Home Assistant instance not found"},
 		{"mcp-server delete", map[string]string{"DeleteMcpServer": `{"data":{"deleteMcpServer":false}}`}, []string{"mcp-server", "delete", p, "--yes"}, exitcode.NotFound, "MCP server not found"},
 		{"mcp-server get", null("McpServer", "mcpServer"), []string{"mcp-server", "get", p}, exitcode.NotFound, "MCP server not found"},
-		{"mcp-server tools", null("McpServerTools", "mcpServerTools"), []string{"mcp-server", "tools", p}, exitcode.NotFound, "MCP server not found"},
+		{"mcp-server tools", null("McpServerToolsPage", "mcpServerToolsPage"), []string{"mcp-server", "tools", p}, exitcode.NotFound, "MCP server not found"},
 		{"mcp-server update", null("UpdateMcpServer", "updateMcpServer"), []string{"mcp-server", "update", p, "--name", "x"}, exitcode.NotFound, "MCP server not found"},
 		{"memory member list", map[string]string{"MemoryMemberList": `{"errors":[{"message":"not found","extensions":{"code":"MEMORY_NOT_FOUND"}}]}`}, []string{"memory", "member", "list", "acme.com::" + p}, exitcode.NotFound, "no memory found"},
 		{"memory share list", map[string]string{"GetMemory": memoryResolves3029, "MemoryShares": `{"data":{"memory":null}}`}, []string{"memory", "share", "list", "acme.com::" + p}, exitcode.NotFound, "memory not found"},
