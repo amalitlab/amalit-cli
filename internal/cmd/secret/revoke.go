@@ -253,7 +253,7 @@ func confirmedEndedState(g *gen.RevokeSecretReadClientGrantRevokeGrant, grantID 
 		return "", notConfirmed(grantID, "the server answered for a different grant", instructed)
 	}
 	switch g.State {
-	case gen.GrantStateRevoked, gen.GrantStateExpired, gen.GrantStateWithdrawn, gen.GrantStateSpent, gen.GrantStateHolderGone:
+	case gen.GrantStateRevoked, gen.GrantStateExpired, gen.GrantStateWithdrawn, gen.GrantStateSpent, gen.GrantStateHolderGone, gen.GrantStateSecretDeleted:
 		if g.Allows == nil {
 			return "", notConfirmed(grantID, "the server did not say whether the grant still allows reads", instructed)
 		}
