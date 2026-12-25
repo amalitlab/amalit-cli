@@ -81,6 +81,9 @@ func TestUsageByWorkerJSONCarriesEveryPart4387(t *testing.T) {
 		t.Fatalf("rows/since wrong: %s", out)
 	}
 	r0, r1, r2 := got.Rows[0], got.Rows[1], got.Rows[2]
+	if r0.Account == nil || *r0.Account != "claude-main" || r0.Worker == nil || r0.Worker.Name != "Jessie" {
+		t.Errorf("account and worker must be carried: %+v", r0)
+	}
 	if r0.Task == nil || r0.Task.Handle != "AT0.1.1" || r0.TokensIn != "3000000000" || r0.Events != 12 {
 		t.Errorf("attributed row wrong: %+v", r0)
 	}
@@ -154,7 +157,7 @@ func TestUsageByWorkerPagesToExhaustion4387(t *testing.T) {
 	srv, calls := attnServerHook(t, responses, func(op string) {
 		if op == "AccountUseByWorker" {
 			n++
-			if n == 1 {
+			if n == 2 { // the hook runs as a call arrives, before its answer is picked
 				setAttnResponse(responses, op, byWorkerPage("", "", rowAmbiguous))
 			}
 		}
