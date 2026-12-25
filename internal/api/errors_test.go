@@ -252,6 +252,8 @@ func TestMapError(t *testing.T) {
 		{"include cycle", gqlErr("INCLUDE_CYCLE"), exitcode.Usage},
 		{"include edge derived", gqlErr("INCLUDE_EDGE_DERIVED"), exitcode.Usage},
 		{"resume refused", gqlErr("RESUME_REFUSED"), exitcode.Conflict},
+		// cli#4475 over amalit-server#8433: a live session last driven from another host; --force is the way through.
+		{"session driven elsewhere", gqlErr("SESSION_DRIVEN_ELSEWHERE"), exitcode.Conflict},
 		{"resume ambiguous", gqlErr("RESUME_AMBIGUOUS"), exitcode.Usage},
 		{"session ended", gqlErr("SESSION_ENDED"), exitcode.Conflict},
 		{"worker not held", gqlErr("WORKER_NOT_HELD"), exitcode.Conflict},

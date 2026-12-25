@@ -290,7 +290,6 @@ func TestTeamSessionStartResumeFlagRefusals(t *testing.T) {
 	}{
 		{"--session with --as", []string{"--as", "Iris", "--session", "s-a"}, "--session"},
 		{"--session with a grant", []string{"--launch-grant", "hlg_x", "--session", "s-a"}, "--session"},
-		{"--force on a resume", []string{"--force"}, "--force"},
 		{"--repo on a resume", []string{"--repo", "a/b"}, "--repo"},
 		{"--branch on a resume", []string{"--branch", "main"}, "--branch"},
 		{"--reports-to on a resume", []string{"--reports-to", "Ada"}, "--reports-to"},
