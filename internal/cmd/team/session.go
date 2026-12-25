@@ -1564,7 +1564,7 @@ ends the recovered session: run start again to pick it up.`,
 	// is precisely the thing that no longer decides it (#550). Readers scan
 	// labels, so a corrected paragraph over a stale one-liner is the miss this
 	// repo's review:sweep-the-subject-not-the-removed-rule was written for.
-	cmd.Flags().BoolVar(&force, "force", false, "take over a worker with a LIVE session (never a name HELD by someone else); also replaces this worktree's binding, ending its session first (best-effort). With no worker named (a resume): take over a live session another host last drove, after showing who; ends nothing")
+	cmd.Flags().BoolVar(&force, "force", false, "the informed override. With --as: take over a worker with a LIVE session (never a name HELD by someone else), replacing this worktree's binding and ending its session first (best-effort). With no worker named (a resume): take over a live session another host last drove, after showing who; ends nothing and replaces no binding")
 	cmd.Flags().StringVar(&repo, "repo", "", "repository the session works on, e.g. owner/repo")
 	cmd.Flags().StringVar(&branch, "branch", "", "branch the session works on")
 	cmd.Flags().StringVar(&transcript, "transcript", "", "path of the driving tool's transcript on this host")
