@@ -39901,7 +39901,7 @@ func (v *CalendarGetEventResponse) GetCalendarEvent() *CalendarGetEventCalendarE
 // CalendarListPageCalendarsPageCalendarInfoPage includes the requested fields of the GraphQL type CalendarInfoPage.
 // The GraphQL type's documentation follows.
 //
-// #2213 S5 — one page of the calendars the provider tool returned for an account, by id.
+// #2213 S5 — one page of the calendars the provider tool returned for an account, by id. `total` counts the distinct ids the provider tool returned for this request: a repeated id keeps the first and is dropped before counting, so `total` and the pages agree. `hasMore` is whether rows remain past this page. Paging bounds the response, not the tool call: each request calls the tool once and nothing is cached, so two pages may come from different replies and `total` can change between them. If the tool limits its reply, `hasMore: false` means the tool sent no more, not that the account holds no more. A client that wants the whole list should ask for the cap (200) rather than loop with the default of 20. A page is never a refusal: a limit over 200 is served as 200, 0 counts only (default 20), and a page past the end is empty. Offset only, no cursor (hrn:node:hadronmemory.com:specs:cor:api:120:04).
 type CalendarListPageCalendarsPageCalendarInfoPage struct {
 	Total   int                                                               `json:"total"`
 	HasMore bool                                                              `json:"hasMore"`
@@ -39966,7 +39966,7 @@ func (v *CalendarListPageCalendarsPageCalendarInfoPageItemsCalendarInfo) GetCanE
 type CalendarListPageResponse struct {
 	// #2213 S5 (amalit-server#8378) — `calendars` as a page: the same gate (owner-only; an App needs a grant covering
 	// calendar.read) and refusals, in the same order, before the tool is called. Ordered by `id` (unique). The old field keeps
-	// the tool's own order, and the page does not: a client that shows the tool's order must not read it from the page. `total` counts the rows the provider tool returned for this request. Paging bounds the response, not the tool call: each request calls the tool once and nothing is cached, so two pages may come from different replies and `total` can change between them. If the tool limits its reply, `hasMore: false` means the tool sent no more, not that the account holds no more. A client that wants the whole list should ask for the cap (200) rather than loop with the default of 20. Sizes as `tickersPage` (default 20, 0 counts only, over 200 is served as 200); offset only, no cursor (hrn:node:hadronmemory.com:specs:cor:api:120:04).
+	// the tool's own order, and the page does not: a client that shows the tool's order must not read it from the page. Sizes, `total` and `hasMore` are described on its page type, `CalendarInfoPage`.
 	CalendarsPage *CalendarListPageCalendarsPageCalendarInfoPage `json:"calendarsPage"`
 }
 
@@ -65134,7 +65134,7 @@ func (v *EmailFlagMessageResponse) GetEmailFlagMessage() bool { return v.EmailFl
 // EmailFoldersPageExchangeFoldersPageExchangeFolderPage includes the requested fields of the GraphQL type ExchangeFolderPage.
 // The GraphQL type's documentation follows.
 //
-// #2213 S5 — one page of the folders the provider tool returned for a mailbox, by id.
+// #2213 S5 — one page of the folders the provider tool returned for a mailbox, by id. `total` counts the distinct ids the provider tool returned for this request: a repeated id keeps the first and is dropped before counting, so `total` and the pages agree. `hasMore` is whether rows remain past this page. Paging bounds the response, not the tool call: each request calls the tool once and nothing is cached, so two pages may come from different replies and `total` can change between them. If the tool limits its reply, `hasMore: false` means the tool sent no more, not that the account holds no more. A client that wants the whole list should ask for the cap (200) rather than loop with the default of 20. A page is never a refusal: a limit over 200 is served as 200, 0 counts only (default 20), and a page past the end is empty. Offset only, no cursor (hrn:node:hadronmemory.com:specs:cor:api:120:04).
 type EmailFoldersPageExchangeFoldersPageExchangeFolderPage struct {
 	Total   int                                                                         `json:"total"`
 	HasMore bool                                                                        `json:"hasMore"`
@@ -65184,7 +65184,7 @@ func (v *EmailFoldersPageExchangeFoldersPageExchangeFolderPageItemsExchangeFolde
 type EmailFoldersPageResponse struct {
 	// #2213 S5 (amalit-server#8378) — `exchangeFolders` as a page: the same owner-only gate and refusals, in the same order,
 	// before the tool is called. Ordered by `id` (unique). The old field keeps the tool's own order, and the page does not: a
-	// client that shows the tool's order must not read it from the page. `total` counts the rows the provider tool returned for this request. Paging bounds the response, not the tool call: each request calls the tool once and nothing is cached, so two pages may come from different replies and `total` can change between them. If the tool limits its reply, `hasMore: false` means the tool sent no more, not that the account holds no more. A client that wants the whole list should ask for the cap (200) rather than loop with the default of 20. Sizes as `tickersPage` (default 20, 0 counts only, over 200 is served as 200); offset only, no cursor (hrn:node:hadronmemory.com:specs:cor:api:120:04).
+	// client that shows the tool's order must not read it from the page. Sizes, `total` and `hasMore` are described on its page type, `ExchangeFolderPage`.
 	ExchangeFoldersPage *EmailFoldersPageExchangeFoldersPageExchangeFolderPage `json:"exchangeFoldersPage"`
 }
 
@@ -84818,7 +84818,7 @@ func (v *McpServerResponse) GetMcpServer() *McpServerMcpServer { return v.McpSer
 // McpServerToolsPageMcpServerToolsPageMcpServerToolPage includes the requested fields of the GraphQL type McpServerToolPage.
 // The GraphQL type's documentation follows.
 //
-// #2213 S5 — one page of the admissible tools an external MCP server advertises, by name.
+// #2213 S5 — one page of the admissible tools an external MCP server advertises, by name. `total` counts the distinct admissible tool names for this request (allowlist, name grammar, length): a repeated name keeps the first and is dropped before counting. `hasMore` is whether rows remain past this page. Each request lists the tools once and nothing is cached, so two pages may come from different replies and `total` can change between them. A page is never a refusal: a limit over 200 is served as 200, 0 counts only (default 20), and a page past the end is empty. Offset only, no cursor (hrn:node:hadronmemory.com:specs:cor:api:120:04).
 type McpServerToolsPageMcpServerToolsPageMcpServerToolPage struct {
 	Total   int                                                                        `json:"total"`
 	HasMore bool                                                                       `json:"hasMore"`
@@ -84879,7 +84879,7 @@ type McpServerToolsPageResponse struct {
 	// member of a disabled server, so a non-member learns nothing about `enabled`). `total` counts only the ADMISSIBLE tools
 	// (allowlist, name grammar, length: what a run can call). Ordered by `name`; a duplicate upstream name keeps the first and
 	// drops the rest before counting. The old field keeps the upstream's own order, and the page does not: a client that shows the
-	// upstream's order must not read it from the page. A page past the end is an empty page, not null. `total` counts the rows the provider tool returned for this request. Paging bounds the response, not the tool call: each request calls the tool once and nothing is cached, so two pages may come from different replies and `total` can change between them. If the tool limits its reply, `hasMore: false` means the tool sent no more, not that the account holds no more. A client that wants the whole list should ask for the cap (200) rather than loop with the default of 20. Sizes as `tickersPage` (default 20, 0 counts only, over 200 is served as 200); offset only, no cursor (hrn:node:hadronmemory.com:specs:cor:api:120:04).
+	// upstream's order must not read it from the page. A page past the end is an empty page, not null. Sizes, `total` and `hasMore` are described on `McpServerToolPage`.
 	McpServerToolsPage *McpServerToolsPageMcpServerToolsPageMcpServerToolPage `json:"mcpServerToolsPage"`
 }
 
