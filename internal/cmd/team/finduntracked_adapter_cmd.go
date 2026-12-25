@@ -111,13 +111,25 @@ func runAdapterCommand(cmd *cobra.Command, f *cmdutil.Factory, path string, u ad
 			return err
 		}
 	}
+	// cli#4496: the phases and the elapsed time go to stderr as the run goes, also under --json.
+	ignoreBrokenPipe()
+	p := newPhaseLog(f.IOStreams.ErrOut)
+	err = runAdapterPhases(withPhaseLog(ctx, p), f, path, o, p)
+	at := p.where() // before finish closes the phase
+	p.finish(err)
+	return nameInterrupt(err, at)
+}
+
+func runAdapterPhases(ctx context.Context, f *cmdutil.Factory, path string, o adapterOpts, p *phaseLog) error {
 	// The adapter is described FIRST: a skewed or incapable adapter is refused
 	// before the binding, the App or Hadron is read (cor:agt:120:04).
 	runner := &intake.Runner{Path: path}
+	p.enter(phaseDescribe, "asking the adapter to describe itself")
 	desc, err := runner.Describe(ctx)
 	if err != nil {
 		return adapterErr(err)
 	}
+	p.idle()
 	if err := requireCalls(desc, o.track); err != nil {
 		return err
 	}

@@ -44,8 +44,8 @@ requestedByAgentId (the agent whose grant request an install copied into this
 grant — its own requester kind, never merged with requestedByUserId, and a dash
 whenever a person, worker, session or run asked). A pending
 (unsigned) grant allows nothing. state is the server's own word, printed as sent
-(PENDING, ACTIVE, SPENT, EXPIRED, REVOKED, WITHDRAWN or HOLDER_GONE), never
-worked out here. state and allows are both shown as returned. A dash means the
+(PENDING, ACTIVE, SPENT, EXPIRED, REVOKED, WITHDRAWN, HOLDER_GONE or
+SECRET_DELETED), never worked out here. state and allows are both shown as returned. A dash means the
 value is unset. --json keeps the server values and nulls.
 
 ` + grantAllowsHelp + `

@@ -105,7 +105,7 @@ or unseen) all have the same GRANT_NOT_MANAGER code. A refusal is reported as it
 came (exit 8). A grant that had already ended is returned as it is and is not
 changed (the first end stands): the command prints its state and exits 0. One
 revoked earlier reads REVOKED exactly as one revoked now; one that ended another
-way (withdrawn, expired, spent, its holder gone) says it was already ended.
+way (withdrawn, expired, spent, its holder gone, its secret deleted) says it was already ended.
 For an instructed revoke, check its outcome with
 'amalit secret client list --all --as-worker' so the lookup uses the same worker.
 
@@ -253,7 +253,7 @@ func confirmedEndedState(g *gen.RevokeSecretReadClientGrantRevokeGrant, grantID 
 		return "", notConfirmed(grantID, "the server answered for a different grant", instructed)
 	}
 	switch g.State {
-	case gen.GrantStateRevoked, gen.GrantStateExpired, gen.GrantStateWithdrawn, gen.GrantStateSpent, gen.GrantStateHolderGone:
+	case gen.GrantStateRevoked, gen.GrantStateExpired, gen.GrantStateWithdrawn, gen.GrantStateSpent, gen.GrantStateHolderGone, gen.GrantStateSecretDeleted:
 		if g.Allows == nil {
 			return "", notConfirmed(grantID, "the server did not say whether the grant still allows reads", instructed)
 		}

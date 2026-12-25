@@ -107,6 +107,9 @@ print a command on stderr instead of prompting, unless --install-skills is
 explicit. With that flag, --json includes the export report under skills.
 The installer uses this login's account, even when AMALIT_TOKEN names another.
 It preserves export's ownership rules and never forces or prunes files.
+The offer is optional: if it fails without --install-skills, the login still
+succeeds and nothing more is printed; with --install-skills the failure is an
+error (the sign-in is kept).
 Restart the detected agent only if the report says files changed.
 
 Login applies to the current server; add --server to sign in to another one.
