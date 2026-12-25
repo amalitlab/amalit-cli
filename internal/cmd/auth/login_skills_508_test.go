@@ -460,11 +460,11 @@ func TestLogin508NeverPrunes(t *testing.T) {
 	e.assertInstalled(t, false, true)
 }
 
-// #2500 pin, changed by amalit-cli#4499: the automatic offer accepted, then the export fails — a
-// SUCCESSFUL login is preserved and the failure is SILENT. The command exits 0, states the sign-in on stdout,
-// keeps the token stored, installs nothing, and prints no note and no retry command: nobody passed
-// --install-skills, so a failure of the optional offer is not something the person asked to see (it read as the
-// login having gone wrong). reportLoginSkills in login_skills.go.
+// #2500 pin, changed by amalit-cli#4499: the automatic offer accepted, then the export fails. A SUCCESSFUL
+// login is preserved and the failure is SILENT: exit 0, the sign-in on stdout, the token stored, nothing
+// installed, and nothing on stderr after the offer's own prompt (no note, no retry command). Nobody passed
+// --install-skills, so a failure of the optional offer is not something the person asked to see; the note
+// read as the login having gone wrong. reportLoginSkills in login_skills.go.
 func TestLogin508AcceptedOfferExportFailureKeepsLogin(t *testing.T) {
 	e := setupLogin508(t, true, false, "y\n", []string{".agents"}, nil, true)
 	e.setFailExport(true)
@@ -474,11 +474,11 @@ func TestLogin508AcceptedOfferExportFailureKeepsLogin(t *testing.T) {
 	if !strings.Contains(e.out.String(), "✓ Signed in to ") {
 		t.Errorf("stdout must still report the successful login:\n%s", e.out.String())
 	}
-	errOut := e.errOut.String()
-	for _, banned := range []string{"note:", "could not finish", "skill installation failed", "to retry", "--install-skills"} {
-		if strings.Contains(errOut, banned) {
-			t.Errorf("a failed optional offer without --install-skills prints nothing; stderr has %q:\n%s", banned, errOut)
-		}
+	// Silence is the WHOLE of stderr: the offer's own prompt, which is printed before the export fails, and not a
+	// character after it (no note, no retry command, whatever its wording). Reworded text would still fail this.
+	const prompt = "Hadron can install your team's skills for "
+	if errOut := e.errOut.String(); !strings.HasPrefix(errOut, prompt) || !strings.HasSuffix(errOut, " Install now? [y/N] ") || strings.Contains(errOut, "\n") {
+		t.Errorf("stderr must be the offer's prompt alone (one line, no newline), got %q", errOut)
 	}
 	if tok, err := (store.Keyring{}).Get(authflow.TokenKey(e.f.ServerFlag)); err != nil || tok != newTok {
 		t.Errorf("the login token must stay stored after the export failure (%v)", err)
