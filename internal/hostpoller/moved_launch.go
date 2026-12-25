@@ -4,10 +4,12 @@ import "fmt"
 
 // movedPrompt is the first prompt of an agent launched by `team host move`
 // (hadron-cli#3784): its worktree is new, so it has no binding yet and
-// `session recover` alone has nothing to read.
+// `session recover` alone has nothing to read. The resume carries --force: the session is normally still live and was
+// last driven from the source host, which amalit-server#8433 refuses without it (hadron-cli#4475). --force on a resume
+// ends nothing and replaces no binding.
 func movedPrompt(ref string) string {
 	return "Hadron moved worker " + ref + " to this host. Its worker session is still open: do not start a new one and do not pass --as. " +
-		"First run amalit team session start, which resumes it; then run amalit team session recover and act on what it reports; never resume an earlier conversation."
+		"First run amalit team session start --force, which resumes it from this host (the move has already stopped the agent on the source host); then run amalit team session recover and act on what it reports; never resume an earlier conversation."
 }
 
 // MovedLaunchSpec is the Orca launch of a moved worker in dir: the host's own

@@ -856,7 +856,8 @@ BEFORE YOU START:
 
 THREE DIFFERENT STARTS — pick one:
   first bind / ordinary start   start --as <worker>
-  recover after a context reset start            (no --as: RESUMES a live one, below)
+  recover after a context reset start            (no --as: RESUMES a live one, below;
+                                                  from another host add --force)
   take over a live session      start --as <worker> --force (TAKEN, below)
 
 Additional new-session provenance can be supplied with --agent, --customer,
@@ -1020,7 +1021,15 @@ window with no claim is not found that way. A person's own shell has no such
 variables, so a hand start still lists. A binding for one worker and a
 relaunch for another refuse before anything is sent (exit 2).
 --tool, --host, --model, --transcript, --description and --family ride along.
---repo, --branch, --reports-to, -m, --force, --agent, --customer, --language,
+A live session that ANOTHER host last drove is refused SESSION_DRIVEN_ELSEWHERE
+(exit 5; nothing is resumed, no claim is spent): the refusal names the host and
+when it was last seen. If that host stopped, or you moved the session here,
+run the same start with --force: the first request still goes without it, the
+host and the time are printed to stderr, and one retry takes the session over
+(tookOver reads true). --force on a resume ends nothing and replaces no
+binding: the refusals for a still-live binding, for another worker's waiting
+item (WORKER_MISMATCH) and the rest stand.
+--repo, --branch, --reports-to, -m, --agent, --customer, --language,
 --parent-session, --previous-session, --plan, --pr-number and --type do not
 apply and are refused. A worktree still
 bound to a live session refuses first, before any claim is spent, as does a
@@ -1067,6 +1076,7 @@ ends the recovered session: run start again to pick it up.`,
 				// hadron-cli#842: no worker named and no grant is a RESUME.
 				return runSessionResume(cmd, f, resumeFlags{
 					accountLabel: acctLabel,
+					force:        force,
 					pick:         pick, tool: tool, host: host, model: model, transcript: transcript, transcriptGiven: cmd.Flags().Changed("transcript"), description: changedString1337(cmd, "description", extra.description), family: changedString1337(cmd, "family", extra.family), effort: extra.effortLevel(cmd),
 				})
 			}
@@ -1554,7 +1564,7 @@ ends the recovered session: run start again to pick it up.`,
 	// is precisely the thing that no longer decides it (#550). Readers scan
 	// labels, so a corrected paragraph over a stale one-liner is the miss this
 	// repo's review:sweep-the-subject-not-the-removed-rule was written for.
-	cmd.Flags().BoolVar(&force, "force", false, "take over a worker with a LIVE session (never a name HELD by someone else); also replaces this worktree's binding, ending its session first (best-effort)")
+	cmd.Flags().BoolVar(&force, "force", false, "take over a worker with a LIVE session (never a name HELD by someone else); also replaces this worktree's binding, ending its session first (best-effort). With no worker named (a resume): take over a live session another host last drove, after showing who; ends nothing")
 	cmd.Flags().StringVar(&repo, "repo", "", "repository the session works on, e.g. owner/repo")
 	cmd.Flags().StringVar(&branch, "branch", "", "branch the session works on")
 	cmd.Flags().StringVar(&transcript, "transcript", "", "path of the driving tool's transcript on this host")

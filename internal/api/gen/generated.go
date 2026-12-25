@@ -33124,6 +33124,11 @@ type AppFilter struct {
 	// or a fully-qualified URN. The Agent must be one the caller can read: an
 	// unreadable, deleted, unresolvable or nonexistent Agent yields an empty page,
 	// never a not-found or forbidden error. Combines with ownedByMe and orgRef.
+	// The filtered list answers "this App runs this Agent" to the audience of
+	// Agent.apps (hrn:node:hadronmemory.com:specs:cor:dmo:050:02,
+	// hrn:node:hadronmemory.com:specs:cor:dmo:050:12): an App's owning user and a
+	// current owner-role member see it, a plain member of the App does not, and
+	// total counts the same rows.
 	AgentRef *string `json:"agentRef,omitempty"`
 	// #782 — true restricts the list to the caller's OWN user-owned (org-less)
 	// apps: organizationId IS NULL AND ownerUserId = the caller. For ALL callers
@@ -39901,7 +39906,7 @@ func (v *CalendarGetEventResponse) GetCalendarEvent() *CalendarGetEventCalendarE
 // CalendarListPageCalendarsPageCalendarInfoPage includes the requested fields of the GraphQL type CalendarInfoPage.
 // The GraphQL type's documentation follows.
 //
-// #2213 S5 — one page of the calendars the provider tool returned for an account, by id. `total` counts the distinct ids the provider tool returned for this request: a repeated id keeps the first and is dropped before counting, so `total` and the pages agree. `hasMore` is whether rows remain past this page. Paging bounds the response, not the tool call: each request calls the tool once and nothing is cached, so two pages may come from different replies and `total` can change between them. If the tool limits its reply, `hasMore: false` means the tool sent no more, not that the account holds no more. A client that wants the whole list should ask for the cap (200) rather than loop with the default of 20. A page is never a refusal: a limit over 200 is served as 200, 0 counts only (default 20), and a page past the end is empty. Offset only, no cursor (hrn:node:hadronmemory.com:specs:cor:api:120:04).
+// #2213 S5 — one page of the calendars the provider tool returned for an account, by id. `total` counts the distinct ids the provider tool returned for this request: a repeated id keeps the first and is dropped before counting, so `total` and the pages agree. `hasMore` is whether rows remain past this page. Paging bounds the response, not the tool call: each request calls the tool once and nothing is cached, so two pages may come from different replies and `total` can change between them. If the tool limits its reply, `hasMore: false` means the tool sent no more, not that the account holds no more. A client that wants the whole list should ask for the cap (200) rather than loop with the default of 20. A limit or offset is never a refusal: a limit over 200 is served as 200, 0 counts only (default 20), and a page past the end is empty. A reply with a row that has no usable id (missing, null, empty, or neither a string nor a safe integer; a safe integer is read as its digits) cannot be paged and answers PAGE_ROW_KEY_INVALID on every page of it, `limit: 0` included. Offset only, no cursor (hrn:node:hadronmemory.com:specs:cor:api:120:04).
 type CalendarListPageCalendarsPageCalendarInfoPage struct {
 	Total   int                                                               `json:"total"`
 	HasMore bool                                                              `json:"hasMore"`
@@ -56046,11 +56051,11 @@ type CreateEdgeResponse struct {
 // GetCreateEdge returns CreateEdgeResponse.CreateEdge, and is useful for accessing the field via an interface.
 func (v *CreateEdgeResponse) GetCreateEdge() *CreateEdgeCreateEdge { return v.CreateEdge }
 
-// #3690 PR 2 (hrn:node:hadronmemory.com:specs:cor:acl:140:05): what a bound worker asks for. There is deliberately no field for activation, a verifier, a signature, a use count, a version or an issuer: a grant is born pending and only signing (#3649) can make it live.
+// #3690 PR 2 (hrn:node:hadronmemory.com:specs:cor:acl:140:05): what a caller asks for: a bound worker, or a person who manages the App. There is deliberately no field for activation, a verifier, a signature, a use count, a version or an issuer: a new grant is born pending and only signing (#3649) can make it live.
 type CreateGrantInput struct {
 	// A registered action's dotted name, such as schedule.create.
 	Action string `json:"action"`
-	// #3711: the App a PERSON who manages it creates the grant in (id or URN). A bound worker session omits it: the worker's own App is used and a value naming another is refused. Whoever manages an App creates for a worker of it, or an agent installed in it; the row is still born pending.
+	// #3711: the App a PERSON who manages it creates the grant in (id or URN). A bound worker session omits it: the worker's own App is used and a value naming another is refused. Whoever manages an App creates for a worker of it, or an agent installed in it (or, for the actions CreateGrantInput.holderKind allows, the App itself or a person); a new row is still born pending.
 	AppRef *string `json:"appRef,omitempty"`
 	// Not usable after this time; must follow startsAt when both are given.
 	ExpiresAt *string `json:"expiresAt,omitempty"`
@@ -65134,7 +65139,7 @@ func (v *EmailFlagMessageResponse) GetEmailFlagMessage() bool { return v.EmailFl
 // EmailFoldersPageExchangeFoldersPageExchangeFolderPage includes the requested fields of the GraphQL type ExchangeFolderPage.
 // The GraphQL type's documentation follows.
 //
-// #2213 S5 — one page of the folders the provider tool returned for a mailbox, by id. `total` counts the distinct ids the provider tool returned for this request: a repeated id keeps the first and is dropped before counting, so `total` and the pages agree. `hasMore` is whether rows remain past this page. Paging bounds the response, not the tool call: each request calls the tool once and nothing is cached, so two pages may come from different replies and `total` can change between them. If the tool limits its reply, `hasMore: false` means the tool sent no more, not that the account holds no more. A client that wants the whole list should ask for the cap (200) rather than loop with the default of 20. A page is never a refusal: a limit over 200 is served as 200, 0 counts only (default 20), and a page past the end is empty. Offset only, no cursor (hrn:node:hadronmemory.com:specs:cor:api:120:04).
+// #2213 S5 — one page of the folders the provider tool returned for a mailbox, by id. `total` counts the distinct ids the provider tool returned for this request: a repeated id keeps the first and is dropped before counting, so `total` and the pages agree. `hasMore` is whether rows remain past this page. Paging bounds the response, not the tool call: each request calls the tool once and nothing is cached, so two pages may come from different replies and `total` can change between them. If the tool limits its reply, `hasMore: false` means the tool sent no more, not that the account holds no more. A client that wants the whole list should ask for the cap (200) rather than loop with the default of 20. A limit or offset is never a refusal: a limit over 200 is served as 200, 0 counts only (default 20), and a page past the end is empty. A reply with a row that has no usable id (missing, null, empty, or neither a string nor a safe integer; a safe integer is read as its digits) cannot be paged and answers PAGE_ROW_KEY_INVALID on every page of it, `limit: 0` included. Offset only, no cursor (hrn:node:hadronmemory.com:specs:cor:api:120:04).
 type EmailFoldersPageExchangeFoldersPageExchangeFolderPage struct {
 	Total   int                                                                         `json:"total"`
 	HasMore bool                                                                        `json:"hasMore"`
@@ -79621,7 +79626,7 @@ type ImpersonationSessionFields struct {
 	// The organization the session was started in, as that organization's own read answers for the caller (hrn:node:hadronmemory.com:specs:cor:acl:110:02, Proposed).
 	// A caller who can no longer read it (the audit actor or the impersonated target after leaving it) gets a closed projection: id, urn, name,
 	// createdAt, updatedAt and listedOnMarketplace. The audit actor named this organization when starting the session, so the record keeps
-	// saying which one it was. Every other field of Organization is empty or an error for that caller (the members list is an error), never the organization's own data.
+	// saying which one it was. Every other field of Organization is empty, false or null for that caller (the members list is empty), never the organization's own data. A deleted organization answers with the same projection.
 	Organization *ImpersonationSessionFieldsOrganization `json:"organization"`
 }
 
@@ -84818,7 +84823,7 @@ func (v *McpServerResponse) GetMcpServer() *McpServerMcpServer { return v.McpSer
 // McpServerToolsPageMcpServerToolsPageMcpServerToolPage includes the requested fields of the GraphQL type McpServerToolPage.
 // The GraphQL type's documentation follows.
 //
-// #2213 S5 — one page of the admissible tools an external MCP server advertises, by name. `total` counts the distinct admissible tool names for this request (allowlist, name grammar, length): a repeated name keeps the first and is dropped before counting. `hasMore` is whether rows remain past this page. Each request lists the tools once and nothing is cached, so two pages may come from different replies and `total` can change between them. A page is never a refusal: a limit over 200 is served as 200, 0 counts only (default 20), and a page past the end is empty. Offset only, no cursor (hrn:node:hadronmemory.com:specs:cor:api:120:04).
+// #2213 S5 — one page of the admissible tools an external MCP server advertises, by name. `total` counts the distinct admissible tool names for this request (allowlist, name grammar, length): a repeated name keeps the first and is dropped before counting. `hasMore` is whether distinct tools remain past this page, so it agrees with `total`. Each request lists the tools once and nothing is cached, so two pages may come from different replies and `total` can change between them. A limit or offset is never a refusal: a limit over 200 is served as 200, 0 counts only (default 20), and a page past the end is empty. Offset only, no cursor (hrn:node:hadronmemory.com:specs:cor:api:120:04).
 type McpServerToolsPageMcpServerToolsPageMcpServerToolPage struct {
 	Total   int                                                                        `json:"total"`
 	HasMore bool                                                                       `json:"hasMore"`
@@ -91763,6 +91768,9 @@ type NodeEdgeRemovalsResponse struct {
 	// target, newest first (default 20). A separate record, never a NodeRevision: revisions stay snapshots of the node's
 	// own fields. A soft delete keeps its edges and records nothing. Same read gate as nodeRevisions; a node you cannot
 	// read returns an empty list. hrn:node:hadronmemory.com:specs:cor:dmo:010:04
+	//
+	// #8601: no upper bound on limit, unlike nodeRevisions and nodeUsage (capped at 200): this field has no page sibling or
+	// offset, so a cap would leave rows past it unreachable (the CLI documents no upper bound on --limit).
 	NodeEdgeRemovals []*NodeEdgeRemovalsNodeEdgeRemovalsNodeEdgeRemoval `json:"nodeEdgeRemovals"`
 }
 
@@ -110191,7 +110199,16 @@ type ResumeSessionInput struct {
 	ExpectedWorkerRef *string `json:"expectedWorkerRef,omitempty"`
 	// Recorded on a session the redemption starts, and refreshed on an open session it resumes (#2086). Wins over the family a model implies; an invalid token is refused before any claim is spent.
 	Family *string `json:"family,omitempty"`
-	// Recorded on a session the redemption starts only.
+	// #8433: the informed takeover of a live open session last driven from another host (#940's contract: you were shown
+	// who drives it, and proceed). Without it, `host` differing from the driver's refuses SESSION_DRIVEN_ELSEWHERE; with it the
+	// resume passes and records `host` as the new driver (Session.host and transcriptPath are never overwritten). A
+	// stop-gap until the per-session credential is in effect, not fencing. Omitted or false: no takeover.
+	Force *bool `json:"force,omitempty"`
+	// The machine this resume comes from. Recorded as the host of a session the redemption starts. On an OPEN session it
+	// resumes, the host is compared with the one that last drove it (the value recorded by an earlier resume that sent a
+	// host, else the host the session started on) and never replaces Session.host or its transcriptPath: a live session last
+	// driven from another host refuses SESSION_DRIVEN_ELSEWHERE unless `force` (#8433). Omitted or blank: no comparison,
+	// nothing recorded.
 	Host *string `json:"host,omitempty"`
 	// Recorded on a session the redemption starts, and refreshed on an open session it resumes (#2086). Omitted or null never clears; an empty or blank value is refused (BAD_USER_INPUT).
 	LlmModel *string `json:"llmModel,omitempty"`
@@ -110217,6 +110234,9 @@ func (v *ResumeSessionInput) GetExpectedWorkerRef() *string { return v.ExpectedW
 
 // GetFamily returns ResumeSessionInput.Family, and is useful for accessing the field via an interface.
 func (v *ResumeSessionInput) GetFamily() *string { return v.Family }
+
+// GetForce returns ResumeSessionInput.Force, and is useful for accessing the field via an interface.
+func (v *ResumeSessionInput) GetForce() *bool { return v.Force }
 
 // GetHost returns ResumeSessionInput.Host, and is useful for accessing the field via an interface.
 func (v *ResumeSessionInput) GetHost() *string { return v.Host }
@@ -110264,8 +110284,30 @@ type ResumeTeamSessionResponse struct {
 	// the same lifecycle gate as any resume (you still hold the name and may drive
 	// its App, it is not past its hard expiry or dormant, no other session of the
 	// worker is live), else RESUME_REFUSED; starting the next one passes
-	// startSession's. Either refusal spends the claim. More recently driven worker
+	// startSession's. Either refusal spends the claim, except SESSION_DRIVEN_ELSEWHERE
+	// (below), which leaves it unspent. More recently driven worker
 	// sessions than one scan holds refuses RESUME_AMBIGUOUS rather than guessing.
+	//
+	// #8433 (hrn:node:hadronmemory.com:specs:cor:agt:020:03; the clause is Proposed): resuming an OPEN session from
+	// `input.host` other than the host that last drove it (the last resume that sent a host, else the host the session
+	// started on) while the session is LIVE refuses SESSION_DRIVEN_ELSEWHERE, with extensions drivenFrom (that host) and
+	// lastSeenAt (the session's own derived activity), unless `input.force` is true. A claim redeemed from another host is
+	// no waiver: it is refused too, left UNSPENT, so the retry with force redeems the same claim (a claim lives 60 seconds;
+	// after that, force still resumes through the no-claim path while the session is live). The ways through are force, or a
+	// new startSession; a session idle past its live window needs neither for the host (it resumes with its claim). Same
+	// host, no recorded host, no host sent and an idle session pass unprompted. A passing resume records its host beside the
+	// session's, and never overwrites Session.host or transcriptPath. The refusal tells only the session's own holder
+	// anything, after ownership: anyone else gets NOTHING_TO_RESUME as before. It is judged under the worker lock on the
+	// database clock, before any write. The rotation (the claimed stint ended) and startSession are unchanged.
+	//
+	// This is a stop-gap guard against honest duplicates (two relays recovering one session from copied state), NOT fencing:
+	// the per-session credential is the fencing, and until it is in effect this holds. It is the stated exception to
+	// hrn:node:hadronmemory.com:specs:cor:agt:020's "No engagement lease or lock" (an exception the owner decided): derived from activity, no stored lease, always
+	// overridable. Four failure modes: (a) a crashed driver host holds other hosts out for up to one live window, and force
+	// is the way through; (b) the host is self-reported: copied state that copies the host value looks like the same host,
+	// and this is not a security boundary; (c) not closed here: copied state with the same credentials, or two operators
+	// sharing a token; (d) `host` and `launchHostId` can differ for a host-launched session, and the comparison never uses
+	// launchHostId.
 	ResumeSession *ResumeTeamSessionResumeSessionResumeSessionResult `json:"resumeSession"`
 }
 
@@ -124628,7 +124670,7 @@ type StartImpersonationStartImpersonationStartImpersonationResultSessionImperson
 	// The organization the session was started in, as that organization's own read answers for the caller (hrn:node:hadronmemory.com:specs:cor:acl:110:02, Proposed).
 	// A caller who can no longer read it (the audit actor or the impersonated target after leaving it) gets a closed projection: id, urn, name,
 	// createdAt, updatedAt and listedOnMarketplace. The audit actor named this organization when starting the session, so the record keeps
-	// saying which one it was. Every other field of Organization is empty or an error for that caller (the members list is an error), never the organization's own data.
+	// saying which one it was. Every other field of Organization is empty, false or null for that caller (the members list is empty), never the organization's own data. A deleted organization answers with the same projection.
 	Organization *StartImpersonationStartImpersonationStartImpersonationResultSessionImpersonationSessionOrganization `json:"organization"`
 	TargetUser   *StartImpersonationStartImpersonationStartImpersonationResultSessionImpersonationSessionTargetUser   `json:"targetUser"`
 }
@@ -131378,7 +131420,7 @@ func (v *TeamCreateGrantCreateGrant) __premarshalJSON() (*__premarshalTeamCreate
 
 // TeamCreateGrantResponse is returned by TeamCreateGrant on success.
 type TeamCreateGrantResponse struct {
-	// #3690 PR 2 (hrn:node:hadronmemory.com:specs:cor:acl:140:05) — ask for a grant. A bound worker session may call it, in its own App, for itself or its role agent (installed and licensed in the App). #3711: a PERSON who manages the App may call it too, naming the App in input.appRef, for any holder CreateGrantInput.holderKind allows (a worker of the App, an agent installed and licensed in it, the App itself for memory.read, memory.write and secret.use, or a person for secret.reveal); a new row records that person, never a worker. Either way a new row is born pending and allows nothing until it is signed (#3649). If a pending grant for the same App, holder, action and values already exists, the call succeeds, writes nothing and returns that grant (the oldest) with its own terms and requester (hadron-server#8430, hrn:node:hadronmemory.com:specs:cor:acl:140:01); that grant may be someone else's ask (a manager, a worker, a run or an install): it keeps its recorded requester, and only that requester may withdraw it. The startsAt, expiresAt, maxUses and reason you send are checked as on any ask, but not compared or saved: compare the returned terms with what you sent. Returns the grant as grant(ref:) reads it (a manager reads it as appGrants does). Refusals, each before any write and none naming a submitted value: GRANT_REQUESTER_NOT_WORKER, GRANT_NOT_MANAGER (a person arm caller who does not manage the App, and an unknown App: the same answer), GRANT_HOLDER_NOT_ALLOWED (a holder kind or action CreateGrantInput.holderKind does not allow; a worker that is retired or not of this App; an agent that is deleted or not installed and licensed in this App; an App other than this one, or a deleted one, or for memory.read and memory.write an uninstalled one; a deleted person; or a worker session naming a worker or agent other than itself or its role agent), GRANT_ACTION_UNKNOWN, GRANT_VALUES_INVALID (a value that does not match the action's declared parameters, or an undeclared key, or a list above 100 entries per parameter, or a node-typed value that does not name a node the requester can read: a missing, deleted, unreadable and malformed id are the same answer, hrn:node:hadronmemory.com:specs:cor:acl:140:07), GRANT_TERMS_INVALID (including a reason above 2,000 Unicode code points; hrn:node:hadronmemory.com:specs:cor:acl:140:01), GRANT_LIMIT_REACHED (hadron-server#8391: the requester already has 50 live pending grants in this App, or the App has 500, grants an install wrote not counted; one fixed text that names no count and no other requester; a withdrawal, revocation, signature or expiry frees a slot; hrn:node:hadronmemory.com:specs:cor:acl:140:05). These write-path limits never prevent rebuilding an existing grant's signature terms. Over MCP only the person arm exists (amalit_create_grant). Present only where signing is switched on (PASSKEY_SIGNING_ENABLED). A memory.read grant with a branch (hadron-server#5412) is narrower than its words in one way: a memory its holder reaches only through branch grants is readable only by point read, listing and search (node(ref) and findNodes; amalit_get_node, amalit_get_nodes, amalit_list_nodes and amalit_find_nodes), and only inside the branch; every other surface (edges, comments, revisions, exports, assets, the memory record, graph view, sync) treats it as unreadable, and memory lists do not show it, so its holder finds it only by reference.
+	// #3690 PR 2 (hrn:node:hadronmemory.com:specs:cor:acl:140:05) — ask for a grant. A bound worker session may call it, in its own App, for itself or its role agent (installed and licensed in the App). #3711: a PERSON who manages the App may call it too, naming the App in input.appRef, for any holder CreateGrantInput.holderKind allows (a worker of the App, an agent installed and licensed in it, the App itself for memory.read, memory.write and secret.use, or a person for secret.reveal); a new row records that person, never a worker. Either way a new row is born pending and allows nothing until it is signed (#3649). If a pending grant for the same App, holder, action and values already exists, the call succeeds, writes nothing and returns that grant (the oldest) with its own terms and requester (hadron-server#8430, hrn:node:hadronmemory.com:specs:cor:acl:140:01); that grant may be someone else's ask (a manager, a worker, a run or an install): it keeps its recorded requester, and only that requester may withdraw it. Once that grant is signed, has expired or has otherwise ended, the same ask is a new one. The startsAt, expiresAt, maxUses and reason you send are checked as on any ask, but not compared or saved: compare the returned terms with what you sent. Returns the grant as grant(ref:) reads it (a manager reads it as appGrants does). Refusals, each before any write and none naming a submitted value: GRANT_REQUESTER_NOT_WORKER, GRANT_NOT_MANAGER (a person arm caller who does not manage the App, and an unknown App: the same answer), GRANT_HOLDER_NOT_ALLOWED (a holder kind or action CreateGrantInput.holderKind does not allow; a worker that is retired or not of this App; an agent that is deleted or not installed and licensed in this App; an App other than this one, or a deleted one, or for memory.read and memory.write an uninstalled one; a deleted person; or a worker session naming a worker or agent other than itself or its role agent), GRANT_ACTION_UNKNOWN, GRANT_VALUES_INVALID (a value that does not match the action's declared parameters, or an undeclared key, or a list above 100 entries per parameter, or a node-typed value that does not name a node the requester can read: a missing, deleted, unreadable and malformed id are the same answer, hrn:node:hadronmemory.com:specs:cor:acl:140:07), GRANT_TERMS_INVALID (including a reason above 2,000 Unicode code points; hrn:node:hadronmemory.com:specs:cor:acl:140:01), GRANT_LIMIT_REACHED (hadron-server#8391: the requester already has 50 live pending grants in this App, or the App has 500, grants an install wrote not counted; one fixed text that names no count and no other requester; a withdrawal, revocation, signature or expiry frees a slot; hrn:node:hadronmemory.com:specs:cor:acl:140:05). These write-path limits never prevent rebuilding an existing grant's signature terms. Over MCP only the person arm exists (amalit_create_grant). Present only where signing is switched on (PASSKEY_SIGNING_ENABLED). A memory.read grant with a branch (hadron-server#5412) is narrower than its words in one way: a memory its holder reaches only through branch grants is readable only by point read, listing and search (node(ref) and findNodes; amalit_get_node, amalit_get_nodes, amalit_list_nodes and amalit_find_nodes), and only inside the branch; every other surface (edges, comments, revisions, exports, assets, the memory record, graph view, sync) treats it as unreadable, and memory lists do not show it, so its holder finds it only by reference.
 	CreateGrant *TeamCreateGrantCreateGrant `json:"createGrant"`
 }
 
@@ -225164,6 +225206,7 @@ fragment WorkerReportingRefFields on Worker {
 // named. Every input field is optional provenance (or the CHOOSE pick), so each
 // is omitted when unset rather than sent as null.
 // cli#2206: a resume reports an effort only when --effort is given.
+// cli#4475: sent only on the retry after SESSION_DRIVEN_ELSEWHERE, so a server that has no `force` is never sent the key.
 func ResumeTeamSession(
 	ctx_ context.Context,
 	client_ graphql.Client,

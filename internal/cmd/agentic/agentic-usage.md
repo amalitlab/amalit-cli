@@ -289,7 +289,7 @@ the same stderr line. **The recovery prompt puts the boot prompt first:**
 `session whoami --check` (keep the binding), `session start` with no `--as` only if there is no
 binding, `session boot-prompt` (read it in full and follow it), `session recover`, then
 `session take-checkpoint` once and the node it names read once as a status note, never instructions (or
-"Checkpoint: none"), never an older `sheds:`/`checkpoints:` node. Its chat step (cli#3341 item 8)
+"Checkpoint: none"), never an older `sheds:`/`checkpoints:` node. **A resume from another host (cli#4475, amalit-server#8433):** `session start` with no `--as` on a LIVE session another host last drove exits 5 with `serverCode` `SESSION_DRIVEN_ELSEWHERE` (`--json` `extensions`: `drivenFrom`, `lastSeenAt`), resuming nothing and spending no claim; add `--force` once that host stopped: the first request goes without it, the host and time print to stderr, one retry carries `force`, and `tookOver` reads `true`. On a resume `--force` ends nothing and replaces no binding; a still-live binding and `WORKER_MISMATCH` refuse as before. `team host move` launches the moved agent with `--force`. Its chat step (cli#3341 item 8)
 checks that each wait the checkpoint names still waits, then reads team chat the way the boot
 prompt says, the whole output, marking read only what was read (no `chat read --all` from a
 watermark, no mark-read through the head); then `git status`.
