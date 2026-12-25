@@ -5,8 +5,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // amalit-cli#4387 over amalit-server#7987/#8139: `team usage show --by-worker` shows
@@ -198,14 +196,14 @@ func TestUsageByWorkerTableShowsDashesAndTheSinceNote4387(t *testing.T) {
 // A window of more than 31 days is the server's refusal, shown as a usage error; a bad --since is refused before any request.
 func TestUsageByWorkerRefusals4387(t *testing.T) {
 	calls, _, _, err := runByWorker(t, map[string]string{"AccountUseByWorker": byWorkerPage("", "")}, "--since", "yesterday")
-	if code := exitcode.FromError(err); err == nil || code != exitcode.Usage {
+	if code := exitCodeFor(err); err == nil || code != 2 {
 		t.Fatalf("a bad --since must be a usage error, got %v (%d)", err, code)
 	}
 	if len(byWorkerCalls(calls)) != 0 {
 		t.Errorf("a bad --since must send nothing")
 	}
 	_, _, _, err = runByWorker(t, map[string]string{"AccountUseByWorker": `{"errors":[{"message":"x","extensions":{"code":"BAD_USER_INPUT"}}],"data":null}`}, "--since", "60d")
-	if code := exitcode.FromError(err); err == nil || code != exitcode.Usage {
+	if code := exitCodeFor(err); err == nil || code != 2 {
 		t.Errorf("the server's BAD_USER_INPUT must map to a usage error, got %v (%d)", err, code)
 	}
 }
