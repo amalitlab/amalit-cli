@@ -131,11 +131,18 @@ func TestMemoryAttachmentsHelpAndUsage4100(t *testing.T) {
 	if h := text4100(t, "memory", "attach", "--help"); !strings.Contains(h, lists) {
 		t.Errorf("attach help lacks %q:\n%s", lists, h)
 	}
-	const absent = "If the memory isn't attached to that App, the command still succeeds for anyone who could detach any attachment: the memory's owner, whoever manages the App and, for an organization's knowledge, group and app memories, its administrators and owners. Anyone else is refused, so detaching your own attachment twice fails the second time."
+	const absent = "If the memory isn't attached to that App, the command still succeeds only for the memory's owner and, for an organization's knowledge, group and app memories, its administrators and owners. Anyone else is refused, so detaching your own attachment twice fails the second time. That includes whoever manages the App: managing an App gives a say only over an attachment of that memory to that App, so with no attachment its manager is refused too."
 	usage := strings.ReplaceAll(strings.Join(strings.Fields(text4100(t, "agentic-usage")), " "), "`", "")
 	for name, text := range map[string]string{"detach help": text4100(t, "memory", "detach", "--help"), "agentic-usage": usage} {
 		if !strings.Contains(text, absent) {
 			t.Errorf("%s lacks the absent-attachment sentence", name)
+		}
+		// cli#4503 (amalit-server#8660, cor:api:140:03): with no link the App's manager has no authority, so it is refused;
+		// neither text may say the manager succeeds.
+		for _, stale := range []string{"anyone who could detach any attachment", "owner, whoever manages the App and, for an organization's knowledge"} {
+			if strings.Contains(text, stale) {
+				t.Errorf("%s still says a missing attachment succeeds for the App's manager (%q)", name, stale)
+			}
 		}
 	}
 	const codes = "a caller with no person behind it, such as a plain App key, gets UNAUTHENTICATED (exit 3); a worker session, a run, an impersonation, or an App key acting for a person gets FORBIDDEN (exit 8)"

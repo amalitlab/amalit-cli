@@ -1503,11 +1503,12 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   cli#4093, hadron-server#5185, #5276)
   removes the attachment that `memory attach` made and nothing else: the memory
   and its attachments to other Apps are untouched. If the memory isn't attached
-  to that App, the command still succeeds for anyone who could detach any
-  attachment: the memory's owner, whoever manages the App and, for an
+  to that App, the command still succeeds only for the memory's owner and, for an
   organization's knowledge, group and app memories, its administrators and
   owners. Anyone else is refused, so detaching your own attachment twice fails
-  the second time. The refusal is `FORBIDDEN` if you can read the memory and
+  the second time. That includes whoever manages the App: managing an App gives
+  a say only over an attachment of that memory to that App, so with no
+  attachment its manager is refused too. The refusal is `FORBIDDEN` if you can read the memory and
   `MEMORY_NOT_FOUND` if you can't. Exactly one of `--app` and `--handle` (both or
   neither: exit 2); `--handle` takes a handle from `memory attachments`, also for
   an App you may not see, and removes every attachment of the memory to that App
