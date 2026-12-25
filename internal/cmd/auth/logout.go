@@ -55,16 +55,11 @@ there was nothing to remove (both exit 0). Check with amalit auth status.`,
 			// vice-versa (#116).
 			// An https server's old host-only key goes too, or the fallback read
 			// would sign the user in again (cli#4451).
-			removed := impRemoved
-			var purgeErr error
-			for _, key := range auth.TokenKeys(server) {
-				gone, err := store.Purge(key)
-				removed = removed || gone
-				purgeErr = errors.Join(purgeErr, err) // try every key: a failure on one must not leave the other signed in
-			}
+			keyRemoved, purgeErr := purgeTokenKeys(auth.TokenKeys(server), store.Purge)
 			if purgeErr != nil {
 				return purgeErr
 			}
+			removed := impRemoved || keyRemoved
 			if !removed {
 				dto := map[string]string{"server": urlsec.Redact(server), "status": "no_stored_credential"}
 				return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
@@ -79,4 +74,16 @@ there was nothing to remove (both exit 0). Check with amalit auth status.`,
 			})
 		},
 	}
+}
+
+// purgeTokenKeys purges every key, in order, and reports whether any held a
+// credential. It tries every key even after one fails, and joins the failures:
+// a failure on the new key must not leave the old one signed in (cli#4462).
+func purgeTokenKeys(keys []string, purge func(string) (bool, error)) (removed bool, err error) {
+	for _, key := range keys {
+		gone, perr := purge(key)
+		removed = removed || gone
+		err = errors.Join(err, perr)
+	}
+	return removed, err
 }

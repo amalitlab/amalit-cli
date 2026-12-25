@@ -2,6 +2,7 @@ package auth
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
@@ -177,5 +178,18 @@ func TestTokenKeyIgnoresUserinfoQueryFragment4451(t *testing.T) {
 		if got := TokenKey(s); got != want {
 			t.Errorf("TokenKey(%q) = %q, want %q", s, got, want)
 		}
+	}
+}
+
+// cli#4462 (c): an empty token under the new key passes the read on to the old key,
+// and a failure there is returned, not read as "signed out".
+func TestStoredTokenOldKeyFailsAfterAnEmptyNewKey4462(t *testing.T) {
+	st := errStore{newMapStore(TokenKey("https://x"), ""), "x"}
+	tok, err := StoredToken(st, "https://x")
+	if err == nil || tok != "" {
+		t.Errorf("StoredToken = (%q, %v), want the old key's store error and no token", tok, err)
+	}
+	if err != nil && !strings.Contains(err.Error(), "keychain: access denied") {
+		t.Errorf("err = %v, want the old key's failure", err)
 	}
 }
