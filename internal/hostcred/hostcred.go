@@ -33,6 +33,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -60,7 +61,8 @@ const (
 // HostID of the App AppID on Server.
 type Entry struct {
 	// Server is the server's base URL, as the CLI was pointed at when it
-	// joined. Entries are matched by its host (auth.Host), as tokens are.
+	// joined. Entries are matched by its scheme and its host as written (auth.Host): an entry stored for
+	// https://x is never the entry for http://x (cli#4451).
 	Server string `json:"server"`
 	AppID  string `json:"appId"`
 	HostID string `json:"hostId"`
@@ -70,7 +72,19 @@ type Entry struct {
 
 // Matches reports whether e is the entry for server and appID.
 func (e Entry) Matches(server, appID string) bool {
-	return auth.Host(e.Server) == auth.Host(server) && e.AppID == appID
+	return sameScheme(e.Server, server) && auth.Host(e.Server) == auth.Host(server) && e.AppID == appID
+}
+
+// sameScheme reports whether two server URLs carry the same scheme, ignoring case.
+// A URL with no scheme (or none that parses) has the empty scheme.
+func sameScheme(a, b string) bool { return scheme(a) == scheme(b) }
+
+func scheme(server string) string {
+	u, err := url.Parse(server)
+	if err != nil {
+		return ""
+	}
+	return strings.ToLower(u.Scheme)
 }
 
 type document struct {

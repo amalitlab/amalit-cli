@@ -95,7 +95,7 @@ func TestLoginWithTokenInputCue(t *testing.T) {
 						if err != nil {
 							t.Fatal(err)
 						}
-						gotToken, err := (store.Keyring{}).Get("login-888.invalid")
+						gotToken, err := (store.Keyring{}).Get("https://login-888.invalid")
 						if err != nil || gotToken != token {
 							t.Fatalf("stored token mismatch, err=%v", err)
 						}
@@ -120,7 +120,7 @@ func TestLoginWithTokenInputCue(t *testing.T) {
 						if out.Len() != 0 {
 							t.Errorf("stdout on refused input: %q", out.String())
 						}
-						if _, err := (store.Keyring{}).Get("login-888.invalid"); !errors.Is(err, store.ErrNotFound) {
+						if _, err := (store.Keyring{}).Get("https://login-888.invalid"); !errors.Is(err, store.ErrNotFound) {
 							t.Fatalf("credential stored after input failure: %v", err)
 						}
 					}

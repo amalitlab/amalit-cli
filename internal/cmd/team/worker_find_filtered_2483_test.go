@@ -118,7 +118,7 @@ func noCredentialFactory2564(t *testing.T) *cmdutil.Factory {
 func TestNoCredentialFactoryDropsPlantedKeychainLogin2564(t *testing.T) {
 	// A found credential ends in unreachable (#3404): an address nothing can answer, not a
 	// closed server's freed port, which another process can rebind and answer mid-test.
-	host := auth.Host(neverOpenedServerURL)
+	host := auth.TokenKey(neverOpenedServerURL)
 	run := func(f *cmdutil.Factory) error {
 		f.ServerFlag = neverOpenedServerURL
 		_, err := findFilteredTargets(context.Background(), f, "hrn:app:test.com:team", nil)

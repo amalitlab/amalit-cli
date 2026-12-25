@@ -107,7 +107,7 @@ func TestStoredCredentialRefusalHintsReloginWithoutRetryOrDeletion(t *testing.T)
 
 	f, _ := testFactory(t)
 	t.Setenv(store.EnvToken, "")
-	st := memStore{auth.Host(srv.URL): "hdr_user_stored"}
+	st := memStore{auth.TokenKey(srv.URL): "hdr_user_stored"}
 	f.TokenStoreFn = func() store.Store { return st }
 	errOut := captureErrOut(f)
 
@@ -132,7 +132,7 @@ func TestStoredCredentialRefusalHintsReloginWithoutRetryOrDeletion(t *testing.T)
 	if n := posts.Load(); n != 1 {
 		t.Errorf("made %d requests, want exactly 1 (no retry)", n)
 	}
-	if st[auth.Host(srv.URL)] != "hdr_user_stored" {
+	if st[auth.TokenKey(srv.URL)] != "hdr_user_stored" {
 		t.Error("the stored credential must not be deleted silently")
 	}
 }

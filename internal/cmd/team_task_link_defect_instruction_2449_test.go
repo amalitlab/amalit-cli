@@ -141,7 +141,7 @@ func TestLinkDefectInstruction2449BindingChangesBeforeSend(t *testing.T) {
 	t.Setenv(store.EnvToken, "")
 	f.TokenStoreFn = func() store.Store {
 		rewriteBinding1592(t, func(b map[string]any) { b["sessionId"] = "replacement-session" })
-		return memStore{auth.Host(srv.URL): "hdr_user_test"}
+		return memStore{auth.TokenKey(srv.URL): "hdr_user_test"}
 	}
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"--server", srv.URL, "team", "task", "link-defect", "task-id", "--defect", defect2189, "--instruction", "task:ref"})

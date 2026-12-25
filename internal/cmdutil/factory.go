@@ -310,7 +310,7 @@ func (f *Factory) graphQLClient(httpClient *http.Client) (graphql.Client, error)
 		return nil, err
 	}
 	if source == auth.SourceNone {
-		return nil, exitcode.Newf(exitcode.AuthRequired, "not signed in to %s — run `amalit auth login` or set %s%s", urlsec.Redact(server), store.EnvToken, f.movedDefaultHint(server))
+		return nil, exitcode.Newf(exitcode.AuthRequired, "not signed in to %s — run `amalit auth login` or set %s%s", urlsec.Redact(server), store.EnvToken, f.movedDefaultHint(server)+f.schemelessSignInHint(server))
 	}
 	client, err := api.NewClient(server, token, httpClient, api.WithDeliveryPending(f.DeliveryPending),
 		api.WithCredentialSent(f.Credentials(), CredentialKindFor(source)))
@@ -532,8 +532,25 @@ func (f *Factory) movedDefaultHint(server string) string {
 	if server != config.DefaultServer {
 		return ""
 	}
-	if tok, err := f.TokenStore().Get(auth.Host(legacyDefaultServer)); err != nil || tok == "" {
+	if tok, err := auth.StoredToken(f.TokenStore(), legacyDefaultServer); err != nil || tok == "" {
 		return ""
 	}
 	return fmt.Sprintf("\n  (the default server moved from %s; the saved sign-in there does not carry over — sign in again, or pass --server %s to keep using the old host)", legacyDefaultServer, legacyDefaultServer)
+}
+
+// schemelessSignInHint explains a "not signed in" on a non-https server when a
+// sign-in filed under the old, scheme-less key is still stored: that key is read
+// for https servers only (cli#4451), so the earlier sign-in is not used and
+// looks like a logout. It is empty in every other case and never reads the
+// token's value into the message.
+func (f *Factory) schemelessSignInHint(server string) string {
+	keys := auth.TokenKeys(server)
+	old := auth.Host(server)
+	if len(keys) > 1 || old == keys[0] { // https reads the old key; a scheme-less input is its own key
+		return ""
+	}
+	if tok, err := f.TokenStore().Get(old); err != nil || tok == "" {
+		return ""
+	}
+	return fmt.Sprintf("\n  (a sign-in for %s saved by an earlier amalit has no scheme and is only used for https servers; sign in again with `amalit auth login --server %s`)", old, urlsec.Redact(server))
 }

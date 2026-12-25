@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	authpkg "github.com/amalitlab/amalit-cli/v2/internal/auth"
 	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
 )
 
@@ -175,7 +176,7 @@ func TestAuthLogoutWithAStoredCredentialDropsUserinfo3823(t *testing.T) {
 	host := "127.0.0.1:9"
 	// logout purges the real backends, so the credential goes into the file
 	// backend under the test's isolated config home.
-	if err := (store.File{}).Set(host, "hdr_user_stored3823"); err != nil {
+	if err := (store.File{}).Set(authpkg.TokenKey("http://"+host), "hdr_user_stored3823"); err != nil {
 		t.Fatal(err)
 	}
 	root := NewRootCmd(f)

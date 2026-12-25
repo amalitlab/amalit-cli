@@ -260,7 +260,7 @@ func TestAuthStatusCredentialSources1726(t *testing.T) {
 				defer srv.Close()
 				f, out := testFactory(t)
 				t.Setenv("AMALIT_TOKEN", tc.env)
-				host, impKey := authpkg.Host(srv.URL), authpkg.ImpersonationHostKey(srv.URL)
+				host, impKey := authpkg.TokenKey(srv.URL), authpkg.ImpersonationHostKey(srv.URL)
 				values := map[string]string{}
 				if !tc.absentLogin {
 					values[host] = tc.stored

@@ -152,8 +152,8 @@ only whether the credential authenticates.`,
 
 			st := f.TokenStore()
 			warnIfPlaintext(f.IOStreams, st)
-			host := auth.Host(server)
-			if err := st.Set(host, token); err != nil {
+			key := auth.TokenKey(server)
+			if err := st.Set(key, token); err != nil {
 				return fmt.Errorf("storing token: %w", err)
 			}
 			// Clear the non-selected backend so a token from a prior login in a
@@ -161,7 +161,7 @@ only whether the credential authenticates.`,
 			// a stale, still-readable duplicate (#116). Warn rather than fail if
 			// it couldn't be removed — the new token is already stored, but a
 			// stale one may remain in the other store.
-			if err := store.ClearExcept(st, host); err != nil {
+			if err := store.ClearExcept(st, key); err != nil {
 				fmt.Fprintf(f.IOStreams.ErrOut, "warning: a prior credential in the other store could not be cleared (%v); run `amalit auth logout` if a stale token may linger\n", err)
 			}
 

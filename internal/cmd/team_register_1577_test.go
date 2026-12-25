@@ -271,7 +271,7 @@ func TestTeamRegister1577SessionAttribution(t *testing.T) {
 					if err := os.WriteFile(path, body, 0600); err != nil {
 						t.Fatal(err)
 					}
-					return memStore{auth.Host(srv.URL): "hdr_user_test"}
+					return memStore{auth.TokenKey(srv.URL): "hdr_user_test"}
 				}
 			}
 			root := NewRootCmd(f)

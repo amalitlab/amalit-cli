@@ -21,7 +21,7 @@ func TestLaunchedServerWithNoSignInRefusesNamingItAndFallsBackToNothing4405(t *t
 
 	f := NewFactory()
 	f.TokenStoreFn = func() store.Store {
-		return fixedStore{auth.Host(config.DefaultServer): "default-host-token"}
+		return fixedStore{auth.TokenKey(config.DefaultServer): "default-host-token"}
 	}
 	server, err := f.Server()
 	if err != nil || server != launched {
@@ -65,7 +65,7 @@ func TestEnvTokenGoesToTheResolvedLaunchedServer4405(t *testing.T) {
 	t.Setenv(store.EnvToken, "env-token")
 	f := NewFactory()
 	f.TokenStoreFn = func() store.Store {
-		return fixedStore{auth.Host(config.DefaultServer): "default-host-token"}
+		return fixedStore{auth.TokenKey(config.DefaultServer): "default-host-token"}
 	}
 	server, err := f.Server()
 	if err != nil || server != launched {

@@ -199,8 +199,8 @@ func ValidContextName(name string) bool {
 // memory or org to it, and --server / AMALIT_SERVER naming another host drops
 // the saved values that belonged to the one it replaced (cli#4383). So does an
 // http spelling of an https server, or the reverse (cli#4438). The rule governs
-// saved settings only: the stored credential is chosen by auth.Host, which still
-// ignores the scheme (cli#4451).
+// saved settings only: the stored credential is chosen by auth.TokenKey, which carries
+// the scheme (cli#4451).
 func (c *Config) get(key string) string {
 	if c.context == "" || key == "context" || key == "server" {
 		if c.context != "" && key == "server" {
