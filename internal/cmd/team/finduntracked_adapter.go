@@ -197,6 +197,10 @@ func requireCalls(desc intake.Describe, track bool) error {
 // runFindUntrackedAdapter runs the flow with the adapter already described
 // (runAdapterCommand does that first, before any App or binding resolution).
 func runFindUntrackedAdapter(ctx context.Context, f *cmdutil.Factory, b *binding, appRef string, runner *intake.Runner, desc intake.Describe, o adapterOpts) error {
+	return runFindUntrackedPhases(ctx, f, b, appRef, runner, desc, o, phaseLogOf(ctx))
+}
+
+func runFindUntrackedPhases(ctx context.Context, f *cmdutil.Factory, b *binding, appRef string, runner *intake.Runner, desc intake.Describe, o adapterOpts, p *phaseLog) error {
 	client, err := f.GraphQLClient()
 	if err != nil {
 		return err
@@ -232,18 +236,28 @@ func runFindUntrackedAdapter(ctx context.Context, f *cmdutil.Factory, b *binding
 	var stopErr error
 	stopReason := ""
 	limitReached := false
-	walkErr := runner.Walk(ctx, o.forWorker, pageHint(limit), func(p intake.Page) (bool, error) {
-		ids := make([]string, 0, len(p.Items))
-		for _, it := range p.Items {
+	listing := "listing from adapter " + output.SafeCell(desc.Name)
+	p.enter(phaseList, listing)
+	pages, read := 0, 0
+	walkErr := runner.Walk(ctx, o.forWorker, pageHint(limit), func(pg intake.Page) (bool, error) {
+		pages++
+		read += len(pg.Items)
+		p.progress("%s: page %d, %d items read so far", listing, pages, read)
+		ids := make([]string, 0, len(pg.Items))
+		for _, it := range pg.Items {
 			ids = append(ids, it.ExternalID)
 		}
+		p.switchTo(phaseHeld, fmt.Sprintf("checking page %d against the App's tasks", pages))
 		held, err := heldExternalIDs(ctx, client, appRef, ids)
 		if err != nil {
 			stopErr = err
 			stopReason = "check_failed"
 			return true, nil
 		}
-		for _, it := range p.Items {
+		if o.track {
+			p.switchTo(phaseClaim, fmt.Sprintf("claiming items from page %d of adapter %s", pages, output.SafeCell(desc.Name)))
+		}
+		for _, it := range pg.Items {
 			if held[it.ExternalID] { // Hadron is authoritative (rule 2)
 				continue
 			}
@@ -276,6 +290,7 @@ func runFindUntrackedAdapter(ctx context.Context, f *cmdutil.Factory, b *binding
 				}
 			}
 		}
+		p.switchTo(phaseList, listing) // back to reading; a stop above leaves the phase it stopped in
 		return false, nil
 	})
 	if walkErr != nil && stopErr == nil {
@@ -283,9 +298,11 @@ func runFindUntrackedAdapter(ctx context.Context, f *cmdutil.Factory, b *binding
 		stopReason = "walk_failed"
 	}
 	if stopErr == nil {
+		p.idle() // the walk ended without a failure: nothing below is its fault
 		stopErr = recErr
 		if recErr != nil {
 			stopReason = "reconcile_failed"
+			p.failedIn("reconciling: the adapter refused a change")
 		}
 	}
 	complete := stopErr == nil && !limitReached
