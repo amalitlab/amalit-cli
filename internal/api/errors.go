@@ -2365,6 +2365,8 @@ func codeForExtension(code string) int {
 	//     caller's own input, which it fixes: 2.
 	//   - GRANT_NOT_PENDING, GRANT_EXPIRED, GRANT_TERMS_UNREPRESENTABLE: the
 	//     grant's (or its stored terms') state, which no retry changes: 5.
+	//   - GRANT_LIMIT_REACHED (createGrant, cli#4479): the pending-grant cap, a
+	//     state that a freed slot clears: 5.
 	//   - GRANT_NOT_REQUESTER (withdrawGrant, cli#1846): only the recorded
 	//     requester may withdraw a grant: 8.
 	case code == "GRANT_REQUESTER_NOT_WORKER" || code == "GRANT_HOLDER_NOT_ALLOWED" || code == "GRANT_NOT_MANAGER" || code == "GRANT_NOT_REQUESTER":
@@ -2379,6 +2381,14 @@ func codeForExtension(code string) int {
 	case code == "TASK_ROLE_NOT_RUNNABLE":
 		return exitcode.Usage
 	case code == "GRANT_NOT_PENDING" || code == "GRANT_EXPIRED" || code == "GRANT_TERMS_UNREPRESENTABLE":
+		return exitcode.Conflict
+	// cli#4479 (createGrant, hadron-server#8391): the requester already has 50 live
+	// pending grants in the App, or the App has 500. Like the state refusals above it
+	// is not the caller's input (no flag changes it) and not a permission; it clears
+	// when a slot is freed (a withdrawal, revocation, signature or expiry), so a
+	// retry after that works. A conflict: 5, never the default 1. MAX_USES_TOO_LARGE
+	// is GRANT_TERMS_INVALID's reason, the caller's input: 2 above.
+	case code == "GRANT_LIMIT_REACHED":
 		return exitcode.Conflict
 	// cli#3885 (recordGrantUse, hadron-server#6405): the grant cannot take this
 	// use as it stands (its state, or its enforcement level): 5. Retrying blind

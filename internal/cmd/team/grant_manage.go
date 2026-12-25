@@ -49,8 +49,9 @@ is for the grant's issuer (while still a member of the App's organization) or
 whoever manages the App; withdraw is for the person or worker session that
 requested the grant, and only while it is pending. A refusal comes back with its
 code: GRANT_NOT_MANAGER (not allowed, unknown and not visible are one answer)
-and GRANT_NOT_REQUESTER exit 8, GRANT_NOT_FOUND exits 4, GRANT_NOT_PENDING exits
-5, GRANT_ACTION_UNKNOWN, GRANT_VALUES_INVALID and GRANT_TERMS_INVALID exit 2.
+and GRANT_NOT_REQUESTER exit 8, GRANT_NOT_FOUND exits 4, GRANT_NOT_PENDING and
+GRANT_LIMIT_REACHED (create: the requester or the App is at its pending-grant
+cap) exit 5, GRANT_ACTION_UNKNOWN, GRANT_VALUES_INVALID and GRANT_TERMS_INVALID exit 2.
 Nothing here signs or activates a grant: ask for a signature with 'amalit team
 grant request-signature <grant-id>'.`
 
