@@ -46,6 +46,15 @@ OWNER but others remain blocks the deletion (server code SOLE_ORG_OWNER,
 nothing is deleted): transfer ownership first. Needs a user login; an App or
 agent key is refused.
 
+Since server 0.132.0 the server deletes an account only for a person on a
+portal sign-in at most ten minutes old, so from the CLI this command now
+answers with a pointer and deletes nothing: delete your own account from the
+account page in the portal after signing in again. It exits 8 with the server
+code FRESH_SIGN_IN_REQUIRED in --json's serverCode. Naming another user with
+--user needs the same fresh portal sign-in by the admin, and the portal has no
+page for admin deletion yet. A server older than 0.132.0 still deletes as
+described here.
+
 --reason (1-500 characters) is required by the server when you name another
 user, and optional for your own account. It asks for confirmation on a
 terminal; in a script or agent pass --yes, or it refuses with exit 2.
@@ -99,6 +108,9 @@ exits 8 and ACT_CONFIRMATION_LIMIT exits 5; nothing is staged for either.`,
 			}
 			resp, err := gen.DeleteUser(cmd.Context(), client, reasonArg, refArg)
 			if err != nil {
+				if api.OnlyErrorCodesAtRoot(err, "FRESH_SIGN_IN_REQUIRED") {
+					return freshSignInPointer(err, named)
+				}
 				return cmdutil.ConfirmableActError(err, deletingWhat, "Nothing is deleted until you complete it.", keepCodeIfWholeAnswer)
 			}
 			if resp == nil || !resp.DeleteUser {
@@ -119,6 +131,18 @@ exits 8 and ACT_CONFIRMATION_LIMIT exits 5; nothing is staged for either.`,
 	cmd.Flags().StringVar(&reason, "reason", "", "why (1-500 characters); required by the server when naming another user")
 	cmd.Flags().BoolVar(&yes, "yes", false, "skip the confirmation prompt")
 	return cmd
+}
+
+// freshSignInPointer answers the server's FRESH_SIGN_IN_REQUIRED (cli#4489, server 0.132.0): deleting an account needs a
+// person on a portal sign-in at most ten minutes old, which an API key or a CLI token never is. The command stays as a pointer:
+// one plain line naming where it is done, never the raw error. The admin path (--user) has no portal page of its own, and
+// the line says so rather than naming a page that does not exist. The server's code stays in --json's serverCode.
+func freshSignInPointer(raw error, named bool) error {
+	msg := "account deletion needs a fresh sign-in in the portal (a sign-in at most ten minutes old), so it cannot be done from the CLI: sign in to the portal again and delete your account from the account page in the portal. Nothing was deleted."
+	if named {
+		msg = "deleting another user's account needs a fresh sign-in in the portal by the admin (a sign-in at most ten minutes old), so it cannot be done from the CLI, and there is no portal page for admin deletion yet. Nothing was deleted."
+	}
+	return api.WithServerCode(exitcode.Newf(exitcode.Forbidden, "%s", msg), raw)
 }
 
 // blankAsServerTrims reports whether ref is empty after the server's
