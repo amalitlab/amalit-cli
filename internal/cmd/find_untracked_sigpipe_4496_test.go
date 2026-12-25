@@ -17,6 +17,9 @@ func TestCompiledBinaryClosedStderrDoesNotKillTheRun4496(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Windows has no SIGPIPE")
 	}
+	if testing.Short() {
+		t.Skip("builds the binary and an adapter")
+	}
 	dir := t.TempDir()
 	bin := filepath.Join(dir, "amalit")
 	if out, err := exec.Command("go", "build", "-o", bin, "github.com/amalitlab/amalit-cli/v2/cmd/amalit").CombinedOutput(); err != nil {
