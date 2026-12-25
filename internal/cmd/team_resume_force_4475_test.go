@@ -140,34 +140,49 @@ func TestResumeForceShowsTheDriverSafely4475(t *testing.T) {
 
 // After a forced retry tookOver is known: true. Without any takeover it stays null.
 func TestResumeForceReportsTookOver4475(t *testing.T) {
-	read := func(args ...string) any {
-		teamGitDir(t)
-		t.Setenv("AMALIT_LAUNCH_GRANT", "")
-		answers := []string{drivenElsewhere4475, resumeStubs("RESUMED")["ResumeTeamSession"]}
-		n := 0
-		srv, _ := captureGraphQLFunc(t, func(op string) string {
-			if op == "ResumeTeamSession" {
-				a := answers[min(n, len(answers)-1)]
-				n++
-				return a
-			}
-			return resumeStubs("RESUMED")[op]
-		})
-		f, out := testFactory(t)
-		f.JSON = true
-		root := NewRootCmd(f)
-		root.SetArgs(append([]string{"team", "session", "start", "--json", "--server", srv.URL}, args...))
-		if err := root.Execute(); err != nil {
-			t.Fatal(err)
-		}
-		var res map[string]any
-		if err := json.Unmarshal([]byte(out.String()), &res); err != nil {
-			t.Fatalf("%v: %s", err, out.String())
-		}
-		return res["tookOver"]
-	}
+	read := func(args ...string) any { return readTookOver4475(t, "RESUMED", args...) }
 	if got := read("--force"); got != true {
 		t.Errorf("tookOver after a forced retry = %v, want true", got)
+	}
+}
+
+// BLIND P2 at dc6635ad: the session ended between the refusal and the forced retry, so the retry STARTED a new session:
+// nobody was displaced, and tookOver reads false, never true.
+func TestResumeForceRetryThatStartsANewSessionDisplacedNobody4475(t *testing.T) {
+	if got := readTookOver4475(t, "STARTED", "--force"); got != false {
+		t.Errorf("tookOver after a forced retry that STARTED a session = %v, want false", got)
+	}
+}
+
+func readTookOver4475(t *testing.T, outcome string, args ...string) any {
+	{
+		read := func(args ...string) any {
+			teamGitDir(t)
+			t.Setenv("AMALIT_LAUNCH_GRANT", "")
+			answers := []string{drivenElsewhere4475, resumeStubs(outcome)["ResumeTeamSession"]}
+			n := 0
+			srv, _ := captureGraphQLFunc(t, func(op string) string {
+				if op == "ResumeTeamSession" {
+					a := answers[min(n, len(answers)-1)]
+					n++
+					return a
+				}
+				return resumeStubs(outcome)[op]
+			})
+			f, out := testFactory(t)
+			f.JSON = true
+			root := NewRootCmd(f)
+			root.SetArgs(append([]string{"team", "session", "start", "--json", "--server", srv.URL}, args...))
+			if err := root.Execute(); err != nil {
+				t.Fatal(err)
+			}
+			var res map[string]any
+			if err := json.Unmarshal([]byte(out.String()), &res); err != nil {
+				t.Fatalf("%v: %s", err, out.String())
+			}
+			return res["tookOver"]
+		}
+		return read(args...)
 	}
 }
 

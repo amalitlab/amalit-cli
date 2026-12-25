@@ -281,8 +281,8 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 	if r.Outcome == gen.ResumeOutcomeStarted {
 		live = liveNo
 	}
-	if tookOverLive {
-		live = liveYes // the server refused as live, and the forced retry took the session over (cli#4475)
+	if tookOverLive && r.Outcome != gen.ResumeOutcomeStarted {
+		live = liveYes // the server refused as live, and the forced retry RESUMED it: taken over (cli#4475). A retry that STARTED a new session displaced nobody: the session ended in between
 	}
 	return finishBind(cmd, f, client, s, w, path, lapsedBinding, existing, live, "", &outcome, tool)
 }
