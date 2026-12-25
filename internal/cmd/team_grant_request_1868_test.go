@@ -358,6 +358,7 @@ func TestGrantRequest1868RefusalExits(t *testing.T) {
 	}{
 		{0, "GRANT_REQUESTER_NOT_WORKER", exitcode.Forbidden}, {0, "GRANT_HOLDER_NOT_ALLOWED", exitcode.Forbidden},
 		{0, "GRANT_ACTION_UNKNOWN", exitcode.Usage}, {0, "GRANT_VALUES_INVALID", exitcode.Usage}, {0, "GRANT_TERMS_INVALID", exitcode.Usage},
+		{0, "GRANT_LIMIT_REACHED", exitcode.Conflict}, // cli#4479
 		{1, "GRANT_NOT_PENDING", exitcode.Conflict}, {1, "GRANT_EXPIRED", exitcode.Conflict}, {1, "GRANT_TERMS_UNREPRESENTABLE", exitcode.Conflict},
 		{1, "GRANT_NOT_FOUND", exitcode.NotFound}, {1, "FORBIDDEN", exitcode.Forbidden},
 		{2, "SIGNING_REQUEST_NOT_FOUND", exitcode.NotFound}, {2, "SIGNING_REQUEST_NOT_REQUESTER", exitcode.Forbidden}, {2, "SIGNING_REQUEST_ENDED", exitcode.Conflict},
