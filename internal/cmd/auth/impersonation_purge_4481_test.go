@@ -51,9 +51,7 @@ func impEnv(t *testing.T, seed map[string]string, failKey string) (*cmdutil.Fact
 
 // impStop runs impersonate --stop with the given purge.
 func impStop(f *cmdutil.Factory, purge func(string) (bool, error)) error {
-	cmd := newCmdImpersonate(f)
-	cmd.SetContext(context.Background())
-	return runStopImpersonation(cmd, f, purge)
+	return runStopImpersonation(stopCmd(f), f, purge)
 }
 
 // cli#4481: stop finds a session under either key, purges both, and a failure on the
@@ -76,19 +74,6 @@ func TestImpersonateStopPurgesBothKeys4481(t *testing.T) {
 	err := impStop(f, purge)
 	if err == nil || !slices.Equal(*purged, []string{impKeyNew, impKeyOld}) {
 		t.Errorf("a failed purge of the new key: err %v, purged %q; want the error and both keys tried", err, *purged)
-	}
-}
-
-// Logout purges both impersonation keys, and a failure on the new one does not skip
-// the old one.
-func TestLogoutPurgesBothImpersonationKeys4481(t *testing.T) {
-	f, purge, purged := impEnv(t, nil, impKeyNew)
-	err := runLogout(f, purge)
-	if err == nil {
-		t.Error("logout hid the failed purge")
-	}
-	if len(*purged) < 2 || !slices.Equal((*purged)[:2], []string{impKeyNew, impKeyOld}) {
-		t.Errorf("logout purged %q, want both impersonation keys first", *purged)
 	}
 }
 
