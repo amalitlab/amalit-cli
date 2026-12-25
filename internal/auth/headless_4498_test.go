@@ -126,3 +126,33 @@ func TestLoginStillOpensTheBrowserOnADesktop_4498(t *testing.T) {
 		})
 	}
 }
+
+// The decision itself, per OS and signal. macOS and Windows always have an opener.
+func TestBrowserUnavailable_4498(t *testing.T) {
+	for _, tc := range []struct {
+		name, goos, display, wayland, sshConn, sshTTY string
+		unavailable                                   bool
+	}{
+		{"linux desktop x11", "linux", ":0", "", "", "", false},
+		{"linux desktop wayland", "linux", "", "wayland-0", "", "", false},
+		{"linux no display", "linux", "", "", "", "", true},
+		{"linux ssh, no display", "linux", "", "", "1.2.3.4 1 5.6.7.8 22", "", true},
+		{"linux ssh by connection, display forwarded", "linux", ":10.0", "", "1.2.3.4 1 5.6.7.8 22", "", true},
+		{"linux ssh by tty, display forwarded", "linux", ":10.0", "", "", "/dev/pts/3", true},
+		{"freebsd no display", "freebsd", "", "", "", "", true},
+		{"darwin, no signals", "darwin", "", "", "", "", false},
+		{"darwin over ssh", "darwin", "", "", "1.2.3.4 1 5.6.7.8 22", "", false},
+		{"windows, no signals", "windows", "", "", "", "", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			hostEnv(t, tc.display, tc.wayland, tc.sshConn)
+			if tc.sshTTY != "" {
+				t.Setenv("SSH_TTY", tc.sshTTY)
+			}
+			err := browserUnavailable(tc.goos)
+			if (err != nil) != tc.unavailable {
+				t.Fatalf("browserUnavailable(%s) = %v, want unavailable=%v", tc.goos, err, tc.unavailable)
+			}
+		})
+	}
+}

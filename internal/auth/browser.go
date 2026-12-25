@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"os"
 	"os/exec"
 	"runtime"
 	"slices"
@@ -64,7 +65,12 @@ func (BrowserStrategy) Login(ctx context.Context, opts LoginOptions) (*Token, er
 	}
 	openBrowser := opts.OpenBrowser
 	if openBrowser == nil {
-		openBrowser = OpenInBrowser
+		openBrowser = func(target string) error {
+			if err := browserUnavailable(runtime.GOOS); err != nil {
+				return err
+			}
+			return OpenInBrowser(target)
+		}
 	}
 
 	readCode := opts.ReadCode
@@ -429,6 +435,26 @@ func requireAccountScope(supported []string, serverURL string) error {
 	return exitcode.Newf(exitcode.Error,
 		"%s does not offer the %q OAuth scope (it advertises: %s); the CLI needs a server that issues %q keys (hadron-server#1261) — %s",
 		serverURL, accountScope, advertised, accountScope, withTokenHint)
+}
+
+// browserUnavailable says why no browser can be opened on this host, or nil when one can (cli#4498). xdg-open's
+// Start() succeeds as soon as it is launched, and it can exit 0 on a host with no display, so the failure never
+// shows; the environment decides instead. macOS and Windows always have an opener. Elsewhere there is none when
+// neither DISPLAY nor WAYLAND_DISPLAY is set, and a browser that opens in an SSH session
+// (SSH_CONNECTION or SSH_TTY) opens on the far machine, where the loopback redirect cannot reach this one.
+// The caller's open failure then takes the code-entry path, chosen on this side (cor:aut:030:01: the server never
+// infers it).
+func browserUnavailable(goos string) error {
+	if goos == "darwin" || goos == "windows" {
+		return nil
+	}
+	if os.Getenv("SSH_CONNECTION") != "" || os.Getenv("SSH_TTY") != "" {
+		return errors.New("this is an SSH session, so a browser would open on the other machine")
+	}
+	if os.Getenv("DISPLAY") == "" && os.Getenv("WAYLAND_DISPLAY") == "" {
+		return errors.New("no display (DISPLAY and WAYLAND_DISPLAY are not set)")
+	}
+	return nil
 }
 
 // OpenInBrowser launches the platform's URL opener. The target is passed as
