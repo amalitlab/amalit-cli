@@ -138,6 +138,7 @@ func TestMapError(t *testing.T) {
 		{"GRANT_REVOKED", gqlErr("GRANT_REVOKED"), exitcode.Conflict},
 		{"GRANT_WITHDRAWN", gqlErr("GRANT_WITHDRAWN"), exitcode.Conflict},
 		{"GRANT_HOLDER_GONE", gqlErr("GRANT_HOLDER_GONE"), exitcode.Conflict},
+		{"GRANT_SECRET_DELETED", gqlErr("GRANT_SECRET_DELETED"), exitcode.Conflict},
 		{"GRANT_NOT_STARTED", gqlErr("GRANT_NOT_STARTED"), exitcode.Conflict},
 		{"GRANT_NOT_COVERING", gqlErr("GRANT_NOT_COVERING"), exitcode.Forbidden},
 		{"GRANT_TERMS_UNREPRESENTABLE", gqlErr("GRANT_TERMS_UNREPRESENTABLE"), exitcode.Conflict},

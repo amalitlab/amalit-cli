@@ -2401,7 +2401,7 @@ func codeForExtension(code string) int {
 	// GRANT_NOT_COVERING is a value outside the signed terms, so the caller is
 	// not permitted the act: 8.
 	case code == "GRANT_NOT_RECORDABLE" || code == "GRANT_PENDING" || code == "GRANT_SPENT" || code == "GRANT_REVOKED" ||
-		code == "GRANT_WITHDRAWN" || code == "GRANT_HOLDER_GONE" || code == "GRANT_NOT_STARTED":
+		code == "GRANT_WITHDRAWN" || code == "GRANT_HOLDER_GONE" || code == "GRANT_SECRET_DELETED" || code == "GRANT_NOT_STARTED":
 		return exitcode.Conflict
 	case code == "GRANT_NOT_COVERING":
 		return exitcode.Forbidden

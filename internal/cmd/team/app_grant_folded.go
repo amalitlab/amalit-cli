@@ -54,7 +54,7 @@ func knownGrantNames() []gen.AppGrantName {
 // server's own ceiling, so an App with many grants takes few reads.
 const foldedGrantPage = 200
 
-// grantEndStates are exactly the five end states of GrantState (cor:acl:140:03):
+// grantEndStates are exactly the six end states of GrantState (cor:acl:140:03):
 // a grant in one allows nothing, and revokeGrant returns it as it is (the first
 // end stands; an EXPIRED or SPENT grant is not stamped either: hadron-server
 // lib/grants/manage.ts endGrant). rm revokes only the other two, PENDING and
@@ -64,8 +64,12 @@ var grantEndStates = map[gen.GrantState]bool{
 	gen.GrantStateRevoked:    true,
 	gen.GrantStateWithdrawn:  true,
 	gen.GrantStateHolderGone: true,
-	gen.GrantStateExpired:    true,
-	gen.GrantStateSpent:      true,
+	// cli#4476 (amalit-server#8528): a deleted App secret ends its grants. Not
+	// listed here, rm would send revokeGrant for it, get the grant back as it
+	// is, and report "the revoke did not take".
+	gen.GrantStateSecretDeleted: true,
+	gen.GrantStateExpired:       true,
+	gen.GrantStateSpent:         true,
 }
 
 // foldedRevokeDTO is rm's --json for a folded name: every Grant it revoked. The
@@ -252,7 +256,7 @@ func rmFoldedGrant(readCtx context.Context, f *cmdutil.Factory, client graphql.C
 		case g.State == gen.GrantStateRevoked:
 			dto.Grants = append(dto.Grants, managerGrantFrom(g))
 		case grantEndStates[g.State]:
-			// It ended (withdrawn, holder gone, expired or spent) between the read
+			// It ended (withdrawn, holder gone, secret deleted, expired or spent) between the read
 			// and this call, and the server returned it as it is: not revoked by
 			// this command, and said so (cli#4116 item 12). One revoked by someone
 			// else in that gap is answered REVOKED, which the case above lists
