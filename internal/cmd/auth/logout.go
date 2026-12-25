@@ -45,7 +45,8 @@ there was nothing to remove (both exit 0). Check with amalit auth status.`,
 			// filed under its own key, so purging only the credential key
 			// would leave Factory.Token() still resolving it — "logged out"
 			// while still authenticated as the target (PR #345 review).
-			impRemoved, err := purgeKey(auth.ImpersonationHostKey(server))
+			// Both keys go, even past a failure on the first (cli#4481).
+			impRemoved, err := purgeTokenKeys(auth.ImpersonationHostKeys(server), purgeKey)
 			if err != nil {
 				return err
 			}
