@@ -28,7 +28,7 @@ type impersonateResult struct {
 
 // newCmdImpersonate implements `amalit auth impersonate` — start or stop a
 // read-only admin impersonation session (support/diagnostics). The returned
-// short-TTL token is filed under a host-derived impersonation key and
+// short-TTL token is filed under a server-derived impersonation key and
 // preferred by Factory.Token(), so every subsequent command runs read-only as
 // the target until `--stop` (or the token expires).
 func newCmdImpersonate(f *cmdutil.Factory) *cobra.Command {
@@ -141,7 +141,7 @@ func runStartImpersonation(cmd *cobra.Command, f *cmdutil.Factory, userRef, org,
 	result := resp.StartImpersonation
 	// File the token under the impersonation key (beside, not over, the admin's
 	// own credential) so Factory.Token() prefers it until stop/expiry.
-	impKey := authpkg.ImpersonationHostKey(server)
+	impKey := authpkg.ImpersonationKey(server)
 	if err := f.TokenStore().Set(impKey, result.Token); err != nil {
 		return fmt.Errorf("storing the impersonation token: %w", err)
 	}
@@ -184,7 +184,7 @@ func runStopImpersonation(cmd *cobra.Command, f *cmdutil.Factory) error {
 	}
 	// Read every key the session may sit under (an https server also reads the
 	// old scheme-less key, cli#4481).
-	keys := authpkg.ImpersonationHostKeys(server)
+	keys := authpkg.ImpersonationKeys(server)
 	var stored []string
 	for _, key := range keys {
 		t, err := f.TokenStore().Get(key)

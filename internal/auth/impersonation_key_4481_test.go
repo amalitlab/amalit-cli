@@ -11,43 +11,42 @@ import (
 
 // The keys are spelled out, not derived, so a change to the key shape shows here.
 const (
-	impHTTPS4481 = "https://x.example#impersonation" // a login over https, this CLI
-	impHTTP4481  = "http://x.example#impersonation"  // a login over http, this CLI
-	impOld4481   = "x.example#impersonation"         // any login, an earlier CLI
+	impKeyHTTPS = "https://x.example#impersonation" // a login over https, this CLI
+	impKeyHTTP  = "http://x.example#impersonation"  // a login over http, this CLI
+	impKeyOld   = "x.example#impersonation"         // any login, an earlier CLI
 )
 
-// recordPurges4481 swaps purgeKey for one that records each key and fails on failKey.
-func recordPurges4481(t *testing.T, failKey string) *[]string {
-	t.Helper()
+// recordPurges returns a purge that records each key and fails on failKey.
+func recordPurges(failKey string) (func(string) (bool, error), *[]string) {
 	var got []string
-	prev := purgeKey
-	purgeKey = func(key string) (bool, error) {
+	return func(key string) (bool, error) {
 		got = append(got, key)
 		if key == failKey {
 			return false, errors.New("keychain: access denied")
 		}
 		return true, nil
-	}
-	t.Cleanup(func() { purgeKey = prev })
-	return &got
+	}, &got
 }
 
 // cli#4481: the impersonation key carries the scheme; https also reads the old key.
-func TestImpersonationHostKeysCarryTheScheme4481(t *testing.T) {
+func TestImpersonationKeysCarryTheScheme4481(t *testing.T) {
 	for server, want := range map[string][]string{
-		"https://x.example":     {impHTTPS4481, impOld4481},
-		"https://X.example:443": {impHTTPS4481, "X.example:443#impersonation"},
-		"http://x.example":      {impHTTP4481},
-		"http://x.example:80":   {impHTTP4481},
+		"https://x.example": {impKeyHTTPS, impKeyOld},
+		// The new key is normalized (scheme and host lower-cased, default port
+		// dropped); the old one is Host as an earlier CLI wrote it, unnormalized,
+		// because that is the exact key such a CLI stored the token under.
+		"https://X.example:443": {impKeyHTTPS, "X.example:443#impersonation"},
+		"http://x.example":      {impKeyHTTP},
+		"http://x.example:80":   {impKeyHTTP},
 	} {
-		if got := ImpersonationHostKeys(server); !slices.Equal(got, want) {
-			t.Errorf("ImpersonationHostKeys(%q) = %q, want %q", server, got, want)
+		if got := ImpersonationKeys(server); !slices.Equal(got, want) {
+			t.Errorf("ImpersonationKeys(%q) = %q, want %q", server, got, want)
 		}
 	}
-	if got := ImpersonationHostKey("https://x.example"); got != impHTTPS4481 {
-		t.Errorf("ImpersonationHostKey = %q, want %q", got, impHTTPS4481)
+	if got := ImpersonationKey("https://x.example"); got != impKeyHTTPS {
+		t.Errorf("ImpersonationKey = %q, want %q", got, impKeyHTTPS)
 	}
-	if ImpersonationHostKey("https://x.example") == TokenKey("https://x.example") {
+	if ImpersonationKey("https://x.example") == TokenKey("https://x.example") {
 		t.Error("the impersonation key collides with the credential key")
 	}
 }
@@ -56,7 +55,7 @@ func TestImpersonationHostKeysCarryTheScheme4481(t *testing.T) {
 // under the old scheme-less key an earlier CLI wrote.
 func TestImpersonationOverHTTPSIsNotReadForHTTP4481(t *testing.T) {
 	live := makeImpToken(t, time.Now().Add(time.Hour).Unix(), true)
-	for _, key := range []string{impHTTPS4481, impOld4481} {
+	for _, key := range []string{impKeyHTTPS, impKeyOld} {
 		st := &mutableStore{tokens: map[string]string{key: live}}
 		if got, err := ResolveImpersonationToken(st, "http://x.example"); got != "" || err != nil {
 			t.Errorf("http read the token filed under %q: (%q, %v)", key, got, err)
@@ -72,16 +71,16 @@ func TestImpersonationHTTPSReadsNewThenOldKey4481(t *testing.T) {
 		tokens map[string]string
 		want   string
 	}{
-		"new key":        {map[string]string{impHTTPS4481: newTok}, newTok},
-		"old key":        {map[string]string{impOld4481: oldTok}, oldTok},
-		"both, new wins": {map[string]string{impHTTPS4481: newTok, impOld4481: oldTok}, newTok},
+		"new key":        {map[string]string{impKeyHTTPS: newTok}, newTok},
+		"old key":        {map[string]string{impKeyOld: oldTok}, oldTok},
+		"both, new wins": {map[string]string{impKeyHTTPS: newTok, impKeyOld: oldTok}, newTok},
 	} {
 		got, err := ResolveImpersonationToken(&mutableStore{tokens: tc.tokens}, "https://x.example")
 		if got != tc.want || err != nil {
 			t.Errorf("%s: (%q, %v), want %q", name, got, err, tc.want)
 		}
 	}
-	got, _ := ResolveImpersonationToken(&mutableStore{tokens: map[string]string{impHTTP4481: newTok}}, "http://x.example")
+	got, _ := ResolveImpersonationToken(&mutableStore{tokens: map[string]string{impKeyHTTP: newTok}}, "http://x.example")
 	if got != newTok {
 		t.Errorf("http did not read its own key: %q", got)
 	}
@@ -93,22 +92,22 @@ func TestImpersonationExpiredTokenPurgesItsOwnKey4481(t *testing.T) {
 	expired := makeImpToken(t, time.Now().Add(-time.Hour).Unix(), true)
 	live := makeImpToken(t, time.Now().Add(time.Hour).Unix(), true)
 
-	purged := recordPurges4481(t, "")
-	got, _ := ResolveImpersonationToken(&mutableStore{tokens: map[string]string{impOld4481: expired}}, "https://x.example")
-	if got != "" || !slices.Equal(*purged, []string{impOld4481}) {
+	purge, purged := recordPurges("")
+	got, _ := resolveImpersonationToken(&mutableStore{tokens: map[string]string{impKeyOld: expired}}, "https://x.example", purge)
+	if got != "" || !slices.Equal(*purged, []string{impKeyOld}) {
 		t.Errorf("expired under the old key: got %q, purged %q; want none and the old key", got, *purged)
 	}
 
-	purged = recordPurges4481(t, "")
-	got, _ = ResolveImpersonationToken(&mutableStore{tokens: map[string]string{impHTTPS4481: expired, impOld4481: live}}, "https://x.example")
-	if got != live || !slices.Equal(*purged, []string{impHTTPS4481}) {
+	purge, purged = recordPurges("")
+	got, _ = resolveImpersonationToken(&mutableStore{tokens: map[string]string{impKeyHTTPS: expired, impKeyOld: live}}, "https://x.example", purge)
+	if got != live || !slices.Equal(*purged, []string{impKeyHTTPS}) {
 		t.Errorf("expired under the new key: got %q, purged %q; want the old key's live token and the new key purged", got, *purged)
 	}
 }
 
 // A lock timeout on the old key, after an empty new key, is still returned.
 func TestImpersonationOldKeyLockTimeout4481(t *testing.T) {
-	st := &lockOnKeyStore{mutableStore{tokens: map[string]string{}}, impOld4481}
+	st := &lockOnKeyStore{mutableStore{tokens: map[string]string{}}, impKeyOld}
 	if got, err := ResolveImpersonationToken(st, "https://x.example"); got != "" || !errors.Is(err, config.ErrLockTimeout) {
 		t.Errorf("(%q, %v), want the lock timeout", got, err)
 	}

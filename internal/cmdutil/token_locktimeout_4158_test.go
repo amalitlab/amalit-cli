@@ -36,7 +36,7 @@ func TestTokenReturnsAnImpersonationLockTimeout4158(t *testing.T) {
 	f := NewFactory()
 	f.ServerFlag = server
 	f.TokenStoreFn = func() store.Store {
-		return timeoutImpStore{impKey: auth.ImpersonationHostKey(server), host: auth.Host(server)}
+		return timeoutImpStore{impKey: auth.ImpersonationKey(server), host: auth.Host(server)}
 	}
 	tok, src, err := f.Token()
 	if !errors.Is(err, config.ErrLockTimeout) || tok != "" || src != auth.SourceNone {

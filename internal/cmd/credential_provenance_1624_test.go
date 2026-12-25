@@ -161,12 +161,12 @@ func TestCredentialProvenance1624ExpiredImpersonationGetsNoStoredHint(t *testing
 			var st memStore
 			var srvURL string
 			srv, bearers := refusingServer1624(t, func() {
-				delete(st, auth.ImpersonationHostKey(srvURL)) // expired and purged mid-command
+				delete(st, auth.ImpersonationKey(srvURL)) // expired and purged mid-command
 			})
 			srvURL = srv.URL
 			imp := impToken1624(t, time.Now().Add(time.Hour))
 			f, out := testFactory(t)
-			st = withStoredLogin1624(t, f, srv.URL, map[string]string{auth.ImpersonationHostKey(srv.URL): imp})
+			st = withStoredLogin1624(t, f, srv.URL, map[string]string{auth.ImpersonationKey(srv.URL): imp})
 			a := []string{"memory", "ls", "--server", srv.URL}
 			if asJSON {
 				a = append(a, "--json")
@@ -250,7 +250,7 @@ func TestCredentialProvenance1624LiveImpersonationGetsNoStoredHint(t *testing.T)
 	srv, bearers := refusingServer1624(t, nil)
 	imp := impToken1624(t, time.Now().Add(time.Hour))
 	f, out := testFactory(t)
-	withStoredLogin1624(t, f, srv.URL, map[string]string{auth.ImpersonationHostKey(srv.URL): imp})
+	withStoredLogin1624(t, f, srv.URL, map[string]string{auth.ImpersonationKey(srv.URL): imp})
 	code, errText := run1624(t, f, []string{"memory", "ls", "--server", srv.URL})
 	if got := bearers(); len(got) != 1 || got[0] != "Bearer "+imp {
 		t.Fatalf("want one request with the impersonation token, got %d", len(got))

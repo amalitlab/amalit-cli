@@ -48,7 +48,7 @@ there was nothing to remove (both exit 0). Check with amalit auth status.`,
 			// Both keys go, even past a failure on the first (cli#4481), and a
 			// failure here does not skip the credential keys below: every key is
 			// tried and the failures are joined (cli#4486).
-			impRemoved, impErr := purgeTokenKeys(auth.ImpersonationHostKeys(server), purgeKey)
+			impRemoved, impErr := purgeTokenKeys(auth.ImpersonationKeys(server), purgeKey)
 			// Delete from EVERY backend, not just the one Resolve() picks now:
 			// a token written to the plaintext file on a headless box would
 			// otherwise survive a logout that resolves to the keychain, and
@@ -88,5 +88,7 @@ func purgeTokenKeys(keys []string, purge func(string) (bool, error)) (removed bo
 	return removed, err
 }
 
-// purgeKey removes a key from every store backend; a test replaces it.
+// purgeKey removes a key from every store backend. It is the one test hook for
+// the purges of logout and impersonate --stop; tests that replace it must not
+// run in parallel.
 var purgeKey = store.Purge
