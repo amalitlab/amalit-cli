@@ -2,7 +2,8 @@
 # its grants (hadron-server#3711 / #3876, cor:acl:140:05). One selection for all
 # four, so the fields are pinned in one place. revokedByUserId and
 # holderDepartedAt come back only through the manager's read; every other read
-# answers null. state is the server's word, printed as sent and never derived.
+# answers null. secretDeletedAt (cli#4476, amalit-server#8528) is the stamp beside
+# state SECRET_DELETED; selecting it needs a server that carries #8528. state is the server's word, printed as sent and never derived.
 # requestedByAgentId (cli#3377, hadron-server#5526 / #4175) is the agent whose
 # grant request an install copied into the grant — its OWN requester kind,
 # never merged with requestedByUserId/WorkerId/SessionId, and null on every
@@ -12,7 +13,7 @@ fragment GrantManagerFields on Grant {
   id appId action values holderKind holderId issuerUserId
   requestedByUserId requestedByWorkerId requestedBySessionId requestedByAgentId
   startsAt expiresAt maxUses useCount reason createdAt activatedAt revokedAt
-  revokedByUserId holderDepartedAt allows state
+  revokedByUserId holderDepartedAt secretDeletedAt allows state
 }
 
 query TeamAppGrants($appRef: String!, $limit: Int!, $offset: Int!) {

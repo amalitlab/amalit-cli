@@ -75458,7 +75458,8 @@ var AllGrantHolderKind = []GrantHolderKind{
 // its grants (hadron-server#3711 / #3876, cor:acl:140:05). One selection for all
 // four, so the fields are pinned in one place. revokedByUserId and
 // holderDepartedAt come back only through the manager's read; every other read
-// answers null. state is the server's word, printed as sent and never derived.
+// answers null. secretDeletedAt (cli#4476, amalit-server#8528) is the stamp beside
+// state SECRET_DELETED; selecting it needs a server that carries #8528. state is the server's word, printed as sent and never derived.
 // requestedByAgentId (cli#3377, hadron-server#5526 / #4175) is the agent whose
 // grant request an install copied into the grant — its OWN requester kind,
 // never merged with requestedByUserId/WorkerId/SessionId, and null on every
@@ -75493,6 +75494,8 @@ type GrantManagerFields struct {
 	RevokedByUserId *string `json:"revokedByUserId"`
 	// #3711: when the holder went (a person erased, a worker retired, an agent or App deleted); a fact, not a state. Only the App's manager reads it (appGrants); every other read answers null.
 	HolderDepartedAt *string `json:"holderDepartedAt"`
+	// #8528 (hrn:node:hadronmemory.com:specs:cor:acl:140:03): when the App secret the grant names was deleted, a fact and not a state; null while the secret stands. Read by anyone who can read the grant (it is a stamp on that grant, no other tenant's data). Set once, with state SECRET_DELETED.
+	SecretDeletedAt *string `json:"secretDeletedAt"`
 	// Whether the grant allows its action right now, judged on the database clock by the one live function (activated, not revoked, holder not gone, App not deleted, started, not expired, not spent). A fact about this instant, never a lifecycle name. #7737: a headless run of the agent reads false for a grant of a described act (act.described), a production read (prod.read), staffing workers (workers.staff) or managing members (app.members), whatever its state: such a grant reaches the agent's workers, not its runs (hrn:node:hadronmemory.com:specs:cor:acl:140:06). The worker's own read answers as the live function does.
 	Allows bool `json:"allows"`
 	// #4173: the lifecycle state (hrn:node:hadronmemory.com:specs:cor:acl:140:03), the same on every surface that returns the grant.
@@ -75561,6 +75564,9 @@ func (v *GrantManagerFields) GetRevokedByUserId() *string { return v.RevokedByUs
 
 // GetHolderDepartedAt returns GrantManagerFields.HolderDepartedAt, and is useful for accessing the field via an interface.
 func (v *GrantManagerFields) GetHolderDepartedAt() *string { return v.HolderDepartedAt }
+
+// GetSecretDeletedAt returns GrantManagerFields.SecretDeletedAt, and is useful for accessing the field via an interface.
+func (v *GrantManagerFields) GetSecretDeletedAt() *string { return v.SecretDeletedAt }
 
 // GetAllows returns GrantManagerFields.Allows, and is useful for accessing the field via an interface.
 func (v *GrantManagerFields) GetAllows() bool { return v.Allows }
@@ -127147,6 +127153,11 @@ func (v *TeamAppGrantsAppGrantsGrantsPageItemsGrant) GetHolderDepartedAt() *stri
 	return v.GrantManagerFields.HolderDepartedAt
 }
 
+// GetSecretDeletedAt returns TeamAppGrantsAppGrantsGrantsPageItemsGrant.SecretDeletedAt, and is useful for accessing the field via an interface.
+func (v *TeamAppGrantsAppGrantsGrantsPageItemsGrant) GetSecretDeletedAt() *string {
+	return v.GrantManagerFields.SecretDeletedAt
+}
+
 // GetAllows returns TeamAppGrantsAppGrantsGrantsPageItemsGrant.Allows, and is useful for accessing the field via an interface.
 func (v *TeamAppGrantsAppGrantsGrantsPageItemsGrant) GetAllows() bool {
 	return v.GrantManagerFields.Allows
@@ -127225,6 +127236,8 @@ type __premarshalTeamAppGrantsAppGrantsGrantsPageItemsGrant struct {
 
 	HolderDepartedAt *string `json:"holderDepartedAt"`
 
+	SecretDeletedAt *string `json:"secretDeletedAt"`
+
 	Allows bool `json:"allows"`
 
 	State GrantState `json:"state"`
@@ -127262,6 +127275,7 @@ func (v *TeamAppGrantsAppGrantsGrantsPageItemsGrant) __premarshalJSON() (*__prem
 	retval.RevokedAt = v.GrantManagerFields.RevokedAt
 	retval.RevokedByUserId = v.GrantManagerFields.RevokedByUserId
 	retval.HolderDepartedAt = v.GrantManagerFields.HolderDepartedAt
+	retval.SecretDeletedAt = v.GrantManagerFields.SecretDeletedAt
 	retval.Allows = v.GrantManagerFields.Allows
 	retval.State = v.GrantManagerFields.State
 	return &retval, nil
@@ -128037,6 +128051,11 @@ func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetHolderDepartedAt() *str
 	return v.GrantManagerFields.HolderDepartedAt
 }
 
+// GetSecretDeletedAt returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.SecretDeletedAt, and is useful for accessing the field via an interface.
+func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetSecretDeletedAt() *string {
+	return v.GrantManagerFields.SecretDeletedAt
+}
+
 // GetAllows returns TeamBlankGrantUseNoteBlankGrantUseNoteGrant.Allows, and is useful for accessing the field via an interface.
 func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) GetAllows() bool {
 	return v.GrantManagerFields.Allows
@@ -128117,6 +128136,8 @@ type __premarshalTeamBlankGrantUseNoteBlankGrantUseNoteGrant struct {
 
 	HolderDepartedAt *string `json:"holderDepartedAt"`
 
+	SecretDeletedAt *string `json:"secretDeletedAt"`
+
 	Allows bool `json:"allows"`
 
 	State GrantState `json:"state"`
@@ -128155,6 +128176,7 @@ func (v *TeamBlankGrantUseNoteBlankGrantUseNoteGrant) __premarshalJSON() (*__pre
 	retval.RevokedAt = v.GrantManagerFields.RevokedAt
 	retval.RevokedByUserId = v.GrantManagerFields.RevokedByUserId
 	retval.HolderDepartedAt = v.GrantManagerFields.HolderDepartedAt
+	retval.SecretDeletedAt = v.GrantManagerFields.SecretDeletedAt
 	retval.Allows = v.GrantManagerFields.Allows
 	retval.State = v.GrantManagerFields.State
 	return &retval, nil
@@ -131066,6 +131088,11 @@ func (v *TeamCreateGrantCreateGrant) GetHolderDepartedAt() *string {
 	return v.GrantManagerFields.HolderDepartedAt
 }
 
+// GetSecretDeletedAt returns TeamCreateGrantCreateGrant.SecretDeletedAt, and is useful for accessing the field via an interface.
+func (v *TeamCreateGrantCreateGrant) GetSecretDeletedAt() *string {
+	return v.GrantManagerFields.SecretDeletedAt
+}
+
 // GetAllows returns TeamCreateGrantCreateGrant.Allows, and is useful for accessing the field via an interface.
 func (v *TeamCreateGrantCreateGrant) GetAllows() bool { return v.GrantManagerFields.Allows }
 
@@ -131140,6 +131167,8 @@ type __premarshalTeamCreateGrantCreateGrant struct {
 
 	HolderDepartedAt *string `json:"holderDepartedAt"`
 
+	SecretDeletedAt *string `json:"secretDeletedAt"`
+
 	Allows bool `json:"allows"`
 
 	State GrantState `json:"state"`
@@ -131177,6 +131206,7 @@ func (v *TeamCreateGrantCreateGrant) __premarshalJSON() (*__premarshalTeamCreate
 	retval.RevokedAt = v.GrantManagerFields.RevokedAt
 	retval.RevokedByUserId = v.GrantManagerFields.RevokedByUserId
 	retval.HolderDepartedAt = v.GrantManagerFields.HolderDepartedAt
+	retval.SecretDeletedAt = v.GrantManagerFields.SecretDeletedAt
 	retval.Allows = v.GrantManagerFields.Allows
 	retval.State = v.GrantManagerFields.State
 	return &retval, nil
@@ -138901,6 +138931,11 @@ func (v *TeamRevokeGrantInstructedRevokeGrant) GetHolderDepartedAt() *string {
 	return v.GrantManagerFields.HolderDepartedAt
 }
 
+// GetSecretDeletedAt returns TeamRevokeGrantInstructedRevokeGrant.SecretDeletedAt, and is useful for accessing the field via an interface.
+func (v *TeamRevokeGrantInstructedRevokeGrant) GetSecretDeletedAt() *string {
+	return v.GrantManagerFields.SecretDeletedAt
+}
+
 // GetAllows returns TeamRevokeGrantInstructedRevokeGrant.Allows, and is useful for accessing the field via an interface.
 func (v *TeamRevokeGrantInstructedRevokeGrant) GetAllows() bool { return v.GrantManagerFields.Allows }
 
@@ -138977,6 +139012,8 @@ type __premarshalTeamRevokeGrantInstructedRevokeGrant struct {
 
 	HolderDepartedAt *string `json:"holderDepartedAt"`
 
+	SecretDeletedAt *string `json:"secretDeletedAt"`
+
 	Allows bool `json:"allows"`
 
 	State GrantState `json:"state"`
@@ -139014,6 +139051,7 @@ func (v *TeamRevokeGrantInstructedRevokeGrant) __premarshalJSON() (*__premarshal
 	retval.RevokedAt = v.GrantManagerFields.RevokedAt
 	retval.RevokedByUserId = v.GrantManagerFields.RevokedByUserId
 	retval.HolderDepartedAt = v.GrantManagerFields.HolderDepartedAt
+	retval.SecretDeletedAt = v.GrantManagerFields.SecretDeletedAt
 	retval.Allows = v.GrantManagerFields.Allows
 	retval.State = v.GrantManagerFields.State
 	return &retval, nil
@@ -139118,6 +139156,11 @@ func (v *TeamRevokeGrantRevokeGrant) GetHolderDepartedAt() *string {
 	return v.GrantManagerFields.HolderDepartedAt
 }
 
+// GetSecretDeletedAt returns TeamRevokeGrantRevokeGrant.SecretDeletedAt, and is useful for accessing the field via an interface.
+func (v *TeamRevokeGrantRevokeGrant) GetSecretDeletedAt() *string {
+	return v.GrantManagerFields.SecretDeletedAt
+}
+
 // GetAllows returns TeamRevokeGrantRevokeGrant.Allows, and is useful for accessing the field via an interface.
 func (v *TeamRevokeGrantRevokeGrant) GetAllows() bool { return v.GrantManagerFields.Allows }
 
@@ -139192,6 +139235,8 @@ type __premarshalTeamRevokeGrantRevokeGrant struct {
 
 	HolderDepartedAt *string `json:"holderDepartedAt"`
 
+	SecretDeletedAt *string `json:"secretDeletedAt"`
+
 	Allows bool `json:"allows"`
 
 	State GrantState `json:"state"`
@@ -139229,6 +139274,7 @@ func (v *TeamRevokeGrantRevokeGrant) __premarshalJSON() (*__premarshalTeamRevoke
 	retval.RevokedAt = v.GrantManagerFields.RevokedAt
 	retval.RevokedByUserId = v.GrantManagerFields.RevokedByUserId
 	retval.HolderDepartedAt = v.GrantManagerFields.HolderDepartedAt
+	retval.SecretDeletedAt = v.GrantManagerFields.SecretDeletedAt
 	retval.Allows = v.GrantManagerFields.Allows
 	retval.State = v.GrantManagerFields.State
 	return &retval, nil
@@ -144638,6 +144684,11 @@ func (v *TeamWithdrawGrantWithdrawGrant) GetHolderDepartedAt() *string {
 	return v.GrantManagerFields.HolderDepartedAt
 }
 
+// GetSecretDeletedAt returns TeamWithdrawGrantWithdrawGrant.SecretDeletedAt, and is useful for accessing the field via an interface.
+func (v *TeamWithdrawGrantWithdrawGrant) GetSecretDeletedAt() *string {
+	return v.GrantManagerFields.SecretDeletedAt
+}
+
 // GetAllows returns TeamWithdrawGrantWithdrawGrant.Allows, and is useful for accessing the field via an interface.
 func (v *TeamWithdrawGrantWithdrawGrant) GetAllows() bool { return v.GrantManagerFields.Allows }
 
@@ -144712,6 +144763,8 @@ type __premarshalTeamWithdrawGrantWithdrawGrant struct {
 
 	HolderDepartedAt *string `json:"holderDepartedAt"`
 
+	SecretDeletedAt *string `json:"secretDeletedAt"`
+
 	Allows bool `json:"allows"`
 
 	State GrantState `json:"state"`
@@ -144749,6 +144802,7 @@ func (v *TeamWithdrawGrantWithdrawGrant) __premarshalJSON() (*__premarshalTeamWi
 	retval.RevokedAt = v.GrantManagerFields.RevokedAt
 	retval.RevokedByUserId = v.GrantManagerFields.RevokedByUserId
 	retval.HolderDepartedAt = v.GrantManagerFields.HolderDepartedAt
+	retval.SecretDeletedAt = v.GrantManagerFields.SecretDeletedAt
 	retval.Allows = v.GrantManagerFields.Allows
 	retval.State = v.GrantManagerFields.State
 	return &retval, nil
@@ -231494,6 +231548,7 @@ fragment GrantManagerFields on Grant {
 	revokedAt
 	revokedByUserId
 	holderDepartedAt
+	secretDeletedAt
 	allows
 	state
 }
@@ -231784,6 +231839,7 @@ fragment GrantManagerFields on Grant {
 	revokedAt
 	revokedByUserId
 	holderDepartedAt
+	secretDeletedAt
 	allows
 	state
 }
@@ -232783,6 +232839,7 @@ fragment GrantManagerFields on Grant {
 	revokedAt
 	revokedByUserId
 	holderDepartedAt
+	secretDeletedAt
 	allows
 	state
 }
@@ -235229,6 +235286,7 @@ fragment GrantManagerFields on Grant {
 	revokedAt
 	revokedByUserId
 	holderDepartedAt
+	secretDeletedAt
 	allows
 	state
 }
@@ -235288,6 +235346,7 @@ fragment GrantManagerFields on Grant {
 	revokedAt
 	revokedByUserId
 	holderDepartedAt
+	secretDeletedAt
 	allows
 	state
 }
@@ -237034,6 +237093,7 @@ fragment GrantManagerFields on Grant {
 	revokedAt
 	revokedByUserId
 	holderDepartedAt
+	secretDeletedAt
 	allows
 	state
 }
