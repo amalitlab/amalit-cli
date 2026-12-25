@@ -113,3 +113,21 @@ func TestLogoutPurgesCredentialKeysPastAFailedImpersonationPurge4486(t *testing.
 		t.Errorf("logout purged %q, want %q: a failed impersonation purge skipped the credential keys", *purged, want)
 	}
 }
+
+// pickStopTokens keeps live tokens in read order, each once, and drops expired,
+// malformed and non-impersonation tokens.
+func TestPickStopTokens4486(t *testing.T) {
+	live1, live2 := impToken4486(t, time.Hour, "s1"), impToken4486(t, time.Hour, "s2")
+	expired := impToken4486(t, -time.Hour, "s0")
+	for name, tc := range map[string]struct{ in, want []string }{
+		"none":                   {nil, []string{}},
+		"expired then live":      {[]string{expired, live2}, []string{live2}},
+		"two live, in order":     {[]string{live2, live1}, []string{live2, live1}},
+		"one session, both keys": {[]string{live1, live1}, []string{live1}},
+		"malformed":              {[]string{"not-a-jwt", expired}, []string{}},
+	} {
+		if got := pickStopTokens(tc.in); !slices.Equal(got, tc.want) {
+			t.Errorf("%s: got %d tokens, want %d", name, len(got), len(tc.want))
+		}
+	}
+}
