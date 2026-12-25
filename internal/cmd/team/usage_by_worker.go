@@ -70,7 +70,7 @@ func parseUseSince(s string, now time.Time) (time.Time, error) {
 	var d time.Duration
 	if days, ok := strings.CutSuffix(s, "d"); ok {
 		n, err := strconv.Atoi(days)
-		if err != nil {
+		if err != nil || n > 3650 { // far past the server's 31 days; refuses an overflow rather than wrapping
 			return time.Time{}, bad
 		}
 		d = time.Duration(n) * 24 * time.Hour
@@ -90,6 +90,11 @@ func runUsageByWorker(cmd *cobra.Command, f *cmdutil.Factory, since, account, wo
 	for _, name := range []string{"config", "memory", "limit"} {
 		if cmd.Flags().Changed(name) {
 			return exitcode.Newf(exitcode.Usage, "--%s reads the recorded account-usage objects; --by-worker reads the App's attributed use: use one or the other", name)
+		}
+	}
+	for name, v := range map[string]string{"account": account, "worker": worker} {
+		if cmd.Flags().Changed(name) && strings.TrimSpace(v) == "" {
+			return exitcode.Newf(exitcode.Usage, "--%s must not be empty; omit it for no filter", name)
 		}
 	}
 	ctx := cmd.Context()
@@ -129,6 +134,9 @@ func runUsageByWorker(cmd *cobra.Command, f *cmdutil.Factory, since, account, wo
 			return mapTooOld(err, "accountUseByWorker", "this hadron-server is too old to show attributed account use (no accountUseByWorker field; needs amalit-server #8139) — upgrade the server")
 		}
 		page := resp.AccountUseByWorker
+		if page == nil {
+			return exitcode.Newf(exitcode.Error, "server returned no account-use answer")
+		}
 		dto.Since = page.Since
 		for _, r := range page.Rows {
 			if r != nil {

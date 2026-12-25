@@ -389,7 +389,7 @@ task. The account is recorded on a session once, at its start, so use before the
 first recorded one has no account (stderr says when --since reaches back past it).
 --since is the window's start: an RFC 3339 time or a duration back from now (7d, 48h;
 default 7d); it ends now, and the server refuses a window over 31 days. --account and
---worker narrow to one account label or one worker of the App. --json: {app, from, to,
+--worker narrow to one account label or one worker of the App (its id or URN: a name is refused). --json: {app, from, to,
 since, rows:[{account, worker:{id,name}, task:{id,handle,title}, events,
 taskAmbiguousEvents, tokensIn, tokensOut}]}; rows is [] when none. The team App is
 --app, the App context, or the worktree binding.`,
@@ -469,7 +469,7 @@ taskAmbiguousEvents, tokensIn, tokensOut}]}; rows is [] when none. The team App 
 	c.Flags().BoolVar(&byWorker, "by-worker", false, "show the team App's account use by worker and task instead")
 	c.Flags().StringVar(&since, "since", "", "with --by-worker: window start, an RFC 3339 time or a duration back from now such as 7d or 48h (default 7d)")
 	c.Flags().StringVar(&account, "account", "", "with --by-worker: only this account label")
-	c.Flags().StringVar(&worker, "worker", "", "with --by-worker: only this worker of the App (name, id or URN)")
+	c.Flags().StringVar(&worker, "worker", "", "with --by-worker: only this worker of the App (its id or URN; a name is refused by the server)")
 	return c
 }
 

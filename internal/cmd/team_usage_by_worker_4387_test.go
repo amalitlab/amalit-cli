@@ -215,3 +215,24 @@ func TestUsageByWorkerOldServer4387(t *testing.T) {
 		t.Errorf("want a too-old message, got %v", err)
 	}
 }
+
+// A null answer with no errors is a refusal to answer, not a panic.
+func TestUsageByWorkerNullAnswerIsAnError4387(t *testing.T) {
+	_, _, _, err := runByWorker(t, map[string]string{"AccountUseByWorker": `{"data":{"accountUseByWorker":null}}`})
+	if err == nil || exitCodeFor(err) == 0 {
+		t.Fatalf("a null answer must be an error, got %v", err)
+	}
+}
+
+// An empty filter is refused (it would silently mean "no filter"), and an absurd day count is refused, not wrapped.
+func TestUsageByWorkerRefusesEmptyFiltersAndOverflow4387(t *testing.T) {
+	for _, argv := range [][]string{{"--account", ""}, {"--worker", " "}, {"--since", "999999999999d"}, {"--since", "0d"}, {"--since", "-1h"}} {
+		calls, _, _, err := runByWorker(t, map[string]string{"AccountUseByWorker": byWorkerPage("", "")}, argv...)
+		if exitCodeFor(err) != 2 {
+			t.Errorf("%v: want a usage error, got %v", argv, err)
+		}
+		if len(byWorkerCalls(calls)) != 0 {
+			t.Errorf("%v: nothing may be sent", argv)
+		}
+	}
+}

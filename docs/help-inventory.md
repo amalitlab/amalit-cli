@@ -705,7 +705,7 @@ section between the markers.
 | `team usage owner clear` |  |  | y | #1054 | 5e578a0ca2b0 |  | unread |  |
 | `team usage owner set` |  |  | y | #1054 | f798b3500cc1 |  | unread |  |
 | `team usage project` |  |  | y | #1054 | d22b1497caaa |  | unread |  |
-| `team usage show` |  |  | y | #1054 | 9d3c40dd1686 |  | unread |  |
+| `team usage show` |  |  | y | #1054 | 97ef8a796c24 |  | unread |  |
 | `team usage status` |  |  | y | #1054 | d710201569e7 |  | unread |  |
 | `team usage uninstall` |  |  | y | #1054 | 4d3edd4acd98 |  | unread |  |
 | `team utilization` |  |  | y | #1054 | afcfdf79fcd4 |  | unread |  |

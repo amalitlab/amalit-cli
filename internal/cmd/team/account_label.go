@@ -3,7 +3,7 @@ package team
 import (
 	"os"
 	"strings"
-	"unicode"
+	"unicode/utf8"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/spf13/cobra"
@@ -43,8 +43,13 @@ func accountLabelArg(cmd *cobra.Command, flagValue string) (*string, error) {
 	case len(v) > maxAccountLabelBytes:
 		return nil, exitcode.Newf(exitcode.Usage, "%s is at most %d bytes (the value is not shown)", source, maxAccountLabelBytes)
 	}
+	// The server's own rule: invalid UTF-8 and the C0 controls and DEL are refused, nothing more (a C1
+	// control or a non-ASCII letter is a legal label).
+	if !utf8.ValidString(v) {
+		return nil, exitcode.Newf(exitcode.Usage, "%s must be valid UTF-8 (the value is not shown)", source)
+	}
 	for _, r := range v {
-		if unicode.IsControl(r) {
+		if r < 0x20 || r == 0x7f {
 			return nil, exitcode.Newf(exitcode.Usage, "%s must not contain a control character (the value is not shown)", source)
 		}
 	}

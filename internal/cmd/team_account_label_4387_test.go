@@ -135,3 +135,24 @@ func TestAccountLabelTheServerWouldRefuseIsRefusedFirst4387(t *testing.T) {
 		t.Errorf("env: want a usage error naming AMALIT_ACCOUNT_LABEL, got %v", err)
 	}
 }
+
+// The server refuses C0 controls and DEL and invalid UTF-8, and nothing more: a C1 control or a non-ASCII
+// letter is a legal label, and invalid UTF-8 must not be sent as U+FFFD.
+func TestAccountLabelFollowsTheServersCharacterRule4387(t *testing.T) {
+	captured, err := startWithLabelArgs(t, "", "--account-label", "compte-é")
+	if err != nil {
+		t.Fatalf("a non-ASCII letter is legal: %v", err)
+	}
+	if got := labelSentInput4387(t, captured, "StartTeamSession")["accountLabel"]; got != "compte-é" {
+		t.Errorf("accountLabel = %v", got)
+	}
+	for name, label := range map[string]string{"DEL": "a\x7fb", "invalid UTF-8": "a\xffb"} {
+		captured, err := startWithLabelArgs(t, "", "--account-label", label)
+		if exitCodeFor(err) != 2 {
+			t.Errorf("%s: want a usage error, got %v", name, err)
+		}
+		if _, sent := captured["StartTeamSession"]; sent {
+			t.Errorf("%s: nothing may be sent", name)
+		}
+	}
+}
