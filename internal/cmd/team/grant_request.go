@@ -272,30 +272,31 @@ person.
 // pending ask returns the FIRST grant with ITS terms and writes nothing (amalit-server#8430), so a returned
 // term that differs from the one sent is the sign that the request found an existing grant. It is judged
 // by the terms, never by createdAt against this machine's clock: createdAt is the database's, and a client
-// clock running ahead would make a grant this call just created look old (the gate's binding condition,
+// clock running ahead would make a grant this call just created look old (the gate's binding condition on
 // amalit-cli#4461). A term the caller left out is not compared (the server applied its default, nothing
 // was dropped); dates are compared as instants, and a date this CLI cannot parse is not judged, since
 // the server parses more spellings than RFC 3339 and a guess would be a false claim.
 func termsNotApplied(sent gen.CreateGrantInput, got workerGrantDTO) []string {
 	var dropped []string
-	differ := func(name string, sentAt *string, gotAt *string) {
-		if sentAt == nil {
+	appendIfDiffers := func(name string, sentTS, gotTS *string) {
+		if sentTS == nil {
 			return
 		}
-		want, err := time.Parse(time.RFC3339, strings.TrimSpace(*sentAt))
+		want, err := time.Parse(time.RFC3339, strings.TrimSpace(*sentTS))
 		if err != nil {
 			return
 		}
-		if gotAt != nil {
-			have, err := time.Parse(time.RFC3339, *gotAt)
-			if err != nil || have.Equal(want) {
+		if gotTS != nil {
+			have, err := time.Parse(time.RFC3339, *gotTS)
+			// The server stores a timestamp to the millisecond, so a finer one sent comes back truncated.
+			if err != nil || have.Truncate(time.Millisecond).Equal(want.Truncate(time.Millisecond)) {
 				return
 			}
 		}
 		dropped = append(dropped, name)
 	}
-	differ("start", sent.StartsAt, got.StartsAt)
-	differ("expiry", sent.ExpiresAt, got.ExpiresAt)
+	appendIfDiffers("start", sent.StartsAt, got.StartsAt)
+	appendIfDiffers("expiry", sent.ExpiresAt, got.ExpiresAt)
 	if sent.MaxUses != nil && (got.MaxUses == nil || *got.MaxUses != *sent.MaxUses) {
 		dropped = append(dropped, "count")
 	}
