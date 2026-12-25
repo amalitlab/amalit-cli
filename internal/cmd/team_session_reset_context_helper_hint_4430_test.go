@@ -1,3 +1,5 @@
+//go:build !windows
+
 package cmd
 
 import (
@@ -13,8 +15,8 @@ import (
 // gets one stderr line per file saying so. The reset itself is unchanged.
 
 // hintRun4430 runs `team session reset-context` with each of dirs ("amalit", "hadron") holding a session-exit-helper
-// file, and returns stdout, stderr and the error. The config home is set after testFactory, which chooses its own.
-func hintRun4430(t *testing.T, dirs []string, args ...string) (string, string, string, error) {
+// file, and returns stderr, the config home and the error. The config home is set after testFactory, which chooses its own.
+func hintRun4430(t *testing.T, dirs []string, args ...string) (string, string, error) {
 	t.Helper()
 	bindWorktree(t)
 	t.Setenv(team.AgentPIDEnv, "")
@@ -22,7 +24,7 @@ func hintRun4430(t *testing.T, dirs []string, args ...string) (string, string, s
 	stubOwnInput4142(t, "empty")
 	url, _ := shedServer(t, nil)
 	spy := &clearStart4142{}
-	f, out := testFactory(t)
+	f, _ := testFactory(t)
 	home := testConfigHome(t)
 	for _, d := range dirs {
 		dir := filepath.Join(home, d)
@@ -39,7 +41,7 @@ func hintRun4430(t *testing.T, dirs []string, args ...string) (string, string, s
 	root := NewRootCmd(f)
 	root.SetArgs(append([]string{"team", "session", "reset-context", "--server", url}, args...))
 	err := root.Execute()
-	return out.String(), errOut.String(), home, err
+	return errOut.String(), home, err
 }
 
 func hintLines4430(errOut string) []string {
@@ -56,7 +58,7 @@ func hintLines4430(errOut string) []string {
 func TestResetContextNamesALeftoverHelperInEitherDirectory4430(t *testing.T) {
 	for name, dirs := range map[string][]string{"amalit": {"amalit"}, "legacy hadron": {"hadron"}, "both": {"amalit", "hadron"}} {
 		t.Run(name, func(t *testing.T) {
-			_, errOut, home, err := hintRun4430(t, dirs)
+			errOut, home, err := hintRun4430(t, dirs)
 			if err != nil {
 				t.Fatalf("the reset must go ahead: %v", err)
 			}
@@ -76,10 +78,10 @@ func TestResetContextNamesALeftoverHelperInEitherDirectory4430(t *testing.T) {
 
 // Nothing under --json (stderr stays clean for an agent that parses it) and nothing when no file exists.
 func TestResetContextHelperHintIsSilentUnderJSONAndWhenAbsent4430(t *testing.T) {
-	if _, errOut, _, err := hintRun4430(t, []string{"amalit", "hadron"}, "--json"); err != nil || len(hintLines4430(errOut)) != 0 {
+	if errOut, _, err := hintRun4430(t, []string{"amalit", "hadron"}, "--json"); err != nil || len(hintLines4430(errOut)) != 0 {
 		t.Errorf("--json must print no hint (err=%v):\n%s", err, errOut)
 	}
-	if _, errOut, _, err := hintRun4430(t, nil); err != nil || len(hintLines4430(errOut)) != 0 {
+	if errOut, _, err := hintRun4430(t, nil); err != nil || len(hintLines4430(errOut)) != 0 {
 		t.Errorf("no file, no hint (err=%v):\n%s", err, errOut)
 	}
 }

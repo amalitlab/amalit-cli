@@ -4,12 +4,15 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
 	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
@@ -219,7 +222,29 @@ func printResetPrompt(ctx context.Context, f *cmdutil.Factory, o shedOptions) er
 	})
 }
 
+// leftoverHelperNotice prints one stderr line for each session-exit-helper file still in the config directory (amalit)
+// or the legacy one (hadron): the reset no longer reads it (cli#4418), so a host that kept its helper would otherwise
+// get the in-place clear with no hint that the helper is ignored (cli#4430). Nothing under --json, nothing when no file
+// exists, and a stat error other than "does not exist" is ignored: the hint never changes the result or the exit code.
+func leftoverHelperNotice(f *cmdutil.Factory) {
+	if f.JSON {
+		return
+	}
+	for _, dir := range []func() (string, error){config.Dir, config.LegacyDir} {
+		base, err := dir()
+		if err != nil {
+			continue
+		}
+		path := filepath.Join(base, "session-exit-helper")
+		if st, err := os.Stat(path); err != nil || st.IsDir() {
+			continue
+		}
+		_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "amalit: team session reset-context: %s is no longer used (a reset clears in place and runs no exit helper); you can delete it\n", path)
+	}
+}
+
 func runResetContext(ctx context.Context, f *cmdutil.Factory, o shedOptions) error {
+	leftoverHelperNotice(f)
 	shed := runShed(ctx, f, o)
 	out := shed.dto
 	d := resetContextDTO{Status: out.Status, Node: out.Node, Claim: out.Claim, Relaunch: relaunchNone, Exit: agentNone, Reason: out.Reason, Handover: out.Handover, PromptFile: promptFileNone}
