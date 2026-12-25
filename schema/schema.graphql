@@ -2826,6 +2826,15 @@ input AiServiceConfigFilter {
   ownerType: AiConfigOwnerType!
 }
 
+"""
+#8375 (#2213 S4) — one page of the masked AI configs a chat context can resolve.
+"""
+type AiServiceConfigPage {
+  hasMore: Boolean!
+  items: [AiServiceConfig!]!
+  total: Int!
+}
+
 type AiServiceConfigTestError {
   """
   NO_API_KEY | KEY_UNREADABLE (the stored key cannot be decrypted here; re-enter it) | CONFIG_INVALID (the config cannot be built at all, e.g. a malformed Bedrock key; no call made) | QUOTA_EXCEEDED (a platform-funded test with the org's daily token allowance used up; no call made) | CREDITS_EXHAUSTED (a test on the platform's own key whose billable account has no AI credit left; no call made) | LLM_CALL_FAILED (the provider call failed or timed out; see transient)
@@ -4985,6 +4994,15 @@ type CalendarInfo {
   timeZone: String
 }
 
+"""
+#2213 S5 — one page of the calendars the provider tool returned for an account, by id.
+"""
+type CalendarInfoPage {
+  hasMore: Boolean!
+  items: [CalendarInfo!]!
+  total: Int!
+}
+
 type CalendarPerson {
   address: String
   name: String
@@ -5308,6 +5326,15 @@ type ChatMessage {
 }
 
 """
+#2212 A4 — one page of a chat's messages, oldest-first, counted over the whole chat. See chatHistoryPage for hasMore.
+"""
+type ChatMessagePage {
+  hasMore: Boolean!
+  items: [ChatMessage!]!
+  total: Int!
+}
+
+"""
 #2212 A3 — one page of the caller's chats with an Agent, counted over the same chats.
 """
 type ChatPage {
@@ -5352,6 +5379,90 @@ type ChatPromptResult {
   summarizationNeeded: SummarizationRequest
   systemMessage: String!
   tools: JSON
+}
+
+"""
+#1616: the verdict on the caller's OWN read mark for one chat read. Only the caller's own state, never
+another worker's. A read with no own live Worker session answers NOT_APPLICABLE with both positions null.
+"""
+type ChatReadMark {
+  """
+  Where the caller's delivered-through stands for the channel's current incarnation. Null as readPosition.
+  """
+  deliveredThrough: Int
+
+  """
+  True when this read moved the mark: the read position, or on an own mentions read delivered-through.
+  """
+  moved: Boolean!
+
+  """
+  Where the caller's read position stands after this read. Null when NOT_APPLICABLE, NOT_ATTENDING, CHANNEL_CHANGED or FAILED, and when the positions could not be read.
+  """
+  readPosition: Int
+
+  """Why the mark moved or stayed."""
+  reason: ChatReadMarkReason!
+}
+
+"""
+Why a chat read did or did not move the caller's own read mark (#1616).
+"""
+enum ChatReadMarkReason {
+  """The mark moved."""
+  ADVANCED
+
+  """
+  An ALL-relevance ticker covers a full attendance of the channel, so a mentions page does not cover what is due.
+  """
+  ALL_TICKER
+
+  """A contiguous forward read that ended at or below the mark."""
+  ALREADY_CURRENT
+
+  """A beforeSeq (backward) window."""
+  BEFORE_WINDOW
+
+  """The channel was recreated or removed while the read ran."""
+  CHANNEL_CHANGED
+
+  """No sinceSeq: a newest-page read."""
+  CURSORLESS
+
+  """The caller asked to acknowledge later (advanceReadState: false)."""
+  DEFERRED
+
+  """A mentions read in an encrypted channel."""
+  ENCRYPTED
+
+  """The cursor write failed; the page stands and the mark is unknown."""
+  FAILED
+
+  """
+  A reply, team-tag or untagged window, or a mentions filter that is not this worker's own reach.
+  """
+  FILTERED
+
+  """
+  sinceSeq is past the mark: a skipped interval is not evidence it was consumed, so nothing moved. Read from the mark.
+  """
+  GAP
+
+  """
+  No own live Worker session drove this read (none presented, not the caller's, a refused revive, lost authority or a failed fence check), so there is no mark to report.
+  """
+  NOT_APPLICABLE
+
+  """
+  The session's worker has no readable, non-POST attendance of the channel.
+  """
+  NOT_ATTENDING
+
+  """A limit of 0 or less (a count-only read)."""
+  NO_LIMIT
+
+  """A nonzero offset."""
+  OFFSET
 }
 
 type ChatResponseResult {
@@ -6409,7 +6520,9 @@ input CreateGrantInput {
   """The holder's id (not a URN)."""
   holderRef: String!
 
-  """At most this many uses once signed; a positive integer."""
+  """
+  At most this many uses once signed; a positive integer, at most 2,147,483,647 (a larger count is refused: GRANT_TERMS_INVALID / MAX_USES_TOO_LARGE).
+  """
   maxUses: Int
 
   """
@@ -7510,6 +7623,15 @@ type ExchangeFolder {
   unreadItemCount: Int
 }
 
+"""
+#2213 S5 — one page of the folders the provider tool returned for a mailbox, by id.
+"""
+type ExchangeFolderPage {
+  hasMore: Boolean!
+  items: [ExchangeFolder!]!
+  total: Int!
+}
+
 type ExchangeMessage {
   body: String
   bodyPreview: String
@@ -8047,7 +8169,9 @@ type GrantSigningRequest {
   """
   lastRefusedAt: DateTime
 
-  """The payload version the signer signs: hadron-grant-signature-v1."""
+  """
+  The payload version the signer signs: hadron-grant-signature-v1. It also verifies as amalit-grant-signature-v1; new requests still report hadron-grant-signature-v1 until the signing flip, and a row keeps the tag it was signed with.
+  """
   payloadVersion: String!
   requestedBy: SigningRequester!
 
@@ -8123,7 +8247,7 @@ type GrantSigningSelection {
   lastRefusedAt: DateTime
 
   """
-  The payload version the signer signs: hadron-grant-selection-signature-v1.
+  The payload version the signer signs: hadron-grant-selection-signature-v1. It also verifies as amalit-grant-selection-signature-v1; new requests still report hadron-grant-selection-signature-v1 until the signing flip, and a row keeps the tag it was signed with.
   """
   payloadVersion: String!
   requestedBy: SigningRequester!
@@ -8260,6 +8384,11 @@ Paged envelope for memoryEdges — total is the count of the edges the caller ma
 """
 type GraphEdgesPage {
   edges: [GraphEdge!]!
+
+  """
+  Where the next page continues (the after argument): an opaque cursor, null exactly when no row remains (hrn:node:hadronmemory.com:specs:cor:api:120:05, #471).
+  """
+  nextCursor: String
   total: Int!
 }
 
@@ -8301,6 +8430,10 @@ type GraphNode {
 Paged envelope for memoryNodes — the standard limit/offset/total idiom; total is the memory's full node count.
 """
 type GraphNodesPage {
+  """
+  Where the next page continues (the after argument): an opaque cursor, null exactly when no row remains (hrn:node:hadronmemory.com:specs:cor:api:120:05, #471).
+  """
+  nextCursor: String
   nodes: [GraphNode!]!
   total: Int!
 }
@@ -9336,6 +9469,15 @@ type McpServerTool {
   runToolName: String!
 }
 
+"""
+#2213 S5 — one page of the admissible tools an external MCP server advertises, by name.
+"""
+type McpServerToolPage {
+  hasMore: Boolean!
+  items: [McpServerTool!]!
+  total: Int!
+}
+
 """Uniform paginated list shape (cor:api:120)."""
 type McpServersPage {
   items: [McpServer!]!
@@ -9386,8 +9528,8 @@ type Memory {
   UNAUTHENTICATED signed out; FORBIDDEN for an App key, run, worker session or impersonation. No platform-admin bypass.
   An App is named only when you may see it; any other row has 'app' and its attacher null and carries nothing of the App
   (clients show it as "an App in another organization"), and is still detached with its 'linkHandle'. Only links that can be
-  detached are listed: none to an App that is deleted or uninstalled, or whose organization or owning user is deleted (such a
-  link grants nothing; a reinstalled App's links are listed again). Ordered by 'createdAt', then 'linkHandle'; limit default 20, cap 200, 0 = count only
+  detached now are listed: none to an App that is deleted or uninstalled, or whose organization or owning user is deleted (such a
+  link grants nothing; a reinstalled App's links are listed again). Ordered by 'createdAt', then the App, then the attacher (no ceiling: 'total' is exact); limit default 20, cap 200, 0 = count only
   (hrn:node:hadronmemory.com:specs:cor:api:120:02).
   """
   appLinksPage(limit: Int, offset: Int): MemoryAppLinksPage
@@ -10848,7 +10990,7 @@ type Mutation {
   beginAssetUploadV2(input: BeginAssetUploadV2Input!): BeginAssetUploadResult!
 
   """
-  Either account's holder, or a platform admin as support, using an unbound user JWT begins an exact ordered-pair, full-consolidation consent, valid for 15 minutes; no platform role is required of a holder (hrn:node:hadronmemory.com:specs:cor:api:010:02). Only a person acting as themselves may begin; any other principal refuses FORBIDDEN. A person who is neither account's holder nor a platform admin, and a ref that names no live account for a caller who is not a platform admin, refuse FORBIDDEN too. Every attempt that passes that person gate by a caller who is not a platform admin is charged to the CREDENTIALS rate class before any ref resolves, refused or not; while that class is ENFORCING, it answers RATE_LIMITED once the budget is spent (in LOG_ONLY mode the charge is only counted). Returns its opaque proof once, bound to the caller. A consent a holder started cannot be executed yet: mergeUsers still requires a platform admin who is the consent's requester.
+  Either account's holder, or as support a platform admin or an org ADMIN or OWNER of an organization where both accounts are live members, using an unbound user JWT begins an exact ordered-pair, full-consolidation consent, valid for 15 minutes; no platform role is required (hrn:node:hadronmemory.com:specs:cor:api:010:02). Only a person acting as themselves may begin; any other principal (API keys, Apps, impersonation, session-bound callers) refuses FORBIDDEN. A revoked membership or a deleted organization never counts. Any other person (an org admin of an org only one account belongs to, an org member), and a ref that names no live account for a caller who is not a platform admin, refuse FORBIDDEN too. Every attempt that passes that person gate by a caller who is not a platform admin is charged to the CREDENTIALS rate class before any ref resolves, refused or not; while that class is ENFORCING, it answers RATE_LIMITED once the budget is spent (in LOG_ONLY mode the charge is only counted). Returns its opaque proof once, bound to the caller: only the caller executes it (mergeUsers), and org administration approves nothing.
   """
   beginMergeUsersConsent(source: String!, target: String!): UserMergeConsentRequest!
 
@@ -11711,7 +11853,7 @@ type Mutation {
   createEdge(condition: JSON, data: JSON, description: String, isRunnable: Boolean, loc: String, name: String, priority: Int, sourceRef: ID!, targetRef: ID!, type: String): Edge!
 
   """
-  #3690 PR 2 (hrn:node:hadronmemory.com:specs:cor:acl:140:05) — ask for a grant. A bound worker session may call it, in its own App, for itself or its role agent (installed and licensed in the App). #3711: a PERSON who manages the App may call it too, naming the App in input.appRef, for any holder CreateGrantInput.holderKind allows (a worker of the App, an agent installed and licensed in it, the App itself for memory.read, memory.write and secret.use, or a person for secret.reveal); the row records that person, never a worker. Either way the row is born pending and allows nothing until it is signed (#3649). Returns the grant as grant(ref:) reads it (a manager reads it as appGrants does). Refusals, each before any write and none naming a submitted value: GRANT_REQUESTER_NOT_WORKER, GRANT_NOT_MANAGER (a person arm caller who does not manage the App, and an unknown App: the same answer), GRANT_HOLDER_NOT_ALLOWED (a holder kind or action CreateGrantInput.holderKind does not allow; a worker that is retired or not of this App; an agent that is deleted or not installed and licensed in this App; an App other than this one, or a deleted one, or for memory.read and memory.write an uninstalled one; a deleted person; or a worker session naming a worker or agent other than itself or its role agent), GRANT_ACTION_UNKNOWN, GRANT_VALUES_INVALID (a value that does not match the action's declared parameters, or an undeclared key, or a list above 100 entries per parameter, or a node-typed value that does not name a node the requester can read: a missing, deleted, unreadable and malformed id are the same answer, hrn:node:hadronmemory.com:specs:cor:acl:140:07), GRANT_TERMS_INVALID (including a reason above 2,000 Unicode code points; hrn:node:hadronmemory.com:specs:cor:acl:140:01). These write-path limits never prevent rebuilding an existing grant's signature terms. Over MCP only the person arm exists (amalit_create_grant). Present only where signing is switched on (PASSKEY_SIGNING_ENABLED). A memory.read grant with a branch (hadron-server#5412) is narrower than its words in one way: a memory its holder reaches only through branch grants is readable only by point read, listing and search (node(ref) and findNodes; amalit_get_node, amalit_get_nodes, amalit_list_nodes and amalit_find_nodes), and only inside the branch; every other surface (edges, comments, revisions, exports, assets, the memory record, graph view, sync) treats it as unreadable, and memory lists do not show it, so its holder finds it only by reference.
+  #3690 PR 2 (hrn:node:hadronmemory.com:specs:cor:acl:140:05) — ask for a grant. A bound worker session may call it, in its own App, for itself or its role agent (installed and licensed in the App). #3711: a PERSON who manages the App may call it too, naming the App in input.appRef, for any holder CreateGrantInput.holderKind allows (a worker of the App, an agent installed and licensed in it, the App itself for memory.read, memory.write and secret.use, or a person for secret.reveal); the row records that person, never a worker. Either way the row is born pending and allows nothing until it is signed (#3649). Returns the grant as grant(ref:) reads it (a manager reads it as appGrants does). Refusals, each before any write and none naming a submitted value: GRANT_REQUESTER_NOT_WORKER, GRANT_NOT_MANAGER (a person arm caller who does not manage the App, and an unknown App: the same answer), GRANT_HOLDER_NOT_ALLOWED (a holder kind or action CreateGrantInput.holderKind does not allow; a worker that is retired or not of this App; an agent that is deleted or not installed and licensed in this App; an App other than this one, or a deleted one, or for memory.read and memory.write an uninstalled one; a deleted person; or a worker session naming a worker or agent other than itself or its role agent), GRANT_ACTION_UNKNOWN, GRANT_VALUES_INVALID (a value that does not match the action's declared parameters, or an undeclared key, or a list above 100 entries per parameter, or a node-typed value that does not name a node the requester can read: a missing, deleted, unreadable and malformed id are the same answer, hrn:node:hadronmemory.com:specs:cor:acl:140:07), GRANT_TERMS_INVALID (including a reason above 2,000 Unicode code points; hrn:node:hadronmemory.com:specs:cor:acl:140:01), GRANT_LIMIT_REACHED (hadron-server#8391: the requester already has 50 live pending grants in this App, or the App has 500, grants an install wrote not counted; one fixed text that names no count and no other requester; a withdrawal, revocation, signature or expiry frees a slot; hrn:node:hadronmemory.com:specs:cor:acl:140:05). These write-path limits never prevent rebuilding an existing grant's signature terms. Over MCP only the person arm exists (amalit_create_grant). Present only where signing is switched on (PASSKEY_SIGNING_ENABLED). A memory.read grant with a branch (hadron-server#5412) is narrower than its words in one way: a memory its holder reaches only through branch grants is readable only by point read, listing and search (node(ref) and findNodes; amalit_get_node, amalit_get_nodes, amalit_list_nodes and amalit_find_nodes), and only inside the branch; every other surface (edges, comments, revisions, exports, assets, the memory record, graph view, sync) treats it as unreadable, and memory lists do not show it, so its holder finds it only by reference.
   """
   createGrant(input: CreateGrantInput!): Grant!
 
@@ -12706,14 +12848,14 @@ type Mutation {
   link (even after losing read); the memory's owner and the person who manages the App remove every link of that memory in
   that App. So does an administrator of the memory's organization (an ADMIN or OWNER member), for that organization's
   shared memories only (knowledge, group and app), never a personal or private memory, even one anchored in the
-  organization (hrn:node:hadronmemory.com:specs:cor:dmo:060:22, Decided). No link to remove is success. The memory is judged first. A caller with authority over a link in a live App
+  organization (hrn:node:hadronmemory.com:specs:cor:dmo:060:22, Decided). The App's manager has a say only over a link of that memory in that App; with none, they are answered as a caller with no authority. For the owner and the organization administrator, no link to remove is success. The memory is judged first. A caller with authority over a link in a live App
   needs no read. A caller with no authority gets FORBIDDEN if they can read the memory, and MEMORY_NOT_FOUND (the same
   answer as an unknown memory) if they cannot. An unknown or deleted App is answered by read alone, for every caller:
   FORBIDDEN or that MEMORY_NOT_FOUND, so the App side tells a caller who cannot read the memory nothing. The links of a
   soft-deleted memory cannot be detached; they sit inert until it is restored. Person only, as 'attachMemoryToApp'.
   #5276: name the App with exactly one of 'appRef' and 'linkHandle' (a row's handle from Memory.appLinksPage, which detaches an
   App you may not see); both or neither is BAD_USER_INPUT. A handle that is not this memory's (edited, forged, or from another
-  memory) is answered as an unknown App is. A handle whose links are already gone is success.
+  memory) is answered as an unknown App is. A handle whose links are already gone is success for the owner and the organization administrator.
   """
   detachMemoryFromApp(appRef: ID, linkHandle: String, memoryRef: ID!): Boolean!
 
@@ -13357,15 +13499,21 @@ type Mutation {
   revoked inside the merge, and none moves to the surviving account, so
   issue the surviving account a fresh key if it needs one
   (hrn:node:hadronmemory.com:specs:cor:api:010:02).
-  Requires platform administration, both accounts' consent proof, and an
-  unbound user JWT; API keys, Apps, impersonation and session-bound callers
-  cannot authorize a merge. The platform-role and missing-proof checks run
-  before the credential-shape check. The resulting merge is global;
-  organization administration does not authorize account consolidation. Both accounts must
-  approve the exact ordered pair after fresh login, within 15 minutes.
-  The proof is single-use, consumed atomically before transfers, and recorded
-  with the merge. Invalid or missing proof refuses MERGE_CONSENT_REQUIRED.
-  There is no administrator substitute or recovery path.
+  Only whoever started the merge (beginMergeUsersConsent) executes it, with
+  no platform role, once both accounts approved, and only while it still
+  may start it: an org-support starter who lost its org role, or whose org
+  one account has left, refuses FORBIDDEN. Only a person acting as
+  themselves, through an unbound user JWT: API keys, Apps, impersonation,
+  session-bound callers, worker credentials and run principals refuse
+  FORBIDDEN, before the proof is read. A caller who did not start this
+  proof, and the starter naming a pair that is not the proof's, refuse
+  MERGE_CONSENT_REQUIRED before any account is looked up, so no ref error
+  tells whether an account exists. Both accounts must approve the exact
+  ordered pair after fresh login, within 15 minutes; no administrator
+  approves for either. The proof is single-use, consumed atomically before
+  transfers, and recorded with the merge. Invalid or missing proof refuses
+  MERGE_CONSENT_REQUIRED. There is no administrator substitute or recovery
+  path.
   
   Records the merge (#1715). User ids stored inside decisions and decision
   logs are never rewritten, since they are authenticated; readers follow
@@ -19176,6 +19324,13 @@ type Query {
   calendars(connectionRef: ID!): [CalendarInfo!]!
 
   """
+  #2213 S5 (amalit-server#8378) — `calendars` as a page: the same gate (owner-only; an App needs a grant covering
+  calendar.read) and refusals, in the same order, before the tool is called. Ordered by `id` (unique). The old field keeps
+  the tool's own order, and the page does not: a client that shows the tool's order must not read it from the page. `total` counts the rows the provider tool returned for this request. Paging bounds the response, not the tool call: each request calls the tool once and nothing is cached, so two pages may come from different replies and `total` can change between them. If the tool limits its reply, `hasMore: false` means the tool sent no more, not that the account holds no more. A client that wants the whole list should ask for the cap (200) rather than loop with the default of 20. Sizes as `tickersPage` (default 20, 0 counts only, over 200 is served as 200); offset only, no cursor (hrn:node:hadronmemory.com:specs:cor:api:120:04).
+  """
+  calendarsPage(connectionRef: ID!, limit: Int, offset: Int): CalendarInfoPage!
+
+  """
   Dry-run castWorker (#964): run the cast's exact resolution — same
   arguments, same typed refusals (WORKER_AGENT_NOT_FOUND / _AMBIGUOUS /
   _NOT_INSTALLED, WORKER_NAME_REQUIRED, WORKER_NAME_TAKEN,
@@ -19350,6 +19505,34 @@ type Query {
       so paging can skip the sibling. See #992 for the underlying gap.
   """
   chatHistory(beforeSeq: Int, chatId: String!, limit: Int): [ChatMessage!]!
+
+  """
+  #2212 A4 (hrn:node:hadronmemory.com:specs:cor:api:120:04): chatHistory as a page. The same gate and refusals as
+  chatHistory (unauthenticated; Forbidden for an impersonated session; chat not found when no chat you may read
+  matches; Forbidden when its memory is not readable), the same window (the newest limit messages, after beforeSeq),
+  the same order (oldest-first within the page) and the same messages. As there, an encrypted chat without a session
+  key answers SESSION_EXPIRED when the page would return a message, and each message returned is recorded as read. A
+  call that returns no message (limit: 0, an empty chat, or a cursor with nothing below it) decrypts nothing: it
+  answers items: [] with total and hasMore (counts, no content) and raises no SESSION_EXPIRED, as chatHistory(limit: 0)
+  raises none.
+  
+  total counts every message of the chat you may read, messages without a seq included. beforeSeq does not change
+  it: it is a position, not a filter.
+  
+  hasMore is true only if passing the lowest seq on this page as beforeSeq would return at least one message this
+  page did not. A page that reaches the messages with no seq (pre-#919 transcripts; they are the oldest,
+  hrn:node:hadronmemory.com:specs:cor:cht:050:02) offers no such cursor, so it answers false even when older
+  seq-less messages exist: they are counted in total and readable through chatHistory
+  (hrn:node:hadronmemory.com:specs:cor:cht:050:01: a cursor is not a completeness guarantee). Two legacy messages
+  sharing a seq (#992) can be split: when the page's lowest message shares its seq with an older one, the cursor at
+  that seq excludes the older one, so paging skips it; hasMore then says only whether messages below that seq remain.
+  The skipped message is counted in total and readable through chatHistory.
+  
+  Capped, where chatHistory is not: default page 20, limit: 0 is count-only (no messages; hasMore says whether this
+  cursor has any), a negative limit is 0, and a limit over 200 is served as 200, never refused. There is no offset
+  and no nextCursor: page back with beforeSeq.
+  """
+  chatHistoryPage(beforeSeq: Int, chatId: String!, limit: Int): ChatMessagePage!
 
   """
   #2862 / hrn:node:hadronmemory.com:specs:cor:agt:040:03: a chatbot chat's served-prompt records, by chat id, and nothing
@@ -19644,6 +19827,13 @@ type Query {
   """
   exchangeConnectionsPage(limit: Int, offset: Int, orgRef: ID!): ExchangeConnectionPage!
   exchangeFolders(connectionId: ID!): [ExchangeFolder!]!
+
+  """
+  #2213 S5 (amalit-server#8378) — `exchangeFolders` as a page: the same owner-only gate and refusals, in the same order,
+  before the tool is called. Ordered by `id` (unique). The old field keeps the tool's own order, and the page does not: a
+  client that shows the tool's order must not read it from the page. `total` counts the rows the provider tool returned for this request. Paging bounds the response, not the tool call: each request calls the tool once and nothing is cached, so two pages may come from different replies and `total` can change between them. If the tool limits its reply, `hasMore: false` means the tool sent no more, not that the account holds no more. A client that wants the whole list should ask for the cap (200) rather than loop with the default of 20. Sizes as `tickersPage` (default 20, 0 counts only, over 200 is served as 200); offset only, no cursor (hrn:node:hadronmemory.com:specs:cor:api:120:04).
+  """
+  exchangeFoldersPage(connectionId: ID!, limit: Int, offset: Int): ExchangeFolderPage!
   exchangeMessages(
     connectionId: ID!
 
@@ -20059,6 +20249,16 @@ type Query {
   mcpServerTools(ref: ID!): [McpServerTool!]
 
   """
+  #2213 S5 (amalit-server#8378) — `mcpServerTools` as a page: the same answers in the same order, before the tool is
+  called and before anything is counted (null for a missing server and for a non-member alike; MCP_SERVER_DISABLED for a
+  member of a disabled server, so a non-member learns nothing about `enabled`). `total` counts only the ADMISSIBLE tools
+  (allowlist, name grammar, length: what a run can call). Ordered by `name`; a duplicate upstream name keeps the first and
+  drops the rest before counting. The old field keeps the upstream's own order, and the page does not: a client that shows the
+  upstream's order must not read it from the page. A page past the end is an empty page, not null. `total` counts the rows the provider tool returned for this request. Paging bounds the response, not the tool call: each request calls the tool once and nothing is cached, so two pages may come from different replies and `total` can change between them. If the tool limits its reply, `hasMore: false` means the tool sent no more, not that the account holds no more. A client that wants the whole list should ask for the cap (200) rather than loop with the default of 20. Sizes as `tickersPage` (default 20, 0 counts only, over 200 is served as 200); offset only, no cursor (hrn:node:hadronmemory.com:specs:cor:api:120:04).
+  """
+  mcpServerToolsPage(limit: Int, offset: Int, ref: ID!): McpServerToolPage
+
+  """
   Uniform paginated MCP-server list (cor:api:120). Default scope: the
   caller's member orgs. orgRef follows hrn:node:hadronmemory.com:specs:cor:api:100:01 (member -> that
   org, non-member -> empty page, no disclosure, no admin bypass).
@@ -20163,10 +20363,12 @@ type Query {
   which the client drops as a dangling endpoint. An edge whose target is in a
   memory the caller cannot read is left out, and total counts only the edges
   returned. Same access gate, paging, and
-  deterministic loc-ascending order as memoryNodes. Temporarily OFF by default like
-  memoryNodes (#2990): the empty page (edges [], total 0) for every memory.
+  deterministic loc-ascending order as memoryNodes (loc then id), and the same after cursor and
+  nextCursor (#471, hrn:node:hadronmemory.com:specs:cor:api:120:05): the cursor is bound to the edge
+  list, not the node list. Temporarily OFF by default like memoryNodes (#2990): the empty page
+  (edges [], total 0) for every memory.
   """
-  memoryEdges(limit: Int, memoryRef: ID!, offset: Int): GraphEdgesPage!
+  memoryEdges(after: String, limit: Int, memoryRef: ID!, offset: Int): GraphEdgesPage!
 
   """
   #3456 (hrn:node:hadronmemory.com:specs:cor:api:090:05): one page of the distinct next loc segments
@@ -20214,10 +20416,19 @@ type Query {
   this memory" node count. Deterministic loc-ascending order so offset paging
   never drops/duplicates.
   
+  Cursor paging (#471, hrn:node:hadronmemory.com:specs:cor:api:120:05 and hrn:node:hadronmemory.com:specs:cor:api:110:01): after takes the
+  previous page's nextCursor and continues after the last row that page returned, in loc then id order, so a
+  node inserted or deleted between two pages (the anchor row included) is never skipped or repeated; offset
+  paging stays alongside it, unchanged. The cursor is opaque, authenticated and bound to this list and this
+  memory; a malformed, modified or mismatched one is refused BAD_USER_INPUT, the same whatever it points at.
+  after together with any offset (0 included), or with a limit of 0 or less, is BAD_USER_INPUT before
+  anything is read. A cursor carries no authority: the read gate runs on every page. nextCursor is null exactly
+  when no row remains on a page that asked for rows (a count-only page, limit 0, is refused with after and has none); total is exact on every page.
+  
   Temporarily OFF by default (#2990, server env GRAPH_VIEW_DISABLED): every memory,
-  readable or not, answers the empty page (nodes [], total 0) without a read.
+  readable or not, answers the empty page (nodes [], total 0) without a read, with or without a cursor.
   """
-  memoryNodes(limit: Int, memoryRef: ID!, offset: Int): GraphNodesPage!
+  memoryNodes(after: String, limit: Int, memoryRef: ID!, offset: Int): GraphNodesPage!
 
   """
   Aggregated usage counts per node and type for a memory.
@@ -20914,6 +21125,14 @@ type Query {
   appRef/agentRef accept the entity's ID or URN.
   """
   resolveAiServiceConfigs(agentRef: ID, appRef: ID): [AiServiceConfig!]!
+
+  """
+  #8375 (#2213 S4, hrn:node:hadronmemory.com:specs:cor:api:120:04): `resolveAiServiceConfigs` as a page. The same read gate, refusals
+  (an Agent not installed in the App answers as no such Agent) and per-row masking, answered before anything is counted. The rows are
+  the deduped set (innermost owner wins per name) in `name` order, which is unique after the dedup, so an offset is repeatable;
+  `total` counts every config the caller may list, masked rows included. Offset paging only, no cursor.
+  """
+  resolveAiServiceConfigsPage(agentRef: ID, appRef: ID, limit: Int, offset: Int): AiServiceConfigPage!
 
   """
   Resolve a fully-qualified, `hrn:<type>:`-prefixed Amalit URN (legacy `urn:` scheme also accepted) to the ids
@@ -24588,7 +24807,7 @@ type SigningRequest {
   nodeUrn: String
 
   """
-  The signature payload version the signer signs: hadron-signature-v3 (hrn:node:hadronmemory.com:specs:cor:dmo:130:01). A request still open with a v1 pin when v3 deployed ended STALE.
+  The signature payload version the signer signs: hadron-signature-v3 (hrn:node:hadronmemory.com:specs:cor:dmo:130:01). The same version also verifies under the prefix amalit-signature-v3; new requests still report hadron-signature-v3 until the signing flip, and a row keeps the tag it was signed with. A request still open with a v1 pin when v3 deployed ended STALE.
   """
   payloadVersion: String!
   requestedBy: SigningRequester!
@@ -25562,6 +25781,11 @@ type TeamChatMessagesPage {
   """
   channelIncarnation: Int
   items: [TeamChatMessage!]!
+
+  """
+  #1616 — whether this read moved the caller's own read mark, and if not why and where it stands. Always set by teamChatMessages and channelMessages.
+  """
+  readMark: ChatReadMark
 
   """
   Number of canonical messages matching this read's sinceSeq/beforeSeq cursor

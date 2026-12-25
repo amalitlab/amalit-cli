@@ -27,7 +27,7 @@
 # reached list query's filter input. A gap here is not a claim of full parity: while any line
 # says gap, the CLI does not cover the platform.
 
-[Query] 268: 241 command, 5 gap, 22 excluded
+[Query] 273: 241 command, 10 gap, 22 excluded
 accountLogins  command team usage login list
 accountUsageAccounts  command team usage accounts
 accountUsageProjection  command team usage project
@@ -98,6 +98,7 @@ calendarEvent  command calendar event get
 calendarEvents  command calendar events
 calendarSchedule  command calendar freebusy
 calendars  command calendar list
+calendarsPage  gap #4478
 castWorkerPreview  command team worker cast
 channel  command channel get
 channelMessageSearch  command channel search
@@ -107,6 +108,7 @@ channels  command channel list
 chatAiConfigChoices  command app chatbot-ai-config list
 chatEffectiveToolChoice  command chat tool-choice
 chatHistory  command conversation history
+chatHistoryPage  gap #4478
 chatServedPrompts  command chat served-prompts
 chatToolChoiceFor  command ai-config tool-choice
 chatTurnLimitMaximums  command agent get
@@ -140,6 +142,7 @@ effectiveModelGroups  command app model-group list
 exchangeConnections  command email connections
 exchangeConnectionsPage  command email connections
 exchangeFolders  command email folders
+exchangeFoldersPage  gap #4478
 exchangeMessages  command email messages
 externalTasksReport  gap #3039
 findNodes  command search
@@ -172,6 +175,7 @@ marketplaceOrganizations  command marketplace orgs
 matchPaths  command node match-paths
 mcpServer  command mcp-server get
 mcpServerTools  command mcp-server tools
+mcpServerToolsPage  gap #4478
 mcpServers  command mcp-server list
 me  command billing balance
 memories  command memory list
@@ -239,6 +243,7 @@ resendSender  command org resend-sender get
 resendSenders  command org resend-sender list
 resolveAIConfig  excluded internal: returns DECRYPTED provider keys to a runtime that makes LLM calls; a person reads the masked config with `ai-config get`
 resolveAiServiceConfigs  command ai-config list
+resolveAiServiceConfigsPage  gap #4478
 resolveUrn  command node get
 reviewQualityReport  command team review-stats
 saturationAlarmWakeRoles  command team saturation-wake-roles get
