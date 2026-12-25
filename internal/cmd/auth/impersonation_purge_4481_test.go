@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/spf13/cobra"
 	"github.com/zalando/go-keyring"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
@@ -89,4 +90,11 @@ func TestLogoutPurgesBothImpersonationKeys4481(t *testing.T) {
 	if len(*purged) < 2 || !slices.Equal((*purged)[:2], []string{impKeyNew, impKeyOld}) {
 		t.Errorf("logout purged %q, want both impersonation keys first", *purged)
 	}
+}
+
+// stopCmd is the impersonate command with a context, for calling runStopImpersonation.
+func stopCmd(f *cmdutil.Factory) *cobra.Command {
+	cmd := newCmdImpersonate(f)
+	cmd.SetContext(context.Background())
+	return cmd
 }
