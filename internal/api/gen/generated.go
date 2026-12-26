@@ -110303,7 +110303,7 @@ type ResumeSessionInput struct {
 	// written and a claim unspent. A session that records no driver refuses it too, with drivenFrom null. It passes when the
 	// driver is already `host`. Judged whenever sent, with or without `force`. Omitted or null: nothing is compared.
 	// Blank: BAD_USER_INPUT, before any claim is read.
-	ExpectedDrivenFrom *string `json:"expectedDrivenFrom"`
+	ExpectedDrivenFrom *string `json:"expectedDrivenFrom,omitempty"`
 	// #3822 (hrn:node:hadronmemory.com:specs:cor:agt:020:03) — the worker the caller expects to recover, e.g. the
 	// worker a CLI worktree was last bound to. #5163: a worker reference, its id or its fully qualified worker URN,
 	// resolved through the shared worker resolver (hrn:node:hadronmemory.com:specs:cor:api:140:00,
@@ -225617,6 +225617,7 @@ fragment WorkerReportingRefFields on Worker {
 // is omitted when unset rather than sent as null.
 // cli#2206: a resume reports an effort only when --effort is given.
 // cli#4475: sent only on the retry after SESSION_DRIVEN_ELSEWHERE, so a server that has no `force` is never sent the key.
+// cli#4517: the driver shown by the refusal, sent only with the force retry (or --expected-driven-from); omitted when unset, never null.
 func ResumeTeamSession(
 	ctx_ context.Context,
 	client_ graphql.Client,

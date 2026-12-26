@@ -165,3 +165,19 @@ func TestResumeExpectedDrivenFromDoesNotApplyToANamedStart4517(t *testing.T) {
 		t.Errorf("nothing may be sent: %d resume requests, %v", len(inputs), other)
 	}
 }
+
+// A server that has force but not the field refuses the retry's input: that is the answer (exit 2, the field named), not a
+// silent retry without the check, and not a third request.
+func TestResumeForceRetryOnAServerWithoutTheFieldIsRefusedLoudly4517(t *testing.T) {
+	old := `{"errors":[{"message":"Variable \"$input\" got invalid value; Field \"expectedDrivenFrom\" is not defined by type \"ResumeSessionInput\".","extensions":{"code":"BAD_USER_INPUT"}}]}`
+	inputs, _, _, err := resumeRun4475(t, []string{drivenElsewhere4475, old, resumed4517()}, "--force")
+	if code := exitCodeFor(err); code != exitcode.Usage {
+		t.Fatalf("exit = %d, want %d: %v", code, exitcode.Usage, err)
+	}
+	if err == nil || !strings.Contains(err.Error(), "expectedDrivenFrom") || !strings.Contains(err.Error(), "No claim was spent") {
+		t.Errorf("the refusal must name the field and say nothing was spent: %v", err)
+	}
+	if len(inputs) != 2 {
+		t.Errorf("the retry is not repeated without the field: got %d requests", len(inputs))
+	}
+}
