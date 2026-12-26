@@ -33,7 +33,7 @@ const (
 		`"reason":"TARGET_HARD_DELETED","removedBy":null,` +
 		`"targetId":"tgt2","targetLoc":null}`
 
-	edgeRemovalsTwoRows = `{"data":{"nodeEdgeRemovals":[` + edgeRemovalFull + `,` + edgeRemovalWithheld + `]}}`
+	edgeRemovalsTwoRows = `{"data":{"nodeEdgeRemovalsPage":{"total":2,"hasMore":false,"items":[` + edgeRemovalFull + `,` + edgeRemovalWithheld + `]}}}`
 )
 
 func runEdgeRemovals(t *testing.T, url string, extra ...string) (*strings.Builder, *strings.Builder, error) {
@@ -49,11 +49,11 @@ func runEdgeRemovals(t *testing.T, url string, extra ...string) (*strings.Builde
 // The wire: a fully-qualified URN resolves through ResolveUrn to the node's
 // PK, and the query carries nodeRef + an EXPLICIT default limit of 20 — the
 // server would apply its own default, but the CLI names the page it asked for
-// so a full page can hint that more may exist (cli#967).
+// so the page asked for is named (cli#967, cli#4515).
 func TestNodeEdgeRemovalsWireSendsResolvedRefAndExplicitDefaultLimit(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{
-		"ResolveUrn":       `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`,
-		"NodeEdgeRemovals": edgeRemovalsTwoRows,
+		"ResolveUrn":           `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`,
+		"NodeEdgeRemovalsPage": edgeRemovalsTwoRows,
 	})
 	if _, _, err := runEdgeRemovals(t, gql.URL); err != nil {
 		t.Fatalf("node edge-removals: %v", err)
@@ -62,7 +62,7 @@ func TestNodeEdgeRemovalsWireSendsResolvedRefAndExplicitDefaultLimit(t *testing.
 		NodeRef string `json:"nodeRef"`
 		Limit   int    `json:"limit"`
 	}
-	if err := json.Unmarshal(captured["NodeEdgeRemovals"], &vars); err != nil {
+	if err := json.Unmarshal(captured["NodeEdgeRemovalsPage"], &vars); err != nil {
 		t.Fatalf("variables: %v", err)
 	}
 	if vars.NodeRef != "n1" {
@@ -76,8 +76,8 @@ func TestNodeEdgeRemovalsWireSendsResolvedRefAndExplicitDefaultLimit(t *testing.
 // --limit is passed through verbatim.
 func TestNodeEdgeRemovalsExplicitLimit(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{
-		"ResolveUrn":       `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`,
-		"NodeEdgeRemovals": edgeRemovalsTwoRows,
+		"ResolveUrn":           `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`,
+		"NodeEdgeRemovalsPage": edgeRemovalsTwoRows,
 	})
 	if _, _, err := runEdgeRemovals(t, gql.URL, "--limit", "3"); err != nil {
 		t.Fatalf("node edge-removals: %v", err)
@@ -85,7 +85,7 @@ func TestNodeEdgeRemovalsExplicitLimit(t *testing.T) {
 	var vars struct {
 		Limit int `json:"limit"`
 	}
-	if err := json.Unmarshal(captured["NodeEdgeRemovals"], &vars); err != nil {
+	if err := json.Unmarshal(captured["NodeEdgeRemovalsPage"], &vars); err != nil {
 		t.Fatalf("variables: %v", err)
 	}
 	if vars.Limit != 3 {
@@ -97,8 +97,8 @@ func TestNodeEdgeRemovalsExplicitLimit(t *testing.T) {
 // the unattributed actor. Withheld locs are null, never "".
 func TestNodeEdgeRemovalsJSONShape(t *testing.T) {
 	gql, _ := captureGraphQL(t, map[string]string{
-		"ResolveUrn":       `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`,
-		"NodeEdgeRemovals": edgeRemovalsTwoRows,
+		"ResolveUrn":           `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`,
+		"NodeEdgeRemovalsPage": edgeRemovalsTwoRows,
 	})
 	out, _, err := runEdgeRemovals(t, gql.URL, "--json")
 	if err != nil {
@@ -136,8 +136,8 @@ func TestNodeEdgeRemovalsJSONShape(t *testing.T) {
 // response is read.
 func TestNodeEdgeRemovalsEmptyIsAnEmptyArray(t *testing.T) {
 	gql, _ := captureGraphQL(t, map[string]string{
-		"ResolveUrn":       `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`,
-		"NodeEdgeRemovals": `{"data":{"nodeEdgeRemovals":[]}}`,
+		"ResolveUrn":           `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`,
+		"NodeEdgeRemovalsPage": `{"data":{"nodeEdgeRemovalsPage":{"total":0,"hasMore":false,"items":[]}}}`,
 	})
 	out, _, err := runEdgeRemovals(t, gql.URL, "--json")
 	if err != nil {
@@ -157,8 +157,8 @@ func TestNodeEdgeRemovalsTableWithholdsAndSanitizes(t *testing.T) {
 		`"reason":"TARGET_HARD_DELETED","removedBy":null,` +
 		`"targetId":"tgt3","targetLoc":null}`
 	gql, _ := captureGraphQL(t, map[string]string{
-		"ResolveUrn":       `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`,
-		"NodeEdgeRemovals": `{"data":{"nodeEdgeRemovals":[` + edgeRemovalFull + `,` + attacked + `]}}`,
+		"ResolveUrn":           `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`,
+		"NodeEdgeRemovalsPage": `{"data":{"nodeEdgeRemovalsPage":{"total":2,"hasMore":false,"items":[` + edgeRemovalFull + `,` + attacked + `]}}}`,
 	})
 	out, _, err := runEdgeRemovals(t, gql.URL)
 	if err != nil {
@@ -191,40 +191,12 @@ func TestNodeEdgeRemovalsTableWithholdsAndSanitizes(t *testing.T) {
 	}
 }
 
-// A full default page is reported as "first 20; more may exist" on stderr —
-// the query has no offset or total, so a full page cannot prove the end
-// (same discipline as `node revision list`, cli#967).
-func TestNodeEdgeRemovalsFullDefaultPageHints(t *testing.T) {
-	rows := make([]string, 20)
-	for i := range rows {
-		rows[i] = `{"id":"rem` + itoa(i) + `","createdAt":"2026-10-01T00:00:00Z",` +
-			`"edgeLoc":"e` + itoa(i) + `","edgeName":"n","reason":"TARGET_HARD_DELETED",` +
-			`"removedBy":"u1","targetId":"t` + itoa(i) + `","targetLoc":"t"}`
-	}
-	gql, _ := captureGraphQL(t, map[string]string{
-		"ResolveUrn":       `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`,
-		"NodeEdgeRemovals": `{"data":{"nodeEdgeRemovals":[` + strings.Join(rows, ",") + `]}}`,
-	})
-	out, errOut, err := runEdgeRemovals(t, gql.URL)
-	if err != nil {
-		t.Fatalf("node edge-removals: %v", err)
-	}
-	// The table carries no entry-ID column (nothing addresses a removal by
-	// id); the last row is visible by its edge loc.
-	if !strings.Contains(out.String(), "e19") {
-		t.Fatalf("expected all 20 rows rendered")
-	}
-	if !strings.Contains(errOut.String(), "Showing the first 20 edge-removal entries; more may exist") {
-		t.Errorf("full default page without a hint on stderr (got %q)", errOut.String())
-	}
-}
-
 // Usage errors: a negative limit, and a bare namespaced loc without -m (the
 // same guidance the other node commands give).
 func TestNodeEdgeRemovalsUsageErrors(t *testing.T) {
 	gql, _ := captureGraphQL(t, map[string]string{
-		"ResolveUrn":       `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`,
-		"NodeEdgeRemovals": edgeRemovalsTwoRows,
+		"ResolveUrn":           `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`,
+		"NodeEdgeRemovalsPage": edgeRemovalsTwoRows,
 	})
 	if _, _, err := runEdgeRemovals(t, gql.URL, "--limit", "-1"); exitCodeFor(err) != exitcode.Usage {
 		t.Errorf("--limit -1: want exit %d (usage), got %d (%v)", exitcode.Usage, exitCodeFor(err), err)
@@ -270,8 +242,8 @@ func TestNodeEdgeRemovalsMappedGraphQLFailure(t *testing.T) {
 			}
 			t.Run(name, func(t *testing.T) {
 				gql, captured := captureGraphQL(t, map[string]string{
-					"ResolveUrn":       `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`,
-					"NodeEdgeRemovals": `{"data":null,"errors":[{"message":"refused","extensions":{"code":"` + tc.code + `"}}]}`,
+					"ResolveUrn":           `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`,
+					"NodeEdgeRemovalsPage": `{"data":null,"errors":[{"message":"refused","extensions":{"code":"` + tc.code + `"}}]}`,
 				})
 				var extra []string
 				if asJSON {
@@ -280,8 +252,8 @@ func TestNodeEdgeRemovalsMappedGraphQLFailure(t *testing.T) {
 				out, _, err := runEdgeRemovals(t, gql.URL, extra...)
 				// The refusal must come from the audit read itself, not from
 				// an earlier step that happens to share the exit code.
-				if _, reached := captured["NodeEdgeRemovals"]; !reached {
-					t.Fatalf("%s: NodeEdgeRemovals was never reached", tc.code)
+				if _, reached := captured["NodeEdgeRemovalsPage"]; !reached {
+					t.Fatalf("%s: NodeEdgeRemovalsPage was never reached", tc.code)
 				}
 				if got := exitCodeFor(err); got != tc.want {
 					t.Errorf("%s: want exit %d, got %d (%v)", tc.code, tc.want, got, err)
@@ -298,8 +270,8 @@ func TestNodeEdgeRemovalsMappedGraphQLFailure(t *testing.T) {
 // and the resolved node PK (not the loc) reaches NodeEdgeRemovals.
 func TestNodeEdgeRemovalsBareLocWithMemoryReachesQueryResolved(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{
-		"ResolveUrn":       `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`,
-		"NodeEdgeRemovals": edgeRemovalsTwoRows,
+		"ResolveUrn":           `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`,
+		"NodeEdgeRemovalsPage": edgeRemovalsTwoRows,
 	})
 	if err := runEdgeRemovalsArgs(t, gql.URL, "start-here", "-m", "hrn:mem:acme.com:kb"); err != nil {
 		t.Fatalf("node edge-removals <loc> -m: %v", err)
@@ -316,8 +288,8 @@ func TestNodeEdgeRemovalsBareLocWithMemoryReachesQueryResolved(t *testing.T) {
 	var vars struct {
 		NodeRef string `json:"nodeRef"`
 	}
-	if err := json.Unmarshal(captured["NodeEdgeRemovals"], &vars); err != nil {
-		t.Fatalf("NodeEdgeRemovals variables: %v", err)
+	if err := json.Unmarshal(captured["NodeEdgeRemovalsPage"], &vars); err != nil {
+		t.Fatalf("NodeEdgeRemovalsPage variables: %v", err)
 	}
 	if vars.NodeRef != "n1" {
 		t.Errorf("nodeRef = %q, want the resolved PK %q", vars.NodeRef, "n1")
@@ -334,7 +306,7 @@ func TestNodeEdgeRemovalsNodeIDReachesQueryVerbatim(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			gql, captured := captureGraphQL(t, map[string]string{
-				"NodeEdgeRemovals": edgeRemovalsTwoRows,
+				"NodeEdgeRemovalsPage": edgeRemovalsTwoRows,
 			})
 			if err := runEdgeRemovalsArgs(t, gql.URL, args...); err != nil {
 				t.Fatalf("node edge-removals %v: %v", args, err)
@@ -345,7 +317,7 @@ func TestNodeEdgeRemovalsNodeIDReachesQueryVerbatim(t *testing.T) {
 			var vars struct {
 				NodeRef string `json:"nodeRef"`
 			}
-			if err := json.Unmarshal(captured["NodeEdgeRemovals"], &vars); err != nil {
+			if err := json.Unmarshal(captured["NodeEdgeRemovalsPage"], &vars); err != nil {
 				t.Fatalf("%v: variables: %v", args, err)
 			}
 			if vars.NodeRef != id {

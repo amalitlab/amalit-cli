@@ -1,9 +1,11 @@
 package node
 
 import (
+	"context"
 	"fmt"
 	"io"
 
+	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
@@ -36,7 +38,7 @@ const edgeRemovalsDefaultLimit = 20
 
 func newCmdEdgeRemovals(f *cmdutil.Factory) *cobra.Command {
 	var memory string
-	var limit int
+	var limit, offset int
 	cmd := &cobra.Command{
 		Use:   "edge-removals <node-urn> | <loc> -m <memory> | <node-id>",
 		Short: "List the edges a hard delete removed from this node",
@@ -49,15 +51,25 @@ stable id and loc), why, who deleted it, and when. The target's loc — and the
 removed edge's loc, which is derived from it — are withheld (null) when you
 cannot read the memory the target lived in.
 
---limit sets the page size (default 20, no upper bound), and
---limit 0 returns an empty page. There is no offset or total, so a full
-default page says on stderr that more may exist; an explicit --limit does not.`,
+20 are listed unless --limit says otherwise (the server serves at most 200 a
+page). stderr says "showing a-b of N" with the real total and, when more exist,
+"more: --offset N"; --offset pages on, so the whole trail is reached by
+repeating with the offset it names. A page is the whole trail only when stderr
+names no continuation. The trail is newest first and pages are not a snapshot: a
+removal recorded while you page moves the later entries, so a repeat or a gap
+is possible between pages. Needs a server that has the nodeEdgeRemovalsPage
+field; an older one refuses it. --limit 0 asks for no entries and
+reports only the total; the server caps a page at 200.`,
 		Example: `  amalit node edge-removals hrn:node:us.amalit.ai:dev:start-here
-  amalit node edge-removals start-here -m hrn:mem:us.amalit.ai:dev --limit 5 --json`,
+  amalit node edge-removals start-here -m hrn:mem:us.amalit.ai:dev --limit 5 --json
+  amalit node edge-removals hrn:node:us.amalit.ai:dev:start-here --offset 20`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if limit < 0 {
 				return exitcode.Newf(exitcode.Usage, "limit must be non-negative")
+			}
+			if offset < 0 {
+				return exitcode.Newf(exitcode.Usage, "offset must be non-negative")
 			}
 			client, err := f.GraphQLClient()
 			if err != nil {
@@ -67,36 +79,29 @@ default page says on stderr that more may exist; an explicit --limit does not.`,
 			if err != nil {
 				return err
 			}
-			// Like `node revision list`: the query has no offset or total,
-			// so the history cannot be paged to its end (cli#967). An unset
-			// --limit sends the explicit default rather than the server's
-			// own, and a full default page is reported as "first N; more may
-			// exist" — a page of exactly N does not prove older entries
-			// exist.
-			explicitLimit := cmd.Flags().Changed("limit")
-			if !explicitLimit {
+			// cli#4515: nodeEdgeRemovalsPage carries the real total and an offset, so the
+			// trail can be paged to its end, as `node revision list` does (cli#1339). An
+			// unset --limit still sends the explicit default (cli#967); stdout and --json
+			// stay the bare array. The continuation follows hasMore, never the page length.
+			if !cmd.Flags().Changed("limit") {
 				limit = edgeRemovalsDefaultLimit
 			}
-			limitArg := &limit
-			resp, err := gen.NodeEdgeRemovals(cmd.Context(), client, ref, limitArg)
+			dtos, total, hasMore, err := readEdgeRemovalPage(cmd.Context(), client, ref, limit, offset)
 			if err != nil {
-				return api.MapError(err)
+				return err
 			}
-			dtos := []edgeRemovalDTO{}
-			for _, r := range resp.NodeEdgeRemovals {
-				dtos = append(dtos, edgeRemovalDTO{
-					ID:        r.Id,
-					CreatedAt: r.CreatedAt,
-					EdgeLoc:   r.EdgeLoc,
-					EdgeName:  r.EdgeName,
-					Reason:    r.Reason,
-					RemovedBy: r.RemovedBy,
-					TargetID:  r.TargetId,
-					TargetLoc: r.TargetLoc,
-				})
+			switch {
+			case len(dtos) == 0 && limit == 0:
+				// --limit 0 asks for no entries, only the total: a valid ask (cli#1217), answered once, with no continuation.
+				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "--limit 0 asks for no entries; the trail holds %d.\n", total)
+			case len(dtos) == 0:
+				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "No edge-removal entries at offset %d (total %d).\n", offset, total)
+			default:
+				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "showing %d-%d of %d\n", offset+1, offset+len(dtos), total)
 			}
-			if !explicitLimit && len(dtos) >= limit {
-				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "Showing the first %d edge-removal entries; more may exist. Pass --limit N for a larger page.\n", limit)
+			// A continuation names an offset that moves: with no rows on this page there is none to name.
+			if hasMore && len(dtos) > 0 {
+				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "more: --offset %d\n", offset+len(dtos))
 			}
 			return output.Write(f.IOStreams, f.JSON, dtos, func(w io.Writer) error {
 				t := output.NewTable(w, "WHEN", "EDGE", "EDGE-NAME", "TARGET-ID", "TARGET-LOC", "REASON", "REMOVED-BY")
@@ -116,7 +121,8 @@ default page says on stderr that more may exist; an explicit --limit does not.`,
 		},
 	}
 	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against")
-	cmd.Flags().IntVar(&limit, "limit", 0, "max entries to return (default 20; a full default page says more may exist)")
+	cmd.Flags().IntVar(&limit, "limit", 0, "max entries to return (default 20; 0 reports only the total; the server caps a page at 200)")
+	cmd.Flags().IntVar(&offset, "offset", 0, "entries to skip (nonnegative), to reach the next page")
 	return cmd
 }
 
@@ -129,4 +135,38 @@ func withheldCell(s *string) string {
 		return "(withheld)"
 	}
 	return *s
+}
+
+// readEdgeRemovalPage reads one page. A page or an entry the server answers as null is an error, never a panic or an
+// empty answer: the caller would otherwise take it for a trail with nothing in it.
+func readEdgeRemovalPage(ctx context.Context, client graphql.Client, ref string, limit, offset int) ([]edgeRemovalDTO, int, bool, error) {
+	resp, err := gen.NodeEdgeRemovalsPage(ctx, client, ref, &limit, &offset)
+	if err != nil {
+		return nil, 0, false, api.MapError(err)
+	}
+	page := resp.NodeEdgeRemovalsPage
+	if page == nil {
+		return nil, 0, false, exitcode.Newf(exitcode.Error, "the server answered the edge-removals read with no page")
+	}
+	dtos := []edgeRemovalDTO{}
+	for _, r := range page.Items {
+		if r == nil {
+			return nil, 0, false, exitcode.Newf(exitcode.Error, "the server answered the edge-removals read with an empty entry")
+		}
+		dtos = append(dtos, edgeRemovalDTO{
+			ID:        r.Id,
+			CreatedAt: r.CreatedAt,
+			EdgeLoc:   r.EdgeLoc,
+			EdgeName:  r.EdgeName,
+			Reason:    r.Reason,
+			RemovedBy: r.RemovedBy,
+			TargetID:  r.TargetId,
+			TargetLoc: r.TargetLoc,
+		})
+	}
+	// A page that says more follows but brought nothing names an offset that cannot advance: malformed, not an empty trail.
+	if len(dtos) == 0 && page.HasMore && limit > 0 {
+		return nil, 0, false, exitcode.Newf(exitcode.Error, "the server answered the edge-removals read with no entry but says more follow")
+	}
+	return dtos, page.Total, page.HasMore, nil
 }

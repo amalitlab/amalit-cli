@@ -1330,21 +1330,33 @@ fragment NodeContentValidationFields on NodeContentValidationStatus {
   }
 }
 
+# cli#4515 (hadron-server#8609): read as the page twin, with the real total and an offset, so the trail can be paged to its
+# end; the unpaged nodeEdgeRemovals field is superseded and no command reads it.
 # #1160 — the hard-delete edge audit trail (hadron-server#2517, built in #2562;
 # cor:dmo:010:04): one entry per edge a hard delete removed from this node,
 # newest first. targetLoc and edgeLoc are null when the caller cannot read the
 # memory the deleted target lived in (the edge loc is derived from the target's
 # address); removedBy is null when the delete is unattributed.
-query NodeEdgeRemovals($nodeRef: ID!, $limit: Int) {
-  nodeEdgeRemovals(nodeRef: $nodeRef, limit: $limit) {
-    id
-    createdAt
-    edgeLoc
-    edgeName
-    reason
-    removedBy
-    targetId
-    targetLoc
+query NodeEdgeRemovalsPage(
+  $nodeRef: ID!
+  # @genqlient(omitempty: true)
+  $limit: Int
+  # @genqlient(omitempty: true)
+  $offset: Int
+) {
+  nodeEdgeRemovalsPage(nodeRef: $nodeRef, limit: $limit, offset: $offset) {
+    total
+    hasMore
+    items {
+      id
+      createdAt
+      edgeLoc
+      edgeName
+      reason
+      removedBy
+      targetId
+      targetLoc
+    }
   }
 }
 

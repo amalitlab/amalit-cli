@@ -91931,11 +91931,34 @@ var AllNodeContentValidationState = []NodeContentValidationState{
 	NodeContentValidationStateUnvalidated,
 }
 
-// NodeEdgeRemovalsNodeEdgeRemovalsNodeEdgeRemoval includes the requested fields of the GraphQL type NodeEdgeRemoval.
+// NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPage includes the requested fields of the GraphQL type NodeEdgeRemovalPage.
+// The GraphQL type's documentation follows.
+//
+// #8609 - one page of a node's edge-removal entries, counted over the entries the caller may read.
+type NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPage struct {
+	Total   int                                                                                `json:"total"`
+	HasMore bool                                                                               `json:"hasMore"`
+	Items   []*NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPageItemsNodeEdgeRemoval `json:"items"`
+}
+
+// GetTotal returns NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPage.Total, and is useful for accessing the field via an interface.
+func (v *NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPage) GetTotal() int { return v.Total }
+
+// GetHasMore returns NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPage.HasMore, and is useful for accessing the field via an interface.
+func (v *NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPage) GetHasMore() bool {
+	return v.HasMore
+}
+
+// GetItems returns NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPage.Items, and is useful for accessing the field via an interface.
+func (v *NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPage) GetItems() []*NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPageItemsNodeEdgeRemoval {
+	return v.Items
+}
+
+// NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPageItemsNodeEdgeRemoval includes the requested fields of the GraphQL type NodeEdgeRemoval.
 // The GraphQL type's documentation follows.
 //
 // #2517 — one edge a hard delete removed from this node (hrn:node:hadronmemory.com:specs:cor:dmo:010:04). The deleted target's address (targetLoc) and the removed edge's loc, which is derived from it, are shown only when you can read the memory the target lived in. Entries are gated per entry by the memory the source was in when the edge was removed. A derived include edge is not recorded.
-type NodeEdgeRemovalsNodeEdgeRemovalsNodeEdgeRemoval struct {
+type NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPageItemsNodeEdgeRemoval struct {
 	Id        string `json:"id"`
 	CreatedAt string `json:"createdAt"`
 	// The removed edge's loc; null when the deleted target's memory is not one you can read (the loc is derived from the target's address).
@@ -91951,45 +91974,58 @@ type NodeEdgeRemovalsNodeEdgeRemovalsNodeEdgeRemoval struct {
 	TargetLoc *string `json:"targetLoc"`
 }
 
-// GetId returns NodeEdgeRemovalsNodeEdgeRemovalsNodeEdgeRemoval.Id, and is useful for accessing the field via an interface.
-func (v *NodeEdgeRemovalsNodeEdgeRemovalsNodeEdgeRemoval) GetId() string { return v.Id }
-
-// GetCreatedAt returns NodeEdgeRemovalsNodeEdgeRemovalsNodeEdgeRemoval.CreatedAt, and is useful for accessing the field via an interface.
-func (v *NodeEdgeRemovalsNodeEdgeRemovalsNodeEdgeRemoval) GetCreatedAt() string { return v.CreatedAt }
-
-// GetEdgeLoc returns NodeEdgeRemovalsNodeEdgeRemovalsNodeEdgeRemoval.EdgeLoc, and is useful for accessing the field via an interface.
-func (v *NodeEdgeRemovalsNodeEdgeRemovalsNodeEdgeRemoval) GetEdgeLoc() *string { return v.EdgeLoc }
-
-// GetEdgeName returns NodeEdgeRemovalsNodeEdgeRemovalsNodeEdgeRemoval.EdgeName, and is useful for accessing the field via an interface.
-func (v *NodeEdgeRemovalsNodeEdgeRemovalsNodeEdgeRemoval) GetEdgeName() *string { return v.EdgeName }
-
-// GetReason returns NodeEdgeRemovalsNodeEdgeRemovalsNodeEdgeRemoval.Reason, and is useful for accessing the field via an interface.
-func (v *NodeEdgeRemovalsNodeEdgeRemovalsNodeEdgeRemoval) GetReason() string { return v.Reason }
-
-// GetRemovedBy returns NodeEdgeRemovalsNodeEdgeRemovalsNodeEdgeRemoval.RemovedBy, and is useful for accessing the field via an interface.
-func (v *NodeEdgeRemovalsNodeEdgeRemovalsNodeEdgeRemoval) GetRemovedBy() *string { return v.RemovedBy }
-
-// GetTargetId returns NodeEdgeRemovalsNodeEdgeRemovalsNodeEdgeRemoval.TargetId, and is useful for accessing the field via an interface.
-func (v *NodeEdgeRemovalsNodeEdgeRemovalsNodeEdgeRemoval) GetTargetId() string { return v.TargetId }
-
-// GetTargetLoc returns NodeEdgeRemovalsNodeEdgeRemovalsNodeEdgeRemoval.TargetLoc, and is useful for accessing the field via an interface.
-func (v *NodeEdgeRemovalsNodeEdgeRemovalsNodeEdgeRemoval) GetTargetLoc() *string { return v.TargetLoc }
-
-// NodeEdgeRemovalsResponse is returned by NodeEdgeRemovals on success.
-type NodeEdgeRemovalsResponse struct {
-	// #2517 — the audit entries a HARD delete left on this node when it removed edges the node held to the deleted
-	// target, newest first (default 20). A separate record, never a NodeRevision: revisions stay snapshots of the node's
-	// own fields. A soft delete keeps its edges and records nothing. Same read gate as nodeRevisions; a node you cannot
-	// read returns an empty list. hrn:node:hadronmemory.com:specs:cor:dmo:010:04
-	//
-	// #8601: no upper bound on limit, unlike nodeRevisions and nodeUsage (capped at 200): this field has no page sibling or
-	// offset, so a cap would leave rows past it unreachable (the CLI documents no upper bound on --limit).
-	NodeEdgeRemovals []*NodeEdgeRemovalsNodeEdgeRemovalsNodeEdgeRemoval `json:"nodeEdgeRemovals"`
+// GetId returns NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPageItemsNodeEdgeRemoval.Id, and is useful for accessing the field via an interface.
+func (v *NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPageItemsNodeEdgeRemoval) GetId() string {
+	return v.Id
 }
 
-// GetNodeEdgeRemovals returns NodeEdgeRemovalsResponse.NodeEdgeRemovals, and is useful for accessing the field via an interface.
-func (v *NodeEdgeRemovalsResponse) GetNodeEdgeRemovals() []*NodeEdgeRemovalsNodeEdgeRemovalsNodeEdgeRemoval {
-	return v.NodeEdgeRemovals
+// GetCreatedAt returns NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPageItemsNodeEdgeRemoval.CreatedAt, and is useful for accessing the field via an interface.
+func (v *NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPageItemsNodeEdgeRemoval) GetCreatedAt() string {
+	return v.CreatedAt
+}
+
+// GetEdgeLoc returns NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPageItemsNodeEdgeRemoval.EdgeLoc, and is useful for accessing the field via an interface.
+func (v *NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPageItemsNodeEdgeRemoval) GetEdgeLoc() *string {
+	return v.EdgeLoc
+}
+
+// GetEdgeName returns NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPageItemsNodeEdgeRemoval.EdgeName, and is useful for accessing the field via an interface.
+func (v *NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPageItemsNodeEdgeRemoval) GetEdgeName() *string {
+	return v.EdgeName
+}
+
+// GetReason returns NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPageItemsNodeEdgeRemoval.Reason, and is useful for accessing the field via an interface.
+func (v *NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPageItemsNodeEdgeRemoval) GetReason() string {
+	return v.Reason
+}
+
+// GetRemovedBy returns NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPageItemsNodeEdgeRemoval.RemovedBy, and is useful for accessing the field via an interface.
+func (v *NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPageItemsNodeEdgeRemoval) GetRemovedBy() *string {
+	return v.RemovedBy
+}
+
+// GetTargetId returns NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPageItemsNodeEdgeRemoval.TargetId, and is useful for accessing the field via an interface.
+func (v *NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPageItemsNodeEdgeRemoval) GetTargetId() string {
+	return v.TargetId
+}
+
+// GetTargetLoc returns NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPageItemsNodeEdgeRemoval.TargetLoc, and is useful for accessing the field via an interface.
+func (v *NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPageItemsNodeEdgeRemoval) GetTargetLoc() *string {
+	return v.TargetLoc
+}
+
+// NodeEdgeRemovalsPageResponse is returned by NodeEdgeRemovalsPage on success.
+type NodeEdgeRemovalsPageResponse struct {
+	// #8609 (slice of #2212) - `nodeEdgeRemovals` as a page: the same read gate (a miss or an unreadable node is an
+	// empty page), the same memory gate applied before counting, so `total` and the pages hold only entries you may
+	// read, and the same masking of the deleted target's loc and the edge's loc. Newest first with an id tiebreak.
+	// Default 20 per page, at most 200; a negative offset is 0. `nodeEdgeRemovals` is unchanged.
+	NodeEdgeRemovalsPage *NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPage `json:"nodeEdgeRemovalsPage"`
+}
+
+// GetNodeEdgeRemovalsPage returns NodeEdgeRemovalsPageResponse.NodeEdgeRemovalsPage, and is useful for accessing the field via an interface.
+func (v *NodeEdgeRemovalsPageResponse) GetNodeEdgeRemovalsPage() *NodeEdgeRemovalsPageNodeEdgeRemovalsPageNodeEdgeRemovalPage {
+	return v.NodeEdgeRemovalsPage
 }
 
 // NodeEdgeSetSeqsNodeBatchNodeBatchResult includes the requested fields of the GraphQL type NodeBatchResult.
@@ -174901,17 +174937,21 @@ type __NodeCommentSummariesInput struct {
 // GetRefs returns __NodeCommentSummariesInput.Refs, and is useful for accessing the field via an interface.
 func (v *__NodeCommentSummariesInput) GetRefs() []string { return v.Refs }
 
-// __NodeEdgeRemovalsInput is used internally by genqlient
-type __NodeEdgeRemovalsInput struct {
+// __NodeEdgeRemovalsPageInput is used internally by genqlient
+type __NodeEdgeRemovalsPageInput struct {
 	NodeRef string `json:"nodeRef"`
-	Limit   *int   `json:"limit"`
+	Limit   *int   `json:"limit,omitempty"`
+	Offset  *int   `json:"offset,omitempty"`
 }
 
-// GetNodeRef returns __NodeEdgeRemovalsInput.NodeRef, and is useful for accessing the field via an interface.
-func (v *__NodeEdgeRemovalsInput) GetNodeRef() string { return v.NodeRef }
+// GetNodeRef returns __NodeEdgeRemovalsPageInput.NodeRef, and is useful for accessing the field via an interface.
+func (v *__NodeEdgeRemovalsPageInput) GetNodeRef() string { return v.NodeRef }
 
-// GetLimit returns __NodeEdgeRemovalsInput.Limit, and is useful for accessing the field via an interface.
-func (v *__NodeEdgeRemovalsInput) GetLimit() *int { return v.Limit }
+// GetLimit returns __NodeEdgeRemovalsPageInput.Limit, and is useful for accessing the field via an interface.
+func (v *__NodeEdgeRemovalsPageInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __NodeEdgeRemovalsPageInput.Offset, and is useful for accessing the field via an interface.
+func (v *__NodeEdgeRemovalsPageInput) GetOffset() *int { return v.Offset }
 
 // __NodeEdgeSetSeqsInput is used internally by genqlient
 type __NodeEdgeSetSeqsInput struct {
@@ -219147,43 +219187,51 @@ func NodeCommentSummaries(
 	return data_, err_
 }
 
-// The query executed by NodeEdgeRemovals.
-const NodeEdgeRemovals_Operation = `
-query NodeEdgeRemovals ($nodeRef: ID!, $limit: Int) {
-	nodeEdgeRemovals(nodeRef: $nodeRef, limit: $limit) {
-		id
-		createdAt
-		edgeLoc
-		edgeName
-		reason
-		removedBy
-		targetId
-		targetLoc
+// The query executed by NodeEdgeRemovalsPage.
+const NodeEdgeRemovalsPage_Operation = `
+query NodeEdgeRemovalsPage ($nodeRef: ID!, $limit: Int, $offset: Int) {
+	nodeEdgeRemovalsPage(nodeRef: $nodeRef, limit: $limit, offset: $offset) {
+		total
+		hasMore
+		items {
+			id
+			createdAt
+			edgeLoc
+			edgeName
+			reason
+			removedBy
+			targetId
+			targetLoc
+		}
 	}
 }
 `
 
+// cli#4515 (hadron-server#8609): read as the page twin, with the real total and an offset, so the trail can be paged to its
+// end; the unpaged nodeEdgeRemovals field is superseded and no command reads it.
 // #1160 — the hard-delete edge audit trail (hadron-server#2517, built in #2562;
 // cor:dmo:010:04): one entry per edge a hard delete removed from this node,
 // newest first. targetLoc and edgeLoc are null when the caller cannot read the
 // memory the deleted target lived in (the edge loc is derived from the target's
 // address); removedBy is null when the delete is unattributed.
-func NodeEdgeRemovals(
+func NodeEdgeRemovalsPage(
 	ctx_ context.Context,
 	client_ graphql.Client,
 	nodeRef string,
 	limit *int,
-) (data_ *NodeEdgeRemovalsResponse, err_ error) {
+	offset *int,
+) (data_ *NodeEdgeRemovalsPageResponse, err_ error) {
 	req_ := &graphql.Request{
-		OpName: "NodeEdgeRemovals",
-		Query:  NodeEdgeRemovals_Operation,
-		Variables: &__NodeEdgeRemovalsInput{
+		OpName: "NodeEdgeRemovalsPage",
+		Query:  NodeEdgeRemovalsPage_Operation,
+		Variables: &__NodeEdgeRemovalsPageInput{
 			NodeRef: nodeRef,
 			Limit:   limit,
+			Offset:  offset,
 		},
 	}
 
-	data_ = &NodeEdgeRemovalsResponse{}
+	data_ = &NodeEdgeRemovalsPageResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
