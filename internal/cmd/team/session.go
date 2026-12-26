@@ -813,9 +813,8 @@ func heldRefusal(workerID, holder string, heldAt *string) error {
 }
 
 func newCmdSessionStart(f *cmdutil.Factory) *cobra.Command {
-	var as, repo, branch, transcript, host, tool, model, teamMemory, reportsTo, launchGrantFlag, pick, accountLabel string
+	var as, repo, branch, transcript, host, tool, model, teamMemory, reportsTo, launchGrantFlag, pick, accountLabel, expectedDrivenFrom string
 	var force bool
-	var expectedDrivenFrom string
 	var extra sessionStartInputs
 	cmd := &cobra.Command{
 		Use:   "start [--as <worker> | --launch-grant <grant> | --session <id>] [--transcript <path>] [--tool <t>] [--force]",
@@ -1035,6 +1034,7 @@ the takeover is refused again (exit 5) with the host that drives it now and
 when it was last seen, and nothing is resumed. --expected-driven-from <host>
 names a host you were shown earlier: the resume is refused if another host
 drives the session now, and --force does not take over a host other than it.
+Hosts are compared as the server compares them: trimmed, exact and case-sensitive.
 --repo, --branch, --reports-to, -m, --agent, --customer, --language,
 --parent-session, --previous-session, --plan, --pr-number and --type do not
 apply and are refused. A worktree still

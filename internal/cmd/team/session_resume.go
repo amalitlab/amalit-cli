@@ -179,20 +179,24 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 		Effort:            rf.effort,
 	}
 	resp, err := gen.ResumeTeamSession(ctx, client, input)
+	if input.ExpectedDrivenFrom != nil && rejectsExpectedDrivenFrom(err) {
+		return noExpectedDrivenFromRefusal(err)
+	}
 	// cor:agt:020:03 (cli#4475): the first request never carries force, so a server that does not know the field is never
 	// sent it, and an override is always an informed one. A live session last driven from another host refuses
 	// SESSION_DRIVEN_ELSEWHERE before any write, with the claim unspent. Without --force that refusal is the answer; with
 	// it, say who drives the session and since when, then retry ONCE with force.
 	tookOverLive := false
 	if d, ok := api.ResumeDrivenElsewhere(err); ok {
-		if !rf.force {
-			return drivenElsewhereRefusal(d, err)
-		}
 		shown := strings.TrimSpace(d.DrivenFrom)
-		// cli#4517: the caller named the driver it was shown (--expected-driven-from) and the refusal names another host: that
-		// host was never shown to them, so --force does not take it over. The refusal is the answer.
+		// cli#4522: --expected-driven-from names the host the caller was shown. The server compares trimmed, exact and
+		// case-sensitive (cor:agt:020:03), and so does this. A refusal that names another host is the changed-driver answer, with or
+		// without --force: --force does not take over a host other than the named one, so it is not advised.
 		if rf.expectedDrivenFrom != nil && shown != strings.TrimSpace(*rf.expectedDrivenFrom) {
 			return drivenChangedRefusal(*rf.expectedDrivenFrom, d, err)
+		}
+		if !rf.force {
+			return drivenElsewhereRefusal(d, err)
 		}
 		fmt.Fprintf(f.IOStreams.ErrOut, "note: this worker's session is live and was last driven from host %s (last seen %s); taking it over from this host (--force)\n",
 			output.SafeLine(firstNonEmpty(d.DrivenFrom, "(not named)"), 128), output.SafeLine(firstNonEmpty(d.LastSeenAt, "(not named)"), 128))
@@ -207,10 +211,7 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 		resp, err = gen.ResumeTeamSession(ctx, client, &forced)
 		tookOverLive = err == nil
 		if forced.ExpectedDrivenFrom != nil && rejectsExpectedDrivenFrom(err) {
-			// A server that has force (amalit-server#8433) but not the field (#8673): say so and stop. Retrying without it would
-			// drop the very check the caller asked for, and nothing was written or spent.
-			return exitcode.New(exitcode.Usage, &causedRefusal{msg: "this server does not know the field expectedDrivenFrom (amalit-server#8673), so it cannot check that the host you were shown still drives the session, " +
-				"and the takeover was not retried without that check. No claim was spent and nothing was written. Upgrade the server", err: err})
+			return noExpectedDrivenFromRefusal(err)
 		}
 		if d2, again := api.ResumeDrivenElsewhere(err); again {
 			// Another host drove the session between the refusal and the retry: the new driver, not a second override.
@@ -332,13 +333,29 @@ func drivenChangedRefusal(expected string, d api.DrivenElsewhere, raw error) err
 	if d.LastSeenAt != "" {
 		seen = " (last seen " + output.SafeLine(d.LastSeenAt, 128) + ")"
 	}
-	was := "the driver you were shown"
-	if strings.TrimSpace(expected) != "" {
-		was = "host " + output.SafeLine(expected, 128)
+	var msg string
+	if e := strings.TrimSpace(expected); e != "" && e == strings.TrimSpace(d.DrivenFrom) {
+		// The same host again: the server refused the takeover although it names the host the caller expects (it may have driven
+		// the session again since). Do not contrast the host with itself.
+		msg = fmt.Sprintf("the server refused the takeover again, naming host %s%s once more, so nothing was resumed: no claim was spent and no binding was written. "+
+			"That host is still driving the session; check it before running the command again", now, seen)
+	} else {
+		was := "the driver you were shown"
+		if e != "" {
+			was = "host " + output.SafeLine(expected, 128)
+		}
+		msg = fmt.Sprintf("this worker's session is now driven from host %s%s, not from %s, so nothing was resumed: no claim was spent and no binding was written. "+
+			"Check that host before taking the session over; run the command again to be shown it", now, seen, was)
 	}
-	msg := fmt.Sprintf("this worker's session is now driven from host %s%s, not from %s, so nothing was resumed: no claim was spent and no binding was written. "+
-		"Check that host before taking the session over; run the command again to be shown it", now, seen, was)
 	return api.WithServerCode(exitcode.New(exitcode.Conflict, &causedRefusal{msg: msg, err: raw}), raw)
+}
+
+// noExpectedDrivenFromRefusal is the refusal of a resume the server cannot check: it has `force` (amalit-server#8433) but not the
+// field expectedDrivenFrom (#8673). Retrying without it would drop the very check the caller asked for, and nothing was
+// written or spent: exit 2.
+func noExpectedDrivenFromRefusal(err error) error {
+	return exitcode.New(exitcode.Usage, &causedRefusal{msg: "this server does not know the field expectedDrivenFrom (amalit-server#8673), so it cannot check that the host you were shown still drives the session, " +
+		"and the request was not retried without that check. No claim was spent and nothing was written. Upgrade the server", err: err})
 }
 
 // sessionOr is the session's recorded value, or the flag when it has none.
