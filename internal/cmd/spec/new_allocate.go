@@ -2,6 +2,7 @@ package spec
 
 import (
 	"fmt"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
 	"io"
 	"os"
 	"regexp"
@@ -168,7 +169,7 @@ func runNewAllocated(cmd *cobra.Command, f *cmdutil.Factory, client graphql.Clie
 
 	// Resolve every edge target BEFORE reserving anything, so an unresolvable
 	// parent or inheritance target leaves no placeholder behind.
-	var edges []*gen.NodeEdgeInput
+	var edges []*gqltypes.NodeEdgeInput
 	if !in.noEdges {
 		edges, err = resolveSpecEdges(cmd, client, memURN, edgePlan, nil)
 		if err != nil {
@@ -267,7 +268,7 @@ func runNewAllocated(cmd *cobra.Command, f *cmdutil.Factory, client graphql.Clie
 			}
 			cr := newResultDTO{Citation: cc.Format(), MemoryID: memURN, Name: cname, Tags: in.tags, Abstract: cabs, Edges: []plannedEdgeDTO{}}
 			if !in.noEdges {
-				cIn.Edges = []*gen.NodeEdgeInput{inlineSpecEdge(a.Id, ctitle)}
+				cIn.Edges = []*gqltypes.NodeEdgeInput{inlineSpecEdge(a.Id, ctitle)}
 				cr.Edges = append(cr.Edges, plannedEdgeDTO{Label: ctitle, Target: target.Format()})
 			}
 			if _, cErr := api.CreateSpecNode(cmd.Context(), client, &cIn); cErr != nil {

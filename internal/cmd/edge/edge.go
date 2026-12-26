@@ -4,6 +4,7 @@ package edge
 
 import (
 	"encoding/json"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -20,10 +21,13 @@ type edgeDTO struct {
 	Loc        string `json:"loc"`
 	IsRunnable bool   `json:"isRunnable"`
 	Priority   int    `json:"priority"`
-	SourceID   string `json:"sourceId"`
-	SourceLoc  string `json:"sourceLoc"`
-	TargetID   string `json:"targetId"`
-	TargetLoc  string `json:"targetLoc"`
+	// Type is the edge's type as the server answered it (cor:dmo:060:03, cli#3919):
+	// relation unless a writer said otherwise; "" when the server predates the field.
+	Type      string `json:"type"`
+	SourceID  string `json:"sourceId"`
+	SourceLoc string `json:"sourceLoc"`
+	TargetID  string `json:"targetId"`
+	TargetLoc string `json:"targetLoc"`
 	// SourceEdgeSetSeq is the source node's edge-set marker as this save's own
 	// transaction left it (hadron-server#6049). A pointer with NO omitempty: 0
 	// is a real marker (nothing recorded before this write) and prints as 0;
@@ -46,7 +50,7 @@ func edgeDTOFrom(e *api.EdgeSaved) edgeDTO {
 		run = *e.IsRunnable
 	}
 	return edgeDTO{
-		ID: e.ID, Name: n, Loc: e.Loc, IsRunnable: run, Priority: e.Priority,
+		ID: e.ID, Name: n, Loc: e.Loc, IsRunnable: run, Priority: e.Priority, Type: e.Type,
 		SourceID: e.SourceID, SourceLoc: e.SourceLoc, TargetID: e.TargetID, TargetLoc: e.TargetLoc,
 		SourceEdgeSetSeq: e.SourceEdgeSetSeq,
 	}
@@ -92,4 +96,22 @@ func parseJSONFlag(name, value string) (*json.RawMessage, error) {
 	}
 	raw := json.RawMessage(value)
 	return &raw, nil
+}
+
+// typeFlagHelp is the --type usage shared by create and update. It says what the
+// value is and, deliberately, that nothing routes on it yet (cli#3919).
+const typeFlagHelp = "the edge's type, a free-form label (default relation; at most 64 characters; next is reserved for flow routing, which still goes by the edge NAME, not this type)"
+
+// typeFlagArg is the --type value to send, or nil when the flag was not given, so
+// an unset flag is omitted from the request, never sent as null. An empty value is
+// refused before anything is sent (the server refuses it too); any other value goes
+// through as typed, uncut: the server trims it and owns the length cap.
+func typeFlagArg(cmd *cobra.Command, value string) (*string, error) {
+	if !cmd.Flags().Changed("type") {
+		return nil, nil
+	}
+	if strings.TrimSpace(value) == "" {
+		return nil, exitcode.Newf(exitcode.Usage, "--type is empty — omit the flag to leave the type as it is (a new edge is a relation). Nothing was sent")
+	}
+	return &value, nil
 }

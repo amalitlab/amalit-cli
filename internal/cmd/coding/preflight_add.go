@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
 	"io"
 	"strconv"
 	"strings"
@@ -215,14 +216,14 @@ Add --dry-run first to see the edges and the routing line without writing.`,
 			// from the node being created and the route runs the other way.
 			// Link resolution is read-only, so it runs under --dry-run too — a
 			// --link that resolves to nothing is exactly what a rehearsal is for.
-			edges := []*gen.NodeEdgeInput{}
+			edges := []*gqltypes.NodeEdgeInput{}
 			// Mirrored: the back-edge, optional. Leaf: THE route, the leaf's one
 			// edge to the attach target, which createNode CAN embed because it
 			// runs out of the node being created.
 			backEdge := !leaf && !noBackEdge
 			if leaf || backEdge {
 				lbl := label
-				edges = append(edges, &gen.NodeEdgeInput{TargetRef: router.Node.Id, Name: &lbl})
+				edges = append(edges, &gqltypes.NodeEdgeInput{TargetRef: router.Node.Id, Name: &lbl})
 			}
 			outLinks := []linkDTO{}
 			linkTargetIDs := []string{} // resolved ids, positionally aligned with outLinks
@@ -240,7 +241,7 @@ Add --dry-run first to see the edges and the routing line without writing.`,
 					return rerr
 				}
 				lbl := l.Label
-				edges = append(edges, &gen.NodeEdgeInput{TargetRef: targetID, Name: &lbl})
+				edges = append(edges, &gqltypes.NodeEdgeInput{TargetRef: targetID, Name: &lbl})
 				outLinks = append(outLinks, linkDTO{Target: l.Ref, Label: l.Label})
 				linkTargetIDs = append(linkTargetIDs, targetID)
 			}

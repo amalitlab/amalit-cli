@@ -40,6 +40,9 @@ type EdgeSaved struct {
 	// SourceEdgeSetSeq is a pointer so that 0 (the marker before any recorded
 	// edge write) stays distinct from null.
 	SourceEdgeSetSeq *int
+	// Type is the edge's type as the server answered it (cli#3919); "" when the
+	// server predates the field, so a caller shows nothing rather than a guess.
+	Type string
 }
 
 // markerRefused reports the validation refusal of the marker field (and
@@ -48,25 +51,64 @@ func markerRefused(err error, requireField string) bool {
 	return IsFrameworkValidationRejectingSuccessor(err, requireField, nil, nil)
 }
 
-// CreateEdgeWithMarker is gen.CreateEdge plus Edge.sourceEdgeSetSeq. A nil edge
-// with a nil error means the server answered no edge.
-func CreateEdgeWithMarker(ctx context.Context, client graphql.Client, sourceRef, targetRef, name string, loc, description *string, isRunnable *bool, priority *int, condition, data *json.RawMessage) (*EdgeSaved, error) {
+// marked operations select two fields a server may lack: the marker
+// (hadron-server#6049) and the edge type (hadron-server#6773). Either one, or both
+// in one envelope, is the one refusal the plain operation answers (cli#3919).
+func markedFieldsRefused(err error) bool {
+	return IsFrameworkValidationRejectingSuccessor(err, "sourceEdgeSetSeq", []string{"type"}, nil) ||
+		IsFrameworkValidationRejectingSuccessor(err, "type", []string{"sourceEdgeSetSeq"}, nil)
+}
+
+// edgeSaved builds the result from one answer's fields; the generated answer
+// types differ per operation, so each caller reads its own endpoints.
+func edgeSaved(id string, name *string, loc string, run *bool, prio int, data *json.RawMessage, seq *int, typ, sID, sLoc, tID, tLoc string) *EdgeSaved {
+	return &EdgeSaved{ID: id, Name: name, Loc: loc, IsRunnable: run, Priority: prio, Data: data, SourceEdgeSetSeq: seq, Type: typ,
+		SourceID: sID, SourceLoc: sLoc, TargetID: tID, TargetLoc: tLoc}
+}
+
+// CreateEdgeWithMarker is gen.CreateEdge plus Edge.sourceEdgeSetSeq and Edge.type.
+// A nil edge with a nil error means the server answered no edge.
+//
+// A non-nil edgeType sends the typed operation, the only one whose document names
+// the `type` argument, and its refusal is the answer: a server that lacks the
+// argument cannot store the type, so falling back would drop what the user asked
+// for (cli#3919). A nil edgeType sends the Marked operation and, on the
+// field-specific refusal, the plain one, as before.
+func CreateEdgeWithMarker(ctx context.Context, client graphql.Client, sourceRef, targetRef, name string, loc, description *string, isRunnable *bool, priority *int, condition, data *json.RawMessage, edgeType *string) (*EdgeSaved, error) {
+	if edgeType != nil {
+		resp, err := gen.CreateEdgeTyped(ctx, client, sourceRef, targetRef, name, loc, description, isRunnable, priority, condition, data, *edgeType)
+		if err != nil {
+			return nil, err
+		}
+		e := resp.CreateEdge
+		if e == nil {
+			return nil, nil
+		}
+		var sID, sLoc, tID, tLoc string
+		if e.Source != nil {
+			sID, sLoc = e.Source.Id, e.Source.Loc
+		}
+		if e.Target != nil {
+			tID, tLoc = e.Target.Id, e.Target.Loc
+		}
+		return edgeSaved(e.Id, e.Name, e.Loc, e.IsRunnable, e.Priority, e.Data, e.SourceEdgeSetSeq, e.Type, sID, sLoc, tID, tLoc), nil
+	}
 	resp, err := gen.CreateEdgeMarked(ctx, client, sourceRef, targetRef, name, loc, description, isRunnable, priority, condition, data)
 	if err == nil {
 		e := resp.CreateEdge
 		if e == nil {
 			return nil, nil
 		}
-		out := &EdgeSaved{ID: e.Id, Name: e.Name, Loc: e.Loc, IsRunnable: e.IsRunnable, Priority: e.Priority, Data: e.Data, SourceEdgeSetSeq: e.SourceEdgeSetSeq}
+		var sID, sLoc, tID, tLoc string
 		if e.Source != nil {
-			out.SourceID, out.SourceLoc = e.Source.Id, e.Source.Loc
+			sID, sLoc = e.Source.Id, e.Source.Loc
 		}
 		if e.Target != nil {
-			out.TargetID, out.TargetLoc = e.Target.Id, e.Target.Loc
+			tID, tLoc = e.Target.Id, e.Target.Loc
 		}
-		return out, nil
+		return edgeSaved(e.Id, e.Name, e.Loc, e.IsRunnable, e.Priority, e.Data, e.SourceEdgeSetSeq, e.Type, sID, sLoc, tID, tLoc), nil
 	}
-	if !markerRefused(err, "sourceEdgeSetSeq") {
+	if !markedFieldsRefused(err) {
 		return nil, err
 	}
 	plain, err := gen.CreateEdge(ctx, client, sourceRef, targetRef, name, loc, description, isRunnable, priority, condition, data)
@@ -77,35 +119,54 @@ func CreateEdgeWithMarker(ctx context.Context, client graphql.Client, sourceRef,
 	if e == nil {
 		return nil, nil
 	}
-	out := &EdgeSaved{ID: e.Id, Name: e.Name, Loc: e.Loc, IsRunnable: e.IsRunnable, Priority: e.Priority, Data: e.Data}
+	var sID, sLoc, tID, tLoc string
 	if e.Source != nil {
-		out.SourceID, out.SourceLoc = e.Source.Id, e.Source.Loc
+		sID, sLoc = e.Source.Id, e.Source.Loc
 	}
 	if e.Target != nil {
-		out.TargetID, out.TargetLoc = e.Target.Id, e.Target.Loc
+		tID, tLoc = e.Target.Id, e.Target.Loc
 	}
-	return out, nil
+	return edgeSaved(e.Id, e.Name, e.Loc, e.IsRunnable, e.Priority, e.Data, nil, "", sID, sLoc, tID, tLoc), nil
 }
 
-// UpdateEdgeWithMarker is gen.UpdateEdge plus Edge.sourceEdgeSetSeq, with the
-// same fallback as CreateEdgeWithMarker.
-func UpdateEdgeWithMarker(ctx context.Context, client graphql.Client, edgeID string, name, loc, description *string, isRunnable *bool, priority *int, condition, data *json.RawMessage) (*EdgeSaved, error) {
+// UpdateEdgeWithMarker is gen.UpdateEdge plus Edge.sourceEdgeSetSeq and
+// Edge.type, with the same typed / marked / plain choice as CreateEdgeWithMarker.
+// An unset edgeType leaves the stored type as it is (the argument is omitted).
+func UpdateEdgeWithMarker(ctx context.Context, client graphql.Client, edgeID string, name, loc, description *string, isRunnable *bool, priority *int, condition, data *json.RawMessage, edgeType *string) (*EdgeSaved, error) {
+	if edgeType != nil {
+		resp, err := gen.UpdateEdgeTyped(ctx, client, edgeID, name, loc, description, isRunnable, priority, condition, data, *edgeType)
+		if err != nil {
+			return nil, err
+		}
+		e := resp.UpdateEdge
+		if e == nil {
+			return nil, nil
+		}
+		var sID, sLoc, tID, tLoc string
+		if e.Source != nil {
+			sID, sLoc = e.Source.Id, e.Source.Loc
+		}
+		if e.Target != nil {
+			tID, tLoc = e.Target.Id, e.Target.Loc
+		}
+		return edgeSaved(e.Id, e.Name, e.Loc, e.IsRunnable, e.Priority, e.Data, e.SourceEdgeSetSeq, e.Type, sID, sLoc, tID, tLoc), nil
+	}
 	resp, err := gen.UpdateEdgeMarked(ctx, client, edgeID, name, loc, description, isRunnable, priority, condition, data)
 	if err == nil {
 		e := resp.UpdateEdge
 		if e == nil {
 			return nil, nil
 		}
-		out := &EdgeSaved{ID: e.Id, Name: e.Name, Loc: e.Loc, IsRunnable: e.IsRunnable, Priority: e.Priority, Data: e.Data, SourceEdgeSetSeq: e.SourceEdgeSetSeq}
+		var sID, sLoc, tID, tLoc string
 		if e.Source != nil {
-			out.SourceID, out.SourceLoc = e.Source.Id, e.Source.Loc
+			sID, sLoc = e.Source.Id, e.Source.Loc
 		}
 		if e.Target != nil {
-			out.TargetID, out.TargetLoc = e.Target.Id, e.Target.Loc
+			tID, tLoc = e.Target.Id, e.Target.Loc
 		}
-		return out, nil
+		return edgeSaved(e.Id, e.Name, e.Loc, e.IsRunnable, e.Priority, e.Data, e.SourceEdgeSetSeq, e.Type, sID, sLoc, tID, tLoc), nil
 	}
-	if !markerRefused(err, "sourceEdgeSetSeq") {
+	if !markedFieldsRefused(err) {
 		return nil, err
 	}
 	plain, err := gen.UpdateEdge(ctx, client, edgeID, name, loc, description, isRunnable, priority, condition, data)
@@ -116,14 +177,14 @@ func UpdateEdgeWithMarker(ctx context.Context, client graphql.Client, edgeID str
 	if e == nil {
 		return nil, nil
 	}
-	out := &EdgeSaved{ID: e.Id, Name: e.Name, Loc: e.Loc, IsRunnable: e.IsRunnable, Priority: e.Priority, Data: e.Data}
+	var sID, sLoc, tID, tLoc string
 	if e.Source != nil {
-		out.SourceID, out.SourceLoc = e.Source.Id, e.Source.Loc
+		sID, sLoc = e.Source.Id, e.Source.Loc
 	}
 	if e.Target != nil {
-		out.TargetID, out.TargetLoc = e.Target.Id, e.Target.Loc
+		tID, tLoc = e.Target.Id, e.Target.Loc
 	}
-	return out, nil
+	return edgeSaved(e.Id, e.Name, e.Loc, e.IsRunnable, e.Priority, e.Data, nil, "", sID, sLoc, tID, tLoc), nil
 }
 
 // RemoveEdgeOrDelete deletes an edge through removeEdge and returns the source

@@ -59,7 +59,17 @@ func wireEdges(cmd *cobra.Command, client graphql.Client, memoryRef, sourceID st
 			run := true
 			runArg = &run
 		}
-		if _, err := gen.CreateEdge(cmd.Context(), client, sourceID, targetID, e.Name, locArg, descArg, runArg, priority, condition, nil); err != nil {
+		// cli#3919: a file edge whose type is not the default relation is created
+		// with it; an ordinary one goes through the plain operation, unchanged, so an
+		// import against a server that predates the field keeps working.
+		var createErr error
+		if e.Type != "" && e.Type != "relation" {
+			typ := e.Type
+			_, createErr = api.CreateEdgeWithMarker(cmd.Context(), client, sourceID, targetID, e.Name, locArg, descArg, runArg, priority, condition, nil, &typ)
+		} else {
+			_, createErr = gen.CreateEdge(cmd.Context(), client, sourceID, targetID, e.Name, locArg, descArg, runArg, priority, condition, nil)
+		}
+		if err := createErr; err != nil {
 			// Best-effort: a server-side rejection (e.g. a condition operator
 			// outside the v1 allowlist) downgrades to a report, never fatal.
 			unwired = append(unwired, unwiredEdgeDTO{Target: edgeLabel(e), Reason: "rejected: " + edgeRejectReason(err)})

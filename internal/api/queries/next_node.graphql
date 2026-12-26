@@ -70,6 +70,8 @@ query NextNode(
     }
     updatedAt
     outgoingEdges {
+      # cli#3919: the edge type; GetNodeNode is one Go type across these reads.
+      type
       id
       name
       loc
@@ -85,6 +87,8 @@ query NextNode(
       }
     }
     incomingEdges {
+      # cli#3919: the edge type; GetNodeNode is one Go type across these reads.
+      type
       id
       name
       loc

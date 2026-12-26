@@ -21,10 +21,11 @@ func newCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 		priority    int
 		condition   string
 		data        string
+		edgeType    string
 	)
 	cmd := &cobra.Command{
 		Use:   "update <edge-id>",
-		Short: "Change an edge's name, description or automation settings",
+		Short: "Change an edge's name, type, description or automation settings",
 		Long: `Change one edge, named by its edge id (the EDGE-ID column of
 amalit edge list <node>, or node get --json). Only the fields you pass change;
 everything else stays as it was. The two nodes it links cannot be changed:
@@ -35,6 +36,10 @@ To undo a setting:
   --description ""     empties the description
   --condition null     removes the condition, so the edge always applies
   --data null          removes the stored data
+
+--type sets the edge's type (see edge create --help); left off, the stored type
+stays as it is. There is no way to clear it back to relation except
+--type relation. Nothing routes on the type yet.
 
 --name changes only the displayed name; the edge keeps its loc (and so its
 URN). --loc changes the loc. The automation settings (--runnable,
@@ -53,10 +58,14 @@ marker, and a client given null re-reads the node's edges.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			changed := cmd.Flags().Changed
 			if !changed("name") && !changed("loc") && !changed("description") && !changed("runnable") &&
-				!changed("priority") && !changed("condition") && !changed("data") {
+				!changed("priority") && !changed("condition") && !changed("data") && !changed("type") {
 				return exitcode.Newf(exitcode.Usage, "nothing to update — pass at least one field flag")
 			}
 
+			typeArg, err := typeFlagArg(cmd, edgeType)
+			if err != nil {
+				return err
+			}
 			client, err := f.GraphQLClient()
 			if err != nil {
 				return err
@@ -92,7 +101,7 @@ marker, and a client given null re-reads the node's edges.`,
 				}
 			}
 
-			e, err := api.UpdateEdgeWithMarker(cmd.Context(), client, args[0], nameArg, locArg, descArg, runnableArg, priorityArg, conditionArg, dataArg)
+			e, err := api.UpdateEdgeWithMarker(cmd.Context(), client, args[0], nameArg, locArg, descArg, runnableArg, priorityArg, conditionArg, dataArg, typeArg)
 			if err != nil {
 				return api.MapError(err)
 			}
@@ -114,5 +123,6 @@ marker, and a client given null re-reads the node's edges.`,
 	cmd.Flags().IntVar(&priority, "priority", 0, "automation: new order among the edges leaving one node; lower goes first")
 	cmd.Flags().StringVar(&condition, "condition", "", "automation: new JSONLogic condition (null removes it)")
 	cmd.Flags().StringVar(&data, "data", "", "new JSON value to store on the edge (null removes it)")
+	cmd.Flags().StringVar(&edgeType, "type", "", typeFlagHelp)
 	return cmd
 }

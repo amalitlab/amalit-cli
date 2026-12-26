@@ -489,10 +489,10 @@ func renderNodeDetail(w io.Writer, dto nodeDetailDTO) error {
 	if len(dto.OutgoingEdges) > 0 || len(dto.IncomingEdges) > 0 {
 		fmt.Fprintln(w, "  edges:")
 		for _, e := range dto.OutgoingEdges {
-			fmt.Fprintf(w, "    → %s (%s)\n", e.Loc, edgeRel(e))
+			fmt.Fprintf(w, "    → %s (%s)%s\n", e.Loc, edgeRel(e), edgeTypeNote(e))
 		}
 		for _, e := range dto.IncomingEdges {
-			fmt.Fprintf(w, "    ← %s (%s)\n", e.Loc, edgeRel(e))
+			fmt.Fprintf(w, "    ← %s (%s)%s\n", e.Loc, edgeRel(e), edgeTypeNote(e))
 		}
 	}
 	if err := renderLintWarnings(w, dto.LintWarnings); err != nil {
@@ -516,9 +516,12 @@ type edgeRefDTO struct {
 	EdgeLoc    string `json:"edgeLoc"`
 	IsRunnable bool   `json:"isRunnable"`
 	Priority   int    `json:"priority"`
-	NodeID     string `json:"nodeId"`
-	Loc        string `json:"loc"`
-	MemoryID   string `json:"memoryId"`
+	// Type is the edge's type (cor:dmo:060:03, cli#3919): relation unless a writer
+	// said otherwise. "" only when the server did not answer one.
+	Type     string `json:"type"`
+	NodeID   string `json:"nodeId"`
+	Loc      string `json:"loc"`
+	MemoryID string `json:"memoryId"`
 	// Data is the edge's own data object (the cross-memory route marker among it),
 	// verbatim; null when the edge has none (cli#2844).
 	Data *json.RawMessage `json:"data"`
@@ -533,7 +536,17 @@ func edgeRel(e edgeRefDTO) string {
 	return e.EdgeLoc
 }
 
-func edgeRefOf(edgeID string, name *string, edgeLoc string, isRunnable *bool, priority int, data *json.RawMessage, nodeID, loc, memoryID string) edgeRefDTO {
+// edgeTypeNote is the human-output suffix for an edge's type: nothing for the
+// default (relation) or an unanswered one, so the common line stays as it was, and
+// " [type: <t>]" for any other. --json always carries the type (cli#3919).
+func edgeTypeNote(e edgeRefDTO) string {
+	if e.Type == "" || e.Type == "relation" {
+		return ""
+	}
+	return " [type: " + output.SafeLine(e.Type, 80) + "]"
+}
+
+func edgeRefOf(edgeID string, name *string, edgeLoc string, isRunnable *bool, priority int, edgeType string, data *json.RawMessage, nodeID, loc, memoryID string) edgeRefDTO {
 	n := ""
 	if name != nil {
 		n = *name
@@ -543,7 +556,7 @@ func edgeRefOf(edgeID string, name *string, edgeLoc string, isRunnable *bool, pr
 		run = *isRunnable
 	}
 	return edgeRefDTO{
-		EdgeID: edgeID, Name: n, EdgeLoc: edgeLoc, IsRunnable: run, Priority: priority,
+		EdgeID: edgeID, Name: n, EdgeLoc: edgeLoc, IsRunnable: run, Priority: priority, Type: edgeType,
 		NodeID: nodeID, Loc: loc, MemoryID: memoryID, Data: data,
 	}
 }
@@ -588,7 +601,7 @@ func detailDTO(n *gen.GetNodeNode) nodeDetailDTO {
 			tid, tloc, tmem = e.Target.Id, e.Target.Loc, e.Target.MemoryId
 		}
 		dto.OutgoingEdges = append(dto.OutgoingEdges,
-			edgeRefOf(e.Id, e.Name, e.Loc, e.IsRunnable, e.Priority, e.Data, tid, tloc, tmem))
+			edgeRefOf(e.Id, e.Name, e.Loc, e.IsRunnable, e.Priority, e.Type, e.Data, tid, tloc, tmem))
 	}
 	for _, e := range n.IncomingEdges {
 		sid, sloc, smem := "", "", ""
@@ -596,7 +609,7 @@ func detailDTO(n *gen.GetNodeNode) nodeDetailDTO {
 			sid, sloc, smem = e.Source.Id, e.Source.Loc, e.Source.MemoryId
 		}
 		dto.IncomingEdges = append(dto.IncomingEdges,
-			edgeRefOf(e.Id, e.Name, e.Loc, e.IsRunnable, e.Priority, e.Data, sid, sloc, smem))
+			edgeRefOf(e.Id, e.Name, e.Loc, e.IsRunnable, e.Priority, e.Type, e.Data, sid, sloc, smem))
 	}
 	if u := n.CreatedByUser; u != nil {
 		dto.CreatedByUser = cmdutil.NewAttribution(u.Handle, u.Urn)

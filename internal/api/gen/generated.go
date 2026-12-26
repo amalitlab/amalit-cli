@@ -55974,6 +55974,8 @@ type CreateEdgeMarkedCreateEdge struct {
 	Data     *json.RawMessage `json:"data"`
 	// hadron-server#6049 - on the Edge createEdge or updateEdge returns, the source node's edge-set marker (Node.edgeSetSeq) as that save's own transaction left it. Null on every other Edge read, and when the edge is held in a memory other than its source node's, which the marker does not count.
 	SourceEdgeSetSeq *int `json:"sourceEdgeSetSeq"`
+	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the machine-facing discriminator, a free string; relation unless a writer said otherwise. next is reserved for flow routing, which still routes on the name in this release.
+	Type string `json:"type"`
 	// The live source node, or null when deleted or when its memory is unreadable. Cross-memory edges never grant access to an otherwise unreadable endpoint. Deleted-node inspection uses the explicit recovery graph.
 	Source *CreateEdgeMarkedCreateEdgeSourceNode `json:"source"`
 	// The live target node, or null when deleted or when its memory is unreadable. Deleted-node inspection uses the explicit recovery graph.
@@ -56000,6 +56002,9 @@ func (v *CreateEdgeMarkedCreateEdge) GetData() *json.RawMessage { return v.Data 
 
 // GetSourceEdgeSetSeq returns CreateEdgeMarkedCreateEdge.SourceEdgeSetSeq, and is useful for accessing the field via an interface.
 func (v *CreateEdgeMarkedCreateEdge) GetSourceEdgeSetSeq() *int { return v.SourceEdgeSetSeq }
+
+// GetType returns CreateEdgeMarkedCreateEdge.Type, and is useful for accessing the field via an interface.
+func (v *CreateEdgeMarkedCreateEdge) GetType() string { return v.Type }
 
 // GetSource returns CreateEdgeMarkedCreateEdge.Source, and is useful for accessing the field via an interface.
 func (v *CreateEdgeMarkedCreateEdge) GetSource() *CreateEdgeMarkedCreateEdgeSourceNode {
@@ -56050,6 +56055,94 @@ type CreateEdgeResponse struct {
 
 // GetCreateEdge returns CreateEdgeResponse.CreateEdge, and is useful for accessing the field via an interface.
 func (v *CreateEdgeResponse) GetCreateEdge() *CreateEdgeCreateEdge { return v.CreateEdge }
+
+// CreateEdgeTypedCreateEdge includes the requested fields of the GraphQL type Edge.
+type CreateEdgeTypedCreateEdge struct {
+	Id string `json:"id"`
+	// Free-form relationship name (e.g. imports, depends_on). Optional since
+	// spec 037 — loc is the identity. (Was the required 'label'.)
+	Name *string `json:"name"`
+	// Colon-delimited path within the (source node's) memory — the edge's
+	// identity and the suffix of its URN hrn:edge:<root>:<memory>:<loc>.
+	Loc string `json:"loc"`
+	// If true, this edge can be executed/run (task automation, conversation
+	// transitions). Mirrors Node.isRunnable.
+	IsRunnable *bool `json:"isRunnable"`
+	// Resolution-order hook (lower = earlier; default 0). When two edges
+	// share a priority, fall back to insertion order.
+	Priority int              `json:"priority"`
+	Data     *json.RawMessage `json:"data"`
+	// hadron-server#6049 - on the Edge createEdge or updateEdge returns, the source node's edge-set marker (Node.edgeSetSeq) as that save's own transaction left it. Null on every other Edge read, and when the edge is held in a memory other than its source node's, which the marker does not count.
+	SourceEdgeSetSeq *int `json:"sourceEdgeSetSeq"`
+	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the machine-facing discriminator, a free string; relation unless a writer said otherwise. next is reserved for flow routing, which still routes on the name in this release.
+	Type string `json:"type"`
+	// The live source node, or null when deleted or when its memory is unreadable. Cross-memory edges never grant access to an otherwise unreadable endpoint. Deleted-node inspection uses the explicit recovery graph.
+	Source *CreateEdgeTypedCreateEdgeSourceNode `json:"source"`
+	// The live target node, or null when deleted or when its memory is unreadable. Deleted-node inspection uses the explicit recovery graph.
+	Target *CreateEdgeTypedCreateEdgeTargetNode `json:"target"`
+}
+
+// GetId returns CreateEdgeTypedCreateEdge.Id, and is useful for accessing the field via an interface.
+func (v *CreateEdgeTypedCreateEdge) GetId() string { return v.Id }
+
+// GetName returns CreateEdgeTypedCreateEdge.Name, and is useful for accessing the field via an interface.
+func (v *CreateEdgeTypedCreateEdge) GetName() *string { return v.Name }
+
+// GetLoc returns CreateEdgeTypedCreateEdge.Loc, and is useful for accessing the field via an interface.
+func (v *CreateEdgeTypedCreateEdge) GetLoc() string { return v.Loc }
+
+// GetIsRunnable returns CreateEdgeTypedCreateEdge.IsRunnable, and is useful for accessing the field via an interface.
+func (v *CreateEdgeTypedCreateEdge) GetIsRunnable() *bool { return v.IsRunnable }
+
+// GetPriority returns CreateEdgeTypedCreateEdge.Priority, and is useful for accessing the field via an interface.
+func (v *CreateEdgeTypedCreateEdge) GetPriority() int { return v.Priority }
+
+// GetData returns CreateEdgeTypedCreateEdge.Data, and is useful for accessing the field via an interface.
+func (v *CreateEdgeTypedCreateEdge) GetData() *json.RawMessage { return v.Data }
+
+// GetSourceEdgeSetSeq returns CreateEdgeTypedCreateEdge.SourceEdgeSetSeq, and is useful for accessing the field via an interface.
+func (v *CreateEdgeTypedCreateEdge) GetSourceEdgeSetSeq() *int { return v.SourceEdgeSetSeq }
+
+// GetType returns CreateEdgeTypedCreateEdge.Type, and is useful for accessing the field via an interface.
+func (v *CreateEdgeTypedCreateEdge) GetType() string { return v.Type }
+
+// GetSource returns CreateEdgeTypedCreateEdge.Source, and is useful for accessing the field via an interface.
+func (v *CreateEdgeTypedCreateEdge) GetSource() *CreateEdgeTypedCreateEdgeSourceNode { return v.Source }
+
+// GetTarget returns CreateEdgeTypedCreateEdge.Target, and is useful for accessing the field via an interface.
+func (v *CreateEdgeTypedCreateEdge) GetTarget() *CreateEdgeTypedCreateEdgeTargetNode { return v.Target }
+
+// CreateEdgeTypedCreateEdgeSourceNode includes the requested fields of the GraphQL type Node.
+type CreateEdgeTypedCreateEdgeSourceNode struct {
+	Id  string `json:"id"`
+	Loc string `json:"loc"`
+}
+
+// GetId returns CreateEdgeTypedCreateEdgeSourceNode.Id, and is useful for accessing the field via an interface.
+func (v *CreateEdgeTypedCreateEdgeSourceNode) GetId() string { return v.Id }
+
+// GetLoc returns CreateEdgeTypedCreateEdgeSourceNode.Loc, and is useful for accessing the field via an interface.
+func (v *CreateEdgeTypedCreateEdgeSourceNode) GetLoc() string { return v.Loc }
+
+// CreateEdgeTypedCreateEdgeTargetNode includes the requested fields of the GraphQL type Node.
+type CreateEdgeTypedCreateEdgeTargetNode struct {
+	Id  string `json:"id"`
+	Loc string `json:"loc"`
+}
+
+// GetId returns CreateEdgeTypedCreateEdgeTargetNode.Id, and is useful for accessing the field via an interface.
+func (v *CreateEdgeTypedCreateEdgeTargetNode) GetId() string { return v.Id }
+
+// GetLoc returns CreateEdgeTypedCreateEdgeTargetNode.Loc, and is useful for accessing the field via an interface.
+func (v *CreateEdgeTypedCreateEdgeTargetNode) GetLoc() string { return v.Loc }
+
+// CreateEdgeTypedResponse is returned by CreateEdgeTyped on success.
+type CreateEdgeTypedResponse struct {
+	CreateEdge *CreateEdgeTypedCreateEdge `json:"createEdge"`
+}
+
+// GetCreateEdge returns CreateEdgeTypedResponse.CreateEdge, and is useful for accessing the field via an interface.
+func (v *CreateEdgeTypedResponse) GetCreateEdge() *CreateEdgeTypedCreateEdge { return v.CreateEdge }
 
 // #3690 PR 2 (hrn:node:hadronmemory.com:specs:cor:acl:140:05): what a caller asks for: a bound worker, or a person who manages the App. There is deliberately no field for activation, a verifier, a signature, a use count, a version or an issuer: a new grant is born pending and only signing (#3649) can make it live.
 type CreateGrantInput struct {
@@ -57317,7 +57410,7 @@ type CreateNodeInput struct {
 	Data        *json.RawMessage `json:"data,omitempty"`
 	Description *string          `json:"description,omitempty"`
 	// Outgoing edges to create with the node.
-	Edges []*NodeEdgeInput `json:"edges,omitempty"`
+	Edges []*gqltypes.NodeEdgeInput `json:"edges,omitempty"`
 	// Forced PK (importer/sync use case, e.g. a stable UUIDv7). Only ever a create-id here — never a selector (D2). Omit to mint.
 	Id *string `json:"id,omitempty"`
 	// #2044 — an App's install memory as the target, instead of 'memoryRef'. See InstallTargetInput.
@@ -57373,7 +57466,7 @@ func (v *CreateNodeInput) GetData() *json.RawMessage { return v.Data }
 func (v *CreateNodeInput) GetDescription() *string { return v.Description }
 
 // GetEdges returns CreateNodeInput.Edges, and is useful for accessing the field via an interface.
-func (v *CreateNodeInput) GetEdges() []*NodeEdgeInput { return v.Edges }
+func (v *CreateNodeInput) GetEdges() []*gqltypes.NodeEdgeInput { return v.Edges }
 
 // GetId returns CreateNodeInput.Id, and is useful for accessing the field via an interface.
 func (v *CreateNodeInput) GetId() *string { return v.Id }
@@ -69139,6 +69232,9 @@ func (v *GetEdgeEdge) GetIsRunnable() *bool { return v.UniformEdge.IsRunnable }
 // GetPriority returns GetEdgeEdge.Priority, and is useful for accessing the field via an interface.
 func (v *GetEdgeEdge) GetPriority() int { return v.UniformEdge.Priority }
 
+// GetType returns GetEdgeEdge.Type, and is useful for accessing the field via an interface.
+func (v *GetEdgeEdge) GetType() string { return v.UniformEdge.Type }
+
 // GetData returns GetEdgeEdge.Data, and is useful for accessing the field via an interface.
 func (v *GetEdgeEdge) GetData() *json.RawMessage { return v.UniformEdge.Data }
 
@@ -69204,6 +69300,8 @@ type __premarshalGetEdgeEdge struct {
 
 	Priority int `json:"priority"`
 
+	Type string `json:"type"`
+
 	Data *json.RawMessage `json:"data"`
 
 	CreatedAt string `json:"createdAt"`
@@ -69237,6 +69335,7 @@ func (v *GetEdgeEdge) __premarshalJSON() (*__premarshalGetEdgeEdge, error) {
 	retval.Description = v.UniformEdge.Description
 	retval.IsRunnable = v.UniformEdge.IsRunnable
 	retval.Priority = v.UniformEdge.Priority
+	retval.Type = v.UniformEdge.Type
 	retval.Data = v.UniformEdge.Data
 	retval.CreatedAt = v.UniformEdge.CreatedAt
 	retval.UpdatedAt = v.UniformEdge.UpdatedAt
@@ -70318,7 +70417,9 @@ func (v *GetNodeLiveNodeCreatedByWorkerActorRef) GetUrn() *string { return v.Urn
 
 // GetNodeLiveNodeIncomingEdgesEdge includes the requested fields of the GraphQL type Edge.
 type GetNodeLiveNodeIncomingEdgesEdge struct {
-	Id string `json:"id"`
+	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the machine-facing discriminator, a free string; relation unless a writer said otherwise. next is reserved for flow routing, which still routes on the name in this release.
+	Type string `json:"type"`
+	Id   string `json:"id"`
 	// Free-form relationship name (e.g. imports, depends_on). Optional since
 	// spec 037 — loc is the identity. (Was the required 'label'.)
 	Name *string `json:"name"`
@@ -70335,6 +70436,9 @@ type GetNodeLiveNodeIncomingEdgesEdge struct {
 	// The live source node, or null when deleted or when its memory is unreadable. Cross-memory edges never grant access to an otherwise unreadable endpoint. Deleted-node inspection uses the explicit recovery graph.
 	Source *GetNodeLiveNodeIncomingEdgesEdgeSourceNode `json:"source"`
 }
+
+// GetType returns GetNodeLiveNodeIncomingEdgesEdge.Type, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeIncomingEdgesEdge) GetType() string { return v.Type }
 
 // GetId returns GetNodeLiveNodeIncomingEdgesEdge.Id, and is useful for accessing the field via an interface.
 func (v *GetNodeLiveNodeIncomingEdgesEdge) GetId() string { return v.Id }
@@ -70410,7 +70514,9 @@ func (v *GetNodeLiveNodeMemory) GetUrn() string { return v.Urn }
 
 // GetNodeLiveNodeOutgoingEdgesEdge includes the requested fields of the GraphQL type Edge.
 type GetNodeLiveNodeOutgoingEdgesEdge struct {
-	Id string `json:"id"`
+	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the machine-facing discriminator, a free string; relation unless a writer said otherwise. next is reserved for flow routing, which still routes on the name in this release.
+	Type string `json:"type"`
+	Id   string `json:"id"`
 	// Free-form relationship name (e.g. imports, depends_on). Optional since
 	// spec 037 — loc is the identity. (Was the required 'label'.)
 	Name *string `json:"name"`
@@ -70427,6 +70533,9 @@ type GetNodeLiveNodeOutgoingEdgesEdge struct {
 	// The live target node, or null when deleted or when its memory is unreadable. Deleted-node inspection uses the explicit recovery graph.
 	Target *GetNodeLiveNodeOutgoingEdgesEdgeTargetNode `json:"target"`
 }
+
+// GetType returns GetNodeLiveNodeOutgoingEdgesEdge.Type, and is useful for accessing the field via an interface.
+func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetType() string { return v.Type }
 
 // GetId returns GetNodeLiveNodeOutgoingEdgesEdge.Id, and is useful for accessing the field via an interface.
 func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetId() string { return v.Id }
@@ -70793,7 +70902,9 @@ func (v *GetNodeNodeCreatedByWorkerActorRef) GetUrn() *string { return v.Urn }
 
 // GetNodeNodeIncomingEdgesEdge includes the requested fields of the GraphQL type Edge.
 type GetNodeNodeIncomingEdgesEdge struct {
-	Id string `json:"id"`
+	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the machine-facing discriminator, a free string; relation unless a writer said otherwise. next is reserved for flow routing, which still routes on the name in this release.
+	Type string `json:"type"`
+	Id   string `json:"id"`
 	// Free-form relationship name (e.g. imports, depends_on). Optional since
 	// spec 037 — loc is the identity. (Was the required 'label'.)
 	Name *string `json:"name"`
@@ -70810,6 +70921,9 @@ type GetNodeNodeIncomingEdgesEdge struct {
 	// The live source node, or null when deleted or when its memory is unreadable. Cross-memory edges never grant access to an otherwise unreadable endpoint. Deleted-node inspection uses the explicit recovery graph.
 	Source *GetNodeNodeIncomingEdgesEdgeSourceNode `json:"source"`
 }
+
+// GetType returns GetNodeNodeIncomingEdgesEdge.Type, and is useful for accessing the field via an interface.
+func (v *GetNodeNodeIncomingEdgesEdge) GetType() string { return v.Type }
 
 // GetId returns GetNodeNodeIncomingEdgesEdge.Id, and is useful for accessing the field via an interface.
 func (v *GetNodeNodeIncomingEdgesEdge) GetId() string { return v.Id }
@@ -70885,7 +70999,9 @@ func (v *GetNodeNodeMemory) GetUrn() string { return v.Urn }
 
 // GetNodeNodeOutgoingEdgesEdge includes the requested fields of the GraphQL type Edge.
 type GetNodeNodeOutgoingEdgesEdge struct {
-	Id string `json:"id"`
+	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the machine-facing discriminator, a free string; relation unless a writer said otherwise. next is reserved for flow routing, which still routes on the name in this release.
+	Type string `json:"type"`
+	Id   string `json:"id"`
 	// Free-form relationship name (e.g. imports, depends_on). Optional since
 	// spec 037 — loc is the identity. (Was the required 'label'.)
 	Name *string `json:"name"`
@@ -70902,6 +71018,9 @@ type GetNodeNodeOutgoingEdgesEdge struct {
 	// The live target node, or null when deleted or when its memory is unreadable. Deleted-node inspection uses the explicit recovery graph.
 	Target *GetNodeNodeOutgoingEdgesEdgeTargetNode `json:"target"`
 }
+
+// GetType returns GetNodeNodeOutgoingEdgesEdge.Type, and is useful for accessing the field via an interface.
+func (v *GetNodeNodeOutgoingEdgesEdge) GetType() string { return v.Type }
 
 // GetId returns GetNodeNodeOutgoingEdgesEdge.Id, and is useful for accessing the field via an interface.
 func (v *GetNodeNodeOutgoingEdgesEdge) GetId() string { return v.Id }
@@ -83129,6 +83248,9 @@ func (v *ListEdgesEdgesEdgesPageItemsEdge) GetIsRunnable() *bool { return v.Unif
 // GetPriority returns ListEdgesEdgesEdgesPageItemsEdge.Priority, and is useful for accessing the field via an interface.
 func (v *ListEdgesEdgesEdgesPageItemsEdge) GetPriority() int { return v.UniformEdge.Priority }
 
+// GetType returns ListEdgesEdgesEdgesPageItemsEdge.Type, and is useful for accessing the field via an interface.
+func (v *ListEdgesEdgesEdgesPageItemsEdge) GetType() string { return v.UniformEdge.Type }
+
 // GetData returns ListEdgesEdgesEdgesPageItemsEdge.Data, and is useful for accessing the field via an interface.
 func (v *ListEdgesEdgesEdgesPageItemsEdge) GetData() *json.RawMessage { return v.UniformEdge.Data }
 
@@ -83198,6 +83320,8 @@ type __premarshalListEdgesEdgesEdgesPageItemsEdge struct {
 
 	Priority int `json:"priority"`
 
+	Type string `json:"type"`
+
 	Data *json.RawMessage `json:"data"`
 
 	CreatedAt string `json:"createdAt"`
@@ -83231,6 +83355,7 @@ func (v *ListEdgesEdgesEdgesPageItemsEdge) __premarshalJSON() (*__premarshalList
 	retval.Description = v.UniformEdge.Description
 	retval.IsRunnable = v.UniformEdge.IsRunnable
 	retval.Priority = v.UniformEdge.Priority
+	retval.Type = v.UniformEdge.Type
 	retval.Data = v.UniformEdge.Data
 	retval.CreatedAt = v.UniformEdge.CreatedAt
 	retval.UpdatedAt = v.UniformEdge.UpdatedAt
@@ -91099,7 +91224,9 @@ func (v *NodeBatchNodeBatchNodeBatchResultNodesNodeCreatedByWorkerActorRef) GetU
 
 // NodeBatchNodeBatchNodeBatchResultNodesNodeIncomingEdgesEdge includes the requested fields of the GraphQL type Edge.
 type NodeBatchNodeBatchNodeBatchResultNodesNodeIncomingEdgesEdge struct {
-	Id string `json:"id"`
+	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the machine-facing discriminator, a free string; relation unless a writer said otherwise. next is reserved for flow routing, which still routes on the name in this release.
+	Type string `json:"type"`
+	Id   string `json:"id"`
 	// Free-form relationship name (e.g. imports, depends_on). Optional since
 	// spec 037 — loc is the identity. (Was the required 'label'.)
 	Name *string `json:"name"`
@@ -91116,6 +91243,9 @@ type NodeBatchNodeBatchNodeBatchResultNodesNodeIncomingEdgesEdge struct {
 	// The live source node, or null when deleted or when its memory is unreadable. Cross-memory edges never grant access to an otherwise unreadable endpoint. Deleted-node inspection uses the explicit recovery graph.
 	Source *NodeBatchNodeBatchNodeBatchResultNodesNodeIncomingEdgesEdgeSourceNode `json:"source"`
 }
+
+// GetType returns NodeBatchNodeBatchNodeBatchResultNodesNodeIncomingEdgesEdge.Type, and is useful for accessing the field via an interface.
+func (v *NodeBatchNodeBatchNodeBatchResultNodesNodeIncomingEdgesEdge) GetType() string { return v.Type }
 
 // GetId returns NodeBatchNodeBatchNodeBatchResultNodesNodeIncomingEdgesEdge.Id, and is useful for accessing the field via an interface.
 func (v *NodeBatchNodeBatchNodeBatchResultNodesNodeIncomingEdgesEdge) GetId() string { return v.Id }
@@ -91186,7 +91316,9 @@ func (v *NodeBatchNodeBatchNodeBatchResultNodesNodeIndexTruncated) GetOmittedChu
 
 // NodeBatchNodeBatchNodeBatchResultNodesNodeOutgoingEdgesEdge includes the requested fields of the GraphQL type Edge.
 type NodeBatchNodeBatchNodeBatchResultNodesNodeOutgoingEdgesEdge struct {
-	Id string `json:"id"`
+	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the machine-facing discriminator, a free string; relation unless a writer said otherwise. next is reserved for flow routing, which still routes on the name in this release.
+	Type string `json:"type"`
+	Id   string `json:"id"`
 	// Free-form relationship name (e.g. imports, depends_on). Optional since
 	// spec 037 — loc is the identity. (Was the required 'label'.)
 	Name *string `json:"name"`
@@ -91217,6 +91349,9 @@ type NodeBatchNodeBatchNodeBatchResultNodesNodeOutgoingEdgesEdge struct {
 	// The live target node, or null when deleted or when its memory is unreadable. Deleted-node inspection uses the explicit recovery graph.
 	Target *NodeBatchNodeBatchNodeBatchResultNodesNodeOutgoingEdgesEdgeTargetNode `json:"target"`
 }
+
+// GetType returns NodeBatchNodeBatchNodeBatchResultNodesNodeOutgoingEdgesEdge.Type, and is useful for accessing the field via an interface.
+func (v *NodeBatchNodeBatchNodeBatchResultNodesNodeOutgoingEdgesEdge) GetType() string { return v.Type }
 
 // GetId returns NodeBatchNodeBatchNodeBatchResultNodesNodeOutgoingEdgesEdge.Id, and is useful for accessing the field via an interface.
 func (v *NodeBatchNodeBatchNodeBatchResultNodesNodeOutgoingEdgesEdge) GetId() string { return v.Id }
@@ -91683,41 +91818,6 @@ var AllNodeContentValidationState = []NodeContentValidationState{
 	NodeContentValidationStateUnvalidated,
 }
 
-// Outgoing edge on a node, used in CreateNodeInput.edges and UpdateNodeInput.edges
-type NodeEdgeInput struct {
-	Description *string `json:"description"`
-	IsRunnable  *bool   `json:"isRunnable"`
-	// Explicit edge loc. Omit to derive <sourceLoc>:<name>:<targetLoc>.
-	Loc *string `json:"loc"`
-	// Relationship name (was 'label'). Optional — loc is the identity.
-	Name *string `json:"name"`
-	// Reference to the target node. Accepts a node ID, a full URN
-	// (hrn:node:<memory-urn>:<loc>), a memory-prefixed loc
-	// (<memory-urn>:<loc>), or a short loc resolved within the source
-	// node's memory.
-	TargetRef string `json:"targetRef"`
-	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the edge's type, a free string. Omit it for relation; next is reserved for flow routing, which nothing routes on yet. Trimmed; an empty string, or one over 64 characters (#6933), is BAD_USER_INPUT.
-	Type *string `json:"type"`
-}
-
-// GetDescription returns NodeEdgeInput.Description, and is useful for accessing the field via an interface.
-func (v *NodeEdgeInput) GetDescription() *string { return v.Description }
-
-// GetIsRunnable returns NodeEdgeInput.IsRunnable, and is useful for accessing the field via an interface.
-func (v *NodeEdgeInput) GetIsRunnable() *bool { return v.IsRunnable }
-
-// GetLoc returns NodeEdgeInput.Loc, and is useful for accessing the field via an interface.
-func (v *NodeEdgeInput) GetLoc() *string { return v.Loc }
-
-// GetName returns NodeEdgeInput.Name, and is useful for accessing the field via an interface.
-func (v *NodeEdgeInput) GetName() *string { return v.Name }
-
-// GetTargetRef returns NodeEdgeInput.TargetRef, and is useful for accessing the field via an interface.
-func (v *NodeEdgeInput) GetTargetRef() string { return v.TargetRef }
-
-// GetType returns NodeEdgeInput.Type, and is useful for accessing the field via an interface.
-func (v *NodeEdgeInput) GetType() *string { return v.Type }
-
 // NodeEdgeRemovalsNodeEdgeRemovalsNodeEdgeRemoval includes the requested fields of the GraphQL type NodeEdgeRemoval.
 // The GraphQL type's documentation follows.
 //
@@ -91896,7 +91996,9 @@ func (v *NodeEdgesAttributedNode) GetIncomingEdges() []*NodeEdgesAttributedNodeI
 
 // NodeEdgesAttributedNodeIncomingEdgesEdge includes the requested fields of the GraphQL type Edge.
 type NodeEdgesAttributedNodeIncomingEdgesEdge struct {
-	Id string `json:"id"`
+	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the machine-facing discriminator, a free string; relation unless a writer said otherwise. next is reserved for flow routing, which still routes on the name in this release.
+	Type string `json:"type"`
+	Id   string `json:"id"`
 	// Free-form relationship name (e.g. imports, depends_on). Optional since
 	// spec 037 — loc is the identity. (Was the required 'label'.)
 	Name *string `json:"name"`
@@ -91920,6 +92022,9 @@ type NodeEdgesAttributedNodeIncomingEdgesEdge struct {
 	// The live source node, or null when deleted or when its memory is unreadable. Cross-memory edges never grant access to an otherwise unreadable endpoint. Deleted-node inspection uses the explicit recovery graph.
 	Source *NodeEdgesAttributedNodeIncomingEdgesEdgeSourceNode `json:"source"`
 }
+
+// GetType returns NodeEdgesAttributedNodeIncomingEdgesEdge.Type, and is useful for accessing the field via an interface.
+func (v *NodeEdgesAttributedNodeIncomingEdgesEdge) GetType() string { return v.Type }
 
 // GetId returns NodeEdgesAttributedNodeIncomingEdgesEdge.Id, and is useful for accessing the field via an interface.
 func (v *NodeEdgesAttributedNodeIncomingEdgesEdge) GetId() string { return v.Id }
@@ -92019,7 +92124,9 @@ func (v *NodeEdgesAttributedNodeIncomingEdgesEdgeUpdatedByUserNodeRevisionEditor
 
 // NodeEdgesAttributedNodeOutgoingEdgesEdge includes the requested fields of the GraphQL type Edge.
 type NodeEdgesAttributedNodeOutgoingEdgesEdge struct {
-	Id string `json:"id"`
+	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the machine-facing discriminator, a free string; relation unless a writer said otherwise. next is reserved for flow routing, which still routes on the name in this release.
+	Type string `json:"type"`
+	Id   string `json:"id"`
 	// Free-form relationship name (e.g. imports, depends_on). Optional since
 	// spec 037 — loc is the identity. (Was the required 'label'.)
 	Name *string `json:"name"`
@@ -92043,6 +92150,9 @@ type NodeEdgesAttributedNodeOutgoingEdgesEdge struct {
 	// The live target node, or null when deleted or when its memory is unreadable. Deleted-node inspection uses the explicit recovery graph.
 	Target *NodeEdgesAttributedNodeOutgoingEdgesEdgeTargetNode `json:"target"`
 }
+
+// GetType returns NodeEdgesAttributedNodeOutgoingEdgesEdge.Type, and is useful for accessing the field via an interface.
+func (v *NodeEdgesAttributedNodeOutgoingEdgesEdge) GetType() string { return v.Type }
 
 // GetId returns NodeEdgesAttributedNodeOutgoingEdgesEdge.Id, and is useful for accessing the field via an interface.
 func (v *NodeEdgesAttributedNodeOutgoingEdgesEdge) GetId() string { return v.Id }
@@ -147744,8 +147854,10 @@ type UniformEdge struct {
 	IsRunnable *bool `json:"isRunnable"`
 	// Resolution-order hook (lower = earlier; default 0). When two edges
 	// share a priority, fall back to insertion order.
-	Priority int              `json:"priority"`
-	Data     *json.RawMessage `json:"data"`
+	Priority int `json:"priority"`
+	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the machine-facing discriminator, a free string; relation unless a writer said otherwise. next is reserved for flow routing, which still routes on the name in this release.
+	Type string           `json:"type"`
+	Data *json.RawMessage `json:"data"`
 	// #1151 - when the edge was created.
 	CreatedAt string `json:"createdAt"`
 	// #1151 - when the edge row last changed (stamped on create too; null only for a row inserted outside the API).
@@ -147780,6 +147892,9 @@ func (v *UniformEdge) GetIsRunnable() *bool { return v.IsRunnable }
 
 // GetPriority returns UniformEdge.Priority, and is useful for accessing the field via an interface.
 func (v *UniformEdge) GetPriority() int { return v.Priority }
+
+// GetType returns UniformEdge.Type, and is useful for accessing the field via an interface.
+func (v *UniformEdge) GetType() string { return v.Type }
 
 // GetData returns UniformEdge.Data, and is useful for accessing the field via an interface.
 func (v *UniformEdge) GetData() *json.RawMessage { return v.Data }
@@ -152816,6 +152931,8 @@ type UpdateEdgeMarkedUpdateEdge struct {
 	Data     *json.RawMessage `json:"data"`
 	// hadron-server#6049 - on the Edge createEdge or updateEdge returns, the source node's edge-set marker (Node.edgeSetSeq) as that save's own transaction left it. Null on every other Edge read, and when the edge is held in a memory other than its source node's, which the marker does not count.
 	SourceEdgeSetSeq *int `json:"sourceEdgeSetSeq"`
+	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the machine-facing discriminator, a free string; relation unless a writer said otherwise. next is reserved for flow routing, which still routes on the name in this release.
+	Type string `json:"type"`
 	// The live source node, or null when deleted or when its memory is unreadable. Cross-memory edges never grant access to an otherwise unreadable endpoint. Deleted-node inspection uses the explicit recovery graph.
 	Source *UpdateEdgeMarkedUpdateEdgeSourceNode `json:"source"`
 	// The live target node, or null when deleted or when its memory is unreadable. Deleted-node inspection uses the explicit recovery graph.
@@ -152842,6 +152959,9 @@ func (v *UpdateEdgeMarkedUpdateEdge) GetData() *json.RawMessage { return v.Data 
 
 // GetSourceEdgeSetSeq returns UpdateEdgeMarkedUpdateEdge.SourceEdgeSetSeq, and is useful for accessing the field via an interface.
 func (v *UpdateEdgeMarkedUpdateEdge) GetSourceEdgeSetSeq() *int { return v.SourceEdgeSetSeq }
+
+// GetType returns UpdateEdgeMarkedUpdateEdge.Type, and is useful for accessing the field via an interface.
+func (v *UpdateEdgeMarkedUpdateEdge) GetType() string { return v.Type }
 
 // GetSource returns UpdateEdgeMarkedUpdateEdge.Source, and is useful for accessing the field via an interface.
 func (v *UpdateEdgeMarkedUpdateEdge) GetSource() *UpdateEdgeMarkedUpdateEdgeSourceNode {
@@ -152884,6 +153004,94 @@ type UpdateEdgeResponse struct {
 
 // GetUpdateEdge returns UpdateEdgeResponse.UpdateEdge, and is useful for accessing the field via an interface.
 func (v *UpdateEdgeResponse) GetUpdateEdge() *UpdateEdgeUpdateEdge { return v.UpdateEdge }
+
+// UpdateEdgeTypedResponse is returned by UpdateEdgeTyped on success.
+type UpdateEdgeTypedResponse struct {
+	UpdateEdge *UpdateEdgeTypedUpdateEdge `json:"updateEdge"`
+}
+
+// GetUpdateEdge returns UpdateEdgeTypedResponse.UpdateEdge, and is useful for accessing the field via an interface.
+func (v *UpdateEdgeTypedResponse) GetUpdateEdge() *UpdateEdgeTypedUpdateEdge { return v.UpdateEdge }
+
+// UpdateEdgeTypedUpdateEdge includes the requested fields of the GraphQL type Edge.
+type UpdateEdgeTypedUpdateEdge struct {
+	Id string `json:"id"`
+	// Free-form relationship name (e.g. imports, depends_on). Optional since
+	// spec 037 — loc is the identity. (Was the required 'label'.)
+	Name *string `json:"name"`
+	// Colon-delimited path within the (source node's) memory — the edge's
+	// identity and the suffix of its URN hrn:edge:<root>:<memory>:<loc>.
+	Loc string `json:"loc"`
+	// If true, this edge can be executed/run (task automation, conversation
+	// transitions). Mirrors Node.isRunnable.
+	IsRunnable *bool `json:"isRunnable"`
+	// Resolution-order hook (lower = earlier; default 0). When two edges
+	// share a priority, fall back to insertion order.
+	Priority int              `json:"priority"`
+	Data     *json.RawMessage `json:"data"`
+	// hadron-server#6049 - on the Edge createEdge or updateEdge returns, the source node's edge-set marker (Node.edgeSetSeq) as that save's own transaction left it. Null on every other Edge read, and when the edge is held in a memory other than its source node's, which the marker does not count.
+	SourceEdgeSetSeq *int `json:"sourceEdgeSetSeq"`
+	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the machine-facing discriminator, a free string; relation unless a writer said otherwise. next is reserved for flow routing, which still routes on the name in this release.
+	Type string `json:"type"`
+	// The live source node, or null when deleted or when its memory is unreadable. Cross-memory edges never grant access to an otherwise unreadable endpoint. Deleted-node inspection uses the explicit recovery graph.
+	Source *UpdateEdgeTypedUpdateEdgeSourceNode `json:"source"`
+	// The live target node, or null when deleted or when its memory is unreadable. Deleted-node inspection uses the explicit recovery graph.
+	Target *UpdateEdgeTypedUpdateEdgeTargetNode `json:"target"`
+}
+
+// GetId returns UpdateEdgeTypedUpdateEdge.Id, and is useful for accessing the field via an interface.
+func (v *UpdateEdgeTypedUpdateEdge) GetId() string { return v.Id }
+
+// GetName returns UpdateEdgeTypedUpdateEdge.Name, and is useful for accessing the field via an interface.
+func (v *UpdateEdgeTypedUpdateEdge) GetName() *string { return v.Name }
+
+// GetLoc returns UpdateEdgeTypedUpdateEdge.Loc, and is useful for accessing the field via an interface.
+func (v *UpdateEdgeTypedUpdateEdge) GetLoc() string { return v.Loc }
+
+// GetIsRunnable returns UpdateEdgeTypedUpdateEdge.IsRunnable, and is useful for accessing the field via an interface.
+func (v *UpdateEdgeTypedUpdateEdge) GetIsRunnable() *bool { return v.IsRunnable }
+
+// GetPriority returns UpdateEdgeTypedUpdateEdge.Priority, and is useful for accessing the field via an interface.
+func (v *UpdateEdgeTypedUpdateEdge) GetPriority() int { return v.Priority }
+
+// GetData returns UpdateEdgeTypedUpdateEdge.Data, and is useful for accessing the field via an interface.
+func (v *UpdateEdgeTypedUpdateEdge) GetData() *json.RawMessage { return v.Data }
+
+// GetSourceEdgeSetSeq returns UpdateEdgeTypedUpdateEdge.SourceEdgeSetSeq, and is useful for accessing the field via an interface.
+func (v *UpdateEdgeTypedUpdateEdge) GetSourceEdgeSetSeq() *int { return v.SourceEdgeSetSeq }
+
+// GetType returns UpdateEdgeTypedUpdateEdge.Type, and is useful for accessing the field via an interface.
+func (v *UpdateEdgeTypedUpdateEdge) GetType() string { return v.Type }
+
+// GetSource returns UpdateEdgeTypedUpdateEdge.Source, and is useful for accessing the field via an interface.
+func (v *UpdateEdgeTypedUpdateEdge) GetSource() *UpdateEdgeTypedUpdateEdgeSourceNode { return v.Source }
+
+// GetTarget returns UpdateEdgeTypedUpdateEdge.Target, and is useful for accessing the field via an interface.
+func (v *UpdateEdgeTypedUpdateEdge) GetTarget() *UpdateEdgeTypedUpdateEdgeTargetNode { return v.Target }
+
+// UpdateEdgeTypedUpdateEdgeSourceNode includes the requested fields of the GraphQL type Node.
+type UpdateEdgeTypedUpdateEdgeSourceNode struct {
+	Id  string `json:"id"`
+	Loc string `json:"loc"`
+}
+
+// GetId returns UpdateEdgeTypedUpdateEdgeSourceNode.Id, and is useful for accessing the field via an interface.
+func (v *UpdateEdgeTypedUpdateEdgeSourceNode) GetId() string { return v.Id }
+
+// GetLoc returns UpdateEdgeTypedUpdateEdgeSourceNode.Loc, and is useful for accessing the field via an interface.
+func (v *UpdateEdgeTypedUpdateEdgeSourceNode) GetLoc() string { return v.Loc }
+
+// UpdateEdgeTypedUpdateEdgeTargetNode includes the requested fields of the GraphQL type Node.
+type UpdateEdgeTypedUpdateEdgeTargetNode struct {
+	Id  string `json:"id"`
+	Loc string `json:"loc"`
+}
+
+// GetId returns UpdateEdgeTypedUpdateEdgeTargetNode.Id, and is useful for accessing the field via an interface.
+func (v *UpdateEdgeTypedUpdateEdgeTargetNode) GetId() string { return v.Id }
+
+// GetLoc returns UpdateEdgeTypedUpdateEdgeTargetNode.Loc, and is useful for accessing the field via an interface.
+func (v *UpdateEdgeTypedUpdateEdgeTargetNode) GetLoc() string { return v.Loc }
 
 // UpdateEdgeUpdateEdge includes the requested fields of the GraphQL type Edge.
 type UpdateEdgeUpdateEdge struct {
@@ -154705,7 +154913,7 @@ type UpdateNodeInput struct {
 	Data        *json.RawMessage `json:"data,omitempty"`
 	Description *string          `json:"description,omitempty"`
 	// Replace all outgoing edges when provided (omit to leave edges unchanged)
-	Edges []*NodeEdgeInput `json:"edges,omitempty"`
+	Edges []*gqltypes.NodeEdgeInput `json:"edges,omitempty"`
 	// Optional optimistic-concurrency precondition (#937). When supplied, the
 	// update is applied only while the node's current live revision still equals
 	// this positive 32-bit integer. A stale token is refused atomically with
@@ -154774,7 +154982,7 @@ func (v *UpdateNodeInput) GetData() *json.RawMessage { return v.Data }
 func (v *UpdateNodeInput) GetDescription() *string { return v.Description }
 
 // GetEdges returns UpdateNodeInput.Edges, and is useful for accessing the field via an interface.
-func (v *UpdateNodeInput) GetEdges() []*NodeEdgeInput { return v.Edges }
+func (v *UpdateNodeInput) GetEdges() []*gqltypes.NodeEdgeInput { return v.Edges }
 
 // GetExpectedRevision returns UpdateNodeInput.ExpectedRevision, and is useful for accessing the field via an interface.
 func (v *UpdateNodeInput) GetExpectedRevision() *int { return v.ExpectedRevision }
@@ -170440,6 +170648,50 @@ func (v *__CreateEdgeMarkedInput) GetCondition() *json.RawMessage { return v.Con
 // GetData returns __CreateEdgeMarkedInput.Data, and is useful for accessing the field via an interface.
 func (v *__CreateEdgeMarkedInput) GetData() *json.RawMessage { return v.Data }
 
+// __CreateEdgeTypedInput is used internally by genqlient
+type __CreateEdgeTypedInput struct {
+	SourceRef   string           `json:"sourceRef"`
+	TargetRef   string           `json:"targetRef"`
+	Name        string           `json:"name"`
+	Loc         *string          `json:"loc,omitempty"`
+	Description *string          `json:"description,omitempty"`
+	IsRunnable  *bool            `json:"isRunnable,omitempty"`
+	Priority    *int             `json:"priority,omitempty"`
+	Condition   *json.RawMessage `json:"condition,omitempty"`
+	Data        *json.RawMessage `json:"data,omitempty"`
+	EdgeType    string           `json:"edgeType"`
+}
+
+// GetSourceRef returns __CreateEdgeTypedInput.SourceRef, and is useful for accessing the field via an interface.
+func (v *__CreateEdgeTypedInput) GetSourceRef() string { return v.SourceRef }
+
+// GetTargetRef returns __CreateEdgeTypedInput.TargetRef, and is useful for accessing the field via an interface.
+func (v *__CreateEdgeTypedInput) GetTargetRef() string { return v.TargetRef }
+
+// GetName returns __CreateEdgeTypedInput.Name, and is useful for accessing the field via an interface.
+func (v *__CreateEdgeTypedInput) GetName() string { return v.Name }
+
+// GetLoc returns __CreateEdgeTypedInput.Loc, and is useful for accessing the field via an interface.
+func (v *__CreateEdgeTypedInput) GetLoc() *string { return v.Loc }
+
+// GetDescription returns __CreateEdgeTypedInput.Description, and is useful for accessing the field via an interface.
+func (v *__CreateEdgeTypedInput) GetDescription() *string { return v.Description }
+
+// GetIsRunnable returns __CreateEdgeTypedInput.IsRunnable, and is useful for accessing the field via an interface.
+func (v *__CreateEdgeTypedInput) GetIsRunnable() *bool { return v.IsRunnable }
+
+// GetPriority returns __CreateEdgeTypedInput.Priority, and is useful for accessing the field via an interface.
+func (v *__CreateEdgeTypedInput) GetPriority() *int { return v.Priority }
+
+// GetCondition returns __CreateEdgeTypedInput.Condition, and is useful for accessing the field via an interface.
+func (v *__CreateEdgeTypedInput) GetCondition() *json.RawMessage { return v.Condition }
+
+// GetData returns __CreateEdgeTypedInput.Data, and is useful for accessing the field via an interface.
+func (v *__CreateEdgeTypedInput) GetData() *json.RawMessage { return v.Data }
+
+// GetEdgeType returns __CreateEdgeTypedInput.EdgeType, and is useful for accessing the field via an interface.
+func (v *__CreateEdgeTypedInput) GetEdgeType() string { return v.EdgeType }
+
 // __CreateHomeAssistantInstanceInput is used internally by genqlient
 type __CreateHomeAssistantInstanceInput struct {
 	OrgRef      string    `json:"orgRef"`
@@ -180794,6 +181046,46 @@ func (v *__UpdateEdgeMarkedInput) GetCondition() *json.RawMessage { return v.Con
 // GetData returns __UpdateEdgeMarkedInput.Data, and is useful for accessing the field via an interface.
 func (v *__UpdateEdgeMarkedInput) GetData() *json.RawMessage { return v.Data }
 
+// __UpdateEdgeTypedInput is used internally by genqlient
+type __UpdateEdgeTypedInput struct {
+	EdgeId      string           `json:"edgeId"`
+	Name        *string          `json:"name,omitempty"`
+	Loc         *string          `json:"loc,omitempty"`
+	Description *string          `json:"description,omitempty"`
+	IsRunnable  *bool            `json:"isRunnable,omitempty"`
+	Priority    *int             `json:"priority,omitempty"`
+	Condition   *json.RawMessage `json:"condition,omitempty"`
+	Data        *json.RawMessage `json:"data,omitempty"`
+	EdgeType    string           `json:"edgeType"`
+}
+
+// GetEdgeId returns __UpdateEdgeTypedInput.EdgeId, and is useful for accessing the field via an interface.
+func (v *__UpdateEdgeTypedInput) GetEdgeId() string { return v.EdgeId }
+
+// GetName returns __UpdateEdgeTypedInput.Name, and is useful for accessing the field via an interface.
+func (v *__UpdateEdgeTypedInput) GetName() *string { return v.Name }
+
+// GetLoc returns __UpdateEdgeTypedInput.Loc, and is useful for accessing the field via an interface.
+func (v *__UpdateEdgeTypedInput) GetLoc() *string { return v.Loc }
+
+// GetDescription returns __UpdateEdgeTypedInput.Description, and is useful for accessing the field via an interface.
+func (v *__UpdateEdgeTypedInput) GetDescription() *string { return v.Description }
+
+// GetIsRunnable returns __UpdateEdgeTypedInput.IsRunnable, and is useful for accessing the field via an interface.
+func (v *__UpdateEdgeTypedInput) GetIsRunnable() *bool { return v.IsRunnable }
+
+// GetPriority returns __UpdateEdgeTypedInput.Priority, and is useful for accessing the field via an interface.
+func (v *__UpdateEdgeTypedInput) GetPriority() *int { return v.Priority }
+
+// GetCondition returns __UpdateEdgeTypedInput.Condition, and is useful for accessing the field via an interface.
+func (v *__UpdateEdgeTypedInput) GetCondition() *json.RawMessage { return v.Condition }
+
+// GetData returns __UpdateEdgeTypedInput.Data, and is useful for accessing the field via an interface.
+func (v *__UpdateEdgeTypedInput) GetData() *json.RawMessage { return v.Data }
+
+// GetEdgeType returns __UpdateEdgeTypedInput.EdgeType, and is useful for accessing the field via an interface.
+func (v *__UpdateEdgeTypedInput) GetEdgeType() string { return v.EdgeType }
+
 // __UpdateHomeAssistantInstanceInput is used internally by genqlient
 type __UpdateHomeAssistantInstanceInput struct {
 	Ref         string    `json:"ref"`
@@ -181106,7 +181398,7 @@ type __UpdateNodeClearingRoleAuthoredInput struct {
 	ContentType      *string                     `json:"contentType,omitempty"`
 	Data             *json.RawMessage            `json:"data,omitempty"`
 	Description      *string                     `json:"description,omitempty"`
-	Edges            []*NodeEdgeInput            `json:"edges,omitempty"`
+	Edges            []*gqltypes.NodeEdgeInput   `json:"edges,omitempty"`
 	ExpectedRevision *int                        `json:"expectedRevision,omitempty"`
 	Ref              *string                     `json:"ref,omitempty"`
 	IsRunnable       *bool                       `json:"isRunnable,omitempty"`
@@ -181150,7 +181442,7 @@ func (v *__UpdateNodeClearingRoleAuthoredInput) GetData() *json.RawMessage { ret
 func (v *__UpdateNodeClearingRoleAuthoredInput) GetDescription() *string { return v.Description }
 
 // GetEdges returns __UpdateNodeClearingRoleAuthoredInput.Edges, and is useful for accessing the field via an interface.
-func (v *__UpdateNodeClearingRoleAuthoredInput) GetEdges() []*NodeEdgeInput { return v.Edges }
+func (v *__UpdateNodeClearingRoleAuthoredInput) GetEdges() []*gqltypes.NodeEdgeInput { return v.Edges }
 
 // GetExpectedRevision returns __UpdateNodeClearingRoleAuthoredInput.ExpectedRevision, and is useful for accessing the field via an interface.
 func (v *__UpdateNodeClearingRoleAuthoredInput) GetExpectedRevision() *int { return v.ExpectedRevision }
@@ -181196,28 +181488,28 @@ func (v *__UpdateNodeClearingRoleAuthoredInput) GetTags() []string { return v.Ta
 
 // __UpdateNodeClearingRoleInput is used internally by genqlient
 type __UpdateNodeClearingRoleInput struct {
-	Abstract         *string          `json:"abstract,omitempty"`
-	AiAgent          *string          `json:"aiAgent,omitempty"`
-	Alias            *string          `json:"alias,omitempty"`
-	Content          *string          `json:"content,omitempty"`
-	ContentType      *string          `json:"contentType,omitempty"`
-	Data             *json.RawMessage `json:"data,omitempty"`
-	Description      *string          `json:"description,omitempty"`
-	Edges            []*NodeEdgeInput `json:"edges,omitempty"`
-	ExpectedRevision *int             `json:"expectedRevision,omitempty"`
-	Ref              *string          `json:"ref,omitempty"`
-	IsRunnable       *bool            `json:"isRunnable,omitempty"`
-	LlmModel         *string          `json:"llmModel,omitempty"`
-	Loc              *string          `json:"loc,omitempty"`
-	MemoryRef        *string          `json:"memoryRef,omitempty"`
-	Name             *string          `json:"name,omitempty"`
-	NodeType         *string          `json:"nodeType,omitempty"`
-	ObjectType       *string          `json:"objectType,omitempty"`
-	OwnerRepo        *string          `json:"ownerRepo,omitempty"`
-	Properties       *json.RawMessage `json:"properties,omitempty"`
-	Reason           *string          `json:"reason,omitempty"`
-	Seq              *int             `json:"seq,omitempty"`
-	Tags             []string         `json:"tags,omitempty"`
+	Abstract         *string                   `json:"abstract,omitempty"`
+	AiAgent          *string                   `json:"aiAgent,omitempty"`
+	Alias            *string                   `json:"alias,omitempty"`
+	Content          *string                   `json:"content,omitempty"`
+	ContentType      *string                   `json:"contentType,omitempty"`
+	Data             *json.RawMessage          `json:"data,omitempty"`
+	Description      *string                   `json:"description,omitempty"`
+	Edges            []*gqltypes.NodeEdgeInput `json:"edges,omitempty"`
+	ExpectedRevision *int                      `json:"expectedRevision,omitempty"`
+	Ref              *string                   `json:"ref,omitempty"`
+	IsRunnable       *bool                     `json:"isRunnable,omitempty"`
+	LlmModel         *string                   `json:"llmModel,omitempty"`
+	Loc              *string                   `json:"loc,omitempty"`
+	MemoryRef        *string                   `json:"memoryRef,omitempty"`
+	Name             *string                   `json:"name,omitempty"`
+	NodeType         *string                   `json:"nodeType,omitempty"`
+	ObjectType       *string                   `json:"objectType,omitempty"`
+	OwnerRepo        *string                   `json:"ownerRepo,omitempty"`
+	Properties       *json.RawMessage          `json:"properties,omitempty"`
+	Reason           *string                   `json:"reason,omitempty"`
+	Seq              *int                      `json:"seq,omitempty"`
+	Tags             []string                  `json:"tags,omitempty"`
 }
 
 // GetAbstract returns __UpdateNodeClearingRoleInput.Abstract, and is useful for accessing the field via an interface.
@@ -181242,7 +181534,7 @@ func (v *__UpdateNodeClearingRoleInput) GetData() *json.RawMessage { return v.Da
 func (v *__UpdateNodeClearingRoleInput) GetDescription() *string { return v.Description }
 
 // GetEdges returns __UpdateNodeClearingRoleInput.Edges, and is useful for accessing the field via an interface.
-func (v *__UpdateNodeClearingRoleInput) GetEdges() []*NodeEdgeInput { return v.Edges }
+func (v *__UpdateNodeClearingRoleInput) GetEdges() []*gqltypes.NodeEdgeInput { return v.Edges }
 
 // GetExpectedRevision returns __UpdateNodeClearingRoleInput.ExpectedRevision, and is useful for accessing the field via an interface.
 func (v *__UpdateNodeClearingRoleInput) GetExpectedRevision() *int { return v.ExpectedRevision }
@@ -181566,7 +181858,7 @@ type __UpdateReviewNodeClearingRoleAuthoredInput struct {
 	ContentType      *string                     `json:"contentType,omitempty"`
 	Data             *json.RawMessage            `json:"data,omitempty"`
 	Description      *string                     `json:"description,omitempty"`
-	Edges            []*NodeEdgeInput            `json:"edges,omitempty"`
+	Edges            []*gqltypes.NodeEdgeInput   `json:"edges,omitempty"`
 	ExpectedRevision *int                        `json:"expectedRevision,omitempty"`
 	Ref              *string                     `json:"ref,omitempty"`
 	IsRunnable       *bool                       `json:"isRunnable,omitempty"`
@@ -181610,7 +181902,9 @@ func (v *__UpdateReviewNodeClearingRoleAuthoredInput) GetData() *json.RawMessage
 func (v *__UpdateReviewNodeClearingRoleAuthoredInput) GetDescription() *string { return v.Description }
 
 // GetEdges returns __UpdateReviewNodeClearingRoleAuthoredInput.Edges, and is useful for accessing the field via an interface.
-func (v *__UpdateReviewNodeClearingRoleAuthoredInput) GetEdges() []*NodeEdgeInput { return v.Edges }
+func (v *__UpdateReviewNodeClearingRoleAuthoredInput) GetEdges() []*gqltypes.NodeEdgeInput {
+	return v.Edges
+}
 
 // GetExpectedRevision returns __UpdateReviewNodeClearingRoleAuthoredInput.ExpectedRevision, and is useful for accessing the field via an interface.
 func (v *__UpdateReviewNodeClearingRoleAuthoredInput) GetExpectedRevision() *int {
@@ -181660,28 +181954,28 @@ func (v *__UpdateReviewNodeClearingRoleAuthoredInput) GetTags() []string { retur
 
 // __UpdateReviewNodeClearingRoleInput is used internally by genqlient
 type __UpdateReviewNodeClearingRoleInput struct {
-	Abstract         *string          `json:"abstract,omitempty"`
-	AiAgent          *string          `json:"aiAgent,omitempty"`
-	Alias            *string          `json:"alias,omitempty"`
-	Content          *string          `json:"content,omitempty"`
-	ContentType      *string          `json:"contentType,omitempty"`
-	Data             *json.RawMessage `json:"data,omitempty"`
-	Description      *string          `json:"description,omitempty"`
-	Edges            []*NodeEdgeInput `json:"edges,omitempty"`
-	ExpectedRevision *int             `json:"expectedRevision,omitempty"`
-	Ref              *string          `json:"ref,omitempty"`
-	IsRunnable       *bool            `json:"isRunnable,omitempty"`
-	LlmModel         *string          `json:"llmModel,omitempty"`
-	Loc              *string          `json:"loc,omitempty"`
-	MemoryRef        *string          `json:"memoryRef,omitempty"`
-	Name             *string          `json:"name,omitempty"`
-	NodeType         *string          `json:"nodeType,omitempty"`
-	ObjectType       *string          `json:"objectType,omitempty"`
-	OwnerRepo        *string          `json:"ownerRepo,omitempty"`
-	Properties       *json.RawMessage `json:"properties,omitempty"`
-	Reason           *string          `json:"reason,omitempty"`
-	Seq              *int             `json:"seq,omitempty"`
-	Tags             []string         `json:"tags,omitempty"`
+	Abstract         *string                   `json:"abstract,omitempty"`
+	AiAgent          *string                   `json:"aiAgent,omitempty"`
+	Alias            *string                   `json:"alias,omitempty"`
+	Content          *string                   `json:"content,omitempty"`
+	ContentType      *string                   `json:"contentType,omitempty"`
+	Data             *json.RawMessage          `json:"data,omitempty"`
+	Description      *string                   `json:"description,omitempty"`
+	Edges            []*gqltypes.NodeEdgeInput `json:"edges,omitempty"`
+	ExpectedRevision *int                      `json:"expectedRevision,omitempty"`
+	Ref              *string                   `json:"ref,omitempty"`
+	IsRunnable       *bool                     `json:"isRunnable,omitempty"`
+	LlmModel         *string                   `json:"llmModel,omitempty"`
+	Loc              *string                   `json:"loc,omitempty"`
+	MemoryRef        *string                   `json:"memoryRef,omitempty"`
+	Name             *string                   `json:"name,omitempty"`
+	NodeType         *string                   `json:"nodeType,omitempty"`
+	ObjectType       *string                   `json:"objectType,omitempty"`
+	OwnerRepo        *string                   `json:"ownerRepo,omitempty"`
+	Properties       *json.RawMessage          `json:"properties,omitempty"`
+	Reason           *string                   `json:"reason,omitempty"`
+	Seq              *int                      `json:"seq,omitempty"`
+	Tags             []string                  `json:"tags,omitempty"`
 }
 
 // GetAbstract returns __UpdateReviewNodeClearingRoleInput.Abstract, and is useful for accessing the field via an interface.
@@ -181706,7 +182000,7 @@ func (v *__UpdateReviewNodeClearingRoleInput) GetData() *json.RawMessage { retur
 func (v *__UpdateReviewNodeClearingRoleInput) GetDescription() *string { return v.Description }
 
 // GetEdges returns __UpdateReviewNodeClearingRoleInput.Edges, and is useful for accessing the field via an interface.
-func (v *__UpdateReviewNodeClearingRoleInput) GetEdges() []*NodeEdgeInput { return v.Edges }
+func (v *__UpdateReviewNodeClearingRoleInput) GetEdges() []*gqltypes.NodeEdgeInput { return v.Edges }
 
 // GetExpectedRevision returns __UpdateReviewNodeClearingRoleInput.ExpectedRevision, and is useful for accessing the field via an interface.
 func (v *__UpdateReviewNodeClearingRoleInput) GetExpectedRevision() *int { return v.ExpectedRevision }
@@ -181840,7 +182134,7 @@ type __UpdateSpecNodeClearingRoleAuthoredInput struct {
 	ContentType      *string                     `json:"contentType,omitempty"`
 	Data             *json.RawMessage            `json:"data,omitempty"`
 	Description      *string                     `json:"description,omitempty"`
-	Edges            []*NodeEdgeInput            `json:"edges,omitempty"`
+	Edges            []*gqltypes.NodeEdgeInput   `json:"edges,omitempty"`
 	ExpectedRevision *int                        `json:"expectedRevision,omitempty"`
 	Ref              *string                     `json:"ref,omitempty"`
 	IsRunnable       *bool                       `json:"isRunnable,omitempty"`
@@ -181884,7 +182178,9 @@ func (v *__UpdateSpecNodeClearingRoleAuthoredInput) GetData() *json.RawMessage {
 func (v *__UpdateSpecNodeClearingRoleAuthoredInput) GetDescription() *string { return v.Description }
 
 // GetEdges returns __UpdateSpecNodeClearingRoleAuthoredInput.Edges, and is useful for accessing the field via an interface.
-func (v *__UpdateSpecNodeClearingRoleAuthoredInput) GetEdges() []*NodeEdgeInput { return v.Edges }
+func (v *__UpdateSpecNodeClearingRoleAuthoredInput) GetEdges() []*gqltypes.NodeEdgeInput {
+	return v.Edges
+}
 
 // GetExpectedRevision returns __UpdateSpecNodeClearingRoleAuthoredInput.ExpectedRevision, and is useful for accessing the field via an interface.
 func (v *__UpdateSpecNodeClearingRoleAuthoredInput) GetExpectedRevision() *int {
@@ -181934,28 +182230,28 @@ func (v *__UpdateSpecNodeClearingRoleAuthoredInput) GetTags() []string { return 
 
 // __UpdateSpecNodeClearingRoleInput is used internally by genqlient
 type __UpdateSpecNodeClearingRoleInput struct {
-	Abstract         *string          `json:"abstract,omitempty"`
-	AiAgent          *string          `json:"aiAgent,omitempty"`
-	Alias            *string          `json:"alias,omitempty"`
-	Content          *string          `json:"content,omitempty"`
-	ContentType      *string          `json:"contentType,omitempty"`
-	Data             *json.RawMessage `json:"data,omitempty"`
-	Description      *string          `json:"description,omitempty"`
-	Edges            []*NodeEdgeInput `json:"edges,omitempty"`
-	ExpectedRevision *int             `json:"expectedRevision,omitempty"`
-	Ref              *string          `json:"ref,omitempty"`
-	IsRunnable       *bool            `json:"isRunnable,omitempty"`
-	LlmModel         *string          `json:"llmModel,omitempty"`
-	Loc              *string          `json:"loc,omitempty"`
-	MemoryRef        *string          `json:"memoryRef,omitempty"`
-	Name             *string          `json:"name,omitempty"`
-	NodeType         *string          `json:"nodeType,omitempty"`
-	ObjectType       *string          `json:"objectType,omitempty"`
-	OwnerRepo        *string          `json:"ownerRepo,omitempty"`
-	Properties       *json.RawMessage `json:"properties,omitempty"`
-	Reason           *string          `json:"reason,omitempty"`
-	Seq              *int             `json:"seq,omitempty"`
-	Tags             []string         `json:"tags,omitempty"`
+	Abstract         *string                   `json:"abstract,omitempty"`
+	AiAgent          *string                   `json:"aiAgent,omitempty"`
+	Alias            *string                   `json:"alias,omitempty"`
+	Content          *string                   `json:"content,omitempty"`
+	ContentType      *string                   `json:"contentType,omitempty"`
+	Data             *json.RawMessage          `json:"data,omitempty"`
+	Description      *string                   `json:"description,omitempty"`
+	Edges            []*gqltypes.NodeEdgeInput `json:"edges,omitempty"`
+	ExpectedRevision *int                      `json:"expectedRevision,omitempty"`
+	Ref              *string                   `json:"ref,omitempty"`
+	IsRunnable       *bool                     `json:"isRunnable,omitempty"`
+	LlmModel         *string                   `json:"llmModel,omitempty"`
+	Loc              *string                   `json:"loc,omitempty"`
+	MemoryRef        *string                   `json:"memoryRef,omitempty"`
+	Name             *string                   `json:"name,omitempty"`
+	NodeType         *string                   `json:"nodeType,omitempty"`
+	ObjectType       *string                   `json:"objectType,omitempty"`
+	OwnerRepo        *string                   `json:"ownerRepo,omitempty"`
+	Properties       *json.RawMessage          `json:"properties,omitempty"`
+	Reason           *string                   `json:"reason,omitempty"`
+	Seq              *int                      `json:"seq,omitempty"`
+	Tags             []string                  `json:"tags,omitempty"`
 }
 
 // GetAbstract returns __UpdateSpecNodeClearingRoleInput.Abstract, and is useful for accessing the field via an interface.
@@ -181980,7 +182276,7 @@ func (v *__UpdateSpecNodeClearingRoleInput) GetData() *json.RawMessage { return 
 func (v *__UpdateSpecNodeClearingRoleInput) GetDescription() *string { return v.Description }
 
 // GetEdges returns __UpdateSpecNodeClearingRoleInput.Edges, and is useful for accessing the field via an interface.
-func (v *__UpdateSpecNodeClearingRoleInput) GetEdges() []*NodeEdgeInput { return v.Edges }
+func (v *__UpdateSpecNodeClearingRoleInput) GetEdges() []*gqltypes.NodeEdgeInput { return v.Edges }
 
 // GetExpectedRevision returns __UpdateSpecNodeClearingRoleInput.ExpectedRevision, and is useful for accessing the field via an interface.
 func (v *__UpdateSpecNodeClearingRoleInput) GetExpectedRevision() *int { return v.ExpectedRevision }
@@ -182042,7 +182338,7 @@ type __UpdateTaskNodeClearingRoleAuthoredInput struct {
 	ContentType      *string                     `json:"contentType,omitempty"`
 	Data             *json.RawMessage            `json:"data,omitempty"`
 	Description      *string                     `json:"description,omitempty"`
-	Edges            []*NodeEdgeInput            `json:"edges,omitempty"`
+	Edges            []*gqltypes.NodeEdgeInput   `json:"edges,omitempty"`
 	ExpectedRevision *int                        `json:"expectedRevision,omitempty"`
 	Ref              *string                     `json:"ref,omitempty"`
 	IsRunnable       *bool                       `json:"isRunnable,omitempty"`
@@ -182086,7 +182382,9 @@ func (v *__UpdateTaskNodeClearingRoleAuthoredInput) GetData() *json.RawMessage {
 func (v *__UpdateTaskNodeClearingRoleAuthoredInput) GetDescription() *string { return v.Description }
 
 // GetEdges returns __UpdateTaskNodeClearingRoleAuthoredInput.Edges, and is useful for accessing the field via an interface.
-func (v *__UpdateTaskNodeClearingRoleAuthoredInput) GetEdges() []*NodeEdgeInput { return v.Edges }
+func (v *__UpdateTaskNodeClearingRoleAuthoredInput) GetEdges() []*gqltypes.NodeEdgeInput {
+	return v.Edges
+}
 
 // GetExpectedRevision returns __UpdateTaskNodeClearingRoleAuthoredInput.ExpectedRevision, and is useful for accessing the field via an interface.
 func (v *__UpdateTaskNodeClearingRoleAuthoredInput) GetExpectedRevision() *int {
@@ -182136,28 +182434,28 @@ func (v *__UpdateTaskNodeClearingRoleAuthoredInput) GetTags() []string { return 
 
 // __UpdateTaskNodeClearingRoleInput is used internally by genqlient
 type __UpdateTaskNodeClearingRoleInput struct {
-	Abstract         *string          `json:"abstract,omitempty"`
-	AiAgent          *string          `json:"aiAgent,omitempty"`
-	Alias            *string          `json:"alias,omitempty"`
-	Content          *string          `json:"content,omitempty"`
-	ContentType      *string          `json:"contentType,omitempty"`
-	Data             *json.RawMessage `json:"data,omitempty"`
-	Description      *string          `json:"description,omitempty"`
-	Edges            []*NodeEdgeInput `json:"edges,omitempty"`
-	ExpectedRevision *int             `json:"expectedRevision,omitempty"`
-	Ref              *string          `json:"ref,omitempty"`
-	IsRunnable       *bool            `json:"isRunnable,omitempty"`
-	LlmModel         *string          `json:"llmModel,omitempty"`
-	Loc              *string          `json:"loc,omitempty"`
-	MemoryRef        *string          `json:"memoryRef,omitempty"`
-	Name             *string          `json:"name,omitempty"`
-	NodeType         *string          `json:"nodeType,omitempty"`
-	ObjectType       *string          `json:"objectType,omitempty"`
-	OwnerRepo        *string          `json:"ownerRepo,omitempty"`
-	Properties       *json.RawMessage `json:"properties,omitempty"`
-	Reason           *string          `json:"reason,omitempty"`
-	Seq              *int             `json:"seq,omitempty"`
-	Tags             []string         `json:"tags,omitempty"`
+	Abstract         *string                   `json:"abstract,omitempty"`
+	AiAgent          *string                   `json:"aiAgent,omitempty"`
+	Alias            *string                   `json:"alias,omitempty"`
+	Content          *string                   `json:"content,omitempty"`
+	ContentType      *string                   `json:"contentType,omitempty"`
+	Data             *json.RawMessage          `json:"data,omitempty"`
+	Description      *string                   `json:"description,omitempty"`
+	Edges            []*gqltypes.NodeEdgeInput `json:"edges,omitempty"`
+	ExpectedRevision *int                      `json:"expectedRevision,omitempty"`
+	Ref              *string                   `json:"ref,omitempty"`
+	IsRunnable       *bool                     `json:"isRunnable,omitempty"`
+	LlmModel         *string                   `json:"llmModel,omitempty"`
+	Loc              *string                   `json:"loc,omitempty"`
+	MemoryRef        *string                   `json:"memoryRef,omitempty"`
+	Name             *string                   `json:"name,omitempty"`
+	NodeType         *string                   `json:"nodeType,omitempty"`
+	ObjectType       *string                   `json:"objectType,omitempty"`
+	OwnerRepo        *string                   `json:"ownerRepo,omitempty"`
+	Properties       *json.RawMessage          `json:"properties,omitempty"`
+	Reason           *string                   `json:"reason,omitempty"`
+	Seq              *int                      `json:"seq,omitempty"`
+	Tags             []string                  `json:"tags,omitempty"`
 }
 
 // GetAbstract returns __UpdateTaskNodeClearingRoleInput.Abstract, and is useful for accessing the field via an interface.
@@ -182182,7 +182480,7 @@ func (v *__UpdateTaskNodeClearingRoleInput) GetData() *json.RawMessage { return 
 func (v *__UpdateTaskNodeClearingRoleInput) GetDescription() *string { return v.Description }
 
 // GetEdges returns __UpdateTaskNodeClearingRoleInput.Edges, and is useful for accessing the field via an interface.
-func (v *__UpdateTaskNodeClearingRoleInput) GetEdges() []*NodeEdgeInput { return v.Edges }
+func (v *__UpdateTaskNodeClearingRoleInput) GetEdges() []*gqltypes.NodeEdgeInput { return v.Edges }
 
 // GetExpectedRevision returns __UpdateTaskNodeClearingRoleInput.ExpectedRevision, and is useful for accessing the field via an interface.
 func (v *__UpdateTaskNodeClearingRoleInput) GetExpectedRevision() *int { return v.ExpectedRevision }
@@ -203108,6 +203406,7 @@ mutation CreateEdgeMarked ($sourceRef: ID!, $targetRef: ID!, $name: String!, $lo
 		priority
 		data
 		sourceEdgeSetSeq
+		type
 		source {
 			id
 			loc
@@ -203157,6 +203456,79 @@ func CreateEdgeMarked(
 	}
 
 	data_ = &CreateEdgeMarkedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by CreateEdgeTyped.
+const CreateEdgeTyped_Operation = `
+mutation CreateEdgeTyped ($sourceRef: ID!, $targetRef: ID!, $name: String!, $loc: String, $description: String, $isRunnable: Boolean, $priority: Int, $condition: JSON, $data: JSON, $edgeType: String!) {
+	createEdge(sourceRef: $sourceRef, targetRef: $targetRef, name: $name, loc: $loc, description: $description, isRunnable: $isRunnable, priority: $priority, condition: $condition, data: $data, type: $edgeType) {
+		id
+		name
+		loc
+		isRunnable
+		priority
+		data
+		sourceEdgeSetSeq
+		type
+		source {
+			id
+			loc
+		}
+		target {
+			id
+			loc
+		}
+	}
+}
+`
+
+// cli#3919: createEdge / updateEdge with the edge's type set. Its own operations,
+// because a document that names the `type` argument is refused whole by a server
+// that predates it (hadron-server#6773): the callers that never set a type keep
+// sending the Marked / plain operations above, so an old script that passes only
+// --name works against any server. $type is required here (non-null) and always
+// a value the user typed; an unset flag never reaches these.
+func CreateEdgeTyped(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	sourceRef string,
+	targetRef string,
+	name string,
+	loc *string,
+	description *string,
+	isRunnable *bool,
+	priority *int,
+	condition *json.RawMessage,
+	data *json.RawMessage,
+	edgeType string,
+) (data_ *CreateEdgeTypedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "CreateEdgeTyped",
+		Query:  CreateEdgeTyped_Operation,
+		Variables: &__CreateEdgeTypedInput{
+			SourceRef:   sourceRef,
+			TargetRef:   targetRef,
+			Name:        name,
+			Loc:         loc,
+			Description: description,
+			IsRunnable:  isRunnable,
+			Priority:    priority,
+			Condition:   condition,
+			Data:        data,
+			EdgeType:    edgeType,
+		},
+	}
+
+	data_ = &CreateEdgeTypedResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -210081,6 +210453,7 @@ fragment UniformEdge on Edge {
 	description
 	isRunnable
 	priority
+	type
 	data
 	createdAt
 	updatedAt
@@ -210397,6 +210770,7 @@ query GetNode ($ref: ID!) {
 		}
 		updatedAt
 		outgoingEdges {
+			type
 			id
 			name
 			loc
@@ -210411,6 +210785,7 @@ query GetNode ($ref: ID!) {
 			}
 		}
 		incomingEdges {
+			type
 			id
 			name
 			loc
@@ -210550,6 +210925,7 @@ query GetNodeLive ($ref: ID!) {
 		}
 		updatedAt
 		outgoingEdges {
+			type
 			id
 			name
 			loc
@@ -210564,6 +210940,7 @@ query GetNodeLive ($ref: ID!) {
 			}
 		}
 		incomingEdges {
+			type
 			id
 			name
 			loc
@@ -210696,6 +211073,7 @@ query GetNodeLiveRaw ($ref: ID!) {
 		}
 		updatedAt
 		outgoingEdges {
+			type
 			id
 			name
 			loc
@@ -210710,6 +211088,7 @@ query GetNodeLiveRaw ($ref: ID!) {
 			}
 		}
 		incomingEdges {
+			type
 			id
 			name
 			loc
@@ -210842,6 +211221,7 @@ query GetNodeRaw ($ref: ID!) {
 		}
 		updatedAt
 		outgoingEdges {
+			type
 			id
 			name
 			loc
@@ -210856,6 +211236,7 @@ query GetNodeRaw ($ref: ID!) {
 			}
 		}
 		incomingEdges {
+			type
 			id
 			name
 			loc
@@ -215497,6 +215878,7 @@ fragment UniformEdge on Edge {
 	description
 	isRunnable
 	priority
+	type
 	data
 	createdAt
 	updatedAt
@@ -218180,6 +218562,7 @@ query NextNode ($parentRef: ID!, $currentRef: ID, $raw: Boolean!) {
 		}
 		updatedAt
 		outgoingEdges {
+			type
 			id
 			name
 			loc
@@ -218194,6 +218577,7 @@ query NextNode ($parentRef: ID!, $currentRef: ID, $raw: Boolean!) {
 			}
 		}
 		incomingEdges {
+			type
 			id
 			name
 			loc
@@ -218338,6 +218722,7 @@ query NodeBatch ($refs: [ID!], $memory: ID, $locPrefix: String) {
 			}
 			updatedAt
 			outgoingEdges {
+				type
 				id
 				name
 				loc
@@ -218353,6 +218738,7 @@ query NodeBatch ($refs: [ID!], $memory: ID, $locPrefix: String) {
 				}
 			}
 			incomingEdges {
+				type
 				id
 				name
 				loc
@@ -218671,6 +219057,7 @@ query NodeEdgesAttributed ($ref: ID!) {
 	node(ref: $ref) {
 		id
 		outgoingEdges {
+			type
 			id
 			name
 			loc
@@ -218693,6 +219080,7 @@ query NodeEdgesAttributed ($ref: ID!) {
 			}
 		}
 		incomingEdges {
+			type
 			id
 			name
 			loc
@@ -240268,6 +240656,7 @@ mutation UpdateEdgeMarked ($edgeId: ID!, $name: String, $loc: String, $descripti
 		priority
 		data
 		sourceEdgeSetSeq
+		type
 		source {
 			id
 			loc
@@ -240308,6 +240697,71 @@ func UpdateEdgeMarked(
 	}
 
 	data_ = &UpdateEdgeMarkedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by UpdateEdgeTyped.
+const UpdateEdgeTyped_Operation = `
+mutation UpdateEdgeTyped ($edgeId: ID!, $name: String, $loc: String, $description: String, $isRunnable: Boolean, $priority: Int, $condition: JSON, $data: JSON, $edgeType: String!) {
+	updateEdge(edgeRef: $edgeId, name: $name, loc: $loc, description: $description, isRunnable: $isRunnable, priority: $priority, condition: $condition, data: $data, type: $edgeType) {
+		id
+		name
+		loc
+		isRunnable
+		priority
+		data
+		sourceEdgeSetSeq
+		type
+		source {
+			id
+			loc
+		}
+		target {
+			id
+			loc
+		}
+	}
+}
+`
+
+func UpdateEdgeTyped(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	edgeId string,
+	name *string,
+	loc *string,
+	description *string,
+	isRunnable *bool,
+	priority *int,
+	condition *json.RawMessage,
+	data *json.RawMessage,
+	edgeType string,
+) (data_ *UpdateEdgeTypedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "UpdateEdgeTyped",
+		Query:  UpdateEdgeTyped_Operation,
+		Variables: &__UpdateEdgeTypedInput{
+			EdgeId:      edgeId,
+			Name:        name,
+			Loc:         loc,
+			Description: description,
+			IsRunnable:  isRunnable,
+			Priority:    priority,
+			Condition:   condition,
+			Data:        data,
+			EdgeType:    edgeType,
+		},
+	}
+
+	data_ = &UpdateEdgeTypedResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -241039,7 +241493,7 @@ func UpdateNodeClearingRole(
 	contentType *string,
 	data *json.RawMessage,
 	description *string,
-	edges []*NodeEdgeInput,
+	edges []*gqltypes.NodeEdgeInput,
 	expectedRevision *int,
 	ref *string,
 	isRunnable *bool,
@@ -241127,7 +241581,7 @@ func UpdateNodeClearingRoleAuthored(
 	contentType *string,
 	data *json.RawMessage,
 	description *string,
-	edges []*NodeEdgeInput,
+	edges []*gqltypes.NodeEdgeInput,
 	expectedRevision *int,
 	ref *string,
 	isRunnable *bool,
@@ -242025,7 +242479,7 @@ func UpdateReviewNodeClearingRole(
 	contentType *string,
 	data *json.RawMessage,
 	description *string,
-	edges []*NodeEdgeInput,
+	edges []*gqltypes.NodeEdgeInput,
 	expectedRevision *int,
 	ref *string,
 	isRunnable *bool,
@@ -242111,7 +242565,7 @@ func UpdateReviewNodeClearingRoleAuthored(
 	contentType *string,
 	data *json.RawMessage,
 	description *string,
-	edges []*NodeEdgeInput,
+	edges []*gqltypes.NodeEdgeInput,
 	expectedRevision *int,
 	ref *string,
 	isRunnable *bool,
@@ -242502,7 +242956,7 @@ func UpdateSpecNodeClearingRole(
 	contentType *string,
 	data *json.RawMessage,
 	description *string,
-	edges []*NodeEdgeInput,
+	edges []*gqltypes.NodeEdgeInput,
 	expectedRevision *int,
 	ref *string,
 	isRunnable *bool,
@@ -242588,7 +243042,7 @@ func UpdateSpecNodeClearingRoleAuthored(
 	contentType *string,
 	data *json.RawMessage,
 	description *string,
-	edges []*NodeEdgeInput,
+	edges []*gqltypes.NodeEdgeInput,
 	expectedRevision *int,
 	ref *string,
 	isRunnable *bool,
@@ -242717,7 +243171,7 @@ func UpdateTaskNodeClearingRole(
 	contentType *string,
 	data *json.RawMessage,
 	description *string,
-	edges []*NodeEdgeInput,
+	edges []*gqltypes.NodeEdgeInput,
 	expectedRevision *int,
 	ref *string,
 	isRunnable *bool,
@@ -242803,7 +243257,7 @@ func UpdateTaskNodeClearingRoleAuthored(
 	contentType *string,
 	data *json.RawMessage,
 	description *string,
-	edges []*NodeEdgeInput,
+	edges []*gqltypes.NodeEdgeInput,
 	expectedRevision *int,
 	ref *string,
 	isRunnable *bool,
