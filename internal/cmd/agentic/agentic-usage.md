@@ -1414,6 +1414,10 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   iterates derived slugs (#5203 S3), a second `--name "Project KB"` creates
   `project-kb-…` with a suffix instead of being refused; the output echoes the
   URN. App-scoped create rejects `--slug`: App-class URNs are name-derived by the server.
+  A name the server will not use for a memory (`memory set` create with `--slug`, `memory set <ref> --slug`
+  rename, `memory clone`, `memory extract`) is `MEMORY_NAME_UNAVAILABLE`, **exit 5**, like the conflict it
+  replaced (cli#4512, hadron-server#8637). The server's one message is printed as given: the CLI appends no
+  slug and does not say why or call the name "taken". Pick another name and rerun.
   An App-scoped `--class personal|private` create needs no `--name` (cli#3184,
   hadron-server#5183): the server derives the slug and the display name from the App
   and your handle (`<app>-<handle>-<class>`, a numeric tail on a collision), ignores a
