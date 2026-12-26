@@ -195,7 +195,10 @@ func TestAccessAuditForbiddenFailsTheWholeCall4516(t *testing.T) {
 
 // An unknown subject fails the whole call as not found (exit 4).
 func TestAccessAuditUnknownSubjectIsNotFound4516(t *testing.T) {
+	// The ref misses both user lookups, so it passes through as a literal id and the server's answer decides.
 	_, _, err := audit4516Run(t, map[string]string{
+		"GetUser":           `{"data":{"user":null}}`,
+		"SearchUsers":       `{"data":{"users":{"total":0,"items":[]}}}`,
 		"EffectiveAccesses": `{"data":null,"errors":[{"message":"Not found","extensions":{"code":"NOT_FOUND","subject":"user"}}]}`,
 	}, "--user", "u-ghost", "hrn:mem:acme.com:kb")
 	if code := exitCodeFor(err); code != exitcode.NotFound {
@@ -264,5 +267,40 @@ func TestAccessAuditRefusesAMisalignedAnswer4516(t *testing.T) {
 	}
 	if strings.Contains(out, "accesses") {
 		t.Errorf("a misaligned answer printed results: %s", out)
+	}
+}
+
+// An explicitly empty --user (say --user "$VAR" with VAR unset) is a usage error, never the caller: the person meant
+// someone else, and auditing themselves instead would answer a question nobody asked (review:an-empty-flag-is-not-
+// an-absent-flag).
+func TestAccessAuditEmptyUserIsAUsageError4516(t *testing.T) {
+	for _, v := range []string{"--user=", "--user=  "} {
+		_, captured, err := audit4516Run(t, map[string]string{"Me": audit4516Me}, v, "hrn:mem:acme.com:kb")
+		if code := exitCodeFor(err); code != exitcode.Usage {
+			t.Errorf("%q: exit %d (%v), want %d", v, code, err, exitcode.Usage)
+		}
+		if len(captured) != 0 {
+			t.Errorf("%q: a request was sent: %v", v, captured)
+		}
+	}
+}
+
+// One glyph, one meaning (review:a-new-meaning-for-an-existing-glyph): "—" marks only an unavailable row's unknown
+// cells. An answered row with no role says "none", a definite answer, so it never reads like an unavailable one.
+func TestAccessAuditDashMeansOnlyUnavailable4516(t *testing.T) {
+	out, _, err := audit4516Run(t, map[string]string{
+		"Me":                audit4516Me,
+		"EffectiveAccesses": `{"data":{"effectiveAccesses":[` + audit4516Entry("hrn:mem:acme.com:kb", "memory", "", false) + `,null]}}`,
+	}, "hrn:mem:acme.com:kb", "hrn:mem:acme.com:gone")
+	if err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	for _, line := range strings.Split(out, "\n") {
+		if strings.Contains(line, "hrn:mem:acme.com:kb") && strings.Contains(line, "—") {
+			t.Errorf("an answered row uses the unavailable glyph: %q", line)
+		}
+		if strings.Contains(line, "hrn:mem:acme.com:gone") && !strings.Contains(line, "—") {
+			t.Errorf("the unavailable row lost its glyph: %q", line)
+		}
 	}
 }
