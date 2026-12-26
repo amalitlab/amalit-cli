@@ -158,6 +158,13 @@ func TestResumeForceRetryThatStartsANewSessionDisplacedNobody4475(t *testing.T) 
 // requests with answers in order (the last repeats), and returns the `tookOver` field of the JSON result.
 func readTookOver4475(t *testing.T, answers []string, args ...string) any {
 	t.Helper()
+	got, _ := readTookOverCounting4508(t, answers, args...)
+	return got
+}
+
+// readTookOverCounting4508 is readTookOver4475 that also returns how many ResumeTeamSession requests were sent.
+func readTookOverCounting4508(t *testing.T, answers []string, args ...string) (tookOver any, requests int) {
+	t.Helper()
 	teamGitDir(t)
 	t.Setenv("AMALIT_LAUNCH_GRANT", "")
 	stubs := resumeStubs("RESUMED")
@@ -181,7 +188,7 @@ func readTookOver4475(t *testing.T, answers []string, args ...string) any {
 	if err := json.Unmarshal([]byte(out.String()), &res); err != nil {
 		t.Fatalf("%v: %s", err, out.String())
 	}
-	return res["tookOver"]
+	return res["tookOver"], n
 }
 
 // The --json refusal keeps the server code and says what the server said.

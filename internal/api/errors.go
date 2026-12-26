@@ -1337,7 +1337,9 @@ func ResumeDrivenElsewhere(err error) (DrivenElsewhere, bool) {
 }
 
 // DrivenElsewhereDetails is the --json envelope's `extensions` for a SESSION_DRIVEN_ELSEWHERE refusal: the code and
-// exactly the fields the server sent. Nil for any other error.
+// exactly the fields the server sent. Nil for any other error. The values are the server's strings as sent, NOT sanitised
+// (drivenFrom is a host's self-report): they are safe only because the envelope is JSON-encoded, which escapes control
+// characters; print them to a terminal only through SafeLine.
 func DrivenElsewhereDetails(err error) map[string]any {
 	ext, ok := drivenElsewhereExtensions(err)
 	if !ok {
@@ -1345,7 +1347,7 @@ func DrivenElsewhereDetails(err error) map[string]any {
 	}
 	details := map[string]any{"code": "SESSION_DRIVEN_ELSEWHERE"}
 	for _, key := range []string{"drivenFrom", "lastSeenAt"} {
-		if v, ok := ext[key].(string); ok {
+		if v, isString := ext[key].(string); isString {
 			details[key] = v
 		}
 	}
