@@ -919,6 +919,8 @@ mutation CreateResumeClaim($sessionId: ID!) {
 # @genqlient(for: "ResumeSessionInput.transcriptPath", omitempty: true)
 # cli#4475: sent only on the retry after SESSION_DRIVEN_ELSEWHERE, so a server that has no `force` is never sent the key.
 # @genqlient(for: "ResumeSessionInput.force", omitempty: true)
+# cli#4517: the driver shown by the refusal, sent only with the force retry (or --expected-driven-from); omitted when unset, never null.
+# @genqlient(for: "ResumeSessionInput.expectedDrivenFrom", omitempty: true)
 mutation ResumeTeamSession(
   $input: ResumeSessionInput!
 ) {

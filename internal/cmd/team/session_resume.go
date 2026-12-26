@@ -43,8 +43,9 @@ func noBindingRefusal(what string, asMe bool) error {
 type resumeFlags struct {
 	accountLabel                        *string // amalit-cli#4387: sent when given; the server never overwrites or fills it on an open session
 	pick, tool, host, model, transcript string
-	transcriptGiven                     bool // --transcript was passed (cli#3524)
-	force                               bool // --force: the informed takeover of a live session last driven from another host (cli#4475)
+	transcriptGiven                     bool    // --transcript was passed (cli#3524)
+	force                               bool    // --force: the informed takeover of a live session last driven from another host (cli#4475)
+	expectedDrivenFrom                  *string // --expected-driven-from: the driver the caller was shown (cli#4517); nil when not given
 	description, family                 *string
 	effort                              *gen.EffortLevel // cli#2206: reported on a resume only when --effort is given
 }
@@ -166,9 +167,10 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 	rf.model = bindModel(f.IOStreams.ErrOut, rf.model, false)
 	rf.transcript = bindTranscript(f.IOStreams.ErrOut, rf.transcript, rf.transcriptGiven)
 	input := &gen.ResumeSessionInput{
-		Session:      pick,
-		AccountLabel: rf.accountLabel,
-		Description:  rf.description, Family: rf.family,
+		ExpectedDrivenFrom: rf.expectedDrivenFrom,
+		Session:            pick,
+		AccountLabel:       rf.accountLabel,
+		Description:        rf.description, Family: rf.family,
 		ExpectedWorkerRef: expectedWorker,
 		Tool:              optStr(rf.tool),
 		Host:              optStr(host),
@@ -186,13 +188,34 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 		if !rf.force {
 			return drivenElsewhereRefusal(d, err)
 		}
+		shown := strings.TrimSpace(d.DrivenFrom)
+		// cli#4517: the caller named the driver it was shown (--expected-driven-from) and the refusal names another host: that
+		// host was never shown to them, so --force does not take it over. The refusal is the answer.
+		if rf.expectedDrivenFrom != nil && shown != strings.TrimSpace(*rf.expectedDrivenFrom) {
+			return drivenChangedRefusal(*rf.expectedDrivenFrom, d, err)
+		}
 		fmt.Fprintf(f.IOStreams.ErrOut, "note: this worker's session is live and was last driven from host %s (last seen %s); taking it over from this host (--force)\n",
 			output.SafeLine(firstNonEmpty(d.DrivenFrom, "(not named)"), 128), output.SafeLine(firstNonEmpty(d.LastSeenAt, "(not named)"), 128))
 		yes := true
 		forced := *input
 		forced.Force = &yes
+		// The retry names the driver the refusal just showed, so the takeover is refused if another host has driven the session
+		// since (cor:agt:020:03). An unnamed driver gives nothing to send: the field stays omitted, never null and never blank.
+		if shown != "" {
+			forced.ExpectedDrivenFrom = &shown
+		}
 		resp, err = gen.ResumeTeamSession(ctx, client, &forced)
 		tookOverLive = err == nil
+		if forced.ExpectedDrivenFrom != nil && rejectsExpectedDrivenFrom(err) {
+			// A server that has force (amalit-server#8433) but not the field (#8673): say so and stop. Retrying without it would
+			// drop the very check the caller asked for, and nothing was written or spent.
+			return exitcode.New(exitcode.Usage, &causedRefusal{msg: "this server does not know the field expectedDrivenFrom (amalit-server#8673), so it cannot check that the host you were shown still drives the session, " +
+				"and the takeover was not retried without that check. No claim was spent and nothing was written. Upgrade the server", err: err})
+		}
+		if d2, again := api.ResumeDrivenElsewhere(err); again {
+			// Another host drove the session between the refusal and the retry: the new driver, not a second override.
+			return drivenChangedRefusal(shown, d2, err)
+		}
 	}
 	if err != nil {
 		if m, ok := api.ResumeWorkerMismatch(err); ok {
@@ -297,6 +320,24 @@ func drivenElsewhereRefusal(d api.DrivenElsewhere, raw error) error {
 	}
 	msg := fmt.Sprintf("this worker's session is live and was last driven from host %s%s, so nothing was resumed: no claim was spent and no binding was written. "+
 		"If it is yours to take over (that host stopped, or you moved it here), re-run the same command with --force; --force on a resume ends nothing and replaces no binding", from, seen)
+	return api.WithServerCode(exitcode.New(exitcode.Conflict, &causedRefusal{msg: msg, err: raw}), raw)
+}
+
+// drivenChangedRefusal is the refusal of a takeover whose driver is not the one the caller was shown (cli#4517): exit 5,
+// the server code kept for --json. It names the host that drives the session now and when it was last seen. Nothing was
+// resumed, no claim was spent and no binding was written.
+func drivenChangedRefusal(expected string, d api.DrivenElsewhere, raw error) error {
+	now := output.SafeLine(firstNonEmpty(d.DrivenFrom, "(not named)"), 128)
+	seen := ""
+	if d.LastSeenAt != "" {
+		seen = " (last seen " + output.SafeLine(d.LastSeenAt, 128) + ")"
+	}
+	was := "the driver you were shown"
+	if strings.TrimSpace(expected) != "" {
+		was = "host " + output.SafeLine(expected, 128)
+	}
+	msg := fmt.Sprintf("this worker's session is now driven from host %s%s, not from %s, so nothing was resumed: no claim was spent and no binding was written. "+
+		"Check that host before taking the session over; run the command again to be shown it", now, seen, was)
 	return api.WithServerCode(exitcode.New(exitcode.Conflict, &causedRefusal{msg: msg, err: raw}), raw)
 }
 
@@ -592,6 +633,23 @@ func rejectsExpectedWorker(err error) bool {
 	}
 	for _, m := range api.ServerMessages(err) {
 		if strings.Contains(m, `"expectedWorkerRef"`) && (strings.Contains(m, "not defined") || strings.Contains(m, "Unknown")) {
+			return true
+		}
+	}
+	return false
+}
+
+// rejectsExpectedDrivenFrom reports a server refusing the expectedDrivenFrom input field as unknown: a validation or
+// coercion error naming it. Matched on the field name, so an unrelated failure never takes this path.
+func rejectsExpectedDrivenFrom(err error) bool {
+	if err == nil {
+		return false
+	}
+	if api.IsGraphQLValidationFor(err, "expectedDrivenFrom") {
+		return true
+	}
+	for _, m := range api.ServerMessages(err) {
+		if strings.Contains(m, `"expectedDrivenFrom"`) && (strings.Contains(m, "not defined") || strings.Contains(m, "Unknown")) {
 			return true
 		}
 	}

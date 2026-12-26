@@ -815,6 +815,7 @@ func heldRefusal(workerID, holder string, heldAt *string) error {
 func newCmdSessionStart(f *cmdutil.Factory) *cobra.Command {
 	var as, repo, branch, transcript, host, tool, model, teamMemory, reportsTo, launchGrantFlag, pick, accountLabel string
 	var force bool
+	var expectedDrivenFrom string
 	var extra sessionStartInputs
 	cmd := &cobra.Command{
 		Use:   "start [--as <worker> | --launch-grant <grant> | --session <id>] [--transcript <path>] [--tool <t>] [--force]",
@@ -1028,7 +1029,12 @@ run the same start with --force: the first request still goes without it, the
 host and the time are printed to stderr, and one retry takes the session over
 (tookOver reads true). --force on a resume ends nothing and replaces no
 binding: the refusals for a still-live binding, for another worker's waiting
-item (WORKER_MISMATCH) and the rest stand.
+item (WORKER_MISMATCH) and the rest stand. The retry names the host it was
+shown (expectedDrivenFrom), so if another host drove the session in between,
+the takeover is refused again (exit 5) with the host that drives it now and
+when it was last seen, and nothing is resumed. --expected-driven-from <host>
+names a host you were shown earlier: the resume is refused if another host
+drives the session now, and --force does not take over a host other than it.
 --repo, --branch, --reports-to, -m, --agent, --customer, --language,
 --parent-session, --previous-session, --plan, --pr-number and --type do not
 apply and are refused. A worktree still
@@ -1072,12 +1078,27 @@ ends the recovered session: run start again to pick it up.`,
 			if err != nil {
 				return err
 			}
+			// cli#4517: the driver the caller was shown judges an OPEN session's driver, which only a resume has. A blank
+			// value would be BAD_USER_INPUT on the server; refuse it here, before anything is sent. Given with a worker named
+			// it is refused rather than dropped.
+			var expectDriver *string
+			if cmd.Flags().Changed("expected-driven-from") {
+				v := strings.TrimSpace(expectedDrivenFrom)
+				if v == "" {
+					return exitcode.Newf(exitcode.Usage, "--expected-driven-from must name the host a SESSION_DRIVEN_ELSEWHERE refusal showed (its drivenFrom); omit it to take the session over without naming one")
+				}
+				if grant != "" || strings.TrimSpace(as) != "" {
+					return exitcode.Newf(exitcode.Usage, "--expected-driven-from applies to a resume (start with no worker named); it does not apply with --as or a launch grant")
+				}
+				expectDriver = &v
+			}
 			if grant == "" && strings.TrimSpace(as) == "" {
 				// hadron-cli#842: no worker named and no grant is a RESUME.
 				return runSessionResume(cmd, f, resumeFlags{
-					accountLabel: acctLabel,
-					force:        force,
-					pick:         pick, tool: tool, host: host, model: model, transcript: transcript, transcriptGiven: cmd.Flags().Changed("transcript"), description: changedString1337(cmd, "description", extra.description), family: changedString1337(cmd, "family", extra.family), effort: extra.effortLevel(cmd),
+					accountLabel:       acctLabel,
+					expectedDrivenFrom: expectDriver,
+					force:              force,
+					pick:               pick, tool: tool, host: host, model: model, transcript: transcript, transcriptGiven: cmd.Flags().Changed("transcript"), description: changedString1337(cmd, "description", extra.description), family: changedString1337(cmd, "family", extra.family), effort: extra.effortLevel(cmd),
 				})
 			}
 			if cmd.Flags().Changed("session") {
@@ -1565,6 +1586,7 @@ ends the recovered session: run start again to pick it up.`,
 	// labels, so a corrected paragraph over a stale one-liner is the miss this
 	// repo's review:sweep-the-subject-not-the-removed-rule was written for.
 	cmd.Flags().BoolVar(&force, "force", false, "the informed override. With --as: take over a worker with a LIVE session (never a name HELD by someone else), replacing this worktree's binding and ending its session first (best-effort). With no worker named (a resume): take over a live session another host last drove, after showing who; ends nothing and replaces no binding")
+	cmd.Flags().StringVar(&expectedDrivenFrom, "expected-driven-from", "", "on a resume: the host a SESSION_DRIVEN_ELSEWHERE refusal showed (its drivenFrom); the resume is refused if another host drives the session now. --force sends the shown host by itself")
 	cmd.Flags().StringVar(&repo, "repo", "", "repository the session works on, e.g. owner/repo")
 	cmd.Flags().StringVar(&branch, "branch", "", "branch the session works on")
 	cmd.Flags().StringVar(&transcript, "transcript", "", "path of the driving tool's transcript on this host")
