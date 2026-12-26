@@ -33,8 +33,8 @@ type auditEntryDTO struct {
 
 // auditDTO is the stable --json shape for `access audit`. Resources holds the refs as given, trimmed (as sent).
 // Resources and Accesses are positional: Accesses[i] answers Resources[i], and is null when that resource is absent
-// or the caller cannot open it. The two are the same
-// null on purpose (cor:acl:060:01, QAEB = A), so no field may tell them apart.
+// or the caller cannot open it. The two are the same null on purpose (cor:acl:060:01, QAEB = A), so no field may
+// tell them apart.
 type auditDTO struct {
 	User      checkUserDTO     `json:"user"`
 	Resources []string         `json:"resources"`
@@ -68,6 +68,12 @@ Each resource is judged on its own. A resource you cannot open is an
 unavailable. Only a resource you can open but may not audit the user on refuses
 the whole audit (exit 8, nothing printed). An unknown user exits 4. More than
 200 resources is refused (exit 2); split the list yourself.
+
+A reference that starts with a scheme (hrn:…) but is malformed is not checked
+here: it is sent as given and the server decides. The server may answer it with
+an unavailable row, like any resource it cannot show, or refuse the whole call
+as a bad input (exit 2, nothing printed); neither tells you whether the
+resource is malformed, absent or one you cannot open.
 
 A resource that does not exist and one you cannot open give the same answer,
 "unavailable" with "—" in the other columns, so the audit never tells you which

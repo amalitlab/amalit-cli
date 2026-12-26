@@ -66,6 +66,26 @@ func TestAccessAuditHelpSendsScriptsToJSON4523(t *testing.T) {
 	if h := strings.Join(strings.Fields(out.String()), " "); !strings.Contains(h, "Scripts should read --json") {
 		t.Errorf("the help does not send scripts to --json:\n%s", out.String())
 	}
+	// The one-line contract entry says it too, not only the prose bullet (cli#4526 item 2).
+	if line := auditContractLine4526(t); !strings.Contains(line, "scripts read --json, where an unavailable entry is null") {
+		t.Errorf("the one-line contract entry does not send scripts to --json:\n%s", line)
+	}
+}
+
+// auditContractLine4526 is the one-line `amalit access audit` entry of agentic-usage.md.
+func auditContractLine4526(t *testing.T) string {
+	t.Helper()
+	usage, err := os.ReadFile("agentic/agentic-usage.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range strings.Split(string(usage), "\n") {
+		if strings.HasPrefix(l, "amalit access audit ") {
+			return l
+		}
+	}
+	t.Fatal("the amalit access audit contract line is not in agentic-usage.md")
+	return ""
 }
 
 // Item 4: resources are echoed as given, trimmed: surrounding whitespace is dropped in what is sent and printed,
@@ -96,6 +116,14 @@ func TestAccessAuditResourcesAreAsGivenTrimmed4523(t *testing.T) {
 	if !strings.Contains(strings.Join(strings.Fields(help.String()), " "), "as given, trimmed") {
 		t.Error(`the help does not say resources are echoed "as given, trimmed"`)
 	}
+	// The contract line's Text clause and its --json clause say the same (cli#4526 item 3).
+	line := auditContractLine4526(t)
+	if !strings.Contains(line, "RESOURCE (as given, trimmed)") || strings.Contains(line, "RESOURCE (as given)") {
+		t.Errorf(`the contract line's Text clause must say "RESOURCE (as given, trimmed)":\n%s`, line)
+	}
+	if !strings.Contains(line, "the refs as given, trimmed (as sent)") {
+		t.Errorf("the contract line's --json clause lost \"as given, trimmed\":\n%s", line)
+	}
 }
 
 // Item 2: an answer with MORE entries than resources is refused like a shorter one, and nothing is printed.
@@ -106,6 +134,12 @@ func TestAccessAuditRefusesAnOverLongAnswer4523(t *testing.T) {
 	}, "hrn:mem:acme.com:a", "hrn:mem:acme.com:b", "--json")
 	if err == nil {
 		t.Fatalf("a 3-entry answer to 2 resources was accepted: %s", out)
+	}
+	if code := exitCodeFor(err); code != exitcode.Error {
+		t.Errorf("exit %d (%v), want %d", code, err, exitcode.Error)
+	}
+	if !strings.Contains(err.Error(), "the server answered 3 entries for 2 resources") {
+		t.Errorf("the refusal does not name the length mismatch, so an unrelated failure could satisfy this test: %v", err)
 	}
 	if strings.Contains(out, "accesses") {
 		t.Errorf("an over-long answer printed results: %s", out)
@@ -153,5 +187,24 @@ func TestAccessAuditSchemePrefixedMalformedRef4523(t *testing.T) {
 	}
 	if strings.Contains(out, "accesses") {
 		t.Errorf("a refused call printed results: %s", out)
+	}
+	// The refusal must not echo a ref back (cli#4526 item 4): neither the malformed one nor the good one.
+	if strings.Contains(err.Error(), "hrn:") || strings.Contains(out, "hrn:") {
+		t.Errorf("the whole-call refusal names a ref: %v / %s", err, out)
+	}
+
+	// The help says the server may refuse a malformed scheme-prefixed ref with exit 2, beside "judged on its own".
+	f, help := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"access", "audit", "--help"})
+	if err := root.Execute(); err != nil {
+		t.Fatalf("help: %v", err)
+	}
+	h := strings.Join(strings.Fields(help.String()), " ")
+	if !strings.Contains(h, "starts with a scheme (hrn:…) but is malformed") || !strings.Contains(h, "refuse the whole call as a bad input (exit 2, nothing printed)") {
+		t.Errorf("the help does not say a malformed scheme-prefixed ref may be refused as a whole call (exit 2):\n%s", help.String())
+	}
+	if line := auditContractLine4526(t); !strings.Contains(line, "whole-call BAD_USER_INPUT (exit 2, nothing printed)") {
+		t.Errorf("the contract line does not say it either:\n%s", line)
 	}
 }
