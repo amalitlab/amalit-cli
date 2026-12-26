@@ -353,3 +353,52 @@ func TestNodeImportWithEdgesCarriesTheEdgeType3919(t *testing.T) {
 		}
 	}
 }
+
+// The update path has the same two rules as create (LOCAL F1 at 53ebf311): an old
+// server's refusal of the selection falls back to the plain update, and a refused
+// typed update sends nothing else.
+func TestEdgeUpdateWithoutTypeWorksAgainstAServerWithoutTheField3919(t *testing.T) {
+	plain := `{"id":"e1","name":"renamed","loc":"a:routes-to:b","isRunnable":false,"priority":0,"data":null,"source":{"id":"n1","loc":"a"},"target":{"id":"n2","loc":"b"}}`
+	for name, refusal := range map[string]string{
+		"type alone":       skewJSON("type", "Edge"),
+		"type and marker":  `{"errors":[{"message":"Cannot query field \"sourceEdgeSetSeq\" on type \"Edge\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"type\" on type \"Edge\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
+		"the marker alone": skewJSON("sourceEdgeSetSeq", "Edge"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newOpServer(t, func(op string) (int, string) {
+				switch op {
+				case "UpdateEdgeMarked":
+					return 200, refusal
+				case "UpdateEdge":
+					return 200, `{"data":{"updateEdge":` + plain + `}}`
+				}
+				return 0, ""
+			})
+			dto, raw, err := runCmd(t, s.url, "edge", "update", "e1", "--name", "renamed", "--json")
+			if err != nil {
+				t.Fatalf("edge update on an older server: %v\n%s", err, raw)
+			}
+			if s.count("UpdateEdge") != 1 || s.count("UpdateEdgeTyped") != 0 {
+				t.Errorf("want one plain update and no typed one, got %v", s.ops)
+			}
+			if got := string(dto["type"]); got != `""` {
+				t.Errorf("a server that cannot say the type shows none, got %s", got)
+			}
+		})
+	}
+}
+
+func TestEdgeUpdateWithTypeAgainstAServerWithoutTheArgumentIsRefused3919(t *testing.T) {
+	s := newOpServer(t, func(op string) (int, string) {
+		if op == "UpdateEdgeTyped" {
+			return 200, `{"errors":[{"message":"Unknown argument \"type\" on field \"Mutation.updateEdge\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+		}
+		return 0, ""
+	})
+	if _, _, err := runCmd(t, s.url, "edge", "update", "e1", "--type", "depends-on", "--name", "x"); err == nil {
+		t.Fatal("want the refusal")
+	}
+	if s.count("UpdateEdge") != 0 || s.count("UpdateEdgeMarked") != 0 || s.count("UpdateEdgeTyped") != 1 {
+		t.Errorf("one typed attempt and no fallback write, got %v", s.ops)
+	}
+}
