@@ -259,6 +259,31 @@ func TestResumeForceRetryRefusedAgainByTheSameHostReadsPlainly(t *testing.T) {
 	}
 }
 
+// #4530: the second refusal names the SAME host, padded. The same-host branch compares trimmed (the server compares trimmed), so
+// the padding makes no other host: the message reads as the same-host one, never "now driven from host ... not from host ...".
+func TestResumeForceRetryRefusedAgainByTheSamePaddedHostReadsPlainly(t *testing.T) {
+	padded := strings.Replace(drivenElsewhere4475, `"host-a"`, `"  host-a "`, 1)
+	inputs, _, _, err := resumeRun4475(t, []string{drivenElsewhere4475, padded}, "--force")
+	if code := exitCodeFor(err); code != exitcode.Conflict {
+		t.Fatalf("exit = %d, want %d: %v", code, exitcode.Conflict, err)
+	}
+	if len(inputs) != 2 {
+		t.Errorf("one retry at most, got %d requests", len(inputs))
+	}
+	msg := ""
+	if err != nil {
+		msg = err.Error()
+	}
+	if strings.Contains(msg, "now driven from") || strings.Contains(msg, "not from host") {
+		t.Errorf("a padded copy of the same host must not be contrasted with itself: %s", msg)
+	}
+	for _, want := range []string{"refused the takeover again", "once more", "no claim was spent"} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("the refusal must say %q: %s", want, msg)
+		}
+	}
+}
+
 // #4522 item 5: the comparison trims the refusal's host (the server compares trimmed), so surrounding whitespace is not a
 // different host; the retry sends the trimmed host.
 func TestResumeExpectedDrivenFromMatchesAHostWithSurroundingWhitespace(t *testing.T) {
