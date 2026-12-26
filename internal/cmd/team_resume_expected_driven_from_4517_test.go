@@ -204,12 +204,15 @@ func TestResumeExpectedDrivenFromWithoutForceNamesTheOtherHost(t *testing.T) {
 
 // The refusal names the SAME host the caller expects: the ordinary advice stands (--force is the way through).
 func TestResumeExpectedDrivenFromWithoutForceSameHostKeepsTheOrdinaryAdvice(t *testing.T) {
-	_, _, _, err := resumeRun4475(t, []string{drivenElsewhere4475}, "--expected-driven-from", "host-a")
+	inputs, _, _, err := resumeRun4475(t, []string{drivenElsewhere4475}, "--expected-driven-from", "host-a")
 	if code := exitCodeFor(err); code != exitcode.Conflict {
 		t.Fatalf("exit = %d, want %d: %v", code, exitcode.Conflict, err)
 	}
 	if err == nil || !strings.Contains(err.Error(), "--force") {
 		t.Errorf("the ordinary refusal names --force: %v", err)
+	}
+	if len(inputs) != 1 {
+		t.Errorf("without --force there is no retry: one request, got %d", len(inputs))
 	}
 }
 
@@ -250,6 +253,10 @@ func TestResumeForceRetryRefusedAgainByTheSameHostReadsPlainly(t *testing.T) {
 			t.Errorf("the refusal must say %q: %s", want, msg)
 		}
 	}
+	// #4527 item 2: a second refusal shows a host, not that it is still driving: the wording must not claim it.
+	if strings.Contains(msg, "still driving") || strings.Contains(msg, "is still") {
+		t.Errorf("a second refusal does not show the host is still driving the session: %s", msg)
+	}
 }
 
 // #4522 item 5: the comparison trims the refusal's host (the server compares trimmed), so surrounding whitespace is not a
@@ -262,6 +269,50 @@ func TestResumeExpectedDrivenFromMatchesAHostWithSurroundingWhitespace(t *testin
 	}
 	if len(inputs) != 2 || inputs[1]["expectedDrivenFrom"] != "host-a" {
 		t.Errorf("the retry carries the trimmed host: %v", inputs)
+	}
+}
+
+// #4527 item 4: the flag is padded too. It reaches the server trimmed, and the comparison trims both sides, so an untrimmed compare
+// against the flag (or an untrimmed flag sent on the wire) is not a different host.
+func TestResumeExpectedDrivenFromPaddedFlagIsTheSameHostAndIsSentTrimmed(t *testing.T) {
+	padded := strings.Replace(drivenElsewhere4475, `"host-a"`, `"  host-a "`, 1)
+	inputs, _, _, err := resumeRun4475(t, []string{padded, resumed4517()}, "--force", "--expected-driven-from", "  host-a  ")
+	if err != nil {
+		t.Fatalf("a padded flag value names the same host: %v", err)
+	}
+	if len(inputs) != 2 || inputs[0]["expectedDrivenFrom"] != "host-a" || inputs[1]["expectedDrivenFrom"] != "host-a" {
+		t.Errorf("both requests carry the trimmed host: %v", inputs)
+	}
+}
+
+// #4527 item 1: a refusal that names no driver at all (null drivenFrom): there is no host to "be shown", so the message must not
+// tell the caller to run the command again for that. It says no driver is named and what the caller asked for.
+func TestResumeExpectedDrivenFromAgainstAnUnnamedDriverDoesNotPromiseToShowOne(t *testing.T) {
+	for name, args := range map[string][]string{
+		"without --force": {"--expected-driven-from", "host-a"},
+		"with --force":    {"--force", "--expected-driven-from", "host-a"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			inputs, _, _, err := resumeRun4475(t, []string{drivenElsewhereNoDriver4517, resumed4517()}, args...)
+			if code := exitCodeFor(err); code != exitcode.Conflict {
+				t.Fatalf("exit = %d, want %d: %v", code, exitcode.Conflict, err)
+			}
+			msg := ""
+			if err != nil {
+				msg = err.Error()
+			}
+			if strings.Contains(msg, "to be shown") {
+				t.Errorf("there is no driver to be shown: %s", msg)
+			}
+			for _, want := range []string{"names no host", "host-a", "no claim was spent"} {
+				if !strings.Contains(msg, want) {
+					t.Errorf("the refusal must say %q: %s", want, msg)
+				}
+			}
+			if len(inputs) != 1 {
+				t.Errorf("no retry, got %d requests", len(inputs))
+			}
+		})
 	}
 }
 
