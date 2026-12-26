@@ -27,7 +27,7 @@
 # reached list query's filter input. A gap here is not a claim of full parity: while any line
 # says gap, the CLI does not cover the platform.
 
-[Query] 275: 241 command, 7 gap, 27 excluded
+[Query] 275: 242 command, 6 gap, 27 excluded
 accountLogins  command team usage login list
 accountUsageAccounts  command team usage accounts
 accountUsageProjection  command team usage project
@@ -137,7 +137,7 @@ dueWakes  command team wakes due
 edge  command edge get
 edges  command edge list
 effectiveAccess  command access check
-effectiveAccesses  gap #4516
+effectiveAccesses  command access audit
 effectiveActionPolicy  command policy explain
 effectiveModelGroups  command app model-group list
 exchangeConnections  command email connections
