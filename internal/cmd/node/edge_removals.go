@@ -36,7 +36,7 @@ const edgeRemovalsDefaultLimit = 20
 
 func newCmdEdgeRemovals(f *cmdutil.Factory) *cobra.Command {
 	var memory string
-	var limit int
+	var limit, offset int
 	cmd := &cobra.Command{
 		Use:   "edge-removals <node-urn> | <loc> -m <memory> | <node-id>",
 		Short: "List the edges a hard delete removed from this node",
@@ -49,11 +49,14 @@ stable id and loc), why, who deleted it, and when. The target's loc — and the
 removed edge's loc, which is derived from it — are withheld (null) when you
 cannot read the memory the target lived in.
 
---limit sets the page size (default 20, no upper bound), and
---limit 0 returns an empty page. There is no offset or total, so a full
-default page says on stderr that more may exist; an explicit --limit does not.`,
+20 are listed unless --limit says otherwise (the server serves at most 200 a
+page). stderr says "showing a-b of N" with the real total and, when more exist,
+"more: --offset N"; --offset pages on, so the whole trail is reached by
+repeating with the offset it names. A page is the whole trail only when stderr
+names no continuation.`,
 		Example: `  amalit node edge-removals hrn:node:us.amalit.ai:dev:start-here
-  amalit node edge-removals start-here -m hrn:mem:us.amalit.ai:dev --limit 5 --json`,
+  amalit node edge-removals start-here -m hrn:mem:us.amalit.ai:dev --limit 5 --json
+  amalit node edge-removals hrn:node:us.amalit.ai:dev:start-here --offset 20`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if limit < 0 {
@@ -67,23 +70,24 @@ default page says on stderr that more may exist; an explicit --limit does not.`,
 			if err != nil {
 				return err
 			}
-			// Like `node revision list`: the query has no offset or total,
-			// so the history cannot be paged to its end (cli#967). An unset
-			// --limit sends the explicit default rather than the server's
-			// own, and a full default page is reported as "first N; more may
-			// exist" — a page of exactly N does not prove older entries
-			// exist.
-			explicitLimit := cmd.Flags().Changed("limit")
-			if !explicitLimit {
+			// cli#4515: nodeEdgeRemovalsPage carries the real total and an offset, so the
+			// trail can be paged to its end, as `node revision list` does (cli#1339). An
+			// unset --limit still sends the explicit default (cli#967); stdout and --json
+			// stay the bare array. The continuation follows hasMore, never the page length.
+			if !cmd.Flags().Changed("limit") {
 				limit = edgeRemovalsDefaultLimit
 			}
-			limitArg := &limit
-			resp, err := gen.NodeEdgeRemovals(cmd.Context(), client, ref, limitArg)
+			if offset < 0 {
+				return exitcode.Newf(exitcode.Usage, "offset must be non-negative")
+			}
+			limitArg, offsetArg := &limit, &offset
+			resp, err := gen.NodeEdgeRemovalsPage(cmd.Context(), client, ref, limitArg, offsetArg)
 			if err != nil {
 				return api.MapError(err)
 			}
+			page := resp.NodeEdgeRemovalsPage
 			dtos := []edgeRemovalDTO{}
-			for _, r := range resp.NodeEdgeRemovals {
+			for _, r := range page.Items {
 				dtos = append(dtos, edgeRemovalDTO{
 					ID:        r.Id,
 					CreatedAt: r.CreatedAt,
@@ -95,8 +99,13 @@ default page says on stderr that more may exist; an explicit --limit does not.`,
 					TargetLoc: r.TargetLoc,
 				})
 			}
-			if !explicitLimit && len(dtos) >= limit {
-				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "Showing the first %d edge-removal entries; more may exist. Pass --limit N for a larger page.\n", limit)
+			if len(dtos) == 0 {
+				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "No edge-removal entries at offset %d (total %d).\n", offset, page.Total)
+			} else {
+				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "showing %d-%d of %d\n", offset+1, offset+len(dtos), page.Total)
+			}
+			if page.HasMore {
+				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "more: --offset %d\n", offset+len(dtos))
 			}
 			return output.Write(f.IOStreams, f.JSON, dtos, func(w io.Writer) error {
 				t := output.NewTable(w, "WHEN", "EDGE", "EDGE-NAME", "TARGET-ID", "TARGET-LOC", "REASON", "REMOVED-BY")
@@ -116,7 +125,8 @@ default page says on stderr that more may exist; an explicit --limit does not.`,
 		},
 	}
 	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against")
-	cmd.Flags().IntVar(&limit, "limit", 0, "max entries to return (default 20; a full default page says more may exist)")
+	cmd.Flags().IntVar(&limit, "limit", 0, "max entries to return (default 20, at most 200 a page)")
+	cmd.Flags().IntVar(&offset, "offset", 0, "entries to skip (nonnegative), to reach the next page")
 	return cmd
 }
 

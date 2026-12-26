@@ -73,9 +73,10 @@ func TestNodeEdgeRemovalsAFullPageWithoutHasMoreNamesNoContinuation4515(t *testi
 	}
 }
 
-// The continuation follows hasMore, not the page length: a short page with hasMore (a server that cut it) still says more.
+// The continuation follows hasMore and the rows actually returned, not the limit asked for: a page the server cut short
+// (limit 500 asked, the 200 cap, here 5 rows) names the offset after the rows it gave.
 func TestNodeEdgeRemovalsContinuationFollowsHasMoreNotLength4515(t *testing.T) {
-	_, _, errOut, err := runEdgeRemovalsPage4515(t, edgeRemovalsPageResp4515(5, 40, true), "--limit", "5", "--offset", "10")
+	_, _, errOut, err := runEdgeRemovalsPage4515(t, edgeRemovalsPageResp4515(5, 40, true), "--limit", "500", "--offset", "10")
 	if err != nil {
 		t.Fatalf("node edge-removals: %v", err)
 	}
