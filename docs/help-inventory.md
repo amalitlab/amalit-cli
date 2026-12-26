@@ -199,7 +199,7 @@ section between the markers.
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
 | `access` |  |  | y | #1052 | ed9bdc945783 |  | unread |  |
-| `access audit` |  |  | y | #1052 | e4bcd8010780 |  | unread |  |
+| `access audit` |  |  | y | #1052 | ebc200e483f2 |  | unread |  |
 | `access check` |  |  | y | #1052 | 62d21618e44d |  | unread |  |
 | `admin` |  |  | y | #1052 | 4b97cd292a07 |  | unread |  |
 | `admin impersonation` |  |  | n | #1052 | 2ef40da5f08a |  | unread |  |
