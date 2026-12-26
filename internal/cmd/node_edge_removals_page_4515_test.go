@@ -131,14 +131,11 @@ func TestNodeEdgeRemovalsHelpNamesOffsetAndTheCap4515(t *testing.T) {
 	}
 }
 
-// A page that says more follows but carries no entry cannot advance an offset: no continuation is named for it.
-func TestNodeEdgeRemovalsAnEmptyPageNamesNoContinuation4515(t *testing.T) {
-	_, _, errOut, err := runEdgeRemovalsPage4515(t, edgeRemovalsPageResp4515(0, 57, true), "--offset", "300")
-	if err != nil {
-		t.Fatalf("node edge-removals: %v", err)
-	}
-	if strings.Contains(errOut, "more:") {
-		t.Errorf("an empty page must not name a continuation: %q", errOut)
+// A page that says more follows but carries no entry is malformed (exit 1), not an empty trail and not a continuation.
+func TestNodeEdgeRemovalsAnEmptyPageThatPromisesMoreIsRefused4515(t *testing.T) {
+	_, out, _, err := runEdgeRemovalsPage4515(t, edgeRemovalsPageResp4515(0, 57, true), "--offset", "300")
+	if err == nil || exitCodeFor(err) != exitcode.Error || strings.TrimSpace(out) != "" {
+		t.Errorf("want exit %d and no output, got %d (%v) %q", exitcode.Error, exitCodeFor(err), err, out)
 	}
 }
 

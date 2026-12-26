@@ -58,8 +58,8 @@ repeating with the offset it names. A page is the whole trail only when stderr
 names no continuation. The trail is newest first and pages are not a snapshot: a
 removal recorded while you page moves the later entries, so a repeat or a gap
 is possible between pages. Needs a server that has the nodeEdgeRemovalsPage
-field; an older one refuses it. --limit takes 1 to 200;
-0 is refused.`,
+field; an older one refuses it. --limit 0 is refused, and the
+server caps a page at 200.`,
 		Example: `  amalit node edge-removals hrn:node:us.amalit.ai:dev:start-here
   amalit node edge-removals start-here -m hrn:mem:us.amalit.ai:dev --limit 5 --json
   amalit node edge-removals hrn:node:us.amalit.ai:dev:start-here --offset 20`,
@@ -122,7 +122,7 @@ field; an older one refuses it. --limit takes 1 to 200;
 		},
 	}
 	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against")
-	cmd.Flags().IntVar(&limit, "limit", 0, "max entries to return (1 to 200; default 20)")
+	cmd.Flags().IntVar(&limit, "limit", 0, "max entries to return (at least 1; default 20; the server caps a page at 200)")
 	cmd.Flags().IntVar(&offset, "offset", 0, "entries to skip (nonnegative), to reach the next page")
 	return cmd
 }
@@ -164,6 +164,10 @@ func readEdgeRemovalPage(ctx context.Context, client graphql.Client, ref string,
 			TargetID:  r.TargetId,
 			TargetLoc: r.TargetLoc,
 		})
+	}
+	// A page that says more follows but brought nothing names an offset that cannot advance: malformed, not an empty trail.
+	if len(dtos) == 0 && page.HasMore {
+		return nil, 0, false, exitcode.Newf(exitcode.Error, "the server answered the edge-removals read with no entry but says more follow")
 	}
 	return dtos, page.Total, page.HasMore, nil
 }
