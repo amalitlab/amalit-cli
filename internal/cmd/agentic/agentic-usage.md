@@ -3656,7 +3656,7 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   `WORKER_CHANGED_CONCURRENTLY` (exit 5) is the real delete's refusal when the worker
   changed while the delete was being judged: nothing was deleted, and the cause is not
   named. It is not `WORKER_IN_USE`. Run the same command again: a retry is safe and
-  re-checks everything, so it may succeed or be refused (`WORKER_IN_USE`, `FORBIDDEN`);
+  re-checks everything, so it may succeed or be refused (for example `WORKER_IN_USE` or `FORBIDDEN`);
   the CLI does not retry for you, and a script branches on the --json failure envelope's
   serverCode. Before removing one, verify that no
   signed commit, trailer, PR, comment, review or other published artifact
