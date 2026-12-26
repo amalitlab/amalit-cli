@@ -31,8 +31,9 @@ type auditEntryDTO struct {
 	Grants    []grantDTO       `json:"grants"`
 }
 
-// auditDTO is the stable --json shape for `access audit`. Resources and Accesses are positional: Accesses[i]
-// answers Resources[i], and is null when that resource is absent or the caller cannot open it. The two are the same
+// auditDTO is the stable --json shape for `access audit`. Resources holds the refs as given, trimmed (as sent).
+// Resources and Accesses are positional: Accesses[i] answers Resources[i], and is null when that resource is absent
+// or the caller cannot open it. The two are the same
 // null on purpose (cor:acl:060:01, QAEB = A), so no field may tell them apart.
 type auditDTO struct {
 	User      checkUserDTO     `json:"user"`
@@ -61,10 +62,12 @@ hrn:agent:…, hrn:org:… or hrn:user:…, or a bare AI service config id. A
 shorthand such as acme.com:kb is refused (exit 2) before anything is sent.
 
 Who may audit someone else: a platform admin, ADMIN or OWNER in the org that
-owns the resource, or the owner authority that applies, as for access check. If
-you may not audit the user for any of the resources, the whole audit is refused
-(exit 8) and nothing is printed. An unknown user exits 4. More than 200
-resources is refused (exit 2); split the list yourself.
+owns the resource, or the owner authority that applies, as for access check.
+Each resource is judged on its own. A resource you cannot open is an
+"unavailable" row, and the audit still exits 0, even when every row is
+unavailable. Only a resource you can open but may not audit the user on refuses
+the whole audit (exit 8, nothing printed). An unknown user exits 4. More than
+200 resources is refused (exit 2); split the list yourself.
 
 A resource that does not exist and one you cannot open give the same answer,
 "unavailable" with "—" in the other columns, so the audit never tells you which
@@ -74,10 +77,11 @@ role and grants "none", and ✗ for each capability.
 Output: one row per resource, in the order given (a resource given twice is
 answered twice): RESOURCE, ROLE, READ, WRITE, MANAGE, DELETE as ✓/✗, and
 GRANTS, the grant sources. access check <user> <resource> shows one resource's
-grants in full. --json gives user, resources (as given) and accesses: one entry
-per resource at the same place, with resource {urn, kind}, canRead, canWrite,
-canManage, canDelete, role and grants [{source, role, via}], or null for an
-unavailable resource.`,
+grants in full. --json gives user, resources (as given, trimmed) and accesses:
+one entry per resource at the same place, with resource {urn, kind}, canRead,
+canWrite, canManage, canDelete, role and grants [{source, role, via}], or null
+for an unavailable resource. The table is for people: in it "unavailable" sits
+in the ROLE column. Scripts should read --json, where that resource is null.`,
 		Example: `  amalit access audit hrn:mem:acme.com:kb hrn:app:acme.com:support
   amalit access audit --user alice@acme.com hrn:mem:acme.com:kb hrn:node:acme.com:kb:start-here
   amalit access audit --user @alice hrn:mem:acme.com:kb --json`,
