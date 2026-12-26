@@ -334,11 +334,21 @@ func drivenChangedRefusal(expected string, d api.DrivenElsewhere, raw error) err
 		seen = " (last seen " + output.SafeLine(d.LastSeenAt, 128) + ")"
 	}
 	var msg string
-	if e := strings.TrimSpace(expected); e != "" && e == strings.TrimSpace(d.DrivenFrom) {
+	if e := strings.TrimSpace(expected); strings.TrimSpace(d.DrivenFrom) == "" {
+		// cli#4527 item 1: the refusal names no driver (null drivenFrom), so there is no host to be shown by running the command
+		// again, and nothing to compare the caller's host with.
+		asked := "the host you named"
+		if e != "" {
+			asked = "host " + output.SafeLine(expected, 128)
+		}
+		msg = fmt.Sprintf("the server refused the takeover but names no host driving this worker's session%s, so it cannot be checked against %s, and nothing was resumed: no claim was spent and no binding was written. "+
+			"Look at the session before taking it over; running the command again without --expected-driven-from shows what the server reports", seen, asked)
+	} else if e != "" && e == strings.TrimSpace(d.DrivenFrom) {
 		// The same host again: the server refused the takeover although it names the host the caller expects (it may have driven
-		// the session again since). Do not contrast the host with itself.
+		// the session again since). Do not contrast the host with itself. cli#4527 item 2: a second refusal shows the host, not
+		// that it is still driving; the wording claims no more.
 		msg = fmt.Sprintf("the server refused the takeover again, naming host %s%s once more, so nothing was resumed: no claim was spent and no binding was written. "+
-			"That host is still driving the session; check it before running the command again", now, seen)
+			"If that host is the one driving the session, check it before running the command again", now, seen)
 	} else {
 		was := "the driver you were shown"
 		if e != "" {
@@ -350,9 +360,10 @@ func drivenChangedRefusal(expected string, d api.DrivenElsewhere, raw error) err
 	return api.WithServerCode(exitcode.New(exitcode.Conflict, &causedRefusal{msg: msg, err: raw}), raw)
 }
 
-// noExpectedDrivenFromRefusal is the refusal of a resume the server cannot check: it has `force` (amalit-server#8433) but not the
-// field expectedDrivenFrom (#8673). Retrying without it would drop the very check the caller asked for, and nothing was
-// written or spent: exit 2.
+// noExpectedDrivenFromRefusal is the refusal of a resume the server cannot check: it does not know the field
+// expectedDrivenFrom (amalit-server#8673). On the retry path the server has shown it knows `force` (amalit-server#8433); on the
+// first request of `--expected-driven-from` the field is the only thing known to be missing, `force` is not established. Either way
+// retrying without it would drop the very check the caller asked for, and nothing was written or spent: exit 2.
 func noExpectedDrivenFromRefusal(err error) error {
 	return exitcode.New(exitcode.Usage, &causedRefusal{msg: "this server does not know the field expectedDrivenFrom (amalit-server#8673), so it cannot check that the host you were shown still drives the session, " +
 		"and the request was not retried without that check. No claim was spent and nothing was written. Upgrade the server", err: err})
