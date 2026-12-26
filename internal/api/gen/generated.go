@@ -64834,6 +64834,113 @@ func (v *EffectiveAccessResponse) GetEffectiveAccess() *EffectiveAccessEffective
 	return v.EffectiveAccess
 }
 
+// EffectiveAccessesEffectiveAccessesEffectiveAccess includes the requested fields of the GraphQL type EffectiveAccess.
+// The GraphQL type's documentation follows.
+//
+// issue #323: the effective access a single user has to a single resource,
+// with the grants that confer it. An empty grants list (with all capabilities
+// false and role null) is a first-class 'no access' answer, NOT an error.
+type EffectiveAccessesEffectiveAccessesEffectiveAccess struct {
+	// Canonical (grammar-v2, hrn:-prefixed) URN of the resolved resource, emitted the same way the entity's own urn field emits it — so it can be fed straight back into another query or command. Two exceptions have no URN by nature: an AiServiceConfig yields its id, and a user yields hrn:user:<handle>.
+	ResourceUrn string `json:"resourceUrn"`
+	// memory | node | app | agent | aiServiceConfig | organization | user.
+	ResourceKind string `json:"resourceKind"`
+	CanRead      bool   `json:"canRead"`
+	CanWrite     bool   `json:"canWrite"`
+	// Manage grants / settings (admin/owner-equivalent). One narrower case: for a platform ADMIN/OWNER on a memory a person
+	// owns it means acts on the memory itself, today only deleting it (canDelete); its settings and shares stay the owner's
+	// (hrn:node:hadronmemory.com:specs:cor:acl:010:01).
+	CanManage bool `json:"canManage"`
+	CanDelete bool `json:"canDelete"`
+	// Highest single clean role label (e.g. owner, writer, ADMIN); null when access is purely capability-based or absent.
+	Role *string `json:"role"`
+	// The reasons access is granted. Empty means no access. Ordered strongest-first.
+	Grants []*EffectiveAccessesEffectiveAccessesEffectiveAccessGrantsAccessGrant `json:"grants"`
+}
+
+// GetResourceUrn returns EffectiveAccessesEffectiveAccessesEffectiveAccess.ResourceUrn, and is useful for accessing the field via an interface.
+func (v *EffectiveAccessesEffectiveAccessesEffectiveAccess) GetResourceUrn() string {
+	return v.ResourceUrn
+}
+
+// GetResourceKind returns EffectiveAccessesEffectiveAccessesEffectiveAccess.ResourceKind, and is useful for accessing the field via an interface.
+func (v *EffectiveAccessesEffectiveAccessesEffectiveAccess) GetResourceKind() string {
+	return v.ResourceKind
+}
+
+// GetCanRead returns EffectiveAccessesEffectiveAccessesEffectiveAccess.CanRead, and is useful for accessing the field via an interface.
+func (v *EffectiveAccessesEffectiveAccessesEffectiveAccess) GetCanRead() bool { return v.CanRead }
+
+// GetCanWrite returns EffectiveAccessesEffectiveAccessesEffectiveAccess.CanWrite, and is useful for accessing the field via an interface.
+func (v *EffectiveAccessesEffectiveAccessesEffectiveAccess) GetCanWrite() bool { return v.CanWrite }
+
+// GetCanManage returns EffectiveAccessesEffectiveAccessesEffectiveAccess.CanManage, and is useful for accessing the field via an interface.
+func (v *EffectiveAccessesEffectiveAccessesEffectiveAccess) GetCanManage() bool { return v.CanManage }
+
+// GetCanDelete returns EffectiveAccessesEffectiveAccessesEffectiveAccess.CanDelete, and is useful for accessing the field via an interface.
+func (v *EffectiveAccessesEffectiveAccessesEffectiveAccess) GetCanDelete() bool { return v.CanDelete }
+
+// GetRole returns EffectiveAccessesEffectiveAccessesEffectiveAccess.Role, and is useful for accessing the field via an interface.
+func (v *EffectiveAccessesEffectiveAccessesEffectiveAccess) GetRole() *string { return v.Role }
+
+// GetGrants returns EffectiveAccessesEffectiveAccessesEffectiveAccess.Grants, and is useful for accessing the field via an interface.
+func (v *EffectiveAccessesEffectiveAccessesEffectiveAccess) GetGrants() []*EffectiveAccessesEffectiveAccessesEffectiveAccessGrantsAccessGrant {
+	return v.Grants
+}
+
+// EffectiveAccessesEffectiveAccessesEffectiveAccessGrantsAccessGrant includes the requested fields of the GraphQL type AccessGrant.
+// The GraphQL type's documentation follows.
+//
+// issue #323: one reason a subject has (or would have) access to a resource.
+type EffectiveAccessesEffectiveAccessesEffectiveAccessGrantsAccessGrant struct {
+	Source AccessSource `json:"source"`
+	// The role/level this particular grant confers.
+	Role string `json:"role"`
+	// Human label for the grant's origin (owning org URN, the inherited memory URN, the app URN, etc.); null when the grant has no distinct origin.
+	Via *string `json:"via"`
+}
+
+// GetSource returns EffectiveAccessesEffectiveAccessesEffectiveAccessGrantsAccessGrant.Source, and is useful for accessing the field via an interface.
+func (v *EffectiveAccessesEffectiveAccessesEffectiveAccessGrantsAccessGrant) GetSource() AccessSource {
+	return v.Source
+}
+
+// GetRole returns EffectiveAccessesEffectiveAccessesEffectiveAccessGrantsAccessGrant.Role, and is useful for accessing the field via an interface.
+func (v *EffectiveAccessesEffectiveAccessesEffectiveAccessGrantsAccessGrant) GetRole() string {
+	return v.Role
+}
+
+// GetVia returns EffectiveAccessesEffectiveAccessesEffectiveAccessGrantsAccessGrant.Via, and is useful for accessing the field via an interface.
+func (v *EffectiveAccessesEffectiveAccessesEffectiveAccessGrantsAccessGrant) GetVia() *string {
+	return v.Via
+}
+
+// EffectiveAccessesResponse is returned by EffectiveAccesses on success.
+type EffectiveAccessesResponse struct {
+	// #8600: effectiveAccess for up to 200 resources at once, for one subject: one entry per
+	// resource, in the order asked (a repeated resource is answered at each of its places).
+	// Each entry equals the effectiveAccess answer for that resource, with its refusals placed
+	// so a list can carry them:
+	//
+	// - an absent resource and one the caller may not open: that entry is null, the same null
+	// for both, so the list never reveals that a resource exists (the single form's NOT_FOUND;
+	// hrn:node:hadronmemory.com:specs:cor:acl:060:01, hrn:node:hadronmemory.com:specs:cor:api:140:03);
+	// - a refusal about the caller (the impersonation scope, or a cross-subject audit the caller
+	// is not privileged for): the whole call is FORBIDDEN, one error whichever resources caused it;
+	// - an unknown subject: the whole call is NOT_FOUND with extensions.subject 'user';
+	// - more than 200 resources: BAD_USER_INPUT before any work, never a shorter list
+	// (hrn:node:hadronmemory.com:specs:cor:api:040:02, hrn:node:hadronmemory.com:specs:cor:api:120:04).
+	//
+	// The gates are the single form's, asked per resource; only lookups that depend on the
+	// caller or the subject alone are shared, so a long list costs far less than as many calls.
+	EffectiveAccesses []*EffectiveAccessesEffectiveAccessesEffectiveAccess `json:"effectiveAccesses"`
+}
+
+// GetEffectiveAccesses returns EffectiveAccessesResponse.EffectiveAccesses, and is useful for accessing the field via an interface.
+func (v *EffectiveAccessesResponse) GetEffectiveAccesses() []*EffectiveAccessesEffectiveAccessesEffectiveAccess {
+	return v.EffectiveAccesses
+}
+
 // EffectiveActionPolicyEffectiveActionPolicy includes the requested fields of the GraphQL type EffectiveActionPolicy.
 // The GraphQL type's documentation follows.
 //
@@ -172150,6 +172257,18 @@ func (v *__EffectiveAccessInput) GetUser() string { return v.User }
 // GetResource returns __EffectiveAccessInput.Resource, and is useful for accessing the field via an interface.
 func (v *__EffectiveAccessInput) GetResource() string { return v.Resource }
 
+// __EffectiveAccessesInput is used internally by genqlient
+type __EffectiveAccessesInput struct {
+	User      string   `json:"user"`
+	Resources []string `json:"resources"`
+}
+
+// GetUser returns __EffectiveAccessesInput.User, and is useful for accessing the field via an interface.
+func (v *__EffectiveAccessesInput) GetUser() string { return v.User }
+
+// GetResources returns __EffectiveAccessesInput.Resources, and is useful for accessing the field via an interface.
+func (v *__EffectiveAccessesInput) GetResources() []string { return v.Resources }
+
 // __EffectiveActionPolicyInput is used internally by genqlient
 type __EffectiveActionPolicyInput struct {
 	Action  string  `json:"action"`
@@ -207933,6 +208052,58 @@ func EffectiveAccess(
 	}
 
 	data_ = &EffectiveAccessResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by EffectiveAccesses.
+const EffectiveAccesses_Operation = `
+query EffectiveAccesses ($user: ID!, $resources: [ID!]!) {
+	effectiveAccesses(user: $user, resources: $resources) {
+		resourceUrn
+		resourceKind
+		canRead
+		canWrite
+		canManage
+		canDelete
+		role
+		grants {
+			source
+			role
+			via
+		}
+	}
+}
+`
+
+// The list form (cli#4516, hadron-server #8600): one subject, up to 200
+// resources, one entry per resource in the order asked. An absent resource and
+// one the caller may not open are the same null (cor:acl:060:01, QAEB = A).
+// Backs `amalit access audit`. The subject is the same for every entry and the
+// command already resolved it, so no entry selects it again (up to 200 copies).
+func EffectiveAccesses(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	user string,
+	resources []string,
+) (data_ *EffectiveAccessesResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "EffectiveAccesses",
+		Query:  EffectiveAccesses_Operation,
+		Variables: &__EffectiveAccessesInput{
+			User:      user,
+			Resources: resources,
+		},
+	}
+
+	data_ = &EffectiveAccessesResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

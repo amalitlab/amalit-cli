@@ -25,3 +25,25 @@ query EffectiveAccess($user: ID!, $resource: ID!) {
     }
   }
 }
+
+# The list form (cli#4516, hadron-server #8600): one subject, up to 200
+# resources, one entry per resource in the order asked. An absent resource and
+# one the caller may not open are the same null (cor:acl:060:01, QAEB = A).
+# Backs `amalit access audit`. The subject is the same for every entry and the
+# command already resolved it, so no entry selects it again (up to 200 copies).
+query EffectiveAccesses($user: ID!, $resources: [ID!]!) {
+  effectiveAccesses(user: $user, resources: $resources) {
+    resourceUrn
+    resourceKind
+    canRead
+    canWrite
+    canManage
+    canDelete
+    role
+    grants {
+      source
+      role
+      via
+    }
+  }
+}
