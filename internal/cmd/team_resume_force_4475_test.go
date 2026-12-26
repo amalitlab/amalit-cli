@@ -138,52 +138,50 @@ func TestResumeForceShowsTheDriverSafely4475(t *testing.T) {
 	}
 }
 
-// After a forced retry tookOver is known: true. Without any takeover it stays null.
+// After a forced retry that resumed the session tookOver is known: true. (It stays null when nothing was displaced:
+// TestTookOverIsNullWhenNothingWasDisplaced4504.)
 func TestResumeForceReportsTookOver4475(t *testing.T) {
-	read := func(args ...string) any { return readTookOver4475(t, "RESUMED", args...) }
-	if got := read("--force"); got != true {
+	if got := readTookOver4475(t, []string{drivenElsewhere4475, resumeStubs("RESUMED")["ResumeTeamSession"]}, "--force"); got != true {
 		t.Errorf("tookOver after a forced retry = %v, want true", got)
 	}
 }
 
-// BLIND P2 at dc6635ad: the session ended between the refusal and the forced retry, so the retry STARTED a new session:
-// nobody was displaced, and tookOver reads false, never true.
+// The session ended between the refusal and the forced retry, so the retry STARTED a new session: nobody was
+// displaced, and tookOver reads false, never true.
 func TestResumeForceRetryThatStartsANewSessionDisplacedNobody4475(t *testing.T) {
-	if got := readTookOver4475(t, "STARTED", "--force"); got != false {
+	if got := readTookOver4475(t, []string{drivenElsewhere4475, resumeStubs("STARTED")["ResumeTeamSession"]}, "--force"); got != false {
 		t.Errorf("tookOver after a forced retry that STARTED a session = %v, want false", got)
 	}
 }
 
-func readTookOver4475(t *testing.T, outcome string, args ...string) any {
-	{
-		read := func(args ...string) any {
-			teamGitDir(t)
-			t.Setenv("AMALIT_LAUNCH_GRANT", "")
-			answers := []string{drivenElsewhere4475, resumeStubs(outcome)["ResumeTeamSession"]}
-			n := 0
-			srv, _ := captureGraphQLFunc(t, func(op string) string {
-				if op == "ResumeTeamSession" {
-					a := answers[min(n, len(answers)-1)]
-					n++
-					return a
-				}
-				return resumeStubs(outcome)[op]
-			})
-			f, out := testFactory(t)
-			f.JSON = true
-			root := NewRootCmd(f)
-			root.SetArgs(append([]string{"team", "session", "start", "--json", "--server", srv.URL}, args...))
-			if err := root.Execute(); err != nil {
-				t.Fatal(err)
-			}
-			var res map[string]any
-			if err := json.Unmarshal([]byte(out.String()), &res); err != nil {
-				t.Fatalf("%v: %s", err, out.String())
-			}
-			return res["tookOver"]
+// readTookOver4475 runs `team session start --json <args>` against a server that answers the ResumeTeamSession
+// requests with answers in order (the last repeats), and returns the `tookOver` field of the JSON result.
+func readTookOver4475(t *testing.T, answers []string, args ...string) any {
+	t.Helper()
+	teamGitDir(t)
+	t.Setenv("AMALIT_LAUNCH_GRANT", "")
+	stubs := resumeStubs("RESUMED")
+	n := 0
+	srv, _ := captureGraphQLFunc(t, func(op string) string {
+		if op == "ResumeTeamSession" {
+			a := answers[min(n, len(answers)-1)]
+			n++
+			return a
 		}
-		return read(args...)
+		return stubs[op]
+	})
+	f, out := testFactory(t)
+	f.JSON = true
+	root := NewRootCmd(f)
+	root.SetArgs(append([]string{"team", "session", "start", "--json", "--server", srv.URL}, args...))
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
 	}
+	var res map[string]any
+	if err := json.Unmarshal([]byte(out.String()), &res); err != nil {
+		t.Fatalf("%v: %s", err, out.String())
+	}
+	return res["tookOver"]
 }
 
 // The --json refusal keeps the server code and says what the server said.

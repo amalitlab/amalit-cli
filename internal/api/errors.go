@@ -1312,37 +1312,44 @@ type DrivenElsewhere struct {
 	LastSeenAt string
 }
 
+// drivenElsewhereExtensions returns the extensions of the first SESSION_DRIVEN_ELSEWHERE error in err; ok is false for
+// any other error.
+func drivenElsewhereExtensions(err error) (map[string]any, bool) {
+	for _, e := range graphQLErrors(err) {
+		if e != nil && extensionCode(e) == "SESSION_DRIVEN_ELSEWHERE" {
+			return e.Extensions, true
+		}
+	}
+	return nil, false
+}
+
 // ResumeDrivenElsewhere extracts the SESSION_DRIVEN_ELSEWHERE payload from err's extensions; ok is false for any other
 // error. Call it BEFORE MapError wraps the error.
 func ResumeDrivenElsewhere(err error) (DrivenElsewhere, bool) {
-	for _, e := range graphQLErrors(err) {
-		if e == nil || extensionCode(e) != "SESSION_DRIVEN_ELSEWHERE" {
-			continue
-		}
-		d := DrivenElsewhere{}
-		d.DrivenFrom, _ = e.Extensions["drivenFrom"].(string)
-		d.LastSeenAt, _ = e.Extensions["lastSeenAt"].(string)
-		return d, true
+	ext, ok := drivenElsewhereExtensions(err)
+	if !ok {
+		return DrivenElsewhere{}, false
 	}
-	return DrivenElsewhere{}, false
+	d := DrivenElsewhere{}
+	d.DrivenFrom, _ = ext["drivenFrom"].(string)
+	d.LastSeenAt, _ = ext["lastSeenAt"].(string)
+	return d, true
 }
 
 // DrivenElsewhereDetails is the --json envelope's `extensions` for a SESSION_DRIVEN_ELSEWHERE refusal: the code and
 // exactly the fields the server sent. Nil for any other error.
 func DrivenElsewhereDetails(err error) map[string]any {
-	for _, e := range graphQLErrors(err) {
-		if e == nil || extensionCode(e) != "SESSION_DRIVEN_ELSEWHERE" {
-			continue
-		}
-		details := map[string]any{"code": "SESSION_DRIVEN_ELSEWHERE"}
-		for _, key := range []string{"drivenFrom", "lastSeenAt"} {
-			if v, ok := e.Extensions[key].(string); ok {
-				details[key] = v
-			}
-		}
-		return details
+	ext, ok := drivenElsewhereExtensions(err)
+	if !ok {
+		return nil
 	}
-	return nil
+	details := map[string]any{"code": "SESSION_DRIVEN_ELSEWHERE"}
+	for _, key := range []string{"drivenFrom", "lastSeenAt"} {
+		if v, ok := ext[key].(string); ok {
+			details[key] = v
+		}
+	}
+	return details
 }
 
 // ResumeMismatch is the payload of a RESUME_REFUSED with reason

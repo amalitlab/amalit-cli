@@ -1379,7 +1379,7 @@ func (m *hostMover) targetDeps() hostmove.TargetDeps {
 				}
 				select {
 				case <-ctx.Done():
-					return exitcode.Newf(exitcode.Conflict, "the agent was launched but has not resumed session %s within %s: read its terminal. If the session is no longer live, write a claim (`amalit team session resume-claim --session %s`) and have it run `amalit team session start --force`", sessionID, m.o.bindTimeout, sessionID)
+					return exitcode.New(exitcode.Conflict, errors.New(hostMoveBindTimeoutMessage(sessionID, m.o.bindTimeout)))
 				case <-time.After(hostMovePoll):
 				}
 			}
@@ -1405,4 +1405,13 @@ func (m *hostMover) targetTree(ctx context.Context) (string, error) {
 		m.cfg, m.facts = cfg, facts
 	}
 	return platformTree(m.cfg, m.assignment.workdir)
+}
+
+// hostMoveBindTimeoutMessage is what the move says when the launched agent did not resume the session in time. Two
+// routes, never mixed: a session that is no longer live needs a claim and a plain start; a session that is still live
+// needs no claim, only --force, because the source host was its last driver (cli#4475, cli#4504).
+func hostMoveBindTimeoutMessage(sessionID string, timeout time.Duration) string {
+	return fmt.Sprintf("the agent was launched but has not resumed session %s within %s: read its terminal. "+
+		"If the session is no longer live, write a claim (`amalit team session resume-claim --session %s`) and have it run `amalit team session start`. "+
+		"If it is still live, it needs no claim: have it run `amalit team session start --force`", sessionID, timeout, sessionID)
 }

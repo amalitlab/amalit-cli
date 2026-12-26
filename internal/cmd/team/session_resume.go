@@ -296,7 +296,7 @@ func drivenElsewhereRefusal(d api.DrivenElsewhere, raw error) error {
 		seen = " (last seen " + output.SafeLine(d.LastSeenAt, 128) + ")"
 	}
 	msg := fmt.Sprintf("this worker's session is live and was last driven from host %s%s, so nothing was resumed: no claim was spent and no binding was written. "+
-		"If it is yours to take over (that host stopped, or you moved it here), run `amalit team session start --force`; --force on a resume ends nothing and replaces no binding", from, seen)
+		"If it is yours to take over (that host stopped, or you moved it here), re-run the same command with --force; --force on a resume ends nothing and replaces no binding", from, seen)
 	return api.WithServerCode(exitcode.New(exitcode.Conflict, &causedRefusal{msg: msg, err: raw}), raw)
 }
 
