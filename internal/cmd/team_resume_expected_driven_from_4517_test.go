@@ -289,3 +289,16 @@ func TestResumeExpectedDrivenFromDoesNotApplyToALaunchGrant(t *testing.T) {
 		t.Errorf("nothing may be sent, got %d requests", len(inputs))
 	}
 }
+
+// #4522 item 4: the server compares the driver trimmed, exact and case-sensitive (cor:agt:020:03), and so does the CLI: a host
+// that differs only in case is another host, and --force does not take it over.
+func TestResumeExpectedDrivenFromIsCaseSensitive(t *testing.T) {
+	upper := strings.Replace(drivenElsewhere4475, `"host-a"`, `"Host-A"`, 1)
+	inputs, _, _, err := resumeRun4475(t, []string{upper, resumed4517()}, "--force", "--expected-driven-from", "host-a")
+	if code := exitCodeFor(err); code != exitcode.Conflict {
+		t.Fatalf("exit = %d, want %d: %v", code, exitcode.Conflict, err)
+	}
+	if len(inputs) != 1 {
+		t.Errorf("no retry, got %d requests", len(inputs))
+	}
+}
