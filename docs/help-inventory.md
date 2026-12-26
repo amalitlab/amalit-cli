@@ -731,7 +731,7 @@ section between the markers.
 | `team worker release` |  |  | y | #1054 | 542875cfc17c |  | unread |  |
 | `team worker rename` |  |  | y | #1054 | ad2f35dc6a0f |  | unread |  |
 | `team worker retire` |  |  | y | #1054 | 058b32a42260 |  | unread |  |
-| `team worker rm` | delete |  | y | #1054 | faa331fcab3f |  | unread |  |
+| `team worker rm` | delete |  | y | #1054 | ee0485874b8e |  | unread |  |
 | `team worker served-prompt` |  |  | y | #1054 | e8ab7a7679da |  | unread |  |
 | `team worker set-boot-prompt` |  |  | y | #1054 | ecec4dfda458 |  | unread |  |
 | `team worker set-reports-to` |  |  | y | #1054 | 3be345e65aec |  | unread |  |

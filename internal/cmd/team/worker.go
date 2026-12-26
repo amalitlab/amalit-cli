@@ -1433,6 +1433,13 @@ worker is unused or the delete is safe; retry later or retire (no bypass flag
 exists). Exit 5 is shared, so a script branches on the --json failure
 envelope's serverCode, on the real delete and on --dry-run alike.
 
+WORKER_CHANGED_CONCURRENTLY (also exit 5) is the server's refusal of the real
+delete when the worker changed while the delete was being judged: nothing was
+deleted, and the cause is not named. It is not WORKER_IN_USE. Run the same
+command again: a retry is safe and re-checks everything, so it may succeed or be
+refused (WORKER_IN_USE, FORBIDDEN). The CLI does not retry for you; a script
+branches on the --json failure envelope's serverCode.
+
 A refusal from an older server is never retried without the attestation. Who
 may delete: the same people who may cast. The App the change targets is the
 worker's own.
