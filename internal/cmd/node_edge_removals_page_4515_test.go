@@ -130,3 +130,61 @@ func TestNodeEdgeRemovalsHelpNamesOffsetAndTheCap4515(t *testing.T) {
 		}
 	}
 }
+
+// A page that says more follows but carries no entry cannot advance an offset: no continuation is named for it.
+func TestNodeEdgeRemovalsAnEmptyPageNamesNoContinuation4515(t *testing.T) {
+	_, _, errOut, err := runEdgeRemovalsPage4515(t, edgeRemovalsPageResp4515(0, 57, true), "--offset", "300")
+	if err != nil {
+		t.Fatalf("node edge-removals: %v", err)
+	}
+	if strings.Contains(errOut, "more:") {
+		t.Errorf("an empty page must not name a continuation: %q", errOut)
+	}
+}
+
+// A null page or a null entry is refused with exit 1, never a panic and never an empty trail.
+func TestNodeEdgeRemovalsNullPageOrEntryIsRefused4515(t *testing.T) {
+	for name, resp := range map[string]string{
+		"null page":  `{"data":{"nodeEdgeRemovalsPage":null}}`,
+		"null entry": `{"data":{"nodeEdgeRemovalsPage":{"total":1,"hasMore":false,"items":[null]}}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, out, _, err := runEdgeRemovalsPage4515(t, resp)
+			if err == nil || exitCodeFor(err) != exitcode.Error {
+				t.Errorf("want exit %d, got %v (%v)", exitcode.Error, exitCodeFor(err), err)
+			}
+			if strings.TrimSpace(out) != "" {
+				t.Errorf("nothing may be printed as the trail: %q", out)
+			}
+		})
+	}
+}
+
+// A negative offset is refused before the node is even resolved: nothing is sent at all.
+func TestNodeEdgeRemovalsNegativeOffsetSendsNothingAtAll4515(t *testing.T) {
+	gql, captured := captureGraphQL(t, map[string]string{"ResolveUrn": edgeRemovalsPageResolve4515, "NodeEdgeRemovalsPage": edgeRemovalsPageResp4515(1, 1, false)})
+	_, _, err := runEdgeRemovals(t, gql.URL, "--offset", "-1")
+	if exitCodeFor(err) != exitcode.Usage {
+		t.Fatalf("want exit %d, got %d (%v)", exitcode.Usage, exitCodeFor(err), err)
+	}
+	if len(captured) != 0 {
+		t.Errorf("a usage error must send nothing, sent %v", captured)
+	}
+}
+
+// --limit 0 is refused before anything is sent (exit 2): it could only answer a continuation that never advances. The
+// message names the range, and a limit of 1 is still sent.
+func TestNodeEdgeRemovalsLimitZeroIsRefusedBeforeAnythingIsSent4515(t *testing.T) {
+	gql, captured := captureGraphQL(t, map[string]string{"ResolveUrn": edgeRemovalsPageResolve4515, "NodeEdgeRemovalsPage": edgeRemovalsPageResp4515(1, 57, true)})
+	_, _, err := runEdgeRemovals(t, gql.URL, "--limit", "0")
+	if exitCodeFor(err) != exitcode.Usage || err == nil || !strings.Contains(err.Error(), "at least 1") {
+		t.Fatalf("--limit 0: want a usage error naming the range, got %d (%v)", exitCodeFor(err), err)
+	}
+	if len(captured) != 0 {
+		t.Errorf("nothing may be sent for --limit 0, sent %v", captured)
+	}
+	vars, _, _, err := runEdgeRemovalsPage4515(t, edgeRemovalsPageResp4515(1, 57, true), "--limit", "1")
+	if err != nil || vars["limit"] != float64(1) {
+		t.Errorf("--limit 1 must still be sent: %v %v", err, vars)
+	}
+}

@@ -1,9 +1,11 @@
 package node
 
 import (
+	"context"
 	"fmt"
 	"io"
 
+	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
@@ -53,7 +55,11 @@ cannot read the memory the target lived in.
 page). stderr says "showing a-b of N" with the real total and, when more exist,
 "more: --offset N"; --offset pages on, so the whole trail is reached by
 repeating with the offset it names. A page is the whole trail only when stderr
-names no continuation.`,
+names no continuation. The trail is newest first and pages are not a snapshot: a
+removal recorded while you page moves the later entries, so a repeat or a gap
+is possible between pages. Needs a server that has the nodeEdgeRemovalsPage
+field; an older one refuses it. --limit takes 1 to 200;
+0 is refused.`,
 		Example: `  amalit node edge-removals hrn:node:us.amalit.ai:dev:start-here
   amalit node edge-removals start-here -m hrn:mem:us.amalit.ai:dev --limit 5 --json
   amalit node edge-removals hrn:node:us.amalit.ai:dev:start-here --offset 20`,
@@ -61,6 +67,14 @@ names no continuation.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if limit < 0 {
 				return exitcode.Newf(exitcode.Usage, "limit must be non-negative")
+			}
+			// --limit 0 would ask for no entries and could only answer a continuation that never advances
+			// (more: --offset 0), which a script following it would loop on (cli#4515). Refused before anything is sent.
+			if cmd.Flags().Changed("limit") && limit == 0 {
+				return exitcode.Newf(exitcode.Usage, "--limit must be at least 1 (the server serves 1 to 200 entries a page). Nothing was sent")
+			}
+			if offset < 0 {
+				return exitcode.Newf(exitcode.Usage, "offset must be non-negative")
 			}
 			client, err := f.GraphQLClient()
 			if err != nil {
@@ -77,34 +91,17 @@ names no continuation.`,
 			if !cmd.Flags().Changed("limit") {
 				limit = edgeRemovalsDefaultLimit
 			}
-			if offset < 0 {
-				return exitcode.Newf(exitcode.Usage, "offset must be non-negative")
-			}
-			limitArg, offsetArg := &limit, &offset
-			resp, err := gen.NodeEdgeRemovalsPage(cmd.Context(), client, ref, limitArg, offsetArg)
+			dtos, total, hasMore, err := readEdgeRemovalPage(cmd.Context(), client, ref, limit, offset)
 			if err != nil {
-				return api.MapError(err)
-			}
-			page := resp.NodeEdgeRemovalsPage
-			dtos := []edgeRemovalDTO{}
-			for _, r := range page.Items {
-				dtos = append(dtos, edgeRemovalDTO{
-					ID:        r.Id,
-					CreatedAt: r.CreatedAt,
-					EdgeLoc:   r.EdgeLoc,
-					EdgeName:  r.EdgeName,
-					Reason:    r.Reason,
-					RemovedBy: r.RemovedBy,
-					TargetID:  r.TargetId,
-					TargetLoc: r.TargetLoc,
-				})
+				return err
 			}
 			if len(dtos) == 0 {
-				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "No edge-removal entries at offset %d (total %d).\n", offset, page.Total)
+				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "No edge-removal entries at offset %d (total %d).\n", offset, total)
 			} else {
-				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "showing %d-%d of %d\n", offset+1, offset+len(dtos), page.Total)
+				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "showing %d-%d of %d\n", offset+1, offset+len(dtos), total)
 			}
-			if page.HasMore {
+			// A continuation names an offset that moves: with no rows on this page there is none to name.
+			if hasMore && len(dtos) > 0 {
 				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "more: --offset %d\n", offset+len(dtos))
 			}
 			return output.Write(f.IOStreams, f.JSON, dtos, func(w io.Writer) error {
@@ -125,7 +122,7 @@ names no continuation.`,
 		},
 	}
 	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against")
-	cmd.Flags().IntVar(&limit, "limit", 0, "max entries to return (default 20, at most 200 a page)")
+	cmd.Flags().IntVar(&limit, "limit", 0, "max entries to return (1 to 200; default 20)")
 	cmd.Flags().IntVar(&offset, "offset", 0, "entries to skip (nonnegative), to reach the next page")
 	return cmd
 }
@@ -139,4 +136,34 @@ func withheldCell(s *string) string {
 		return "(withheld)"
 	}
 	return *s
+}
+
+// readEdgeRemovalPage reads one page. A page or an entry the server answers as null is an error, never a panic or an
+// empty answer: the caller would otherwise take it for a trail with nothing in it.
+func readEdgeRemovalPage(ctx context.Context, client graphql.Client, ref string, limit, offset int) ([]edgeRemovalDTO, int, bool, error) {
+	resp, err := gen.NodeEdgeRemovalsPage(ctx, client, ref, &limit, &offset)
+	if err != nil {
+		return nil, 0, false, api.MapError(err)
+	}
+	page := resp.NodeEdgeRemovalsPage
+	if page == nil {
+		return nil, 0, false, exitcode.Newf(exitcode.Error, "the server answered the edge-removals read with no page")
+	}
+	dtos := []edgeRemovalDTO{}
+	for _, r := range page.Items {
+		if r == nil {
+			return nil, 0, false, exitcode.Newf(exitcode.Error, "the server answered the edge-removals read with an empty entry")
+		}
+		dtos = append(dtos, edgeRemovalDTO{
+			ID:        r.Id,
+			CreatedAt: r.CreatedAt,
+			EdgeLoc:   r.EdgeLoc,
+			EdgeName:  r.EdgeName,
+			Reason:    r.Reason,
+			RemovedBy: r.RemovedBy,
+			TargetID:  r.TargetId,
+			TargetLoc: r.TargetLoc,
+		})
+	}
+	return dtos, page.Total, page.HasMore, nil
 }

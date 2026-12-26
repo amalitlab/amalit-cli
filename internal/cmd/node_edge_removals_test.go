@@ -49,7 +49,7 @@ func runEdgeRemovals(t *testing.T, url string, extra ...string) (*strings.Builde
 // The wire: a fully-qualified URN resolves through ResolveUrn to the node's
 // PK, and the query carries nodeRef + an EXPLICIT default limit of 20 — the
 // server would apply its own default, but the CLI names the page it asked for
-// so a full page can hint that more may exist (cli#967).
+// so the page asked for is named (cli#967, cli#4515).
 func TestNodeEdgeRemovalsWireSendsResolvedRefAndExplicitDefaultLimit(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{
 		"ResolveUrn":           `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`,
