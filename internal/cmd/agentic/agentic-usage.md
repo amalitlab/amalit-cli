@@ -3652,7 +3652,13 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   deleted, and references were neither found nor ruled out. It is not `WORKER_IN_USE`
   and never means the worker is unused or the delete is safe; retry later or retire
   (no bypass flag exists). Exit 5 is shared, so a script branches on the --json failure
-  envelope's serverCode, on the real delete and on `--dry-run` alike. Before removing one, verify that no
+  envelope's serverCode, on the real delete and on `--dry-run` alike.
+  `WORKER_CHANGED_CONCURRENTLY` (exit 5) is the real delete's refusal when the worker
+  changed while the delete was being judged: nothing was deleted, and the cause is not
+  named. It is not `WORKER_IN_USE`. Run the same command again: a retry is safe and
+  re-checks everything, so it may succeed or be refused (for example `WORKER_IN_USE` or `FORBIDDEN`);
+  the CLI does not retry for you, and a script branches on the --json failure envelope's
+  serverCode. Before removing one, verify that no
   signed commit, trailer, PR, comment, review or other published artifact
   attributes work to it, then pass `--confirm-no-external-attribution`.
   Database checks cannot prove external absence. Known or uncertain history

@@ -2180,6 +2180,13 @@ func codeForExtension(code string) int {
 	// or answer that never arrived.
 	case code == "WORKER_CENSUS_INCOMPLETE":
 		return exitcode.Conflict
+	// WORKER_CHANGED_CONCURRENTLY (cli#4505, amalit-server#8655) is deleteWorker's serialization abort: the worker
+	// changed while the delete was judged. The server ANSWERED and nothing was deleted, so the outcome is known: a
+	// conflict (5), not unavailable (7), which is only for an answer that never arrived (retryable: true does not
+	// change that, as CHAT_TURN_BUSY and SPEC_CORPUS_BUSY show). The --json serverCode keeps the exact code. Only the real
+	// delete returns it; the preview never does. The CLI never retries it for the caller: the retry is safe, but it is the caller's decision to repeat the command (a retry re-judges everything, including a grant that may have been spent since).
+	case code == "WORKER_CHANGED_CONCURRENTLY":
+		return exitcode.Conflict
 	case code == "WORKER_IN_USE" || code == "WORKER_RETIRED" || code == "WORKER_TAKEN" ||
 		code == "WORKER_HELD" || code == "WORKER_HOLD_STALE" ||
 		code == "WORKER_CASTING_STALE" || code == "WORKER_AGENT_UNCHANGED" || code == "WORKER_AGENT_HAS_NO_ROLE":
