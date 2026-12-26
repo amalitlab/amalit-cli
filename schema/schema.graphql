@@ -3045,7 +3045,7 @@ reads of the first install, not a direct foreign key.
 
 #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -3305,7 +3305,7 @@ type App {
   hrn:node:hadronmemory.com:specs:cor:dmo:050:02): a plain member of a user-owned App, that is, a user who reads it without
   owning it or holding an owner role in it; a platform admin who manages a user-owned App by that role alone, including the
   one who just set the window through updateApp; and a user who reads an organization's App without reading the
-  organization and holds no owner role in the App (an outside plain member). A plain member reads the same window as
+  organization (an outside member; an owner role does not count there, hrn:node:hadronmemory.com:specs:cor:dmo:050:12). A plain member reads the same window as
   TeamHealth.windowSeconds. Every other reader of the App, and the App's own key, read the stored value.
   """
   teamDarkWindowSeconds: Int
@@ -3330,6 +3330,18 @@ type App {
   name that cannot be removed, and no free name left).
   """
   viewerAppUserMemoryClasses: [MemoryClass!]!
+
+  """
+  #8697 (hrn:node:hadronmemory.com:specs:cor:acl:060) — WHY the current caller manages this App, as the same 'AccessGrant'
+  list 'Memory.effectiveAccess.grants' returns: PRINCIPAL_GRANT with role owner (the user-owner, as effectiveAccess names it),
+  PLATFORM_ROLE (the platform ADMIN or OWNER role held), ORG_ROLE (a live ADMIN or OWNER of the owning organization, via its
+  URN), APP_MEMBER (an owner-role member of the App). Strongest first. It is a projection of the decision 'viewerManages'
+  reads (the shared managesApp fold), never a second gate: empty exactly when 'viewerManages' is false, and then an answer,
+  not a refusal. Only the caller's own claims, never another member's. Empty for an App key, an impersonated session, a
+  headless run and a request bound to a worker session, as 'viewerManages' is false for them. A platform role that is the
+  ONLY claim reads as a single PLATFORM_ROLE entry.
+  """
+  viewerManageSources: [AccessGrant!]!
 
   """
   #2109 — whether the current caller manages this App: its owner, an owner-role
@@ -6514,7 +6526,7 @@ input CreateGrantInput {
   action: String!
 
   """
-  #3711: the App a PERSON who manages it creates the grant in (id or URN). A bound worker session omits it: the worker's own App is used and a value naming another is refused. Whoever manages an App creates for a worker of it, or an agent installed in it (or, for the actions CreateGrantInput.holderKind allows, the App itself or a person); a new row is still born pending.
+  #3711: the App a PERSON who manages it creates the grant in (id or URN). A bound worker session omits it: the worker's own App is used and a value naming another is refused. Whoever manages an App creates for a worker of it, or an agent installed and licensed in it (or, for the actions CreateGrantInput.holderKind allows, the App itself or a person); a new row is still born pending.
   """
   appRef: String
 
@@ -6596,7 +6608,7 @@ input CreateNodeInput {
   content: String
 
   """
-  MIME type of content (#476/#488, spec hrn:node:hadronmemory.com:specs:cor:cnv:010:01): 'text/markdown' (default) stores as-is; 'text/html' converts captured DOM to Markdown; 'application/pdf' extracts a PDF's text layer to Markdown (send 'content' as raw base64 — a PDF is binary; scanned/image-only PDFs error). The conversion runs before storage and fills properties.title from the extracted title when not supplied. Consumed at write time — never persisted. Any other value is rejected. A page nested more than 1000 elements deep is refused whole with HTML_TOO_DEEP (extensions.max is the limit) and nothing is stored: past this depth the converter cannot convert the page, so the platform refuses it with a typed error instead of failing, and 1000 leaves a margin. HTML_TOO_LARGE refuses a page over the size cap.
+  MIME type of content (#476/#488, spec hrn:node:hadronmemory.com:specs:cor:cnv:010:01): 'text/markdown' (default) stores as-is; 'text/html' converts captured DOM to Markdown; 'application/pdf' extracts a PDF's text layer to Markdown (send 'content' as raw base64 — a PDF is binary; scanned/image-only PDFs error). The conversion runs before storage and fills properties.title from the extracted title when not supplied. Consumed at write time — never persisted. Any other value is rejected. A page nested more than 1000 elements deep, which the converter cannot convert, is refused with HTML_TOO_DEEP (extensions.max is the limit) and nothing is stored. HTML_TOO_LARGE refuses a page over the size cap.
   """
   contentType: String
   data: JSON
@@ -8184,7 +8196,7 @@ type GrantSigningRequest {
   lastRefusedAt: DateTime
 
   """
-  The payload version the signer signs: hadron-grant-signature-v1. It also verifies as amalit-grant-signature-v1; new requests still report hadron-grant-signature-v1 until the signing flip, and a row keeps the tag it was signed with.
+  The payload version the signer signs: amalit-grant-signature-v1. It also verifies as the earlier hadron-grant-signature-v1; a row keeps the tag it was signed with, so a request or signature made before the change reports hadron-grant-signature-v1.
   """
   payloadVersion: String!
   requestedBy: SigningRequester!
@@ -8261,7 +8273,7 @@ type GrantSigningSelection {
   lastRefusedAt: DateTime
 
   """
-  The payload version the signer signs: hadron-grant-selection-signature-v1. It also verifies as amalit-grant-selection-signature-v1; new requests still report hadron-grant-selection-signature-v1 until the signing flip, and a row keeps the tag it was signed with.
+  The payload version the signer signs: amalit-grant-selection-signature-v1. It also verifies as the earlier hadron-grant-selection-signature-v1; a row keeps the tag it was signed with, so a selection or signature made before the change reports hadron-grant-selection-signature-v1.
   """
   payloadVersion: String!
   requestedBy: SigningRequester!
@@ -8960,7 +8972,7 @@ input ImportNodeInput {
   content: String
 
   """
-  MIME type of 'content': text/html (DEFAULT here — unlike createNode) converts to Markdown at the write seam; text/markdown stores as-is; application/pdf extracts a PDF's text layer to Markdown ('content' must be raw base64 — a PDF is binary; scanned/image-only PDFs error). Ignored on the url path (always HTML). A page nested more than 1000 elements deep is refused whole with HTML_TOO_DEEP (extensions.max is the limit) and nothing is stored: past this depth the converter cannot convert the page, so the platform refuses it with a typed error instead of failing, and 1000 leaves a margin. HTML_TOO_LARGE refuses a page over the size cap.
+  MIME type of 'content': text/html (DEFAULT here — unlike createNode) converts to Markdown at the write seam; text/markdown stores as-is; application/pdf extracts a PDF's text layer to Markdown ('content' must be raw base64 — a PDF is binary; scanned/image-only PDFs error). Ignored on the url path (always HTML). A page nested more than 1000 elements deep, which the converter cannot convert, is refused with HTML_TOO_DEEP (extensions.max is the limit) and nothing is stored. HTML_TOO_LARGE refuses a page over the size cap.
   """
   contentType: String
 
@@ -11352,6 +11364,7 @@ type Mutation {
   A caller who holds the platform ADMIN or OWNER role must also read the source in their own right, or hold memory.clone without the role; the role alone
   does not admit it (hadron-internal#157; hrn:node:hadronmemory.com:specs:cor:acl:010:01).
   A personal or private source that holds a spec refuses SPEC_NOT_ALLOWED_IN_MEMORY, as the clone may hold none (#6248).
+  A targetUrn a memory already holds refuses MEMORY_NAME_UNAVAILABLE, the same answer whoever holds it and whenever it took the address, naming no URN or slug (hadron-internal#71); a deleted holder the caller may reclaim is reclaimed instead.
   """
   cloneMemory(ref: ID!, targetUrn: String!): Memory!
 
@@ -11955,7 +11968,7 @@ type Mutation {
     shortDescription: String
 
     """
-    #5203: the slug to store, when the caller chose one. It is validated, not derived: a reserved word or a malformed slug is BAD_USER_INPUT and a taken one is refused as before. Omitted or null: the slug is derived from name, and a derived slug never refuses the create: it skips a reserved word and any taken slug, a deleted holder's included, and an address a URN alias still forwards (#5609), as base, base-2, base-3 (an empty or blank name is BAD_USER_INPUT; a name that yields no slug uses the base untitled).
+    #5203: the slug to store, when the caller chose one. It is validated, not derived: a reserved word or a malformed slug is BAD_USER_INPUT, and a slug a memory already holds is refused MEMORY_NAME_UNAVAILABLE, the same answer whoever holds it, naming no URN or slug (hadron-internal#71; a deleted holder the caller may reclaim is reclaimed instead). Omitted or null: the slug is derived from name, and a derived slug never refuses the create: it skips a reserved word and any taken slug, a deleted holder's included, and an address a URN alias still forwards (#5609), as base, base-2, base-3 (an empty or blank name is BAD_USER_INPUT; a name that yields no slug uses the base untitled).
     """
     slug: String
     source: String
@@ -12862,7 +12875,9 @@ type Mutation {
   Empty normally ended and released stints are repairable; persisted
   attribution, including tombstones/history, refuses WORKER_IN_USE. A reference census that does not
   finish within its bound (#4809) refuses WORKER_CENSUS_INCOMPLETE: nothing is deleted, no reference was
-  found, retry or retire.
+  found, retry or retire. The delete runs SERIALIZABLE: when a concurrent change aborts it (#8655) it refuses
+  WORKER_CHANGED_CONCURRENTLY with extensions.retryable true: nothing was deleted, the cause is not named, and a retry
+  re-judges everything, so it may succeed or be refused (WORKER_IN_USE, FORBIDDEN). It is never a reason to retire.
   The requester must explicitly verify no signed commit, trailer, PR,
   comment, review or published artifact attributes work to this Worker.
   Database counts cannot prove external absence: known or uncertain
@@ -12878,7 +12893,7 @@ type Mutation {
   link (even after losing read); the memory's owner and the person who manages the App remove every link of that memory in
   that App. So does an administrator of the memory's organization (an ADMIN or OWNER member), for that organization's
   shared memories only (knowledge, group and app), never a personal or private memory, even one anchored in the
-  organization (hrn:node:hadronmemory.com:specs:cor:dmo:060:22, Decided). The App's manager has a say only over a link of that memory in that App; with none, they are answered as a caller with no authority. For the owner and the organization administrator, no link to remove is success. The memory is judged first. A caller with authority over a link in a live App
+  organization (hrn:node:hadronmemory.com:specs:cor:dmo:060:22, Decided). The App's manager has a say only over a link of that memory in that App; with none, managing the App gives no authority. For the owner and the organization administrator, no link to remove is success. The memory is judged first. A caller with authority over a link in a live App
   needs no read. A caller with no authority gets FORBIDDEN if they can read the memory, and MEMORY_NOT_FOUND (the same
   answer as an unknown memory) if they cannot. An unknown or deleted App is answered by read alone, for every caller:
   FORBIDDEN or that MEMORY_NOT_FOUND, so the App side tells a caller who cannot read the memory nothing. The links of a
@@ -13146,6 +13161,7 @@ type Mutation {
   unresolved PendingEdges within the subtree are dropped.
   A deadlock this call loses answers the retryable MEMORY_WRITE_CONFLICT
   (re-run the same call).
+  A targetUrn a memory already holds refuses MEMORY_NAME_UNAVAILABLE, the same answer whoever holds it and whenever it took the address, naming no URN or slug (hadron-internal#71); a deleted holder the caller may reclaim is reclaimed instead.
   """
   extractParentNodeToMemory(move: Boolean = false, parentRef: ID!, targetUrn: String!): Memory!
 
@@ -14346,6 +14362,10 @@ type Mutation {
   anything, after ownership: anyone else gets NOTHING_TO_RESUME as before. It is judged under the worker lock on the
   database clock, before any write. The rotation (the claimed stint ended) and startSession are unchanged.
   
+  #8673: send drivenFrom back as `input.expectedDrivenFrom` with force, so the takeover is refused if another host has
+  driven the session since you were shown it (see ResumeSessionInput.expectedDrivenFrom). Without that field force
+  passes whoever drives.
+  
   This is a stop-gap guard against honest duplicates (two relays recovering one session from copied state), NOT fencing:
   the per-session credential is the fencing, and until it is in effect this holds. It is the stated exception to
   hrn:node:hadronmemory.com:specs:cor:agt:020's "No engagement lease or lock" (an exception the owner decided): derived from activity, no stored lease, always
@@ -15137,7 +15157,7 @@ type Mutation {
     agentRef: ID!
 
     """
-    #3957 (hrn:node:hadronmemory.com:specs:cor:dmo:050:10): optional AI config choice for this chat, stored with it: `default` or one of the chat App's own config ids from chatAiConfigChoices. Omitted keeps what the chat has. Any other id is refused as a missing config, revealing nothing about it.
+    #3957 (hrn:node:hadronmemory.com:specs:cor:dmo:050:10): optional AI config choice for this chat, stored with it: `default` or one of the chat App's own config ids from chatAiConfigChoices. Omitted keeps what the chat has. Any other id is refused as a missing config, revealing nothing about it. A non-null value from an App key (no person signed in) is refused BAD_USER_INPUT before the id is looked at, whatever it is, as on sendChatMessage: a person in the chat stores the choice.
     """
     aiConfigChoice: String
 
@@ -15633,6 +15653,8 @@ type Mutation {
   before the rule, attached memories and session memories that carry an App.
   The refusal follows the access check, so a caller who may not manage the
   memory never receives it. Its display name (`name`) can still be changed.
+  
+  A `urn` a memory already holds refuses MEMORY_NAME_UNAVAILABLE, the same answer whoever holds it and whenever it took the address, naming no URN or slug (hadron-internal#71); a deleted holder the caller may reclaim is reclaimed instead.
   
   Spec 033 FR-026: enabling `vectorIndexEnabled` on an `isEncrypted` memory
   requires `acknowledgeVectorInversionRisk: true` in the same call. Without
@@ -16820,6 +16842,15 @@ type NodeEdgeRemoval {
   The deleted target's loc; null when its memory is not one you can read (a cross-memory edge).
   """
   targetLoc: String
+}
+
+"""
+#8609 - one page of a node's edge-removal entries, counted over the entries the caller may read.
+"""
+type NodeEdgeRemovalPage {
+  hasMore: Boolean!
+  items: [NodeEdgeRemoval!]!
+  total: Int!
 }
 
 """How the rendered payload is encoded. TEXT for MD/JSON; BASE64 for PDF."""
@@ -19860,6 +19891,26 @@ type Query {
   effectiveAccess(resource: ID!, user: ID!): EffectiveAccess!
 
   """
+  #8600: effectiveAccess for up to 200 resources at once, for one subject: one entry per
+  resource, in the order asked (a repeated resource is answered at each of its places).
+  Each entry equals the effectiveAccess answer for that resource, with its refusals placed
+  so a list can carry them:
+  
+  - an absent resource and one the caller may not open: that entry is null, the same null
+    for both, so the list never reveals that a resource exists (the single form's NOT_FOUND;
+    hrn:node:hadronmemory.com:specs:cor:acl:060:01, hrn:node:hadronmemory.com:specs:cor:api:140:03);
+  - a refusal about the caller (the impersonation scope, or a cross-subject audit the caller
+    is not privileged for): the whole call is FORBIDDEN, one error whichever resources caused it;
+  - an unknown subject: the whole call is NOT_FOUND with extensions.subject 'user';
+  - more than 200 resources: BAD_USER_INPUT before any work, never a shorter list
+    (hrn:node:hadronmemory.com:specs:cor:api:040:02, hrn:node:hadronmemory.com:specs:cor:api:120:04).
+  
+  The gates are the single form's, asked per resource; only lookups that depend on the
+  caller or the subject alone are shared, so a long list costs far less than as many calls.
+  """
+  effectiveAccesses(resources: [ID!]!, user: ID!): [EffectiveAccess]!
+
+  """
   Explain the standing policy chain (org / user / app) for one action - which layer denies it (#510, cor:acl:040:02). Org-ADMIN on the app's org.
   """
   effectiveActionPolicy(action: String!, appRef: String!, userRef: String): EffectiveActionPolicy!
@@ -20719,6 +20770,14 @@ type Query {
   offset, so a cap would leave rows past it unreachable (the CLI documents no upper bound on --limit).
   """
   nodeEdgeRemovals(limit: Int, nodeRef: ID!): [NodeEdgeRemoval!]!
+
+  """
+  #8609 (slice of #2212) - `nodeEdgeRemovals` as a page: the same read gate (a miss or an unreadable node is an
+  empty page), the same memory gate applied before counting, so `total` and the pages hold only entries you may
+  read, and the same masking of the deleted target's loc and the edge's loc. Newest first with an id tiebreak.
+  Default 20 per page, at most 200; a negative offset is 0. `nodeEdgeRemovals` is unchanged.
+  """
+  nodeEdgeRemovalsPage(limit: Int, nodeRef: ID!, offset: Int): NodeEdgeRemovalPage!
 
   """
   Render one node to a portable, self-contained file (spec cor:api).
@@ -23143,6 +23202,16 @@ input ResumeSessionInput {
   effort: EffortLevel
 
   """
+  #8673 (hrn:node:hadronmemory.com:specs:cor:agt:020:03): the driver you were shown, the drivenFrom of a
+  SESSION_DRIVEN_ELSEWHERE refusal, sent with the `force` retry. When an open session's driver (compared trimmed) is no
+  longer that one, the resume refuses SESSION_DRIVEN_ELSEWHERE again with the current drivenFrom and lastSeenAt, nothing
+  written and a claim unspent. A session that records no driver refuses it too, with drivenFrom null. It passes when the
+  driver is already `host`. Judged whenever sent, with or without `force`. Omitted or null: nothing is compared.
+  Blank: BAD_USER_INPUT, before any claim is read.
+  """
+  expectedDrivenFrom: String
+
+  """
   #3822 (hrn:node:hadronmemory.com:specs:cor:agt:020:03) — the worker the caller expects to recover, e.g. the
   worker a CLI worktree was last bound to. #5163: a worker reference, its id or its fully qualified worker URN,
   resolved through the shared worker resolver (hrn:node:hadronmemory.com:specs:cor:api:140:00,
@@ -24888,7 +24957,7 @@ type SigningRequest {
   nodeUrn: String
 
   """
-  The signature payload version the signer signs: hadron-signature-v3 (hrn:node:hadronmemory.com:specs:cor:dmo:130:01). The same version also verifies under the prefix amalit-signature-v3; new requests still report hadron-signature-v3 until the signing flip, and a row keeps the tag it was signed with. A request still open with a v1 pin when v3 deployed ended STALE.
+  The signature payload version the signer signs: amalit-signature-v3 (hrn:node:hadronmemory.com:specs:cor:dmo:130:01). The same version also verifies under the earlier prefix hadron-signature-v3; a row keeps the tag it was signed with, so one signed or requested before the change reports hadron-signature-v3. A request still open with a v1 pin when v3 deployed ended STALE.
   """
   payloadVersion: String!
   requestedBy: SigningRequester!
@@ -27298,7 +27367,7 @@ input UpdateNodeInput {
   content: String
 
   """
-  MIME type of content (#476/#488, spec hrn:node:hadronmemory.com:specs:cor:cnv:010:01): 'text/markdown' (default) stores as-is; 'text/html' converts captured DOM to Markdown; 'application/pdf' extracts a PDF's text layer to Markdown (send 'content' as raw base64 — a PDF is binary; scanned/image-only PDFs error). The conversion runs before storage and fills properties.title from the extracted title when not supplied. Consumed at write time — never persisted. Any other value is rejected. A page nested more than 1000 elements deep is refused whole with HTML_TOO_DEEP (extensions.max is the limit) and nothing is stored: past this depth the converter cannot convert the page, so the platform refuses it with a typed error instead of failing, and 1000 leaves a margin. HTML_TOO_LARGE refuses a page over the size cap.
+  MIME type of content (#476/#488, spec hrn:node:hadronmemory.com:specs:cor:cnv:010:01): 'text/markdown' (default) stores as-is; 'text/html' converts captured DOM to Markdown; 'application/pdf' extracts a PDF's text layer to Markdown (send 'content' as raw base64 — a PDF is binary; scanned/image-only PDFs error). The conversion runs before storage and fills properties.title from the extracted title when not supplied. Consumed at write time — never persisted. Any other value is rejected. A page nested more than 1000 elements deep, which the converter cannot convert, is refused with HTML_TOO_DEEP (extensions.max is the limit) and nothing is stored. HTML_TOO_LARGE refuses a page over the size cap.
   """
   contentType: String
   data: JSON

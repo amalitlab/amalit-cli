@@ -32422,7 +32422,7 @@ func (v *AnswerQuestionResponse) GetAnswerQuestion() *AnswerQuestionAnswerQuesti
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -32626,7 +32626,7 @@ func (v *AppAgentEffectiveRosterResponse) GetApp() *AppAgentEffectiveRosterApp {
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -32820,7 +32820,7 @@ func (v *AppAgentInstallationRosterResponse) GetApp() *AppAgentInstallationRoste
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -32915,7 +32915,7 @@ func (v *AppAgentRosterApp) __premarshalJSON() (*__premarshalAppAgentRosterApp, 
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -33779,7 +33779,7 @@ func (v *AppKeysScopesRows1595ScopesAppKeyScope) GetGrantedBy() string { return 
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -33827,7 +33827,7 @@ func (v *AppMemberRolesResponse) GetApp() *AppMemberRolesApp { return v.App }
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -34164,7 +34164,7 @@ func (v *AppPiiAccessListResponse) GetAppPiiAccessList() *AppPiiAccessListAppPii
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -36528,7 +36528,7 @@ func (v *AppsAppsAppsPage) GetItems() []*AppsAppsAppsPageItemsApp { return v.Ite
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -46721,6 +46721,7 @@ type CloneMemoryResponse struct {
 	// A caller who holds the platform ADMIN or OWNER role must also read the source in their own right, or hold memory.clone without the role; the role alone
 	// does not admit it (hadron-internal#157; hrn:node:hadronmemory.com:specs:cor:acl:010:01).
 	// A personal or private source that holds a spec refuses SPEC_NOT_ALLOWED_IN_MEMORY, as the clone may hold none (#6248).
+	// A targetUrn a memory already holds refuses MEMORY_NAME_UNAVAILABLE, the same answer whoever holds it and whenever it took the address, naming no URN or slug (hadron-internal#71); a deleted holder the caller may reclaim is reclaimed instead.
 	CloneMemory *CloneMemoryCloneMemory `json:"cloneMemory"`
 }
 
@@ -49936,7 +49937,7 @@ func (v *ConversationHistoryPageUnmarkedResponse) GetChatHistoryPage() *Conversa
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -54128,7 +54129,7 @@ func (v *CreateAiServiceConfigWithEndpointResponse) GetCreateAiServiceConfig() *
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -54358,7 +54359,7 @@ func (v *CreateAppResponse) GetCreateApp() *CreateAppCreateApp { return v.Create
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -54421,7 +54422,7 @@ func (v *CreateAppSettingsCreateApp) GetCreatedAt() string { return v.CreatedAt 
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -54528,7 +54529,7 @@ func (v *CreateAppSettingsPolicyWithGrantReportCreateAppWithGrantReportCreateApp
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -54731,7 +54732,7 @@ func (v *CreateAppSettingsWithGrantReportCreateAppWithGrantReportCreateAppWithGr
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -54950,7 +54951,7 @@ func (v *CreateAppWithGrantReportCreateAppWithGrantReportCreateAppWithGrantRepor
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -56148,7 +56149,7 @@ func (v *CreateEdgeTypedResponse) GetCreateEdge() *CreateEdgeTypedCreateEdge { r
 type CreateGrantInput struct {
 	// A registered action's dotted name, such as schedule.create.
 	Action string `json:"action"`
-	// #3711: the App a PERSON who manages it creates the grant in (id or URN). A bound worker session omits it: the worker's own App is used and a value naming another is refused. Whoever manages an App creates for a worker of it, or an agent installed in it (or, for the actions CreateGrantInput.holderKind allows, the App itself or a person); a new row is still born pending.
+	// #3711: the App a PERSON who manages it creates the grant in (id or URN). A bound worker session omits it: the worker's own App is used and a value naming another is refused. Whoever manages an App creates for a worker of it, or an agent installed and licensed in it (or, for the actions CreateGrantInput.holderKind allows, the App itself or a person); a new row is still born pending.
 	AppRef *string `json:"appRef,omitempty"`
 	// Not usable after this time; must follow startsAt when both are given.
 	ExpiresAt *string `json:"expiresAt,omitempty"`
@@ -57405,7 +57406,7 @@ type CreateNodeInput struct {
 	// role rule names one (before and after the write). See AuthoredWithInput.
 	AuthoredWith *gqltypes.AuthoredWithInput `json:"authoredWith,omitempty"`
 	Content      *string                     `json:"content,omitempty"`
-	// MIME type of content (#476/#488, spec hrn:node:hadronmemory.com:specs:cor:cnv:010:01): 'text/markdown' (default) stores as-is; 'text/html' converts captured DOM to Markdown; 'application/pdf' extracts a PDF's text layer to Markdown (send 'content' as raw base64 — a PDF is binary; scanned/image-only PDFs error). The conversion runs before storage and fills properties.title from the extracted title when not supplied. Consumed at write time — never persisted. Any other value is rejected. A page nested more than 1000 elements deep is refused whole with HTML_TOO_DEEP (extensions.max is the limit) and nothing is stored: past this depth the converter cannot convert the page, so the platform refuses it with a typed error instead of failing, and 1000 leaves a margin. HTML_TOO_LARGE refuses a page over the size cap.
+	// MIME type of content (#476/#488, spec hrn:node:hadronmemory.com:specs:cor:cnv:010:01): 'text/markdown' (default) stores as-is; 'text/html' converts captured DOM to Markdown; 'application/pdf' extracts a PDF's text layer to Markdown (send 'content' as raw base64 — a PDF is binary; scanned/image-only PDFs error). The conversion runs before storage and fills properties.title from the extracted title when not supplied. Consumed at write time — never persisted. Any other value is rejected. A page nested more than 1000 elements deep, which the converter cannot convert, is refused with HTML_TOO_DEEP (extensions.max is the limit) and nothing is stored. HTML_TOO_LARGE refuses a page over the size cap.
 	ContentType *string          `json:"contentType,omitempty"`
 	Data        *json.RawMessage `json:"data,omitempty"`
 	Description *string          `json:"description,omitempty"`
@@ -61922,7 +61923,9 @@ type DeleteWorkerInstructedResponse struct {
 	// Empty normally ended and released stints are repairable; persisted
 	// attribution, including tombstones/history, refuses WORKER_IN_USE. A reference census that does not
 	// finish within its bound (#4809) refuses WORKER_CENSUS_INCOMPLETE: nothing is deleted, no reference was
-	// found, retry or retire.
+	// found, retry or retire. The delete runs SERIALIZABLE: when a concurrent change aborts it (#8655) it refuses
+	// WORKER_CHANGED_CONCURRENTLY with extensions.retryable true: nothing was deleted, the cause is not named, and a retry
+	// re-judges everything, so it may succeed or be refused (WORKER_IN_USE, FORBIDDEN). It is never a reason to retire.
 	// The requester must explicitly verify no signed commit, trailer, PR,
 	// comment, review or published artifact attributes work to this Worker.
 	// Database counts cannot prove external absence: known or uncertain
@@ -62015,7 +62018,9 @@ type DeleteWorkerResponse struct {
 	// Empty normally ended and released stints are repairable; persisted
 	// attribution, including tombstones/history, refuses WORKER_IN_USE. A reference census that does not
 	// finish within its bound (#4809) refuses WORKER_CENSUS_INCOMPLETE: nothing is deleted, no reference was
-	// found, retry or retire.
+	// found, retry or retire. The delete runs SERIALIZABLE: when a concurrent change aborts it (#8655) it refuses
+	// WORKER_CHANGED_CONCURRENTLY with extensions.retryable true: nothing was deleted, the cause is not named, and a retry
+	// re-judges everything, so it may succeed or be refused (WORKER_IN_USE, FORBIDDEN). It is never a reason to retire.
 	// The requester must explicitly verify no signed commit, trailer, PR,
 	// comment, review or published artifact attributes work to this Worker.
 	// Database counts cannot prove external absence: known or uncertain
@@ -62339,7 +62344,7 @@ type DetachMemoryFromAppByHandleResponse struct {
 	// link (even after losing read); the memory's owner and the person who manages the App remove every link of that memory in
 	// that App. So does an administrator of the memory's organization (an ADMIN or OWNER member), for that organization's
 	// shared memories only (knowledge, group and app), never a personal or private memory, even one anchored in the
-	// organization (hrn:node:hadronmemory.com:specs:cor:dmo:060:22, Decided). The App's manager has a say only over a link of that memory in that App; with none, they are answered as a caller with no authority. For the owner and the organization administrator, no link to remove is success. The memory is judged first. A caller with authority over a link in a live App
+	// organization (hrn:node:hadronmemory.com:specs:cor:dmo:060:22, Decided). The App's manager has a say only over a link of that memory in that App; with none, managing the App gives no authority. For the owner and the organization administrator, no link to remove is success. The memory is judged first. A caller with authority over a link in a live App
 	// needs no read. A caller with no authority gets FORBIDDEN if they can read the memory, and MEMORY_NOT_FOUND (the same
 	// answer as an unknown memory) if they cannot. An unknown or deleted App is answered by read alone, for every caller:
 	// FORBIDDEN or that MEMORY_NOT_FOUND, so the App side tells a caller who cannot read the memory nothing. The links of a
@@ -62361,7 +62366,7 @@ type DetachMemoryFromAppResponse struct {
 	// link (even after losing read); the memory's owner and the person who manages the App remove every link of that memory in
 	// that App. So does an administrator of the memory's organization (an ADMIN or OWNER member), for that organization's
 	// shared memories only (knowledge, group and app), never a personal or private memory, even one anchored in the
-	// organization (hrn:node:hadronmemory.com:specs:cor:dmo:060:22, Decided). The App's manager has a say only over a link of that memory in that App; with none, they are answered as a caller with no authority. For the owner and the organization administrator, no link to remove is success. The memory is judged first. A caller with authority over a link in a live App
+	// organization (hrn:node:hadronmemory.com:specs:cor:dmo:060:22, Decided). The App's manager has a say only over a link of that memory in that App; with none, managing the App gives no authority. For the owner and the organization administrator, no link to remove is success. The memory is judged first. A caller with authority over a link in a live App
 	// needs no read. A caller with no authority gets FORBIDDEN if they can read the memory, and MEMORY_NOT_FOUND (the same
 	// answer as an unknown memory) if they cannot. An unknown or deleted App is answered by read alone, for every caller:
 	// FORBIDDEN or that MEMORY_NOT_FOUND, so the App side tells a caller who cannot read the memory nothing. The links of a
@@ -66818,6 +66823,7 @@ type ExtractParentNodeToMemoryResponse struct {
 	// unresolved PendingEdges within the subtree are dropped.
 	// A deadlock this call loses answers the retryable MEMORY_WRITE_CONFLICT
 	// (re-run the same call).
+	// A targetUrn a memory already holds refuses MEMORY_NAME_UNAVAILABLE, the same answer whoever holds it and whenever it took the address, naming no URN or slug (hadron-internal#71); a deleted holder the caller may reclaim is reclaimed instead.
 	ExtractParentNodeToMemory *ExtractParentNodeToMemoryExtractParentNodeToMemory `json:"extractParentNodeToMemory"`
 }
 
@@ -68261,7 +68267,7 @@ func (v *GetAgentWeightExpressionResponse) GetAgent() *GetAgentWeightExpressionA
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -68312,7 +68318,7 @@ func (v *GetAppChatTurnLimitsResponse) GetChatTurnLimitMaximums() json.RawMessag
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -68361,7 +68367,7 @@ func (v *GetAppChatbotAiConfigResponse) GetApp() *GetAppChatbotAiConfigApp { ret
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -68416,7 +68422,7 @@ func (v *GetAppMetadataResponse) GetApp() *GetAppMetadataApp { return v.App }
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -68455,7 +68461,7 @@ func (v *GetAppRenameURNResponse) GetApp() *GetAppRenameURNApp { return v.App }
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -68518,7 +68524,7 @@ func (v *GetAppSelfJoinResponse) GetApp() *GetAppSelfJoinApp { return v.App }
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -68618,7 +68624,7 @@ func (v *GetAppSharedMemoryResponse) GetApp() *GetAppSharedMemoryApp { return v.
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -76705,7 +76711,7 @@ func (v *HostAlarmWindowResponse) GetHostDesiredState() *HostAlarmWindowHostDesi
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -77512,7 +77518,7 @@ func (v *HostOperationsWithReasonResponse) GetHostOperations() *HostOperationsWi
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -78203,7 +78209,7 @@ func (v *HostRelaunchSnapshotHostDesiredStateWorkersWorkerDesiredState) GetWorkt
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -78423,7 +78429,7 @@ func (v *HostRelaunchWorkerHostDesiredStateWorkersWorkerDesiredState) GetWorktre
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -78605,7 +78611,7 @@ func (v *HostRunPlatformHostSetupAssignmentsHostWorkerAssignmentWorker) GetName(
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -80216,7 +80222,7 @@ type ImportNodeInput struct {
 	AuthoredWith *gqltypes.AuthoredWithInput `json:"authoredWith,omitempty"`
 	// Inline source content (e.g. the Web Clipper's authenticated-DOM capture). XOR with 'url'.
 	Content *string `json:"content,omitempty"`
-	// MIME type of 'content': text/html (DEFAULT here — unlike createNode) converts to Markdown at the write seam; text/markdown stores as-is; application/pdf extracts a PDF's text layer to Markdown ('content' must be raw base64 — a PDF is binary; scanned/image-only PDFs error). Ignored on the url path (always HTML). A page nested more than 1000 elements deep is refused whole with HTML_TOO_DEEP (extensions.max is the limit) and nothing is stored: past this depth the converter cannot convert the page, so the platform refuses it with a typed error instead of failing, and 1000 leaves a margin. HTML_TOO_LARGE refuses a page over the size cap.
+	// MIME type of 'content': text/html (DEFAULT here — unlike createNode) converts to Markdown at the write seam; text/markdown stores as-is; application/pdf extracts a PDF's text layer to Markdown ('content' must be raw base64 — a PDF is binary; scanned/image-only PDFs error). Ignored on the url path (always HTML). A page nested more than 1000 elements deep, which the converter cannot convert, is refused with HTML_TOO_DEEP (extensions.max is the limit) and nothing is stored. HTML_TOO_LARGE refuses a page over the size cap.
 	ContentType *string `json:"contentType,omitempty"`
 	// Target loc within 'memoryRef'. XOR with 'nodeUrn'.
 	Loc *string `json:"loc,omitempty"`
@@ -80414,7 +80420,7 @@ func (v *InstallAgentIntoAppInstallAgentIntoAppInstallAgentIntoAppPayloadAppAgen
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -82146,7 +82152,7 @@ func (v *JoinAppJoinAppJoinAppPayloadAppMember) GetApp() *JoinAppJoinAppJoinAppP
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -86067,7 +86073,7 @@ func (v *MemoryAttachmentsMemoryAppLinksPageItemsMemoryAppLink) GetActive() bool
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -89485,7 +89491,7 @@ func (v *MyAgentSubscriptionsPageResponse) GetMyAgentSubscriptionsPage() *MyAgen
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -105257,7 +105263,7 @@ func (v *RegenerateAppKeyRegenerateAppKeyAppKeyRegenerated) GetApp() *Regenerate
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -110291,6 +110297,13 @@ type ResumeSessionInput struct {
 	Description *string `json:"description,omitempty"`
 	// #4291: recorded on a session the redemption starts, and refreshed on an open session it resumes. Omitted or null never clears.
 	Effort *EffortLevel `json:"effort,omitempty"`
+	// #8673 (hrn:node:hadronmemory.com:specs:cor:agt:020:03): the driver you were shown, the drivenFrom of a
+	// SESSION_DRIVEN_ELSEWHERE refusal, sent with the `force` retry. When an open session's driver (compared trimmed) is no
+	// longer that one, the resume refuses SESSION_DRIVEN_ELSEWHERE again with the current drivenFrom and lastSeenAt, nothing
+	// written and a claim unspent. A session that records no driver refuses it too, with drivenFrom null. It passes when the
+	// driver is already `host`. Judged whenever sent, with or without `force`. Omitted or null: nothing is compared.
+	// Blank: BAD_USER_INPUT, before any claim is read.
+	ExpectedDrivenFrom *string `json:"expectedDrivenFrom"`
 	// #3822 (hrn:node:hadronmemory.com:specs:cor:agt:020:03) — the worker the caller expects to recover, e.g. the
 	// worker a CLI worktree was last bound to. #5163: a worker reference, its id or its fully qualified worker URN,
 	// resolved through the shared worker resolver (hrn:node:hadronmemory.com:specs:cor:api:140:00,
@@ -110338,6 +110351,9 @@ func (v *ResumeSessionInput) GetDescription() *string { return v.Description }
 
 // GetEffort returns ResumeSessionInput.Effort, and is useful for accessing the field via an interface.
 func (v *ResumeSessionInput) GetEffort() *EffortLevel { return v.Effort }
+
+// GetExpectedDrivenFrom returns ResumeSessionInput.ExpectedDrivenFrom, and is useful for accessing the field via an interface.
+func (v *ResumeSessionInput) GetExpectedDrivenFrom() *string { return v.ExpectedDrivenFrom }
 
 // GetExpectedWorkerRef returns ResumeSessionInput.ExpectedWorkerRef, and is useful for accessing the field via an interface.
 func (v *ResumeSessionInput) GetExpectedWorkerRef() *string { return v.ExpectedWorkerRef }
@@ -110409,6 +110425,10 @@ type ResumeTeamSessionResponse struct {
 	// session's, and never overwrites Session.host or transcriptPath. The refusal tells only the session's own holder
 	// anything, after ownership: anyone else gets NOTHING_TO_RESUME as before. It is judged under the worker lock on the
 	// database clock, before any write. The rotation (the claimed stint ended) and startSession are unchanged.
+	//
+	// #8673: send drivenFrom back as `input.expectedDrivenFrom` with force, so the takeover is refused if another host has
+	// driven the session since you were shown it (see ResumeSessionInput.expectedDrivenFrom). Without that field force
+	// passes whoever drives.
 	//
 	// This is a stop-gap guard against honest duplicates (two relays recovering one session from copied state), NOT fencing:
 	// the per-session credential is the fencing, and until it is in effect this holds. It is the stated exception to
@@ -117957,7 +117977,7 @@ func (v *SetAgentAssetUploadEnabledResponse) GetSetAgentAssetUploadEnabled() *Se
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -119520,7 +119540,7 @@ func (v *SetAppAgentBootPromptSetAppAgentBootPromptAppAgentAgent) GetName() stri
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -119570,7 +119590,7 @@ func (v *SetAppChatTurnLimitsResponse) GetUpdateApp() *SetAppChatTurnLimitsUpdat
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -119627,7 +119647,7 @@ func (v *SetAppChatbotAiConfigResponse) GetSetAppChatbotAiConfig() *SetAppChatbo
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -119801,7 +119821,7 @@ func (v *SetAppPropertiesInstructedResponse) GetSetAppProperties() *SetAppProper
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -119865,7 +119885,7 @@ func (v *SetAppPropertiesResponse) GetSetAppProperties() *SetAppPropertiesSetApp
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -119987,7 +120007,7 @@ func (v *SetAppTeamDarkWindowResponse) GetUpdateApp() *SetAppTeamDarkWindowUpdat
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -122401,7 +122421,7 @@ type SigningRequestFields struct {
 	Revision int `json:"revision"`
 	// The approval hash v1 of the pinned content (64 lowercase hex).
 	ApprovalHash string `json:"approvalHash"`
-	// The signature payload version the signer signs: hadron-signature-v3 (hrn:node:hadronmemory.com:specs:cor:dmo:130:01). The same version also verifies under the prefix amalit-signature-v3; new requests still report hadron-signature-v3 until the signing flip, and a row keeps the tag it was signed with. A request still open with a v1 pin when v3 deployed ended STALE.
+	// The signature payload version the signer signs: amalit-signature-v3 (hrn:node:hadronmemory.com:specs:cor:dmo:130:01). The same version also verifies under the earlier prefix hadron-signature-v3; a row keeps the tag it was signed with, so one signed or requested before the change reports hadron-signature-v3. A request still open with a v1 pin when v3 deployed ended STALE.
 	PayloadVersion string `json:"payloadVersion"`
 	// The effective state.
 	State SigningRequestState `json:"state"`
@@ -126894,7 +126914,7 @@ func (v *TeamAppGrantFields) GetWorker() *TeamAppGrantFieldsWorker { return v.Wo
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -127617,7 +127637,7 @@ func (v *TeamAppGrantsResponse) GetAppGrants() *TeamAppGrantsAppGrantsGrantsPage
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -127722,7 +127742,7 @@ func (v *TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrant) GetWorker
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -128596,7 +128616,7 @@ func (v *TeamBlankGrantUseNoteResponse) GetBlankGrantUseNote() *TeamBlankGrantUs
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -129316,7 +129336,7 @@ func (v *TeamChatReadHeadTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessag
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -131676,7 +131696,7 @@ func (v *TeamDarkWorkerNamesTeamRosterWorkersTeamRosterEntryWorkerAgentTaskParty
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -132707,7 +132727,7 @@ type TeamGrantSigningRequestFields struct {
 	Version int `json:"version"`
 	// The terms hash pinned at creation (64 lowercase hex, hrn:node:hadronmemory.com:specs:cor:acl:140:09).
 	TermsHash string `json:"termsHash"`
-	// The payload version the signer signs: hadron-grant-signature-v1. It also verifies as amalit-grant-signature-v1; new requests still report hadron-grant-signature-v1 until the signing flip, and a row keeps the tag it was signed with.
+	// The payload version the signer signs: amalit-grant-signature-v1. It also verifies as the earlier hadron-grant-signature-v1; a row keeps the tag it was signed with, so a request or signature made before the change reports hadron-grant-signature-v1.
 	PayloadVersion string `json:"payloadVersion"`
 	// The effective state.
 	State       GrantSigningRequestState                                  `json:"state"`
@@ -132957,7 +132977,7 @@ type TeamGrantSigningSelectionFields struct {
 	Id string `json:"id"`
 	// The effective state.
 	State GrantSigningSelectionState `json:"state"`
-	// The payload version the signer signs: hadron-grant-selection-signature-v1. It also verifies as amalit-grant-selection-signature-v1; new requests still report hadron-grant-selection-signature-v1 until the signing flip, and a row keeps the tag it was signed with.
+	// The payload version the signer signs: amalit-grant-selection-signature-v1. It also verifies as the earlier hadron-grant-selection-signature-v1; a row keeps the tag it was signed with, so a selection or signature made before the change reports hadron-grant-selection-signature-v1.
 	PayloadVersion string                                                      `json:"payloadVersion"`
 	RequestedBy    *TeamGrantSigningSelectionFieldsRequestedBySigningRequester `json:"requestedBy"`
 	CreatedAt      string                                                      `json:"createdAt"`
@@ -146923,7 +146943,7 @@ func (v *TickerFields) GetEventAssigneeRole() *string { return v.EventAssigneeRo
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -152628,7 +152648,7 @@ func (v *UpdateAppSettingsPolicyResponse) GetUpdateApp() *UpdateAppSettingsPolic
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -152682,7 +152702,7 @@ func (v *UpdateAppSettingsResponse) GetUpdateApp() *UpdateAppSettingsUpdateApp {
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -152717,7 +152737,7 @@ func (v *UpdateAppSettingsUpdateApp) GetSessionTimeoutSeconds() *int { return v.
 //
 // #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
 // USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
-// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages and
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
 // viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
 // AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
 // identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
@@ -154197,6 +154217,8 @@ type UpdateMemoryResponse struct {
 	// The refusal follows the access check, so a caller who may not manage the
 	// memory never receives it. Its display name (`name`) can still be changed.
 	//
+	// A `urn` a memory already holds refuses MEMORY_NAME_UNAVAILABLE, the same answer whoever holds it and whenever it took the address, naming no URN or slug (hadron-internal#71); a deleted holder the caller may reclaim is reclaimed instead.
+	//
 	// Spec 033 FR-026: enabling `vectorIndexEnabled` on an `isEncrypted` memory
 	// requires `acknowledgeVectorInversionRisk: true` in the same call. Without
 	// the flag, an `EncryptedVectorIndexNotAcknowledgedError` is thrown carrying
@@ -154908,7 +154930,7 @@ type UpdateNodeInput struct {
 	// role rule names one (before and after the write). See AuthoredWithInput.
 	AuthoredWith *gqltypes.AuthoredWithInput `json:"authoredWith,omitempty"`
 	Content      *string                     `json:"content,omitempty"`
-	// MIME type of content (#476/#488, spec hrn:node:hadronmemory.com:specs:cor:cnv:010:01): 'text/markdown' (default) stores as-is; 'text/html' converts captured DOM to Markdown; 'application/pdf' extracts a PDF's text layer to Markdown (send 'content' as raw base64 — a PDF is binary; scanned/image-only PDFs error). The conversion runs before storage and fills properties.title from the extracted title when not supplied. Consumed at write time — never persisted. Any other value is rejected. A page nested more than 1000 elements deep is refused whole with HTML_TOO_DEEP (extensions.max is the limit) and nothing is stored: past this depth the converter cannot convert the page, so the platform refuses it with a typed error instead of failing, and 1000 leaves a margin. HTML_TOO_LARGE refuses a page over the size cap.
+	// MIME type of content (#476/#488, spec hrn:node:hadronmemory.com:specs:cor:cnv:010:01): 'text/markdown' (default) stores as-is; 'text/html' converts captured DOM to Markdown; 'application/pdf' extracts a PDF's text layer to Markdown (send 'content' as raw base64 — a PDF is binary; scanned/image-only PDFs error). The conversion runs before storage and fills properties.title from the extracted title when not supplied. Consumed at write time — never persisted. Any other value is rejected. A page nested more than 1000 elements deep, which the converter cannot convert, is refused with HTML_TOO_DEEP (extensions.max is the limit) and nothing is stored. HTML_TOO_LARGE refuses a page over the size cap.
 	ContentType *string          `json:"contentType,omitempty"`
 	Data        *json.RawMessage `json:"data,omitempty"`
 	Description *string          `json:"description,omitempty"`
