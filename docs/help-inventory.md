@@ -132,7 +132,7 @@ section between the markers.
 | `node clone` |  |  | y | #1051 | d0cd0c3d9c0b |  | unread |  |
 | `node create` | add |  | y | #1051 | 067fdd464a8d |  | unread |  |
 | `node delete` | rm |  | y | #1051 | 4f12875edb7d |  | unread |  |
-| `node edge-removals` |  |  | y | #1051 | 05fd214eab5f |  | unread |  |
+| `node edge-removals` |  |  | y | #1051 | 5eba4a0f9322 |  | unread |  |
 | `node export` |  |  | y | #1051 | 599ef516c556 |  | unread |  |
 | `node get` |  |  | y | #1051 | 54b4507df686 |  | unread |  |
 | `node import` |  |  | y | #1051 | ed5379fa8b3b |  | unread |  |

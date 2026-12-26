@@ -169,19 +169,23 @@ func TestNodeEdgeRemovalsNegativeOffsetSendsNothingAtAll4515(t *testing.T) {
 	}
 }
 
-// --limit 0 is refused before anything is sent (exit 2): it could only answer a continuation that never advances. The
-// message names the range, and a limit of 1 is still sent.
-func TestNodeEdgeRemovalsLimitZeroIsRefusedBeforeAnythingIsSent4515(t *testing.T) {
-	gql, captured := captureGraphQL(t, map[string]string{"ResolveUrn": edgeRemovalsPageResolve4515, "NodeEdgeRemovalsPage": edgeRemovalsPageResp4515(1, 57, true)})
-	_, _, err := runEdgeRemovals(t, gql.URL, "--limit", "0")
-	if exitCodeFor(err) != exitcode.Usage || err == nil || !strings.Contains(err.Error(), "at least 1") {
-		t.Fatalf("--limit 0: want a usage error naming the range, got %d (%v)", exitCodeFor(err), err)
+// --limit 0 stays valid (cli#1217, and the gate removes no capability): it is sent as 0, asks for no entries, prints the
+// total once and names no continuation, even when the server says more follows (a "more: --offset 0" never advances).
+func TestNodeEdgeRemovalsLimitZeroReportsOnlyTheTotal4515(t *testing.T) {
+	vars, out, errOut, err := runEdgeRemovalsPage4515(t, edgeRemovalsPageResp4515(0, 57, true), "--limit", "0", "--json")
+	if err != nil {
+		t.Fatalf("--limit 0 must stay valid: %v", err)
 	}
-	if len(captured) != 0 {
-		t.Errorf("nothing may be sent for --limit 0, sent %v", captured)
+	if lim, ok := vars["limit"]; !ok || lim != float64(0) {
+		t.Errorf("--limit 0 must be sent as 0, got %v", vars["limit"])
 	}
-	vars, _, _, err := runEdgeRemovalsPage4515(t, edgeRemovalsPageResp4515(1, 57, true), "--limit", "1")
-	if err != nil || vars["limit"] != float64(1) {
-		t.Errorf("--limit 1 must still be sent: %v %v", err, vars)
+	if strings.TrimSpace(out) != "[]" {
+		t.Errorf("stdout must be the empty array: %q", out)
+	}
+	if !strings.Contains(errOut, "asks for no entries") || !strings.Contains(errOut, "57") {
+		t.Errorf("stderr must give the total: %q", errOut)
+	}
+	if strings.Contains(errOut, "more:") || strings.Contains(errOut, "No edge-removal entries") {
+		t.Errorf("no continuation and no 'no entries' line for --limit 0: %q", errOut)
 	}
 }

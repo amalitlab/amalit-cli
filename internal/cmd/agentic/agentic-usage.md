@@ -5003,7 +5003,7 @@ amalit node revision clear hrn:node:acme.com:kb:findings:flaky-ci --yes
 # Pages like revision list (cli#4515, nodeEdgeRemovalsPage): default 20, the server
 # caps a page at 200; stderr says `showing a-b of N` with the real total and, only
 # when hasMore, `more: --offset b`; --offset pages on (stdout and --json stay the
-# bare array); --limit 0 is refused (exit 2), a larger value than 200 is capped by the server. A null page or entry is
+# bare array); `--limit 0` asks for no entries and prints only the total on stderr (no continuation), a larger value than 200 is capped by the server. A null page or entry is
 # exit 1. Pages are not a snapshot. Needs a server with nodeEdgeRemovalsPage
 # (hadron-server#8609). A page is the whole trail only when no continuation is named.
 amalit node edge-removals hrn:node:acme.com:kb:findings:flaky-ci --json
