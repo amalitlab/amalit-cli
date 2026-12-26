@@ -1,0 +1,131 @@
+package cmd
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+)
+
+// cli#4515: `node edge-removals` reads the server's page twin nodeEdgeRemovalsPage (hadron-server#8609), the way
+// `node revision list` reads nodeRevisionsPage (cli#1339): the real total and the next offset on stderr, --offset to
+// page on, stdout and --json the bare array. A page of exactly the limit is not "more may exist": only hasMore says so
+// (cor:api:120:04).
+
+const edgeRemovalsPageResolve4515 = `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`
+
+func edgeRemovalsPageResp4515(n, total int, hasMore bool) string {
+	rows := make([]string, n)
+	for i := range rows {
+		rows[i] = fmt.Sprintf(`{"id":"rem%d","createdAt":"2026-10-01T00:00:00Z","edgeLoc":"e%d","edgeName":"n","reason":"TARGET_HARD_DELETED","removedBy":"u1","targetId":"t%d","targetLoc":"t"}`, i, i, i)
+	}
+	return fmt.Sprintf(`{"data":{"nodeEdgeRemovalsPage":{"total":%d,"hasMore":%v,"items":[%s]}}}`, total, hasMore, strings.Join(rows, ","))
+}
+
+func runEdgeRemovalsPage4515(t *testing.T, resp string, args ...string) (vars map[string]any, stdout, stderr string, err error) {
+	t.Helper()
+	gql, captured := captureGraphQL(t, map[string]string{"ResolveUrn": edgeRemovalsPageResolve4515, "NodeEdgeRemovalsPage": resp})
+	out, errOut, err := runEdgeRemovals(t, gql.URL, args...)
+	_ = json.Unmarshal(captured["NodeEdgeRemovalsPage"], &vars)
+	return vars, out.String(), errOut.String(), err
+}
+
+// The default page is asked for by name (20), from offset 0; the real total and the next offset are on stderr.
+func TestNodeEdgeRemovalsReadsThePageWithTotalAndNextOffset4515(t *testing.T) {
+	vars, _, errOut, err := runEdgeRemovalsPage4515(t, edgeRemovalsPageResp4515(20, 57, true))
+	if err != nil {
+		t.Fatalf("node edge-removals: %v", err)
+	}
+	if vars["nodeRef"] != "n1" || vars["limit"] != float64(20) {
+		t.Errorf("variables = %v, want nodeRef n1 and the explicit default limit 20", vars)
+	}
+	for _, want := range []string{"showing 1-20 of 57", "more: --offset 20"} {
+		if !strings.Contains(errOut, want) {
+			t.Errorf("stderr missing %q: %q", want, errOut)
+		}
+	}
+}
+
+// --offset is sent and pages on; the last page names no continuation.
+func TestNodeEdgeRemovalsOffsetPagesOnAndTheLastPageEnds4515(t *testing.T) {
+	vars, _, errOut, err := runEdgeRemovalsPage4515(t, edgeRemovalsPageResp4515(7, 27, false), "--offset", "20")
+	if err != nil {
+		t.Fatalf("node edge-removals: %v", err)
+	}
+	if vars["offset"] != float64(20) {
+		t.Errorf("offset sent as %v, want 20", vars["offset"])
+	}
+	if !strings.Contains(errOut, "showing 21-27 of 27") || strings.Contains(errOut, "more:") {
+		t.Errorf("last page: %q", errOut)
+	}
+}
+
+// A full page whose hasMore is false is the whole list: the old "more may exist" guess is gone.
+func TestNodeEdgeRemovalsAFullPageWithoutHasMoreNamesNoContinuation4515(t *testing.T) {
+	_, _, errOut, err := runEdgeRemovalsPage4515(t, edgeRemovalsPageResp4515(20, 20, false))
+	if err != nil {
+		t.Fatalf("node edge-removals: %v", err)
+	}
+	if strings.Contains(errOut, "more") {
+		t.Errorf("a full page that is the whole list must not hint at more: %q", errOut)
+	}
+}
+
+// The continuation follows hasMore, not the page length: a short page with hasMore (a server that cut it) still says more.
+func TestNodeEdgeRemovalsContinuationFollowsHasMoreNotLength4515(t *testing.T) {
+	_, _, errOut, err := runEdgeRemovalsPage4515(t, edgeRemovalsPageResp4515(5, 40, true), "--limit", "5", "--offset", "10")
+	if err != nil {
+		t.Fatalf("node edge-removals: %v", err)
+	}
+	if !strings.Contains(errOut, "showing 11-15 of 40") || !strings.Contains(errOut, "more: --offset 15") {
+		t.Errorf("stderr: %q", errOut)
+	}
+}
+
+// stdout and --json stay the bare array, and an offset past the end is an empty array with the total on stderr.
+func TestNodeEdgeRemovalsJSONStaysTheBareArray4515(t *testing.T) {
+	_, out, _, err := runEdgeRemovalsPage4515(t, edgeRemovalsPageResp4515(2, 2, false), "--json")
+	if err != nil {
+		t.Fatalf("node edge-removals: %v", err)
+	}
+	var rows []map[string]any
+	if err := json.Unmarshal([]byte(out), &rows); err != nil || len(rows) != 2 || rows[0]["id"] != "rem0" {
+		t.Fatalf("--json must stay the bare array of entries: %v %q", err, out)
+	}
+	_, out, errOut, err := runEdgeRemovalsPage4515(t, edgeRemovalsPageResp4515(0, 2, false), "--json", "--offset", "50")
+	if err != nil {
+		t.Fatalf("node edge-removals: %v", err)
+	}
+	if strings.TrimSpace(out) != "[]" || !strings.Contains(errOut, "No edge-removal entries at offset 50 (total 2)") {
+		t.Errorf("past the end: stdout %q stderr %q", out, errOut)
+	}
+}
+
+// A negative offset is refused before anything is sent.
+func TestNodeEdgeRemovalsNegativeOffsetIsAUsageError4515(t *testing.T) {
+	gql, captured := captureGraphQL(t, map[string]string{"ResolveUrn": edgeRemovalsPageResolve4515, "NodeEdgeRemovalsPage": edgeRemovalsPageResp4515(1, 1, false)})
+	_, _, err := runEdgeRemovals(t, gql.URL, "--offset", "-1")
+	if exitCodeFor(err) != exitcode.Usage {
+		t.Errorf("--offset -1: want exit %d, got %d (%v)", exitcode.Usage, exitCodeFor(err), err)
+	}
+	if _, sent := captured["NodeEdgeRemovalsPage"]; sent {
+		t.Error("nothing may be sent for a negative offset")
+	}
+}
+
+// The help names --offset and the server's page cap, so a caller does not read one page as the whole list.
+func TestNodeEdgeRemovalsHelpNamesOffsetAndTheCap4515(t *testing.T) {
+	f, out := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"node", "edge-removals", "--help"})
+	if err := root.Execute(); err != nil {
+		t.Fatalf("help: %v", err)
+	}
+	for _, want := range []string{"--offset", "200", "showing a-b of N"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("help must say %q:\n%s", want, out.String())
+		}
+	}
+}
