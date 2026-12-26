@@ -198,7 +198,8 @@ section between the markers.
 <!-- group:1052 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `access` |  |  | y | #1052 | 70d24071d227 |  | unread |  |
+| `access` |  |  | y | #1052 | ed9bdc945783 |  | unread |  |
+| `access audit` |  |  | y | #1052 | e4bcd8010780 |  | unread |  |
 | `access check` |  |  | y | #1052 | 62d21618e44d |  | unread |  |
 | `admin` |  |  | y | #1052 | 4b97cd292a07 |  | unread |  |
 | `admin impersonation` |  |  | n | #1052 | 2ef40da5f08a |  | unread |  |
@@ -647,7 +648,7 @@ section between the markers.
 | `team session served-prompts` |  |  | y | #1054 | 817dde6e54e5 |  | unread |  |
 | `team session set-model` |  |  | y | #1054 | 4bb88b4aa69a |  | unread |  |
 | `team session shed` |  |  | y | #1054 | 848d421cc07c |  | unread |  |
-| `team session start` |  |  | y | #1054 | 08a277926e06 |  | unread |  |
+| `team session start` |  |  | y | #1054 | 4f100412f5f1 |  | unread |  |
 | `team session sync-model` |  |  | y | #1054 | 05abe4068d10 |  | unread |  |
 | `team session take-checkpoint` |  |  | y | #1054 | 9c0200ac85c2 |  | unread |  |
 | `team session whoami` |  |  | y | #1054 | da3ed2cc22bf |  | unread |  |

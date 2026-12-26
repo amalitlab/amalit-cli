@@ -1,5 +1,5 @@
 // Package access implements `amalit access` — inspecting who can do what.
-// Its one subcommand today, `check <user> <resource>`, is the client side of
+// `check <user> <resource>` is the client side of
 // hadron-server's authoritative effectiveAccess resolver (#323): it answers
 // "what access does this user have to this resource?" without re-deriving the
 // server's authorization rules.
@@ -20,12 +20,15 @@ func NewCmdAccess(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "access <command>",
 		Short: "Inspect access permissions",
-		Long: `See what a user can do with a resource and why. The one command,
-amalit access check, asks the server for the user's effective access (read,
-write, manage, delete) and lists the grants that confer it.`,
-		Example: `  amalit access check alice@acme.com hrn:mem:acme.com:kb`,
+		Long: `See what a user can do with resources and why. amalit access check asks
+the server for one user's effective access (read, write, manage, delete) to one
+resource and lists the grants that confer it. amalit access audit asks the same
+for up to 200 resources at once, for you or another user.`,
+		Example: `  amalit access check alice@acme.com hrn:mem:acme.com:kb
+  amalit access audit hrn:mem:acme.com:kb hrn:app:acme.com:support`,
 	}
 	cmd.AddCommand(newCmdCheck(f))
+	cmd.AddCommand(newCmdAudit(f))
 	return cmd
 }
 
