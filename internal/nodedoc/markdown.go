@@ -54,6 +54,8 @@ type edgeEntry struct {
 	Runnable    bool   `yaml:"runnable,omitempty"`
 	Condition   any    `yaml:"condition,omitempty"`
 	Priority    int    `yaml:"priority,omitempty"`
+	// Type is written only when it is not the default relation (cli#3919).
+	Type string `yaml:"type,omitempty"`
 }
 
 // frontmatterRE splits a node file into its YAML header and body, mirroring
@@ -189,6 +191,9 @@ func buildEdgeEntries(edges []Edge) []edgeEntry {
 		if e.Priority != 0 {
 			entry.Priority = e.Priority
 		}
+		if e.Type != "relation" {
+			entry.Type = e.Type
+		}
 		out = append(out, entry)
 	}
 	if len(out) == 0 {
@@ -212,6 +217,7 @@ func edgesFromEntries(entries []edgeEntry) []Edge {
 			IsRunnable:  e.Runnable,
 			Condition:   e.Condition,
 			Priority:    e.Priority,
+			Type:        e.Type,
 		})
 	}
 	return out

@@ -246,6 +246,8 @@ query NodeBatch(
       }
       updatedAt
       outgoingEdges {
+        # cli#3919: the edge type (cor:dmo:060:03).
+        type
         id
         name
         loc
@@ -262,6 +264,8 @@ query NodeBatch(
         }
       }
       incomingEdges {
+        # cli#3919: the edge type (cor:dmo:060:03).
+        type
         id
         name
         loc
@@ -350,6 +354,8 @@ query GetNode($ref: ID!) {
     }
     updatedAt
     outgoingEdges {
+      # cli#3919: the edge type (cor:dmo:060:03).
+      type
       id
       name
       loc
@@ -365,6 +371,8 @@ query GetNode($ref: ID!) {
       }
     }
     incomingEdges {
+      # cli#3919: the edge type (cor:dmo:060:03).
+      type
       id
       name
       loc
@@ -443,6 +451,8 @@ query GetNodeRaw($ref: ID!) {
     }
     updatedAt
     outgoingEdges {
+      # cli#3919: the edge type (cor:dmo:060:03).
+      type
       id
       name
       loc
@@ -458,6 +468,8 @@ query GetNodeRaw($ref: ID!) {
       }
     }
     incomingEdges {
+      # cli#3919: the edge type (cor:dmo:060:03).
+      type
       id
       name
       loc
@@ -1431,6 +1443,8 @@ query NodeEdgesAttributed($ref: ID!) {
   node(ref: $ref) {
     id
     outgoingEdges {
+      # cli#3919: the edge type (cor:dmo:060:03).
+      type
       id
       name
       loc
@@ -1453,6 +1467,8 @@ query NodeEdgesAttributed($ref: ID!) {
       }
     }
     incomingEdges {
+      # cli#3919: the edge type (cor:dmo:060:03).
+      type
       id
       name
       loc
@@ -1533,6 +1549,8 @@ mutation CreateEdgeMarked(
     priority
     data
     sourceEdgeSetSeq
+    # cli#3919: the edge type. A server without the field refuses this selection and the plain op answers.
+    type
     source {
       id
       loc
@@ -1578,6 +1596,113 @@ mutation UpdateEdgeMarked(
     priority
     data
     sourceEdgeSetSeq
+    # cli#3919: the edge type. A server without the field refuses this selection and the plain op answers.
+    type
+    source {
+      id
+      loc
+    }
+    target {
+      id
+      loc
+    }
+  }
+}
+
+# cli#3919: createEdge / updateEdge with the edge's type set. Its own operations,
+# because a document that names the `type` argument is refused whole by a server
+# that predates it (hadron-server#6773): the callers that never set a type keep
+# sending the Marked / plain operations above, so an old script that passes only
+# --name works against any server. $type is required here (non-null) and always
+# a value the user typed; an unset flag never reaches these.
+mutation CreateEdgeTyped(
+  $sourceRef: ID!
+  $targetRef: ID!
+  $name: String!
+  # @genqlient(omitempty: true)
+  $loc: String
+  # @genqlient(omitempty: true)
+  $description: String
+  # @genqlient(omitempty: true)
+  $isRunnable: Boolean
+  # @genqlient(omitempty: true)
+  $priority: Int
+  # @genqlient(omitempty: true)
+  $condition: JSON
+  # @genqlient(omitempty: true)
+  $data: JSON
+  $edgeType: String!
+) {
+  createEdge(
+    sourceRef: $sourceRef
+    targetRef: $targetRef
+    name: $name
+    loc: $loc
+    description: $description
+    isRunnable: $isRunnable
+    priority: $priority
+    condition: $condition
+    data: $data
+    type: $edgeType
+  ) {
+    id
+    name
+    loc
+    isRunnable
+    priority
+    data
+    sourceEdgeSetSeq
+    # cli#3919: the edge type. A server without the field refuses this selection and the plain op answers.
+    type
+    source {
+      id
+      loc
+    }
+    target {
+      id
+      loc
+    }
+  }
+}
+
+mutation UpdateEdgeTyped(
+  $edgeId: ID!
+  # @genqlient(omitempty: true)
+  $name: String
+  # @genqlient(omitempty: true)
+  $loc: String
+  # @genqlient(omitempty: true)
+  $description: String
+  # @genqlient(omitempty: true)
+  $isRunnable: Boolean
+  # @genqlient(omitempty: true)
+  $priority: Int
+  # @genqlient(omitempty: true)
+  $condition: JSON
+  # @genqlient(omitempty: true)
+  $data: JSON
+  $edgeType: String!
+) {
+  updateEdge(
+    edgeRef: $edgeId
+    name: $name
+    loc: $loc
+    description: $description
+    isRunnable: $isRunnable
+    priority: $priority
+    condition: $condition
+    data: $data
+    type: $edgeType
+  ) {
+    id
+    name
+    loc
+    isRunnable
+    priority
+    data
+    sourceEdgeSetSeq
+    # cli#3919: the edge type. A server without the field refuses this selection and the plain op answers.
+    type
     source {
       id
       loc

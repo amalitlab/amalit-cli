@@ -2,6 +2,7 @@ package spec
 
 import (
 	"fmt"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
 	"io"
 	"os"
 	"strconv"
@@ -424,7 +425,7 @@ is one call instead of four.`, abstractSoftMax),
 			// (#687): no required edge can fail after the node exists, which is
 			// how a user ended up holding orphans no command could repair
 			// (hadron-server#1300).
-			var edges []*gen.NodeEdgeInput
+			var edges []*gqltypes.NodeEdgeInput
 			if !noEdges {
 				edges, err = resolveSpecEdges(cmd, client, memURN, result.Edges, nil)
 				if err != nil {
@@ -471,7 +472,7 @@ is one call instead of four.`, abstractSoftMax),
 					Role:         specRole(),
 				}
 				if !noEdges {
-					cInput.Edges = []*gen.NodeEdgeInput{inlineSpecEdge(newID, coContract.title)}
+					cInput.Edges = []*gqltypes.NodeEdgeInput{inlineSpecEdge(newID, coContract.title)}
 				}
 				if _, cErr := api.CreateSpecNode(cmd.Context(), client, &cInput); cErr != nil {
 					return fmt.Errorf("created the spec (the citation given is not shown) but its contract failed: %w", api.MapError(cErr))

@@ -75,6 +75,8 @@ query GetNodeLive($ref: ID!) {
     }
     updatedAt
     outgoingEdges {
+      # cli#3919: the edge type (cor:dmo:060:03).
+      type
       id
       name
       loc
@@ -90,6 +92,8 @@ query GetNodeLive($ref: ID!) {
       }
     }
     incomingEdges {
+      # cli#3919: the edge type (cor:dmo:060:03).
+      type
       id
       name
       loc
@@ -160,6 +164,8 @@ query GetNodeLiveRaw($ref: ID!) {
     }
     updatedAt
     outgoingEdges {
+      # cli#3919: the edge type (cor:dmo:060:03).
+      type
       id
       name
       loc
@@ -175,6 +181,8 @@ query GetNodeLiveRaw($ref: ID!) {
       }
     }
     incomingEdges {
+      # cli#3919: the edge type (cor:dmo:060:03).
+      type
       id
       name
       loc

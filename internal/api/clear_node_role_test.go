@@ -69,8 +69,8 @@ func TestClearRoleOtherFieldsAndOmission(t *testing.T) {
 						case reflect.TypeOf((*gqltypes.AuthoredWithInput)(nil)):
 							// Explicit attestation is covered separately by
 							// TestAuthoredKindDoors1685; this pins legacy omission.
-						case reflect.TypeOf([]*gen.NodeEdgeInput{}):
-							f.Set(reflect.ValueOf([]*gen.NodeEdgeInput{{}}))
+						case reflect.TypeOf([]*gqltypes.NodeEdgeInput{}):
+							f.Set(reflect.ValueOf([]*gqltypes.NodeEdgeInput{{}}))
 						default:
 							t.Fatalf("add a deliberate input fixture for %s", v.Type().Field(i).Name)
 						}

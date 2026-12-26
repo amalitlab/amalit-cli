@@ -3,6 +3,7 @@ package node
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
 	"io"
 	"math"
 	"os"
@@ -99,6 +100,11 @@ removed. --edge alone is refused, because that would be easy to mistake for
 adding one: use edge create and edge rm to change a single link. --dry-run
 does not preview edges, so it is refused with --replace-edges.
 
+The replacement edges are created anew, so an edge that keeps its name and
+target but whose --edge object has no "type" comes back with the default type,
+relation, whatever type it had before. Repeat the type in each object that
+should keep one (node get --json shows it as edge type).
+
 Content, --abstract and --data-merge take "-" to read piped input
 (cat new.md | amalit node update ... --content -). "-" is refused when input is
 a terminal rather than a pipe, because a terminal can cut long input short;
@@ -145,7 +151,7 @@ combined with --expected-revision, --dry-run, --install or a --role clear. Use
 			// edge set, so --edge is refused unless --replace-edges says that is
 			// meant, and --replace-edges needs at least one --edge (edge add and
 			// edge rm change one edge without touching the others).
-			var edgesArg []*gen.NodeEdgeInput
+			var edgesArg []*gqltypes.NodeEdgeInput
 			if changed("edge") != replaceEdges {
 				return exitcode.Newf(exitcode.Usage, "--edge on node update replaces ALL of the node's outgoing edges, so it needs --replace-edges (and --replace-edges needs at least one --edge). To add or remove one edge, use edge create / edge rm. Nothing was sent")
 			}

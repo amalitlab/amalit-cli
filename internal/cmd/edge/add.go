@@ -27,6 +27,7 @@ func newCmdAdd(f *cmdutil.Factory) *cobra.Command {
 		priority    int
 		condition   string
 		data        string
+		edgeType    string
 	)
 	cmd := &cobra.Command{
 		Use:     "create",
@@ -69,15 +70,26 @@ Settings for automation (optional; an ordinary link needs none of them):
   --condition   a JSONLogic expression; the edge applies only when it is true
                 (no condition: always). It may read memory.*, chat.*, agent.*,
                 message.data.*, now() and today().
-  --data        any JSON value stored on the edge for your own use`,
+  --data        any JSON value stored on the edge for your own use
+
+--type labels the edge for machines that read it: a free-form string, relation
+when you give none (an ordinary link needs none), at most 64 characters. It is
+not the name: the name is what a reader sees, the type is what a program
+filters on. Nothing routes on the type yet: a flow still follows the edge NAME
+(next, next.2, ...), so --type next does not make an edge route. On a server
+older than the type field --type is refused; leave it off there.`,
 		Example: `  amalit edge create -m hrn:mem:acme.com:kb --from findings:flaky-ci --to start-here --name routes-to
   amalit edge create --from hrn:node:acme.com:kb:findings:flaky-ci --to hrn:node:acme.com:ops:runbook --name documents
+  amalit edge create -m hrn:mem:acme.com:kb --from findings:flaky-ci --to start-here --name routes-to --type depends-on
   amalit edge create -m hrn:mem:acme.com:kb --from intake --to triage --name next --runnable --priority 1 --condition '{"==":[{"var":"message.data.kind"},"bug"]}'`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// Validate local input before any network round-trip.
 			var conditionArg, dataArg *json.RawMessage
-			var err error
+			typeArg, err := typeFlagArg(cmd, edgeType)
+			if err != nil {
+				return err
+			}
 			if cmd.Flags().Changed("condition") {
 				if conditionArg, err = parseJSONFlag("condition", condition); err != nil {
 					return err
@@ -131,7 +143,7 @@ Settings for automation (optional; an ordinary link needs none of them):
 
 			// Only a warning filed under createEdgeField is shown; a later or foreign one is not.
 			ctx, sink := api.WithWarningSinkForFields(cmd.Context(), createEdgeField)
-			e, err := api.CreateEdgeWithMarker(ctx, client, sourceID, targetID, name, locArg, descArg, runnableArg, priorityArg, conditionArg, dataArg)
+			e, err := api.CreateEdgeWithMarker(ctx, client, sourceID, targetID, name, locArg, descArg, runnableArg, priorityArg, conditionArg, dataArg, typeArg)
 			if err != nil {
 				return api.MapError(err)
 			}
@@ -159,6 +171,7 @@ Settings for automation (optional; an ordinary link needs none of them):
 	cmd.Flags().IntVar(&priority, "priority", 0, "automation: order among the edges leaving one node; lower goes first")
 	cmd.Flags().StringVar(&condition, "condition", "", "automation: JSONLogic expression; the edge applies only when it is true")
 	cmd.Flags().StringVar(&data, "data", "", "any JSON value to store on the edge")
+	cmd.Flags().StringVar(&edgeType, "type", "", typeFlagHelp)
 	_ = cmd.MarkFlagRequired("from")
 	_ = cmd.MarkFlagRequired("to")
 	_ = cmd.MarkFlagRequired("name")

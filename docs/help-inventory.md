@@ -63,12 +63,12 @@ section between the markers.
 | `comment reply` |  |  | y | #1051 | 570b52891470 |  | unread |  |
 | `comment resolve` |  |  | y | #1051 | 64eab8b56d5b |  | unread |  |
 | `decision` |  |  | n | #1051 | f0f42dc8b1cf |  | unread |  |
-| `edge` | edges |  | y | #1051 | a784c2dd256d |  | unread |  |
-| `edge create` | add |  | y | #1051 | a9864bf2948d |  | unread |  |
+| `edge` | edges |  | y | #1051 | d7f814a34ea9 |  | unread |  |
+| `edge create` | add |  | y | #1051 | a4645f3db3ab |  | unread |  |
 | `edge get` |  |  | y | #1051 | 10ca19b439f5 |  | unread |  |
 | `edge list` | ls |  | y | #1051 | 546be6b58839 |  | unread |  |
 | `edge rm` | delete |  | y | #1051 | d5af2409793e |  | unread |  |
-| `edge update` |  |  | y | #1051 | 0048b8c3f661 |  | unread |  |
+| `edge update` |  |  | y | #1051 | 3a1bd8f232a2 |  | unread |  |
 | `find` |  |  | y | #1051 | c244045f20c8 |  | unread |  |
 | `memory` | memories |  | y | #1051 | 300476f1d416 |  | unread |  |
 | `memory approve-all` |  |  | y | #1051 | 525638ef3a9c |  | unread |  |
@@ -130,7 +130,7 @@ section between the markers.
 | `node authoring-check` |  |  | y | #1051 | 80c9a37f9b85 |  | unread |  |
 | `node check-schema` |  |  | y | #1051 | f4e1a7819a2a |  | unread |  |
 | `node clone` |  |  | y | #1051 | d0cd0c3d9c0b |  | unread |  |
-| `node create` | add |  | y | #1051 | 45d1145d7d71 |  | unread |  |
+| `node create` | add |  | y | #1051 | 067fdd464a8d |  | unread |  |
 | `node delete` | rm |  | y | #1051 | 4f12875edb7d |  | unread |  |
 | `node edge-removals` |  |  | y | #1051 | 6ff411fa2cf3 |  | unread |  |
 | `node export` |  |  | y | #1051 | 599ef516c556 |  | unread |  |
@@ -162,7 +162,7 @@ section between the markers.
 | `node signing-request get` |  |  | y | #1051 | be759e254a84 |  | unread |  |
 | `node signing-request list` | ls |  | y | #1051 | dca04d3f6b63 |  | unread |  |
 | `node signing-request withdraw` |  |  | n | #1051 | 0a746e018aa0 |  | unread |  |
-| `node update` |  |  | y | #1051 | 63ece9d8d985 |  | unread |  |
+| `node update` |  |  | y | #1051 | 4ce605a4c61f |  | unread |  |
 | `node update-batch` |  |  | y | #1051 | 9a98338e3e09 |  | unread |  |
 | `node validation` |  |  | n | #1051 | 650411e30d2c |  | unread |  |
 | `node validation record` |  |  | y | #1051 | 62f4b6b31550 |  | unread |  |

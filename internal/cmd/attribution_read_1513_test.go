@@ -380,8 +380,8 @@ func TestEdgeListAttributionValues1513(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if h := strings.Fields(strings.SplitN(text, "\n", 2)[0]); strings.Join(h, " ") != "FROM REL TO EDGE-ID" {
-		t.Errorf("the page table columns are unchanged, got %q", h)
+	if h := strings.Fields(strings.SplitN(text, "\n", 2)[0]); strings.Join(h, " ") != "FROM REL TYPE TO EDGE-ID" {
+		t.Errorf("the page table gains no attribution column (its only addition is TYPE, cli#3919), got %q", h)
 	}
 }
 
@@ -431,8 +431,8 @@ func TestEdgeListNodeScopedAttribution1513(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if h := strings.Fields(strings.SplitN(text, "\n", 2)[0]); strings.Join(h, " ") != "DIR REL NODE EDGE-ID" {
-		t.Errorf("the node-scoped table columns are unchanged, got %q", h)
+	if h := strings.Fields(strings.SplitN(text, "\n", 2)[0]); strings.Join(h, " ") != "DIR REL TYPE NODE EDGE-ID" {
+		t.Errorf("the node-scoped table gains no attribution column (its only addition is TYPE, cli#3919), got %q", h)
 	}
 	if strings.Contains(text, "ada") {
 		t.Errorf("list tables keep their columns; attribution is --json only:\n%s", text)

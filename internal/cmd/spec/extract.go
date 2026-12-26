@@ -2,6 +2,7 @@ package spec
 
 import (
 	"fmt"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
 	"io"
 	"strings"
 
@@ -234,7 +235,7 @@ remains authoritative for other refusals.`,
 			// node and its ToC, inheritance and cross-ref edges land in one
 			// createSpecNode or not at all. The source was read above, so its
 			// cross-ref travels by that id rather than being resolved again.
-			var edges []*gen.NodeEdgeInput
+			var edges []*gqltypes.NodeEdgeInput
 			if !noEdges {
 				edges, err = resolveSpecEdges(cmd, client, memURN, result.Edges,
 					map[string]string{source.Format(): srcNode.Id})

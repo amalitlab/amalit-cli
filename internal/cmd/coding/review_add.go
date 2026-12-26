@@ -3,6 +3,7 @@ package coding
 import (
 	"context"
 	"fmt"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
 	"io"
 	"os"
 	"sort"
@@ -172,7 +173,7 @@ edit through the review door for you.`,
 					"no such parent node in the memory (the loc and memory given are not shown) — create the parent first, or pass --root")
 			}
 
-			edges := []*gen.NodeEdgeInput{{TargetRef: parent.Node.Id, Name: &label}}
+			edges := []*gqltypes.NodeEdgeInput{{TargetRef: parent.Node.Id, Name: &label}}
 			outLinks := []linkDTO{}
 			for _, l := range parsedLinks {
 				// A --link commonly points at the canonical convention/finding
@@ -198,7 +199,7 @@ edit through the review door for you.`,
 					return rerr
 				}
 				lbl := l.Label
-				edges = append(edges, &gen.NodeEdgeInput{TargetRef: targetID, Name: &lbl})
+				edges = append(edges, &gqltypes.NodeEdgeInput{TargetRef: targetID, Name: &lbl})
 				outLinks = append(outLinks, linkDTO{Target: l.Ref, Label: l.Label})
 			}
 

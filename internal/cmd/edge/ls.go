@@ -21,8 +21,11 @@ type edgeListDTO struct {
 	Loc        string `json:"loc"`
 	IsRunnable bool   `json:"isRunnable"`
 	Priority   int    `json:"priority"`
-	OtherID    string `json:"otherNodeId"`
-	OtherLoc   string `json:"otherNodeLoc"`
+	// Type is the edge's type (cor:dmo:060:03, cli#3919): relation unless a
+	// writer said otherwise.
+	Type     string `json:"type"`
+	OtherID  string `json:"otherNodeId"`
+	OtherLoc string `json:"otherNodeLoc"`
 	// The attribution read (hadron-cli#1513): same four keys, same null rule
 	// as the uniform edge shapes (see uniformEdgeDTO).
 	CreatedAt     string               `json:"createdAt"`
@@ -40,7 +43,7 @@ type edgeStamps struct {
 	hasCreatedUser, hasUpdatedBy bool
 }
 
-func edgeListRow(id, dir string, name *string, loc string, isRunnable *bool, priority int, otherID, otherLoc string, st edgeStamps) edgeListDTO {
+func edgeListRow(id, dir string, name *string, loc string, isRunnable *bool, priority int, edgeType, otherID, otherLoc string, st edgeStamps) edgeListDTO {
 	n := ""
 	if name != nil {
 		n = *name
@@ -50,7 +53,7 @@ func edgeListRow(id, dir string, name *string, loc string, isRunnable *bool, pri
 		run = *isRunnable
 	}
 	d := edgeListDTO{
-		ID: id, Direction: dir, Name: n, Loc: loc, IsRunnable: run, Priority: priority,
+		ID: id, Direction: dir, Name: n, Loc: loc, IsRunnable: run, Priority: priority, Type: edgeType,
 		OtherID: otherID, OtherLoc: otherLoc, UpdatedAt: st.updatedAt,
 	}
 	if st.createdAt != nil {
@@ -256,7 +259,7 @@ listed unless --limit or --offset asks for one page; --json prints
 				if u := e.UpdatedByUser; u != nil {
 					st.hasUpdatedBy, st.updatedHandle, st.updatedURN = true, u.Handle, u.Urn
 				}
-				edges = append(edges, edgeListRow(e.Id, "outgoing", e.Name, e.Loc, e.IsRunnable, e.Priority, tid, tloc, st))
+				edges = append(edges, edgeListRow(e.Id, "outgoing", e.Name, e.Loc, e.IsRunnable, e.Priority, e.Type, tid, tloc, st))
 			}
 			for _, e := range resp.Node.IncomingEdges {
 				sid, sloc := "", ""
@@ -270,13 +273,13 @@ listed unless --limit or --offset asks for one page; --json prints
 				if u := e.UpdatedByUser; u != nil {
 					st.hasUpdatedBy, st.updatedHandle, st.updatedURN = true, u.Handle, u.Urn
 				}
-				edges = append(edges, edgeListRow(e.Id, "incoming", e.Name, e.Loc, e.IsRunnable, e.Priority, sid, sloc, st))
+				edges = append(edges, edgeListRow(e.Id, "incoming", e.Name, e.Loc, e.IsRunnable, e.Priority, e.Type, sid, sloc, st))
 			}
 
 			edges = filterEdges(edges, fl)
 
 			return output.Write(f.IOStreams, f.JSON, edges, func(w io.Writer) error {
-				t := output.NewTable(w, "DIR", "REL", "NODE", "EDGE-ID")
+				t := output.NewTable(w, "DIR", "REL", "TYPE", "NODE", "EDGE-ID")
 				for _, e := range edges {
 					arrow := "→"
 					if e.Direction == "incoming" {
@@ -286,7 +289,7 @@ listed unless --limit or --offset asks for one page; --json prints
 					if rel == "" {
 						rel = e.Loc
 					}
-					t.Row(arrow, output.SafeCell(rel), output.SafeCell(e.OtherLoc), output.SafeCell(e.ID))
+					t.Row(arrow, output.SafeCell(rel), output.SafeCell(e.Type), output.SafeCell(e.OtherLoc), output.SafeCell(e.ID))
 				}
 				return t.Flush()
 			})

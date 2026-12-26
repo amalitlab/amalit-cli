@@ -30,10 +30,12 @@ type uniformEdgeDTO struct {
 	Description *string `json:"description"`
 	IsRunnable  bool    `json:"isRunnable"`
 	Priority    int     `json:"priority"`
-	SourceID    string  `json:"sourceId"`
-	SourceLoc   string  `json:"sourceLoc"`
-	TargetID    string  `json:"targetId"`
-	TargetLoc   string  `json:"targetLoc"`
+	// Type is the edge's type (cor:dmo:060:03, cli#3919): relation unless a writer said otherwise.
+	Type      string `json:"type"`
+	SourceID  string `json:"sourceId"`
+	SourceLoc string `json:"sourceLoc"`
+	TargetID  string `json:"targetId"`
+	TargetLoc string `json:"targetLoc"`
 	// Data is the edge's own data object (the cross-memory route marker among it),
 	// verbatim; null when the edge has none (cli#2844).
 	Data *json.RawMessage `json:"data"`
@@ -59,7 +61,7 @@ type edgeListPageDTO struct {
 const uniformEdgePageSize = 200
 
 func uniformEdgeFrom(e gen.UniformEdge) uniformEdgeDTO {
-	d := uniformEdgeDTO{ID: e.Id, URN: e.Urn, Loc: e.Loc, Description: e.Description, Priority: e.Priority,
+	d := uniformEdgeDTO{ID: e.Id, URN: e.Urn, Loc: e.Loc, Description: e.Description, Priority: e.Priority, Type: e.Type,
 		CreatedAt: e.CreatedAt, UpdatedAt: e.UpdatedAt, Data: e.Data}
 	if u := e.CreatedByUser; u != nil {
 		d.CreatedByUser = cmdutil.NewAttribution(u.Handle, u.Urn)
@@ -126,6 +128,7 @@ route marker {"crossMemory": true}), verbatim, or null when the edge has none.`,
 				t.Row("URN", output.SafeCell(dto.URN))
 				t.Row("ID", output.SafeCell(dto.ID))
 				t.Row("NAME", output.SafeCell(dto.Name))
+				t.Row("TYPE", output.SafeCell(dto.Type))
 				t.Row("FROM", output.SafeCell(dto.SourceLoc))
 				t.Row("TO", output.SafeCell(dto.TargetLoc))
 				if dto.Description != nil {
@@ -251,13 +254,13 @@ func listUniformEdges(cmd *cobra.Command, f *cmdutil.Factory, memory string, u u
 			_, err := fmt.Fprintln(w, "no edges")
 			return err
 		}
-		t := output.NewTable(w, "FROM", "REL", "TO", "EDGE-ID")
+		t := output.NewTable(w, "FROM", "REL", "TYPE", "TO", "EDGE-ID")
 		for _, e := range dto.Edges {
 			rel := e.Name
 			if rel == "" {
 				rel = e.Loc
 			}
-			t.Row(output.SafeCell(e.SourceLoc), output.SafeCell(rel), output.SafeCell(e.TargetLoc), output.SafeCell(e.ID))
+			t.Row(output.SafeCell(e.SourceLoc), output.SafeCell(rel), output.SafeCell(e.Type), output.SafeCell(e.TargetLoc), output.SafeCell(e.ID))
 		}
 		return t.Flush()
 	})

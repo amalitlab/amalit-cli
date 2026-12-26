@@ -61,4 +61,8 @@ type Edge struct {
 	IsRunnable  bool   `json:"isRunnable,omitempty"`
 	Condition   any    `json:"condition"`
 	Priority    int    `json:"priority"`
+	// Type is the edge's type (cor:dmo:060:03, cli#3919). "" is relation, the
+	// default, and is left out of the file so an export of ordinary edges is
+	// unchanged; any other type round-trips.
+	Type string `json:"type,omitempty"`
 }

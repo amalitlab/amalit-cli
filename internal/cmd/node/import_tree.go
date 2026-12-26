@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
 	"io"
 	"os"
 	"path/filepath"
@@ -367,7 +368,7 @@ type treeExecutor struct {
 // create writes n after its children (post-order), so their ids are known and
 // can ride along as this node's outgoing `contains` edges. Returns n's node id.
 func (e *treeExecutor) create(n *planNode) (string, error) {
-	var edges []*gen.NodeEdgeInput
+	var edges []*gqltypes.NodeEdgeInput
 	for _, c := range n.children {
 		id, err := e.create(c)
 		if err != nil {
@@ -375,7 +376,7 @@ func (e *treeExecutor) create(n *planNode) (string, error) {
 		}
 		if id != "" {
 			name := "contains"
-			edges = append(edges, &gen.NodeEdgeInput{Name: &name, TargetRef: id})
+			edges = append(edges, &gqltypes.NodeEdgeInput{Name: &name, TargetRef: id})
 		}
 	}
 
@@ -414,7 +415,7 @@ func (e *treeExecutor) create(n *planNode) (string, error) {
 // children aren't left orphaned under a pre-existing directory. A node whose id
 // can't be resolved is recorded under `unresolved` rather than silently dropping
 // the parent's edge.
-func (e *treeExecutor) skipExisting(n *planNode, edges []*gen.NodeEdgeInput) (string, error) {
+func (e *treeExecutor) skipExisting(n *planNode, edges []*gqltypes.NodeEdgeInput) (string, error) {
 	e.existing = append(e.existing, n.loc)
 	id, found, rerr := e.resolveExistingID(n.loc)
 	if rerr != nil {

@@ -90,6 +90,7 @@ func edgesFromBatch(edges []*batchEdge) []nodedoc.Edge {
 			IsRunnable:  run,
 			Condition:   nodedoc.DecodeJSON(e.Condition),
 			Priority:    e.Priority,
+			Type:        e.Type,
 		})
 	}
 	return out

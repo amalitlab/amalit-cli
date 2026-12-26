@@ -12,6 +12,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
 	"io"
 	"regexp"
 	"sort"
@@ -954,8 +955,8 @@ func resolveSpecNode(cmd *cobra.Command, client graphql.Client, memoryURN, loc s
 // created maps citations written earlier in the same command to their ids,
 // which are used instead of resolveUrn (it can lag a fresh node by ~a minute).
 // Targets travel by id, never by loc, so the server resolves nothing itself.
-func resolveSpecEdges(cmd *cobra.Command, client graphql.Client, memoryURN string, edges []plannedEdgeDTO, created map[string]string) ([]*gen.NodeEdgeInput, error) {
-	out := make([]*gen.NodeEdgeInput, 0, len(edges))
+func resolveSpecEdges(cmd *cobra.Command, client graphql.Client, memoryURN string, edges []plannedEdgeDTO, created map[string]string) ([]*gqltypes.NodeEdgeInput, error) {
+	out := make([]*gqltypes.NodeEdgeInput, 0, len(edges))
 	for i, e := range edges {
 		id, ok := created[e.Target]
 		if !ok {
@@ -971,8 +972,8 @@ func resolveSpecEdges(cmd *cobra.Command, client graphql.Client, memoryURN strin
 }
 
 // inlineSpecEdge is one inline outgoing edge to the node with id targetID.
-func inlineSpecEdge(targetID, label string) *gen.NodeEdgeInput {
-	return &gen.NodeEdgeInput{TargetRef: targetID, Name: &label}
+func inlineSpecEdge(targetID, label string) *gqltypes.NodeEdgeInput {
+	return &gqltypes.NodeEdgeInput{TargetRef: targetID, Name: &label}
 }
 
 // fetchSpecNode resolves a citation/loc and reads the full node.
