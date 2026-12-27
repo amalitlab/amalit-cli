@@ -567,6 +567,27 @@ var codexWeeklyLowAllowanceNotice = regexp.MustCompile(`^⚠ Heads up, you have 
 // to prove the turn completed. One closed shape, and Claude only.
 var claudeAutoCompactRow = regexp.MustCompile(`^(?:100|[1-9]?\d)% until auto-compact$`)
 
+// The other rows Claude Code draws above an idle composer that are no part of a
+// turn (cli#3947, each from a captured screen): the auto-compact notice, the
+// remote-control upsell (right-aligned) and the post-update banner (also
+// right-aligned). Closed shapes, chrome only, never evidence.
+var (
+	claudeAutoCompactNotice = regexp.MustCompile(`^∷ Auto now compacts near \d+[km] tokens · /autocompact \w+ to opt out$`)
+	claudeRemoteControlHint = regexp.MustCompile(`^control this session from your phone · /remote-control$`)
+	claudeUpdateBanner      = regexp.MustCompile(`^✔ Update installed · (?:Restart to update|/restart to apply)$`)
+	// claudeScrolledPill: Claude Code's scrolled-up view draws "N new message
+	// (ctrl+end) ↓" over the newest output row (cli#3947), so the newest turn,
+	// and any completion line it ends with, is hidden.
+	claudeScrolledPill = regexp.MustCompile(`\d+ new messages? \(ctrl\+end\) ↓`)
+)
+
+// isClaudeChromeAbove is a row of the chrome above the composer that proves
+// nothing about the turn.
+func isClaudeChromeAbove(s string) bool {
+	return claudeAutoCompactRow.MatchString(s) || claudeAutoCompactNotice.MatchString(s) ||
+		claudeRemoteControlHint.MatchString(s) || claudeUpdateBanner.MatchString(s)
+}
+
 // claudeSurveySkip flags the survey's two rows, and only as the ordered pair
 // (question, then its answer row directly below) on a Claude screen: either row
 // alone, or the pair reversed, is not the survey and is judged like any line.
@@ -715,6 +736,11 @@ func idleProof(lines []string, family string) (Liveness, string, string) {
 			return Idle, "completed-turn", ""
 		}
 	}
+	// A scrolled-up view hides the newest turn: whatever marker sits above the
+	// pill is an older turn's, so it proves nothing (cli#3947).
+	if family == "claude" && slices.ContainsFunc(window, claudeScrolledPill.MatchString) {
+		return Unknown, "scrolled-up", ""
+	}
 	skip := recapBlockSkip(raw)
 	for k, v := range claudeSurveySkip(window, family) {
 		skip[k] = skip[k] || v
@@ -732,10 +758,12 @@ func idleProof(lines []string, family string) (Liveness, string, string) {
 		}
 	}
 	if family == "claude" {
-		// Adjacency is checked on the screen's own row above the composer: the
-		// window drops blank rows, so the same text anywhere else is output
-		// and is judged like any line (as for Codex's notice, #3770).
-		if n := len(window) - 1; n >= 0 && claudeAutoCompactRow.MatchString(window[n]) && at > 0 && claudeAutoCompactRow.MatchString(squash(lines[at-1])) {
+		// Adjacency is checked on the screen's own rows above the composer: the
+		// window drops blank rows, so the same text anywhere else is output and
+		// is judged like any line (as for Codex's notice, #3770). The chrome is
+		// the unbroken run of such rows right above the box, so the last
+		// entries of the window.
+		for j, n := at-1, len(window)-1; j >= 0 && n >= 0 && isClaudeChromeAbove(squash(lines[j])); j, n = j-1, n-1 {
 			skip[n] = true
 		}
 	}
