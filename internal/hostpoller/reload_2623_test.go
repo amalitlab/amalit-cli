@@ -85,6 +85,7 @@ func newReloadFixtureFrom(t *testing.T, text string) *reloadFixture {
 		fx.events = append(fx.events, e)
 		fx.mu.Unlock()
 	})
+	fx.p.rekeyOff = true // these tests overwrite the file themselves; the rekey has its own (rekey_4564_test.go)
 	return fx
 }
 

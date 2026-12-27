@@ -98,7 +98,7 @@ func (p *Poller) reloadConfig() {
 	changed := fixedChanges(c, next)
 	merged := *c
 	merged.sourceHash = sum
-	fresh := newWarnings(c.Warnings, next.Warnings)
+	fresh := newWarnings(c.Warnings, next.Warnings, p.state.rekeyedForm)
 	merged.Warnings = next.Warnings
 	apply := len(added)+len(removed)+len(modified)+len(others) > 0
 	if apply {
@@ -121,14 +121,14 @@ func (p *Poller) reloadConfig() {
 // newWarnings is what a reload's load says that the configuration in force did not: a worker the file
 // gained, or one whose entry now earns a warning. A warning already said (at start, or by an earlier
 // reload) is not said again (cli#3045 item 3).
-func newWarnings(held, next []string) []string {
+func newWarnings(held, next []string, form func(string) string) []string {
 	seen := make(map[string]bool, len(held))
 	for _, w := range held {
-		seen[w] = true
+		seen[form(w)] = true
 	}
 	var out []string
 	for _, w := range next {
-		if !seen[w] {
+		if !seen[form(w)] {
 			out = append(out, w)
 		}
 	}

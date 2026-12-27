@@ -39,6 +39,12 @@ func (s *idServer) Register(ctx context.Context, r Registration) (RegisteredHost
 		rw := ans.Workers[i]
 		if id, ok := s.ids[w.Worker]; ok {
 			rw.WorkerID = id
+		} else {
+			for _, id := range s.ids {
+				if id == w.Worker {
+					rw.WorkerID = id // a ref that is already the id resolves to itself
+				}
+			}
 		}
 		kept = append(kept, rw)
 	}
@@ -49,6 +55,7 @@ func (s *idServer) Register(ctx context.Context, r Registration) (RegisteredHost
 func rekeyFixture(t *testing.T, text string, srv func(*fakeServer) Server) *reloadFixture {
 	t.Helper()
 	fx := newReloadFixtureFrom(t, text)
+	fx.p.rekeyOff = false
 	if srv != nil {
 		fx.p.server = srv(fx.srv)
 	}
@@ -158,13 +165,13 @@ func TestAFileAlreadyKeyedByIdIsNotRewritten4564(t *testing.T) {
 }
 
 func TestAWriteFailureChangesNeitherTheFileNorTheState4564(t *testing.T) {
-	for name, fail := range map[string]func(*reloadFixture){
-		"the host file cannot be written": func(fx *reloadFixture) {
+	for name, fail := range map[string]func(*testing.T, *reloadFixture){
+		"the host file cannot be written": func(t *testing.T, fx *reloadFixture) {
 			old := rekeyWriteFile
 			rekeyWriteFile = func(string, []byte, os.FileMode) error { return errors.New("disk full") }
 			t.Cleanup(func() { rekeyWriteFile = old })
 		},
-		"the state file cannot be written": func(fx *reloadFixture) {
+		"the state file cannot be written": func(t *testing.T, fx *reloadFixture) {
 			blocker := fx.dir + "/blocker"
 			if err := os.WriteFile(blocker, []byte("x"), 0o600); err != nil {
 				t.Fatal(err)
@@ -177,10 +184,13 @@ func TestAWriteFailureChangesNeitherTheFileNorTheState4564(t *testing.T) {
 				return &idServer{fakeServer: s, ids: map[string]string{"iris": "01a2b0000000000000000000000000iris"}}
 			})
 			fx.p.state.Created["iris"] = []string{"acme/repo/iris-1"}
-			fail(fx)
+			fail(t, fx)
 			before := fx.fileText()
 			_ = fx.p.Step(context.Background())
 			_ = fx.p.Step(context.Background())
+			if n := len(fx.kinds("worker-rekey-skipped")); n != 1 {
+				t.Fatalf("the rekey must have been attempted and said why it did not happen once, got %d events: %+v", n, fx.kinds("worker-rekey-skipped"))
+			}
 			if fx.fileText() != before {
 				t.Errorf("the host file changed:\n%s", fx.fileText())
 			}
@@ -205,7 +215,8 @@ func TestTwoEntriesNamingOneWorkerAreLeftAlone4564(t *testing.T) {
 
 func TestAQuotedUrnKeyKeepsEveryOtherByteOfTheFile4564(t *testing.T) {
 	const urn = "hrn:worker:acme.com:team:iris"
-	text := "# my host\n" + strings.Replace(reloadBase, "  iris:", "  '"+urn+"':  # the lead\n", 1)
+	// The supervised launch is rendered first: the fixture helper reads only a key line with nothing after the colon.
+	text := "# my host\n" + strings.Replace(supervisedYAML(reloadBase), "  iris:", "  '"+urn+"':  # the lead", 1)
 	fx := rekeyFixture(t, text, func(s *fakeServer) Server {
 		return &idServer{fakeServer: s, ids: map[string]string{urn: "01a2b0000000000000000000000000iris"}}
 	})
@@ -230,5 +241,106 @@ func TestAQuotedUrnKeyKeepsEveryOtherByteOfTheFile4564(t *testing.T) {
 	}
 	if changed != 1 {
 		t.Errorf("exactly the key's line differs, got %d lines", changed)
+	}
+}
+
+func TestAnEditedFileIsNotOverwrittenByARekeyOfWhatWasRead4564(t *testing.T) {
+	fx := rekeyFixture(t, reloadBase, func(s *fakeServer) Server {
+		return &idServer{fakeServer: s, ids: map[string]string{"iris": "01a2b0000000000000000000000000iris"}}
+	})
+	// The operator saves an edit after the poller read the file and before its registration is answered.
+	fx.p.server = &afterRegister{Server: fx.p.server, do: func() { fx.write("# edited by hand\n" + reloadBase) }}
+	edited := ""
+	fx.p.server.(*afterRegister).then = func() { edited = fx.fileText() }
+	fx.step()
+	if got := fx.fileText(); got != edited {
+		t.Fatalf("the operator's edit was overwritten:\n%s", got)
+	}
+}
+
+// afterRegister runs do after the server answered a registration and before the poller acts on the answer.
+type afterRegister struct {
+	Server
+	do, then func()
+}
+
+func (a *afterRegister) Register(ctx context.Context, r Registration) (RegisteredHost, error) {
+	ans, err := a.Server.Register(ctx, r)
+	a.do()
+	a.then()
+	return ans, err
+}
+
+func TestAnIdThatIsNotPlainIsNeverWrittenIntoTheFile4564(t *testing.T) {
+	for _, id := range []string{`bad"id`, "has space", "new\nline", "", strings.Repeat("a", 200), "-lead", "a: b"} {
+		fx := rekeyFixture(t, reloadBase, func(s *fakeServer) Server {
+			return &idServer{fakeServer: s, ids: map[string]string{"iris": id}}
+		})
+		before := fx.fileText()
+		fx.step()
+		if fx.fileText() != before {
+			t.Errorf("id %q was written:\n%s", id, fx.fileText())
+		}
+	}
+}
+
+func TestARekeyedFileMustReadTheSameAsTheOneInForce4564(t *testing.T) {
+	cfg := func(w map[string]WorkerConfig) *Config { return &Config{App: "a", Workers: w} }
+	w := WorkerConfig{Family: "claude"}
+	done := []rekeyPair{{ref: "iris", id: "id1"}}
+	if err := rekeyUnchanged(cfg(map[string]WorkerConfig{"iris": w}), cfg(map[string]WorkerConfig{"id1": w}), done); err != nil {
+		t.Fatalf("the plain rename reads the same: %v", err)
+	}
+	if rekeyUnchanged(cfg(map[string]WorkerConfig{"iris": w}), cfg(map[string]WorkerConfig{"id1": {Family: "codex"}}), done) == nil {
+		t.Error("an entry that changed its content was accepted")
+	}
+	if rekeyUnchanged(cfg(map[string]WorkerConfig{"iris": w}), cfg(map[string]WorkerConfig{"id1": w, "extra": w}), done) == nil {
+		t.Error("an added worker was accepted")
+	}
+	if rekeyUnchanged(cfg(map[string]WorkerConfig{"iris": w}), &Config{App: "b", Workers: map[string]WorkerConfig{"id1": w}}, done) == nil {
+		t.Error("a changed setting beside the rename was accepted")
+	}
+}
+
+func TestAFinishedRekeyWaitsForTheIdToBeInForce4564(t *testing.T) {
+	fx := rekeyFixture(t, reloadBase, nil)
+	st := fx.p.state
+	st.Created["iris"] = []string{"t1"}
+	if _, err := st.beginRekey([]rekeyPair{{ref: "iris", id: "id1"}}); err != nil {
+		t.Fatal(err)
+	}
+	has := func(set ...string) func(string) bool {
+		return func(r string) bool {
+			for _, s := range set {
+				if s == r {
+					return true
+				}
+			}
+			return false
+		}
+	}
+	// The reference is still the key in force (even with the id also configured): nothing moves, the note stays.
+	for _, set := range [][]string{{"iris"}, {"iris", "id1"}} {
+		if err := st.finishRekey(has(set...)); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := st.Created["iris"]; !ok || len(st.Rekeyed) != 1 {
+			t.Fatalf("with %v in force the rekey finished early: %v %v", set, st.Created, st.Rekeyed)
+		}
+	}
+	if err := st.finishRekey(has("id1")); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := st.Created["iris"]; ok || len(st.Rekeyed) != 0 || !reflect.DeepEqual(st.Created["id1"], []string{"t1"}) {
+		t.Fatalf("the id in force finishes it: %v %v", st.Created, st.Rekeyed)
+	}
+}
+
+func TestAConfigurationWithoutAFileHasNothingToRekey4564(t *testing.T) {
+	fx := rekeyFixture(t, reloadBase, nil)
+	c := &Config{Workers: map[string]WorkerConfig{"iris": {Family: "claude"}}} // no sourcePath: built in code
+	fx.p.rekeyAccepted(c, []RegisteredWorker{{Worker: "iris"}}, RegisteredHost{Workers: []RegisteredHostWorker{{WorkerID: "id1", Name: "iris"}}})
+	if ev := fx.kinds("worker-rekey-skipped"); len(ev) != 0 {
+		t.Fatalf("a configuration with no file tried to rewrite one: %+v", ev)
 	}
 }

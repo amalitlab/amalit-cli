@@ -3,10 +3,12 @@ package hostpoller
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
+	"strings"
 	"sync"
 )
 
@@ -325,4 +327,123 @@ func sameDir(a, b string) bool {
 	ra, errA := filepath.EvalSymlinks(a)
 	rb, errB := filepath.EvalSymlinks(b)
 	return errA == nil && errB == nil && ra == rb
+}
+
+// rekeyPair is one configured reference rewritten to the worker id the server answered for it (cli#4564).
+type rekeyPair struct{ ref, id string }
+
+// beginRekey makes the worktrees created for each reference also the id's, and notes the pair in Rekeyed, in one save. The
+// reference's own entry stays until finishRekey: the poller in force still reads its configuration by reference. It returns the
+// way back, which removes exactly what this call added (a worktree another goroutine recorded meanwhile stays), and changes
+// nothing when the save fails.
+func (s *State) beginRekey(pairs []rekeyPair) (undo func() error, err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	addedTokens := map[string][]string{} // id -> tokens this call put under it
+	addedNote := map[string]bool{}       // ref -> this call added the note
+	back := func() {
+		for id, ts := range addedTokens {
+			drop := map[string]bool{}
+			for _, t := range ts {
+				drop[t] = true
+			}
+			kept := []string{}
+			for _, t := range s.Created[id] {
+				if !drop[t] {
+					kept = append(kept, t)
+				}
+			}
+			if len(kept) == 0 {
+				delete(s.Created, id)
+			} else {
+				s.Created[id] = kept
+			}
+		}
+		for ref := range addedNote {
+			delete(s.Rekeyed, ref)
+		}
+		if len(s.Rekeyed) == 0 {
+			s.Rekeyed = nil
+		}
+	}
+	if s.Rekeyed == nil {
+		s.Rekeyed = map[string]string{}
+	}
+	for _, p := range pairs {
+		if _, ok := s.Rekeyed[p.ref]; !ok {
+			addedNote[p.ref] = true
+		}
+		s.Rekeyed[p.ref] = p.id
+		have := map[string]bool{}
+		for _, t := range s.Created[p.id] {
+			have[t] = true
+		}
+		for _, t := range s.Created[p.ref] {
+			if !have[t] {
+				have[t] = true
+				s.Created[p.id] = append(s.Created[p.id], t)
+				addedTokens[p.id] = append(addedTokens[p.id], t)
+			}
+		}
+	}
+	if err := s.save(); err != nil {
+		back()
+		return nil, err
+	}
+	return func() error {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		back()
+		return s.save()
+	}, nil
+}
+
+// finishRekey completes every noted rekey the configuration now shows: with the id configured and the reference gone, whatever
+// is still under the reference moves under the id and the note is dropped. While the reference is still the configured key (the
+// rewritten file is not applied yet, or was put back by hand) the note stays and nothing moves.
+func (s *State) finishRekey(configured func(string) bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	changed := false
+	for ref, id := range s.Rekeyed {
+		switch {
+		case configured(id) && !configured(ref):
+			if len(s.Created[ref]) > 0 {
+				s.Created[id] = unionTokens(s.Created[id], s.Created[ref])
+			}
+			delete(s.Created, ref)
+			delete(s.Rekeyed, ref)
+			changed = true
+		}
+	}
+	if !changed {
+		return nil
+	}
+	if len(s.Rekeyed) == 0 {
+		s.Rekeyed = nil
+	}
+	return s.save()
+}
+
+func unionTokens(a, b []string) []string {
+	seen := map[string]bool{}
+	out := []string{}
+	for _, t := range append(append([]string{}, a...), b...) {
+		if !seen[t] {
+			seen[t] = true
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// rekeyedForm is a warning with every worker a rekey renamed named by its id, so a warning said under the reference is not news
+// under the id, whichever way the file now reads (cli#4564). Both sides of a comparison are put in this form.
+func (s *State) rekeyedForm(w string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for ref, id := range s.Rekeyed {
+		w = strings.ReplaceAll(w, fmt.Sprintf("worker %q", ref), fmt.Sprintf("worker %q", id))
+	}
+	return w
 }
