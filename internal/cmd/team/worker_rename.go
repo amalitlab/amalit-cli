@@ -42,8 +42,10 @@ func newCmdWorkerRename(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "rename <name-or-id> <new-name> [--instruction <kind>:<ref>] [--yes]",
 		Short: "Rename a worker, after showing how much history keeps the old name",
-		Long: `Give a worker another name, to correct a badly chosen one. Only the name
-changes: the slug and the URN stay, so published links keep working. Chat
+		Long: `Give a worker another name, to correct a badly chosen one. The name
+changes, and so does the worker's URN: it is reissued from the new name and
+the old URN text stops resolving. The id never changes, so name the worker by
+id wherever a reference must survive a rename. Chat
 messages and work records already written keep the old name, and the old name
 stays reserved for this worker forever: nobody else can take it, and this
 worker can take it back.
