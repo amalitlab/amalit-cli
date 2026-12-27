@@ -369,3 +369,50 @@ func TestTeamChatReadDeferredLineFollowsTheMarkRule4490(t *testing.T) {
 		})
 	}
 }
+
+// BLIND F3: a server older than both amalit-server#8458 and the acknowledgement
+// suppression refuses readMark AND advanceReadState in one envelope; the bound
+// read must still arrive, on the plain no-mark document.
+func TestTeamChatReadAgainstAnOlderServerLackingBothFields4490(t *testing.T) {
+	base := chatReadResponses()
+	both := `{"errors":[{"message":"Unknown argument \"advanceReadState\" on field \"Query.teamChatMessages\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"readMark\" on type \"TeamChatMessagesPage\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+	asked := map[string]int{}
+	got, err := teamChatMark4490(t, []string{"--since", "0"}, func(op string) string {
+		asked[op]++
+		switch op {
+		case "TeamChatMessages":
+			return both
+		case "TeamChatReadPageAttributedNoMark":
+			return `{"errors":[{"message":"Unknown argument \"advanceReadState\" on field \"Query.teamChatMessages\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+		case "TeamChatReadPageNoMark":
+			return base["TeamChatMessages"]
+		}
+		return teamChatStaged4490(op, base)
+	})
+	if err != nil {
+		t.Fatalf("the read must arrive: %v", err)
+	}
+	if strings.Contains(got, "read mark") || !strings.Contains(got, "[2]") {
+		t.Errorf("messages and no verdict expected:\n%s", got)
+	}
+	if asked["TeamChatReadPageNoMark"] != 1 {
+		t.Errorf("the plain no-mark document is the last stop: %v", asked)
+	}
+}
+
+// BLIND F8: the thread read has its own documents and prints no verdict, and
+// its --json readMark is null.
+func TestTeamChatThreadReadPrintsNoVerdict4490(t *testing.T) {
+	got, err := teamChatMark4490(t, []string{"--thread", "1", "--json"}, func(op string) string {
+		if op == "TeamChatThread" {
+			return teamChatPage(1, 2)
+		}
+		return teamChatStaged4490(op, chatReadResponses())
+	})
+	if err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	if strings.Contains(got, "read mark") || !strings.Contains(got, `"readMark": null`) {
+		t.Errorf("a thread read has no verdict (readMark null):\n%s", got)
+	}
+}

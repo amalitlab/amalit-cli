@@ -187,6 +187,10 @@ func (a *chatReadAttribution) attributedPage(ctx context.Context, client graphql
 	}, mark), nil
 }
 
+// thread is the --thread read (cli#1262): the direct replies to one seq,
+// filtered by the server. Separate operations from page, so an ordinary read
+// never carries the new replyToSeq argument to a server that predates it. The
+// result is shaped like page's so the caller's loop is shared.
 func (a *chatReadAttribution) thread(ctx context.Context, client graphql.Client, appRef string, replyTo int, since *int, mentions *string, size *int, before *int) (*gen.TeamChatMessagesResponse, error) {
 	if a.enabled(ctx) {
 		r, err := gen.TeamChatThreadAttributed(api.WithSession(ctx, a.session), client, appRef, replyTo, since, mentions, size, before)
