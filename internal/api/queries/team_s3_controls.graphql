@@ -86,3 +86,36 @@ query TeamReviewQualityReportBasic($appRef: ID!, $month: String!) {
     rows { ...ReviewQualityRowFields }
   }
 }
+
+# cli#3710 (hadron-server#6211, #7976): a worker's OWN lifecycle. lifecycle is REQUIRED on the wire and an explicit
+# null clears it (the worker follows its Agent again), so it is a pointer WITHOUT omitempty: a nil pointer is sent as
+# null, never left out (an omitted field is BAD_USER_INPUT). appRef is left out for a direct id or URN.
+# @genqlient(for: "SetWorkerLifecycleInput.appRef", omitempty: true)
+# @genqlient(for: "SetWorkerLifecycleInput.lifecycle", pointer: true)
+mutation SetWorkerLifecycle(
+  $input: SetWorkerLifecycleInput!
+  # @genqlient(omitempty: true)
+  $instruction: ActInstructionInput
+) {
+  setWorkerLifecycle(input: $input, instruction: $instruction) {
+    workerId
+    lifecycleOverride
+    lifecycle
+    agentLifecycle
+  }
+}
+
+# The read side, its own document like GetWorkerLeaveAlone: a server before #7976 refuses only this read. A working-state
+# field, masked: a null override is "none" OR "not visible to you". The Agent's own value rides along (null when the
+# Agent is not readable); the effective value is not read, so it is never guessed from a masked null.
+query GetWorkerLifecycle(
+  $ref: ID!
+  # @genqlient(omitempty: true)
+  $appRef: ID
+) {
+  worker(ref: $ref, appRef: $appRef) {
+    id
+    lifecycleOverride
+    agent { lifecycle }
+  }
+}

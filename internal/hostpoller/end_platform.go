@@ -21,7 +21,8 @@ import (
 //     terminal under that package's rules: only an idle terminal is typed into, a busy or locked one is
 //     reported and left alone. It asks for the handoff first and then the end of the worker's own session
 //     (cor:agt:020:10); the host still ends no session.
-//   - The stop follows the worker's lifecycle (cor:agt:050:10). The host reads the worker's row from the
+//   - The stop follows the worker's effective lifecycle (cor:agt:050:10; its own when set, else its Agent's, as the
+//     row says: the host never reads the Agent for it, cli#3710). The host reads the worker's row from the
 //     platform (hostDesiredState, no server companion): a SHORT_LIVED worker's process is stopped once its
 //     session has ended, and a LONG_LIVED worker's, or one marked leave-alone, never. A read that fails, or
 //     that has no row for the worker, is long-lived: nothing is stopped.

@@ -113,7 +113,7 @@ func TestWorkerLifecycleShowReadsAndWritesNothing3710(t *testing.T) {
 }
 
 func TestWorkerLifecycleTextNamesWhoseValueItIs3710(t *testing.T) {
-	_, out, err := runTeamTask(t, map[string]string{"GetWorkerLifecycle": `{"data":{"worker":{"id":"wkr1","lifecycleOverride":null,"agent":{"lifecycle":"LONG_LIVED"}}}}`}, "team", "worker", "lifecycle", "Iris")
+	_, out, err := runTeamTask(t, map[string]string{"TeamAppIdentity": teamAppIdentityJSON, "GetWorkerLifecycle": `{"data":{"worker":{"id":"wkr1","lifecycleOverride":null,"agent":{"lifecycle":"LONG_LIVED"}}}}`}, "team", "worker", "lifecycle", "Iris")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +123,7 @@ func TestWorkerLifecycleTextNamesWhoseValueItIs3710(t *testing.T) {
 		}
 	}
 	// After a write the server's answer is authoritative, so a null override reads as "none" and the effective value is shown.
-	_, out, err = runTeamTask(t, map[string]string{"SetWorkerLifecycle": `{"data":{"setWorkerLifecycle":{"workerId":"wkr1","lifecycleOverride":null,"lifecycle":"LONG_LIVED","agentLifecycle":"LONG_LIVED"}}}`}, "team", "worker", "lifecycle", "Iris", "--clear")
+	_, out, err = runTeamTask(t, map[string]string{"TeamAppIdentity": teamAppIdentityJSON, "SetWorkerLifecycle": `{"data":{"setWorkerLifecycle":{"workerId":"wkr1","lifecycleOverride":null,"lifecycle":"LONG_LIVED","agentLifecycle":"LONG_LIVED"}}}`}, "team", "worker", "lifecycle", "Iris", "--clear")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -228,10 +228,46 @@ func TestWorkerLifecycleHelpSaysWhatItGoverns3710(t *testing.T) {
 		"context cap and reset-after-task still follow the Agent",
 		"starts, stops and ends nothing",
 		"--clear",
-		"exit 8",
+		"8 not permitted",
 	} {
 		if !strings.Contains(h, want) {
 			t.Errorf("help lacks %q:\n%s", want, out.String())
 		}
+	}
+}
+
+// The instructed door is leave-alone's: the worker session is attached only while the binding is this server's, a
+// direct reference does not inherit the binding's App, and a foreign binding sends the write as the person.
+func TestWorkerLifecycleInstructedWriteFollowsTheBinding3710(t *testing.T) {
+	reply := fmt.Sprintf(lifecycleReply3710, `"SHORT_LIVED"`, "SHORT_LIVED", "LONG_LIVED")
+	for _, foreign := range []bool{true, false} {
+		t.Run(fmt.Sprint("foreign=", foreign), func(t *testing.T) {
+			o := run1592{bound: true, response: map[string]string{"SetWorkerLifecycle": reply}}
+			if foreign {
+				o.mutate = func(b map[string]any) { b["server"] = "https://foreign.invalid" }
+			}
+			calls, r := o.exec(t, "team", "worker", "lifecycle", irisURN1592, "--set", "SHORT_LIVED", "--instruction", "task:one", "--app", otherApp1594, "--json")
+			if r.err != nil {
+				t.Fatalf("%v %s", r.err, r.errOut)
+			}
+			ops := callsFor(calls, "SetWorkerLifecycle")
+			if len(ops) != 1 {
+				t.Fatal(*calls)
+			}
+			want := "s-new"
+			if foreign {
+				want = ""
+			}
+			if ops[0].Session != want {
+				t.Fatalf("session=%q want=%q", ops[0].Session, want)
+			}
+			input := ops[0].Vars["input"].(map[string]any)
+			if _, ok := input["appRef"]; ok {
+				t.Fatalf("a direct reference inherited an App: %v", input)
+			}
+			if ops[0].Vars["instruction"] == nil {
+				t.Fatalf("the instruction was not sent: %v", ops[0].Vars)
+			}
+		})
 	}
 }

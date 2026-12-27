@@ -593,7 +593,7 @@ section between the markers.
 | `team host ops` |  |  | y | #1054 | 572e7b1ca4b2 |  | unread |  |
 | `team host remove` |  |  | y | #1054 | 8c3921b495c2 |  | unread |  |
 | `team host report-stops` |  |  | y | #1054 | 6f1f37417107 |  | unread |  |
-| `team host run` |  |  | y | #1054 | dc6d3d8e4783 |  | unread |  |
+| `team host run` |  |  | y | #1054 | 3ef3fdeddd63 |  | unread |  |
 | `team host set` |  |  | y | #1054 | 383a53f7c1f9 |  | unread |  |
 | `team host settings-check` |  |  | y | #1054 | 560f7d9958ca |  | unread |  |
 | `team host setup` |  |  | y | #1054 | ae56e81085d6 |  | unread |  |
@@ -717,7 +717,7 @@ section between the markers.
 | `team wakes` |  |  | n | #1054 | c79079e180a1 |  | unread |  |
 | `team wakes ack` |  |  | y | #1054 | 9f58d578ac23 |  | unread |  |
 | `team wakes due` |  |  | y | #1054 | 9eeff0baddb3 |  | unread |  |
-| `team worker` | workers, staff |  | n | #1054 | c07bf7cbbfad |  | unread |  |
+| `team worker` | workers, staff |  | n | #1054 | 8e4fe27906e0 |  | unread |  |
 | `team worker approve` |  |  | y | #1054 | 43d6c0f318e3 |  | unread |  |
 | `team worker cast` |  |  | y | #1054 | b54141ae6fa0 |  | unread |  |
 | `team worker change-agent` |  |  | y | #1054 | 0bfb776387b7 |  | unread |  |
@@ -726,6 +726,7 @@ section between the markers.
 | `team worker get` |  |  | y | #1054 | 5b10fb8b5de0 |  | unread |  |
 | `team worker held` |  |  | y | #1054 | 6fbc16839e5c |  | unread |  |
 | `team worker leave-alone` |  |  | y | #1054 | adad16e9a2af |  | unread |  |
+| `team worker lifecycle` |  |  | y | #1054 | 9982d98a41d7 |  | unread |  |
 | `team worker limit` |  |  | y | #1054 | a94686a53498 |  | unread |  |
 | `team worker list` | ls |  | y | #1054 | 71da2d9d48bf |  | unread |  |
 | `team worker load` |  |  | y | #1054 | a332f6c81937 |  | unread |  |

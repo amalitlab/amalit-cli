@@ -78,6 +78,7 @@ RELATED, NOT HERE:
 	cmd.AddCommand(newCmdWorkerRelease(f))
 	cmd.AddCommand(newCmdWorkerRetire(f))
 	cmd.AddCommand(newCmdWorkerLimit(f))
+	cmd.AddCommand(newCmdWorkerLifecycle(f))
 	cmd.AddCommand(newCmdWorkerRm(f))
 	cmd.AddCommand(newCmdWorkerOnboard(f))
 	cmd.AddCommand(newCmdWorkerFindFiltered(f))
