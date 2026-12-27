@@ -44,7 +44,7 @@ can be cast many times — Iris and Henry can both be the backend-engineer.
 Commands take the worker's name (resolved within the App from --app, the
 App context, or the worktree binding), its URN, or its id. The URN
 (hrn:worker:<root>:<app-slug>:<slug>) needs no App context, but a rename
-re-mints it and the old text stops resolving, and a freed slug may name another
+reissues it and the old text stops resolving, and a freed slug may name another
 worker. The id never changes: use it in scripts and files that must outlive a
 rename, and read the URN from the server when you need to show it.
 
@@ -78,6 +78,7 @@ RELATED, NOT HERE:
 	cmd.AddCommand(newCmdWorkerRelease(f))
 	cmd.AddCommand(newCmdWorkerRetire(f))
 	cmd.AddCommand(newCmdWorkerLimit(f))
+	cmd.AddCommand(newCmdWorkerLifecycle(f))
 	cmd.AddCommand(newCmdWorkerRm(f))
 	cmd.AddCommand(newCmdWorkerOnboard(f))
 	cmd.AddCommand(newCmdWorkerFindFiltered(f))

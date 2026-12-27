@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// cli#4554 (epic #6382 W10, amalit-server#8884): a rename re-mints a Worker's URN and the old
+// cli#4554 (epic #6382 W10, amalit-server#8884): a rename reissues a Worker's URN and the old
 // text stops resolving. Help that still says the URN never changes sends a person to keep a
 // ref that a rename breaks; it must say the id is what survives.
 func TestWorkerHelpDoesNotPromiseAStableURN4554(t *testing.T) {
@@ -28,7 +28,7 @@ func TestWorkerHelpDoesNotPromiseAStableURN4554(t *testing.T) {
 					t.Errorf("help must mention %q", want)
 				}
 			}
-			if !strings.Contains(flat, "re-mints it") && !strings.Contains(flat, "re-minted") {
+			if !strings.Contains(flat, "stops resolving") {
 				t.Errorf("help must say a rename changes the URN:\n%s", flat)
 			}
 		})

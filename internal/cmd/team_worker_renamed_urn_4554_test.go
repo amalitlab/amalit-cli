@@ -8,7 +8,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#4554 (epic #6382 W10): a Worker's URN is re-minted on every rename and the
+// cli#4554 (epic #6382 W10): a Worker's URN is reissued on every rename and the
 // old text stops resolving, so a URN a person or a file kept can fail. The
 // refusal has to say so, and point at the one key that does not change: the id.
 func TestWorkerGetOldURNSaysRenamed4554(t *testing.T) {
@@ -22,7 +22,7 @@ func TestWorkerGetOldURNSaysRenamed4554(t *testing.T) {
 	if err == nil {
 		t.Fatal("an old URN that no longer resolves must be refused")
 	}
-	if got := exitcode.FromError(err); got != exitcode.NotFound {
+	if got := exitCodeFor(err); got != exitcode.NotFound {
 		t.Fatalf("want a not-found exit, got %d: %v", got, err)
 	}
 	msg := err.Error()
@@ -65,7 +65,7 @@ func TestStaleWorkerURNEveryDirectReadSaysRenamed4554(t *testing.T) {
 			if err == nil {
 				t.Fatal("must be refused")
 			}
-			if got := exitcode.FromError(err); got != exitcode.NotFound {
+			if got := exitCodeFor(err); got != exitcode.NotFound {
 				t.Fatalf("want NotFound, got %d: %v", got, err)
 			}
 			if got := strings.Contains(err.Error(), "renamed"); got != tc.hint {

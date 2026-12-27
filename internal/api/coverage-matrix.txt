@@ -305,7 +305,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 404: 378 command, 10 gap, 16 excluded
+[Mutation] 404: 379 command, 9 gap, 16 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -634,7 +634,7 @@ setUserApiKeyHidden  command auth token hide
 setWorkerAvailability  command team availability set
 setWorkerBootPrompt  command team worker set-boot-prompt
 setWorkerLeaveAlone  command team worker leave-alone
-setWorkerLifecycle  gap #3710
+setWorkerLifecycle  command team worker lifecycle
 setWorkerOpenTaskLimit  command team worker limit
 setWorkerReportsTo  command team worker set-reports-to
 setWorkerWakeSettings  command team wake-settings set

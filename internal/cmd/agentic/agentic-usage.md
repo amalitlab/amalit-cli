@@ -247,7 +247,7 @@ exits 0 in that case (and on any failure), prints nothing on stdout, and writes 
 sanitized line on stderr. Command-specific; 11 is not an error class of its own.
 `sync-model --hook` is the Stop-hook command for Claude Code and for Codex (codex-cli 0.171.0+, `$CODEX_HOME/hooks.json`, trusted with `/hooks`; cli#3523): both pass session_id, transcript_path and cwd, and an empty stdout is what a Codex Stop hook must print.
 
-**Launched by the host poller (cli#3524).** Before each launch `team host run` adds that Stop hook to the worktree's `.claude/settings.local.json` (Claude family) or to `hooks.json` in the account's (else the worker's) `codex_home`, merged into what is there: a file it cannot merge (not JSON, blank included, another shape, a symlink, tracked by Git, over 1 MiB, or found changed when the file is read again just before it is replaced) is left untouched, a `codex_home` inside a Git worktree gets nothing, a file it creates that Git does not ignore is listed in the repository's `info/exclude`, and a failure is logged without stopping the launch. Codex runs the hook only once trusted (`/hooks`). The poller's first prompt passes the bind `--model` only for a full model id, never an alias. It also sets `AMALIT_RECORD_TRANSCRIPT=claude|codex` in the agent: `team session start` (and a resume) with it set and no `--transcript` records the one file the tool's own session id names (`$CLAUDE_CONFIG_DIR/projects/<project>/<CLAUDE_CODE_SESSION_ID>.jsonl`, or `$CODEX_HOME/sessions/<y>/<m>/<d>/rollout-…-<CODEX_THREAD_ID>.jsonl`; the default homes `~/.claude`, `~/.codex`). Exactly one regular file or none, never the newest; with none, one stderr line and the bind goes on. A relaunched agent binds nothing, so its new transcript is not recorded and its hook reports nothing.
+**Launched by the host poller (cli#3524).** Before each launch `team host run` adds that Stop hook to the worktree's `.claude/settings.local.json` (Claude family), merged into what is there: a file it cannot merge (not JSON, blank included, another shape, a symlink, tracked by Git, over 1 MiB, or found changed when the file is read again just before it is replaced) is left untouched, a file it creates that Git does not ignore is listed in the repository's `info/exclude`, and a failure is logged without stopping the launch. It never writes a Codex home (cli#3978): an untrusted hook holds every Codex launch at "Hooks need review", so a person adds it to the home's `hooks.json` once and trusts it with `/hooks`; until the file has it the poller logs `model-hook-skipped` and `team host status` shows `modelHook: needs-setup` (`installed` once it is there, trust not known; `at-launch` for the Claude family). The poller's first prompt passes the bind `--model` only for a full model id, never an alias. It also sets `AMALIT_RECORD_TRANSCRIPT=claude|codex` in the agent: `team session start` (and a resume) with it set and no `--transcript` records the one file the tool's own session id names (`$CLAUDE_CONFIG_DIR/projects/<project>/<CLAUDE_CODE_SESSION_ID>.jsonl`, or `$CODEX_HOME/sessions/<y>/<m>/<d>/rollout-…-<CODEX_THREAD_ID>.jsonl`; the default homes `~/.claude`, `~/.codex`). Exactly one regular file or none, never the newest; with none, one stderr line and the bind goes on. A relaunched agent binds nothing, so its new transcript is not recorded and its hook reports nothing.
 
 **The personal-data access hook (cli#3792).** `team session record-pii-access --tool claude|codex` is the pre-tool hook, not a command to run yourself: for a tool call that names a path or tool on the App's personal-data access list it posts one record per path (tool, harness, session, matched path, list revision; never content or other arguments). It prints nothing and always exits 0. Not covered: a shell command that touches a listed file. A record that cannot be posted is retried for 4 hours from a 0600 file beside the session binding, and one gap record then counts what was late or lost; `hadron-pii-access.log` there says why, without paths. `team host run` installs it for the Claude family only (claude, glm, kimi). For Codex a person runs `team session install-pii-hook --tool codex` once per Codex home and trusts it with `/hooks` straight away: an untrusted hook holds every new Codex session on that home before its first prompt. `install-pii-hook` needs a bound session, only adds, and is idempotent; its `--json` is `{tool, file, changed, needsTrust}`.
 
@@ -724,6 +724,7 @@ amalit team app sweep-mode [OFF|OBSERVE|APPLY] [--instruction <kind>:<ref>] (use
 amalit team review-stats --month YYYY-MM [--app <ref>] [--json] (read only; uses --app, else the App context or binding, else exit 2)
 amalit team external-tasks report (--exist | --none) [--app <ref>] [--json] (App manager only; one request; see the external-tasks note below)
 amalit team worker leave-alone <worker> [--on|--off] [--reason <text>] [--instruction <kind>:<ref>] (names use App scope; ids/URNs resolve server-side)
+amalit team worker lifecycle <worker> [--set LONG_LIVED|SHORT_LIVED | --clear] [--instruction <kind>:<ref>] [--json]   # cli#3710, hadron-server#7976: a worker's OWN lifecycle (whether it runs), which wins over its Agent's; no flag reads; --clear sends an explicit null (the server requires the field); the context cap and reset-after-task still follow the Agent; a write starts, stops and ends nothing by itself; refusals as leave-alone's (8 not permitted, 4 no worker, 5 retired, 2 bad input); on a show a null lifecycleOverride is "follows its Agent" or "not visible to you", and the effective `lifecycle` is then null, never guessed
 amalit team init [--app <ref> | -m <team-memory>] (uses --app, the context, or the binding)
 amalit team channel [--app <ref>]
 # notes on `team channel`: prints the default team channel's server-built URL and where it lives; read-only, see "Default team channel location (#489)" below
@@ -5464,7 +5465,9 @@ whether masked, failed or cut by the budget; a `false` marker is never counted
 (cli#3505). It reports completeness, not a cause.
 Each worker row also has `piiHook`: `at-launch`, `installed` (in its Codex home; trust is
 not known), `needs-setup` or `not-covered`, and `piiHookDetail`, what to do, or null
-(cli#3792).
+(cli#3792). `modelHook` and `modelHookDetail` say the same for the model-report Stop hook,
+with the same four values: the poller never writes it into a Codex home, so a Codex worker
+reads `needs-setup` until a person adds it there and trusts it with `/hooks` (cli#3978).
 
 AGENTLESS SESSION END (hadron-cli#2201 C10; server `endAgentlessSession`,
 hadron-server#4292, spec cor:agt:050:10 Proposed). A SHORT_LIVED worker that
@@ -8597,6 +8600,22 @@ stay unchanged, so unrelated commands keep working on older servers.
 Lifecycle write receipts include the returned value in JSON (`lifecycle`) and as a text line `  lifecycle: <VALUE>` under the `✓ created|updated agent` line (also with `--install-into`); a write that sent no `--lifecycle` prints no lifecycle text and omits the JSON key, while `agent get` always carries the key (a value, or null on a server before #4242). Unrelated Agent DTOs omit it.
 LONG_LIVED is the server default; SHORT_LIVED runs while assigned a runnable
 task. Recording the value launches or stops no process.
+
+`amalit team worker lifecycle <worker> [--set LONG_LIVED|SHORT_LIVED | --clear]`
+reads, sets or clears the worker's OWN lifecycle (cli#3710): whether the
+worker runs, which then wins over its Agent's. With neither switch it reads and
+changes nothing; a write takes exactly one of the two, and `--clear` sends an
+explicit `null` (the server requires the field and reads null as "follow the
+Agent"). `--json` is `{"workerId","lifecycleOverride","agentLifecycle","lifecycle"}`,
+every key present; on a show a null `lifecycleOverride` means "follows its
+Agent" or "not visible to you" and `lifecycle` (effective) is then null, never
+guessed; a write's answer is the server's and exact. The context cap and
+reset-after-task still follow the Agent. A write starts, stops and ends
+nothing: the host's next desired-state read, the next task end and the next
+start act on it, and the host sweep and `stop_on_end` follow the server's
+effective lifecycle for the worker. Refusals: 8 not permitted (not the App's
+manager), 4 no such worker, 5 retired, 2 bad input or a server before
+hadron-server#7976.
 
 `amalit team worker leave-alone <worker> [--on|--off] [--reason <text>]`
 marks a worker for the sweep to observe and report without starting, stopping

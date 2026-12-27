@@ -7,7 +7,7 @@ import (
 )
 
 // cli#4554 (epic #6382 W10): a host config may name a worker by URN text, and a rename
-// re-mints the URN, so the old text stops resolving. The refusal the host logs for a
+// reissues the URN, so the old text stops resolving. The refusal the host logs for a
 // URN-shaped ref must say that, and must not say it for a plain name or an id.
 func TestRefusedWorkerURNLogSaysRenamed4554(t *testing.T) {
 	for _, tc := range []struct {

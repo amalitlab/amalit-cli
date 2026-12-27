@@ -594,7 +594,7 @@ func (p *Poller) reportRefused(refused []RefusedWorker) {
 }
 
 // renamedURNHint is the sentence a refused worker reference adds when it is spelled as a worker URN (cli#4554,
-// epic #6382 W10). A rename re-mints a Worker's URN and the old text stops resolving, so a URN kept in the host
+// epic #6382 W10). A rename reissues a Worker's URN and the old text stops resolving, so a URN kept in the host
 // file can be refused for a Worker that still exists. The id never changes, so the hint points there; a name or
 // an id gets none, because a rename does not stale either. It only reads the spelling: it never guesses which
 // Worker the old text meant, since a freed slug may name another one now.

@@ -248,7 +248,7 @@ type WorkerConfig struct {
 	// starting, no new operation type): a dirty tree or a HEAD on no remote branch
 	// refuses the start, a worker without Git starts with no reset. Default off.
 	// TRANSITIONAL like stop_on_end: it is meant for a short-lived worker, and
-	// goes with host.yaml when Agent.lifecycle reaches the host (S3).
+	// goes with host.yaml when the worker's lifecycle reaches the host (S3).
 	ResetOnStart bool `yaml:"reset_on_start"`
 	// StopWait bounds how long a stopping worker.end gives a delivered end
 	// prompt before it stops the process (default 60s). With no end prompt,
@@ -649,7 +649,7 @@ func (w WorkerConfig) stopsOnEnd(issuedBy string) bool {
 }
 
 // resetsOnStart is the one lookup for "this worker's tree is reset at start":
-// the seam Agent.lifecycle replaces (a SHORT_LIVED agent resets), as stopsOnEnd
+// the seam the worker's lifecycle replaces (a SHORT_LIVED worker resets), as stopsOnEnd
 // is for the stop.
 func (w WorkerConfig) resetsOnStart() bool { return w.ResetOnStart }
 

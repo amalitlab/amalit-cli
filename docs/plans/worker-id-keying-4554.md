@@ -1,6 +1,6 @@
 # Keying a Worker by id, not URN text (cli#4554)
 
-Epic #6382 W10 (amalit-server#8884): a rename re-mints a Worker's URN, the old text stops resolving, and a freed slug may name another Worker. The id never changes. This records, as built, every place the CLI stores, caches, compares or builds a link from a Worker URN as text, and what each does after a rename.
+Epic #6382 W10 (amalit-server#8884): a rename reissues a Worker's URN, the old text stops resolving, and a freed slug may name another Worker. The id never changes. This records, as built, every place the CLI stores, caches, compares or builds a link from a Worker URN as text, and what each does after a rename.
 
 ## Rule
 
