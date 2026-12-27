@@ -84,11 +84,13 @@ empty --created-by/--role/date values are local usage errors (exit 2).
 content-only default. When --approval-state is also used, the server excludes
 comments regardless of the scope.
 
---exclude-channel-roots leaves out the root node of each live Channel of the App
-that channel list --owner-app shows you, so a Channel's root is in exactly one
-of the two lists. A deleted Channel's root stays (with --include-deleted), and
-so does anything that is not a root. A server that does not have the field
-refuses the request with its own error; nothing else changes.
+A Channel's root is the node that holds the Channel. --exclude-channel-roots
+leaves out the root of each live Channel of the App that channel list
+--owner-app shows you, so each root is in exactly one of the two lists. A
+deleted Channel's root is not left out: it shows only with --include-deleted.
+Anything that is not a root stays. An older server that does not support this
+filter refuses the request with its own error (also with --exclude-channel-roots=false,
+which sends the filter too); nothing else changes.
 
 Deleted nodes still require the server's recovery permission. A missing or
 unreadable App keeps the server's not-found response (exit 4); a permission
@@ -272,7 +274,7 @@ refusal is exit 8.`,
 	cmd.Flags().StringVar(&updatedAfter, "updated-after", "", "only nodes updated after this RFC 3339 time")
 	cmd.Flags().StringVar(&updatedBefore, "updated-before", "", "only nodes updated before this RFC 3339 time")
 	cmd.Flags().BoolVar(&includeDeleted, "include-deleted", false, "include deleted nodes when recovery permission allows it")
-	cmd.Flags().BoolVar(&excludeChannelRoots, "exclude-channel-roots", false, "leave out the root of each of the App's listed Channels (see channel list --owner-app); needs a server that has the field")
+	cmd.Flags().BoolVar(&excludeChannelRoots, "exclude-channel-roots", false, "leave out the root node of each of the App's Channels (the ones channel list --owner-app shows); an older server refuses it")
 	cmd.Flags().StringVarP(&memory, "memory", "m", "", "unsupported: the App chooses its memory scope; use node list")
 	cmd.Flags().StringArrayVar(&memoryClasses, "memory-class", nil, "unsupported: the App chooses its memory scope; use node list")
 	cmd.Flags().StringVar(&childrenOf, "children-of", "", "unsupported here: use node list -m <memory> --children-of")
