@@ -56,9 +56,14 @@ func TestAppNodesExcludeChannelRootsCombinesAndFalseIsForwarded4470(t *testing.T
 }
 
 // Against a server that does not know the field the flag fails with the server's own refusal, after ONE request, and
-// nothing else is read or changed (no retry without the flag).
+// nothing else is read or changed (no retry without the flag). Requests are counted per call: the captured map is keyed by
+// operation name, so its length would not see a second AppNodesPage.
 func TestAppNodesExcludeChannelRootsAgainstAServerWithoutTheField4470(t *testing.T) {
-	gql, captured := captureGraphQL(t, map[string]string{"AppNodesPage": `{"errors":[{"message":"Field \"excludeChannelRoots\" is not defined by type \"NodeFilter\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`})
+	var ops []string
+	gql, _ := captureGraphQLFunc(t, func(op string) string {
+		ops = append(ops, op)
+		return `{"errors":[{"message":"Field \"excludeChannelRoots\" is not defined by type \"NodeFilter\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"app", "nodes", appNodesRef1626, "--exclude-channel-roots", "--json", "--server", gql.URL})
@@ -69,8 +74,8 @@ func TestAppNodesExcludeChannelRootsAgainstAServerWithoutTheField4470(t *testing
 	if !strings.Contains(err.Error(), "excludeChannelRoots") {
 		t.Errorf("the refusal must carry the server's own words: %v", err)
 	}
-	if len(captured) != 1 {
-		t.Errorf("one request, no retry without the flag: %v", captured)
+	if len(ops) != 1 || ops[0] != "AppNodesPage" {
+		t.Errorf("one AppNodesPage request, no retry without the flag, nothing else: %v", ops)
 	}
 	if strings.Contains(out.String(), "items") {
 		t.Errorf("nothing is printed on a refusal: %s", out.String())
