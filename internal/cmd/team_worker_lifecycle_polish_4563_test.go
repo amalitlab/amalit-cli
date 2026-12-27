@@ -109,3 +109,15 @@ func TestWorkerLifecycleNameWithAppAndInstruction4563(t *testing.T) {
 		t.Errorf("appRef %v", got)
 	}
 }
+
+// The values come from the server; text output prints them through SafeCell like every other cell, so a control
+// sequence in one cannot reach the terminal.
+func TestWorkerLifecycleTextSanitisesServerValues4563(t *testing.T) {
+	_, out, err := runTeamTask(t, map[string]string{"GetWorkerLifecycle": `{"data":{"worker":{"id":"wkr1","lifecycleOverride":"SHORT\u001b[31m_LIVED","agent":{"lifecycle":"LONG_LIVED"}}}}`}, "team", "worker", "lifecycle", irisURN1592)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.ContainsRune(out, 0x1b) {
+		t.Fatalf("a control sequence reached the output: %q", out)
+	}
+}

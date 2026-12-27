@@ -93,11 +93,16 @@ fields from a reader who may see only the worker's profile.
 			// from ambient scope. This helper snapshots before any lookup.
 			instructed := BeginServerTargetInstructedWrite(f)(cmd.Context())
 			ctx := cmd.Context()
-			b, err := readBindingOrNilWithApp(ctx, f)
-			if err != nil {
-				return err
-			}
 			direct := cmdutil.IsEntityID(args[0]) || cmdutil.HasURNType(args[0], "worker")
+			// A direct id or URN needs no App, and so no binding, unless an instruction will attach the binding's
+			// worker session: only then is a missing worktree an error (cli#4563).
+			var b *binding
+			if !direct || claim != nil {
+				b, err = readBindingOrNilWithApp(ctx, f)
+				if err != nil {
+					return err
+				}
+			}
 			var scope appScope
 			if !direct {
 				scope, err = resolveTeamAppScope(ctx, f, b)
