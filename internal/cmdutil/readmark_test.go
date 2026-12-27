@@ -10,7 +10,7 @@ func intp(n int) *int { return &n }
 // Every reason the server names has its own clause: an unmapped code must not
 // pass as one, and none may print as "not moved:" with nothing after it.
 func TestReadMarkLineHasAClausePerReason(t *testing.T) {
-	reasons := []string{"ALL_TICKER", "ALREADY_CURRENT", "BEFORE_WINDOW", "CHANNEL_CHANGED", "CURSORLESS", "DEFERRED", "ENCRYPTED", "FAILED", "FILTERED", "GAP", "NOT_ATTENDING", "NO_LIMIT", "OFFSET"}
+	reasons := []string{"ALL_TICKER", "ALREADY_CURRENT", "BEFORE_WINDOW", "CHANNEL_CHANGED", "CURSORLESS", "ENCRYPTED", "FILTERED", "GAP", "NOT_ATTENDING", "NO_LIMIT", "OFFSET"}
 	seen := map[string]string{}
 	for _, r := range reasons {
 		if _, ok := readMarkWhy[r]; !ok {
@@ -34,10 +34,11 @@ func TestReadMarkLineShapes(t *testing.T) {
 	}{
 		{nil, ""},
 		{&ReadMark{Moved: true, Reason: "ADVANCED", ReadPosition: intp(0), DeliveredThrough: intp(9)}, "read mark: moved (read position #0, delivered through #9)"},
-		{&ReadMark{Reason: "NOT_APPLICABLE"}, "read mark: not applicable (no live worker session of your own drove this read)"},
-		{&ReadMark{Reason: "FAILED"}, "read mark: not moved: recording the mark failed, so whether it moved is not known (read position unknown, delivered through unknown)"},
+		{&ReadMark{Reason: "NOT_APPLICABLE"}, "read mark: not applicable, because this read was not made from a live worker session of yours"},
+		{&ReadMark{Reason: "FAILED"}, "read mark: not confirmed: recording it failed, so it may or may not have moved (read position unknown, delivered through unknown)"},
+		{&ReadMark{Reason: "DEFERRED", ReadPosition: intp(5), DeliveredThrough: intp(9)}, "read mark: moves after this read is delivered (read position #5, delivered through #9)"},
 		// A reason this build does not know still reads as a reason.
-		{&ReadMark{Reason: "SOMETHING_NEW", ReadPosition: intp(1)}, "read mark: not moved: something new (read position #1, delivered through unknown)"},
+		{&ReadMark{Reason: "SOMETHING_NEW", ReadPosition: intp(1)}, "read mark: not moved: reason SOMETHING_NEW (read position #1, delivered through unknown)"},
 	} {
 		if got := tc.m.Line(); got != tc.want {
 			t.Errorf("got  %q\nwant %q", got, tc.want)

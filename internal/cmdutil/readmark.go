@@ -20,22 +20,21 @@ type ReadMark struct {
 }
 
 // readMarkWhy says each server reason in a clause that follows "not moved". A
-// code this client does not know prints as its own lower-cased text, so a
-// reason the server adds later still reads as a reason, not as nothing.
+// code this client does not know prints as "reason <CODE>", so a reason the
+// server adds later still reads as a reason, not as nothing. DEFERRED and FAILED
+// are not "not moved" and have their own lines in Line.
 var readMarkWhy = map[string]string{
-	"ALL_TICKER":      "an all-relevance ticker covers this channel, so a mentions read does not cover what is due",
-	"ALREADY_CURRENT": "the read ended at or below the mark",
-	"BEFORE_WINDOW":   "a --before window reads backward and never moves the mark",
-	"CHANNEL_CHANGED": "the channel was recreated or removed during the read",
-	"CURSORLESS":      "a newest-page read (no --since) is not a checkpoint",
-	"DEFERRED":        "this read leaves the mark to be moved after delivery",
-	"ENCRYPTED":       "a mentions read in an encrypted channel",
-	"FAILED":          "recording the mark failed, so whether it moved is not known",
-	"FILTERED":        "a reply, team-tag, untagged or other-worker mentions window is not a prefix of the channel",
-	"GAP":             "--since is past the mark, and a skipped interval is not evidence it was read; read from the mark",
-	"NOT_ATTENDING":   "this worker has no readable attendance of the channel",
-	"NO_LIMIT":        "a count-only read (limit 0 or less)",
-	"OFFSET":          "a read with an offset is not a prefix",
+	"ALL_TICKER":      "an all-relevance ticker already covers this channel, so a mentions read does not move the mark",
+	"ALREADY_CURRENT": "this read ended at or before the mark, which is already further on",
+	"BEFORE_WINDOW":   "--before reads backward, and a backward read never moves the mark",
+	"CHANNEL_CHANGED": "the channel was recreated or removed while it was being read",
+	"CURSORLESS":      "no --since was given, so this shows the newest page and is not a checkpoint",
+	"ENCRYPTED":       "mentions reads in an encrypted channel do not move the mark",
+	"FILTERED":        "this read shows only some of the channel's messages (a reply, a tag or another worker's mentions), so it does not say what you have read up to",
+	"GAP":             "--since starts after your mark, so the messages in between were skipped; read from the mark to move it",
+	"NOT_ATTENDING":   "this worker is not attending the channel, so it has no mark there",
+	"NO_LIMIT":        "--limit 0 (or less) only counts and delivers no messages",
+	"OFFSET":          "--offset skips messages, so this read does not say what you have read up to",
 }
 
 // Line is the one-line verdict a text read prints. NOT_APPLICABLE is said
@@ -46,18 +45,24 @@ func (m *ReadMark) Line() string {
 		return ""
 	}
 	if m.Reason == "NOT_APPLICABLE" {
-		return "read mark: not applicable (no live worker session of your own drove this read)"
+		return "read mark: not applicable, because this read was not made from a live worker session of yours"
 	}
 	var b strings.Builder
 	b.WriteString("read mark: ")
 	switch {
 	case m.Moved:
 		b.WriteString("moved")
+	case m.Reason == "DEFERRED":
+		// The command marks read itself after delivery: not a "not moved".
+		b.WriteString("moves after this read is delivered")
+	case m.Reason == "FAILED":
+		// Recording failed: the server says not moved, though that is not known.
+		b.WriteString("not confirmed: recording it failed, so it may or may not have moved")
 	default:
 		b.WriteString("not moved")
 		why, ok := readMarkWhy[m.Reason]
 		if !ok {
-			why = strings.ToLower(strings.ReplaceAll(m.Reason, "_", " "))
+			why = "reason " + m.Reason
 		}
 		if why != "" {
 			b.WriteString(": " + why)

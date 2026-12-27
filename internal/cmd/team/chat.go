@@ -549,8 +549,10 @@ delivers them again).
 
 After the messages a plain read prints one "read mark:" line from the server's
 answer: whether this read moved your own read mark and, if not, why and where it
-stands (a bound read leaves the move to this command, after delivery). "not
-applicable" means no live worker session of yours drove the read. --json gives
+stands (a bound read leaves the move to this command, after delivery: "moves
+after this read is delivered"). "read position" is how far you have read the
+channel, "delivered through" how far its messages have been delivered to you.
+"not applicable" means no live worker session of yours drove the read. --json gives
 it unchanged as readMark; a server that does not report it, and a tag or thread
 read, print none (readMark is null).
 
