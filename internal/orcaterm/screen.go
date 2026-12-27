@@ -556,10 +556,13 @@ var (
 )
 
 // codexWeeklyLowAllowanceNotice is Codex's low-allowance warning, drawn on the line above
-// the `›` prompt once the weekly allowance runs low (cli#3767). One closed shape,
-// the only form observed (weekly, a percentage), and only as the row directly above the `›` prompt: other windows or wording stay
-// unrecognized and hold a send. Chrome only, never evidence, and Codex only.
-var codexWeeklyLowAllowanceNotice = regexp.MustCompile(`^⚠ Heads up, you have less than \d{1,3}% of your weekly limit left\. Run /status for a breakdown\.$`)
+// the `›` prompt once the weekly allowance runs low (cli#3767). Two closed shapes, the only
+// forms observed, both weekly with a percentage: "⚠ Heads up, you have less than N% of your
+// weekly limit left. Run /status for a breakdown." and, below a further threshold,
+// "⚠ weekly limit: N% left · /status" (cli#3992). Only as the row directly above the `›`
+// prompt: other windows or wording stay unrecognized and hold a send. Chrome only, never
+// evidence, and Codex only.
+var codexWeeklyLowAllowanceNotice = regexp.MustCompile(`^⚠ (?:Heads up, you have less than \d{1,3}% of your weekly limit left\. Run /status for a breakdown\.|weekly limit: \d{1,3}% left · /status)$`)
 
 // claudeAutoCompactRow is Claude Code's context hint, drawn right-aligned on the
 // row directly above the composer once the context runs low (cli#3899). Chrome
