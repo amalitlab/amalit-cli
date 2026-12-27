@@ -15,7 +15,7 @@ import (
 
 const (
 	waitingRow4566 = 6  // "✻ Waiting for 1 background agent to finish"
-	bannerRow4566  = 32 // the blank row directly above the box's blank row; the box's top rule is row 34
+	bannerRow4566  = 10 // a blank row of the capture: one blank row (11) is left between it and the box's top rule (12)
 	banner4566     = "✔ Update installed · /restart to apply"
 )
 
@@ -32,8 +32,8 @@ func waitingCapture4566(t *testing.T) []string {
 		t.Fatal(err)
 	}
 	tail := r.Result.Terminal.Tail
-	if !strings.HasPrefix(tail[waitingRow4566], "✻ Waiting for 1 background agent") || !strings.HasPrefix(tail[34], "─") || tail[bannerRow4566] != "" || tail[33] != "" {
-		t.Fatalf("the capture's layout moved: %q %q %q", tail[waitingRow4566], tail[bannerRow4566], tail[34])
+	if !strings.HasPrefix(tail[waitingRow4566], "✻ Waiting for 1 background agent") || !strings.HasPrefix(tail[12], "─") || tail[bannerRow4566] != "" || tail[11] != "" {
+		t.Fatalf("the capture's layout moved: %q %q %q", tail[waitingRow4566], tail[bannerRow4566], tail[12])
 	}
 	return append([]string{}, tail...)
 }
@@ -82,7 +82,7 @@ func TestABannerBehindABlankRowStillSkipsToARealCompletionLine4566(t *testing.T)
 		},
 		"banner, blank rows, box": func(tail []string) {
 			tail[waitingRow4566] = done3947
-			tail[bannerRow4566-3] = pad3947 + banner4566
+			tail[bannerRow4566-2] = pad3947 + banner4566
 		},
 		"the other wording": func(tail []string) {
 			tail[waitingRow4566] = done3947
