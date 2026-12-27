@@ -369,9 +369,12 @@ func TestOnlyAnExactMatchOfTheAnswerIsRewrittenAndTheRestIsSaidOnce4564(t *testi
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("keys = %v, want %v:\n%s", got, want, fx.fileText())
 	}
-	ev := fx.kinds("worker-rekey-skipped")
+	ev := fx.kinds("worker-rekey-unmatched")
 	if len(ev) != 1 || !strings.Contains(ev[0].Detail, "oldname") {
 		t.Fatalf("the unmatched reference is said once: %+v", ev)
+	}
+	if n := len(fx.kinds("worker-rekey-skipped")); n != 0 {
+		t.Fatalf("nothing to rewrite is not a rewrite that failed: %d skipped events", n)
 	}
 }
 
@@ -412,15 +415,27 @@ func TestARewriteThatReadsDifferentlyIsNotWritten4564(t *testing.T) {
 		return &idServer{fakeServer: s, ids: map[string]string{"iris": "01a2b0000000000000000000000000iris"}}
 	})
 	old := rekeyText
+	ran := false
 	rekeyText = func(raw []byte, pairs []rekeyPair) ([]byte, []rekeyPair, map[string]string) {
 		out, done, why := old(raw, pairs)
-		return bytes.Replace(out, []byte("disk_tmp: /tmp/hostyaml-fixture/iris"), []byte("disk_tmp: /tmp/hostyaml-fixture/irisx"), 1), done, why
+		ran = true
+		changed := bytes.Replace(out, []byte("disk_tmp: /tmp/hostyaml-fixture/iris"), []byte("disk_tmp: /tmp/hostyaml-fixture/irisx"), 1)
+		if bytes.Equal(changed, out) {
+			t.Error("the test's own change did nothing, so it proves nothing")
+		}
+		return changed, done, why
 	}
 	t.Cleanup(func() { rekeyText = old })
 	before := fx.fileText()
 	fx.step()
+	if !ran {
+		t.Fatal("the rewrite was never attempted")
+	}
 	if fx.fileText() != before {
 		t.Fatalf("a rewrite that changes an entry was written:\n%s", fx.fileText())
+	}
+	if n := len(fx.kinds("worker-rekey-skipped")); n != 1 {
+		t.Fatalf("a refused rewrite is said once, got %d", n)
 	}
 }
 

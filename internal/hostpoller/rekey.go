@@ -179,8 +179,12 @@ func rekeyUnchanged(c, next *Config, done []rekeyPair) error {
 }
 
 // rekeySay says a reason a rekey did not happen, once for each distinct reason.
-func (p *Poller) rekeySay(ref, why string) {
-	key := ref + "|" + why
+func (p *Poller) rekeySay(ref, why string) { p.rekeySayKind("worker-rekey-skipped", ref, why) }
+
+// rekeySayKind is rekeySay under an event kind: a rewrite that could not be done is not the same event as a reference there was
+// nothing to rewrite for. Each kind keeps its own once-only record.
+func (p *Poller) rekeySayKind(kind, ref, why string) {
+	key := kind + "|" + ref + "|" + why
 	p.mu.Lock()
 	if p.rekeySaid == nil {
 		p.rekeySaid = map[string]bool{}
@@ -194,7 +198,7 @@ func (p *Poller) rekeySay(ref, why string) {
 	if ref != "" {
 		why = printable(ref, 120) + ": " + why
 	}
-	p.log("worker-rekey-skipped", "", "", "", "the host file keeps a worker's reference as written: "+why)
+	p.log(kind, "", "", "", "the host file keeps a worker's reference as written: "+why)
 }
 
 // finishRekeys completes the rekeys the configuration in force now shows (see State.finishRekey).
@@ -355,7 +359,7 @@ func (p *Poller) rekeySayUnmatched(sent []RegisteredWorker, ans RegisteredHost) 
 			}
 		}
 		if !matched {
-			p.rekeySay(s.Worker, "no accepted worker of the server's answer is this reference (by id, URN or current name), so it is left as written")
+			p.rekeySayKind("worker-rekey-unmatched", s.Worker, "no accepted worker of the server's answer is this reference (by id, URN or current name), so it is left as written")
 		}
 	}
 }
