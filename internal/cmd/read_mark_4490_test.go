@@ -3,6 +3,7 @@ package cmd
 import (
 	"encoding/json"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -256,13 +257,37 @@ func TestTeamChatReadJSONPassesTheReadMarkThrough4490(t *testing.T) {
 	}
 }
 
+// opCount4490 counts operations asked of a fake server. The handler answers
+// each request on its own goroutine (the bound read's head probe and metadata
+// overlap its page), so the count is guarded: an unlocked map is a data race
+// that fails any PR's race job intermittently.
+type opCount4490 struct {
+	mu sync.Mutex
+	n  map[string]int
+}
+
+func (c *opCount4490) add(op string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.n == nil {
+		c.n = map[string]int{}
+	}
+	c.n[op]++
+}
+
+func (c *opCount4490) get(op string) int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.n[op]
+}
+
 func TestTeamChatReadAgainstAnOlderServerPrintsNoVerdict4490(t *testing.T) {
 	base := chatReadResponses()
 	for name, bound := range map[string]bool{"bound": true, "unbound": false} {
 		t.Run(name, func(t *testing.T) {
-			asked := map[string]int{}
+			asked := &opCount4490{}
 			got, err := teamChatMarkBound4490(t, bound, []string{"--since", "0"}, func(op string) string {
-				asked[op]++
+				asked.add(op)
 				switch op {
 				case "TeamChatMessages": // the readMark documents, refused
 					return refusedReadMark4490
@@ -277,8 +302,8 @@ func TestTeamChatReadAgainstAnOlderServerPrintsNoVerdict4490(t *testing.T) {
 			if strings.Contains(got, "read mark") || !strings.Contains(got, "[2]") {
 				t.Errorf("messages and no verdict expected:\n%s", got)
 			}
-			if asked["TeamChatMessages"] != 1 {
-				t.Errorf("the refused document is asked once, then the command stays on the older one: %v", asked)
+			if asked.get("TeamChatMessages") != 1 {
+				t.Errorf("the refused document is asked once, then the command stays on the older one: %v", asked.n)
 			}
 		})
 	}
@@ -394,9 +419,9 @@ func TestTeamChatReadDeferredLineFollowsTheMarkRule4490(t *testing.T) {
 func TestTeamChatReadAgainstAnOlderServerLackingBothFields4490(t *testing.T) {
 	base := chatReadResponses()
 	both := `{"errors":[{"message":"Unknown argument \"advanceReadState\" on field \"Query.teamChatMessages\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"readMark\" on type \"TeamChatMessagesPage\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
-	asked := map[string]int{}
+	asked := &opCount4490{}
 	got, err := teamChatMark4490(t, []string{"--since", "0"}, func(op string) string {
-		asked[op]++
+		asked.add(op)
 		switch op {
 		case "TeamChatMessages":
 			return both
@@ -413,8 +438,8 @@ func TestTeamChatReadAgainstAnOlderServerLackingBothFields4490(t *testing.T) {
 	if strings.Contains(got, "read mark") || !strings.Contains(got, "[2]") {
 		t.Errorf("messages and no verdict expected:\n%s", got)
 	}
-	if asked["TeamChatReadPageNoMark"] != 1 {
-		t.Errorf("the plain no-mark document is the last stop: %v", asked)
+	if asked.get("TeamChatReadPageNoMark") != 1 {
+		t.Errorf("the plain no-mark document is the last stop: %v", asked.n)
 	}
 }
 
