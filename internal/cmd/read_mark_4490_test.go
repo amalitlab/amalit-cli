@@ -328,20 +328,34 @@ func TestTeamChatReadDeferredLineFollowsTheMarkRule4490(t *testing.T) {
 		args    []string
 		marked  bool
 		wantSay string
+		// foreign: the binding names another server than --server (LOCAL P2).
+		// empty: the page holds no message, so nothing is there to mark.
+		foreign, empty bool
 	}{
-		{[]string{"--since", "0"}, true, "moves after this read is delivered"},
-		{[]string{"--since", "0", "--all"}, true, "moves after this read is delivered"},
-		{[]string{"--mentions-me", "--limit", "1"}, false, "shows only some of the messages"},
-		{[]string{}, false, "newest-page read"},
-		{[]string{"--before", "3"}, false, "--before reads backward"},
-		{[]string{"--since", "5"}, false, "read from the mark"},
+		{[]string{"--since", "0"}, true, "moves after this read is delivered", false, false},
+		{[]string{"--since", "0", "--all"}, true, "moves after this read is delivered", false, false},
+		{[]string{"--mentions-me", "--limit", "1"}, false, "shows only some of the messages", false, false},
+		{[]string{}, false, "newest-page read", false, false},
+		{[]string{"--before", "3"}, false, "--before reads backward", false, false},
+		{[]string{"--since", "5"}, false, "read from the mark", false, false},
+		{[]string{"--since", "0"}, false, "not the server this worktree is bound to", true, false},
+		{[]string{"--since", "0"}, false, "no message to mark", false, true},
 	} {
 		t.Run(strings.Join(tc.args, " "), func(t *testing.T) {
 			writeTeamBinding(t)
 			resp := chatReadResponses()
-			resp["TeamChatMessages"] = strings.Replace(teamChatPage(2, 1, 2), `"total":2,`, `"total":2,`+readMarkJSON4490(deferred)+",", 1)
+			page := teamChatPage(2, 1, 2)
+			if tc.empty {
+				page = teamChatPage(0)
+			}
+			resp["TeamChatMessages"] = strings.Replace(page, `"total":`, `"total":`, 1)
+			resp["TeamChatMessages"] = strings.Replace(resp["TeamChatMessages"], `"items"`, readMarkJSON4490(deferred)+`,"items"`, 1)
 			srv, calls := attnServer(t, resp)
-			setTeamBindingServer(t, srv.URL)
+			if tc.foreign {
+				setTeamBindingServer(t, "http://other.invalid")
+			} else {
+				setTeamBindingServer(t, srv.URL)
+			}
 			f, out := testFactory(t)
 			root := NewRootCmd(f)
 			root.SetArgs(append([]string{"team", "chat", "read", "--server", srv.URL}, tc.args...))
