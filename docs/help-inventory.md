@@ -162,7 +162,7 @@ section between the markers.
 | `node signing-request get` |  |  | y | #1051 | be759e254a84 |  | unread |  |
 | `node signing-request list` | ls |  | y | #1051 | dca04d3f6b63 |  | unread |  |
 | `node signing-request withdraw` |  |  | n | #1051 | 0a746e018aa0 |  | unread |  |
-| `node update` |  |  | y | #1051 | 4ce605a4c61f |  | unread |  |
+| `node update` |  |  | y | #1051 | 5becc97d74e5 |  | unread |  |
 | `node update-batch` |  |  | y | #1051 | 9a98338e3e09 |  | unread |  |
 | `node validation` |  |  | n | #1051 | 650411e30d2c |  | unread |  |
 | `node validation record` |  |  | y | #1051 | 62f4b6b31550 |  | unread |  |
