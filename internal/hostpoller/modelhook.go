@@ -470,3 +470,15 @@ func removeExclude(dir, name string, old []byte, existed bool, added []byte) err
 	}
 	return replaceFile(root, name, now, true, append(restored, rest...), mode)
 }
+
+// The states of the model-report hook for a configured worker, as `team host
+// status` shows them (cli#3978).
+const (
+	ModelHookAtLaunch   = "at-launch"   // the poller adds it when it launches the worker
+	ModelHookInstalled  = "installed"   // in the Codex home; whether Codex trusts it is not known
+	ModelHookNeedsSetup = "needs-setup" // a person must install it
+	ModelHookNotCovered = "not-covered" // no model-report hook is known for the family
+)
+
+// ModelHookState is the hook's state for a configured worker. Not built yet (cli#3978 red).
+func (c *Config) ModelHookState(ref string) (state, detail string) { return "", "" }
