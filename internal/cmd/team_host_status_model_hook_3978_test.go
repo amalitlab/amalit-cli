@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -13,7 +15,15 @@ import (
 // needs a person (modelHook / modelHookDetail, the piiHook pair's shape).
 func TestHostStatusShowsTheModelHookNeedsSetupForCodex3978(t *testing.T) {
 	home := t.TempDir()
-	cfg := writeHostConfig(t, "    worktrees: [repo/iris]\n  dara:\n    family: codex\n    launch: [x]\n    codex_home: "+home+"\n    worktrees: [repo/dara]\n")
+	// #4559 item 1: a worker whose own codex_home holds the hook (written as `sync-model --help` shows it) reads installed,
+	// and one that names no home reads needs-setup with that said.
+	hooked := t.TempDir()
+	if err := os.WriteFile(filepath.Join(hooked, "hooks.json"), []byte(`{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"amalit team session sync-model --hook"}]}]}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg := writeHostConfig(t, "    worktrees: [repo/iris]\n  dara:\n    family: codex\n    launch: [x]\n    codex_home: "+home+"\n    worktrees: [repo/dara]\n"+
+		"  ema:\n    family: codex\n    launch: [x]\n    codex_home: "+hooked+"\n    worktrees: [repo/ema]\n"+
+		"  noma:\n    family: codex\n    launch: [x]\n    worktrees: [repo/noma]\n")
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			OperationName string `json:"operationName"`
@@ -62,9 +72,17 @@ func TestHostStatusShowsTheModelHookNeedsSetupForCodex3978(t *testing.T) {
 			if w.ModelHookDetail == nil || !strings.Contains(*w.ModelHookDetail, "/hooks") {
 				t.Errorf("dara detail = %v, want what to do", w.ModelHookDetail)
 			}
+		case "ema":
+			if w.ModelHookDetail == nil || !strings.Contains(*w.ModelHookDetail, "Hooks need review") {
+				t.Errorf("ema detail = %v, want the untrusted-hook warning", w.ModelHookDetail)
+			}
+		case "noma":
+			if w.ModelHookDetail == nil || !strings.Contains(*w.ModelHookDetail, "no codex_home is named") {
+				t.Errorf("noma detail = %v, want that no home is named", w.ModelHookDetail)
+			}
 		}
 	}
-	if got["iris"] != "at-launch" || got["dara"] != "needs-setup" {
+	if got["iris"] != "at-launch" || got["dara"] != "needs-setup" || got["ema"] != "installed" || got["noma"] != "needs-setup" {
 		t.Fatalf("modelHook = %v: %s", got, out.String())
 	}
 

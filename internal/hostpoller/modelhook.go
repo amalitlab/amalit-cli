@@ -92,6 +92,15 @@ var beforeHookReplace = func(rel string) {}
 const modelHookCodexSkip = "Codex workers on this account report no model until a person adds the Stop hook `amalit team session sync-model --hook` to its hooks.json " +
 	"(`amalit team session sync-model --help`, SETUP) and trusts it with /hooks; the poller does not add it, because an untrusted hook holds every Codex launch at a dialog"
 
+// modelHookCodexSkipDetail is the skip line for a Codex home: it names the hooks.json it looked at, and says when the file
+// could not be read (a symlink, a malformed or oversized file) instead of reading as a missing hook.
+func modelHookCodexSkipDetail(name string, err error) string {
+	if err != nil {
+		return fmt.Sprintf("the model-report hook could not be looked for in %s (%s), so it is treated as absent: %s", name, err, modelHookCodexSkip)
+	}
+	return fmt.Sprintf("%s has no model-report hook: %s", name, modelHookCodexSkip)
+}
+
 // writeModelHook installs the hook for the Claude family and logs what
 // happened. For Codex it writes nothing and says so, unless a person has
 // installed it (cli#3978).
@@ -104,7 +113,7 @@ func (p *Poller) writeModelHook(ctx context.Context, opID, opType string, t mode
 		return
 	case t.rel == codexHookRel:
 		if found, err := fileHasToolHook(t, modelHook); err != nil || !found {
-			p.log("model-hook-skipped", opID, opType, "", modelHookCodexSkip)
+			p.log("model-hook-skipped", opID, opType, "", modelHookCodexSkipDetail(filepath.Join(t.root, filepath.FromSlash(t.rel)), err))
 		}
 		return
 	}
@@ -127,6 +136,9 @@ func (p *Poller) writeModelHook(ctx context.Context, opID, opType string, t mode
 // worktree is refused. A file edited while the hook was being added is left as
 // it is (checked just before the rename; neither tool offers a lock to share,
 // so an edit landing between that check and the rename is still lost).
+//
+// The Codex path (and its Git-worktree refusal) is kept on purpose though no launch reaches it any more (cli#3978): it is the
+// same installToolHook that install-pii-hook uses for a Codex home, and a future model-hook install command would call it.
 func installModelHook(ctx context.Context, t modelHookTarget) (wrote bool, err error) {
 	return installToolHook(ctx, t, modelHook)
 }
@@ -507,10 +519,12 @@ func (c *Config) ModelHookState(ref string) (state, detail string) {
 	case "claude":
 		return ModelHookAtLaunch, ""
 	case "codex":
-		if home := firstNonEmpty(acct.CodexHome, w.CodexHome); home != "" {
-			if found, err := fileHasToolHook(modelHookTarget{root: home, rel: codexHookRel}, modelHook); err == nil && found {
-				return ModelHookInstalled, "it reports only if the hook is trusted, which is not known here: check /hooks in codex"
-			}
+		home := firstNonEmpty(acct.CodexHome, w.CodexHome)
+		if home == "" {
+			return ModelHookNeedsSetup, "no codex_home is named for it (neither its account's nor its own), and the default Codex home is not checked: name one, add the Stop hook `amalit team session sync-model --hook` to hooks.json there once (`amalit team session sync-model --help`, SETUP), then trust it with /hooks in codex"
+		}
+		if found, err := fileHasToolHook(modelHookTarget{root: home, rel: codexHookRel}, modelHook); err == nil && found {
+			return ModelHookInstalled, "it reports only if the hook is trusted, which is not known here: check /hooks in codex. An untrusted hook there holds every Codex launch at \"Hooks need review\" until it is trusted with /hooks"
 		}
 		return ModelHookNeedsSetup, "add the Stop hook `amalit team session sync-model --hook` to hooks.json in its Codex home once (`amalit team session sync-model --help`, SETUP), then trust it with /hooks in codex"
 	}
