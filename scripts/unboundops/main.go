@@ -177,6 +177,7 @@ func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
 
 const header = `# Output-field companion coverage (cli#1646; selection pinned by TestAppAgentInstallationOperation1646):
 # AppAgent.installMethod  command app agent list
+# App.mainAgent           command app get, app agent list (cli#4542; a null is none or withheld, the server does not say which)
 # AppAgent.importer       command app agent list
 # These output fields are documented here because the sections below enumerate roots and inputs only.
 # Monitoring argument binding (cli#1984): Query.dueWakes(preview) is reached by

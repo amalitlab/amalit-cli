@@ -65,7 +65,7 @@ whichever App you name. This command is the filter.
 For a team App this is the roster of Agents the team's workers can be cast from.
 The named staff (the workers cast from these Agents) is "amalit team worker
 list". Columns: AGENT, ROLE (blank for an Agent with no persona role), AGENT
-URN, ID, BOOT PROMPT (NEXT BIND), INSTALL and IMPORTER. INSTALL says how the
+URN, ID, BOOT PROMPT (NEXT BIND), INSTALL, IMPORTER and MAIN (shown when the server reports a main Agent). INSTALL says how the
 Agent got here: "installed" for an Agent installed directly, "derived" for one
 that arrived because another installed Agent imports it, and IMPORTER names that
 Agent. They are answered only when you may read every installed Agent;
@@ -85,8 +85,18 @@ installed (M not visible to you)" above the readable ones, and --json holds just
 those: it is not a count of installs. An App with no Agents prints "0 readable
 agents" and --json prints [].
 
---json keeps its existing keys and adds pointerLevel, compiledNodeId,
-servedRevSeq, bootPromptRefusal (null when none) and, when known, bootPromptUrn.
+The App's main Agent is the one Agent the App names as its own (set it with app
+agent set-main). It is named above the table ("main agent: <name> (<urn>)") and
+its row has "main" in the MAIN column; only a row whose id is the main Agent's is
+marked, never the first or oldest. The line says "main agent: none" only when you
+may see every installed Agent; otherwise it says "none, or not visible to you",
+because the server does not say which. A server that does not report a main Agent
+prints no line and no MAIN column.
+
+--json keeps its existing keys and adds isMainAgent on every row (true for the
+main Agent's row, false for the other listed rows; the key is left out when the
+server does not report a main Agent), pointerLevel, compiledNodeId, servedRevSeq,
+bootPromptRefusal (null when none) and, when known, bootPromptUrn.
 A server before ` + installProvenanceFloor + ` refuses the install method and importer fields (exit 2);
 nothing is guessed in their place.`,
 		Example: `  amalit app agent list hrn:app:acme.com:support

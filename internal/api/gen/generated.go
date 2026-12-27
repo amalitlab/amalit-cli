@@ -32429,6 +32429,13 @@ func (v *AnswerQuestionResponse) GetAnswerQuestion() *AnswerQuestionAnswerQuesti
 // surfaces, sweepMode and attachedMemories are nullable. The owner and an owner-role member keep their own reads.
 type AppAgentEffectiveRosterApp struct {
 	AppAgentRosterData `json:"-"`
+	// #8875 (#6382 W2): the App's main Agent, named once on the App: by createApp (the
+	// Agent it installs), by the first install into an App with no installed Agent,
+	// and by setAppMainAgent. Uninstalling it leaves null until setAppMainAgent names
+	// another; nothing picks a successor. Withheld exactly when `agent` is: null for a
+	// caller who may not read that Agent, and WITHHELD (#2089) as `agent` is.
+	// Member capacity and self-join do not follow it: they read the oldest installed Agent.
+	MainAgent *AppAgentEffectiveRosterAppMainAgent `json:"mainAgent"`
 	// Agents installed in this App, by a physical row or derived from a direct
 	// import of a physically installed Agent (#2168). Derived installations do not
 	// write an AppAgent row. One App credential
@@ -32439,6 +32446,11 @@ type AppAgentEffectiveRosterApp struct {
 	// of a user-owned App reads the roster as the owning user does (#3765).
 	// Never read null as no installed Agents.
 	AppAgents []*AppAgentEffectiveRosterAppAppAgentsAppAgent `json:"appAgents"`
+}
+
+// GetMainAgent returns AppAgentEffectiveRosterApp.MainAgent, and is useful for accessing the field via an interface.
+func (v *AppAgentEffectiveRosterApp) GetMainAgent() *AppAgentEffectiveRosterAppMainAgent {
+	return v.MainAgent
 }
 
 // GetAppAgents returns AppAgentEffectiveRosterApp.AppAgents, and is useful for accessing the field via an interface.
@@ -32486,6 +32498,8 @@ func (v *AppAgentEffectiveRosterApp) UnmarshalJSON(b []byte) error {
 }
 
 type __premarshalAppAgentEffectiveRosterApp struct {
+	MainAgent *AppAgentEffectiveRosterAppMainAgent `json:"mainAgent"`
+
 	AppAgents []*AppAgentEffectiveRosterAppAppAgentsAppAgent `json:"appAgents"`
 
 	Id string `json:"id"`
@@ -32508,6 +32522,7 @@ func (v *AppAgentEffectiveRosterApp) MarshalJSON() ([]byte, error) {
 func (v *AppAgentEffectiveRosterApp) __premarshalJSON() (*__premarshalAppAgentEffectiveRosterApp, error) {
 	var retval __premarshalAppAgentEffectiveRosterApp
 
+	retval.MainAgent = v.MainAgent
 	retval.AppAgents = v.AppAgents
 	retval.Id = v.AppAgentRosterData.Id
 	retval.Urn = v.AppAgentRosterData.Urn
@@ -32598,6 +32613,234 @@ func (v *AppAgentEffectiveRosterAppAppAgentsAppAgentImporterAgent) GetUrn() stri
 
 // GetName returns AppAgentEffectiveRosterAppAppAgentsAppAgentImporterAgent.Name, and is useful for accessing the field via an interface.
 func (v *AppAgentEffectiveRosterAppAppAgentsAppAgentImporterAgent) GetName() string { return v.Name }
+
+// AppAgentEffectiveRosterAppMainAgent includes the requested fields of the GraphQL type Agent.
+// The GraphQL type's documentation follows.
+//
+// The reusable definition a Builder creates and the marketplace can list.
+// Agents are installed into runtime Apps through the AppAgent N:M join: an App
+// may install many Agents, and an Agent may be installed in many Apps. The App,
+// not the Agent, is the org- or user-owned caller identity and deployment.
+type AppAgentEffectiveRosterAppMainAgent struct {
+	Id   string `json:"id"`
+	Urn  string `json:"urn"`
+	Name string `json:"name"`
+}
+
+// GetId returns AppAgentEffectiveRosterAppMainAgent.Id, and is useful for accessing the field via an interface.
+func (v *AppAgentEffectiveRosterAppMainAgent) GetId() string { return v.Id }
+
+// GetUrn returns AppAgentEffectiveRosterAppMainAgent.Urn, and is useful for accessing the field via an interface.
+func (v *AppAgentEffectiveRosterAppMainAgent) GetUrn() string { return v.Urn }
+
+// GetName returns AppAgentEffectiveRosterAppMainAgent.Name, and is useful for accessing the field via an interface.
+func (v *AppAgentEffectiveRosterAppMainAgent) GetName() string { return v.Name }
+
+// AppAgentEffectiveRosterBaseApp includes the requested fields of the GraphQL type App.
+// The GraphQL type's documentation follows.
+//
+// A runtime caller identity owned by exactly one Organization or User. It owns
+// long-lived App Keys and installs Agents through the AppAgent N:M join: one
+// App may install many Agents, and one Agent may be installed in many Apps.
+// The singular agentId / agent fields below are soft-deprecated convenience
+// reads of the first install, not a direct foreign key.
+//
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
+// viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
+// AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
+// identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
+// surfaces, sweepMode and attachedMemories are nullable. The owner and an owner-role member keep their own reads.
+type AppAgentEffectiveRosterBaseApp struct {
+	AppAgentRosterData `json:"-"`
+	// Agents installed in this App, by a physical row or derived from a direct
+	// import of a physically installed Agent (#2168). Derived installations do not
+	// write an AppAgent row. One App credential
+	// routes to all of them via the URN supplied in the request.
+	//
+	// null means WITHHELD from this caller (#2089): an impersonated caller, or one who
+	// reaches a user-owned App only by an outer-object route. A current owner-role member
+	// of a user-owned App reads the roster as the owning user does (#3765).
+	// Never read null as no installed Agents.
+	AppAgents []*AppAgentEffectiveRosterBaseAppAppAgentsAppAgent `json:"appAgents"`
+}
+
+// GetAppAgents returns AppAgentEffectiveRosterBaseApp.AppAgents, and is useful for accessing the field via an interface.
+func (v *AppAgentEffectiveRosterBaseApp) GetAppAgents() []*AppAgentEffectiveRosterBaseAppAppAgentsAppAgent {
+	return v.AppAgents
+}
+
+// GetId returns AppAgentEffectiveRosterBaseApp.Id, and is useful for accessing the field via an interface.
+func (v *AppAgentEffectiveRosterBaseApp) GetId() string { return v.AppAgentRosterData.Id }
+
+// GetUrn returns AppAgentEffectiveRosterBaseApp.Urn, and is useful for accessing the field via an interface.
+func (v *AppAgentEffectiveRosterBaseApp) GetUrn() string { return v.AppAgentRosterData.Urn }
+
+// GetName returns AppAgentEffectiveRosterBaseApp.Name, and is useful for accessing the field via an interface.
+func (v *AppAgentEffectiveRosterBaseApp) GetName() string { return v.AppAgentRosterData.Name }
+
+// GetAgents returns AppAgentEffectiveRosterBaseApp.Agents, and is useful for accessing the field via an interface.
+func (v *AppAgentEffectiveRosterBaseApp) GetAgents() []*AppAgentRosterDataAgentsAgent {
+	return v.AppAgentRosterData.Agents
+}
+
+func (v *AppAgentEffectiveRosterBaseApp) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*AppAgentEffectiveRosterBaseApp
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.AppAgentEffectiveRosterBaseApp = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AppAgentRosterData)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalAppAgentEffectiveRosterBaseApp struct {
+	AppAgents []*AppAgentEffectiveRosterBaseAppAppAgentsAppAgent `json:"appAgents"`
+
+	Id string `json:"id"`
+
+	Urn string `json:"urn"`
+
+	Name string `json:"name"`
+
+	Agents []*AppAgentRosterDataAgentsAgent `json:"agents"`
+}
+
+func (v *AppAgentEffectiveRosterBaseApp) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *AppAgentEffectiveRosterBaseApp) __premarshalJSON() (*__premarshalAppAgentEffectiveRosterBaseApp, error) {
+	var retval __premarshalAppAgentEffectiveRosterBaseApp
+
+	retval.AppAgents = v.AppAgents
+	retval.Id = v.AppAgentRosterData.Id
+	retval.Urn = v.AppAgentRosterData.Urn
+	retval.Name = v.AppAgentRosterData.Name
+	retval.Agents = v.AppAgentRosterData.Agents
+	return &retval, nil
+}
+
+// AppAgentEffectiveRosterBaseAppAppAgentsAppAgent includes the requested fields of the GraphQL type AppAgent.
+// The GraphQL type's documentation follows.
+//
+// 023-app-shape US1: the App↔Agent N:M join. Reintroduced after spec 008
+// collapsed it; per FR-003 it carries NO role column (system memory is
+// read-only to every App) and per FR-001 it carries NO trainingMode
+// column (training mode is per-App, on App.trainingMode).
+type AppAgentEffectiveRosterBaseAppAppAgentsAppAgent struct {
+	// The installed Agent when this caller may read its definition; an installation license alone does not grant that read.
+	Agent *AppAgentEffectiveRosterBaseAppAppAgentsAppAgentAgent `json:"agent"`
+	// #3435 (hrn:node:hadronmemory.com:specs:cor:dmo:050:03, :050:06, :050:11) — how this App installs the Agent: ROW (an
+	// AppAgent row) or DERIVED (a direct import of an Agent installed here, no row). Answered only on App.appAgents, and
+	// only when the caller may read EVERY Agent installed in the App, row installs and derived ones alike. Otherwise it is
+	// null on EVERY entry, ROW ones included: a per-entry answer would show, by elimination, which installs derive from an
+	// Agent the caller cannot read (that the App runs one, and never which). Null is therefore not proof of anything, and
+	// also what an AppAgent reached through another field returns. createdAt (below) follows the same gate.
+	InstallMethod *InstallMethod `json:"installMethod"`
+	// #3435 — the installed Agent this DERIVED install derives from: the importer that gives its createdAt. Null for a ROW
+	// entry and whenever installMethod is null (same whole-App read gate), so a DERIVED entry always has a readable importer.
+	Importer *AppAgentEffectiveRosterBaseAppAppAgentsAppAgentImporterAgent `json:"importer"`
+	// #2708 — what a non-customised worker of this App, or a chatbot chat in it, would be served now
+	// (hrn:node:hadronmemory.com:specs:cor:agt:040:10): the install's pointer, else the Agent's. Computed by the resolver a
+	// bind uses, so it never substitutes a fallback. Null when the caller may not see it (same gate as bootPromptRef, the
+	// App's participants), which is judged before anything is resolved.
+	BootPromptServe *BootPromptPreviewFields `json:"bootPromptServe"`
+}
+
+// GetAgent returns AppAgentEffectiveRosterBaseAppAppAgentsAppAgent.Agent, and is useful for accessing the field via an interface.
+func (v *AppAgentEffectiveRosterBaseAppAppAgentsAppAgent) GetAgent() *AppAgentEffectiveRosterBaseAppAppAgentsAppAgentAgent {
+	return v.Agent
+}
+
+// GetInstallMethod returns AppAgentEffectiveRosterBaseAppAppAgentsAppAgent.InstallMethod, and is useful for accessing the field via an interface.
+func (v *AppAgentEffectiveRosterBaseAppAppAgentsAppAgent) GetInstallMethod() *InstallMethod {
+	return v.InstallMethod
+}
+
+// GetImporter returns AppAgentEffectiveRosterBaseAppAppAgentsAppAgent.Importer, and is useful for accessing the field via an interface.
+func (v *AppAgentEffectiveRosterBaseAppAppAgentsAppAgent) GetImporter() *AppAgentEffectiveRosterBaseAppAppAgentsAppAgentImporterAgent {
+	return v.Importer
+}
+
+// GetBootPromptServe returns AppAgentEffectiveRosterBaseAppAppAgentsAppAgent.BootPromptServe, and is useful for accessing the field via an interface.
+func (v *AppAgentEffectiveRosterBaseAppAppAgentsAppAgent) GetBootPromptServe() *BootPromptPreviewFields {
+	return v.BootPromptServe
+}
+
+// AppAgentEffectiveRosterBaseAppAppAgentsAppAgentAgent includes the requested fields of the GraphQL type Agent.
+// The GraphQL type's documentation follows.
+//
+// The reusable definition a Builder creates and the marketplace can list.
+// Agents are installed into runtime Apps through the AppAgent N:M join: an App
+// may install many Agents, and an Agent may be installed in many Apps. The App,
+// not the Agent, is the org- or user-owned caller identity and deployment.
+type AppAgentEffectiveRosterBaseAppAppAgentsAppAgentAgent struct {
+	Id string `json:"id"`
+}
+
+// GetId returns AppAgentEffectiveRosterBaseAppAppAgentsAppAgentAgent.Id, and is useful for accessing the field via an interface.
+func (v *AppAgentEffectiveRosterBaseAppAppAgentsAppAgentAgent) GetId() string { return v.Id }
+
+// AppAgentEffectiveRosterBaseAppAppAgentsAppAgentImporterAgent includes the requested fields of the GraphQL type Agent.
+// The GraphQL type's documentation follows.
+//
+// The reusable definition a Builder creates and the marketplace can list.
+// Agents are installed into runtime Apps through the AppAgent N:M join: an App
+// may install many Agents, and an Agent may be installed in many Apps. The App,
+// not the Agent, is the org- or user-owned caller identity and deployment.
+type AppAgentEffectiveRosterBaseAppAppAgentsAppAgentImporterAgent struct {
+	Id   string `json:"id"`
+	Urn  string `json:"urn"`
+	Name string `json:"name"`
+}
+
+// GetId returns AppAgentEffectiveRosterBaseAppAppAgentsAppAgentImporterAgent.Id, and is useful for accessing the field via an interface.
+func (v *AppAgentEffectiveRosterBaseAppAppAgentsAppAgentImporterAgent) GetId() string { return v.Id }
+
+// GetUrn returns AppAgentEffectiveRosterBaseAppAppAgentsAppAgentImporterAgent.Urn, and is useful for accessing the field via an interface.
+func (v *AppAgentEffectiveRosterBaseAppAppAgentsAppAgentImporterAgent) GetUrn() string { return v.Urn }
+
+// GetName returns AppAgentEffectiveRosterBaseAppAppAgentsAppAgentImporterAgent.Name, and is useful for accessing the field via an interface.
+func (v *AppAgentEffectiveRosterBaseAppAppAgentsAppAgentImporterAgent) GetName() string {
+	return v.Name
+}
+
+// AppAgentEffectiveRosterBaseResponse is returned by AppAgentEffectiveRosterBase on success.
+type AppAgentEffectiveRosterBaseResponse struct {
+	// Fetch an App (member of the App's org, or platform ADMIN — the myApps
+	// exposure bar; #473 relaxed this from org ADMIN for read parity with the
+	// list).
+	//
+	// 'ref' accepts the entity's ID or URN.
+	//
+	// hrn:node:hadronmemory.com:specs:cor:api:120:01: an App the caller may not read answers as a missing App does, `null`
+	// with no error, by ID and by URN alike.
+	App *AppAgentEffectiveRosterBaseApp `json:"app"`
+}
+
+// GetApp returns AppAgentEffectiveRosterBaseResponse.App, and is useful for accessing the field via an interface.
+func (v *AppAgentEffectiveRosterBaseResponse) GetApp() *AppAgentEffectiveRosterBaseApp { return v.App }
 
 // AppAgentEffectiveRosterResponse is returned by AppAgentEffectiveRoster on success.
 type AppAgentEffectiveRosterResponse struct {
@@ -68775,6 +69018,77 @@ type GetAppChatbotAiConfigResponse struct {
 
 // GetApp returns GetAppChatbotAiConfigResponse.App, and is useful for accessing the field via an interface.
 func (v *GetAppChatbotAiConfigResponse) GetApp() *GetAppChatbotAiConfigApp { return v.App }
+
+// GetAppMainAgentApp includes the requested fields of the GraphQL type App.
+// The GraphQL type's documentation follows.
+//
+// A runtime caller identity owned by exactly one Organization or User. It owns
+// long-lived App Keys and installs Agents through the AppAgent N:M join: one
+// App may install many Agents, and one Agent may be installed in many Apps.
+// The singular agentId / agent fields below are soft-deprecated convenience
+// reads of the first install, not a direct foreign key.
+//
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
+// viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
+// AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
+// identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
+// surfaces, sweepMode and attachedMemories are nullable. The owner and an owner-role member keep their own reads.
+type GetAppMainAgentApp struct {
+	Id string `json:"id"`
+	// #8875 (#6382 W2): the App's main Agent, named once on the App: by createApp (the
+	// Agent it installs), by the first install into an App with no installed Agent,
+	// and by setAppMainAgent. Uninstalling it leaves null until setAppMainAgent names
+	// another; nothing picks a successor. Withheld exactly when `agent` is: null for a
+	// caller who may not read that Agent, and WITHHELD (#2089) as `agent` is.
+	// Member capacity and self-join do not follow it: they read the oldest installed Agent.
+	MainAgent *GetAppMainAgentAppMainAgent `json:"mainAgent"`
+}
+
+// GetId returns GetAppMainAgentApp.Id, and is useful for accessing the field via an interface.
+func (v *GetAppMainAgentApp) GetId() string { return v.Id }
+
+// GetMainAgent returns GetAppMainAgentApp.MainAgent, and is useful for accessing the field via an interface.
+func (v *GetAppMainAgentApp) GetMainAgent() *GetAppMainAgentAppMainAgent { return v.MainAgent }
+
+// GetAppMainAgentAppMainAgent includes the requested fields of the GraphQL type Agent.
+// The GraphQL type's documentation follows.
+//
+// The reusable definition a Builder creates and the marketplace can list.
+// Agents are installed into runtime Apps through the AppAgent N:M join: an App
+// may install many Agents, and an Agent may be installed in many Apps. The App,
+// not the Agent, is the org- or user-owned caller identity and deployment.
+type GetAppMainAgentAppMainAgent struct {
+	Id   string `json:"id"`
+	Urn  string `json:"urn"`
+	Name string `json:"name"`
+}
+
+// GetId returns GetAppMainAgentAppMainAgent.Id, and is useful for accessing the field via an interface.
+func (v *GetAppMainAgentAppMainAgent) GetId() string { return v.Id }
+
+// GetUrn returns GetAppMainAgentAppMainAgent.Urn, and is useful for accessing the field via an interface.
+func (v *GetAppMainAgentAppMainAgent) GetUrn() string { return v.Urn }
+
+// GetName returns GetAppMainAgentAppMainAgent.Name, and is useful for accessing the field via an interface.
+func (v *GetAppMainAgentAppMainAgent) GetName() string { return v.Name }
+
+// GetAppMainAgentResponse is returned by GetAppMainAgent on success.
+type GetAppMainAgentResponse struct {
+	// Fetch an App (member of the App's org, or platform ADMIN — the myApps
+	// exposure bar; #473 relaxed this from org ADMIN for read parity with the
+	// list).
+	//
+	// 'ref' accepts the entity's ID or URN.
+	//
+	// hrn:node:hadronmemory.com:specs:cor:api:120:01: an App the caller may not read answers as a missing App does, `null`
+	// with no error, by ID and by URN alike.
+	App *GetAppMainAgentApp `json:"app"`
+}
+
+// GetApp returns GetAppMainAgentResponse.App, and is useful for accessing the field via an interface.
+func (v *GetAppMainAgentResponse) GetApp() *GetAppMainAgentApp { return v.App }
 
 // GetAppMetadataApp includes the requested fields of the GraphQL type App.
 // The GraphQL type's documentation follows.
@@ -168588,6 +168902,14 @@ func (v *__AnswerQuestionInput) GetInput() *AnswerQuestionInput { return v.Input
 // GetExpectedRevision returns __AnswerQuestionInput.ExpectedRevision, and is useful for accessing the field via an interface.
 func (v *__AnswerQuestionInput) GetExpectedRevision() int { return v.ExpectedRevision }
 
+// __AppAgentEffectiveRosterBaseInput is used internally by genqlient
+type __AppAgentEffectiveRosterBaseInput struct {
+	AppRef string `json:"appRef"`
+}
+
+// GetAppRef returns __AppAgentEffectiveRosterBaseInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__AppAgentEffectiveRosterBaseInput) GetAppRef() string { return v.AppRef }
+
 // __AppAgentEffectiveRosterInput is used internally by genqlient
 type __AppAgentEffectiveRosterInput struct {
 	AppRef string `json:"appRef"`
@@ -173955,6 +174277,14 @@ type __GetAppChatbotAiConfigInput struct {
 
 // GetRef returns __GetAppChatbotAiConfigInput.Ref, and is useful for accessing the field via an interface.
 func (v *__GetAppChatbotAiConfigInput) GetRef() string { return v.Ref }
+
+// __GetAppMainAgentInput is used internally by genqlient
+type __GetAppMainAgentInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __GetAppMainAgentInput.Ref, and is useful for accessing the field via an interface.
+func (v *__GetAppMainAgentInput) GetRef() string { return v.Ref }
 
 // __GetAppMetadataInput is used internally by genqlient
 type __GetAppMetadataInput struct {
@@ -195988,6 +196318,11 @@ const AppAgentEffectiveRoster_Operation = `
 query AppAgentEffectiveRoster ($appRef: ID!) {
 	app(ref: $appRef) {
 		... AppAgentRosterData
+		mainAgent {
+			id
+			urn
+			name
+		}
 		appAgents {
 			agent {
 				id
@@ -196049,6 +196384,82 @@ func AppAgentEffectiveRoster(
 	}
 
 	data_ = &AppAgentEffectiveRosterResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by AppAgentEffectiveRosterBase.
+const AppAgentEffectiveRosterBase_Operation = `
+query AppAgentEffectiveRosterBase ($appRef: ID!) {
+	app(ref: $appRef) {
+		... AppAgentRosterData
+		appAgents {
+			agent {
+				id
+			}
+			installMethod
+			importer {
+				id
+				urn
+				name
+			}
+			bootPromptServe {
+				served {
+					pointerLevel
+					compiledNodeId
+					servedRevSeq
+				}
+				refusal
+			}
+		}
+	}
+}
+fragment AppAgentRosterData on App {
+	id
+	urn
+	name
+	agents {
+		id
+		urn
+		name
+		description
+		visibility
+		organizationId
+		personaRole
+		createdAt
+	}
+	appAgents {
+		agent {
+			id
+		}
+		bootPromptRef
+		bootPromptTargetDeleted
+	}
+}
+`
+
+// cli#4542: the listing before App.mainAgent, sent only after a server refused that field.
+func AppAgentEffectiveRosterBase(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+) (data_ *AppAgentEffectiveRosterBaseResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AppAgentEffectiveRosterBase",
+		Query:  AppAgentEffectiveRosterBase_Operation,
+		Variables: &__AppAgentEffectiveRosterBaseInput{
+			AppRef: appRef,
+		},
+	}
+
+	data_ = &AppAgentEffectiveRosterBaseResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -211298,6 +211709,48 @@ func GetAppChatbotAiConfig(
 	}
 
 	data_ = &GetAppChatbotAiConfigResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by GetAppMainAgent.
+const GetAppMainAgent_Operation = `
+query GetAppMainAgent ($ref: ID!) {
+	app(ref: $ref) {
+		id
+		mainAgent {
+			id
+			urn
+			name
+		}
+	}
+}
+`
+
+// cli#4542: the App's main Agent (App.mainAgent, hadron-server#8875), in a read of its own so a server before it still
+// answers `app get` and `app agent list` (and so AppAgentRosterData, shared with the role warnings, is untouched). Null is
+// no main Agent or one the caller may not read; the server does not say which.
+func GetAppMainAgent(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *GetAppMainAgentResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "GetAppMainAgent",
+		Query:  GetAppMainAgent_Operation,
+		Variables: &__GetAppMainAgentInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &GetAppMainAgentResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

@@ -245,6 +245,16 @@ mutation SetAppMainAgent($appRef: ID!, $agentRef: ID!) {
   }
 }
 
+# cli#4542: the App's main Agent (App.mainAgent, hadron-server#8875), in a read of its own so a server before it still
+# answers `app get` and `app agent list` (and so AppAgentRosterData, shared with the role warnings, is untouched). Null is
+# no main Agent or one the caller may not read; the server does not say which.
+query GetAppMainAgent($ref: ID!) {
+  app(ref: $ref) {
+    id
+    mainAgent { id urn name }
+  }
+}
+
 # cli#1057: minimal single-App identity, no settings or nested keys.
 query GetAppMetadata($ref: ID!) {
   app(ref: $ref) {

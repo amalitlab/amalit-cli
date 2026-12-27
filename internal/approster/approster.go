@@ -49,6 +49,9 @@ type MemberDTO struct {
 	// Explicit nulls preserve the server's whole-App visibility decision.
 	InstallMethod *string      `json:"installMethod"`
 	Importer      *ImporterDTO `json:"importer"`
+	// cli#4542: true for the row whose id equals App.mainAgent.id and false for every other listed row; left out when the
+	// server has no App.mainAgent to ask. Never inferred from the first or oldest install.
+	IsMainAgent *bool `json:"isMainAgent,omitempty"`
 }
 
 // ImporterDTO identifies the installed Agent supplying a derived installation.
@@ -67,6 +70,8 @@ type Result struct {
 	Withheld  bool
 	Installed *int
 	Hidden    int
+	// Main is the App's main Agent as read (cli#4542); see ApplyMain.
+	Main Main
 }
 
 // Fetch reads the AppAgent join for one App. No paging: App.agents is the
@@ -120,14 +125,58 @@ func FetchInstallations(ctx context.Context, client graphql.Client, appRef strin
 	return result, nil
 }
 
-// FetchEffective opts only the listing into next-bind projection. The legacy
-// operation is issued at most once, only for the exact initial missing-field
-// validation refusal from the old provider.
+// effectiveRow is one installation row of the listing's own read, whichever of its two documents answered.
+type effectiveRow struct {
+	agentID       string
+	installMethod *string
+	importer      *ImporterDTO
+	serve         *gen.BootPromptPreviewFields
+}
+
+// FetchEffective opts only the listing into next-bind projection and the App's main Agent (cli#4542), in one request.
+// A server before App.mainAgent refuses that whole document, naming only the field: the listing then sends the same
+// document without it (AppAgentEffectiveRosterBase) and knows no main Agent. A server before the preview too names both
+// fields and the legacy operation is issued, at most once, only for the exact initial missing-field validation refusal.
 func FetchEffective(ctx context.Context, client graphql.Client, appRef string) (*Result, error) {
 	guard := &bootpreview.ValidationRead{Client: client}
 	resp, err := gen.AppAgentEffectiveRoster(ctx, guard, appRef)
 	if err != nil {
-		if guard.MissingField(err, "AppAgentEffectiveRoster", "AppAgent") {
+		fields, ok := guard.MissingFields(err, "AppAgentEffectiveRoster")
+		switch {
+		case ok && fields["bootPromptServe"]:
+			return FetchInstallations(ctx, client, appRef)
+		case ok && fields["mainAgent"]:
+			return fetchEffectiveBase(ctx, client, appRef)
+		}
+		return nil, api.MapError(err)
+	}
+	if resp == nil || resp.App == nil {
+		return nil, exitcode.Newf(exitcode.NotFound, "App %q not found", appRef)
+	}
+	rows := make([]effectiveRow, 0, len(resp.App.AppAgents))
+	for _, row := range resp.App.AppAgents {
+		if row != nil && row.Agent != nil {
+			rows = append(rows, effectiveRow{row.Agent.Id, installMethodOf(row.InstallMethod), importerOfMain(row.Importer), row.BootPromptServe})
+		}
+	}
+	result := effectiveResult(&resp.App.AppAgentRosterData, rows)
+	// A server that has App.mainAgent answers the key, null or not; a fixture or server without it leaves it out.
+	if guard.AppHasField("mainAgent") {
+		m := Main{Known: true}
+		if a := resp.App.MainAgent; a != nil {
+			m.Agent = &MainAgent{ID: a.Id, URN: a.Urn, Name: a.Name}
+		}
+		result.ApplyMain(m)
+	}
+	return result, nil
+}
+
+// fetchEffectiveBase is the listing before App.mainAgent: the preview, no main Agent.
+func fetchEffectiveBase(ctx context.Context, client graphql.Client, appRef string) (*Result, error) {
+	guard := &bootpreview.ValidationRead{Client: client}
+	resp, err := gen.AppAgentEffectiveRosterBase(ctx, guard, appRef)
+	if err != nil {
+		if guard.MissingField(err, "AppAgentEffectiveRosterBase", "AppAgent") {
 			return FetchInstallations(ctx, client, appRef)
 		}
 		return nil, api.MapError(err)
@@ -135,33 +184,57 @@ func FetchEffective(ctx context.Context, client graphql.Client, appRef string) (
 	if resp == nil || resp.App == nil {
 		return nil, exitcode.Newf(exitcode.NotFound, "App %q not found", appRef)
 	}
-	result := rosterDTO(&resp.App.AppAgentRosterData)
-	rows := map[string]*gen.AppAgentEffectiveRosterAppAppAgentsAppAgent{}
+	rows := make([]effectiveRow, 0, len(resp.App.AppAgents))
 	for _, row := range resp.App.AppAgents {
 		if row != nil && row.Agent != nil {
-			rows[row.Agent.Id] = row
+			rows = append(rows, effectiveRow{row.Agent.Id, installMethodOf(row.InstallMethod), importerOfBase(row.Importer), row.BootPromptServe})
 		}
+	}
+	return effectiveResult(&resp.App.AppAgentRosterData, rows), nil
+}
+
+// effectiveResult joins the listing's installation rows onto the roster by Agent id.
+func effectiveResult(app *gen.AppAgentRosterData, rows []effectiveRow) *Result {
+	result := rosterDTO(app)
+	byID := map[string]effectiveRow{}
+	for _, row := range rows {
+		byID[row.agentID] = row
 	}
 	for i := range result.Members {
 		m := &result.Members[i]
 		var outcome *gen.BootPromptPreviewFields
-		if row := rows[m.ID]; row != nil {
-			if row.InstallMethod != nil {
-				v := string(*row.InstallMethod)
-				m.InstallMethod = &v
-			}
-			if row.Importer != nil {
-				m.Importer = &ImporterDTO{ID: row.Importer.Id, URN: row.Importer.Urn, Name: row.Importer.Name}
-			}
-			if row.BootPromptServe != nil {
-				outcome = row.BootPromptServe
-			}
+		if row, ok := byID[m.ID]; ok {
+			m.InstallMethod = row.installMethod
+			m.Importer = row.importer
+			outcome = row.serve
 		}
 		preview := bootpreview.Project(outcome, "APP_AGENT", m.BootPromptRef)
 		m.Fields = preview.Fields
 		m.preview = &preview
 	}
-	return result, nil
+	return result
+}
+
+func importerOfMain(i *gen.AppAgentEffectiveRosterAppAppAgentsAppAgentImporterAgent) *ImporterDTO {
+	if i == nil {
+		return nil
+	}
+	return &ImporterDTO{ID: i.Id, URN: i.Urn, Name: i.Name}
+}
+
+func importerOfBase(i *gen.AppAgentEffectiveRosterBaseAppAppAgentsAppAgentImporterAgent) *ImporterDTO {
+	if i == nil {
+		return nil
+	}
+	return &ImporterDTO{ID: i.Id, URN: i.Urn, Name: i.Name}
+}
+
+func installMethodOf(m *gen.InstallMethod) *string {
+	if m == nil {
+		return nil
+	}
+	v := string(*m)
+	return &v
 }
 
 // Complete reports whether counts grounded in this roster may drive warnings.
@@ -228,6 +301,11 @@ func Render(w io.Writer, r *Result) error {
 	if _, err := fmt.Fprintf(w, "%s (%s) — %s\n", output.SafeCell(r.AppName), output.SafeCell(r.AppURN), label); err != nil {
 		return err
 	}
+	if line := r.mainLine(); line != "" {
+		if _, err := fmt.Fprintln(w, line); err != nil {
+			return err
+		}
+	}
 	if r.Withheld {
 		return nil
 	}
@@ -238,7 +316,11 @@ func Render(w io.Writer, r *Result) error {
 			break
 		}
 	}
-	t := output.NewTable(w, "AGENT", "ROLE", "AGENT URN", "ID", header, "INSTALL", "IMPORTER")
+	columns := []string{"AGENT", "ROLE", "AGENT URN", "ID", header, "INSTALL", "IMPORTER"}
+	if r.Main.Known {
+		columns = append(columns, "MAIN") // only when the server reports a main Agent: an older one's table is unchanged
+	}
+	t := output.NewTable(w, columns...)
 	for _, m := range r.Members {
 		label := cmdutil.BootPromptLabel(m.BootPromptRef, m.BootPromptTargetDeleted)
 		if m.preview != nil {
@@ -247,7 +329,11 @@ func Render(w io.Writer, r *Result) error {
 				label += "; own pointer: " + cmdutil.BootPromptLabel(m.BootPromptRef, m.BootPromptTargetDeleted)
 			}
 		}
-		t.Row(output.SafeCell(m.AgentName), output.SafeCell(dash(m.PersonaRole)), output.SafeCell(m.URN), output.SafeCell(m.ID), output.SafeCell(label), output.SafeCell(installLabel(m.InstallMethod)), output.SafeCell(importerLabel(m.Importer, m.InstallMethod)))
+		cells := []string{output.SafeCell(m.AgentName), output.SafeCell(dash(m.PersonaRole)), output.SafeCell(m.URN), output.SafeCell(m.ID), output.SafeCell(label), output.SafeCell(installLabel(m.InstallMethod)), output.SafeCell(importerLabel(m.Importer, m.InstallMethod))}
+		if r.Main.Known {
+			cells = append(cells, mainCell(m.IsMainAgent))
+		}
+		t.Row(cells...)
 	}
 	return t.Flush()
 }
@@ -281,4 +367,75 @@ func importerLabel(importer *ImporterDTO, method *string) string {
 		return "—"
 	}
 	return importer.Name + " (" + importer.URN + ")"
+}
+
+// MainAgent is App.mainAgent: the Agent the caller may read that the App names as its main one.
+type MainAgent struct {
+	ID   string
+	URN  string
+	Name string
+}
+
+// Main is one read of App.mainAgent. Known is false when the server predates the field; Agent is nil when the App has
+// no main Agent or the caller may not read it (the server does not say which).
+type Main struct {
+	Known bool
+	Agent *MainAgent
+}
+
+// FetchMain reads App.mainAgent in a query of its own (cli#4542), so a server without the field still answers the
+// command that asks: that refusal alone reads as "unknown"; any other failure is the command's failure.
+func FetchMain(ctx context.Context, client graphql.Client, appRef string) (Main, error) {
+	resp, err := gen.GetAppMainAgent(ctx, client, appRef)
+	if err != nil {
+		if api.IsFrameworkValidationOnlyFor(err, "mainAgent") {
+			return Main{}, nil
+		}
+		return Main{}, api.MapError(err)
+	}
+	if resp == nil || resp.App == nil {
+		return Main{}, nil
+	}
+	m := Main{Known: true}
+	if a := resp.App.MainAgent; a != nil {
+		m.Agent = &MainAgent{ID: a.Id, URN: a.Urn, Name: a.Name}
+	}
+	return m, nil
+}
+
+// ApplyMain records the main Agent on the roster: a row is marked only when its id equals the main Agent's id, so a
+// main Agent that is not a listed row marks nothing (cli#4542). With no known main Agent every marker stays null.
+func (r *Result) ApplyMain(m Main) {
+	r.Main = m
+	for i := range r.Members {
+		if !m.Known {
+			r.Members[i].IsMainAgent = nil
+			continue
+		}
+		is := m.Agent != nil && m.Agent.ID == r.Members[i].ID
+		r.Members[i].IsMainAgent = &is
+	}
+}
+
+// mainLine is the one line saying which Agent is the App's main one. A null is "none" only for a roster the caller sees
+// whole: a main Agent always has an installation of its own, behind the same read gate, so with every install readable
+// a null means there is none. Otherwise the server's null may be a withheld Agent, and the line says both.
+func (r *Result) mainLine() string {
+	switch {
+	case !r.Main.Known:
+		return ""
+	case r.Main.Agent != nil:
+		return fmt.Sprintf("main agent: %s (%s)", output.SafeCell(r.Main.Agent.Name), output.SafeCell(r.Main.Agent.URN))
+	case r.Complete():
+		return "main agent: none"
+	default:
+		return "main agent: none, or not visible to you"
+	}
+}
+
+func mainCell(is *bool) string {
+	if is != nil && *is {
+		return "main"
+	}
+	return ""
 }

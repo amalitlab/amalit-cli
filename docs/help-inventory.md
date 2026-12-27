@@ -376,7 +376,7 @@ section between the markers.
 | `app agent add` | install |  | y | #1053 | 3b646840e694 |  | unread |  |
 | `app agent compile` |  |  | y | #1053 | 037735c7a79b |  | unread |  |
 | `app agent customize` |  |  | y | #1053 | ffe9f9eac854 |  | unread |  |
-| `app agent list` | ls |  | y | #1053 | 7786fd21a9d8 |  | unread |  |
+| `app agent list` | ls |  | y | #1053 | b84019bcaa57 |  | unread |  |
 | `app agent remove` | rm, uninstall |  | y | #1053 | 25f9bcbc9226 |  | unread |  |
 | `app agent set-boot-prompt` |  |  | y | #1053 | d0ffd16513fd |  | unread |  |
 | `app agent set-main` |  |  | y | #1053 | 6c2ba369ed63 |  | unread |  |
@@ -392,7 +392,7 @@ section between the markers.
 | `app chatbot-ai-config list` | ls |  | y | #1053 | 48951ec7d489 |  | unread |  |
 | `app chatbot-ai-config set` |  |  | y | #1053 | 74dd1d5501b7 |  | unread |  |
 | `app delete` | rm |  | y | #1053 | bd2054ac5ae9 |  | unread |  |
-| `app get` |  |  | y | #1053 | 82e17d0a201f |  | unread |  |
+| `app get` |  |  | y | #1053 | 765f5bf9f17e |  | unread |  |
 | `app install` |  |  | y | #1053 | 20929e917deb |  | unread |  |
 | `app join` |  |  | y | #1053 | f911c135bcc7 |  | unread |  |
 | `app key` |  |  | n | #1053 | ba4a75666690 |  | unread |  |
