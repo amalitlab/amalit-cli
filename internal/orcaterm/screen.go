@@ -394,6 +394,27 @@ func isQuestion(lines []string) bool {
 	return false
 }
 
+// claudeQueuedHint is what Claude Code 2.1.348 draws in the prompt box for a message queued behind the running turn
+// (cli#3976): the queued text is not shown, only this hint.
+const claudeQueuedHint = "Press up to edit queued messages"
+
+// ShowsQueuedHint reports that the composer holds nothing but Claude Code's queued-message hint: its whole text, in the
+// box or as the screen's draft, is the hint and nothing more. A queued message is a person's text waiting to go, so
+// ReadComposer holds it like a draft and a worker's self-reset refuses over it (cli#3974); this names that reading so it
+// is on purpose and a test notices a change to it (cli#3976). Typed text that only mentions or follows the hint is not
+// it: that is an ordinary draft. Only Claude's box is read for it; no other agent is known to draw it.
+func ShowsQueuedHint(sc *Screen, family string) bool {
+	if family != "claude" || !sc.usable() {
+		return false
+	}
+	want := Normalize(claudeQueuedHint)
+	if sc.Draft != "" {
+		return Normalize(sc.Draft) == want
+	}
+	text, ok := typedText(sc.Tail, family)
+	return ok && Normalize(text) == want
+}
+
 // ReadComposer judges the composer under R2. leftover is the composer's own
 // text, returned only with ComposerOwn so the caller can compare it with
 // what it is about to send; it must never be logged or reported. Text that
@@ -407,6 +428,11 @@ func isQuestion(lines []string) bool {
 func ReadComposer(sc *Screen, family string, ownPrefixes ...string) (state Composer, leftover string) {
 	if !sc.usable() {
 		return ComposerUnknown, ""
+	}
+	// A queued message holds like a draft, on purpose (cli#3976): judged first, so no later rule can read the hint as an
+	// empty box or as the deliverer's own text. The answer is the one the generic draft rule below would give.
+	if ShowsQueuedHint(sc, family) {
+		return ComposerDraft, ""
 	}
 	if sc.Draft != "" {
 		if ownText(sc.Draft, ownPrefixes) {

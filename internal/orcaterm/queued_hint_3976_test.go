@@ -21,11 +21,12 @@ func TestShowsQueuedHint3976(t *testing.T) {
 		"the hint in the box":                      {&Screen{Source: SourceScreen, Tail: claudeQueuedHintScreen}, "claude", true},
 		"the hint with a no-break space":           {&Screen{Source: SourceScreen, Tail: typed("Press\u00a0up to edit queued messages")}, "claude", true},
 		"the hint as the screen's draft":           {&Screen{Source: SourceScreen, Tail: claudeBusyEmpty, Draft: "Press up to edit queued messages"}, "claude", true},
+		"the draft with a no-break space":          {&Screen{Source: SourceScreen, Tail: claudeBusyEmpty, Draft: "Press up to edit\u00a0queued messages"}, "claude", true},
 		"the hint with typing after it is a draft": {&Screen{Source: SourceScreen, Tail: typed("Press up to edit queued messages and more")}, "claude", false},
 		"typed text that merely mentions it":       {&Screen{Source: SourceScreen, Tail: typed("why does it say Press up to edit queued messages")}, "claude", false},
 		"an empty box":                             {&Screen{Source: SourceScreen, Tail: claudeIdle}, "claude", false},
 		"an ordinary draft":                        {&Screen{Source: SourceScreen, Tail: typed("fix the flaky test")}, "claude", false},
-		"another agent's box is not read for it":   {&Screen{Source: SourceScreen, Tail: codexIdle}, "codex", false},
+		"another agent's box is not read for it":   {&Screen{Source: SourceScreen, Tail: codexWith("Press up to edit queued messages")}, "codex", false},
 		"an unusable screen":                       {&Screen{Source: SourceScreen}, "claude", false},
 	} {
 		t.Run(name, func(t *testing.T) {
