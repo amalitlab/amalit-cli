@@ -304,7 +304,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 403: 377 command, 10 gap, 16 excluded
+[Mutation] 404: 377 command, 11 gap, 16 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -603,6 +603,7 @@ setAiModelPrice  command billing prices set
 setAppAgentBootPrompt  command app agent set-boot-prompt
 setAppChatbotAiConfig  command app chatbot-ai-config set
 setAppDeliverySettings  command team delivery-settings set
+setAppMainAgent  gap #4535
 setAppModelGroup  command app model-group set
 setAppPiiAccessList  command app pii set
 setAppProperties  command app properties set
@@ -731,7 +732,7 @@ Query.myUserApiKeysPage(offset)  excluded not-a-capability: offset is the server
 Query.node(memoryRef)  excluded not-a-capability: the CLI composes -m and a bare loc into the full node URN, which the SDL documents as the equivalent address (the one case memoryRef adds, forcing loc reading of an unprefixed 3+-segment ref, the hrn:node: form already removes); Proposed class unruled under #1334 (33-row review)
 Query.webPollsPage(offset)  excluded not-a-capability: offset is the server's exclusive alternative to the after cursor (never combined with it); the CLI pages by the opaque cursor only (cli#2032); Proposed class unruled under #1334 (33-row review)
 
-[Filters] 78: 71 flag, 7 excluded
+[Filters] 80: 71 flag, 2 gap, 7 excluded
 Query.agentTasksPage(reference.kind)  flag team task list --ref-kind
 Query.agentTasksPage(reference.target)  flag team task list --ref
 Query.agents(filter.ownedByMe)  flag agent list --owned-by-me
@@ -744,6 +745,7 @@ Query.appNodesPage(filter.approvalState)  flag app nodes --approval-state
 Query.appNodesPage(filter.childrenOf)  excluded not-a-capability: appNodesPage refuses this selector (SDL/source); use node list; Proposed class unruled under #1334 (33-row review)
 Query.appNodesPage(filter.contentScope)  flag app nodes --content-scope
 Query.appNodesPage(filter.createdBy)  flag app nodes --created-by
+Query.appNodesPage(filter.excludeChannelRoots)  gap #4536
 Query.appNodesPage(filter.hasOpenThreads)  excluded not-a-capability: appNodesPage refuses this selector (server#3520 source); use node list; Proposed class unruled under #1334 (33-row review)
 Query.appNodesPage(filter.includeDeleted)  flag app nodes --include-deleted
 Query.appNodesPage(filter.isRunnable)  flag app nodes --runnable
@@ -778,6 +780,7 @@ Query.findNodes(filter.approvalState)  flag spec list --approved --unapproved
 Query.findNodes(filter.childrenOf)  flag node list --children-of
 Query.findNodes(filter.contentScope)  flag search --comments-only
 Query.findNodes(filter.createdBy)  flag node list --created-by
+Query.findNodes(filter.excludeChannelRoots)  gap #4536
 Query.findNodes(filter.hasOpenThreads)  flag node list --has-unresolved-comments
 Query.findNodes(filter.includeDeleted)  flag node list --include-deleted
 Query.findNodes(filter.isRunnable)  flag node list --runnable

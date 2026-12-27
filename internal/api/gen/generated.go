@@ -36538,17 +36538,19 @@ type AppsAppsAppsPageItemsApp struct {
 	Urn     string  `json:"urn"`
 	Name    string  `json:"name"`
 	AppType AppType `json:"appType"`
-	// SOFT-DEPRECATED convenience read: the FIRST installed Agent. An App
+	// SOFT-DEPRECATED convenience read: the App's main Agent (`mainAgent`). An App
 	// installs MANY Agents through the `AppAgent` join (023-app-shape Phase 2b,
 	// which DROPPED the direct FK that 008-agent-installation had introduced) —
 	// see `appAgents` below for the real cardinality. Kept so single-Agent
 	// clients keep working; do not build new multi-Agent logic on it.
 	//
-	// `agentId` and `agent` name the PRIMARY install's Agent and answer as that
-	// Agent's own read does: both are null when the caller may not read it, even
-	// when a later install is readable. Null is not proof that nothing is
-	// installed; `appAgents` lists every install, an entry whose `agent` is null
-	// being an installed Agent withheld from this caller.
+	// `agentId` and `agent` name the main Agent and answer as that Agent's own
+	// read does: both are null when the caller may not read it, even when another
+	// install is readable. #8875: they are also null when the App has no main Agent,
+	// which happens after the main Agent is uninstalled while other Agents stay
+	// installed, until setAppMainAgent names one (no successor is picked). Null is
+	// not proof that nothing is installed; `appAgents` lists every install, an
+	// entry whose `agent` is null being an installed Agent withheld from this caller.
 	//
 	// null can also mean WITHHELD from this caller (#2089): an impersonated caller, or a
 	// caller who reaches the App only by another route. A current owner-role member of a
@@ -46717,7 +46719,7 @@ type CloneMemoryResponse struct {
 	// Authorization: the SOURCE side requires (personal/private →
 	// owner only; knowledge/group → source-org memory.clone grant). The caller must also be a
 	// non-reader member of the target org (any target, the source's own org included);
-	// reusing the URN of a soft-deleted org-owned memory additionally requires memory.create there. system/app-class sources and encrypted memories are rejected.
+	// reusing the URN of a soft-deleted org-owned memory additionally requires memory.create there; a caller without it is refused MEMORY_NAME_UNAVAILABLE, as for any other holder (hadron-internal#254). system/app-class sources and encrypted memories are rejected.
 	// A caller who holds the platform ADMIN or OWNER role must also read the source in their own right, or hold memory.clone without the role; the role alone
 	// does not admit it (hadron-internal#157; hrn:node:hadronmemory.com:specs:cor:acl:010:01).
 	// A personal or private source that holds a spec refuses SPEC_NOT_ALLOWED_IN_MEMORY, as the clone may hold none (#6248).
@@ -54139,17 +54141,19 @@ type CreateAppCreateApp struct {
 	Urn     string  `json:"urn"`
 	Name    string  `json:"name"`
 	AppType AppType `json:"appType"`
-	// SOFT-DEPRECATED convenience read: the FIRST installed Agent. An App
+	// SOFT-DEPRECATED convenience read: the App's main Agent (`mainAgent`). An App
 	// installs MANY Agents through the `AppAgent` join (023-app-shape Phase 2b,
 	// which DROPPED the direct FK that 008-agent-installation had introduced) —
 	// see `appAgents` below for the real cardinality. Kept so single-Agent
 	// clients keep working; do not build new multi-Agent logic on it.
 	//
-	// `agentId` and `agent` name the PRIMARY install's Agent and answer as that
-	// Agent's own read does: both are null when the caller may not read it, even
-	// when a later install is readable. Null is not proof that nothing is
-	// installed; `appAgents` lists every install, an entry whose `agent` is null
-	// being an installed Agent withheld from this caller.
+	// `agentId` and `agent` name the main Agent and answer as that Agent's own
+	// read does: both are null when the caller may not read it, even when another
+	// install is readable. #8875: they are also null when the App has no main Agent,
+	// which happens after the main Agent is uninstalled while other Agents stay
+	// installed, until setAppMainAgent names one (no successor is picked). Null is
+	// not proof that nothing is installed; `appAgents` lists every install, an
+	// entry whose `agent` is null being an installed Agent withheld from this caller.
 	//
 	// null can also mean WITHHELD from this caller (#2089): an impersonated caller, or a
 	// caller who reaches the App only by another route. A current owner-role member of a
@@ -54369,17 +54373,19 @@ type CreateAppSettingsCreateApp struct {
 	Urn     string  `json:"urn"`
 	Name    string  `json:"name"`
 	AppType AppType `json:"appType"`
-	// SOFT-DEPRECATED convenience read: the FIRST installed Agent. An App
+	// SOFT-DEPRECATED convenience read: the App's main Agent (`mainAgent`). An App
 	// installs MANY Agents through the `AppAgent` join (023-app-shape Phase 2b,
 	// which DROPPED the direct FK that 008-agent-installation had introduced) —
 	// see `appAgents` below for the real cardinality. Kept so single-Agent
 	// clients keep working; do not build new multi-Agent logic on it.
 	//
-	// `agentId` and `agent` name the PRIMARY install's Agent and answer as that
-	// Agent's own read does: both are null when the caller may not read it, even
-	// when a later install is readable. Null is not proof that nothing is
-	// installed; `appAgents` lists every install, an entry whose `agent` is null
-	// being an installed Agent withheld from this caller.
+	// `agentId` and `agent` name the main Agent and answer as that Agent's own
+	// read does: both are null when the caller may not read it, even when another
+	// install is readable. #8875: they are also null when the App has no main Agent,
+	// which happens after the main Agent is uninstalled while other Agents stay
+	// installed, until setAppMainAgent names one (no successor is picked). Null is
+	// not proof that nothing is installed; `appAgents` lists every install, an
+	// entry whose `agent` is null being an installed Agent withheld from this caller.
 	//
 	// null can also mean WITHHELD from this caller (#2089): an impersonated caller, or a
 	// caller who reaches the App only by another route. A current owner-role member of a
@@ -54432,17 +54438,19 @@ type CreateAppSettingsPolicyCreateApp struct {
 	Urn     string  `json:"urn"`
 	Name    string  `json:"name"`
 	AppType AppType `json:"appType"`
-	// SOFT-DEPRECATED convenience read: the FIRST installed Agent. An App
+	// SOFT-DEPRECATED convenience read: the App's main Agent (`mainAgent`). An App
 	// installs MANY Agents through the `AppAgent` join (023-app-shape Phase 2b,
 	// which DROPPED the direct FK that 008-agent-installation had introduced) —
 	// see `appAgents` below for the real cardinality. Kept so single-Agent
 	// clients keep working; do not build new multi-Agent logic on it.
 	//
-	// `agentId` and `agent` name the PRIMARY install's Agent and answer as that
-	// Agent's own read does: both are null when the caller may not read it, even
-	// when a later install is readable. Null is not proof that nothing is
-	// installed; `appAgents` lists every install, an entry whose `agent` is null
-	// being an installed Agent withheld from this caller.
+	// `agentId` and `agent` name the main Agent and answer as that Agent's own
+	// read does: both are null when the caller may not read it, even when another
+	// install is readable. #8875: they are also null when the App has no main Agent,
+	// which happens after the main Agent is uninstalled while other Agents stay
+	// installed, until setAppMainAgent names one (no successor is picked). Null is
+	// not proof that nothing is installed; `appAgents` lists every install, an
+	// entry whose `agent` is null being an installed Agent withheld from this caller.
 	//
 	// null can also mean WITHHELD from this caller (#2089): an impersonated caller, or a
 	// caller who reaches the App only by another route. A current owner-role member of a
@@ -54539,17 +54547,19 @@ type CreateAppSettingsPolicyWithGrantReportCreateAppWithGrantReportCreateAppWith
 	Urn     string  `json:"urn"`
 	Name    string  `json:"name"`
 	AppType AppType `json:"appType"`
-	// SOFT-DEPRECATED convenience read: the FIRST installed Agent. An App
+	// SOFT-DEPRECATED convenience read: the App's main Agent (`mainAgent`). An App
 	// installs MANY Agents through the `AppAgent` join (023-app-shape Phase 2b,
 	// which DROPPED the direct FK that 008-agent-installation had introduced) —
 	// see `appAgents` below for the real cardinality. Kept so single-Agent
 	// clients keep working; do not build new multi-Agent logic on it.
 	//
-	// `agentId` and `agent` name the PRIMARY install's Agent and answer as that
-	// Agent's own read does: both are null when the caller may not read it, even
-	// when a later install is readable. Null is not proof that nothing is
-	// installed; `appAgents` lists every install, an entry whose `agent` is null
-	// being an installed Agent withheld from this caller.
+	// `agentId` and `agent` name the main Agent and answer as that Agent's own
+	// read does: both are null when the caller may not read it, even when another
+	// install is readable. #8875: they are also null when the App has no main Agent,
+	// which happens after the main Agent is uninstalled while other Agents stay
+	// installed, until setAppMainAgent names one (no successor is picked). Null is
+	// not proof that nothing is installed; `appAgents` lists every install, an
+	// entry whose `agent` is null being an installed Agent withheld from this caller.
 	//
 	// null can also mean WITHHELD from this caller (#2089): an impersonated caller, or a
 	// caller who reaches the App only by another route. A current owner-role member of a
@@ -54742,17 +54752,19 @@ type CreateAppSettingsWithGrantReportCreateAppWithGrantReportCreateAppWithGrantR
 	Urn     string  `json:"urn"`
 	Name    string  `json:"name"`
 	AppType AppType `json:"appType"`
-	// SOFT-DEPRECATED convenience read: the FIRST installed Agent. An App
+	// SOFT-DEPRECATED convenience read: the App's main Agent (`mainAgent`). An App
 	// installs MANY Agents through the `AppAgent` join (023-app-shape Phase 2b,
 	// which DROPPED the direct FK that 008-agent-installation had introduced) —
 	// see `appAgents` below for the real cardinality. Kept so single-Agent
 	// clients keep working; do not build new multi-Agent logic on it.
 	//
-	// `agentId` and `agent` name the PRIMARY install's Agent and answer as that
-	// Agent's own read does: both are null when the caller may not read it, even
-	// when a later install is readable. Null is not proof that nothing is
-	// installed; `appAgents` lists every install, an entry whose `agent` is null
-	// being an installed Agent withheld from this caller.
+	// `agentId` and `agent` name the main Agent and answer as that Agent's own
+	// read does: both are null when the caller may not read it, even when another
+	// install is readable. #8875: they are also null when the App has no main Agent,
+	// which happens after the main Agent is uninstalled while other Agents stay
+	// installed, until setAppMainAgent names one (no successor is picked). Null is
+	// not proof that nothing is installed; `appAgents` lists every install, an
+	// entry whose `agent` is null being an installed Agent withheld from this caller.
 	//
 	// null can also mean WITHHELD from this caller (#2089): an impersonated caller, or a
 	// caller who reaches the App only by another route. A current owner-role member of a
@@ -54961,17 +54973,19 @@ type CreateAppWithGrantReportCreateAppWithGrantReportCreateAppWithGrantReportPay
 	Urn     string  `json:"urn"`
 	Name    string  `json:"name"`
 	AppType AppType `json:"appType"`
-	// SOFT-DEPRECATED convenience read: the FIRST installed Agent. An App
+	// SOFT-DEPRECATED convenience read: the App's main Agent (`mainAgent`). An App
 	// installs MANY Agents through the `AppAgent` join (023-app-shape Phase 2b,
 	// which DROPPED the direct FK that 008-agent-installation had introduced) —
 	// see `appAgents` below for the real cardinality. Kept so single-Agent
 	// clients keep working; do not build new multi-Agent logic on it.
 	//
-	// `agentId` and `agent` name the PRIMARY install's Agent and answer as that
-	// Agent's own read does: both are null when the caller may not read it, even
-	// when a later install is readable. Null is not proof that nothing is
-	// installed; `appAgents` lists every install, an entry whose `agent` is null
-	// being an installed Agent withheld from this caller.
+	// `agentId` and `agent` name the main Agent and answer as that Agent's own
+	// read does: both are null when the caller may not read it, even when another
+	// install is readable. #8875: they are also null when the App has no main Agent,
+	// which happens after the main Agent is uninstalled while other Agents stay
+	// installed, until setAppMainAgent names one (no successor is picked). Null is
+	// not proof that nothing is installed; `appAgents` lists every install, an
+	// entry whose `agent` is null being an installed Agent withheld from this caller.
 	//
 	// null can also mean WITHHELD from this caller (#2089): an impersonated caller, or a
 	// caller who reaches the App only by another route. A current owner-role member of a
@@ -56153,7 +56167,7 @@ type CreateGrantInput struct {
 	AppRef *string `json:"appRef,omitempty"`
 	// Not usable after this time; must follow startsAt when both are given.
 	ExpiresAt *string `json:"expiresAt,omitempty"`
-	// Who holds the grant, with the limits on each kind. WORKER: a live worker of the App, never for secret.use. AGENT: an agent installed and licensed in the App. APP: the App itself (holderRef is its id), only for memory.read, memory.write and secret.use, and only on the person arm (appRef; a bound worker session cannot name it); memory.read and memory.write are held by APP and by nothing else. USER: a live person, only for secret.reveal. These limit the holder and the action; they do not let every caller name every kind. For a WORKER or AGENT holder, a bound worker session may name only itself (WORKER) or its own role agent (AGENT); a person who manages the App (appRef) may name any holder that passes these limits. Any other holder is refused (GRANT_HOLDER_NOT_ALLOWED).
+	// Who holds the grant, with the limits on each kind. WORKER: a live worker of the App, never for secret.use. AGENT: an agent installed and licensed in the App. APP: the App itself (holderRef is its id), only for memory.read, memory.write and secret.use, and only on the person arm (appRef; a bound worker session cannot name it); memory.read and memory.write are held by APP and by nothing else. USER: a person who takes part in the App, only for secret.reveal (a person who does not, a missing one and a deleted one are refused alike). These limit the holder and the action; they do not let every caller name every kind. For a WORKER or AGENT holder, a bound worker session may name only itself (WORKER) or its own role agent (AGENT); a person who manages the App (appRef) may name any holder that passes these limits. Any other holder is refused (GRANT_HOLDER_NOT_ALLOWED).
 	HolderKind GrantHolderKind `json:"holderKind"`
 	// The holder's id (not a URN).
 	HolderRef string `json:"holderRef"`
@@ -64134,7 +64148,9 @@ func (v *DueWakesPageFieldsDormantDormantWithheld) GetMentions() int { return v.
 // by its id or by the computed `urn` below (#991).
 type DueWakesPageFieldsDormantDormantWithheldWorker struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders.
+	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
+	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
+	// its displayName here. Clients should read displayName to show a Worker.
 	Name string `json:"name"`
 }
 
@@ -64422,7 +64438,9 @@ func (v *DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTicker) GetName() string
 // by its id or by the computed `urn` below (#991).
 type DueWakesPageFieldsWakesDueWakeWorker struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders.
+	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
+	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
+	// its displayName here. Clients should read displayName to show a Worker.
 	Name string `json:"name"`
 }
 
@@ -64933,6 +64951,14 @@ type EffectiveAccessesResponse struct {
 	//
 	// The gates are the single form's, asked per resource; only lookups that depend on the
 	// caller or the subject alone are shared, so a long list costs far less than as many calls.
+	//
+	// Rate (#8699, hrn:node:hadronmemory.com:specs:cor:api:260:02): the call is charged to the
+	// FAN_OUT_READS budgets, one unit per resource NAMED (an absent or repeated one included),
+	// from the caller's budget and the address's alike, whatever the call's outcome once it has
+	// started resolving (a whole-call FORBIDDEN included). A call refused before any resource is
+	// resolved (over 200, or an unknown subject) spends one, and so does an empty list, which is
+	// answered [] with nothing resolved. A caller with no room left is refused RATE_LIMITED with
+	// retryAfterSeconds. The single form effectiveAccess is not charged.
 	EffectiveAccesses []*EffectiveAccessesEffectiveAccessesEffectiveAccess `json:"effectiveAccesses"`
 }
 
@@ -66900,7 +66926,7 @@ type ExtractParentNodeToMemoryResponse struct {
 	// NODE_NOT_FOUND). For knowledge/group sources the caller needs the SOURCE
 	// org's memory.clone grant (an export) AND the destination org's memory.create
 	// (plus a non-reader membership for a cross-org drop); a personal/private
-	// extract instead requires the owner to be a non-reader member of the destination org; reusing the URN of a soft-deleted org-owned memory additionally requires memory.create there.
+	// extract instead requires the owner to be a non-reader member of the destination org; reusing the URN of a soft-deleted org-owned memory additionally requires memory.create there; a caller without it is refused MEMORY_NAME_UNAVAILABLE, as for any other holder (hadron-internal#254).
 	// 'move' additionally requires source write access and must leave a live
 	// node outside the extracted subtree; otherwise it would empty the source
 	// (clone + deleteMemory instead). The guard uses node membership, not the
@@ -66980,7 +67006,9 @@ func (v *FilteredWorkerRoster953WorkersWorkersPage) GetItems() []*FilteredWorker
 // by its id or by the computed `urn` below (#991).
 type FilteredWorkerRoster953WorkersWorkersPageItemsWorker struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders.
+	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
+	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
+	// its displayName here. Clients should read displayName to show a Worker.
 	Name string `json:"name"`
 }
 
@@ -67032,7 +67060,9 @@ func (v *FilteredWorkerTarget953Response) GetWorker() *FilteredWorkerTarget953Wo
 // by its id or by the computed `urn` below (#991).
 type FilteredWorkerTarget953Worker struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders.
+	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
+	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
+	// its displayName here. Clients should read displayName to show a Worker.
 	Name  string `json:"name"`
 	AppId string `json:"appId"`
 	// The App's canonical URN (the same value App.urn returns, e.g.
@@ -77119,7 +77149,9 @@ func (v *HostOperationFields) GetFailureReason() *string { return v.FailureReaso
 // by its id or by the computed `urn` below (#991).
 type HostOperationFieldsWorker struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders.
+	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
+	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
+	// its displayName here. Clients should read displayName to show a Worker.
 	Name string `json:"name"`
 }
 
@@ -77803,7 +77835,9 @@ type HostRegistrationFieldsWorkersHostRegistrationWorkerWorker struct {
 	// holding its id. Null only when the App's URN predates the flat grammar-v2
 	// shape this arity requires.
 	Urn *string `json:"urn"`
-	// The worker's name ('Iris') — the identity every surface renders.
+	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
+	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
+	// its displayName here. Clients should read displayName to show a Worker.
 	Name string `json:"name"`
 }
 
@@ -77910,7 +77944,9 @@ type HostRegistrationsHostRegistrationsHostRegistrationWorkersHostRegistrationWo
 	// holding its id. Null only when the App's URN predates the flat grammar-v2
 	// shape this arity requires.
 	Urn *string `json:"urn"`
-	// The worker's name ('Iris') — the identity every surface renders.
+	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
+	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
+	// its displayName here. Clients should read displayName to show a Worker.
 	Name string `json:"name"`
 }
 
@@ -78054,7 +78090,9 @@ type HostRegistrationsPageHostRegistrationsPageHostRegistrationPageItemsHostRegi
 	// holding its id. Null only when the App's URN predates the flat grammar-v2
 	// shape this arity requires.
 	Urn *string `json:"urn"`
-	// The worker's name ('Iris') — the identity every surface renders.
+	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
+	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
+	// its displayName here. Clients should read displayName to show a Worker.
 	Name string `json:"name"`
 }
 
@@ -78698,7 +78736,9 @@ func (v *HostRunPlatformHostSetupAssignmentsHostWorkerAssignment) GetAccountProf
 // cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostRunPlatformHostSetupAssignmentsHostWorkerAssignmentWorker struct {
-	// The worker's name ('Iris') — the identity every surface renders.
+	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
+	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
+	// its displayName here. Clients should read displayName to show a Worker.
 	Name string `json:"name"`
 }
 
@@ -78818,7 +78858,9 @@ func (v *HostSetupAssignmentFields) GetUpdatedAt() string { return v.UpdatedAt }
 // cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostSetupAssignmentFieldsWorker struct {
-	// The worker's name ('Iris') — the identity every surface renders.
+	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
+	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
+	// its displayName here. Clients should read displayName to show a Worker.
 	Name string `json:"name"`
 }
 
@@ -80653,6 +80695,10 @@ type InstallAgentIntoAppResponse struct {
 	//
 	// Rejects with code DUPLICATE_APP_AGENT when the Agent is already
 	// installed in the App.
+	//
+	// #8875: an install into an App with no installed Agent names the Agent the
+	// App's main Agent (`App.mainAgent`); into an App with other Agents installed
+	// it changes no main Agent, also when the App has none (setAppMainAgent names it).
 	//
 	// Authorization: the owner of a user-owned App, or an org member with
 	// CONTRIBUTOR+ on an org-owned App's org (platform admins included). NOT
@@ -90405,7 +90451,7 @@ func (v *MyUserApiKeysMyUserApiKeysPageUserApiKeyPageItemsUserApiKey) __premarsh
 // MyUserApiKeysResponse is returned by MyUserApiKeys on success.
 type MyUserApiKeysResponse struct {
 	// #2213 — `myUserApiKeys` as a page: the same refusals (UNAUTHENTICATED with no user in
-	// context, Forbidden under impersonation), the same rows (active and revoked; hidden keys
+	// context, IMPERSONATION_READ_ONLY under impersonation), the same rows (active and revoked; hidden keys
 	// only with includeHidden), newest first with id descending on a tie, and the real total
 	// (hrn:node:hadronmemory.com:specs:cor:api:120:04). `limit` defaults to 20, 0 returns the
 	// count only, a negative limit is 0 and a limit over 200 is served as 200 (never refused).
@@ -92749,6 +92795,13 @@ type NodeFilter struct {
 	// COMMENTS search finds every matching comment the caller may read.
 	ContentScope *NodeContentScope `json:"contentScope,omitempty"`
 	CreatedBy    *string           `json:"createdBy,omitempty"`
+	// #8504 (hrn:node:hadronmemory.com:specs:cor:dmo:090:01) — appNodes and appNodesPage only. true leaves out the chat root of every live Channel that
+	// channels(filter: {appRef}) lists to this caller for the same App, through that query's predicate, so a root is in
+	// exactly one of the two lists and nothing is shown about a Channel the caller cannot list. It ANDs with the other
+	// filters inside the App's scope and applies before total and paging. A deleted Channel's root is not left out
+	// (includeDeleted). false, null and omitted read as without it. findNodes has no App and refuses true with
+	// BAD_USER_INPUT naming the field.
+	ExcludeChannelRoots *bool `json:"excludeChannelRoots,omitempty"`
 	// #3494 — true selects nodes with a live OPEN top-level comment; false selects nodes with none.
 	// Deleted roots and deleted-with-replies stubs never count (hrn:node:hadronmemory.com:specs:cor:dmo:110:05 / hrn:node:hadronmemory.com:specs:cor:dmo:110:10).
 	// Null or omitted leaves results unchanged. AND-combined before ranking, counts and paging in every
@@ -92818,6 +92871,9 @@ func (v *NodeFilter) GetContentScope() *NodeContentScope { return v.ContentScope
 
 // GetCreatedBy returns NodeFilter.CreatedBy, and is useful for accessing the field via an interface.
 func (v *NodeFilter) GetCreatedBy() *string { return v.CreatedBy }
+
+// GetExcludeChannelRoots returns NodeFilter.ExcludeChannelRoots, and is useful for accessing the field via an interface.
+func (v *NodeFilter) GetExcludeChannelRoots() *bool { return v.ExcludeChannelRoots }
 
 // GetHasOpenThreads returns NodeFilter.HasOpenThreads, and is useful for accessing the field via an interface.
 func (v *NodeFilter) GetHasOpenThreads() *bool { return v.HasOpenThreads }
@@ -105065,7 +105121,9 @@ type RecoverWorkerWorker struct {
 	// holding its id. Null only when the App's URN predates the flat grammar-v2
 	// shape this arity requires.
 	Urn *string `json:"urn"`
-	// The worker's name ('Iris') — the identity every surface renders.
+	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
+	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
+	// its displayName here. Clients should read displayName to show a Worker.
 	Name string `json:"name"`
 	// The cast-list role this filling answers ('backend-engineer').
 	Role  *string `json:"role"`
@@ -110445,7 +110503,10 @@ type ResumeSessionInput struct {
 	// longer that one, the resume refuses SESSION_DRIVEN_ELSEWHERE again with the current drivenFrom and lastSeenAt, nothing
 	// written and a claim unspent. A session that records no driver refuses it too, with drivenFrom null. It passes when the
 	// driver is already `host`. Judged whenever sent, with or without `force`. Omitted or null: nothing is compared.
-	// Blank: BAD_USER_INPUT, before any claim is read.
+	// Blank: BAD_USER_INPUT, before any claim is read. It applies to the resume of an OPEN session only: a resume that
+	// rotates (the claimed session has ended) starts a new session and ignores it. When the refusal says the session
+	// records no driver (drivenFrom null), there is nothing to name: resend without this field, which deliberately drops
+	// the compare on that retry.
 	ExpectedDrivenFrom *string `json:"expectedDrivenFrom,omitempty"`
 	// #3822 (hrn:node:hadronmemory.com:specs:cor:agt:020:03) — the worker the caller expects to recover, e.g. the
 	// worker a CLI worktree was last bound to. #5163: a worker reference, its id or its fully qualified worker URN,
@@ -110473,8 +110534,9 @@ type ResumeSessionInput struct {
 	// The machine this resume comes from. Recorded as the host of a session the redemption starts. On an OPEN session it
 	// resumes, the host is compared with the one that last drove it (the value recorded by an earlier resume that sent a
 	// host, else the host the session started on) and never replaces Session.host or its transcriptPath: a live session last
-	// driven from another host refuses SESSION_DRIVEN_ELSEWHERE unless `force` (#8433). Omitted or blank: no comparison,
-	// nothing recorded.
+	// driven from another host refuses SESSION_DRIVEN_ELSEWHERE unless `force` (#8433). The label is opaque and compared
+	// exactly (surrounding whitespace aside): one that differs in case or in a domain suffix (`Box`, `box`, `box.local`)
+	// is another host, and `force` is the way through (#8737). Omitted or blank: no comparison, nothing recorded.
 	Host *string `json:"host,omitempty"`
 	// Recorded on a session the redemption starts, and refreshed on an open session it resumes (#2086). Omitted or null never clears; an empty or blank value is refused (BAD_USER_INPUT).
 	LlmModel *string `json:"llmModel,omitempty"`
@@ -110564,7 +110626,9 @@ type ResumeTeamSessionResponse struct {
 	// no waiver: it is refused too, left UNSPENT, so the retry with force redeems the same claim (a claim lives 60 seconds;
 	// after that, force still resumes through the no-claim path while the session is live). The ways through are force, or a
 	// new startSession; a session idle past its live window needs neither for the host (it resumes with its claim). Same
-	// host, no recorded host, no host sent and an idle session pass unprompted. A passing resume records its host beside the
+	// host, no recorded host, no host sent and an idle session pass unprompted. The host is an opaque self-reported label,
+	// compared exactly after trimming surrounding whitespace, never folded or normalised: a label that differs in case or in
+	// a domain suffix (`Box`, `box`, `box.local`) is refused like any other host, and `force` is the way through (#8737). A passing resume records its host beside the
 	// session's, and never overwrites Session.host or transcriptPath. The refusal tells only the session's own holder
 	// anything, after ownership: anyone else gets NOTHING_TO_RESUME as before. It is judged under the worker lock on the
 	// database clock, before any write. The rotation (the claimed stint ended) and startSession are unchanged.
@@ -116988,7 +117052,9 @@ func (v *SessionBootPromptResponse) GetWorker() *SessionBootPromptWorker { retur
 // by its id or by the computed `urn` below (#991).
 type SessionBootPromptWorker struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders.
+	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
+	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
+	// its displayName here. Clients should read displayName to show a Worker.
 	Name string `json:"name"`
 	// The worker's boot prompt: the approved revision of the compiled boot
 	// prompt a bind of this worker is served (hrn:node:hadronmemory.com:specs:cor:agt:040:07),
@@ -117171,7 +117237,9 @@ func (v *SessionInboxDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchRangesD
 // by its id or by the computed `urn` below (#991).
 type SessionInboxDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchWorker struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders.
+	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
+	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
+	// its displayName here. Clients should read displayName to show a Worker.
 	Name string `json:"name"`
 }
 
@@ -131693,7 +131761,7 @@ func (v *TeamCreateGrantCreateGrant) __premarshalJSON() (*__premarshalTeamCreate
 
 // TeamCreateGrantResponse is returned by TeamCreateGrant on success.
 type TeamCreateGrantResponse struct {
-	// #3690 PR 2 (hrn:node:hadronmemory.com:specs:cor:acl:140:05) — ask for a grant. A bound worker session may call it, in its own App, for itself or its role agent (installed and licensed in the App). #3711: a PERSON who manages the App may call it too, naming the App in input.appRef, for any holder CreateGrantInput.holderKind allows (a worker of the App, an agent installed and licensed in it, the App itself for memory.read, memory.write and secret.use, or a person for secret.reveal); a new row records that person, never a worker. Either way a new row is born pending and allows nothing until it is signed (#3649). If a pending grant for the same App, holder, action and values already exists, the call succeeds, writes nothing and returns that grant (the oldest) with its own terms and requester (hadron-server#8430, hrn:node:hadronmemory.com:specs:cor:acl:140:01); that grant may be someone else's ask (a manager, a worker, a run or an install): it keeps its recorded requester, and only that requester may withdraw it. Once that grant is signed, has expired or has otherwise ended, the same ask is a new one. The startsAt, expiresAt, maxUses and reason you send are checked as on any ask, but not compared or saved: compare the returned terms with what you sent. Returns the grant as grant(ref:) reads it (a manager reads it as appGrants does). Refusals, each before any write and none naming a submitted value: GRANT_REQUESTER_NOT_WORKER, GRANT_NOT_MANAGER (a person arm caller who does not manage the App, and an unknown App: the same answer), GRANT_HOLDER_NOT_ALLOWED (a holder kind or action CreateGrantInput.holderKind does not allow; a worker that is retired or not of this App; an agent that is deleted or not installed and licensed in this App; an App other than this one, or a deleted one, or for memory.read and memory.write an uninstalled one; a deleted person; or a worker session naming a worker or agent other than itself or its role agent), GRANT_ACTION_UNKNOWN, GRANT_VALUES_INVALID (a value that does not match the action's declared parameters, or an undeclared key, or a list above 100 entries per parameter, or a node-typed value that does not name a node the requester can read: a missing, deleted, unreadable and malformed id are the same answer, hrn:node:hadronmemory.com:specs:cor:acl:140:07), GRANT_TERMS_INVALID (including a reason above 2,000 Unicode code points; hrn:node:hadronmemory.com:specs:cor:acl:140:01), GRANT_LIMIT_REACHED (hadron-server#8391: the requester already has 50 live pending grants in this App, or the App has 500, grants an install wrote not counted; one fixed text that names no count and no other requester; a withdrawal, revocation, signature or expiry frees a slot; hrn:node:hadronmemory.com:specs:cor:acl:140:05). These write-path limits never prevent rebuilding an existing grant's signature terms. Over MCP only the person arm exists (amalit_create_grant). Present only where signing is switched on (PASSKEY_SIGNING_ENABLED). A memory.read grant with a branch (hadron-server#5412) is narrower than its words in one way: a memory its holder reaches only through branch grants is readable only by point read, listing and search (node(ref) and findNodes; amalit_get_node, amalit_get_nodes, amalit_list_nodes and amalit_find_nodes), and only inside the branch; every other surface (edges, comments, revisions, exports, assets, the memory record, graph view, sync) treats it as unreadable, and memory lists do not show it, so its holder finds it only by reference.
+	// #3690 PR 2 (hrn:node:hadronmemory.com:specs:cor:acl:140:05) — ask for a grant. A bound worker session may call it, in its own App, for itself or its role agent (installed and licensed in the App). #3711: a PERSON who manages the App may call it too, naming the App in input.appRef, for any holder CreateGrantInput.holderKind allows (a worker of the App, an agent installed and licensed in it, the App itself for memory.read, memory.write and secret.use, or a person for secret.reveal); a new row records that person, never a worker. Either way a new row is born pending and allows nothing until it is signed (#3649). If a pending grant for the same App, holder, action and values already exists, the call succeeds, writes nothing and returns that grant (the oldest) with its own terms and requester (hadron-server#8430, hrn:node:hadronmemory.com:specs:cor:acl:140:01); that grant may be someone else's ask (a manager, a worker, a run or an install): it keeps its recorded requester, and only that requester may withdraw it. Once that grant is signed, has expired or has otherwise ended, the same ask is a new one. The startsAt, expiresAt, maxUses and reason you send are checked as on any ask, but not compared or saved: compare the returned terms with what you sent. Returns the grant as grant(ref:) reads it (a manager reads it as appGrants does). Refusals, each before any write and none naming a submitted value: GRANT_REQUESTER_NOT_WORKER, GRANT_NOT_MANAGER (a person arm caller who does not manage the App, and an unknown App: the same answer), GRANT_HOLDER_NOT_ALLOWED (a holder kind or action CreateGrantInput.holderKind does not allow; a worker that is retired or not of this App; an agent that is deleted or not installed and licensed in this App; an App other than this one, or a deleted one, or for memory.read and memory.write an uninstalled one; a person for secret.reveal who does not take part in the App, a missing person or a deleted person (one answer, one text); or a worker session naming a worker or agent other than itself or its role agent), GRANT_ACTION_UNKNOWN, GRANT_VALUES_INVALID (a value that does not match the action's declared parameters, or an undeclared key, or a list above 100 entries per parameter, or a node-typed value that does not name a node the requester can read: a missing, deleted, unreadable and malformed id are the same answer, hrn:node:hadronmemory.com:specs:cor:acl:140:07), GRANT_TERMS_INVALID (including a reason above 2,000 Unicode code points; hrn:node:hadronmemory.com:specs:cor:acl:140:01), GRANT_LIMIT_REACHED (hadron-server#8391: the requester already has 50 live pending grants in this App, or the App has 500, grants an install wrote not counted; one fixed text that names no count and no other requester; a withdrawal, revocation, signature or expiry frees a slot; hrn:node:hadronmemory.com:specs:cor:acl:140:05). These write-path limits never prevent rebuilding an existing grant's signature terms. Over MCP only the person arm exists (amalit_create_grant). Present only where signing is switched on (PASSKEY_SIGNING_ENABLED). A memory.read grant with a branch (hadron-server#5412) is narrower than its words in one way: a memory its holder reaches only through branch grants is readable only by point read, listing and search (node(ref) and findNodes; amalit_get_node, amalit_get_nodes, amalit_list_nodes and amalit_find_nodes), and only inside the branch; every other surface (edges, comments, revisions, exports, assets, the memory record, graph view, sync) treats it as unreadable, and memory lists do not show it, so its holder finds it only by reference.
 	CreateGrant *TeamCreateGrantCreateGrant `json:"createGrant"`
 }
 
@@ -133778,7 +133846,9 @@ type TeamHeldWorkersHeldWorkersWorkersPageItemsWorker struct {
 	// holding its id. Null only when the App's URN predates the flat grammar-v2
 	// shape this arity requires.
 	Urn *string `json:"urn"`
-	// The worker's name ('Iris') — the identity every surface renders.
+	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
+	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
+	// its displayName here. Clients should read displayName to show a Worker.
 	Name  string `json:"name"`
 	AppId string `json:"appId"`
 	// The App's canonical URN (the same value App.urn returns, e.g.
@@ -141357,7 +141427,9 @@ func (v *TeamSessionFields) GetLlmModel() *string { return v.LlmModel }
 // by its id or by the computed `urn` below (#991).
 type TeamSessionFieldsWorker struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders.
+	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
+	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
+	// its displayName here. Clients should read displayName to show a Worker.
 	Name string `json:"name"`
 	// The cast-list role this filling answers ('backend-engineer').
 	Role *string `json:"role"`
@@ -147547,7 +147619,9 @@ func (v *TickerSubscriptionFieldsCreatedByTickerActorRef) GetUrn() *string { ret
 // by its id or by the computed `urn` below (#991).
 type TickerSubscriptionFieldsWorker struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders.
+	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
+	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
+	// its displayName here. Clients should read displayName to show a Worker.
 	Name string `json:"name"`
 	// hrn:worker:<root>:<app-slug>:<slug> (#991) — computed from the App's URN
 	// plus `slug`, not stored. Accepted anywhere a workerRef is taken, and
@@ -148152,6 +148226,8 @@ type UninstallAgentFromAppResponse struct {
 	// is later reinstalled.
 	//
 	// Idempotent — succeeds whether or not the AppAgent row exists.
+	// #8875: uninstalling the App's main Agent leaves the App with none
+	// (`App.mainAgent` and `App.agent` null) until setAppMainAgent names one.
 	//
 	// Accepts the entity's ID or URN.
 	UninstallAgentFromApp *UninstallAgentFromAppUninstallAgentFromAppUninstallAgentFromAppPayload `json:"uninstallAgentFromApp"`
@@ -162725,7 +162801,9 @@ type WorkerFields struct {
 	Slug    string `json:"slug"`
 	AppId   string `json:"appId"`
 	AgentId string `json:"agentId"`
-	// The worker's name ('Iris') — the identity every surface renders.
+	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
+	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
+	// its displayName here. Clients should read displayName to show a Worker.
 	Name string `json:"name"`
 	// #1726 — the Worker named by reportsToWorkerId; masked likewise.
 	ReportsTo *WorkerFieldsReportsToWorker `json:"reportsTo"`
@@ -163150,7 +163228,9 @@ type WorkerLookupFields struct {
 	// holding its id. Null only when the App's URN predates the flat grammar-v2
 	// shape this arity requires.
 	Urn *string `json:"urn"`
-	// The worker's name ('Iris') — the identity every surface renders.
+	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
+	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
+	// its displayName here. Clients should read displayName to show a Worker.
 	Name string `json:"name"`
 	// Retirement instant — a retired worker stops authoring and takes no new sessions; the name stays reserved.
 	RetiredAt *string `json:"retiredAt"`
@@ -163220,7 +163300,9 @@ var AllWorkerPendingReason = []WorkerPendingReason{
 // by its id or by the computed `urn` below (#991).
 type WorkerReportingRefFields struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders.
+	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
+	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
+	// its displayName here. Clients should read displayName to show a Worker.
 	Name string `json:"name"`
 	// hrn:worker:<root>:<app-slug>:<slug> (#991) — computed from the App's URN
 	// plus `slug`, not stored. Accepted anywhere a workerRef is taken, and
@@ -163437,7 +163519,9 @@ type WorkerRosterFields struct {
 	Slug    string `json:"slug"`
 	AppId   string `json:"appId"`
 	AgentId string `json:"agentId"`
-	// The worker's name ('Iris') — the identity every surface renders.
+	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
+	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
+	// its displayName here. Clients should read displayName to show a Worker.
 	Name string `json:"name"`
 	// #1726 — the Worker named by reportsToWorkerId; masked likewise.
 	ReportsTo *WorkerRosterFieldsReportsToWorker `json:"reportsTo"`
@@ -164364,7 +164448,9 @@ func (v *WorkerTickerExclusionFieldsTicker) GetId() string { return v.Id }
 // by its id or by the computed `urn` below (#991).
 type WorkerTickerExclusionFieldsWorker struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders.
+	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
+	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
+	// its displayName here. Clients should read displayName to show a Worker.
 	Name string `json:"name"`
 	// hrn:worker:<root>:<app-slug>:<slug> (#991) — computed from the App's URN
 	// plus `slug`, not stored. Accepted anywhere a workerRef is taken, and
@@ -164561,7 +164647,9 @@ func (v *WorkerWakeSettingsFieldsSubscriptionsTickerSubscriptionTicker) GetEnabl
 // by its id or by the computed `urn` below (#991).
 type WorkerWakeSettingsFieldsWorker struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders.
+	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
+	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
+	// its displayName here. Clients should read displayName to show a Worker.
 	Name string `json:"name"`
 	// hrn:worker:<root>:<app-slug>:<slug> (#991) — computed from the App's URN
 	// plus `slug`, not stored. Accepted anywhere a workerRef is taken, and
@@ -164758,7 +164846,9 @@ type WorkersBootPointersWorkersWorkersPageItemsWorker struct {
 	// holding its id. Null only when the App's URN predates the flat grammar-v2
 	// shape this arity requires.
 	Urn *string `json:"urn"`
-	// The worker's name ('Iris') — the identity every surface renders.
+	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
+	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
+	// its displayName here. Clients should read displayName to show a Worker.
 	Name string `json:"name"`
 	// Retirement instant — a retired worker stops authoring and takes no new sessions; the name stays reserved.
 	RetiredAt *string `json:"retiredAt"`

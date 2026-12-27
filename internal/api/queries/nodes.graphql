@@ -27,6 +27,7 @@
 # @genqlient(for: "NodeFilter.updatedAfter", omitempty: true)
 # @genqlient(for: "NodeFilter.updatedBefore", omitempty: true)
 # @genqlient(for: "NodeFilter.includeDeleted", omitempty: true)
+# @genqlient(for: "NodeFilter.excludeChannelRoots", omitempty: true)
 # @genqlient(for: "NodeFilter.where", omitempty: true)
 # @genqlient(for: "NodeFilter.role", omitempty: true)
 # @genqlient(for: "NodeFilter.contentScope", omitempty: true)
