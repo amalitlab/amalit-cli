@@ -372,13 +372,14 @@ section between the markers.
 | `app` | apps |  | n | #1053 | 992cb9dbce70 |  | unread |  |
 | `app action` |  |  | n | #1053 | fb016a19bfb2 |  | unread |  |
 | `app action record` |  |  | y | #1053 | d29751000fc7 |  | unread |  |
-| `app agent` | agents |  | n | #1053 | 909affd72b15 |  | unread |  |
+| `app agent` | agents |  | n | #1053 | df33348b395b |  | unread |  |
 | `app agent add` | install |  | y | #1053 | 3b646840e694 |  | unread |  |
 | `app agent compile` |  |  | y | #1053 | 037735c7a79b |  | unread |  |
 | `app agent customize` |  |  | y | #1053 | ffe9f9eac854 |  | unread |  |
 | `app agent list` | ls |  | y | #1053 | 7786fd21a9d8 |  | unread |  |
 | `app agent remove` | rm, uninstall |  | y | #1053 | 25f9bcbc9226 |  | unread |  |
 | `app agent set-boot-prompt` |  |  | y | #1053 | d0ffd16513fd |  | unread |  |
+| `app agent set-main` |  |  | y | #1053 | 6c2ba369ed63 |  | unread |  |
 | `app ai-config` |  |  | n | #1053 | 507d1fdff772 |  | unread |  |
 | `app ai-config clear` |  |  | y | #1053 | da3d4a4bf594 |  | unread |  |
 | `app asset-upload` |  |  | n | #1053 | 8ffb9bd6379b |  | unread |  |

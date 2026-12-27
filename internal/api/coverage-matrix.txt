@@ -304,7 +304,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 404: 377 command, 11 gap, 16 excluded
+[Mutation] 404: 378 command, 10 gap, 16 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -603,7 +603,7 @@ setAiModelPrice  command billing prices set
 setAppAgentBootPrompt  command app agent set-boot-prompt
 setAppChatbotAiConfig  command app chatbot-ai-config set
 setAppDeliverySettings  command team delivery-settings set
-setAppMainAgent  gap #4535
+setAppMainAgent  command app agent set-main
 setAppModelGroup  command app model-group set
 setAppPiiAccessList  command app pii set
 setAppProperties  command app properties set

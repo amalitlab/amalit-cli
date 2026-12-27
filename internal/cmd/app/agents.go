@@ -40,6 +40,7 @@ func newCmdAgent(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(newCmdAgentAdd(f))
 	cmd.AddCommand(newCmdAgentRemove(f))
 	cmd.AddCommand(newCmdAgentSetBootPrompt(f))
+	cmd.AddCommand(newCmdAgentSetMain(f))
 	cmd.AddCommand(newCmdAgentCustomize(f))
 	cmd.AddCommand(bootcompile.NewAppAgent(f))
 	return cmd
@@ -220,4 +221,87 @@ func orRef(urn *string, sent string) string {
 		return *urn
 	}
 	return sent
+}
+
+// mainAgentDTO is the stable --json shape of `app agent set-main`: the App after the write. The mainAgent keys are
+// null when the server withholds the Agent (the caller may not read it); they are always present.
+type mainAgentDTO struct {
+	AppID         string  `json:"appId"`
+	AppURN        string  `json:"appUrn"`
+	AppName       string  `json:"appName"`
+	MainAgentID   *string `json:"mainAgentId"`
+	MainAgentURN  *string `json:"mainAgentUrn"`
+	MainAgentName *string `json:"mainAgentName"`
+}
+
+// newCmdAgentSetMain backs `amalit app agent set-main` (cli#4535): setAppMainAgent. One mutation; the server judges
+// the caller (as installAgentIntoApp), so the CLI checks nothing but that both refs are given.
+func newCmdAgentSetMain(f *cmdutil.Factory) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "set-main <app> <agent>",
+		Short: "Set which installed Agent is the App's main Agent",
+		Long: `Set which Agent is the App's main Agent. An App has at most one. It is the Agent
+the App's "agent" read answers with, and the one the App names itself by when
+a single Agent has to stand for it. Both refs take an ID or a URN, and both are
+required: <app> is not taken from --app or the active App.
+
+The Agent must be installed in the App by its own installation: with app agent
+add, or when the App was created. One installed only through another Agent's
+import, or not at all, is refused (exit 2; app agent add explains the two). An
+Agent you cannot read that is not installed answers as an absent one (exit 4).
+
+Uninstalling the main Agent leaves the App with none while other Agents stay
+installed, and no successor is picked: this is the command that names one. It
+changes nothing else, and naming the current main Agent again is accepted.
+
+Who may: as app agent add, the owner of a user-owned App, or an organization
+member with CONTRIBUTOR or higher on an organization-owned App's organization.
+The server decides: others are refused (exit 8), an uninstalled App is
+refused as a conflict (exit 5), and an App that cannot be found or read is
+not found (exit 4).
+
+Output: "✓ main Agent of <app urn> is now <agent urn> (<name>)". If the server
+withholds the Agent from you, the line says the Agent was named and shows the
+ref you gave. --json is a flat object, the App after the write: appId, appUrn,
+appName, and mainAgentId, mainAgentUrn, mainAgentName, which are always present
+and null when the Agent is withheld.`,
+		Example: `  amalit app agent set-main hrn:app:acme.com:eng-team hrn:agent:acme.com:iris
+  amalit app agent set-main acme.com:eng-team hrn:agent:acme.com:iris --json`,
+		Args: cobra.ExactArgs(2),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			appRef, err := cmdutil.CanonicalAppRef("<app>", args[0])
+			if err != nil {
+				return err
+			}
+			agentRef := strings.TrimSpace(args[1])
+			if agentRef == "" {
+				return exitcode.Newf(exitcode.Usage, "the agent reference is empty")
+			}
+			client, err := f.GraphQLClient()
+			if err != nil {
+				return err
+			}
+			resp, err := gen.SetAppMainAgent(cmd.Context(), client, appRef, agentRef)
+			if err != nil {
+				return api.MapError(err)
+			}
+			row := resp.SetAppMainAgent
+			if row == nil {
+				return exitcode.Newf(exitcode.Error, "server returned no App")
+			}
+			dto := mainAgentDTO{AppID: row.Id, AppURN: row.Urn, AppName: row.Name}
+			if row.MainAgent != nil {
+				dto.MainAgentID, dto.MainAgentURN, dto.MainAgentName = &row.MainAgent.Id, &row.MainAgent.Urn, &row.MainAgent.Name
+			}
+			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
+				if dto.MainAgentURN == nil {
+					_, err := fmt.Fprintf(w, "✓ named %s the main Agent of %s (the server withholds it from you)\n", agentRef, dto.AppURN)
+					return err
+				}
+				_, err := fmt.Fprintf(w, "✓ main Agent of %s is now %s (%s)\n", dto.AppURN, *dto.MainAgentURN, orRef(dto.MainAgentName, agentRef))
+				return err
+			})
+		},
+	}
+	return cmd
 }
