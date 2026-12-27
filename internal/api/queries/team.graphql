@@ -1488,6 +1488,31 @@ query TeamChatReadPage(
   $beforeSeq: Int
 ) {
   teamChatMessages(appRef: $appRef, sinceSeq: $sinceSeq, mentionsRef: $mentionsRef, limit: $limit, offset: $offset, beforeSeq: $beforeSeq) {
+    # cor:dmo:090:06 (amalit-server#8458): whether this read moved the reader's mark.
+    readMark { moved reason readPosition deliveredThrough }
+    items {
+      ...TeamChatMessageFields
+      seq
+    }
+  }
+}
+
+# cli#4490: TeamChatReadPageNoMark is TeamChatReadPage without readMark, for a server older than
+# amalit-server#8458 (it refuses the field, so the read retries on this one).
+query TeamChatReadPageNoMark(
+  $appRef: ID!
+  # @genqlient(omitempty: true)
+  $sinceSeq: Int
+  # @genqlient(omitempty: true)
+  $mentionsRef: ID
+  # @genqlient(omitempty: true)
+  $limit: Int
+  # @genqlient(omitempty: true)
+  $offset: Int
+  # @genqlient(omitempty: true)
+  $beforeSeq: Int
+) {
+  teamChatMessages(appRef: $appRef, sinceSeq: $sinceSeq, mentionsRef: $mentionsRef, limit: $limit, offset: $offset, beforeSeq: $beforeSeq) {
     items {
       ...TeamChatMessageFields
       seq
@@ -1498,6 +1523,30 @@ query TeamChatReadPage(
 # The same read with the worker session carried and acknowledgement suppressed
 # (#817), mirroring TeamChatMessagesAttributed.
 query TeamChatReadPageAttributed(
+  $appRef: ID!
+  # @genqlient(omitempty: true)
+  $sinceSeq: Int
+  # @genqlient(omitempty: true)
+  $mentionsRef: ID
+  # @genqlient(omitempty: true)
+  $limit: Int
+  # @genqlient(omitempty: true)
+  $offset: Int
+  # @genqlient(omitempty: true)
+  $beforeSeq: Int
+) {
+  teamChatMessages(appRef: $appRef, sinceSeq: $sinceSeq, mentionsRef: $mentionsRef, limit: $limit, offset: $offset, beforeSeq: $beforeSeq, advanceReadState: false) {
+    # cor:dmo:090:06 (amalit-server#8458): whether this read moved the reader's mark.
+    readMark { moved reason readPosition deliveredThrough }
+    items {
+      ...TeamChatMessageFields
+    }
+  }
+}
+
+# cli#4490: TeamChatReadPageAttributedNoMark is TeamChatReadPageAttributed without readMark, for a server older than
+# amalit-server#8458 (it refuses the field, so the read retries on this one).
+query TeamChatReadPageAttributedNoMark(
   $appRef: ID!
   # @genqlient(omitempty: true)
   $sinceSeq: Int
