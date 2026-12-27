@@ -32,6 +32,9 @@ import (
 // rekeyWriteFile writes the host file for a rekey. A variable so a test can fail it.
 var rekeyWriteFile = writeFileAtomic
 
+// rekeyText is the textual rewrite; a variable so a test can make it produce a file that reads differently.
+var rekeyText = rekeyYAML
+
 // rekeyIDRE is what a worker id is accepted as before it is written into a file: plain, so it needs no escaping inside the
 // double quotes it is written in. Anything else is left unrewritten.
 var rekeyIDRE = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`)
@@ -104,6 +107,7 @@ func (p *Poller) rekeyAccepted(c *Config, sent []RegisteredWorker, ans Registere
 	if c.sourcePath == "" || p.rekeyOff {
 		return // a configuration built in code or from the platform has no file to rewrite
 	}
+	p.rekeySayUnmatched(sent, ans)
 	pairs := rekeyCandidates(sent, ans)
 	if len(pairs) == 0 {
 		return
@@ -116,7 +120,7 @@ func (p *Poller) rekeyAccepted(c *Config, sent []RegisteredWorker, ans Registere
 	if sha256.Sum256(raw) != c.sourceHash {
 		return // the file changed since this configuration was read: the reload judges it first
 	}
-	newRaw, done, why := rekeyYAML(raw, pairs)
+	newRaw, done, why := rekeyText(raw, pairs)
 	for ref, reason := range why {
 		p.rekeySay(ref, reason)
 	}
@@ -327,7 +331,31 @@ func keyEdit(raw []byte, starts []int, key *yaml.Node, p rekeyPair) (yamlEdit, b
 	case strings.HasPrefix(rest, "#"):
 		tail = " # was: " + label + "; " + strings.TrimSpace(strings.TrimPrefix(rest, "#"))
 	default:
-		tail = string(raw[k:tailEnd]) // a value on the key's line: kept as written, no room for a comment
+		return yamlEdit{}, false // a value on the key's line leaves no room for the ref as a comment: not rewritten
 	}
 	return yamlEdit{start: off, end: tailEnd, repl: `"` + p.id + `":` + tail}, true
+}
+
+// rekeySayUnmatched says, once, of each configured reference that no accepted worker of the answer is (and the server did not
+// refuse by name): it is left as written. An old name of a renamed Worker is such a reference; the exact match is by id, URN or
+// the Worker's current name, the one refFor uses.
+func (p *Poller) rekeySayUnmatched(sent []RegisteredWorker, ans RegisteredHost) {
+	refused := map[string]bool{}
+	for _, r := range ans.Refused {
+		refused[r.Worker] = true
+	}
+	for _, s := range sent {
+		if refused[s.Worker] {
+			continue // reportRefused says it
+		}
+		matched := false
+		for _, w := range ans.Workers {
+			if refMatches(s.Worker, w.WorkerID, w.URN, w.Name) {
+				matched = true
+			}
+		}
+		if !matched {
+			p.rekeySay(s.Worker, "no accepted worker of the server's answer is this reference (by id, URN or current name), so it is left as written")
+		}
+	}
 }

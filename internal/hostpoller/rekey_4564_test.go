@@ -3,6 +3,7 @@
 package hostpoller
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"os"
@@ -342,5 +343,75 @@ func TestAConfigurationWithoutAFileHasNothingToRekey4564(t *testing.T) {
 	fx.p.rekeyAccepted(c, []RegisteredWorker{{Worker: "iris"}}, RegisteredHost{Workers: []RegisteredHostWorker{{WorkerID: "id1", Name: "iris"}}})
 	if ev := fx.kinds("worker-rekey-skipped"); len(ev) != 0 {
 		t.Fatalf("a configuration with no file tried to rewrite one: %+v", ev)
+	}
+}
+
+func TestOnlyAnExactMatchOfTheAnswerIsRewrittenAndTheRestIsSaidOnce4564(t *testing.T) {
+	const id = "01a2b0000000000000000000000000iris"
+	const urn = "hrn:worker:acme.com:team:billie"
+	// iris: written in another case than the Worker's current name; billie: by URN; "oldname": names nothing the answer carries.
+	text := strings.Replace(reloadBase, "  iris:", "  Iris:", 1) + billie + strings.Replace(billie, "billie", "oldname", 1)
+	text = strings.Replace(text, "  billie:", "  "+urn+":", 1)
+	fx := rekeyFixture(t, text, func(s *fakeServer) Server { return &rawAnswer{fakeServer: s, urn: urn, id: id} })
+	fx.step()
+	fx.step()
+	fx.step()
+	got := workerKeys(t, fx.path)
+	want := []string{"01a2b0000000000000000000000000bill", id, "oldname"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("keys = %v, want %v:\n%s", got, want, fx.fileText())
+	}
+	ev := fx.kinds("worker-rekey-skipped")
+	if len(ev) != 1 || !strings.Contains(ev[0].Detail, "oldname") {
+		t.Fatalf("the unmatched reference is said once: %+v", ev)
+	}
+}
+
+// rawAnswer accepts "Iris" as the Worker iris (name, other case) and the URN as billie, and answers nothing for any other ref.
+type rawAnswer struct {
+	*fakeServer
+	urn, id string
+}
+
+func (s *rawAnswer) Register(ctx context.Context, r Registration) (RegisteredHost, error) {
+	if _, err := s.fakeServer.Register(ctx, r); err != nil {
+		return RegisteredHost{}, err
+	}
+	return RegisteredHost{HostID: "h1", RefusedKnown: true, Workers: []RegisteredHostWorker{
+		{WorkerID: s.id, Name: "iris"},
+		{WorkerID: "01a2b0000000000000000000000000bill", Name: "billie", URN: s.urn},
+	}}, nil
+}
+
+func TestAKeyWithAValueOnItsLineIsNotRewritten4564(t *testing.T) {
+	// An anchor on the key line is a value there: the supervised launch is rendered first, then the anchor is added.
+	text := strings.Replace(supervisedYAML(reloadBase), "  iris:\n", "  iris: &w\n", 1)
+	fx := rekeyFixture(t, text, func(s *fakeServer) Server {
+		return &idServer{fakeServer: s, ids: map[string]string{"iris": "01a2b0000000000000000000000000iris"}}
+	})
+	before := fx.fileText()
+	fx.step()
+	if fx.fileText() != before {
+		t.Fatalf("the file changed:\n%s", fx.fileText())
+	}
+	if ev := fx.kinds("worker-rekey-skipped"); len(ev) != 1 {
+		t.Fatalf("said once why: %+v", ev)
+	}
+}
+
+func TestARewriteThatReadsDifferentlyIsNotWritten4564(t *testing.T) {
+	fx := rekeyFixture(t, reloadBase, func(s *fakeServer) Server {
+		return &idServer{fakeServer: s, ids: map[string]string{"iris": "01a2b0000000000000000000000000iris"}}
+	})
+	old := rekeyText
+	rekeyText = func(raw []byte, pairs []rekeyPair) ([]byte, []rekeyPair, map[string]string) {
+		out, done, why := old(raw, pairs)
+		return bytes.Replace(out, []byte("disk_tmp: /tmp/hostyaml-fixture/iris"), []byte("disk_tmp: /tmp/hostyaml-fixture/irisx"), 1), done, why
+	}
+	t.Cleanup(func() { rekeyText = old })
+	before := fx.fileText()
+	fx.step()
+	if fx.fileText() != before {
+		t.Fatalf("a rewrite that changes an entry was written:\n%s", fx.fileText())
 	}
 }
