@@ -234,6 +234,17 @@ mutation SetAppAgentBootPrompt($appRef: String!, $agentRef: String!, $nodeRef: S
   }
 }
 
+# cli#4535: name the App's main Agent (hadron-server#8875). The schema declares (agentRef, appRef); both are ID
+# strings, sent as given. mainAgent is null for a caller who may not read that Agent.
+mutation SetAppMainAgent($appRef: ID!, $agentRef: ID!) {
+  setAppMainAgent(appRef: $appRef, agentRef: $agentRef) {
+    id
+    urn
+    name
+    mainAgent { id urn name }
+  }
+}
+
 # cli#1057: minimal single-App identity, no settings or nested keys.
 query GetAppMetadata($ref: ID!) {
   app(ref: $ref) {

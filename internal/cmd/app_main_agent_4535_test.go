@@ -9,7 +9,7 @@ import (
 )
 
 // cli#4535: `app agent set-main` wraps setAppMainAgent(agentRef, appRef): the App's main Agent. The server judges the
-// caller (as installAgentIntoApp), so the CLI sends both refs as given and gates nothing.
+// caller (as installAgentIntoApp), so the CLI sends the refs and gates nothing.
 
 const mainAgentApp4535 = `{"id":"app1","urn":"hrn:app:acme.com:eng-team","name":"Eng Team","mainAgent":{"id":"agt1","urn":"hrn:agent:acme.com:iris","name":"Iris"}}`
 
@@ -23,7 +23,7 @@ func runSetMain4535(t *testing.T, responses map[string]string, args ...string) (
 	return out.String(), captured, err
 }
 
-func TestAppAgentSetMainSendsBothRefsAsGiven4535(t *testing.T) {
+func TestAppAgentSetMainSendsTheRefsUnswapped4535(t *testing.T) {
 	_, captured, err := runSetMain4535(t, map[string]string{
 		"SetAppMainAgent": `{"data":{"setAppMainAgent":` + mainAgentApp4535 + `}}`,
 	}, "hrn:app:acme.com:eng-team", "hrn:agent:acme.com:iris")
@@ -34,8 +34,10 @@ func TestAppAgentSetMainSendsBothRefsAsGiven4535(t *testing.T) {
 	if err := json.Unmarshal(captured["SetAppMainAgent"], &vars); err != nil {
 		t.Fatalf("vars: %v", err)
 	}
-	if vars["appRef"] != "hrn:app:acme.com:eng-team" || vars["agentRef"] != "hrn:agent:acme.com:iris" {
-		t.Errorf("refs not sent as given (appRef/agentRef are not swapped): %v", vars)
+	// The App ref takes the canonical form every app command sends (cmdutil.CanonicalAppRef, as app agent add); the
+	// Agent ref goes as given, and neither lands in the other's variable (the issue text lists the arguments reversed).
+	if vars["appRef"] != "ama:app:acme.com:eng-team" || vars["agentRef"] != "hrn:agent:acme.com:iris" {
+		t.Errorf("refs wrong or swapped: %v", vars)
 	}
 }
 

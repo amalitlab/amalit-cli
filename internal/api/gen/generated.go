@@ -119881,6 +119881,92 @@ func (v *SetAppChatbotAiConfigSetAppChatbotAiConfigApp) GetChatbotAiConfigId() *
 	return v.ChatbotAiConfigId
 }
 
+// SetAppMainAgentResponse is returned by SetAppMainAgent on success.
+type SetAppMainAgentResponse struct {
+	// #8875 (#6382 W2): name the App's main Agent (`App.mainAgent`, what `App.agent`
+	// answers). The Agent must be installed in the App by its own installation row
+	// (installAgentIntoApp or createApp); an Agent installed only through another
+	// Agent's import, or not at all, refuses AGENT_NOT_INSTALLED. An Agent the caller
+	// cannot read and that is not installed answers as an absent one.
+	//
+	// Authorization: as installAgentIntoApp (the owner of a user-owned App, or an org
+	// member with CONTRIBUTOR+ on an org-owned App's org). An uninstalled App refuses
+	// APP_UNINSTALLED. Returns the App.
+	//
+	// Accepts the entity's ID or URN for both appRef and agentRef.
+	SetAppMainAgent *SetAppMainAgentSetAppMainAgentApp `json:"setAppMainAgent"`
+}
+
+// GetSetAppMainAgent returns SetAppMainAgentResponse.SetAppMainAgent, and is useful for accessing the field via an interface.
+func (v *SetAppMainAgentResponse) GetSetAppMainAgent() *SetAppMainAgentSetAppMainAgentApp {
+	return v.SetAppMainAgent
+}
+
+// SetAppMainAgentSetAppMainAgentApp includes the requested fields of the GraphQL type App.
+// The GraphQL type's documentation follows.
+//
+// A runtime caller identity owned by exactly one Organization or User. It owns
+// long-lived App Keys and installs Agents through the AppAgent N:M join: one
+// App may install many Agents, and one Agent may be installed in many Apps.
+// The singular agentId / agent fields below are soft-deprecated convenience
+// reads of the first install, not a direct foreign key.
+//
+// #5636 (hrn:node:hadronmemory.com:specs:cor:dmo:050:20): a PLAIN member, of any role, of a
+// USER-owned App reads the App through every route (app(ref:), the list, resolveUrn, nested reads) with a member projection:
+// the identity fields, properties and propertiesRevision, and the member's own selfJoin, viewerManages, viewerManageSources and
+// viewerAppUserMemoryClasses. keys is REFUSED (FORBIDDEN, as for every non-manager; it stays non-null). members, memberCount, the
+// AI configuration and every other field not named here answer null = WITHHELD (never [], 0 or false); that is why availableMemberRoles, agentTools, createUserPermission,
+// identifyUserMethod, sessionTimeoutSeconds, sessionDormancyDays, agentSessionsExpire, anonymousTtlDays, trainingMode,
+// surfaces, sweepMode and attachedMemories are nullable. The owner and an owner-role member keep their own reads.
+type SetAppMainAgentSetAppMainAgentApp struct {
+	Id   string `json:"id"`
+	Urn  string `json:"urn"`
+	Name string `json:"name"`
+	// #8875 (#6382 W2): the App's main Agent, named once on the App: by createApp (the
+	// Agent it installs), by the first install into an App with no installed Agent,
+	// and by setAppMainAgent. Uninstalling it leaves null until setAppMainAgent names
+	// another; nothing picks a successor. Withheld exactly when `agent` is: null for a
+	// caller who may not read that Agent, and WITHHELD (#2089) as `agent` is.
+	// Member capacity and self-join do not follow it: they read the oldest installed Agent.
+	MainAgent *SetAppMainAgentSetAppMainAgentAppMainAgent `json:"mainAgent"`
+}
+
+// GetId returns SetAppMainAgentSetAppMainAgentApp.Id, and is useful for accessing the field via an interface.
+func (v *SetAppMainAgentSetAppMainAgentApp) GetId() string { return v.Id }
+
+// GetUrn returns SetAppMainAgentSetAppMainAgentApp.Urn, and is useful for accessing the field via an interface.
+func (v *SetAppMainAgentSetAppMainAgentApp) GetUrn() string { return v.Urn }
+
+// GetName returns SetAppMainAgentSetAppMainAgentApp.Name, and is useful for accessing the field via an interface.
+func (v *SetAppMainAgentSetAppMainAgentApp) GetName() string { return v.Name }
+
+// GetMainAgent returns SetAppMainAgentSetAppMainAgentApp.MainAgent, and is useful for accessing the field via an interface.
+func (v *SetAppMainAgentSetAppMainAgentApp) GetMainAgent() *SetAppMainAgentSetAppMainAgentAppMainAgent {
+	return v.MainAgent
+}
+
+// SetAppMainAgentSetAppMainAgentAppMainAgent includes the requested fields of the GraphQL type Agent.
+// The GraphQL type's documentation follows.
+//
+// The reusable definition a Builder creates and the marketplace can list.
+// Agents are installed into runtime Apps through the AppAgent N:M join: an App
+// may install many Agents, and an Agent may be installed in many Apps. The App,
+// not the Agent, is the org- or user-owned caller identity and deployment.
+type SetAppMainAgentSetAppMainAgentAppMainAgent struct {
+	Id   string `json:"id"`
+	Urn  string `json:"urn"`
+	Name string `json:"name"`
+}
+
+// GetId returns SetAppMainAgentSetAppMainAgentAppMainAgent.Id, and is useful for accessing the field via an interface.
+func (v *SetAppMainAgentSetAppMainAgentAppMainAgent) GetId() string { return v.Id }
+
+// GetUrn returns SetAppMainAgentSetAppMainAgentAppMainAgent.Urn, and is useful for accessing the field via an interface.
+func (v *SetAppMainAgentSetAppMainAgentAppMainAgent) GetUrn() string { return v.Urn }
+
+// GetName returns SetAppMainAgentSetAppMainAgentAppMainAgent.Name, and is useful for accessing the field via an interface.
+func (v *SetAppMainAgentSetAppMainAgentAppMainAgent) GetName() string { return v.Name }
+
 // SetAppModelGroupInstructedResponse is returned by SetAppModelGroupInstructed on success.
 type SetAppModelGroupInstructedResponse struct {
 	// #2831 S1 (hrn:node:hadronmemory.com:specs:cor:agt:060:12) - set an App's model group of this name: it overrides the Team Agent's group of that name
@@ -177527,6 +177613,18 @@ func (v *__SetAppChatbotAiConfigInput) GetAppRef() string { return v.AppRef }
 // GetConfigRef returns __SetAppChatbotAiConfigInput.ConfigRef, and is useful for accessing the field via an interface.
 func (v *__SetAppChatbotAiConfigInput) GetConfigRef() *string { return v.ConfigRef }
 
+// __SetAppMainAgentInput is used internally by genqlient
+type __SetAppMainAgentInput struct {
+	AppRef   string `json:"appRef"`
+	AgentRef string `json:"agentRef"`
+}
+
+// GetAppRef returns __SetAppMainAgentInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__SetAppMainAgentInput) GetAppRef() string { return v.AppRef }
+
+// GetAgentRef returns __SetAppMainAgentInput.AgentRef, and is useful for accessing the field via an interface.
+func (v *__SetAppMainAgentInput) GetAgentRef() string { return v.AgentRef }
+
 // __SetAppModelGroupInput is used internally by genqlient
 type __SetAppModelGroupInput struct {
 	AppRef   string   `json:"appRef"`
@@ -229428,6 +229526,51 @@ func SetAppChatbotAiConfig(
 	}
 
 	data_ = &SetAppChatbotAiConfigResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by SetAppMainAgent.
+const SetAppMainAgent_Operation = `
+mutation SetAppMainAgent ($appRef: ID!, $agentRef: ID!) {
+	setAppMainAgent(appRef: $appRef, agentRef: $agentRef) {
+		id
+		urn
+		name
+		mainAgent {
+			id
+			urn
+			name
+		}
+	}
+}
+`
+
+// cli#4535: name the App's main Agent (hadron-server#8875). The schema declares (agentRef, appRef); both are ID
+// strings, sent as given. mainAgent is null for a caller who may not read that Agent.
+func SetAppMainAgent(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	agentRef string,
+) (data_ *SetAppMainAgentResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "SetAppMainAgent",
+		Query:  SetAppMainAgent_Operation,
+		Variables: &__SetAppMainAgentInput{
+			AppRef:   appRef,
+			AgentRef: agentRef,
+		},
+	}
+
+	data_ = &SetAppMainAgentResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
