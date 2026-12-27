@@ -2213,7 +2213,8 @@ func codeForExtension(code string) int {
 	// it by rewording the argument.
 	case code == "TASK_NOT_OWNER" || code == "TASK_NOT_ASSIGNEE" ||
 		code == "ALARM_NOT_IN_CHAIN" || code == "AVAILABILITY_NOT_PERMITTED" || code == "WORKER_LEAVE_ALONE_NOT_PERMITTED" ||
-		code == "WORKER_OPEN_TASK_LIMIT_NOT_PERMITTED": // cli#4407 (server #8214): who may set a worker's own limit
+		code == "WORKER_OPEN_TASK_LIMIT_NOT_PERMITTED" || // cli#4407 (server #8214): who may set a worker's own limit
+		code == "WORKER_LIFECYCLE_NOT_PERMITTED": // cli#3710 (server #7976): who may set a worker's own lifecycle
 		return exitcode.Forbidden
 	// Host operations (hadron-cli#871 over server #1876, cor:agt:070:03/:05).
 	// Who may issue a worktree operation is the server's rule — a
