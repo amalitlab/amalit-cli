@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -48,7 +49,7 @@ func TestStallEveryRecordAfterSendingIsUnconfirmedWhenItCannotBeWritten3971(t *t
 					lists++
 					if lists == 2 {
 						h.unwritable()
-						terms := append(h.orca.terms[:0:0], h.orca.terms...)
+						terms := slices.Clone(h.orca.terms)
 						terms[0].IncarnationID = "pid-new"
 						h.orca.terms = terms
 					}
@@ -65,7 +66,7 @@ func TestStallEveryRecordAfterSendingIsUnconfirmedWhenItCannotBeWritten3971(t *t
 						h.unwritable()
 					}
 					if lists == 3 {
-						terms := append(h.orca.terms[:0:0], h.orca.terms...)
+						terms := slices.Clone(h.orca.terms)
 						terms[0].IncarnationID = "pid-new"
 						h.orca.terms = terms
 					}
@@ -97,7 +98,7 @@ func TestStallEveryRecordAfterSendingIsUnconfirmedWhenItCannotBeWritten3971(t *t
 						h.unwritable()
 					}
 					if lists == 3 {
-						terms := append(h.orca.terms[:0:0], h.orca.terms...)
+						terms := slices.Clone(h.orca.terms)
 						terms[0].LastOutputAt = ""
 						h.orca.terms = terms
 					}
@@ -124,8 +125,12 @@ func TestStallEveryRecordAfterSendingIsUnconfirmedWhenItCannotBeWritten3971(t *t
 			h.quietFor(30 * time.Minute)
 			c.setup(h)
 			res, err := h.verifyStallWith(nil)
-			if err == nil || !errors.Is(err, ErrStallUnconfirmed) {
+			if !errors.Is(err, ErrStallUnconfirmed) {
 				t.Fatalf("err %v, want unconfirmed", err)
+			}
+			// The record cannot be written, so what stands is the one written before the send.
+			if rec, ok, _ := h.d.StallRecords.Get(workerID, "alarm-1"); ok && rec.Verdict != stallSending {
+				t.Fatalf("the record is %s, want SENDING left standing", rec.Verdict)
 			}
 			if res.Verdict != c.want {
 				t.Fatalf("verdict %s, want %s", res.Verdict, c.want)

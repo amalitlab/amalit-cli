@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 )
 
 func (r *retryRig) entries() int {
@@ -18,7 +20,33 @@ func (r *retryRig) entries() int {
 	return len(r.p.stallRetries.m)
 }
 
-func (r *retryRig) said1(kind string) bool {
+// entry is the retry kept for the rig's alarm, or a failed test when there is none.
+func (r *retryRig) entry(t *testing.T) stallRetry {
+	t.Helper()
+	r.p.stallRetries.mu.Lock()
+	defer r.p.stallRetries.mu.Unlock()
+	e := r.p.stallRetries.m["ev-1"]
+	if e == nil {
+		t.Fatal("no retry is kept for the alarm")
+	}
+	return *e
+}
+
+// hold marks the alarm's check as already queued, as a job still waiting on the chain
+// would be; the returned func clears it.
+func (r *retryRig) hold() (clear func()) {
+	key := stallKey(stallTarget{workerID: "id-iris", alarmEventID: "ev-1"})
+	r.p.mu.Lock()
+	r.p.inFlight[key] = true
+	r.p.mu.Unlock()
+	return func() {
+		r.p.mu.Lock()
+		delete(r.p.inFlight, key)
+		r.p.mu.Unlock()
+	}
+}
+
+func (r *retryRig) saidKind(kind string) bool {
 	for _, e := range r.events() {
 		if e.Kind == kind {
 			return true
@@ -43,7 +71,7 @@ func TestADroppedRetryIsSaidAndSettled3971(t *testing.T) {
 	r.p.mu.Unlock()
 	release()
 	r.p.Wait()
-	if !r.said1("stall-check-dropped") {
+	if !r.saidKind("stall-check-dropped") {
 		t.Fatalf("no line said the retry was dropped: %+v", r.events())
 	}
 	if r.entries() != 0 {
@@ -79,6 +107,14 @@ func TestAWakeReadOutagePausesRetriesAndSpendsNoneOfTheBound3971(t *testing.T) {
 	}
 }
 
+// firstPassNoFatal is firstPass for a goroutine other than the test's, where t.Fatal may
+// not be called: a failed Step shows in what the test asserts after it.
+func (r *retryRig) firstPassNoFatal() {
+	r.ws.page = WakePage{Wakes: []delivery.Wake{alarmWake("id-iris", "ev-1", 0, "stall.no-progress", "id-iris")}}
+	_ = r.p.Step(context.Background())
+	r.p.Wait()
+}
+
 // hangingSource answers no read until its context ends.
 type hangingSource struct{ window, standing bool }
 
@@ -109,13 +145,13 @@ func TestAServerReadOfACheckThatDoesNotAnswerIsCutOff3971(t *testing.T) {
 			r := newRetryRig(t, woken)
 			r.p.EnableStallChecks(src, r.v)
 			done := make(chan struct{})
-			go func() { r.firstPass(t); close(done) }()
+			go func() { defer close(done); r.firstPassNoFatal() }()
 			select {
 			case <-done:
 			case <-time.After(5 * time.Second):
 				t.Fatal("a read with no answer held the worker's chain")
 			}
-			if !r.said1("stall-check-failed") {
+			if !r.saidKind("stall-check-failed") {
 				t.Fatalf("no line said the check failed: %+v", r.events())
 			}
 			if r.v.n() != 0 {
@@ -130,22 +166,26 @@ func TestAServerReadOfACheckThatDoesNotAnswerIsCutOff3971(t *testing.T) {
 
 // A retry that could not be queued gives back both its attempt and its time, also when
 // the poller is stopping (the ctx.Err() branch of the restore), not only when the chain
-// is busy.
+// is busy; and it is tried on a later pass.
 func TestARetryNotStartedBecauseThePollerIsStoppingKeepsItsAttempt3971(t *testing.T) {
-	r := newRetryRig(t, lockHeld)
+	r := newRetryRig(t, lockHeld, woken)
 	r.firstPass(t)
-	before := *r.p.stallRetries.m["ev-1"]
+	before := r.entry(t)
 	r.clock = r.clock.Add(61 * time.Second)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	r.p.retryStallChecks(ctx, r.src, r.v, map[string]bool{})
 	r.p.Wait()
-	got := *r.p.stallRetries.m["ev-1"]
+	got := r.entry(t)
 	if got.attempts != before.attempts || !got.lastAttempt.Equal(before.lastAttempt) {
 		t.Fatalf("attempts %d at %s, want %d at %s given back", got.attempts, got.lastAttempt, before.attempts, before.lastAttempt)
 	}
 	if r.v.n() != 1 {
-		t.Fatalf("verified %d times, want none for a stopping poller", r.v.n())
+		t.Fatalf("verified %d times; a stopping poller starts no retry, so the count stays at the first try (1)", r.v.n())
+	}
+	r.later(t, time.Second)
+	if r.v.n() != 2 {
+		t.Fatalf("verified %d times, want the given-back retry on the next pass", r.v.n())
 	}
 }
 

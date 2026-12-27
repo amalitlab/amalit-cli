@@ -225,21 +225,16 @@ func TestTheFiveMinutesRestartWhenTheAlarmIsDueAgain3951(t *testing.T) {
 func TestARetryThatWasNotQueuedIsNotSpent3951(t *testing.T) {
 	r := newRetryRig(t, lockHeld, woken)
 	r.firstPass(t)
-	key := stallKey(stallTarget{workerID: "id-iris", alarmEventID: "ev-1"})
-	r.p.mu.Lock()
-	r.p.inFlight[key] = true
-	r.p.mu.Unlock()
-	e0 := *r.p.stallRetries.m["ev-1"]
+	clear := r.hold()
+	e0 := r.entry(t)
 	r.later(t, 61*time.Second)
 	if r.v.n() != 1 {
 		t.Fatalf("verified %d times while the chain was busy", r.v.n())
 	}
-	if e := r.p.stallRetries.m["ev-1"]; e.attempts != e0.attempts || !e.lastAttempt.Equal(e0.lastAttempt) {
+	if e := r.entry(t); e.attempts != e0.attempts || !e.lastAttempt.Equal(e0.lastAttempt) {
 		t.Fatalf("the unqueued retry kept attempts %d at %s, want %d at %s", e.attempts, e.lastAttempt, e0.attempts, e0.lastAttempt)
 	}
-	r.p.mu.Lock()
-	delete(r.p.inFlight, key)
-	r.p.mu.Unlock()
+	clear()
 	r.later(t, time.Second)
 	if r.v.n() != 2 {
 		t.Fatalf("verified %d times, want the retry on the next pass", r.v.n())
@@ -307,14 +302,9 @@ func TestARetryForAWorkerNoLongerOnThisHostIsDropped3951(t *testing.T) {
 func TestAnUnqueuedRetryKeepsBothAttempts3951(t *testing.T) {
 	r := newRetryRig(t, lockHeld)
 	r.firstPass(t)
-	key := stallKey(stallTarget{workerID: "id-iris", alarmEventID: "ev-1"})
-	r.p.mu.Lock()
-	r.p.inFlight[key] = true
-	r.p.mu.Unlock()
+	clear := r.hold()
 	r.later(t, 61*time.Second)
-	r.p.mu.Lock()
-	delete(r.p.inFlight, key)
-	r.p.mu.Unlock()
+	clear()
 	r.later(t, time.Second)
 	r.later(t, 61*time.Second)
 	if r.v.n() != 3 {

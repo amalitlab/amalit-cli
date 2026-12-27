@@ -353,6 +353,17 @@ func (p *Poller) stepDone(read string) {
 // recipientMiss says why a worker has no recipient.
 type recipientMiss int
 
+// String is the reason, worded for a log line: "<worker> is <reason>".
+func (m recipientMiss) String() string {
+	switch m {
+	case missUnregistered:
+		return "not registered on this host"
+	case missAccountTool:
+		return "held back: its account's tool is unknown"
+	}
+	return "resolved"
+}
+
 const (
 	missNone         recipientMiss = iota
 	missUnregistered               // not registered on this host, or not in its configuration
