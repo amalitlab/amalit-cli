@@ -454,10 +454,13 @@ func lookupWorker(ctx context.Context, client graphql.Client, appRef, arg string
 	if cmdutil.HasURNType(arg, "worker") {
 		resp, err := gen.GetWorker(ctx, client, arg)
 		if err != nil {
+			if api.HasErrorCode(err, "WORKER_NOT_FOUND") {
+				return "", nil, staleWorkerURN()
+			}
 			return "", nil, api.MapError(err)
 		}
 		if resp.Worker == nil {
-			return "", nil, exitcode.Newf(exitcode.NotFound, "no worker has that ref (the ref given is not shown)")
+			return "", nil, staleWorkerURN()
 		}
 		return resp.Worker.Id, &resp.Worker.WorkerFields, nil
 	}
@@ -536,6 +539,17 @@ func lookupWorker(ctx context.Context, client graphql.Client, appRef, arg string
 	// the smell review:no-hand-parsed-ref-labels exists to catch.
 	return "", nil, exitcode.Newf(exitcode.NotFound,
 		"no worker found (the ref given is not shown) — if that is a NAME it resolves only within an App, so pass --app <ref> (or set an App context); an id or URN (hrn:worker:…) needs no App scope, so if you passed one, nothing by that ref exists")
+}
+
+// staleWorkerURN is the refusal for a worker URN that names no Worker (cli#4554, epic #6382 W10). A Worker's
+// URN is re-minted on every rename and the old text stops resolving, so a URN kept in a note, a script or a
+// config can fail for a Worker that still exists. The id is the one ref a rename never changes, so the message
+// points there and never offers the text back: a freed slug may name a different Worker now, and the CLI must
+// not suggest that the URN and the id are the same Worker.
+func staleWorkerURN() error {
+	return exitcode.Newf(exitcode.NotFound,
+		"no worker has that ref (the ref given is not shown) — if it is a URN and the Worker was renamed, the old URN no longer resolves; "+
+			"use the Worker's id, which a rename never changes (`amalit team worker list` shows it)")
 }
 
 // describeApp renders a team App the way a reader can act on it: its URN,
