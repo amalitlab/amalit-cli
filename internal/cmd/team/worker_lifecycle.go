@@ -105,11 +105,16 @@ changes.
 			// snapshots before any lookup.
 			instructed := BeginServerTargetInstructedWrite(f)(cmd.Context())
 			ctx := cmd.Context()
-			b, err := readBindingOrNilWithApp(ctx, f)
-			if err != nil {
-				return err
-			}
 			direct := cmdutil.IsEntityID(args[0]) || cmdutil.HasURNType(args[0], "worker")
+			// A direct id or URN needs no App, and so no binding, unless an instruction will attach the binding's
+			// worker session: only then is a missing worktree an error (cli#4563).
+			var b *binding
+			if !direct || claim != nil {
+				b, err = readBindingOrNilWithApp(ctx, f)
+				if err != nil {
+					return err
+				}
+			}
 			var scope appScope
 			if !direct {
 				scope, err = resolveTeamAppScope(ctx, f, b)
@@ -143,7 +148,7 @@ changes.
 				if r == nil || r.Worker == nil {
 					return exitcode.Newf(exitcode.NotFound, "worker not found")
 				}
-				d = workerLifecycleDTO{WorkerID: r.Worker.Id, LifecycleOverride: lifecycleStr(r.Worker.LifecycleOverride)}
+				d = workerLifecycleDTO{WorkerID: r.Worker.Id, LifecycleOverride: lifecycleName(r.Worker.LifecycleOverride)}
 				if r.Worker.Agent != nil {
 					a := string(r.Worker.Agent.Lifecycle)
 					d.AgentLifecycle = &a
@@ -164,7 +169,7 @@ changes.
 				}
 				v := r.SetWorkerLifecycle
 				eff, ag := string(v.Lifecycle), string(v.AgentLifecycle)
-				d = workerLifecycleDTO{WorkerID: v.WorkerId, LifecycleOverride: lifecycleStr(v.LifecycleOverride), AgentLifecycle: &ag, Lifecycle: &eff}
+				d = workerLifecycleDTO{WorkerID: v.WorkerId, LifecycleOverride: lifecycleName(v.LifecycleOverride), AgentLifecycle: &ag, Lifecycle: &eff}
 			}
 			label := lazyAppLabel(cmd.Context(), f, scope)
 			return output.Write(f.IOStreams, f.JSON, d, func(w io.Writer) error {
@@ -175,16 +180,16 @@ changes.
 				}
 				own := "none (follows its Agent)"
 				if d.LifecycleOverride != nil {
-					own = *d.LifecycleOverride
+					own = output.SafeCell(*d.LifecycleOverride)
 				} else if reading {
 					own += ", or not visible to you"
 				}
 				effective := "unknown"
 				if d.Lifecycle != nil {
-					effective = *d.Lifecycle
+					effective = output.SafeCell(*d.Lifecycle)
 				}
 				_, err := fmt.Fprintf(w, "worker: %s\nown lifecycle: %s\nagent lifecycle: %s\neffective lifecycle: %s\n",
-					output.SafeCell(d.WorkerID), own, output.SafeCell(orUnknown(d.AgentLifecycle)), effective)
+					output.SafeCell(d.WorkerID), own, output.SafeCell(lifecycleOrUnknown(d.AgentLifecycle)), effective)
 				return err
 			})
 		},
@@ -195,7 +200,7 @@ changes.
 	return c
 }
 
-func lifecycleStr(v *gen.AgentLifecycle) *string {
+func lifecycleName(v *gen.AgentLifecycle) *string {
 	if v == nil {
 		return nil
 	}
@@ -203,7 +208,7 @@ func lifecycleStr(v *gen.AgentLifecycle) *string {
 	return &s
 }
 
-func orUnknown(s *string) string {
+func lifecycleOrUnknown(s *string) string {
 	if s == nil {
 		return "unknown"
 	}
