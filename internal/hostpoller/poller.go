@@ -261,6 +261,11 @@ type Poller struct {
 	// workerRefs maps a resolved worker id to its configured reference, from
 	// the last registration's answer.
 	workerRefs map[string]string
+	// rekeySaid are the reasons a rekey did not happen that were already said (cli#4564).
+	rekeySaid map[string]bool
+	// rekeyOff turns the rewrite of host-file keys off. Only a test sets it: the older reload fixtures overwrite the file
+	// themselves and answer ids that are not the references (cli#4564).
+	rekeyOff bool
 	// refsRead is whether a registration answer has been read, so an absent worker id is a definite no (cli#4425).
 	refsRead bool
 	// lastRefused is the refusal set last reported, so a steady one is said once.
@@ -518,6 +523,7 @@ func (p *Poller) Step(ctx context.Context) error {
 
 func (p *Poller) register(ctx context.Context) error {
 	c := p.config() // one snapshot for the whole registration
+	p.finishRekeys(c)
 	r := Registration{Capabilities: append([]string{}, c.Capabilities...), Label: c.Label, PollIntervalSeconds: c.PollIntervalSeconds, Workers: []RegisteredWorker{}}
 	var checks []treeCheck
 	for _, ref := range c.WorkerRefs() {
@@ -543,12 +549,22 @@ func (p *Poller) register(ctx context.Context) error {
 	p.mu.Lock()
 	p.workerRefs = refs
 	p.refsRead = true
+	// A worker the registration resolves again under a configured key is not a removed one, whatever a reload said of its old key
+	// (a rekey reads to a reload as a removed ref plus an added id, cli#4564).
+	for id, ref := range refs {
+		if rm, ok := p.removed[id]; ok && rm.ref != ref {
+			if _, there := c.Workers[ref]; there {
+				delete(p.removed, id)
+			}
+		}
+	}
 	p.mu.Unlock()
 	if ans.RefusedKnown {
 		p.reportRefused(ans.Refused)
 	} else {
 		p.reportRefusalsUnknown()
 	}
+	p.rekeyAccepted(c, r.Workers, ans)
 	return nil
 }
 
