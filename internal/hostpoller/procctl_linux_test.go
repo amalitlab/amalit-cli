@@ -311,14 +311,24 @@ func TestOrcaAgentAliveSeesAnExitedUnreapedChildAsGone3948(t *testing.T) {
 		t.Fatal(err)
 	}
 	zombie := false
+	var lastErr error
+	state := "none read"
 	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline) && !zombie; time.Sleep(10 * time.Millisecond) {
-		b, _ := os.ReadFile("/proc/" + strconv.Itoa(cmd.Process.Pid) + "/stat")
-		if i := strings.LastIndex(string(b), ") "); i >= 0 && strings.HasPrefix(string(b)[i+2:], "Z") {
-			zombie = true
+		b, err := os.ReadFile("/proc/" + strconv.Itoa(cmd.Process.Pid) + "/stat")
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		if i := strings.LastIndex(string(b), ") "); i >= 0 {
+			state = strings.TrimSpace(string(b)[i+2:])
+			if len(state) > 1 {
+				state = state[:1]
+			}
+			zombie = state == "Z"
 		}
 	}
 	if !zombie {
-		t.Fatal("the killed child never reached the exited-unreaped (zombie) state")
+		t.Fatalf("the killed child never reached the exited-unreaped (zombie) state: last state %q, last /proc read error: %v", state, lastErr)
 	}
 	t0 := mustNow(t, pc)
 	if _, err := dh.SignalWithin(0, t0, time.Hour, pc.Now); err != nil {
