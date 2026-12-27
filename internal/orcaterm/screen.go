@@ -552,7 +552,6 @@ var idleMarkers = []*regexp.Regexp{
 	regexp.MustCompile(`/clear to save`), regexp.MustCompile(`^new task\? /clear`), regexp.MustCompile(`recap:`), regexp.MustCompile(`Share Claude Code`),
 	regexp.MustCompile(`Claude Code v\d`), regexp.MustCompile(`glm-[\d.]`),
 	regexp.MustCompile(`OpenAI Codex \(v`), regexp.MustCompile(`Update available!`), regexp.MustCompile(`Worked for `),
-	regexp.MustCompile(`Update installed`),
 	regexp.MustCompile(`ⓘ This content can’t be shown`),
 }
 
@@ -565,8 +564,11 @@ var (
 	// line, the launch's update notice, and the effort indicator drawn
 	// right-aligned above the box. A logo line that carries the version is
 	// the banner marker itself, so it is never weak.
-	weakLogo   = regexp.MustCompile(`^[▐▛█▝▜▀]{2,}`)
-	weakUpdate = regexp.MustCompile(`^Updated to latest\. |changelog for details$`)
+	weakLogo = regexp.MustCompile(`^[▐▛█▝▜▀]{2,}`)
+	// cli#4566: the update banner ("✔ Update installed · /restart to apply") says nothing about a turn, so it is chrome that
+	// is skipped to reach the row that does, never evidence itself: behind a blank row over a "Waiting for … background agent"
+	// row it used to be the row judged, and read idle.
+	weakUpdate = regexp.MustCompile(`^Updated to latest\. |changelog for details$|^[✔✓] Update installed`)
 	weakEffort = regexp.MustCompile(`^[◐◑◒◓○●] \w+ · /effort$`)
 )
 
