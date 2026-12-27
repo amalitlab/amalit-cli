@@ -94,7 +94,7 @@ func Classify(t Terminal, sc *Screen, now time.Time) Observation {
 	}
 	obs := held(family)
 	state, _ := ReadComposer(sc, family)
-	live, _ := IdleProof(sc.Tail, family)
+	live, why := IdleProof(sc.Tail, family)
 	// A usage limit that has lifted, with nothing under its banner (cli#3090):
 	// the failed turn is over, and the "draft" Orca reports over the bare
 	// composer is the cursor cell of Claude Code's placeholder. Judged here and
@@ -116,6 +116,13 @@ func Classify(t Terminal, sc *Screen, now time.Time) Observation {
 	case ComposerOwn, ComposerDraft:
 		obs.Prompt = ts.PromptNotEmpty
 		if live == Busy {
+			obs.Status, obs.Reason = ts.Busy, ""
+		}
+	case ComposerUnknown:
+		// cli#4572: a subagent still runs, and its panel under the box is not a footer the composer proof knows, so the
+		// composer is unread. The agent is working, not stuck: busy, with the prompt left unknown. Only this reading; any
+		// other busy proof beside an unread composer stays held as before.
+		if live == Busy && why == waitingForAgentReason {
 			obs.Status, obs.Reason = ts.Busy, ""
 		}
 	}
