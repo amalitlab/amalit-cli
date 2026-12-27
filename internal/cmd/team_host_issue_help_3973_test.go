@@ -39,3 +39,38 @@ func TestTeamHostIssueExamplesShowTheWorkerOperations3973(t *testing.T) {
 		}
 	}
 }
+
+// Issued as the help shows them, each operation goes out with exactly those arguments (the command adds the worker), and
+// the optional taskId is accepted.
+func TestTeamHostIssueSendsTheArgumentsTheHelpLists3973(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		argv []string
+		want map[string]any
+	}{
+		{"worker.start", []string{"worker.start", "--arg", "worktree=amalitlab/hadron-cli/jonas-3", "--arg", "family=claude"},
+			map[string]any{"worktree": "amalitlab/hadron-cli/jonas-3", "family": "claude"}},
+		{"worker.start with taskId", []string{"worker.start", "--arg", "worktree=amalitlab/hadron-cli/jonas-3", "--arg", "family=claude", "--arg", "taskId=AT0.1.1"},
+			map[string]any{"worktree": "amalitlab/hadron-cli/jonas-3", "family": "claude", "taskId": "AT0.1.1"}},
+		{"worker.end", []string{"worker.end", "--arg", "sessionId=sess-1"}, map[string]any{"sessionId": "sess-1"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			argv := append([]string{"team", "host", "issue"}, tc.argv...)
+			argv = append(argv, "--host", "orca1", "--worker", "Jonas")
+			calls, _, err := runTeamTask(t, hostResponses(), argv...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			in := findCall(t, calls, "IssueHostOperation").Vars["input"].(map[string]any)
+			got, _ := in["args"].(map[string]any)
+			if len(got) != len(tc.want) {
+				t.Fatalf("args = %v, want %v", got, tc.want)
+			}
+			for k, v := range tc.want {
+				if got[k] != v {
+					t.Errorf("args[%s] = %v, want %v", k, got[k], v)
+				}
+			}
+		})
+	}
+}
