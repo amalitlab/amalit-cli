@@ -257,8 +257,8 @@ changes nothing else, and naming the current main Agent again is accepted.
 Who may: as app agent add, the owner of a user-owned App, or an organization
 member with CONTRIBUTOR or higher on an organization-owned App's organization.
 The server decides: others are refused (exit 8), an uninstalled App is
-refused as a conflict (exit 5), and a deleted or unreadable App is not found
-(exit 4).
+refused as a conflict (exit 5), and an App that cannot be found or read is
+not found (exit 4).
 
 Output: "✓ main Agent of <app urn> is now <agent urn> (<name>)". If the server
 withholds the Agent from you, the line says the Agent was named and shows the

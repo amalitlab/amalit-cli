@@ -90,7 +90,7 @@ func TestAppAgentSetMainTextNamesBoth4535(t *testing.T) {
 	if err != nil {
 		t.Fatalf("execute: %v", err)
 	}
-	for _, s := range []string{"hrn:agent:acme.com:iris", "hrn:app:acme.com:eng-team"} {
+	for _, s := range []string{"main Agent of hrn:app:acme.com:eng-team is now hrn:agent:acme.com:iris (Iris)"} {
 		if !strings.Contains(out, s) {
 			t.Errorf("text output lacks %q:\n%s", s, out)
 		}
@@ -136,7 +136,7 @@ func TestAppAgentSetMainHelpStatesTheContract4535(t *testing.T) {
 		t.Fatal(err)
 	}
 	h := strings.Join(strings.Fields(out.String()), " ")
-	for _, s := range []string{"installed in the App", "no successor", "exit 8", "exit 2", "exit 5", "exit 4", "at most one", "not taken from --app", "is now <agent urn>", "always present"} {
+	for _, s := range []string{"installed in the App", "no successor", "exit 8", "exit 2", "as a conflict (exit 5)", "cannot be found or read is not found (exit 4)", "at most one", "not taken from --app", "is now <agent urn> (<name>)", "always present"} {
 		if !strings.Contains(h, s) {
 			t.Errorf("help lacks %q:\n%s", s, out.String())
 		}
@@ -147,13 +147,18 @@ func TestAppAgentSetMainHelpStatesTheContract4535(t *testing.T) {
 // and send the same variables. A withheld Agent prints the ref given, not a blank.
 func TestAppAgentSetMainTwiceAndWithheldText4535(t *testing.T) {
 	resp := map[string]string{"SetAppMainAgent": `{"data":{"setAppMainAgent":{"id":"app1","urn":"hrn:app:acme.com:eng-team","name":"Eng Team","mainAgent":null}}}`}
+	var sent []string
 	for i := 0; i < 2; i++ {
-		out, _, err := runSetMain4535(t, resp, "hrn:app:acme.com:eng-team", "hrn:agent:acme.com:iris")
+		out, captured, err := runSetMain4535(t, resp, "hrn:app:acme.com:eng-team", "hrn:agent:acme.com:iris")
 		if err != nil {
 			t.Fatalf("call %d: %v", i+1, err)
 		}
+		sent = append(sent, string(captured["SetAppMainAgent"]))
 		if !strings.Contains(out, "hrn:agent:acme.com:iris") || !strings.Contains(out, "withholds") {
 			t.Errorf("withheld text = %q, want the ref given and the withholding named", out)
 		}
+	}
+	if sent[0] != sent[1] {
+		t.Errorf("the same refs sent different variables: %s / %s", sent[0], sent[1])
 	}
 }
