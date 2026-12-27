@@ -435,14 +435,16 @@ reports every outcome. One poller per host or container.
                    poller adds a Stop hook running
                    ` + "`amalit team session sync-model --hook`" + ` to
                    the worktree's .claude/settings.local.json (Claude
-                   family) or to hooks.json in the account's (else the
-                   worker's) codex_home. It only adds to the file: one it
+                   family), never to a Codex home: an untrusted hook
+                   there holds every Codex launch at a dialog, so a
+                   person adds it once and trusts it with /hooks (team
+                   host status shows needs-setup until the file has
+                   it). It only adds to the file: one it
                    cannot merge (not JSON, another shape, a symlink,
                    tracked by Git) is left as it is. A file it creates that
                    Git does not ignore is listed in the repository's
                    info/exclude, so the tree stays clean. A hook that cannot
-                   be installed is logged and never stops the launch. Codex
-                   runs the hook only once it is trusted (/hooks). The
+                   be installed is logged and never stops the launch. The
                    launch also sets AMALIT_RECORD_TRANSCRIPT, so the bind
                    records the transcript the hook reads, and the first
                    prompt passes --model only for a full model id, never an
@@ -914,6 +916,11 @@ type hostStatusWorkerDTO struct {
 	PIIHook string `json:"piiHook"`
 	// PIIHookDetail is what is missing; null when nothing is.
 	PIIHookDetail *string `json:"piiHookDetail"`
+	// ModelHook is whether the worker's model is reported by the Stop hook
+	// (cli#3978): at-launch, installed, needs-setup or not-covered.
+	ModelHook string `json:"modelHook"`
+	// ModelHookDetail is what is missing; null when nothing is.
+	ModelHookDetail *string `json:"modelHookDetail"`
 }
 
 type hostStatusDTO struct {
@@ -1273,6 +1280,13 @@ is in the worker's Codex home; whether Codex trusts it is not known here), needs
 (run ` + "`team session install-pii-hook`" + `), or not-covered (no hook point is known for the
 family). Each worker that is not at-launch gets a line saying what is missing.
 
+modelHook in --json says the same for the Stop hook that reports the worker's model
+(` + "`team session sync-model --hook`" + `): at-launch (Claude family), installed (in the
+worker's Codex home; whether Codex trusts it is not known here), needs-setup (a person adds
+it to the Codex home's hooks.json once, as ` + "`team session sync-model --help`" + ` shows, and
+trusts it with /hooks: the poller never writes a Codex home, because an untrusted hook holds
+every Codex launch), or not-covered. Each worker that is not at-launch gets a line too.
+
 Once the host has registered, it also reads the host's desired state and lists
 each desired worker this host's config disagrees with (mismatches in --json,
 [] when none): FAMILY_MISMATCH (the desired family is not the configured one),
@@ -1336,6 +1350,11 @@ proof.`,
 					dto.Workers[i].PIIHook, dto.Workers[i].PIIHookDetail = hook, &detail
 				} else {
 					dto.Workers[i].PIIHook = hook
+				}
+				if hook, detail := cfg.ModelHookState(ref); detail != "" {
+					dto.Workers[i].ModelHook, dto.Workers[i].ModelHookDetail = hook, &detail
+				} else {
+					dto.Workers[i].ModelHook = hook
 				}
 				for _, tree := range dedupe(trees) {
 					list := &dto.Workers[i].Worktrees
@@ -1436,6 +1455,9 @@ proof.`,
 				for _, wk := range dto.Workers {
 					if wk.PIIHookDetail != nil {
 						fmt.Fprintf(w, "personal-data access hook %s (%s): %s\n", wk.PIIHook, output.SafeCell(wk.Worker), *wk.PIIHookDetail)
+					}
+					if wk.ModelHookDetail != nil {
+						fmt.Fprintf(w, "model-report hook %s (%s): %s\n", wk.ModelHook, output.SafeCell(wk.Worker), *wk.ModelHookDetail)
 					}
 				}
 				for _, m := range dto.Mismatches {
