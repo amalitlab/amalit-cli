@@ -318,3 +318,54 @@ func TestTeamChatReadOtherRefusalStillFails4490(t *testing.T) {
 		})
 	}
 }
+
+// LOCAL F1 (AT0.19259.1.1): a bound read's page always says DEFERRED, so the
+// line may promise a move only for the reads the command then marks; the others
+// say why they are not counted. Each row also pins whether the mark call was made.
+func TestTeamChatReadDeferredLineFollowsTheMarkRule4490(t *testing.T) {
+	deferred := readMarkCase4490{"DEFERRED", false, "5", "9", nil, nil}
+	for _, tc := range []struct {
+		args    []string
+		marked  bool
+		wantSay string
+	}{
+		{[]string{"--since", "0"}, true, "moves after this read is delivered"},
+		{[]string{"--since", "0", "--all"}, true, "moves after this read is delivered"},
+		{[]string{"--mentions-me", "--limit", "1"}, false, "shows only some of the messages"},
+		{[]string{}, false, "newest-page read"},
+		{[]string{"--before", "3"}, false, "--before reads backward"},
+	} {
+		t.Run(strings.Join(tc.args, " "), func(t *testing.T) {
+			writeTeamBinding(t)
+			resp := chatReadResponses()
+			resp["TeamChatMessages"] = strings.Replace(teamChatPage(2, 1, 2), `"total":2,`, `"total":2,`+readMarkJSON4490(deferred)+",", 1)
+			srv, calls := attnServer(t, resp)
+			setTeamBindingServer(t, srv.URL)
+			f, out := testFactory(t)
+			root := NewRootCmd(f)
+			root.SetArgs(append([]string{"team", "chat", "read", "--server", srv.URL}, tc.args...))
+			if err := root.Execute(); err != nil {
+				t.Fatalf("execute: %v", err)
+			}
+			marked := false
+			for _, c := range *calls {
+				marked = marked || c.Op == "MarkOwnTeamChatRead"
+			}
+			if marked != tc.marked {
+				t.Errorf("mark call = %v, want %v", marked, tc.marked)
+			}
+			got := out.String()
+			i := strings.Index(got, "read mark:")
+			if i < 0 {
+				t.Fatalf("no verdict line:\n%s", got)
+			}
+			line := got[i:]
+			if !strings.Contains(line, tc.wantSay) {
+				t.Errorf("line lacks %q:\n%s", tc.wantSay, line)
+			}
+			if tc.marked == strings.Contains(line, "not moved") {
+				t.Errorf("a read that will be marked must not say 'not moved' (and one that will not must):\n%s", line)
+			}
+		})
+	}
+}

@@ -96,7 +96,9 @@ progress: do that with "channel mark-read". A plain read does print one
 "read mark:" line, the server's answer on whether the read moved your own mark
 and, if not, why and where it stands ("read position" is how far you have read
 the channel, "delivered through" how far its messages were delivered to you;
-"not applicable" when no live worker session of yours drove it); --json gives it unchanged as readMark, null from a
+"not applicable" when no live worker session of yours drove it, which is
+always so here: this command sends no worker session, so it reads as a person
+and moves no worker mark; read as a worker with "team chat read"); --json gives it unchanged as readMark, null from a
 server that does not report it and on a tag or thread read. --mentions narrows the page to
 messages that mention one worker or user (name, handle or id).
 

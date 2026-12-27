@@ -40,9 +40,19 @@ var readMarkWhy = map[string]string{
 // Line is the one-line verdict a text read prints. NOT_APPLICABLE is said
 // plainly and is neither a move nor an error: no live worker session of the
 // reader's own drove the read, so there is no mark to report.
-func (m *ReadMark) Line() string {
+func (m *ReadMark) Line() string { return m.LineCounted("") }
+
+// LineCounted is Line for a read whose caller decides afterwards whether to mark
+// it (a bound team chat read asks the server for no acknowledgement, so the
+// server says DEFERRED to every such read, cli#4490 LOCAL F1). uncounted is
+// the reason the caller will NOT mark this read, "" when it will: only then
+// does DEFERRED say the mark moves after delivery.
+func (m *ReadMark) LineCounted(uncounted string) string {
 	if m == nil {
 		return ""
+	}
+	if m.Reason == "DEFERRED" && uncounted != "" {
+		return fmt.Sprintf("read mark: not moved: %s, so this read is not counted as read and nothing marks it; use `amalit team chat mark-read` (read position %s, delivered through %s)", uncounted, readMarkPos(m.ReadPosition), readMarkPos(m.DeliveredThrough))
 	}
 	if m.Reason == "NOT_APPLICABLE" {
 		return "read mark: not applicable, because this read was not made from a live worker session of yours"

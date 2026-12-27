@@ -45,3 +45,16 @@ func TestReadMarkLineShapes(t *testing.T) {
 		}
 	}
 }
+
+func TestReadMarkLineCountedSaysWhyADeferredReadIsNotMarked(t *testing.T) {
+	m := &ReadMark{Reason: "DEFERRED", ReadPosition: intp(5), DeliveredThrough: intp(9)}
+	want := "read mark: not moved: --before reads backward, so this read is not counted as read and nothing marks it; use `amalit team chat mark-read` (read position #5, delivered through #9)"
+	if got := m.LineCounted("--before reads backward"); got != want {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+	// Only DEFERRED is reinterpreted: any other reason keeps the server's.
+	g := &ReadMark{Reason: "GAP", ReadPosition: intp(5), DeliveredThrough: intp(9)}
+	if g.LineCounted("x") != g.Line() {
+		t.Errorf("a non-DEFERRED reason must not change: %q", g.LineCounted("x"))
+	}
+}
