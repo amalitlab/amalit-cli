@@ -732,7 +732,7 @@ Query.myUserApiKeysPage(offset)  excluded not-a-capability: offset is the server
 Query.node(memoryRef)  excluded not-a-capability: the CLI composes -m and a bare loc into the full node URN, which the SDL documents as the equivalent address (the one case memoryRef adds, forcing loc reading of an unprefixed 3+-segment ref, the hrn:node: form already removes); Proposed class unruled under #1334 (33-row review)
 Query.webPollsPage(offset)  excluded not-a-capability: offset is the server's exclusive alternative to the after cursor (never combined with it); the CLI pages by the opaque cursor only (cli#2032); Proposed class unruled under #1334 (33-row review)
 
-[Filters] 80: 71 flag, 2 gap, 7 excluded
+[Filters] 80: 72 flag, 8 excluded
 Query.agentTasksPage(reference.kind)  flag team task list --ref-kind
 Query.agentTasksPage(reference.target)  flag team task list --ref
 Query.agents(filter.ownedByMe)  flag agent list --owned-by-me
@@ -745,7 +745,7 @@ Query.appNodesPage(filter.approvalState)  flag app nodes --approval-state
 Query.appNodesPage(filter.childrenOf)  excluded not-a-capability: appNodesPage refuses this selector (SDL/source); use node list; Proposed class unruled under #1334 (33-row review)
 Query.appNodesPage(filter.contentScope)  flag app nodes --content-scope
 Query.appNodesPage(filter.createdBy)  flag app nodes --created-by
-Query.appNodesPage(filter.excludeChannelRoots)  gap #4536
+Query.appNodesPage(filter.excludeChannelRoots)  flag app nodes --exclude-channel-roots
 Query.appNodesPage(filter.hasOpenThreads)  excluded not-a-capability: appNodesPage refuses this selector (server#3520 source); use node list; Proposed class unruled under #1334 (33-row review)
 Query.appNodesPage(filter.includeDeleted)  flag app nodes --include-deleted
 Query.appNodesPage(filter.isRunnable)  flag app nodes --runnable
@@ -780,7 +780,7 @@ Query.findNodes(filter.approvalState)  flag spec list --approved --unapproved
 Query.findNodes(filter.childrenOf)  flag node list --children-of
 Query.findNodes(filter.contentScope)  flag search --comments-only
 Query.findNodes(filter.createdBy)  flag node list --created-by
-Query.findNodes(filter.excludeChannelRoots)  gap #4536
+Query.findNodes(filter.excludeChannelRoots)  excluded not-a-capability: findNodes has no App, so there are no listed Channels whose roots to leave out; the server refuses true with BAD_USER_INPUT naming the field (cor:dmo:090:01, server#8504), so the CLI offers no flag on node list or any findNodes reader; the capability is app nodes --exclude-channel-roots (cli#4470, #4536); Proposed class unruled under #1334
 Query.findNodes(filter.hasOpenThreads)  flag node list --has-unresolved-comments
 Query.findNodes(filter.includeDeleted)  flag node list --include-deleted
 Query.findNodes(filter.isRunnable)  flag node list --runnable
