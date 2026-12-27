@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -69,6 +70,29 @@ func TestStaleWorkerURNEveryDirectReadSaysRenamed4554(t *testing.T) {
 			}
 			if got := strings.Contains(err.Error(), "renamed"); got != tc.hint {
 				t.Errorf("renamed hint = %v, want %v: %s", got, tc.hint, err)
+			}
+		})
+	}
+}
+
+// The refusal still carries the server's code to the --json error envelope: a script tells a
+// stale URN (WORKER_NOT_FOUND) from any other not-found behind the same exit code.
+func TestStaleWorkerURNKeepsTheServerCode4554(t *testing.T) {
+	srv := fakeGraphQL(t, map[string]string{
+		"GetWorker": `{"errors":[{"message":"Worker not found.","extensions":{"code":"WORKER_NOT_FOUND"}}]}`,
+	})
+	for _, argv := range [][]string{
+		{"team", "worker", "get", "hrn:worker:acme.com:eng-team:iris"},
+		{"team", "worker", "change-agent", "hrn:worker:acme.com:eng-team:iris", "--agent", "hrn:agent:acme.com:a", "--yes"},
+	} {
+		t.Run(argv[2], func(t *testing.T) {
+			f, _ := testFactory(t)
+			root := NewRootCmd(f)
+			root.SetArgs(append(argv, "--server", srv.URL))
+			err := root.Execute()
+			var coded interface{ ServerCode() string }
+			if !errors.As(err, &coded) || coded.ServerCode() != "WORKER_NOT_FOUND" {
+				t.Fatalf("the refusal must carry WORKER_NOT_FOUND, got %v", err)
 			}
 		})
 	}
