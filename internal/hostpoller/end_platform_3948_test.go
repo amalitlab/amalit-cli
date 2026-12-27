@@ -613,10 +613,9 @@ func TestAnUntypedPromptsWaitSurvivesTheAgentsExit3948(t *testing.T) {
 	e.fx.p.live.Store(&c)
 	a := newTermAgent3948("term_1")
 	e.install(a)
-	// The agent exits as the host first reads its screen (a hook, not a sleep): that is before the wait, and the
-	// untyped wait must still run in full.
-	// The exit is therefore before the wait starts, not in it; the wait's select ignores the agent's done for an
-	// untyped prompt (done is nil) whichever side of the select it falls on, so the time of the exit does not matter.
+	// The agent exits as the host first reads its screen (a hook, not a sleep): before the wait starts, not in it.
+	// The wait's select ignores the agent's done for an untyped prompt (done is nil), so the time of the exit does
+	// not matter, and the untyped wait must still run in full.
 	fired := false
 	e.terms.onRead = func() { fired = true; close(a.done) }
 	e.run(t)
@@ -731,6 +730,9 @@ func TestPlatformEndTerminalFailuresTypeNothingAndSayWhy3948(t *testing.T) {
 
 // #3972 (AT0.14493.1.2 F8, F12): the cause of a terminal-list failure, and of a failed lifecycle read, is one
 // line and bounded in the report, not the raw error; and a handle Orca lists twice is judged by its first row.
+// causeRunes3972 is relaunchCause's bound (512 characters) plus its one-rune ellipsis.
+const causeRunes3972 = 512 + 1
+
 func TestPlatformEndReportsTheCauseOfAFailedListAsOneBoundedLine3972(t *testing.T) {
 	raw := errors.New("orca\nexploded\t" + strings.Repeat("x", 700))
 	long := row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess1")
@@ -750,12 +752,12 @@ func TestPlatformEndReportsTheCauseOfAFailedListAsOneBoundedLine3972(t *testing.
 		return rest
 	}
 	// 512 characters of the raw cause, then the ellipsis.
-	if c := cause(r.reason, "terminal list is unavailable ("); strings.ContainsAny(c, "\n\t") || len([]rune(c)) != 513 || !strings.HasSuffix(c, "…") {
+	if c := cause(r.reason, "terminal list is unavailable ("); strings.ContainsAny(c, "\n\t") || len([]rune(c)) != causeRunes3972 || !strings.HasSuffix(c, "…") {
 		t.Errorf("the cause is one line, cut at 512 characters and marked: %d runes %q", len([]rune(c)), c)
 	}
 	e = newEnd3948(t, read3948{err: raw})
 	r = e.run(t)
-	if c := cause(r.reason, "its lifecycle could not be read ("); !strings.HasPrefix(c, "orca exploded") || strings.ContainsAny(c, "\n\t") || len([]rune(c)) != 513 {
+	if c := cause(r.reason, "its lifecycle could not be read ("); !strings.HasPrefix(c, "orca exploded") || strings.ContainsAny(c, "\n\t") || len([]rune(c)) != causeRunes3972 || !strings.HasSuffix(c, "…") {
 		t.Errorf("the lifecycle read's cause is one bounded line too: %d runes %q", len([]rune(c)), c)
 	}
 }
@@ -765,7 +767,7 @@ func TestPlatformEndJudgesAListedHandleByItsFirstRow3972(t *testing.T) {
 	e := newEnd3948(t, row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess1"))
 	e.terms.terms = []orcaterm.Terminal{claudeTerm3948("term_1", other), claudeTerm3948("term_1", irisTree3948)}
 	e.notTyped(t, e.run(t), "not in the worker's worktree")
-	// The reverse order types: the first row decides; a duplicate is not itself a refusal (Orca lists a handle once).
+	// The reverse order types: the first row decides; a duplicate is not itself a refusal (the test does not claim Orca never lists a handle twice).
 	e = newEnd3948(t, row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess1"))
 	e.terms.terms = []orcaterm.Terminal{claudeTerm3948("term_1", irisTree3948), claudeTerm3948("term_1", other)}
 	e.run(t)

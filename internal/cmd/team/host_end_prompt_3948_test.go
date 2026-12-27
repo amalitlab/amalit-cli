@@ -77,7 +77,7 @@ func TestBothDesiredStateDocumentsCarrySessionDesiredAndWorktreesIntoTheRow3972(
 			"host-wide":  rowFromDesired(wide.HostDesiredState.Workers[0]),
 			"one worker": rowFromDesired(one.HostDesiredState.Workers[0]),
 		} {
-			if got.WorkerID != "w1" || got.SessionID != tc.session || got.Desired != tc.desired || got.Lifecycle != tc.lifecycle || got.Reason != tc.reason || got.Worktrees == nil || !slices.Equal(got.Worktrees, tc.trees) {
+			if got.WorkerID != "w1" || got.SessionID != tc.session || got.Desired != tc.desired || got.Lifecycle != tc.lifecycle || got.Reason != tc.reason || got.Worktrees == nil /* rowFromDesired always makes a slice, so a --json row carries [] not null */ || !slices.Equal(got.Worktrees, tc.trees) {
 				t.Errorf("%s, %s: %+v", name, which, got)
 			}
 		}
