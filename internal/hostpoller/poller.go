@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
 	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
@@ -598,8 +599,7 @@ func (p *Poller) reportRefused(refused []RefusedWorker) {
 // an id gets none, because a rename does not stale either. It only reads the spelling: it never guesses which
 // Worker the old text meant, since a freed slug may name another one now.
 func renamedURNHint(ref string) string {
-	parts := strings.SplitN(strings.TrimSpace(ref), ":", 3)
-	if len(parts) == 3 && strings.EqualFold(parts[1], "worker") {
+	if cmdutil.HasURNType(ref, "worker") {
 		return " — if this Worker was renamed, its old URN no longer resolves: name it in the host file by its id, which a rename never changes"
 	}
 	return ""
