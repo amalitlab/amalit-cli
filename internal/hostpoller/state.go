@@ -38,6 +38,9 @@ type State struct {
 	// alone would forget it and let worktree.remove take a tree from under
 	// a live agent. A reused pid only makes a check refuse: the safe way.
 	Agents map[string]AgentRecord `json:"agents"`
+	// Rekeyed maps a configured worker reference that was rewritten to its worker id in the host file to that id, until the
+	// reference's entry in Created has been merged into the id's (cli#4564).
+	Rekeyed map[string]string `json:"rekeyed,omitempty"`
 }
 
 // AgentRecord is one launched agent.

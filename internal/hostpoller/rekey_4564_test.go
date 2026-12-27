@@ -1,0 +1,234 @@
+//go:build !windows
+
+package hostpoller
+
+import (
+	"context"
+	"errors"
+	"os"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+// cli#4564: a host file keyed by the ref text a person wrote (a name or a URN) is rewritten, after an ACCEPTED registration, to
+// the workerId the server's answer carries, and the worktrees the poller created for it move to the id in the same step. The
+// ref stays as a comment. A refused or failed registration leaves both files untouched, and a file already keyed by id is not
+// rewritten. Server answer used: a registered worker carries its id; a ref the server no longer resolves is refused.
+
+// idServer answers each configured ref with its id (ids), refuses the refs in refused with the server's code, and otherwise
+// answers "id-"+ref like fakeServer.
+type idServer struct {
+	*fakeServer
+	ids     map[string]string
+	refused map[string]bool
+}
+
+func (s *idServer) Register(ctx context.Context, r Registration) (RegisteredHost, error) {
+	ans, err := s.fakeServer.Register(ctx, r)
+	if err != nil {
+		return ans, err
+	}
+	ans.RefusedKnown = true
+	var kept []RegisteredHostWorker
+	for i, w := range r.Workers {
+		if s.refused[w.Worker] {
+			ans.Refused = append(ans.Refused, RefusedWorker{Worker: w.Worker, Code: "HOST_WORKER_NOT_ASSIGNED"})
+			continue
+		}
+		rw := ans.Workers[i]
+		if id, ok := s.ids[w.Worker]; ok {
+			rw.WorkerID = id
+		}
+		kept = append(kept, rw)
+	}
+	ans.Workers = kept
+	return ans, nil
+}
+
+func rekeyFixture(t *testing.T, text string, srv func(*fakeServer) Server) *reloadFixture {
+	t.Helper()
+	fx := newReloadFixtureFrom(t, text)
+	if srv != nil {
+		fx.p.server = srv(fx.srv)
+	}
+	return fx
+}
+
+func (fx *reloadFixture) fileText() string {
+	fx.t.Helper()
+	b, err := os.ReadFile(fx.path)
+	if err != nil {
+		fx.t.Fatal(err)
+	}
+	return string(b)
+}
+
+func workerKeys(t *testing.T, path string) []string {
+	t.Helper()
+	c, err := LoadConfig(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c.WorkerRefs()
+}
+
+func TestAnAcceptedNameKeyIsRewrittenToTheWorkerIdAndItsWorktreesMove4564(t *testing.T) {
+	fx := rekeyFixture(t, reloadBase, func(s *fakeServer) Server {
+		return &idServer{fakeServer: s, ids: map[string]string{"iris": "01a2b0000000000000000000000000iris"}}
+	})
+	const id = "01a2b0000000000000000000000000iris"
+	if err := fx.p.state.addCreated("iris", "acme/repo/iris-1"); err != nil {
+		t.Fatal(err)
+	}
+	fx.step()
+	if got := workerKeys(t, fx.path); !reflect.DeepEqual(got, []string{id}) {
+		t.Fatalf("the file's worker keys = %v, want the id only:\n%s", got, fx.fileText())
+	}
+	if !strings.Contains(fx.fileText(), "was: iris") {
+		t.Errorf("the ref text stays as a comment:\n%s", fx.fileText())
+	}
+	// The config is applied on the second poll that sees it; the worktree then belongs to the id and not to the ref.
+	fx.step()
+	fx.step()
+	if got := fx.p.state.worktreesFor(id, nil); !reflect.DeepEqual(got, []string{"acme/repo/iris-1"}) {
+		t.Fatalf("the worktree is found under the id: %v", got)
+	}
+	if _, stale := fx.p.state.Created["iris"]; stale {
+		t.Errorf("nothing stays under the old ref once the id is in force: %v", fx.p.state.Created)
+	}
+	if got := fx.registered(); got != id {
+		t.Fatalf("registered %q, want the id", got)
+	}
+}
+
+func TestARenamedWorkerRegistersAgainFromTheRewrittenFile4564(t *testing.T) {
+	const id = "01a2b0000000000000000000000000iris"
+	idsrv := &idServer{ids: map[string]string{"iris": id}, refused: map[string]bool{}}
+	fx := rekeyFixture(t, reloadBase, func(s *fakeServer) Server { idsrv.fakeServer = s; return idsrv })
+	fx.step()
+	fx.step()
+	fx.step()
+	// The Worker is renamed: the old name no longer resolves; its id still does.
+	idsrv.refused["iris"] = true
+	fx.step()
+	if r := fx.kinds("worker-refused"); len(r) != 0 {
+		t.Fatalf("the id still resolves after the rename: %+v", r)
+	}
+	if got := fx.registered(); got != id {
+		t.Fatalf("registered %q, want the id", got)
+	}
+}
+
+func TestARefusedOrFailedRegistrationLeavesBothFilesUntouched4564(t *testing.T) {
+	for name, mk := range map[string]func(*fakeServer) Server{
+		"refused": func(s *fakeServer) Server { return &idServer{fakeServer: s, refused: map[string]bool{"iris": true}} },
+		"failed":  func(s *fakeServer) Server { s.registerErr = errors.New("boom"); return s },
+	} {
+		t.Run(name, func(t *testing.T) {
+			fx := rekeyFixture(t, reloadBase, mk)
+			if err := fx.p.state.addCreated("iris", "acme/repo/iris-1"); err != nil {
+				t.Fatal(err)
+			}
+			beforeFile := fx.fileText()
+			_ = fx.p.Step(context.Background())
+			_ = fx.p.Step(context.Background())
+			if fx.fileText() != beforeFile {
+				t.Errorf("the host file changed:\n%s", fx.fileText())
+			}
+			// (the host id the registration records is not what is judged here: the created worktrees and the rekey note are.)
+			if !reflect.DeepEqual(fx.p.state.Created, map[string][]string{"iris": {"acme/repo/iris-1"}}) || len(fx.p.state.Rekeyed) != 0 {
+				t.Errorf("the state changed: created %v rekeyed %v", fx.p.state.Created, fx.p.state.Rekeyed)
+			}
+		})
+	}
+}
+
+func TestAFileAlreadyKeyedByIdIsNotRewritten4564(t *testing.T) {
+	text := strings.Replace(reloadBase, "  iris:", `  "01a2b0000000000000000000000000iris":`, 1)
+	fx := rekeyFixture(t, text, func(s *fakeServer) Server {
+		return &idServer{fakeServer: s, ids: map[string]string{"01a2b0000000000000000000000000iris": "01a2b0000000000000000000000000iris"}}
+	})
+	before := fx.fileText()
+	fx.step()
+	fx.step()
+	if fx.fileText() != before {
+		t.Fatalf("an id-keyed file was rewritten:\n%s", fx.fileText())
+	}
+}
+
+func TestAWriteFailureChangesNeitherTheFileNorTheState4564(t *testing.T) {
+	for name, fail := range map[string]func(*reloadFixture){
+		"the host file cannot be written": func(fx *reloadFixture) {
+			old := rekeyWriteFile
+			rekeyWriteFile = func(string, []byte, os.FileMode) error { return errors.New("disk full") }
+			t.Cleanup(func() { rekeyWriteFile = old })
+		},
+		"the state file cannot be written": func(fx *reloadFixture) {
+			blocker := fx.dir + "/blocker"
+			if err := os.WriteFile(blocker, []byte("x"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			fx.p.state.path = blocker + "/state.json"
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			fx := rekeyFixture(t, reloadBase, func(s *fakeServer) Server {
+				return &idServer{fakeServer: s, ids: map[string]string{"iris": "01a2b0000000000000000000000000iris"}}
+			})
+			fx.p.state.Created["iris"] = []string{"acme/repo/iris-1"}
+			fail(fx)
+			before := fx.fileText()
+			_ = fx.p.Step(context.Background())
+			_ = fx.p.Step(context.Background())
+			if fx.fileText() != before {
+				t.Errorf("the host file changed:\n%s", fx.fileText())
+			}
+			if !reflect.DeepEqual(fx.p.state.Created, map[string][]string{"iris": {"acme/repo/iris-1"}}) || len(fx.p.state.Rekeyed) != 0 {
+				t.Errorf("the state changed: created %v rekeyed %v", fx.p.state.Created, fx.p.state.Rekeyed)
+			}
+		})
+	}
+}
+
+func TestTwoEntriesNamingOneWorkerAreLeftAlone4564(t *testing.T) {
+	text := reloadBase + "  Iris:\n    family: claude\n    launch: [claude-worker]\n"
+	fx := rekeyFixture(t, text, func(s *fakeServer) Server {
+		return &idServer{fakeServer: s, ids: map[string]string{"iris": "same-id", "Iris": "same-id"}}
+	})
+	before := fx.fileText()
+	fx.step()
+	if fx.fileText() != before {
+		t.Fatalf("two keys cannot become one id: the file must stay as written:\n%s", fx.fileText())
+	}
+}
+
+func TestAQuotedUrnKeyKeepsEveryOtherByteOfTheFile4564(t *testing.T) {
+	const urn = "hrn:worker:acme.com:team:iris"
+	text := "# my host\n" + strings.Replace(reloadBase, "  iris:", "  '"+urn+"':  # the lead\n", 1)
+	fx := rekeyFixture(t, text, func(s *fakeServer) Server {
+		return &idServer{fakeServer: s, ids: map[string]string{urn: "01a2b0000000000000000000000000iris"}}
+	})
+	before := fx.fileText()
+	fx.step()
+	after := fx.fileText()
+	if !strings.Contains(after, `"01a2b0000000000000000000000000iris":`) || strings.Contains(after, "'"+urn+"'") {
+		t.Fatalf("the key is the id:\n%s", after)
+	}
+	if !strings.Contains(after, "the lead") || !strings.Contains(after, urn) {
+		t.Errorf("the person's comment and the ref stay as comments:\n%s", after)
+	}
+	bl, al := strings.Split(before, "\n"), strings.Split(after, "\n")
+	if len(bl) != len(al) {
+		t.Fatalf("one line changed, none added or removed: %d vs %d lines", len(bl), len(al))
+	}
+	changed := 0
+	for i := range bl {
+		if bl[i] != al[i] {
+			changed++
+		}
+	}
+	if changed != 1 {
+		t.Errorf("exactly the key's line differs, got %d lines", changed)
+	}
+}
