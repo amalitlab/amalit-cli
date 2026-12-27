@@ -72,11 +72,13 @@ func newCmdGet(f *cmdutil.Factory) *cobra.Command {
 Pass an App ID, hrn:app:<root>:<slug>, or the <root>:<slug> short form.
 This read does not request settings or nested keys. It shows the App's chatbot
 AI config (id, and the name when the App's enabled choices carry it; see
-app chatbot-ai-config) and never a key. It names the App's main Agent
-("main agent: <name> (<urn>)"; mainAgentId, mainAgentUrn and mainAgentName in
---json, always present): none, or not visible to you, reads "none, or not
-visible to you" in text and null in --json, which does not say which. A server
-before App.mainAgent prints no line and gives null. A null description stays null in JSON and displays as - in text; it does not say
+app chatbot-ai-config) and never a key. It names the App's main Agent,
+the one Agent the App names as its own (set it with app agent set-main):
+"main agent: <name> (<urn>)", and mainAgentId, mainAgentUrn and mainAgentName in
+--json, always present. When there is none, or you may not read it, the line
+reads "main agent: none, or not visible to you" and the --json fields are null;
+the server does not say which. A server that does not report a main Agent
+prints no line, and the fields are null. A null description stays null in JSON and displays as - in text; it does not say
 whether the value is unset or withheld. The server decides access.
 Self-join shows OPEN, CLOSED or MEMBER, with the role for OPEN; null means
 the server did not provide an answer (withheld or unsupported). OPEN does not

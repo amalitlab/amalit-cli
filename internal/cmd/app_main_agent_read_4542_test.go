@@ -237,7 +237,7 @@ func TestMainAgentHelpMakesNoForbiddenClaim4542(t *testing.T) {
 			t.Fatal(err)
 		}
 		h := strings.ToLower(strings.Join(strings.Fields(out.String()), " "))
-		if !strings.Contains(h, "main agent") || !strings.Contains(h, "none, or not visible to you") {
+		if !strings.Contains(h, "app agent set-main") || !strings.Contains(h, "none, or not visible to you") {
 			t.Errorf("%v: the help does not explain the main Agent and a null:\n%s", argv, out.String())
 		}
 		// Only the sentences that speak of the main Agent: app get's self-join paragraph rightly mentions capacity.
@@ -270,5 +270,29 @@ func TestAppAgentListAnAnswerWithoutTheKeyIsUnknown4542(t *testing.T) {
 	}
 	if strings.Contains(out, "isMainAgent") {
 		t.Errorf("a missing key printed a marker: %s", out)
+	}
+}
+
+// The help says where isMainAgent is absent (an older server), what the main Agent is, and points to set-main.
+func TestAppAgentListHelpSaysTheKeyIsLeftOutAndNamesMain4542(t *testing.T) {
+	f, out := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"app", "agent", "list", "--help"})
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	h := strings.Join(strings.Fields(out.String()), " ")
+	for _, want := range []string{"the key is left out when the server does not report a main Agent", "IMPORTER and MAIN", "the one Agent the App names as its own"} {
+		if !strings.Contains(h, want) {
+			t.Errorf("list help lacks %q:\n%s", want, out.String())
+		}
+	}
+}
+
+// A refusal that is not the missing field fails app get too: it must not read as "no main Agent".
+func TestAppGetFailsOnAnyOtherMainAgentError4542(t *testing.T) {
+	_, err := getRun4542(t, `{"errors":[{"message":"boom","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`)
+	if err == nil {
+		t.Fatal("a server error on the main-agent read was swallowed")
 	}
 }

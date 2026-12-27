@@ -49,7 +49,7 @@ type MemberDTO struct {
 	// Explicit nulls preserve the server's whole-App visibility decision.
 	InstallMethod *string      `json:"installMethod"`
 	Importer      *ImporterDTO `json:"importer"`
-	// cli#4542: true for the row whose id equals App.mainAgent.id and false for every other listed row; null when the
+	// cli#4542: true for the row whose id equals App.mainAgent.id and false for every other listed row; left out when the
 	// server has no App.mainAgent to ask. Never inferred from the first or oldest install.
 	IsMainAgent *bool `json:"isMainAgent,omitempty"`
 }
