@@ -1,0 +1,149 @@
+package hostpoller
+
+// hadron-cli#3971: the follow-ups of the #3967 reviews: a dropped retry is said, a
+// wake-read outage pauses retries without spending their bound, and every server read
+// of a check has a deadline.
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+)
+
+func (r *retryRig) entries() int {
+	r.p.stallRetries.mu.Lock()
+	defer r.p.stallRetries.mu.Unlock()
+	return len(r.p.stallRetries.m)
+}
+
+func (r *retryRig) said1(kind string) bool {
+	for _, e := range r.events() {
+		if e.Kind == kind {
+			return true
+		}
+	}
+	return false
+}
+
+// A retry whose worker no longer resolves when it starts is dropped with a line, like
+// every other end of a check without a record (QA F1, AT0.14589.1.3).
+func TestADroppedRetryIsSaidAndSettled3971(t *testing.T) {
+	r := newRetryRig(t, lockHeld, woken)
+	r.firstPass(t)
+	r.clock = r.clock.Add(61 * time.Second)
+	r.ws.page = WakePage{}
+	release := r.blockChain()
+	if err := r.p.Step(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	r.p.mu.Lock()
+	delete(r.p.workerRefs, "id-iris")
+	r.p.mu.Unlock()
+	release()
+	r.p.Wait()
+	if !r.said1("stall-check-dropped") {
+		t.Fatalf("no line said the retry was dropped: %+v", r.events())
+	}
+	if r.entries() != 0 {
+		t.Fatal("the dropped retry was not settled")
+	}
+}
+
+// Retries run only on a pass that read the wakes: a wake-read outage pauses them and
+// spends none of the five minutes, and a retry never writes an alarm's state on the
+// server (it has no way to: a verifier and two reads are all it holds). Decided in
+// #3971 and pinned here (the binding of the FIT on the issue).
+func TestAWakeReadOutagePausesRetriesAndSpendsNoneOfTheBound3971(t *testing.T) {
+	r := newRetryRig(t, lockHeld, woken)
+	r.firstPass(t)
+	if r.v.n() != 1 {
+		t.Fatalf("verified %d times on the first pass", r.v.n())
+	}
+	r.ws.err = errors.New("server down")
+	for range 12 { // twelve minutes of failed reads
+		r.clock = r.clock.Add(time.Minute)
+		step(t, r.p)
+	}
+	if r.v.n() != 1 {
+		t.Fatalf("verified %d times during the outage, want the retry paused", r.v.n())
+	}
+	if r.said() {
+		t.Fatal("the outage spent the bound: the retry was given up")
+	}
+	r.ws.err = nil
+	r.later(t, time.Second) // the first pass that read the wakes and no longer carried the alarm
+	if r.v.n() != 2 {
+		t.Fatalf("verified %d times, want the retry once the wakes read again", r.v.n())
+	}
+}
+
+// hangingSource answers no read until its context ends.
+type hangingSource struct{ window, standing bool }
+
+func (h hangingSource) AlarmWindow(ctx context.Context) (time.Duration, error) {
+	if h.window {
+		<-ctx.Done()
+		return 0, ctx.Err()
+	}
+	return 600 * time.Second, nil
+}
+
+func (h hangingSource) StallExempt(ctx context.Context, _ string) (bool, error) {
+	if h.standing {
+		<-ctx.Done()
+		return false, ctx.Err()
+	}
+	return false, nil
+}
+
+// Each server read of a check has a deadline (BLIND F5 at 8153ce9d on #3967): one that
+// does not answer fails the check, which is tried again as any read failure is.
+func TestAServerReadOfACheckThatDoesNotAnswerIsCutOff3971(t *testing.T) {
+	old := stallReadTimeout
+	stallReadTimeout = 20 * time.Millisecond
+	t.Cleanup(func() { stallReadTimeout = old })
+	for name, src := range map[string]hangingSource{"the window": {window: true}, "the standing": {standing: true}} {
+		t.Run(name, func(t *testing.T) {
+			r := newRetryRig(t, woken)
+			r.p.EnableStallChecks(src, r.v)
+			done := make(chan struct{})
+			go func() { r.firstPass(t); close(done) }()
+			select {
+			case <-done:
+			case <-time.After(5 * time.Second):
+				t.Fatal("a read with no answer held the worker's chain")
+			}
+			if !r.said1("stall-check-failed") {
+				t.Fatalf("no line said the check failed: %+v", r.events())
+			}
+			if r.v.n() != 0 {
+				t.Fatal("nothing is verified on an unread window or standing")
+			}
+			if r.entries() != 1 {
+				t.Fatal("the failed check is not kept for a retry")
+			}
+		})
+	}
+}
+
+// A retry that could not be queued gives back both its attempt and its time, also when
+// the poller is stopping (the ctx.Err() branch of the restore), not only when the chain
+// is busy.
+func TestARetryNotStartedBecauseThePollerIsStoppingKeepsItsAttempt3971(t *testing.T) {
+	r := newRetryRig(t, lockHeld)
+	r.firstPass(t)
+	before := *r.p.stallRetries.m["ev-1"]
+	r.clock = r.clock.Add(61 * time.Second)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	r.p.retryStallChecks(ctx, r.src, r.v, map[string]bool{})
+	r.p.Wait()
+	got := *r.p.stallRetries.m["ev-1"]
+	if got.attempts != before.attempts || !got.lastAttempt.Equal(before.lastAttempt) {
+		t.Fatalf("attempts %d at %s, want %d at %s given back", got.attempts, got.lastAttempt, before.attempts, before.lastAttempt)
+	}
+	if r.v.n() != 1 {
+		t.Fatalf("verified %d times, want none for a stopping poller", r.v.n())
+	}
+}

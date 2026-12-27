@@ -81,8 +81,16 @@ type StallStanding interface {
 	StallExempt(ctx context.Context, workerID string) (bool, error)
 }
 
+// StallReadTimeout bounds the standing read inside the delivery lock, and the host
+// poller's reads before it (hadron-cli#3971): a server call that does not answer
+// must not hold the lock or the worker's chain. The check then fails with no
+// record and is tried again.
+const StallReadTimeout = 30 * time.Second
+
 // StallCheck is one alarm to verify against one worker this host holds.
 type StallCheck struct {
+	// ReadTimeout bounds the standing read inside the lock; zero is StallReadTimeout.
+	ReadTimeout time.Duration
 	// Standing, when set, is read again inside the lock (see StallStanding).
 	Standing StallStanding
 	// AlarmEventID is the alarm's event id: the record's key, so one
@@ -291,7 +299,13 @@ func (d *Deliverer) verifyStallLocked(ctx context.Context, c StallCheck, r Recip
 	// still be woken; no order of reads closes that. A failed read types
 	// nothing and records nothing, so the check can be tried again.
 	if c.Standing != nil {
-		exempt, err := c.Standing.StallExempt(ctx, r.WorkerID)
+		bound := c.ReadTimeout
+		if bound <= 0 {
+			bound = StallReadTimeout
+		}
+		rctx, cancel := context.WithTimeout(ctx, bound)
+		exempt, err := c.Standing.StallExempt(rctx, r.WorkerID)
+		cancel()
 		if err != nil {
 			return StallResult{}, err
 		}
