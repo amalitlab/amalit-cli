@@ -415,7 +415,7 @@ section between the markers.
 | `app model-group clear` |  |  | y | #1053 | 3f1e12ef030c |  | unread |  |
 | `app model-group list` | ls |  | y | #1053 | 31640e3bd0a7 |  | unread |  |
 | `app model-group set` |  |  | y | #1053 | e9dead3399f4 |  | unread |  |
-| `app nodes` |  |  | y | #1053 | 65653a8f27e8 |  | unread |  |
+| `app nodes` |  |  | y | #1053 | 8668881779f7 |  | unread |  |
 | `app pii` |  |  | n | #1053 | c5c0eb643f24 |  | unread |  |
 | `app pii deleted` |  |  | y | #1053 | 62e1193083a0 |  | unread |  |
 | `app pii list` | ls |  | y | #1053 | 3568aa69b5d6 |  | unread |  |

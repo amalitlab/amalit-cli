@@ -38,7 +38,7 @@ func newCmdNodes(f *cmdutil.Factory) *cobra.Command {
 	var memoryClasses []string
 	var prefix, nodeType, objectType, createdBy, role, updatedAfter, updatedBefore, contentScope string
 	var tags, nodeTypes []string
-	var runnable, includeDeleted bool
+	var runnable, includeDeleted, excludeChannelRoots bool
 	cmd := &cobra.Command{
 		Use:   "nodes <app-ref> [--limit N] [--offset N]",
 		Short: "List one page of nodes across an App's readable memories",
@@ -63,7 +63,7 @@ page offset rather than counting displayed rows.
 Filters combine: --prefix, --type, --types, --object-type, repeated --tag, --runnable
 (or --runnable=false), --created-by, --role,
 --updated-after/--updated-before (RFC 3339, e.g. 2026-10-01T00:00:00Z),
---approval-state, and --include-deleted. --approval-state selects APPROVED,
+--approval-state, --include-deleted and --exclude-channel-roots. --approval-state selects APPROVED,
 NOT_APPLICABLE, NOT_APPROVED or SUPERSEDED (case-insensitive); with it the
 server excludes comments regardless of scope. The App chooses the memories:
 --memory/-m and --memory-class are local usage errors (exit 2);
@@ -84,12 +84,21 @@ empty --created-by/--role/date values are local usage errors (exit 2).
 content-only default. When --approval-state is also used, the server excludes
 comments regardless of the scope.
 
+A Channel's root is the node that holds the Channel. --exclude-channel-roots
+leaves out the root of each live Channel of the App that channel list
+--owner-app shows you, so each root is in exactly one of the two lists. A
+deleted Channel's root is not left out: it shows only with --include-deleted.
+Anything that is not a root stays. An older server that does not support this
+filter refuses the request with its own error (also with --exclude-channel-roots=false,
+which sends the filter too); nothing else changes.
+
 Deleted nodes still require the server's recovery permission. A missing or
 unreadable App keeps the server's not-found response (exit 4); a permission
 refusal is exit 8.`,
 		Example: `  amalit app nodes hrn:app:acme.com:team
   amalit app nodes acme.com:team --prefix tasks: --limit 20 --offset 20
   amalit app nodes acme.com:team --runnable --json
+  amalit app nodes acme.com:team --exclude-channel-roots --prefix chat:
   amalit app nodes acme.com:team --limit 0 --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -194,6 +203,10 @@ refusal is exit 8.`,
 				filter.IncludeDeleted = &includeDeleted
 				set = true
 			}
+			if cmd.Flags().Changed("exclude-channel-roots") {
+				filter.ExcludeChannelRoots = &excludeChannelRoots
+				set = true
+			}
 			var filterArg *gen.NodeFilter
 			if set {
 				filterArg = &filter
@@ -261,6 +274,7 @@ refusal is exit 8.`,
 	cmd.Flags().StringVar(&updatedAfter, "updated-after", "", "only nodes updated after this RFC 3339 time")
 	cmd.Flags().StringVar(&updatedBefore, "updated-before", "", "only nodes updated before this RFC 3339 time")
 	cmd.Flags().BoolVar(&includeDeleted, "include-deleted", false, "include deleted nodes when recovery permission allows it")
+	cmd.Flags().BoolVar(&excludeChannelRoots, "exclude-channel-roots", false, "leave out the root node of each of the App's Channels (the ones channel list --owner-app shows); an older server refuses it")
 	cmd.Flags().StringVarP(&memory, "memory", "m", "", "unsupported: the App chooses its memory scope; use node list")
 	cmd.Flags().StringArrayVar(&memoryClasses, "memory-class", nil, "unsupported: the App chooses its memory scope; use node list")
 	cmd.Flags().StringVar(&childrenOf, "children-of", "", "unsupported here: use node list -m <memory> --children-of")
