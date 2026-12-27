@@ -88,6 +88,23 @@ func TestStallEveryRecordAfterSendingIsUnconfirmedWhenItCannotBeWritten3971(t *t
 			},
 			want: StallNotStalled,
 		},
+		"the last listing carries no output stamp (HELD_UNKNOWN)": {
+			setup: func(h *harness) {
+				lists := 0
+				h.orca.onList = func() {
+					lists++
+					if lists == 2 {
+						h.unwritable()
+					}
+					if lists == 3 {
+						terms := append(h.orca.terms[:0:0], h.orca.terms...)
+						terms[0].LastOutputAt = ""
+						h.orca.terms = terms
+					}
+				}
+			},
+			want: StallHeldUnknown,
+		},
 		"a draft appears on the second screen (HELD_DRAFT)": {
 			setup: func(h *harness) {
 				h.show(screen(claudeIdle), holdsLine("a person's draft"))

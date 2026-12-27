@@ -7,6 +7,7 @@ package hostpoller
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 )
@@ -145,5 +146,48 @@ func TestARetryNotStartedBecauseThePollerIsStoppingKeepsItsAttempt3971(t *testin
 	}
 	if r.v.n() != 1 {
 		t.Fatalf("verified %d times, want none for a stopping poller", r.v.n())
+	}
+}
+
+// The poller's read bound reaches the in-lock standing read too: the check carries it
+// (hadron-cli#4558), so one knob bounds all three reads.
+func TestTheCheckCarriesTheReadBoundToTheInLockRead4558(t *testing.T) {
+	old := stallReadTimeout
+	stallReadTimeout = 7 * time.Second
+	t.Cleanup(func() { stallReadTimeout = old })
+	r := newRetryRig(t, woken)
+	fv := &fakeStallVerifier{}
+	r.p.EnableStallChecks(r.src, fv)
+	r.firstPass(t)
+	if len(fv.calls) != 1 || fv.calls[0].check.ReadTimeout != 7*time.Second {
+		t.Fatalf("the check carried %+v, want the poller's 7 s read bound", fv.calls)
+	}
+}
+
+// A dropped retry's line names the worker, the alarm and why the worker is missing.
+func TestADroppedRetrySaysWhichWorkerAlarmAndWhy4558(t *testing.T) {
+	r := newRetryRig(t, lockHeld, woken)
+	r.firstPass(t)
+	r.clock = r.clock.Add(61 * time.Second)
+	r.ws.page = WakePage{}
+	release := r.blockChain()
+	if err := r.p.Step(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	r.p.mu.Lock()
+	delete(r.p.workerRefs, "id-iris")
+	r.p.mu.Unlock()
+	release()
+	r.p.Wait()
+	var detail string
+	for _, e := range r.events() {
+		if e.Kind == "stall-check-dropped" {
+			detail = e.Detail
+		}
+	}
+	for _, want := range []string{"id-iris", "ev-1", "not registered on this host"} {
+		if !strings.Contains(detail, want) {
+			t.Fatalf("the line %q lacks %q", detail, want)
+		}
 	}
 }
