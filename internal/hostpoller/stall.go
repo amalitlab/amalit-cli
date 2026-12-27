@@ -114,9 +114,12 @@ func stallKey(t stallTarget) string {
 }
 
 // stallReadTimeout bounds each server read a check makes, the standing read inside
-// the delivery lock included (hadron-cli#3971): a read that does not answer fails
-// the check, which is then tried again like any other read failure. A variable so
-// a test can shorten it.
+// the delivery lock included (hadron-cli#3971; the check carries it there as
+// StallCheck.ReadTimeout): a read that does not answer fails the check, which is then
+// tried again like any other read failure. 30 s: a read that is merely slow still
+// answers, and one that is not is cut off before a wake that is due waits longer; the
+// three reads can hold a worker's chain about 90 s in the worst case, never more. A
+// variable so a test can shorten it.
 var stallReadTimeout = delivery.StallReadTimeout
 
 // stallRead runs one bounded read of a check.
@@ -138,10 +141,12 @@ func stallRead[T any](ctx context.Context, read func(context.Context) (T, error)
 // Retries run only on a pass that read the wakes (stallStep is the wake step's
 // last act), and the five minutes count from the first such pass that no longer
 // carried the alarm: a wake-read outage pauses them and spends none of the bound
-// (hadron-cli#3971, decided: kept). A retry is no delivery. It reads the server
-// only for the App's window and the worker's standing, never writes an alarm's
-// state there, and so can neither clear nor acknowledge a server stall alarm
-// (cor:agt:050:14); pausing it in an outage loses nothing the alarm records.
+// (hadron-cli#3971, decided: kept). A retry is the same check as the first try, so it
+// can type the wake into the worker's terminal; what it never does is write an alarm's
+// state on the server (it reads the App's window and the worker's standing and nothing
+// else), so it can neither clear nor acknowledge a server stall alarm (cor:agt:050:14).
+// It stays paused in an outage because, with the wakes unreadable, the host cannot
+// tell whether the alarm's own wake is still due: a retry then risks a false wake.
 const (
 	stallRetryAttempts = 2
 	stallRetryEvery    = 60 * time.Second
@@ -160,7 +165,7 @@ func (p *Poller) queueStallRetry(ctx context.Context, src StallSource, v StallVe
 		if miss != missNone {
 			// Dropped, and said: like every other end of a check without a record.
 			p.stallSettled(t)
-			p.log("stall-check-dropped", "", "", "", "a stall check was not retried: its worker is no longer on this host; no verdict is recorded")
+			p.log("stall-check-dropped", "", "", "", fmt.Sprintf("a stall check for worker %s, alarm %s, was not retried: its worker is %s; no verdict is recorded", t.workerID, t.alarmEventID, miss))
 			return
 		}
 		p.checkStall(ctx, src, v, t, r)
@@ -232,8 +237,8 @@ func (p *Poller) retryStallChecks(ctx context.Context, src StallSource, v StallV
 	rs := &p.stallRetries
 	now := p.now()
 	type due struct {
-		target   stallTarget
-		prevLast time.Time
+		target          stallTarget
+		previousAttempt time.Time
 	}
 	var queue []due
 	rs.mu.Lock()
@@ -264,7 +269,7 @@ func (p *Poller) retryStallChecks(ctx context.Context, src StallSource, v StallV
 			rs.mu.Lock()
 			if e := rs.m[d.target.alarmEventID]; e != nil {
 				e.attempts--
-				e.lastAttempt = d.prevLast
+				e.lastAttempt = d.previousAttempt
 			}
 			rs.mu.Unlock()
 		}
@@ -289,7 +294,7 @@ func (p *Poller) checkStall(ctx context.Context, src StallSource, v StallVerifie
 		p.stallFailed(t)
 		return
 	}
-	res, err := v.VerifyStall(ctx, delivery.StallCheck{AlarmEventID: t.alarmEventID, Window: window, Exempt: exempt, Standing: src}, r)
+	res, err := v.VerifyStall(ctx, delivery.StallCheck{AlarmEventID: t.alarmEventID, Window: window, Exempt: exempt, Standing: src, ReadTimeout: stallReadTimeout}, r)
 	if err != nil {
 		p.log("stall-check-failed", "", "", "", "verifying a stall alarm failed: "+diagnostic(err))
 		if errors.Is(err, delivery.ErrStallUnconfirmed) {
