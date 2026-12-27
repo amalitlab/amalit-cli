@@ -25,12 +25,51 @@ func TestWorkerGetOldURNSaysRenamed4554(t *testing.T) {
 		t.Fatalf("want a not-found exit, got %d: %v", got, err)
 	}
 	msg := err.Error()
-	for _, want := range []string{"renamed", "id"} {
+	for _, want := range []string{"renamed", "the Worker's id"} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("the refusal must mention %q so a stale URN is recognised: %s", want, msg)
 		}
 	}
 	if strings.Contains(msg, "acme.com:eng-team:iris") {
 		t.Errorf("the ref given is deliberately not echoed: %s", msg)
+	}
+}
+
+// Every read that takes a worker URN answers a stale one the same way, whether the server
+// errors WORKER_NOT_FOUND or answers null (cli#4554); a bare id that names nothing is not a
+// stale URN and gets no renamed hint.
+func TestStaleWorkerURNEveryDirectReadSaysRenamed4554(t *testing.T) {
+	const notFound = `{"errors":[{"message":"Worker not found.","extensions":{"code":"WORKER_NOT_FOUND"}}]}`
+	const null = `{"data":{"worker":null}}`
+	urn := "hrn:worker:acme.com:eng-team:iris"
+	for _, tc := range []struct {
+		name   string
+		answer string
+		argv   []string
+		hint   bool
+	}{
+		{"worker get/error", notFound, []string{"team", "worker", "get", urn}, true},
+		{"worker get/null", null, []string{"team", "worker", "get", urn}, true},
+		{"change-agent/error", notFound, []string{"team", "worker", "change-agent", urn, "--agent", "hrn:agent:acme.com:a", "--yes"}, true},
+		{"change-agent/null", null, []string{"team", "worker", "change-agent", urn, "--agent", "hrn:agent:acme.com:a", "--yes"}, true},
+		{"change-agent/id/error", notFound, []string{"team", "worker", "change-agent", "01a13b5bc067750b884761f25cf41611", "--agent", "hrn:agent:acme.com:a", "--yes"}, false},
+		{"change-agent/id/null", null, []string{"team", "worker", "change-agent", "01a13b5bc067750b884761f25cf41611", "--agent", "hrn:agent:acme.com:a", "--yes"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := fakeGraphQL(t, map[string]string{"GetWorker": tc.answer})
+			f, _ := testFactory(t)
+			root := NewRootCmd(f)
+			root.SetArgs(append(tc.argv, "--server", srv.URL))
+			err := root.Execute()
+			if err == nil {
+				t.Fatal("must be refused")
+			}
+			if got := exitcode.FromError(err); got != exitcode.NotFound {
+				t.Fatalf("want NotFound, got %d: %v", got, err)
+			}
+			if got := strings.Contains(err.Error(), "renamed"); got != tc.hint {
+				t.Errorf("renamed hint = %v, want %v: %s", got, tc.hint, err)
+			}
+		})
 	}
 }

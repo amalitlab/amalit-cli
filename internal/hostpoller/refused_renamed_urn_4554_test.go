@@ -32,7 +32,7 @@ func TestRefusedWorkerURNLogSaysRenamed4554(t *testing.T) {
 					details = append(details, e.Detail)
 				}
 			}
-			p.server = &refusingServer{fakeServer: srv, sets: [][]RefusedWorker{{{Worker: tc.ref, Code: "HOST_WORKER_NOT_FOUND"}}}}
+			p.server = &refusingServer{fakeServer: srv, sets: [][]RefusedWorker{{{Worker: tc.ref, Code: "HOST_WORKER_NOT_ASSIGNED"}}}}
 			step(t, p)
 			mu.Lock()
 			defer mu.Unlock()
@@ -42,7 +42,7 @@ func TestRefusedWorkerURNLogSaysRenamed4554(t *testing.T) {
 			if got := strings.Contains(details[0], "renamed"); got != tc.hint {
 				t.Errorf("renamed hint = %v, want %v: %q", got, tc.hint, details[0])
 			}
-			if tc.hint && !strings.Contains(details[0], "id") {
+			if tc.hint && !strings.Contains(details[0], "by its id") {
 				t.Errorf("the hint must point at the Worker's id: %q", details[0])
 			}
 		})
