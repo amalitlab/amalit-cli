@@ -1593,7 +1593,7 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   written; the message names `--body-only`) unless `--force`; a body that
   drops a `{{…}}` tag the stored body has (a placeholder, or a `{{=…=}}`
   delimiter change) is written with a `warning:` on stderr, and `spec edit
-  --json` lists it under `warnings`. `node update --dry-run` writes nothing:
+  --json` lists it under `warnings`. `node update` warns the same way (cli#38; written, exit 0, one line per tag) when `--tag` leaves out a `spec` or `p<N>` tag the node has, or `--data` leaves out `data.version`. `node update --dry-run` writes nothing:
   it reads the node, runs every client-side check a write would, and prints the fields
   that would change with a unified diff of the stored body against the new
   one (`--json`: `{dryRun, id, urn, loc, fields[], content: {before, after,

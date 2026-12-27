@@ -74,7 +74,9 @@ placeholders, so saving that text back would remove them; the text form of
 node get --raw prints a header above the content. A new content that starts
 with that header is refused (exit 2, nothing written) unless --force. A new
 content that drops a {{…}} placeholder the old one had is written, with a
-warning on stderr, since removing it may be the edit.
+warning on stderr, since removing it may be the edit. The same goes for a
+--tag list that leaves out a "spec" or p<N> tag the node has (one warning per
+tag) and a --data that leaves out data.version: written, warned, exit 0.
 
 --dry-run shows what would change, with a diff of the content, and writes
 nothing. After reading the target, it asks the server for the signed-in
@@ -429,6 +431,12 @@ combined with --expected-revision, --dry-run, --install or a --role clear. Use
 				}
 				if changed("tag") {
 					input.Tags = tags
+				}
+				// cli#38: a replacement that removes a spec / p<N> tag or
+				// data.version warns (stderr; --dry-run lists it). The write
+				// and the exit code are unchanged.
+				if stored != nil {
+					warnings = append(warnings, DroppedGuardWarnings(stored.Tags, tags, changed("tag"), stored.Data, input.Data)...)
 				}
 				// cli#479: sent only when given, so an explicit 0 is a position
 				// and absence preserves. No client check of the node's kind: the
