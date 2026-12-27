@@ -18,7 +18,9 @@
       ],
       "leaveAlone": null,
       "piiHook": "at-launch",
-      "piiHookDetail": null
+      "piiHookDetail": null,
+      "modelHook": "at-launch",
+      "modelHookDetail": null
     }
   ],
   "leaveAloneUnreadableCount": 1,

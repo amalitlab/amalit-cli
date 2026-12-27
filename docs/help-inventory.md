@@ -593,12 +593,12 @@ section between the markers.
 | `team host ops` |  |  | y | #1054 | 572e7b1ca4b2 |  | unread |  |
 | `team host remove` |  |  | y | #1054 | 8c3921b495c2 |  | unread |  |
 | `team host report-stops` |  |  | y | #1054 | 6f1f37417107 |  | unread |  |
-| `team host run` |  |  | y | #1054 | dc6d3d8e4783 |  | unread |  |
+| `team host run` |  |  | y | #1054 | ab8cbec97d15 |  | unread |  |
 | `team host set` |  |  | y | #1054 | 383a53f7c1f9 |  | unread |  |
 | `team host settings-check` |  |  | y | #1054 | 560f7d9958ca |  | unread |  |
 | `team host setup` |  |  | y | #1054 | ae56e81085d6 |  | unread |  |
 | `team host show` |  |  | y | #1054 | 7da6521f72bf |  | unread |  |
-| `team host status` |  |  | y | #1054 | 0bbb994acfb6 |  | unread |  |
+| `team host status` |  |  | y | #1054 | 39af85299a30 |  | unread |  |
 | `team host sweep` |  |  | y | #1054 | 9a958c013fde |  | unread |  |
 | `team host sweep install` |  |  | y | #1054 | de83106d84d8 |  | unread |  |
 | `team host sweep status` |  |  | y | #1054 | f91477e4286f |  | unread |  |
@@ -650,7 +650,7 @@ section between the markers.
 | `team session set-model` |  |  | y | #1054 | 4bb88b4aa69a |  | unread |  |
 | `team session shed` |  |  | y | #1054 | 848d421cc07c |  | unread |  |
 | `team session start` |  |  | y | #1054 | 756315770341 |  | unread |  |
-| `team session sync-model` |  |  | y | #1054 | 05abe4068d10 |  | unread |  |
+| `team session sync-model` |  |  | y | #1054 | 7eaa9d75fb83 |  | unread |  |
 | `team session take-checkpoint` |  |  | y | #1054 | 9c0200ac85c2 |  | unread |  |
 | `team session whoami` |  |  | y | #1054 | da3ed2cc22bf |  | unread |  |
 | `team session work-items` |  |  | y | #1054 | 825d856b777e |  | unread |  |

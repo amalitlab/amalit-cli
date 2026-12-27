@@ -204,27 +204,9 @@ func TestStartNeverWritesTheHookThroughASymlink3524(t *testing.T) {
 	}
 }
 
-func TestStartWritesTheCodexHookUnderTheAccountsHome3524(t *testing.T) {
-	home := t.TempDir()
-	writeFile3524(t, filepath.Join(home, "hooks.json"), `{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"keep"}]}]}}`)
-	prof := LauncherProfile{Family: "codex", Mode: ModeLong, Account: "a"}
-	r, rec, dir := hookStart(t, prof, AccountProfile{Bin: "codex", CodexHome: home}, map[string]any{"family": "codex", "model": "gpt-6.1-sol"}, nil)
-	if r.outcome != Succeeded || len(rec.specs) != 1 {
-		t.Fatalf("%+v", r)
-	}
-	if got := stopCommands(t, filepath.Join(home, "hooks.json")); len(got) != 1 || got[0] != wantHookCommand {
-		t.Fatalf("stop hooks = %q", got)
-	}
-	if b, _ := os.ReadFile(filepath.Join(home, "hooks.json")); !strings.Contains(string(b), `"keep"`) {
-		t.Fatalf("existing hook lost: %s", b)
-	}
-	if !strings.Contains(rec.specs[0].Prompt, "--model gpt-6.1-sol ") {
-		t.Fatalf("prompt = %q", rec.specs[0].Prompt)
-	}
-	if _, err := os.Stat(claudeHookFile(dir)); !os.IsNotExist(err) {
-		t.Fatalf("a Codex start wrote Claude settings: %v", err)
-	}
-}
+// A Codex start no longer writes the hook into the account's home (cli#3978,
+// an approved capability removal): TestStartLeavesTheCodexHomeUnchanged3978
+// pins that, and the prompt's --model, in its place.
 
 func writeFile3524(t *testing.T, path, body string) {
 	t.Helper()

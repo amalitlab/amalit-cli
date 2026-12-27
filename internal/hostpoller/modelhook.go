@@ -19,13 +19,17 @@ import (
 	"time"
 )
 
-// The model-report Stop hook (hadron-cli#3524): before it launches an agent,
-// the poller adds `team session sync-model --hook` to the tool's own config,
-// the worktree's .claude/settings.local.json for the Claude family and
-// $CODEX_HOME/hooks.json for Codex. It only ever ADDS to that file: what it
-// cannot read and merge it leaves exactly as it is. The hook is a report, never
-// a control (cor:agt:060:04), so no failure here stops a launch; each is said
-// in the poller's log.
+// The model-report Stop hook (hadron-cli#3524): before it launches an agent of
+// the Claude family, the poller adds `team session sync-model --hook` to the
+// worktree's .claude/settings.local.json. It only ever ADDS to that file: what
+// it cannot read and merge it leaves exactly as it is. The hook is a report,
+// never a control (cor:agt:060:04), so no failure here stops a launch; each is
+// said in the poller's log.
+//
+// A Codex home ($CODEX_HOME/hooks.json) is never written (cli#3978): Codex holds
+// every interactive launch at "Hooks need review" while a hook there is
+// untrusted, and the poller does not trust one. A person adds it once and trusts
+// it with /hooks; `team host status` shows which workers need that.
 
 const (
 	modelHookCommand = "amalit team session sync-model --hook"
@@ -84,13 +88,24 @@ var modelHookTimeout = 30 * time.Second
 // variable so a test can edit the old one at that point.
 var beforeHookReplace = func(rel string) {}
 
-// writeModelHook installs the hook and logs what happened.
+// modelHookCodexSkip is why the poller does not touch a Codex home (cli#3978).
+const modelHookCodexSkip = "Codex workers on this account report no model until a person adds the Stop hook `amalit team session sync-model --hook` to its hooks.json " +
+	"(`amalit team session sync-model --help`, SETUP) and trusts it with /hooks; the poller does not add it, because an untrusted hook holds every Codex launch at a dialog"
+
+// writeModelHook installs the hook for the Claude family and logs what
+// happened. For Codex it writes nothing and says so, unless a person has
+// installed it (cli#3978).
 func (p *Poller) writeModelHook(ctx context.Context, opID, opType string, t modelHookTarget) {
-	if t.skip != "" {
+	switch {
+	case t.skip != "":
 		p.log("model-hook-skipped", opID, opType, "", t.skip)
 		return
-	}
-	if t.root == "" {
+	case t.root == "":
+		return
+	case t.rel == codexHookRel:
+		if found, err := fileHasToolHook(t, modelHook); err != nil || !found {
+			p.log("model-hook-skipped", opID, opType, "", modelHookCodexSkip)
+		}
 		return
 	}
 	ctx, cancel := context.WithTimeout(ctx, modelHookTimeout)
@@ -480,5 +495,24 @@ const (
 	ModelHookNotCovered = "not-covered" // no model-report hook is known for the family
 )
 
-// ModelHookState is the hook's state for a configured worker. Not built yet (cli#3978 red).
-func (c *Config) ModelHookState(ref string) (state, detail string) { return "", "" }
+// ModelHookState is the hook's state for a configured worker, and what to do
+// about it when the worker's model may not be reported ("" otherwise).
+func (c *Config) ModelHookState(ref string) (state, detail string) {
+	w := c.Workers[ref]
+	prof, acct, ok, err := ConfigProfiles{Cfg: c}.Profile(ref)
+	if err != nil || !ok {
+		prof, acct = LauncherProfile{Family: w.Family}, AccountProfile{}
+	}
+	switch launchTool(prof, acct) {
+	case "claude":
+		return ModelHookAtLaunch, ""
+	case "codex":
+		if home := firstNonEmpty(acct.CodexHome, w.CodexHome); home != "" {
+			if found, err := fileHasToolHook(modelHookTarget{root: home, rel: codexHookRel}, modelHook); err == nil && found {
+				return ModelHookInstalled, "it reports only if the hook is trusted, which is not known here: check /hooks in codex"
+			}
+		}
+		return ModelHookNeedsSetup, "add the Stop hook `amalit team session sync-model --hook` to hooks.json in its Codex home once (`amalit team session sync-model --help`, SETUP), then trust it with /hooks in codex"
+	}
+	return ModelHookNotCovered, "no model-report hook is known for this family"
+}
