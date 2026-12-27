@@ -20,7 +20,16 @@ import (
 // host only pretends), after seed has prepared it.
 func hookStart(t *testing.T, prof LauncherProfile, acct AccountProfile, args map[string]any, seed func(worktree string)) (report, *recordedOrca, string) {
 	t.Helper()
+	return hookStartEvents(t, prof, acct, args, seed, nil)
+}
+
+// hookStartEvents is hookStart that hands every event the poller emits to emit (cli#4559: the launch step's own skip log).
+func hookStartEvents(t *testing.T, prof LauncherProfile, acct AccountProfile, args map[string]any, seed func(worktree string), emit func(Event)) (report, *recordedOrca, string) {
+	t.Helper()
 	p, srv, _ := testPoller(t)
+	if emit != nil {
+		p.emit = emit
+	}
 	orcaWorker(p, filepath.Join(t.TempDir(), "disk"), prof, acct)
 	rec := &recordedOrca{}
 	p.EnableOrcaLaunch(rec.launch, ConfigProfiles{Cfg: p.startCfg})

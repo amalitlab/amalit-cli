@@ -102,18 +102,29 @@ type loopFixture2060 struct {
 
 func newLoopFixture2060(t *testing.T) *loopFixture2060 {
 	t.Helper()
+	return newLoopFixtureFor2060(t, "claude", AccountProfile{Bin: "claude"})
+}
+
+// newLoopFixtureFor2060 is the loop fixture for a worker of another family (cli#4559: a Codex relaunch).
+func newLoopFixtureFor2060(t *testing.T, family string, acct AccountProfile) *loopFixture2060 {
+	t.Helper()
 	p, _, _ := testPoller(t)
+	if family != "claude" {
+		w := p.startCfg.Workers["iris"]
+		w.Family = family
+		p.startCfg.Workers["iris"] = w
+	}
 	f := &loopFixture2060{p: p, journal: loopJournal2060{}, ready: true, disk: filepath.Join(t.TempDir(), "disk")}
 	if err := os.MkdirAll(p.startCfg.WorktreePath("repo/iris"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	orcaWorker(p, f.disk, LauncherProfile{Family: "claude", Mode: ModeLong, Account: "a"}, AccountProfile{Bin: "claude"})
+	orcaWorker(p, f.disk, LauncherProfile{Family: family, Mode: ModeLong, Account: "a"}, acct)
 	p.EnableOrcaLaunch(func(_ context.Context, s OrcaLaunchSpec) (Agent, error) {
 		f.launches = append(f.launches, s)
 		f.agent = &loopAgent2060{done: make(chan struct{})}
 		return f.agent, nil
 	}, ConfigProfiles{Cfg: p.startCfg})
-	f.source = &loopSource2060{snapshot: RelaunchSnapshot{AppID: "app-id", HostID: "h1", Server: "https://private.invalid", SweepMode: "APPLY", Workers: []RelaunchWorker{{WorkerID: "id-iris", Family: "claude", Desired: "RUNNING", Reason: "HOLDS_TASK", SessionID: "still-open", Worktrees: []string{"repo/iris"}}}}}
+	f.source = &loopSource2060{snapshot: RelaunchSnapshot{AppID: "app-id", HostID: "h1", Server: "https://private.invalid", SweepMode: "APPLY", Workers: []RelaunchWorker{{WorkerID: "id-iris", Family: family, Desired: "RUNNING", Reason: "HOLDS_TASK", SessionID: "still-open", Worktrees: []string{"repo/iris"}}}}}
 	deps := RelaunchDependencies{Source: f.source,
 		OpenJournal: func() (hostrelaunch.Journal, uint64, func(), error) {
 			f.generation++
