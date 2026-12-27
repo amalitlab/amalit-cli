@@ -341,6 +341,7 @@ func (s *State) beginRekey(pairs []rekeyPair) (undo func() error, err error) {
 	defer s.mu.Unlock()
 	addedTokens := map[string][]string{} // id -> tokens this call put under it
 	addedNote := map[string]bool{}       // ref -> this call added the note
+	prevNote := map[string]string{}      // ref -> the note this call overwrote
 	back := func() {
 		for id, ts := range addedTokens {
 			drop := map[string]bool{}
@@ -362,6 +363,9 @@ func (s *State) beginRekey(pairs []rekeyPair) (undo func() error, err error) {
 		for ref := range addedNote {
 			delete(s.Rekeyed, ref)
 		}
+		for ref, id := range prevNote {
+			s.Rekeyed[ref] = id
+		}
 		if len(s.Rekeyed) == 0 {
 			s.Rekeyed = nil
 		}
@@ -370,8 +374,10 @@ func (s *State) beginRekey(pairs []rekeyPair) (undo func() error, err error) {
 		s.Rekeyed = map[string]string{}
 	}
 	for _, p := range pairs {
-		if _, ok := s.Rekeyed[p.ref]; !ok {
+		if old, ok := s.Rekeyed[p.ref]; !ok {
 			addedNote[p.ref] = true
+		} else if old != p.id {
+			prevNote[p.ref] = old
 		}
 		s.Rekeyed[p.ref] = p.id
 		have := map[string]bool{}

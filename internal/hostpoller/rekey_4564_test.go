@@ -273,6 +273,14 @@ func (a *afterRegister) Register(ctx context.Context, r Registration) (Registere
 }
 
 func TestAnIdThatIsNotPlainIsNeverWrittenIntoTheFile4564(t *testing.T) {
+	// the positive control: a plain id of the same shape is rewritten.
+	ctl := rekeyFixture(t, reloadBase, func(s *fakeServer) Server {
+		return &idServer{fakeServer: s, ids: map[string]string{"iris": "plain-id.1"}}
+	})
+	ctl.step()
+	if !strings.Contains(ctl.fileText(), `"plain-id.1":`) {
+		t.Fatalf("a plain id was not rewritten:\n%s", ctl.fileText())
+	}
 	for _, id := range []string{`bad"id`, "has space", "new\nline", "", strings.Repeat("a", 200), "-lead", "a: b"} {
 		fx := rekeyFixture(t, reloadBase, func(s *fakeServer) Server {
 			return &idServer{fakeServer: s, ids: map[string]string{"iris": id}}
@@ -413,5 +421,123 @@ func TestARewriteThatReadsDifferentlyIsNotWritten4564(t *testing.T) {
 	fx.step()
 	if fx.fileText() != before {
 		t.Fatalf("a rewrite that changes an entry was written:\n%s", fx.fileText())
+	}
+}
+
+// A Worker named by two different forms (its name and its URN) is one Worker: two keys cannot become one id, so neither moves.
+func TestANameAndAUrnForOneWorkerAreBothLeftAlone4564(t *testing.T) {
+	const urn = "hrn:worker:acme.com:team:iris"
+	text := strings.Replace(reloadBase, "  iris:", "  \""+urn+"\":", 1) + strings.Replace(reloadBase[strings.Index(reloadBase, "  iris:"):strings.Index(reloadBase, "  iris:")+len("  iris:\n    family: claude\n    launch: [claude-worker]\n")], "iris", "Iris-name", 1)
+	fx := rekeyFixture(t, text, func(s *fakeServer) Server { return &oneWorker{fakeServer: s, urn: urn} })
+	before := fx.fileText()
+	fx.step()
+	if fx.fileText() != before {
+		t.Fatalf("two keys for one worker were rewritten:\n%s", fx.fileText())
+	}
+}
+
+type oneWorker struct {
+	*fakeServer
+	urn string
+}
+
+func (s *oneWorker) Register(ctx context.Context, r Registration) (RegisteredHost, error) {
+	if _, err := s.fakeServer.Register(ctx, r); err != nil {
+		return RegisteredHost{}, err
+	}
+	return RegisteredHost{HostID: "h1", RefusedKnown: true, Workers: []RegisteredHostWorker{{WorkerID: "01a2b0000000000000000000000000iris", Name: "Iris-name", URN: s.urn}}}, nil
+}
+
+// A worktree removed while the rekey is pending is gone from both keys, and is not brought back when the rekey finishes.
+func TestAWorktreeRemovedDuringTheRekeyWindowStaysRemoved4564(t *testing.T) {
+	fx := rekeyFixture(t, reloadBase, nil)
+	st := fx.p.state
+	st.Created["iris"] = []string{"t1", "t2"}
+	if _, err := st.beginRekey([]rekeyPair{{ref: "iris", id: "id1"}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.removeCreated("t1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.finishRekey(func(r string) bool { return r == "id1" }); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(st.Created, map[string][]string{"id1": {"t2"}}) {
+		t.Fatalf("created = %v", st.Created)
+	}
+}
+
+// An overwritten note is restored when the rekey is taken back.
+func TestTakingBackARekeyRestoresAnOverwrittenNote4564(t *testing.T) {
+	fx := rekeyFixture(t, reloadBase, nil)
+	st := fx.p.state
+	if _, err := st.beginRekey([]rekeyPair{{ref: "iris", id: "id1"}}); err != nil {
+		t.Fatal(err)
+	}
+	undo, err := st.beginRekey([]rekeyPair{{ref: "iris", id: "id2"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := undo(); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(st.Rekeyed, map[string]string{"iris": "id1"}) {
+		t.Fatalf("rekeyed = %v", st.Rekeyed)
+	}
+}
+
+// A rekey of a worker with a live agent: the reload that applies the rewritten file reads as a removed ref plus an added id; the
+// agent stays, the worker still resolves, and no removed-worker entry outlives the registration that resolved it again.
+func TestARekeyKeepsAWorkerWithALiveAgentConfigured4564(t *testing.T) {
+	const id = "01a2b0000000000000000000000000iris"
+	fx := rekeyFixture(t, reloadBase, func(s *fakeServer) Server {
+		return &idServer{fakeServer: s, ids: map[string]string{"iris": id}}
+	})
+	fx.step()
+	fx.p.mu.Lock()
+	fx.p.agents = map[string]Agent{id: &fakeAgent{}}
+	fx.p.mu.Unlock()
+	fx.step()
+	fx.step()
+	if r, ok := fx.p.recipient(id); !ok || r.WorkerID != id {
+		t.Fatalf("the worker no longer resolves: %+v %v", r, ok)
+	}
+	if _, ok := fx.p.removedWorkerFor(Operation{WorkerID: id}); ok {
+		t.Fatal("a rekeyed worker is held as a removed one")
+	}
+	fx.p.mu.Lock()
+	_, live := fx.p.agents[id]
+	fx.p.mu.Unlock()
+	if !live {
+		t.Fatal("the live agent was dropped")
+	}
+	if ref, _, ok := fx.p.workerRef(Operation{WorkerID: id}); !ok || ref != id {
+		t.Fatalf("workerRef = %q, %v: want the id as the configured key", ref, ok)
+	}
+}
+
+func TestWriteFileAtomicKeepsTheModeAndFollowsASymlink4564(t *testing.T) {
+	dir := t.TempDir()
+	real := dir + "/real.yaml"
+	if err := os.WriteFile(real, []byte("old"), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	link := dir + "/link.yaml"
+	if err := os.Symlink(real, link); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeFileAtomic(link, []byte("new"), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	if fi, err := os.Lstat(link); err != nil || fi.Mode()&os.ModeSymlink == 0 {
+		t.Fatalf("the link was replaced by a file: %v %v", fi, err)
+	}
+	b, _ := os.ReadFile(real)
+	fi, _ := os.Stat(real)
+	if string(b) != "new" || fi.Mode().Perm() != 0o640 {
+		t.Fatalf("content %q mode %v", b, fi.Mode().Perm())
+	}
+	if ents, _ := os.ReadDir(dir); len(ents) != 2 {
+		t.Fatalf("a temp file was left behind: %v", ents)
 	}
 }

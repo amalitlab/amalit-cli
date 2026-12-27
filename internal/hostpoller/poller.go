@@ -549,6 +549,15 @@ func (p *Poller) register(ctx context.Context) error {
 	p.mu.Lock()
 	p.workerRefs = refs
 	p.refsRead = true
+	// A worker the registration resolves again under a configured key is not a removed one, whatever a reload said of its old key
+	// (a rekey reads to a reload as a removed ref plus an added id, cli#4564).
+	for id, ref := range refs {
+		if rm, ok := p.removed[id]; ok && rm.ref != ref {
+			if _, there := c.Workers[ref]; there {
+				delete(p.removed, id)
+			}
+		}
+	}
 	p.mu.Unlock()
 	if ans.RefusedKnown {
 		p.reportRefused(ans.Refused)
