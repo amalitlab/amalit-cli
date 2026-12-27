@@ -213,11 +213,18 @@ before deciding what to do next.`,
 			if direct {
 				// An id/URN is App-independent: do not scan ambient staff first.
 				result, err := gen.GetWorker(cmd.Context(), client, workerRef)
+				stale := cmdutil.HasURNType(workerRef, "worker")
 				if err != nil {
+					if stale && api.HasErrorCode(err, "WORKER_NOT_FOUND") {
+						return staleWorkerURN()
+					}
 					return api.MapErrorKeepingCode(err)
 				}
 				if result == nil || result.Worker == nil {
-					return staleWorkerURN()
+					if stale {
+						return staleWorkerURN()
+					}
+					return exitcode.Newf(exitcode.NotFound, "no worker has that ref (the ref given is not shown)")
 				}
 				worker = result.Worker.WorkerFields
 			} else {
