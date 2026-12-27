@@ -792,8 +792,11 @@ never a credential:
 
   worktree.create  --arg repo=… --arg baseBranch=… --arg branchName=… --arg label=…
   worktree.remove  --arg worktree=…   (a worktree the host registers for the worker)
-  worker.start     no --arg (the host launches the worker's recorded launch line)
-  worker.end       no --arg, for a worker with an open session
+  worker.start     --arg worktree=… --arg family=… [--arg taskId=…]
+                   (the worktree the host registers for the worker, and the
+                   family to launch it as; the host launches the worker's
+                   recorded launch line)
+  worker.end       --arg sessionId=…   (the worker's open session)
 
 The worker is named with --worker (id, URN or name), never inside --arg.
 Issuing worker.start by hand is the one-off form; the usual way to start
@@ -820,7 +823,9 @@ goes out through a verified manager-held worker session with the holder's
 claim, as the --instruction paragraph above describes.`,
 		Example: `  amalit team host issue worktree.create --host orca1 --worker Jonas \
     --arg repo=amalitlab/hadron-cli --arg baseBranch=main --arg branchName=jonas/871 --arg label=jonas-3
-  amalit team host issue worktree.remove --host orca1 --worker Jonas --arg worktree=amalitlab/hadron-cli/jonas-3 --as-person`,
+  amalit team host issue worktree.remove --host orca1 --worker Jonas --arg worktree=amalitlab/hadron-cli/jonas-3 --as-person
+  amalit team host issue worker.start --host orca1 --worker Jonas --arg worktree=amalitlab/hadron-cli/jonas-3 --arg family=claude
+  amalit team host issue worker.end --host orca1 --worker Jonas --arg sessionId=<the open session id>`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			// cli#2774: parse the claim and snapshot the binding before the

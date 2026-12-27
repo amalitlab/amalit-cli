@@ -10,7 +10,14 @@ Design as built. Gate: CHECKED T1 (7313692697), released after #3523; scope ques
 3. **Transcript recording:** the launch sets `HADRON_RECORD_TRANSCRIPT=<tool>`; `session start` and its resume then record `modelreport.OwnTranscript(tool)`.
 
 ## Hook files
-Claude family: `<worktree>/.claude/settings.local.json`. Codex: `hooks.json` in the account profile's `codex_home`, else the worker's; with neither the launched agent's Codex home is unknown and nothing is written. A Codex home inside a Git worktree (symlinks resolved) is refused: nothing there is checked against that repository.
+Claude family: `<worktree>/.claude/settings.local.json`. Codex: none since cli#3978, below. (Before it: `hooks.json` in the account profile's `codex_home`, else the worker's; a Codex home inside a Git worktree, symlinks resolved, was refused. `installModelHook` keeps that refusal.)
+
+## Codex: never written by the poller (cli#3978)
+Measured (codex-cli 0.174.0, the poller's argv, a disposable home holding Orca's trusted hooks; the evidence is on cli#3978): once the poller added this hook, every launch stopped at "Hooks need review" and sent no first prompt; "Continue without trusting" let one launch through and the next asked again. The poller cannot trust a hook (writing `trusted_hash` or passing `--dangerously-bypass-hook-trust` would skip Codex's consent step), so, as for the personal-data hook (`pii-access-hook-3792.md`), it writes nothing to a Codex home. An approved capability removal (QAIZ): Codex workers report no model until a person adds the Stop hook to the home's `hooks.json` once (the SETUP in `team session sync-model --help`) and trusts it with `/hooks`.
+
+- The launch logs `model-hook-skipped` with that reason and the way out, unless the home already has the hook exactly as the installer would add it (`fileHasToolHook`, shared with the personal-data hook); such a home is left as it is.
+- `team host status` gives each worker `modelHook` (`at-launch`, `installed`, `needs-setup`, `not-covered`) and `modelHookDetail`, the `piiHook` pair's shape, and a line for each worker that is not `at-launch`. `installed` cannot say whether Codex trusts the hook.
+- The Claude family is unchanged.
 
 ## Writing safely
 The hook is a report (`cor:agt:060:04`), so no failure stops a launch; each is logged. The install's Git runs share a 30 s deadline. The worktree is agent-writable: all access goes through `os.Root`, a symlinked file or directory is refused, the file is replaced by rename, and an unreadable, blank or differently shaped config is never replaced. Just before the rename the old file is read again; if it changed, the new one is dropped. A tracked file is not edited. A file the poller creates that Git does not ignore is added to the repository's `info/exclude` (shared by its worktrees), because an untracked file would refuse the next workspace reset and the worktree's removal; if a negated rule still shows it, nothing is written. When no hook ends up written, the added rule is taken back: it is found by position (what the install wrote is still the start of the file; another writer's lines after it stay), and a file rewritten from the top is left as it is. A rewrite keeps every key and number, not key order or comments.
@@ -24,7 +31,7 @@ Verified on this host (2026-12-01): codex-cli 0.171.0 sets `CODEX_THREAD_ID` to 
 No new citation: this automates the report `cor:agt:060:04` (Proposed) already describes and decides nothing another repository must match.
 
 ## Limits
-- Codex runs a non-managed hook only once trusted (`/hooks`); the poller does not trust it.
+- Codex runs a non-managed hook only once trusted (`/hooks`); the poller neither trusts nor writes it (cli#3978).
 - A relaunch recovers and does not bind, so its new transcript is not recorded: its hook reports nothing and the recorded model stays.
 - The same holds after a context reset or `/clear` until a `session start` runs again.
 - Workers started outside the poller stay manual.

@@ -18,8 +18,8 @@ import (
 // `orca terminal context reset`'s gate, for a host typing from outside). Only the prompt box counts.
 //
 // LIMITS, stated in the command help: Claude Code draws a message queued behind the turn as a hint in the prompt
-// box ("Press up to edit queued messages", seen by QA), which reads as a draft and refuses; other agents are not known
-// to. A person present but silent is not detectable.
+// box ("Press up to edit queued messages", seen by QA), which reads as a draft and refuses, on purpose
+// (orcaterm.ShowsQueuedHint, pinned in cli#3976); other agents are not known to. A person present but silent is not detectable.
 
 const (
 	refusalDraft       = "draft"
