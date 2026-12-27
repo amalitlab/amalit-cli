@@ -97,15 +97,19 @@ func TestAppAgentSetMainTextNamesBoth4535(t *testing.T) {
 	}
 }
 
-// The server's refusals keep their exit codes: not installed is a usage error (2), a caller who may not install is 8.
+// The server's refusals keep their exit codes: not installed is a usage error (2), a caller who may not install is 8,
+// an uninstalled App a conflict (5).
 func TestAppAgentSetMainRefusalsKeepTheirExitCodes4535(t *testing.T) {
 	for _, c := range []struct {
 		code string
 		want int
-	}{{"AGENT_NOT_INSTALLED", exitcode.Usage}, {"FORBIDDEN", exitcode.Forbidden}, {"NOT_FOUND", exitcode.NotFound}} {
+	}{{"AGENT_NOT_INSTALLED", exitcode.Usage}, {"FORBIDDEN", exitcode.Forbidden}, {"NOT_FOUND", exitcode.NotFound}, {"APP_UNINSTALLED", exitcode.Conflict}} {
 		_, _, err := runSetMain4535(t, map[string]string{
 			"SetAppMainAgent": `{"data":null,"errors":[{"message":"refused","extensions":{"code":"` + c.code + `"}}]}`,
 		}, "hrn:app:acme.com:eng-team", "hrn:agent:acme.com:iris")
+		if err == nil {
+			t.Fatalf("%s: no error", c.code)
+		}
 		if got := exitCodeFor(err); got != c.want {
 			t.Errorf("%s: exit %d (%v), want %d", c.code, got, err, c.want)
 		}
@@ -132,9 +136,24 @@ func TestAppAgentSetMainHelpStatesTheContract4535(t *testing.T) {
 		t.Fatal(err)
 	}
 	h := strings.Join(strings.Fields(out.String()), " ")
-	for _, s := range []string{"installed in the App", "no successor", "exit 8", "exit 2"} {
+	for _, s := range []string{"installed in the App", "no successor", "exit 8", "exit 2", "exit 5", "at most one", "not taken from --app", "is now <agent urn>", "always present"} {
 		if !strings.Contains(h, s) {
 			t.Errorf("help lacks %q:\n%s", s, out.String())
+		}
+	}
+}
+
+// The idempotence the help promises is the server's; the CLI must not block a second call: the same refs twice both succeed
+// and send the same variables. A withheld Agent prints the ref given, not a blank.
+func TestAppAgentSetMainTwiceAndWithheldText4535(t *testing.T) {
+	resp := map[string]string{"SetAppMainAgent": `{"data":{"setAppMainAgent":{"id":"app1","urn":"hrn:app:acme.com:eng-team","name":"Eng Team","mainAgent":null}}}`}
+	for i := 0; i < 2; i++ {
+		out, _, err := runSetMain4535(t, resp, "hrn:app:acme.com:eng-team", "hrn:agent:acme.com:iris")
+		if err != nil {
+			t.Fatalf("call %d: %v", i+1, err)
+		}
+		if !strings.Contains(out, "hrn:agent:acme.com:iris") || !strings.Contains(out, "withholds") {
+			t.Errorf("withheld text = %q, want the ref given and the withholding named", out)
 		}
 	}
 }

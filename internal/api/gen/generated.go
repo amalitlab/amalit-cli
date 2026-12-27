@@ -229554,7 +229554,7 @@ mutation SetAppMainAgent ($appRef: ID!, $agentRef: ID!) {
 `
 
 // cli#4535: name the App's main Agent (hadron-server#8875). The schema declares (agentRef, appRef); both are ID
-// strings, sent as given. mainAgent is null for a caller who may not read that Agent.
+// strings: the Agent ref goes as given, the App ref in the form every app command sends. mainAgent is null for a caller who may not read that Agent.
 func SetAppMainAgent(
 	ctx_ context.Context,
 	client_ graphql.Client,
