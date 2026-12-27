@@ -170,8 +170,8 @@ type workerDTO struct {
 	// reportsTo.
 	TeamPlacement *string `json:"teamPlacement"`
 	ID            string  `json:"id"`
-	// URN is the worker's address (#991), keyed on the permanent derived
-	// slug. Null when the App's URN predates the flat grammar-v2 arity it
+	// URN is the worker's address (#991), derived from its slug, which a rename
+	// reissues (#4554): keep the id, never this text. Null when the App's URN predates the flat grammar-v2 arity it
 	// needs, so consumers must tolerate its absence.
 	URN *string `json:"urn"`
 	// PortalURL is the server-built link that opens this worker
@@ -412,8 +412,8 @@ func scanWorkerRoster(ctx context.Context, client graphql.Client, appRef string)
 // resolveWorker turns a worker name or a worker id into the worker row.
 // Names are App-scoped (unique per App, case-insensitively — cor:agt:020:02),
 // so a name needs an App to resolve in: appRef may be empty, in which case
-// only the App-free spellings can succeed: the worker's URN (#991 — keyed on
-// its derived permanent slug) or its id, both of which `worker(ref:)` takes.
+// only the App-free spellings can succeed: the worker's URN (#991 — reissued
+// by a rename, so it can go stale, #4554) or its id, both of which `worker(ref:)` takes.
 // The name pass sees retired workers too — retiring must not make
 // `worker get Iris` a not-found.
 //
@@ -454,10 +454,13 @@ func lookupWorker(ctx context.Context, client graphql.Client, appRef, arg string
 	if cmdutil.HasURNType(arg, "worker") {
 		resp, err := gen.GetWorker(ctx, client, arg)
 		if err != nil {
+			if api.HasErrorCode(err, "WORKER_NOT_FOUND") {
+				return "", nil, staleWorkerURN(err)
+			}
 			return "", nil, api.MapError(err)
 		}
 		if resp.Worker == nil {
-			return "", nil, exitcode.Newf(exitcode.NotFound, "no worker has that ref (the ref given is not shown)")
+			return "", nil, staleWorkerURN(nil)
 		}
 		return resp.Worker.Id, &resp.Worker.WorkerFields, nil
 	}
@@ -536,6 +539,19 @@ func lookupWorker(ctx context.Context, client graphql.Client, appRef, arg string
 	// the smell review:no-hand-parsed-ref-labels exists to catch.
 	return "", nil, exitcode.Newf(exitcode.NotFound,
 		"no worker found (the ref given is not shown) — if that is a NAME it resolves only within an App, so pass --app <ref> (or set an App context); an id or URN (hrn:worker:…) needs no App scope, so if you passed one, nothing by that ref exists")
+}
+
+// staleWorkerURN is the refusal for a worker URN that names no Worker (cli#4554, epic #6382 W10). A Worker's
+// URN is reissued on every rename and the old text stops resolving, so a URN kept in a note, a script or a
+// config can fail for a Worker that still exists. The id is the one ref a rename never changes, so the message
+// points there and never offers the text back: a freed slug may name a different Worker now, and the CLI must
+// not suggest that the URN and the id are the same Worker.
+//
+// raw is the server's error when there was one: its code stays on the refusal for the --json error envelope.
+func staleWorkerURN(raw error) error {
+	return api.WithServerCode(exitcode.Newf(exitcode.NotFound,
+		"no worker has that ref (the ref given is not shown) — if the Worker was renamed, the old URN no longer resolves; "+
+			"use the Worker's id, which a rename never changes (`amalit team worker list` shows it)"), raw)
 }
 
 // describeApp renders a team App the way a reader can act on it: its URN,
