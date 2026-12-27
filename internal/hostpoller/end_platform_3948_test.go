@@ -744,7 +744,10 @@ func TestPlatformEndReportsTheCauseOfAFailedListAsOneBoundedLine3972(t *testing.
 			return ""
 		}
 		rest := reason[i+len(opener):]
-		return rest[:strings.Index(rest, ")")]
+		if j := strings.Index(rest, ")"); j >= 0 {
+			return rest[:j]
+		}
+		return rest
 	}
 	// 512 characters of the raw cause, then the ellipsis.
 	if c := cause(r.reason, "terminal list is unavailable ("); strings.ContainsAny(c, "\n\t") || len([]rune(c)) != 513 || !strings.HasSuffix(c, "…") {
