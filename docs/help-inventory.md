@@ -717,7 +717,7 @@ section between the markers.
 | `team wakes` |  |  | n | #1054 | c79079e180a1 |  | unread |  |
 | `team wakes ack` |  |  | y | #1054 | 9f58d578ac23 |  | unread |  |
 | `team wakes due` |  |  | y | #1054 | 9eeff0baddb3 |  | unread |  |
-| `team worker` | workers, staff |  | n | #1054 | c07bf7cbbfad |  | unread |  |
+| `team worker` | workers, staff |  | n | #1054 | 5715a1710af4 |  | unread |  |
 | `team worker approve` |  |  | y | #1054 | 43d6c0f318e3 |  | unread |  |
 | `team worker cast` |  |  | y | #1054 | b54141ae6fa0 |  | unread |  |
 | `team worker change-agent` |  |  | y | #1054 | 0bfb776387b7 |  | unread |  |
@@ -731,7 +731,7 @@ section between the markers.
 | `team worker load` |  |  | y | #1054 | a332f6c81937 |  | unread |  |
 | `team worker onboard` |  |  | y | #1054 | c78449a3345e |  | unread |  |
 | `team worker release` |  |  | y | #1054 | 542875cfc17c |  | unread |  |
-| `team worker rename` |  |  | y | #1054 | ad2f35dc6a0f |  | unread |  |
+| `team worker rename` |  |  | y | #1054 | 43eb7a1e0871 |  | unread |  |
 | `team worker retire` |  |  | y | #1054 | 058b32a42260 |  | unread |  |
 | `team worker rm` | delete |  | y | #1054 | 69d1535b7575 |  | unread |  |
 | `team worker served-prompt` |  |  | y | #1054 | e8ab7a7679da |  | unread |  |

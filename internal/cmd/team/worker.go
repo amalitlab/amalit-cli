@@ -33,7 +33,7 @@ func newCmdWorker(f *cmdutil.Factory) *cobra.Command {
 "Iris" is the backend-engineer agent cast into the
 eng-team App. The name is unique per App and binds to this one casting
 forever: a name, once a worker's, stays reserved for that worker. The worker
-can be renamed (` + "`worker rename`" + `), and its URN never changes; retiring keeps
+can be renamed (` + "`worker rename`" + `), which changes its URN (its id does not); retiring keeps
 its names reserved (PR trailers and chat history reference them), and
 ` + "`worker rm`" + ` only removes a casting that never did anything.
 
@@ -43,10 +43,10 @@ can be cast many times — Iris and Henry can both be the backend-engineer.
 
 Commands take the worker's name (resolved within the App from --app, the
 App context, or the worktree binding), its URN, or its id. The URN
-(hrn:worker:<root>:<app-slug>:<slug>) keys on a permanent DERIVED
-slug — never on the name, since two names may legally slugify to one token
-— and needs no App context, which makes it the portable way to name a
-worker in scripts.
+(hrn:worker:<root>:<app-slug>:<slug>) needs no App context, but a rename
+re-mints it and the old text stops resolving, and a freed slug may name another
+worker. The id never changes: use it in scripts and files that must outlive a
+rename, and read the URN from the server when you need to show it.
 
 LIFECYCLE: cast (create) → a person binds it with ` + "`team session start`" + ` →
 release (give up the name's hold) or retire (end the casting for good; the

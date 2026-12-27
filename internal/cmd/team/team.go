@@ -170,8 +170,8 @@ type workerDTO struct {
 	// reportsTo.
 	TeamPlacement *string `json:"teamPlacement"`
 	ID            string  `json:"id"`
-	// URN is the worker's address (#991), keyed on the permanent derived
-	// slug. Null when the App's URN predates the flat grammar-v2 arity it
+	// URN is the worker's address (#991), derived from its slug, which a rename
+	// re-mints (#4554): keep the id, never this text. Null when the App's URN predates the flat grammar-v2 arity it
 	// needs, so consumers must tolerate its absence.
 	URN *string `json:"urn"`
 	// PortalURL is the server-built link that opens this worker
@@ -412,8 +412,8 @@ func scanWorkerRoster(ctx context.Context, client graphql.Client, appRef string)
 // resolveWorker turns a worker name or a worker id into the worker row.
 // Names are App-scoped (unique per App, case-insensitively — cor:agt:020:02),
 // so a name needs an App to resolve in: appRef may be empty, in which case
-// only the App-free spellings can succeed: the worker's URN (#991 — keyed on
-// its derived permanent slug) or its id, both of which `worker(ref:)` takes.
+// only the App-free spellings can succeed: the worker's URN (#991 — re-minted
+// by a rename, so it can go stale, #4554) or its id, both of which `worker(ref:)` takes.
 // The name pass sees retired workers too — retiring must not make
 // `worker get Iris` a not-found.
 //

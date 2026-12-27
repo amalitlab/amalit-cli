@@ -28,7 +28,7 @@ func TestWorkerHelpDoesNotPromiseAStableURN4554(t *testing.T) {
 					t.Errorf("help must mention %q", want)
 				}
 			}
-			if !strings.Contains(flat, "a rename changes the urn") && !strings.Contains(flat, "re-mints") && !strings.Contains(flat, "changes its urn") {
+			if !strings.Contains(flat, "re-mints it") && !strings.Contains(flat, "re-minted") {
 				t.Errorf("help must say a rename changes the URN:\n%s", flat)
 			}
 		})
