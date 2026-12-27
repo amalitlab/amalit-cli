@@ -16,6 +16,7 @@ import (
 const (
 	waitingRow4566 = 6  // "✻ Waiting for 1 background agent to finish"
 	bannerRow4566  = 10 // a blank row of the capture: one blank row (11) is left between it and the box's top rule (12)
+	ruleRow4566    = 12 // the box's top rule
 	banner4566     = "✔ Update installed · /restart to apply"
 )
 
@@ -32,13 +33,17 @@ func waitingCapture4566(t *testing.T) []string {
 		t.Fatal(err)
 	}
 	tail := r.Result.Terminal.Tail
-	if !strings.HasPrefix(tail[waitingRow4566], "✻ Waiting for 1 background agent") || !strings.HasPrefix(tail[12], "─") || tail[bannerRow4566] != "" || tail[11] != "" {
-		t.Fatalf("the capture's layout moved: %q %q %q", tail[waitingRow4566], tail[bannerRow4566], tail[12])
+	if len(tail) <= ruleRow4566 {
+		t.Fatalf("the capture has %d rows, want more than %d", len(tail), ruleRow4566)
+	}
+	if !strings.HasPrefix(tail[waitingRow4566], "✻ Waiting for 1 background agent") || !strings.HasPrefix(tail[ruleRow4566], "─") || tail[bannerRow4566] != "" || tail[11] != "" {
+		t.Fatalf("the capture's layout moved: %q %q %q", tail[waitingRow4566], tail[bannerRow4566], tail[ruleRow4566])
 	}
 	return append([]string{}, tail...)
 }
 
 func with4566(t *testing.T, edit func(tail []string)) *Screen {
+	t.Helper()
 	tail := waitingCapture4566(t)
 	edit(tail)
 	return &Screen{Source: SourceScreen, Tail: tail}
@@ -64,8 +69,8 @@ func TestTheCapturedWaitingScreenIsNotIdle4566(t *testing.T) {
 // be the row judged, and its text was an idle marker.
 func TestABannerBehindABlankRowDoesNotMakeTheWaitingScreenIdle4566(t *testing.T) {
 	sc := with4566(t, func(tail []string) { tail[bannerRow4566] = pad3947 + banner4566 })
-	if idle, reason := readsIdle4566(sc); idle {
-		t.Fatalf("IdleProof = idle/%s: a subagent is still running", reason)
+	if live, reason := IdleProof(sc.Tail, "claude"); live != Unknown || reason != "unrecognized-chrome" {
+		t.Fatalf("IdleProof = %v/%s: the banner is skipped and the waiting row is judged, which proves nothing (unknown/unrecognized-chrome)", live, reason)
 	}
 	if got := Classify(agent("claude"), sc, now); got.Status == ts.Idle {
 		t.Fatalf("Classify = %v, want a hold", got.Status)
@@ -95,5 +100,49 @@ func TestABannerBehindABlankRowStillSkipsToARealCompletionLine4566(t *testing.T)
 				t.Fatalf("IdleProof = %s: a completion line above the banner proves the turn ended", reason)
 			}
 		})
+	}
+}
+
+// What the removed marker used to decide, and what the banner pattern does and does not skip (BLIND F1, F5; QA F1;
+// LOCAL F1). Each reads unknown over the real waiting screen, or idle over a completion line, as stated.
+func TestTheBannerPatternIsAnchoredAndKeepsTheTickVariant4566(t *testing.T) {
+	over := func(row string, completion bool) (Liveness, string) {
+		sc := with4566(t, func(tail []string) {
+			if completion {
+				tail[waitingRow4566] = done3947
+			}
+			tail[bannerRow4566] = row
+		})
+		return IdleProof(sc.Tail, "claude")
+	}
+	// The check-mark variant is skipped like the heavy one, so the completion line above it is the proof.
+	if live, reason := over(pad3947+"✓ Update installed · /restart to apply", true); live != Idle {
+		t.Errorf("tick banner over a completion line: %v/%s, want idle", live, reason)
+	}
+	// Not a banner, so not skipped: a row that merely quotes the words, a banner with no glyph, or the words mid-row.
+	for name, row := range map[string]string{
+		"quoted in output":       "  the log says: Update installed 3 packages",
+		"no glyph":               pad3947 + "Update installed · /restart to apply",
+		"glyph not at the start": "  see ✔ Update installed · /restart to apply above",
+	} {
+		t.Run(name, func(t *testing.T) {
+			if live, reason := over(row, true); live == Idle {
+				t.Errorf("over a completion line: idle/%s, but the row is judged, not skipped", reason)
+			}
+			if live, reason := over(row, false); live == Idle {
+				t.Errorf("over the waiting row: idle/%s", reason)
+			}
+		})
+	}
+}
+
+// A banner alone above the box, nothing else to judge, used to read idle by its own marker; it now proves nothing.
+func TestABannerAloneProvesNothing4566(t *testing.T) {
+	sc := with4566(t, func(tail []string) {
+		tail[waitingRow4566] = ""
+		tail[bannerRow4566] = pad3947 + banner4566
+	})
+	if live, reason := IdleProof(sc.Tail, "claude"); live != Unknown {
+		t.Fatalf("IdleProof = %v/%s, want unknown", live, reason)
 	}
 }
