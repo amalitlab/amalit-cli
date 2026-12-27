@@ -142,6 +142,11 @@ func pageBeyondFirst(op string, vars json.RawMessage, resp string) string {
 // Anything else unstubbed is still an error.
 func unstubbedDefault(op string) (string, bool) {
 	switch op {
+	// cli#4542: `app get` and `app agent list` read App.mainAgent in a query of their own. Unstubbed, the server
+	// predates hadron-server#8875 (the validation refusal, so both still answer and show no main Agent); the tests of
+	// the main Agent stub it themselves.
+	case "GetAppMainAgent":
+		return `{"errors":[{"message":"Cannot query field \"mainAgent\" on type \"App\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
 	case "GetAppSelfJoin":
 		return `{"data":{"app":{"selfJoin":null}}}`, true
 	// cli#3709: `agent get` and `app get` read the lower chat limits in a query of their

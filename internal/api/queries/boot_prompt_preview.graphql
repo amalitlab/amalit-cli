@@ -3,6 +3,30 @@
 query AppAgentEffectiveRoster($appRef: ID!) {
   app(ref: $appRef) {
     ...AppAgentRosterData
+    # cli#4542: the App's main Agent in the listing's own request (not in AppAgentRosterData, which the role warnings
+    # share). A server before it refuses the whole document; AppAgentEffectiveRosterBase is what the listing then sends.
+    mainAgent { id urn name }
+    appAgents {
+      agent { id }
+      installMethod
+      importer { id urn name }
+      # @genqlient(typename: "BootPromptPreviewFields")
+      bootPromptServe {
+        served {
+          pointerLevel
+          compiledNodeId
+          servedRevSeq
+        }
+        refusal
+      }
+    }
+  }
+}
+
+# cli#4542: the listing before App.mainAgent, sent only after a server refused that field.
+query AppAgentEffectiveRosterBase($appRef: ID!) {
+  app(ref: $appRef) {
+    ...AppAgentRosterData
     appAgents {
       agent { id }
       installMethod

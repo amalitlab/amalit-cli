@@ -10,6 +10,7 @@ import (
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/approster"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmd/chatlimits"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
@@ -30,6 +31,11 @@ type appGetDTO struct {
 	ChatbotAiConfigID     *string `json:"chatbotAiConfigId"`
 	ChatbotAiConfigName   *string `json:"chatbotAiConfigName"`
 	ChatbotAiConfigListed *bool   `json:"chatbotAiConfigListed"`
+	// cli#4542: the App's main Agent. Null means none, or one the caller may not read (the server does not say
+	// which), and also a server before App.mainAgent; the keys are always present.
+	MainAgentID   *string `json:"mainAgentId"`
+	MainAgentURN  *string `json:"mainAgentUrn"`
+	MainAgentName *string `json:"mainAgentName"`
 	// cli#3709: the lower chat limits this App stores, by key, and the platform's
 	// maximums. Both are absent when none is set, when the server withholds them from a
 	// member, or when it predates hadron-server#6103.
@@ -66,7 +72,11 @@ func newCmdGet(f *cmdutil.Factory) *cobra.Command {
 Pass an App ID, hrn:app:<root>:<slug>, or the <root>:<slug> short form.
 This read does not request settings or nested keys. It shows the App's chatbot
 AI config (id, and the name when the App's enabled choices carry it; see
-app chatbot-ai-config) and never a key. A null description stays null in JSON and displays as - in text; it does not say
+app chatbot-ai-config) and never a key. It names the App's main Agent
+("main agent: <name> (<urn>)"; mainAgentId, mainAgentUrn and mainAgentName in
+--json, always present): none, or not visible to you, reads "none, or not
+visible to you" in text and null in --json, which does not say which. A server
+before App.mainAgent prints no line and gives null. A null description stays null in JSON and displays as - in text; it does not say
 whether the value is unset or withheld. The server decides access.
 Self-join shows OPEN, CLOSED or MEMBER, with the role for OPEN; null means
 the server did not provide an answer (withheld or unsupported). OPEN does not
@@ -112,8 +122,16 @@ guarantee a join: capacity is not disclosed.`,
 				}
 				maxLimits = chatlimits.ParseOrNote(f.IOStreams.ErrOut, limitsResp.ChatTurnLimitMaximums)
 			}
+			// cli#4542: its own read, so a server before App.mainAgent still answers app get.
+			main, err := approster.FetchMain(cmd.Context(), client, ref)
+			if err != nil {
+				return err
+			}
 			dto := appGetDTO{ChatTurnLimits: storedLimits, ChatTurnLimitMaximums: maxLimits, SelfJoin: selfJoin, ID: a.Id, URN: a.Urn, Name: a.Name, AppType: string(a.AppType), Description: a.Description,
 				ChatbotAiConfigID: pin.ID, ChatbotAiConfigName: pin.Name, ChatbotAiConfigListed: pin.Listed}
+			if main.Agent != nil {
+				dto.MainAgentID, dto.MainAgentURN, dto.MainAgentName = &main.Agent.ID, &main.Agent.URN, &main.Agent.Name
+			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				_, err := fmt.Fprintf(w, "id: %s\nurn: %s\nname: %s\ntype: %s\ndescription: %s\nchatbot AI config: %s\n", output.SafeCell(dto.ID), output.SafeCell(dto.URN), output.SafeCell(dto.Name), output.SafeCell(dto.AppType), output.SafeCell(optionalReadText(dto.Description)), chatbotPinText(pin))
 				if err != nil {
@@ -121,6 +139,15 @@ guarantee a join: capacity is not disclosed.`,
 				}
 				if len(dto.ChatTurnLimits) > 0 {
 					if err := chatlimits.Write(w, dto.ChatTurnLimits, dto.ChatTurnLimitMaximums); err != nil {
+						return err
+					}
+				}
+				if main.Known {
+					line := "main agent: none, or not visible to you"
+					if main.Agent != nil {
+						line = fmt.Sprintf("main agent: %s (%s)", output.SafeCell(main.Agent.Name), output.SafeCell(main.Agent.URN))
+					}
+					if _, err := fmt.Fprintln(w, line); err != nil {
 						return err
 					}
 				}

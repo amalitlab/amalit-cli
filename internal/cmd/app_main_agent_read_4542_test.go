@@ -19,9 +19,20 @@ const (
 	oneHiddenAgent = `{"data":{"app":{"id":"capp100000000000000000000","urn":"ama:app:acme.com:support","name":"Support App","agents":[{"id":"agt9","urn":"ama:agent:acme.com:support-bot","name":"Support Bot","description":null,"visibility":"ORGANIZATION","organizationId":"o1","personaRole":null,"createdAt":"2026-08-11T00:00:00Z"}],"appAgents":[{"agent":{"id":"agt9"},"bootPromptRef":null,"bootPromptTargetDeleted":null,"installMethod":null,"importer":null},{"agent":null,"bootPromptRef":null,"bootPromptTargetDeleted":null,"installMethod":null,"importer":null}]}}}`
 )
 
-func listRun4542(t *testing.T, roster, main string, args ...string) (string, error) {
+// withMain4542 is the listing's answer from a server that has App.mainAgent: the roster with the key added (null or not).
+func withMain4542(roster, mainAgent string) string {
+	return strings.Replace(roster, `{"data":{"app":{`, `{"data":{"app":{"mainAgent":`+mainAgent+`,`, 1)
+}
+
+const (
+	leadAgent4542 = `{"id":"agt10","urn":"ama:agent:acme.com:lead","name":"Lead Bot"}`
+	// An old server names only the field it lacks; the listing then sends its Base document.
+	listRefusesMain4542 = `{"errors":[{"message":"Cannot query field \"mainAgent\" on type \"App\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+)
+
+func listRun4542(t *testing.T, responses map[string]string, args ...string) (string, error) {
 	t.Helper()
-	gql, _ := captureGraphQL(t, map[string]string{"AppAgentEffectiveRoster": roster, "GetAppMainAgent": main})
+	gql, _ := captureGraphQL(t, responses)
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
 	root.SetArgs(append(append([]string{"app", "agent", "list", "hrn:app:acme.com:support"}, args...), "--server", gql.URL))
@@ -33,7 +44,7 @@ func getRun4542(t *testing.T, main string, args ...string) (string, error) {
 	t.Helper()
 	gql, _ := captureGraphQL(t, map[string]string{
 		"GetAppMetadata":  `{"data":{"app":{"id":"capp100000000000000000000","urn":"ama:app:acme.com:support","name":"Support App","appType":"WORKSTATION","description":null}}}`,
-		"GetAppMainAgent": main,
+		"GetAppMainAgent": main, "GetAppChatbotAiConfig": cb1913Pinned(""),
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
@@ -50,18 +61,21 @@ func rowsOf4542(t *testing.T, out string) map[string]any {
 	}
 	got := map[string]any{}
 	for _, r := range rows {
-		v, present := r["isMainAgent"]
-		if !present {
-			t.Fatalf("row %v has no isMainAgent key", r["id"])
+		got[r["id"].(string)] = r["isMainAgent"] // absent and null both read as nil
+		if _, present := r["isMainAgent"]; present && r["isMainAgent"] == nil {
+			t.Errorf("row %v prints isMainAgent null: unknown must be absent", r["id"])
 		}
-		got[r["id"].(string)] = v
 	}
 	return got
 }
 
+func modern4542(roster, mainAgent string) map[string]string {
+	return map[string]string{"AppAgentEffectiveRoster": withMain4542(roster, mainAgent)}
+}
+
 // Condition 2 and 3: exactly the row whose id equals mainAgent.id is true; every other listed row is false.
 func TestAppAgentListMarksOnlyTheRowWhoseIDMatches4542(t *testing.T) {
-	out, err := listRun4542(t, twoAgents4542, mainIs4542, "--json")
+	out, err := listRun4542(t, modern4542(twoAgents4542, leadAgent4542), "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +87,7 @@ func TestAppAgentListMarksOnlyTheRowWhoseIDMatches4542(t *testing.T) {
 
 // Never the first or oldest install: a main Agent that is not among the listed rows marks nothing.
 func TestAppAgentListMarksNothingWhenTheMainIsNotAListedRow4542(t *testing.T) {
-	out, err := listRun4542(t, oneHiddenAgent, mainIs4542, "--json")
+	out, err := listRun4542(t, modern4542(oneHiddenAgent, leadAgent4542), "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +97,7 @@ func TestAppAgentListMarksNothingWhenTheMainIsNotAListedRow4542(t *testing.T) {
 }
 
 func TestAppAgentListTextMarksTheMainRowAndNamesIt4542(t *testing.T) {
-	out, err := listRun4542(t, twoAgents4542, mainIs4542)
+	out, err := listRun4542(t, modern4542(twoAgents4542, leadAgent4542))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,56 +105,70 @@ func TestAppAgentListTextMarksTheMainRowAndNamesIt4542(t *testing.T) {
 		t.Errorf("no main agent line:\n%s", out)
 	}
 	for _, line := range strings.Split(out, "\n") {
-		marked := strings.Contains(line, "main") && strings.Contains(line, "agt")
-		if strings.Contains(line, "agt10") != marked && strings.Contains(line, "agt") {
-			t.Errorf("only the agt10 row carries the main marker: %q", line)
+		if !strings.Contains(line, "agt9") && !strings.Contains(line, "agt10") {
+			continue
+		}
+		if marked := strings.HasSuffix(strings.TrimSpace(line), "main"); marked != strings.Contains(line, "agt10") {
+			t.Errorf("only the agt10 row ends with the main marker: %q", line)
 		}
 	}
 }
 
 // Condition 1: "none" only for a complete roster with a null main; otherwise the combined wording.
 func TestAppAgentListSaysNoneOnlyForACompleteRoster4542(t *testing.T) {
-	out, err := listRun4542(t, twoAgents4542, mainNull4542)
+	out, err := listRun4542(t, modern4542(twoAgents4542, "null"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, "main agent: none\n") || strings.Contains(out, "not visible to you)\nmain") {
+	if !strings.Contains(out, "main agent: none\n") {
 		t.Errorf("a complete roster with a null main reads \"none\":\n%s", out)
 	}
-	out, err = listRun4542(t, oneHiddenAgent, mainNull4542)
+	out, err = listRun4542(t, modern4542(oneHiddenAgent, "null"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, "main agent: none, or not visible to you") {
+	if !strings.Contains(out, "main agent: none, or not visible to you") || strings.Contains(out, "main agent: none\n") {
 		t.Errorf("a roster with a hidden install must not say plain none:\n%s", out)
 	}
 }
 
-// An older server refuses the field: the list still answers, prints no main line, and the marker is null (unknown).
-func TestAppAgentListOnAnOlderServerPrintsNoMainAndNullMarkers4542(t *testing.T) {
-	out, err := listRun4542(t, twoAgents4542, mainOldServer)
+// An older server refuses the field: the list still answers from the document without it, prints no main line, and
+// the marker key is absent (unknown), in one extra request, not a failure.
+func TestAppAgentListOnAnOlderServerPrintsNoMainAndNoMarkers4542(t *testing.T) {
+	responses := map[string]string{"AppAgentEffectiveRoster": listRefusesMain4542, "AppAgentEffectiveRosterBase": twoAgents4542}
+	out, err := listRun4542(t, responses)
 	if err != nil {
 		t.Fatalf("an older server must not fail the list: %v", err)
 	}
-	if strings.Contains(out, "main agent:") {
-		t.Errorf("printed a main line for a server that has none:\n%s", out)
+	if strings.Contains(out, "main agent:") || !strings.Contains(out, "Support Bot") {
+		t.Errorf("an older server's list:\n%s", out)
 	}
-	out, err = listRun4542(t, twoAgents4542, mainOldServer, "--json")
+	out, err = listRun4542(t, responses, "--json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for id, v := range rowsOf4542(t, out) {
-		if v != nil {
-			t.Errorf("%s isMainAgent = %v, want null on a server with no mainAgent", id, v)
-		}
+	if strings.Contains(out, "isMainAgent") {
+		t.Errorf("a server with no main Agent to report must not print a marker: %s", out)
 	}
 }
 
-// A refusal that is not the missing field fails the command rather than reading as "no main Agent".
-func TestAppAgentListFailsOnAnyOtherMainAgentError4542(t *testing.T) {
-	_, err := listRun4542(t, twoAgents4542, `{"errors":[{"message":"boom","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`)
+// A server before the preview too names both fields: the legacy listing answers.
+func TestAppAgentListOnAServerWithNeitherFieldFallsBackToLegacy4542(t *testing.T) {
+	both := `{"errors":[{"message":"Cannot query field \"mainAgent\" on type \"App\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"bootPromptServe\" on type \"AppAgent\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+	out, err := listRun4542(t, map[string]string{"AppAgentEffectiveRoster": both, "AppAgentInstallationRoster": twoAgents4542})
+	if err != nil {
+		t.Fatalf("legacy fallback: %v", err)
+	}
+	if !strings.Contains(out, "Support Bot") || strings.Contains(out, "main agent:") {
+		t.Errorf("legacy list:\n%s", out)
+	}
+}
+
+// A refusal that is not that missing field fails the command rather than reading as "no main Agent".
+func TestAppAgentListFailsOnAnyOtherError4542(t *testing.T) {
+	_, err := listRun4542(t, map[string]string{"AppAgentEffectiveRoster": `{"errors":[{"message":"boom","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`})
 	if err == nil {
-		t.Fatal("a server error on the main-agent read was swallowed")
+		t.Fatal("a server error was swallowed")
 	}
 }
 
@@ -223,5 +251,24 @@ func TestMainAgentHelpMakesNoForbiddenClaim4542(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// An answer that does not carry the key at all (the field was not in what the server sent) is unknown, not "none": no
+// line, no MAIN column, no marker. Only a key the server answers, even as null, says anything about the main Agent.
+func TestAppAgentListAnAnswerWithoutTheKeyIsUnknown4542(t *testing.T) {
+	out, err := listRun4542(t, map[string]string{"AppAgentEffectiveRoster": twoAgents4542})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out, "main agent:") || strings.Contains(out, "MAIN") {
+		t.Errorf("a missing key printed as a main Agent answer:\n%s", out)
+	}
+	out, err = listRun4542(t, map[string]string{"AppAgentEffectiveRoster": twoAgents4542}, "--json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out, "isMainAgent") {
+		t.Errorf("a missing key printed a marker: %s", out)
 	}
 }

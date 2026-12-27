@@ -294,6 +294,7 @@ func TestAppGetShowsTheLimitsAndSaysAnUnreadableReply3709(t *testing.T) {
 			"GetAppSelfJoin":        `{"data":{"app":{"selfJoin":{"state":"CLOSED","role":null}}}}`,
 			"GetAppMetadata":        cb1913Meta,
 			"GetAppChatbotAiConfig": cb1913Pinned(""),
+			"GetAppMainAgent":       mainOldServer, // cli#4542: not what this test reads
 			"GetAppChatTurnLimits":  `{"data":{"app":{"id":"app1","chatTurnLimits":` + stored + `},"chatTurnLimitMaximums":` + maxima3709 + `}}`,
 		}
 	}
@@ -315,6 +316,7 @@ func TestAppGetStillAnswersOnAServerWithoutTheLimits3709(t *testing.T) {
 		"GetAppSelfJoin":        `{"data":{"app":{"selfJoin":{"state":"CLOSED","role":null}}}}`,
 		"GetAppMetadata":        cb1913Meta,
 		"GetAppChatbotAiConfig": cb1913Pinned(""),
+		"GetAppMainAgent":       mainOldServer, // cli#4542: not what this test reads
 		"GetAppChatTurnLimits":  `{"errors":[{"message":"Cannot query field \"chatTurnLimits\" on type \"App\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"chatTurnLimitMaximums\" on type \"Query\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
 	}
 	_, out, err := runTeamTask(t, resp, "app", "get", "hrn:app:acme.com:support", "--json")

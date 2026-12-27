@@ -85,8 +85,17 @@ installed (M not visible to you)" above the readable ones, and --json holds just
 those: it is not a count of installs. An App with no Agents prints "0 readable
 agents" and --json prints [].
 
---json keeps its existing keys and adds pointerLevel, compiledNodeId,
-servedRevSeq, bootPromptRefusal (null when none) and, when known, bootPromptUrn.
+The App's main Agent is named above the table ("main agent: <name> (<urn>)") and
+its row has "main" in the MAIN column; only a row whose id is the main Agent's is
+marked, never the first or oldest. The line says "none" only when you may see
+every installed Agent; otherwise a null reads "none, or not visible to you",
+because the server does not say which. A server before App.mainAgent prints no
+line and marks nothing.
+
+--json keeps its existing keys and adds isMainAgent on every row (true for the
+main Agent's row, false for the other listed rows, null when the server has no
+main Agent to report), pointerLevel, compiledNodeId, servedRevSeq,
+bootPromptRefusal (null when none) and, when known, bootPromptUrn.
 A server before ` + installProvenanceFloor + ` refuses the install method and importer fields (exit 2);
 nothing is guessed in their place.`,
 		Example: `  amalit app agent list hrn:app:acme.com:support

@@ -45,6 +45,11 @@ func TestAppReads1057(t *testing.T) {
 							fmt.Fprint(w, `{"data":{"app":{"selfJoin":null}}}`)
 							return
 						}
+						if req.OperationName == "GetAppMainAgent" { // cli#4542: the main Agent is its own read, one Agent's id, urn and name
+							w.Header().Set("Content-Type", "application/json")
+							fmt.Fprint(w, `{"data":{"app":{"id":"app-id","mainAgent":null}}}`)
+							return
+						}
 						if req.OperationName == "GetAppChatTurnLimits" { // cli#3709: the limits are their own read
 							w.Header().Set("Content-Type", "application/json")
 							fmt.Fprint(w, `{"data":{"app":{"id":"app-id","chatTurnLimits":null},"chatTurnLimitMaximums":{}}}`)
@@ -137,7 +142,7 @@ func TestAppReads1057(t *testing.T) {
 							gotKeys = append(gotKeys, k)
 						}
 						sort.Strings(gotKeys)
-						want := []string{"id", "urn", "name", "appType", "description", "chatbotAiConfigId", "chatbotAiConfigName", "chatbotAiConfigListed", "selfJoin"}
+						want := []string{"id", "urn", "name", "appType", "description", "chatbotAiConfigId", "chatbotAiConfigName", "chatbotAiConfigListed", "selfJoin", "mainAgentId", "mainAgentUrn", "mainAgentName"}
 						if keys {
 							want = []string{"id", "keyPreview", "label", "createdAt", "lastUsedAt", "revokedAt"}
 						}
@@ -145,7 +150,7 @@ func TestAppReads1057(t *testing.T) {
 						if !reflect.DeepEqual(gotKeys, want) {
 							t.Fatalf("JSON keys %v", gotKeys)
 						}
-						expected := map[string]any{"id": "app-id", "urn": appRead1057, "name": "Support", "appType": "CHATBOT", "description": "description value", "chatbotAiConfigId": nil, "chatbotAiConfigName": nil, "chatbotAiConfigListed": false, "selfJoin": nil}
+						expected := map[string]any{"id": "app-id", "urn": appRead1057, "name": "Support", "appType": "CHATBOT", "description": "description value", "chatbotAiConfigId": nil, "chatbotAiConfigName": nil, "chatbotAiConfigListed": false, "selfJoin": nil, "mainAgentId": nil, "mainAgentUrn": nil, "mainAgentName": nil}
 						if keys {
 							expected = map[string]any{"id": "key-id", "keyPreview": "hdr_...abcd", "label": "primary", "createdAt": "2026-01-01T00:00:00Z", "lastUsedAt": "2026-01-02T00:00:00Z", "revokedAt": "2026-01-03T00:00:00Z"}
 						}
