@@ -74513,6 +74513,81 @@ func (v *GetWorkerLeaveAloneWorker) GetLeaveAloneBy() *string { return v.LeaveAl
 // GetLeaveAloneAt returns GetWorkerLeaveAloneWorker.LeaveAloneAt, and is useful for accessing the field via an interface.
 func (v *GetWorkerLeaveAloneWorker) GetLeaveAloneAt() *string { return v.LeaveAloneAt }
 
+// GetWorkerLifecycleResponse is returned by GetWorkerLifecycle on success.
+type GetWorkerLifecycleResponse struct {
+	// One Worker by ref (#974) — its id, its URN (#991), or (with appRef) its
+	// NAME (#1015), the ergonomic handle a human already knows. The name form is
+	// ADDITIVE: it is activated by appRef, since a name is unique only within an
+	// App. Without appRef the ref must be an id or URN, and anything else refuses
+	// WORKER_NOT_FOUND as before. An id or URN wins over appRef rather than being
+	// checked against it, so a typo'd URN never degrades into a roster search.
+	//
+	// Selecting `prompt` re-renders the worker's boot briefing live from the
+	// role agent's template — the read that lets an agent recover a briefing it
+	// lost to a context compaction, instead of opening a second session or
+	// forcing a takeover of itself.
+	//
+	// Authorization (#1149, hrn:node:hadronmemory.com:specs:cor:dmo:050:11): by id or URN,
+	// any signed-in user reads the worker's PROFILE (identity scalars, appName,
+	// ownerName, appUrn), and `agent` when the Agent's own visibility admits
+	// them; the working-state fields stay masked unless the caller participates
+	// in the App (an AppMember at any role, org CONTRIBUTOR+, the owner of a
+	// user-owned App, or the App's own key). An anonymous caller, another App's
+	// key or run, a support session outside the App's org and a deleted App are
+	// refused WORKER_NOT_FOUND exactly as an absent worker. The NAME form stays
+	// participant-only: its gate runs BEFORE the lookup and a denial is reported
+	// as WORKER_NOT_FOUND, so the roster is not an existence oracle.
+	Worker *GetWorkerLifecycleWorker `json:"worker"`
+}
+
+// GetWorker returns GetWorkerLifecycleResponse.Worker, and is useful for accessing the field via an interface.
+func (v *GetWorkerLifecycleResponse) GetWorker() *GetWorkerLifecycleWorker { return v.Worker }
+
+// GetWorkerLifecycleWorker includes the requested fields of the GraphQL type Worker.
+// The GraphQL type's documentation follows.
+//
+// A Worker (#974, cor:dmo:050:11) — the named casting of an installed Agent
+// into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
+// The Agent carries the reusable persona dressing; the Worker is the local
+// named identity that does attributable work. Names are unique per App,
+// case-insensitively, forever (retirement and uninstall never free them —
+// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// by its id or by the computed `urn` below (#991).
+type GetWorkerLifecycleWorker struct {
+	Id string `json:"id"`
+	// #6211 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, A worker's own lifecycle): the worker's own lifecycle (setWorkerLifecycle). Set, it wins over its Agent's (Agent.lifecycle) for this worker only; null, the worker follows its Agent. WORKING-STATE field (#1149, hrn:node:hadronmemory.com:specs:cor:dmo:050:11): null also for a caller who may see only the worker's profile, like leaveAlone.
+	LifecycleOverride *AgentLifecycle `json:"lifecycleOverride"`
+	// The role-agent behind the casting. DETAILS tier (#1149,
+	// hrn:node:hadronmemory.com:specs:cor:dmo:050:11): resolved for whoever the Agent's own
+	// visibility admits (PUBLIC, else READER on the Agent), evaluated per read;
+	// null otherwise and for a deleted Agent.
+	Agent *GetWorkerLifecycleWorkerAgent `json:"agent"`
+}
+
+// GetId returns GetWorkerLifecycleWorker.Id, and is useful for accessing the field via an interface.
+func (v *GetWorkerLifecycleWorker) GetId() string { return v.Id }
+
+// GetLifecycleOverride returns GetWorkerLifecycleWorker.LifecycleOverride, and is useful for accessing the field via an interface.
+func (v *GetWorkerLifecycleWorker) GetLifecycleOverride() *AgentLifecycle { return v.LifecycleOverride }
+
+// GetAgent returns GetWorkerLifecycleWorker.Agent, and is useful for accessing the field via an interface.
+func (v *GetWorkerLifecycleWorker) GetAgent() *GetWorkerLifecycleWorkerAgent { return v.Agent }
+
+// GetWorkerLifecycleWorkerAgent includes the requested fields of the GraphQL type Agent.
+// The GraphQL type's documentation follows.
+//
+// The reusable definition a Builder creates and the marketplace can list.
+// Agents are installed into runtime Apps through the AppAgent N:M join: an App
+// may install many Agents, and an Agent may be installed in many Apps. The App,
+// not the Agent, is the org- or user-owned caller identity and deployment.
+type GetWorkerLifecycleWorkerAgent struct {
+	// #4224 (S3 of #4229): how long this Agent's workers run. LONG_LIVED (default): a worker's process should always run. SHORT_LIVED: only while the worker is the assignee of a pending or started task, one waiting on its child tasks included. Read by hostDesiredState at each call; changing it moves no session or process by itself. #6211 (hrn:node:hadronmemory.com:specs:cor:agt:050:10 and hrn:node:hadronmemory.com:specs:cor:agt:070:08, A worker's own lifecycle): a worker with its own lifecycle (Worker.lifecycleOverride, setWorkerLifecycle) follows that one instead, for whether it runs, when its session ends and what a start applies; contextCap and resetContextAfterTask keep following this value. Every rule below that names a SHORT_LIVED worker means the worker's effective lifecycle. #4223 (hrn:node:hadronmemory.com:specs:cor:agt:050:10, Proposed there): for a SHORT_LIVED worker a task's closeSessionWhenDone is not read; the worker is asked to end its session when the last pending or started task assigned to it finishes or is cancelled, never while another is open, and no context reset is requested (resetContextAfterTask is not read). A worker marked leave-alone keeps the ordinary rule. Set by whoever manages the Agent, like usesTasks.
+	Lifecycle AgentLifecycle `json:"lifecycle"`
+}
+
+// GetLifecycle returns GetWorkerLifecycleWorkerAgent.Lifecycle, and is useful for accessing the field via an interface.
+func (v *GetWorkerLifecycleWorkerAgent) GetLifecycle() AgentLifecycle { return v.Lifecycle }
+
 // GetWorkerModelGroupsResponse is returned by GetWorkerModelGroups on success.
 type GetWorkerModelGroupsResponse struct {
 	// One Worker by ref (#974) — its id, its URN (#991), or (with appRef) its
@@ -122649,6 +122724,76 @@ func (v *SetWorkerLeaveAloneSetWorkerLeaveAlone) GetBy() *string { return v.By }
 
 // GetAt returns SetWorkerLeaveAloneSetWorkerLeaveAlone.At, and is useful for accessing the field via an interface.
 func (v *SetWorkerLeaveAloneSetWorkerLeaveAlone) GetAt() *string { return v.At }
+
+type SetWorkerLifecycleInput struct {
+	AppRef *string `json:"appRef,omitempty"`
+	// Required: LONG_LIVED or SHORT_LIVED sets the worker's own lifecycle; null clears it (the worker follows its Agent).
+	Lifecycle *AgentLifecycle `json:"lifecycle"`
+	// The worker: its id or URN, or its name together with appRef.
+	Worker string `json:"worker"`
+}
+
+// GetAppRef returns SetWorkerLifecycleInput.AppRef, and is useful for accessing the field via an interface.
+func (v *SetWorkerLifecycleInput) GetAppRef() *string { return v.AppRef }
+
+// GetLifecycle returns SetWorkerLifecycleInput.Lifecycle, and is useful for accessing the field via an interface.
+func (v *SetWorkerLifecycleInput) GetLifecycle() *AgentLifecycle { return v.Lifecycle }
+
+// GetWorker returns SetWorkerLifecycleInput.Worker, and is useful for accessing the field via an interface.
+func (v *SetWorkerLifecycleInput) GetWorker() string { return v.Worker }
+
+// SetWorkerLifecycleResponse is returned by SetWorkerLifecycle on success.
+type SetWorkerLifecycleResponse struct {
+	// #6211 (hrn:node:hadronmemory.com:specs:cor:agt:050:10 and hrn:node:hadronmemory.com:specs:cor:agt:070:08, "A worker's
+	// own lifecycle"; Proposed) — set a worker's own lifecycle, or clear it with null, as whoever manages the App (the
+	// leave-alone door). Set, it wins over the Agent's lifecycle for this worker only: whether it should run
+	// (hostDesiredState), when its session ends, the host's agentless end, what a start applies, the matcher, its wakes and
+	// the ticker refusal all read the worker's effective lifecycle. Cleared, the worker follows its Agent again. The context
+	// cap and resetContextAfterTask keep following the Agent. The write starts, stops and ends nothing by itself. A change
+	// is one worker.lifecycle-changed team event (from and to, null meaning the Agent's; never a reason); a call that
+	// changes nothing records nothing. lifecycle is required: omitted is BAD_USER_INPUT.
+	// Refusals: WORKER_NOT_FOUND (also for a caller who is not a participant of the worker's App, the same answer as
+	// setWorkerLeaveAlone's), WORKER_LIFECYCLE_NOT_PERMITTED (a participant who does not manage the App; a worker's session
+	// without an instruction; an App key), WORKER_RETIRED, BAD_USER_INPUT. The App-manager arm also admits the manager's
+	// held worker on an instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12), recorded as one app.manager-act
+	// event, ids only.
+	SetWorkerLifecycle *SetWorkerLifecycleSetWorkerLifecycle `json:"setWorkerLifecycle"`
+}
+
+// GetSetWorkerLifecycle returns SetWorkerLifecycleResponse.SetWorkerLifecycle, and is useful for accessing the field via an interface.
+func (v *SetWorkerLifecycleResponse) GetSetWorkerLifecycle() *SetWorkerLifecycleSetWorkerLifecycle {
+	return v.SetWorkerLifecycle
+}
+
+// SetWorkerLifecycleSetWorkerLifecycle includes the requested fields of the GraphQL type WorkerLifecycle.
+// The GraphQL type's documentation follows.
+//
+// #6211: a worker's lifecycle after setWorkerLifecycle.
+type SetWorkerLifecycleSetWorkerLifecycle struct {
+	WorkerId string `json:"workerId"`
+	// The worker's own lifecycle; null when it follows its Agent.
+	LifecycleOverride *AgentLifecycle `json:"lifecycleOverride"`
+	// The worker's effective lifecycle: lifecycleOverride when set, else agentLifecycle.
+	Lifecycle AgentLifecycle `json:"lifecycle"`
+	// The lifecycle of the worker's Agent (Agent.lifecycle).
+	AgentLifecycle AgentLifecycle `json:"agentLifecycle"`
+}
+
+// GetWorkerId returns SetWorkerLifecycleSetWorkerLifecycle.WorkerId, and is useful for accessing the field via an interface.
+func (v *SetWorkerLifecycleSetWorkerLifecycle) GetWorkerId() string { return v.WorkerId }
+
+// GetLifecycleOverride returns SetWorkerLifecycleSetWorkerLifecycle.LifecycleOverride, and is useful for accessing the field via an interface.
+func (v *SetWorkerLifecycleSetWorkerLifecycle) GetLifecycleOverride() *AgentLifecycle {
+	return v.LifecycleOverride
+}
+
+// GetLifecycle returns SetWorkerLifecycleSetWorkerLifecycle.Lifecycle, and is useful for accessing the field via an interface.
+func (v *SetWorkerLifecycleSetWorkerLifecycle) GetLifecycle() AgentLifecycle { return v.Lifecycle }
+
+// GetAgentLifecycle returns SetWorkerLifecycleSetWorkerLifecycle.AgentLifecycle, and is useful for accessing the field via an interface.
+func (v *SetWorkerLifecycleSetWorkerLifecycle) GetAgentLifecycle() AgentLifecycle {
+	return v.AgentLifecycle
+}
 
 // SetWorkerOpenTaskLimitInstructedResponse is returned by SetWorkerOpenTaskLimitInstructed on success.
 type SetWorkerOpenTaskLimitInstructedResponse struct {
@@ -174638,6 +174783,18 @@ func (v *__GetWorkerLeaveAloneInput) GetRef() string { return v.Ref }
 // GetAppRef returns __GetWorkerLeaveAloneInput.AppRef, and is useful for accessing the field via an interface.
 func (v *__GetWorkerLeaveAloneInput) GetAppRef() *string { return v.AppRef }
 
+// __GetWorkerLifecycleInput is used internally by genqlient
+type __GetWorkerLifecycleInput struct {
+	Ref    string  `json:"ref"`
+	AppRef *string `json:"appRef,omitempty"`
+}
+
+// GetRef returns __GetWorkerLifecycleInput.Ref, and is useful for accessing the field via an interface.
+func (v *__GetWorkerLifecycleInput) GetRef() string { return v.Ref }
+
+// GetAppRef returns __GetWorkerLifecycleInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__GetWorkerLifecycleInput) GetAppRef() *string { return v.AppRef }
+
 // __GetWorkerModelGroupsInput is used internally by genqlient
 type __GetWorkerModelGroupsInput struct {
 	Ref string `json:"ref"`
@@ -179083,6 +179240,18 @@ func (v *__SetWorkerLeaveAloneInput) GetInput() *SetWorkerLeaveAloneInput { retu
 
 // GetInstruction returns __SetWorkerLeaveAloneInput.Instruction, and is useful for accessing the field via an interface.
 func (v *__SetWorkerLeaveAloneInput) GetInstruction() *ActInstructionInput { return v.Instruction }
+
+// __SetWorkerLifecycleInput is used internally by genqlient
+type __SetWorkerLifecycleInput struct {
+	Input       *SetWorkerLifecycleInput `json:"input,omitempty"`
+	Instruction *ActInstructionInput     `json:"instruction,omitempty"`
+}
+
+// GetInput returns __SetWorkerLifecycleInput.Input, and is useful for accessing the field via an interface.
+func (v *__SetWorkerLifecycleInput) GetInput() *SetWorkerLifecycleInput { return v.Input }
+
+// GetInstruction returns __SetWorkerLifecycleInput.Instruction, and is useful for accessing the field via an interface.
+func (v *__SetWorkerLifecycleInput) GetInstruction() *ActInstructionInput { return v.Instruction }
 
 // __SetWorkerOpenTaskLimitInput is used internally by genqlient
 type __SetWorkerOpenTaskLimitInput struct {
@@ -214246,6 +214415,49 @@ func GetWorkerLeaveAlone(
 	return data_, err_
 }
 
+// The query executed by GetWorkerLifecycle.
+const GetWorkerLifecycle_Operation = `
+query GetWorkerLifecycle ($ref: ID!, $appRef: ID) {
+	worker(ref: $ref, appRef: $appRef) {
+		id
+		lifecycleOverride
+		agent {
+			lifecycle
+		}
+	}
+}
+`
+
+// The read side, its own document like GetWorkerLeaveAlone: a server before #7976 refuses only this read. A working-state
+// field, masked: a null override is "none" OR "not visible to you". The Agent's own value rides along (null when the
+// Agent is not readable); the effective value is not read, so it is never guessed from a masked null.
+func GetWorkerLifecycle(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+	appRef *string,
+) (data_ *GetWorkerLifecycleResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "GetWorkerLifecycle",
+		Query:  GetWorkerLifecycle_Operation,
+		Variables: &__GetWorkerLifecycleInput{
+			Ref:    ref,
+			AppRef: appRef,
+		},
+	}
+
+	data_ = &GetWorkerLifecycleResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by GetWorkerModelGroups.
 const GetWorkerModelGroups_Operation = `
 query GetWorkerModelGroups ($ref: ID!) {
@@ -232030,6 +232242,48 @@ func SetWorkerLeaveAlone(
 	}
 
 	data_ = &SetWorkerLeaveAloneResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by SetWorkerLifecycle.
+const SetWorkerLifecycle_Operation = `
+mutation SetWorkerLifecycle ($input: SetWorkerLifecycleInput!, $instruction: ActInstructionInput) {
+	setWorkerLifecycle(input: $input, instruction: $instruction) {
+		workerId
+		lifecycleOverride
+		lifecycle
+		agentLifecycle
+	}
+}
+`
+
+// cli#3710 (hadron-server#6211, #7976): a worker's OWN lifecycle. lifecycle is REQUIRED on the wire and an explicit
+// null clears it (the worker follows its Agent again), so it is a pointer WITHOUT omitempty: a nil pointer is sent as
+// null, never left out (an omitted field is BAD_USER_INPUT). appRef is left out for a direct id or URN.
+func SetWorkerLifecycle(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	input *SetWorkerLifecycleInput,
+	instruction *ActInstructionInput,
+) (data_ *SetWorkerLifecycleResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "SetWorkerLifecycle",
+		Query:  SetWorkerLifecycle_Operation,
+		Variables: &__SetWorkerLifecycleInput{
+			Input:       input,
+			Instruction: instruction,
+		},
+	}
+
+	data_ = &SetWorkerLifecycleResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

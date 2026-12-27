@@ -724,6 +724,7 @@ amalit team app sweep-mode [OFF|OBSERVE|APPLY] [--instruction <kind>:<ref>] (use
 amalit team review-stats --month YYYY-MM [--app <ref>] [--json] (read only; uses --app, else the App context or binding, else exit 2)
 amalit team external-tasks report (--exist | --none) [--app <ref>] [--json] (App manager only; one request; see the external-tasks note below)
 amalit team worker leave-alone <worker> [--on|--off] [--reason <text>] [--instruction <kind>:<ref>] (names use App scope; ids/URNs resolve server-side)
+amalit team worker lifecycle <worker> [--set LONG_LIVED|SHORT_LIVED | --clear] [--instruction <kind>:<ref>] [--json]   # cli#3710, hadron-server#7976: a worker's OWN lifecycle (whether it runs), which wins over its Agent's; no flag reads; --clear sends an explicit null (the server requires the field); the context cap and reset-after-task still follow the Agent; a write starts, stops and ends nothing by itself; refusals as leave-alone's (8 not permitted, 4 no worker, 5 retired, 2 bad input); on a show a null lifecycleOverride is "follows its Agent" or "not visible to you", and the effective `lifecycle` is then null, never guessed
 amalit team init [--app <ref> | -m <team-memory>] (uses --app, the context, or the binding)
 amalit team channel [--app <ref>]
 # notes on `team channel`: prints the default team channel's server-built URL and where it lives; read-only, see "Default team channel location (#489)" below
@@ -8599,6 +8600,22 @@ stay unchanged, so unrelated commands keep working on older servers.
 Lifecycle write receipts include the returned value in JSON (`lifecycle`) and as a text line `  lifecycle: <VALUE>` under the `✓ created|updated agent` line (also with `--install-into`); a write that sent no `--lifecycle` prints no lifecycle text and omits the JSON key, while `agent get` always carries the key (a value, or null on a server before #4242). Unrelated Agent DTOs omit it.
 LONG_LIVED is the server default; SHORT_LIVED runs while assigned a runnable
 task. Recording the value launches or stops no process.
+
+`amalit team worker lifecycle <worker> [--set LONG_LIVED|SHORT_LIVED | --clear]`
+reads, sets or clears the worker's OWN lifecycle (cli#3710): whether the
+worker runs, which then wins over its Agent's. With neither switch it reads and
+changes nothing; a write takes exactly one of the two, and `--clear` sends an
+explicit `null` (the server requires the field and reads null as "follow the
+Agent"). `--json` is `{"workerId","lifecycleOverride","agentLifecycle","lifecycle"}`,
+every key present; on a show a null `lifecycleOverride` means "follows its
+Agent" or "not visible to you" and `lifecycle` (effective) is then null, never
+guessed; a write's answer is the server's and exact. The context cap and
+reset-after-task still follow the Agent. A write starts, stops and ends
+nothing: the host's next desired-state read, the next task end and the next
+start act on it, and the host sweep and `stop_on_end` follow the server's
+effective lifecycle for the worker. Refusals: 8 not permitted (not the App's
+manager), 4 no such worker, 5 retired, 2 bad input or a server before
+hadron-server#7976.
 
 `amalit team worker leave-alone <worker> [--on|--off] [--reason <text>]`
 marks a worker for the sweep to observe and report without starting, stopping

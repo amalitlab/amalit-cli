@@ -403,7 +403,7 @@ reports every outcome. One poller per host or container.
                    (the Orca terminal's whole scope) and leaves no agents
                    entry in the state file.
                    With reset_on_start (default off; TRANSITIONAL like
-                   stop_on_end, replaced by the Agent's lifecycle) the
+                   stop_on_end, replaced by the worker's lifecycle) the
                    worker's EXISTING worktree is first brought back to a
                    clean base: a dirty or untracked tree
                    refuses the start (WORKTREE_DIRTY), as does a HEAD on no
@@ -478,7 +478,7 @@ reports every outcome. One poller per host or container.
                    permissions, so a user who cannot read and write it
                    is refused by the OS, not by this rule.
                    TRANSITIONAL: the field goes with host.yaml
-                   (Agent.lifecycle replaces it)
+                   (the worker's lifecycle replaces it)
   worktree.remove  only the operation's own worker's registered tree;
                    refused for uncommitted or untracked changes, no
                    upstream, unpushed commits, an agent this host launched
