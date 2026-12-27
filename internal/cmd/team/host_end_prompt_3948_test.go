@@ -3,6 +3,7 @@ package team
 import (
 	"encoding/json"
 	"runtime"
+	"slices"
 	"testing"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
@@ -53,12 +54,15 @@ func TestBothDesiredStateDocumentsCarryTheLifecycleIntoTheRow3948(t *testing.T) 
 // no `desired` has none, and the worktrees are copied, for both documents.
 func TestBothDesiredStateDocumentsCarrySessionDesiredAndWorktreesIntoTheRow3972(t *testing.T) {
 	for name, tc := range map[string]struct {
-		row     string
-		session string
-		desired string
+		row       string
+		session   string
+		desired   string
+		lifecycle string
+		reason    string
+		trees     []string
 	}{
-		"an open session, desired RUNNING": {`{"workerId":"w1","family":"claude","lifecycle":"LONG_LIVED","desired":"RUNNING","reason":"LONG_LIVED","openSessionId":"sess-9","worktrees":["r/w1","r/w2"]}`, "sess-9", "RUNNING"},
-		"no desired state, no session":     {`{"workerId":"w1","family":"claude","lifecycle":"SHORT_LIVED","desired":null,"reason":"LEAVE_ALONE","openSessionId":null,"worktrees":[]}`, "", ""},
+		"an open session, desired RUNNING": {`{"workerId":"w1","family":"claude","lifecycle":"LONG_LIVED","desired":"RUNNING","reason":"LONG_LIVED","openSessionId":"sess-9","worktrees":["r/w1","r/w2"]}`, "sess-9", "RUNNING", "LONG_LIVED", "LONG_LIVED", []string{"r/w1", "r/w2"}},
+		"no desired state, no session":     {`{"workerId":"w1","family":"claude","lifecycle":"SHORT_LIVED","desired":null,"reason":"LEAVE_ALONE","openSessionId":null,"worktrees":[]}`, "", "", "SHORT_LIVED", "LEAVE_ALONE", []string{}},
 	} {
 		doc := `{"myApp":{"id":"a"},"hostDesiredState":{"hostId":"h","sweepMode":"APPLY","workers":[` + tc.row + `]}}`
 		var wide gen.HostRelaunchSnapshotResponse
@@ -73,7 +77,7 @@ func TestBothDesiredStateDocumentsCarrySessionDesiredAndWorktreesIntoTheRow3972(
 			"host-wide":  rowFromDesired(wide.HostDesiredState.Workers[0]),
 			"one worker": rowFromDesired(one.HostDesiredState.Workers[0]),
 		} {
-			if got.WorkerID != "w1" || got.SessionID != tc.session || got.Desired != tc.desired || got.Worktrees == nil {
+			if got.WorkerID != "w1" || got.SessionID != tc.session || got.Desired != tc.desired || got.Lifecycle != tc.lifecycle || got.Reason != tc.reason || got.Worktrees == nil || !slices.Equal(got.Worktrees, tc.trees) {
 				t.Errorf("%s, %s: %+v", name, which, got)
 			}
 		}

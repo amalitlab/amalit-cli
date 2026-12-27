@@ -615,8 +615,14 @@ func TestAnUntypedPromptsWaitSurvivesTheAgentsExit3948(t *testing.T) {
 	e.install(a)
 	// The agent exits as the host first reads its screen (a hook, not a sleep): that is before the wait, and the
 	// untyped wait must still run in full.
-	e.terms.onRead = func() { close(a.done) }
+	// The exit is therefore before the wait starts, not in it; the wait's select ignores the agent's done for an
+	// untyped prompt (done is nil) whichever side of the select it falls on, so the time of the exit does not matter.
+	fired := false
+	e.terms.onRead = func() { fired = true; close(a.done) }
 	e.run(t)
+	if !fired {
+		t.Fatal("the end never read the terminal's screen, so the agent never exited: the test proves nothing")
+	}
 	if e.took < 240*time.Millisecond {
 		t.Fatalf("the agent's exit ended an untyped prompt's wait after %s", e.took)
 	}
@@ -642,7 +648,7 @@ func TestTheFreshReadComesAfterTheWait3948(t *testing.T) {
 	// separation is measured from that look, not from the first read of the row; and the stop is the decision of
 	// the fresh read: none has happened when it is read (#3972, the wait/stop boundary).
 	var looked time.Time
-	e.terms.onRead = func() { looked = time.Now() }
+	e.terms.onRead = func() { looked = time.Now() } // the first (and, for a busy terminal, the only) screen read
 	stopsAtFreshRead := -1
 	e.src.onRead = func(n int) {
 		if n == 2 {
@@ -650,8 +656,11 @@ func TestTheFreshReadComesAfterTheWait3948(t *testing.T) {
 		}
 	}
 	e.run(t)
-	if len(e.src.at) != 2 || looked.IsZero() || e.src.at[1].Sub(looked) < 240*time.Millisecond {
-		t.Fatalf("the fresh read came %v after the terminal was last looked at (reads %v)", e.src.at[len(e.src.at)-1].Sub(looked), e.src.at)
+	if len(e.src.at) != 2 || looked.IsZero() {
+		t.Fatalf("two reads of the row and a look at the terminal were expected: reads %v, looked %v", e.src.at, looked)
+	}
+	if gap := e.src.at[1].Sub(looked); gap < 240*time.Millisecond {
+		t.Fatalf("the fresh read came %v after the terminal was looked at (reads %v)", gap, e.src.at)
 	}
 	if stopsAtFreshRead != 0 {
 		t.Errorf("a process was stopped before the fresh read decided: %d", stopsAtFreshRead)
@@ -729,23 +738,37 @@ func TestPlatformEndReportsTheCauseOfAFailedListAsOneBoundedLine3972(t *testing.
 	e.terms.listErr = raw
 	r := e.run(t)
 	e.notTyped(t, r, "terminal list is unavailable (orca exploded")
-	if strings.ContainsAny(r.reason, "\n\t") || strings.Contains(r.reason, strings.Repeat("x", 600)) {
-		t.Errorf("the cause is one line and cut at 512 characters: %q", r.reason)
+	cause := func(reason, opener string) string {
+		i := strings.Index(reason, opener)
+		if i < 0 {
+			return ""
+		}
+		rest := reason[i+len(opener):]
+		return rest[:strings.Index(rest, ")")]
+	}
+	// 512 characters of the raw cause, then the ellipsis.
+	if c := cause(r.reason, "terminal list is unavailable ("); strings.ContainsAny(c, "\n\t") || len([]rune(c)) != 513 || !strings.HasSuffix(c, "…") {
+		t.Errorf("the cause is one line, cut at 512 characters and marked: %d runes %q", len([]rune(c)), c)
 	}
 	e = newEnd3948(t, read3948{err: raw})
 	r = e.run(t)
-	if !strings.Contains(r.reason, "its lifecycle could not be read (orca exploded") || strings.ContainsAny(r.reason, "\n\t") || strings.Contains(r.reason, strings.Repeat("x", 600)) {
-		t.Errorf("the lifecycle read's cause is one bounded line too: %q", r.reason)
+	if c := cause(r.reason, "its lifecycle could not be read ("); !strings.HasPrefix(c, "orca exploded") || strings.ContainsAny(c, "\n\t") || len([]rune(c)) != 513 {
+		t.Errorf("the lifecycle read's cause is one bounded line too: %d runes %q", len([]rune(c)), c)
 	}
 }
 
-func TestPlatformEndRefusesWhenTheFirstRowOfAListedHandleIsAnotherTree3972(t *testing.T) {
+func TestPlatformEndJudgesAListedHandleByItsFirstRow3972(t *testing.T) {
+	other := "/home/u/orca/workspaces/hadron-cli/otto"
 	e := newEnd3948(t, row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess1"))
-	e.terms.terms = []orcaterm.Terminal{
-		claudeTerm3948("term_1", "/home/u/orca/workspaces/hadron-cli/otto"),
-		claudeTerm3948("term_1", irisTree3948),
-	}
+	e.terms.terms = []orcaterm.Terminal{claudeTerm3948("term_1", other), claudeTerm3948("term_1", irisTree3948)}
 	e.notTyped(t, e.run(t), "not in the worker's worktree")
+	// The reverse order types: the first row decides; a duplicate is not itself a refusal (Orca lists a handle once).
+	e = newEnd3948(t, row3948("LONG_LIVED", desiredRunning, reasonLongLived, "sess1"))
+	e.terms.terms = []orcaterm.Terminal{claudeTerm3948("term_1", irisTree3948), claudeTerm3948("term_1", other)}
+	e.run(t)
+	if got := e.terms.prompts(); len(got) != 1 {
+		t.Errorf("the first row is the worker's own: the prompt is typed once, got %q", got)
+	}
 }
 
 // LOCAL delta F1, BLIND delta 1, 2: a binding and a family do not identify the process behind a terminal.
@@ -777,7 +800,8 @@ func TestPlatformEndReportsNoSessionOutcomeItDidNotRead3948(t *testing.T) {
 	e := newEnd3948(t, shortNoTask3948("sess1"), read3948{err: errors.New("server down")})
 	// The agent exits the moment the prompt is accepted (a hook on the send, not a sleep), so the exit is always
 	// after a typed prompt and during the wait.
-	e.terms.onSend = func() { close(e.agent.done) }
+	var once sync.Once
+	e.terms.onSend = func() { once.Do(func() { close(e.agent.done) }) }
 	r := e.run(t)
 	if !strings.Contains(r.reason, "could not be verified") || !strings.Contains(r.reason, "agent process exited") || strings.Contains(r.reason, "without its session ending") {
 		t.Errorf("%q", r.reason)
