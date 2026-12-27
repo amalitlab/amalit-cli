@@ -25,7 +25,7 @@ type ReadMark struct {
 // are not "not moved" and have their own lines in Line.
 var readMarkWhy = map[string]string{
 	"ALL_TICKER":      "an all-relevance ticker already covers this channel, so a mentions read does not move the mark",
-	"ALREADY_CURRENT": "this read ended at or before the mark, which is already further on",
+	"ALREADY_CURRENT": "this read ended at or before the mark, so there was nothing past it to move",
 	"BEFORE_WINDOW":   "--before reads backward, and a backward read never moves the mark",
 	"CHANNEL_CHANGED": "the channel was recreated or removed while it was being read",
 	"CURSORLESS":      "no --since was given, so this shows the newest page and is not a checkpoint",
@@ -52,7 +52,9 @@ func (m *ReadMark) LineCounted(uncounted string) string {
 		return ""
 	}
 	if m.Reason == "DEFERRED" && uncounted != "" {
-		return fmt.Sprintf("read mark: not moved: %s, so this read is not counted as read and nothing marks it; use `amalit team chat mark-read` (read position %s, delivered through %s)", uncounted, readMarkPos(m.ReadPosition), readMarkPos(m.DeliveredThrough))
+		// No advice to mark it by hand: after a gap that would mark the skipped
+		// messages read (cli#4490 BLIND N1). The reason carries its own remedy.
+		return fmt.Sprintf("read mark: not moved: %s, so this read is not counted as read and nothing marks it (read position %s, delivered through %s)", uncounted, readMarkPos(m.ReadPosition), readMarkPos(m.DeliveredThrough))
 	}
 	if m.Reason == "NOT_APPLICABLE" {
 		return "read mark: not applicable, because this read was not made from a live worker session of yours"
@@ -73,6 +75,9 @@ func (m *ReadMark) LineCounted(uncounted string) string {
 		why, ok := readMarkWhy[m.Reason]
 		if !ok {
 			why = "reason " + m.Reason
+			if m.Reason == "" {
+				why = "no reason given"
+			}
 		}
 		if why != "" {
 			b.WriteString(": " + why)

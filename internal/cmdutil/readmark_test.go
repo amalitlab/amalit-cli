@@ -46,9 +46,15 @@ func TestReadMarkLineShapes(t *testing.T) {
 	}
 }
 
+func TestReadMarkLineEmptyReasonStillReadsAsOne(t *testing.T) {
+	if got := (&ReadMark{}).Line(); !strings.Contains(got, "not moved: no reason given") {
+		t.Errorf("%q", got)
+	}
+}
+
 func TestReadMarkLineCountedSaysWhyADeferredReadIsNotMarked(t *testing.T) {
 	m := &ReadMark{Reason: "DEFERRED", ReadPosition: intp(5), DeliveredThrough: intp(9)}
-	want := "read mark: not moved: --before reads backward, so this read is not counted as read and nothing marks it; use `amalit team chat mark-read` (read position #5, delivered through #9)"
+	want := "read mark: not moved: --before reads backward, so this read is not counted as read and nothing marks it (read position #5, delivered through #9)"
 	if got := m.LineCounted("--before reads backward"); got != want {
 		t.Errorf("got  %q\nwant %q", got, want)
 	}

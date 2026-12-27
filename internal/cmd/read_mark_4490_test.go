@@ -334,6 +334,7 @@ func TestTeamChatReadDeferredLineFollowsTheMarkRule4490(t *testing.T) {
 		{[]string{"--mentions-me", "--limit", "1"}, false, "shows only some of the messages"},
 		{[]string{}, false, "newest-page read"},
 		{[]string{"--before", "3"}, false, "--before reads backward"},
+		{[]string{"--since", "5"}, false, "read from the mark"},
 	} {
 		t.Run(strings.Join(tc.args, " "), func(t *testing.T) {
 			writeTeamBinding(t)
@@ -362,6 +363,9 @@ func TestTeamChatReadDeferredLineFollowsTheMarkRule4490(t *testing.T) {
 			line := got[i:]
 			if !strings.Contains(line, tc.wantSay) {
 				t.Errorf("line lacks %q:\n%s", tc.wantSay, line)
+			}
+			if strings.Contains(line, "mark-read") {
+				t.Errorf("never advise marking by hand (it would mark skipped messages):\n%s", line)
 			}
 			if tc.marked == strings.Contains(line, "not moved") {
 				t.Errorf("a read that will be marked must not say 'not moved' (and one that will not must):\n%s", line)

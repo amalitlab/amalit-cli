@@ -551,7 +551,7 @@ After the messages a plain read prints one "read mark:" line from the server's
 answer: whether this read moved your own read mark and, if not, why and where it
 stands (a bound read leaves the move to this command: "moves after this read is
 delivered" when this command will mark it, and otherwise why it will not, for
-example a --mentions-me or newest-page read; mark those with "team chat mark-read"). "read position" is how far you have read the
+example a --mentions-me or newest-page read, or a gap after your mark). "read position" is how far you have read the
 channel, "delivered through" how far its messages have been delivered to you.
 "not applicable" means no live worker session of yours drove the read. --json gives
 it unchanged as readMark; a server that does not report it, and a tag or thread
@@ -953,9 +953,11 @@ or "(worker)").`,
 				uncounted = "a newest-page read (no --since) is not a checkpoint"
 			case cmd.Flags().Changed("before"):
 				uncounted = "--before reads backward"
+			case !bindingServerMatches(f, b):
+				uncounted = "this is not the server this worktree is bound to"
 			case !contiguous:
-				uncounted = "--since starts after your mark, so the messages in between were skipped"
-			case !ok:
+				uncounted = "--since starts after your mark, so the messages in between were skipped; read from the mark"
+			case !ok || verified == 0:
 				uncounted = "it returned no message to mark"
 			}
 			result := struct {

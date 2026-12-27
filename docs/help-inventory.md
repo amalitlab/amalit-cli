@@ -540,7 +540,7 @@ section between the markers.
 | `team chat inbox` |  |  | n | #1054 | 1e23b1d16a4c |  | unread |  |
 | `team chat mark-read` |  |  | y | #1054 | bd9333a0b32d |  | unread |  |
 | `team chat post` |  |  | y | #1054 | c63409dcc25e |  | unread |  |
-| `team chat read` | pull |  | y | #1054 | 1b31038d19bf |  | unread |  |
+| `team chat read` | pull |  | y | #1054 | 7e8d508354e3 |  | unread |  |
 | `team chat search` |  |  | y | #1054 | edba1b7797c8 |  | unread |  |
 | `team composition` |  |  | n | #1054 | 50abb9f120ce |  | unread |  |
 | `team dark` |  |  | y | #1054 | e3c55e171b82 |  | unread |  |
