@@ -166,3 +166,29 @@ func TestWaitingForBackgroundAgentIsNotIdle3947(t *testing.T) {
 	ok := screen3947(append([]string{done3947, pad3947 + "✔ Update installed · /restart to apply"}, box3947(foot3947)...)...)
 	readsAs3947(t, ok, ts.Idle)
 }
+
+// The chrome is the UNBROKEN run of rows right above the box: a blank row
+// between a chrome row and the box ends the run, so that chrome is no longer
+// skipped and the screen is judged like any other (LOCAL F2, BLIND F1). Also the
+// "Restart to update" wording of the banner, over a completion line, and a bare
+// banner with no completion line above the box (LOCAL F3, BLIND F2). The banner
+// itself is not in the blank-row cases: its text is also an unanchored idle
+// marker, so a banner behind a blank row still reads idle (a separate, older
+// reading, filed as its own issue).
+func TestChromeMustBeContiguousWithTheBox3947(t *testing.T) {
+	for name, rows := range map[string][]string{
+		"remote-control hint, blank row": {done3947, remote3947, ""},
+		"auto-compact notice, blank row": {done3947, auto3947, ""},
+		"chrome, blank row, chrome":      {done3947, remote3947, "", auto3947},
+		"bare banner, no completion":     {pad3947 + "✔ Update installed · /restart to apply"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			sc := screen3947(append(rows, box3947(foot3947)...)...)
+			if live, reason := IdleProof(sc.Tail, "claude"); live == Idle {
+				t.Fatalf("IdleProof = idle/%s, want a hold", reason)
+			}
+		})
+	}
+	restart := screen3947(append([]string{done3947, pad3947 + "✔ Update installed · Restart to update"}, box3947(foot3947)...)...)
+	readsAs3947(t, restart, ts.Idle)
+}
