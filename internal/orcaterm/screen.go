@@ -798,7 +798,7 @@ func idleProof(lines []string, family string) (Liveness, string, string) {
 			skip[n] = true
 		}
 	}
-	if family == "claude" && claudeWaitsForAgent(window) {
+	if family == "claude" && claudeWaitsForAgent(window, skip) {
 		return Busy, waitingForAgentReason, ""
 	}
 	i := len(window) - 1
@@ -824,7 +824,7 @@ const waitingForAgentReason = "waiting-for-agent"
 
 var (
 	claudeWaitingForAgent = regexp.MustCompile(`^[✢✳✶✻✽∗*·] Waiting for \d+ background agents? to finish\b`)
-	claudeAgentsStillRun  = regexp.MustCompile(`\b\d+ background agents? still running\b`)
+	claudeAgentsStillRun  = regexp.MustCompile(`\b[1-9]\d* background agents? still running\b`)
 	// claudeTurnCompleted: a completion line, which with no running agent named ends a hold. The notices among idleMarkers
 	// (/clear, Share, Update available, a recap, the logo) are not completions of a turn.
 	claudeTurnCompleted = []*regexp.Regexp{
@@ -833,16 +833,26 @@ var (
 	}
 )
 
-// claudeWaitsForAgent reports whether the newest row of window that speaks of a running agent (a waiting row, or a
-// completion line naming one) has no completion line under it that names none. window is squashed, blank rows dropped.
-func claudeWaitsForAgent(window []string) bool {
+// claudeNotice: the notice rows Claude Code draws among or under a transcript that say nothing about a turn: the update
+// notice, the /clear hint, the share line, a recap. They neither end a hold nor are judged over it.
+var claudeNotice = []*regexp.Regexp{
+	regexp.MustCompile(`Update available!`), regexp.MustCompile(`/clear to save`), regexp.MustCompile(`^new task\? /clear`),
+	regexp.MustCompile(`Share Claude Code`), regexp.MustCompile(`recap:`),
+}
+
+// claudeWaitsForAgent reports whether the screen holds for a running subagent: reading up from the box, every row is a
+// notice (or chrome the proof skips) until the newest row that speaks of a running agent. Any other row first (an answer, a
+// tool result, "Agent finished", a completion line naming no running agent) means the transcript moved on, so the hold is
+// over and the screen is judged as it always was. window is squashed, blank rows dropped; skip marks its chrome rows.
+func claudeWaitsForAgent(window []string, skip []bool) bool {
 	for k := len(window) - 1; k >= 0; k-- {
 		l := window[k]
-		if claudeWaitingForAgent.MatchString(l) || (claudeAgentsStillRun.MatchString(l) && matchesAny(claudeTurnCompleted, l)) {
+		switch {
+		case claudeWaitingForAgent.MatchString(l), claudeAgentsStillRun.MatchString(l) && matchesAny(claudeTurnCompleted, l):
 			return true
-		}
-		if matchesAny(claudeTurnCompleted, l) {
-			return false // the first completion line met on the way up names no running agent, so it ends any hold above it
+		case skip[k], weakUpdate.MatchString(l), weakEffort.MatchString(l), claudeModeFooter.MatchString(l), matchesAny(claudeNotice, l):
+		default:
+			return false
 		}
 	}
 	return false

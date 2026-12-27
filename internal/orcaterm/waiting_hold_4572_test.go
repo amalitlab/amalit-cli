@@ -129,3 +129,62 @@ func TestTheWaitingHoldIsClaudeOnly4572(t *testing.T) {
 		t.Fatalf("codex IdleProof = busy/%s", reason)
 	}
 }
+
+// BLIND F1, QA F1, LOCAL F1: the hold is the NEWEST evidence. Once the transcript draws anything but a notice under the waiting
+// row (the agent's result, an answer, a tool row), the hold is over, completion line or not, and the screen is judged as it
+// always was: a notice under such a row is no longer hidden behind the waiting row.
+func TestAnythingButANoticeUnderTheWaitingRowEndsTheHold4572(t *testing.T) {
+	for name, row := range map[string]string{
+		"the agent's result":            "● Agent finished · 3m 34s",
+		"an answer":                     "● The sleep is done, nothing else to do.",
+		"a tool row":                    "  ⎿  Read 3 files",
+		"a row that says it still runs": "● note: 1 background agent still running, per the log",
+	} {
+		t.Run(name, func(t *testing.T) {
+			sc := with4566(t, func(tail []string) { tail[8] = row })
+			if live, reason := IdleProof(sc.Tail, "claude"); live == Busy {
+				t.Fatalf("IdleProof = busy/%s with %q under the waiting row", reason, row)
+			}
+			// the same row, then a /clear hint: it was idle on main and is idle here
+			sc = with4566(t, func(tail []string) { tail[8], tail[bannerRow4566] = row, notices4572["clear hint"] })
+			if live, reason := IdleProof(sc.Tail, "claude"); live == Busy {
+				t.Fatalf("IdleProof = busy/%s with %q and a notice under the waiting row", reason, row)
+			}
+		})
+	}
+}
+
+// BLIND F3: a completion naming a running agent, then a newer one naming none: the newer one ends the hold. And the reverse.
+func TestTheNewestCompletionLineDecidesTheHold4572(t *testing.T) {
+	sc := with4566(t, func(tail []string) { tail[waitingRow4566], tail[8] = cooked4572, worked4572 })
+	if live, _ := IdleProof(sc.Tail, "claude"); live != Idle {
+		t.Fatalf("a plain completion under one naming an agent: %v, want idle", live)
+	}
+	holdsBusy4572(t, with4566(t, func(tail []string) { tail[waitingRow4566], tail[8] = worked4572, cooked4572 }))
+}
+
+// BLIND F5: a count of zero names no running agent.
+func TestZeroRunningAgentsIsNotAHold4572(t *testing.T) {
+	sc := with4566(t, func(tail []string) {
+		tail[waitingRow4566] = "✻ Cooked for 3m 2s · 0 background agents still running"
+	})
+	if live, _ := IdleProof(sc.Tail, "claude"); live == Busy {
+		t.Fatalf("IdleProof = %v, want not busy", live)
+	}
+}
+
+// LOCAL F3: the compaction completion line ends a hold like any completion line.
+func TestACompactionLineEndsTheHold4572(t *testing.T) {
+	sc := with4566(t, func(tail []string) { tail[8] = "✻ Compacted while idle" })
+	if live, _ := IdleProof(sc.Tail, "claude"); live != Idle {
+		t.Fatalf("IdleProof = %v, want idle", live)
+	}
+}
+
+// LOCAL F2, QA F2: only a COMPLETION line that names a running agent speaks for one; an ordinary row that says so does not.
+func TestAnOrdinaryRowNamingARunningAgentDoesNotHold4572(t *testing.T) {
+	sc := with4566(t, func(tail []string) { tail[waitingRow4566] = "● note: 1 background agent still running, per the log" })
+	if live, reason := IdleProof(sc.Tail, "claude"); live == Busy {
+		t.Fatalf("IdleProof = busy/%s", reason)
+	}
+}
