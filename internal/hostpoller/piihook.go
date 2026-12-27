@@ -96,6 +96,12 @@ func HasPIIHook(tool, root string) (bool, error) {
 }
 
 func hasPIIHook(t modelHookTarget, tool string) (bool, error) {
+	return fileHasToolHook(t, piiHook(tool))
+}
+
+// fileHasToolHook reports whether t's file already has h exactly as the installer
+// would add it. It cannot tell whether Codex trusts it.
+func fileHasToolHook(t modelHookTarget, h toolHook) (bool, error) {
 	root, err := os.OpenRoot(t.root)
 	if err != nil {
 		return false, err
@@ -105,7 +111,7 @@ func hasPIIHook(t modelHookTarget, tool string) (bool, error) {
 	if err != nil || !exists {
 		return false, err
 	}
-	_, changed, err := mergeToolHook(old, piiHook(tool))
+	_, changed, err := mergeToolHook(old, h)
 	return err == nil && !changed, err
 }
 
