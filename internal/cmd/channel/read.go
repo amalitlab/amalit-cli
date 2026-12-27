@@ -49,12 +49,17 @@ type readResultDTO struct {
 	Messages  []messageDTO `json:"messages"`
 	Total     int          `json:"total"`
 	NextSince *int         `json:"nextSince"`
+	// The server's verdict on this read's own mark, unchanged (cor:dmo:090:06,
+	// cli#4490); null from a server older than amalit-server#8458 and on the
+	// tag and thread reads.
+	ReadMark *cmdutil.ReadMark `json:"readMark"`
 }
 
 // channelPage is the part of a Channel read both operations share.
 type channelPage struct {
 	Total int
 	Items []gen.ChannelMessageFields
+	Mark  *cmdutil.ReadMark
 }
 
 func newCmdRead(f *cmdutil.Factory) *cobra.Command {
@@ -87,7 +92,11 @@ any seq: --before 999999999 --limit 20 returns the last 20, and --before with
 the oldest seq shown walks further back. To see what is new since you last
 looked, pass --since with the last seq you recorded (see "channel read-state").
 This command takes no attendee, so it records no
-progress: do that with "channel mark-read". --mentions narrows the page to
+progress: do that with "channel mark-read". A plain read does print one
+"read mark:" line, the server's answer on whether the read moved your own mark
+and, if not, why and where it stands ("not applicable" when no live worker
+session of yours drove it); --json gives it unchanged as readMark, null from a
+server that does not report it and on a tag or thread read. --mentions narrows the page to
 messages that mention one worker or user (name, handle or id).
 
 FINDING ONE MESSAGE. --since <N-1> --limit 1 returns the first message with
@@ -190,11 +199,28 @@ For your own team chat use "amalit team chat read --mentions-me".`,
 				}
 			} else {
 				resp, err := gen.ChannelMessages(cmd.Context(), client, args[0], sincePtr, beforePtr, limitPtr, offsetPtr, mentionsPtr)
-				if err != nil {
+				if err != nil && api.IsReadMarkUnsupported(err) {
+					// A server older than amalit-server#8458 refuses the field:
+					// the same read, without the verdict.
+					legacy, lerr := gen.ChannelMessagesNoMark(cmd.Context(), client, args[0], sincePtr, beforePtr, limitPtr, offsetPtr, mentionsPtr)
+					if lerr != nil {
+						return api.MapError(lerr)
+					}
+					if legacy != nil && legacy.ChannelMessages != nil {
+						page = &channelPage{Total: legacy.ChannelMessages.Total}
+						for _, m := range legacy.ChannelMessages.Items {
+							if m != nil {
+								page.Items = append(page.Items, m.ChannelMessageFields)
+							}
+						}
+					}
+				} else if err != nil {
 					return api.MapError(err)
-				}
-				if resp != nil && resp.ChannelMessages != nil {
+				} else if resp != nil && resp.ChannelMessages != nil {
 					page = &channelPage{Total: resp.ChannelMessages.Total}
+					if rm := resp.ChannelMessages.ReadMark; rm != nil {
+						page.Mark = cmdutil.ReadMarkOf(rm)
+					}
 					for _, m := range resp.ChannelMessages.Items {
 						if m != nil {
 							page.Items = append(page.Items, m.ChannelMessageFields)
@@ -205,7 +231,7 @@ For your own team chat use "amalit team chat read --mentions-me".`,
 			if page == nil {
 				return exitcode.Newf(exitcode.NotFound, "no Channel is readable here (the id or address given is not shown)")
 			}
-			result := readResultDTO{Messages: []messageDTO{}, Total: page.Total}
+			result := readResultDTO{Messages: []messageDTO{}, Total: page.Total, ReadMark: page.Mark}
 			for _, m := range page.Items {
 				d := messageDTO{
 					TeamTags: teamTagsFromFields(m),
@@ -246,11 +272,17 @@ For your own team chat use "amalit team chat read --mentions-me".`,
 					}
 				}
 				if result.NextSince != nil {
-					_, err := fmt.Fprintf(w, "%d message(s); next: --since %d\n", len(result.Messages), *result.NextSince)
+					if _, err := fmt.Fprintf(w, "%d message(s); next: --since %d\n", len(result.Messages), *result.NextSince); err != nil {
+						return err
+					}
+				} else if _, err := io.WriteString(w, "no messages\n"); err != nil {
 					return err
 				}
-				_, err := io.WriteString(w, "no messages\n")
-				return err
+				if line := result.ReadMark.Line(); line != "" {
+					_, err := fmt.Fprintln(w, line)
+					return err
+				}
+				return nil
 			})
 		},
 	}

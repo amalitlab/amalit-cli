@@ -42578,12 +42578,19 @@ type ChannelMessagesChannelMessagesTeamChatMessagesPage struct {
 	// Number of canonical messages matching this read's sinceSeq/beforeSeq cursor
 	// range and mentionsRef filter, before limit/offset. It is not the total
 	// number of messages in the chat or Channel when a cursor/filter is present.
-	Total int                                                                       `json:"total"`
-	Items []*ChannelMessagesChannelMessagesTeamChatMessagesPageItemsTeamChatMessage `json:"items"`
+	Total int `json:"total"`
+	// #1616 — whether this read moved the caller's own read mark, and if not why and where it stands. Always set by teamChatMessages and channelMessages.
+	ReadMark *ChannelMessagesChannelMessagesTeamChatMessagesPageReadMarkChatReadMark   `json:"readMark"`
+	Items    []*ChannelMessagesChannelMessagesTeamChatMessagesPageItemsTeamChatMessage `json:"items"`
 }
 
 // GetTotal returns ChannelMessagesChannelMessagesTeamChatMessagesPage.Total, and is useful for accessing the field via an interface.
 func (v *ChannelMessagesChannelMessagesTeamChatMessagesPage) GetTotal() int { return v.Total }
+
+// GetReadMark returns ChannelMessagesChannelMessagesTeamChatMessagesPage.ReadMark, and is useful for accessing the field via an interface.
+func (v *ChannelMessagesChannelMessagesTeamChatMessagesPage) GetReadMark() *ChannelMessagesChannelMessagesTeamChatMessagesPageReadMarkChatReadMark {
+	return v.ReadMark
+}
 
 // GetItems returns ChannelMessagesChannelMessagesTeamChatMessagesPage.Items, and is useful for accessing the field via an interface.
 func (v *ChannelMessagesChannelMessagesTeamChatMessagesPage) GetItems() []*ChannelMessagesChannelMessagesTeamChatMessagesPageItemsTeamChatMessage {
@@ -42739,6 +42746,228 @@ func (v *ChannelMessagesChannelMessagesTeamChatMessagesPageItemsTeamChatMessage)
 	retval.NodeId = v.ChannelMessageFields.NodeId
 	retval.TeamTags = v.ChannelMessageFields.TeamTags
 	return &retval, nil
+}
+
+// ChannelMessagesChannelMessagesTeamChatMessagesPageReadMarkChatReadMark includes the requested fields of the GraphQL type ChatReadMark.
+// The GraphQL type's documentation follows.
+//
+// #1616: the verdict on the caller's OWN read mark for one chat read. Only the caller's own state, never
+// another worker's. A read with no own live Worker session answers NOT_APPLICABLE with both positions null.
+type ChannelMessagesChannelMessagesTeamChatMessagesPageReadMarkChatReadMark struct {
+	// True when this read moved the mark: the read position, or on an own mentions read delivered-through.
+	Moved bool `json:"moved"`
+	// Why the mark moved or stayed.
+	Reason ChatReadMarkReason `json:"reason"`
+	// Where the caller's read position stands after this read. Null when NOT_APPLICABLE, NOT_ATTENDING, CHANNEL_CHANGED or FAILED, when the positions could not be read, and when a position above 0 is stored but from another or unknown incarnation of the channel (it is not claimed as current; a stored 0 is certain under any label and reports 0). A text surface prints it as unknown.
+	ReadPosition *int `json:"readPosition"`
+	// Where the caller's delivered-through stands for the channel's current incarnation (0 when none is stored). Null when NOT_APPLICABLE, NOT_ATTENDING, CHANNEL_CHANGED or FAILED, and when the positions could not be read; it is not null for a read position from another incarnation.
+	DeliveredThrough *int `json:"deliveredThrough"`
+}
+
+// GetMoved returns ChannelMessagesChannelMessagesTeamChatMessagesPageReadMarkChatReadMark.Moved, and is useful for accessing the field via an interface.
+func (v *ChannelMessagesChannelMessagesTeamChatMessagesPageReadMarkChatReadMark) GetMoved() bool {
+	return v.Moved
+}
+
+// GetReason returns ChannelMessagesChannelMessagesTeamChatMessagesPageReadMarkChatReadMark.Reason, and is useful for accessing the field via an interface.
+func (v *ChannelMessagesChannelMessagesTeamChatMessagesPageReadMarkChatReadMark) GetReason() ChatReadMarkReason {
+	return v.Reason
+}
+
+// GetReadPosition returns ChannelMessagesChannelMessagesTeamChatMessagesPageReadMarkChatReadMark.ReadPosition, and is useful for accessing the field via an interface.
+func (v *ChannelMessagesChannelMessagesTeamChatMessagesPageReadMarkChatReadMark) GetReadPosition() *int {
+	return v.ReadPosition
+}
+
+// GetDeliveredThrough returns ChannelMessagesChannelMessagesTeamChatMessagesPageReadMarkChatReadMark.DeliveredThrough, and is useful for accessing the field via an interface.
+func (v *ChannelMessagesChannelMessagesTeamChatMessagesPageReadMarkChatReadMark) GetDeliveredThrough() *int {
+	return v.DeliveredThrough
+}
+
+// ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPage includes the requested fields of the GraphQL type TeamChatMessagesPage.
+type ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPage struct {
+	// Number of canonical messages matching this read's sinceSeq/beforeSeq cursor
+	// range and mentionsRef filter, before limit/offset. It is not the total
+	// number of messages in the chat or Channel when a cursor/filter is present.
+	Total int                                                                             `json:"total"`
+	Items []*ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage `json:"items"`
+}
+
+// GetTotal returns ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPage.Total, and is useful for accessing the field via an interface.
+func (v *ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPage) GetTotal() int { return v.Total }
+
+// GetItems returns ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPage.Items, and is useful for accessing the field via an interface.
+func (v *ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPage) GetItems() []*ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage {
+	return v.Items
+}
+
+// ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage includes the requested fields of the GraphQL type TeamChatMessage.
+// The GraphQL type's documentation follows.
+//
+// One message in a team App's chat (#939, Worker envelope since #974). Exactly
+// one of authorUserId / authorWorkerId is set, or authorSystem is true (#1791, the
+// platform's own notice, which has neither): a human post carries the user, a
+// worker post carries the Worker (the named casting, cor:dmo:050:11) plus the
+// driving sessionId. mentions holds the lowercased tokens extracted
+// server-side at write time (the '@worker-name / @handle' format, stored
+// without the '@').
+type ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage struct {
+	ChannelMessageFields `json:"-"`
+}
+
+// GetSeq returns ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage.Seq, and is useful for accessing the field via an interface.
+func (v *ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage) GetSeq() int {
+	return v.ChannelMessageFields.Seq
+}
+
+// GetAt returns ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage.At, and is useful for accessing the field via an interface.
+func (v *ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage) GetAt() string {
+	return v.ChannelMessageFields.At
+}
+
+// GetBody returns ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage.Body, and is useful for accessing the field via an interface.
+func (v *ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage) GetBody() string {
+	return v.ChannelMessageFields.Body
+}
+
+// GetAuthorName returns ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage.AuthorName, and is useful for accessing the field via an interface.
+func (v *ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage) GetAuthorName() *string {
+	return v.ChannelMessageFields.AuthorName
+}
+
+// GetAuthorWorkerId returns ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage.AuthorWorkerId, and is useful for accessing the field via an interface.
+func (v *ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage) GetAuthorWorkerId() *string {
+	return v.ChannelMessageFields.AuthorWorkerId
+}
+
+// GetAuthorUserId returns ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage.AuthorUserId, and is useful for accessing the field via an interface.
+func (v *ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage) GetAuthorUserId() *string {
+	return v.ChannelMessageFields.AuthorUserId
+}
+
+// GetAuthorAppId returns ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage.AuthorAppId, and is useful for accessing the field via an interface.
+func (v *ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage) GetAuthorAppId() *string {
+	return v.ChannelMessageFields.AuthorAppId
+}
+
+// GetSessionId returns ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage.SessionId, and is useful for accessing the field via an interface.
+func (v *ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage) GetSessionId() *string {
+	return v.ChannelMessageFields.SessionId
+}
+
+// GetReplyToSeq returns ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage.ReplyToSeq, and is useful for accessing the field via an interface.
+func (v *ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage) GetReplyToSeq() *int {
+	return v.ChannelMessageFields.ReplyToSeq
+}
+
+// GetMentions returns ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage.Mentions, and is useful for accessing the field via an interface.
+func (v *ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage) GetMentions() []string {
+	return v.ChannelMessageFields.Mentions
+}
+
+// GetNodeId returns ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage.NodeId, and is useful for accessing the field via an interface.
+func (v *ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage) GetNodeId() string {
+	return v.ChannelMessageFields.NodeId
+}
+
+// GetTeamTags returns ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage.TeamTags, and is useful for accessing the field via an interface.
+func (v *ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage) GetTeamTags() []*ChannelMessageFieldsTeamTagsTeamTagSnapshot {
+	return v.ChannelMessageFields.TeamTags
+}
+
+func (v *ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.ChannelMessageFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage struct {
+	Seq int `json:"seq"`
+
+	At string `json:"at"`
+
+	Body string `json:"body"`
+
+	AuthorName *string `json:"authorName"`
+
+	AuthorWorkerId *string `json:"authorWorkerId"`
+
+	AuthorUserId *string `json:"authorUserId"`
+
+	AuthorAppId *string `json:"authorAppId"`
+
+	SessionId *string `json:"sessionId"`
+
+	ReplyToSeq *int `json:"replyToSeq"`
+
+	Mentions []string `json:"mentions"`
+
+	NodeId string `json:"nodeId"`
+
+	TeamTags []*ChannelMessageFieldsTeamTagsTeamTagSnapshot `json:"teamTags"`
+}
+
+func (v *ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage) __premarshalJSON() (*__premarshalChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage, error) {
+	var retval __premarshalChannelMessagesNoMarkChannelMessagesTeamChatMessagesPageItemsTeamChatMessage
+
+	retval.Seq = v.ChannelMessageFields.Seq
+	retval.At = v.ChannelMessageFields.At
+	retval.Body = v.ChannelMessageFields.Body
+	retval.AuthorName = v.ChannelMessageFields.AuthorName
+	retval.AuthorWorkerId = v.ChannelMessageFields.AuthorWorkerId
+	retval.AuthorUserId = v.ChannelMessageFields.AuthorUserId
+	retval.AuthorAppId = v.ChannelMessageFields.AuthorAppId
+	retval.SessionId = v.ChannelMessageFields.SessionId
+	retval.ReplyToSeq = v.ChannelMessageFields.ReplyToSeq
+	retval.Mentions = v.ChannelMessageFields.Mentions
+	retval.NodeId = v.ChannelMessageFields.NodeId
+	retval.TeamTags = v.ChannelMessageFields.TeamTags
+	return &retval, nil
+}
+
+// ChannelMessagesNoMarkResponse is returned by ChannelMessagesNoMark on success.
+type ChannelMessagesNoMarkResponse struct {
+	// Spec 049 Phase 8 — read ANY Channel by ref (its id, or its address —
+	// `Channel.chatRootUrn`, #1171), with teamChatMessages'
+	// cursors, mentions filter and paging; teamChatMessages is the
+	// appRef → App.defaultChannel convenience over this. Authorization is the
+	// host App's team-chat read gate; a Channel you may not read — or one that
+	// does not exist — is CHANNEL_NOT_FOUND, identically.
+	// TeamChatMessagesPage.total has the same cursor- and mention-filtered
+	// meaning as for teamChatMessages, before paging.
+	ChannelMessages *ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPage `json:"channelMessages"`
+}
+
+// GetChannelMessages returns ChannelMessagesNoMarkResponse.ChannelMessages, and is useful for accessing the field via an interface.
+func (v *ChannelMessagesNoMarkResponse) GetChannelMessages() *ChannelMessagesNoMarkChannelMessagesTeamChatMessagesPage {
+	return v.ChannelMessages
 }
 
 // ChannelMessagesResponse is returned by ChannelMessages on success.
@@ -43755,6 +43984,60 @@ var AllChatProbeStatus = []ChatProbeStatus{
 	ChatProbeStatusFailTruncated,
 	ChatProbeStatusPass,
 	ChatProbeStatusUnsupportedProvider,
+}
+
+// Why a chat read did or did not move the caller's own read mark (#1616).
+type ChatReadMarkReason string
+
+const (
+	// The mark moved.
+	ChatReadMarkReasonAdvanced ChatReadMarkReason = "ADVANCED"
+	// An ALL-relevance ticker covers a full attendance of the channel, so a mentions page does not cover what is due.
+	ChatReadMarkReasonAllTicker ChatReadMarkReason = "ALL_TICKER"
+	// A contiguous forward read that ended at or below the mark.
+	ChatReadMarkReasonAlreadyCurrent ChatReadMarkReason = "ALREADY_CURRENT"
+	// A beforeSeq (backward) window.
+	ChatReadMarkReasonBeforeWindow ChatReadMarkReason = "BEFORE_WINDOW"
+	// The channel was recreated or removed while the read ran.
+	ChatReadMarkReasonChannelChanged ChatReadMarkReason = "CHANNEL_CHANGED"
+	// No sinceSeq: a newest-page read.
+	ChatReadMarkReasonCursorless ChatReadMarkReason = "CURSORLESS"
+	// The caller asked to acknowledge later (advanceReadState: false).
+	ChatReadMarkReasonDeferred ChatReadMarkReason = "DEFERRED"
+	// A mentions read in an encrypted channel.
+	ChatReadMarkReasonEncrypted ChatReadMarkReason = "ENCRYPTED"
+	// The cursor write failed; the page stands and the mark is unknown.
+	ChatReadMarkReasonFailed ChatReadMarkReason = "FAILED"
+	// A reply, team-tag or untagged window, or a mentions filter that is not this worker's own reach.
+	ChatReadMarkReasonFiltered ChatReadMarkReason = "FILTERED"
+	// sinceSeq is past the mark: a skipped interval is not evidence it was consumed, so nothing moved. Read from the mark.
+	ChatReadMarkReasonGap ChatReadMarkReason = "GAP"
+	// No own live Worker session drove this read (none presented, not the caller's, a refused revive, a session that ended while the read ran, or lost authority), so there is no mark to report. A failed incarnation fence is not this reason: a pinned read throws CHANNEL_INCARNATION_CHANGED or CHANNEL_NOT_FOUND.
+	ChatReadMarkReasonNotApplicable ChatReadMarkReason = "NOT_APPLICABLE"
+	// The session's worker has no readable, non-POST attendance of the channel.
+	ChatReadMarkReasonNotAttending ChatReadMarkReason = "NOT_ATTENDING"
+	// A limit of 0 or less (a count-only read).
+	ChatReadMarkReasonNoLimit ChatReadMarkReason = "NO_LIMIT"
+	// A nonzero offset.
+	ChatReadMarkReasonOffset ChatReadMarkReason = "OFFSET"
+)
+
+var AllChatReadMarkReason = []ChatReadMarkReason{
+	ChatReadMarkReasonAdvanced,
+	ChatReadMarkReasonAllTicker,
+	ChatReadMarkReasonAlreadyCurrent,
+	ChatReadMarkReasonBeforeWindow,
+	ChatReadMarkReasonChannelChanged,
+	ChatReadMarkReasonCursorless,
+	ChatReadMarkReasonDeferred,
+	ChatReadMarkReasonEncrypted,
+	ChatReadMarkReasonFailed,
+	ChatReadMarkReasonFiltered,
+	ChatReadMarkReasonGap,
+	ChatReadMarkReasonNotApplicable,
+	ChatReadMarkReasonNotAttending,
+	ChatReadMarkReasonNoLimit,
+	ChatReadMarkReasonOffset,
 }
 
 // Chat-history search (hadron-cli#1327 over hadron-server#2882, cor:agt:020:04).
@@ -129605,6 +129888,206 @@ type TeamChatReadMetadataResponse struct {
 // GetApp returns TeamChatReadMetadataResponse.App, and is useful for accessing the field via an interface.
 func (v *TeamChatReadMetadataResponse) GetApp() *TeamChatReadMetadataApp { return v.App }
 
+// TeamChatReadPageAttributedNoMarkResponse is returned by TeamChatReadPageAttributedNoMark on success.
+type TeamChatReadPageAttributedNoMarkResponse struct {
+	// Read a team App's chat (#939), seq-ordered ascending, as a uniform
+	// { items, total } page. sinceSeq is a watermark cursor: only messages with
+	// seq STRICTLY GREATER than it are returned (pass the last seq you have
+	// seen). With neither cursor nor offset, the NEWEST page is returned, still
+	// ascending. Pass sinceSeq: 0 to start a forward walk at the oldest message.
+	// beforeSeq (#1116) is its BACKWARD mirror for scroll-up paging: only
+	// messages with seq STRICTLY LESS than it are considered, and the NEWEST
+	// limit of those come back -- the page immediately before the cursor, still
+	// ascending. The two compose, so passing both reads a bounded slice.
+	// TeamChatMessagesPage.total counts that cursor range and the mentionsRef
+	// filter before paging, not the whole team-chat history.
+	// An explicit offset retains oldest-first positional paging for existing
+	// clients; prefer cursors for new reads. offset is IGNORED when beforeSeq is
+	// given: a cursor exists precisely because a position is unstable while
+	// workers keep posting, and honouring both would put that race back.
+	// mentionsRef filters to messages whose stored envelope mentions the
+	// referenced worker (a Worker id or name of THIS App, retired included) or
+	// user (handle/id) — matching runs against the mention tokens extracted at
+	// write time, never by re-parsing bodies. For a worker it returns what
+	// reaches that worker (#2020): its name, replies to it, and an @all/@team
+	// broadcast the server stamped at post time because its author could wake
+	// everyone (hrn:node:hadronmemory.com:specs:cor:agt:080:14); never the
+	// worker's own posts. A user ref matches the handle alone. The ref must name this App's own
+	// staff or members (a Worker of the App, an AppMember, or the caller); an
+	// unresolvable or foreign mentionsRef yields the empty page identically (no
+	// existence oracle). limit defaults to 20 (cap 200); limit: 0 returns only
+	// total.
+	//
+	// Authorization: an AppMember of the App (any role), an org member with
+	// CONTRIBUTOR+ on the App's org, the owner of a user-owned App, or the
+	// App's own key (a pure App-key principal may READ its team chat).
+	// Error codes (extensions.code): FORBIDDEN (an authenticated caller who is
+	// not a participant), UNAUTHENTICATED (no principal at all; checked before
+	// the App is resolved, so it answers identically whether or not the App
+	// exists).
+	//
+	// appRef and mentionsRef accept the entity's ID or URN.
+	TeamChatMessages *TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPage `json:"teamChatMessages"`
+}
+
+// GetTeamChatMessages returns TeamChatReadPageAttributedNoMarkResponse.TeamChatMessages, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageAttributedNoMarkResponse) GetTeamChatMessages() *TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPage {
+	return v.TeamChatMessages
+}
+
+// TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPage includes the requested fields of the GraphQL type TeamChatMessagesPage.
+type TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPage struct {
+	Items []*TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage `json:"items"`
+}
+
+// GetItems returns TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPage.Items, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPage) GetItems() []*TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage {
+	return v.Items
+}
+
+// TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage includes the requested fields of the GraphQL type TeamChatMessage.
+// The GraphQL type's documentation follows.
+//
+// One message in a team App's chat (#939, Worker envelope since #974). Exactly
+// one of authorUserId / authorWorkerId is set, or authorSystem is true (#1791, the
+// platform's own notice, which has neither): a human post carries the user, a
+// worker post carries the Worker (the named casting, cor:dmo:050:11) plus the
+// driving sessionId. mentions holds the lowercased tokens extracted
+// server-side at write time (the '@worker-name / @handle' format, stored
+// without the '@').
+type TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage struct {
+	TeamChatMessageFields `json:"-"`
+}
+
+// GetNodeId returns TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage.NodeId, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) GetNodeId() string {
+	return v.TeamChatMessageFields.NodeId
+}
+
+// GetSeq returns TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage.Seq, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) GetSeq() int {
+	return v.TeamChatMessageFields.Seq
+}
+
+// GetBody returns TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage.Body, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) GetBody() string {
+	return v.TeamChatMessageFields.Body
+}
+
+// GetAt returns TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage.At, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) GetAt() string {
+	return v.TeamChatMessageFields.At
+}
+
+// GetAuthorUserId returns TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage.AuthorUserId, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) GetAuthorUserId() *string {
+	return v.TeamChatMessageFields.AuthorUserId
+}
+
+// GetAuthorWorkerId returns TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage.AuthorWorkerId, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) GetAuthorWorkerId() *string {
+	return v.TeamChatMessageFields.AuthorWorkerId
+}
+
+// GetAuthorName returns TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage.AuthorName, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) GetAuthorName() *string {
+	return v.TeamChatMessageFields.AuthorName
+}
+
+// GetSessionId returns TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage.SessionId, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) GetSessionId() *string {
+	return v.TeamChatMessageFields.SessionId
+}
+
+// GetReplyToSeq returns TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage.ReplyToSeq, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) GetReplyToSeq() *int {
+	return v.TeamChatMessageFields.ReplyToSeq
+}
+
+// GetMentions returns TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage.Mentions, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) GetMentions() []string {
+	return v.TeamChatMessageFields.Mentions
+}
+
+// GetTeamTags returns TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage.TeamTags, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) GetTeamTags() []*TeamChatMessageFieldsTeamTagsTeamTagSnapshot {
+	return v.TeamChatMessageFields.TeamTags
+}
+
+func (v *TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamChatMessageFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage struct {
+	NodeId string `json:"nodeId"`
+
+	Seq int `json:"seq"`
+
+	Body string `json:"body"`
+
+	At string `json:"at"`
+
+	AuthorUserId *string `json:"authorUserId"`
+
+	AuthorWorkerId *string `json:"authorWorkerId"`
+
+	AuthorName *string `json:"authorName"`
+
+	SessionId *string `json:"sessionId"`
+
+	ReplyToSeq *int `json:"replyToSeq"`
+
+	Mentions []string `json:"mentions"`
+
+	TeamTags []*TeamChatMessageFieldsTeamTagsTeamTagSnapshot `json:"teamTags"`
+}
+
+func (v *TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) __premarshalJSON() (*__premarshalTeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage, error) {
+	var retval __premarshalTeamChatReadPageAttributedNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage
+
+	retval.NodeId = v.TeamChatMessageFields.NodeId
+	retval.Seq = v.TeamChatMessageFields.Seq
+	retval.Body = v.TeamChatMessageFields.Body
+	retval.At = v.TeamChatMessageFields.At
+	retval.AuthorUserId = v.TeamChatMessageFields.AuthorUserId
+	retval.AuthorWorkerId = v.TeamChatMessageFields.AuthorWorkerId
+	retval.AuthorName = v.TeamChatMessageFields.AuthorName
+	retval.SessionId = v.TeamChatMessageFields.SessionId
+	retval.ReplyToSeq = v.TeamChatMessageFields.ReplyToSeq
+	retval.Mentions = v.TeamChatMessageFields.Mentions
+	retval.TeamTags = v.TeamChatMessageFields.TeamTags
+	return &retval, nil
+}
+
 // TeamChatReadPageAttributedResponse is returned by TeamChatReadPageAttributed on success.
 type TeamChatReadPageAttributedResponse struct {
 	// Read a team App's chat (#939), seq-ordered ascending, as a uniform
@@ -129654,7 +130137,14 @@ func (v *TeamChatReadPageAttributedResponse) GetTeamChatMessages() *TeamChatRead
 
 // TeamChatReadPageAttributedTeamChatMessagesTeamChatMessagesPage includes the requested fields of the GraphQL type TeamChatMessagesPage.
 type TeamChatReadPageAttributedTeamChatMessagesTeamChatMessagesPage struct {
-	Items []*TeamChatReadPageAttributedTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage `json:"items"`
+	// #1616 — whether this read moved the caller's own read mark, and if not why and where it stands. Always set by teamChatMessages and channelMessages.
+	ReadMark *TeamChatReadPageAttributedTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark   `json:"readMark"`
+	Items    []*TeamChatReadPageAttributedTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage `json:"items"`
+}
+
+// GetReadMark returns TeamChatReadPageAttributedTeamChatMessagesTeamChatMessagesPage.ReadMark, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageAttributedTeamChatMessagesTeamChatMessagesPage) GetReadMark() *TeamChatReadPageAttributedTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark {
+	return v.ReadMark
 }
 
 // GetItems returns TeamChatReadPageAttributedTeamChatMessagesTeamChatMessagesPage.Items, and is useful for accessing the field via an interface.
@@ -129805,6 +130295,244 @@ func (v *TeamChatReadPageAttributedTeamChatMessagesTeamChatMessagesPageItemsTeam
 	return &retval, nil
 }
 
+// TeamChatReadPageAttributedTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark includes the requested fields of the GraphQL type ChatReadMark.
+// The GraphQL type's documentation follows.
+//
+// #1616: the verdict on the caller's OWN read mark for one chat read. Only the caller's own state, never
+// another worker's. A read with no own live Worker session answers NOT_APPLICABLE with both positions null.
+type TeamChatReadPageAttributedTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark struct {
+	// True when this read moved the mark: the read position, or on an own mentions read delivered-through.
+	Moved bool `json:"moved"`
+	// Why the mark moved or stayed.
+	Reason ChatReadMarkReason `json:"reason"`
+	// Where the caller's read position stands after this read. Null when NOT_APPLICABLE, NOT_ATTENDING, CHANNEL_CHANGED or FAILED, when the positions could not be read, and when a position above 0 is stored but from another or unknown incarnation of the channel (it is not claimed as current; a stored 0 is certain under any label and reports 0). A text surface prints it as unknown.
+	ReadPosition *int `json:"readPosition"`
+	// Where the caller's delivered-through stands for the channel's current incarnation (0 when none is stored). Null when NOT_APPLICABLE, NOT_ATTENDING, CHANNEL_CHANGED or FAILED, and when the positions could not be read; it is not null for a read position from another incarnation.
+	DeliveredThrough *int `json:"deliveredThrough"`
+}
+
+// GetMoved returns TeamChatReadPageAttributedTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark.Moved, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageAttributedTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark) GetMoved() bool {
+	return v.Moved
+}
+
+// GetReason returns TeamChatReadPageAttributedTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark.Reason, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageAttributedTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark) GetReason() ChatReadMarkReason {
+	return v.Reason
+}
+
+// GetReadPosition returns TeamChatReadPageAttributedTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark.ReadPosition, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageAttributedTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark) GetReadPosition() *int {
+	return v.ReadPosition
+}
+
+// GetDeliveredThrough returns TeamChatReadPageAttributedTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark.DeliveredThrough, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageAttributedTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark) GetDeliveredThrough() *int {
+	return v.DeliveredThrough
+}
+
+// TeamChatReadPageNoMarkResponse is returned by TeamChatReadPageNoMark on success.
+type TeamChatReadPageNoMarkResponse struct {
+	// Read a team App's chat (#939), seq-ordered ascending, as a uniform
+	// { items, total } page. sinceSeq is a watermark cursor: only messages with
+	// seq STRICTLY GREATER than it are returned (pass the last seq you have
+	// seen). With neither cursor nor offset, the NEWEST page is returned, still
+	// ascending. Pass sinceSeq: 0 to start a forward walk at the oldest message.
+	// beforeSeq (#1116) is its BACKWARD mirror for scroll-up paging: only
+	// messages with seq STRICTLY LESS than it are considered, and the NEWEST
+	// limit of those come back -- the page immediately before the cursor, still
+	// ascending. The two compose, so passing both reads a bounded slice.
+	// TeamChatMessagesPage.total counts that cursor range and the mentionsRef
+	// filter before paging, not the whole team-chat history.
+	// An explicit offset retains oldest-first positional paging for existing
+	// clients; prefer cursors for new reads. offset is IGNORED when beforeSeq is
+	// given: a cursor exists precisely because a position is unstable while
+	// workers keep posting, and honouring both would put that race back.
+	// mentionsRef filters to messages whose stored envelope mentions the
+	// referenced worker (a Worker id or name of THIS App, retired included) or
+	// user (handle/id) — matching runs against the mention tokens extracted at
+	// write time, never by re-parsing bodies. For a worker it returns what
+	// reaches that worker (#2020): its name, replies to it, and an @all/@team
+	// broadcast the server stamped at post time because its author could wake
+	// everyone (hrn:node:hadronmemory.com:specs:cor:agt:080:14); never the
+	// worker's own posts. A user ref matches the handle alone. The ref must name this App's own
+	// staff or members (a Worker of the App, an AppMember, or the caller); an
+	// unresolvable or foreign mentionsRef yields the empty page identically (no
+	// existence oracle). limit defaults to 20 (cap 200); limit: 0 returns only
+	// total.
+	//
+	// Authorization: an AppMember of the App (any role), an org member with
+	// CONTRIBUTOR+ on the App's org, the owner of a user-owned App, or the
+	// App's own key (a pure App-key principal may READ its team chat).
+	// Error codes (extensions.code): FORBIDDEN (an authenticated caller who is
+	// not a participant), UNAUTHENTICATED (no principal at all; checked before
+	// the App is resolved, so it answers identically whether or not the App
+	// exists).
+	//
+	// appRef and mentionsRef accept the entity's ID or URN.
+	TeamChatMessages *TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPage `json:"teamChatMessages"`
+}
+
+// GetTeamChatMessages returns TeamChatReadPageNoMarkResponse.TeamChatMessages, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageNoMarkResponse) GetTeamChatMessages() *TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPage {
+	return v.TeamChatMessages
+}
+
+// TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPage includes the requested fields of the GraphQL type TeamChatMessagesPage.
+type TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPage struct {
+	Items []*TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage `json:"items"`
+}
+
+// GetItems returns TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPage.Items, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPage) GetItems() []*TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage {
+	return v.Items
+}
+
+// TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage includes the requested fields of the GraphQL type TeamChatMessage.
+// The GraphQL type's documentation follows.
+//
+// One message in a team App's chat (#939, Worker envelope since #974). Exactly
+// one of authorUserId / authorWorkerId is set, or authorSystem is true (#1791, the
+// platform's own notice, which has neither): a human post carries the user, a
+// worker post carries the Worker (the named casting, cor:dmo:050:11) plus the
+// driving sessionId. mentions holds the lowercased tokens extracted
+// server-side at write time (the '@worker-name / @handle' format, stored
+// without the '@').
+type TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage struct {
+	TeamChatMessageFields `json:"-"`
+	// Ordering key, unique per chat, allocated atomically (ascending from 1).
+	Seq int `json:"seq"`
+}
+
+// GetSeq returns TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage.Seq, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) GetSeq() int {
+	return v.Seq
+}
+
+// GetNodeId returns TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage.NodeId, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) GetNodeId() string {
+	return v.TeamChatMessageFields.NodeId
+}
+
+// GetBody returns TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage.Body, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) GetBody() string {
+	return v.TeamChatMessageFields.Body
+}
+
+// GetAt returns TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage.At, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) GetAt() string {
+	return v.TeamChatMessageFields.At
+}
+
+// GetAuthorUserId returns TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage.AuthorUserId, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) GetAuthorUserId() *string {
+	return v.TeamChatMessageFields.AuthorUserId
+}
+
+// GetAuthorWorkerId returns TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage.AuthorWorkerId, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) GetAuthorWorkerId() *string {
+	return v.TeamChatMessageFields.AuthorWorkerId
+}
+
+// GetAuthorName returns TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage.AuthorName, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) GetAuthorName() *string {
+	return v.TeamChatMessageFields.AuthorName
+}
+
+// GetSessionId returns TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage.SessionId, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) GetSessionId() *string {
+	return v.TeamChatMessageFields.SessionId
+}
+
+// GetReplyToSeq returns TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage.ReplyToSeq, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) GetReplyToSeq() *int {
+	return v.TeamChatMessageFields.ReplyToSeq
+}
+
+// GetMentions returns TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage.Mentions, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) GetMentions() []string {
+	return v.TeamChatMessageFields.Mentions
+}
+
+// GetTeamTags returns TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage.TeamTags, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) GetTeamTags() []*TeamChatMessageFieldsTeamTagsTeamTagSnapshot {
+	return v.TeamChatMessageFields.TeamTags
+}
+
+func (v *TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamChatMessageFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage struct {
+	Seq int `json:"seq"`
+
+	NodeId string `json:"nodeId"`
+
+	Body string `json:"body"`
+
+	At string `json:"at"`
+
+	AuthorUserId *string `json:"authorUserId"`
+
+	AuthorWorkerId *string `json:"authorWorkerId"`
+
+	AuthorName *string `json:"authorName"`
+
+	SessionId *string `json:"sessionId"`
+
+	ReplyToSeq *int `json:"replyToSeq"`
+
+	Mentions []string `json:"mentions"`
+
+	TeamTags []*TeamChatMessageFieldsTeamTagsTeamTagSnapshot `json:"teamTags"`
+}
+
+func (v *TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage) __premarshalJSON() (*__premarshalTeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage, error) {
+	var retval __premarshalTeamChatReadPageNoMarkTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage
+
+	retval.Seq = v.Seq
+	retval.NodeId = v.TeamChatMessageFields.NodeId
+	retval.Body = v.TeamChatMessageFields.Body
+	retval.At = v.TeamChatMessageFields.At
+	retval.AuthorUserId = v.TeamChatMessageFields.AuthorUserId
+	retval.AuthorWorkerId = v.TeamChatMessageFields.AuthorWorkerId
+	retval.AuthorName = v.TeamChatMessageFields.AuthorName
+	retval.SessionId = v.TeamChatMessageFields.SessionId
+	retval.ReplyToSeq = v.TeamChatMessageFields.ReplyToSeq
+	retval.Mentions = v.TeamChatMessageFields.Mentions
+	retval.TeamTags = v.TeamChatMessageFields.TeamTags
+	return &retval, nil
+}
+
 // TeamChatReadPageResponse is returned by TeamChatReadPage on success.
 type TeamChatReadPageResponse struct {
 	// Read a team App's chat (#939), seq-ordered ascending, as a uniform
@@ -129854,7 +130582,14 @@ func (v *TeamChatReadPageResponse) GetTeamChatMessages() *TeamChatReadPageTeamCh
 
 // TeamChatReadPageTeamChatMessagesTeamChatMessagesPage includes the requested fields of the GraphQL type TeamChatMessagesPage.
 type TeamChatReadPageTeamChatMessagesTeamChatMessagesPage struct {
-	Items []*TeamChatReadPageTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage `json:"items"`
+	// #1616 — whether this read moved the caller's own read mark, and if not why and where it stands. Always set by teamChatMessages and channelMessages.
+	ReadMark *TeamChatReadPageTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark   `json:"readMark"`
+	Items    []*TeamChatReadPageTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessage `json:"items"`
+}
+
+// GetReadMark returns TeamChatReadPageTeamChatMessagesTeamChatMessagesPage.ReadMark, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageTeamChatMessagesTeamChatMessagesPage) GetReadMark() *TeamChatReadPageTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark {
+	return v.ReadMark
 }
 
 // GetItems returns TeamChatReadPageTeamChatMessagesTeamChatMessagesPage.Items, and is useful for accessing the field via an interface.
@@ -130005,6 +130740,42 @@ func (v *TeamChatReadPageTeamChatMessagesTeamChatMessagesPageItemsTeamChatMessag
 	retval.Mentions = v.TeamChatMessageFields.Mentions
 	retval.TeamTags = v.TeamChatMessageFields.TeamTags
 	return &retval, nil
+}
+
+// TeamChatReadPageTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark includes the requested fields of the GraphQL type ChatReadMark.
+// The GraphQL type's documentation follows.
+//
+// #1616: the verdict on the caller's OWN read mark for one chat read. Only the caller's own state, never
+// another worker's. A read with no own live Worker session answers NOT_APPLICABLE with both positions null.
+type TeamChatReadPageTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark struct {
+	// True when this read moved the mark: the read position, or on an own mentions read delivered-through.
+	Moved bool `json:"moved"`
+	// Why the mark moved or stayed.
+	Reason ChatReadMarkReason `json:"reason"`
+	// Where the caller's read position stands after this read. Null when NOT_APPLICABLE, NOT_ATTENDING, CHANNEL_CHANGED or FAILED, when the positions could not be read, and when a position above 0 is stored but from another or unknown incarnation of the channel (it is not claimed as current; a stored 0 is certain under any label and reports 0). A text surface prints it as unknown.
+	ReadPosition *int `json:"readPosition"`
+	// Where the caller's delivered-through stands for the channel's current incarnation (0 when none is stored). Null when NOT_APPLICABLE, NOT_ATTENDING, CHANNEL_CHANGED or FAILED, and when the positions could not be read; it is not null for a read position from another incarnation.
+	DeliveredThrough *int `json:"deliveredThrough"`
+}
+
+// GetMoved returns TeamChatReadPageTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark.Moved, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark) GetMoved() bool {
+	return v.Moved
+}
+
+// GetReason returns TeamChatReadPageTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark.Reason, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark) GetReason() ChatReadMarkReason {
+	return v.Reason
+}
+
+// GetReadPosition returns TeamChatReadPageTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark.ReadPosition, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark) GetReadPosition() *int {
+	return v.ReadPosition
+}
+
+// GetDeliveredThrough returns TeamChatReadPageTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark.DeliveredThrough, and is useful for accessing the field via an interface.
+func (v *TeamChatReadPageTeamChatMessagesTeamChatMessagesPageReadMarkChatReadMark) GetDeliveredThrough() *int {
+	return v.DeliveredThrough
 }
 
 // TeamChatSearchResponse is returned by TeamChatSearch on success.
@@ -168831,6 +169602,34 @@ func (v *__ChannelMessagesInput) GetOffset() *int { return v.Offset }
 // GetMentionsRef returns __ChannelMessagesInput.MentionsRef, and is useful for accessing the field via an interface.
 func (v *__ChannelMessagesInput) GetMentionsRef() *string { return v.MentionsRef }
 
+// __ChannelMessagesNoMarkInput is used internally by genqlient
+type __ChannelMessagesNoMarkInput struct {
+	ChannelRef  string  `json:"channelRef"`
+	SinceSeq    *int    `json:"sinceSeq,omitempty"`
+	BeforeSeq   *int    `json:"beforeSeq,omitempty"`
+	Limit       *int    `json:"limit,omitempty"`
+	Offset      *int    `json:"offset,omitempty"`
+	MentionsRef *string `json:"mentionsRef,omitempty"`
+}
+
+// GetChannelRef returns __ChannelMessagesNoMarkInput.ChannelRef, and is useful for accessing the field via an interface.
+func (v *__ChannelMessagesNoMarkInput) GetChannelRef() string { return v.ChannelRef }
+
+// GetSinceSeq returns __ChannelMessagesNoMarkInput.SinceSeq, and is useful for accessing the field via an interface.
+func (v *__ChannelMessagesNoMarkInput) GetSinceSeq() *int { return v.SinceSeq }
+
+// GetBeforeSeq returns __ChannelMessagesNoMarkInput.BeforeSeq, and is useful for accessing the field via an interface.
+func (v *__ChannelMessagesNoMarkInput) GetBeforeSeq() *int { return v.BeforeSeq }
+
+// GetLimit returns __ChannelMessagesNoMarkInput.Limit, and is useful for accessing the field via an interface.
+func (v *__ChannelMessagesNoMarkInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __ChannelMessagesNoMarkInput.Offset, and is useful for accessing the field via an interface.
+func (v *__ChannelMessagesNoMarkInput) GetOffset() *int { return v.Offset }
+
+// GetMentionsRef returns __ChannelMessagesNoMarkInput.MentionsRef, and is useful for accessing the field via an interface.
+func (v *__ChannelMessagesNoMarkInput) GetMentionsRef() *string { return v.MentionsRef }
+
 // __ChannelReadStateInput is used internally by genqlient
 type __ChannelReadStateInput struct {
 	ChannelRef  string  `json:"channelRef"`
@@ -178555,6 +179354,34 @@ func (v *__TeamChatReadPageAttributedInput) GetOffset() *int { return v.Offset }
 // GetBeforeSeq returns __TeamChatReadPageAttributedInput.BeforeSeq, and is useful for accessing the field via an interface.
 func (v *__TeamChatReadPageAttributedInput) GetBeforeSeq() *int { return v.BeforeSeq }
 
+// __TeamChatReadPageAttributedNoMarkInput is used internally by genqlient
+type __TeamChatReadPageAttributedNoMarkInput struct {
+	AppRef      string  `json:"appRef"`
+	SinceSeq    *int    `json:"sinceSeq,omitempty"`
+	MentionsRef *string `json:"mentionsRef,omitempty"`
+	Limit       *int    `json:"limit,omitempty"`
+	Offset      *int    `json:"offset,omitempty"`
+	BeforeSeq   *int    `json:"beforeSeq,omitempty"`
+}
+
+// GetAppRef returns __TeamChatReadPageAttributedNoMarkInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__TeamChatReadPageAttributedNoMarkInput) GetAppRef() string { return v.AppRef }
+
+// GetSinceSeq returns __TeamChatReadPageAttributedNoMarkInput.SinceSeq, and is useful for accessing the field via an interface.
+func (v *__TeamChatReadPageAttributedNoMarkInput) GetSinceSeq() *int { return v.SinceSeq }
+
+// GetMentionsRef returns __TeamChatReadPageAttributedNoMarkInput.MentionsRef, and is useful for accessing the field via an interface.
+func (v *__TeamChatReadPageAttributedNoMarkInput) GetMentionsRef() *string { return v.MentionsRef }
+
+// GetLimit returns __TeamChatReadPageAttributedNoMarkInput.Limit, and is useful for accessing the field via an interface.
+func (v *__TeamChatReadPageAttributedNoMarkInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __TeamChatReadPageAttributedNoMarkInput.Offset, and is useful for accessing the field via an interface.
+func (v *__TeamChatReadPageAttributedNoMarkInput) GetOffset() *int { return v.Offset }
+
+// GetBeforeSeq returns __TeamChatReadPageAttributedNoMarkInput.BeforeSeq, and is useful for accessing the field via an interface.
+func (v *__TeamChatReadPageAttributedNoMarkInput) GetBeforeSeq() *int { return v.BeforeSeq }
+
 // __TeamChatReadPageInput is used internally by genqlient
 type __TeamChatReadPageInput struct {
 	AppRef      string  `json:"appRef"`
@@ -178582,6 +179409,34 @@ func (v *__TeamChatReadPageInput) GetOffset() *int { return v.Offset }
 
 // GetBeforeSeq returns __TeamChatReadPageInput.BeforeSeq, and is useful for accessing the field via an interface.
 func (v *__TeamChatReadPageInput) GetBeforeSeq() *int { return v.BeforeSeq }
+
+// __TeamChatReadPageNoMarkInput is used internally by genqlient
+type __TeamChatReadPageNoMarkInput struct {
+	AppRef      string  `json:"appRef"`
+	SinceSeq    *int    `json:"sinceSeq,omitempty"`
+	MentionsRef *string `json:"mentionsRef,omitempty"`
+	Limit       *int    `json:"limit,omitempty"`
+	Offset      *int    `json:"offset,omitempty"`
+	BeforeSeq   *int    `json:"beforeSeq,omitempty"`
+}
+
+// GetAppRef returns __TeamChatReadPageNoMarkInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__TeamChatReadPageNoMarkInput) GetAppRef() string { return v.AppRef }
+
+// GetSinceSeq returns __TeamChatReadPageNoMarkInput.SinceSeq, and is useful for accessing the field via an interface.
+func (v *__TeamChatReadPageNoMarkInput) GetSinceSeq() *int { return v.SinceSeq }
+
+// GetMentionsRef returns __TeamChatReadPageNoMarkInput.MentionsRef, and is useful for accessing the field via an interface.
+func (v *__TeamChatReadPageNoMarkInput) GetMentionsRef() *string { return v.MentionsRef }
+
+// GetLimit returns __TeamChatReadPageNoMarkInput.Limit, and is useful for accessing the field via an interface.
+func (v *__TeamChatReadPageNoMarkInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __TeamChatReadPageNoMarkInput.Offset, and is useful for accessing the field via an interface.
+func (v *__TeamChatReadPageNoMarkInput) GetOffset() *int { return v.Offset }
+
+// GetBeforeSeq returns __TeamChatReadPageNoMarkInput.BeforeSeq, and is useful for accessing the field via an interface.
+func (v *__TeamChatReadPageNoMarkInput) GetBeforeSeq() *int { return v.BeforeSeq }
 
 // __TeamChatSearchInput is used internally by genqlient
 type __TeamChatSearchInput struct {
@@ -198852,6 +199707,12 @@ const ChannelMessages_Operation = `
 query ChannelMessages ($channelRef: ID!, $sinceSeq: Int, $beforeSeq: Int, $limit: Int, $offset: Int, $mentionsRef: ID) {
 	channelMessages(channelRef: $channelRef, sinceSeq: $sinceSeq, beforeSeq: $beforeSeq, limit: $limit, offset: $offset, mentionsRef: $mentionsRef) {
 		total
+		readMark {
+			moved
+			reason
+			readPosition
+			deliveredThrough
+		}
 		items {
 			... ChannelMessageFields
 		}
@@ -198906,6 +199767,72 @@ func ChannelMessages(
 	}
 
 	data_ = &ChannelMessagesResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by ChannelMessagesNoMark.
+const ChannelMessagesNoMark_Operation = `
+query ChannelMessagesNoMark ($channelRef: ID!, $sinceSeq: Int, $beforeSeq: Int, $limit: Int, $offset: Int, $mentionsRef: ID) {
+	channelMessages(channelRef: $channelRef, sinceSeq: $sinceSeq, beforeSeq: $beforeSeq, limit: $limit, offset: $offset, mentionsRef: $mentionsRef) {
+		total
+		items {
+			... ChannelMessageFields
+		}
+	}
+}
+fragment ChannelMessageFields on TeamChatMessage {
+	seq
+	at
+	body
+	authorName
+	authorWorkerId
+	authorUserId
+	authorAppId
+	sessionId
+	replyToSeq
+	mentions
+	nodeId
+	teamTags {
+		headId
+		label
+	}
+}
+`
+
+// cli#4490: ChannelMessagesNoMark is ChannelMessages without readMark, for a server
+// older than amalit-server#8458 (it refuses the field, so the read retries on this one).
+func ChannelMessagesNoMark(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	channelRef string,
+	sinceSeq *int,
+	beforeSeq *int,
+	limit *int,
+	offset *int,
+	mentionsRef *string,
+) (data_ *ChannelMessagesNoMarkResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "ChannelMessagesNoMark",
+		Query:  ChannelMessagesNoMark_Operation,
+		Variables: &__ChannelMessagesNoMarkInput{
+			ChannelRef:  channelRef,
+			SinceSeq:    sinceSeq,
+			BeforeSeq:   beforeSeq,
+			Limit:       limit,
+			Offset:      offset,
+			MentionsRef: mentionsRef,
+		},
+	}
+
+	data_ = &ChannelMessagesNoMarkResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -233223,6 +234150,12 @@ func TeamChatReadMetadata(
 const TeamChatReadPage_Operation = `
 query TeamChatReadPage ($appRef: ID!, $sinceSeq: Int, $mentionsRef: ID, $limit: Int, $offset: Int, $beforeSeq: Int) {
 	teamChatMessages(appRef: $appRef, sinceSeq: $sinceSeq, mentionsRef: $mentionsRef, limit: $limit, offset: $offset, beforeSeq: $beforeSeq) {
+		readMark {
+			moved
+			reason
+			readPosition
+			deliveredThrough
+		}
 		items {
 			... TeamChatMessageFields
 			seq
@@ -233293,6 +234226,12 @@ func TeamChatReadPage(
 const TeamChatReadPageAttributed_Operation = `
 query TeamChatReadPageAttributed ($appRef: ID!, $sinceSeq: Int, $mentionsRef: ID, $limit: Int, $offset: Int, $beforeSeq: Int) {
 	teamChatMessages(appRef: $appRef, sinceSeq: $sinceSeq, mentionsRef: $mentionsRef, limit: $limit, offset: $offset, beforeSeq: $beforeSeq, advanceReadState: false) {
+		readMark {
+			moved
+			reason
+			readPosition
+			deliveredThrough
+		}
 		items {
 			... TeamChatMessageFields
 		}
@@ -233342,6 +234281,135 @@ func TeamChatReadPageAttributed(
 	}
 
 	data_ = &TeamChatReadPageAttributedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by TeamChatReadPageAttributedNoMark.
+const TeamChatReadPageAttributedNoMark_Operation = `
+query TeamChatReadPageAttributedNoMark ($appRef: ID!, $sinceSeq: Int, $mentionsRef: ID, $limit: Int, $offset: Int, $beforeSeq: Int) {
+	teamChatMessages(appRef: $appRef, sinceSeq: $sinceSeq, mentionsRef: $mentionsRef, limit: $limit, offset: $offset, beforeSeq: $beforeSeq, advanceReadState: false) {
+		items {
+			... TeamChatMessageFields
+		}
+	}
+}
+fragment TeamChatMessageFields on TeamChatMessage {
+	nodeId
+	seq
+	body
+	at
+	authorUserId
+	authorWorkerId
+	authorName
+	sessionId
+	replyToSeq
+	mentions
+	teamTags {
+		headId
+		label
+	}
+}
+`
+
+// cli#4490: TeamChatReadPageAttributedNoMark is TeamChatReadPageAttributed without readMark, for a server older than
+// amalit-server#8458 (it refuses the field, so the read retries on this one).
+func TeamChatReadPageAttributedNoMark(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	sinceSeq *int,
+	mentionsRef *string,
+	limit *int,
+	offset *int,
+	beforeSeq *int,
+) (data_ *TeamChatReadPageAttributedNoMarkResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamChatReadPageAttributedNoMark",
+		Query:  TeamChatReadPageAttributedNoMark_Operation,
+		Variables: &__TeamChatReadPageAttributedNoMarkInput{
+			AppRef:      appRef,
+			SinceSeq:    sinceSeq,
+			MentionsRef: mentionsRef,
+			Limit:       limit,
+			Offset:      offset,
+			BeforeSeq:   beforeSeq,
+		},
+	}
+
+	data_ = &TeamChatReadPageAttributedNoMarkResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by TeamChatReadPageNoMark.
+const TeamChatReadPageNoMark_Operation = `
+query TeamChatReadPageNoMark ($appRef: ID!, $sinceSeq: Int, $mentionsRef: ID, $limit: Int, $offset: Int, $beforeSeq: Int) {
+	teamChatMessages(appRef: $appRef, sinceSeq: $sinceSeq, mentionsRef: $mentionsRef, limit: $limit, offset: $offset, beforeSeq: $beforeSeq) {
+		items {
+			... TeamChatMessageFields
+			seq
+		}
+	}
+}
+fragment TeamChatMessageFields on TeamChatMessage {
+	nodeId
+	seq
+	body
+	at
+	authorUserId
+	authorWorkerId
+	authorName
+	sessionId
+	replyToSeq
+	mentions
+	teamTags {
+		headId
+		label
+	}
+}
+`
+
+// cli#4490: TeamChatReadPageNoMark is TeamChatReadPage without readMark, for a server older than
+// amalit-server#8458 (it refuses the field, so the read retries on this one).
+func TeamChatReadPageNoMark(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	sinceSeq *int,
+	mentionsRef *string,
+	limit *int,
+	offset *int,
+	beforeSeq *int,
+) (data_ *TeamChatReadPageNoMarkResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamChatReadPageNoMark",
+		Query:  TeamChatReadPageNoMark_Operation,
+		Variables: &__TeamChatReadPageNoMarkInput{
+			AppRef:      appRef,
+			SinceSeq:    sinceSeq,
+			MentionsRef: mentionsRef,
+			Limit:       limit,
+			Offset:      offset,
+			BeforeSeq:   beforeSeq,
+		},
+	}
+
+	data_ = &TeamChatReadPageNoMarkResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

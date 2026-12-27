@@ -174,6 +174,38 @@ query ChannelMessages(
     mentionsRef: $mentionsRef
   ) {
     total
+    # cor:dmo:090:06 (amalit-server#8458): whether this read moved the reader's mark.
+    readMark { moved reason readPosition deliveredThrough }
+    items {
+      ...ChannelMessageFields
+    }
+  }
+}
+
+# cli#4490: ChannelMessagesNoMark is ChannelMessages without readMark, for a server
+# older than amalit-server#8458 (it refuses the field, so the read retries on this one).
+query ChannelMessagesNoMark(
+  $channelRef: ID!
+  # @genqlient(omitempty: true)
+  $sinceSeq: Int
+  # @genqlient(omitempty: true)
+  $beforeSeq: Int
+  # @genqlient(omitempty: true)
+  $limit: Int
+  # @genqlient(omitempty: true)
+  $offset: Int
+  # @genqlient(omitempty: true)
+  $mentionsRef: ID
+) {
+  channelMessages(
+    channelRef: $channelRef
+    sinceSeq: $sinceSeq
+    beforeSeq: $beforeSeq
+    limit: $limit
+    offset: $offset
+    mentionsRef: $mentionsRef
+  ) {
+    total
     items {
       ...ChannelMessageFields
     }

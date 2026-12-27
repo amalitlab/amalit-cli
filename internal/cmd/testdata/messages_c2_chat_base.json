@@ -78,5 +78,6 @@
     "allocatedHead": 5,
     "readCursor": null,
     "suspectedStale": false
-  }
+  },
+  "readMark": null
 }
