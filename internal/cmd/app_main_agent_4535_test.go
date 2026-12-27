@@ -136,7 +136,7 @@ func TestAppAgentSetMainHelpStatesTheContract4535(t *testing.T) {
 		t.Fatal(err)
 	}
 	h := strings.Join(strings.Fields(out.String()), " ")
-	for _, s := range []string{"installed in the App", "no successor", "exit 8", "exit 2", "exit 5", "at most one", "not taken from --app", "is now <agent urn>", "always present"} {
+	for _, s := range []string{"installed in the App", "no successor", "exit 8", "exit 2", "exit 5", "exit 4", "at most one", "not taken from --app", "is now <agent urn>", "always present"} {
 		if !strings.Contains(h, s) {
 			t.Errorf("help lacks %q:\n%s", s, out.String())
 		}
