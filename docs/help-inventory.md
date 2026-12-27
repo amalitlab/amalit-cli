@@ -585,7 +585,7 @@ section between the markers.
 | `team host doctor` |  |  | y | #1054 | 073fc655721c |  | unread |  |
 | `team host hosts` |  |  | y | #1054 | 4455882192a1 |  | unread |  |
 | `team host import` |  |  | y | #1054 | bc4a2a9d37f2 |  | unread |  |
-| `team host issue` |  |  | y | #1054 | d52fe701c1b5 |  | unread |  |
+| `team host issue` |  |  | y | #1054 | e2d07d636678 |  | unread |  |
 | `team host join` |  |  | y | #1054 | 6e22a593bf87 |  | unread |  |
 | `team host leave` |  |  | y | #1054 | 107478b19f63 |  | unread |  |
 | `team host list` | ls |  | y | #1054 | 521498e29a2c |  | unread |  |
