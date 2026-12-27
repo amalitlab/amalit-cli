@@ -455,12 +455,12 @@ func lookupWorker(ctx context.Context, client graphql.Client, appRef, arg string
 		resp, err := gen.GetWorker(ctx, client, arg)
 		if err != nil {
 			if api.HasErrorCode(err, "WORKER_NOT_FOUND") {
-				return "", nil, staleWorkerURN()
+				return "", nil, staleWorkerURN(err)
 			}
 			return "", nil, api.MapError(err)
 		}
 		if resp.Worker == nil {
-			return "", nil, staleWorkerURN()
+			return "", nil, staleWorkerURN(nil)
 		}
 		return resp.Worker.Id, &resp.Worker.WorkerFields, nil
 	}
@@ -546,10 +546,12 @@ func lookupWorker(ctx context.Context, client graphql.Client, appRef, arg string
 // config can fail for a Worker that still exists. The id is the one ref a rename never changes, so the message
 // points there and never offers the text back: a freed slug may name a different Worker now, and the CLI must
 // not suggest that the URN and the id are the same Worker.
-func staleWorkerURN() error {
-	return exitcode.Newf(exitcode.NotFound,
-		"no worker has that ref (the ref given is not shown) — if it is a URN and the Worker was renamed, the old URN no longer resolves; "+
-			"use the Worker's id, which a rename never changes (`amalit team worker list` shows it)")
+//
+// raw is the server's error when there was one: its code stays on the refusal for the --json error envelope.
+func staleWorkerURN(raw error) error {
+	return api.WithServerCode(exitcode.Newf(exitcode.NotFound,
+		"no worker has that ref (the ref given is not shown) — if the Worker was renamed, the old URN no longer resolves; "+
+			"use the Worker's id, which a rename never changes (`amalit team worker list` shows it)"), raw)
 }
 
 // describeApp renders a team App the way a reader can act on it: its URN,

@@ -216,13 +216,13 @@ before deciding what to do next.`,
 				stale := cmdutil.HasURNType(workerRef, "worker")
 				if err != nil {
 					if stale && api.HasErrorCode(err, "WORKER_NOT_FOUND") {
-						return staleWorkerURN()
+						return staleWorkerURN(err)
 					}
 					return api.MapErrorKeepingCode(err)
 				}
 				if result == nil || result.Worker == nil {
 					if stale {
-						return staleWorkerURN()
+						return staleWorkerURN(nil)
 					}
 					return exitcode.Newf(exitcode.NotFound, "no worker has that ref (the ref given is not shown)")
 				}
