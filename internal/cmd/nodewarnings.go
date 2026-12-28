@@ -1,11 +1,8 @@
 package cmd
 
 import (
-	"fmt"
-
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
-	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -47,11 +44,10 @@ func installNodeWriteWarnings(cmd *cobra.Command, f *cmdutil.Factory) {
 			if err := run(cmd, args); err != nil {
 				return err
 			}
-			for _, warning := range sink.All() {
-				// An advisory must never turn a committed write into a failure/retry,
-				// including when the diagnostic stream itself cannot be written.
-				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "warning: [%s] %s\n", output.SafeCell(warning.Code), output.SafeCell(warning.Text))
-			}
+			// An advisory must never turn a committed write into a failure/retry,
+			// including when the diagnostic stream itself cannot be written. The
+			// existing link of a reverse-link warning follows the text (cli#4533).
+			cmdutil.WriteWarnings(f, cmdutil.WarningDTOs(sink.All()))
 			return nil
 		}
 	}
