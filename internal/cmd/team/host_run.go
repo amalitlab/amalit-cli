@@ -1313,7 +1313,10 @@ the tool this poller last launched, which overrides it. It prints FAMILY
 MISMATCH saying which (familyMismatch in --json). After 15 minutes of either
 with wakes or chat batches pending, the poller reports the worker once as locked (reason
 no_screen) and logs one delivery-no-screen event naming the terminal, since
-when and how many wakes wait; it never types into a terminal it cannot see. A hold with the code draft that lasts 15 minutes is reported once as locked (reason draft_held) and logs one delivery-draft-held event; team health sweep keeps that reason until the draft clears. A held worker is re-evaluated every cycle; a
+when and how many wakes wait; it never types into a terminal it cannot see.
+A hold with the code draft that lasts 15 minutes is reported once as locked
+(reason draft_held) and logs one delivery-draft-held event; team health sweep
+keeps that reason until the draft clears. A held worker is re-evaluated every cycle; a
 held record whose newest event is older than three poll intervals is marked
 NOT RE-EVALUATED (notRevisited in --json): no newer local event, so the
 hold shown may be stale; the cause is not recorded (the server may list no
