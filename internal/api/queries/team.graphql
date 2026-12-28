@@ -2140,7 +2140,24 @@ mutation TakeSessionCheckpoint($sessionId: ID!) {
 # credential; input.hostId names the host that runs the start. The answer carries the session credential once. The caller must
 # send no Authorization header at all (the server refuses any bearer with REDEEM_TAKES_NO_BEARER), so it is run only through
 # a client built without a token, over a secure URL.
-mutation RedeemLaunchGrant($input: RedeemLaunchGrantInput!) {
+# @genqlient(for: "RedeemLaunchGrantInput.accountLabel", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.branch", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.effort", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.family", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.host", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.language", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.llmModel", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.plan", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.prNumber", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.repo", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.startSettingsApplied", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.tool", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.transcriptPath", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.type", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.workerRef", omitempty: true)
+mutation RedeemLaunchGrant(
+  $input: RedeemLaunchGrantInput!
+) {
   redeemLaunchGrant(input: $input) {
     ...TeamSessionFields
     credential

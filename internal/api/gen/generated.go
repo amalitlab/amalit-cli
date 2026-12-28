@@ -106152,24 +106152,24 @@ func (v *RecoveryNodesResponse) GetRecoveryNodes() *RecoveryNodesRecoveryNodesRe
 // reports about itself, as on SessionInput. No App, agent, parent or previous session and no reportsTo: those are the
 // grant's or the bind's. workerRef, when given, must name the grant's worker.
 type RedeemLaunchGrantInput struct {
-	AccountLabel         *string      `json:"accountLabel"`
-	Branch               *string      `json:"branch"`
-	Effort               *EffortLevel `json:"effort"`
-	Family               *string      `json:"family"`
-	Host                 *string      `json:"host"`
+	AccountLabel         *string      `json:"accountLabel,omitempty"`
+	Branch               *string      `json:"branch,omitempty"`
+	Effort               *EffortLevel `json:"effort,omitempty"`
+	Family               *string      `json:"family,omitempty"`
+	Host                 *string      `json:"host,omitempty"`
 	HostId               string       `json:"hostId"`
 	Id                   string       `json:"id"`
-	Language             *string      `json:"language"`
+	Language             *string      `json:"language,omitempty"`
 	LaunchGrant          string       `json:"launchGrant"`
-	LlmModel             *string      `json:"llmModel"`
-	Plan                 *string      `json:"plan"`
-	PrNumber             *int         `json:"prNumber"`
-	Repo                 *string      `json:"repo"`
-	StartSettingsApplied *bool        `json:"startSettingsApplied"`
-	Tool                 *string      `json:"tool"`
-	TranscriptPath       *string      `json:"transcriptPath"`
-	Type                 *string      `json:"type"`
-	WorkerRef            *string      `json:"workerRef"`
+	LlmModel             *string      `json:"llmModel,omitempty"`
+	Plan                 *string      `json:"plan,omitempty"`
+	PrNumber             *int         `json:"prNumber,omitempty"`
+	Repo                 *string      `json:"repo,omitempty"`
+	StartSettingsApplied *bool        `json:"startSettingsApplied,omitempty"`
+	Tool                 *string      `json:"tool,omitempty"`
+	TranscriptPath       *string      `json:"transcriptPath,omitempty"`
+	Type                 *string      `json:"type,omitempty"`
+	WorkerRef            *string      `json:"workerRef,omitempty"`
 }
 
 // GetAccountLabel returns RedeemLaunchGrantInput.AccountLabel, and is useful for accessing the field via an interface.
