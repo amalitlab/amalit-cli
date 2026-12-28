@@ -973,12 +973,36 @@ settings its start named (for example a worker whose command is fixed), it
 also sets AMALIT_START_SETTINGS_APPLIED=false; with a grant, this command then
 tells the server (startSettingsApplied: false) so the bind records none of
 those settings as run, and it does not send --model either, since that may
-name the model the start asked for. Any other value sends nothing. Redeem
-it with the HOLDER's own token: an App key, the host's own included, never
-redeems one (exit 8, LAUNCH_GRANT_INVALID, also for an unknown, expired or
-used grant). A changed hold or a worker that is already live refuses the
+name the model the start asked for. Any other value sends nothing. A host
+that also sets AMALIT_HOST_ID (its own id) has the grant REDEEMED with no
+token at all: the grant and that id are the only credentials sent, never over
+plain http, and the session's own credential comes back once and is kept (see
+SESSION CREDENTIAL). Only a server that says redeeming is not available yet
+(LAUNCH_REDEEM_UNAVAILABLE, or no such operation) sends the start with the
+HOLDER's own token instead, with one stderr line saying so; any other refusal
+(NO_HOST_PERMISSION, LAUNCH_GRANT_INVALID, LAUNCH_REFUSED) ends the start with
+its reason and tries nothing else, and an answer that never arrived is an
+unknown outcome (exit 7): the grant may be spent, so nothing is sent again.
+With no AMALIT_HOST_ID, redeem it with the HOLDER's own token: an App key, the
+host's own included, never redeems one (exit 8, LAUNCH_GRANT_INVALID, also for
+an unknown, expired or used grant). A changed hold or a worker that is already live refuses the
 bind and fails the start (exit 5, LAUNCH_REFUSED). --force never applies to
 a launch: nothing overrides a refused one.
+
+SESSION CREDENTIAL. A bind that returns the session's own credential keeps it
+(per session and server, in the CLI's state directory, mode 0600, outside the
+worktree) and prints, never the credential, one stderr line saying which mode
+the session runs in. While the server accepts session credentials, every
+command in a worktree bound to that session, or in a process the host handed
+that session to (AMALIT_SESSION_ID with AMALIT_SESSION_CREDENTIAL), sends the
+credential instead of your token; add --as-me to a command that is your own act.
+While it does not accept them, the credential is kept but not used and commands
+run on your token as before (bind again once the server accepts them). A
+selector that names two different workers' sessions is refused with nothing
+sent; the directory never decides on its own. Ending the session drops the kept
+credential; a record unused for 60 days is removed at the next bind that keeps one, and a session idle that
+long runs its commands on your token, like one that never had a credential (a host-handed environment pair counts
+only while its record exists). A bind itself always runs as you.
 
 --reports-to optionally names the worker this worker reports to (name, URN or
 id). The server sets it at bind; omit the flag to preserve the existing relation.
@@ -1058,6 +1082,9 @@ ends the recovered session: run start again to pick it up.`,
 			// an ended one is replaced), and it IS the rebind the #914 notice
 			// recommends, so the notice would only repeat it.
 			suppressEndedBindingCheck()
+			// cli#4537: a bind is the holder's act, the one that ISSUES a session's credential; it never runs on the credential of
+			// the session it replaces. (A redeem sends no bearer at all, below.)
+			f.AsMe = true
 			if cmd.Flags().Changed("reports-to") && strings.TrimSpace(reportsTo) == "" {
 				return exitcode.Newf(exitcode.Usage, "--reports-to must name a worker; omit it to preserve the relation")
 			}
@@ -1173,7 +1200,12 @@ ends the recovered session: run start again to pick it up.`,
 			}
 			if client == nil {
 				if client, err = f.GraphQLClient(); err != nil {
-					return err
+					// cli#4537: a host-launched agent may hold no login at all: the redeem needs none. Until it succeeds the
+					// client answers every call with this same sign-in error, so nothing that needs a token ever goes without one.
+					if !canRedeemWithoutLogin(grant, w.Id, err) {
+						return err
+					}
+					client = deniedClient{err: err}
 				}
 			}
 			userLabel := sessionUserLabeller(ctx, client)
@@ -1429,7 +1461,21 @@ ends the recovered session: run start again to pick it up.`,
 				input.Force = &force
 			}
 			extra.apply(cmd, input)
-			resp, err := gen.StartTeamSession(ctx, client, input)
+			// cli#4537: a launched agent with its host's id redeems the grant with no bearer; everything else starts as it did.
+			resp, err := redeemLaunchStart(ctx, f, grant, input)
+			if err == nil && resp != nil {
+				// the redeemed session's own credential carries the rest of this bind (the worker read, the briefing, a rollback)
+				sc, serr := sessionClientAfterRedeem(f, resp, client)
+				if serr != nil {
+					return serr
+				}
+				client = sc
+			}
+			if err == nil && resp == nil {
+				resp, err = gen.StartTeamSession(ctx, withCredentialFieldFallback(f, client), input)
+			} else if err != nil {
+				return err
+			}
 			if err != nil {
 				// The race the pre-flight can't close: the worker was free a
 				// moment ago and another driver bound it first. Render the
@@ -1575,6 +1621,9 @@ ends the recovered session: run start again to pick it up.`,
 					"current holder, and `worker release` gives the name up if that is what you want.)",
 					err, s.Id, w.DisplayName)
 			}
+			// cli#4537: the bind answered the session credential once; keep it, say the mode, drop the one this bind replaced.
+			dropReplacedCredential(f, server, existing, s.Id, w.Id)
+			keepSessionCredential(f, server, s.Id, w.Id, w.AppId, resp.StartSession.Credential, resp.StartSession.CredentialAccepted)
 			return finishBind(cmd, f, client, s, w, path, lapsedBinding, existing, live, repo, nil, tool)
 		},
 	}
@@ -3385,6 +3434,10 @@ nothing ends. For a SHED, which keeps the session open, use
 					text: text, src: src, sessionID: id, summary: summary,
 					answered: api.EndRefusedBeforeCommit(err),
 				}, api.MapError(err))
+			}
+			// cli#4537: the session is over, and so is its credential: the kept record is of no use to anyone.
+			if srv, serr := f.Server(); serr == nil {
+				dropSessionCredential(f, srv, id)
 			}
 			// Clear the binding when it names the session we just ended.
 			if b != nil && b.SessionID == id {

@@ -178,7 +178,7 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 		TranscriptPath:    optStr(rf.transcript),
 		Effort:            rf.effort,
 	}
-	resp, err := gen.ResumeTeamSession(ctx, client, input)
+	resp, err := gen.ResumeTeamSession(ctx, withCredentialFieldFallback(f, client), input)
 	if input.ExpectedDrivenFrom != nil && rejectsExpectedDrivenFrom(err) {
 		return noExpectedDrivenFromRefusal(err)
 	}
@@ -208,7 +208,7 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 		if shown != "" {
 			forced.ExpectedDrivenFrom = &shown
 		}
-		resp, err = gen.ResumeTeamSession(ctx, client, &forced)
+		resp, err = gen.ResumeTeamSession(ctx, withCredentialFieldFallback(f, client), &forced)
 		tookOverLive = err == nil
 		if forced.ExpectedDrivenFrom != nil && rejectsExpectedDrivenFrom(err) {
 			return noExpectedDrivenFromRefusal(err)
@@ -308,6 +308,9 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 	if tookOverLive && r.Outcome != gen.ResumeOutcomeStarted {
 		live = liveYes // the server refused as live, and the forced retry RESUMED it: taken over (cli#4475). A retry that STARTED a new session displaced nobody: the session ended in between
 	}
+	// cli#4537: a resume that STARTED a session answers its credential once, as a start does; a RESUMED one answers none.
+	dropReplacedCredential(f, server, existing, s.Id, w.Id)
+	keepSessionCredential(f, server, s.Id, w.Id, w.AppId, r.Session.Credential, r.Session.CredentialAccepted)
 	return finishBind(cmd, f, client, s, w, path, lapsedBinding, existing, live, "", &outcome, tool)
 }
 
