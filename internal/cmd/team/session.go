@@ -973,12 +973,34 @@ settings its start named (for example a worker whose command is fixed), it
 also sets AMALIT_START_SETTINGS_APPLIED=false; with a grant, this command then
 tells the server (startSettingsApplied: false) so the bind records none of
 those settings as run, and it does not send --model either, since that may
-name the model the start asked for. Any other value sends nothing. Redeem
-it with the HOLDER's own token: an App key, the host's own included, never
-redeems one (exit 8, LAUNCH_GRANT_INVALID, also for an unknown, expired or
-used grant). A changed hold or a worker that is already live refuses the
+name the model the start asked for. Any other value sends nothing. A host
+that also sets AMALIT_HOST_ID (its own id) has the grant REDEEMED with no
+token at all: the grant and that id are the only credentials sent, never over
+plain http, and the session's own credential comes back once and is kept (see
+SESSION CREDENTIAL). Only a server that says redeeming is not available yet
+(LAUNCH_REDEEM_UNAVAILABLE, or no such operation) sends the start with the
+HOLDER's own token instead, with one stderr line saying so; any other refusal
+(NO_HOST_PERMISSION, LAUNCH_GRANT_INVALID, LAUNCH_REFUSED) ends the start with
+its reason and tries nothing else, and an answer that never arrived is an
+unknown outcome (exit 7): the grant may be spent, so nothing is sent again.
+With no AMALIT_HOST_ID, redeem it with the HOLDER's own token: an App key, the
+host's own included, never redeems one (exit 8, LAUNCH_GRANT_INVALID, also for
+an unknown, expired or used grant). A changed hold or a worker that is already live refuses the
 bind and fails the start (exit 5, LAUNCH_REFUSED). --force never applies to
 a launch: nothing overrides a refused one.
+
+SESSION CREDENTIAL. A bind that returns the session's own credential keeps it
+(per session and server, in the CLI's state directory, mode 0600, outside the
+worktree) and prints, never the credential, one stderr line saying which mode
+the session runs in. While the server accepts session credentials, every
+command in a worktree bound to that session, or in a process the host handed
+that session to (AMALIT_SESSION_ID with AMALIT_SESSION_CREDENTIAL), sends the
+credential instead of your token; add --as-me to a command that is your own act.
+While it does not accept them, the credential is kept but not used and commands
+run on your token as before (bind again once the server accepts them). A
+selector that names two different workers' sessions is refused with nothing
+sent; the directory never decides on its own. Ending the session drops the kept
+credential. A bind itself always runs as you.
 
 --reports-to optionally names the worker this worker reports to (name, URN or
 id). The server sets it at bind; omit the flag to preserve the existing relation.
