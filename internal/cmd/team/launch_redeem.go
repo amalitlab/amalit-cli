@@ -6,6 +6,8 @@ import (
 	"os"
 	"strings"
 
+	"github.com/Khan/genqlient/graphql"
+
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
@@ -102,4 +104,39 @@ func redeemLaunchStart(ctx context.Context, f *cmdutil.Factory, grant string, in
 		started.BoundWorker = &gen.StartTeamSessionStartSessionBoundWorker{Prompt: r.BoundWorker.Prompt}
 	}
 	return &gen.StartTeamSessionResponse{StartSession: started}, nil
+}
+
+// deniedClient answers every call with the error that kept a client from being built: a start that may redeem opens without a
+// login, and anything before the redeem that does need one fails exactly as it did before.
+type deniedClient struct{ err error }
+
+func (d deniedClient) MakeRequest(context.Context, *graphql.Request, *graphql.Response) error {
+	return d.err
+}
+
+// canRedeemWithoutLogin: the missing login is the only thing wrong, and this start is a launch that can redeem with no token.
+func canRedeemWithoutLogin(grant, workerID string, err error) bool {
+	return strings.TrimSpace(grant) != "" && workerID == "" && strings.TrimSpace(os.Getenv(sessioncred.EnvHostID)) != "" &&
+		exitcode.FromError(err) == exitcode.AuthRequired
+}
+
+// sessionClientAfterRedeem is the client the rest of a redeemed bind uses: the session's own credential, when the bind answered
+// one the server accepts. The credential goes to the transport only.
+func sessionClientAfterRedeem(f *cmdutil.Factory, resp *gen.StartTeamSessionResponse) (graphql.Client, bool) {
+	if resp == nil || resp.StartSession == nil || resp.StartSession.Credential == nil || !resp.StartSession.CredentialAccepted {
+		return nil, false
+	}
+	secret := sessioncred.NewSecret(strings.TrimSpace(*resp.StartSession.Credential))
+	if !secret.Valid() {
+		return nil, false
+	}
+	server, err := f.Server()
+	if err != nil {
+		return nil, false
+	}
+	c, err := api.NewClient(server, secret.Reveal(), f.HTTPClient, api.WithDeliveryPending(f.DeliveryPending), api.WithCredentialSent(f.Credentials(), api.CredentialSession))
+	if err != nil {
+		return nil, false
+	}
+	return c, true
 }

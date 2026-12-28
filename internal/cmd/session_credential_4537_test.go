@@ -322,11 +322,8 @@ func redeemFixtures4537(redeem string) map[string]string {
 	return m
 }
 
-func redeemAnswer4537(accepted bool) string {
-	acc := "false"
-	if accepted {
-		acc = "true"
-	}
+func redeemAnswer4537() string {
+	acc := "true"
 	return `{"data":{"redeemLaunchGrant":` + sessionBody + `,"credential":"` + secret4537 + `","credentialAccepted":` + acc + `}}}`
 }
 
@@ -344,7 +341,7 @@ func count4537(calls []seen4537, op string) (n int) {
 func TestRedeemSendsNoBearerAndLeaksNothing4537(t *testing.T) {
 	for _, js := range []bool{false, true} {
 		redeemEnv4537(t, hostID4537)
-		srv, calls := recorder4537(t, redeemFixtures4537(redeemAnswer4537(true)))
+		srv, calls := recorder4537(t, redeemFixtures4537(redeemAnswer4537()))
 		args := []string{"team", "session", "start", "-m", "acme.com::eng-team"}
 		if js {
 			args = append(args, "--json")
@@ -372,7 +369,7 @@ func TestRedeemSendsNoBearerAndLeaksNothing4537(t *testing.T) {
 // Condition 3: no host id from the host, nothing to redeem with, and the start goes as it always did (the holder's token).
 func TestNoHostIDStartsWithTheHoldersToken4537(t *testing.T) {
 	redeemEnv4537(t, "")
-	srv, calls := recorder4537(t, redeemFixtures4537(redeemAnswer4537(true)))
+	srv, calls := recorder4537(t, redeemFixtures4537(redeemAnswer4537()))
 	r := exec4537(t, srv.URL, "team", "session", "start", "-m", "acme.com::eng-team")
 	if r.err != nil {
 		t.Fatalf("%v\n%s", r.err, r.errOut)
@@ -420,7 +417,7 @@ func TestRedeemRefusalEndsTheStartWithNoFallback4537(t *testing.T) {
 // Condition 5: a lost answer is not a refusal. One redeem, no second start, no fallback, and the outcome is said unknown.
 func TestRedeemLostAnswerIsUnknownAndNotRetried4537(t *testing.T) {
 	redeemEnv4537(t, hostID4537)
-	inner, _ := captureGraphQL(t, redeemFixtures4537(redeemAnswer4537(true)))
+	inner, _ := captureGraphQL(t, redeemFixtures4537(redeemAnswer4537()))
 	var mu sync.Mutex
 	counts := map[string]int{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -566,5 +563,60 @@ func TestRedeemInputTypeAloneIsNotAFallback4537(t *testing.T) {
 	r := exec4537(t, srv.URL, "team", "session", "start", "-m", "acme.com::eng-team")
 	if r.err == nil || count4537(calls(), "StartTeamSession") != 0 {
 		t.Errorf("want a failed start with no fallback, got err=%v calls=%v", r.err, calls())
+	}
+}
+
+// A host-launched agent with NO login at all (no AMALIT_TOKEN, an empty token store) still binds: the redeem needs none, and the
+// rest of the bind and the commands after it run on the session's own credential. No call carries any other bearer.
+func TestRedeemBindsWithNoLoginAtAll4537(t *testing.T) {
+	redeemEnv4537(t, hostID4537)
+	srv, calls := recorder4537(t, redeemFixtures4537(redeemAnswer4537()))
+	run := func(args ...string) run4537 {
+		f, out := testFactory(t)
+		t.Setenv("AMALIT_TOKEN", "") // testFactory pins one; this host has none, and memStore{} holds no login
+		root := NewRootCmd(f)
+		root.SetArgs(append(append([]string{}, args...), "--server", srv.URL))
+		err := root.Execute()
+		code := 0
+		if err != nil {
+			code = renderError(f, err)
+		}
+		stderr, _ := capturedText(f.IOStreams.ErrOut)
+		return run4537{out: out.String(), errOut: stderr, err: err, code: code}
+	}
+	r := run("team", "session", "start") // no -m: resolving a team memory is a read that needs a login
+	if r.err != nil {
+		t.Fatalf("a launched agent with no login must bind through the redeem: %v\n%s", r.err, r.errOut)
+	}
+	for _, c := range calls() {
+		if c.Op == "RedeemLaunchGrant" && c.Auth != "" {
+			t.Errorf("the redeem must send no bearer, sent %q", c.Auth)
+		}
+		if c.Op != "RedeemLaunchGrant" && c.Auth != "" && c.Auth != "Bearer "+secret4537 {
+			t.Errorf("%s carried a bearer that is not the session's: %q", c.Op, c.Auth)
+		}
+	}
+	assertNoSecret4537(t, "stdout", r.out)
+	assertNoSecret4537(t, "stderr", r.errOut)
+	if r2 := run("memory", "ls", "--json"); r2.err != nil {
+		t.Fatalf("a bound agent with no login must run its commands on the credential: %v\n%s", r2.err, r2.errOut)
+	}
+	if got := lastAuth4537(calls(), "Memories"); got != "Bearer "+secret4537 {
+		t.Errorf("the command must send the session's credential, sent %q", got)
+	}
+}
+
+// A bind runs as the person even in a worktree already bound to a session whose credential is accepted: it never sends the
+// credential of the session it replaces.
+func TestABindNeverRunsOnTheCredentialItReplaces4537(t *testing.T) {
+	b := bind4537(t, true)
+	r := exec4537(t, b.server, "team", "session", "start", "--as", "Iris", "--tool", "claude-code", "--force", "-m", "acme.com::eng-team")
+	if r.err != nil {
+		t.Fatalf("second bind: %v\n%s", r.err, r.errOut)
+	}
+	for _, c := range b.calls() {
+		if strings.Contains(c.Auth, "hdr_wsc_") {
+			t.Errorf("%s ran on the session credential: %q", c.Op, c.Auth)
+		}
 	}
 }

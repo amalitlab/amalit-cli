@@ -1198,7 +1198,12 @@ ends the recovered session: run start again to pick it up.`,
 			}
 			if client == nil {
 				if client, err = f.GraphQLClient(); err != nil {
-					return err
+					// cli#4537: a host-launched agent may hold no login at all: the redeem needs none. Until it succeeds the
+					// client answers every call with this same sign-in error, so nothing that needs a token ever goes without one.
+					if !canRedeemWithoutLogin(grant, w.Id, err) {
+						return err
+					}
+					client = deniedClient{err: err}
 				}
 			}
 			userLabel := sessionUserLabeller(ctx, client)
@@ -1456,6 +1461,12 @@ ends the recovered session: run start again to pick it up.`,
 			extra.apply(cmd, input)
 			// cli#4537: a launched agent with its host's id redeems the grant with no bearer; everything else starts as it did.
 			resp, err := redeemLaunchStart(ctx, f, grant, input)
+			if err == nil && resp != nil {
+				// the redeemed session's own credential carries the rest of this bind (the worker read, the briefing, a rollback)
+				if sc, ok := sessionClientAfterRedeem(f, resp); ok {
+					client = sc
+				}
+			}
 			if err == nil && resp == nil {
 				resp, err = gen.StartTeamSession(ctx, client, input)
 			} else if err != nil {
