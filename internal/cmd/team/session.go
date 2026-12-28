@@ -1607,9 +1607,7 @@ ends the recovered session: run start again to pick it up.`,
 					err, s.Id, w.DisplayName)
 			}
 			// cli#4537: the bind answered the session credential once; keep it, say the mode, drop the one this bind replaced.
-			if existing != nil && existing.SessionID != "" && existing.SessionID != s.Id {
-				dropSessionCredential(f, server, existing.SessionID)
-			}
+			dropReplacedCredential(f, server, existing, s.Id, w.Id)
 			keepSessionCredential(f, server, s.Id, w.Id, w.AppId, resp.StartSession.Credential, resp.StartSession.CredentialAccepted)
 			return finishBind(cmd, f, client, s, w, path, lapsedBinding, existing, live, repo, nil, tool)
 		},

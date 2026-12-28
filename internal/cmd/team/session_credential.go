@@ -60,3 +60,18 @@ func dropSessionCredential(f *cmdutil.Factory, server, sessionID string) {
 		_ = st.Delete(server, sessionID)
 	}
 }
+
+// dropReplacedCredential drops the kept credential of the session a bind replaces, but only when the replacement is the SAME
+// worker's next session (a reset): its record has then served its purpose. A bind that replaces ANOTHER worker's binding leaves
+// that session's record in place: the other worker's own process still names its session in its environment, and the record is
+// what lets the selector see it is not this worktree's worker and refuse instead of sending the new worker's credential for it
+// (S3). The record goes when that session ends.
+func dropReplacedCredential(f *cmdutil.Factory, server string, existing *binding, newSessionID, newWorkerID string) {
+	if existing == nil || existing.SessionID == "" || existing.SessionID == newSessionID {
+		return
+	}
+	if existing.WorkerID != newWorkerID {
+		return
+	}
+	dropSessionCredential(f, server, existing.SessionID)
+}

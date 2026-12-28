@@ -31,7 +31,7 @@ would go to whatever `--server` says, e.g. a prompt-injected `amalit --server <e
 record the environment names nothing, and the worktree binding (or the holder's token) decides. Consequence, stated: after a
 reset in the same process the old session's record is gone, so the stale environment pair is ignored and the worktree's newer
 binding is used; and a process of worker A whose own record is absent on this host, run in worker B's worktree, reads as B's
-(S3 is enforced whenever A's record exists, which it does for any session this host handed over and has not ended). Rules (`sessioncred.Select`):
+(S3 is enforced whenever A's record exists, which it does for any session this host handed over and has not ended; a bind that replaces ANOTHER worker's binding keeps that record, and only a same-worker reset drops the old one). Rules (`sessioncred.Select`):
 `--as-me` wins; a binding for another server is ignored; two candidates for the same worker/App with different sessions
 (a reset in the same process) take the worktree's newer binding; two different workers/Apps are refused (exit 2,
 nothing sent) — test S3; a record that disagrees with its binding is refused; an unreadable record is an error, never a

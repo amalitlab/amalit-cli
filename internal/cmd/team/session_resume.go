@@ -309,9 +309,7 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 		live = liveYes // the server refused as live, and the forced retry RESUMED it: taken over (cli#4475). A retry that STARTED a new session displaced nobody: the session ended in between
 	}
 	// cli#4537: a resume that STARTED a session answers its credential once, as a start does; a RESUMED one answers none.
-	if existing != nil && existing.SessionID != "" && existing.SessionID != s.Id {
-		dropSessionCredential(f, server, existing.SessionID)
-	}
+	dropReplacedCredential(f, server, existing, s.Id, w.Id)
 	keepSessionCredential(f, server, s.Id, w.Id, w.AppId, r.Session.Credential, r.Session.CredentialAccepted)
 	return finishBind(cmd, f, client, s, w, path, lapsedBinding, existing, live, "", &outcome, tool)
 }
