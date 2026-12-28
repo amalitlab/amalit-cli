@@ -7,8 +7,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Khan/genqlient/graphql"
+
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/amalitlab/amalit-cli/v2/internal/sessioncred"
 )
@@ -37,4 +40,70 @@ func TestRedeemRefusesPlainHTTPBeforeAnyRequest4537(t *testing.T) {
 	if strings.Contains(err.Error(), "grant-SECRET") {
 		t.Errorf("the grant is in the error: %v", err)
 	}
+}
+
+// The loginless gate, negative side: each condition alone turns it off, and the denied client never answers success.
+func TestCanRedeemWithoutLoginNeedsEveryCondition4537(t *testing.T) {
+	signedOut := exitcode.New(exitcode.AuthRequired, errors.New("not signed in"))
+	cases := []struct {
+		name    string
+		grant   string
+		worker  string
+		host    string
+		err     error
+		allowed bool
+	}{
+		{"all conditions", "g", "", "host-1", signedOut, true},
+		{"no grant", "", "", "host-1", signedOut, false},
+		{"a worker already named", "g", "w1", "host-1", signedOut, false},
+		{"no host id", "g", "", "", signedOut, false},
+		{"another failure than a missing login", "g", "", "host-1", errors.New("boom"), false},
+		{"a refusal of the stored login", "g", "", "host-1", exitcode.New(exitcode.Forbidden, errors.New("no")), false},
+	}
+	for _, c := range cases {
+		t.Setenv(sessioncred.EnvHostID, c.host)
+		if got := canRedeemWithoutLogin(c.grant, c.worker, c.err); got != c.allowed {
+			t.Errorf("%s: got %v, want %v", c.name, got, c.allowed)
+		}
+	}
+}
+
+func TestDeniedClientNeverAnswersSuccess4537(t *testing.T) {
+	want := errors.New("not signed in")
+	if err := (deniedClient{err: want}).MakeRequest(context.Background(), nil, nil); !errors.Is(err, want) {
+		t.Errorf("a denied client must answer with its error, got %v", err)
+	}
+}
+
+// After a redeem the rest of the bind goes on the credential only when the server accepted it; with no login to fall back on,
+// every unusable answer ends the bind naming the bound session, and a client with a login carries on as a plain start.
+func TestSessionClientAfterRedeemUnusableAnswers4537(t *testing.T) {
+	io, _, _ := output.Test()
+	f := &cmdutil.Factory{IOStreams: io, ServerFlag: "https://h.invalid", HTTPClient: &http.Client{}}
+	cred := "hdr_wsc_OKCREDENTIAL"
+	answer := func(c *string, accepted bool) *gen.StartTeamSessionResponse {
+		return &gen.StartTeamSessionResponse{StartSession: &gen.StartTeamSessionStartSession{TeamSessionFields: gen.TeamSessionFields{Id: "s-9"}, Credential: c, CredentialAccepted: accepted}}
+	}
+	bad := "not-a-credential"
+	for name, resp := range map[string]*gen.StartTeamSessionResponse{
+		"not accepted": answer(&cred, false), "no credential": answer(nil, true), "not a credential": answer(&bad, true), "no session": nil,
+	} {
+		if _, err := sessionClientAfterRedeem(f, resp, deniedClient{err: errors.New("x")}); err == nil {
+			t.Errorf("%s: with no login the bind must end with an error", name)
+		}
+		with := noDial4537{new(int)}
+		c, err := sessionClientAfterRedeem(f, resp, &http2Stub{with})
+		if err != nil || c == nil {
+			t.Errorf("%s: a client with a login must carry on, got %v", name, err)
+		}
+	}
+	if c, err := sessionClientAfterRedeem(f, answer(&cred, true), deniedClient{err: errors.New("x")}); err != nil || c == nil {
+		t.Errorf("an accepted credential must carry the bind: %v", err)
+	}
+}
+
+type http2Stub struct{ noDial4537 }
+
+func (h *http2Stub) MakeRequest(context.Context, *graphql.Request, *graphql.Response) error {
+	return nil
 }
