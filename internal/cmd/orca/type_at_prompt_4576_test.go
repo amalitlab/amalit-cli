@@ -153,3 +153,21 @@ func TestTheResetCommandsClientSendsOnTheSendRunnerAndReadsOnTheShortOne4576(t *
 		t.Fatalf("%v", used)
 	}
 }
+
+// `orca terminal context reset` itself (not only its client builder) sends on the send runner.
+func TestTheContextResetCommandSendsOnTheSendRunner4576(t *testing.T) {
+	r := newRig(t)
+	r.joshua(idleScreen)
+	var sendRunnerVerbs []string
+	inner := r.env.Orca
+	r.env.OrcaSend = func(ctx context.Context, argv []string) orcaterm.Result {
+		sendRunnerVerbs = append(sendRunnerVerbs, argv[1])
+		return inner(ctx, argv)
+	}
+	if code, out := r.reset(t, true, "Joshua", "--yes"); code != 0 {
+		t.Fatalf("exit %d: %s", code, out)
+	}
+	if len(sendRunnerVerbs) != 1 || sendRunnerVerbs[0] != "send" {
+		t.Fatalf("only the send goes to the send runner, got %v", sendRunnerVerbs)
+	}
+}

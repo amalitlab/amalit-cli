@@ -267,3 +267,14 @@ func TestTheRecordKeepsOnlyStageNamesNeverText4576(t *testing.T) {
 		t.Errorf("at most eight, got %d", n)
 	}
 }
+
+// What the status record keeps of the clear call's stages is filtered where it is written, not trusted.
+func TestTheRecordOfTheClearCallFiltersItsStages4576(t *testing.T) {
+	ok := sent("inc-1")
+	ok.Reply, ok.Stages = "accepted", []string{"input_accepted", "Some text that is not a stage name"}
+	fakeTyping(t, ok, sent("inc-1"))
+	_, rec := helperRun(t)
+	if len(rec.ClearStages) != 1 || rec.ClearStages[0] != "input_accepted" {
+		t.Fatalf("%q", rec.ClearStages)
+	}
+}
