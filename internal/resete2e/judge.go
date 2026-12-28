@@ -50,6 +50,8 @@ const (
 	ReasonOtherCallerChanged          Reason = "other-caller-changed"
 	ReasonNotDisposable               Reason = "not-disposable"
 	ReasonRunFailed                   Reason = "run-failed"
+	ReasonRealConfigTouched           Reason = "real-config-touched"
+	ReasonDailyCapReached             Reason = "daily-cap-reached"
 )
 
 // The status record's outcomes the harness reads (internal/cmd/team's resetStatusFile). The harness does not import them: it

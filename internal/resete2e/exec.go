@@ -31,7 +31,8 @@ type ExecEnv struct {
 	Timeout time.Duration
 	Stderr  io.Writer
 
-	cur execRun // the run in progress, for Reset and Cleanup
+	cur  execRun     // the run in progress, for Reset and Cleanup
+	home *ConfigHome // the run's throwaway config home
 }
 
 // Target is the one the driver was given.
@@ -45,7 +46,11 @@ func (e *ExecEnv) run(ctx context.Context, c Case, s Shape, tool Tool, verb stri
 	if err != nil {
 		return nil, err
 	}
-	cmd.Env = append(os.Environ(),
+	extra := []string{}
+	if e.home != nil {
+		extra = e.home.Env()
+	}
+	cmd.Env = append(append(os.Environ(), extra...),
 		PlanEnv+"="+plan, SwitchesEnv+"="+strings.Join(c.Switches, ","),
 		CaseEnv+"="+c.ID, ShapeEnv+"="+string(s), ToolEnv+"="+string(tool),
 		"RESET_E2E_WORKER="+e.Tgt.Worker, "RESET_E2E_APP="+e.Tgt.App, "RESET_E2E_WORKTREE="+e.Tgt.Worktree,
@@ -71,7 +76,12 @@ type execRun struct {
 // Start runs `<driver> start`.
 func (e *ExecEnv) Start(c Case, s Shape, tool Tool) error {
 	e.cur = execRun{c, s, tool}
-	_, err := e.run(context.Background(), c, s, tool, "start")
+	h, err := NewConfigHome(e.Tgt.ScratchRoot)
+	if err != nil {
+		return err
+	}
+	e.home = h
+	_, err = e.run(context.Background(), c, s, tool, "start")
 	return err
 }
 
@@ -97,6 +107,10 @@ func (e *ExecEnv) Cleanup() {
 	r := e.cur
 	if _, err := e.run(context.Background(), r.c, r.s, r.tool, "cleanup"); err != nil && e.Stderr != nil {
 		fmt.Fprintln(e.Stderr, "reset-e2e: cleanup:", err)
+	}
+	if e.home != nil {
+		e.home.Cleanup()
+		e.home = nil
 	}
 }
 

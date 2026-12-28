@@ -61,6 +61,9 @@ func runCmd(args []string, stdout, stderr io.Writer) int {
 	cases := fs.String("cases", "", "comma separated case ids (default: all)")
 	tool := fs.String("tool", "claude", "the agent: claude, codex, glm or kimi")
 	chatApp := fs.String("chat-app", "", "post each failure to this App's team chat")
+	stateFile := fs.String("state-file", "", "where the host keeps the tool versions last seen and the day's model-using runs")
+	dailyCap := fs.Int("daily-cap", 60, "the most model-using runs in one UTC day (0 sets no cap); each case that has the agent take turns counts one per shape")
+	realHome := fs.String("real-home", os.Getenv("HOME"), "the operator's home: its CLAUDE.md, AGENTS.md and settings must be byte-identical after a run")
 	timeout := fs.Duration("driver-timeout", 10*time.Minute, "how long one driver call may take")
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -95,10 +98,33 @@ func runCmd(args []string, stdout, stderr io.Writer) int {
 			}
 		}
 	}
+	var st resete2e.State
+	if *stateFile != "" {
+		if st, err = resete2e.LoadState(*stateFile); err != nil {
+			fmt.Fprintln(stderr, "reset-e2e:", err)
+			return 2
+		}
+	}
+	prev := st.Versions
+	st.Versions = resete2e.CollectVersions(func(name string, a ...string) (string, error) {
+		out, err := exec.Command(name, a...).Output()
+		return string(out), err
+	})
+	var real []string
+	if *realHome != "" {
+		real = resete2e.RealConfigPaths(*realHome)
+	}
 	res := resete2e.Run(resete2e.RunOptions{
 		Env:   &resete2e.ExecEnv{Driver: *driver, Tgt: t, Timeout: *timeout, Stderr: stderr},
 		Cases: sel, Shapes: shs, Tool: resete2e.Tool(*tool), Post: post,
+		RealPaths: real, Versions: st.Versions, PrevVersions: prev,
+		Allow: func(c resete2e.Case) bool { return !c.ModelUse || st.Allow(time.Now(), *dailyCap) },
 	})
+	if *stateFile != "" {
+		if err := resete2e.SaveState(*stateFile, st); err != nil {
+			fmt.Fprintln(stderr, "reset-e2e: state file:", err)
+		}
+	}
 	fmt.Fprintf(stdout, "reset-e2e: %d passed, %d failed\n", res.Passed, res.Failed)
 	if res.Failed > 0 {
 		return 1

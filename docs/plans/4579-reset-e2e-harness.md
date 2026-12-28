@@ -14,6 +14,12 @@ Design as built. The harness judges a context reset on a **disposable** worker f
 | Versions, hooks | `run.go` | `Versions.Changed` for the "report after a version change" rule; the hook table as facts (`HookFact.Differs` flags a documented answer that did not hold). |
 | Command | `cmd/reset-e2e` | `run`, `orca-shim`, `cases`. Not in the release build (goreleaser builds `cmd/amalit` only). |
 
+## The re-gate's conditions (Xan, 2026-12-28 08:00Z)
+
+- **Throwaway config home** (`confighome.go`): every run gets `home-*` inside the scratch root with `CLAUDE_CONFIG_DIR`, `CODEX_HOME` and `XDG_CONFIG_HOME` pointing into it, removed at cleanup; the driver is given it. `RealConfigPaths` names the operator's own `CLAUDE.md`, `AGENTS.md` and settings files; a run that changes, creates or deletes one fails with `real-config-touched` (digests taken before and after).
+- **Versions**: `claude`, `codex`, `orca` and `amalit` versions are read each run and kept in `--state-file`; a change from the last run is posted once, pass or fail.
+- **Cost and cap**: 12 of the 19 cases have the agent take turns (`Case.ModelUse`), so one run of every case is 12 agent sessions for each shape (48 across the four shapes) for one tool. `--daily-cap` (default 60 model-using runs per UTC day, 0 for none) is kept in the state file; a run over it is reported as `daily-cap-reached`, never silently skipped. The cost of one session is not measured: no live run has been made.
+
 ## The seam to a live host
 
 What touches a live agent is a **driver** the host supplies: `<driver> start|reset|cleanup`, called with the case, shape, tool, fault plan and helper switches in the environment. `reset` prints the `Evidence` as JSON; an unknown field is refused, so a driver cannot hand the judge anything it does not read. Bringing up a disposable worker needs a test App and a worker of its own, which carry no production grant and are the host's to create; the judging does not depend on how.

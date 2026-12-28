@@ -15,6 +15,9 @@ type fakeEnv struct {
 	target   Target
 	started  int
 	cleaned  int
+	// startedCases lists the cases Start was called for; onReset runs inside Reset (a run's own side effects).
+	startedCases []string
+	onReset      func()
 }
 
 func (f *fakeEnv) Target() Target {
@@ -23,8 +26,15 @@ func (f *fakeEnv) Target() Target {
 	}
 	return Target{Worker: "e2e-disposable-t1", App: "hrn:app:example.com:e2e-test", TestApp: "hrn:app:example.com:e2e-test", Worktree: "/tmp/reset-e2e/wt", ScratchRoot: "/tmp/reset-e2e"}
 }
-func (f *fakeEnv) Start(Case, Shape, Tool) error { f.started++; return nil }
+func (f *fakeEnv) Start(c Case, _ Shape, _ Tool) error {
+	f.started++
+	f.startedCases = append(f.startedCases, c.ID)
+	return nil
+}
 func (f *fakeEnv) Reset(c Case) (Evidence, error) {
+	if f.onReset != nil {
+		f.onReset()
+	}
 	if err := f.runErr[c.ID]; err != nil {
 		return Evidence{}, err
 	}

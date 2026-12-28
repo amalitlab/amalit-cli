@@ -12,6 +12,12 @@ import (
 	"time"
 )
 
+func scratchTarget(t *testing.T) Target {
+	t.Helper()
+	root := t.TempDir()
+	return Target{Worker: "e2e-disposable-x", App: "a", TestApp: "a", Worktree: filepath.Join(root, "w"), ScratchRoot: root}
+}
+
 func script(t *testing.T, body string) string {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), "driver")
@@ -25,18 +31,22 @@ func TestTheExecEnvDelegatesToTheDriverAndJudgesItsEvidence(t *testing.T) {
 	ev, _ := json.Marshal(goodEvidence())
 	log := filepath.Join(t.TempDir(), "log")
 	d := script(t, `echo "$1 $RESET_E2E_CASE $RESET_E2E_SHAPE $RESET_E2E_TOOL $RESET_E2E_WORKER" >> `+log+`
+case "$CLAUDE_CONFIG_DIR" in */home-*/claude) ;; *) echo "config home not set: $CLAUDE_CONFIG_DIR" >> `+log+` ;; esac
 if [ "$1" = reset ]; then cat <<'EOF'
 `+string(ev)+`
 EOF
 fi
 `)
-	env := &ExecEnv{Driver: d, Timeout: 10 * time.Second, Tgt: Target{Worker: "e2e-disposable-x", App: "a", TestApp: "a", Worktree: "/tmp/r/w", ScratchRoot: "/tmp/r"}}
+	env := &ExecEnv{Driver: d, Timeout: 10 * time.Second, Tgt: scratchTarget(t)}
 	res := Run(RunOptions{Env: env, Cases: []Case{caseByID(t, "normal")}, Shapes: []Shape{ShapeHandStarted}, Tool: ToolCodex, Post: func(string) {}})
 	if res.Passed != 1 {
 		t.Fatalf("%+v", res)
 	}
 	b, _ := os.ReadFile(log)
 	want := "start normal hand-started codex e2e-disposable-x\nreset normal hand-started codex e2e-disposable-x\ncleanup normal hand-started codex e2e-disposable-x\n"
+	if strings.Contains(string(b), "config home not set") {
+		t.Fatalf("the driver was not given a throwaway config home:\n%s", b)
+	}
 	if string(b) != want {
 		t.Fatalf("driver calls:\n%s\nwant\n%s", b, want)
 	}
@@ -46,7 +56,7 @@ func TestADriverThatReportsWhatTheJudgeDoesNotReadIsRefused(t *testing.T) {
 	d := script(t, `[ "$1" = reset ] && echo '{"ScreenText":"x"}'
 exit 0
 `)
-	env := &ExecEnv{Driver: d, Timeout: 10 * time.Second, Tgt: Target{Worker: "e2e-disposable-x", App: "a", TestApp: "a", Worktree: "/tmp/r/w", ScratchRoot: "/tmp/r"}}
+	env := &ExecEnv{Driver: d, Timeout: 10 * time.Second, Tgt: scratchTarget(t)}
 	res := Run(RunOptions{Env: env, Cases: []Case{caseByID(t, "normal")}, Shapes: []Shape{ShapeHostOrca}, Tool: ToolClaude, Post: func(string) {}})
 	if res.Failed != 1 || res.Results[0].Reasons[0] != ReasonRunFailed {
 		t.Fatalf("%+v", res)
@@ -60,7 +70,7 @@ func TestACleanupFailureNeverHidesTheResult(t *testing.T) {
 exit 0
 `)
 	var errs bytes.Buffer
-	env := &ExecEnv{Driver: d, Timeout: 10 * time.Second, Stderr: &errs, Tgt: Target{Worker: "e2e-disposable-x", App: "a", TestApp: "a", Worktree: "/tmp/r/w", ScratchRoot: "/tmp/r"}}
+	env := &ExecEnv{Driver: d, Timeout: 10 * time.Second, Stderr: &errs, Tgt: scratchTarget(t)}
 	res := Run(RunOptions{Env: env, Cases: []Case{caseByID(t, "normal")}, Shapes: []Shape{ShapeHostOrca}, Tool: ToolClaude, Post: func(string) {}})
 	if res.Passed != 1 || !strings.Contains(errs.String(), "cleanup") {
 		t.Fatalf("%+v / %q", res, errs.String())

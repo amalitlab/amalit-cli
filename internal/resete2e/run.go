@@ -24,8 +24,14 @@ type RunOptions struct {
 	Cases  []Case
 	Shapes []Shape
 	Tool   Tool
-	// Post sends one line to team chat. It is called once for each failure.
+	// Post sends one line to team chat. It is called once for each failure, and once when a tool's version changed.
 	Post func(string)
+	// RealPaths are the operator's own instruction and settings files; a run that changes one fails.
+	RealPaths []string
+	// Versions and PrevVersions: a change between them is posted once at the start of the run, whether it then passes or fails.
+	Versions, PrevVersions Versions
+	// Allow, when set, is asked with the case before each run starts; a run it refuses is reported and not started (the daily cap).
+	Allow func(Case) bool
 }
 
 // Result is one case on one shape.
@@ -53,7 +59,14 @@ func FailureLine(caseID string, s Shape, tool Tool, reasons []Reason) string {
 // Run runs every case on every shape. A target that is not disposable fails every run before anything starts.
 func Run(o RunOptions) RunResult {
 	var out RunResult
-	record := func(c Case, s Shape, rs []Reason) {
+	if ch := o.Versions.Changed(o.PrevVersions); len(ch) > 0 {
+		o.Post("reset-e2e VERSIONS-CHANGED: " + strings.Join(ch, "; "))
+	}
+	snap, _ := SnapshotFiles(o.RealPaths)
+	record := func(c Case, s Shape, rs []Reason, started bool) {
+		if started && len(snap.Changed(o.RealPaths)) > 0 {
+			rs = append(rs, ReasonRealConfigTouched)
+		}
 		out.Results = append(out.Results, Result{Case: c.ID, Shape: s, Reasons: rs})
 		if len(rs) == 0 {
 			out.Passed++
@@ -66,20 +79,24 @@ func Run(o RunOptions) RunResult {
 		for _, s := range o.Shapes {
 			func() {
 				if err := o.Env.Target().Check(); err != nil {
-					record(c, s, []Reason{ReasonNotDisposable})
+					record(c, s, []Reason{ReasonNotDisposable}, false)
+					return
+				}
+				if o.Allow != nil && !o.Allow(c) {
+					record(c, s, []Reason{ReasonDailyCapReached}, false)
 					return
 				}
 				defer o.Env.Cleanup()
 				if err := o.Env.Start(c, s, o.Tool); err != nil {
-					record(c, s, []Reason{ReasonRunFailed})
+					record(c, s, []Reason{ReasonRunFailed}, true)
 					return
 				}
 				e, err := o.Env.Reset(c)
 				if err != nil {
-					record(c, s, []Reason{ReasonRunFailed})
+					record(c, s, []Reason{ReasonRunFailed}, true)
 					return
 				}
-				record(c, s, c.Check(e))
+				record(c, s, c.Check(e), true)
 			}()
 		}
 	}
