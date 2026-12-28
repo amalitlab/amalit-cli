@@ -822,8 +822,8 @@ section between the markers.
 | `config get` |  |  | y | #1056 | 630aacbd7aa2 |  | unread |  |
 | `config list` | ls |  | y | #1056 | 5a04322e8c68 |  | unread |  |
 | `config set` |  |  | y | #1056 | 33afd8b236de |  | unread |  |
-| `context` |  |  | n | #1056 | 2a5b576a745c |  | unread |  |
-| `context add` |  |  | y | #1056 | e23e87a841b0 |  | unread |  |
+| `context` |  |  | n | #1056 | c00852dbc2ee |  | unread |  |
+| `context add` |  |  | y | #1056 | 2c956aedff56 |  | unread |  |
 | `context list` | ls |  | y | #1056 | ee202753c6ce |  | unread |  |
 | `context rm` |  |  | y | #1056 | 2d8d8330ef0d |  | unread |  |
 | `context show` |  |  | y | #1056 | a2e9013d64a1 |  | unread |  |

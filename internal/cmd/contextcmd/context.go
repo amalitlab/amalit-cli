@@ -48,7 +48,7 @@ server is the machine-wide one, that lets the machine-wide value show again.
 A context name that does not exist is refused; it never falls back to the
 default server. 'amalit context use --none' clears a stale saved name.
 
-  amalit context add team --server https://api-us.amalit.ai
+  amalit context add team --server https://amalit.example.com
   amalit context use team
   amalit --context us memory list`,
 	}
@@ -192,7 +192,7 @@ Prints '✓ context <name> saved (not selected …)'; --json prints {"name", "va
 (the server URL is shown without credentials or query). The server URL is
 stored as given in config.toml (mode 0600), so one with credentials is kept
 verbatim: only what is printed is redacted.`,
-		Example: `  amalit context add team --server https://api-us.amalit.ai --app hrn:app:hadronmemory.com:hadron-dev-team
+		Example: `  amalit context add team --server https://amalit.example.com --app hrn:app:hadronmemory.com:hadron-dev-team
   amalit context add us --server https://api-us.amalit.ai`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
