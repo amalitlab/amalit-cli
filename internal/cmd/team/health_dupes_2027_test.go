@@ -184,7 +184,7 @@ func health2027Setup(t *testing.T) *health2027World {
 		rw.Header().Set("Content-Type", "application/json")
 		switch q.OperationName {
 		case "HostRegistrations":
-			workers := `{"workerId":"w1","worker":{"id":"w1","name":"Iris","urn":"hrn:worker:test:team:iris"},"worktrees":["wt"]}`
+			workers := `{"workerId":"w1","worker":{"id":"w1","name":"Iris","displayName":"Iris","urn":"hrn:worker:test:team:iris"},"worktrees":["wt"]}`
 			_, _ = io.WriteString(rw, `{"data":{"hostRegistrations":[{"hostId":"own","live":true,"workers":[`+workers+`]}]}}`)
 		case "HealthSweepSetTerminals":
 			_, _ = io.WriteString(rw, health2027SetTerminals)
@@ -197,7 +197,7 @@ func health2027Setup(t *testing.T) *health2027World {
 				return
 			}
 			if w.pause == "" {
-				_, _ = io.WriteString(rw, `{"data":{"workers":{"items":[{"id":"w1","name":"Iris","checkStatus":null}],"total":1}}}`)
+				_, _ = io.WriteString(rw, `{"data":{"workers":{"items":[{"id":"w1","name":"Iris","displayName":"Iris","checkStatus":null}],"total":1}}}`)
 				return
 			}
 			_, _ = io.WriteString(rw, w.pause)

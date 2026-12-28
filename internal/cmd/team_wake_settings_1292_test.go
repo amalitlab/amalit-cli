@@ -16,11 +16,11 @@ import (
 
 const c1292Worker = "hrn:worker:acme.com:ops:iris"
 
-const c1292Stored = `{"worker":{"id":"w1","name":"Iris","urn":"` + c1292Worker + `"},"mentions":"OFF","pausedUntil":"2026-11-01T00:00:00Z",` +
-	`"subscriptions":[{"id":"sub1","ticker":{"id":"tk1","urn":"hrn:ticker:acme.com:ops:standup","name":"standup","cadenceSeconds":1800,"enabled":true},"viaGrant":true,"createdAt":"2026-10-30T00:00:00Z"}],` +
+const c1292Stored = `{"worker":{"id":"w1","name":"Iris","displayName":"Iris","urn":"` + c1292Worker + `"},"mentions":"OFF","pausedUntil":"2026-11-01T00:00:00Z",` +
+	`"subscriptions":[{"id":"sub1","ticker":{"id":"tk1","urn":"hrn:ticker:acme.com:ops:standup","name":"standup","displayName":"standup","cadenceSeconds":1800,"enabled":true},"viaGrant":true,"createdAt":"2026-10-30T00:00:00Z"}],` +
 	`"effectiveCadenceSeconds":1800,"dormant":true}`
 
-const c1292Defaults = `{"worker":{"id":"w1","name":"Iris","urn":null},"mentions":"IMMEDIATE","pausedUntil":null,"subscriptions":[],` +
+const c1292Defaults = `{"worker":{"id":"w1","name":"Iris","displayName":"Iris","urn":null},"mentions":"IMMEDIATE","pausedUntil":null,"subscriptions":[],` +
 	`"effectiveCadenceSeconds":null,"dormant":false}`
 
 func c1292Get(body string) map[string]string {

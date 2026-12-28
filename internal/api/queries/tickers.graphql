@@ -8,11 +8,11 @@ fragment TickerFields on Ticker {
  eventReasons eventTag eventAssigneeRole
 }
 fragment TickerSubscriptionFields on TickerSubscription {
- id worker { id name urn } createdBy { id name urn } viaGrant createdAt endedAt endedReason
+ id worker { id displayName urn } createdBy { id name urn } viaGrant createdAt endedAt endedReason
 }
 # cli#3613: the live opt-out a worker's own self-end records (SubscribeResult.exclusion).
 fragment WorkerTickerExclusionFields on WorkerTickerExclusion {
- id ticker { id } worker { id name urn } createdAt endedAt endedReason
+ id ticker { id } worker { id displayName urn } createdAt endedAt endedReason
 }
 query ListTickers($appRef: String!) {
  tickers(appRef: $appRef) { ...TickerFields }

@@ -206,7 +206,7 @@ func runWorkerOnboard(cmd *cobra.Command, f *cmdutil.Factory, o onboardOptions) 
 	}
 	steps := o.steps()
 	dir := filepath.Join(o.root, filepath.FromSlash(steps[1].Args["worktree"]))
-	entry := teamrouter.RosterEntry{Worker: w.Id, Name: w.Name, Worktree: dir, Coordinator: o.coordinator}
+	entry := teamrouter.RosterEntry{Worker: w.Id, Name: w.DisplayName, Worktree: dir, Coordinator: o.coordinator}
 	if err := teamrouter.CheckRosterEntry(cfg, entry); err != nil {
 		return exitcode.Newf(exitcode.Usage, "roster ownership conflict: %v; nothing queued", err)
 	}
@@ -222,7 +222,7 @@ func runWorkerOnboard(cmd *cobra.Command, f *cmdutil.Factory, o onboardOptions) 
 		if retErr != nil && !rendered {
 			message := retErr.Error()
 			dto.Error = &message
-			if err := writeOnboard(f, dto, w.Name, o.host); err != nil {
+			if err := writeOnboard(f, dto, w.DisplayName, o.host); err != nil {
 				retErr = err
 			}
 		}
@@ -272,14 +272,14 @@ func runWorkerOnboard(cmd *cobra.Command, f *cmdutil.Factory, o onboardOptions) 
 		}
 		// cli#935: no router reload wait or claim follows. The only writer of
 		// that receipt was the retired team router loop.
-		_, err := teamrouter.PutRosterEntry(o.config, teamrouter.RosterEntry{Worker: w.Id, Name: w.Name, Worktree: dir, Coordinator: o.coordinator})
+		_, err := teamrouter.PutRosterEntry(o.config, teamrouter.RosterEntry{Worker: w.Id, Name: w.DisplayName, Worktree: dir, Coordinator: o.coordinator})
 		if err != nil {
 			return exitcode.New(exitcode.Error, fmt.Errorf("queue completed; roster update: %w", err))
 		}
 		dto.Verified = append(dto.Verified, "roster entry")
 		display := o.display
 		if display == "" {
-			display = w.Name
+			display = w.DisplayName
 			if w.Role != nil && *w.Role != "" {
 				display += " [" + *w.Role + "]"
 			}
@@ -294,7 +294,7 @@ func runWorkerOnboard(cmd *cobra.Command, f *cmdutil.Factory, o onboardOptions) 
 		dto.Verified = append(dto.Verified, "Orca display name")
 	}
 	rendered = true
-	return writeOnboard(f, dto, w.Name, o.host)
+	return writeOnboard(f, dto, w.DisplayName, o.host)
 }
 
 func writeOnboard(f *cmdutil.Factory, dto onboardDTO, name, host string) error {

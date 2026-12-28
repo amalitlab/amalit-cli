@@ -45,8 +45,8 @@ func terminalTitleElement(raw string) string {
 
 func terminalTitleFromWorker(w gen.WorkerFields) terminalTitleDTO {
 	dto := terminalTitleDTO{
-		Worker:      terminalTitleWorkerDTO{ID: w.Id, Name: w.Name, URN: w.Urn},
-		Parts:       terminalTitlePartsDTO{Name: w.Name, Role: w.Role, Model: w.Model, Family: w.Family},
+		Worker:      terminalTitleWorkerDTO{ID: w.Id, Name: w.DisplayName, URN: w.Urn},
+		Parts:       terminalTitlePartsDTO{Name: w.DisplayName, Role: w.Role, Model: w.Model, Family: w.Family},
 		ModelSource: "none", TeamPlacement: placementString(w.TeamPlacement), ReportsToRetired: w.ReportsToRetired,
 	}
 	if terminalTitleElement(titleRaw(w.Model)) != "" {
@@ -55,9 +55,9 @@ func terminalTitleFromWorker(w gen.WorkerFields) terminalTitleDTO {
 		dto.ModelSource = "family-fallback"
 	}
 	if w.ReportsTo != nil {
-		dto.Parts.ReportsTo = &terminalTitleWorkerDTO{ID: w.ReportsTo.Id, Name: w.ReportsTo.Name, URN: w.ReportsTo.Urn}
+		dto.Parts.ReportsTo = &terminalTitleWorkerDTO{ID: w.ReportsTo.Id, Name: w.ReportsTo.DisplayName, URN: w.ReportsTo.Urn}
 	}
-	dto.Title = capTerminalTitle(terminalTitleName(w.Name))
+	dto.Title = capTerminalTitle(terminalTitleName(w.DisplayName))
 	return dto
 }
 

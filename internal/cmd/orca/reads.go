@@ -64,7 +64,7 @@ func (g graphReads) Workers(ctx context.Context) ([]Worker, error) {
 		}
 		for _, w := range resp.Workers.Items {
 			if w != nil && w.RetiredAt == nil {
-				out = append(out, Worker{ID: w.Id, URN: deref(w.Urn), Name: w.Name})
+				out = append(out, Worker{ID: w.Id, URN: deref(w.Urn), Name: w.DisplayName})
 			}
 		}
 		offset += len(resp.Workers.Items)

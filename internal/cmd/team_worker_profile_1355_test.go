@@ -24,7 +24,7 @@ const (
 // only; every working-state field null (repos [] and reportsToRetired false are
 // the masked spellings of the two non-null fields).
 const profileWorkerJSON = `{"id":"` + profileHexID + `","urn":"ama:worker:acme.com:eng-team:iris","slug":"iris",
-	"appId":"capp100000000000000000000","agentId":"agt1","name":"Iris","role":"backend-engineer",
+	"appId":"capp100000000000000000000","agentId":"agt1","name":"Iris","displayName":"Iris","role":"backend-engineer",
 	"prompt":null,"signature":null,"trailer":null,"memoryId":null,"family":null,"hasLiveSession":null,
 	"reportsTo":null,"reportsToRetired":false,"repos":[],"checkStatus":null,"bootPromptRef":null,
 	"retiredAt":null,"retiredBy":null,"createdAt":"2026-08-14T00:00:00Z","createdBy":null}`

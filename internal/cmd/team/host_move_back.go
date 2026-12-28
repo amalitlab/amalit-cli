@@ -218,7 +218,7 @@ func platformHostConfig(ctx context.Context, row gen.WorkerFields, host string, 
 	if err != nil {
 		return nil, nil, exitcode.Newf(exitcode.Error, "the host's state directory: %v", err)
 	}
-	as := hostpoller.Assignment{WorkerID: row.Id, WorkerName: row.Name, Workdir: a.workdir, Family: a.family}
+	as := hostpoller.Assignment{WorkerID: row.Id, WorkerName: row.DisplayName, Workdir: a.workdir, Family: a.family}
 	for dst, src := range map[*string]*string{&as.Model: a.model, &as.Effort: a.effort, &as.Account: a.account} {
 		if src != nil {
 			*dst = *src

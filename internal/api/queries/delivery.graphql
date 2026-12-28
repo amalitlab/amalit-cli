@@ -44,7 +44,7 @@ query SessionInbox($appRef: String!, $workerRefs: [String!]!,
  $after: String
 ) {
  deliveryBatches(appRef:$appRef, workerRefs:$workerRefs, first:200, after:$after) {
-  batches { id worker { id name } text deliverAfter busyDeadline interrupt overflow
+  batches { id worker { id displayName } text deliverAfter busyDeadline interrupt overflow
    ranges { channel { id } incarnation fromSeq throughSeq seqs }
   }
   pageInfo { hasNextPage endCursor }
@@ -192,10 +192,10 @@ query TeamDueWakesPreview($appRef: String!,
 fragment DueWakesPageFields on DueWakePage {
     status
     withheld
-    dormant { worker { id name } mentions }
+    dormant { worker { id displayName } mentions }
     wakes {
       proof
-      worker { id name }
+      worker { id displayName }
       tickText
       unread
       unreadMentions

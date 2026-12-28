@@ -282,7 +282,7 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 		AppBound:   true,
 		SessionID:  s.Id,
 		WorkerID:   w.Id,
-		WorkerName: w.Name,
+		WorkerName: w.DisplayName,
 		WorkerRole: strOrEmpty(w.Role),
 		AgentID:    w.AgentId,
 		AppID:      w.AppId,

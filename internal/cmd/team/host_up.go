@@ -589,8 +589,8 @@ func (s hostUpServerSource) DesiredState(ctx context.Context, hostID string) (ho
 	for _, id := range ids {
 		a := assigned[id]
 		name := a.WorkerId
-		if a.Worker != nil && a.Worker.Name != "" {
-			name = a.Worker.Name
+		if a.Worker != nil && a.Worker.DisplayName != "" {
+			name = a.Worker.DisplayName
 		}
 		snap.Workers = append(snap.Workers, hostup.Worker{WorkerID: id, Name: name, Absent: true})
 	}

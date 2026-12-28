@@ -1360,7 +1360,7 @@ needs no App. On a terminal it asks first; without one, --yes is required
 			advisory := readRetireAdvisory(cmd.Context(), client, &w)
 			writeRetireAdvisory(f.IOStreams.ErrOut, advisory)
 			if err := cmdutil.Confirm(f.IOStreams, yes,
-				RetireConfirmPrompt(w.Name, w.Id)); err != nil {
+				RetireConfirmPrompt(w.DisplayName, w.Id)); err != nil {
 				return err
 			}
 			retired, err := retireWorker(cmd, client, &w, claim, instructed)
@@ -1487,9 +1487,9 @@ and bumps the fences, as an instructed cast preview does.
 				if err != nil {
 					return api.MapErrorKeepingCode(err)
 				}
-				dto := removePreviewDTO{ID: w.Id, Name: w.Name, AttestationRequired: attestationRequired, Status: "preview"}
+				dto := removePreviewDTO{ID: w.Id, Name: w.DisplayName, AttestationRequired: attestationRequired, Status: "preview"}
 				return output.Write(f.IOStreams, f.JSON, dto, func(out io.Writer) error {
-					fmt.Fprintf(out, "preview: the server would accept a delete request for worker %s (%s)\n", w.Name, w.Id)
+					fmt.Fprintf(out, "preview: the server would accept a delete request for worker %s (%s)\n", w.DisplayName, w.Id)
 					fmt.Fprintf(out, "nothing was deleted, and the name is not reserved — the real rm re-checks and may still refuse\n")
 					if dto.AttestationRequired {
 						fmt.Fprintf(out, "the attestation is still required: rm needs --confirm-no-external-attribution once you have verified no external artifact names this worker\n")
@@ -1501,7 +1501,7 @@ and bumps the fences, as an instructed cast preview does.
 				})
 			}
 			if err := cmdutil.ConfirmDeletion(f.IOStreams, yes,
-				fmt.Sprintf("worker %s (%s) — this frees its name. Have you verified no signed commit, trailer, PR, comment, review or published artifact names it? Database checks cannot prove external absence; known or uncertain history means retire. The separate --confirm-no-external-attribution flag attests your check", w.Name, w.Id)); err != nil {
+				fmt.Sprintf("worker %s (%s) — this frees its name. Have you verified no signed commit, trailer, PR, comment, review or published artifact names it? Database checks cannot prove external absence; known or uncertain history means retire. The separate --confirm-no-external-attribution flag attests your check", w.DisplayName, w.Id)); err != nil {
 				return err
 			}
 			client, err := f.GraphQLClient()
@@ -1517,11 +1517,11 @@ and bumps the fences, as an instructed cast preview does.
 				return api.MapErrorKeepingCode(err)
 			}
 			if !deleted {
-				return exitcode.Newf(exitcode.Error, "worker %s was not deleted", w.Name)
+				return exitcode.Newf(exitcode.Error, "worker %s was not deleted", w.DisplayName)
 			}
-			result := removeResultDTO{ID: w.Id, Name: w.Name, Status: "deleted"}
+			result := removeResultDTO{ID: w.Id, Name: w.DisplayName, Status: "deleted"}
 			return output.Write(f.IOStreams, f.JSON, result, func(out io.Writer) error {
-				_, err := fmt.Fprintf(out, "✓ deleted never-used worker %s — its name is free again\n", w.Name)
+				_, err := fmt.Fprintf(out, "✓ deleted never-used worker %s — its name is free again\n", w.DisplayName)
 				return err
 			})
 		},
@@ -1797,7 +1797,7 @@ func assertRetirementUnchanged(ctx context.Context, client graphql.Client, w gen
 		}
 		return exitcode.Newf(exitcode.Conflict,
 			"%s was %s while this ran, which changes what releasing it means; re-run to see the current state",
-			w.Name, state)
+			w.DisplayName, state)
 	}
 	return nil
 }
@@ -1839,7 +1839,7 @@ func offerInformedRelease(
 	if !stale.Held {
 		return zero, exitcode.Newf(exitcode.Conflict,
 			"the hold on %s was released while this ran, so there is nothing left to release — "+
-				"nothing was changed; re-run to see the current state", w.Name)
+				"nothing was changed; re-run to see the current state", w.DisplayName)
 	}
 	// Somebody holds it. Whether that is a force-release depends on WHO, and
 	// the server does not say — deliberately, since it throws before comparing
@@ -1888,7 +1888,7 @@ func offerInformedRelease(
 			return zero, exitcode.Newf(exitcode.Conflict,
 				"%s is held by %s, which this could not see when it started — %s, so it is refused without --yes; "+
 					"nothing was changed",
-				w.Name, holderPhrase(ctx, client, &stale.HolderID), act)
+				w.DisplayName, holderPhrase(ctx, client, &stale.HolderID), act)
 		}
 		// releasePrompt, NOT a second prompt of its own (PR #524 review, Codex
 		// P2). Two things follow from reusing it.
@@ -1905,7 +1905,7 @@ func offerInformedRelease(
 		// And it keeps ONE description of this act. Two prompt builders for the
 		// same operation drift, and the retirement transfer clause is precisely
 		// the kind of detail that would drift out of the copy.
-		prompt := staleReleasePrompt(w.Name, describeHolder(ctx, client, stale.HolderID), w.RetiredAt, meKnown)
+		prompt := staleReleasePrompt(w.DisplayName, describeHolder(ctx, client, stale.HolderID), w.RetiredAt, meKnown)
 		if err := cmdutil.Confirm(f.IOStreams, false, prompt); err != nil {
 			return zero, err
 		}
@@ -1927,7 +1927,7 @@ func offerInformedRelease(
 			return zero, exitcode.Newf(exitcode.Conflict,
 				"the hold on %s changed again while this ran — it is %s now; nothing was changed, re-run to see "+
 					"the current state",
-				w.Name, holderPhrase(ctx, client, staleHolderPtr(again)))
+				w.DisplayName, holderPhrase(ctx, client, staleHolderPtr(again)))
 		}
 		return zero, nameHolderOnForbidden(ctx, client, stale.HolderID, err)
 	}
@@ -2121,7 +2121,7 @@ then to their id.`,
 					return exitcode.Newf(exitcode.Usage, "%v: %s",
 						cmdutil.Confirm(f.IOStreams, false, ""), releaseRemedy(holder))
 				}
-				prompt := releasePrompt(w.Name, describeHolder(ctx, client, *priorHolder),
+				prompt := releasePrompt(w.DisplayName, describeHolder(ctx, client, *priorHolder),
 					w.RetiredAt, forced != nil)
 				if err := cmdutil.Confirm(f.IOStreams, false, prompt); err != nil {
 					return err

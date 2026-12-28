@@ -20,7 +20,7 @@ const (
 )
 
 func renamedWorker3920(name string) string {
-	return `{"data":{"renameWorker":` + strings.Replace(irisWorkerJSON, `"name":"Iris"`, `"name":"`+name+`"`, 1) + `}}`
+	return `{"data":{"renameWorker":` + strings.Replace(irisWorkerJSON, `"name":"Iris","displayName":"Iris"`, `"name":"`+name+`","displayName":"`+name+`"`, 1) + `}}`
 }
 
 func responses3920() map[string]string {

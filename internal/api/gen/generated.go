@@ -32431,8 +32431,12 @@ type AppAgentEffectiveRosterApp struct {
 	AppAgentRosterData `json:"-"`
 	// #8875 (#6382 W2): the App's main Agent, named once on the App: by createApp (the
 	// Agent it installs), by the first install into an App with no installed Agent,
-	// and by setAppMainAgent. Uninstalling it leaves null until setAppMainAgent names
-	// another; nothing picks a successor. Withheld exactly when `agent` is: null for a
+	// and by setAppMainAgent. #9011: it is never uninstalled (MAIN_AGENT_UNINSTALL_REFUSED),
+	// also when it is the App's only Agent; name another installed Agent with
+	// setAppMainAgent first. Null after the main Agent is hard-deleted, until
+	// setAppMainAgent names another installed Agent (nothing picks a successor); and when
+	// the main Agent was deleted while the App was uninstalled (the App still names it
+	// after a reinstall). Withheld exactly when `agent` is: null for a
 	// caller who may not read that Agent, and WITHHELD (#2089) as `agent` is.
 	// Member capacity and self-join do not follow it: they read the oldest installed Agent.
 	MainAgent *AppAgentEffectiveRosterAppMainAgent `json:"mainAgent"`
@@ -36789,9 +36793,13 @@ type AppsAppsAppsPageItemsApp struct {
 	//
 	// `agentId` and `agent` name the main Agent and answer as that Agent's own
 	// read does: both are null when the caller may not read it, even when another
-	// install is readable. #8875: they are also null when the App has no main Agent,
-	// which happens after the main Agent is uninstalled while other Agents stay
-	// installed, until setAppMainAgent names one (no successor is picked). Null is
+	// install is readable. #8875: they are also null when the App has no main Agent:
+	// after the main Agent is hard-deleted (its owner's account erased), until
+	// setAppMainAgent names another installed Agent (no successor is picked). They are
+	// null, too, when the main Agent was deleted while the App was uninstalled: the App
+	// still names it after a reinstall. #9011: uninstalling the main Agent is refused,
+	// also when it is the App's only Agent, so an uninstall never leaves the App without
+	// one. Null is
 	// not proof that nothing is installed; `appAgents` lists every install, an
 	// entry whose `agent` is null being an installed Agent withheld from this caller.
 	//
@@ -41096,8 +41104,8 @@ func (v *CastWorkerCastWorker) GetAppId() string { return v.WorkerFields.AppId }
 // GetAgentId returns CastWorkerCastWorker.AgentId, and is useful for accessing the field via an interface.
 func (v *CastWorkerCastWorker) GetAgentId() string { return v.WorkerFields.AgentId }
 
-// GetName returns CastWorkerCastWorker.Name, and is useful for accessing the field via an interface.
-func (v *CastWorkerCastWorker) GetName() string { return v.WorkerFields.Name }
+// GetDisplayName returns CastWorkerCastWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *CastWorkerCastWorker) GetDisplayName() string { return v.WorkerFields.DisplayName }
 
 // GetReportsTo returns CastWorkerCastWorker.ReportsTo, and is useful for accessing the field via an interface.
 func (v *CastWorkerCastWorker) GetReportsTo() *WorkerFieldsReportsToWorker {
@@ -41211,7 +41219,7 @@ type __premarshalCastWorkerCastWorker struct {
 
 	AgentId string `json:"agentId"`
 
-	Name string `json:"name"`
+	DisplayName string `json:"displayName"`
 
 	ReportsTo *WorkerFieldsReportsToWorker `json:"reportsTo"`
 
@@ -41275,7 +41283,7 @@ func (v *CastWorkerCastWorker) __premarshalJSON() (*__premarshalCastWorkerCastWo
 	retval.Slug = v.WorkerFields.Slug
 	retval.AppId = v.WorkerFields.AppId
 	retval.AgentId = v.WorkerFields.AgentId
-	retval.Name = v.WorkerFields.Name
+	retval.DisplayName = v.WorkerFields.DisplayName
 	retval.ReportsTo = v.WorkerFields.ReportsTo
 	retval.ReportsToRetired = v.WorkerFields.ReportsToRetired
 	retval.TeamPlacement = v.WorkerFields.TeamPlacement
@@ -41333,8 +41341,8 @@ func (v *CastWorkerInstructedCastWorker) GetAppId() string { return v.WorkerFiel
 // GetAgentId returns CastWorkerInstructedCastWorker.AgentId, and is useful for accessing the field via an interface.
 func (v *CastWorkerInstructedCastWorker) GetAgentId() string { return v.WorkerFields.AgentId }
 
-// GetName returns CastWorkerInstructedCastWorker.Name, and is useful for accessing the field via an interface.
-func (v *CastWorkerInstructedCastWorker) GetName() string { return v.WorkerFields.Name }
+// GetDisplayName returns CastWorkerInstructedCastWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *CastWorkerInstructedCastWorker) GetDisplayName() string { return v.WorkerFields.DisplayName }
 
 // GetReportsTo returns CastWorkerInstructedCastWorker.ReportsTo, and is useful for accessing the field via an interface.
 func (v *CastWorkerInstructedCastWorker) GetReportsTo() *WorkerFieldsReportsToWorker {
@@ -41458,7 +41466,7 @@ type __premarshalCastWorkerInstructedCastWorker struct {
 
 	AgentId string `json:"agentId"`
 
-	Name string `json:"name"`
+	DisplayName string `json:"displayName"`
 
 	ReportsTo *WorkerFieldsReportsToWorker `json:"reportsTo"`
 
@@ -41522,7 +41530,7 @@ func (v *CastWorkerInstructedCastWorker) __premarshalJSON() (*__premarshalCastWo
 	retval.Slug = v.WorkerFields.Slug
 	retval.AppId = v.WorkerFields.AppId
 	retval.AgentId = v.WorkerFields.AgentId
-	retval.Name = v.WorkerFields.Name
+	retval.DisplayName = v.WorkerFields.DisplayName
 	retval.ReportsTo = v.WorkerFields.ReportsTo
 	retval.ReportsToRetired = v.WorkerFields.ReportsToRetired
 	retval.TeamPlacement = v.WorkerFields.TeamPlacement
@@ -41577,13 +41585,14 @@ type CastWorkerInstructedResponse struct {
 	// name stays bound to its worker within the App, so it is chosen and never
 	// derived, and a nameless cast refuses WORKER_NAME_REQUIRED rather than minting
 	// an identifier nobody picked. The database's unique constraints ARE the
-	// arbiter. Names are unique per App, case-insensitively, FOREVER (two Apps
-	// may each have an Iris; retirement, uninstall and renameWorker never free a
-	// name).
+	// arbiter. Names are unique per App among live workers, case-insensitively
+	// (two Apps may each have an Iris). #8884 (#6382 W10): a retired worker's
+	// name is free again, and a name given up in a rename is free for another
+	// worker; a retired worker keeps its slug, so a new Iris may be iris-2.
 	// Names whose mention token is a broadcast word are refused
 	// WORKER_NAME_RESERVED; choose a name whose token does not broadcast.
 	// #1677: NFKC-normalized Unicode 16 UTS #39 skeletons (original-case and
-	// caseless) must also be distinct within the App, including retired workers. A collision refuses
+	// caseless) must also be distinct from the current names of the App's live workers (#8884). A collision refuses
 	// WORKER_NAME_CONFUSABLE and names the existing worker; the chosen display
 	// spelling is preserved. Existing workers are not renamed or invalidated.
 	//
@@ -41802,13 +41811,14 @@ type CastWorkerResponse struct {
 	// name stays bound to its worker within the App, so it is chosen and never
 	// derived, and a nameless cast refuses WORKER_NAME_REQUIRED rather than minting
 	// an identifier nobody picked. The database's unique constraints ARE the
-	// arbiter. Names are unique per App, case-insensitively, FOREVER (two Apps
-	// may each have an Iris; retirement, uninstall and renameWorker never free a
-	// name).
+	// arbiter. Names are unique per App among live workers, case-insensitively
+	// (two Apps may each have an Iris). #8884 (#6382 W10): a retired worker's
+	// name is free again, and a name given up in a rename is free for another
+	// worker; a retired worker keeps its slug, so a new Iris may be iris-2.
 	// Names whose mention token is a broadcast word are refused
 	// WORKER_NAME_RESERVED; choose a name whose token does not broadcast.
 	// #1677: NFKC-normalized Unicode 16 UTS #39 skeletons (original-case and
-	// caseless) must also be distinct within the App, including retired workers. A collision refuses
+	// caseless) must also be distinct from the current names of the App's live workers (#8884). A collision refuses
 	// WORKER_NAME_CONFUSABLE and names the existing worker; the chosen display
 	// spelling is preserved. Existing workers are not renamed or invalidated.
 	//
@@ -41878,8 +41888,10 @@ func (v *ChangeWorkerAgentChangeWorkerAgentWorker) GetAppId() string { return v.
 // GetAgentId returns ChangeWorkerAgentChangeWorkerAgentWorker.AgentId, and is useful for accessing the field via an interface.
 func (v *ChangeWorkerAgentChangeWorkerAgentWorker) GetAgentId() string { return v.WorkerFields.AgentId }
 
-// GetName returns ChangeWorkerAgentChangeWorkerAgentWorker.Name, and is useful for accessing the field via an interface.
-func (v *ChangeWorkerAgentChangeWorkerAgentWorker) GetName() string { return v.WorkerFields.Name }
+// GetDisplayName returns ChangeWorkerAgentChangeWorkerAgentWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *ChangeWorkerAgentChangeWorkerAgentWorker) GetDisplayName() string {
+	return v.WorkerFields.DisplayName
+}
 
 // GetReportsTo returns ChangeWorkerAgentChangeWorkerAgentWorker.ReportsTo, and is useful for accessing the field via an interface.
 func (v *ChangeWorkerAgentChangeWorkerAgentWorker) GetReportsTo() *WorkerFieldsReportsToWorker {
@@ -42017,7 +42029,7 @@ type __premarshalChangeWorkerAgentChangeWorkerAgentWorker struct {
 
 	AgentId string `json:"agentId"`
 
-	Name string `json:"name"`
+	DisplayName string `json:"displayName"`
 
 	ReportsTo *WorkerFieldsReportsToWorker `json:"reportsTo"`
 
@@ -42081,7 +42093,7 @@ func (v *ChangeWorkerAgentChangeWorkerAgentWorker) __premarshalJSON() (*__premar
 	retval.Slug = v.WorkerFields.Slug
 	retval.AppId = v.WorkerFields.AppId
 	retval.AgentId = v.WorkerFields.AgentId
-	retval.Name = v.WorkerFields.Name
+	retval.DisplayName = v.WorkerFields.DisplayName
 	retval.ReportsTo = v.WorkerFields.ReportsTo
 	retval.ReportsToRetired = v.WorkerFields.ReportsToRetired
 	retval.TeamPlacement = v.WorkerFields.TeamPlacement
@@ -42149,9 +42161,9 @@ func (v *ChangeWorkerAgentInstructedChangeWorkerAgentWorker) GetAgentId() string
 	return v.WorkerFields.AgentId
 }
 
-// GetName returns ChangeWorkerAgentInstructedChangeWorkerAgentWorker.Name, and is useful for accessing the field via an interface.
-func (v *ChangeWorkerAgentInstructedChangeWorkerAgentWorker) GetName() string {
-	return v.WorkerFields.Name
+// GetDisplayName returns ChangeWorkerAgentInstructedChangeWorkerAgentWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *ChangeWorkerAgentInstructedChangeWorkerAgentWorker) GetDisplayName() string {
+	return v.WorkerFields.DisplayName
 }
 
 // GetReportsTo returns ChangeWorkerAgentInstructedChangeWorkerAgentWorker.ReportsTo, and is useful for accessing the field via an interface.
@@ -42302,7 +42314,7 @@ type __premarshalChangeWorkerAgentInstructedChangeWorkerAgentWorker struct {
 
 	AgentId string `json:"agentId"`
 
-	Name string `json:"name"`
+	DisplayName string `json:"displayName"`
 
 	ReportsTo *WorkerFieldsReportsToWorker `json:"reportsTo"`
 
@@ -42366,7 +42378,7 @@ func (v *ChangeWorkerAgentInstructedChangeWorkerAgentWorker) __premarshalJSON() 
 	retval.Slug = v.WorkerFields.Slug
 	retval.AppId = v.WorkerFields.AppId
 	retval.AgentId = v.WorkerFields.AgentId
-	retval.Name = v.WorkerFields.Name
+	retval.DisplayName = v.WorkerFields.DisplayName
 	retval.ReportsTo = v.WorkerFields.ReportsTo
 	retval.ReportsToRetired = v.WorkerFields.ReportsToRetired
 	retval.TeamPlacement = v.WorkerFields.TeamPlacement
@@ -54675,9 +54687,13 @@ type CreateAppCreateApp struct {
 	//
 	// `agentId` and `agent` name the main Agent and answer as that Agent's own
 	// read does: both are null when the caller may not read it, even when another
-	// install is readable. #8875: they are also null when the App has no main Agent,
-	// which happens after the main Agent is uninstalled while other Agents stay
-	// installed, until setAppMainAgent names one (no successor is picked). Null is
+	// install is readable. #8875: they are also null when the App has no main Agent:
+	// after the main Agent is hard-deleted (its owner's account erased), until
+	// setAppMainAgent names another installed Agent (no successor is picked). They are
+	// null, too, when the main Agent was deleted while the App was uninstalled: the App
+	// still names it after a reinstall. #9011: uninstalling the main Agent is refused,
+	// also when it is the App's only Agent, so an uninstall never leaves the App without
+	// one. Null is
 	// not proof that nothing is installed; `appAgents` lists every install, an
 	// entry whose `agent` is null being an installed Agent withheld from this caller.
 	//
@@ -54907,9 +54923,13 @@ type CreateAppSettingsCreateApp struct {
 	//
 	// `agentId` and `agent` name the main Agent and answer as that Agent's own
 	// read does: both are null when the caller may not read it, even when another
-	// install is readable. #8875: they are also null when the App has no main Agent,
-	// which happens after the main Agent is uninstalled while other Agents stay
-	// installed, until setAppMainAgent names one (no successor is picked). Null is
+	// install is readable. #8875: they are also null when the App has no main Agent:
+	// after the main Agent is hard-deleted (its owner's account erased), until
+	// setAppMainAgent names another installed Agent (no successor is picked). They are
+	// null, too, when the main Agent was deleted while the App was uninstalled: the App
+	// still names it after a reinstall. #9011: uninstalling the main Agent is refused,
+	// also when it is the App's only Agent, so an uninstall never leaves the App without
+	// one. Null is
 	// not proof that nothing is installed; `appAgents` lists every install, an
 	// entry whose `agent` is null being an installed Agent withheld from this caller.
 	//
@@ -54972,9 +54992,13 @@ type CreateAppSettingsPolicyCreateApp struct {
 	//
 	// `agentId` and `agent` name the main Agent and answer as that Agent's own
 	// read does: both are null when the caller may not read it, even when another
-	// install is readable. #8875: they are also null when the App has no main Agent,
-	// which happens after the main Agent is uninstalled while other Agents stay
-	// installed, until setAppMainAgent names one (no successor is picked). Null is
+	// install is readable. #8875: they are also null when the App has no main Agent:
+	// after the main Agent is hard-deleted (its owner's account erased), until
+	// setAppMainAgent names another installed Agent (no successor is picked). They are
+	// null, too, when the main Agent was deleted while the App was uninstalled: the App
+	// still names it after a reinstall. #9011: uninstalling the main Agent is refused,
+	// also when it is the App's only Agent, so an uninstall never leaves the App without
+	// one. Null is
 	// not proof that nothing is installed; `appAgents` lists every install, an
 	// entry whose `agent` is null being an installed Agent withheld from this caller.
 	//
@@ -55081,9 +55105,13 @@ type CreateAppSettingsPolicyWithGrantReportCreateAppWithGrantReportCreateAppWith
 	//
 	// `agentId` and `agent` name the main Agent and answer as that Agent's own
 	// read does: both are null when the caller may not read it, even when another
-	// install is readable. #8875: they are also null when the App has no main Agent,
-	// which happens after the main Agent is uninstalled while other Agents stay
-	// installed, until setAppMainAgent names one (no successor is picked). Null is
+	// install is readable. #8875: they are also null when the App has no main Agent:
+	// after the main Agent is hard-deleted (its owner's account erased), until
+	// setAppMainAgent names another installed Agent (no successor is picked). They are
+	// null, too, when the main Agent was deleted while the App was uninstalled: the App
+	// still names it after a reinstall. #9011: uninstalling the main Agent is refused,
+	// also when it is the App's only Agent, so an uninstall never leaves the App without
+	// one. Null is
 	// not proof that nothing is installed; `appAgents` lists every install, an
 	// entry whose `agent` is null being an installed Agent withheld from this caller.
 	//
@@ -55286,9 +55314,13 @@ type CreateAppSettingsWithGrantReportCreateAppWithGrantReportCreateAppWithGrantR
 	//
 	// `agentId` and `agent` name the main Agent and answer as that Agent's own
 	// read does: both are null when the caller may not read it, even when another
-	// install is readable. #8875: they are also null when the App has no main Agent,
-	// which happens after the main Agent is uninstalled while other Agents stay
-	// installed, until setAppMainAgent names one (no successor is picked). Null is
+	// install is readable. #8875: they are also null when the App has no main Agent:
+	// after the main Agent is hard-deleted (its owner's account erased), until
+	// setAppMainAgent names another installed Agent (no successor is picked). They are
+	// null, too, when the main Agent was deleted while the App was uninstalled: the App
+	// still names it after a reinstall. #9011: uninstalling the main Agent is refused,
+	// also when it is the App's only Agent, so an uninstall never leaves the App without
+	// one. Null is
 	// not proof that nothing is installed; `appAgents` lists every install, an
 	// entry whose `agent` is null being an installed Agent withheld from this caller.
 	//
@@ -55507,9 +55539,13 @@ type CreateAppWithGrantReportCreateAppWithGrantReportCreateAppWithGrantReportPay
 	//
 	// `agentId` and `agent` name the main Agent and answer as that Agent's own
 	// read does: both are null when the caller may not read it, even when another
-	// install is readable. #8875: they are also null when the App has no main Agent,
-	// which happens after the main Agent is uninstalled while other Agents stay
-	// installed, until setAppMainAgent names one (no successor is picked). Null is
+	// install is readable. #8875: they are also null when the App has no main Agent:
+	// after the main Agent is hard-deleted (its owner's account erased), until
+	// setAppMainAgent names another installed Agent (no successor is picked). They are
+	// null, too, when the main Agent was deleted while the App was uninstalled: the App
+	// still names it after a reinstall. #9011: uninstalling the main Agent is refused,
+	// also when it is the App's only Agent, so an uninstall never leaves the App without
+	// one. Null is
 	// not proof that nothing is installed; `appAgents` lists every install, an
 	// entry whose `agent` is null being an installed Agent withheld from this caller.
 	//
@@ -64674,17 +64710,18 @@ func (v *DueWakesPageFieldsDormantDormantWithheld) GetMentions() int { return v.
 // by its id or by the computed `urn` below (#991).
 type DueWakesPageFieldsDormantDormantWithheldWorker struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-	// its displayName here. Clients should read displayName to show a Worker.
-	Name string `json:"name"`
+	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
+	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
+	DisplayName string `json:"displayName"`
 }
 
 // GetId returns DueWakesPageFieldsDormantDormantWithheldWorker.Id, and is useful for accessing the field via an interface.
 func (v *DueWakesPageFieldsDormantDormantWithheldWorker) GetId() string { return v.Id }
 
-// GetName returns DueWakesPageFieldsDormantDormantWithheldWorker.Name, and is useful for accessing the field via an interface.
-func (v *DueWakesPageFieldsDormantDormantWithheldWorker) GetName() string { return v.Name }
+// GetDisplayName returns DueWakesPageFieldsDormantDormantWithheldWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *DueWakesPageFieldsDormantDormantWithheldWorker) GetDisplayName() string {
+	return v.DisplayName
+}
 
 // DueWakesPageFieldsPageInfoDueWakePageInfo includes the requested fields of the GraphQL type DueWakePageInfo.
 type DueWakesPageFieldsPageInfoDueWakePageInfo struct {
@@ -64964,17 +65001,16 @@ func (v *DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTicker) GetName() string
 // by its id or by the computed `urn` below (#991).
 type DueWakesPageFieldsWakesDueWakeWorker struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-	// its displayName here. Clients should read displayName to show a Worker.
-	Name string `json:"name"`
+	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
+	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
+	DisplayName string `json:"displayName"`
 }
 
 // GetId returns DueWakesPageFieldsWakesDueWakeWorker.Id, and is useful for accessing the field via an interface.
 func (v *DueWakesPageFieldsWakesDueWakeWorker) GetId() string { return v.Id }
 
-// GetName returns DueWakesPageFieldsWakesDueWakeWorker.Name, and is useful for accessing the field via an interface.
-func (v *DueWakesPageFieldsWakesDueWakeWorker) GetName() string { return v.Name }
+// GetDisplayName returns DueWakesPageFieldsWakesDueWakeWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *DueWakesPageFieldsWakesDueWakeWorker) GetDisplayName() string { return v.DisplayName }
 
 // DueWakesResponse is returned by DueWakes on success.
 type DueWakesResponse struct {
@@ -67532,17 +67568,18 @@ func (v *FilteredWorkerRoster953WorkersWorkersPage) GetItems() []*FilteredWorker
 // by its id or by the computed `urn` below (#991).
 type FilteredWorkerRoster953WorkersWorkersPageItemsWorker struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-	// its displayName here. Clients should read displayName to show a Worker.
-	Name string `json:"name"`
+	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
+	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
+	DisplayName string `json:"displayName"`
 }
 
 // GetId returns FilteredWorkerRoster953WorkersWorkersPageItemsWorker.Id, and is useful for accessing the field via an interface.
 func (v *FilteredWorkerRoster953WorkersWorkersPageItemsWorker) GetId() string { return v.Id }
 
-// GetName returns FilteredWorkerRoster953WorkersWorkersPageItemsWorker.Name, and is useful for accessing the field via an interface.
-func (v *FilteredWorkerRoster953WorkersWorkersPageItemsWorker) GetName() string { return v.Name }
+// GetDisplayName returns FilteredWorkerRoster953WorkersWorkersPageItemsWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *FilteredWorkerRoster953WorkersWorkersPageItemsWorker) GetDisplayName() string {
+	return v.DisplayName
+}
 
 // FilteredWorkerTarget953Response is returned by FilteredWorkerTarget953 on success.
 type FilteredWorkerTarget953Response struct {
@@ -67586,11 +67623,10 @@ func (v *FilteredWorkerTarget953Response) GetWorker() *FilteredWorkerTarget953Wo
 // by its id or by the computed `urn` below (#991).
 type FilteredWorkerTarget953Worker struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-	// its displayName here. Clients should read displayName to show a Worker.
-	Name  string `json:"name"`
-	AppId string `json:"appId"`
+	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
+	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
+	DisplayName string `json:"displayName"`
+	AppId       string `json:"appId"`
 	// The App's canonical URN (the same value App.urn returns, e.g.
 	// hrn:app:acme.com:team), as a scalar identity suitable for cross-App
 	// worker lists. PROFILE field (#1149, hrn:node:hadronmemory.com:specs:cor:dmo:050:11):
@@ -67603,8 +67639,8 @@ type FilteredWorkerTarget953Worker struct {
 // GetId returns FilteredWorkerTarget953Worker.Id, and is useful for accessing the field via an interface.
 func (v *FilteredWorkerTarget953Worker) GetId() string { return v.Id }
 
-// GetName returns FilteredWorkerTarget953Worker.Name, and is useful for accessing the field via an interface.
-func (v *FilteredWorkerTarget953Worker) GetName() string { return v.Name }
+// GetDisplayName returns FilteredWorkerTarget953Worker.DisplayName, and is useful for accessing the field via an interface.
+func (v *FilteredWorkerTarget953Worker) GetDisplayName() string { return v.DisplayName }
 
 // GetAppId returns FilteredWorkerTarget953Worker.AppId, and is useful for accessing the field via an interface.
 func (v *FilteredWorkerTarget953Worker) GetAppId() string { return v.AppId }
@@ -69039,8 +69075,12 @@ type GetAppMainAgentApp struct {
 	Id string `json:"id"`
 	// #8875 (#6382 W2): the App's main Agent, named once on the App: by createApp (the
 	// Agent it installs), by the first install into an App with no installed Agent,
-	// and by setAppMainAgent. Uninstalling it leaves null until setAppMainAgent names
-	// another; nothing picks a successor. Withheld exactly when `agent` is: null for a
+	// and by setAppMainAgent. #9011: it is never uninstalled (MAIN_AGENT_UNINSTALL_REFUSED),
+	// also when it is the App's only Agent; name another installed Agent with
+	// setAppMainAgent first. Null after the main Agent is hard-deleted, until
+	// setAppMainAgent names another installed Agent (nothing picks a successor); and when
+	// the main Agent was deleted while the App was uninstalled (the App still names it
+	// after a reinstall). Withheld exactly when `agent` is: null for a
 	// caller who may not read that Agent, and WITHHELD (#2089) as `agent` is.
 	// Member capacity and self-join do not follow it: they read the oldest installed Agent.
 	MainAgent *GetAppMainAgentAppMainAgent `json:"mainAgent"`
@@ -74241,8 +74281,8 @@ func (v *GetWorkerInAppWorker) GetAppId() string { return v.WorkerFields.AppId }
 // GetAgentId returns GetWorkerInAppWorker.AgentId, and is useful for accessing the field via an interface.
 func (v *GetWorkerInAppWorker) GetAgentId() string { return v.WorkerFields.AgentId }
 
-// GetName returns GetWorkerInAppWorker.Name, and is useful for accessing the field via an interface.
-func (v *GetWorkerInAppWorker) GetName() string { return v.WorkerFields.Name }
+// GetDisplayName returns GetWorkerInAppWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *GetWorkerInAppWorker) GetDisplayName() string { return v.WorkerFields.DisplayName }
 
 // GetReportsTo returns GetWorkerInAppWorker.ReportsTo, and is useful for accessing the field via an interface.
 func (v *GetWorkerInAppWorker) GetReportsTo() *WorkerFieldsReportsToWorker {
@@ -74356,7 +74396,7 @@ type __premarshalGetWorkerInAppWorker struct {
 
 	AgentId string `json:"agentId"`
 
-	Name string `json:"name"`
+	DisplayName string `json:"displayName"`
 
 	ReportsTo *WorkerFieldsReportsToWorker `json:"reportsTo"`
 
@@ -74420,7 +74460,7 @@ func (v *GetWorkerInAppWorker) __premarshalJSON() (*__premarshalGetWorkerInAppWo
 	retval.Slug = v.WorkerFields.Slug
 	retval.AppId = v.WorkerFields.AppId
 	retval.AgentId = v.WorkerFields.AgentId
-	retval.Name = v.WorkerFields.Name
+	retval.DisplayName = v.WorkerFields.DisplayName
 	retval.ReportsTo = v.WorkerFields.ReportsTo
 	retval.ReportsToRetired = v.WorkerFields.ReportsToRetired
 	retval.TeamPlacement = v.WorkerFields.TeamPlacement
@@ -75435,8 +75475,8 @@ func (v *GetWorkerWorker) GetAppId() string { return v.WorkerFields.AppId }
 // GetAgentId returns GetWorkerWorker.AgentId, and is useful for accessing the field via an interface.
 func (v *GetWorkerWorker) GetAgentId() string { return v.WorkerFields.AgentId }
 
-// GetName returns GetWorkerWorker.Name, and is useful for accessing the field via an interface.
-func (v *GetWorkerWorker) GetName() string { return v.WorkerFields.Name }
+// GetDisplayName returns GetWorkerWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *GetWorkerWorker) GetDisplayName() string { return v.WorkerFields.DisplayName }
 
 // GetReportsTo returns GetWorkerWorker.ReportsTo, and is useful for accessing the field via an interface.
 func (v *GetWorkerWorker) GetReportsTo() *WorkerFieldsReportsToWorker {
@@ -75550,7 +75590,7 @@ type __premarshalGetWorkerWorker struct {
 
 	AgentId string `json:"agentId"`
 
-	Name string `json:"name"`
+	DisplayName string `json:"displayName"`
 
 	ReportsTo *WorkerFieldsReportsToWorker `json:"reportsTo"`
 
@@ -75614,7 +75654,7 @@ func (v *GetWorkerWorker) __premarshalJSON() (*__premarshalGetWorkerWorker, erro
 	retval.Slug = v.WorkerFields.Slug
 	retval.AppId = v.WorkerFields.AppId
 	retval.AgentId = v.WorkerFields.AgentId
-	retval.Name = v.WorkerFields.Name
+	retval.DisplayName = v.WorkerFields.DisplayName
 	retval.ReportsTo = v.WorkerFields.ReportsTo
 	retval.ReportsToRetired = v.WorkerFields.ReportsToRetired
 	retval.TeamPlacement = v.WorkerFields.TeamPlacement
@@ -77821,17 +77861,16 @@ func (v *HostOperationFields) GetFailureReason() *string { return v.FailureReaso
 // by its id or by the computed `urn` below (#991).
 type HostOperationFieldsWorker struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-	// its displayName here. Clients should read displayName to show a Worker.
-	Name string `json:"name"`
+	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
+	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
+	DisplayName string `json:"displayName"`
 }
 
 // GetId returns HostOperationFieldsWorker.Id, and is useful for accessing the field via an interface.
 func (v *HostOperationFieldsWorker) GetId() string { return v.Id }
 
-// GetName returns HostOperationFieldsWorker.Name, and is useful for accessing the field via an interface.
-func (v *HostOperationFieldsWorker) GetName() string { return v.Name }
+// GetDisplayName returns HostOperationFieldsWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *HostOperationFieldsWorker) GetDisplayName() string { return v.DisplayName }
 
 // #1709 — who issued a host operation.
 type HostOperationIssuer string
@@ -78507,10 +78546,9 @@ type HostRegistrationFieldsWorkersHostRegistrationWorkerWorker struct {
 	// holding its id. Null only when the App's URN predates the flat grammar-v2
 	// shape this arity requires.
 	Urn *string `json:"urn"`
-	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-	// its displayName here. Clients should read displayName to show a Worker.
-	Name string `json:"name"`
+	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
+	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
+	DisplayName string `json:"displayName"`
 }
 
 // GetId returns HostRegistrationFieldsWorkersHostRegistrationWorkerWorker.Id, and is useful for accessing the field via an interface.
@@ -78519,8 +78557,10 @@ func (v *HostRegistrationFieldsWorkersHostRegistrationWorkerWorker) GetId() stri
 // GetUrn returns HostRegistrationFieldsWorkersHostRegistrationWorkerWorker.Urn, and is useful for accessing the field via an interface.
 func (v *HostRegistrationFieldsWorkersHostRegistrationWorkerWorker) GetUrn() *string { return v.Urn }
 
-// GetName returns HostRegistrationFieldsWorkersHostRegistrationWorkerWorker.Name, and is useful for accessing the field via an interface.
-func (v *HostRegistrationFieldsWorkersHostRegistrationWorkerWorker) GetName() string { return v.Name }
+// GetDisplayName returns HostRegistrationFieldsWorkersHostRegistrationWorkerWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *HostRegistrationFieldsWorkersHostRegistrationWorkerWorker) GetDisplayName() string {
+	return v.DisplayName
+}
 
 // HostRegistrationsHostRegistrationsHostRegistration includes the requested fields of the GraphQL type HostRegistration.
 // The GraphQL type's documentation follows.
@@ -78616,10 +78656,9 @@ type HostRegistrationsHostRegistrationsHostRegistrationWorkersHostRegistrationWo
 	// holding its id. Null only when the App's URN predates the flat grammar-v2
 	// shape this arity requires.
 	Urn *string `json:"urn"`
-	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-	// its displayName here. Clients should read displayName to show a Worker.
-	Name string `json:"name"`
+	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
+	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
+	DisplayName string `json:"displayName"`
 }
 
 // GetId returns HostRegistrationsHostRegistrationsHostRegistrationWorkersHostRegistrationWorkerWorker.Id, and is useful for accessing the field via an interface.
@@ -78632,9 +78671,9 @@ func (v *HostRegistrationsHostRegistrationsHostRegistrationWorkersHostRegistrati
 	return v.Urn
 }
 
-// GetName returns HostRegistrationsHostRegistrationsHostRegistrationWorkersHostRegistrationWorkerWorker.Name, and is useful for accessing the field via an interface.
-func (v *HostRegistrationsHostRegistrationsHostRegistrationWorkersHostRegistrationWorkerWorker) GetName() string {
-	return v.Name
+// GetDisplayName returns HostRegistrationsHostRegistrationsHostRegistrationWorkersHostRegistrationWorkerWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *HostRegistrationsHostRegistrationsHostRegistrationWorkersHostRegistrationWorkerWorker) GetDisplayName() string {
+	return v.DisplayName
 }
 
 // HostRegistrationsPageHostRegistrationsPageHostRegistrationPage includes the requested fields of the GraphQL type HostRegistrationPage.
@@ -78762,10 +78801,9 @@ type HostRegistrationsPageHostRegistrationsPageHostRegistrationPageItemsHostRegi
 	// holding its id. Null only when the App's URN predates the flat grammar-v2
 	// shape this arity requires.
 	Urn *string `json:"urn"`
-	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-	// its displayName here. Clients should read displayName to show a Worker.
-	Name string `json:"name"`
+	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
+	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
+	DisplayName string `json:"displayName"`
 }
 
 // GetId returns HostRegistrationsPageHostRegistrationsPageHostRegistrationPageItemsHostRegistrationWorkersHostRegistrationWorkerWorker.Id, and is useful for accessing the field via an interface.
@@ -78778,9 +78816,9 @@ func (v *HostRegistrationsPageHostRegistrationsPageHostRegistrationPageItemsHost
 	return v.Urn
 }
 
-// GetName returns HostRegistrationsPageHostRegistrationsPageHostRegistrationPageItemsHostRegistrationWorkersHostRegistrationWorkerWorker.Name, and is useful for accessing the field via an interface.
-func (v *HostRegistrationsPageHostRegistrationsPageHostRegistrationPageItemsHostRegistrationWorkersHostRegistrationWorkerWorker) GetName() string {
-	return v.Name
+// GetDisplayName returns HostRegistrationsPageHostRegistrationsPageHostRegistrationPageItemsHostRegistrationWorkersHostRegistrationWorkerWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *HostRegistrationsPageHostRegistrationsPageHostRegistrationPageItemsHostRegistrationWorkersHostRegistrationWorkerWorker) GetDisplayName() string {
+	return v.DisplayName
 }
 
 // HostRegistrationsPageResponse is returned by HostRegistrationsPage on success.
@@ -79408,15 +79446,14 @@ func (v *HostRunPlatformHostSetupAssignmentsHostWorkerAssignment) GetAccountProf
 // cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostRunPlatformHostSetupAssignmentsHostWorkerAssignmentWorker struct {
-	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-	// its displayName here. Clients should read displayName to show a Worker.
-	Name string `json:"name"`
+	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
+	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
+	DisplayName string `json:"displayName"`
 }
 
-// GetName returns HostRunPlatformHostSetupAssignmentsHostWorkerAssignmentWorker.Name, and is useful for accessing the field via an interface.
-func (v *HostRunPlatformHostSetupAssignmentsHostWorkerAssignmentWorker) GetName() string {
-	return v.Name
+// GetDisplayName returns HostRunPlatformHostSetupAssignmentsHostWorkerAssignmentWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *HostRunPlatformHostSetupAssignmentsHostWorkerAssignmentWorker) GetDisplayName() string {
+	return v.DisplayName
 }
 
 // HostRunPlatformMyApp includes the requested fields of the GraphQL type App.
@@ -79530,14 +79567,13 @@ func (v *HostSetupAssignmentFields) GetUpdatedAt() string { return v.UpdatedAt }
 // cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostSetupAssignmentFieldsWorker struct {
-	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-	// its displayName here. Clients should read displayName to show a Worker.
-	Name string `json:"name"`
+	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
+	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
+	DisplayName string `json:"displayName"`
 }
 
-// GetName returns HostSetupAssignmentFieldsWorker.Name, and is useful for accessing the field via an interface.
-func (v *HostSetupAssignmentFieldsWorker) GetName() string { return v.Name }
+// GetDisplayName returns HostSetupAssignmentFieldsWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *HostSetupAssignmentFieldsWorker) GetDisplayName() string { return v.DisplayName }
 
 // #4222 — who states which workers a host runs (hrn:node:hadronmemory.com:specs:cor:agt:070:01, the change Proposed). HOST: the host, at registration (the default, as before). SERVER: the platform's assignments; a registration is checked against them and a start uses them.
 type HostSetupSource string
@@ -89746,6 +89782,13 @@ type MergeUsersResponse struct {
 	// alarm, whose sealed chain cannot follow a merge yet. Acknowledge
 	// the alarms, then merge. A source account with an unrevoked passkey refuses
 	// MERGE_SOURCE_HAS_PASSKEYS; revoke those passkeys before merging.
+	//
+	// Each approval is judged again, under the merge's locks, against its
+	// account as it is now (#9068): an account that gained a strong sign-in
+	// since it approved, or whose approving sign-in is gone or no longer strong,
+	// refuses MERGE_STRONG_SIGN_IN_REQUIRED, nothing moves and the proof stays
+	// unspent; that account approves again
+	// (hrn:node:hadronmemory.com:specs:cor:aut:030:01).
 	MergeUsers *MergeUsersMergeUsersUser `json:"mergeUsers"`
 }
 
@@ -105793,14 +105836,16 @@ type RecoverWorkerWorker struct {
 	// holding its id. Null only when the App's URN predates the flat grammar-v2
 	// shape this arity requires.
 	Urn *string `json:"urn"`
-	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-	// its displayName here. Clients should read displayName to show a Worker.
-	Name string `json:"name"`
+	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
+	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
+	DisplayName string `json:"displayName"`
 	// The cast-list role this filling answers ('backend-engineer').
 	Role  *string `json:"role"`
 	AppId string  `json:"appId"`
-	// The worker-scoped working memory in the App's container (null until provisioned).
+	// The worker-scoped working memory in the App's container (null until provisioned). #8882 (#6382 W8): for a Worker of
+	// the App's main Agent that has no memory of its own, the App's shared memory, where its notes sit under
+	// workers:<worker-id>: (hrn:node:hadronmemory.com:specs:cor:dmo:050:11). Behind the worker read gate, masked to null on
+	// deny.
 	MemoryId *string `json:"memoryId"`
 	// hadron-cli#487 — when this worker was last DRIVEN, over every session it has
 	// ever had. Null for a worker nobody has ever bound, and that null is the
@@ -105822,8 +105867,8 @@ func (v *RecoverWorkerWorker) GetId() string { return v.Id }
 // GetUrn returns RecoverWorkerWorker.Urn, and is useful for accessing the field via an interface.
 func (v *RecoverWorkerWorker) GetUrn() *string { return v.Urn }
 
-// GetName returns RecoverWorkerWorker.Name, and is useful for accessing the field via an interface.
-func (v *RecoverWorkerWorker) GetName() string { return v.Name }
+// GetDisplayName returns RecoverWorkerWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *RecoverWorkerWorker) GetDisplayName() string { return v.DisplayName }
 
 // GetRole returns RecoverWorkerWorker.Role, and is useful for accessing the field via an interface.
 func (v *RecoverWorkerWorker) GetRole() *string { return v.Role }
@@ -107118,9 +107163,9 @@ func (v *ReleaseWorkerReleaseWorkerReleaseWorkerPayloadWorker) GetAgentId() stri
 	return v.WorkerFields.AgentId
 }
 
-// GetName returns ReleaseWorkerReleaseWorkerReleaseWorkerPayloadWorker.Name, and is useful for accessing the field via an interface.
-func (v *ReleaseWorkerReleaseWorkerReleaseWorkerPayloadWorker) GetName() string {
-	return v.WorkerFields.Name
+// GetDisplayName returns ReleaseWorkerReleaseWorkerReleaseWorkerPayloadWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *ReleaseWorkerReleaseWorkerReleaseWorkerPayloadWorker) GetDisplayName() string {
+	return v.WorkerFields.DisplayName
 }
 
 // GetReportsTo returns ReleaseWorkerReleaseWorkerReleaseWorkerPayloadWorker.ReportsTo, and is useful for accessing the field via an interface.
@@ -107271,7 +107316,7 @@ type __premarshalReleaseWorkerReleaseWorkerReleaseWorkerPayloadWorker struct {
 
 	AgentId string `json:"agentId"`
 
-	Name string `json:"name"`
+	DisplayName string `json:"displayName"`
 
 	ReportsTo *WorkerFieldsReportsToWorker `json:"reportsTo"`
 
@@ -107335,7 +107380,7 @@ func (v *ReleaseWorkerReleaseWorkerReleaseWorkerPayloadWorker) __premarshalJSON(
 	retval.Slug = v.WorkerFields.Slug
 	retval.AppId = v.WorkerFields.AppId
 	retval.AgentId = v.WorkerFields.AgentId
-	retval.Name = v.WorkerFields.Name
+	retval.DisplayName = v.WorkerFields.DisplayName
 	retval.ReportsTo = v.WorkerFields.ReportsTo
 	retval.ReportsToRetired = v.WorkerFields.ReportsToRetired
 	retval.TeamPlacement = v.WorkerFields.TeamPlacement
@@ -107917,8 +107962,10 @@ func (v *RenameWorkerInstructedRenameWorker) GetAppId() string { return v.Worker
 // GetAgentId returns RenameWorkerInstructedRenameWorker.AgentId, and is useful for accessing the field via an interface.
 func (v *RenameWorkerInstructedRenameWorker) GetAgentId() string { return v.WorkerFields.AgentId }
 
-// GetName returns RenameWorkerInstructedRenameWorker.Name, and is useful for accessing the field via an interface.
-func (v *RenameWorkerInstructedRenameWorker) GetName() string { return v.WorkerFields.Name }
+// GetDisplayName returns RenameWorkerInstructedRenameWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetDisplayName() string {
+	return v.WorkerFields.DisplayName
+}
 
 // GetReportsTo returns RenameWorkerInstructedRenameWorker.ReportsTo, and is useful for accessing the field via an interface.
 func (v *RenameWorkerInstructedRenameWorker) GetReportsTo() *WorkerFieldsReportsToWorker {
@@ -108042,7 +108089,7 @@ type __premarshalRenameWorkerInstructedRenameWorker struct {
 
 	AgentId string `json:"agentId"`
 
-	Name string `json:"name"`
+	DisplayName string `json:"displayName"`
 
 	ReportsTo *WorkerFieldsReportsToWorker `json:"reportsTo"`
 
@@ -108106,7 +108153,7 @@ func (v *RenameWorkerInstructedRenameWorker) __premarshalJSON() (*__premarshalRe
 	retval.Slug = v.WorkerFields.Slug
 	retval.AppId = v.WorkerFields.AppId
 	retval.AgentId = v.WorkerFields.AgentId
-	retval.Name = v.WorkerFields.Name
+	retval.DisplayName = v.WorkerFields.DisplayName
 	retval.ReportsTo = v.WorkerFields.ReportsTo
 	retval.ReportsToRetired = v.WorkerFields.ReportsToRetired
 	retval.TeamPlacement = v.WorkerFields.TeamPlacement
@@ -108135,11 +108182,14 @@ func (v *RenameWorkerInstructedRenameWorker) __premarshalJSON() (*__premarshalRe
 // RenameWorkerInstructedResponse is returned by RenameWorkerInstructed on success.
 type RenameWorkerInstructedResponse struct {
 	// #1077 (hrn:node:hadronmemory.com:specs:cor:agt:020:02): give a worker another name, to correct a badly chosen one. Always
-	// allowed, whatever history the worker has; show the person workerHistoryCounts first. Only the name changes: the slug
-	// and the URN stay, so every published link keeps working, and messages and work records already written keep the old name.
+	// allowed, whatever history the worker has; show the person workerHistoryCounts first. Messages and work records
+	// already written keep the old name.
 	//
-	// The old name is not freed. It stays bound to this worker: anyone else who casts or renames to it is refused
-	// WORKER_NAME_TAKEN, and this worker may take it back. The name is trimmed and otherwise kept as typed.
+	// #8884 (#6382 W10): the slug is re-minted from the new name, so the worker's URN changes and the old URN resolves to
+	// nothing (no alias; a slug freed so may later name another worker). Bound sessions, tasks and every other record
+	// that holds the worker's id keep working. The old name is free for another worker to cast or rename to; until one
+	// does, a lookup or a mention of it still reaches this worker, and this worker may take it back. A worker with no name
+	// gets its first one here. The name is trimmed and otherwise kept as typed.
 	//
 	// Who: whoever manages the App, as themselves, or their held worker with an instruction
 	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:12). A host-launched or uninstructed worker, an App key, an impersonation
@@ -108188,8 +108238,8 @@ func (v *RenameWorkerRenameWorker) GetAppId() string { return v.WorkerFields.App
 // GetAgentId returns RenameWorkerRenameWorker.AgentId, and is useful for accessing the field via an interface.
 func (v *RenameWorkerRenameWorker) GetAgentId() string { return v.WorkerFields.AgentId }
 
-// GetName returns RenameWorkerRenameWorker.Name, and is useful for accessing the field via an interface.
-func (v *RenameWorkerRenameWorker) GetName() string { return v.WorkerFields.Name }
+// GetDisplayName returns RenameWorkerRenameWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetDisplayName() string { return v.WorkerFields.DisplayName }
 
 // GetReportsTo returns RenameWorkerRenameWorker.ReportsTo, and is useful for accessing the field via an interface.
 func (v *RenameWorkerRenameWorker) GetReportsTo() *WorkerFieldsReportsToWorker {
@@ -108303,7 +108353,7 @@ type __premarshalRenameWorkerRenameWorker struct {
 
 	AgentId string `json:"agentId"`
 
-	Name string `json:"name"`
+	DisplayName string `json:"displayName"`
 
 	ReportsTo *WorkerFieldsReportsToWorker `json:"reportsTo"`
 
@@ -108367,7 +108417,7 @@ func (v *RenameWorkerRenameWorker) __premarshalJSON() (*__premarshalRenameWorker
 	retval.Slug = v.WorkerFields.Slug
 	retval.AppId = v.WorkerFields.AppId
 	retval.AgentId = v.WorkerFields.AgentId
-	retval.Name = v.WorkerFields.Name
+	retval.DisplayName = v.WorkerFields.DisplayName
 	retval.ReportsTo = v.WorkerFields.ReportsTo
 	retval.ReportsToRetired = v.WorkerFields.ReportsToRetired
 	retval.TeamPlacement = v.WorkerFields.TeamPlacement
@@ -108396,11 +108446,14 @@ func (v *RenameWorkerRenameWorker) __premarshalJSON() (*__premarshalRenameWorker
 // RenameWorkerResponse is returned by RenameWorker on success.
 type RenameWorkerResponse struct {
 	// #1077 (hrn:node:hadronmemory.com:specs:cor:agt:020:02): give a worker another name, to correct a badly chosen one. Always
-	// allowed, whatever history the worker has; show the person workerHistoryCounts first. Only the name changes: the slug
-	// and the URN stay, so every published link keeps working, and messages and work records already written keep the old name.
+	// allowed, whatever history the worker has; show the person workerHistoryCounts first. Messages and work records
+	// already written keep the old name.
 	//
-	// The old name is not freed. It stays bound to this worker: anyone else who casts or renames to it is refused
-	// WORKER_NAME_TAKEN, and this worker may take it back. The name is trimmed and otherwise kept as typed.
+	// #8884 (#6382 W10): the slug is re-minted from the new name, so the worker's URN changes and the old URN resolves to
+	// nothing (no alias; a slug freed so may later name another worker). Bound sessions, tasks and every other record
+	// that holds the worker's id keep working. The old name is free for another worker to cast or rename to; until one
+	// does, a lookup or a mention of it still reaches this worker, and this worker may take it back. A worker with no name
+	// gets its first one here. The name is trimmed and otherwise kept as typed.
 	//
 	// Who: whoever manages the App, as themselves, or their held worker with an instruction
 	// (hrn:node:hadronmemory.com:specs:cor:dmo:050:12). A host-launched or uninstructed worker, an App key, an impersonation
@@ -111809,8 +111862,10 @@ func (v *RetireWorkerInstructedRetireWorker) GetAppId() string { return v.Worker
 // GetAgentId returns RetireWorkerInstructedRetireWorker.AgentId, and is useful for accessing the field via an interface.
 func (v *RetireWorkerInstructedRetireWorker) GetAgentId() string { return v.WorkerFields.AgentId }
 
-// GetName returns RetireWorkerInstructedRetireWorker.Name, and is useful for accessing the field via an interface.
-func (v *RetireWorkerInstructedRetireWorker) GetName() string { return v.WorkerFields.Name }
+// GetDisplayName returns RetireWorkerInstructedRetireWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *RetireWorkerInstructedRetireWorker) GetDisplayName() string {
+	return v.WorkerFields.DisplayName
+}
 
 // GetReportsTo returns RetireWorkerInstructedRetireWorker.ReportsTo, and is useful for accessing the field via an interface.
 func (v *RetireWorkerInstructedRetireWorker) GetReportsTo() *WorkerFieldsReportsToWorker {
@@ -111934,7 +111989,7 @@ type __premarshalRetireWorkerInstructedRetireWorker struct {
 
 	AgentId string `json:"agentId"`
 
-	Name string `json:"name"`
+	DisplayName string `json:"displayName"`
 
 	ReportsTo *WorkerFieldsReportsToWorker `json:"reportsTo"`
 
@@ -111998,7 +112053,7 @@ func (v *RetireWorkerInstructedRetireWorker) __premarshalJSON() (*__premarshalRe
 	retval.Slug = v.WorkerFields.Slug
 	retval.AppId = v.WorkerFields.AppId
 	retval.AgentId = v.WorkerFields.AgentId
-	retval.Name = v.WorkerFields.Name
+	retval.DisplayName = v.WorkerFields.DisplayName
 	retval.ReportsTo = v.WorkerFields.ReportsTo
 	retval.ReportsToRetired = v.WorkerFields.ReportsToRetired
 	retval.TeamPlacement = v.WorkerFields.TeamPlacement
@@ -112072,8 +112127,8 @@ func (v *RetireWorkerRetireWorker) GetAppId() string { return v.WorkerFields.App
 // GetAgentId returns RetireWorkerRetireWorker.AgentId, and is useful for accessing the field via an interface.
 func (v *RetireWorkerRetireWorker) GetAgentId() string { return v.WorkerFields.AgentId }
 
-// GetName returns RetireWorkerRetireWorker.Name, and is useful for accessing the field via an interface.
-func (v *RetireWorkerRetireWorker) GetName() string { return v.WorkerFields.Name }
+// GetDisplayName returns RetireWorkerRetireWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *RetireWorkerRetireWorker) GetDisplayName() string { return v.WorkerFields.DisplayName }
 
 // GetReportsTo returns RetireWorkerRetireWorker.ReportsTo, and is useful for accessing the field via an interface.
 func (v *RetireWorkerRetireWorker) GetReportsTo() *WorkerFieldsReportsToWorker {
@@ -112187,7 +112242,7 @@ type __premarshalRetireWorkerRetireWorker struct {
 
 	AgentId string `json:"agentId"`
 
-	Name string `json:"name"`
+	DisplayName string `json:"displayName"`
 
 	ReportsTo *WorkerFieldsReportsToWorker `json:"reportsTo"`
 
@@ -112251,7 +112306,7 @@ func (v *RetireWorkerRetireWorker) __premarshalJSON() (*__premarshalRetireWorker
 	retval.Slug = v.WorkerFields.Slug
 	retval.AppId = v.WorkerFields.AppId
 	retval.AgentId = v.WorkerFields.AgentId
-	retval.Name = v.WorkerFields.Name
+	retval.DisplayName = v.WorkerFields.DisplayName
 	retval.ReportsTo = v.WorkerFields.ReportsTo
 	retval.ReportsToRetired = v.WorkerFields.ReportsToRetired
 	retval.TeamPlacement = v.WorkerFields.TeamPlacement
@@ -117724,10 +117779,9 @@ func (v *SessionBootPromptResponse) GetWorker() *SessionBootPromptWorker { retur
 // by its id or by the computed `urn` below (#991).
 type SessionBootPromptWorker struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-	// its displayName here. Clients should read displayName to show a Worker.
-	Name string `json:"name"`
+	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
+	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
+	DisplayName string `json:"displayName"`
 	// The worker's boot prompt: the approved revision of the compiled boot
 	// prompt a bind of this worker is served (hrn:node:hadronmemory.com:specs:cor:agt:040:07),
 	// with the platform variables filled. Null when no prompt can be served.
@@ -117737,8 +117791,8 @@ type SessionBootPromptWorker struct {
 // GetId returns SessionBootPromptWorker.Id, and is useful for accessing the field via an interface.
 func (v *SessionBootPromptWorker) GetId() string { return v.Id }
 
-// GetName returns SessionBootPromptWorker.Name, and is useful for accessing the field via an interface.
-func (v *SessionBootPromptWorker) GetName() string { return v.Name }
+// GetDisplayName returns SessionBootPromptWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *SessionBootPromptWorker) GetDisplayName() string { return v.DisplayName }
 
 // GetPrompt returns SessionBootPromptWorker.Prompt, and is useful for accessing the field via an interface.
 func (v *SessionBootPromptWorker) GetPrompt() *string { return v.Prompt }
@@ -117909,10 +117963,9 @@ func (v *SessionInboxDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchRangesD
 // by its id or by the computed `urn` below (#991).
 type SessionInboxDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchWorker struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-	// its displayName here. Clients should read displayName to show a Worker.
-	Name string `json:"name"`
+	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
+	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
+	DisplayName string `json:"displayName"`
 }
 
 // GetId returns SessionInboxDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchWorker.Id, and is useful for accessing the field via an interface.
@@ -117920,9 +117973,9 @@ func (v *SessionInboxDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchWorker)
 	return v.Id
 }
 
-// GetName returns SessionInboxDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchWorker.Name, and is useful for accessing the field via an interface.
-func (v *SessionInboxDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchWorker) GetName() string {
-	return v.Name
+// GetDisplayName returns SessionInboxDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *SessionInboxDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchWorker) GetDisplayName() string {
+	return v.DisplayName
 }
 
 // SessionInboxDeliveryBatchesDeliveryBatchPagePageInfoDueWakePageInfo includes the requested fields of the GraphQL type DueWakePageInfo.
@@ -120596,8 +120649,12 @@ type SetAppMainAgentSetAppMainAgentApp struct {
 	Name string `json:"name"`
 	// #8875 (#6382 W2): the App's main Agent, named once on the App: by createApp (the
 	// Agent it installs), by the first install into an App with no installed Agent,
-	// and by setAppMainAgent. Uninstalling it leaves null until setAppMainAgent names
-	// another; nothing picks a successor. Withheld exactly when `agent` is: null for a
+	// and by setAppMainAgent. #9011: it is never uninstalled (MAIN_AGENT_UNINSTALL_REFUSED),
+	// also when it is the App's only Agent; name another installed Agent with
+	// setAppMainAgent first. Null after the main Agent is hard-deleted, until
+	// setAppMainAgent names another installed Agent (nothing picks a successor); and when
+	// the main Agent was deleted while the App was uninstalled (the App still names it
+	// after a reinstall). Withheld exactly when `agent` is: null for a
 	// caller who may not read that Agent, and WITHHELD (#2089) as `agent` is.
 	// Member capacity and self-join do not follow it: they read the oldest installed Agent.
 	MainAgent *SetAppMainAgentSetAppMainAgentAppMainAgent `json:"mainAgent"`
@@ -122405,8 +122462,10 @@ func (v *SetWorkerBootPromptSetWorkerBootPromptWorker) GetAgentId() string {
 	return v.WorkerFields.AgentId
 }
 
-// GetName returns SetWorkerBootPromptSetWorkerBootPromptWorker.Name, and is useful for accessing the field via an interface.
-func (v *SetWorkerBootPromptSetWorkerBootPromptWorker) GetName() string { return v.WorkerFields.Name }
+// GetDisplayName returns SetWorkerBootPromptSetWorkerBootPromptWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *SetWorkerBootPromptSetWorkerBootPromptWorker) GetDisplayName() string {
+	return v.WorkerFields.DisplayName
+}
 
 // GetReportsTo returns SetWorkerBootPromptSetWorkerBootPromptWorker.ReportsTo, and is useful for accessing the field via an interface.
 func (v *SetWorkerBootPromptSetWorkerBootPromptWorker) GetReportsTo() *WorkerFieldsReportsToWorker {
@@ -122554,7 +122613,7 @@ type __premarshalSetWorkerBootPromptSetWorkerBootPromptWorker struct {
 
 	AgentId string `json:"agentId"`
 
-	Name string `json:"name"`
+	DisplayName string `json:"displayName"`
 
 	ReportsTo *WorkerFieldsReportsToWorker `json:"reportsTo"`
 
@@ -122618,7 +122677,7 @@ func (v *SetWorkerBootPromptSetWorkerBootPromptWorker) __premarshalJSON() (*__pr
 	retval.Slug = v.WorkerFields.Slug
 	retval.AppId = v.WorkerFields.AppId
 	retval.AgentId = v.WorkerFields.AgentId
-	retval.Name = v.WorkerFields.Name
+	retval.DisplayName = v.WorkerFields.DisplayName
 	retval.ReportsTo = v.WorkerFields.ReportsTo
 	retval.ReportsToRetired = v.WorkerFields.ReportsToRetired
 	retval.TeamPlacement = v.WorkerFields.TeamPlacement
@@ -122949,8 +123008,10 @@ func (v *SetWorkerReportsToSetWorkerReportsToWorker) GetAgentId() string {
 	return v.WorkerFields.AgentId
 }
 
-// GetName returns SetWorkerReportsToSetWorkerReportsToWorker.Name, and is useful for accessing the field via an interface.
-func (v *SetWorkerReportsToSetWorkerReportsToWorker) GetName() string { return v.WorkerFields.Name }
+// GetDisplayName returns SetWorkerReportsToSetWorkerReportsToWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *SetWorkerReportsToSetWorkerReportsToWorker) GetDisplayName() string {
+	return v.WorkerFields.DisplayName
+}
 
 // GetReportsTo returns SetWorkerReportsToSetWorkerReportsToWorker.ReportsTo, and is useful for accessing the field via an interface.
 func (v *SetWorkerReportsToSetWorkerReportsToWorker) GetReportsTo() *WorkerFieldsReportsToWorker {
@@ -123094,7 +123155,7 @@ type __premarshalSetWorkerReportsToSetWorkerReportsToWorker struct {
 
 	AgentId string `json:"agentId"`
 
-	Name string `json:"name"`
+	DisplayName string `json:"displayName"`
 
 	ReportsTo *WorkerFieldsReportsToWorker `json:"reportsTo"`
 
@@ -123158,7 +123219,7 @@ func (v *SetWorkerReportsToSetWorkerReportsToWorker) __premarshalJSON() (*__prem
 	retval.Slug = v.WorkerFields.Slug
 	retval.AppId = v.WorkerFields.AppId
 	retval.AgentId = v.WorkerFields.AgentId
-	retval.Name = v.WorkerFields.Name
+	retval.DisplayName = v.WorkerFields.DisplayName
 	retval.ReportsTo = v.WorkerFields.ReportsTo
 	retval.ReportsToRetired = v.WorkerFields.ReportsToRetired
 	retval.TeamPlacement = v.WorkerFields.TeamPlacement
@@ -135162,11 +135223,10 @@ type TeamHeldWorkersHeldWorkersWorkersPageItemsWorker struct {
 	// holding its id. Null only when the App's URN predates the flat grammar-v2
 	// shape this arity requires.
 	Urn *string `json:"urn"`
-	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-	// its displayName here. Clients should read displayName to show a Worker.
-	Name  string `json:"name"`
-	AppId string `json:"appId"`
+	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
+	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
+	DisplayName string `json:"displayName"`
+	AppId       string `json:"appId"`
 	// The App's canonical URN (the same value App.urn returns, e.g.
 	// hrn:app:acme.com:team), as a scalar identity suitable for cross-App
 	// worker lists. PROFILE field (#1149, hrn:node:hadronmemory.com:specs:cor:dmo:050:11):
@@ -135221,8 +135281,10 @@ func (v *TeamHeldWorkersHeldWorkersWorkersPageItemsWorker) GetId() string { retu
 // GetUrn returns TeamHeldWorkersHeldWorkersWorkersPageItemsWorker.Urn, and is useful for accessing the field via an interface.
 func (v *TeamHeldWorkersHeldWorkersWorkersPageItemsWorker) GetUrn() *string { return v.Urn }
 
-// GetName returns TeamHeldWorkersHeldWorkersWorkersPageItemsWorker.Name, and is useful for accessing the field via an interface.
-func (v *TeamHeldWorkersHeldWorkersWorkersPageItemsWorker) GetName() string { return v.Name }
+// GetDisplayName returns TeamHeldWorkersHeldWorkersWorkersPageItemsWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *TeamHeldWorkersHeldWorkersWorkersPageItemsWorker) GetDisplayName() string {
+	return v.DisplayName
+}
 
 // GetAppId returns TeamHeldWorkersHeldWorkersWorkersPageItemsWorker.AppId, and is useful for accessing the field via an interface.
 func (v *TeamHeldWorkersHeldWorkersWorkersPageItemsWorker) GetAppId() string { return v.AppId }
@@ -142743,10 +142805,9 @@ func (v *TeamSessionFields) GetLlmModel() *string { return v.LlmModel }
 // by its id or by the computed `urn` below (#991).
 type TeamSessionFieldsWorker struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-	// its displayName here. Clients should read displayName to show a Worker.
-	Name string `json:"name"`
+	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
+	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
+	DisplayName string `json:"displayName"`
 	// The cast-list role this filling answers ('backend-engineer').
 	Role *string `json:"role"`
 	// hadron-cli#487 — whether anyone is DRIVING this name right now.
@@ -142781,8 +142842,8 @@ type TeamSessionFieldsWorker struct {
 // GetId returns TeamSessionFieldsWorker.Id, and is useful for accessing the field via an interface.
 func (v *TeamSessionFieldsWorker) GetId() string { return v.Id }
 
-// GetName returns TeamSessionFieldsWorker.Name, and is useful for accessing the field via an interface.
-func (v *TeamSessionFieldsWorker) GetName() string { return v.Name }
+// GetDisplayName returns TeamSessionFieldsWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *TeamSessionFieldsWorker) GetDisplayName() string { return v.DisplayName }
 
 // GetRole returns TeamSessionFieldsWorker.Role, and is useful for accessing the field via an interface.
 func (v *TeamSessionFieldsWorker) GetRole() *string { return v.Role }
@@ -142815,9 +142876,9 @@ type TeamSessionFieldsWorkerReportsToWorker struct {
 // GetId returns TeamSessionFieldsWorkerReportsToWorker.Id, and is useful for accessing the field via an interface.
 func (v *TeamSessionFieldsWorkerReportsToWorker) GetId() string { return v.WorkerReportingRefFields.Id }
 
-// GetName returns TeamSessionFieldsWorkerReportsToWorker.Name, and is useful for accessing the field via an interface.
-func (v *TeamSessionFieldsWorkerReportsToWorker) GetName() string {
-	return v.WorkerReportingRefFields.Name
+// GetDisplayName returns TeamSessionFieldsWorkerReportsToWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *TeamSessionFieldsWorkerReportsToWorker) GetDisplayName() string {
+	return v.WorkerReportingRefFields.DisplayName
 }
 
 // GetUrn returns TeamSessionFieldsWorkerReportsToWorker.Urn, and is useful for accessing the field via an interface.
@@ -142853,7 +142914,7 @@ func (v *TeamSessionFieldsWorkerReportsToWorker) UnmarshalJSON(b []byte) error {
 type __premarshalTeamSessionFieldsWorkerReportsToWorker struct {
 	Id string `json:"id"`
 
-	Name string `json:"name"`
+	DisplayName string `json:"displayName"`
 
 	Urn *string `json:"urn"`
 }
@@ -142870,7 +142931,7 @@ func (v *TeamSessionFieldsWorkerReportsToWorker) __premarshalJSON() (*__premarsh
 	var retval __premarshalTeamSessionFieldsWorkerReportsToWorker
 
 	retval.Id = v.WorkerReportingRefFields.Id
-	retval.Name = v.WorkerReportingRefFields.Name
+	retval.DisplayName = v.WorkerReportingRefFields.DisplayName
 	retval.Urn = v.WorkerReportingRefFields.Urn
 	return &retval, nil
 }
@@ -148935,10 +148996,9 @@ func (v *TickerSubscriptionFieldsCreatedByTickerActorRef) GetUrn() *string { ret
 // by its id or by the computed `urn` below (#991).
 type TickerSubscriptionFieldsWorker struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-	// its displayName here. Clients should read displayName to show a Worker.
-	Name string `json:"name"`
+	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
+	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
+	DisplayName string `json:"displayName"`
 	// hrn:worker:<root>:<app-slug>:<slug> (#991) — computed from the App's URN
 	// plus `slug`, not stored. Accepted anywhere a workerRef is taken, and
 	// resolvable via Query.resolveUrn, so a client can address a worker without
@@ -148950,8 +149010,8 @@ type TickerSubscriptionFieldsWorker struct {
 // GetId returns TickerSubscriptionFieldsWorker.Id, and is useful for accessing the field via an interface.
 func (v *TickerSubscriptionFieldsWorker) GetId() string { return v.Id }
 
-// GetName returns TickerSubscriptionFieldsWorker.Name, and is useful for accessing the field via an interface.
-func (v *TickerSubscriptionFieldsWorker) GetName() string { return v.Name }
+// GetDisplayName returns TickerSubscriptionFieldsWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *TickerSubscriptionFieldsWorker) GetDisplayName() string { return v.DisplayName }
 
 // GetUrn returns TickerSubscriptionFieldsWorker.Urn, and is useful for accessing the field via an interface.
 func (v *TickerSubscriptionFieldsWorker) GetUrn() *string { return v.Urn }
@@ -149541,9 +149601,16 @@ type UninstallAgentFromAppResponse struct {
 	// they persist as orphans and become reachable again if the same Agent
 	// is later reinstalled.
 	//
-	// Idempotent — succeeds whether or not the AppAgent row exists.
-	// #8875: uninstalling the App's main Agent leaves the App with none
-	// (`App.mainAgent` and `App.agent` null) until setAppMainAgent names one.
+	// Idempotent: succeeds whether or not the AppAgent row exists, except for the App's
+	// main Agent.
+	//
+	// #9011: the App's main Agent (`App.mainAgent`) is refused with
+	// MAIN_AGENT_UNINSTALL_REFUSED and nothing changes, also when it is the App's only
+	// Agent. To uninstall it, name another Agent the main Agent with setAppMainAgent
+	// (install one first if there is none), then uninstall the former main Agent. Only an
+	// Agent installed by its own row can be named: one present only through another
+	// Agent's import cannot. To drop an App's last Agent, uninstall or delete the App.
+	// The refusal carries only its code.
 	//
 	// Accepts the entity's ID or URN.
 	UninstallAgentFromApp *UninstallAgentFromAppUninstallAgentFromAppUninstallAgentFromAppPayload `json:"uninstallAgentFromApp"`
@@ -161004,8 +161071,10 @@ func (v *UpdateWorkerSigningInstructedUpdateWorker) GetAgentId() string {
 	return v.WorkerFields.AgentId
 }
 
-// GetName returns UpdateWorkerSigningInstructedUpdateWorker.Name, and is useful for accessing the field via an interface.
-func (v *UpdateWorkerSigningInstructedUpdateWorker) GetName() string { return v.WorkerFields.Name }
+// GetDisplayName returns UpdateWorkerSigningInstructedUpdateWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *UpdateWorkerSigningInstructedUpdateWorker) GetDisplayName() string {
+	return v.WorkerFields.DisplayName
+}
 
 // GetReportsTo returns UpdateWorkerSigningInstructedUpdateWorker.ReportsTo, and is useful for accessing the field via an interface.
 func (v *UpdateWorkerSigningInstructedUpdateWorker) GetReportsTo() *WorkerFieldsReportsToWorker {
@@ -161143,7 +161212,7 @@ type __premarshalUpdateWorkerSigningInstructedUpdateWorker struct {
 
 	AgentId string `json:"agentId"`
 
-	Name string `json:"name"`
+	DisplayName string `json:"displayName"`
 
 	ReportsTo *WorkerFieldsReportsToWorker `json:"reportsTo"`
 
@@ -161207,7 +161276,7 @@ func (v *UpdateWorkerSigningInstructedUpdateWorker) __premarshalJSON() (*__prema
 	retval.Slug = v.WorkerFields.Slug
 	retval.AppId = v.WorkerFields.AppId
 	retval.AgentId = v.WorkerFields.AgentId
-	retval.Name = v.WorkerFields.Name
+	retval.DisplayName = v.WorkerFields.DisplayName
 	retval.ReportsTo = v.WorkerFields.ReportsTo
 	retval.ReportsToRetired = v.WorkerFields.ReportsToRetired
 	retval.TeamPlacement = v.WorkerFields.TeamPlacement
@@ -161291,8 +161360,8 @@ func (v *UpdateWorkerSigningUpdateWorker) GetAppId() string { return v.WorkerFie
 // GetAgentId returns UpdateWorkerSigningUpdateWorker.AgentId, and is useful for accessing the field via an interface.
 func (v *UpdateWorkerSigningUpdateWorker) GetAgentId() string { return v.WorkerFields.AgentId }
 
-// GetName returns UpdateWorkerSigningUpdateWorker.Name, and is useful for accessing the field via an interface.
-func (v *UpdateWorkerSigningUpdateWorker) GetName() string { return v.WorkerFields.Name }
+// GetDisplayName returns UpdateWorkerSigningUpdateWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *UpdateWorkerSigningUpdateWorker) GetDisplayName() string { return v.WorkerFields.DisplayName }
 
 // GetReportsTo returns UpdateWorkerSigningUpdateWorker.ReportsTo, and is useful for accessing the field via an interface.
 func (v *UpdateWorkerSigningUpdateWorker) GetReportsTo() *WorkerFieldsReportsToWorker {
@@ -161416,7 +161485,7 @@ type __premarshalUpdateWorkerSigningUpdateWorker struct {
 
 	AgentId string `json:"agentId"`
 
-	Name string `json:"name"`
+	DisplayName string `json:"displayName"`
 
 	ReportsTo *WorkerFieldsReportsToWorker `json:"reportsTo"`
 
@@ -161480,7 +161549,7 @@ func (v *UpdateWorkerSigningUpdateWorker) __premarshalJSON() (*__premarshalUpdat
 	retval.Slug = v.WorkerFields.Slug
 	retval.AppId = v.WorkerFields.AppId
 	retval.AgentId = v.WorkerFields.AgentId
-	retval.Name = v.WorkerFields.Name
+	retval.DisplayName = v.WorkerFields.DisplayName
 	retval.ReportsTo = v.WorkerFields.ReportsTo
 	retval.ReportsToRetired = v.WorkerFields.ReportsToRetired
 	retval.TeamPlacement = v.WorkerFields.TeamPlacement
@@ -164109,18 +164178,18 @@ type WorkerFields struct {
 	// means no link (a link to the wrong host is worse than none), and an App URN
 	// the fixed arity cannot take means no URN to build one from.
 	PortalUrl *string `json:"portalUrl"`
-	// The URN atom, derived from the name at cast time and permanent thereafter
-	// (#991): renameWorker changes the name, never this. Lowercased, sanitized to the URN slug charset, and iterated
+	// The URN atom, derived from the name (#991). #8884 (#6382 W10): re-minted from the new name by every renameWorker, so
+	// the URN changes and the old URN resolves to nothing (no alias); store the id, not the URN, to find a worker again. A
+	// worker with no name has its id as its slug. Retirement keeps it. Lowercased, sanitized to the URN slug charset, and iterated
 	// ('iris', 'iris-2', …) until free within the App — so deriving it NEVER
 	// refuses a cast, and the name collision stays the only allocation failure a
 	// caller sees (cor:agt:020:02).
 	Slug    string `json:"slug"`
 	AppId   string `json:"appId"`
 	AgentId string `json:"agentId"`
-	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-	// its displayName here. Clients should read displayName to show a Worker.
-	Name string `json:"name"`
+	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
+	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
+	DisplayName string `json:"displayName"`
 	// #1726 — the Worker named by reportsToWorkerId; masked likewise.
 	ReportsTo *WorkerFieldsReportsToWorker `json:"reportsTo"`
 	// #1726 — true when this worker reports to a worker that has since retired (a stale claim nothing clears automatically).
@@ -164161,7 +164230,10 @@ type WorkerFields struct {
 	// worker with no role, a role with no definition, or an unreadable system
 	// memory all answer [] rather than erroring.
 	Repos []string `json:"repos"`
-	// The worker-scoped working memory in the App's container (null until provisioned).
+	// The worker-scoped working memory in the App's container (null until provisioned). #8882 (#6382 W8): for a Worker of
+	// the App's main Agent that has no memory of its own, the App's shared memory, where its notes sit under
+	// workers:<worker-id>: (hrn:node:hadronmemory.com:specs:cor:dmo:050:11). Behind the worker read gate, masked to null on
+	// deny.
 	MemoryId *string `json:"memoryId"`
 	// #1707 — the model family of this worker's binding (hrn:node:hadronmemory.com:specs:cor:agt:060:04):
 	// its newest open session's family. It follows the binding, not activity: a
@@ -164260,8 +164332,8 @@ func (v *WorkerFields) GetAppId() string { return v.AppId }
 // GetAgentId returns WorkerFields.AgentId, and is useful for accessing the field via an interface.
 func (v *WorkerFields) GetAgentId() string { return v.AgentId }
 
-// GetName returns WorkerFields.Name, and is useful for accessing the field via an interface.
-func (v *WorkerFields) GetName() string { return v.Name }
+// GetDisplayName returns WorkerFields.DisplayName, and is useful for accessing the field via an interface.
+func (v *WorkerFields) GetDisplayName() string { return v.DisplayName }
 
 // GetReportsTo returns WorkerFields.ReportsTo, and is useful for accessing the field via an interface.
 func (v *WorkerFields) GetReportsTo() *WorkerFieldsReportsToWorker { return v.ReportsTo }
@@ -164432,8 +164504,10 @@ type WorkerFieldsReportsToWorker struct {
 // GetId returns WorkerFieldsReportsToWorker.Id, and is useful for accessing the field via an interface.
 func (v *WorkerFieldsReportsToWorker) GetId() string { return v.WorkerReportingRefFields.Id }
 
-// GetName returns WorkerFieldsReportsToWorker.Name, and is useful for accessing the field via an interface.
-func (v *WorkerFieldsReportsToWorker) GetName() string { return v.WorkerReportingRefFields.Name }
+// GetDisplayName returns WorkerFieldsReportsToWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *WorkerFieldsReportsToWorker) GetDisplayName() string {
+	return v.WorkerReportingRefFields.DisplayName
+}
 
 // GetUrn returns WorkerFieldsReportsToWorker.Urn, and is useful for accessing the field via an interface.
 func (v *WorkerFieldsReportsToWorker) GetUrn() *string { return v.WorkerReportingRefFields.Urn }
@@ -164466,7 +164540,7 @@ func (v *WorkerFieldsReportsToWorker) UnmarshalJSON(b []byte) error {
 type __premarshalWorkerFieldsReportsToWorker struct {
 	Id string `json:"id"`
 
-	Name string `json:"name"`
+	DisplayName string `json:"displayName"`
 
 	Urn *string `json:"urn"`
 }
@@ -164483,7 +164557,7 @@ func (v *WorkerFieldsReportsToWorker) __premarshalJSON() (*__premarshalWorkerFie
 	var retval __premarshalWorkerFieldsReportsToWorker
 
 	retval.Id = v.WorkerReportingRefFields.Id
-	retval.Name = v.WorkerReportingRefFields.Name
+	retval.DisplayName = v.WorkerReportingRefFields.DisplayName
 	retval.Urn = v.WorkerReportingRefFields.Urn
 	return &retval, nil
 }
@@ -164544,10 +164618,9 @@ type WorkerLookupFields struct {
 	// holding its id. Null only when the App's URN predates the flat grammar-v2
 	// shape this arity requires.
 	Urn *string `json:"urn"`
-	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-	// its displayName here. Clients should read displayName to show a Worker.
-	Name string `json:"name"`
+	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
+	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
+	DisplayName string `json:"displayName"`
 	// Retirement instant — a retired worker stops authoring and takes no new sessions; the name stays reserved.
 	RetiredAt *string `json:"retiredAt"`
 }
@@ -164558,8 +164631,8 @@ func (v *WorkerLookupFields) GetId() string { return v.Id }
 // GetUrn returns WorkerLookupFields.Urn, and is useful for accessing the field via an interface.
 func (v *WorkerLookupFields) GetUrn() *string { return v.Urn }
 
-// GetName returns WorkerLookupFields.Name, and is useful for accessing the field via an interface.
-func (v *WorkerLookupFields) GetName() string { return v.Name }
+// GetDisplayName returns WorkerLookupFields.DisplayName, and is useful for accessing the field via an interface.
+func (v *WorkerLookupFields) GetDisplayName() string { return v.DisplayName }
 
 // GetRetiredAt returns WorkerLookupFields.RetiredAt, and is useful for accessing the field via an interface.
 func (v *WorkerLookupFields) GetRetiredAt() *string { return v.RetiredAt }
@@ -164616,10 +164689,9 @@ var AllWorkerPendingReason = []WorkerPendingReason{
 // by its id or by the computed `urn` below (#991).
 type WorkerReportingRefFields struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-	// its displayName here. Clients should read displayName to show a Worker.
-	Name string `json:"name"`
+	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
+	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
+	DisplayName string `json:"displayName"`
 	// hrn:worker:<root>:<app-slug>:<slug> (#991) — computed from the App's URN
 	// plus `slug`, not stored. Accepted anywhere a workerRef is taken, and
 	// resolvable via Query.resolveUrn, so a client can address a worker without
@@ -164631,8 +164703,8 @@ type WorkerReportingRefFields struct {
 // GetId returns WorkerReportingRefFields.Id, and is useful for accessing the field via an interface.
 func (v *WorkerReportingRefFields) GetId() string { return v.Id }
 
-// GetName returns WorkerReportingRefFields.Name, and is useful for accessing the field via an interface.
-func (v *WorkerReportingRefFields) GetName() string { return v.Name }
+// GetDisplayName returns WorkerReportingRefFields.DisplayName, and is useful for accessing the field via an interface.
+func (v *WorkerReportingRefFields) GetDisplayName() string { return v.DisplayName }
 
 // GetUrn returns WorkerReportingRefFields.Urn, and is useful for accessing the field via an interface.
 func (v *WorkerReportingRefFields) GetUrn() *string { return v.Urn }
@@ -164739,9 +164811,9 @@ type WorkerReportingWorkerReportsToWorker struct {
 // GetId returns WorkerReportingWorkerReportsToWorker.Id, and is useful for accessing the field via an interface.
 func (v *WorkerReportingWorkerReportsToWorker) GetId() string { return v.WorkerReportingRefFields.Id }
 
-// GetName returns WorkerReportingWorkerReportsToWorker.Name, and is useful for accessing the field via an interface.
-func (v *WorkerReportingWorkerReportsToWorker) GetName() string {
-	return v.WorkerReportingRefFields.Name
+// GetDisplayName returns WorkerReportingWorkerReportsToWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *WorkerReportingWorkerReportsToWorker) GetDisplayName() string {
+	return v.WorkerReportingRefFields.DisplayName
 }
 
 // GetUrn returns WorkerReportingWorkerReportsToWorker.Urn, and is useful for accessing the field via an interface.
@@ -164777,7 +164849,7 @@ func (v *WorkerReportingWorkerReportsToWorker) UnmarshalJSON(b []byte) error {
 type __premarshalWorkerReportingWorkerReportsToWorker struct {
 	Id string `json:"id"`
 
-	Name string `json:"name"`
+	DisplayName string `json:"displayName"`
 
 	Urn *string `json:"urn"`
 }
@@ -164794,7 +164866,7 @@ func (v *WorkerReportingWorkerReportsToWorker) __premarshalJSON() (*__premarshal
 	var retval __premarshalWorkerReportingWorkerReportsToWorker
 
 	retval.Id = v.WorkerReportingRefFields.Id
-	retval.Name = v.WorkerReportingRefFields.Name
+	retval.DisplayName = v.WorkerReportingRefFields.DisplayName
 	retval.Urn = v.WorkerReportingRefFields.Urn
 	return &retval, nil
 }
@@ -164827,18 +164899,18 @@ type WorkerRosterFields struct {
 	// means no link (a link to the wrong host is worse than none), and an App URN
 	// the fixed arity cannot take means no URN to build one from.
 	PortalUrl *string `json:"portalUrl"`
-	// The URN atom, derived from the name at cast time and permanent thereafter
-	// (#991): renameWorker changes the name, never this. Lowercased, sanitized to the URN slug charset, and iterated
+	// The URN atom, derived from the name (#991). #8884 (#6382 W10): re-minted from the new name by every renameWorker, so
+	// the URN changes and the old URN resolves to nothing (no alias); store the id, not the URN, to find a worker again. A
+	// worker with no name has its id as its slug. Retirement keeps it. Lowercased, sanitized to the URN slug charset, and iterated
 	// ('iris', 'iris-2', …) until free within the App — so deriving it NEVER
 	// refuses a cast, and the name collision stays the only allocation failure a
 	// caller sees (cor:agt:020:02).
 	Slug    string `json:"slug"`
 	AppId   string `json:"appId"`
 	AgentId string `json:"agentId"`
-	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-	// its displayName here. Clients should read displayName to show a Worker.
-	Name string `json:"name"`
+	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
+	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
+	DisplayName string `json:"displayName"`
 	// #1726 — the Worker named by reportsToWorkerId; masked likewise.
 	ReportsTo *WorkerRosterFieldsReportsToWorker `json:"reportsTo"`
 	// #1726 — true when this worker reports to a worker that has since retired (a stale claim nothing clears automatically).
@@ -164864,7 +164936,10 @@ type WorkerRosterFields struct {
 	// worker with no role, a role with no definition, or an unreadable system
 	// memory all answer [] rather than erroring.
 	Repos []string `json:"repos"`
-	// The worker-scoped working memory in the App's container (null until provisioned).
+	// The worker-scoped working memory in the App's container (null until provisioned). #8882 (#6382 W8): for a Worker of
+	// the App's main Agent that has no memory of its own, the App's shared memory, where its notes sit under
+	// workers:<worker-id>: (hrn:node:hadronmemory.com:specs:cor:dmo:050:11). Behind the worker read gate, masked to null on
+	// deny.
 	MemoryId *string `json:"memoryId"`
 	// #1050 — the human HOLDING this name, or null when nobody does.
 	//
@@ -164967,8 +165042,8 @@ func (v *WorkerRosterFields) GetAppId() string { return v.AppId }
 // GetAgentId returns WorkerRosterFields.AgentId, and is useful for accessing the field via an interface.
 func (v *WorkerRosterFields) GetAgentId() string { return v.AgentId }
 
-// GetName returns WorkerRosterFields.Name, and is useful for accessing the field via an interface.
-func (v *WorkerRosterFields) GetName() string { return v.Name }
+// GetDisplayName returns WorkerRosterFields.DisplayName, and is useful for accessing the field via an interface.
+func (v *WorkerRosterFields) GetDisplayName() string { return v.DisplayName }
 
 // GetReportsTo returns WorkerRosterFields.ReportsTo, and is useful for accessing the field via an interface.
 func (v *WorkerRosterFields) GetReportsTo() *WorkerRosterFieldsReportsToWorker { return v.ReportsTo }
@@ -165041,8 +165116,10 @@ type WorkerRosterFieldsReportsToWorker struct {
 // GetId returns WorkerRosterFieldsReportsToWorker.Id, and is useful for accessing the field via an interface.
 func (v *WorkerRosterFieldsReportsToWorker) GetId() string { return v.WorkerReportingRefFields.Id }
 
-// GetName returns WorkerRosterFieldsReportsToWorker.Name, and is useful for accessing the field via an interface.
-func (v *WorkerRosterFieldsReportsToWorker) GetName() string { return v.WorkerReportingRefFields.Name }
+// GetDisplayName returns WorkerRosterFieldsReportsToWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *WorkerRosterFieldsReportsToWorker) GetDisplayName() string {
+	return v.WorkerReportingRefFields.DisplayName
+}
 
 // GetUrn returns WorkerRosterFieldsReportsToWorker.Urn, and is useful for accessing the field via an interface.
 func (v *WorkerRosterFieldsReportsToWorker) GetUrn() *string { return v.WorkerReportingRefFields.Urn }
@@ -165075,7 +165152,7 @@ func (v *WorkerRosterFieldsReportsToWorker) UnmarshalJSON(b []byte) error {
 type __premarshalWorkerRosterFieldsReportsToWorker struct {
 	Id string `json:"id"`
 
-	Name string `json:"name"`
+	DisplayName string `json:"displayName"`
 
 	Urn *string `json:"urn"`
 }
@@ -165092,7 +165169,7 @@ func (v *WorkerRosterFieldsReportsToWorker) __premarshalJSON() (*__premarshalWor
 	var retval __premarshalWorkerRosterFieldsReportsToWorker
 
 	retval.Id = v.WorkerReportingRefFields.Id
-	retval.Name = v.WorkerReportingRefFields.Name
+	retval.DisplayName = v.WorkerReportingRefFields.DisplayName
 	retval.Urn = v.WorkerReportingRefFields.Urn
 	return &retval, nil
 }
@@ -165537,9 +165614,11 @@ const (
 	WorkerTerminalReasonMultipleTerminals WorkerTerminalReason = "multiple_terminals"
 	WorkerTerminalReasonNoAgent           WorkerTerminalReason = "no_agent"
 	// #4558 (hadron-cli#2677): Orca gives no rendered screen for the terminal (screen-unavailable). The CLI reports it with status locked, as it does unrecognized; like every reason, it is accepted with locked or dark.
-	WorkerTerminalReasonNoScreen                WorkerTerminalReason = "no_screen"
-	WorkerTerminalReasonNoTerminal              WorkerTerminalReason = "no_terminal"
-	WorkerTerminalReasonNoTurnForDueTicker      WorkerTerminalReason = "no_turn_for_due_ticker"
+	WorkerTerminalReasonNoScreen           WorkerTerminalReason = "no_screen"
+	WorkerTerminalReasonNoTerminal         WorkerTerminalReason = "no_terminal"
+	WorkerTerminalReasonNoTurnForDueTicker WorkerTerminalReason = "no_turn_for_due_ticker"
+	// #6513 (hadron-cli#3880): the host is holding delivery to a Claude Code session held in plan mode. This is a hold, not a fault: the roster shows why the worker is not getting messages, and nothing alarms. Like every reason, it is accepted with locked or dark.
+	WorkerTerminalReasonPlanMode                WorkerTerminalReason = "plan_mode"
 	WorkerTerminalReasonRateLimited             WorkerTerminalReason = "rate_limited"
 	WorkerTerminalReasonShedStagedNotRelaunched WorkerTerminalReason = "shed_staged_not_relaunched"
 	WorkerTerminalReasonTokenBudgetExhausted    WorkerTerminalReason = "token_budget_exhausted"
@@ -165557,6 +165636,7 @@ var AllWorkerTerminalReason = []WorkerTerminalReason{
 	WorkerTerminalReasonNoScreen,
 	WorkerTerminalReasonNoTerminal,
 	WorkerTerminalReasonNoTurnForDueTicker,
+	WorkerTerminalReasonPlanMode,
 	WorkerTerminalReasonRateLimited,
 	WorkerTerminalReasonShedStagedNotRelaunched,
 	WorkerTerminalReasonTokenBudgetExhausted,
@@ -165764,10 +165844,9 @@ func (v *WorkerTickerExclusionFieldsTicker) GetId() string { return v.Id }
 // by its id or by the computed `urn` below (#991).
 type WorkerTickerExclusionFieldsWorker struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-	// its displayName here. Clients should read displayName to show a Worker.
-	Name string `json:"name"`
+	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
+	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
+	DisplayName string `json:"displayName"`
 	// hrn:worker:<root>:<app-slug>:<slug> (#991) — computed from the App's URN
 	// plus `slug`, not stored. Accepted anywhere a workerRef is taken, and
 	// resolvable via Query.resolveUrn, so a client can address a worker without
@@ -165779,8 +165858,8 @@ type WorkerTickerExclusionFieldsWorker struct {
 // GetId returns WorkerTickerExclusionFieldsWorker.Id, and is useful for accessing the field via an interface.
 func (v *WorkerTickerExclusionFieldsWorker) GetId() string { return v.Id }
 
-// GetName returns WorkerTickerExclusionFieldsWorker.Name, and is useful for accessing the field via an interface.
-func (v *WorkerTickerExclusionFieldsWorker) GetName() string { return v.Name }
+// GetDisplayName returns WorkerTickerExclusionFieldsWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *WorkerTickerExclusionFieldsWorker) GetDisplayName() string { return v.DisplayName }
 
 // GetUrn returns WorkerTickerExclusionFieldsWorker.Urn, and is useful for accessing the field via an interface.
 func (v *WorkerTickerExclusionFieldsWorker) GetUrn() *string { return v.Urn }
@@ -165963,10 +166042,9 @@ func (v *WorkerWakeSettingsFieldsSubscriptionsTickerSubscriptionTicker) GetEnabl
 // by its id or by the computed `urn` below (#991).
 type WorkerWakeSettingsFieldsWorker struct {
 	Id string `json:"id"`
-	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-	// its displayName here. Clients should read displayName to show a Worker.
-	Name string `json:"name"`
+	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
+	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
+	DisplayName string `json:"displayName"`
 	// hrn:worker:<root>:<app-slug>:<slug> (#991) — computed from the App's URN
 	// plus `slug`, not stored. Accepted anywhere a workerRef is taken, and
 	// resolvable via Query.resolveUrn, so a client can address a worker without
@@ -165978,8 +166056,8 @@ type WorkerWakeSettingsFieldsWorker struct {
 // GetId returns WorkerWakeSettingsFieldsWorker.Id, and is useful for accessing the field via an interface.
 func (v *WorkerWakeSettingsFieldsWorker) GetId() string { return v.Id }
 
-// GetName returns WorkerWakeSettingsFieldsWorker.Name, and is useful for accessing the field via an interface.
-func (v *WorkerWakeSettingsFieldsWorker) GetName() string { return v.Name }
+// GetDisplayName returns WorkerWakeSettingsFieldsWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *WorkerWakeSettingsFieldsWorker) GetDisplayName() string { return v.DisplayName }
 
 // GetUrn returns WorkerWakeSettingsFieldsWorker.Urn, and is useful for accessing the field via an interface.
 func (v *WorkerWakeSettingsFieldsWorker) GetUrn() *string { return v.Urn }
@@ -166162,10 +166240,9 @@ type WorkersBootPointersWorkersWorkersPageItemsWorker struct {
 	// holding its id. Null only when the App's URN predates the flat grammar-v2
 	// shape this arity requires.
 	Urn *string `json:"urn"`
-	// The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-	// name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-	// its displayName here. Clients should read displayName to show a Worker.
-	Name string `json:"name"`
+	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
+	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
+	DisplayName string `json:"displayName"`
 	// Retirement instant — a retired worker stops authoring and takes no new sessions; the name stays reserved.
 	RetiredAt *string `json:"retiredAt"`
 	// #2045 — the canonical URN of the compiled boot prompt this worker's pointer names now
@@ -166183,8 +166260,10 @@ func (v *WorkersBootPointersWorkersWorkersPageItemsWorker) GetId() string { retu
 // GetUrn returns WorkersBootPointersWorkersWorkersPageItemsWorker.Urn, and is useful for accessing the field via an interface.
 func (v *WorkersBootPointersWorkersWorkersPageItemsWorker) GetUrn() *string { return v.Urn }
 
-// GetName returns WorkersBootPointersWorkersWorkersPageItemsWorker.Name, and is useful for accessing the field via an interface.
-func (v *WorkersBootPointersWorkersWorkersPageItemsWorker) GetName() string { return v.Name }
+// GetDisplayName returns WorkersBootPointersWorkersWorkersPageItemsWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *WorkersBootPointersWorkersWorkersPageItemsWorker) GetDisplayName() string {
+	return v.DisplayName
+}
 
 // GetRetiredAt returns WorkersBootPointersWorkersWorkersPageItemsWorker.RetiredAt, and is useful for accessing the field via an interface.
 func (v *WorkersBootPointersWorkersWorkersPageItemsWorker) GetRetiredAt() *string { return v.RetiredAt }
@@ -166281,9 +166360,9 @@ func (v *WorkersRosterWorkersWorkersPageItemsWorker) GetAgentId() string {
 	return v.WorkerRosterFields.AgentId
 }
 
-// GetName returns WorkersRosterWorkersWorkersPageItemsWorker.Name, and is useful for accessing the field via an interface.
-func (v *WorkersRosterWorkersWorkersPageItemsWorker) GetName() string {
-	return v.WorkerRosterFields.Name
+// GetDisplayName returns WorkersRosterWorkersWorkersPageItemsWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *WorkersRosterWorkersWorkersPageItemsWorker) GetDisplayName() string {
+	return v.WorkerRosterFields.DisplayName
 }
 
 // GetReportsTo returns WorkersRosterWorkersWorkersPageItemsWorker.ReportsTo, and is useful for accessing the field via an interface.
@@ -166414,7 +166493,7 @@ type __premarshalWorkersRosterWorkersWorkersPageItemsWorker struct {
 
 	AgentId string `json:"agentId"`
 
-	Name string `json:"name"`
+	DisplayName string `json:"displayName"`
 
 	ReportsTo *WorkerRosterFieldsReportsToWorker `json:"reportsTo"`
 
@@ -166470,7 +166549,7 @@ func (v *WorkersRosterWorkersWorkersPageItemsWorker) __premarshalJSON() (*__prem
 	retval.Slug = v.WorkerRosterFields.Slug
 	retval.AppId = v.WorkerRosterFields.AppId
 	retval.AgentId = v.WorkerRosterFields.AgentId
-	retval.Name = v.WorkerRosterFields.Name
+	retval.DisplayName = v.WorkerRosterFields.DisplayName
 	retval.ReportsTo = v.WorkerRosterFields.ReportsTo
 	retval.ReportsToRetired = v.WorkerRosterFields.ReportsToRetired
 	retval.TeamPlacement = v.WorkerRosterFields.TeamPlacement
@@ -166526,8 +166605,10 @@ func (v *WorkersWorkersWorkersPageItemsWorker) GetId() string { return v.WorkerL
 // GetUrn returns WorkersWorkersWorkersPageItemsWorker.Urn, and is useful for accessing the field via an interface.
 func (v *WorkersWorkersWorkersPageItemsWorker) GetUrn() *string { return v.WorkerLookupFields.Urn }
 
-// GetName returns WorkersWorkersWorkersPageItemsWorker.Name, and is useful for accessing the field via an interface.
-func (v *WorkersWorkersWorkersPageItemsWorker) GetName() string { return v.WorkerLookupFields.Name }
+// GetDisplayName returns WorkersWorkersWorkersPageItemsWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *WorkersWorkersWorkersPageItemsWorker) GetDisplayName() string {
+	return v.WorkerLookupFields.DisplayName
+}
 
 // GetRetiredAt returns WorkersWorkersWorkersPageItemsWorker.RetiredAt, and is useful for accessing the field via an interface.
 func (v *WorkersWorkersWorkersPageItemsWorker) GetRetiredAt() *string {
@@ -166564,7 +166645,7 @@ type __premarshalWorkersWorkersWorkersPageItemsWorker struct {
 
 	Urn *string `json:"urn"`
 
-	Name string `json:"name"`
+	DisplayName string `json:"displayName"`
 
 	RetiredAt *string `json:"retiredAt"`
 }
@@ -166582,7 +166663,7 @@ func (v *WorkersWorkersWorkersPageItemsWorker) __premarshalJSON() (*__premarshal
 
 	retval.Id = v.WorkerLookupFields.Id
 	retval.Urn = v.WorkerLookupFields.Urn
-	retval.Name = v.WorkerLookupFields.Name
+	retval.DisplayName = v.WorkerLookupFields.DisplayName
 	retval.RetiredAt = v.WorkerLookupFields.RetiredAt
 	return &retval, nil
 }
@@ -199861,7 +199942,7 @@ fragment WorkerFields on Worker {
 	slug
 	appId
 	agentId
-	name
+	displayName
 	reportsTo {
 		... WorkerReportingRefFields
 	}
@@ -199891,7 +199972,7 @@ fragment WorkerFields on Worker {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 fragment ChannelCheckFields on WorkerCheckStatus {
@@ -199964,7 +200045,7 @@ fragment WorkerFields on Worker {
 	slug
 	appId
 	agentId
-	name
+	displayName
 	reportsTo {
 		... WorkerReportingRefFields
 	}
@@ -199994,7 +200075,7 @@ fragment WorkerFields on Worker {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 fragment ChannelCheckFields on WorkerCheckStatus {
@@ -200171,7 +200252,7 @@ fragment WorkerFields on Worker {
 	slug
 	appId
 	agentId
-	name
+	displayName
 	reportsTo {
 		... WorkerReportingRefFields
 	}
@@ -200201,7 +200282,7 @@ fragment WorkerFields on Worker {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 fragment ChannelCheckFields on WorkerCheckStatus {
@@ -200253,7 +200334,7 @@ fragment WorkerFields on Worker {
 	slug
 	appId
 	agentId
-	name
+	displayName
 	reportsTo {
 		... WorkerReportingRefFields
 	}
@@ -200283,7 +200364,7 @@ fragment WorkerFields on Worker {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 fragment ChannelCheckFields on WorkerCheckStatus {
@@ -202142,7 +202223,7 @@ fragment HostOperationFields on HostOperation {
 	workerId
 	worker {
 		id
-		name
+		displayName
 	}
 	status
 	issuedBy
@@ -210615,7 +210696,7 @@ fragment TeamSessionFields on Session {
 	role
 	worker {
 		id
-		name
+		displayName
 		role
 		hasLiveSession
 		reportsTo {
@@ -210638,7 +210719,7 @@ fragment TeamSessionFields on Session {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 `
@@ -210701,7 +210782,7 @@ fragment TeamSessionFields on Session {
 	role
 	worker {
 		id
-		name
+		displayName
 		role
 		hasLiveSession
 		reportsTo {
@@ -210724,7 +210805,7 @@ fragment TeamSessionFields on Session {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 `
@@ -210777,7 +210858,7 @@ fragment TeamSessionFields on Session {
 	role
 	worker {
 		id
-		name
+		displayName
 		role
 		hasLiveSession
 		reportsTo {
@@ -210800,7 +210881,7 @@ fragment TeamSessionFields on Session {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 `
@@ -210857,7 +210938,7 @@ fragment TeamSessionFields on Session {
 	role
 	worker {
 		id
-		name
+		displayName
 		role
 		hasLiveSession
 		reportsTo {
@@ -210880,7 +210961,7 @@ fragment TeamSessionFields on Session {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 `
@@ -211076,7 +211157,7 @@ query FilteredWorkerRoster953 ($appRef: ID!, $limit: Int!, $offset: Int!) {
 		total
 		items {
 			id
-			name
+			displayName
 		}
 	}
 }
@@ -211117,7 +211198,7 @@ const FilteredWorkerTarget953_Operation = `
 query FilteredWorkerTarget953 ($appRef: ID!, $ref: ID!) {
 	worker(appRef: $appRef, ref: $ref) {
 		id
-		name
+		displayName
 		appId
 		appUrn
 	}
@@ -213757,7 +213838,7 @@ fragment TeamSessionFields on Session {
 	role
 	worker {
 		id
-		name
+		displayName
 		role
 		hasLiveSession
 		reportsTo {
@@ -213780,7 +213861,7 @@ fragment TeamSessionFields on Session {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 `
@@ -213948,7 +214029,7 @@ fragment WorkerFields on Worker {
 	slug
 	appId
 	agentId
-	name
+	displayName
 	reportsTo {
 		... WorkerReportingRefFields
 	}
@@ -213978,7 +214059,7 @@ fragment WorkerFields on Worker {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 fragment ChannelCheckFields on WorkerCheckStatus {
@@ -214301,7 +214382,7 @@ fragment WorkerFields on Worker {
 	slug
 	appId
 	agentId
-	name
+	displayName
 	reportsTo {
 		... WorkerReportingRefFields
 	}
@@ -214331,7 +214412,7 @@ fragment WorkerFields on Worker {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 fragment ChannelCheckFields on WorkerCheckStatus {
@@ -215527,7 +215608,7 @@ fragment HostOperationFields on HostOperation {
 	workerId
 	worker {
 		id
-		name
+		displayName
 	}
 	status
 	issuedBy
@@ -215597,7 +215678,7 @@ fragment HostOperationFields on HostOperation {
 	workerId
 	worker {
 		id
-		name
+		displayName
 	}
 	status
 	issuedBy
@@ -215739,7 +215820,7 @@ query HostRegistrations ($appRef: String!) {
 			worker {
 				id
 				urn
-				name
+				displayName
 			}
 			family
 			worktrees
@@ -215789,7 +215870,7 @@ query HostRegistrationsPage ($appRef: String!, $limit: Int!, $offset: Int!) {
 				worker {
 					id
 					urn
-					name
+					displayName
 				}
 				family
 				worktrees
@@ -216067,7 +216148,7 @@ query HostRunPlatform ($appRef: String!, $hostId: String!) {
 			hostId
 			workerId
 			worker {
-				name
+				displayName
 			}
 			workdir
 			family
@@ -217202,7 +217283,7 @@ fragment HostOperationFields on HostOperation {
 	workerId
 	worker {
 		id
-		name
+		displayName
 	}
 	status
 	issuedBy
@@ -217257,7 +217338,7 @@ fragment HostOperationFields on HostOperation {
 	workerId
 	worker {
 		id
-		name
+		displayName
 	}
 	status
 	issuedBy
@@ -225146,7 +225227,7 @@ query RecoverWorker ($ref: ID!) {
 	worker(ref: $ref) {
 		id
 		urn
-		name
+		displayName
 		role
 		appId
 		memoryId
@@ -225489,7 +225570,7 @@ fragment HostRegistrationFields on HostRegistration {
 		worker {
 			id
 			urn
-			name
+			displayName
 		}
 		family
 		worktrees
@@ -225548,7 +225629,7 @@ fragment HostRegistrationFields on HostRegistration {
 		worker {
 			id
 			urn
-			name
+			displayName
 		}
 		family
 		worktrees
@@ -225770,7 +225851,7 @@ fragment WorkerFields on Worker {
 	slug
 	appId
 	agentId
-	name
+	displayName
 	reportsTo {
 		... WorkerReportingRefFields
 	}
@@ -225800,7 +225881,7 @@ fragment WorkerFields on Worker {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 fragment ChannelCheckFields on WorkerCheckStatus {
@@ -226299,7 +226380,7 @@ fragment WorkerFields on Worker {
 	slug
 	appId
 	agentId
-	name
+	displayName
 	reportsTo {
 		... WorkerReportingRefFields
 	}
@@ -226329,7 +226410,7 @@ fragment WorkerFields on Worker {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 fragment ChannelCheckFields on WorkerCheckStatus {
@@ -226383,7 +226464,7 @@ fragment WorkerFields on Worker {
 	slug
 	appId
 	agentId
-	name
+	displayName
 	reportsTo {
 		... WorkerReportingRefFields
 	}
@@ -226413,7 +226494,7 @@ fragment WorkerFields on Worker {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 fragment ChannelCheckFields on WorkerCheckStatus {
@@ -226860,7 +226941,7 @@ fragment HostOperationFields on HostOperation {
 	workerId
 	worker {
 		id
-		name
+		displayName
 	}
 	status
 	issuedBy
@@ -227583,7 +227664,7 @@ fragment TeamSessionFields on Session {
 	role
 	worker {
 		id
-		name
+		displayName
 		role
 		hasLiveSession
 		reportsTo {
@@ -227606,7 +227687,7 @@ fragment TeamSessionFields on Session {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 `
@@ -227707,7 +227788,7 @@ fragment WorkerFields on Worker {
 	slug
 	appId
 	agentId
-	name
+	displayName
 	reportsTo {
 		... WorkerReportingRefFields
 	}
@@ -227737,7 +227818,7 @@ fragment WorkerFields on Worker {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 fragment ChannelCheckFields on WorkerCheckStatus {
@@ -227790,7 +227871,7 @@ fragment WorkerFields on Worker {
 	slug
 	appId
 	agentId
-	name
+	displayName
 	reportsTo {
 		... WorkerReportingRefFields
 	}
@@ -227820,7 +227901,7 @@ fragment WorkerFields on Worker {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 fragment ChannelCheckFields on WorkerCheckStatus {
@@ -230139,7 +230220,7 @@ query SessionBootPrompt ($sessionId: ID!, $workerId: ID!) {
 	}
 	worker(ref: $workerId) {
 		id
-		name
+		displayName
 		prompt
 	}
 }
@@ -230226,7 +230307,7 @@ query SessionInbox ($appRef: String!, $workerRefs: [String!]!, $after: String) {
 			id
 			worker {
 				id
-				name
+				displayName
 			}
 			text
 			deliverAfter
@@ -232138,7 +232219,7 @@ fragment WorkerFields on Worker {
 	slug
 	appId
 	agentId
-	name
+	displayName
 	reportsTo {
 		... WorkerReportingRefFields
 	}
@@ -232168,7 +232249,7 @@ fragment WorkerFields on Worker {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 fragment ChannelCheckFields on WorkerCheckStatus {
@@ -232395,7 +232476,7 @@ fragment WorkerFields on Worker {
 	slug
 	appId
 	agentId
-	name
+	displayName
 	reportsTo {
 		... WorkerReportingRefFields
 	}
@@ -232425,7 +232506,7 @@ fragment WorkerFields on Worker {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 fragment ChannelCheckFields on WorkerCheckStatus {
@@ -232474,7 +232555,7 @@ mutation SetWorkerWakeSettings ($workerRef: String!, $input: WorkerWakeSettingsI
 fragment WorkerWakeSettingsFields on WorkerWakeSettings {
 	worker {
 		id
-		name
+		displayName
 		urn
 	}
 	mentions
@@ -232544,7 +232625,7 @@ mutation SetWorkerWakeSettingsInstructed ($workerRef: String!, $input: WorkerWak
 fragment WorkerWakeSettingsFields on WorkerWakeSettings {
 	worker {
 		id
-		name
+		displayName
 		urn
 	}
 	mentions
@@ -233444,7 +233525,7 @@ fragment TeamSessionFields on Session {
 	role
 	worker {
 		id
-		name
+		displayName
 		role
 		hasLiveSession
 		reportsTo {
@@ -233467,7 +233548,7 @@ fragment TeamSessionFields on Session {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 `
@@ -233679,7 +233760,7 @@ fragment TickerSubscriptionFields on TickerSubscription {
 	id
 	worker {
 		id
-		name
+		displayName
 		urn
 	}
 	createdBy {
@@ -233699,7 +233780,7 @@ fragment WorkerTickerExclusionFields on WorkerTickerExclusion {
 	}
 	worker {
 		id
-		name
+		displayName
 		urn
 	}
 	createdAt
@@ -233752,7 +233833,7 @@ fragment TickerSubscriptionFields on TickerSubscription {
 	id
 	worker {
 		id
-		name
+		displayName
 		urn
 	}
 	createdBy {
@@ -233772,7 +233853,7 @@ fragment WorkerTickerExclusionFields on WorkerTickerExclusion {
 	}
 	worker {
 		id
-		name
+		displayName
 		urn
 	}
 	createdAt
@@ -236158,7 +236239,7 @@ fragment DueWakesPageFields on DueWakePage {
 	dormant {
 		worker {
 			id
-			name
+			displayName
 		}
 		mentions
 	}
@@ -236166,7 +236247,7 @@ fragment DueWakesPageFields on DueWakePage {
 		proof
 		worker {
 			id
-			name
+			displayName
 		}
 		tickText
 		unread
@@ -236266,7 +236347,7 @@ fragment DueWakesPageFields on DueWakePage {
 	dormant {
 		worker {
 			id
-			name
+			displayName
 		}
 		mentions
 	}
@@ -236274,7 +236355,7 @@ fragment DueWakesPageFields on DueWakePage {
 		proof
 		worker {
 			id
-			name
+			displayName
 		}
 		tickText
 		unread
@@ -236371,7 +236452,7 @@ fragment DueWakesPageFields on DueWakePage {
 	dormant {
 		worker {
 			id
-			name
+			displayName
 		}
 		mentions
 	}
@@ -236379,7 +236460,7 @@ fragment DueWakesPageFields on DueWakePage {
 		proof
 		worker {
 			id
-			name
+			displayName
 		}
 		tickText
 		unread
@@ -236475,7 +236556,7 @@ fragment DueWakesPageFields on DueWakePage {
 	dormant {
 		worker {
 			id
-			name
+			displayName
 		}
 		mentions
 	}
@@ -236483,7 +236564,7 @@ fragment DueWakesPageFields on DueWakePage {
 		proof
 		worker {
 			id
-			name
+			displayName
 		}
 		tickText
 		unread
@@ -236942,7 +237023,7 @@ query TeamHeldWorkers ($userRef: String!, $includeRetired: Boolean, $limit: Int,
 		items {
 			id
 			urn
-			name
+			displayName
 			appId
 			appUrn
 			appName
@@ -236999,7 +237080,7 @@ fragment HostSetupAssignmentFields on HostWorkerAssignment {
 	hostId
 	workerId
 	worker {
-		name
+		displayName
 	}
 	workdir
 	family
@@ -237049,7 +237130,7 @@ fragment HostSetupAssignmentFields on HostWorkerAssignment {
 	hostId
 	workerId
 	worker {
-		name
+		displayName
 	}
 	workdir
 	family
@@ -237100,7 +237181,7 @@ fragment HostSetupAssignmentFields on HostWorkerAssignment {
 	hostId
 	workerId
 	worker {
-		name
+		displayName
 	}
 	workdir
 	family
@@ -237149,7 +237230,7 @@ fragment HostSetupAssignmentFields on HostWorkerAssignment {
 	hostId
 	workerId
 	worker {
-		name
+		displayName
 	}
 	workdir
 	family
@@ -237313,7 +237394,7 @@ fragment HostSetupAssignmentFields on HostWorkerAssignment {
 	hostId
 	workerId
 	worker {
-		name
+		displayName
 	}
 	workdir
 	family
@@ -237367,7 +237448,7 @@ fragment HostSetupAssignmentFields on HostWorkerAssignment {
 	hostId
 	workerId
 	worker {
-		name
+		displayName
 	}
 	workdir
 	family
@@ -238894,7 +238975,7 @@ fragment TeamSessionFields on Session {
 	role
 	worker {
 		id
-		name
+		displayName
 		role
 		hasLiveSession
 		reportsTo {
@@ -238917,7 +238998,7 @@ fragment TeamSessionFields on Session {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 `
@@ -238976,7 +239057,7 @@ fragment TeamSessionFields on Session {
 	role
 	worker {
 		id
-		name
+		displayName
 		role
 		hasLiveSession
 		reportsTo {
@@ -238999,7 +239080,7 @@ fragment TeamSessionFields on Session {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 `
@@ -239057,7 +239138,7 @@ fragment TeamSessionFields on Session {
 	role
 	worker {
 		id
-		name
+		displayName
 		role
 		hasLiveSession
 		reportsTo {
@@ -239080,7 +239161,7 @@ fragment TeamSessionFields on Session {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 `
@@ -240815,7 +240896,7 @@ fragment TickerSubscriptionFields on TickerSubscription {
 	id
 	worker {
 		id
-		name
+		displayName
 		urn
 	}
 	createdBy {
@@ -241259,7 +241340,7 @@ fragment TickerSubscriptionFields on TickerSubscription {
 	id
 	worker {
 		id
-		name
+		displayName
 		urn
 	}
 	createdBy {
@@ -241279,7 +241360,7 @@ fragment WorkerTickerExclusionFields on WorkerTickerExclusion {
 	}
 	worker {
 		id
-		name
+		displayName
 		urn
 	}
 	createdAt
@@ -241332,7 +241413,7 @@ fragment TickerSubscriptionFields on TickerSubscription {
 	id
 	worker {
 		id
-		name
+		displayName
 		urn
 	}
 	createdBy {
@@ -241352,7 +241433,7 @@ fragment WorkerTickerExclusionFields on WorkerTickerExclusion {
 	}
 	worker {
 		id
-		name
+		displayName
 		urn
 	}
 	createdAt
@@ -245730,7 +245811,7 @@ fragment TeamSessionFields on Session {
 	role
 	worker {
 		id
-		name
+		displayName
 		role
 		hasLiveSession
 		reportsTo {
@@ -245753,7 +245834,7 @@ fragment TeamSessionFields on Session {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 `
@@ -246020,7 +246101,7 @@ fragment WorkerFields on Worker {
 	slug
 	appId
 	agentId
-	name
+	displayName
 	reportsTo {
 		... WorkerReportingRefFields
 	}
@@ -246050,7 +246131,7 @@ fragment WorkerFields on Worker {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 fragment ChannelCheckFields on WorkerCheckStatus {
@@ -246105,7 +246186,7 @@ fragment WorkerFields on Worker {
 	slug
 	appId
 	agentId
-	name
+	displayName
 	reportsTo {
 		... WorkerReportingRefFields
 	}
@@ -246135,7 +246216,7 @@ fragment WorkerFields on Worker {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 fragment ChannelCheckFields on WorkerCheckStatus {
@@ -247280,7 +247361,7 @@ query WorkerReporting ($ref: ID!) {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 `
@@ -247439,7 +247520,7 @@ query WorkerWakeSettings ($workerRef: String!) {
 fragment WorkerWakeSettingsFields on WorkerWakeSettings {
 	worker {
 		id
-		name
+		displayName
 		urn
 	}
 	mentions
@@ -247510,7 +247591,7 @@ query Workers ($appRef: ID!, $includeRetired: Boolean, $limit: Int, $offset: Int
 fragment WorkerLookupFields on Worker {
 	id
 	urn
-	name
+	displayName
 	retiredAt
 }
 `
@@ -247557,7 +247638,7 @@ query WorkersBootPointers ($appRef: ID!, $includeRetired: Boolean, $limit: Int, 
 		items {
 			id
 			urn
-			name
+			displayName
 			retiredAt
 			bootPromptRef
 			bootPromptTargetDeleted
@@ -247617,7 +247698,7 @@ fragment WorkerRosterFields on Worker {
 	slug
 	appId
 	agentId
-	name
+	displayName
 	reportsTo {
 		... WorkerReportingRefFields
 	}
@@ -247641,7 +247722,7 @@ fragment WorkerRosterFields on Worker {
 }
 fragment WorkerReportingRefFields on Worker {
 	id
-	name
+	displayName
 	urn
 }
 `

@@ -135,8 +135,8 @@ func newApproveFake(t *testing.T, workers []approveWorker) (*httptest.Server, *a
 				if wk.pointer != "" {
 					ptr = fmt.Sprintf("%q", wk.pointer)
 				}
-				items = append(items, fmt.Sprintf(`{"id":%q,"urn":"hrn:worker:acme.com:eng-team:%s","name":%q,"retiredAt":null,"bootPromptRef":%s,"bootPromptTargetDeleted":%v}`,
-					wk.id, strings.ToLower(wk.name), wk.name, ptr, wk.deleted))
+				items = append(items, fmt.Sprintf(`{"id":%q,"urn":"hrn:worker:acme.com:eng-team:%s","name":%q,"displayName":%q,"retiredAt":null,"bootPromptRef":%s,"bootPromptTargetDeleted":%v}`,
+					wk.id, strings.ToLower(wk.name), wk.name, wk.name, ptr, wk.deleted))
 			}
 			fmt.Fprintf(w, `{"data":{"workers":{"total":%d,"items":[%s]}}}`, len(items), strings.Join(items, ","))
 		case "BootPromptApprovalBatch":

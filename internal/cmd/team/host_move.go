@@ -415,7 +415,7 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 		}
 	}
 	m.confirm = func(context.Context) error {
-		return cmdutil.Confirm(f.IOStreams, o.yes, fmt.Sprintf("Move %s from %s to %s: %s?", output.SafeLine(row.Name, 64), o.from, o.to, half))
+		return cmdutil.Confirm(f.IOStreams, o.yes, fmt.Sprintf("Move %s from %s to %s: %s?", output.SafeLine(row.DisplayName, 64), o.from, o.to, half))
 	}
 	// Nobody to ask: refuse now rather than after the checks and their waits.
 	if !o.yes && !f.IOStreams.IsInputTerminal() {
@@ -534,7 +534,7 @@ func readMoveReceipt(v string) (hostmove.Receipt, error) {
 // configWorker is the host.yaml entry that names this worker.
 func configWorker(cfg *hostpoller.Config, row gen.WorkerFields) (string, hostpoller.WorkerConfig, bool) {
 	for ref, w := range cfg.Workers {
-		if ref == row.Id || strings.EqualFold(ref, row.Name) || (row.Urn != nil && strings.EqualFold(ref, *row.Urn)) {
+		if ref == row.Id || strings.EqualFold(ref, row.DisplayName) || (row.Urn != nil && strings.EqualFold(ref, *row.Urn)) {
 			return ref, w, true
 		}
 	}
@@ -1029,7 +1029,7 @@ func (m *hostMover) issueWorktree(ctx context.Context) error {
 	}
 	branch := strings.TrimSpace(m.o.branch)
 	if branch == "" {
-		branch = strings.ToLower(m.row.Name) + "/" + label
+		branch = strings.ToLower(m.row.DisplayName) + "/" + label
 	}
 	raw, err := json.Marshal(map[string]string{"repo": repo, "baseBranch": m.o.baseBranch, "branchName": branch, "label": label})
 	if err != nil {

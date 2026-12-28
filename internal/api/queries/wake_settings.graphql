@@ -2,7 +2,7 @@
 # the continuing read and pause/mention writes. Retired isolation fields and
 # documents are deliberately absent (cli#1743, server#3606 Phase 1).
 fragment WorkerWakeSettingsFields on WorkerWakeSettings {
- worker { id name urn }
+ worker { id displayName urn }
  mentions
  pausedUntil
  subscriptions { id ticker { id urn name cadenceSeconds enabled } viaGrant createdAt }

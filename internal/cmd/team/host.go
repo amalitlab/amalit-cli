@@ -100,7 +100,7 @@ func hostRegistrationDTOFrom(r *pagedHostRegistration) hostRegistrationDTO {
 		}
 		hw := hostWorkerDTO{WorkerID: w.WorkerId, Family: w.Family, Worktrees: []string{}}
 		if w.Worker != nil {
-			hw.WorkerName = &w.Worker.Name
+			hw.WorkerName = &w.Worker.DisplayName
 		}
 		hw.Worktrees = append(hw.Worktrees, w.Worktrees...)
 		dto.Workers = append(dto.Workers, hw)
@@ -144,7 +144,7 @@ func hostRegistrationDTOFromWhole(r *wholeHostRegistration) hostRegistrationDTO 
 		}
 		hw := hostWorkerDTO{WorkerID: w.WorkerId, Family: w.Family, Worktrees: []string{}}
 		if w.Worker != nil {
-			hw.WorkerName = &w.Worker.Name
+			hw.WorkerName = &w.Worker.DisplayName
 		}
 		hw.Worktrees = append(hw.Worktrees, w.Worktrees...)
 		dto.Workers = append(dto.Workers, hw)
@@ -344,7 +344,7 @@ func hostOperationDTOFrom(o *gen.HostOperationFields) hostOperationDTO {
 		FailureReason:    o.FailureReason,
 	}
 	if o.Worker != nil {
-		dto.WorkerName = &o.Worker.Name
+		dto.WorkerName = &o.Worker.DisplayName
 	}
 	return dto
 }

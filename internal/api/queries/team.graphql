@@ -14,7 +14,7 @@
 # retired-worker refusal — but that is this client's choice, not the surface's
 # contract.
 
-fragment WorkerReportingRefFields on Worker { id name urn }
+fragment WorkerReportingRefFields on Worker { id displayName urn }
 
 # #2138 experiment: server-derived checking status, not local activity inference.
 fragment ChannelCheckFields on WorkerCheckStatus {
@@ -44,7 +44,7 @@ fragment WorkerFields on Worker {
   slug
   appId
   agentId
-  name
+  displayName
   reportsTo { ...WorkerReportingRefFields }
   reportsToRetired
   # cli#933: the recorded reporting CHOICE. REPORTS_TO / NO_TEAM / UNSET are
@@ -329,7 +329,7 @@ query RecoverWorker($ref: ID!) {
   worker(ref: $ref) {
     id
     urn
-    name
+    displayName
     role
     appId
     # The worker's working memory (null until provisioned, or withheld).
@@ -507,7 +507,7 @@ fragment WorkerRosterFields on Worker {
   slug
   appId
   agentId
-  name
+  displayName
   reportsTo { ...WorkerReportingRefFields }
   reportsToRetired
   # cli#933: same field and same null-means-withheld semantics as WorkerFields.
@@ -576,7 +576,7 @@ query WorkersRoster(
 fragment WorkerLookupFields on Worker {
   id
   urn
-  name
+  displayName
   retiredAt
 }
 
@@ -724,7 +724,7 @@ fragment TeamSessionFields on Session {
   # every session row.
   worker {
     id
-    name
+    displayName
     role
     hasLiveSession
     reportsTo { ...WorkerReportingRefFields }
