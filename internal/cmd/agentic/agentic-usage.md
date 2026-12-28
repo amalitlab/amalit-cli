@@ -1035,10 +1035,20 @@ Conventions:
   their unchanged receipt, and `--json` adds a `warnings` array of `{code, text,
   edgeUrn}` beside the node, edge, memory or batch result. Unlike `edge add` the key is
   **absent** when the server sent none (an older server included), so those outputs
-  are byte-identical to before; test for the key, not for `[]`. On `node update`,
-  `node merge` and `update-batch` the array holds this warning only; other advice
-  stays on stderr (cli#1142). Exit code unchanged; a failed command shows no
-  warning.
+  are byte-identical to before; test for the key, not for `[]`. **One rule for every
+  writer (cli#4606):** (1) *Failed command:* a warning is advice on a write that
+  committed, so it is shown when its write committed even if the command then fails
+  (a later write refused, a batch with a failed entry, a receipt that cannot be
+  written): on stderr always, and in `--json` wherever a receipt is printed; a write
+  that did not commit files none. (2) *Filter:* stderr prints every code the server
+  filed under the command's own mutation (any other mutation's warning is never
+  shown); `--json` `warnings` on `edge update`, `node update`, `node merge`,
+  `update-batch` and `memory merge` holds the `edge.create.reverse-exists` ones of
+  that same mutation (`edge add`'s array holds every code). The same warning
+  (code, text, link) filed twice in one command shows once in both. (3) *Link
+  text:* every stderr warning that carries an `edgeUrn` ends with `(existing link:
+  <urn>)`, whatever its code (also on `node create`, `node import` and the other node
+  writers; a blank `edgeUrn` counts as none). Exit code unchanged by a warning.
 - Destructive / bulk-write commands (`memory rm`, `node rm`, `node merge`,
   `user merge`, `user set-roles`, `edge rm`, `app delete`/`app rm`, `app uninstall`, a real `replace` /
   `spec replace`, `memory link-user`, `memory config rule rm`, `memory config template rm`,
@@ -1568,7 +1578,7 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   display it as `warning: [<code>] <text>` on stderr in BOTH text and `--json` modes;
   stdout/JSON and the successful exit code stay unchanged. Unknown codes are
   displayed too; malformed entries and warnings for other response keys are
-  ignored. Failed commands print no response advice. This is advisory, never a
+  ignored. A command that fails after a write committed still prints that write's advice, and a request that failed files none (cli#4606; the same rule as the reverse-link warning above). This is advisory, never a
   reason to retry a successful write or a promise that an include is retained.
 - `node add` / `node update --seq <n>` (cli#479) set an ordinary node's position among
   its siblings (lower first). It is sent only when you pass it: `--seq 0` is a real

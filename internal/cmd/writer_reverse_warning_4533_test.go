@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -173,5 +174,145 @@ func TestNodeWriterJSONCarriesOnlyTheReverseLinkWarning4533(t *testing.T) {
 	}
 	if strings.Count(stderr, "warning:") != 2 {
 		t.Errorf("stderr keeps both: %q", stderr)
+	}
+}
+
+// cli#4606, the one failed-command rule: advice on a write that COMMITTED is shown even when the command then
+// fails. Every writer, with a receipt that cannot be written (stdout broken) in both modes: stderr still carries
+// the warning and the command still fails.
+func TestTheWritersShowTheWarningWhenTheCommandFailsAfterTheWrite4606(t *testing.T) {
+	for _, c := range writerCases4533() {
+		for _, mode := range [][]string{nil, {"--json"}} {
+			t.Run(c.name+fmt.Sprint(mode), func(t *testing.T) {
+				s := newOpServer(t, func(op string) (int, string) {
+					if op == c.op {
+						return 200, `{"data":{"` + c.key + `":` + c.answer + `},"extensions":` + warned4533(c.key) + `}`
+					}
+					if a, ok := c.ops[op]; ok {
+						return 200, a
+					}
+					return 0, ""
+				})
+				f, _ := testFactory(t)
+				errOut := &strings.Builder{}
+				f.IOStreams.Out, f.IOStreams.ErrOut = brokenWriter3927{}, errOut
+				root := NewRootCmd(f)
+				root.SetArgs(append(append(append([]string{}, c.args...), mode...), "--server", s.url))
+				if err := root.Execute(); err == nil {
+					t.Fatal("a receipt that cannot be written must still fail the command")
+				}
+				if strings.Count(errOut.String(), "warning: ["+reverseCode3927+"]") != 1 {
+					t.Errorf("the committed write's warning must reach stderr once: %q", errOut.String())
+				}
+			})
+		}
+	}
+}
+
+// A batch that committed some nodes and then reports a failed entry exits non-zero: its warning is still on
+// stderr and in --json (the same rule, through the exit code rather than an error).
+func TestUpdateBatchPartialFailureKeepsTheWarning4606(t *testing.T) {
+	c := writerCases4533()[2]
+	c.answer = `{"dryRun":false,"results":[` + row4068("hrn:node:acme.com:kb:x", "UPDATED", `"reason":null,"revision":2`) + `,` +
+		row4068("hrn:node:acme.com:kb:z", "FAILED", `"reason":"boom","revision":null`) + `]}`
+	c.args = []string{"node", "update-batch", "hrn:node:acme.com:kb:x", "hrn:node:acme.com:kb:z", "--type", "info", "--reason", "r"}
+	out, stderr, err := runWriter4533(t, c, warned4533(c.key), "--json")
+	if err == nil {
+		t.Fatalf("a failed entry exits non-zero: %s", out)
+	}
+	if strings.Count(stderr, "warning: ["+reverseCode3927+"]") != 1 || !strings.Contains(out, `"warnings"`) {
+		t.Errorf("stderr=%q json=%s", stderr, out)
+	}
+}
+
+// One filter (cli#4606): stderr gets every code of the command's own mutation, --json the reverse-link warnings
+// of the same mutation; a warning filed under another response key reaches neither. Same on all six writers.
+func TestTheWritersFilterStderrAndJSONByTheSameRule4606(t *testing.T) {
+	for _, c := range writerCases4533() {
+		t.Run(c.name, func(t *testing.T) {
+			other := `{"path":"` + c.key + `","code":"node.write.task-used-missing","text":"name a task"}`
+			foreign := `{"path":"someOtherField","code":"edge.create.reverse-exists","text":"foreign","edgeUrn":"hrn:edge:foreign"}`
+			ext := `{"warnings":[` + other + `,` + reverseWarning3927(c.key) + `,` + foreign + `]}`
+			out, stderr, err := runWriter4533(t, c, ext, "--json")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.Contains(stderr+out, "foreign") {
+				t.Errorf("a warning of another response key leaked: %q %s", stderr, out)
+			}
+			if strings.Count(stderr, "warning:") != 2 || !strings.Contains(stderr, "task-used-missing") {
+				t.Errorf("stderr must carry every code of the writer's own mutation: %q", stderr)
+			}
+			var m struct {
+				Warnings []struct{ Code string } `json:"warnings"`
+			}
+			if err := json.Unmarshal([]byte(out), &m); err != nil {
+				t.Fatal(err)
+			}
+			if len(m.Warnings) != 1 || m.Warnings[0].Code != reverseCode3927 {
+				t.Errorf("--json carries the reverse-link warning alone: %s", out)
+			}
+		})
+	}
+}
+
+// The same warning sunk twice in one command shows once, on stderr and in --json.
+func TestTheWritersShowADuplicateWarningOnce4606(t *testing.T) {
+	for _, c := range writerCases4533() {
+		t.Run(c.name, func(t *testing.T) {
+			w := reverseWarning3927(c.key)
+			out, stderr, err := runWriter4533(t, c, `{"warnings":[`+w+`,`+w+`]}`, "--json")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var m struct {
+				Warnings []struct{ Code string } `json:"warnings"`
+			}
+			if err := json.Unmarshal([]byte(out), &m); err != nil {
+				t.Fatal(err)
+			}
+			if len(m.Warnings) != 1 || strings.Count(stderr, "warning:") != 1 {
+				t.Errorf("one warning, once: stderr=%q json=%s", stderr, out)
+			}
+		})
+	}
+}
+
+// The sanitiser also holds in --json mode: stderr (the terminal) is clean, and the JSON is valid and carries
+// the server's text as sent, escaped by encoding/json.
+func TestTheWritersSanitiseTheWarningTextInJSONMode4606(t *testing.T) {
+	hostile := `{"warnings":[{"path":"KEY","code":"edge.create.reverse-exists","text":"bad\u001b[31mtext\nforged: line","edgeUrn":"hrn:edge:x\u001b]0;pwned\u0007"}]}`
+	for _, c := range writerCases4533() {
+		t.Run(c.name, func(t *testing.T) {
+			out, stderr, err := runWriter4533(t, c, strings.Replace(hostile, "KEY", c.key, 1), "--json")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.ContainsAny(stderr, "\x1b\x07") || strings.Count(stderr, "\n") != 1 {
+				t.Errorf("a control character or a forged line reached stderr: %q", stderr)
+			}
+			if strings.ContainsAny(out, "\x1b\x07") || !json.Valid([]byte(out)) || !strings.Contains(out, `"warnings"`) {
+				t.Errorf("--json must stay valid JSON, carry the warning, with the controls escaped: %q", out)
+			}
+		})
+	}
+}
+
+// "Byte-identical": with no warning the --json bytes equal those of a server that sent none at all, for every
+// way of sending none, not only the absent key.
+func TestTheWritersWithNoWarningPrintIdenticalBytes4606(t *testing.T) {
+	for _, c := range writerCases4533() {
+		t.Run(c.name, func(t *testing.T) {
+			base, _, err := runWriter4533(t, c, "", "--json")
+			if err != nil {
+				t.Fatal(err)
+			}
+			for name, ext := range map[string]string{"empty list": `{"warnings":[]}`, "another key": warned4533("createEdge"), "unknown extensions": `{"other":1}`} {
+				out, _, err := runWriter4533(t, c, ext, "--json")
+				if err != nil || out != base {
+					t.Errorf("%s: err=%v bytes differ:\n%s\nvs\n%s", name, err, out, base)
+				}
+			}
+		})
 	}
 }
