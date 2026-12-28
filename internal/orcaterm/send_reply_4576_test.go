@@ -145,8 +145,26 @@ func TestACallTheCallerCancelledIsNotKilledAtItsBound4576(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	r := ExecEnv("sleep", time.Minute, nil)(ctx, []string{"5"})
-	if r.Killed || r.Stdout != "" {
-		t.Errorf("a cancelled parent is not the call's own bound: %+v", r)
+	if !r.Killed || r.Stdout != "" || strings.Contains(r.Stderr, "exceeded") {
+		t.Errorf("a cancelled parent is a lost reply that does not blame the bound: %+v", r)
+	}
+	if rc := sendWith(r); !rc.ReplyLost() || rc.Class != ReplyKilled {
+		t.Errorf("and it classifies as lost, not as a refusal: %+v", rc)
+	}
+}
+
+// A child killed by a signal after it started (an OOM kill) may have typed: lost, never "not started".
+func TestAChildKilledBySignalIsALostReply4576(t *testing.T) {
+	script := filepath.Join(t.TempDir(), "orca")
+	if err := os.WriteFile(script, []byte("#!/bin/sh\nkill -9 $$\n"), 0o700); err != nil {
+		t.Skip(err)
+	}
+	r := ExecEnv(script, time.Minute, nil)(context.Background(), []string{"x"})
+	if !r.Killed || r.ExecFailed {
+		t.Fatalf("%+v", r)
+	}
+	if rc := sendWith(r); !rc.ReplyLost() {
+		t.Errorf("%+v", rc)
 	}
 }
 

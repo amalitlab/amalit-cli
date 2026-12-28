@@ -207,3 +207,28 @@ func TestFreshClearNoticesNeedsAtLeastOneListedNotice4576(t *testing.T) {
 		t.Error("a logo and no notice excuses nothing")
 	}
 }
+
+// Only the one reason is excused: the same fresh-clear screen under any other Unknown reading stays unproven.
+func TestOnlyAnUnrecognizedChromeReadingIsExcusedAfterAClear4576(t *testing.T) {
+	tail := clearCapture4576(t, "mail-notice.json").Tail
+	if !excuseAfterClear(true, "claude", Unknown, "unrecognized-chrome", hiddenRow4576, tail) {
+		t.Fatal("the reading this exists for")
+	}
+	for name, c := range map[string]struct {
+		after  bool
+		family string
+		live   Liveness
+		why    string
+		un     string
+	}{
+		"another reason":   {true, "claude", Unknown, "scrolled-up", hiddenRow4576},
+		"no unmatched row": {true, "claude", Unknown, "unrecognized-chrome", ""},
+		"not after clear":  {false, "claude", Unknown, "unrecognized-chrome", hiddenRow4576},
+		"codex":            {true, "codex", Unknown, "unrecognized-chrome", hiddenRow4576},
+		"busy":             {true, "claude", Busy, "unrecognized-chrome", hiddenRow4576},
+	} {
+		if excuseAfterClear(c.after, c.family, c.live, c.why, c.un, tail) {
+			t.Errorf("%s must not be excused", name)
+		}
+	}
+}

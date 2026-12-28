@@ -99,7 +99,7 @@ func classify(t Terminal, sc *Screen, now time.Time, afterClear bool) Observatio
 	obs := held(family)
 	state, _ := ReadComposer(sc, family)
 	live, why, unmatched := idleProof(sc.Tail, family)
-	if afterClear && family == "claude" && live == Unknown && why == "unrecognized-chrome" && unmatched != "" && freshClearNotices(sc.Tail) {
+	if excuseAfterClear(afterClear, family, live, why, unmatched, sc.Tail) {
 		live = Idle
 	}
 	// A usage limit that has lifted, with nothing under its banner (cli#3090):
@@ -503,4 +503,11 @@ func LiftedPlaceholderDraft(tail []string, draft, family string, now time.Time) 
 // reading refuses are refused here too: the one thing that differs is the rows between the logo and the box.
 func ClassifyAfterClear(t Terminal, sc *Screen, now time.Time) Observation {
 	return classify(t, sc, now, true)
+}
+
+// excuseAfterClear: an after-clear reading of a Claude screen whose only obstacle to idle is a row the ordinary proof could
+// not place (reason unrecognized-chrome) and which is a fresh clear with listed notices (cli#4576). Any other reason an idle
+// proof is Unknown (scrolled up, no box, no evidence) is never excused.
+func excuseAfterClear(afterClear bool, family string, live Liveness, why, unmatched string, tail []string) bool {
+	return afterClear && family == "claude" && live == Unknown && why == "unrecognized-chrome" && unmatched != "" && freshClearNotices(tail)
 }

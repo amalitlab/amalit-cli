@@ -27,7 +27,7 @@ type Result struct {
 	Code   int
 	Stdout string
 	Stderr string
-	// Killed: the call was killed at its bound. ExecFailed: the binary never ran (missing, a pipe error). Both leave Stdout
+	// Killed: the child was killed after it started (at its bound, by the caller's cancel, or by a signal): no reply came, and it may have acted. ExecFailed: the binary never ran (missing, a pipe error). Both leave Stdout
 	// empty; a fake runner leaves both false (cli#4576).
 	Killed     bool
 	ExecFailed bool
@@ -73,7 +73,8 @@ func ExecEnv(bin string, timeout time.Duration, env []string) Runner {
 		if ctx.Err() != nil {
 			if parent.Err() != nil {
 				// The caller gave up (its deadline, a signal): not this call's bound.
-				return Result{Code: 1, Stderr: "call cancelled by the caller"}
+				// Still a lost reply: the child was killed, possibly after it typed.
+				return Result{Code: 1, Stderr: "call cancelled by the caller", Killed: true}
 			}
 			return Result{Code: 1, Stderr: fmt.Sprintf("call exceeded %s and was killed", timeout), Killed: true}
 		}
@@ -81,6 +82,10 @@ func ExecEnv(bin string, timeout time.Duration, env []string) Runner {
 			var exitErr *exec.ExitError
 			if errors.As(err, &exitErr) && exitErr.Exited() {
 				return Result{Code: exitErr.ExitCode(), Stdout: stdout.String(), Stderr: stderr.String()}
+			}
+			if errors.As(err, &exitErr) {
+				// Started, then killed by a signal that is not this call's bound (an OOM kill): it may have typed first.
+				return Result{Code: 1, Stderr: "call killed: " + err.Error(), Killed: true}
 			}
 			return Result{Code: 1, Stderr: "call failed: " + err.Error(), ExecFailed: true}
 		}
