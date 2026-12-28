@@ -75680,6 +75680,128 @@ func (v *GetWorkerWorker) __premarshalJSON() (*__premarshalGetWorkerWorker, erro
 	return &retval, nil
 }
 
+// GiveHostLaunchConsentGiveHostLaunchConsent includes the requested fields of the GraphQL type HostLaunchConsent.
+// The GraphQL type's documentation follows.
+//
+// amalit-server#8996 — a person's standing permission for one host of one App to start the workers they hold with no
+// personal token on that host (redeemLaunchGrant). Each giving is its own record; a withdrawal is final.
+type GiveHostLaunchConsentGiveHostLaunchConsent struct {
+	HostLaunchConsentFields `json:"-"`
+}
+
+// GetId returns GiveHostLaunchConsentGiveHostLaunchConsent.Id, and is useful for accessing the field via an interface.
+func (v *GiveHostLaunchConsentGiveHostLaunchConsent) GetId() string {
+	return v.HostLaunchConsentFields.Id
+}
+
+// GetAppId returns GiveHostLaunchConsentGiveHostLaunchConsent.AppId, and is useful for accessing the field via an interface.
+func (v *GiveHostLaunchConsentGiveHostLaunchConsent) GetAppId() string {
+	return v.HostLaunchConsentFields.AppId
+}
+
+// GetAppUrn returns GiveHostLaunchConsentGiveHostLaunchConsent.AppUrn, and is useful for accessing the field via an interface.
+func (v *GiveHostLaunchConsentGiveHostLaunchConsent) GetAppUrn() *string {
+	return v.HostLaunchConsentFields.AppUrn
+}
+
+// GetHostId returns GiveHostLaunchConsentGiveHostLaunchConsent.HostId, and is useful for accessing the field via an interface.
+func (v *GiveHostLaunchConsentGiveHostLaunchConsent) GetHostId() string {
+	return v.HostLaunchConsentFields.HostId
+}
+
+// GetGivenAt returns GiveHostLaunchConsentGiveHostLaunchConsent.GivenAt, and is useful for accessing the field via an interface.
+func (v *GiveHostLaunchConsentGiveHostLaunchConsent) GetGivenAt() string {
+	return v.HostLaunchConsentFields.GivenAt
+}
+
+// GetWithdrawnAt returns GiveHostLaunchConsentGiveHostLaunchConsent.WithdrawnAt, and is useful for accessing the field via an interface.
+func (v *GiveHostLaunchConsentGiveHostLaunchConsent) GetWithdrawnAt() *string {
+	return v.HostLaunchConsentFields.WithdrawnAt
+}
+
+// GetWithdrawnReason returns GiveHostLaunchConsentGiveHostLaunchConsent.WithdrawnReason, and is useful for accessing the field via an interface.
+func (v *GiveHostLaunchConsentGiveHostLaunchConsent) GetWithdrawnReason() *string {
+	return v.HostLaunchConsentFields.WithdrawnReason
+}
+
+func (v *GiveHostLaunchConsentGiveHostLaunchConsent) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*GiveHostLaunchConsentGiveHostLaunchConsent
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.GiveHostLaunchConsentGiveHostLaunchConsent = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.HostLaunchConsentFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalGiveHostLaunchConsentGiveHostLaunchConsent struct {
+	Id string `json:"id"`
+
+	AppId string `json:"appId"`
+
+	AppUrn *string `json:"appUrn"`
+
+	HostId string `json:"hostId"`
+
+	GivenAt string `json:"givenAt"`
+
+	WithdrawnAt *string `json:"withdrawnAt"`
+
+	WithdrawnReason *string `json:"withdrawnReason"`
+}
+
+func (v *GiveHostLaunchConsentGiveHostLaunchConsent) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *GiveHostLaunchConsentGiveHostLaunchConsent) __premarshalJSON() (*__premarshalGiveHostLaunchConsentGiveHostLaunchConsent, error) {
+	var retval __premarshalGiveHostLaunchConsentGiveHostLaunchConsent
+
+	retval.Id = v.HostLaunchConsentFields.Id
+	retval.AppId = v.HostLaunchConsentFields.AppId
+	retval.AppUrn = v.HostLaunchConsentFields.AppUrn
+	retval.HostId = v.HostLaunchConsentFields.HostId
+	retval.GivenAt = v.HostLaunchConsentFields.GivenAt
+	retval.WithdrawnAt = v.HostLaunchConsentFields.WithdrawnAt
+	retval.WithdrawnReason = v.HostLaunchConsentFields.WithdrawnReason
+	return &retval, nil
+}
+
+// GiveHostLaunchConsentResponse is returned by GiveHostLaunchConsent on success.
+type GiveHostLaunchConsentResponse struct {
+	// amalit-server#8996 — give host hostId of the App permission to start the workers the caller holds, with no personal
+	// token on that host (redeemLaunchGrant). A person acting as themselves only: a worker session, a run, an impersonation
+	// and an App key are refused (Forbidden). One permission per host of one App: a live one is answered as it is.
+	// APP_NOT_FOUND for an App the caller may not hold workers of, HOST_NOT_FOUND for a host not in it. It ends when the
+	// person takes it back, the host is removed from the App, the person may no longer hold the App's workers, or the App is
+	// uninstalled.
+	GiveHostLaunchConsent *GiveHostLaunchConsentGiveHostLaunchConsent `json:"giveHostLaunchConsent"`
+}
+
+// GetGiveHostLaunchConsent returns GiveHostLaunchConsentResponse.GiveHostLaunchConsent, and is useful for accessing the field via an interface.
+func (v *GiveHostLaunchConsentResponse) GetGiveHostLaunchConsent() *GiveHostLaunchConsentGiveHostLaunchConsent {
+	return v.GiveHostLaunchConsent
+}
+
 // GlobalSearchGlobalSearchGlobalSearchResult includes the requested fields of the GraphQL type GlobalSearchResult.
 type GlobalSearchGlobalSearchGlobalSearchResult struct {
 	Hits []*GlobalSearchGlobalSearchGlobalSearchResultHitsGlobalSearchHit `json:"hits"`
@@ -77768,6 +77890,45 @@ type HostEndAgentlessSessionResponse struct {
 func (v *HostEndAgentlessSessionResponse) GetEndAgentlessSession() *HostEndAgentlessSessionEndAgentlessSessionAgentlessSessionEnd {
 	return v.EndAgentlessSession
 }
+
+// HostLaunchConsentFields includes the GraphQL fields of HostLaunchConsent requested by the fragment HostLaunchConsentFields.
+// The GraphQL type's documentation follows.
+//
+// amalit-server#8996 — a person's standing permission for one host of one App to start the workers they hold with no
+// personal token on that host (redeemLaunchGrant). Each giving is its own record; a withdrawal is final.
+type HostLaunchConsentFields struct {
+	Id    string `json:"id"`
+	AppId string `json:"appId"`
+	// The App's URN; null if the App is gone. Shown on the person's own record even after they lost access to the App.
+	AppUrn  *string `json:"appUrn"`
+	HostId  string  `json:"hostId"`
+	GivenAt string  `json:"givenAt"`
+	// When it ended; null while it is live.
+	WithdrawnAt *string `json:"withdrawnAt"`
+	// Why it ended: withdrawn (by the person), host-removed, holder-may-not-hold or app-uninstalled; null while live.
+	WithdrawnReason *string `json:"withdrawnReason"`
+}
+
+// GetId returns HostLaunchConsentFields.Id, and is useful for accessing the field via an interface.
+func (v *HostLaunchConsentFields) GetId() string { return v.Id }
+
+// GetAppId returns HostLaunchConsentFields.AppId, and is useful for accessing the field via an interface.
+func (v *HostLaunchConsentFields) GetAppId() string { return v.AppId }
+
+// GetAppUrn returns HostLaunchConsentFields.AppUrn, and is useful for accessing the field via an interface.
+func (v *HostLaunchConsentFields) GetAppUrn() *string { return v.AppUrn }
+
+// GetHostId returns HostLaunchConsentFields.HostId, and is useful for accessing the field via an interface.
+func (v *HostLaunchConsentFields) GetHostId() string { return v.HostId }
+
+// GetGivenAt returns HostLaunchConsentFields.GivenAt, and is useful for accessing the field via an interface.
+func (v *HostLaunchConsentFields) GetGivenAt() string { return v.GivenAt }
+
+// GetWithdrawnAt returns HostLaunchConsentFields.WithdrawnAt, and is useful for accessing the field via an interface.
+func (v *HostLaunchConsentFields) GetWithdrawnAt() *string { return v.WithdrawnAt }
+
+// GetWithdrawnReason returns HostLaunchConsentFields.WithdrawnReason, and is useful for accessing the field via an interface.
+func (v *HostLaunchConsentFields) GetWithdrawnReason() *string { return v.WithdrawnReason }
 
 // HostOperationFields includes the GraphQL fields of HostOperation requested by the fragment HostOperationFields.
 // The GraphQL type's documentation follows.
@@ -90845,6 +91006,125 @@ type MyGrantsResponse struct {
 
 // GetMyGrants returns MyGrantsResponse.MyGrants, and is useful for accessing the field via an interface.
 func (v *MyGrantsResponse) GetMyGrants() *MyGrantsMyGrantsGrantsPage { return v.MyGrants }
+
+// MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent includes the requested fields of the GraphQL type HostLaunchConsent.
+// The GraphQL type's documentation follows.
+//
+// amalit-server#8996 — a person's standing permission for one host of one App to start the workers they hold with no
+// personal token on that host (redeemLaunchGrant). Each giving is its own record; a withdrawal is final.
+type MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent struct {
+	HostLaunchConsentFields `json:"-"`
+}
+
+// GetId returns MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent.Id, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent) GetId() string {
+	return v.HostLaunchConsentFields.Id
+}
+
+// GetAppId returns MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent.AppId, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent) GetAppId() string {
+	return v.HostLaunchConsentFields.AppId
+}
+
+// GetAppUrn returns MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent.AppUrn, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent) GetAppUrn() *string {
+	return v.HostLaunchConsentFields.AppUrn
+}
+
+// GetHostId returns MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent.HostId, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent) GetHostId() string {
+	return v.HostLaunchConsentFields.HostId
+}
+
+// GetGivenAt returns MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent.GivenAt, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent) GetGivenAt() string {
+	return v.HostLaunchConsentFields.GivenAt
+}
+
+// GetWithdrawnAt returns MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent.WithdrawnAt, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent) GetWithdrawnAt() *string {
+	return v.HostLaunchConsentFields.WithdrawnAt
+}
+
+// GetWithdrawnReason returns MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent.WithdrawnReason, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent) GetWithdrawnReason() *string {
+	return v.HostLaunchConsentFields.WithdrawnReason
+}
+
+func (v *MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.HostLaunchConsentFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalMyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent struct {
+	Id string `json:"id"`
+
+	AppId string `json:"appId"`
+
+	AppUrn *string `json:"appUrn"`
+
+	HostId string `json:"hostId"`
+
+	GivenAt string `json:"givenAt"`
+
+	WithdrawnAt *string `json:"withdrawnAt"`
+
+	WithdrawnReason *string `json:"withdrawnReason"`
+}
+
+func (v *MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent) __premarshalJSON() (*__premarshalMyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent, error) {
+	var retval __premarshalMyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent
+
+	retval.Id = v.HostLaunchConsentFields.Id
+	retval.AppId = v.HostLaunchConsentFields.AppId
+	retval.AppUrn = v.HostLaunchConsentFields.AppUrn
+	retval.HostId = v.HostLaunchConsentFields.HostId
+	retval.GivenAt = v.HostLaunchConsentFields.GivenAt
+	retval.WithdrawnAt = v.HostLaunchConsentFields.WithdrawnAt
+	retval.WithdrawnReason = v.HostLaunchConsentFields.WithdrawnReason
+	return &retval, nil
+}
+
+// MyHostLaunchConsentsResponse is returned by MyHostLaunchConsents on success.
+type MyHostLaunchConsentsResponse struct {
+	// amalit-server#8996 — the caller's own host launch permissions, given and withdrawn, newest first (limit: default 100,
+	// at most 500; 0 returns none). Anyone not a person acting as themselves (a worker session, a run, an impersonation, an
+	// App key, no credential) reads an empty list.
+	MyHostLaunchConsents []*MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent `json:"myHostLaunchConsents"`
+}
+
+// GetMyHostLaunchConsents returns MyHostLaunchConsentsResponse.MyHostLaunchConsents, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsResponse) GetMyHostLaunchConsents() []*MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent {
+	return v.MyHostLaunchConsents
+}
 
 // MyPasskeysMyPasskeysPasskeyCredential includes the requested fields of the GraphQL type PasskeyCredential.
 // The GraphQL type's documentation follows.
@@ -163039,6 +163319,125 @@ func (v *WebPollsPageWebPollsPageItemsWebPoll) __premarshalJSON() (*__premarshal
 	return &retval, nil
 }
 
+// WithdrawHostLaunchConsentResponse is returned by WithdrawHostLaunchConsent on success.
+type WithdrawHostLaunchConsentResponse struct {
+	// amalit-server#8996 — take a host launch permission of the caller's back. Final: giving it again is a new permission,
+	// and nothing of this one comes back. The sessions started under it end, and their credentials. A person acting as
+	// themselves only. Already withdrawn: answered as it stands. Unknown or another person's: HOST_LAUNCH_CONSENT_NOT_FOUND.
+	WithdrawHostLaunchConsent *WithdrawHostLaunchConsentWithdrawHostLaunchConsent `json:"withdrawHostLaunchConsent"`
+}
+
+// GetWithdrawHostLaunchConsent returns WithdrawHostLaunchConsentResponse.WithdrawHostLaunchConsent, and is useful for accessing the field via an interface.
+func (v *WithdrawHostLaunchConsentResponse) GetWithdrawHostLaunchConsent() *WithdrawHostLaunchConsentWithdrawHostLaunchConsent {
+	return v.WithdrawHostLaunchConsent
+}
+
+// WithdrawHostLaunchConsentWithdrawHostLaunchConsent includes the requested fields of the GraphQL type HostLaunchConsent.
+// The GraphQL type's documentation follows.
+//
+// amalit-server#8996 — a person's standing permission for one host of one App to start the workers they hold with no
+// personal token on that host (redeemLaunchGrant). Each giving is its own record; a withdrawal is final.
+type WithdrawHostLaunchConsentWithdrawHostLaunchConsent struct {
+	HostLaunchConsentFields `json:"-"`
+}
+
+// GetId returns WithdrawHostLaunchConsentWithdrawHostLaunchConsent.Id, and is useful for accessing the field via an interface.
+func (v *WithdrawHostLaunchConsentWithdrawHostLaunchConsent) GetId() string {
+	return v.HostLaunchConsentFields.Id
+}
+
+// GetAppId returns WithdrawHostLaunchConsentWithdrawHostLaunchConsent.AppId, and is useful for accessing the field via an interface.
+func (v *WithdrawHostLaunchConsentWithdrawHostLaunchConsent) GetAppId() string {
+	return v.HostLaunchConsentFields.AppId
+}
+
+// GetAppUrn returns WithdrawHostLaunchConsentWithdrawHostLaunchConsent.AppUrn, and is useful for accessing the field via an interface.
+func (v *WithdrawHostLaunchConsentWithdrawHostLaunchConsent) GetAppUrn() *string {
+	return v.HostLaunchConsentFields.AppUrn
+}
+
+// GetHostId returns WithdrawHostLaunchConsentWithdrawHostLaunchConsent.HostId, and is useful for accessing the field via an interface.
+func (v *WithdrawHostLaunchConsentWithdrawHostLaunchConsent) GetHostId() string {
+	return v.HostLaunchConsentFields.HostId
+}
+
+// GetGivenAt returns WithdrawHostLaunchConsentWithdrawHostLaunchConsent.GivenAt, and is useful for accessing the field via an interface.
+func (v *WithdrawHostLaunchConsentWithdrawHostLaunchConsent) GetGivenAt() string {
+	return v.HostLaunchConsentFields.GivenAt
+}
+
+// GetWithdrawnAt returns WithdrawHostLaunchConsentWithdrawHostLaunchConsent.WithdrawnAt, and is useful for accessing the field via an interface.
+func (v *WithdrawHostLaunchConsentWithdrawHostLaunchConsent) GetWithdrawnAt() *string {
+	return v.HostLaunchConsentFields.WithdrawnAt
+}
+
+// GetWithdrawnReason returns WithdrawHostLaunchConsentWithdrawHostLaunchConsent.WithdrawnReason, and is useful for accessing the field via an interface.
+func (v *WithdrawHostLaunchConsentWithdrawHostLaunchConsent) GetWithdrawnReason() *string {
+	return v.HostLaunchConsentFields.WithdrawnReason
+}
+
+func (v *WithdrawHostLaunchConsentWithdrawHostLaunchConsent) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*WithdrawHostLaunchConsentWithdrawHostLaunchConsent
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.WithdrawHostLaunchConsentWithdrawHostLaunchConsent = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.HostLaunchConsentFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalWithdrawHostLaunchConsentWithdrawHostLaunchConsent struct {
+	Id string `json:"id"`
+
+	AppId string `json:"appId"`
+
+	AppUrn *string `json:"appUrn"`
+
+	HostId string `json:"hostId"`
+
+	GivenAt string `json:"givenAt"`
+
+	WithdrawnAt *string `json:"withdrawnAt"`
+
+	WithdrawnReason *string `json:"withdrawnReason"`
+}
+
+func (v *WithdrawHostLaunchConsentWithdrawHostLaunchConsent) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *WithdrawHostLaunchConsentWithdrawHostLaunchConsent) __premarshalJSON() (*__premarshalWithdrawHostLaunchConsentWithdrawHostLaunchConsent, error) {
+	var retval __premarshalWithdrawHostLaunchConsentWithdrawHostLaunchConsent
+
+	retval.Id = v.HostLaunchConsentFields.Id
+	retval.AppId = v.HostLaunchConsentFields.AppId
+	retval.AppUrn = v.HostLaunchConsentFields.AppUrn
+	retval.HostId = v.HostLaunchConsentFields.HostId
+	retval.GivenAt = v.HostLaunchConsentFields.GivenAt
+	retval.WithdrawnAt = v.HostLaunchConsentFields.WithdrawnAt
+	retval.WithdrawnReason = v.HostLaunchConsentFields.WithdrawnReason
+	return &retval, nil
+}
+
 // WithdrawQuestionResponse is returned by WithdrawQuestion on success.
 type WithdrawQuestionResponse struct {
 	// #1641 — withdraw a question (terminal; the code stays consumed): the asker or a decider, a decider once answered, whatever its state.
@@ -174948,6 +175347,18 @@ type __GetWorkerTerminalInput struct {
 // GetRef returns __GetWorkerTerminalInput.Ref, and is useful for accessing the field via an interface.
 func (v *__GetWorkerTerminalInput) GetRef() string { return v.Ref }
 
+// __GiveHostLaunchConsentInput is used internally by genqlient
+type __GiveHostLaunchConsentInput struct {
+	AppRef string `json:"appRef"`
+	HostId string `json:"hostId"`
+}
+
+// GetAppRef returns __GiveHostLaunchConsentInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__GiveHostLaunchConsentInput) GetAppRef() string { return v.AppRef }
+
+// GetHostId returns __GiveHostLaunchConsentInput.HostId, and is useful for accessing the field via an interface.
+func (v *__GiveHostLaunchConsentInput) GetHostId() string { return v.HostId }
+
 // __GlobalSearchInput is used internally by genqlient
 type __GlobalSearchInput struct {
 	Query       string             `json:"query"`
@@ -176379,6 +176790,14 @@ func (v *__MyGrantsInput) GetLimit() int { return v.Limit }
 
 // GetOffset returns __MyGrantsInput.Offset, and is useful for accessing the field via an interface.
 func (v *__MyGrantsInput) GetOffset() int { return v.Offset }
+
+// __MyHostLaunchConsentsInput is used internally by genqlient
+type __MyHostLaunchConsentsInput struct {
+	Limit *int `json:"limit"`
+}
+
+// GetLimit returns __MyHostLaunchConsentsInput.Limit, and is useful for accessing the field via an interface.
+func (v *__MyHostLaunchConsentsInput) GetLimit() *int { return v.Limit }
 
 // __MySecretReadClientsInput is used internally by genqlient
 type __MySecretReadClientsInput struct {
@@ -184705,6 +185124,14 @@ func (v *__WebPollsPageInput) GetFirst() *int { return v.First }
 
 // GetAfter returns __WebPollsPageInput.After, and is useful for accessing the field via an interface.
 func (v *__WebPollsPageInput) GetAfter() *string { return v.After }
+
+// __WithdrawHostLaunchConsentInput is used internally by genqlient
+type __WithdrawHostLaunchConsentInput struct {
+	Id string `json:"id"`
+}
+
+// GetId returns __WithdrawHostLaunchConsentInput.Id, and is useful for accessing the field via an interface.
+func (v *__WithdrawHostLaunchConsentInput) GetId() string { return v.Id }
 
 // __WithdrawQuestionInput is used internally by genqlient
 type __WithdrawQuestionInput struct {
@@ -214915,6 +215342,51 @@ func GetWorkerTerminal(
 	return data_, err_
 }
 
+// The mutation executed by GiveHostLaunchConsent.
+const GiveHostLaunchConsent_Operation = `
+mutation GiveHostLaunchConsent ($appRef: String!, $hostId: String!) {
+	giveHostLaunchConsent(input: {appRef:$appRef,hostId:$hostId}) {
+		... HostLaunchConsentFields
+	}
+}
+fragment HostLaunchConsentFields on HostLaunchConsent {
+	id
+	appId
+	appUrn
+	hostId
+	givenAt
+	withdrawnAt
+	withdrawnReason
+}
+`
+
+func GiveHostLaunchConsent(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	hostId string,
+) (data_ *GiveHostLaunchConsentResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "GiveHostLaunchConsent",
+		Query:  GiveHostLaunchConsent_Operation,
+		Variables: &__GiveHostLaunchConsentInput{
+			AppRef: appRef,
+			HostId: hostId,
+		},
+	}
+
+	data_ = &GiveHostLaunchConsentResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by GlobalSearch.
 const GlobalSearch_Operation = `
 query GlobalSearch ($query: String!, $entityTypes: [SearchEntityType!], $fields: [SearchField!], $orgId: ID, $limit: Int!, $offset: Int!, $scope: String, $appRef: ID) {
@@ -220449,6 +220921,49 @@ func MyGrants(
 	}
 
 	data_ = &MyGrantsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by MyHostLaunchConsents.
+const MyHostLaunchConsents_Operation = `
+query MyHostLaunchConsents ($limit: Int) {
+	myHostLaunchConsents(limit: $limit) {
+		... HostLaunchConsentFields
+	}
+}
+fragment HostLaunchConsentFields on HostLaunchConsent {
+	id
+	appId
+	appUrn
+	hostId
+	givenAt
+	withdrawnAt
+	withdrawnReason
+}
+`
+
+func MyHostLaunchConsents(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	limit *int,
+) (data_ *MyHostLaunchConsentsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "MyHostLaunchConsents",
+		Query:  MyHostLaunchConsents_Operation,
+		Variables: &__MyHostLaunchConsentsInput{
+			Limit: limit,
+		},
+	}
+
+	data_ = &MyHostLaunchConsentsResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -246869,6 +247384,49 @@ func WebPollsPage(
 	}
 
 	data_ = &WebPollsPageResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by WithdrawHostLaunchConsent.
+const WithdrawHostLaunchConsent_Operation = `
+mutation WithdrawHostLaunchConsent ($id: ID!) {
+	withdrawHostLaunchConsent(id: $id) {
+		... HostLaunchConsentFields
+	}
+}
+fragment HostLaunchConsentFields on HostLaunchConsent {
+	id
+	appId
+	appUrn
+	hostId
+	givenAt
+	withdrawnAt
+	withdrawnReason
+}
+`
+
+func WithdrawHostLaunchConsent(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	id string,
+) (data_ *WithdrawHostLaunchConsentResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "WithdrawHostLaunchConsent",
+		Query:  WithdrawHostLaunchConsent_Operation,
+		Variables: &__WithdrawHostLaunchConsentInput{
+			Id: id,
+		},
+	}
+
+	data_ = &WithdrawHostLaunchConsentResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
