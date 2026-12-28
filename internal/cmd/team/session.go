@@ -1463,9 +1463,11 @@ ends the recovered session: run start again to pick it up.`,
 			resp, err := redeemLaunchStart(ctx, f, grant, input)
 			if err == nil && resp != nil {
 				// the redeemed session's own credential carries the rest of this bind (the worker read, the briefing, a rollback)
-				if sc, ok := sessionClientAfterRedeem(f, resp); ok {
-					client = sc
+				sc, serr := sessionClientAfterRedeem(f, resp, client)
+				if serr != nil {
+					return serr
 				}
+				client = sc
 			}
 			if err == nil && resp == nil {
 				resp, err = gen.StartTeamSession(ctx, client, input)

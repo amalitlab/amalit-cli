@@ -121,22 +121,35 @@ func canRedeemWithoutLogin(grant, workerID string, err error) bool {
 }
 
 // sessionClientAfterRedeem is the client the rest of a redeemed bind uses: the session's own credential, when the bind answered
-// one the server accepts. The credential goes to the transport only.
-func sessionClientAfterRedeem(f *cmdutil.Factory, resp *gen.StartTeamSessionResponse) (graphql.Client, bool) {
+// one the server accepts. The credential goes to the transport only. When it cannot be used and the start had no login to fall
+// back on (client is the denied one), the session is bound on the server and nothing more can be asked: that is said plainly,
+// naming the session, instead of failing the next call with a sign-in error.
+func sessionClientAfterRedeem(f *cmdutil.Factory, resp *gen.StartTeamSessionResponse, current graphql.Client) (graphql.Client, error) {
+	_, noLogin := current.(deniedClient)
+	unusable := func(why string) (graphql.Client, error) {
+		if !noLogin {
+			return current, nil // a client with a login carries on exactly as a plain start does
+		}
+		id := ""
+		if resp != nil && resp.StartSession != nil {
+			id = resp.StartSession.Id
+		}
+		return nil, exitcode.Newf(exitcode.Error, "the launch was redeemed and worker session %s is bound on the server, but %s and this host has no login to finish the bind with; nothing more was sent. Run `amalit auth login` here, or end the session with `amalit team session end --session %s` from an account that holds the worker", id, why, id)
+	}
 	if resp == nil || resp.StartSession == nil || resp.StartSession.Credential == nil || !resp.StartSession.CredentialAccepted {
-		return nil, false
+		return unusable("the server did not hand back a usable session credential")
 	}
 	secret := sessioncred.NewSecret(strings.TrimSpace(*resp.StartSession.Credential))
 	if !secret.Valid() {
-		return nil, false
+		return unusable("the credential it answered is not one this CLI recognizes")
 	}
 	server, err := f.Server()
 	if err != nil {
-		return nil, false
+		return nil, err
 	}
 	c, err := api.NewClient(server, secret.Reveal(), f.HTTPClient, api.WithDeliveryPending(f.DeliveryPending), api.WithCredentialSent(f.Credentials(), api.CredentialSession))
 	if err != nil {
-		return nil, false
+		return nil, err
 	}
-	return c, true
+	return c, nil
 }

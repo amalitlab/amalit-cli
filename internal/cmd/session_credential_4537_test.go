@@ -322,8 +322,11 @@ func redeemFixtures4537(redeem string) map[string]string {
 	return m
 }
 
-func redeemAnswer4537() string {
-	acc := "true"
+func redeemAnswerWith4537(accepted bool) string {
+	acc := "false"
+	if accepted {
+		acc = "true"
+	}
 	return `{"data":{"redeemLaunchGrant":` + sessionBody + `,"credential":"` + secret4537 + `","credentialAccepted":` + acc + `}}}`
 }
 
@@ -335,6 +338,8 @@ func count4537(calls []seen4537, op string) (n int) {
 	}
 	return n
 }
+
+func redeemAnswer4537() string { return redeemAnswerWith4537(true) }
 
 // 1 and 6: the redeem sends no Authorization header though a token is available; the host id rides with the grant; the
 // credential and the grant are in no output, JSON or text.
@@ -592,7 +597,7 @@ func TestRedeemBindsWithNoLoginAtAll4537(t *testing.T) {
 		if c.Op == "RedeemLaunchGrant" && c.Auth != "" {
 			t.Errorf("the redeem must send no bearer, sent %q", c.Auth)
 		}
-		if c.Op != "RedeemLaunchGrant" && c.Auth != "" && c.Auth != "Bearer "+secret4537 {
+		if c.Op != "RedeemLaunchGrant" && c.Auth != "Bearer "+secret4537 {
 			t.Errorf("%s carried a bearer that is not the session's: %q", c.Op, c.Auth)
 		}
 	}
@@ -619,4 +624,23 @@ func TestABindNeverRunsOnTheCredentialItReplaces4537(t *testing.T) {
 			t.Errorf("%s ran on the session credential: %q", c.Op, c.Auth)
 		}
 	}
+}
+
+// The redeem succeeded but the credential cannot be used and there is no login: the session is bound on the server, so the
+// start says so plainly with the session id instead of failing a later call with a sign-in error. Nothing else is sent.
+func TestRedeemNotAcceptedWithNoLoginNamesTheBoundSession4537(t *testing.T) {
+	redeemEnv4537(t, hostID4537)
+	srv, calls := recorder4537(t, redeemFixtures4537(redeemAnswerWith4537(false)))
+	f, _ := testFactory(t)
+	t.Setenv("AMALIT_TOKEN", "")
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"team", "session", "start", "--server", srv.URL})
+	err := root.Execute()
+	if err == nil || !strings.Contains(err.Error(), "s-new") || !strings.Contains(err.Error(), "bound on the server") {
+		t.Fatalf("want an error naming the bound session s-new, got %v", err)
+	}
+	if n := len(calls()); n != 1 || calls()[0].Op != "RedeemLaunchGrant" {
+		t.Errorf("only the redeem may have been sent, got %v", calls())
+	}
+	assertNoSecret4537(t, "the error", err.Error())
 }
