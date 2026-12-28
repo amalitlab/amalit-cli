@@ -10,6 +10,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
 	"github.com/amalitlab/amalit-cli/v2/internal/modelreport"
+	"github.com/amalitlab/amalit-cli/v2/internal/sessioncred"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -831,7 +832,7 @@ func (p *Poller) orcaLaunchSpec(ref string, w WorkerConfig, dir, grant, taskID s
 	}
 	if run.Account != nil && run.Profile.Family != "" {
 		// Resolved for this start (AccountResolving): launch exactly what was checked.
-		return orcaProfileLaunchSpec(ref, launchedFor{}, w, dir, grant, taskID, run.Profile, *run.Account, run.Bind)
+		return orcaProfileLaunchSpec(ref, launchedFor{HostID: p.state.RegisteredHostID()}, w, dir, grant, taskID, run.Profile, *run.Account, run.Bind)
 	}
 	prof, acct, ok, err := p.profiles.Profile(ref)
 	if err != nil {
@@ -843,13 +844,19 @@ func (p *Poller) orcaLaunchSpec(ref string, w WorkerConfig, dir, grant, taskID s
 	if run.Profile.Family != "" {
 		prof = run.Profile // the start's settings, resolved against this very profile
 	}
-	return orcaProfileLaunchSpec(ref, launchedFor{}, w, dir, grant, taskID, prof, acct, run.Bind)
+	return orcaProfileLaunchSpec(ref, launchedFor{HostID: p.state.RegisteredHostID()}, w, dir, grant, taskID, prof, acct, run.Bind)
 }
 
 // launchedFor is the worker and server a relaunch under a still-open session
 // was made for (hadron-cli#3785). worker.start passes the zero value: its
 // grant names the worker, and its server is the one the grant is redeemed on.
-type launchedFor struct{ WorkerID, Server string }
+type launchedFor struct {
+	WorkerID, Server string
+	// HostID is this host's own registered id, passed to a granted agent beside the grant so the agent can redeem it with no
+	// bearer (cli#4537). Never guessed on the agent's side from the machine name. SessionID is the session a relaunch continues:
+	// its kept credential, if the server accepted it, is handed to the agent through the environment.
+	HostID, SessionID string
+}
 
 // orcaProfileLaunchSpec is the shared builder with an immutable typed snapshot.
 // C5 prepares that snapshot without IO, then calls this only after claiming
@@ -865,6 +872,18 @@ func orcaProfileLaunchSpec(ref string, launched launchedFor, w WorkerConfig, dir
 	var env []string
 	if grant != "" {
 		env = append(env, launchGrantEnvVar+"="+grant)
+	}
+	if grant != "" && launched.HostID != "" {
+		env = append(env, sessioncred.EnvHostID+"="+launched.HostID)
+	}
+	if launched.SessionID != "" && launched.Server != "" {
+		// cli#4537: a relaunch continues a session that has a credential, kept by whoever bound it, in the user's store on this
+		// host. Handing it over here, from outside the model, is how the new agent keeps acting as its worker wherever it is
+		// started from. Only a credential the server accepted goes; a record that cannot be read is handed over as nothing, and
+		// the agent's own selection then refuses or falls back as it would with no hand-over (its reason is the agent's to say).
+		if cred, ok := loadSessionCredential(launched.Server, launched.SessionID, launched.WorkerID); ok {
+			env = append(env, sessioncred.EnvSession+"="+launched.SessionID, sessioncred.EnvCredential+"="+cred)
+		}
 	}
 	if launched.WorkerID != "" && launched.Server != "" {
 		// #3785: a relaunch carries no grant, so nothing else tells the agent which worker it is. Its bare
@@ -900,4 +919,18 @@ func orcaProfileLaunchSpec(ref string, launched launchedFor, w WorkerConfig, dir
 		Prompt:    firstPromptWithTool(ref, prof.Family, taskID, grant != "", bind, acct.Tool),
 		ModelHook: modelHookFor(prof, acct, w, dir),
 	}, nil
+}
+
+// loadSessionCredential reads a session's kept credential for the hand-over to a relaunched agent: only one the server accepted
+// at bind time. A seam so a test needs no real store.
+var loadSessionCredential = func(server, sessionID, workerID string) (string, bool) {
+	st, err := sessioncred.Default()
+	if err != nil {
+		return "", false
+	}
+	r, found, err := st.Load(server, sessionID)
+	if err != nil || !found || !r.Accepted || workerID == "" || r.WorkerID != workerID {
+		return "", false
+	}
+	return r.Credential.Reveal(), true
 }

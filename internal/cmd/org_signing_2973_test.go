@@ -499,6 +499,7 @@ func TestOrgSigningOnNoFlagCombinationSkipsFetchOrDisplay(t *testing.T) {
 		"help":                   "prints help and sends nothing",
 		"server":                 "always passed by the harness",
 		"context":                "selects which server settings apply; sends nothing and cannot reach the signing mutation",
+		"as-me":                  "chooses the person's own token over a worker session's credential for the command (cli#4537); the fetch and display still run first",
 		"unlock":                 "memory unlock for reads of memories; cannot reach the signing mutation",
 		"unlock-passphrase-file": "paired with --unlock",
 	}
