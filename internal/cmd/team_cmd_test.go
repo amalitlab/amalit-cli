@@ -838,8 +838,9 @@ func TestTeamWorkerRetire(t *testing.T) {
 	// output must name that escape and must not make any of the over-broad
 	// versions of it listed in retireOverpromises.
 	got := out.String()
-	if !strings.Contains(got, "stays bound") || !strings.Contains(got, "worker rm") {
-		t.Errorf("retire output should state the name stays bound and name the rm escape: %s", got)
+	// cli#4592: a retired worker's name is free again (amalit-server#8884), so the line must not say it stays bound.
+	if !strings.Contains(got, "name is free again") || !strings.Contains(got, "worker rm") || staleReservedName4592.MatchString(got) {
+		t.Errorf("retire output should say the name is free again, name the rm escape and not say it stays bound: %s", got)
 	}
 	for _, bad := range retireOverpromises {
 		if strings.Contains(got, bad) {
@@ -883,6 +884,9 @@ func TestTeamWorkerRetireWordingNamesRmEscape(t *testing.T) {
 	}
 	if !strings.Contains(prompt, "worker rm") {
 		t.Errorf("retire prompt should name the rm escape: %s", prompt)
+	}
+	if staleReservedName4592.MatchString(prompt) || !strings.Contains(prompt, "name is free again") {
+		t.Errorf("retire prompt must say the name is free again, not that it is kept: %s", prompt)
 	}
 }
 
