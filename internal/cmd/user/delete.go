@@ -38,7 +38,8 @@ recent portal sign-in, so from the CLI this command answers with a pointer and
 deletes nothing: delete your own account from the account page in the portal
 after signing in again. It exits 8 with the server code FRESH_SIGN_IN_REQUIRED
 in --json's serverCode. Naming a user with --user needs the same fresh portal
-sign-in by the admin, and the portal has no page for admin deletion yet. A
+sign-in by the admin: delete another account on the admin user page in the
+portal, /app/user/<id>; your own stays on the account page, /app/account. A
 server older than 0.132.0 still deletes as described below.
 
 Delete a user account for good. With no --user it deletes YOUR OWN account,
@@ -134,12 +135,12 @@ exits 8 and ACT_CONFIRMATION_LIMIT exits 5; nothing is staged for either.`,
 
 // freshSignInPointer answers the server's FRESH_SIGN_IN_REQUIRED (cli#4489, server 0.132.0): deleting an account needs a
 // person on a portal sign-in at most ten minutes old, which an API key or a CLI token never is. The command stays as a pointer:
-// one plain line naming where it is done, never the raw error. The admin path (--user) has no portal page of its own, and
-// the line says so rather than naming a page that does not exist. The server's code stays in --json's serverCode.
+// one plain line naming where it is done, never the raw error. The admin path (--user) is the portal's admin user page,
+// /app/user/<id> (amalit-portal#3646, delivered by #3721; cli#4492); your own account stays on /app/account. The server's code stays in --json's serverCode.
 func freshSignInPointer(raw error, named bool) error {
 	msg := "account deletion needs a fresh sign-in in the portal (a recent one), so it cannot be done from the CLI: sign in to the portal again and delete your account from the account page in the portal. Nothing was deleted."
 	if named {
-		msg = "deleting an account by naming it with --user needs a fresh sign-in in the portal by the admin (a recent one), so it cannot be done from the CLI, and there is no portal page for admin deletion yet. To delete your own account, omit --user and use the account page in the portal. Nothing was deleted."
+		msg = "deleting an account by naming it with --user needs a fresh sign-in in the portal by the admin (a recent one), so it cannot be done from the CLI: sign in to the portal again and delete that account on the admin user page, /app/user/<id>. To delete your own account, omit --user and use the account page in the portal, /app/account. Nothing was deleted."
 	}
 	return api.WithServerCode(exitcode.Newf(exitcode.Forbidden, "%s", msg), raw)
 }
