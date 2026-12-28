@@ -83,20 +83,20 @@ func TestReportStopsReadsNeverAdvanceAReadMark_1629(t *testing.T) {
 
 func TestReportStopsRecipientIsReportsToElseHolder_1629(t *testing.T) {
 	a, _ := reporterAPIFake(t, map[string][]string{"GetWorker": {
-		`{"data":{"worker":{"id":"w-gil","name":"Gil","slug":"gil","reportsTo":{"id":"w-ada","name":"Ada","urn":null}}}}`,
-		`{"data":{"worker":{"id":"w-ada","name":"Ada","slug":"ada"}}}`,
+		`{"data":{"worker":{"id":"w-gil","name":"Gil","slug":"gil","reportsTo":{"id":"w-ada","name":"Ada","displayName":"Ada","urn":null}}}}`,
+		`{"data":{"worker":{"id":"w-ada","name":"Ada","displayName":"Ada","slug":"ada"}}}`,
 	}})
 	if got, err := a.Recipient(context.Background(), "w-gil"); err != nil || got != "ada" {
 		t.Fatalf("recipient %q err %v", got, err)
 	}
 	a, _ = reporterAPIFake(t, map[string][]string{
-		"GetWorker": {`{"data":{"worker":{"id":"w-ada","name":"Ada","slug":"ada","reportsTo":null,"heldByUserId":"u1"}}}`},
-		"GetUser":   {`{"data":{"user":{"id":"u1","handle":"holger","name":"H"}}}`},
+		"GetWorker": {`{"data":{"worker":{"id":"w-ada","name":"Ada","displayName":"Ada","slug":"ada","reportsTo":null,"heldByUserId":"u1"}}}`},
+		"GetUser":   {`{"data":{"user":{"id":"u1","handle":"holger","name":"H","displayName":"H"}}}`},
 	})
 	if got, err := a.Recipient(context.Background(), "w-ada"); err != nil || got != "holger" {
 		t.Fatalf("holder recipient %q err %v", got, err)
 	}
-	a, _ = reporterAPIFake(t, map[string][]string{"GetWorker": {`{"data":{"worker":{"id":"w-x","name":"X","slug":"x","reportsTo":null,"heldByUserId":null}}}`}})
+	a, _ = reporterAPIFake(t, map[string][]string{"GetWorker": {`{"data":{"worker":{"id":"w-x","name":"X","displayName":"X","slug":"x","reportsTo":null,"heldByUserId":null}}}`}})
 	if _, err := a.Recipient(context.Background(), "w-x"); err == nil {
 		t.Fatal("no reportsTo and no visible holder must be an error, not a guess")
 	}
@@ -146,7 +146,7 @@ func sessionBody(workerID, name string, ended bool) string {
 	w, wk := "null", "null"
 	if workerID != "" {
 		w = `"` + workerID + `"`
-		wk = `{"id":"` + workerID + `","name":"` + name + `"}`
+		wk = `{"id":"` + workerID + `","name":"` + name + `","displayName":"` + name + `"}`
 	}
 	return `{"data":{"session":{"id":"sess-1","workerId":` + w + `,"worker":` + wk + `,"endedAt":` + end + `}}}`
 }
@@ -163,7 +163,7 @@ func TestReportStopsIdentityComesFromTheServerSession_1629(t *testing.T) {
 		"another worker":        {sessionBody("w-gil", "Gil", false), false},
 		"not a worker session":  {sessionBody("", "", false), false},
 		"ended":                 {sessionBody("w-hugo", "Hugo", true), false},
-		"nested worker differs": {`{"data":{"session":{"id":"sess-1","workerId":"w-hugo","worker":{"id":"w-gil","name":"Hugo"},"endedAt":null}}}`, false},
+		"nested worker differs": {`{"data":{"session":{"id":"sess-1","workerId":"w-hugo","worker":{"id":"w-gil","name":"Hugo","displayName":"Hugo"},"endedAt":null}}}`, false},
 		"not reported":          {`{"data":{"session":null}}`, false},
 	} {
 		s, _ := deliveryFake(t, map[string][]string{"GetTeamSession": {tc.body}})

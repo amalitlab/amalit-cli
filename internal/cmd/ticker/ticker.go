@@ -155,7 +155,7 @@ func tickerFrom(x gen.TickerFields) tickerDTO {
 func subFrom(x gen.TickerSubscriptionFields) subscriptionDTO {
 	d := subscriptionDTO{ID: x.Id, ViaGrant: x.ViaGrant, CreatedAt: x.CreatedAt, EndedAt: x.EndedAt}
 	if x.Worker != nil {
-		d.Worker = &identityDTO{x.Worker.Id, x.Worker.Name, x.Worker.Urn}
+		d.Worker = &identityDTO{x.Worker.Id, x.Worker.DisplayName, x.Worker.Urn}
 	}
 	if x.CreatedBy != nil {
 		d.CreatedBy = &creatorDTO{ID: x.CreatedBy.Id, Name: x.CreatedBy.Name, URN: x.CreatedBy.Urn}
@@ -907,7 +907,7 @@ that notice fails, the change still stands; this command never retries.`
 			if x.Ticker == nil || x.Worker == nil {
 				return exitcode.Newf(exitcode.Error, "server returned an incomplete opt-out")
 			}
-			d.Exclusion = &exclusionDTO{ID: x.Id, TickerID: x.Ticker.Id, Worker: &identityDTO{x.Worker.Id, x.Worker.Name, x.Worker.Urn}, CreatedAt: x.CreatedAt, EndedAt: x.EndedAt, EndedReason: x.EndedReason}
+			d.Exclusion = &exclusionDTO{ID: x.Id, TickerID: x.Ticker.Id, Worker: &identityDTO{x.Worker.Id, x.Worker.DisplayName, x.Worker.Urn}, CreatedAt: x.CreatedAt, EndedAt: x.EndedAt, EndedReason: x.EndedReason}
 		}
 		if a != nil && *a == "FAILED" {
 			if _, e := fmt.Fprintln(f.IOStreams.ErrOut, "Subscription change stands, but the grant announcement failed. Tell the worker's holder; do not rerun to retry the announcement."); e != nil {

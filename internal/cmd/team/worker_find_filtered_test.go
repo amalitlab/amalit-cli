@@ -168,9 +168,9 @@ func TestFindFilteredRosterReadAvoidsBindingHook953(t *testing.T) {
 				calls.Add(1)
 				w.Header().Set("Content-Type", "application/json")
 				if named {
-					_, _ = w.Write([]byte(`{"data":{"worker":{"id":"w1","name":"Iris","appId":"app1","appUrn":"ama:app:test.com:team"}}}`))
+					_, _ = w.Write([]byte(`{"data":{"worker":{"id":"w1","name":"Iris","displayName":"Iris","appId":"app1","appUrn":"ama:app:test.com:team"}}}`))
 				} else {
-					_, _ = w.Write([]byte(`{"data":{"workers":{"total":1,"items":[{"id":"w1","name":"Iris"}]}}}`))
+					_, _ = w.Write([]byte(`{"data":{"workers":{"total":1,"items":[{"id":"w1","name":"Iris","displayName":"Iris"}]}}}`))
 				}
 			}))
 			defer server.Close()
@@ -233,7 +233,7 @@ func TestFindFilteredTargetScope953(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
-				_, _ = fmt.Fprintf(w, `{"data":{"worker":{"id":"w1","name":"Iris","appId":"0123456789abcdef0123456789abcdef","appUrn":%s}}}`, tc.returnedApp)
+				_, _ = fmt.Fprintf(w, `{"data":{"worker":{"id":"w1","name":"Iris","displayName":"Iris","appId":"0123456789abcdef0123456789abcdef","appUrn":%s}}}`, tc.returnedApp)
 			}))
 			defer server.Close()
 			f := cmdutil.NewFactory()
@@ -265,7 +265,7 @@ func TestFindFilteredRosterPagesAndRefusesPartial953(t *testing.T) {
 				}
 				calls.Add(1)
 				w.Header().Set("Content-Type", "application/json")
-				items := fmt.Sprintf(`[{"id":"w%d","name":"Worker%d"}]`, req.Variables.Offset, req.Variables.Offset)
+				items := fmt.Sprintf(`[{"id":"w%d","name":"Worker%d","displayName":"Worker%d"}]`, req.Variables.Offset, req.Variables.Offset, req.Variables.Offset)
 				if req.Variables.Offset == 1 && badSecond {
 					items = `[]`
 				}
@@ -314,7 +314,7 @@ func TestFindFilteredSelectedAppSources953(t *testing.T) {
 				}
 				calls.Add(1)
 				w.Header().Set("Content-Type", "application/json")
-				_, _ = fmt.Fprintf(w, `{"data":{"worker":{"id":"w1","name":"Iris","appId":%q,"appUrn":"ama:app:test.com:team"}}}`, appID)
+				_, _ = fmt.Fprintf(w, `{"data":{"worker":{"id":"w1","name":"Iris","displayName":"Iris","appId":%q,"appUrn":"ama:app:test.com:team"}}}`, appID)
 			}))
 			defer server.Close()
 			streams, out, _ := output.Test()

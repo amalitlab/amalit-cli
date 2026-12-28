@@ -16,7 +16,7 @@ query SessionBootPrompt($sessionId: ID!, $workerId: ID!) {
   }
   worker(ref: $workerId) {
     id
-    name
+    displayName
     prompt
   }
 }

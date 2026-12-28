@@ -28,7 +28,7 @@
 # reached list query's filter input. A gap here is not a claim of full parity: while any line
 # says gap, the CLI does not cover the platform.
 
-[Query] 275: 242 command, 5 gap, 28 excluded
+[Query] 276: 242 command, 6 gap, 28 excluded
 accountLogins  command team usage login list
 accountUsageAccounts  command team usage accounts
 accountUsageProjection  command team usage project
@@ -198,6 +198,7 @@ myApp  command app whoami
 myChats  gap #64
 myChatsPage  command conversation list
 myGrants  command auth grants
+myHostLaunchConsents  gap #4588
 myPasskeys  command auth passkey list
 mySecretReadClients  command secret client list
 myUserApiKeys  excluded not-a-capability: legacy unpaged spelling; myUserApiKeysPage carries the same inventory capability (server retirement #2213); Proposed class unruled under #1334 (33-row review)
@@ -305,7 +306,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 404: 379 command, 9 gap, 16 excluded
+[Mutation] 407: 379 command, 12 gap, 16 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -476,6 +477,7 @@ exportNodeToGoogleDoc  command drive create-doc
 extractParentNodeToMemory  command memory extract
 finishAgentTask  command team task finish
 freezePullRequestHead  command coding pr freeze
+giveHostLaunchConsent  gap #4588
 grantApp  command team grant add
 grantAppKeyScope  command app key scope grant
 grantCredits  command billing grant
@@ -523,6 +525,7 @@ recordReviewVerdict  command coding pr verdict
 recordSessionOutcome  command team session outcome
 recordTeamWork  command team session log
 recordUsage  command usage record
+redeemLaunchGrant  gap #4588
 regenerateAppKey  command app key rotate
 registerContextResetRecovery  excluded host-protocol: the host-side reset-recovery handler that called it was removed (cli#3017); a reset now registers its checkpoint with registerSessionCheckpoint (`team session shed`/`reset-context`) and the worker takes it with takeSessionCheckpoint (cli#3341)
 registerHost  command team host run
@@ -706,6 +709,7 @@ updateWorker  command team worker update
 withdrawGrant  command team grant withdraw
 withdrawGrantSigningRequest  command team grant signing-request withdraw
 withdrawGrantSigningSelection  command team grant signing-request withdraw-selection
+withdrawHostLaunchConsent  gap #4588
 withdrawQuestion  command question withdraw
 withdrawReviewVerdict  command coding pr withdraw
 withdrawSecretChangeRequest  command secret change withdraw

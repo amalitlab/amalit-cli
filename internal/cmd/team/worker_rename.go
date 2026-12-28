@@ -120,8 +120,8 @@ historyCounts {sessions, chatMessages, workRecords} and status "renamed", or
 			}
 			newName := args[1]
 			fmt.Fprintf(f.IOStreams.ErrOut, "Worker %s has this history, which keeps the old name:\n  sessions: %d\n  chat messages: %d\n  work records: %d\n",
-				w.Name, counts.Sessions, counts.ChatMessages, counts.WorkRecords)
-			if err := cmdutil.Confirm(f.IOStreams, yes, fmt.Sprintf("Rename worker %s (%s) to %q?", w.Name, w.Id, newName)); err != nil {
+				w.DisplayName, counts.Sessions, counts.ChatMessages, counts.WorkRecords)
+			if err := cmdutil.Confirm(f.IOStreams, yes, fmt.Sprintf("Rename worker %s (%s) to %q?", w.DisplayName, w.Id, newName)); err != nil {
 				return err
 			}
 
@@ -156,8 +156,8 @@ historyCounts {sessions, chatMessages, workRecords} and status "renamed", or
 				return exitcode.Newf(exitcode.Error, "the server did not return the renamed worker; outcome unknown, inspect the worker (`amalit team worker get %s`) before retrying", w.Id)
 			}
 
-			dto := workerRenameDTO{workerDTO: workerDTOFromFields(*renamed), PreviousName: w.Name, HistoryCounts: counts, Status: "renamed"}
-			if renamed.Name == w.Name {
+			dto := workerRenameDTO{workerDTO: workerDTOFromFields(*renamed), PreviousName: w.DisplayName, HistoryCounts: counts, Status: "renamed"}
+			if renamed.DisplayName == w.DisplayName {
 				dto.Status = "unchanged"
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(out io.Writer) error {
@@ -170,7 +170,7 @@ historyCounts {sessions, chatMessages, workRecords} and status "renamed", or
 					urn = *dto.URN + unchangedMark(w.Urn != nil && *w.Urn == *dto.URN)
 				}
 				_, err := fmt.Fprintf(out, "✓ renamed worker %s to %s (%s)\n  slug: %s%s\n  urn:  %s\nChat messages and work records already written keep the old name, and %q stays reserved for this worker.\n",
-					w.Name, dto.Name, dto.ID, dto.Slug, unchangedMark(dto.Slug == w.Slug), urn, w.Name)
+					w.DisplayName, dto.Name, dto.ID, dto.Slug, unchangedMark(dto.Slug == w.Slug), urn, w.DisplayName)
 				return err
 			})
 		},

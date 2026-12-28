@@ -249,7 +249,7 @@ func runWorkerApproveBatch(cmd *cobra.Command, f *cmdutil.Factory, only []string
 	exit := exitcode.OK
 	plan := []approvePlanItem{}
 	for _, w := range roster {
-		t := approveTargetDTO{Name: w.Name, ID: w.Id, URN: strPtr(w.Urn)}
+		t := approveTargetDTO{Name: w.DisplayName, ID: w.Id, URN: strPtr(w.Urn)}
 		ref := strPtr(w.BootPromptRef)
 		if ref != "" {
 			t.CompiledNodeRef = &ref

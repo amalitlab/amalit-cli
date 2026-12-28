@@ -30,7 +30,7 @@ func health1383Registrations(workers string, live bool) string {
 }
 
 func health1383Worker(workerID, id, name string) string {
-	return `{"workerId":"` + workerID + `","worker":{"id":"` + id + `","name":"` + name + `"},"worktrees":["iris"]}`
+	return `{"workerId":"` + workerID + `","worker":{"id":"` + id + `","name":"` + name + `","displayName":"` + name + `"},"worktrees":["iris"]}`
 }
 
 const (

@@ -25,7 +25,7 @@ func TestSessionStartWorkerDTOClearsWhatTheBindInvalidates(t *testing.T) {
 	live, at := true, "2026-08-25T11:00:00Z"
 	held, heldAt := "u-dara", "2026-08-20T09:00:00Z"
 	got := sessionStartWorkerDTO(gen.WorkerFields{
-		Id: "wkr1", Name: "Iris", AppId: "app1", AgentId: "agt1",
+		Id: "wkr1", DisplayName: "Iris", AppId: "app1", AgentId: "agt1",
 		CreatedAt: "2026-08-14T00:00:00Z",
 		// The PRE-bind read: idle-or-otherwise, and held by somebody else.
 		// Every one of these is about the moment before startSession ran.

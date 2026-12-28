@@ -228,7 +228,7 @@ func findFilteredTargets(ctx context.Context, f *cmdutil.Factory, app string, ar
 		// Verify returned App identity for every input spelling. In particular,
 		// legacy worker URNs also override appRef on the server; recognizing a
 		// subset of direct reference shapes must not bypass this scope check.
-		if w.Id == "" || w.Name == "" || w.AppId == "" {
+		if w.Id == "" || w.DisplayName == "" || w.AppId == "" {
 			return nil, exitcode.Newf(exitcode.Error, "team_roster_unreadable")
 		}
 		if w.AppId != app {
@@ -243,7 +243,7 @@ func findFilteredTargets(ctx context.Context, f *cmdutil.Factory, app string, ar
 				return targets, nil
 			}
 		}
-		return []filterreport.Target{{Name: w.Name, ID: w.Id}}, nil
+		return []filterreport.Target{{Name: w.DisplayName, ID: w.Id}}, nil
 	}
 	seen := map[string]bool{}
 	// rosterPageLimit bounds the offset pager (cli#2483 F14): a server that
@@ -268,11 +268,11 @@ func findFilteredTargets(ctx context.Context, f *cmdutil.Factory, app string, ar
 			return nil, exitcode.Newf(exitcode.Error, "team_roster_unreadable")
 		}
 		for _, w := range page.Items {
-			if w == nil || w.Id == "" || w.Name == "" {
+			if w == nil || w.Id == "" || w.DisplayName == "" {
 				return nil, exitcode.Newf(exitcode.Error, "team_roster_unreadable")
 			}
 			if !seen[w.Id] {
-				targets = append(targets, filterreport.Target{Name: w.Name, ID: w.Id})
+				targets = append(targets, filterreport.Target{Name: w.DisplayName, ID: w.Id})
 				seen[w.Id] = true
 			}
 		}

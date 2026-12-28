@@ -104,7 +104,7 @@ func TestTickerGetNull(t *testing.T) {
 
 const tickerRef = "cticker000000000000000000"
 const workerRef = "cworker000000000000000000"
-const subscriptionFixture = `{"id":"s1","worker":{"id":"w1","name":"Worker","urn":null},"createdBy":null,"viaGrant":false,"createdAt":"2026-10-19T00:00:00Z","endedAt":null,"endedReason":null}`
+const subscriptionFixture = `{"id":"s1","worker":{"id":"w1","name":"Worker","displayName":"Worker","urn":null},"createdBy":null,"viaGrant":false,"createdAt":"2026-10-19T00:00:00Z","endedAt":null,"endedReason":null}`
 
 func TestTickerSubscriptionOutcomes(t *testing.T) {
 	for _, verb := range []string{"subscribe", "unsubscribe"} {
@@ -311,7 +311,7 @@ func TestTickerWriteFailureDoesNotRepeatMutation(t *testing.T) {
 }
 
 func TestTickerEmptyCollectionsAndConfiguredScope(t *testing.T) {
-	gql := fakeGraphQL(t, map[string]string{"ListTickersPage": `{"data":{"tickersPage":{"total":0,"hasMore":false,"items":[]}}}`, "GetTicker": `{"data":{"ticker":` + tickerFixture + `}}`, "TickerSubscribers": `{"data":{"ticker":{"subscribers":{"items":[],"hasNextPage":false,"endCursor":null}}}}`, "TeamAppIdentity": `{"data":{"app":{"id":"app1","urn":"ama:app:acme.com:ops","name":"Ops"}}}`})
+	gql := fakeGraphQL(t, map[string]string{"ListTickersPage": `{"data":{"tickersPage":{"total":0,"hasMore":false,"items":[]}}}`, "GetTicker": `{"data":{"ticker":` + tickerFixture + `}}`, "TickerSubscribers": `{"data":{"ticker":{"subscribers":{"items":[],"hasNextPage":false,"endCursor":null}}}}`, "TeamAppIdentity": `{"data":{"app":{"id":"app1","urn":"ama:app:acme.com:ops","name":"Ops","displayName":"Ops"}}}`})
 	for _, args := range [][]string{{"list"}, {"get", tickerRef, "--json"}, {"list", "--json"}} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			f, out := testFactory(t)

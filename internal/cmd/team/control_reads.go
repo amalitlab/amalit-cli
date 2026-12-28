@@ -78,7 +78,7 @@ not its availability. Text mode prints one row per held worker.`, Example: "  am
 		d := heldWorkerPageDTO{Items: []heldWorkerDTO{}, Total: r.HeldWorkers.Total}
 		for _, v := range r.HeldWorkers.Items {
 			if v != nil {
-				d.Items = append(d.Items, heldWorkerDTO{v.Id, v.Urn, v.Name, v.AppId, v.AppUrn, v.AppName, v.Role, v.HeldAt, v.RetiredAt, v.HasLiveSession})
+				d.Items = append(d.Items, heldWorkerDTO{v.Id, v.Urn, v.DisplayName, v.AppId, v.AppUrn, v.AppName, v.Role, v.HeldAt, v.RetiredAt, v.HasLiveSession})
 			}
 		}
 		return output.Write(f.IOStreams, f.JSON, d, func(w io.Writer) error {

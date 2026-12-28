@@ -3063,9 +3063,13 @@ type App {
   
   `agentId` and `agent` name the main Agent and answer as that Agent's own
   read does: both are null when the caller may not read it, even when another
-  install is readable. #8875: they are also null when the App has no main Agent,
-  which happens after the main Agent is uninstalled while other Agents stay
-  installed, until setAppMainAgent names one (no successor is picked). Null is
+  install is readable. #8875: they are also null when the App has no main Agent:
+  after the main Agent is hard-deleted (its owner's account erased), until
+  setAppMainAgent names another installed Agent (no successor is picked). They are
+  null, too, when the main Agent was deleted while the App was uninstalled: the App
+  still names it after a reinstall. #9011: uninstalling the main Agent is refused,
+  also when it is the App's only Agent, so an uninstall never leaves the App without
+  one. Null is
   not proof that nothing is installed; `appAgents` lists every install, an
   entry whose `agent` is null being an installed Agent withheld from this caller.
   
@@ -3208,8 +3212,12 @@ type App {
   """
   #8875 (#6382 W2): the App's main Agent, named once on the App: by createApp (the
   Agent it installs), by the first install into an App with no installed Agent,
-  and by setAppMainAgent. Uninstalling it leaves null until setAppMainAgent names
-  another; nothing picks a successor. Withheld exactly when `agent` is: null for a
+  and by setAppMainAgent. #9011: it is never uninstalled (MAIN_AGENT_UNINSTALL_REFUSED),
+  also when it is the App's only Agent; name another installed Agent with
+  setAppMainAgent first. Null after the main Agent is hard-deleted, until
+  setAppMainAgent names another installed Agent (nothing picks a successor); and when
+  the main Agent was deleted while the App was uninstalled (the App still names it
+  after a reinstall). Withheld exactly when `agent` is: null for a
   caller who may not read that Agent, and WITHHELD (#2089) as `agent` is.
   Member capacity and self-join do not follow it: they read the oldest installed Agent.
   """
@@ -7783,6 +7791,14 @@ type FindNodesResult {
 }
 
 """
+amalit-server#8996 — giveHostLaunchConsent's input: the App (PK or URN) and the host's id within it.
+"""
+input GiveHostLaunchConsentInput {
+  appRef: String!
+  hostId: String!
+}
+
+"""
 One unified, flat globalSearch result — common fields across every entity
 type so a single ranked list renders uniformly. `urn` is null for an
 aiServiceConfig (no URN) and for a user with no handle or a not-URN-legal
@@ -8603,6 +8619,30 @@ type HostKeyUsePage {
 }
 
 """
+amalit-server#8996 — a person's standing permission for one host of one App to start the workers they hold with no
+personal token on that host (redeemLaunchGrant). Each giving is its own record; a withdrawal is final.
+"""
+type HostLaunchConsent {
+  appId: ID!
+
+  """
+  The App's URN; null if the App is gone. Shown on the person's own record even after they lost access to the App.
+  """
+  appUrn: String
+  givenAt: DateTime!
+  hostId: String!
+  id: ID!
+
+  """When it ended; null while it is live."""
+  withdrawnAt: DateTime
+
+  """
+  Why it ended: withdrawn (by the person), host-removed, holder-may-not-hold or app-uninstalled; null while live.
+  """
+  withdrawnReason: String
+}
+
+"""
 #1709 — one typed operation issued to one host (hrn:node:hadronmemory.com:specs:cor:agt:070:02, :03). type is one of
 worktree.create, worker.start, worker.deliver, worker.end, worktree.remove, worker.reset-context; args are its typed
 arguments (ids and name tokens only, never a command): worktree.create {workerId, repo, baseBranch, branchName,
@@ -8733,6 +8773,14 @@ type HostRegistrationRefusal {
 """
 type HostRegistrationWorker {
   family: String!
+
+  """
+  #9059: the ref the host listed this worker by, exactly as the host wrote it (an id, a URN or a name). Set only on
+  registerHost's own answer, for a worker the registration accepted, so it holds only text the host itself sent.
+  Null on every read of a registration (hostRegistrations, hostRegistrationsPage), which has no sent ref.
+  A refused ref stays in refusedWorkers.
+  """
+  ref: String
   worker: Worker
   workerId: ID!
   worktrees: [String!]!
@@ -10568,6 +10616,9 @@ input MergeNodesInput {
   target: String!
 }
 
+"""
+A refusal the merge would give if it ran now, e.g. MERGE_SOURCE_HAS_PASSKEYS, MERGE_USER_IN_OPEN_ALARMS, or MERGE_STRONG_SIGN_IN_REQUIRED (an approval no longer enough for its account; count 1, naming no side).
+"""
 type MergePreviewBlocker {
   code: String!
   count: Int!
@@ -10931,7 +10982,7 @@ type Mutation {
   approveMemoryNodes(memoryRef: String!): ApproveMemoryNodesResult!
 
   """
-  Each account approves with its own JWT from a verified login at or after consent creation (millisecond resolution). Only a person acting as themselves may approve; any other principal refuses FORBIDDEN, before the proof is read (hrn:node:hadronmemory.com:specs:cor:api:010:02). A missing, stale or mismatched login or proof refuses MERGE_CONSENT_REQUIRED. Source and target name the exact ordered pair. No admin substitute.
+  Each account approves with its own JWT from a verified login at or after consent creation (millisecond resolution). Only a person acting as themselves may approve; any other principal refuses FORBIDDEN, before the proof is read (hrn:node:hadronmemory.com:specs:cor:api:010:02). A missing, stale or mismatched login or proof refuses MERGE_CONSENT_REQUIRED. An account that has a strong sign-in approves with a strong one, else the approval refuses MERGE_STRONG_SIGN_IN_REQUIRED with a fixed text naming no provider and no account, and nothing is recorded; an account with none approves by emailed link or any provider sign-in on it (#9068, hrn:node:hadronmemory.com:specs:cor:aut:030:01). Source and target name the exact ordered pair. No admin substitute.
   """
   approveMergeUsersConsent(proof: String!, source: String!, target: String!): Boolean!
 
@@ -11145,13 +11196,14 @@ type Mutation {
   name stays bound to its worker within the App, so it is chosen and never
   derived, and a nameless cast refuses WORKER_NAME_REQUIRED rather than minting
   an identifier nobody picked. The database's unique constraints ARE the
-  arbiter. Names are unique per App, case-insensitively, FOREVER (two Apps
-  may each have an Iris; retirement, uninstall and renameWorker never free a
-  name).
+  arbiter. Names are unique per App among live workers, case-insensitively
+  (two Apps may each have an Iris). #8884 (#6382 W10): a retired worker's
+  name is free again, and a name given up in a rename is free for another
+  worker; a retired worker keeps its slug, so a new Iris may be iris-2.
   Names whose mention token is a broadcast word are refused
   WORKER_NAME_RESERVED; choose a name whose token does not broadcast.
   #1677: NFKC-normalized Unicode 16 UTS #39 skeletons (original-case and
-  caseless) must also be distinct within the App, including retired workers. A collision refuses
+  caseless) must also be distinct from the current names of the App's live workers (#8884). A collision refuses
   WORKER_NAME_CONFUSABLE and names the existing worker; the chosen display
   spelling is preserved. Existing workers are not renamed or invalidated.
   
@@ -13211,6 +13263,16 @@ type Mutation {
   freezePullRequestHead(head: String!, taskRef: ID!): PrProtocolResult!
 
   """
+  amalit-server#8996 — give host hostId of the App permission to start the workers the caller holds, with no personal
+  token on that host (redeemLaunchGrant). A person acting as themselves only: a worker session, a run, an impersonation
+  and an App key are refused (Forbidden). One permission per host of one App: a live one is answered as it is.
+  APP_NOT_FOUND for an App the caller may not hold workers of, HOST_NOT_FOUND for a host not in it. It ends when the
+  person takes it back, the host is removed from the App, the person may no longer hold the App's workers, or the App is
+  uninstalled.
+  """
+  giveHostLaunchConsent(input: GiveHostLaunchConsentInput!): HostLaunchConsent!
+
+  """
   #1747 — give a worker a named App grant (hrn:node:hadronmemory.com:specs:cor:agt:080:24). Whoever manages the App only. Idempotent. Person-only (hrn:node:hadronmemory.com:specs:cor:dmo:050:12, #3277): never a worker session (a worker never gives a grant to itself) in any shape, a run principal, an impersonation or an App key, even when the worker's holder manages the App. The only name is TICKER_SUBSCRIBE_WORKERS: WORKERS_STAFF and APP_MEMBERS were removed in #6242 (they are signed Grant actions, not App grants), so a client that still sends either is refused.
   """
   grantApp(appRef: String!, name: AppGrantName!, workerRef: String!): AppGrant!
@@ -13587,6 +13649,13 @@ type Mutation {
   alarm, whose sealed chain cannot follow a merge yet. Acknowledge
   the alarms, then merge. A source account with an unrevoked passkey refuses
   MERGE_SOURCE_HAS_PASSKEYS; revoke those passkeys before merging.
+  
+  Each approval is judged again, under the merge's locks, against its
+  account as it is now (#9068): an account that gained a strong sign-in
+  since it approved, or whose approving sign-in is gone or no longer strong,
+  refuses MERGE_STRONG_SIGN_IN_REQUIRED, nothing moves and the proof stays
+  unspent; that account approves again
+  (hrn:node:hadronmemory.com:specs:cor:aut:030:01).
   """
   mergeUsers(input: MergeUsersInput!): User!
 
@@ -13888,6 +13957,22 @@ type Mutation {
   recordUsage(event: UsageEventInput!): Boolean!
 
   """
+  amalit-server#8996 (S5 of #1880; hrn:node:hadronmemory.com:specs:cor:agt:020:03) — a host-launched agent's
+  start with NO bearer: the launch grant in input.launchGrant is the only credential, good for this one act, and
+  input.hostId names the host that runs it. The App, the worker and the holder are the grant's. It is checked as startSession with a launchGrant checks it, plus a live host launch
+  permission (giveHostLaunchConsent) of the grant's holder for that host; the session is bound on the holder's behalf in
+  the transaction that spends the grant, and its credential is answered once (Session.credential).
+  Refused with the grant unspent: LAUNCH_REDEEM_UNAVAILABLE while the server accepts no session credentials (start with
+  the holder's own token instead), and REDEEM_TAKES_NO_BEARER whenever any bearer is presented (a host key never
+  redeems). LAUNCH_GRANT_INVALID, one answer, for a grant that is unknown, used, expired, or for another host or worker.
+  A valid grant whose holder gave no permission for the host, or took it back (NO_HOST_PERMISSION), and a changed hold,
+  a holder who may no longer hold the worker (a deleted holder among them) or a worker already live, fail the start with
+  the reason: LAUNCH_REFUSED. A failed start revokes its grant: the host does not retry with it; a new start is issued
+  (after the permission is given, for NO_HOST_PERMISSION).
+  """
+  redeemLaunchGrant(input: RedeemLaunchGrantInput!): Session!
+
+  """
   App key management — revoke all active keys for an App and mint a
   fresh one. Only whoever manages the App, as themselves
   (hrn:node:hadronmemory.com:specs:cor:dmo:050:05; hrn:node:hadronmemory.com:specs:cor:acl:010:01).
@@ -14041,7 +14126,8 @@ type Mutation {
 
   """
   DEPRECATED: use uninstallAgentFromApp. Carried for source-compat
-  with pre-023 portal callers.
+  with pre-023 portal callers. Refuses the App's main Agent as
+  uninstallAgentFromApp does (#9011, MAIN_AGENT_UNINSTALL_REFUSED).
   
   Accepts the entity's ID or URN.
   """
@@ -14149,11 +14235,14 @@ type Mutation {
 
   """
   #1077 (hrn:node:hadronmemory.com:specs:cor:agt:020:02): give a worker another name, to correct a badly chosen one. Always
-  allowed, whatever history the worker has; show the person workerHistoryCounts first. Only the name changes: the slug
-  and the URN stay, so every published link keeps working, and messages and work records already written keep the old name.
+  allowed, whatever history the worker has; show the person workerHistoryCounts first. Messages and work records
+  already written keep the old name.
   
-  The old name is not freed. It stays bound to this worker: anyone else who casts or renames to it is refused
-  WORKER_NAME_TAKEN, and this worker may take it back. The name is trimmed and otherwise kept as typed.
+  #8884 (#6382 W10): the slug is re-minted from the new name, so the worker's URN changes and the old URN resolves to
+  nothing (no alias; a slug freed so may later name another worker). Bound sessions, tasks and every other record
+  that holds the worker's id keep working. The old name is free for another worker to cast or rename to; until one
+  does, a lookup or a mention of it still reaches this worker, and this worker may take it back. A worker with no name
+  gets its first one here. The name is trimmed and otherwise kept as typed.
   
   Who: whoever manages the App, as themselves, or their held worker with an instruction
   (hrn:node:hadronmemory.com:specs:cor:dmo:050:12). A host-launched or uninstructed worker, an App key, an impersonation
@@ -15375,9 +15464,16 @@ type Mutation {
   they persist as orphans and become reachable again if the same Agent
   is later reinstalled.
   
-  Idempotent — succeeds whether or not the AppAgent row exists.
-  #8875: uninstalling the App's main Agent leaves the App with none
-  (`App.mainAgent` and `App.agent` null) until setAppMainAgent names one.
+  Idempotent: succeeds whether or not the AppAgent row exists, except for the App's
+  main Agent.
+  
+  #9011: the App's main Agent (`App.mainAgent`) is refused with
+  MAIN_AGENT_UNINSTALL_REFUSED and nothing changes, also when it is the App's only
+  Agent. To uninstall it, name another Agent the main Agent with setAppMainAgent
+  (install one first if there is none), then uninstall the former main Agent. Only an
+  Agent installed by its own row can be named: one present only through another
+  Agent's import cannot. To drop an App's last Agent, uninstall or delete the App.
+  The refusal carries only its code.
   
   Accepts the entity's ID or URN.
   """
@@ -16189,6 +16285,13 @@ type Mutation {
   #5001 (hrn:node:hadronmemory.com:specs:cor:acl:140:07) — withdraw an open grant signing selection; its open items end with it. Only the requester account, among those who may read every grant in it. Refusals: FORBIDDEN while impersonating, SIGNING_REQUEST_NOT_FOUND (unknown and unreadable alike), SIGNING_REQUEST_NOT_REQUESTER, SIGNING_REQUEST_ENDED (extensions.state).
   """
   withdrawGrantSigningSelection(id: ID!): GrantSigningSelection!
+
+  """
+  amalit-server#8996 — take a host launch permission of the caller's back. Final: giving it again is a new permission,
+  and nothing of this one comes back. The sessions started under it end, and their credentials. A person acting as
+  themselves only. Already withdrawn: answered as it stands. Unknown or another person's: HOST_LAUNCH_CONSENT_NOT_FOUND.
+  """
+  withdrawHostLaunchConsent(id: ID!): HostLaunchConsent!
 
   """
   #1641 — withdraw a question (terminal; the code stays consumed): the asker or a decider, a decider once answered, whatever its state.
@@ -20668,6 +20771,13 @@ type Query {
   myGrants(limit: Int, offset: Int): GrantsPage!
 
   """
+  amalit-server#8996 — the caller's own host launch permissions, given and withdrawn, newest first (limit: default 100,
+  at most 500; 0 returns none). Anyone not a person acting as themselves (a worker session, a run, an impersonation, an
+  App key, no credential) reads an empty list.
+  """
+  myHostLaunchConsents(limit: Int): [HostLaunchConsent!]!
+
+  """
   #1631 PR3: the caller's own passkey records, revoked ones included, newest first. Only the
   owner sees them: an App key or an impersonation session is refused. Registering and revoking are interactive
   ceremonies on the server-hosted pages, never GraphQL. Present only while passkey registration is enabled.
@@ -22676,6 +22786,32 @@ type RecoveryNodesPage {
   total: Int!
 }
 
+"""
+amalit-server#8996 — redeemLaunchGrant's input: the grant, the host that runs the start, and what the launched agent
+reports about itself, as on SessionInput. No App, agent, parent or previous session and no reportsTo: those are the
+grant's or the bind's. workerRef, when given, must name the grant's worker.
+"""
+input RedeemLaunchGrantInput {
+  accountLabel: String
+  branch: String
+  effort: EffortLevel
+  family: String
+  host: String
+  hostId: String!
+  id: String!
+  language: String
+  launchGrant: String!
+  llmModel: String
+  plan: String
+  prNumber: Int
+  repo: String
+  startSettingsApplied: Boolean
+  tool: String
+  transcriptPath: String
+  type: String
+  workerRef: String
+}
+
 input RegisterContextResetRecoveryInput {
   appRef: String!
 
@@ -24311,10 +24447,18 @@ type Session {
   #1880 — this session's credential, a bearer scoped to this one session (the draft rule
   hrn:node:hadronmemory.com:hadron-dev-team-shared:spec-drafts:aut:020:worker-session-credential, not yet cited).
   Returned ONCE: only on the answer of the startSession (or resumeSession STARTED) that bound a worker the caller
-  holds; null on every other read, and for a session with no worker, a host-launched session, or a bind with no person
-  behind it. The server keeps only its hash. Not yet accepted anywhere: no request authenticates with it.
+  holds, or of the redeemLaunchGrant that bound one on its holder's behalf (amalit-server#8996); null on every other
+  read, and for a session with no worker, a session launched with the holder's own token, or a bind with no person
+  behind it. The server keeps only its hash. Accepted only while the server accepts session credentials: see
+  credentialAccepted.
   """
   credential: String
+
+  """
+  amalit-server#8996 — true when this answer carries a credential (see credential) and the server accepts session
+  credentials (WORKER_SESSION_CREDENTIAL_ENABLED); false otherwise. A client keeps using its own token while it is false.
+  """
+  credentialAccepted: Boolean!
   customerId: String
 
   """
@@ -28273,7 +28417,10 @@ type Worker {
   lifecycleOverride: AgentLifecycle
 
   """
-  The worker-scoped working memory in the App's container (null until provisioned).
+  The worker-scoped working memory in the App's container (null until provisioned). #8882 (#6382 W8): for a Worker of
+  the App's main Agent that has no memory of its own, the App's shared memory, where its notes sit under
+  workers:<worker-id>: (hrn:node:hadronmemory.com:specs:cor:dmo:050:11). Behind the worker read gate, masked to null on
+  deny.
   """
   memoryId: ID
 
@@ -28298,11 +28445,10 @@ type Worker {
   modelReportedAt: DateTime
 
   """
-  The worker's name ('Iris') — the identity every surface renders. #8827 (#6382 W1): a Worker may come to have no
-  name (from W3, an installed Agent's nameless Worker); until W3 makes this field nullable, a nameless Worker answers
-  its displayName here. Clients should read displayName to show a Worker.
+  The worker's name ('Iris'). #8876 (#6382 W3): null for a nameless Worker, the capacity an install makes for an
+  installed Agent (runBy PLATFORM). Clients show a Worker by displayName, which is never null.
   """
-  name: String!
+  name: String
 
   """
   #6114 (slice 2 of #6106; draft rule, Proposed): the worker's own open-task limit (setWorkerOpenTaskLimit), 1 to 100; null when it follows its Agent's. It can only lower the Agent's: the limit that applies is the lesser of the two. WORKING-STATE field (#1149), masked like lifecycleOverride.
@@ -28430,13 +28576,22 @@ type Worker {
   signatureLint(after: String, first: Int = 50): LintWarningPage
 
   """
-  The URN atom, derived from the name at cast time and permanent thereafter
-  (#991): renameWorker changes the name, never this. Lowercased, sanitized to the URN slug charset, and iterated
+  The URN atom, derived from the name (#991). #8884 (#6382 W10): re-minted from the new name by every renameWorker, so
+  the URN changes and the old URN resolves to nothing (no alias); store the id, not the URN, to find a worker again. A
+  worker with no name has its id as its slug. Retirement keeps it. Lowercased, sanitized to the URN slug charset, and iterated
   ('iris', 'iris-2', …) until free within the App — so deriving it NEVER
   refuses a cast, and the name collision stays the only allocation failure a
   caller sees (cor:agt:020:02).
   """
   slug: String!
+
+  """
+  #8882 (#6382 W8): the node URN of this Worker's state note, whether or not the note exists yet: state in its own
+  working memory, or workers:<worker-id>:state in the App's shared memory for a Worker of the App's main Agent that has
+  no memory of its own (hrn:node:hadronmemory.com:specs:cor:dmo:050:11). Read the note here, not at state in memoryId.
+  Null until the Worker has a working memory, and on deny: the same gate as memoryId.
+  """
+  stateNoteUrn: String
 
   """
   Recorded reporting choice: REPORTS_TO means a reporting head was chosen, NO_TEAM records a choice to have none, and UNSET means no choice was recorded. Null means the value is withheld.
@@ -28918,6 +29073,11 @@ enum WorkerTerminalReason {
   no_screen
   no_terminal
   no_turn_for_due_ticker
+
+  """
+  #6513 (hadron-cli#3880): the host is holding delivery to a Claude Code session held in plan mode. This is a hold, not a fault: the roster shows why the worker is not getting messages, and nothing alarms. Like every reason, it is accepted with locked or dark.
+  """
+  plan_mode
   rate_limited
   shed_staged_not_relaunched
   token_budget_exhausted

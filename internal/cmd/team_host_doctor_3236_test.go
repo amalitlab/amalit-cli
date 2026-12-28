@@ -108,7 +108,7 @@ func assignment3236(workdir, family, account string) string {
 	if account != "" {
 		acc = `"` + account + `"`
 	}
-	return `{"id":"a-` + strings.ReplaceAll(workdir, "/", "-") + `","hostId":"orca1","workerId":"w1","worker":{"name":"Iris"},"workdir":"` + workdir +
+	return `{"id":"a-` + strings.ReplaceAll(workdir, "/", "-") + `","hostId":"orca1","workerId":"w1","worker":{"name":"Iris","displayName":"Iris"},"workdir":"` + workdir +
 		`","family":"` + family + `","model":null,"effort":null,"accountProfile":` + acc + `,"createdAt":"2026-11-26T00:00:00Z","updatedAt":"2026-11-26T00:00:00Z"}`
 }
 
@@ -387,7 +387,7 @@ func TestDoctorAnOlderServerLeavesTheAccountUnknownNotAbsent(t *testing.T) {
 	newDoctorHost3236(t, true, "claude")
 	r := map[string]string{
 		"TeamHostSetupWithProfile": oldServerProfileRefusal2157,
-		"TeamHostSetup": `{"data":{"hostSetup":{"source":"SERVER","assignments":[{"id":"a1","hostId":"orca1","workerId":"w1","worker":{"name":"Iris"},` +
+		"TeamHostSetup": `{"data":{"hostSetup":{"source":"SERVER","assignments":[{"id":"a1","hostId":"orca1","workerId":"w1","worker":{"name":"Iris","displayName":"Iris"},` +
 			`"workdir":"hadron-server/antonio","family":"claude","model":null,"createdAt":"2026-11-26T00:00:00Z","updatedAt":"2026-11-26T00:00:00Z"}]}}}`,
 	}
 	out, code, _ := doctor3236(t, r, "--host", "orca1", "--app", "hrn:app:acme.com:ops")

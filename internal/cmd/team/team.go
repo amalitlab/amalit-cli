@@ -141,7 +141,7 @@ type workerRefDTO struct {
 }
 
 func reportingRef(w gen.WorkerReportingRefFields) *workerRefDTO {
-	return &workerRefDTO{ID: w.Id, Name: w.Name, URN: w.Urn}
+	return &workerRefDTO{ID: w.Id, Name: w.DisplayName, URN: w.Urn}
 }
 
 func reportsToLabel(ref *workerRefDTO, retired bool, known bool) string {
@@ -255,7 +255,7 @@ type workerDTO struct {
 func workerDTOFromFields(w gen.WorkerFields) workerDTO {
 	dto := workerDTO{
 		ID: w.Id, URN: w.Urn, PortalURL: w.PortalUrl, Slug: w.Slug, AppID: w.AppId, AgentID: w.AgentId,
-		Name: w.Name, Role: w.Role,
+		Name: w.DisplayName, Role: w.Role,
 		Prompt:    w.Prompt,
 		Signature: w.Signature, Trailer: w.Trailer,
 		BootPromptRef: w.BootPromptRef, BootPromptTargetDeleted: w.BootPromptTargetDeleted,
@@ -334,7 +334,7 @@ type workerRosterDTO struct {
 func workerRosterDTOFromFields(w gen.WorkerRosterFields) workerRosterDTO {
 	dto := workerRosterDTO{
 		ID: w.Id, URN: w.Urn, PortalURL: w.PortalUrl, Slug: w.Slug, AppID: w.AppId, AgentID: w.AgentId,
-		Name: w.Name, Role: w.Role,
+		Name: w.DisplayName, Role: w.Role,
 		Repos:          nonNilRepos(w.Repos),
 		MemoryID:       w.MemoryId,
 		Family:         w.Family,

@@ -15,7 +15,7 @@ import (
 // That is a success (the opt-out was recorded): exit 0, the opt-out printed in
 // text and in --json. A null subscription with no exclusion stays the error.
 
-const exclusionFixture3613 = `{"id":"x1","ticker":{"id":"t1"},"worker":{"id":"w1","name":"Worker","urn":null},"createdAt":"2026-12-03T10:00:00Z","endedAt":null,"endedReason":null}`
+const exclusionFixture3613 = `{"id":"x1","ticker":{"id":"t1"},"worker":{"id":"w1","name":"Worker","displayName":"Worker","urn":null},"createdAt":"2026-12-03T10:00:00Z","endedAt":null,"endedReason":null}`
 
 type selfEnd3613 struct {
 	name   string
@@ -250,7 +250,7 @@ func TestTickerHelpStatesTheOptOut3613(t *testing.T) {
 // never a nil dereference.
 func TestTickerIncompleteExclusionIsRefused3613(t *testing.T) {
 	for name, x := range map[string]string{
-		"no ticker": `{"id":"x1","ticker":null,"worker":{"id":"w1","name":"Worker","urn":null},"createdAt":"2026-12-03T10:00:00Z","endedAt":null,"endedReason":null}`,
+		"no ticker": `{"id":"x1","ticker":null,"worker":{"id":"w1","name":"Worker","displayName":"Worker","urn":null},"createdAt":"2026-12-03T10:00:00Z","endedAt":null,"endedReason":null}`,
 		"no worker": `{"id":"x1","ticker":{"id":"t1"},"worker":null,"createdAt":"2026-12-03T10:00:00Z","endedAt":null,"endedReason":null}`,
 	} {
 		for _, c := range unsubscribeCases3613() {

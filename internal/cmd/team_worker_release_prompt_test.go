@@ -23,7 +23,7 @@ import (
 // test is `meKnown`, and it decides whether a confirmation asserts a public act
 // or hedges because the caller's own identity could not be read.
 
-const daraUserJSON = `{"data":{"user":{"id":"u-dara","name":"Dara","email":null,"handle":"dara",
+const daraUserJSON = `{"data":{"user":{"id":"u-dara","name":"Dara","displayName":"Dara","email":null,"handle":"dara",
 	"githubUsername":null,"roles":[],"identityProvider":null,"githubId":null,
 	"externalId":null,"externalAppId":null,"linkedAt":null}}}`
 
@@ -138,7 +138,7 @@ func TestWorkerReleaseStalePromptHedgesWhenIdentityIsUnreadable(t *testing.T) {
 	srv, seen := releaseSequence(t, irisWorkerJSON,
 		[]string{holdStale("u-gil"), releasedFromOK("u-gil")}, map[string]string{
 			"AuthContext": authContextUnreadableJSON,
-			"GetUser": `{"data":{"user":{"id":"u-gil","name":"Gil","email":null,"handle":"gil",
+			"GetUser": `{"data":{"user":{"id":"u-gil","name":"Gil","displayName":"Gil","email":null,"handle":"gil",
 				"githubUsername":null,"roles":[],"identityProvider":null,"githubId":null,
 				"externalId":null,"externalAppId":null,"linkedAt":null}}}`,
 		})
@@ -197,7 +197,7 @@ func TestWorkerReleaseStalePromptHedgesWhenIdentityIsUnreadable(t *testing.T) {
 func TestWorkerReleaseAnswersBothPromptsInOneRun(t *testing.T) {
 	srv, seen := releaseSequence(t, heldBy("u-dara"),
 		[]string{holdStale("u-gil"), releasedFromOK("u-gil")}, map[string]string{
-			"GetUser": `{"data":{"user":{"id":"u-gil","name":"Gil","email":null,"handle":"gil",
+			"GetUser": `{"data":{"user":{"id":"u-gil","name":"Gil","displayName":"Gil","email":null,"handle":"gil",
 				"githubUsername":null,"roles":[],"identityProvider":null,"githubId":null,
 				"externalId":null,"externalAppId":null,"linkedAt":null}}}`,
 		})
@@ -236,7 +236,7 @@ func TestWorkerReleaseAnswersBothPromptsInOneRun(t *testing.T) {
 func TestWorkerReleaseStalePromptDeclineStopsAfterTheRefusal(t *testing.T) {
 	srv, seen := releaseSequence(t, irisWorkerJSON,
 		[]string{holdStale("u-gil"), releasedFromOK("u-gil")}, map[string]string{
-			"GetUser": `{"data":{"user":{"id":"u-gil","name":"Gil","email":null,"handle":"gil",
+			"GetUser": `{"data":{"user":{"id":"u-gil","name":"Gil","displayName":"Gil","email":null,"handle":"gil",
 				"githubUsername":null,"roles":[],"identityProvider":null,"githubId":null,
 				"externalId":null,"externalAppId":null,"linkedAt":null}}}`,
 		})

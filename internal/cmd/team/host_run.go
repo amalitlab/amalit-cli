@@ -154,7 +154,7 @@ func (s *hostServer) Register(ctx context.Context, r hostpoller.Registration) (h
 		}
 		rw := hostpoller.RegisteredHostWorker{WorkerID: w.WorkerId}
 		if w.Worker != nil {
-			rw.Name = w.Worker.Name
+			rw.Name = w.Worker.DisplayName
 			if w.Worker.Urn != nil {
 				rw.URN = *w.Worker.Urn
 			}
@@ -1417,7 +1417,7 @@ proof.`,
 						}
 						hw := hostWorkerDTO{WorkerID: w.WorkerId, Family: w.Family, Worktrees: append([]string{}, w.Worktrees...)}
 						if w.Worker != nil {
-							hw.WorkerName = &w.Worker.Name
+							hw.WorkerName = &w.Worker.DisplayName
 						}
 						reg.Workers = append(reg.Workers, hw)
 					}
@@ -1555,7 +1555,7 @@ func statusMismatches(ctx context.Context, srv *hostServer, cfg *hostpoller.Conf
 			}
 			rw := hostpoller.RegisteredHostWorker{WorkerID: w.WorkerId}
 			if w.Worker != nil {
-				rw.Name = w.Worker.Name
+				rw.Name = w.Worker.DisplayName
 				if w.Worker.Urn != nil {
 					rw.URN = *w.Worker.Urn
 				}

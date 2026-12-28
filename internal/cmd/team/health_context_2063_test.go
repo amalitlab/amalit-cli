@@ -203,7 +203,7 @@ func TestHealth2095SharesMeasurerWithinSweepOnly(t *testing.T) {
 	old := healthContextMeasurer
 	defer func() { healthContextMeasurer = old; health1181WorkerExtra = "" }()
 	health1181WorkerExtra = "  w2:\n    family: codex\n    launch: [fake]\n    worktrees: [jane]\n"
-	regs := `{"data":{"hostRegistrations":[{"hostId":"own","live":true,"workers":[{"workerId":"w1","worker":{"id":"w1","name":"Iris"},"worktrees":["iris"]},{"workerId":"w2","worker":{"id":"w2","name":"Jane"},"worktrees":["jane"]}]}]}}`
+	regs := `{"data":{"hostRegistrations":[{"hostId":"own","live":true,"workers":[{"workerId":"w1","worker":{"id":"w1","name":"Iris","displayName":"Iris"},"worktrees":["iris"]},{"workerId":"w2","worker":{"id":"w2","name":"Jane","displayName":"Jane"},"worktrees":["jane"]}]}]}}`
 	status := strings.TrimSuffix(health2063Idle, "]") + "," + strings.TrimPrefix(strings.ReplaceAll(health2063Idle, "Iris", "Jane"), "[")
 	wire := `{"data":{"setHostWorkerTerminals":{"stored":[{"id":"w1","urn":"u1"},{"id":"w2","urn":"u2"}],"refused":[]}}}`
 	var seen [2][]*contextsize.Measurer

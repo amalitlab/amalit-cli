@@ -19,7 +19,7 @@ query HostRunPlatform($appRef: String!, $hostId: String!) {
       hostId
       workerId
       worker {
-        name
+        displayName
       }
       workdir
       family

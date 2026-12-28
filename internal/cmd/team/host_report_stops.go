@@ -281,9 +281,9 @@ func reporterSessionIdentity(ctx context.Context, client graphql.Client, b *bind
 		return "", "", fmt.Errorf("the bound session %s is not a worker session", b.SessionID)
 	}
 	if *s.WorkerId != b.WorkerID {
-		return "", "", fmt.Errorf("the bound session %s belongs to worker %s, not the binding's worker %s", b.SessionID, s.Worker.Name, b.WorkerName)
+		return "", "", fmt.Errorf("the bound session %s belongs to worker %s, not the binding's worker %s", b.SessionID, s.Worker.DisplayName, b.WorkerName)
 	}
-	return *s.WorkerId, s.Worker.Name, nil
+	return *s.WorkerId, s.Worker.DisplayName, nil
 }
 
 func (a *stopReporterAPI) Recipient(ctx context.Context, workerID string) (string, error) {

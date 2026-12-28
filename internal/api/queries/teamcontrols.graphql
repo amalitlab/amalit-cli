@@ -34,7 +34,7 @@ query TeamHeldWorkers($userRef: String!
  # @genqlient(omitempty: true)
  $offset: Int) {
  heldWorkers(userRef: $userRef, includeRetired: $includeRetired, limit: $limit, offset: $offset) {
- items { id urn name appId appUrn appName role heldAt retiredAt hasLiveSession } total
+ items { id urn displayName appId appUrn appName role heldAt retiredAt hasLiveSession } total
  }
 }
 query TeamRegisterCandidates($appRef: ID!, $code: String!

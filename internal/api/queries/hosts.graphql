@@ -13,7 +13,7 @@ fragment HostOperationFields on HostOperation {
   workerId
   worker {
     id
-    name
+    displayName
   }
   status
   issuedBy
@@ -39,7 +39,7 @@ query HostRegistrations($appRef: String!) {
       worker {
         id
         urn
-        name
+        displayName
       }
       family
       worktrees
@@ -69,7 +69,7 @@ query HostRegistrationsPage($appRef: String!, $limit: Int!, $offset: Int!) {
         worker {
           id
           urn
-          name
+          displayName
         }
         family
         worktrees
@@ -183,7 +183,7 @@ fragment HostRegistrationFields on HostRegistration {
     worker {
       id
       urn
-      name
+      displayName
     }
     family
     worktrees

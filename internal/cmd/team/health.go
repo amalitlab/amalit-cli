@@ -318,19 +318,19 @@ phase; never screen text. A report in this list is not a storage receipt.`,
 						live = reg.Live
 						ids := map[string]bool{}
 						for _, w := range reg.Workers {
-							if w == nil || w.WorkerId == "" || w.Worker == nil || w.Worker.Id != w.WorkerId || strings.TrimSpace(w.Worker.Name) == "" || ids[w.WorkerId] {
+							if w == nil || w.WorkerId == "" || w.Worker == nil || w.Worker.Id != w.WorkerId || strings.TrimSpace(w.Worker.DisplayName) == "" || ids[w.WorkerId] {
 								return exitcode.Newf(exitcode.Error, "cannot resolve registered worker; nothing written")
 							}
-							if _, duplicate := names[w.Worker.Name]; duplicate {
+							if _, duplicate := names[w.Worker.DisplayName]; duplicate {
 								return exitcode.Newf(exitcode.Error, "ambiguous registered worker name; nothing written")
 							}
 							ids[w.WorkerId] = true
-							names[w.Worker.Name] = w.WorkerId
+							names[w.Worker.DisplayName] = w.WorkerId
 							urn := ""
 							if w.Worker.Urn != nil {
 								urn = *w.Worker.Urn
 							}
-							dupesWorkers = append(dupesWorkers, dupeWorker{workerID: w.WorkerId, workerName: w.Worker.Name, urn: urn})
+							dupesWorkers = append(dupesWorkers, dupeWorker{workerID: w.WorkerId, workerName: w.Worker.DisplayName, urn: urn})
 						}
 					}
 				}

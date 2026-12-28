@@ -99,10 +99,10 @@ func ev1747Base() string {
 	return hex.EncodeToString(h[:])[:32]
 }
 
-const sessionOK1747 = `{"data":{"session":{"id":"sess-hugo","workerId":"w-hugo","worker":{"id":"w-hugo","name":"Hugo"},"endedAt":null}}}`
+const sessionOK1747 = `{"data":{"session":{"id":"sess-hugo","workerId":"w-hugo","worker":{"id":"w-hugo","name":"Hugo","displayName":"Hugo"},"endedAt":null}}}`
 
 // workerWithBoss1747 answers every GetWorker with Gil reporting to Ada.
-const workerWithBoss1747 = `{"data":{"worker":{"id":"w-gil","name":"Gil","slug":"gil","reportsTo":{"id":"w-ada","name":"Ada","urn":null}}}}`
+const workerWithBoss1747 = `{"data":{"worker":{"id":"w-gil","name":"Gil","slug":"gil","reportsTo":{"id":"w-ada","name":"Ada","displayName":"Ada","urn":null}}}}`
 
 const postOK1747 = `{"data":{"createTeamChatMessage":{"nodeId":"n","seq":2,"body":"b","at":"2026-11-08T01:00:00Z","authorWorkerId":"w-hugo","authorName":"Hugo","sessionId":"sess-hugo","mentions":[]}}}`
 

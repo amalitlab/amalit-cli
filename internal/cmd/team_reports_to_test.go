@@ -20,7 +20,7 @@ func reportingWorker(t *testing.T, base string, target any, retired bool) string
 	return string(raw)
 }
 
-var reportsBoss = map[string]any{"id": "boss1", "name": "Marco", "urn": "hrn:worker:acme.com:eng-team:marco"}
+var reportsBoss = map[string]any{"id": "boss1", "name": "Marco", "displayName": "Marco", "urn": "hrn:worker:acme.com:eng-team:marco"}
 
 func TestWorkerReportsToReadSurfaces(t *testing.T) {
 	for _, verb := range []string{"get", "list"} {
@@ -150,7 +150,7 @@ func TestSessionStartReportsToForwardedOrOmitted(t *testing.T) {
 
 func TestSessionWhoamiReadsCurrentReportingRelation(t *testing.T) {
 	writeTeamBinding(t)
-	gql, _ := captureGraphQL(t, map[string]string{"WorkerReporting": `{"data":{"worker":{"id":"wkr1","hasLiveSession":false,"reportsTo":{"id":"boss1","name":"Marco","urn":null},"reportsToRetired":true}}}`})
+	gql, _ := captureGraphQL(t, map[string]string{"WorkerReporting": `{"data":{"worker":{"id":"wkr1","hasLiveSession":false,"reportsTo":{"id":"boss1","name":"Marco","displayName":"Marco","urn":null},"reportsToRetired":true}}}`})
 	setTeamBindingServer(t, gql.URL)
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
@@ -171,7 +171,7 @@ func TestWorkerRosterGroupsUnboundByReportingIdentity(t *testing.T) {
 		w["id"] = fmt.Sprintf("w%d", i)
 		w["name"] = fmt.Sprintf("Person%d", i)
 		base, _ := json.Marshal(w)
-		rows = append(rows, reportingWorker(t, string(base), map[string]any{"id": boss, "name": "Same name", "urn": nil}, false))
+		rows = append(rows, reportingWorker(t, string(base), map[string]any{"id": boss, "name": "Same name", "displayName": "Same name", "urn": nil}, false))
 	}
 	gql, _ := captureGraphQL(t, map[string]string{"WorkersRoster": `{"data":{"workers":{"total":3,"items":[` + strings.Join(rows, ",") + `]}}}`})
 	f, out := testFactory(t)
@@ -277,7 +277,7 @@ func TestWhoamiFallbackCarriesReportingRelation(t *testing.T) {
 	teamGitDir(t)
 	var session map[string]any
 	_ = json.Unmarshal([]byte(whoamiSession("s-mine", "wkr1", "u-me", "Iris", false)), &session)
-	session["worker"] = map[string]any{"id": "wkr1", "name": "Iris", "role": "engineer", "hasLiveSession": false, "reportsTo": reportsBoss, "reportsToRetired": false}
+	session["worker"] = map[string]any{"id": "wkr1", "name": "Iris", "displayName": "Iris", "role": "engineer", "hasLiveSession": false, "reportsTo": reportsBoss, "reportsToRetired": false}
 	row, _ := json.Marshal(session)
 	gql, _ := captureGraphQL(t, map[string]string{"AuthContext": whoamiAuthJSON, "TeamSessionsPage": `{"data":{"sessionsPage":{"total":1,"hasMore":false,"items":[` + string(row) + `]}}}`})
 	f, out := testFactory(t)

@@ -117,7 +117,7 @@ func TestPushCommandOutcomesPrivacyAndNoMutations(t *testing.T) {
 					if mode == "foreign-app" && id == "recipient" {
 						app = "other"
 					}
-					_, _ = fmt.Fprintf(w, `{"data":{"worker":{"id":%q,"appId":%q,"name":%q,"retiredAt":null}}}`, id, app, name)
+					_, _ = fmt.Fprintf(w, `{"data":{"worker":{"id":%q,"appId":%q,"name":%q,"displayName":%q,"retiredAt":null}}}`, id, app, name, name)
 				default:
 					t.Errorf("unexpected operation %s (push must query only)", q.OperationName)
 					_, _ = io.WriteString(w, `{"errors":[{"message":"unexpected"}]}`)
