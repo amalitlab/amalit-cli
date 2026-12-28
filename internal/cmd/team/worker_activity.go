@@ -10,7 +10,7 @@ import (
 // DRIVEN.
 //
 // The issue this closes is not a missing column, it is a WORD. "Taken" named
-// two unrelated facts — a name allocated forever, and a session open this
+// two unrelated facts — a name a worker holds, and a session open this
 // minute — and a coordinator reading the roster met the second meaning first.
 // So every helper here keeps the two apart on purpose:
 //

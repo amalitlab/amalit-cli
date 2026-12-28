@@ -289,13 +289,12 @@ context).
 			// explain, since the roster shows the trimmed spelling.
 			name = strings.TrimSpace(name)
 			if name == "" {
-				// --include-retired, deliberately (PR #500 review). A retired
-				// worker keeps its name FOREVER, and `worker list` hides
-				// retired staff by default — so the plain listing under-reports
-				// what is taken, and a reader picking an apparently-free name
-				// from it gets WORKER_NAME_TAKEN. A remedy that points at an
-				// incomplete answer is the failure this whole message exists to
-				// avoid.
+				// The plain `worker list` (PR #500 review: the remedy must name a
+				// COMPLETE listing). It is complete since amalit-server#8884: a
+				// retired worker's name is free again, so the listing that hides
+				// retired staff is exactly the list of names in use, and a reader
+				// picking an apparently-free name from it will not get
+				// WORKER_NAME_TAKEN for a retired worker's name (cli#4592).
 				return exitcode.Newf(exitcode.Usage,
 					"--name is required: a name is chosen rather than derived — pass --name <n> (`amalit team worker list` shows the names in use; a retired worker's name is free again)")
 			}
