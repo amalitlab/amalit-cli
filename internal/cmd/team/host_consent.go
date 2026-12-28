@@ -2,8 +2,10 @@ package team
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -93,15 +95,27 @@ func requirePerson(cmd *cobra.Command, f *cmdutil.Factory, asPerson bool) error 
 	if source == auth.SourceImpersonation {
 		return exitcode.Newf(exitcode.Forbidden, "the host launch permission is a person's own: it cannot be given, listed or withdrawn while impersonating. Nothing was sent")
 	}
+	if strings.HasPrefix(token, "hdr_wsc_") {
+		return exitcode.Newf(exitcode.Forbidden, "the host launch permission is a person's own: a worker credential cannot give, list or withdraw it. Nothing was sent")
+	}
 	if strings.HasPrefix(token, "hdr_app_") {
 		return exitcode.Newf(exitcode.Forbidden, "the host launch permission is a person's own: an App key cannot give, list or withdraw it. Sign in as yourself (amalit auth login) and unset the App key. Nothing was sent")
 	}
 	b, err := readBindingOrNilWithApp(cmd.Context(), f)
+	if errors.Is(err, errNoWorktree) {
+		// Not inside a git worktree is simply no binding: `list` and `withdraw` take no App and a person runs them from
+		// anywhere (QA of #4596). The agent-environment rail below still applies.
+		b, err = nil, nil
+	}
 	if err != nil {
 		return err
 	}
-	if b != nil && (b.WorkerID != "" || b.SessionID != "") && !asPerson {
-		return exitcode.Newf(exitcode.Usage, "this directory is bound to a worker, and the host launch permission is a person's own: a worker must not give or take it back as its holder. Run it from a directory with no worker, or pass --as-person to say it is you, the person, doing this. Nothing was sent")
+	// A host-launched agent has its worker in the environment even where no binding is found (an unbound directory,
+	// --app given): that is the same caller, so it needs the same explicit word. A rail, not a wall: unsetting the
+	// variables evades it, as passing --as-person does.
+	inAgent := os.Getenv("AMALIT_SESSION_ID") != "" || os.Getenv("AMALIT_WORKER_ID") != ""
+	if ((b != nil && (b.WorkerID != "" || b.SessionID != "")) || inAgent) && !asPerson {
+		return exitcode.Newf(exitcode.Usage, "this directory is bound to a worker (or this process runs as one), and the host launch permission is a person's own: a worker must not give or take it back as its holder. Run it from a directory with no worker, or pass --as-person to say it is you, the person, doing this. Nothing was sent")
 	}
 	return nil
 }
@@ -116,13 +130,16 @@ func consentRefusal(err error, op string) error {
 	case api.HasErrorCode(err, "APP_NOT_FOUND"):
 		return exitcode.Newf(exitcode.NotFound, "App not found, or you may not hold its workers")
 	case api.HasErrorCode(err, "BAD_HOST_LAUNCH_CONSENT_ARGS"):
-		return exitcode.Newf(exitcode.Usage, "the server refused the host or App given as malformed")
+		return exitcode.Newf(exitcode.Usage, "the server refused the input as malformed (the host, App or id given is not shown)")
 	case api.IsFrameworkValidationOnlyFor(err, op):
 		return exitcode.Newf(exitcode.Error, "this server does not have host launch permissions yet (%s)", op)
 	}
 	code := exitcode.FromError(api.MapError(err))
 	if code == exitcode.Forbidden {
 		return exitcode.Newf(code, "%s refused: not permitted. Only a person signed in as themselves may do this; a worker session, a run, an impersonation and an App key are refused", op)
+	}
+	if lostAnswer(code) && op == "myHostLaunchConsents" {
+		return exitcode.Newf(code, "%s: no answer was read, so nothing is known about your permissions (it changes nothing). Cause: %s", op, failureClassHost(code))
 	}
 	if lostAnswer(code) {
 		return exitcode.Newf(code, "%s was sent and its answer was lost, so it may or may not have happened. Check with `amalit team host consent list`. Cause: %s", op, failureClassHost(code))
@@ -160,14 +177,14 @@ func endedText(c hostConsentDTO) string {
 	if c.WithdrawnReason != nil && *c.WithdrawnReason != "" {
 		why = *c.WithdrawnReason
 	}
-	return *c.WithdrawnAt + " (" + why + ")"
+	return output.SafeCell(*c.WithdrawnAt) + " (" + output.SafeCell(why) + ")"
 }
 
 func appText(c hostConsentDTO) string {
 	if c.AppURN != nil && *c.AppURN != "" {
-		return *c.AppURN
+		return output.SafeCell(*c.AppURN)
 	}
-	return c.AppID
+	return output.SafeCell(c.AppID)
 }
 
 func newCmdTeamHostConsentGive(f *cmdutil.Factory) *cobra.Command {
@@ -210,6 +227,9 @@ server unreachable or answer lost, 8 not permitted, 1 anything else.`,
 			if lerr != nil {
 				fmt.Fprintf(f.IOStreams.ErrOut, "note: could not check for an existing permission (%v); the server answers a live one as it is\n", lerr)
 			}
+			if len(mine) >= consentListMax {
+				fmt.Fprintf(f.IOStreams.ErrOut, "note: you have at least %d permissions, so an older one may not have been checked; the server answers a live one as it is\n", consentListMax)
+			}
 			for _, c := range mine {
 				if c.Live && c.AppID == appID && c.HostID == hostID {
 					return writeConsent(f, cmd, hostConsentResultDTO{hostConsentDTO: c, Server: urlsec.Redact(server), Already: true}, "already given: "+output.SafeCell(hostID)+" may start your workers in this App (nothing sent)")
@@ -227,11 +247,11 @@ server unreachable or answer lost, 8 not permitted, 1 anything else.`,
 				return exitcode.Newf(exitcode.Error, "the server did not answer with the permission; check `amalit team host consent list`")
 			}
 			d := consentDTO(&resp.GiveHostLaunchConsent.HostLaunchConsentFields)
-			return writeConsent(f, cmd, hostConsentResultDTO{hostConsentDTO: d, Server: urlsec.Redact(server)}, "✓ gave host "+output.SafeCell(d.HostID)+" permission to start your workers in this App; withdraw it with `amalit team host consent withdraw "+d.ID+"`")
+			return writeConsent(f, cmd, hostConsentResultDTO{hostConsentDTO: d, Server: urlsec.Redact(server)}, "✓ gave host "+output.SafeCell(d.HostID)+" permission to start your workers in this App; withdraw it with `amalit team host consent withdraw "+output.SafeCell(d.ID)+"`")
 		},
 	}
 	cmd.Flags().BoolVarP(&yes, "yes", "y", false, "skip the confirmation prompt (required when not on a terminal)")
-	cmd.Flags().BoolVar(&asPerson, "as-person", false, "say that you, the person, are acting, from a directory bound to a worker")
+	cmd.Flags().BoolVar(&asPerson, "as-person", false, "say that you, the person, are acting (a statement, not a check), from a directory bound to a worker")
 	return cmd
 }
 
@@ -289,7 +309,7 @@ withdrawnReason, live}; [] when there are none.`,
 				}
 				t := output.NewTable(w, "ID", "APP", "HOST", "GIVEN", "ENDED")
 				for _, c := range rows {
-					t.Row(c.ID, output.SafeCell(appText(c)), output.SafeCell(c.HostID), c.GivenAt, output.SafeCell(endedText(c)))
+					t.Row(output.SafeCell(c.ID), appText(c), output.SafeCell(c.HostID), output.SafeCell(c.GivenAt), endedText(c))
 				}
 				if err := t.Flush(); err != nil {
 					return err
@@ -303,7 +323,7 @@ withdrawnReason, live}; [] when there are none.`,
 		},
 	}
 	cmd.Flags().IntVar(&limit, "limit", consentListDefault, "how many to list, newest first (1 to 500)")
-	cmd.Flags().BoolVar(&asPerson, "as-person", false, "say that you, the person, are acting, from a directory bound to a worker")
+	cmd.Flags().BoolVar(&asPerson, "as-person", false, "say that you, the person, are acting (a statement, not a check), from a directory bound to a worker")
 	return cmd
 }
 
@@ -350,9 +370,17 @@ anything else.`,
 			if lerr != nil {
 				fmt.Fprintf(f.IOStreams.ErrOut, "note: could not check whether it already ended (%v)\n", lerr)
 			}
+			if len(mine) >= consentListMax {
+				fmt.Fprintf(f.IOStreams.ErrOut, "note: you have at least %d permissions, so this one may not have been checked for an earlier end; the server answers an ended one as it stands\n", consentListMax)
+			}
 			for _, c := range mine {
 				if c.ID == id && !c.Live {
 					return writeConsent(f, cmd, hostConsentResultDTO{hostConsentDTO: c, Server: urlsec.Redact(server), Already: true}, "already ended: "+endedText(c)+" (nothing sent)")
+				}
+			}
+			for _, c := range mine {
+				if c.ID == id {
+					fmt.Fprintf(f.IOStreams.ErrOut, "Permission %s: host %s of App %s, given %s.\n", output.SafeCell(c.ID), output.SafeCell(c.HostID), appText(c), output.SafeCell(c.GivenAt))
 				}
 			}
 			fmt.Fprintln(f.IOStreams.ErrOut, "Withdrawing this permission is final: giving it again is a new permission, and the sessions started under it end at once, with their credentials.")
@@ -371,6 +399,6 @@ anything else.`,
 		},
 	}
 	cmd.Flags().BoolVarP(&yes, "yes", "y", false, "skip the confirmation prompt (required when not on a terminal)")
-	cmd.Flags().BoolVar(&asPerson, "as-person", false, "say that you, the person, are acting, from a directory bound to a worker")
+	cmd.Flags().BoolVar(&asPerson, "as-person", false, "say that you, the person, are acting (a statement, not a check), from a directory bound to a worker")
 	return cmd
 }

@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"time"
 
@@ -132,9 +133,13 @@ func TestConsentInAWorkersDirectoryRefusesBeforeSendingUnlessAsPerson4588(t *tes
 				t.Fatalf("a refusal sends nothing, sent %v", got)
 			}
 			// with --as-person it goes, with no worker session on any request
-			s2 := consentSrv4588(t, consentLive4588, nil)
+			rows := consentLive4588
+			if name == "give" {
+				rows = "" // nothing live for box1: give must really send
+			}
+			s2 := consentSrv4588(t, rows, nil)
 			r2 := exec3239(t, s2, bindWorker4588(t), append(append([]string{}, args...), "--as-person")...)
-			if r2.err != nil && name != "give" { // give finds the live box1 permission and sends nothing: still fine
+			if r2.err != nil {
 				t.Fatalf("--as-person: %v\n%s", r2.err, r2.errOut)
 			}
 			s2.assertPersonOnly(t)
@@ -326,5 +331,118 @@ func TestConsentRefusesAnImpersonationBeforeSending4588(t *testing.T) {
 	}
 	if got := s.ops(); len(got) != 0 {
 		t.Fatalf("an impersonation reached the server: %v", got)
+	}
+}
+
+func TestConsentGiveIsNotSuppressedByAnotherAppsPermissionOrAFailedPrecheck4588(t *testing.T) {
+	// a live permission for the same host id in ANOTHER App is not this App's
+	other := strings.Replace(consentLive4588, `"appId":"`+app3239+`"`, `"appId":"capp-another-app"`, 1)
+	s := consentSrv4588(t, other, nil)
+	r := exec3239(t, s, nil, consentArgs("give", "box1", "--app", "acme.com:eng", "--yes", "--json")...)
+	if r.err != nil || !strings.Contains(nows(r.out), `"already":false`) || s.last("GiveHostLaunchConsent").op == "" {
+		t.Fatalf("another App's permission suppressed give: %v\n%s", r.err, r.out)
+	}
+	// a precheck read that fails is a note; the give still goes
+	s2 := consentSrv4588(t, "", map[string]string{"MyHostLaunchConsents": `{"errors":[{"message":"x","extensions":{"code":"INTERNAL_SERVER_ERROR"}}],"data":null}`})
+	r = exec3239(t, s2, nil, consentArgs("give", "box1", "--app", "acme.com:eng", "--yes")...)
+	if r.err != nil || s2.last("GiveHostLaunchConsent").op == "" || !strings.Contains(r.errOut, "could not check") {
+		t.Fatalf("a failed precheck stopped give: %v %q", r.err, r.errOut)
+	}
+}
+
+func TestConsentLostAnswerAndOlderServer4588(t *testing.T) {
+	s := consentSrv4588(t, "", nil)
+	s.down = true // every request but the App lookup answers 503
+	r := exec3239(t, s, nil, consentArgs("give", "box1", "--app", "acme.com:eng", "--yes")...)
+	if r.err == nil || r.code != exitcode.Unavailable || !strings.Contains(r.err.Error(), "answer was lost") {
+		t.Fatalf("give, lost answer: code %d err %v", r.code, r.err)
+	}
+	s = consentSrv4588(t, "", nil)
+	s.down = true
+	r = exec3239(t, s, nil, consentArgs("list")...)
+	if r.err == nil || r.code != exitcode.Unavailable || strings.Contains(r.err.Error(), "may or may not") {
+		t.Fatalf("list read: code %d err %v (a read has no 'may have happened')", r.code, r.err)
+	}
+	old := func(op string) map[string]string {
+		return map[string]string{op: `{"errors":[{"message":"Cannot query field \"` + strings.ToLower(op[:1]) + op[1:] + `\" on type \"Mutation\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}],"data":null}`}
+	}
+	r = exec3239(t, consentSrv4588(t, "", old("GiveHostLaunchConsent")), nil, consentArgs("give", "box1", "--app", "acme.com:eng", "--yes")...)
+	if r.err == nil || !strings.Contains(r.err.Error(), "does not have host launch permissions") {
+		t.Fatalf("older server: %v", r.err)
+	}
+}
+
+func TestConsentSanitisesWhatTheServerSends4588(t *testing.T) {
+	evil := strings.Replace(consentEnded4588, `"withdrawnReason":"host-removed"`, `"withdrawnReason":"x\u001b[31mRED\u202e"`, 1)
+	for _, args := range [][]string{consentArgs("list"), consentArgs("withdraw", "c-old", "--yes")} {
+		r := exec3239(t, consentSrv4588(t, evil, nil), nil, args...)
+		if r.err != nil {
+			t.Fatal(r.err)
+		}
+		if strings.ContainsAny(r.out, "\x1b\u202e") {
+			t.Fatalf("%v printed a control or bidi character: %q", args, r.out)
+		}
+	}
+}
+
+func TestConsentRefusesAWorkerBoundBySessionAloneByWorkerCredentialAndByAgentEnvironment4588(t *testing.T) {
+	sessionOnly := strings.Replace(bindingWithTeamFixture, `"workerId":"wkr1",`, ``, 1)
+	if strings.Contains(sessionOnly, "workerId") || !strings.Contains(sessionOnly, "sessionId") {
+		t.Fatal("fixture")
+	}
+	bindSessionOnly := func(string) {
+		if err := os.WriteFile(filepath.Join(os.Getenv(team.GitDirEnv), "hadron-team-session.json"), []byte(sessionOnly), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s := consentSrv4588(t, "", nil)
+	r := exec3239(t, s, bindSessionOnly, consentArgs("list")...)
+	if r.err == nil || r.code != exitcode.Usage || len(s.ops()) != 0 {
+		t.Fatalf("a binding with a session and no worker id: code %d err %v ops %v", r.code, r.err, s.ops())
+	}
+	wsc := func(string) { t.Setenv("AMALIT_TOKEN", "hdr_wsc_0123456789abcdef0123456789abcdef") }
+	s = consentSrv4588(t, "", nil)
+	r = exec3239(t, s, wsc, consentArgs("list")...)
+	if r.err == nil || r.code != exitcode.Forbidden || len(s.ops()) != 0 {
+		t.Fatalf("a worker credential: code %d err %v ops %v", r.code, r.err, s.ops())
+	}
+	for _, env := range []string{"AMALIT_SESSION_ID", "AMALIT_WORKER_ID"} {
+		agent := func(string) { t.Setenv(env, "x") }
+		s = consentSrv4588(t, "", nil)
+		r = exec3239(t, s, agent, consentArgs("list")...)
+		if r.err == nil || r.code != exitcode.Usage || len(s.ops()) != 0 {
+			t.Fatalf("%s set, no binding: code %d err %v ops %v", env, r.code, r.err, s.ops())
+		}
+		s = consentSrv4588(t, "", nil)
+		if r = exec3239(t, s, agent, consentArgs("list", "--as-person")...); r.err != nil {
+			t.Fatalf("%s with --as-person: %v", env, r.err)
+		}
+	}
+}
+
+// QA of #4596: `list` and `withdraw` take no App and a person runs them from anywhere, so a directory that is not
+// inside a git worktree is no binding, not a refusal. An agent's environment there still needs --as-person.
+func TestConsentWorksOutsideAGitWorktree4588(t *testing.T) {
+	outside := func(string) {
+		t.Cleanup(team.SetGitDirRunner(func(context.Context) ([]byte, []byte, error) {
+			return nil, []byte("fatal: not a git repository (or any of the parent directories): .git\n"), errors.New("exit status 128")
+		}))
+		t.Setenv(team.GitDirEnv, "")
+		t.Chdir(t.TempDir())
+	}
+	s := consentSrv4588(t, consentLive4588, nil)
+	if r := exec3239(t, s, outside, consentArgs("list", "--json")...); r.err != nil || !strings.Contains(nows(r.out), `"id":"c-live"`) {
+		t.Fatalf("list outside a worktree: %v\n%s", r.err, r.errOut)
+	}
+	if r := exec3239(t, s, outside, consentArgs("withdraw", "c-live", "--yes")...); r.err != nil {
+		t.Fatalf("withdraw outside a worktree: %v\n%s", r.err, r.errOut)
+	}
+	if !strings.Contains(strings.Join(s.ops(), ","), "WithdrawHostLaunchConsent") {
+		t.Fatal("nothing was withdrawn")
+	}
+	agent := func(string) { outside(""); t.Setenv("AMALIT_WORKER_ID", "w1") }
+	s2 := consentSrv4588(t, "", nil)
+	if r := exec3239(t, s2, agent, consentArgs("list")...); r.err == nil || r.code != exitcode.Usage || len(s2.ops()) != 0 {
+		t.Fatalf("an agent environment outside a worktree: code %d err %v ops %v", r.code, r.err, s2.ops())
 	}
 }

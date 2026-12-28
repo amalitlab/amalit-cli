@@ -583,9 +583,9 @@ section between the markers.
 | `team host assign` |  |  | y | #1054 | f67391e83315 |  | unread |  |
 | `team host availability` |  |  | y | #1054 | 171633375ecf |  | unread |  |
 | `team host consent` |  |  | n | #1054 | bd7775541f81 |  | unread |  |
-| `team host consent give` |  |  | y | #1054 | 26f175939234 |  | unread |  |
-| `team host consent list` | ls |  | y | #1054 | 9da41c77dec5 |  | unread |  |
-| `team host consent withdraw` |  |  | y | #1054 | 5d1adb410c5d |  | unread |  |
+| `team host consent give` |  |  | y | #1054 | 988990d1b817 |  | unread |  |
+| `team host consent list` | ls |  | y | #1054 | a740645ebdb5 |  | unread |  |
+| `team host consent withdraw` |  |  | y | #1054 | b8bba75bdbbd |  | unread |  |
 | `team host doctor` |  |  | y | #1054 | 073fc655721c |  | unread |  |
 | `team host hosts` |  |  | y | #1054 | 4455882192a1 |  | unread |  |
 | `team host import` |  |  | y | #1054 | bc4a2a9d37f2 |  | unread |  |
