@@ -280,3 +280,61 @@ func TestNoScreenConcealedRefusalIsNotUnsupported3782(t *testing.T) {
 		}
 	}
 }
+
+// The real server conceals which value it refused (formatGraphQLError): the
+// fallback must work on that answer, not only on graphql-js's own message.
+func TestSweepConcealedOldServerGetsUnrecognizedInstead3782(t *testing.T) {
+	_, n, sent, err := sweepDraftRun(t, "ENUMOLD_CONCEALED", func(d string, n time.Time) { seedDraft(d, n, 20*time.Minute) }, draftRow)
+	if err != nil {
+		t.Fatalf("a concealed refusal failed the sweep: %v", err)
+	}
+	if n != 2 {
+		t.Fatalf("writes = %d, want the refused batch then one resend", n)
+	}
+	if got := sentReason(t, sent); got != "unrecognized" {
+		t.Fatalf("resent reason = %q", got)
+	}
+}
+
+func TestDraftHeldConcealedRefusalIsCodedAndRetried3782(t *testing.T) {
+	d, events, _ := noScreenWiring(t, map[string][]string{
+		"HealthSweepSetTerminals": {`{"errors":[{"message":"Invalid GraphQL variable input.","extensions":{"code":"BAD_USER_INPUT"}}]}`},
+	})
+	t0 := time.Date(2026, 12, 28, 9, 0, 0, 0, time.UTC)
+	for m := 0; m <= 16; m++ {
+		d.Emit(heldDraft(t0.Add(time.Duration(m) * time.Minute)))
+	}
+	for _, e := range *events {
+		if e.Outcome == "draft-held-report" && strings.Contains(e.Detail, "(UNSUPPORTED_OR_INVALID)") {
+			return
+		}
+	}
+	t.Fatalf("no UNSUPPORTED_OR_INVALID line in %+v", *events)
+}
+
+// An old server is asked once an hour, not on every retry and every sweep.
+func TestDraftHeldRefusalIsRememberedAcrossDeliveryAndSweep3782(t *testing.T) {
+	refusal := `{"errors":[{"message":"Invalid GraphQL variable input.","extensions":{"code":"BAD_USER_INPUT"}}]}`
+	d, _, calls := noScreenWiring(t, map[string][]string{"HealthSweepSetTerminals": {refusal, refusal, refusal, refusal, refusal, refusal, refusal, refusal, refusal, refusal, refusal, refusal, refusal}})
+	t0 := deliveryNow // the fake server's clock: the memo is read against it
+	for m := 0; m <= 50; m++ {
+		d.Emit(heldDraft(t0.Add(time.Duration(m-30) * time.Minute)))
+	}
+	if n := len(terminalReports(calls())); n != 1 {
+		t.Fatalf("an old server was sent draft_held %d times in one hour, want 1", n)
+	}
+}
+
+func TestSweepSkipsDraftHeldWhileARefusalIsRemembered3782(t *testing.T) {
+	seed := func(d string, n time.Time) {
+		seedDraft(d, n, 20*time.Minute)
+		(&delivery.DraftHolds{Dir: d}).MarkUnsupported(n.Add(-10 * time.Minute))
+	}
+	_, n, sent, err := sweepDraftRun(t, health3694Stored("w1", "w2", "w3"), seed, draftRow)
+	if err != nil || n != 1 {
+		t.Fatalf("err %v writes %d: the sweep must send once, without draft_held", err, n)
+	}
+	if got := sentReason(t, sent); got != "unrecognized" {
+		t.Fatalf("reason = %q", got)
+	}
+}

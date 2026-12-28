@@ -262,7 +262,15 @@ func wireDelivery(p *hostpoller.Poller, cfg *hostpoller.Config, srv *hostServer,
 		Fire: func(ep delivery.NoScreenEpisode) error {
 			ctx, cancel := context.WithTimeout(context.Background(), noScreenReportTimeout)
 			defer cancel()
+			// A server that refused draft_held within the hour is not asked again
+			// (cli#3782): retry later, with no call and no log line.
+			if drafts.Unsupported(srv.clock()) {
+				return errReasonUnsupported
+			}
 			if err := srv.reportDraftHeld(ctx, ep); err != nil {
+				if errors.Is(err, errReasonUnsupported) || errors.Is(err, errReasonConcealed) {
+					drafts.MarkUnsupported(srv.clock())
+				}
 				code := noScreenFailureCode(err)
 				if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 					code = "TIMEOUT"
@@ -374,6 +382,10 @@ var (
 	// errReasonUnsupported: the server's enum does not have the reason yet (a
 	// server without hadron-server#6402 for draft_held, cli#3782).
 	errReasonUnsupported = errors.New("terminal report reason unsupported by the server")
+	// errReasonConcealed: the server refused the variables without saying which
+	// value: draft_held is the only suspect of a one-report batch, but a bad
+	// worker id looks the same, so the code says both.
+	errReasonConcealed = errors.New("terminal report refused as invalid input")
 )
 
 // noScreenFailureCode names why a report failed, as a code only: never the
@@ -382,6 +394,8 @@ func noScreenFailureCode(err error) string {
 	switch {
 	case errors.Is(err, errReasonUnsupported):
 		return "UNSUPPORTED"
+	case errors.Is(err, errReasonConcealed):
+		return "UNSUPPORTED_OR_INVALID"
 	case errors.Is(err, errNoScreenRefused):
 		return "REFUSED"
 	case errors.Is(err, errNoScreenUnconfirmed):
@@ -414,8 +428,13 @@ func (s *hostServer) reportLocked(ctx context.Context, workerID string, reason g
 		// Only draft_held can be newer than a server: no_screen's refusals keep
 		// their own codes. The real server conceals which value it refused, and
 		// this report carries one value, so the concealed answer is the same.
-		if reason == gen.WorkerTerminalReasonDraftHeld && (api.IsUnknownEnumValue(err, "WorkerTerminalReason", string(reason)) || api.IsConcealedVariableInput(err)) {
-			return errReasonUnsupported
+		if reason == gen.WorkerTerminalReasonDraftHeld {
+			if api.IsUnknownEnumValue(err, "WorkerTerminalReason", string(reason)) {
+				return errReasonUnsupported
+			}
+			if api.IsConcealedVariableInput(err) {
+				return errReasonConcealed
+			}
 		}
 		return api.MapError(err)
 	}

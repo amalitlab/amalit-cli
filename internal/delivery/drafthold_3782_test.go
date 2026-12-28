@@ -114,3 +114,18 @@ func TestDraftHeldTrackerFiresOncePerEpisodeForDraftOnly3782(t *testing.T) {
 		t.Fatalf("screen-unknown holds fired the draft tracker: %+v", other)
 	}
 }
+
+func TestDraftUnsupportedMemoExpires3782(t *testing.T) {
+	d := &DraftHolds{Dir: t.TempDir()}
+	t0 := time.Date(2026, 12, 28, 9, 0, 0, 0, time.UTC)
+	if d.Unsupported(t0) {
+		t.Fatal("remembered a refusal that never happened")
+	}
+	d.MarkUnsupported(t0)
+	if !(&DraftHolds{Dir: d.Dir}).Unsupported(t0.Add(DraftUnsupportedFor - time.Minute)) {
+		t.Fatal("forgot the refusal inside the hour")
+	}
+	if (&DraftHolds{Dir: d.Dir}).Unsupported(t0.Add(DraftUnsupportedFor)) {
+		t.Fatal("still remembered after the hour: a deploy would never be picked up")
+	}
+}

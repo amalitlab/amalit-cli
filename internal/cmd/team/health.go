@@ -396,7 +396,7 @@ phase; never screen text. A report in this list is not a storage receipt.`,
 					r.Worker = id
 					// cli#3782: a composer holding a draft, whose delivery has held
 					// a draft for the delivery limit, is draft_held, not unrecognized.
-					if healthDraftHeld(r, drafts, id, healthNow()) {
+					if healthDraftHeld(r, drafts, id, healthNow()) && !drafts.Unsupported(healthNow()) {
 						held := string(terminalstatus.DraftHeld)
 						r.Reason = &held
 					}
@@ -468,8 +468,11 @@ phase; never screen text. A report in this list is not a storage receipt.`,
 					(api.IsUnknownEnumValue(err, "WorkerTerminalReason", string(gen.WorkerTerminalReasonDraftHeld)) || api.IsConcealedVariableInput(err)) {
 					// A server from before hadron-server#6402 refuses the whole batch
 					// at validation for the value (pre-execution: nothing was stored).
-					// Never send it where it is refused: send the same reports with
-					// draft_held read as unrecognized, once (cli#3782).
+					// Never send it where it is refused: remember the refusal (delivery
+					// reads it too, so an old server is asked about once an hour) and
+					// send the same reports with draft_held read as unrecognized, once
+					// (cli#3782).
+					drafts.MarkUnsupported(healthNow())
 					unrecognized := gen.WorkerTerminalReason(terminalstatus.Unrecognized)
 					for _, in := range inputs {
 						if in.Reason != nil && *in.Reason == gen.WorkerTerminalReasonDraftHeld {

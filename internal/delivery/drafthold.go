@@ -138,3 +138,37 @@ func (d *DraftHolds) write() error {
 	}
 	return nil
 }
+
+// draftUnsupportedFile remembers that the server refused draft_held (cli#3782:
+// a server without hadron-server#6402). Delivery and the sweep both read it and
+// send nothing until it expires, so an old server sees one refused attempt per
+// DraftUnsupportedFor, not one per retry and per sweep.
+const draftUnsupportedFile = "draft-held-unsupported"
+
+// DraftUnsupportedFor is how long a refusal is remembered: long enough that a
+// held draft costs an old server about one request an hour, short enough that a
+// deploy of the server change is picked up within the hour.
+const DraftUnsupportedFor = time.Hour
+
+// MarkUnsupported records a refusal at now. A write failure is dropped: the
+// cost is only another attempt.
+func (d *DraftHolds) MarkUnsupported(now time.Time) {
+	if d.Dir == "" {
+		return
+	}
+	_ = os.WriteFile(filepath.Join(d.Dir, draftUnsupportedFile), []byte(now.UTC().Format(time.RFC3339Nano)), 0o600)
+}
+
+// Unsupported reports whether a refusal was recorded within DraftUnsupportedFor
+// of now. A missing, unreadable or unparseable memo is "not remembered".
+func (d *DraftHolds) Unsupported(now time.Time) bool {
+	if d.Dir == "" {
+		return false
+	}
+	raw, err := os.ReadFile(filepath.Join(d.Dir, draftUnsupportedFile))
+	if err != nil {
+		return false
+	}
+	at, err := time.Parse(time.RFC3339Nano, string(raw))
+	return err == nil && now.Sub(at) < DraftUnsupportedFor && now.Sub(at) >= -time.Minute
+}
