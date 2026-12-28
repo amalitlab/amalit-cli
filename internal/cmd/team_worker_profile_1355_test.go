@@ -242,3 +242,33 @@ func TestWorkerGetNamesErrorsPropagate(t *testing.T) {
 		})
 	}
 }
+
+// cli#4584 (amalit-server#8876): a nameless Worker has `name: null`, and the
+// server says clients show it by `displayName` (its URN). The CLI selects
+// displayName, so the human line and `--json`'s `name` carry the URN, never
+// an empty string; a populated `name` in the fake must not be what is read.
+func TestWorkerGetNamelessWorkerReadsAsItsURN4584(t *testing.T) {
+	const urn = "hrn:worker:acme.com:eng-team:agt-iris"
+	nameless := strings.Replace(profileWorkerJSON, `"name":"Iris","displayName":"Iris"`, `"name":null,"displayName":"`+urn+`"`, 1)
+	if nameless == profileWorkerJSON {
+		t.Fatal("fixture did not change")
+	}
+	out, _, err := runWorkerGet(t, nameless, profileNames, urn)
+	if err != nil {
+		t.Fatalf("execute: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, urn) {
+		t.Errorf("a nameless worker should read as its URN:\n%s", out)
+	}
+	jout, _, err := runWorkerGet(t, nameless, profileNames, urn, "--json")
+	if err != nil {
+		t.Fatalf("execute --json: %v", err)
+	}
+	var dto map[string]any
+	if err := json.Unmarshal([]byte(jout), &dto); err != nil {
+		t.Fatalf("unmarshal: %v\n%s", err, jout)
+	}
+	if dto["name"] != urn {
+		t.Errorf("--json name = %v, want the URN %q (never null or empty)", dto["name"], urn)
+	}
+}
