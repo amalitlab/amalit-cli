@@ -217,6 +217,7 @@ memory only, so killing the process can lose it.`, Example: `  amalit team push 
 			if o.Poll > o.Wait {
 				o.Poll = o.Wait
 			}
+			// Sender is a label in the message header, not an identifier: a nameless worker's displayName is its URN, which is safe text (cli#4592).
 			r = e.Run(parent, guardedpush.Request{Sender: sender.Worker.DisplayName, Message: message, Attempt: hex.EncodeToString(nonce), Seq: seq}, o)
 		}
 		dto := struct {

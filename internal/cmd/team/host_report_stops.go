@@ -280,6 +280,7 @@ func reporterSessionIdentity(ctx context.Context, client graphql.Client, b *bind
 	if s.WorkerId == nil || *s.WorkerId == "" || s.Worker == nil || s.Worker.Id != *s.WorkerId {
 		return "", "", fmt.Errorf("the bound session %s is not a worker session", b.SessionID)
 	}
+	// Compared by id: the name (a URN when the worker has none) is only error text (cli#4592).
 	if *s.WorkerId != b.WorkerID {
 		return "", "", fmt.Errorf("the bound session %s belongs to worker %s, not the binding's worker %s", b.SessionID, s.Worker.DisplayName, b.WorkerName)
 	}
