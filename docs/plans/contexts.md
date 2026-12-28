@@ -1,7 +1,7 @@
 # Contexts: one CLI, several servers
 
 Status: design-as-built. Asked for by Holger (2026-12-22): one person works with
-several Amalit servers (us.amalit.ai, srv.hadronmemory.com, a laptop's own).
+several Amalit servers (us.amalit.ai, api-us.amalit.ai, a laptop's own).
 
 ## Problem
 `config.toml` held one global `server`. Changing it moved every later command, a
