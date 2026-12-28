@@ -38,6 +38,8 @@ const (
 	TypeNotStarted TypeOutcome = "not_started"
 	// TypeTimeout: the deadline passed before the terminal was idle at an empty prompt.
 	TypeTimeout TypeOutcome = "timeout"
+	// TypeAlreadyThere: the text the step was to type is already on the screen (AlreadyShows), so it was not typed again.
+	TypeAlreadyThere TypeOutcome = "already_typed"
 )
 
 // TypeStep is one line to type.
@@ -51,6 +53,22 @@ type TypeStep struct {
 	Text func(family string) (string, bool)
 	// NeedTurn also requires that Orca saw a turn start.
 	NeedTurn bool
+	// The next four are for the recovery line after a clear (cli#4576); every other caller leaves them zero.
+	//
+	// Immediate types at once, with no idle reading: the clear before it was typed at a proven idle empty prompt and starts
+	// no turn, and a line typed straight after /clear is the first prompt of the cleared context. Only the handle, the
+	// worktree, the process and the other chats in the worktree are re-checked. Family must be set.
+	Immediate bool
+	// Family is the agent family an Immediate step types for (the one the step before it saw).
+	Family string
+	// AfterClear reads the screen as a just-cleared one (orcaterm.ClassifyAfterClear): startup notices under the logo are
+	// chrome. Everything else that holds a typing back still does.
+	AfterClear bool
+	// AlreadyShows ends the step as TypeAlreadyThere when the screen's tail already shows the text.
+	AlreadyShows func(tail []string) bool
+	// WaitOutDialog waits (backing off to the deadline) while a menu or dialog is open, instead of stopping at once. Nothing
+	// is ever typed into it; at the deadline the outcome is TypeBlockedDialog.
+	WaitOutDialog bool
 }
 
 // TypeResult is the outcome, the family and process the step saw, and Orca's error code for TypeNotStarted.
@@ -63,9 +81,11 @@ type TypeResult struct {
 
 // TypeClock is the step's time: its poll, its deadline and the seams a test replaces.
 type TypeClock struct {
-	Now      func() time.Time
-	Sleep    func(context.Context, time.Duration) error
-	Poll     time.Duration
+	Now   func() time.Time
+	Sleep func(context.Context, time.Duration) error
+	Poll  time.Duration
+	// PollMax, when set, is what the poll backs off to: it doubles after each wait up to this (cli#4576).
+	PollMax  time.Duration
 	Deadline time.Time
 }
 

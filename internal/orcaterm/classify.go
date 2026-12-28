@@ -481,3 +481,9 @@ func LiftedPlaceholderDraft(tail []string, draft, family string, now time.Time) 
 	state, _ := liftedPlaceholderReading(sc, family, now, ComposerDraft, Unknown)
 	return state == ComposerEmpty
 }
+
+// ClassifyAfterClear is Classify for the screen of a terminal whose agent was just cleared (cli#4576). Stub: today it
+// reads exactly as Classify does.
+func ClassifyAfterClear(t Terminal, sc *Screen, now time.Time) Observation {
+	return Classify(t, sc, now)
+}

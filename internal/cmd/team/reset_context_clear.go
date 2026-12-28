@@ -109,7 +109,14 @@ type clearHelperDeps struct {
 	clock  orca.TypeClock
 	record func(resetStatus) error
 	now    func() time.Time
+	// alert tells the host manager a reset did not finish, once (cli#4576). Nil: nobody is told.
+	alert func(reason string)
+	// afterFunc runs f after d unless stopped; time.AfterFunc when nil.
+	afterFunc func(d time.Duration, f func()) (stop func() bool)
 }
+
+// clearRecoveryAlert is how long after the clear the recovery line may stay untyped before the host manager is told (cli#4576).
+const clearRecoveryAlert = 2 * time.Minute
 
 // runClearHelperWith is the helper's whole job for one request: type the clear, then the trigger, each only at an
 // idle empty prompt of the terminal the parent named, and record what became of it. It never pins, signals or ends
@@ -579,3 +586,10 @@ func (h cacheHandle) readHelperRecord() (resetStatus, error) {
 	raw, err := h.readFile(resetStatusFile)
 	return decodeHelperRecord(raw, err)
 }
+
+// resetAlertBody is the one chat post for a reset that did not finish (cli#4576): the worker, the reason code, the
+// host manager it is addressed to. Never screen text. Stub.
+func resetAlertBody(worker, manager, reason string) string { return "" }
+
+// resetRecoveryNotTyped is the reason code of the two-minute alert.
+const resetRecoveryNotTyped = "recovery_not_typed"
