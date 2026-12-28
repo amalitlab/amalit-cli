@@ -193,15 +193,3 @@ func TestResetContextRefusesWhenTheBindingCannotBeRead6368(t *testing.T) {
 		t.Fatalf("no worker to read for, but the terminal was read %d times", ot.reads)
 	}
 }
-
-// writesOnly drops the two calls cli#4578's refusal notice makes (who the worker reports to, and the one team-chat post
-// for a refusal waiting cannot cure): a refusal still writes no node, claim or stamp.
-func writesOnly(calls []string) []string {
-	var out []string
-	for _, c := range calls {
-		if c != "GetWorker" && c != "CreateTeamChatMessage" {
-			out = append(out, c)
-		}
-	}
-	return out
-}
