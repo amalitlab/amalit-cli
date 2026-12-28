@@ -11,6 +11,7 @@ import (
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/amalitlab/amalit-cli/v2/internal/sessioncred"
@@ -61,10 +62,12 @@ func TestCanRedeemWithoutLoginNeedsEveryCondition4537(t *testing.T) {
 		{"a refusal of the stored login", "g", "", "host-1", exitcode.New(exitcode.Forbidden, errors.New("no")), false},
 	}
 	for _, c := range cases {
-		t.Setenv(sessioncred.EnvHostID, c.host)
-		if got := canRedeemWithoutLogin(c.grant, c.worker, c.err); got != c.allowed {
-			t.Errorf("%s: got %v, want %v", c.name, got, c.allowed)
-		}
+		t.Run(c.name, func(t *testing.T) {
+			t.Setenv(sessioncred.EnvHostID, c.host)
+			if got := canRedeemWithoutLogin(c.grant, c.worker, c.err); got != c.allowed {
+				t.Errorf("got %v, want %v", got, c.allowed)
+			}
+		})
 	}
 }
 
@@ -88,13 +91,14 @@ func TestSessionClientAfterRedeemUnusableAnswers4537(t *testing.T) {
 	for name, resp := range map[string]*gen.StartTeamSessionResponse{
 		"not accepted": answer(&cred, false), "no credential": answer(nil, true), "not a credential": answer(&bad, true), "no session": nil,
 	} {
-		if _, err := sessionClientAfterRedeem(f, resp, deniedClient{err: errors.New("x")}); err == nil {
-			t.Errorf("%s: with no login the bind must end with an error", name)
+		_, err := sessionClientAfterRedeem(f, resp, deniedClient{err: errors.New("x")})
+		if err == nil || (resp != nil && !strings.Contains(err.Error(), "s-9")) {
+			t.Errorf("%s: with no login the bind must end with an error naming the session, got %v", name, err)
 		}
-		with := noDial4537{new(int)}
-		c, err := sessionClientAfterRedeem(f, resp, &http2Stub{with})
-		if err != nil || c == nil {
-			t.Errorf("%s: a client with a login must carry on, got %v", name, err)
+		with := &http2Stub{noDial4537{new(int)}}
+		c, err := sessionClientAfterRedeem(f, resp, with)
+		if err != nil || c != graphql.Client(with) {
+			t.Errorf("%s: a client with a login must carry on with the client it had, got %v %v", name, c, err)
 		}
 	}
 	if c, err := sessionClientAfterRedeem(f, answer(&cred, true), deniedClient{err: errors.New("x")}); err != nil || c == nil {
@@ -116,6 +120,26 @@ func TestSessionClientAfterRedeemEmptyAnswerMessage4537(t *testing.T) {
 		_, err := sessionClientAfterRedeem(f, resp, deniedClient{err: errors.New("x")})
 		if err == nil || !strings.Contains(err.Error(), "answered no session") || strings.Contains(err.Error(), "--session") {
 			t.Errorf("%s: want the no-session message, got %v", name, err)
+		}
+	}
+}
+
+// The two ways the credential client cannot be built (no server named; a server the credential may not be sent to) take the
+// "unusable" branch: with no login the bind ends naming the session, with a login it carries on with the client it had.
+func TestSessionClientAfterRedeemWhenTheClientCannotBeBuilt4537(t *testing.T) {
+	io, _, _ := output.Test()
+	cred := "hdr_wsc_OKCREDENTIAL"
+	resp := &gen.StartTeamSessionResponse{StartSession: &gen.StartTeamSessionStartSession{TeamSessionFields: gen.TeamSessionFields{Id: "s-9"}, Credential: &cred, CredentialAccepted: true}}
+	noServer := &cmdutil.Factory{IOStreams: io, ConfigFn: func() (*config.Config, error) { return nil, errors.New("no config") }}
+	plainHTTP := &cmdutil.Factory{IOStreams: io, ServerFlag: "http://198.51.100.7:8080", HTTPClient: &http.Client{}}
+	withLogin := &http2Stub{noDial4537{new(int)}}
+	for name, f := range map[string]*cmdutil.Factory{"no server": noServer, "plain http server": plainHTTP} {
+		if _, err := sessionClientAfterRedeem(f, resp, deniedClient{err: errors.New("x")}); err == nil || !strings.Contains(err.Error(), "s-9") {
+			t.Errorf("%s, no login: want an error naming the session, got %v", name, err)
+		}
+		c, err := sessionClientAfterRedeem(f, resp, withLogin)
+		if err != nil || c != graphql.Client(withLogin) {
+			t.Errorf("%s, with a login: want the client it had, got %v %v", name, c, err)
 		}
 	}
 }

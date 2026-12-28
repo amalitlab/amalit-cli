@@ -248,13 +248,16 @@ func TestPruneAgeIsSixtyDays4537(t *testing.T) {
 	}
 }
 
-// Load refuses a record path that is not a regular file (a directory, a symlink) and a record file swapped for another file.
+// Load refuses a record path that is not a regular file: a directory, a symlink.
 func TestLoadRefusesNonRegularRecords4537(t *testing.T) {
 	st := newStore(t)
 	if err := st.Save(rec("s1", "w1", credA, true)); err != nil {
 		t.Fatal(err)
 	}
-	p, _ := st.path(srv, "s1")
+	p, perr := st.path(srv, "s1")
+	if perr != nil {
+		t.Fatal(perr)
+	}
 	if err := os.Remove(p); err != nil {
 		t.Fatal(err)
 	}
