@@ -55,6 +55,9 @@ type movePlatform struct {
 	loseAssigns int
 	// refuseUnassign: the server refuses every unassign.
 	refuseUnassign bool
+	// nameless: the worker has no name, so its displayName is its URN
+	// (amalit-server#8876, cli#4592).
+	nameless bool
 
 	// joined: orca1 runs from the platform (cli#3790), so the only reports it
 	// sends for the worker are the ones the move itself sends.
@@ -248,6 +251,9 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 			data = fmt.Sprintf(`{"worker":{"terminal":{"host":{"id":%q,"label":%q},"status":%q,"prompt":"unknown","reason":%s,"lastTurnAt":null,"checkedAt":%q,"reportedAt":%q}}}`, host, host, status, reason, at, at)
 		case "GetWorker":
 			data = `{"worker":{"id":"wkr1","urn":"` + moveWorkerURN + `","name":"Iris","displayName":"Iris","slug":"iris","appId":"app1","agentId":"a1"}}`
+			if p.nameless {
+				data = `{"worker":{"id":"wkr1","urn":"` + moveWorkerURN + `","name":null,"displayName":"` + moveWorkerURN + `","slug":"wkr1","appId":"app1","agentId":"a1"}}`
+			}
 		case "TeamHostSetupWithProfile":
 			if host == "" && p.failAllHosts {
 				w.Header().Set("Content-Type", "application/json")

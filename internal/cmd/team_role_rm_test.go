@@ -14,18 +14,17 @@ import (
 // TEAM_ROLE_IN_USE without it. hadron-server#1050 removed the register, so the
 // gate and the hand-off both went with it and the retirement is unconditional.
 //
-// ONE fact survives the removal, and it is the one this repo already got wrong
-// once (#447 help asserted the opposite): retiring a role does NOT free its
-// names. It never did — the register governed ALLOCATION and the roster
-// governs IDENTITY. That the register could be deleted without amending a
-// durable clause of cor:agt:020:02 is the proof.
-func TestRoleHelpSaysRetiringNeverFreesAName(t *testing.T) {
-	for _, help := range []string{
-		roleHelp(t, "team", "role", "--help"),
-		roleHelp(t, "team", "role", "rm", "--help"),
+// ONE fact survives the removal: retiring a role retires none of the workers
+// cast from it, so their names stay in use until THOSE workers are retired.
+// (The old claim, "retiring never frees a name", was wrong once the server
+// freed a retired worker's name, amalit-server#8884, cli#4592.)
+func TestRoleHelpSaysRetiringARoleRetiresNoWorker(t *testing.T) {
+	for _, tc := range []struct{ help, want string }{
+		{roleHelp(t, "team", "role", "--help"), "retiring a role retires nothing it cast"},
+		{roleHelp(t, "team", "role", "rm", "--help"), "does not retire the workers cast from it"},
 	} {
-		if !strings.Contains(help, "free a name for re-casting") {
-			t.Errorf("help must say retiring does NOT free a name:\n%s", help)
+		if !strings.Contains(strings.Join(strings.Fields(tc.help), " "), tc.want) {
+			t.Errorf("help must say %q:\n%s", tc.want, tc.help)
 		}
 	}
 }
@@ -196,30 +195,6 @@ const teamRolesRmJSON = `{"data":{"teamRoles":{"total":2,"items":[
 	 "description":null,"roleAgent":null,"hasNamePlaceholder":null},
 	{"role":"svelte-app-engineer","loc":"roles:svelte-app-engineer","nodeId":"n-svelte",
 	 "description":null,"roleAgent":null,"hasNamePlaceholder":null}]}}}`
-
-// The nameless-cast remedy must point at a listing that is actually COMPLETE.
-// `worker list` hides retired staff by default, and a retired worker keeps its
-// name forever — so the plain listing under-reports what is taken, and a
-// reader picking an apparently-free name from it gets WORKER_NAME_TAKEN.
-// A remedy naming an incomplete answer is the failure the message exists to
-// prevent (PR #500 review).
-func TestCastNamelessRemedyNamesTheCompleteListing(t *testing.T) {
-	f, _ := testFactory(t)
-	root := NewRootCmd(f)
-	root.SetArgs([]string{"team", "worker", "cast", "--role", "cli-engineer",
-		"--app", "acme.com:eng-team"})
-	err := root.Execute()
-	if code := exitCodeFor(err); code != exitcode.Usage {
-		t.Fatalf("a nameless cast must be Usage, got exit %d (err: %v)", code, err)
-	}
-	if !strings.Contains(err.Error(), "worker list --include-retired") {
-		t.Errorf("the remedy must name the complete listing: %v", err)
-	}
-	// And it must say WHY, or the flag reads as noise and gets dropped.
-	if !strings.Contains(err.Error(), "retired workers keep theirs") {
-		t.Errorf("the remedy must say why --include-retired matters: %v", err)
-	}
-}
 
 // A worker's name is PERMANENT for its App (cor:agt:020:02) — no rename, and
 // `worker rm` only helps while the worker has never been used. So a name that

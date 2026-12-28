@@ -1329,7 +1329,7 @@ func TestTeamWorkerCastDryRun(t *testing.T) {
 			t.Errorf("unset %q must be omitted, got %v", k, vars[k])
 		}
 	}
-	for _, want := range []string{"would cast Joe", "You are Joe.", "NOT reserved"} {
+	for _, want := range []string{"would cast Joe", "You are Joe.", "NOT held for you"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("dry-run output must carry %q: %s", want, out.String())
 		}
