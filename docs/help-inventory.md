@@ -596,7 +596,7 @@ section between the markers.
 | `team host move` |  |  | y | #1054 | dba5ab1f8703 |  | unread |  |
 | `team host ops` |  |  | y | #1054 | b86de5cc4e85 |  | unread |  |
 | `team host remove` |  |  | y | #1054 | b009cf0eb8a9 |  | unread |  |
-| `team host report-stops` |  |  | y | #1054 | 24e5c261f05d |  | unread |  |
+| `team host report-stops` |  |  | y | #1054 | 22f68d4ab02f |  | unread |  |
 | `team host run` |  |  | y | #1054 | f95ae2d1d77c |  | unread |  |
 | `team host set` |  |  | y | #1054 | eb440520f26a |  | unread |  |
 | `team host settings-check` |  |  | y | #1054 | 3944f5bf69a4 |  | unread |  |
@@ -621,11 +621,11 @@ section between the markers.
 | `team register pick` |  |  | y | #1054 | cba3aff6d10f |  | unread |  |
 | `team resume` |  |  | y | #1054 | 37c51f4d3595 |  | unread |  |
 | `team review-stats` |  |  | y | #1054 | de57dbb90e32 |  | unread |  |
-| `team role` | roles |  | n | #1054 | ebed437e8854 |  | unread |  |
+| `team role` | roles |  | n | #1054 | a44714c460e9 |  | unread |  |
 | `team role create` |  |  | y | #1054 | a4404d459fc9 |  | unread |  |
 | `team role get` |  |  | y | #1054 | 031b748d02fe |  | unread |  |
-| `team role list` | ls |  | y | #1054 | dc720b002ff9 |  | unread |  |
-| `team role rm` | delete |  | y | #1054 | 6a227c21ca48 |  | unread |  |
+| `team role list` | ls |  | y | #1054 | a472c41c034f |  | unread |  |
+| `team role rm` | delete |  | y | #1054 | 5750433cc69a |  | unread |  |
 | `team role update` |  |  | y | #1054 | 1b558937b52a |  | unread |  |
 | `team role-lists` |  |  | n | #1054 | a9d5ce55587a |  | unread |  |
 | `team role-lists get` |  |  | n | #1054 | fb655c441dc9 |  | unread |  |
@@ -721,9 +721,9 @@ section between the markers.
 | `team wakes` |  |  | n | #1054 | 04629a747f61 |  | unread |  |
 | `team wakes ack` |  |  | y | #1054 | f370e7f9d118 |  | unread |  |
 | `team wakes due` |  |  | y | #1054 | 86a098a7a0fa |  | unread |  |
-| `team worker` | workers, staff |  | n | #1054 | 178003a67821 |  | unread |  |
+| `team worker` | workers, staff |  | n | #1054 | 35e00f539bae |  | unread |  |
 | `team worker approve` |  |  | y | #1054 | 9114cde73011 |  | unread |  |
-| `team worker cast` |  |  | y | #1054 | f3f2273bb172 |  | unread |  |
+| `team worker cast` |  |  | y | #1054 | a9556016c60b |  | unread |  |
 | `team worker change-agent` |  |  | y | #1054 | 8dff652713df |  | unread |  |
 | `team worker compile` |  |  | y | #1054 | a48f435959e1 |  | unread |  |
 | `team worker find-filtered` |  |  | y | #1054 | 3cd53f4ee44e |  | unread |  |
@@ -732,13 +732,13 @@ section between the markers.
 | `team worker leave-alone` |  |  | y | #1054 | 309952b6811d |  | unread |  |
 | `team worker lifecycle` |  |  | y | #1054 | 0bd304152381 |  | unread |  |
 | `team worker limit` |  |  | y | #1054 | 45edf001f878 |  | unread |  |
-| `team worker list` | ls |  | y | #1054 | d7d9f72b099f |  | unread |  |
+| `team worker list` | ls |  | y | #1054 | 59303d9d128d |  | unread |  |
 | `team worker load` |  |  | y | #1054 | 6c32b48e145e |  | unread |  |
 | `team worker onboard` |  |  | y | #1054 | 3fab61f6ac0a |  | unread |  |
 | `team worker release` |  |  | y | #1054 | fdf2965c8a01 |  | unread |  |
-| `team worker rename` |  |  | y | #1054 | 1495e41a29b3 |  | unread |  |
-| `team worker retire` |  |  | y | #1054 | d4de72b11f63 |  | unread |  |
-| `team worker rm` | delete |  | y | #1054 | d8c088efd0ab |  | unread |  |
+| `team worker rename` |  |  | y | #1054 | ee868a5a4de0 |  | unread |  |
+| `team worker retire` |  |  | y | #1054 | ca051ab27de0 |  | unread |  |
+| `team worker rm` | delete |  | y | #1054 | ebda5c43fc8f |  | unread |  |
 | `team worker served-prompt` |  |  | y | #1054 | cef4050f2b2d |  | unread |  |
 | `team worker set-boot-prompt` |  |  | y | #1054 | 2f8f3dadb332 |  | unread |  |
 | `team worker set-reports-to` |  |  | y | #1054 | 67b78fd168a1 |  | unread |  |

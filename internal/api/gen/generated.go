@@ -227432,8 +227432,9 @@ fragment ChannelCheckFields on WorkerCheckStatus {
 }
 `
 
-// cli#3920 (server#1077): change a worker's name. The slug and URN never
-// change and the former name stays bound to the worker.
+// cli#3920 (server#1077): change a worker's name. The slug and URN are
+// reissued from the new name (amalit-server#8884) and the old name is free
+// for another worker.
 func RenameWorker(
 	ctx_ context.Context,
 	client_ graphql.Client,
@@ -228842,9 +228843,10 @@ fragment ChannelCheckFields on WorkerCheckStatus {
 }
 `
 
-// Idempotent; the name stays reserved forever (cor:agt:020:02 — PR trailers
-// and chat archives reference it). The retired worker stops authoring and
-// takes no new sessions.
+// Idempotent; the slug and URN stay with the worker (cor:agt:020:02 — PR
+// trailers and chat archives reference them) and the name is free again
+// (amalit-server#8884). The retired worker stops authoring and takes no new
+// sessions.
 func RetireWorker(
 	ctx_ context.Context,
 	client_ graphql.Client,

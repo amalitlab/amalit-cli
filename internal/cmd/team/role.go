@@ -31,8 +31,9 @@ and the role's agent carries the prompt template they start from (see
 the system memory of the team's agent (the installed agent that carries the
 roles: branch).
 
-Names: a cast takes an explicit --name, and a name stays reserved for its worker
-in the App, so retiring a role does NOT free a name for re-casting. (History: the role
+Names: a cast takes an explicit --name, unique among the App's live workers;
+retiring a role retires nothing it cast, and a retired worker's name is free
+again. (History: the role
 name register, with 'role names ...', --name-range, --name-convention and
 --transfer-register-to, was removed.)
 
@@ -156,7 +157,7 @@ picks the agent that holds the roles: branch when more than one installed agent
 carries one. An empty AGENT cell means no installed agent (or more than one)
 carries that role. The App is chosen as in ` + "`" + `amalit team role --help` + "`" + `.
 To see whether a worker name is already taken before casting, use
-'worker list --include-retired': retired workers keep their names.
+'worker list': a retired worker's name is free again.
 
 After the table, text mode may add warnings (never errors; --json has none):
   ! role <name>: no installed agent carries this persona role
@@ -523,8 +524,8 @@ restored separately, the role node first.
 
 Nothing blocks a retirement, not even workers already cast in the role: they
 are not retired or renamed (this command retires the definition only), and
-retiring does NOT free a name for re-casting: a name stays reserved for its
-worker in the App. The role AGENT is a separate object and is not touched: retire it
+retiring a role does not retire the workers cast from it, so their names stay
+in use until those workers are retired. The role AGENT is a separate object and is not touched: retire it
 with 'app agent remove <app> <agent> --yes' and 'agent rm <agent> --yes' once
 nothing else needs it.
 

@@ -169,7 +169,10 @@ func TestWorkerRosterGroupsUnboundByReportingIdentity(t *testing.T) {
 		var w map[string]any
 		_ = json.Unmarshal([]byte(irisWorkerJSON), &w)
 		w["id"] = fmt.Sprintf("w%d", i)
-		w["name"] = fmt.Sprintf("Person%d", i)
+		// name and displayName differ on purpose: the list labels a worker by its
+		// displayName (a nameless worker has none else, cli#4592), never `name`.
+		w["name"] = fmt.Sprintf("stale-name-%d", i)
+		w["displayName"] = fmt.Sprintf("Person%d", i)
 		base, _ := json.Marshal(w)
 		rows = append(rows, reportingWorker(t, string(base), map[string]any{"id": boss, "name": "Same name", "displayName": "Same name", "urn": nil}, false))
 	}
@@ -190,6 +193,11 @@ func TestWorkerRosterGroupsUnboundByReportingIdentity(t *testing.T) {
 	}
 	if len(got) != 3 || got[0].ReportsTo.ID != "b1" || got[1].ReportsTo.ID != "b2" || got[2].ReportsTo.ID != "b2" || got[0].HasLiveSession {
 		t.Fatal(out.String())
+	}
+	for _, w := range got {
+		if !strings.HasPrefix(w.Name, "Person") {
+			t.Errorf("the list shows %q, not the worker's displayName: %s", w.Name, out.String())
+		}
 	}
 }
 

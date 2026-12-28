@@ -70,7 +70,7 @@ func workerWith(t *testing.T, name, id, held, lastActive string, live string) st
 			`,"heldAt":`+heldAt+
 			`,"hasLiveSession":`+live+
 			`,"lastActiveAt":`+quoteOrNull(lastActive), 1)
-	w = strings.Replace(w, `"name":"Iris","displayName":"Iris"`, `"name":"`+name+`","displayName":"`+name+`"`, 1)
+	w = replaceOnce(w, `"name":"Iris","displayName":"Iris"`, `"name":"`+name+`","displayName":"`+name+`"`)
 	w = strings.Replace(w, `"id":"wkr1"`, `"id":"`+id+`"`, 1)
 	return strings.Replace(w, `:iris"`, `:`+strings.ToLower(name)+`"`, 1)
 }

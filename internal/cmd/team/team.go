@@ -246,7 +246,7 @@ type workerDTO struct {
 	CreatedAt    string           `json:"createdAt"`
 	CreatedBy    *string          `json:"createdBy"`
 	// Retired is the convenience read of retiredAt — a retired worker stops
-	// authoring and takes no new sessions; its name stays reserved forever.
+	// authoring and takes no new sessions; its name is free again, its slug stays.
 	// (Contrast HeldByUserID above, which gets no such convenience and says
 	// why: retiredAt is never masked, so its absence is unambiguous.)
 	Retired bool `json:"retired"`
