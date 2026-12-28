@@ -252,10 +252,42 @@ func wireDelivery(p *hostpoller.Poller, cfg *hostpoller.Config, srv *hostServer,
 		// Every later hold of a recorded episode refreshes the status line's count.
 		Active: book.NoScreen,
 	}
+	// cli#3782: a chat delivery held for a draft for the same limit is reported
+	// the same way, as draft_held. The episode is also kept in a file under the
+	// state directory, where `team health sweep` (another process) reads it, so
+	// its next report says draft_held too instead of replacing this one.
+	drafts := &delivery.DraftHolds{Dir: stateDir}
+	draftTracker := &delivery.NoScreenTracker{
+		Match: func(reason string) bool { return reason == delivery.HoldDraft },
+		Fire: func(ep delivery.NoScreenEpisode) error {
+			ctx, cancel := context.WithTimeout(context.Background(), noScreenReportTimeout)
+			defer cancel()
+			// A server that refused draft_held within the hour is not asked again
+			// (cli#3782): retry later, with no call and no log line.
+			if drafts.Unsupported(srv.clock()) {
+				return errReasonUnsupported
+			}
+			if err := srv.reportDraftHeld(ctx, ep); err != nil {
+				if errors.Is(err, errReasonUnsupported) || errors.Is(err, errReasonConcealed) {
+					drafts.MarkUnsupported(srv.clock())
+				}
+				code := noScreenFailureCode(err)
+				if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+					code = "TIMEOUT"
+				}
+				emit(hostpoller.Event{Time: srv.clock().UTC(), Kind: "delivery-error", Outcome: "draft-held-report", Detail: ep.Worker + ": reporting draft_held failed (" + code + "); retrying in " + delivery.NoScreenRetry.String()})
+				return err
+			}
+			emit(draftHeldEvent(ep, srv.clock().UTC()))
+			return nil
+		},
+	}
 	d.Emit = func(e delivery.Event) {
 		book.Observe(e)
 		emit(deliveryEvent(e))
 		tracker.Observe(e)
+		drafts.Observe(e)
+		draftTracker.Observe(e)
 	}
 	p.DeliveryStep = func(at time.Time, read string) {
 		if err := book.Step(at, read); err != nil {
@@ -347,12 +379,23 @@ var noScreenReportTimeout = 10 * time.Second
 var (
 	errNoScreenUnconfirmed = errors.New("no_screen report was not confirmed stored")
 	errNoScreenRefused     = errors.New("no_screen report refused")
+	// errReasonUnsupported: the server's enum does not have the reason yet (a
+	// server without hadron-server#6402 for draft_held, cli#3782).
+	errReasonUnsupported = errors.New("terminal report reason unsupported by the server")
+	// errReasonConcealed: the server refused the variables without saying which
+	// value: draft_held is the only suspect of a one-report batch, but a bad
+	// worker id looks the same, so the code says both.
+	errReasonConcealed = errors.New("terminal report refused as invalid input")
 )
 
 // noScreenFailureCode names why a report failed, as a code only: never the
 // server's message.
 func noScreenFailureCode(err error) string {
 	switch {
+	case errors.Is(err, errReasonUnsupported):
+		return "UNSUPPORTED"
+	case errors.Is(err, errReasonConcealed):
+		return "UNSUPPORTED_OR_INVALID"
 	case errors.Is(err, errNoScreenRefused):
 		return "REFUSED"
 	case errors.Is(err, errNoScreenUnconfirmed):
@@ -366,10 +409,33 @@ func noScreenFailureCode(err error) string {
 // report has no field for the terminal id, held-since or pending count: those
 // ride the host event line and the host status). It sends nothing to Orca.
 func (s *hostServer) reportNoScreen(ctx context.Context, ep delivery.NoScreenEpisode) error {
-	reason := gen.WorkerTerminalReasonNoScreen
-	input := &gen.WorkerTerminalReportInput{Worker: ep.WorkerID, Status: gen.WorkerTerminalStateLocked, Prompt: gen.WorkerTerminalPromptUnknown, Reason: &reason, CheckedAt: s.clock().UTC().Format(time.RFC3339Nano)}
+	return s.reportLocked(ctx, ep.WorkerID, gen.WorkerTerminalReasonNoScreen, gen.WorkerTerminalPromptUnknown)
+}
+
+// reportDraftHeld records one draft-hold episode: locked, prompt not_empty,
+// reason draft_held (hadron-server#6402). A server without that value refuses
+// the report at input validation: that comes back as errReasonUnsupported and
+// is retried later, so it is never sent to a server that cannot take it twice
+// in a cycle.
+func (s *hostServer) reportDraftHeld(ctx context.Context, ep delivery.NoScreenEpisode) error {
+	return s.reportLocked(ctx, ep.WorkerID, gen.WorkerTerminalReasonDraftHeld, gen.WorkerTerminalPromptNotEmpty)
+}
+
+func (s *hostServer) reportLocked(ctx context.Context, workerID string, reason gen.WorkerTerminalReason, prompt gen.WorkerTerminalPrompt) error {
+	input := &gen.WorkerTerminalReportInput{Worker: workerID, Status: gen.WorkerTerminalStateLocked, Prompt: prompt, Reason: &reason, CheckedAt: s.clock().UTC().Format(time.RFC3339Nano)}
 	resp, err := gen.HealthSweepSetTerminals(ctx, s.client, &gen.SetHostWorkerTerminalsInput{AppRef: s.app, Reports: []*gen.WorkerTerminalReportInput{input}})
 	if err != nil {
+		// Only draft_held can be newer than a server: no_screen's refusals keep
+		// their own codes. The real server conceals which value it refused, and
+		// this report carries one value, so the concealed answer is the same.
+		if reason == gen.WorkerTerminalReasonDraftHeld {
+			if api.IsUnknownEnumValue(err, "WorkerTerminalReason", string(reason)) {
+				return errReasonUnsupported
+			}
+			if api.IsConcealedVariableInput(err) {
+				return errReasonConcealed
+			}
+		}
 		return api.MapError(err)
 	}
 	if resp == nil || resp.SetHostWorkerTerminals == nil {
@@ -384,6 +450,16 @@ func (s *hostServer) reportNoScreen(ctx context.Context, ep delivery.NoScreenEpi
 		return errNoScreenRefused
 	}
 	return nil
+}
+
+// draftHeldEvent is the host event line a draft-hold episode records: codes,
+// ids and counts only, never the draft.
+func draftHeldEvent(ep delivery.NoScreenEpisode, at time.Time) hostpoller.Event {
+	detail := ep.Worker + ": draft held since " + ep.HeldSince.UTC().Format(time.RFC3339) + ", " + strconv.Itoa(ep.Pending) + " pending"
+	if ep.Terminal != "" {
+		detail += ", terminal " + shaped(safeTerminal, ep.Terminal)
+	}
+	return hostpoller.Event{Time: at, Kind: "delivery-draft-held", Outcome: ep.Reason, Detail: detail}
 }
 
 // noScreenEvent is the one host event line an episode records: codes, ids and

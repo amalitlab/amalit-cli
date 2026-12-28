@@ -1,0 +1,31 @@
+package api
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/vektah/gqlparser/v2/gqlerror"
+)
+
+func TestIsUnknownEnumValue3782(t *testing.T) {
+	msg := `Variable "$input" got invalid value "draft_held" at "input.reports[0].reason"; Value "draft_held" does not exist in "WorkerTerminalReason" enum.`
+	bad := func(m string, code string) error {
+		return gqlerror.List{&gqlerror.Error{Message: m, Extensions: map[string]any{"code": code}}}
+	}
+	for _, tc := range []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{"the old server's refusal", bad(msg, "BAD_USER_INPUT"), true},
+		{"another value", bad(`Value "other" does not exist in "WorkerTerminalReason" enum.`, "BAD_USER_INPUT"), false},
+		{"another enum", bad(`Value "draft_held" does not exist in "WorkerTerminalState" enum.`, "BAD_USER_INPUT"), false},
+		{"a resolver error", bad(msg, "INTERNAL_SERVER_ERROR"), false},
+		{"plain", errors.New(msg), false},
+		{"nil", nil, false},
+	} {
+		if got := IsUnknownEnumValue(tc.err, "WorkerTerminalReason", "draft_held"); got != tc.want {
+			t.Errorf("%s: got %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}

@@ -45,12 +45,16 @@ type NoScreenEpisode struct {
 // read again, so its episode is over: a delivery, a reconcile, a deferral, or a
 // hold of any other reason. Skipped and failed events say nothing about the
 // screen and leave an episode as it is. The tracker and the status book share it.
-func endsNoScreen(e Event) bool {
+func endsNoScreen(e Event) bool { return endsHold(e, noScreenHold) }
+
+// endsHold is endsNoScreen for any set of hold reasons: an event that is not a
+// hold of that set but shows the screen was read (cli#3782: the draft episode).
+func endsHold(e Event, match func(string) bool) bool {
 	switch e.Kind {
 	case Delivered, Reconciled, Deferred:
 		return true
 	case Held:
-		return !noScreenHold(e.Reason)
+		return !match(e.Reason)
 	}
 	return false
 }
@@ -72,6 +76,10 @@ func noScreenHold(reason string) bool {
 type NoScreenTracker struct {
 	Fire   func(NoScreenEpisode) error
 	Active func(NoScreenEpisode)
+	// Match says which hold reasons count toward an episode; nil is the
+	// no-screen set (screen-unknown, family-mismatch). The draft hold uses its
+	// own tracker with a Match of HoldDraft alone (cli#3782).
+	Match func(reason string) bool
 
 	mu  sync.Mutex
 	eps map[string]*noScreenState
@@ -86,6 +94,13 @@ type noScreenState struct {
 	inFlight bool
 }
 
+func (t *NoScreenTracker) match(reason string) bool {
+	if t.Match != nil {
+		return t.Match(reason)
+	}
+	return noScreenHold(reason)
+}
+
 // Observe feeds one delivery event.
 func (t *NoScreenTracker) Observe(e Event) {
 	if e.WorkerID == "" {
@@ -95,8 +110,8 @@ func (t *NoScreenTracker) Observe(e Event) {
 	if t.eps == nil {
 		t.eps = map[string]*noScreenState{}
 	}
-	if e.Kind != Held || !noScreenHold(e.Reason) {
-		if endsNoScreen(e) {
+	if e.Kind != Held || !t.match(e.Reason) {
+		if endsHold(e, t.match) {
 			delete(t.eps, e.WorkerID) // a screen was read: today's rules apply
 		}
 		t.mu.Unlock()

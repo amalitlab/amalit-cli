@@ -1021,6 +1021,32 @@ func IsConcealedVariableInput(err error) bool {
 	return true
 }
 
+// IsUnknownEnumValue reports whether err is graphql-js refusing a variable
+// because value is not in the enum type, and nothing else: a server older than
+// the value's addition (cli#3782: draft_held before hadron-server#6402). The
+// refusal is at input validation, so nothing was stored. The real server
+// conceals the detail (IsConcealedVariableInput); a caller that sent one
+// possible cause may treat that as this too.
+func IsUnknownEnumValue(err error, enumType, value string) bool {
+	list := graphQLErrors(err)
+	if len(list) == 0 {
+		return false
+	}
+	want := `Value "` + value + `" does not exist in "` + enumType + `" enum`
+	for _, e := range list {
+		if e == nil || (len(e.Path) > 0) {
+			return false
+		}
+		if c := extensionCode(e); c != "" && c != "BAD_USER_INPUT" && c != "GRAPHQL_VALIDATION_FAILED" {
+			return false
+		}
+		if !strings.Contains(e.Message, want) {
+			return false
+		}
+	}
+	return true
+}
+
 // IsDefiniteRefusal reports whether err is the server ANSWERING with a coded
 // refusal of the operation: a non-empty GraphQL error list in which every error
 // carries a code other than INTERNAL_SERVER_ERROR. Only then is it safe to say

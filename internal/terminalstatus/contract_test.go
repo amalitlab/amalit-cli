@@ -104,3 +104,10 @@ func TestNoScreenAndMultipleTerminalsAreOnTheClosedList2677(t *testing.T) {
 		t.Errorf("wire values changed: %q %q %q", NoScreen, MultipleTerminals, Contract)
 	}
 }
+
+// cli#3782: hadron-server#6402 added draft_held to the closed list.
+func TestDraftHeldIsOnTheClosedList3782(t *testing.T) {
+	if !DraftHeld.Valid() || string(DraftHeld) != "draft_held" {
+		t.Errorf("draft_held must be on the closed list, got %q valid=%v", DraftHeld, DraftHeld.Valid())
+	}
+}
