@@ -1029,7 +1029,10 @@ func (m *hostMover) issueWorktree(ctx context.Context) error {
 	}
 	branch := strings.TrimSpace(m.o.branch)
 	if branch == "" {
-		branch = strings.ToLower(m.row.DisplayName) + "/" + label
+		var ok bool
+		if branch, ok = defaultWorktreeBranch(m.row.DisplayName, label); !ok {
+			return exitcode.Newf(exitcode.Usage, "no default branch can be built from the worker name %q (a nameless worker shows as its URN, and a name with spaces is no git branch either); give the branch with --branch <name>", m.row.DisplayName)
+		}
 	}
 	raw, err := json.Marshal(map[string]string{"repo": repo, "baseBranch": m.o.baseBranch, "branchName": branch, "label": label})
 	if err != nil {
@@ -1414,4 +1417,16 @@ func hostMoveBindTimeoutMessage(sessionID string, timeout time.Duration) string 
 	return fmt.Sprintf("the agent was launched but has not resumed session %s within %s: read its terminal. "+
 		"If the session is no longer live, write a claim (`amalit team session resume-claim --session %s`) and have it run `amalit team session start`. "+
 		"If it is still live, it needs no claim: have it run `amalit team session start --force`", sessionID, timeout, sessionID)
+}
+
+// defaultWorktreeBranch is the branch a move creates when --branch is not
+// given: the worker's lowercase name and the label. A nameless worker's
+// displayName is its URN (amalit-server#8876), whose colons make an invalid git
+// ref, so there is no default for it (cli#4584).
+func defaultWorktreeBranch(displayName, label string) (string, bool) {
+	name := strings.ToLower(strings.TrimSpace(displayName))
+	if name == "" || strings.ContainsAny(name, ":~^?*[\\ \t") {
+		return "", false
+	}
+	return name + "/" + label, true
 }
