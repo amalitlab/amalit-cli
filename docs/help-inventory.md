@@ -209,7 +209,7 @@ section between the markers.
 | `auth` |  |  | n | #1052 | 441dc359a4af |  | unread |  |
 | `auth grants` |  |  | y | #1052 | 7cd79f7104b7 |  | unread |  |
 | `auth impersonate` |  |  | y | #1052 | bbb3be68d6d4 |  | unread |  |
-| `auth login` |  |  | y | #1052 | 9e78775e2ecf |  | unread |  |
+| `auth login` |  |  | y | #1052 | 9e78775e2ecf |  | unread | Examples NOT example-verified as written, verified with --server (Refs #1309): Holger ran all three on https://api-us.amalit.ai, token in the keychain, `auth status` reads credential authenticated (exit 0) after each. 1 (`auth login --server ...`): login exit 0, Signed in, `auth whoami` exit 0. 2 (`--provider google`): Google sign-in page seen (private window), authorize URL carried login_provider=google, Signed in; the login exit code was not captured. 3 (`--server ... auth login`): login exit 0, no login_provider. The bare default (no --server, as examples 1 and 2 are printed) fails: the default server is dead and discovery 404s, [#4582](https://github.com/amalitlab/amalit-cli/issues/4582). The wording has no evaluator since the help hash changed, so result stays unread |
 | `auth logout` |  |  | y | #1052 | 4f38ce173138 |  | unread |  |
 | `auth passkey` |  |  | n | #1052 | 8d5450e3ec51 |  | unread |  |
 | `auth passkey list` | ls |  | y | #1052 | 7d9555ecf455 |  | unread |  |
