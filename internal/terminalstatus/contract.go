@@ -77,6 +77,13 @@ const (
 // (cli#3880). Locked: a message would start a turn in the middle of planning.
 const PlanMode Reason = "plan_mode"
 
+// DraftHeld: a chat delivery has been held for a draft in the prompt for the
+// delivery limit (cli#3782; hadron-server#6402). Locked, with prompt not_empty.
+// The classifier never emits it: delivery and `team health sweep` derive it from
+// the delivery's draft-hold episode, so it is on the list for the roster and the
+// report, not for `orca terminal status`.
+const DraftHeld Reason = "draft_held"
+
 // Deferred reasons (token_budget_exhausted, guardrail_triggered,
 // model_at_capacity, shed_staged_not_relaunched) have no captured screen yet:
 // until one exists such a screen answers Locked/Unrecognized, never a guess.
@@ -84,7 +91,7 @@ const PlanMode Reason = "plan_mode"
 // Valid reports whether r is on the closed list.
 func (r Reason) Valid() bool {
 	switch r {
-	case Unrecognized, MenuOrQuestion, NoTurnForDueTicker, NoTerminal, BareShell, NoAgent, RateLimited, NoScreen, MultipleTerminals, PlanMode:
+	case Unrecognized, MenuOrQuestion, NoTurnForDueTicker, NoTerminal, BareShell, NoAgent, RateLimited, NoScreen, MultipleTerminals, PlanMode, DraftHeld:
 		return true
 	}
 	return false

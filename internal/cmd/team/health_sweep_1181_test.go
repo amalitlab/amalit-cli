@@ -126,7 +126,7 @@ func health1181RunFixture(t *testing.T, wire string, statusCode int, jsonMode bo
 					_, _ = io.WriteString(w, `{"errors":[{"message":"Variable \"$input\" got invalid value \"draft_held\" at \"input.reports[0].reason\"; Value \"draft_held\" does not exist in \"WorkerTerminalReason\" enum.","extensions":{"code":"BAD_USER_INPUT"}}]}`)
 					return
 				}
-				_, _ = io.WriteString(w, `{"data":{"setHostWorkerTerminals":{"stored":[{"id":"w1","urn":"u"}],"refused":[]}}}`)
+				_, _ = io.WriteString(w, `{"data":{"setHostWorkerTerminals":{"stored":[{"id":"w1"},{"id":"w2"},{"id":"w3"}],"refused":[]}}}`)
 				return
 			}
 			if wire == "OLDSERVER" || wire == "OLDSERVER_ALWAYS" {

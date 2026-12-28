@@ -161,7 +161,8 @@ func seedDraft(dir string, now time.Time, heldFor time.Duration) {
 	}
 }
 
-func sentReason(t *testing.T, sent map[string]any, worker string) string {
+func sentReason(t *testing.T, sent map[string]any) string {
+	const worker = "w1"
 	t.Helper()
 	input, _ := sent["input"].(map[string]any)
 	reports, _ := input["reports"].([]any)
@@ -185,7 +186,7 @@ func TestSweepReportsDraftHeldWhileTheEpisodeLasts3782(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := sentReason(t, sent, "w1"); got != "draft_held" {
+	if got := sentReason(t, sent); got != "draft_held" {
 		t.Fatalf("reason = %q, want draft_held after a later sweep", got)
 	}
 }
@@ -195,7 +196,7 @@ func TestSweepUnderTheLimitReadsUnrecognized3782(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := sentReason(t, sent, "w1"); got != "unrecognized" {
+	if got := sentReason(t, sent); got != "unrecognized" {
 		t.Fatalf("reason = %q, want unrecognized under 15 minutes", got)
 	}
 }
@@ -205,7 +206,7 @@ func TestSweepWithNoEpisodeReadsAsTheClassifierSays3782(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := sentReason(t, sent, "w1"); got != "unrecognized" {
+	if got := sentReason(t, sent); got != "unrecognized" {
 		t.Fatalf("reason = %q, want unrecognized with no episode", got)
 	}
 }
@@ -219,7 +220,7 @@ func TestSweepClearedDraftNoLongerReadsDraftHeld3782(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := sentReason(t, sent, "w1"); got != "unrecognized" {
+	if got := sentReason(t, sent); got != "unrecognized" {
 		t.Fatalf("reason = %q after the draft cleared", got)
 	}
 }
@@ -237,7 +238,7 @@ func TestSweepOnlyRewritesALockedDraftRow3782(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := sentReason(t, sent, "w1"); got == "draft_held" {
+		if got := sentReason(t, sent); got == "draft_held" {
 			t.Fatalf("row %s was rewritten to draft_held", row)
 		}
 	}
@@ -258,7 +259,24 @@ func TestSweepOldServerGetsUnrecognizedInstead3782(t *testing.T) {
 	if strings.Contains(string(raw), "draft_held") {
 		t.Fatalf("the resend still carries draft_held: %s", raw)
 	}
-	if got := sentReason(t, sent, "w1"); got != "unrecognized" {
+	if got := sentReason(t, sent); got != "unrecognized" {
 		t.Fatalf("resent reason = %q", got)
+	}
+}
+
+// The unsupported-value code is draft_held's alone: a no_screen report refused
+// the same concealed way keeps the ordinary code.
+func TestNoScreenConcealedRefusalIsNotUnsupported3782(t *testing.T) {
+	d, events, _ := noScreenWiring(t, map[string][]string{
+		"HealthSweepSetTerminals": {`{"errors":[{"message":"Invalid GraphQL variable input.","extensions":{"code":"BAD_USER_INPUT"}}]}`},
+	})
+	t0 := time.Date(2026, 12, 28, 9, 0, 0, 0, time.UTC)
+	for m := 0; m <= 16; m++ {
+		d.Emit(heldUnknown(t0.Add(time.Duration(m) * time.Minute)))
+	}
+	for _, e := range *events {
+		if e.Outcome == "no-screen-report" && strings.Contains(e.Detail, "UNSUPPORTED") {
+			t.Fatalf("a no_screen refusal read as unsupported: %q", e.Detail)
+		}
 	}
 }

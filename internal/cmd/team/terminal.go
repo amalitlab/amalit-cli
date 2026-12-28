@@ -76,7 +76,7 @@ const terminalUnknown = "?"
 var (
 	terminalStatuses = map[string]bool{"busy": true, "idle": true, "locked": true, "dark": true}
 	terminalReasons  = map[string]bool{
-		"bare_shell": true, "guardrail_triggered": true, "menu_or_question": true,
+		"bare_shell": true, "draft_held": true, "guardrail_triggered": true, "menu_or_question": true,
 		"model_at_capacity": true, "no_agent": true, "no_terminal": true,
 		"no_turn_for_due_ticker": true, "rate_limited": true,
 		"shed_staged_not_relaunched": true, "token_budget_exhausted": true,
