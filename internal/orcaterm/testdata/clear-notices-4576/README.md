@@ -27,3 +27,14 @@ The after-clear reading (`ClassifyAfterClear`) excuses only a closed list of not
 `screen.go`): the mail letter, the Opus/Sonnet `/model` tip, and the `N more notice(s) hidden` row, and only on a screen whose
 first drawn row is the logo's version row. A rotation to a notice that is not on the list keeps the reading unproven, the
 helper's `timeout` alert names it, and the fix is to capture it here and add it.
+
+## Bypass-permissions footer (the fleet's mode)
+
+The first two captures carry the auto-mode footer. The fleet runs `claude --dangerously-skip-permissions`, whose footer is
+`⏵⏵ bypass permissions on (shift+tab to cycle)`, here with the branch's PR chip (` · PR #4602`).
+
+- `model-notice-bypass.json`: a real capture, 2.1.358, after `/clear` in a scratch terminal started with
+  `--dangerously-skip-permissions`, same method and sanitizing as above.
+- `mail-notice-bypass.json`: **a composite, not a capture.** The mail letter had been opened on the capturing account, so its
+  notice no longer appears; this is the real bypass capture above with its model-tip row replaced by the mail row text of
+  `mail-notice.json`. Every other row (logo, hidden-notices row, box, footer) is as drawn.

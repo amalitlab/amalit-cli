@@ -35,7 +35,7 @@ func recoveryStep(afterClear bool) TypeStep {
 // The step after the helper's own clear types on a cleared screen with its startup notices; the same screen, read by
 // the ordinary step (every other typing caller), is never ready and nothing is typed.
 func TestTheStepAfterTheClearTypesOnTheNoticeScreenAndTheOrdinaryStepDoesNot4576(t *testing.T) {
-	for _, name := range []string{"mail-notice.json", "model-notice.json"} {
+	for _, name := range []string{"mail-notice.json", "model-notice.json", "mail-notice-bypass.json", "model-notice-bypass.json"} {
 		t.Run(name, func(t *testing.T) {
 			screen := clearedScreen4576(t, name)
 			s := &scriptOrca{screens: [][]string{busyScreen, screen}, listFn: oneTerm("/w/claude"), stages: []string{"submitted", "turn_started"}}

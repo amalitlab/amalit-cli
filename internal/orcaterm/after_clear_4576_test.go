@@ -154,3 +154,25 @@ func TestOnlyTheTypingEngineCallsTheAfterClearReading4576(t *testing.T) {
 		t.Fatalf("callers %v, want %v", callers, want)
 	}
 }
+
+// The fleet's footer: the same cleared screens under `bypass permissions on`, read the same way (cli#4576, Peter #213665).
+func TestTheBypassModeClearedScreenReadsTheSameWay4576(t *testing.T) {
+	for _, name := range []string{"mail-notice-bypass.json", "model-notice-bypass.json"} {
+		t.Run(name, func(t *testing.T) {
+			sc := clearCapture4576(t, name)
+			if !strings.Contains(strings.Join(sc.Tail, "\n"), "bypass permissions on") {
+				t.Fatal("the fixture must carry the bypass footer")
+			}
+			obs := ClassifyAfterClear(clearTerm4576, sc, clearNow4576)
+			if obs.Status != ts.Idle || obs.Prompt != ts.PromptEmpty {
+				t.Fatalf("after the clear: want idle at an empty prompt, got status %v prompt %v reason %v", obs.Status, obs.Prompt, obs.Reason)
+			}
+			if live, _ := IdleProofAt(sc, "claude", clearNow4576); live == Idle {
+				t.Error("the ordinary idle proof must stay unproven")
+			}
+			if o := Classify(clearTerm4576, sc, clearNow4576); o.Status == ts.Idle {
+				t.Error("Classify must stay unproven")
+			}
+		})
+	}
+}
