@@ -57,10 +57,10 @@ func TestConsentEveryPrintedServerFieldIsSanitised4599(t *testing.T) {
 	}{
 		"list":           {endedHostileID, nil, consentArgs("list"), []string{"WDRAWNAT4599", "REASON4599", "GIVEN4599", "APPURN4599", "IDENT4599"}},
 		"withdraw ended": {ended, nil, consentArgs("withdraw", "c-bad", "--yes"), []string{"already ended", "WDRAWNAT4599", "REASON4599"}},
-		"withdraw live": {live, map[string]string{"WithdrawHostLaunchConsent": `{"data":{"withdrawHostLaunchConsent":` + strings.Replace(live, `"withdrawnAt":null,"withdrawnReason":null`, `"withdrawnAt":"`+hostile4599Json("WDRAWNAT4599")+`","withdrawnReason":"`+hostile4599Json("REASON4599")+`"`, 1) + `}}`},
-			consentArgs("withdraw", "c-bad", "--yes"), []string{"withdrew", "WDRAWNAT4599", "REASON4599"}},
+		"withdraw live": {live, map[string]string{"WithdrawHostLaunchConsent": `{"data":{"withdrawHostLaunchConsent":` + strings.Replace(strings.Replace(live, `"withdrawnAt":null,"withdrawnReason":null`, `"withdrawnAt":"`+hostile4599Json("WDRAWNAT4599")+`","withdrawnReason":"`+hostile4599Json("REASON4599")+`"`, 1), `"hostId":"box1"`, `"hostId":"`+hostile4599Json("HOSTW4599")+`"`, 1) + `}}`},
+			consentArgs("withdraw", "c-bad", "--yes"), []string{"withdrew", "WDRAWNAT4599", "REASON4599", "HOSTW4599"}},
 		"give already": {live, nil, consentArgs("give", "box1", "--app", "acme.com:eng", "--yes"), []string{"already given", "box1"}},
-		"give new":     {"", map[string]string{"GiveHostLaunchConsent": `{"data":{"giveHostLaunchConsent":` + hostileRow4599("c-bad", "box9", true) + `}}`}, consentArgs("give", "box9", "--app", "acme.com:eng", "--yes"), []string{"gave host", "withdraw c-bad"}},
+		"give new":     {"", map[string]string{"GiveHostLaunchConsent": `{"data":{"giveHostLaunchConsent":` + hostileRow4599(hostile4599Json("IDNEW4599"), hostile4599Json("HOSTN4599"), true) + `}}`}, consentArgs("give", "box9", "--app", "acme.com:eng", "--yes"), []string{"gave host", "IDNEW4599", "HOSTN4599"}},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -216,5 +216,33 @@ func TestConsentEachLaunchedAgentVariableAloneRefuses4599(t *testing.T) {
 				t.Fatalf("%s with --as-person: %v", env, r.err)
 			}
 		})
+	}
+}
+
+// LOCAL round one, F2/F3: the withdraw PROMPT names the permission's id, host and App from the server's own row, and an
+// App with no urn falls back to its id. Each of those printed values is hostile here and must arrive neutralised, whole.
+func TestConsentWithdrawPromptSanitisesIdHostAndAppFallback4599(t *testing.T) {
+	id := "c\u001b[31mIDP4599\u202eIDP4599" // the argument, with the real characters
+	row := `{"id":"c\u001b[31mIDP4599\u202eIDP4599","appId":"` + hostile4599Json("APPIDP4599") + `","appUrn":null,"hostId":"` + hostile4599Json("HOSTP4599") +
+		`","givenAt":"2026-12-28T09:00:00Z","withdrawnAt":null,"withdrawnReason":null}`
+	r := exec3239(t, consentSrv4588(t, row, nil), nil, consentArgs("withdraw", id, "--yes")...)
+	if r.err != nil {
+		t.Fatalf("refused, so no prompt was printed to check: %v\n%s", r.err, r.errOut)
+	}
+	onlyPrintable4599(t, "stderr", r.errOut)
+	for _, f := range []string{"IDP4599", "HOSTP4599", "APPIDP4599"} {
+		if got := strings.Count(r.errOut, f); got < 2 {
+			t.Errorf("prompt holds %q %d times, want 2 (printed whole and neutralised): %q", f, got, r.errOut)
+		}
+	}
+}
+
+// LOCAL round one, F1: a live permission for ANOTHER HOST of the same App is not this host's: give must send and must
+// not say "already given". (The different-App half is TestConsentGiveIsNotSuppressedByAnotherAppsPermission…4588.)
+func TestConsentGiveIsNotSuppressedByAnotherHostsPermission4599(t *testing.T) {
+	s := consentSrv4588(t, consentLive4588, nil) // live, this App, host box1
+	r := exec3239(t, s, nil, consentArgs("give", "box2", "--app", "acme.com:eng", "--yes", "--json")...)
+	if r.err != nil || !strings.Contains(nows(r.out), `"already":false`) || s.last("GiveHostLaunchConsent").op == "" {
+		t.Fatalf("another host's permission suppressed give: %v\n%s", r.err, r.out)
 	}
 }
