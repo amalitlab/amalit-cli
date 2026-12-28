@@ -78,7 +78,7 @@ func redeemLaunchStart(ctx context.Context, f *cmdutil.Factory, grant string, in
 	})
 	if err != nil {
 		switch {
-		case api.ServerCodeOf(err) == "LAUNCH_REDEEM_UNAVAILABLE", api.IsGraphQLValidationOnlyFor(err, "redeemLaunchGrant"):
+		case api.ServerCodeOf(err) == "LAUNCH_REDEEM_UNAVAILABLE", api.IsGraphQLValidationOnlyFor(err, "redeemLaunchGrant", "RedeemLaunchGrantInput"):
 			fmt.Fprintln(f.IOStreams.ErrOut, "note: the server does not take a launch redeem (no session credentials yet), so this start runs on your own token, as launches did before")
 			return nil, nil
 		}

@@ -75,6 +75,7 @@ func bindFixtures4537(extra map[string]string) map[string]string {
 		"TeamSessionsPage": `{"data":{"sessionsPage":{"total":1,"hasMore":false,"items":[` + endedSessionJSON + `]}}}`,
 		"TeamMemoryApp":    `{"data":{"memory":{"id":"m1","appId":"capp100000000000000000000"}}}`,
 		"Memories":         `{"data":{"memories":{"total":0,"items":[]}}}`,
+		"EndTeamSession":   `{"data":{"endSession":{"id":"s-new","endedAt":"2026-08-11T11:00:00Z"}}}`,
 	}
 	for k, v := range extra {
 		m[k] = v
@@ -516,5 +517,42 @@ func TestRedeemInputValidationErrorIsNotAFallback4537(t *testing.T) {
 	r := exec4537(t, srv.URL, "team", "session", "start", "-m", "acme.com::eng-team")
 	if r.err == nil || count4537(calls(), "StartTeamSession") != 0 {
 		t.Errorf("want a failed start with no fallback, got err=%v calls=%v", r.err, calls())
+	}
+}
+
+// An older server reports BOTH the missing operation and the missing input type, as validation errors: still "no redeem", so the
+// start falls back to the holder's token and says so.
+func TestRedeemOnAnOldServerFallsBack4537(t *testing.T) {
+	redeemEnv4537(t, hostID4537)
+	old := `{"errors":[{"message":"Cannot query field \"redeemLaunchGrant\" on type \"Mutation\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Unknown type \"RedeemLaunchGrantInput\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}],"data":null}`
+	srv, calls := recorder4537(t, redeemFixtures4537(old))
+	r := exec4537(t, srv.URL, "team", "session", "start", "-m", "acme.com::eng-team")
+	if r.err != nil || count4537(calls(), "StartTeamSession") != 1 || !strings.Contains(r.errOut, "your own token") {
+		t.Errorf("an old server must fall back, stated: err=%v calls=%v\n%s", r.err, calls(), r.errOut)
+	}
+}
+
+// Ending the session drops its kept credential.
+func TestSessionEndDropsTheKeptCredential4537(t *testing.T) {
+	b := bind4537(t, true)
+	st, err := sessioncred.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := func() (n int) {
+		_ = filepath.Walk(st.Dir, func(p string, info os.FileInfo, err error) error {
+			if err == nil && info.Mode().IsRegular() {
+				n++
+			}
+			return nil
+		})
+		return n
+	}
+	if count() != 1 {
+		t.Fatalf("want one kept record before the end, got %d", count())
+	}
+	r := exec4537(t, b.server, "team", "session", "end")
+	if got := count(); got != 0 {
+		t.Errorf("the record must be dropped when its session ends (stdout %q stderr %q err %v)", r.out, r.errOut, r.err)
 	}
 }

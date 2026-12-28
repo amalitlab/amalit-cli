@@ -71,3 +71,26 @@ func TestSessionCredentialVariablesNeverPassThroughTheHostEnvironment4537(t *tes
 		t.Errorf("an ordinary variable must pass")
 	}
 }
+
+// The real loader (not the test seam) hands over only an accepted credential of the very session and server.
+func TestRealLoaderHandsOverOnlyAnAcceptedRecord4537(t *testing.T) {
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	st, err := sessioncred.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for id, accepted := range map[string]bool{"s-ok": true, "s-off": false} {
+		if err := st.Save(sessioncred.Record{SessionID: id, WorkerID: "w", AppID: "a", Server: "https://h.invalid", Accepted: accepted, Credential: sessioncred.NewSecret("hdr_wsc_REAL" + id)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if v, ok := loadSessionCredential("https://h.invalid", "s-ok"); !ok || v != "hdr_wsc_REALs-ok" {
+		t.Errorf("an accepted record must be handed over, got %q %v", v, ok)
+	}
+	if _, ok := loadSessionCredential("https://h.invalid", "s-off"); ok {
+		t.Errorf("a record the server did not accept must not be handed over")
+	}
+	if _, ok := loadSessionCredential("https://other.invalid", "s-ok"); ok {
+		t.Errorf("a record for another server must not be handed over")
+	}
+}
