@@ -10,9 +10,13 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// cli#4580 (amalit-server#9052, cor:dmo:150:03, Proposed): the boot-prompt compile refuses an include of a literal node
-// (record, chat message, run-written) whose text holds template syntax, at the includer's tag. It is a refusal about the
-// content the caller wrote or included: exit Usage, in the CLI's words, naming the tag's position.
+// cli#4580 (amalit-server#9052, cor:agt:040:12, Decided: QAKF = refuse): the boot-prompt compile refuses an include of a
+// literal node (record, chat message, run-written) whose text holds template syntax, at the includer's tag. It is a
+// refusal about the content the caller wrote or included: exit Usage, in the CLI's words, naming the tag's position and
+// both fixes (cli#4586): take the braces out of the included text, or leave the include out.
+
+// bothFixes4586 are the two things the message says to do, each as one plain phrase.
+var bothFixes4586 = []string{"take the braces", "out of the included text", "leave the include out"}
 
 const literalTemplate4580 = "BOOT_PROMPT_INCLUDE_LITERAL_TEMPLATE"
 
@@ -35,7 +39,7 @@ func TestLiteralTemplateRefusalExitsUsageNamingThePosition4580(t *testing.T) {
 				t.Fatalf("exit = %d, want Usage (%d): %v", got, exitcode.Usage, err)
 			}
 			msg := err.Error()
-			for _, want := range []string{"line 3, column 7", "literal node", "template syntax"} {
+			for _, want := range append([]string{"line 3, column 7", "literal node", "template syntax"}, bothFixes4586...) {
 				if !strings.Contains(msg, want) {
 					t.Errorf("message %q lacks %q", msg, want)
 				}
@@ -60,6 +64,11 @@ func TestLiteralTemplateRefusalWithoutAPositionStillSaysWhy4580(t *testing.T) {
 			msg := err.Error()
 			if !strings.Contains(msg, "template syntax") || strings.Contains(msg, "line ") {
 				t.Errorf("message %q: want the reason and no invented position", msg)
+			}
+			for _, want := range bothFixes4586 {
+				if !strings.Contains(msg, want) {
+					t.Errorf("message %q lacks the fix %q", msg, want)
+				}
 			}
 		})
 	}
@@ -129,5 +138,19 @@ func TestLiteralTemplatePositionKinds4580(t *testing.T) {
 	}
 	if msg := MapError(literalTemplateErr4580(map[string]any{"line": json.Number("2.5"), "column": json.Number("1")})).Error(); strings.Contains(msg, "line ") {
 		t.Errorf("a fractional json.Number must give no position: %q", msg)
+	}
+}
+
+// The old one-fix wording is gone: the message no longer says only "edit that node", and names no Proposed code.
+func TestLiteralTemplateRefusalNoLongerOffersOnlyEditThatNode4586(t *testing.T) {
+	msg := MapError(literalTemplateErr4580(map[string]any{"line": float64(3), "column": float64(7)})).Error()
+	for _, gone := range []string{"edit that node", "drop the include", "Proposed"} {
+		if strings.Contains(msg, gone) {
+			t.Errorf("message %q still says %q", msg, gone)
+		}
+	}
+	// The server's own sentence is never the explanation (it may change), and the code stays on --json.
+	if strings.Contains(msg, "server words that must not be the only explanation") {
+		t.Errorf("message %q repeats the server's sentence", msg)
 	}
 }

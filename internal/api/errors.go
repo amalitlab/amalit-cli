@@ -310,10 +310,11 @@ func mapError(err error) error {
 		}
 		return exitcode.New(exitcode.Error, cleaned(err))
 	}
-	// cli#4580 (amalit-server#9052, cor:dmo:150:03, Proposed): the boot-prompt compile refuses an include of a literal
-	// node (record, chat message, run-written) whose text holds template syntax, at the includer's tag. A refusal about
-	// the content, like its _MALFORMED sibling: a usage error, in the CLI's words (the code name is Proposed, the
-	// server's sentence may change) with the tag's position, and the code kept for --json's serverCode.
+	// cli#4580 (amalit-server#9052, cor:dmo:150:03; QAKF = refuse, cor:agt:040:12, Decided): the boot-prompt compile
+	// refuses an include of a literal node (record, chat message, run-written) whose text holds template syntax, at the
+	// includer's tag. A refusal about the content, like its _MALFORMED sibling: a usage error, in the CLI's words (the
+	// server's sentence may change) with the tag's position and both fixes (cli#4586), and the code kept for --json's
+	// serverCode.
 	if HasErrorCode(err, bootPromptLiteralTemplateCode) {
 		return WithCode(exitcode.New(exitcode.Usage, &serverError{msg: literalTemplateRefusalMessage(err), err: err}), bootPromptLiteralTemplateCode)
 	}
@@ -2905,10 +2906,12 @@ const bootPromptLiteralTemplateCode = "BOOT_PROMPT_INCLUDE_LITERAL_TEMPLATE"
 
 // literalTemplateRefusalMessage says what the boot-prompt compile refused and where: the include tag at the
 // 1-based line and column of extensions.position, when the server sent a usable one (both whole numbers of at least
-// 1); without one it says the same without a place, never an invented one.
+// 1); without one it says the same without a place, never an invented one. It ends on the two fixes, plainly (cli#4586,
+// cor:agt:040:12): take the braces (the template syntax) out of the included text, or leave the include out.
 func literalTemplateRefusalMessage(err error) string {
 	const why = "a literal node (a record, a chat message or a node a run wrote) whose text holds template syntax, " +
-		"which would be rendered when the boot prompt is bound; included literal text must stay text, so edit that node or drop the include"
+		"which would be rendered when the boot prompt is bound; included literal text must stay text. Either take the braces (the template syntax) " +
+		"out of the included text, or leave the include out"
 	for _, e := range graphQLErrors(err) {
 		if extensionCode(e) != bootPromptLiteralTemplateCode {
 			continue
