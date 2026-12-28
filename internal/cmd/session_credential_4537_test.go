@@ -2,7 +2,9 @@ package cmd
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -11,7 +13,10 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
+	authpkg "github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/sessioncred"
 )
@@ -256,6 +261,14 @@ func TestAcceptedCredentialIsSentAndAsMeSendsThePersonsToken4537(t *testing.T) {
 // S3: a worktree bound to worker B never sends B's credential for a process that names worker A's session.
 func TestAnotherWorkersSessionNeverSendsItsCredential4537(t *testing.T) {
 	b := bind4537(t, true)
+	// worker A's session, kept on this host for this server (only a kept record names the worker the credential is for)
+	st, err := sessioncred.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.Save(sessioncred.Record{SessionID: "s-of-worker-A", WorkerID: "wA", AppID: "appA", Server: b.server, Accepted: true, Credential: sessioncred.NewSecret("hdr_wsc_AAAAAAAAAAAAAAAA")}); err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv(sessioncred.EnvSession, "s-of-worker-A")
 	t.Setenv(sessioncred.EnvCredential, "hdr_wsc_AAAAAAAAAAAAAAAA")
 	r := exec4537(t, b.server, "memory", "ls", "--json")
@@ -459,5 +472,49 @@ func TestAsMeBeatsAnEnvironmentSession4537(t *testing.T) {
 	}
 	if got := lastAuth4537(b.calls(), "Memories"); got != "Bearer "+person4537 {
 		t.Errorf("--as-me must send the person's token, sent %q", got)
+	}
+}
+
+// A live impersonation (an admin's deliberate read-only state) outranks the session credential: sending the worker's credential
+// instead would change who acts. Dropping the precedence turns this red.
+func TestImpersonationOutranksTheSessionCredential4537(t *testing.T) {
+	b := bind4537(t, true)
+	payload := base64.RawURLEncoding.EncodeToString([]byte(fmt.Sprintf(`{"exp":%d,"imp":{"sid":"x","act":"a","org":"o"}}`, time.Now().Add(time.Hour).Unix())))
+	imp := "e30." + payload + ".sig"
+	f, _ := testFactory(t)
+	t.Setenv("AMALIT_TOKEN", "")
+	f.TokenStoreFn = func() store.Store { return memStore{authpkg.ImpersonationKey(b.server): imp} }
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"memory", "ls", "--json", "--server", b.server})
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if got := lastAuth4537(b.calls(), "Memories"); got != "Bearer "+imp {
+		t.Errorf("an impersonation must outrank the session credential, sent %q", got)
+	}
+}
+
+// A redeemed start renders the bind's own briefing, as a plain start does (the boundWorker prompt is not dropped).
+func TestRedeemKeepsTheBoundWorkersBriefing4537(t *testing.T) {
+	redeemEnv4537(t, hostID4537)
+	answer := `{"data":{"redeemLaunchGrant":` + sessionBody + `,"credential":"` + secret4537 + `","credentialAccepted":true,"boundWorker":{"prompt":"BRIEFING-4537-TEXT"}}}}`
+	srv, _ := recorder4537(t, redeemFixtures4537(answer))
+	r := exec4537(t, srv.URL, "team", "session", "start", "--as", "Iris", "--launch-grant", grant4537, "-m", "acme.com::eng-team")
+	if r.err != nil {
+		t.Fatalf("%v\n%s", r.err, r.errOut)
+	}
+	if !strings.Contains(r.out+r.errOut, "BRIEFING-4537-TEXT") || strings.Contains(r.errOut, "may show the previous session's model") {
+		t.Errorf("the redeemed bind's own briefing must be shown:\n%s\n%s", r.out, r.errOut)
+	}
+}
+
+// A server that HAS the operation but rejects what was sent is a refusal, not "no redeem": no fallback to the holder's token.
+func TestRedeemInputValidationErrorIsNotAFallback4537(t *testing.T) {
+	redeemEnv4537(t, hostID4537)
+	bad := `{"errors":[{"message":"Cannot query field \"redeemLaunchGrant\" on type \"Mutation\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Field \"hostId\" is not defined by type \"RedeemLaunchGrantInput\".","extensions":{"code":"BAD_USER_INPUT"}}],"data":null}`
+	srv, calls := recorder4537(t, redeemFixtures4537(bad))
+	r := exec4537(t, srv.URL, "team", "session", "start", "-m", "acme.com::eng-team")
+	if r.err == nil || count4537(calls(), "StartTeamSession") != 0 {
+		t.Errorf("want a failed start with no fallback, got err=%v calls=%v", r.err, calls())
 	}
 }

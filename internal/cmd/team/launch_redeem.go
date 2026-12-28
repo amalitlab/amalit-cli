@@ -78,7 +78,7 @@ func redeemLaunchStart(ctx context.Context, f *cmdutil.Factory, grant string, in
 	})
 	if err != nil {
 		switch {
-		case api.ServerCodeOf(err) == "LAUNCH_REDEEM_UNAVAILABLE", api.IsGraphQLValidationFor(err, "redeemLaunchGrant"):
+		case api.ServerCodeOf(err) == "LAUNCH_REDEEM_UNAVAILABLE", api.IsGraphQLValidationOnlyFor(err, "redeemLaunchGrant"):
 			fmt.Fprintln(f.IOStreams.ErrOut, "note: the server does not take a launch redeem (no session credentials yet), so this start runs on your own token, as launches did before")
 			return nil, nil
 		}
@@ -92,9 +92,14 @@ func redeemLaunchStart(ctx context.Context, f *cmdutil.Factory, grant string, in
 		return nil, exitcode.Newf(exitcode.Error, "server returned no session for the launch redeem; the grant may be spent, so nothing was sent again — run `amalit team session start` with no arguments to recover the session if there is one")
 	}
 	r := out.RedeemLaunchGrant
-	return &gen.StartTeamSessionResponse{StartSession: &gen.StartTeamSessionStartSession{
+	started := &gen.StartTeamSessionStartSession{
 		TeamSessionFields:  r.TeamSessionFields,
 		Credential:         r.Credential,
 		CredentialAccepted: r.CredentialAccepted,
-	}}, nil
+	}
+	if r.BoundWorker != nil {
+		// the bind's own briefing (cli#947): a redeemed start renders it as a plain one does
+		started.BoundWorker = &gen.StartTeamSessionStartSessionBoundWorker{Prompt: r.BoundWorker.Prompt}
+	}
+	return &gen.StartTeamSessionResponse{StartSession: started}, nil
 }

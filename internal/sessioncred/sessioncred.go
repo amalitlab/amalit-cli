@@ -213,6 +213,11 @@ func (s *Store) Load(server, sessionID string) (r Record, found bool, err error)
 		return Record{}, false, err
 	}
 	defer func() { _ = f.Close() }()
+	// The file opened is the file checked: a path swapped for a symlink or another file between the Lstat and the Open is
+	// refused by comparing what was opened with what was checked.
+	if opened, err := f.Stat(); err != nil || !os.SameFile(fi, opened) || !opened.Mode().IsRegular() {
+		return Record{}, false, ErrUnsafe
+	}
 	var st stored
 	dec := json.NewDecoder(io.LimitReader(f, maxRecord+1))
 	dec.DisallowUnknownFields()
@@ -221,6 +226,9 @@ func (s *Store) Load(server, sessionID string) (r Record, found bool, err error)
 	}
 	if st.Version != 1 || st.SessionID != sessionID || strings.TrimRight(st.Server, "/") != strings.TrimRight(server, "/") {
 		return Record{}, false, errors.New("sessioncred: the stored credential file does not belong to this session and server; bind again")
+	}
+	if !NewSecret(st.Credential).Valid() {
+		return Record{}, false, errors.New("sessioncred: the stored credential file holds no session credential; bind again")
 	}
 	at, _ := time.Parse(time.RFC3339, st.StoredAt)
 	return Record{SessionID: st.SessionID, WorkerID: st.WorkerID, AppID: st.AppID, Server: st.Server, Accepted: st.Accepted,

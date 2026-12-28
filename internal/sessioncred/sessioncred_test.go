@@ -165,3 +165,23 @@ func TestAStoredFileThatIsNotThisSessionsIsRefused4537(t *testing.T) {
 }
 
 func writeBytes(p, s string) error { return os.WriteFile(p, []byte(s), 0o600) }
+
+// A file that is a regular 0600 file but holds no session credential is refused, never handed to the transport.
+func TestLoadRefusesAnEmptyCredential4537(t *testing.T) {
+	st := newStore(t)
+	if err := st.Save(rec("s1", "w1", credA, true)); err != nil {
+		t.Fatal(err)
+	}
+	p, err := st.path(srv, "s1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(p)
+	b = []byte(strings.Replace(string(b), credA, "", 1))
+	if err := os.WriteFile(p, b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := st.Load(srv, "s1"); err == nil {
+		t.Error("an empty credential must be refused")
+	}
+}

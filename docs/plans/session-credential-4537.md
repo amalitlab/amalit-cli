@@ -25,7 +25,13 @@ alone:
    agent; they come together or the command is refused), and
 2. the worktree binding's session (written by `session start`).
 
-Both are cross-checked against the stored record (session, worker, App, server). Rules (`sessioncred.Select`):
+Both are cross-checked against the stored record (session, worker, App, server). **The environment pair counts only when a
+kept record exists for it on this server**: the record is what binds a credential to its server (an environment pair alone
+would go to whatever `--server` says, e.g. a prompt-injected `amalit --server <elsewhere>`) and to its worker. With no such
+record the environment names nothing, and the worktree binding (or the holder's token) decides. Consequence, stated: after a
+reset in the same process the old session's record is gone, so the stale environment pair is ignored and the worktree's newer
+binding is used; and a process of worker A whose own record is absent on this host, run in worker B's worktree, reads as B's
+(S3 is enforced whenever A's record exists, which it does for any session this host handed over and has not ended). Rules (`sessioncred.Select`):
 `--as-me` wins; a binding for another server is ignored; two candidates for the same worker/App with different sessions
 (a reset in the same process) take the worktree's newer binding; two different workers/Apps are refused (exit 2,
 nothing sent) — test S3; a record that disagrees with its binding is refused; an unreadable record is an error, never a
@@ -47,6 +53,10 @@ commands run on the holder's token and one `note:` says to bind again (said once
 `notedNotAccepted` mark). Switch off → commands behave as today.
 
 ## Never shown
+
+(Printing is what is prevented. `AMALIT_SESSION_CREDENTIAL` is in the agent's process environment, which the model's own
+shell can read with `env`, the same as the launch grant is today; "never shown" means never printed, logged or put in an
+argument by this CLI.)
 
 `sessioncred.Secret` renders `[session credential]` under every fmt verb, JSON and text marshalling; the only
 extraction is `Reveal()`, called by the store writer and the transport. The record file is 0600 in a 0700 directory,

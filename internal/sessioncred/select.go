@@ -101,10 +101,11 @@ func Select(f Facts) (Selection, error) {
 			return Selection{}, err
 		}
 		if !haveEnv {
-			// The launcher's hand-over is itself the record: the session and its credential, with nothing known of its
-			// worker. It can stand alone, but cannot be told apart from a different worker's binding.
-			envRec = Record{SessionID: f.EnvSession, Server: f.Server, Credential: f.EnvCredential, Accepted: true}
-			haveEnv = true
+			// A hand-over with no kept record for THIS server names nothing this command may send: the record is what binds a
+			// credential to its server (an environment pair alone would go to whatever --server says) and to its worker (what
+			// tells a reset in the same process, whose old session has no record any more, from another worker's session).
+			// Not an error: the worktree binding, if any, decides; with none, the holder's token as before.
+			f.EnvSession = ""
 		} else if envRec.Credential.Reveal() != f.EnvCredential.Reveal() {
 			// The environment was handed a credential the store does not hold for that session (a re-issue replaced one of
 			// them): the environment's value is the one the host meant.
@@ -119,6 +120,9 @@ func Select(f Facts) (Selection, error) {
 			return Selection{}, fmt.Errorf("%w: the kept credential for session %s does not match this worktree's binding (worker, App or server); nothing sent. Bind again with `amalit team session start`", ErrAmbiguous, b.SessionID)
 		}
 	}
+	if !haveEnv && b == nil {
+		return Selection{Mode: HolderToken}, nil
+	}
 	var chosen Record
 	switch {
 	case haveEnv && haveBind && envRec.SessionID != bindRec.SessionID:
@@ -128,6 +132,9 @@ func Select(f Facts) (Selection, error) {
 		chosen = bindRec
 	case haveBind:
 		chosen = bindRec
+		if haveEnv && envRec.SessionID == bindRec.SessionID {
+			chosen.Credential = envRec.Credential // the same session: the value the host handed over wins (a re-issue)
+		}
 	case haveEnv:
 		if b != nil && b.SessionID != envRec.SessionID && b.WorkerID != envRec.WorkerID {
 			return Selection{}, fmt.Errorf("%w: this process is session %s, and this worktree is bound to session %s; no credential was sent. Run from the worktree of your own session, or pass --as-me for an act of your own", ErrAmbiguous, f.EnvSession, b.SessionID)

@@ -66,7 +66,11 @@ func (f *Factory) selectSessionCredential(server string) (sessioncred.Selection,
 	}
 	sel, err := sessioncred.Select(sessioncred.Facts{Server: server, EnvSession: envSession, EnvCredential: sessioncred.NewSecret(envCred), Binding: b, AsMe: f.AsMe, Store: st})
 	if err != nil {
-		return sessioncred.Selection{}, exitcode.Newf(exitcode.Usage, "%v", err)
+		msg := err.Error()
+		if !strings.Contains(msg, "--as-me") {
+			msg += " (add --as-me to run this command as yourself)"
+		}
+		return sessioncred.Selection{}, exitcode.Newf(exitcode.Usage, "%s", msg)
 	}
 	return sel, nil
 }
