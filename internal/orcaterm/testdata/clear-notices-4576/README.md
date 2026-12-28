@@ -8,10 +8,10 @@ Both screens are the whole screen: the three-row logo block (version, model, dir
 draws under it, an empty box, and the auto-mode footer. Nothing else is on screen after a clear.
 
 - `mail-notice.json`: the notices are `✉ You've got mail · a letter from the Claude Code team · /letter to open` and
-  `1 more notice hidden (ctrl+o to expand)`. This is what Bo's and Petra's accounts drew on 2026-12-27 (cli#4576).
+  `1 more notice hidden (ctrl+o to expand)`. This is the notice cli#4576 reports on a cleared screen.
 - `model-notice.json`: the same account after opening the letter (`/letter`, then `/clear`): the notice slot now holds
-  `Dream even bigger with Opus 5.6 and Sonnet 5.6. /model to switch`, again with `1 more notice hidden`. So the slot rotates:
-  a notice is not a fixed row, and a rule that names one notice would break again at the next rotation.
+  `Dream even bigger with Opus 5.6 and Sonnet 5.6. /model to switch`, again with `1 more notice hidden`. So the slot rotates: a notice
+  is not a fixed row, and each new one has to be captured and added to the reading's list (last paragraph).
 
 Why it matters: `IdleProof` takes the newest row above the box that is not chrome, and a notice row is none of the shapes it
 knows, so it reads `unrecognized-chrome` and the helper's post-clear check never passes (`UnmatchedLine` names the row).
@@ -22,3 +22,8 @@ capture method): the screen then shows the logo block and the notices, `❯ <the
 
 On a Claude Code upgrade, capture again the same way (`/clear` in a scratch terminal) and replace these files; a test that
 fails on the new capture is the notice.
+
+The after-clear reading (`ClassifyAfterClear`) excuses only a closed list of notice rows (`claudeStartupNotices` in
+`screen.go`): the mail letter, the Opus/Sonnet `/model` tip, and the `N more notice(s) hidden` row, and only on a screen whose
+first drawn row is the logo's version row. A rotation to a notice that is not on the list keeps the reading unproven, the
+helper's `timeout` alert names it, and the fix is to capture it here and add it.

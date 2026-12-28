@@ -93,8 +93,8 @@ func TestClearHelperRecordsWhatStoppedIt4142(t *testing.T) {
 	}{
 		"dialog before the clear":       {[]orca.TypeResult{{Outcome: orca.TypeBlockedDialog}}, resetBlockedDialog, "", 1},
 		"clear not started, no trigger": {[]orca.TypeResult{{Outcome: orca.TypeNotStarted, OrcaCode: "terminal_busy"}}, resetClearNotStarted, "terminal_busy", 1},
-		"trigger not started":           {[]orca.TypeResult{sent("i"), {Outcome: orca.TypeNotStarted, OrcaCode: "timeout"}}, resetTriggerNotStarted, "timeout", 2},
-		"dialog after the clear":        {[]orca.TypeResult{sent("i"), {Outcome: orca.TypeBlockedDialog}}, resetBlockedDialog, "", 2},
+		"trigger not started":           {[]orca.TypeResult{sent("i"), {Outcome: orca.TypeNotStarted}, {Outcome: orca.TypeNotStarted, OrcaCode: "timeout"}}, resetTriggerNotStarted, "timeout", 3},
+		"dialog after the clear":        {[]orca.TypeResult{sent("i"), {Outcome: orca.TypeNotStarted}, {Outcome: orca.TypeBlockedDialog}}, resetBlockedDialog, "", 3},
 		"terminal changed":              {[]orca.TypeResult{{Outcome: orca.TypeMismatch}}, resetTerminalMismatch, "", 1},
 		"deadline":                      {[]orca.TypeResult{{Outcome: orca.TypeTimeout}}, resetTimeout, "", 1},
 		"deadline with a draft":         {[]orca.TypeResult{{Outcome: orca.TypeDraft}}, resetDraft, "", 1},

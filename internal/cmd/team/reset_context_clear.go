@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/cmd/orca"
@@ -123,10 +124,23 @@ const clearRecoveryAlert = 2 * time.Minute
 // an agent: a clear that did not start sends no trigger, and nothing is retried.
 func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest) resetStatus {
 	st := resetStatus{Version: 1, SessionID: req.SessionID, Checkpoint: req.Checkpoint, StartedAt: req.StartedAt}
+	var told sync.Once
+	tell := func(reason string) {
+		if d.alert != nil {
+			told.Do(func() { d.alert(reason) }) // once, whichever of the timer and the outcome speaks first
+		}
+	}
+	var stopTimer func() bool
 	finish := func(outcome, code string) resetStatus {
+		if stopTimer != nil {
+			stopTimer()
+		}
 		st.Outcome, st.OrcaCode, st.FinishedAt = outcome, code, d.now()
 		if d.record != nil {
 			_ = d.record(st) // a record that cannot be written leaves the request in place: --status says pending
+		}
+		if outcome != resetCleared {
+			tell(outcome) // the reason code is the outcome name; never screen text
 		}
 		return st
 	}
@@ -144,24 +158,61 @@ func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest
 		return finish(resetTimeout, "")
 	}
 	// The clear needs only Orca's acceptance, as `orca terminal context reset` does: whether Orca reports a started
-	// turn for a slash command is unobserved, and the trigger below (an ordinary prompt) is the line seen to start one.
-	first := typeStep(ctx, d.client, orca.TypeStep{Handle: req.Handle, Worktree: req.Worktree, Text: orca.ClearCommandFor}, d.clock)
+	// turn for a slash command is unobserved, and the recovery line below (an ordinary prompt) is the line seen to start
+	// one. A menu or dialog is waited out, never typed into, until the deadline (cli#4576).
+	first := typeStep(ctx, d.client, orca.TypeStep{Handle: req.Handle, Worktree: req.Worktree, Text: orca.ClearCommandFor, WaitOutDialog: true}, d.clock)
 	if first.Outcome != orca.TypeSent {
 		return stop(first, resetClearNotStarted)
 	}
-	// Let the agent finish clearing: its screen can still show the old idle prompt for a moment after the command
-	// was accepted, and the trigger belongs in the fresh context, not the old one.
-	if d.clock.Sleep != nil {
-		_ = d.clock.Sleep(ctx, d.clock.Poll)
+	// From here the agent has no context and no instructions until the recovery line is typed: two minutes without it
+	// is told at once, whatever the helper is still doing (cli#4576).
+	after := d.afterFunc
+	if after == nil {
+		after = func(dur time.Duration, f func()) func() bool { return time.AfterFunc(dur, f).Stop }
 	}
+	stopTimer = after(clearRecoveryAlert, func() { tell(resetRecoveryNotTyped) })
+	// The recovery line goes with the clear, as the cleared context's first prompt (a line typed straight after /clear is
+	// queued behind it and runs as that prompt; measured on Claude Code 2.1.358). Only the identity of the terminal is
+	// re-checked, and nothing is typed over a running turn, a draft or a dialog.
+	trigger := func(string) (string, bool) { return clearTriggerText(), true }
 	second := typeStep(ctx, d.client, orca.TypeStep{
 		Handle: req.Handle, Worktree: req.Worktree, Incarnation: first.Incarnation, NeedTurn: true,
-		Text: func(string) (string, bool) { return clearTriggerText(), true },
+		Immediate: true, Family: first.Family, Text: trigger,
 	}, d.clock)
+	if second.Outcome == orca.TypeMismatch {
+		return stop(second, resetTriggerNotStarted)
+	}
 	if second.Outcome != orca.TypeSent {
+		// Not typed, or typed and no turn seen: wait, bounded, for a screen that is a cleared one, and type only if the
+		// line is not already on it. The clock's deadline is the helper's, but never less than five minutes from now.
+		clock := d.clock
+		if floor := d.clock.Now().Add(clearRecoveryFloor); clock.Deadline.Before(floor) {
+			clock.Deadline = floor
+		}
+		second = typeStep(ctx, d.client, orca.TypeStep{
+			Handle: req.Handle, Worktree: req.Worktree, Incarnation: first.Incarnation, NeedTurn: true,
+			AfterClear: true, WaitOutDialog: true, AlreadyShows: showsRecoveryLine, Text: trigger,
+		}, clock)
+	}
+	if second.Outcome != orca.TypeSent && second.Outcome != orca.TypeAlreadyThere {
 		return stop(second, resetTriggerNotStarted)
 	}
 	return finish(resetCleared, "")
+}
+
+// clearRecoveryFloor is the least time the recovery line's guarded step may wait, so a clear that took the helper's
+// whole deadline still gets the line typed.
+const clearRecoveryFloor = 5 * time.Minute
+
+// showsRecoveryLine: the screen already holds the recovery line as a prompt (typed, whether or not its turn was seen).
+func showsRecoveryLine(tail []string) bool {
+	const head = "[amalit reset] Your context was cleared."
+	for _, l := range tail {
+		if strings.Contains(strings.Join(strings.Fields(l), " "), head) {
+			return true
+		}
+	}
+	return false
 }
 
 // clearHelperDepsFor is the helper's real seams: Orca, the clock, and the record written under the binding's lock.
@@ -182,6 +233,7 @@ func clearHelperDepsFor(f *cmdutil.Factory, loc bindingLoc) clearHelperDeps {
 		},
 		record: recordClearResult(loc),
 		now:    now,
+		alert:  func(reason string) { alertHostManager(context.Background(), f, reason) },
 	}
 }
 
@@ -586,10 +638,6 @@ func (h cacheHandle) readHelperRecord() (resetStatus, error) {
 	raw, err := h.readFile(resetStatusFile)
 	return decodeHelperRecord(raw, err)
 }
-
-// resetAlertBody is the one chat post for a reset that did not finish (cli#4576): the worker, the reason code, the
-// host manager it is addressed to. Never screen text. Stub.
-func resetAlertBody(worker, manager, reason string) string { return "" }
 
 // resetRecoveryNotTyped is the reason code of the two-minute alert.
 const resetRecoveryNotTyped = "recovery_not_typed"

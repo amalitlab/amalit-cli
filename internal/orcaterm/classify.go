@@ -51,6 +51,10 @@ func held(family string) Observation {
 // Classify judges terminal t showing sc. now resolves the clock time a
 // harness prints for its last finished turn.
 func Classify(t Terminal, sc *Screen, now time.Time) Observation {
+	return classify(t, sc, now, false)
+}
+
+func classify(t Terminal, sc *Screen, now time.Time, afterClear bool) Observation {
 	if !t.Connected {
 		return Observation{Status: ts.Dark, Prompt: ts.PromptUnknown, Reason: ts.NoAgent}
 	}
@@ -94,7 +98,10 @@ func Classify(t Terminal, sc *Screen, now time.Time) Observation {
 	}
 	obs := held(family)
 	state, _ := ReadComposer(sc, family)
-	live, _ := IdleProof(sc.Tail, family)
+	live, _, unmatched := idleProof(sc.Tail, family)
+	if afterClear && family == "claude" && live == Unknown && unmatched != "" && freshClearNotices(sc.Tail) {
+		live = Idle
+	}
 	// A usage limit that has lifted, with nothing under its banner (cli#3090):
 	// the failed turn is over, and the "draft" Orca reports over the bare
 	// composer is the cursor cell of Claude Code's placeholder. Judged here and
@@ -482,8 +489,11 @@ func LiftedPlaceholderDraft(tail []string, draft, family string, now time.Time) 
 	return state == ComposerEmpty
 }
 
-// ClassifyAfterClear is Classify for the screen of a terminal whose agent was just cleared (cli#4576). Stub: today it
-// reads exactly as Classify does.
+// ClassifyAfterClear is Classify for the screen of a terminal whose agent was just cleared by the caller (cli#4576): the
+// startup notices Claude Code draws under its logo after a /clear are chrome there, so an empty box under them is idle.
+// Only reset-context's own post-clear check calls it; every other reader (team push, delivery, probes) uses Classify,
+// which still refuses such a screen (cli#3890). A running turn, a draft, a menu, a dialog and any footer the ordinary
+// reading refuses are refused here too: the one thing that differs is the rows between the logo and the box.
 func ClassifyAfterClear(t Terminal, sc *Screen, now time.Time) Observation {
-	return Classify(t, sc, now)
+	return classify(t, sc, now, true)
 }

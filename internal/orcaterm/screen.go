@@ -956,3 +956,53 @@ func screenFamilies(sc *Screen) (claude, codex bool) {
 	}
 	return claude, codex
 }
+
+// The startup notices Claude Code draws under its logo on a fresh or just-cleared screen (cli#4576, captured on 2.1.358,
+// testdata/clear-notices-4576). A closed list: a notice that is not on it keeps the reading unproven, which is the
+// signal to capture it and add it, never to guess.
+var (
+	claudeLogoVersionRow = regexp.MustCompile(`^▐▛███▛█ +Claude Code v\d+\.\d+\.\d+$`)
+	claudeStartupNotices = []*regexp.Regexp{
+		regexp.MustCompile(`^✉ You've got mail · a letter from the Claude Code team · /letter to open$`),
+		regexp.MustCompile(`^Dream even bigger with Opus [\d.]+ and Sonnet [\d.]+\. /model to switch$`),
+		regexp.MustCompile(`^\d+ more notices? hidden \(ctrl\+o to expand\)$`),
+	}
+)
+
+// freshClearNotices: the screen is a fresh Claude screen, nothing but the three-row logo block, startup notices on the
+// closed list above (and blank rows), the box and what is under it. The logo's version row must be the first row drawn:
+// a prompt echo, a turn, or output of any kind anywhere above the box means a conversation is there, and nothing is
+// excused. It excuses rows only; the caller still requires the box empty and the footer known.
+func freshClearNotices(lines []string) bool {
+	rules := ruleIndexes(lines)
+	if len(rules) < 2 {
+		return false
+	}
+	at := rules[len(rules)-2]
+	first := -1
+	for i := 0; i < at; i++ {
+		if squash(lines[i]) != "" {
+			first = i
+			break
+		}
+	}
+	if first < 0 || !claudeLogoVersionRow.MatchString(squash(lines[first])) || first+2 >= at {
+		return false
+	}
+	// The logo's model row and directory row; the directory row is the last of the block.
+	if squash(lines[first+1]) == "" || squash(lines[first+2]) == "" {
+		return false
+	}
+	notices := 0
+	for _, l := range lines[first+3 : at] {
+		sq := squash(l)
+		if sq == "" {
+			continue
+		}
+		if !matchesAny(claudeStartupNotices, sq) {
+			return false
+		}
+		notices++
+	}
+	return notices > 0
+}

@@ -103,22 +103,37 @@ func NewTypingClient(f *cmdutil.Factory) *orcaterm.Client {
 // still ready; a terminal that is merely busy again goes back to waiting, one that changed stops.
 func TypeAtEmptyPrompt(ctx context.Context, client *orcaterm.Client, s TypeStep, c TypeClock) TypeResult {
 	res := TypeResult{Incarnation: s.Incarnation}
-	sawDraft := false
+	if s.Immediate {
+		return typeImmediately(ctx, client, s, res, c.Now())
+	}
+	sawDraft, sawDialog := false, false
+	poll := c.Poll
 	for {
 		if ctx.Err() != nil || !c.Now().Before(c.Deadline) {
 			res.Outcome = TypeTimeout
-			if sawDraft {
+			switch {
+			case sawDraft:
 				res.Outcome = TypeDraft
+			case sawDialog:
+				res.Outcome = TypeBlockedDialog
 			}
 			return res
 		}
-		sawDraft = false
+		sawDraft, sawDialog = false, false
 		first := lookAt(ctx, client, s, res.Incarnation, c.Now())
 		if first.incarnation != "" {
 			res.Incarnation = first.incarnation
 		}
+		if s.AlreadyShows != nil && first.tail != nil && s.AlreadyShows(first.tail) {
+			res.Family, res.Outcome = first.family, TypeAlreadyThere
+			return res
+		}
 		switch first.verdict {
 		case lookStop:
+			if first.outcome == TypeBlockedDialog && s.WaitOutDialog {
+				sawDialog = true // waited out, never typed into
+				break
+			}
 			res.Outcome = first.outcome
 			return res
 		case lookWait:
@@ -126,7 +141,7 @@ func TypeAtEmptyPrompt(ctx context.Context, client *orcaterm.Client, s TypeStep,
 		case lookReady:
 			second := lookAt(ctx, client, s, res.Incarnation, c.Now())
 			switch {
-			case second.verdict == lookStop:
+			case second.verdict == lookStop && (second.outcome != TypeBlockedDialog || !s.WaitOutDialog):
 				res.Outcome = second.outcome
 				return res
 			case second.verdict == lookReady && second.family == first.family:
@@ -135,11 +150,35 @@ func TypeAtEmptyPrompt(ctx context.Context, client *orcaterm.Client, s TypeStep,
 			}
 			// Busy or changed shape again between the two looks: back to waiting.
 		}
-		if err := c.Sleep(ctx, c.Poll); err != nil {
+		if err := c.Sleep(ctx, poll); err != nil {
 			res.Outcome = TypeTimeout
 			return res
 		}
+		if c.PollMax > poll {
+			poll = min(poll*2, c.PollMax)
+		}
 	}
+}
+
+// typeImmediately is the recovery line right after the helper's own clear (cli#4576): no wait for an idle reading, no second
+// look. It still stops at a changed handle, worktree, process or neighbour, and types nothing while the screen shows a
+// running turn, a draft, a menu or a dialog; any of those, or a screen it cannot yet read, ends it as TypeNotStarted
+// with nothing typed, and the caller's guarded step (which waits, bounded) takes over.
+func typeImmediately(ctx context.Context, client *orcaterm.Client, s TypeStep, res TypeResult, now time.Time) TypeResult {
+	look := lookAt(ctx, client, s, res.Incarnation, now)
+	if look.incarnation != "" {
+		res.Incarnation = look.incarnation
+	}
+	switch {
+	case look.verdict == lookStop && look.outcome == TypeMismatch:
+		res.Outcome = TypeMismatch
+	case look.verdict == lookReady && s.Family != "" && look.family == s.Family:
+		res.Family = look.family
+		return typeNow(ctx, client, s, res)
+	default:
+		res.Outcome = TypeNotStarted
+	}
+	return res
 }
 
 type lookVerdict int
@@ -156,6 +195,7 @@ type lookResult struct {
 	family      string
 	incarnation string
 	draft       bool
+	tail        []string // the screen's rows, for a step that asks AlreadyShows
 }
 
 // lookAt reads the terminal once: a fresh list for the handle (worktree and process must be the expected ones),
@@ -177,8 +217,15 @@ func lookAt(ctx context.Context, client *orcaterm.Client, s TypeStep, wantInc st
 	}
 	sc := client.ReadScreen(ctx, t.Handle)
 	p := probed{now: now}
-	p.read(*t, sc, orcaterm.Classify(*t, sc, now))
+	classify := orcaterm.Classify
+	if s.AfterClear {
+		classify = orcaterm.ClassifyAfterClear
+	}
+	p.read(*t, sc, classify(*t, sc, now))
 	out := lookResult{incarnation: t.IncarnationID, family: p.family}
+	if sc != nil {
+		out.tail = sc.Tail
+	}
 	r := resetRefusal(p)
 	if r == nil {
 		out.verdict = lookReady

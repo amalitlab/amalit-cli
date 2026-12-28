@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/cmd/orca"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
@@ -160,5 +161,105 @@ func TestTheAlertNamesTheWorkerTheReasonAndTheHostManager4576(t *testing.T) {
 	}
 	if strings.Contains(body, "\n") || len(body) > 400 {
 		t.Errorf("one short line: %q", body)
+	}
+}
+
+// ---- the terminal check retries, then says so once ----
+
+type precheckRun4576 struct {
+	handle, reason string
+	alerts         []string
+	slept          time.Duration
+	checks         int
+}
+
+func runPrecheck4576(t *testing.T, budget time.Duration, results ...string) precheckRun4576 {
+	t.Helper()
+	var r precheckRun4576
+	now := time.Date(2026, 12, 28, 0, 0, 0, 0, time.UTC)
+	restore := SetPrecheckForTest(budget, nil, func(reason string) { r.alerts = append(r.alerts, reason) })
+	defer restore()
+	precheck.now = func() time.Time { return now }
+	precheck.sleep = func(_ context.Context, d time.Duration) error { now = now.Add(d); r.slept += d; return nil }
+	r.handle, r.reason = retryClearTerminal(context.Background(), nil, func() (string, string) {
+		i := min(r.checks, len(results)-1)
+		r.checks++
+		if results[i] == "" {
+			return "term_c", ""
+		}
+		return "", results[i]
+	})
+	return r
+}
+
+// A draft that goes away inside the budget lets the reset through, and nobody is told anything.
+func TestARefusalThatPassesInsideTheBudgetPostsNothing4576(t *testing.T) {
+	r := runPrecheck4576(t, 15*time.Minute, refusalDraft, refusalMenu, "")
+	if r.handle != "term_c" || r.reason != "" || len(r.alerts) != 0 || r.checks != 3 {
+		t.Fatalf("%+v", r)
+	}
+}
+
+// A refusal that never passes: retried with backoff for the 15 minutes, then exactly one post and the refusal.
+func TestAStagedPermanentRefusalPostsOnceAfterFifteenMinutesAndDoesNotLoop4576(t *testing.T) {
+	r := runPrecheck4576(t, 15*time.Minute, refusalDraft)
+	if r.reason != refusalDraft || r.handle != "" {
+		t.Fatalf("still refused: %+v", r)
+	}
+	if len(r.alerts) != 1 || r.alerts[0] != refusalDraft {
+		t.Fatalf("exactly one post, with the reason code: %v", r.alerts)
+	}
+	if r.slept < 14*time.Minute || r.slept > 15*time.Minute {
+		t.Errorf("retried for the budget and not past it: %v", r.slept)
+	}
+	if r.checks < 10 || r.checks > 40 {
+		t.Errorf("with backoff, not a tight loop: %d checks", r.checks)
+	}
+}
+
+// What waiting cannot change is refused at once, with its one post.
+func TestAnUnfixableRefusalPostsAtOnceWithoutWaiting4576(t *testing.T) {
+	for _, reason := range []string{refusalNoTerminal, refusalNoBinding, refusalUnsupported} {
+		r := runPrecheck4576(t, 15*time.Minute, reason)
+		if r.slept != 0 || r.checks != 1 || len(r.alerts) != 1 || r.alerts[0] != reason {
+			t.Errorf("%s: %+v", reason, r)
+		}
+	}
+}
+
+// ---- the post ----
+
+func TestTheAlertIsPostedAsTheBoundWorkerWithNoScreenText4576(t *testing.T) {
+	var gotApp, gotSession, gotText string
+	oldPost, oldRoster := postResetAlert, rosterHostManager
+	postResetAlert = func(_ context.Context, _ *cmdutil.Factory, app, session, text string) error {
+		gotApp, gotSession, gotText = app, session, text
+		return nil
+	}
+	rosterHostManager = func(context.Context, *cmdutil.Factory, string) string { return "hugo" }
+	t.Cleanup(func() { postResetAlert, rosterHostManager = oldPost, oldRoster })
+	t.Setenv(GitDirEnv, t.TempDir())
+	if _, err := writeBinding(context.Background(), &binding{SessionID: "sess-9", WorkerID: "w-1", WorkerName: "Bo", AppID: "app-1"}); err != nil {
+		t.Fatal(err)
+	}
+	alertHostManager(context.Background(), &cmdutil.Factory{ServerFlag: "http://example.invalid"}, resetTimeout)
+	if gotApp != "app-1" || gotSession != "sess-9" {
+		t.Fatalf("posted as the bound session in its app: %q %q", gotApp, gotSession)
+	}
+	if gotText != resetAlertBody("Bo", "hugo", resetTimeout) || !strings.HasPrefix(gotText, "@hugo") {
+		t.Errorf("the text: %q", gotText)
+	}
+}
+
+// No binding, no post: nothing is posted as anybody else.
+func TestNoBindingNoAlert4576(t *testing.T) {
+	posted := false
+	old := postResetAlert
+	postResetAlert = func(context.Context, *cmdutil.Factory, string, string, string) error { posted = true; return nil }
+	t.Cleanup(func() { postResetAlert = old })
+	t.Setenv(GitDirEnv, t.TempDir())
+	alertHostManager(context.Background(), &cmdutil.Factory{ServerFlag: "http://example.invalid"}, resetTimeout)
+	if posted {
+		t.Fatal("posted with no binding")
 	}
 }
