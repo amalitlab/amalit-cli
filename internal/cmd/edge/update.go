@@ -12,6 +12,17 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
+// edgeUpdateDTO is the --json shape of `edge update`: the edge as before, plus the warnings
+// the server filed on the save (cli#4533). The key is absent when there is none, so an
+// update the server did not warn about prints exactly what it did.
+type edgeUpdateDTO struct {
+	edgeDTO
+	Warnings []edgeWarningDTO `json:"warnings,omitempty"`
+}
+
+// updateEdgeField is the mutation field its warnings are filed under.
+const updateEdgeField = "updateEdge"
+
 func newCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	var (
 		name        string
@@ -101,19 +112,24 @@ marker, and a client given null re-reads the node's edges.`,
 				}
 			}
 
-			e, err := api.UpdateEdgeWithMarker(cmd.Context(), client, args[0], nameArg, locArg, descArg, runnableArg, priorityArg, conditionArg, dataArg, typeArg)
+			// Only a warning filed under updateEdgeField is shown (cli#4533).
+			ctx, sink := api.WithWarningSinkForFields(cmd.Context(), updateEdgeField)
+			e, err := api.UpdateEdgeWithMarker(ctx, client, args[0], nameArg, locArg, descArg, runnableArg, priorityArg, conditionArg, dataArg, typeArg)
 			if err != nil {
 				return api.MapError(err)
 			}
 			if e == nil {
 				return exitcode.Newf(exitcode.Error, "updateEdge returned no edge")
 			}
-			dto := edgeDTOFrom(e)
-			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
+			dto := edgeUpdateDTO{edgeDTO: edgeDTOFrom(e), Warnings: edgeWarningsFor(sink, updateEdgeField)}
+			err = output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				t := output.NewTable(w)
 				t.Row("✓ updated", output.SafeCell(dto.SourceLoc+" → "+dto.TargetLoc), output.SafeCell("("+cmdutil.EdgeDisplay(e.Name, e.Loc)+")"), output.SafeCell(dto.ID))
 				return t.Flush()
 			})
+			// After the receipt, in both modes, and even when writing it failed: the edge is already updated.
+			writeEdgeWarnings(f, dto.Warnings)
+			return err
 		},
 	}
 	cmd.Flags().StringVar(&name, "name", "", "new relationship name")

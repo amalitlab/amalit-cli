@@ -24,6 +24,9 @@ import (
 type updateBatchDTO struct {
 	DryRun  bool                  `json:"dryRun"`
 	Results []updateBatchEntryDTO `json:"results"`
+	// Warnings is the reverse-link advice the server filed on the call (cli#4533); the key
+	// is absent when there is none, so the output is as before.
+	Warnings []cmdutil.WarningDTO `json:"warnings,omitempty"`
 }
 
 type updateBatchEntryDTO struct {
@@ -215,6 +218,7 @@ included, and is recorded for every node the batch changes.`,
 				}
 			}
 			dto.Results = withEventCodes(args, absent, dto.Results)
+			dto.Warnings = cmdutil.CollectedReverseLinkWarnings(cmd.Context())
 
 			if err := output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				return renderUpdateBatch(w, dto)

@@ -14,6 +14,13 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
+// mergedMemoryDTO is the --json shape of memory merge: the target memory as before, plus
+// the warnings the server filed on the merge (cli#4533); the key is absent when there is none.
+type mergedMemoryDTO struct {
+	memoryDTO
+	Warnings []cmdutil.WarningDTO `json:"warnings,omitempty"`
+}
+
 // memory merge (cli#1340): mergeMemories. Every rule about who may merge which
 // memories (classes, encryption, write access, tombstoned addresses) is the
 // server's; the CLI confirms, sends once and maps the refusal.
@@ -89,7 +96,9 @@ The merge changes both memories, so it asks for confirmation on a terminal;
 				return err
 			}
 			del := deleteSource
-			resp, err := gen.MergeMemories(cmd.Context(), client, &gen.MergeMemoriesInput{
+			// Only a warning filed under mergeMemories is shown (cli#4533).
+			ctx, sink := api.WithWarningSinkForFields(cmd.Context(), "mergeMemories")
+			resp, err := gen.MergeMemories(ctx, client, &gen.MergeMemoriesInput{
 				Source: source, Target: target, Include: include, DeleteSourceMem: &del,
 			})
 			if err != nil {
@@ -98,12 +107,15 @@ The merge changes both memories, so it asks for confirmation on a terminal;
 			if resp == nil || resp.MergeMemories == nil {
 				return exitcode.Newf(exitcode.Error, "server returned no memory")
 			}
-			m := dtoFromMemory(resp.MergeMemories)
-			return output.Write(f.IOStreams, f.JSON, m, func(w io.Writer) error {
+			m := mergedMemoryDTO{memoryDTO: dtoFromMemory(resp.MergeMemories), Warnings: cmdutil.WarningDTOs(sink.For("mergeMemories"))}
+			err = output.Write(f.IOStreams, f.JSON, m, func(w io.Writer) error {
 				t := output.NewTable(w)
 				t.Row("✓ merged into", output.SafeCell(m.URN), output.SafeCell(m.Name))
 				return t.Flush()
 			})
+			// After the receipt, in both modes: the merge has already happened.
+			cmdutil.WriteWarnings(f, m.Warnings)
+			return err
 		},
 	}
 	cmd.Flags().StringVar(&into, "into", "", "the memory that receives the nodes (ID or URN)")

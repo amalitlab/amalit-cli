@@ -1029,8 +1029,16 @@ Conventions:
   link or an empty one), `[]` when none, an older server included. The array
   carries the server's code and text as sent, the stderr line is sanitised for a
   terminal; any code is shown. The exit code is unchanged and a refused create
-  shows no warning. `edge update`, `node update`, `node merge` and `memory merge`
-  do not show it yet.
+  shows no warning. **The same warning on the other writers (cli#4533,
+  hadron-server#6948):** `edge update`, `node update` (single, `--data-merge` and
+  `update-batch`), `node merge` and `memory merge` print the same stderr line after
+  their unchanged receipt, and `--json` adds a `warnings` array of `{code, text,
+  edgeUrn}` beside the node, edge, memory or batch result. Unlike `edge add` the key is
+  **absent** when the server sent none (an older server included), so those outputs
+  are byte-identical to before; test for the key, not for `[]`. On `node update`,
+  `node merge` and `update-batch` the array holds this warning only; other advice
+  stays on stderr (cli#1142). Exit code unchanged; a failed command shows no
+  warning.
 - Destructive / bulk-write commands (`memory rm`, `node rm`, `node merge`,
   `user merge`, `user set-roles`, `edge rm`, `app delete`/`app rm`, `app uninstall`, a real `replace` /
   `spec replace`, `memory link-user`, `memory config rule rm`, `memory config template rm`,
