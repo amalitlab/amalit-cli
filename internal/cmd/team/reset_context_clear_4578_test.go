@@ -149,7 +149,7 @@ func TestTheSignalOfAnotherResetIsNotThisOnes4578(t *testing.T) {
 	w := newWorld()
 	w.fired = true
 	w.arrives = 0
-	w.sig, w.sigOK = resetSignal{ResetID: "r0", SessionID: "sess-1", ClearFinishedAt: tstamp(w.now)}, false // the dep filters foreign ids
+	w.sig, w.sigOK = resetSignal{ResetID: "r0", SessionID: "sess-1", ClearFinishedAt: clearStamp4578(w.now)}, false // the dep filters foreign ids
 	if got := w.run(t); got.Signal != signalUnconfirmed {
 		t.Fatalf("%+v", got)
 	}
@@ -163,7 +163,7 @@ func TestTurnEndedFromTheHooksStampsBeforeTheClear4578(t *testing.T) {
 		ended, know bool
 	}{
 		"no stop stamp yet":     {resetSignal{}, true, false, true},
-		"stopped":               {resetSignal{TurnStoppedAt: tstamp(time.Now())}, true, true, true},
+		"stopped":               {resetSignal{TurnStoppedAt: clearStamp4578(time.Now())}, true, true, true},
 		"no signal file at all": {resetSignal{}, false, false, true},
 	}
 	for name, c := range cases {
@@ -179,3 +179,5 @@ func TestTurnEndedFromTheHooksStampsBeforeTheClear4578(t *testing.T) {
 		})
 	}
 }
+
+func clearStamp4578(t time.Time) *time.Time { return &t }
