@@ -88,7 +88,7 @@ var reportsToName = func(ctx context.Context, f *cmdutil.Factory, b *binding) st
 	if err != nil || w.Worker == nil || w.Worker.ReportsTo == nil {
 		return ""
 	}
-	return w.Worker.ReportsTo.Name
+	return w.Worker.ReportsTo.DisplayName
 }
 
 // noteUncurableRefusal posts the line when reason is one waiting cannot cure and none went out inside the hour. Best
