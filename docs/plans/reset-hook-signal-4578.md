@@ -50,8 +50,8 @@ clear). The helper's re-read before typing stays.
 
 - The issue's 23:41Z `unrecognized` acceptance line: #4577's records do not exist yet, so it is neither reproduced nor
   ruled out here; the captured screens in testdata that read `unrecognized` before and `empty` now are the evidence.
-- `cleared` is proven by the hook's clear stamp when there is one; on the `clear_unconfirmed` and no-hook paths it still
-  means Orca accepted the clear and a turn started, as today (`signal` says which).
+- `cleared` is recorded only when the hook's clear stamp proved it; the `clear_unconfirmed` and no-hook paths record the
+  outcome `clear_unconfirmed` (Xan: #4576 PR 2 owns proof for those paths).
 - When a worker reports to nobody the notice is posted without an addressee (the App's managers read the chat); a
   managers lookup is not built.
 - Codex: no hook, today's flow.

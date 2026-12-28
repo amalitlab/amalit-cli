@@ -46,7 +46,10 @@ const (
 
 // Status record outcomes (a local, versioned contract).
 const (
-	resetCleared           = "cleared"
+	resetCleared = "cleared"
+	// resetClearUnconfirmed: the recovery line was typed, but nothing proved the clear took effect (no hook stamp). cleared
+	// is kept for a clear the hook confirmed, until cli#4576 PR 2 defines proof for the other paths.
+	resetClearUnconfirmed  = "clear_unconfirmed"
 	resetBlockedDialog     = "blocked_dialog"
 	resetClearNotStarted   = "clear_not_started"
 	resetTriggerNotStarted = "trigger_not_started"
@@ -256,7 +259,7 @@ func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest
 		return stop(second, resetTriggerNotStarted)
 	}
 	st.RecoveryLine = recoveryTyped
-	return finish(resetCleared, "")
+	return finish(resetClearUnconfirmed, "")
 }
 
 // awaitClearFinished waits for the hook's stamp that this reset's clear has finished, up to clearSignalWait. It reads the

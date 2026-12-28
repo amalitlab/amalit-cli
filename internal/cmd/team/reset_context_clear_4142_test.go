@@ -54,7 +54,7 @@ func sent(inc string) orca.TypeResult {
 func TestClearHelperClearsThenTriggersAndRecordsCleared4142(t *testing.T) {
 	steps := fakeTyping(t, sent("inc-1"), sent("inc-1"))
 	got, rec := helperRun(t)
-	if got.Outcome != resetCleared || rec.Outcome != resetCleared {
+	if got.Outcome != resetClearUnconfirmed || rec.Outcome != resetClearUnconfirmed { // no hook: nothing proves the clear (cli#4578)
 		t.Fatalf("both lines typed is cleared: %+v / recorded %+v", got, *rec)
 	}
 	if rec.Version != 1 || rec.SessionID != "sess-1" || rec.Checkpoint == "" || rec.FinishedAt.IsZero() {

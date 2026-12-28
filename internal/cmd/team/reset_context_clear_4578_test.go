@@ -104,7 +104,7 @@ func TestNoSignalInAMinuteFallsBackToTheFullCheckNeverATimer4578(t *testing.T) {
 	w := newWorld()
 	w.arrives = 0
 	got := w.run(t)
-	if got.Signal != signalUnconfirmed || got.Outcome != resetCleared || got.RecoveryLine != recoveryTyped {
+	if got.Signal != signalUnconfirmed || got.Outcome != resetClearUnconfirmed || got.RecoveryLine != recoveryTyped {
 		t.Fatalf("%+v", got)
 	}
 	if w.slept < clearSignalWait {
@@ -131,7 +131,7 @@ func TestNoHookOrAHookThatNeverFiredIsTodaysFlow4578(t *testing.T) {
 			w.fired = fired
 			got := w.run(t)
 			(*steps)[0].Text("claude")
-			if got.Signal != signalNone || got.Outcome != resetCleared || w.typedAt != nil {
+			if got.Signal != signalNone || got.Outcome != resetClearUnconfirmed || w.typedAt != nil {
 				t.Fatalf("%+v typedAt=%v", got, w.typedAt)
 			}
 			if _, known := (*steps)[0].TurnEnded(); known {
