@@ -1,0 +1,463 @@
+package cmd
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/sessioncred"
+)
+
+// cli#4537: the worker session credential — kept at bind, sent by the session's commands, never shown, and the redeem step.
+
+const (
+	secret4537  = "hdr_wsc_TOPSECRETVALUE4537"
+	grant4537   = "grant-SECRET-4537"
+	person4537  = "hdr_user_test" // testFactory pins AMALIT_TOKEN to this
+	hostID4537  = "host-4537"
+	sessionBody = `{"id":"s-new","agentId":"agt1","workerId":"wkr1",
+	"worker":{"id":"wkr1","name":"Iris","displayName":"Iris","role":"backend-engineer"},"userId":"u-holger","type":"DEVELOPER",
+	"repo":null,"branch":null,"prNumber":null,"startedAt":"2026-08-11T10:00:00Z","endedAt":null,
+	"host":"mac1","tool":"claude-code","transcriptPath":"/tmp/t.jsonl","llmModel":null`
+)
+
+type seen4537 struct{ Op, Auth string }
+
+// recorder4537 forwards every request to a fixture server and records the operation and the Authorization header of each.
+func recorder4537(t *testing.T, responses map[string]string) (*httptest.Server, func() []seen4537) {
+	t.Helper()
+	inner, _ := captureGraphQL(t, responses)
+	var mu sync.Mutex
+	var calls []seen4537
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		var q struct {
+			OperationName string `json:"operationName"`
+		}
+		_ = json.Unmarshal(body, &q)
+		if r.Method == http.MethodPost {
+			mu.Lock()
+			calls = append(calls, seen4537{q.OperationName, r.Header.Get("Authorization")})
+			mu.Unlock()
+		}
+		req, _ := http.NewRequest(r.Method, inner.URL+r.URL.Path, bytes.NewReader(body))
+		req.Header = r.Header.Clone()
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		defer resp.Body.Close()
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.Copy(w, resp.Body)
+	}))
+	t.Cleanup(srv.Close)
+	return srv, func() []seen4537 { mu.Lock(); defer mu.Unlock(); return append([]seen4537(nil), calls...) }
+}
+
+func bindFixtures4537(extra map[string]string) map[string]string {
+	free := `{"data":{"workers":{"total":2,"items":[` + withLiveness(irisWorkerJSON, "false") + `,` + retiredWorkerJSON + `]}}}`
+	m := map[string]string{
+		"GetUser": `{"data":{"user":null}}`, "Workers": free, "WorkersRoster": free,
+		"TeamSessionsPage": `{"data":{"sessionsPage":{"total":1,"hasMore":false,"items":[` + endedSessionJSON + `]}}}`,
+		"TeamMemoryApp":    `{"data":{"memory":{"id":"m1","appId":"capp100000000000000000000"}}}`,
+		"Memories":         `{"data":{"memories":{"total":0,"items":[]}}}`,
+	}
+	for k, v := range extra {
+		m[k] = v
+	}
+	return m
+}
+
+type run4537 struct {
+	out, errOut string
+	err         error
+	code        int
+}
+
+// exec4537 runs the root command as main does, with the credential store and state isolated for the test.
+func exec4537(t *testing.T, server string, args ...string) run4537 {
+	t.Helper()
+	f, out := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs(append(append([]string{}, args...), "--server", server))
+	err := root.Execute()
+	code := 0
+	if err != nil {
+		code = renderError(f, err)
+	}
+	stderr, _ := capturedText(f.IOStreams.ErrOut)
+	return run4537{out: out.String(), errOut: stderr, err: err, code: code}
+}
+
+func isolate4537(t *testing.T) {
+	t.Helper()
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
+	for _, k := range []string{sessioncred.EnvSession, sessioncred.EnvCredential, sessioncred.EnvHostID, "AMALIT_LAUNCH_GRANT", "AMALIT_TOKEN"} {
+		t.Setenv(k, "")
+	}
+}
+
+func assertNoSecret4537(t *testing.T, what string, texts ...string) {
+	t.Helper()
+	for _, s := range texts {
+		for _, banned := range []string{secret4537, "TOPSECRETVALUE", grant4537} {
+			if strings.Contains(s, banned) {
+				t.Errorf("%s carries %q:\n%s", what, banned, s)
+			}
+		}
+	}
+}
+
+func dirText4537(t *testing.T, dir string) string {
+	t.Helper()
+	var sb strings.Builder
+	_ = filepath.Walk(dir, func(p string, info os.FileInfo, err error) error {
+		if err == nil && info.Mode().IsRegular() && !strings.Contains(p, "session-credentials") {
+			b, _ := os.ReadFile(p)
+			sb.Write(b)
+		}
+		return nil
+	})
+	return sb.String()
+}
+
+type bound4537 struct {
+	run    run4537
+	server string
+	calls  func() []seen4537
+	dir    string
+}
+
+func bind4537(t *testing.T, accepted bool, args ...string) bound4537 {
+	t.Helper()
+	isolate4537(t)
+	t.Setenv("AMALIT_TOKEN", person4537)
+	dir := teamGitDir(t)
+	acc := "false"
+	if accepted {
+		acc = "true"
+	}
+	srv, calls := recorder4537(t, bindFixtures4537(map[string]string{
+		"StartTeamSession": `{"data":{"startSession":` + sessionBody + `,"credential":"` + secret4537 + `","credentialAccepted":` + acc + `}}}`,
+	}))
+	argv := append([]string{"team", "session", "start", "--as", "Iris", "--tool", "claude-code", "-m", "acme.com::eng-team"}, args...)
+	r := exec4537(t, srv.URL, argv...)
+	if r.err != nil {
+		t.Fatalf("bind: %v\n%s", r.err, r.errOut)
+	}
+	return bound4537{run: r, server: srv.URL, calls: calls, dir: dir}
+}
+
+// The bind keeps the credential, in the store only: the stdout (--json or not), stderr and the worktree binding never carry it,
+// and the file is the user's alone.
+func TestBindKeepsTheCredentialAndShowsItNowhere4537(t *testing.T) {
+	for _, js := range []bool{false, true} {
+		args := []string{}
+		if js {
+			args = append(args, "--json")
+		}
+		b := bind4537(t, true, args...)
+		r, calls, dir := b.run, b.calls(), b.dir
+		assertNoSecret4537(t, "stdout", r.out)
+		assertNoSecret4537(t, "stderr", r.errOut)
+		assertNoSecret4537(t, "the worktree binding", dirText4537(t, dir))
+		if !strings.Contains(r.errOut, "runs on its own credential") {
+			t.Errorf("the mode must be stated on stderr:\n%s", r.errOut)
+		}
+		for _, c := range calls {
+			if strings.Contains(c.Auth, "hdr_wsc_") {
+				t.Errorf("the bind itself must run as its holder, %s sent %q", c.Op, c.Auth)
+			}
+		}
+		st, err := sessioncred.Default()
+		if err != nil {
+			t.Fatal(err)
+		}
+		srv := strings.TrimSuffix(strings.TrimSpace(os.Getenv("XDG_STATE_HOME")), "/")
+		_ = srv
+		found := 0
+		_ = filepath.Walk(st.Dir, func(p string, info os.FileInfo, err error) error {
+			if err == nil && info.Mode().IsRegular() {
+				found++
+				if info.Mode().Perm()&0o077 != 0 {
+					t.Errorf("record %s is %v: it must be the user's alone", p, info.Mode().Perm())
+				}
+				b, _ := os.ReadFile(p)
+				if !strings.Contains(string(b), secret4537) || !strings.Contains(string(b), `"accepted":true`) {
+					t.Errorf("record lacks the credential or the accepted flag: %s", b)
+				}
+			}
+			return nil
+		})
+		if found != 1 {
+			t.Errorf("want one kept record, found %d", found)
+		}
+	}
+}
+
+// The switch is off: the credential is kept but not used, the bind says so, and every command still runs on the person's token.
+func TestNotAcceptedCredentialIsKeptNotUsedAndStated4537(t *testing.T) {
+	b := bind4537(t, false)
+	if !strings.Contains(b.run.errOut, "bind again") || strings.Contains(b.run.errOut, "runs on its own credential") {
+		t.Errorf("a not-accepted bind must say the session runs on the person's token and to bind again:\n%s", b.run.errOut)
+	}
+	assertNoSecret4537(t, "stderr", b.run.errOut)
+	r := exec4537(t, b.server, "memory", "ls", "--json")
+	if r.err != nil {
+		t.Fatal(r.err)
+	}
+	if got := lastAuth4537(b.calls(), "Memories"); got != "Bearer "+person4537 {
+		t.Errorf("with the switch off a command must send the person's token, sent %q", got)
+	}
+	assertNoSecret4537(t, "stderr", r.errOut)
+}
+
+func lastAuth4537(calls []seen4537, op string) string {
+	got := "<never sent>"
+	for _, c := range calls {
+		if c.Op == op {
+			got = c.Auth
+		}
+	}
+	return got
+}
+
+// An accepted credential is what a bound worktree's commands send; --as-me is the person's own act for one command; and a
+// command that is refused under it says so and names the way out.
+func TestAcceptedCredentialIsSentAndAsMeSendsThePersonsToken4537(t *testing.T) {
+	b := bind4537(t, true)
+	r := exec4537(t, b.server, "memory", "ls", "--json")
+	if r.err != nil {
+		t.Fatal(r.err)
+	}
+	if got := lastAuth4537(b.calls(), "Memories"); got != "Bearer "+secret4537 {
+		t.Errorf("a command in a worker session must send the session's credential, sent %q", got)
+	}
+	assertNoSecret4537(t, "stdout", r.out)
+	assertNoSecret4537(t, "stderr", r.errOut)
+	r = exec4537(t, b.server, "memory", "ls", "--json", "--as-me")
+	if r.err != nil {
+		t.Fatal(r.err)
+	}
+	if got := lastAuth4537(b.calls(), "Memories"); got != "Bearer "+person4537 {
+		t.Errorf("--as-me must send the person's token, sent %q", got)
+	}
+}
+
+// S3: a worktree bound to worker B never sends B's credential for a process that names worker A's session.
+func TestAnotherWorkersSessionNeverSendsItsCredential4537(t *testing.T) {
+	b := bind4537(t, true)
+	t.Setenv(sessioncred.EnvSession, "s-of-worker-A")
+	t.Setenv(sessioncred.EnvCredential, "hdr_wsc_AAAAAAAAAAAAAAAA")
+	r := exec4537(t, b.server, "memory", "ls", "--json")
+	if r.err == nil || exitCodeFor(r.err) != 2 {
+		t.Fatalf("two sessions of different workers must be refused as a usage error, got %v", r.err)
+	}
+	for _, c := range b.calls() {
+		if c.Op == "Memories" {
+			t.Errorf("nothing may be sent when the selector is ambiguous, %s went out with %q", c.Op, c.Auth)
+		}
+	}
+	assertNoSecret4537(t, "stderr", r.errOut)
+}
+
+// Outside any worker session nothing changes: no record, no binding, the person's token.
+func TestNoWorkerSessionSendsThePersonsToken4537(t *testing.T) {
+	isolate4537(t)
+	t.Setenv("AMALIT_TOKEN", person4537)
+	teamGitDir(t)
+	srv, calls := recorder4537(t, bindFixtures4537(nil))
+	r := exec4537(t, srv.URL, "memory", "ls", "--json")
+	if r.err != nil {
+		t.Fatal(r.err)
+	}
+	if got := lastAuth4537(calls(), "Memories"); got != "Bearer "+person4537 {
+		t.Errorf("sent %q", got)
+	}
+	if strings.Contains(r.errOut, "note:") {
+		t.Errorf("a person with no worker session must see no new line: %s", r.errOut)
+	}
+}
+
+// ---- the redeem step (cli#4537 build conditions 1-6) ----
+
+func redeemEnv4537(t *testing.T, host string) {
+	t.Helper()
+	isolate4537(t)
+	t.Setenv("AMALIT_TOKEN", person4537)
+	t.Setenv("AMALIT_LAUNCH_GRANT", grant4537)
+	t.Setenv(sessioncred.EnvHostID, host)
+	teamGitDir(t)
+}
+
+func redeemFixtures4537(redeem string) map[string]string {
+	m := bindFixtures4537(map[string]string{
+		"RedeemLaunchGrant": redeem,
+		"StartTeamSession":  `{"data":{"startSession":` + sessionBody + `,"credential":null,"credentialAccepted":false}}}`,
+	})
+	m["GetTeamWorker"] = `{"data":{"worker":` + irisWorkerJSON + `}}`
+	return m
+}
+
+func redeemAnswer4537(accepted bool) string {
+	acc := "false"
+	if accepted {
+		acc = "true"
+	}
+	return `{"data":{"redeemLaunchGrant":` + sessionBody + `,"credential":"` + secret4537 + `","credentialAccepted":` + acc + `}}}`
+}
+
+func count4537(calls []seen4537, op string) (n int) {
+	for _, c := range calls {
+		if c.Op == op {
+			n++
+		}
+	}
+	return n
+}
+
+// 1 and 6: the redeem sends no Authorization header though a token is available; the host id rides with the grant; the
+// credential and the grant are in no output, JSON or text.
+func TestRedeemSendsNoBearerAndLeaksNothing4537(t *testing.T) {
+	for _, js := range []bool{false, true} {
+		redeemEnv4537(t, hostID4537)
+		srv, calls := recorder4537(t, redeemFixtures4537(redeemAnswer4537(true)))
+		args := []string{"team", "session", "start", "-m", "acme.com::eng-team"}
+		if js {
+			args = append(args, "--json")
+		}
+		r := exec4537(t, srv.URL, args...)
+		if r.err != nil {
+			t.Fatalf("redeem start: %v\n%s", r.err, r.errOut)
+		}
+		for _, c := range calls() {
+			if c.Op == "RedeemLaunchGrant" && c.Auth != "" {
+				t.Errorf("the redeem must carry no Authorization header at all, sent %q", c.Auth)
+			}
+		}
+		if count4537(calls(), "RedeemLaunchGrant") != 1 || count4537(calls(), "StartTeamSession") != 0 {
+			t.Errorf("want one redeem and no startSession, got %v", calls())
+		}
+		assertNoSecret4537(t, "stdout", r.out)
+		assertNoSecret4537(t, "stderr", r.errOut)
+		if strings.Contains(r.errOut, "AMALIT_LAUNCH_GRANT=") {
+			t.Errorf("the grant variable must not be echoed")
+		}
+	}
+}
+
+// Condition 3: no host id from the host, nothing to redeem with, and the start goes as it always did (the holder's token).
+func TestNoHostIDStartsWithTheHoldersToken4537(t *testing.T) {
+	redeemEnv4537(t, "")
+	srv, calls := recorder4537(t, redeemFixtures4537(redeemAnswer4537(true)))
+	r := exec4537(t, srv.URL, "team", "session", "start", "-m", "acme.com::eng-team")
+	if r.err != nil {
+		t.Fatalf("%v\n%s", r.err, r.errOut)
+	}
+	if count4537(calls(), "RedeemLaunchGrant") != 0 || lastAuth4537(calls(), "StartTeamSession") != "Bearer "+person4537 {
+		t.Errorf("want a plain start on the holder's token, got %v", calls())
+	}
+}
+
+// Condition 4: the switch is off. The start falls back to the holder's token and says so.
+func TestRedeemUnavailableFallsBackStatedNotSilent4537(t *testing.T) {
+	redeemEnv4537(t, hostID4537)
+	unavailable := `{"errors":[{"message":"redeem is not available","extensions":{"code":"LAUNCH_REDEEM_UNAVAILABLE"}}],"data":null}`
+	srv, calls := recorder4537(t, redeemFixtures4537(unavailable))
+	r := exec4537(t, srv.URL, "team", "session", "start", "-m", "acme.com::eng-team")
+	if r.err != nil {
+		t.Fatalf("%v\n%s", r.err, r.errOut)
+	}
+	if count4537(calls(), "StartTeamSession") != 1 || lastAuth4537(calls(), "StartTeamSession") != "Bearer "+person4537 {
+		t.Errorf("want the fallback start on the holder's token, got %v", calls())
+	}
+	if !strings.Contains(r.errOut, "your own token") {
+		t.Errorf("the fallback must be stated:\n%s", r.errOut)
+	}
+}
+
+// Condition 4: any other refusal ends the start with its reason. The holder's token is no way around a host the holder never
+// gave permission for.
+func TestRedeemRefusalEndsTheStartWithNoFallback4537(t *testing.T) {
+	for _, code := range []string{"NO_HOST_PERMISSION", "LAUNCH_GRANT_INVALID", "LAUNCH_REFUSED", "REDEEM_TAKES_NO_BEARER"} {
+		redeemEnv4537(t, hostID4537)
+		refused := `{"errors":[{"message":"refused: ` + code + `","extensions":{"code":"` + code + `"}}],"data":null}`
+		srv, calls := recorder4537(t, redeemFixtures4537(refused))
+		r := exec4537(t, srv.URL, "team", "session", "start", "-m", "acme.com::eng-team")
+		if r.err == nil {
+			t.Fatalf("%s: the start must fail", code)
+		}
+		if count4537(calls(), "StartTeamSession") != 0 {
+			t.Errorf("%s: no fallback start may follow a refusal, got %v", code, calls())
+		}
+		assertNoSecret4537(t, code+" stderr", r.errOut, r.err.Error())
+	}
+}
+
+// Condition 5: a lost answer is not a refusal. One redeem, no second start, no fallback, and the outcome is said unknown.
+func TestRedeemLostAnswerIsUnknownAndNotRetried4537(t *testing.T) {
+	redeemEnv4537(t, hostID4537)
+	inner, _ := captureGraphQL(t, redeemFixtures4537(redeemAnswer4537(true)))
+	var mu sync.Mutex
+	counts := map[string]int{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		var q struct {
+			OperationName string `json:"operationName"`
+		}
+		_ = json.Unmarshal(body, &q)
+		mu.Lock()
+		counts[q.OperationName]++
+		mu.Unlock()
+		if q.OperationName == "RedeemLaunchGrant" {
+			conn, _, _ := w.(http.Hijacker).Hijack()
+			_ = conn.Close() // the answer never arrives
+			return
+		}
+		req, _ := http.NewRequest(r.Method, inner.URL+r.URL.Path, bytes.NewReader(body))
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		defer resp.Body.Close()
+		_, _ = io.Copy(w, resp.Body)
+	}))
+	t.Cleanup(srv.Close)
+	r := exec4537(t, srv.URL, "team", "session", "start", "-m", "acme.com::eng-team")
+	if r.err == nil {
+		t.Fatal("a lost answer must fail the start")
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if counts["RedeemLaunchGrant"] != 1 || counts["StartTeamSession"] != 0 {
+		t.Errorf("want exactly one redeem and no start, got %v", counts)
+	}
+	if !strings.Contains(r.err.Error(), "may be spent") || exitCodeFor(r.err) != exitcode.Unavailable {
+		t.Errorf("the outcome must be reported unknown (exit %d): %v", exitcode.Unavailable, r.err)
+	}
+	assertNoSecret4537(t, "the error", r.err.Error(), r.errOut)
+}
+
+// --as-me wins even where the environment names the session: the credential in the environment is never sent for the command.
+func TestAsMeBeatsAnEnvironmentSession4537(t *testing.T) {
+	b := bind4537(t, true)
+	t.Setenv(sessioncred.EnvSession, "s-new")
+	t.Setenv(sessioncred.EnvCredential, secret4537)
+	r := exec4537(t, b.server, "memory", "ls", "--json", "--as-me")
+	if r.err != nil {
+		t.Fatal(r.err)
+	}
+	if got := lastAuth4537(b.calls(), "Memories"); got != "Bearer "+person4537 {
+		t.Errorf("--as-me must send the person's token, sent %q", got)
+	}
+}

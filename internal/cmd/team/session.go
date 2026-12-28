@@ -1058,6 +1058,9 @@ ends the recovered session: run start again to pick it up.`,
 			// an ended one is replaced), and it IS the rebind the #914 notice
 			// recommends, so the notice would only repeat it.
 			suppressEndedBindingCheck()
+			// cli#4537: a bind is the holder's act, the one that ISSUES a session's credential; it never runs on the credential of
+			// the session it replaces. (A redeem sends no bearer at all, below.)
+			f.AsMe = true
 			if cmd.Flags().Changed("reports-to") && strings.TrimSpace(reportsTo) == "" {
 				return exitcode.Newf(exitcode.Usage, "--reports-to must name a worker; omit it to preserve the relation")
 			}
@@ -1429,7 +1432,13 @@ ends the recovered session: run start again to pick it up.`,
 				input.Force = &force
 			}
 			extra.apply(cmd, input)
-			resp, err := gen.StartTeamSession(ctx, client, input)
+			// cli#4537: a launched agent with its host's id redeems the grant with no bearer; everything else starts as it did.
+			resp, err := redeemLaunchStart(ctx, f, grant, input)
+			if err == nil && resp == nil {
+				resp, err = gen.StartTeamSession(ctx, client, input)
+			} else if err != nil {
+				return err
+			}
 			if err != nil {
 				// The race the pre-flight can't close: the worker was free a
 				// moment ago and another driver bound it first. Render the

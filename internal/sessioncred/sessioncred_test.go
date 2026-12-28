@@ -70,7 +70,7 @@ func TestStoreKeepsOneRecordPerSessionPrivately4537(t *testing.T) {
 		t.Fatal("a record is per server")
 	}
 	if runtime.GOOS != "windows" {
-		filepath.Walk(st.Dir, func(p string, fi os.FileInfo, err error) error {
+		_ = filepath.Walk(st.Dir, func(p string, fi os.FileInfo, err error) error {
 			if err != nil {
 				return err
 			}

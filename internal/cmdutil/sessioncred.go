@@ -71,14 +71,16 @@ func (f *Factory) selectSessionCredential(server string) (sessioncred.Selection,
 	return sel, nil
 }
 
-// bearerFor resolves what a client sends: the explicit environment token and a live impersonation win as they always did,
-// then the worker session's credential where one is selected, then the person's stored login.
+// bearerFor resolves what a client sends: a live impersonation wins as it always did (an admin's deliberate, read-only state),
+// then the worker session's credential where one is selected, then the person's token (AMALIT_TOKEN, else the stored login).
+// AMALIT_TOKEN does NOT outrank the credential: an agent's shell commonly has it exported, and a session credential that gave
+// way to it would never be sent. The person's way to act as themselves in a worker session is --as-me, on the command.
 func (f *Factory) bearerFor(server string) (bearer, auth.TokenSource, error) {
 	token, source, err := f.Token()
 	if err != nil {
 		return bearer{}, source, err
 	}
-	if source == auth.SourceEnv || source == auth.SourceImpersonation {
+	if source == auth.SourceImpersonation {
 		return bearer{token: token, kind: CredentialKindFor(source)}, source, nil
 	}
 	sel, err := f.SessionCredentialSelection(server)
