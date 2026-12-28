@@ -195,7 +195,7 @@ func TestPruneRemovesOnlyOldRecords4537(t *testing.T) {
 		}
 	}
 	p, _ := st.path(srv, "old")
-	past := time.Now().Add(-30 * 24 * time.Hour)
+	past := time.Now().Add(-90 * 24 * time.Hour)
 	if err := os.Chtimes(p, past, past); err != nil {
 		t.Fatal(err)
 	}
@@ -205,5 +205,22 @@ func TestPruneRemovesOnlyOldRecords4537(t *testing.T) {
 	}
 	if _, found, _ := st.Load(srv, "new"); !found {
 		t.Error("a new record must stay")
+	}
+}
+
+func TestTouchKeepsAUsedRecordFromBeingPruned4537(t *testing.T) {
+	st := newStore(t)
+	if err := st.Save(rec("used", "w", credA, true)); err != nil {
+		t.Fatal(err)
+	}
+	p, _ := st.path(srv, "used")
+	past := time.Now().Add(-90 * 24 * time.Hour)
+	if err := os.Chtimes(p, past, past); err != nil {
+		t.Fatal(err)
+	}
+	st.Touch(srv, "used")
+	st.Prune(srv, time.Now().Add(-PruneAge))
+	if _, found, _ := st.Load(srv, "used"); !found {
+		t.Error("a record in use must survive the prune")
 	}
 }

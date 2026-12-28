@@ -235,6 +235,15 @@ func (s *Store) Load(server, sessionID string) (r Record, found bool, err error)
 		Credential: NewSecret(st.Credential), StoredAt: at, NotedNotAccepted: st.Noted}, true, nil
 }
 
+// Touch marks a record as used now, so Prune (which ages by modification time) never removes a record of a session that is
+// still being used. Best effort.
+func (s *Store) Touch(server, sessionID string) {
+	if p, err := s.path(server, sessionID); err == nil {
+		now := time.Now()
+		_ = os.Chtimes(p, now, now)
+	}
+}
+
 // Delete removes a session's record; missing is success. Called when the session ends or a bind is replaced.
 func (s *Store) Delete(server, sessionID string) error {
 	p, err := s.path(server, sessionID)
@@ -280,4 +289,4 @@ func (s *Store) Prune(server string, cutoff time.Time) {
 }
 
 // PruneAge is how long a record is kept with no end seen on this host.
-const PruneAge = 14 * 24 * time.Hour
+const PruneAge = 60 * 24 * time.Hour

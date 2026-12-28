@@ -881,7 +881,7 @@ func orcaProfileLaunchSpec(ref string, launched launchedFor, w WorkerConfig, dir
 		// host. Handing it over here, from outside the model, is how the new agent keeps acting as its worker wherever it is
 		// started from. Only a credential the server accepted goes; a record that cannot be read is handed over as nothing, and
 		// the agent's own selection then refuses or falls back as it would with no hand-over (its reason is the agent's to say).
-		if cred, ok := loadSessionCredential(launched.Server, launched.SessionID); ok {
+		if cred, ok := loadSessionCredential(launched.Server, launched.SessionID, launched.WorkerID); ok {
 			env = append(env, sessioncred.EnvSession+"="+launched.SessionID, sessioncred.EnvCredential+"="+cred)
 		}
 	}
@@ -923,13 +923,13 @@ func orcaProfileLaunchSpec(ref string, launched launchedFor, w WorkerConfig, dir
 
 // loadSessionCredential reads a session's kept credential for the hand-over to a relaunched agent: only one the server accepted
 // at bind time. A seam so a test needs no real store.
-var loadSessionCredential = func(server, sessionID string) (string, bool) {
+var loadSessionCredential = func(server, sessionID, workerID string) (string, bool) {
 	st, err := sessioncred.Default()
 	if err != nil {
 		return "", false
 	}
 	r, found, err := st.Load(server, sessionID)
-	if err != nil || !found || !r.Accepted {
+	if err != nil || !found || !r.Accepted || (workerID != "" && r.WorkerID != workerID) {
 		return "", false
 	}
 	return r.Credential.Reveal(), true

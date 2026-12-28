@@ -35,7 +35,7 @@ func TestGrantedLaunchCarriesTheHostsOwnID4537(t *testing.T) {
 func TestRelaunchHandsOverTheAcceptedCredentialOnly4537(t *testing.T) {
 	old := loadSessionCredential
 	t.Cleanup(func() { loadSessionCredential = old })
-	loadSessionCredential = func(server, session string) (string, bool) {
+	loadSessionCredential = func(server, session, worker string) (string, bool) {
 		if server == "https://h.invalid" && session == "s1" {
 			return "hdr_wsc_HANDOVER", true
 		}
@@ -84,13 +84,16 @@ func TestRealLoaderHandsOverOnlyAnAcceptedRecord4537(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if v, ok := loadSessionCredential("https://h.invalid", "s-ok"); !ok || v != "hdr_wsc_REALs-ok" {
+	if v, ok := loadSessionCredential("https://h.invalid", "s-ok", "w"); !ok || v != "hdr_wsc_REALs-ok" {
 		t.Errorf("an accepted record must be handed over, got %q %v", v, ok)
 	}
-	if _, ok := loadSessionCredential("https://h.invalid", "s-off"); ok {
+	if _, ok := loadSessionCredential("https://h.invalid", "s-off", "w"); ok {
 		t.Errorf("a record the server did not accept must not be handed over")
 	}
-	if _, ok := loadSessionCredential("https://other.invalid", "s-ok"); ok {
+	if _, ok := loadSessionCredential("https://h.invalid", "s-ok", "another-worker"); ok {
+		t.Errorf("a record of another worker must not be handed over")
+	}
+	if _, ok := loadSessionCredential("https://other.invalid", "s-ok", "w"); ok {
 		t.Errorf("a record for another server must not be handed over")
 	}
 }

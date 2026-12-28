@@ -72,6 +72,9 @@ func (f *Factory) selectSessionCredential(server string) (sessioncred.Selection,
 		}
 		return sessioncred.Selection{}, exitcode.Newf(exitcode.Usage, "%s", msg)
 	}
+	if sel.SessionID != "" {
+		st.Touch(server, sel.SessionID) // a record in use is never old (Store.Prune ages by modification time)
+	}
 	return sel, nil
 }
 

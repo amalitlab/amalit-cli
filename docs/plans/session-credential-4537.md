@@ -92,9 +92,13 @@ falls back; anything else is a refusal.
 
 ## Kept records
 
-A record is removed by `session end` on this host, by a same-worker reset, and by `Store.Prune` (14 days, run at each bind)
+A record is removed by `session end` on this host, by a same-worker reset, and by `Store.Prune` (60 days by modification time, run at each bind that keeps a credential; the selector touches a record each time it is used, so a session in use never ages out)
 for sessions that ended elsewhere or whose process died after another worker's bind replaced its binding. A record is looked
-up by session id and server, never through the worktree binding.
+up by session id and server, never through the worktree binding. Residual: a bound session idle for 60 days loses its record, and its commands then run on the holder's token as a session with no credential does (the CLI cannot tell the two apart: the binding does not record that a credential was kept).
+
+A session ended by the server, the host or another machine leaves its 0600 file until the prune; the server refuses an ended
+session's credential, so the file is inert. The hand-over to a relaunched agent also requires the record's worker to be the
+relaunch's worker.
 
 ## Out of scope / follow-ups
 
