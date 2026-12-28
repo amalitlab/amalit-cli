@@ -36,6 +36,11 @@ import (
 //
 // "No binding" is a state that has to be ESTABLISHED, not assumed.
 func TestMain(m *testing.M) {
+	// cli#4588: the host launch permission commands refuse a process that runs as a launched worker, and the suite may be
+	// run from exactly such a shell (a host-launched agent): no test depends on these, so none may inherit them.
+	for _, v := range []string{"AMALIT_LAUNCH_GRANT", "AMALIT_LAUNCHED_WORKER", "AMALIT_SESSION_ID", "AMALIT_WORKER_ID"} {
+		_ = os.Unsetenv(v)
+	}
 	// cli#3516: no test may signal the agent running the suite. Refuse to run
 	// rather than run with the agent's pid in reach.
 	if err := testagentpid.Clear(); err != nil {
