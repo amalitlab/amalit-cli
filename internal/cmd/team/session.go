@@ -106,6 +106,7 @@ holds nothing), so it has nothing to release.`,
 	cmd.AddCommand(newCmdSessionResumeClaim(f))
 	cmd.AddCommand(newCmdSessionShed(f))
 	cmd.AddCommand(newCmdSessionResetContext(f))
+	cmd.AddCommand(newCmdSessionHook(f))
 	cmd.AddCommand(newCmdSessionList(f))
 	cmd.AddCommand(newCmdSessionWorkItems(f))
 	cmd.AddCommand(newCmdSessionOutcome(f))
@@ -1608,6 +1609,8 @@ ends the recovered session: run start again to pick it up.`,
 func finishBind(cmd *cobra.Command, f *cmdutil.Factory, client graphql.Client, s gen.TeamSessionFields, w gen.WorkerFields,
 	path string, lapsedBinding bool, existing *binding, live liveness, repo string, resumeOutcome *string, tool string) error {
 	ctx := cmd.Context()
+	// cli#4578: the reset's session hook goes in beside the bind, for Claude Code. Best effort: the reset works without it.
+	installSessionHookAtStart(ctx, f, tool)
 	// Read the handoff AFTER the bind. With --force, ending the old
 	// worktree session above may be the event that makes its handoff
 	// MISSING, so a pre-bind worker projection could be stale. Keep this

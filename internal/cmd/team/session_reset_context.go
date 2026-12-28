@@ -180,6 +180,8 @@ Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5
 			// HERE, before a checkpoint or a claim is written (hadron-cli#4418).
 			handle, reason := clearTerminal(cmd.Context(), f, noTerminalCheck)
 			if reason != "" {
+				// cli#4578: a refusal waiting cannot cure is said once to whoever this worker reports to.
+				noteUncurableRefusal(cmd.Context(), f, reason)
 				return refuseResetContext(reason)
 			}
 			o.clearHandle = handle
