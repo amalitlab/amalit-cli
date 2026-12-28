@@ -27123,7 +27123,7 @@ type AgentTeamEventFields struct {
 	ActorRunId *string `json:"actorRunId"`
 	// The worker the event concerns, e.g. a new assignee.
 	SubjectWorker *AgentTeamEventFieldsSubjectWorkerAgentTaskParty `json:"subjectWorker"`
-	// A dark-worker alarm's payload carries its reason (overdue, wake-unacked) and window for every reader; its evidence (lastCheckedAt, oldestWakeAgeSeconds) only for a reader of the worker's internals.
+	// A dark-worker alarm's payload carries its reason (overdue, wake-unacked or terminal-locked: the terminal has been reported locked past the window) and window for every reader; its evidence (lastCheckedAt, oldestWakeAgeSeconds, and for terminal-locked the coded terminalReason and lockedSince) only for a reader of the worker's internals.
 	Payload        json.RawMessage                                   `json:"payload"`
 	AcknowledgedAt *string                                           `json:"acknowledgedAt"`
 	AcknowledgedBy *AgentTeamEventFieldsAcknowledgedByAgentTaskParty `json:"acknowledgedBy"`
@@ -73873,15 +73873,15 @@ func (v *GetWorkerBootPromptServeResponse) GetWorker() *GetWorkerBootPromptServe
 // cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerBootPromptServeWorker struct {
-	// #2045 — the canonical URN of the compiled boot prompt this worker's pointer names now
-	// (set for customised workers only). Null when no pointer is set OR when the caller may not see it (WORKING-STATE
-	// field, behind the worker read gate): null is not proof that no pointer exists.
+	// #2045 — the canonical URN of the compiled boot prompt this worker's pointer names now: its own, or (#8881) the App's
+	// pointer an App-level compile wrote to it (see bootPromptSource). Null when no pointer is set OR when the caller may not
+	// see it (WORKING-STATE field, behind the worker read gate): null is not proof that no pointer exists.
 	BootPromptRef *string `json:"bootPromptRef"`
 	// #2045 — whether the pointer's target is deleted (soft or hard): true / false, and null when no pointer is set
 	// or the caller may not see it. Same gate as bootPromptRef. Nothing is served from a deleted target.
 	BootPromptTargetDeleted *bool `json:"bootPromptTargetDeleted"`
 	// #2708 — what this worker's NEXT bind would be served now (hrn:node:hadronmemory.com:specs:cor:agt:040:10): its own
-	// pointer, else the install's, else the Agent's. Computed by the resolver the bind itself uses, so the bind is refused
+	// pointer, else the App's (held by its workers since #8881), else the Agent's. Computed by the resolver the bind itself uses, so the bind is refused
 	// exactly when refusal is set and records exactly the revision served names. Only the boot prompt is judged: a bind
 	// can still be refused for other reasons (a retired worker, a held worker). Null when the caller may not see it (same
 	// gate as bootPromptRef, WORKING-STATE), which is judged before anything is resolved.
@@ -100475,6 +100475,12 @@ type PublishAgentImportResponse struct {
 	// refused with AGENT_IMPORT_USER_PARENT_UNSUPPORTED, after the read and
 	// definition gates, and nothing is written. It is not FORBIDDEN: nobody may.
 	//
+	// Publishing an import that already exists (#9156), after every check above:
+	// the same position and required answers the existing import unchanged and
+	// requests no grants; another position or required is refused with
+	// AGENT_IMPORT_ALREADY_EXISTS, and nothing is written. required left out
+	// means true.
+	//
 	// Accepts the entity's ID or URN for both Agent ids.
 	PublishAgentImport *PublishAgentImportPublishAgentImport `json:"publishAgentImport"`
 }
@@ -123554,8 +123560,9 @@ type SetWorkerLeaveAloneInput struct {
 	// answer to the call that set it). When the worker is marked and the "at" of its mark is another, the clear is refused with
 	// WORKER_LEAVE_ALONE_CHANGED and nothing changes. A worker already unmarked answers unchanged. Omitted, a clear
 	// removes whatever mark is there; an explicit null is the same as omitting it. Sent with leaveAlone: true it is
-	// BAD_USER_INPUT. A mark that replaces a mark always gets a later "at". Limit: the "at" has millisecond precision, so
-	// a mark, a clear and a new mark inside one millisecond share an "at", and a clear naming the first removes the last.
+	// BAD_USER_INPUT. A mark that replaces a mark always gets a later "at". Limit: the "at" has millisecond precision, and
+	// clearing resets it, so a later mark can reuse an earlier "at" within the same millisecond or after a clock step back.
+	// A same-millisecond sequence may also yield different values. A stale clear removes the new mark when the values match.
 	ExpectedLeaveAloneAt *string `json:"expectedLeaveAloneAt,omitempty"`
 	LeaveAlone           bool    `json:"leaveAlone"`
 	// Optional, only when marking: why the sweep leaves this worker alone. At most 500 characters.
@@ -149901,6 +149908,9 @@ type TransferMemoryOwnershipResponse struct {
 	// organization), these moves are refused FORBIDDEN, also by dryRun: a move to themselves; a move to an organization they
 	// are a current member of, at any role; and a move that leaves the memory a group memory, including a group memory
 	// moved with no targetClass. Moving a memory for someone else works as before.
+	// #9197 (hrn:node:hadronmemory.com:specs:cor:dmo:060:01): a transfer turns the memory's authored remote images OFF, whatever
+	// their old value and the target class (the new manager can turn them on again); dryRun lists it as the dependent
+	// "Remote images" (handling REMOVE; count 0 when the stored value is already off, 1 otherwise, a never-set memory included).
 	TransferMemoryOwnership *TransferMemoryOwnershipTransferMemoryOwnershipMemoryOwnerTransferPreview `json:"transferMemoryOwnership"`
 }
 
@@ -165086,9 +165096,9 @@ func (v *WorkerBootPointerResponse) GetWorker() *WorkerBootPointerWorker { retur
 // cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerBootPointerWorker struct {
-	// #2045 — the canonical URN of the compiled boot prompt this worker's pointer names now
-	// (set for customised workers only). Null when no pointer is set OR when the caller may not see it (WORKING-STATE
-	// field, behind the worker read gate): null is not proof that no pointer exists.
+	// #2045 — the canonical URN of the compiled boot prompt this worker's pointer names now: its own, or (#8881) the App's
+	// pointer an App-level compile wrote to it (see bootPromptSource). Null when no pointer is set OR when the caller may not
+	// see it (WORKING-STATE field, behind the worker read gate): null is not proof that no pointer exists.
 	BootPromptRef *string `json:"bootPromptRef"`
 }
 
@@ -165193,9 +165203,9 @@ type WorkerFields struct {
 	Signature *string `json:"signature"`
 	// Per-worker commit trailer template, masked for nonreaders (hrn:node:hadronmemory.com:specs:cor:agt:040:04).
 	Trailer *string `json:"trailer"`
-	// #2045 — the canonical URN of the compiled boot prompt this worker's pointer names now
-	// (set for customised workers only). Null when no pointer is set OR when the caller may not see it (WORKING-STATE
-	// field, behind the worker read gate): null is not proof that no pointer exists.
+	// #2045 — the canonical URN of the compiled boot prompt this worker's pointer names now: its own, or (#8881) the App's
+	// pointer an App-level compile wrote to it (see bootPromptSource). Null when no pointer is set OR when the caller may not
+	// see it (WORKING-STATE field, behind the worker read gate): null is not proof that no pointer exists.
 	BootPromptRef *string `json:"bootPromptRef"`
 	// #2045 — whether the pointer's target is deleted (soft or hard): true / false, and null when no pointer is set
 	// or the caller may not see it. Same gate as bootPromptRef. Nothing is served from a deleted target.
@@ -166591,12 +166601,16 @@ var AllWorkerTerminalPrompt = []WorkerTerminalPrompt{
 type WorkerTerminalReason string
 
 const (
-	WorkerTerminalReasonBareShell WorkerTerminalReason = "bare_shell"
+	// #9208: the session belongs to another account and the terminal shows that dialog. Reported with status locked, it counts towards the dark-worker alarm (terminal-locked), as do login_required, permission_prompt, trust_folder, menu_or_question, and unrecognized with prompt unknown.
+	WorkerTerminalReasonAccountMismatch WorkerTerminalReason = "account_mismatch"
+	WorkerTerminalReasonBareShell       WorkerTerminalReason = "bare_shell"
 	// #6402 (hadron-cli#3782): the host is holding a chat delivery because the prompt holds a draft. The host reports it with status locked, as it does no_screen and multiple_terminals; with dark it does not hold back a desired start. Like every reason, it is accepted with locked or dark (#7646).
 	WorkerTerminalReasonDraftHeld          WorkerTerminalReason = "draft_held"
 	WorkerTerminalReasonGuardrailTriggered WorkerTerminalReason = "guardrail_triggered"
-	WorkerTerminalReasonMenuOrQuestion     WorkerTerminalReason = "menu_or_question"
-	WorkerTerminalReasonModelAtCapacity    WorkerTerminalReason = "model_at_capacity"
+	// #9208: the agent is at a login dialog.
+	WorkerTerminalReasonLoginRequired   WorkerTerminalReason = "login_required"
+	WorkerTerminalReasonMenuOrQuestion  WorkerTerminalReason = "menu_or_question"
+	WorkerTerminalReasonModelAtCapacity WorkerTerminalReason = "model_at_capacity"
 	// #4558 (hadron-cli#2677): more than one agent terminal is bound to the worker. The CLI reports it with status locked, as it does unrecognized; like every reason, it is accepted with locked or dark.
 	WorkerTerminalReasonMultipleTerminals WorkerTerminalReason = "multiple_terminals"
 	WorkerTerminalReasonNoAgent           WorkerTerminalReason = "no_agent"
@@ -166604,18 +166618,24 @@ const (
 	WorkerTerminalReasonNoScreen           WorkerTerminalReason = "no_screen"
 	WorkerTerminalReasonNoTerminal         WorkerTerminalReason = "no_terminal"
 	WorkerTerminalReasonNoTurnForDueTicker WorkerTerminalReason = "no_turn_for_due_ticker"
+	// #9208: the agent waits at a permission prompt.
+	WorkerTerminalReasonPermissionPrompt WorkerTerminalReason = "permission_prompt"
 	// #6513 (hadron-cli#3880): the host is holding delivery to a Claude Code session held in plan mode. This is a hold, not a fault: the roster shows why the worker is not getting messages, and nothing alarms. Like every reason, it is accepted with locked or dark.
 	WorkerTerminalReasonPlanMode                WorkerTerminalReason = "plan_mode"
 	WorkerTerminalReasonRateLimited             WorkerTerminalReason = "rate_limited"
 	WorkerTerminalReasonShedStagedNotRelaunched WorkerTerminalReason = "shed_staged_not_relaunched"
 	WorkerTerminalReasonTokenBudgetExhausted    WorkerTerminalReason = "token_budget_exhausted"
-	WorkerTerminalReasonUnrecognized            WorkerTerminalReason = "unrecognized"
+	// #9208: the agent asks whether to trust the folder.
+	WorkerTerminalReasonTrustFolder  WorkerTerminalReason = "trust_folder"
+	WorkerTerminalReasonUnrecognized WorkerTerminalReason = "unrecognized"
 )
 
 var AllWorkerTerminalReason = []WorkerTerminalReason{
+	WorkerTerminalReasonAccountMismatch,
 	WorkerTerminalReasonBareShell,
 	WorkerTerminalReasonDraftHeld,
 	WorkerTerminalReasonGuardrailTriggered,
+	WorkerTerminalReasonLoginRequired,
 	WorkerTerminalReasonMenuOrQuestion,
 	WorkerTerminalReasonModelAtCapacity,
 	WorkerTerminalReasonMultipleTerminals,
@@ -166623,10 +166643,12 @@ var AllWorkerTerminalReason = []WorkerTerminalReason{
 	WorkerTerminalReasonNoScreen,
 	WorkerTerminalReasonNoTerminal,
 	WorkerTerminalReasonNoTurnForDueTicker,
+	WorkerTerminalReasonPermissionPrompt,
 	WorkerTerminalReasonPlanMode,
 	WorkerTerminalReasonRateLimited,
 	WorkerTerminalReasonShedStagedNotRelaunched,
 	WorkerTerminalReasonTokenBudgetExhausted,
+	WorkerTerminalReasonTrustFolder,
 	WorkerTerminalReasonUnrecognized,
 }
 
@@ -167232,9 +167254,9 @@ type WorkersBootPointersWorkersWorkersPageItemsWorker struct {
 	DisplayName string `json:"displayName"`
 	// Retirement instant — a retired worker stops authoring and takes no new sessions; the name stays reserved.
 	RetiredAt *string `json:"retiredAt"`
-	// #2045 — the canonical URN of the compiled boot prompt this worker's pointer names now
-	// (set for customised workers only). Null when no pointer is set OR when the caller may not see it (WORKING-STATE
-	// field, behind the worker read gate): null is not proof that no pointer exists.
+	// #2045 — the canonical URN of the compiled boot prompt this worker's pointer names now: its own, or (#8881) the App's
+	// pointer an App-level compile wrote to it (see bootPromptSource). Null when no pointer is set OR when the caller may not
+	// see it (WORKING-STATE field, behind the worker read gate): null is not proof that no pointer exists.
 	BootPromptRef *string `json:"bootPromptRef"`
 	// #2045 — whether the pointer's target is deleted (soft or hard): true / false, and null when no pointer is set
 	// or the caller may not see it. Same gate as bootPromptRef. Nothing is served from a deleted target.

@@ -2345,7 +2345,7 @@ type AgentTeamEvent {
   id: ID!
 
   """
-  A dark-worker alarm's payload carries its reason (overdue, wake-unacked) and window for every reader; its evidence (lastCheckedAt, oldestWakeAgeSeconds) only for a reader of the worker's internals.
+  A dark-worker alarm's payload carries its reason (overdue, wake-unacked or terminal-locked: the terminal has been reported locked past the window) and window for every reader; its evidence (lastCheckedAt, oldestWakeAgeSeconds, and for terminal-locked the coded terminalReason and lockedSince) only for a reader of the worker's internals.
   """
   payload: JSON!
 
@@ -4950,6 +4950,15 @@ enum BootPromptSigningPreviewState {
   UNSIGNED_STOPS
 }
 
+"""
+#8881 (hrn:node:hadronmemory.com:specs:cor:agt:040:07) — whose choice a worker's boot-prompt pointer is. OWN: a person
+set it on that worker. APP: the App-level pointer, written to every worker of the App and Agent whose source is not OWN.
+"""
+enum BootPromptSource {
+  APP
+  OWN
+}
+
 type CalendarAttendee {
   address: String!
   name: String
@@ -5177,6 +5186,15 @@ type Channel {
   loc: String!
 
   """
+  #8888 (#6382 C4): who belongs to this Channel, oldest first. The gate is the host memory's read gate, the one that
+  lets you read the Channel. Removed rows are left out, and so is a Worker whose Agent is not installed and licensed
+  in its App. While an encrypted host memory is closed this refuses SESSION_EXPIRED, as every other read of the
+  Channel does; the field is null with that error, so a list of Channels still answers. `after` is the
+  `endCursor` of the page before; a page can be shorter than `first` when rows are left out.
+  """
+  members(after: String, first: Int = 50): ChannelMemberConnection
+
+  """
   #2509: this memory's record, exactly as Query.memory answers it to the
   caller, or null when the caller may not read that record (or it is
   deleted). Seeing this channel does not grant its memory's record, so use
@@ -5203,6 +5221,66 @@ What kind of feed a Channel is. CHAT today; BLOCKERS / TASKS when built.
 """
 enum ChannelKind {
   CHAT
+}
+
+"""
+#8888 (#6382 C4): one participant of one Channel, a person or a Worker. Membership never grants reading or
+writing: the host memory's gates still decide both. `canPost` is false for a person who could
+only read the host memory when they joined or were added; a post needs an active membership AND the memory's
+write gate. `active` false is a paused member.
+"""
+type ChannelMember {
+  active: Boolean!
+  canPost: Boolean!
+  channel: Channel!
+  createdAt: DateTime!
+  id: ID!
+
+  """The read mark: the highest seq this member has seen."""
+  lastSeenSeq: Int!
+  notify: ChannelNotify!
+
+  """Set for a person member; null for a Worker."""
+  user: ChannelMemberUser
+
+  """Set for a Worker member; null for a person."""
+  worker: ChannelMemberWorker
+}
+
+type ChannelMemberConnection {
+  """Pass as `after` for the next page; null when there is none."""
+  endCursor: String
+  hasNextPage: Boolean!
+  items: [ChannelMember!]!
+}
+
+"""
+#8888 (#6382 C4): a person as a Channel member shows to the other members: the handle and the display name, and
+nothing else (#552). A member may belong to another tenant.
+"""
+type ChannelMemberUser {
+  """The person's name, or the handle when there is none."""
+  displayName: String!
+  handle: String!
+}
+
+"""
+#8888 (#6382 C4): a Worker as a Channel member. A projection, never the Worker type, whose fields hand out its
+working state. `agent` is null unless you may read that Agent.
+"""
+type ChannelMemberWorker {
+  agent: Agent
+  displayName: String!
+  id: ID!
+  name: String
+  runBy: WorkerRunner!
+}
+
+"""#8888: how much of a Channel's traffic wakes a member."""
+enum ChannelNotify {
+  ALL
+  MENTIONS
+  NONE
 }
 
 """
@@ -5962,6 +6040,19 @@ type CompiledBootPrompt {
 }
 
 """
+Whether a compile run now would take another revision for a part than the last compile recorded.
+"""
+enum CompiledPartChange {
+  CHANGED
+  UNCHANGED
+
+  """
+  The caller cannot read the part, or what its address names now cannot be checked. Never to be read as unchanged.
+  """
+  UNKNOWN
+}
+
+"""
 One recorded source/include occurrence; contains no source text (hrn:node:hadronmemory.com:specs:cor:agt:040:12).
 """
 type CompiledPromptOccurrence {
@@ -5980,6 +6071,37 @@ type CompiledPromptOccurrence {
   replacesNodeId: ID
   revNo: Int!
   selection: CompiledPromptSelection!
+}
+
+"""#9117: one compiled prompt's answer."""
+type CompiledPromptPartChanges {
+  """
+  CHANGED if any part is; else UNKNOWN if any part is, or there is no usable compile record; else UNCHANGED.
+  """
+  change: CompiledPartChange!
+  nodeId: ID!
+  parts: [CompiledPromptPartState!]!
+
+  """
+  The compiled revision compared; null when the node has no compile record.
+  """
+  revNo: Int
+}
+
+"""
+#9117: one recorded part of a compiled prompt: its source (order 0), an include or a replacing node.
+"""
+type CompiledPromptPartState {
+  change: CompiledPartChange!
+
+  """source, include or replacement."""
+  kind: String!
+  nodeId: ID!
+  order: Int!
+  parent: Int
+
+  """The revision the last compile recorded."""
+  revNo: Int!
 }
 
 """
@@ -9626,7 +9748,15 @@ type Memory {
   appLinksPage(limit: Int, offset: Int): MemoryAppLinksPage
 
   """
-  #5688: Whether the deleteMemory authorization admits this caller, including the system-memory refusal. Live Channels and question records can still prevent deletion. Null if the Memory is unreadable or evaluation fails.
+  #9155 (hrn:node:hadronmemory.com:specs:cor:dmo:060:01): whether authored remote images in this memory's content are shown as images or as the text
+  written. `enabled` is the value in effect; `isSet` is whether anyone set it (false means the class default is in
+  effect: on only for a private memory with no App and no Agent, off for every other class). Readable wherever the
+  memory's content is readable; carries no secret. A surface that cannot read it shows images as the text written.
+  """
+  authoredRemoteImages: MemoryRemoteImages
+
+  """
+  #5688: Whether the deleteMemory authorization admits this caller, including the system-memory refusal. Question records can still prevent deletion (a memory's Channels are deleted with it, #8892). Null if the Memory is unreadable or evaluation fails.
   """
   canDelete: Boolean
 
@@ -10309,6 +10439,14 @@ type MemoryOwnerTransferPreview {
 }
 
 """
+#9155: a memory's switch for authored remote images: the value in effect, and whether anyone set it.
+"""
+type MemoryRemoteImages {
+  enabled: Boolean!
+  isSet: Boolean!
+}
+
+"""
 023-app-shape US3: asymmetric cross-user grant on a personal-class
 Memory. The principal (memory.userId) grants a grantee read/write
 access. Used for per-pairing isolation patterns (e.g., Alice's
@@ -10797,6 +10935,13 @@ type Mutation {
 
   """Install an Agent and report visible install grant requests (#5525)."""
   addAgentToAppWithGrantReport(agentRef: ID!, appRef: ID!, trainingMode: Boolean): AddAgentToAppWithGrantReportPayload!
+
+  """
+  #8888 (#6382 C4): add a person (`userRef`) or a Worker (`workerRef`), exactly one, to a Channel. You must be
+  able to write the host memory. A person must be able to read it, and is added with `canPost` false if they can
+  only read it. In a private memory only Workers, or the owner, may be added (CHANNEL_MEMBER_PRIVATE_MEMORY).
+  """
+  addChannelMember(canPost: Boolean, channelRef: ID!, notify: ChannelNotify, userRef: ID, workerRef: ID): ChannelMember!
 
   """
   023-app-shape US4 — add a team member to a group-class Memory.
@@ -13443,6 +13588,15 @@ type Mutation {
   Accepts the entity's ID or URN.
   """
   joinApp(appRef: ID!): JoinAppPayload!
+
+  """
+  #8888 (#6382 C4): join a Channel yourself. Anyone who can read the host memory may join. A person who
+  can only read it joins with `canPost` false. A Worker never joins by itself
+  (CHANNEL_MEMBER_WORKER_CANNOT_JOIN). In a private memory only its owner joins. Joining again is a no-op that
+  returns the row; after leaving, it restores the row and keeps the read mark. A person removed by someone else
+  cannot join again by themself (CHANNEL_MEMBER_REMOVED); someone who may write the host memory adds them back.
+  """
+  joinChannel(channelRef: ID!): ChannelMember!
   joinWaitingList(email: String!, requestedFeatures: String): Boolean!
 
   """
@@ -13472,6 +13626,11 @@ type Mutation {
   Accepts the entity's ID or URN.
   """
   leaveApp(appRef: ID!, instruction: ActInstructionInput): LeaveAppPayload!
+
+  """
+  #8888: leave a Channel. NOT_CHANNEL_MEMBER when you are not a member. The row keeps your read mark.
+  """
+  leaveChannel(channelRef: ID!): Boolean!
 
   """
   #2022 (hrn:node:hadronmemory.com:specs:cor:agt:090:05, :06) — lift a stop signal. Whoever manages the App, any; a host key, a HALT on its own host.
@@ -13746,6 +13905,12 @@ type Mutation {
   (#7667; built as, not ruled: the licence model is organization-to-organization):
   refused with AGENT_IMPORT_USER_PARENT_UNSUPPORTED, after the read and
   definition gates, and nothing is written. It is not FORBIDDEN: nobody may.
+  
+  Publishing an import that already exists (#9156), after every check above:
+  the same position and required answers the existing import unchanged and
+  requests no grants; another position or required is refused with
+  AGENT_IMPORT_ALREADY_EXISTS, and nothing is written. required left out
+  means true.
   
   Accepts the entity's ID or URN for both Agent ids.
   """
@@ -14185,6 +14350,11 @@ type Mutation {
     """
     userRef: ID!
   ): Boolean!
+
+  """
+  #8888: remove a member row: your own, or anyone's if you can write the host memory. The row keeps its read mark.
+  """
+  removeChannelMember(memberId: ID!): Boolean!
 
   """
   hadron-server#6049 - deleteEdge's door (same authorization, same refusals), answering the source node's edge-set marker as the delete's own transaction left it.
@@ -15016,6 +15186,14 @@ type Mutation {
   setHostWorkerTerminals(input: SetHostWorkerTerminalsInput!): SetHostWorkerTerminalsResult!
 
   """
+  #9155 (hrn:node:hadronmemory.com:specs:cor:dmo:060:01): set whether authored remote images in a memory's content are shown as images (true) or as the
+  text written (false); an explicit null puts the class default back (leaving enabled out is refused, not a reset). Whoever manages the memory, as a person acting as themselves:
+  a worker or agent session, an App key, a run and an impersonation are refused, and someone who cannot manage the
+  memory is told it is not found. Writes one audit record (who, when, old, new) when the stored value changes.
+  """
+  setMemoryAuthoredRemoteImages(enabled: Boolean, ref: ID!): Memory!
+
+  """
   Set encrypted source token for non-GitHub-App repos.
   
   Accepts the entity's ID or URN.
@@ -15445,6 +15623,9 @@ type Mutation {
   organization), these moves are refused FORBIDDEN, also by dryRun: a move to themselves; a move to an organization they
   are a current member of, at any role; and a move that leaves the memory a group memory, including a group memory
   moved with no targetClass. Moving a memory for someone else works as before.
+  #9197 (hrn:node:hadronmemory.com:specs:cor:dmo:060:01): a transfer turns the memory's authored remote images OFF, whatever
+  their old value and the target class (the new manager can turn them on again); dryRun lists it as the dependent
+  "Remote images" (handling REMOVE; count 0 when the stored value is already off, 1 otherwise, a never-set memory included).
   """
   transferMemoryOwnership(dryRun: Boolean = false, expectedNewUrn: String, memoryRef: ID!, orgRef: ID, resetGroupMembers: Boolean = false, targetClass: MemoryClass, userRef: ID): MemoryOwnerTransferPreview!
 
@@ -15725,6 +15906,12 @@ type Mutation {
   Spec 049 Phase 4 — rename / re-describe a Channel whose host memory you may write. ref: its id or its address (Channel.chatRootUrn, #1171).
   """
   updateChannel(input: UpdateChannelInput!, ref: ID!): Channel!
+
+  """
+  #8888 (#6382 C4): change a member row. The member (a person, on their own row) or anyone who can write the host
+  memory may; a person who cannot write it cannot set their own `canPost` to true.
+  """
+  updateChannelMember(active: Boolean, canPost: Boolean, memberId: ID!, notify: ChannelNotify): ChannelMember!
 
   """
   Rename a saved chat with current write access to its host memory.
@@ -16318,6 +16505,32 @@ type Mutation {
   #1632 — withdraw an open signing request. Only the requester account, from any of its sessions (#10397; a worker session's credential withdraws only what its own worker requested, #1880), never a host key (#6256, hrn:node:hadronmemory.com:specs:cor:agt:070:04: FORBIDDEN before the request is looked up; the code is Proposed). Refusals (hrn:node:hadronmemory.com:specs:cor:dmo:130:03): SIGNING_REQUEST_NOT_FOUND, SIGNING_REQUEST_NOT_REQUESTER, SIGNING_REQUEST_ENDED (extensions.state).
   """
   withdrawSigningRequest(id: ID!): SigningRequest!
+}
+
+"""One provider sign-in connected to the caller's account."""
+type MySignIn {
+  """When it was connected. Null: it was connected before dates were kept."""
+  addedAt: DateTime
+
+  """Whether another way to sign in would remain without it."""
+  canDisconnect: Boolean!
+
+  """Why it cannot be removed, in plain words; null when it can."""
+  disconnectBlockedReason: String
+  provider: SignInProvider!
+}
+
+type MySignIns {
+  """The providers this server can connect now."""
+  connectable: [SignInProvider!]!
+
+  """
+  Whether an email address on the account is a way to sign in. The address is not returned here.
+  """
+  hasEmail: Boolean!
+
+  """The providers connected to the account."""
+  signIns: [MySignIn!]!
 }
 
 type Node {
@@ -19813,6 +20026,14 @@ type Query {
   commentThreads(limit: Int = 20, offset: Int = 0, state: [CommentThreadState!], targetRef: ID!): CommentThreadPage!
 
   """
+  #9117 (hrn:node:hadronmemory.com:specs:cor:agt:040:12): for each compiled boot prompt, which parts of its last compile a
+  compile run now would change. nodeRefs name compiled prompts by node id or node URN; a ref the caller cannot read, or that
+  names no compiled prompt, gets no entry. Answers in the order asked, repeats once. At most 50 refs holding at most 5000 recorded
+  parts; more is refused with BOOT_PROMPT_CHANGES_LIST_TOO_LARGE and nothing is computed. Writes nothing and returns no text.
+  """
+  compiledPromptPartChanges(nodeRefs: [ID!]!): [CompiledPromptPartChanges!]!
+
+  """
   Recorded source revisions for exactly revNo of a compiled boot prompt (hrn:node:hadronmemory.com:specs:cor:agt:040:12).
   Uses the compiled node's read gate; denied, missing, deleted or noncompiled nodes return null.
   Provenance survives pruning; pruned marks absent revision text. Source status is null when unreadable.
@@ -20738,6 +20959,18 @@ type Query {
   myApp: App
 
   """
+  #8888 (#6382 C4): your own member row in a Channel, or null when you are not a member. A Worker session answers
+  with its Worker's row. A Channel you cannot read answers as a missing one.
+  """
+  myChannelMembership(channelRef: ID!): ChannelMember
+
+  """
+  #8888 (#6382 C4): your memberships, oldest first, in Channels you can still read. `appRef` narrows to Channels
+  hosted in that App's memories. Channels in a closed encrypted memory are left out.
+  """
+  myChannels(after: String, appRef: ID, first: Int = 50): ChannelMemberConnection!
+
+  """
   The caller's saved chats with an Agent, newest first: chats in the caller's own memory for the Agent, in the
   team spaces of Apps the caller is a member of, and in the groups and personal or private memories the caller
   reads. A chat is listed under the Agent a turn would answer it with: the chat's recorded Agent while its home memory has an App, else the memory's shared or personal
@@ -20789,6 +21022,12 @@ type Query {
   its holder. Empty for an App key, a run and an impersonation. Revoke one with revokeGrant on its grantId.
   """
   mySecretReadClients(limit: Int, offset: Int): [SecretReadClient!]!
+
+  """
+  The caller's own provider sign-ins (amalit-server#9061, hrn:node:hadronmemory.com:specs:cor:aut:030:01). Only the
+  person signed in as themselves: an App key, a user API key, a worker session, a run and an impersonation are refused.
+  """
+  mySignIns: MySignIns!
 
   """
   025-oauth-for-mcp FR-004: list the calling User's API keys (active
@@ -24403,6 +24642,11 @@ type ServerInfo {
   passkeyRevokeUrl: String!
 
   """
+  amalit-server#9061 (hrn:node:hadronmemory.com:specs:cor:aut:030:01): the server pages that connect and remove a provider sign-in: one entry for each provider a sign-in can be removed of (GitHub included), with a connect address only for one that can be connected now; empty while these pages are not served. A client links to them, adding `account=<the id of the account it shows>` and `return=account`. The person is sent back to the portal's account page with `signIn=<result>` and `provider=<apple|google>`, where result is one of connected, disconnected, account_mismatch, fresh_sign_in_required, not_connected, last_way_in, already_connected, provider_account_taken or failed. The addresses grant nothing.
+  """
+  signInPages: [SignInPages!]!
+
+  """
   Present and true only when this deployment offers node signing. Discovery never grants access to sign.
   """
   signing: Boolean!
@@ -25050,8 +25294,9 @@ input SetWorkerLeaveAloneInput {
   answer to the call that set it). When the worker is marked and the "at" of its mark is another, the clear is refused with
   WORKER_LEAVE_ALONE_CHANGED and nothing changes. A worker already unmarked answers unchanged. Omitted, a clear
   removes whatever mark is there; an explicit null is the same as omitting it. Sent with leaveAlone: true it is
-  BAD_USER_INPUT. A mark that replaces a mark always gets a later "at". Limit: the "at" has millisecond precision, so
-  a mark, a clear and a new mark inside one millisecond share an "at", and a clear naming the first removes the last.
+  BAD_USER_INPUT. A mark that replaces a mark always gets a later "at". Limit: the "at" has millisecond precision, and
+  clearing resets it, so a later mark can reuse an earlier "at" within the same millisecond or after a clock step back.
+  A same-millisecond sequence may also yield different values. A stale clear removes the new mark when the values match.
   """
   expectedLeaveAloneAt: DateTime
   leaveAlone: Boolean!
@@ -25101,6 +25346,21 @@ type SharedOrganization {
 type SharedOrganizationsPage {
   items: [SharedOrganization!]!
   total: Int!
+}
+
+"""The server pages that connect and remove one provider sign-in."""
+type SignInPages {
+  """Null when this provider cannot be connected now."""
+  connectUrl: String
+  disconnectUrl: String!
+  provider: SignInProvider!
+}
+
+"""A social sign-in provider an account can hold one sign-in of."""
+enum SignInProvider {
+  APPLE
+  GITHUB
+  GOOGLE
 }
 
 """
@@ -28252,20 +28512,28 @@ type Worker {
   availability: WorkerAvailability
 
   """
-  #2045 — the canonical URN of the compiled boot prompt this worker's pointer names now
-  (set for customised workers only). Null when no pointer is set OR when the caller may not see it (WORKING-STATE
-  field, behind the worker read gate): null is not proof that no pointer exists.
+  #2045 — the canonical URN of the compiled boot prompt this worker's pointer names now: its own, or (#8881) the App's
+  pointer an App-level compile wrote to it (see bootPromptSource). Null when no pointer is set OR when the caller may not
+  see it (WORKING-STATE field, behind the worker read gate): null is not proof that no pointer exists.
   """
   bootPromptRef: String
 
   """
   #2708 — what this worker's NEXT bind would be served now (hrn:node:hadronmemory.com:specs:cor:agt:040:10): its own
-  pointer, else the install's, else the Agent's. Computed by the resolver the bind itself uses, so the bind is refused
+  pointer, else the App's (held by its workers since #8881), else the Agent's. Computed by the resolver the bind itself uses, so the bind is refused
   exactly when refusal is set and records exactly the revision served names. Only the boot prompt is judged: a bind
   can still be refused for other reasons (a retired worker, a held worker). Null when the caller may not see it (same
   gate as bootPromptRef, WORKING-STATE), which is judged before anything is resolved.
   """
   bootPromptServe: BootPromptServeOutcome
+
+  """
+  #8881 (hrn:node:hadronmemory.com:specs:cor:agt:040:07) — whose choice this worker's pointer is: OWN (a person set it on
+  this worker; an App-level compile keeps it) or APP (the App-level pointer, which every App-level compile and
+  setAppAgentBootPrompt write to each worker of the App and Agent whose source is not OWN). Null when no pointer is set
+  or the caller may not see it. Same gate as bootPromptRef.
+  """
+  bootPromptSource: BootPromptSource
 
   """
   #2045 — whether the pointer's target is deleted (soft or hard): true / false, and null when no pointer is set
@@ -29051,6 +29319,10 @@ enum WorkerTerminalPrompt {
 #2771 — why a terminal is locked or dark: a closed code (hadron-cli#1187), never text from the screen.
 """
 enum WorkerTerminalReason {
+  """
+  #9208: the session belongs to another account and the terminal shows that dialog. Reported with status locked, it counts towards the dark-worker alarm (terminal-locked), as do login_required, permission_prompt, trust_folder, menu_or_question, and unrecognized with prompt unknown.
+  """
+  account_mismatch
   bare_shell
 
   """
@@ -29058,6 +29330,9 @@ enum WorkerTerminalReason {
   """
   draft_held
   guardrail_triggered
+
+  """#9208: the agent is at a login dialog."""
+  login_required
   menu_or_question
   model_at_capacity
 
@@ -29074,6 +29349,9 @@ enum WorkerTerminalReason {
   no_terminal
   no_turn_for_due_ticker
 
+  """#9208: the agent waits at a permission prompt."""
+  permission_prompt
+
   """
   #6513 (hadron-cli#3880): the host is holding delivery to a Claude Code session held in plan mode. This is a hold, not a fault: the roster shows why the worker is not getting messages, and nothing alarms. Like every reason, it is accepted with locked or dark.
   """
@@ -29081,6 +29359,9 @@ enum WorkerTerminalReason {
   rate_limited
   shed_staged_not_relaunched
   token_budget_exhausted
+
+  """#9208: the agent asks whether to trust the folder."""
+  trust_folder
   unrecognized
 }
 

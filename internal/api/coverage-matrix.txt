@@ -28,7 +28,7 @@
 # reached list query's filter input. A gap here is not a claim of full parity: while any line
 # says gap, the CLI does not cover the platform.
 
-[Query] 276: 243 command, 5 gap, 28 excluded
+[Query] 280: 243 command, 9 gap, 28 excluded
 accountLogins  command team usage login list
 accountUsageAccounts  command team usage accounts
 accountUsageProjection  command team usage project
@@ -116,6 +116,7 @@ chatTurnLimitMaximums  command agent get
 checkNodeSchema  command node check-schema
 comment  command comment get
 commentThreads  command comment list
+compiledPromptPartChanges  gap #4617
 compiledPromptProvenance  command node provenance
 connectionFlow  command connection flow
 connectionGrant  command connection grant get
@@ -195,12 +196,15 @@ mergeUsersPreview  gap #1304
 myAgentSubscriptions  excluded not-a-capability: legacy unpaged spelling; myAgentSubscriptionsPage (command agent subscription list) is the same capability (server retirement #2213); Proposed class unruled under #1334 (33-row review)
 myAgentSubscriptionsPage  command agent subscription list
 myApp  command app whoami
+myChannelMembership  gap #4615
+myChannels  gap #4615
 myChats  gap #64
 myChatsPage  command conversation list
 myGrants  command auth grants
 myHostLaunchConsents  command team host consent list
 myPasskeys  command auth passkey list
 mySecretReadClients  command secret client list
+mySignIns  gap #4616
 myUserApiKeys  excluded not-a-capability: legacy unpaged spelling; myUserApiKeysPage carries the same inventory capability (server retirement #2213); Proposed class unruled under #1334 (33-row review)
 myUserApiKeysPage  command auth token list
 nextNode  command node next
@@ -306,7 +310,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 407: 382 command, 9 gap, 16 excluded
+[Mutation] 413: 382 command, 15 gap, 16 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -316,6 +320,7 @@ addAgentTaskBlocker  command team task add-blocker
 addAgentTickerSubscription  command agent ticker-subscriptions add
 addAgentToApp  excluded deprecated: @deprecated: Use installAgentIntoApp (spec 023-app-shape US1). Returns Payload type with the AppAgent row.
 addAgentToAppWithGrantReport  excluded deprecated: the successor of the deprecated addAgentToApp; `app agent add` reaches installAgentIntoApp, which already returns the grant-request report (cli#3377)
+addChannelMember  gap #4615
 addMemoryMember  command memory member add
 addMemoryToAgent  command agent memory add
 addOrgMember  command org member add
@@ -489,9 +494,11 @@ issueHostOperation  command team host issue
 issueSecretReadClient  command secret client issue
 joinAgentTeamHost  command team host join
 joinApp  command app join
+joinChannel  gap #4615
 joinWaitingList  excluded not-a-capability: a public website form (waiting list, contact), not a platform capability
 judgeChatReply  command chat judge
 leaveApp  command app leave
+leaveChannel  gap #4615
 liftTeamStopSignal  command team stop lift
 linkDefectToPullRequest  command team task link-defect
 linkGithubApp  command org github link
@@ -543,6 +550,7 @@ removeAgentTaskBlocker  command team task add-blocker
 removeAgentTeamHost  command team host leave
 removeAgentTickerSubscription  command agent ticker-subscriptions remove
 removeAppMember  command app member remove
+removeChannelMember  gap #4615
 removeEdge  command edge rm
 removeMemoryFromAgent  command agent memory rm
 removeMemoryMember  command memory member rm
@@ -621,6 +629,7 @@ setDashboardWidgets  excluded graphical: places portal dashboard widgets on a 12
 setHostSetupSource  command team host setup
 setHostWorkerAvailability  command team host availability
 setHostWorkerTerminals  command team health sweep
+setMemoryAuthoredRemoteImages  gap #4618
 setMemorySourceToken  command memory sync set-token
 setModelFamilyAvailability  command team availability set
 setOrgBootPromptSigning  command org signing on
@@ -671,6 +680,7 @@ updateAgentTickerTemplate  command agent ticker-templates update
 updateAiServiceConfig  command ai-config update
 updateApp  command app update
 updateChannel  command channel update
+updateChannelMember  gap #4615
 updateChatTitle  gap #64
 updateDashboardWidgetPreset  excluded graphical: saved display settings for a portal dashboard widget type
 updateEdge  command edge update
