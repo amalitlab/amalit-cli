@@ -113,12 +113,21 @@ func requirePerson(cmd *cobra.Command, f *cmdutil.Factory, asPerson bool) error 
 	// A host-launched agent has its worker in the environment even where no binding is found (an unbound directory,
 	// --app given): that is the same caller, so it needs the same explicit word. A rail, not a wall: unsetting the
 	// variables evades it, as passing --as-person does.
-	inAgent := os.Getenv("AMALIT_SESSION_ID") != "" || os.Getenv("AMALIT_WORKER_ID") != ""
+	inAgent := false
+	for _, v := range agentEnvMarks4588 {
+		if os.Getenv(v) != "" {
+			inAgent = true
+		}
+	}
 	if ((b != nil && (b.WorkerID != "" || b.SessionID != "")) || inAgent) && !asPerson {
 		return exitcode.Newf(exitcode.Usage, "this directory is bound to a worker (or this process runs as one), and the host launch permission is a person's own: a worker must not give or take it back as its holder. Run it from a directory with no worker, or pass --as-person to say it is you, the person, doing this. Nothing was sent")
 	}
 	return nil
 }
+
+// agentEnvMarks4588 are the variables a launched agent carries: the launch grant and the launched worker (what `host run`
+// sets for the agent's whole process tree), and the session and worker ids the poller puts in an agent's environment.
+var agentEnvMarks4588 = []string{"AMALIT_LAUNCH_GRANT", "AMALIT_LAUNCHED_WORKER", "AMALIT_SESSION_ID", "AMALIT_WORKER_ID"}
 
 // consentRefusal maps a failed call to its exit code and fixed text.
 func consentRefusal(err error, op string) error {

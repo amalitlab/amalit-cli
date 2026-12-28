@@ -29,6 +29,10 @@ const (
 )
 
 func consentSrv4588(t *testing.T, listRows string, replies map[string]string) *srv3239 {
+	// the suite may itself run inside a launched agent, whose environment is exactly what the commands refuse
+	for _, v := range []string{"AMALIT_LAUNCH_GRANT", "AMALIT_LAUNCHED_WORKER", "AMALIT_SESSION_ID", "AMALIT_WORKER_ID"} {
+		t.Setenv(v, "")
+	}
 	return newSrv3239(t, func(op string, _ map[string]any) string {
 		if r, ok := replies[op]; ok {
 			return r
@@ -406,7 +410,7 @@ func TestConsentRefusesAWorkerBoundBySessionAloneByWorkerCredentialAndByAgentEnv
 	if r.err == nil || r.code != exitcode.Forbidden || len(s.ops()) != 0 {
 		t.Fatalf("a worker credential: code %d err %v ops %v", r.code, r.err, s.ops())
 	}
-	for _, env := range []string{"AMALIT_SESSION_ID", "AMALIT_WORKER_ID"} {
+	for _, env := range []string{"AMALIT_LAUNCH_GRANT", "AMALIT_LAUNCHED_WORKER", "AMALIT_SESSION_ID", "AMALIT_WORKER_ID"} {
 		agent := func(string) { t.Setenv(env, "x") }
 		s = consentSrv4588(t, "", nil)
 		r = exec3239(t, s, agent, consentArgs("list")...)
@@ -444,5 +448,36 @@ func TestConsentWorksOutsideAGitWorktree4588(t *testing.T) {
 	s2 := consentSrv4588(t, "", nil)
 	if r := exec3239(t, s2, agent, consentArgs("list")...); r.err == nil || r.code != exitcode.Usage || len(s2.ops()) != 0 {
 		t.Fatalf("an agent environment outside a worktree: code %d err %v ops %v", r.code, r.err, s2.ops())
+	}
+}
+
+// The cut notes, the withdraw prompt, and every printed field of a hostile server row.
+func TestConsentNotesPromptAndHostileFields4588(t *testing.T) {
+	// the withdraw prompt names the permission's host and App
+	r := exec3239(t, consentSrv4588(t, consentLive4588, nil), nil, consentArgs("withdraw", "c-live", "--yes")...)
+	if r.err != nil || !strings.Contains(r.errOut, "host box1") || !strings.Contains(r.errOut, "ama:app:acme.com:eng") {
+		t.Fatalf("withdraw prompt: %v %q", r.err, r.errOut)
+	}
+	// a precheck that read the cap says it may not have seen an older one
+	rows := make([]string, 500)
+	for i := range rows {
+		rows[i] = strings.Replace(consentEnded4588, `"id":"c-old"`, fmt.Sprintf(`"id":"c-%d"`, i), 1)
+	}
+	full := strings.Join(rows, ",")
+	r = exec3239(t, consentSrv4588(t, full, nil), nil, consentArgs("give", "boxN", "--app", "acme.com:eng", "--yes")...)
+	if r.err != nil || !strings.Contains(r.errOut, "at least 500 permissions") {
+		t.Fatalf("give cut note: %v %q", r.err, r.errOut)
+	}
+	r = exec3239(t, consentSrv4588(t, full, nil), nil, consentArgs("withdraw", "c-live", "--yes")...)
+	if r.err != nil || !strings.Contains(r.errOut, "at least 500 permissions") {
+		t.Fatalf("withdraw cut note: %v %q", r.err, r.errOut)
+	}
+	// every field the server sends is neutralised where it is printed
+	evil := `{"id":"c\u001b[31m-evil","appId":"a","appUrn":"urn\u202e","hostId":"h\u001b[2Jost","givenAt":"2026\u001b[0m","withdrawnAt":"w\u202e","withdrawnReason":"r\u001b]0;x\u0007"}`
+	for _, args := range [][]string{consentArgs("list"), consentArgs("withdraw", "c\u001b[31m-evil", "--yes")} {
+		r := exec3239(t, consentSrv4588(t, evil, nil), nil, args...)
+		if strings.ContainsAny(r.out+r.errOut, "\x1b\x07\u202e") {
+			t.Fatalf("%v printed a control or bidi character: %q %q", args, r.out, r.errOut)
+		}
 	}
 }
