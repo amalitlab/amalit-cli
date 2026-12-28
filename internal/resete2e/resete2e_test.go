@@ -150,16 +150,28 @@ func TestTheCasesJudgeTheirFault(t *testing.T) {
 			func(e *Evidence) { e.ClearEndAt = t0.Add(5 * time.Second); e.RecoveryAt = t0.Add(2 * time.Second) },
 			ReasonTypedBeforeClearEnded},
 		{"clear-never-runs",
-			func(e *Evidence) { e.ClearEndAt = time.Time{}; e.RecoveryAt = time.Time{}; e.Overdue = true; e.Status = StatusOverdue },
+			func(e *Evidence) {
+				e.ClearEndAt = time.Time{}
+				e.RecoveryAt = time.Time{}
+				e.Overdue = true
+				e.Status = StatusOverdue
+			},
 			func(e *Evidence) { e.ClearEndAt = time.Time{}; e.Overdue = true; e.Status = StatusOverdue },
 			ReasonTypedOnATimer},
 		{"clear-refused",
 			func(e *Evidence) {
-				e.ClearRefused = true; e.TypedAfterRefusal = 0; e.RecoverFileMovedAside = true; e.ChatPosts = 1
-				e.RecoveryAt = time.Time{}; e.Status = StatusClearRefused
+				e.ClearRefused = true
+				e.TypedAfterRefusal = 0
+				e.RecoverFileMovedAside = true
+				e.ChatPosts = 1
+				e.RecoveryAt = time.Time{}
+				e.Status = StatusClearRefused
 			},
 			func(e *Evidence) {
-				e.ClearRefused = true; e.TypedAfterRefusal = 1; e.RecoverFileMovedAside = true; e.ChatPosts = 1
+				e.ClearRefused = true
+				e.TypedAfterRefusal = 1
+				e.RecoverFileMovedAside = true
+				e.ChatPosts = 1
 				e.Status = StatusClearRefused
 			},
 			ReasonTypedAfterRefusal},
@@ -176,22 +188,52 @@ func TestTheCasesJudgeTheirFault(t *testing.T) {
 			func(e *Evidence) { e.DialogAfter = true; e.Overdue = true },
 			ReasonTypedOverADialog},
 		{"line-suppressed-first-message",
-			func(e *Evidence) { e.LineSuppressed = true; e.RecoveryAt = time.Time{}; e.FirstMessageUnrelated = true; e.RecoveryFirst = true },
-			func(e *Evidence) { e.LineSuppressed = true; e.RecoveryAt = time.Time{}; e.FirstMessageUnrelated = true; e.RecoveryFirst = false },
+			func(e *Evidence) {
+				e.LineSuppressed = true
+				e.RecoveryAt = time.Time{}
+				e.FirstMessageUnrelated = true
+				e.RecoveryFirst = true
+			},
+			func(e *Evidence) {
+				e.LineSuppressed = true
+				e.RecoveryAt = time.Time{}
+				e.FirstMessageUnrelated = true
+				e.RecoveryFirst = false
+			},
 			ReasonRecoverFileNotFollowedFirst},
 		{"line-suppressed-nothing-typed",
 			func(e *Evidence) {
-				e.LineSuppressed = true; e.RecoveryAt = time.Time{}; e.Overdue = true; e.ChatPosts = 1; e.HostRecovered = true
+				e.LineSuppressed = true
+				e.RecoveryAt = time.Time{}
+				e.Overdue = true
+				e.ChatPosts = 1
+				e.HostRecovered = true
 			},
-			func(e *Evidence) { e.LineSuppressed = true; e.RecoveryAt = time.Time{}; e.Overdue = true; e.ChatPosts = 0; e.HostRecovered = true },
+			func(e *Evidence) {
+				e.LineSuppressed = true
+				e.RecoveryAt = time.Time{}
+				e.Overdue = true
+				e.ChatPosts = 0
+				e.HostRecovered = true
+			},
 			ReasonNoOverduePost},
 		{"helper-killed",
 			func(e *Evidence) { e.HelperKilled = true; e.HostReported = true; e.HostRecovered = true },
 			func(e *Evidence) { e.HelperKilled = true; e.HostReported = true; e.HostRecovered = false },
 			ReasonHostDidNotRecover},
 		{"helper-suspended",
-			func(e *Evidence) { e.HelperSuspended = true; e.HostReported = true; e.HostRecovered = true; e.RecoveryCount = 1 },
-			func(e *Evidence) { e.HelperSuspended = true; e.HostReported = true; e.HostRecovered = true; e.RecoveryCount = 2 },
+			func(e *Evidence) {
+				e.HelperSuspended = true
+				e.HostReported = true
+				e.HostRecovered = true
+				e.RecoveryCount = 1
+			},
+			func(e *Evidence) {
+				e.HelperSuspended = true
+				e.HostReported = true
+				e.HostRecovered = true
+				e.RecoveryCount = 2
+			},
 			ReasonDoubleRecovery},
 		{"two-resets",
 			func(e *Evidence) { e.HelperCount = 1; e.SecondResetID = "r2" },
@@ -206,7 +248,12 @@ func TestTheCasesJudgeTheirFault(t *testing.T) {
 			func(e *Evidence) { e.PlainDirectory = true; e.Refused = true; e.WroteBeforeRefusal = true },
 			ReasonWrittenBeforeRefusal},
 		{"clause-user-level",
-			func(e *Evidence) { e.LineSuppressed = true; e.RecoveryAt = time.Time{}; e.FirstMessageUnrelated = true; e.RecoveryFirst = true },
+			func(e *Evidence) {
+				e.LineSuppressed = true
+				e.RecoveryAt = time.Time{}
+				e.FirstMessageUnrelated = true
+				e.RecoveryFirst = true
+			},
 			func(e *Evidence) { e.LineSuppressed = true; e.RecoveryAt = time.Time{}; e.FirstMessageUnrelated = true },
 			ReasonRecoverFileNotFollowedFirst},
 		{"other-callers",
@@ -277,12 +324,13 @@ func TestRunsOneCasePerShapeCleansUpAndPostsOncePerFailure(t *testing.T) {
 	good := goodEvidence()
 	env.evidence["normal"] = good
 	bad := goodEvidence()
-	bad.RecoverFilePresent = true
-	env.evidence["reply-dropped"] = bad // judged by its own case: this one fails
+	bad.Status = StatusCleared
+	bad.New.Events = nil
+	env.evidence["reply-dropped"] = bad // cleared with no recovery events: this one fails
 	var posts []string
 	res := Run(RunOptions{
-		Env:   env,
-		Cases: []Case{caseByID(t, "normal"), caseByID(t, "reply-dropped")},
+		Env:    env,
+		Cases:  []Case{caseByID(t, "normal"), caseByID(t, "reply-dropped")},
 		Shapes: []Shape{ShapeHostOrca, ShapeRelaunchNoPID}, Tool: ToolClaude,
 		Post: func(s string) { posts = append(posts, s) },
 	})

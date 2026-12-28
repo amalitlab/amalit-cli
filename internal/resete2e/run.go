@@ -1,0 +1,141 @@
+package resete2e
+
+import (
+	"fmt"
+	"slices"
+	"sort"
+	"strings"
+)
+
+// Env is what a run needs from a live host. cmd/reset-e2e implements it; the tests use a fake.
+type Env interface {
+	Target() Target
+	// Start brings up the disposable worker for the case, shape and tool, with the case's fault plan and switches in place.
+	Start(c Case, s Shape, tool Tool) error
+	// Reset has the worker run `amalit team session reset-context` and returns what it collected.
+	Reset(c Case) (Evidence, error)
+	// Cleanup removes the run's terminal and worktree. It runs after every run, a failed one too.
+	Cleanup()
+}
+
+// RunOptions is one harness run: every case in Cases for every shape in Shapes.
+type RunOptions struct {
+	Env    Env
+	Cases  []Case
+	Shapes []Shape
+	Tool   Tool
+	// Post sends one line to team chat. It is called once for each failure.
+	Post func(string)
+}
+
+// Result is one case on one shape.
+type Result struct {
+	Case    string
+	Shape   Shape
+	Reasons []Reason
+}
+
+// RunResult is a whole run.
+type RunResult struct {
+	Passed, Failed int
+	Results        []Result
+}
+
+// FailureLine is the one line a failure posts: the case, the shape, the tool and the reason codes. Never screen text.
+func FailureLine(caseID string, s Shape, tool Tool, reasons []Reason) string {
+	var rs []string
+	for _, r := range reasons {
+		rs = append(rs, string(r))
+	}
+	return fmt.Sprintf("reset-e2e FAIL case=%s shape=%s tool=%s reasons=%s", caseID, s, tool, strings.Join(rs, ","))
+}
+
+// Run runs every case on every shape. A target that is not disposable fails every run before anything starts.
+func Run(o RunOptions) RunResult {
+	var out RunResult
+	record := func(c Case, s Shape, rs []Reason) {
+		out.Results = append(out.Results, Result{Case: c.ID, Shape: s, Reasons: rs})
+		if len(rs) == 0 {
+			out.Passed++
+			return
+		}
+		out.Failed++
+		o.Post(FailureLine(c.ID, s, o.Tool, rs))
+	}
+	for _, c := range o.Cases {
+		for _, s := range o.Shapes {
+			func() {
+				if err := o.Env.Target().Check(); err != nil {
+					record(c, s, []Reason{ReasonNotDisposable})
+					return
+				}
+				defer o.Env.Cleanup()
+				if err := o.Env.Start(c, s, o.Tool); err != nil {
+					record(c, s, []Reason{ReasonRunFailed})
+					return
+				}
+				e, err := o.Env.Reset(c)
+				if err != nil {
+					record(c, s, []Reason{ReasonRunFailed})
+					return
+				}
+				record(c, s, c.Check(e))
+			}()
+		}
+	}
+	return out
+}
+
+// Versions are the versions of the tools a run used, recorded so the next run after any of them changes is reported.
+type Versions map[string]string
+
+// Changed lists what differs from prev, sorted. A first run (no prev) has nothing to compare.
+func (v Versions) Changed(prev Versions) []string {
+	if len(prev) == 0 {
+		return nil
+	}
+	var out []string
+	for k, now := range v {
+		if was, ok := prev[k]; ok && was != now {
+			out = append(out, fmt.Sprintf("%s: %s -> %s", k, was, now))
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// HookQuestion is one row of the hook table: recorded as facts for the plan, never a pass or a fail of a pull request.
+type HookQuestion struct {
+	Question string
+	Claude   string // what the documentation says for Claude Code
+	Codex    string // what it says for Codex
+}
+
+// HookQuestions are the table's three questions with the documented answers.
+func HookQuestions() []HookQuestion {
+	return []HookQuestion{
+		{"does the clear command fire the session-start hook, and with which source", "fired:clear", "undocumented"},
+		{"does a hook added after launch fire without a restart", "fires", "unknown"},
+		{"does the host allow the hook at all", "per-host", "per-host"},
+	}
+}
+
+// HookFact is what a run observed for a question and a tool.
+type HookFact struct {
+	Question string
+	Tool     Tool
+	Observed string
+}
+
+// Differs reports whether the observation contradicts a DOCUMENTED answer. A failed row changes the plan. An answer the
+// documentation does not give ("undocumented", "unknown", "per-host") is only recorded.
+func (f HookFact) Differs(q HookQuestion) bool {
+	want := q.Claude
+	if f.Tool == ToolCodex {
+		want = q.Codex
+	}
+	if slices.Contains([]string{"undocumented", "unknown", "per-host"}, want) {
+		return false
+	}
+	return f.Observed != want
+}
