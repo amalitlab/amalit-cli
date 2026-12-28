@@ -84,9 +84,14 @@ exits 10, both with nothing typed and no receipt.
 	return cmd
 }
 
+// resetClient is the client `orca terminal context reset` types through: its sends are bound at the floor (cli#4576).
+func resetClient(env Env) *orcaterm.Client {
+	return orcaterm.NewClient(orcaterm.Guard(env.sendRunner()))
+}
+
 func runContextReset(ctx context.Context, f *cmdutil.Factory, env Env, arg string, yes bool) error {
 	// Delivery's guard: list, read, wait and send, nothing else.
-	client := orcaterm.NewClient(orcaterm.Guard(env.sendRunner()))
+	client := resetClient(env)
 	p, err := resolveProbe(ctx, f, env, client, arg)
 	if err != nil {
 		return err

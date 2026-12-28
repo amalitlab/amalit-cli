@@ -199,7 +199,7 @@ func TestALostReplyToTheClearGoesOnAndIsRecordedUnconfirmed4576(t *testing.T) {
 	if !second.NeedTurn || !second.AfterClear || second.Incarnation != "inc-1" {
 		t.Errorf("the second step keeps its checks and reads the cleared screen: %+v", second)
 	}
-	if rec.ClearReply != "killed" || rec.ClearMs != 15000 || rec.OrcaCode != "unparsable" {
+	if rec.ClearReply != "killed" || rec.ClearMs != 15000 || rec.OrcaCode != "" {
 		t.Errorf("the record says how the call ended: %+v", *rec)
 	}
 }
@@ -246,5 +246,24 @@ func TestACleanClearRecordsItsCallAndStaysCleared4576(t *testing.T) {
 	got, rec := helperRun(t)
 	if got.Outcome != resetCleared || rec.ClearReply != "accepted" || rec.ClearMs != 2300 || len(rec.ClearStages) != 1 {
 		t.Fatalf("%+v", *rec)
+	}
+}
+
+// A lost reply to the recovery line is its own outcome: it may have been typed, so it is not "not started" and not retyped.
+func TestALostReplyToTheRecoveryLineIsTriggerUnconfirmed4576(t *testing.T) {
+	steps := fakeTyping(t, sent("inc-1"), orca.TypeResult{Outcome: orca.TypeUnconfirmed, Reply: "killed"})
+	got, rec := helperRun(t)
+	if got.Outcome != resetTriggerUnconfirmed || rec.Outcome != resetTriggerUnconfirmed || rec.OrcaCode != "" || len(*steps) != 2 {
+		t.Fatalf("%+v / %+v, %d typings", got, *rec, len(*steps))
+	}
+}
+
+func TestTheRecordKeepsOnlyStageNamesNeverText4576(t *testing.T) {
+	got := safeStages([]string{"input_accepted", "turn_started", "Hello there, secret", "", strings.Repeat("a", 40), "a b", "x1"})
+	if len(got) != 2 || got[0] != "input_accepted" || got[1] != "turn_started" {
+		t.Fatalf("%q", got)
+	}
+	if n := len(safeStages([]string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"})); n != 8 {
+		t.Errorf("at most eight, got %d", n)
 	}
 }

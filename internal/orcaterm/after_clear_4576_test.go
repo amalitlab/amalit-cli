@@ -176,3 +176,34 @@ func TestTheBypassModeClearedScreenReadsTheSameWay4576(t *testing.T) {
 		})
 	}
 }
+
+// Only a screen that opens with the logo is a fresh one: a listed notice drawn first, with any two rows after it, is not.
+func TestAScreenThatDoesNotOpenWithTheLogoIsNotAFreshClear4576(t *testing.T) {
+	base := clearCapture4576(t, "mail-notice.json").Tail
+	rule := slices.IndexFunc(base, func(l string) bool { return strings.HasPrefix(l, "──") })
+	box := base[rule:]
+	for name, head := range map[string][]string{
+		"a notice first, two arbitrary rows": {"  " + mailRow4576, "some output", "more output", "  " + hiddenRow4576},
+		"a logo that is not the first row":   {"output above", base[0], base[1], base[2], "  " + mailRow4576},
+		"the logo and an unknown row":        {base[0], base[1], base[2], "  something new above the box"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			sc := &Screen{Source: SourceScreen, Tail: slices.Concat(head, box)}
+			if obs := ClassifyAfterClear(clearTerm4576, sc, clearNow4576); obs.Status == ts.Idle {
+				t.Errorf("must stay unproven: %v", sc.Tail)
+			}
+		})
+	}
+}
+
+// freshClearNotices itself: a logo with no notice row is not a screen with notices to excuse.
+func TestFreshClearNoticesNeedsAtLeastOneListedNotice4576(t *testing.T) {
+	base := clearCapture4576(t, "mail-notice.json").Tail
+	rule := slices.IndexFunc(base, func(l string) bool { return strings.HasPrefix(l, "──") })
+	if !freshClearNotices(base) {
+		t.Fatal("the captured screen is a fresh clear")
+	}
+	if freshClearNotices(slices.Concat(base[:3], base[rule:])) {
+		t.Error("a logo and no notice excuses nothing")
+	}
+}

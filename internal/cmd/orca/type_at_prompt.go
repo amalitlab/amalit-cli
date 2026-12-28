@@ -204,7 +204,7 @@ func typeNow(ctx context.Context, client *orcaterm.Client, s TypeStep, res TypeR
 	res.Reply, res.Stages, res.Elapsed = rc.Class, rc.Stages, rc.Elapsed
 	switch {
 	case rc.ReplyLost():
-		res.Outcome, res.OrcaCode = TypeUnconfirmed, rc.ErrCode
+		res.Outcome = TypeUnconfirmed // no Orca code: it never answered; Reply says how the call ended
 	case !rc.Accepted:
 		res.Outcome, res.OrcaCode = TypeNotStarted, rc.ErrCode
 	case s.NeedTurn && !rc.TurnStarted:

@@ -60,6 +60,7 @@ func Exec(bin string, timeout time.Duration) Runner { return ExecEnv(bin, timeou
 // inherits the process's.
 func ExecEnv(bin string, timeout time.Duration, env []string) Runner {
 	return func(ctx context.Context, argv []string) Result {
+		parent := ctx
 		ctx, cancel := context.WithTimeout(ctx, timeout)
 		defer cancel()
 		cmd := exec.CommandContext(ctx, bin, argv...)
@@ -70,6 +71,10 @@ func ExecEnv(bin string, timeout time.Duration, env []string) Runner {
 		cmd.Stdout, cmd.Stderr = &stdout, &stderr
 		err := cmd.Run()
 		if ctx.Err() != nil {
+			if parent.Err() != nil {
+				// The caller gave up (its deadline, a signal): not this call's bound.
+				return Result{Code: 1, Stderr: "call cancelled by the caller"}
+			}
 			return Result{Code: 1, Stderr: fmt.Sprintf("call exceeded %s and was killed", timeout), Killed: true}
 		}
 		if err != nil {

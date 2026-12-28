@@ -48,13 +48,16 @@ const (
 	resetBlockedDialog     = "blocked_dialog"
 	resetClearNotStarted   = "clear_not_started"
 	resetTriggerNotStarted = "trigger_not_started"
-	resetTerminalMismatch  = "terminal_mismatch"
-	resetClearUnconfirmed  = "clear_unconfirmed"
-	resetTimeout           = "timeout"
-	resetDraft             = "draft"
-	resetHelperNotStarted  = "helper_not_started"
-	resetPending           = "pending"
-	resetNone              = "none"
+	// resetTriggerUnconfirmed: the reply to the recovery line was lost, so it may have been typed. It is never retyped
+	// (a second send could double it), and the record does not say it was not started (cli#4576).
+	resetTriggerUnconfirmed = "trigger_unconfirmed"
+	resetTerminalMismatch   = "terminal_mismatch"
+	resetClearUnconfirmed   = "clear_unconfirmed"
+	resetTimeout            = "timeout"
+	resetDraft              = "draft"
+	resetHelperNotStarted   = "helper_not_started"
+	resetPending            = "pending"
+	resetNone               = "none"
 )
 
 // clearRequest is what the parent hands the helper, in a 0600 file beside the binding.
@@ -139,13 +142,15 @@ func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest
 			return finish(resetTerminalMismatch, "")
 		case orca.TypeNotStarted:
 			return finish(notStarted, r.OrcaCode)
+		case orca.TypeUnconfirmed:
+			return finish(resetTriggerUnconfirmed, "")
 		}
 		return finish(resetTimeout, "")
 	}
 	// The clear needs only Orca's acceptance, as `orca terminal context reset` does: whether Orca reports a started
 	// turn for a slash command is unobserved, and the trigger below (an ordinary prompt) is the line seen to start one.
 	first := typeStep(ctx, d.client, orca.TypeStep{Handle: req.Handle, Worktree: req.Worktree, Text: orca.ClearCommandFor}, d.clock)
-	st.ClearReply, st.ClearStages, st.ClearMs = first.Reply, first.Stages, first.Elapsed.Milliseconds()
+	st.ClearReply, st.ClearStages, st.ClearMs = first.Reply, safeStages(first.Stages), first.Elapsed.Milliseconds()
 	// A lost reply (killed at the bound, or unreadable) says nothing about whether the clear was typed: the helper goes on to
 	// the second step under its ordinary screen check and records clear_unconfirmed, never cleared. Only an explicit
 	// refusal stops it (cli#4576). Known limit: if the clear never ran, the recovery line reaches the old conversation,
@@ -168,7 +173,7 @@ func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest
 		return stop(second, resetTriggerNotStarted)
 	}
 	if unconfirmed {
-		return finish(resetClearUnconfirmed, first.OrcaCode)
+		return finish(resetClearUnconfirmed, "") // clearReply says why; orcaCode stays Orca's own refusal code
 	}
 	return finish(resetCleared, "")
 }
@@ -605,4 +610,17 @@ func (h cacheHandle) readClearRequest() (clearRequest, bool, error) {
 func (h cacheHandle) readHelperRecord() (resetStatus, error) {
 	raw, err := h.readFile(resetStatusFile)
 	return decodeHelperRecord(raw, err)
+}
+
+// safeStages keeps the clear call's stages that look like Orca's own stage names (lower-case words and underscores, short),
+// at most eight: the record's "no screen text" rests on this check, not on what Orca puts in a stage (cli#4576).
+func safeStages(in []string) []string {
+	var out []string
+	for _, st := range in {
+		if len(out) == 8 || len(st) == 0 || len(st) > 32 || strings.Trim(st, "abcdefghijklmnopqrstuvwxyz_") != "" {
+			continue
+		}
+		out = append(out, st)
+	}
+	return out
 }

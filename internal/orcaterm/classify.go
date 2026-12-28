@@ -99,7 +99,7 @@ func classify(t Terminal, sc *Screen, now time.Time, afterClear bool) Observatio
 	obs := held(family)
 	state, _ := ReadComposer(sc, family)
 	live, why, unmatched := idleProof(sc.Tail, family)
-	if afterClear && family == "claude" && live == Unknown && unmatched != "" && freshClearNotices(sc.Tail) {
+	if afterClear && family == "claude" && live == Unknown && why == "unrecognized-chrome" && unmatched != "" && freshClearNotices(sc.Tail) {
 		live = Idle
 	}
 	// A usage limit that has lifted, with nothing under its banner (cli#3090):

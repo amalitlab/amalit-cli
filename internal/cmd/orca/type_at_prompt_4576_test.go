@@ -93,8 +93,8 @@ func TestALostReplyIsUnconfirmedAndARefusalIsNotStarted4576(t *testing.T) {
 		want TypeOutcome
 		code string
 	}{
-		"killed":    {func() orcaterm.Result { return orcaterm.Result{Code: 1, Killed: true} }, TypeUnconfirmed, "unparsable"},
-		"malformed": {func() orcaterm.Result { return orcaterm.Result{Stdout: "garbage"} }, TypeUnconfirmed, "unparsable"},
+		"killed":    {func() orcaterm.Result { return orcaterm.Result{Code: 1, Killed: true} }, TypeUnconfirmed, ""},
+		"malformed": {func() orcaterm.Result { return orcaterm.Result{Stdout: "garbage"} }, TypeUnconfirmed, ""},
 		"refused": {func() orcaterm.Result {
 			return orcaterm.Result{Code: 1, Stdout: `{"ok":false,"error":{"code":"terminal_busy"}}`}
 		}, TypeNotStarted, "terminal_busy"},
@@ -127,12 +127,29 @@ func TestTheSendingClientsUseTheSendRunnerWithTheFloor4576(t *testing.T) {
 	mk := func(tag string) orcaterm.Runner {
 		return func(context.Context, []string) orcaterm.Result { used = tag; return orcaterm.Result{Code: 1} }
 	}
-	_, _ = newTypingClient(Env{Orca: mk("read"), OrcaSend: mk("send")}).List(context.Background())
+	newTypingClient(Env{Orca: mk("read"), OrcaSend: mk("send")}).Send(context.Background(), "term_c", "x", orcaterm.SendOptions{})
 	if used != "send" {
 		t.Errorf("the typing client ran on %q", used)
 	}
-	_, _ = newTypingClient(Env{Orca: mk("read")}).List(context.Background())
+	newTypingClient(Env{Orca: mk("read")}).Send(context.Background(), "term_c", "x", orcaterm.SendOptions{})
 	if used != "read" {
 		t.Errorf("a fake with one runner serves both, ran on %q", used)
+	}
+}
+
+// The reset command's client sends on the floor runner and reads on the short one.
+func TestTheResetCommandsClientSendsOnTheSendRunnerAndReadsOnTheShortOne4576(t *testing.T) {
+	var used []string
+	mk := func(tag string) orcaterm.Runner {
+		return func(_ context.Context, argv []string) orcaterm.Result {
+			used = append(used, tag+":"+argv[1])
+			return orcaterm.Result{Code: 1}
+		}
+	}
+	c := resetClient(Env{Orca: mk("read"), OrcaSend: mk("send")})
+	_, _ = c.List(context.Background())
+	c.Send(context.Background(), "term_c", "x", orcaterm.SendOptions{})
+	if len(used) < 2 || used[0] != "read:list" || used[len(used)-1] != "send:send" {
+		t.Fatalf("%v", used)
 	}
 }

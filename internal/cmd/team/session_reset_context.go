@@ -124,7 +124,7 @@ context run ` + "`session take-checkpoint --discard`" + ` once), none (nothing w
 registered).
 "clear-pending" is NOT success, and READ STDERR before you end your turn: a helper that could not start says so there ("type /clear yourself"), while this receipt still says clear-pending. The helper's outcome is the record
 hadron-team-reset-status.json beside the session binding (mode 0600; version 1;
-outcome cleared, clear_unconfirmed, blocked_dialog, clear_not_started, trigger_not_started,
+outcome cleared, clear_unconfirmed, trigger_unconfirmed, blocked_dialog, clear_not_started, trigger_not_started,
 terminal_mismatch, timeout, draft or helper_not_started; the checkpoint and,
 when Orca refused a send, its error code; how the clear's call ended
 (clearReply accepted|refused|killed|exec_failed|malformed, clearStages, clearMs);

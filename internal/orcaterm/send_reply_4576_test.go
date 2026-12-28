@@ -27,12 +27,13 @@ func TestASendsReplyIsClassified4576(t *testing.T) {
 		class, code          string
 		accepted, lost, turn bool
 	}{
-		"accepted":    {Result{Stdout: ok}, ReplyAccepted, "", true, false, true},
-		"refused":     {Result{Code: 1, Stdout: `{"ok":false,"error":{"code":"terminal_busy"}}`}, ReplyRefused, "terminal_busy", false, false, false},
-		"killed":      {Result{Code: 1, Stderr: "call exceeded 15s and was killed", Killed: true}, ReplyKilled, "unparsable", false, true, false},
-		"exec failed": {Result{Code: 1, Stderr: "call failed: x", ExecFailed: true}, ReplyExecFailed, "unparsable", false, false, false},
-		"malformed":   {Result{Stdout: "not json"}, ReplyMalformed, "unparsable", false, true, false},
-		"empty":       {Result{}, ReplyMalformed, "unparsable", false, true, false},
+		"accepted":      {Result{Stdout: ok}, ReplyAccepted, "", true, false, true},
+		"refused":       {Result{Code: 1, Stdout: `{"ok":false,"error":{"code":"terminal_busy"}}`}, ReplyRefused, "terminal_busy", false, false, false},
+		"killed":        {Result{Code: 1, Stderr: "call exceeded 15s and was killed", Killed: true}, ReplyKilled, "unparsable", false, true, false},
+		"exec failed":   {Result{Code: 1, Stderr: "call failed: x", ExecFailed: true}, ReplyExecFailed, "unparsable", false, false, false},
+		"malformed":     {Result{Stdout: "not json"}, ReplyMalformed, "unparsable", false, true, false},
+		"empty, exit 0": {Result{}, ReplyMalformed, "unparsable", false, true, false},
+		"exit 1, no stdout (unknown flag, runtime down)": {Result{Code: 1, Stderr: "error: unknown option"}, ReplyExecFailed, "unparsable", false, false, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			rc := sendWith(c.res)
@@ -138,4 +139,19 @@ func literalSeconds(e ast.Expr) (int, bool) {
 	}
 	n, err := strconv.Atoi(lit.Value)
 	return n, err == nil
+}
+
+func TestACallTheCallerCancelledIsNotKilledAtItsBound4576(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	r := ExecEnv("sleep", time.Minute, nil)(ctx, []string{"5"})
+	if r.Killed || r.Stdout != "" {
+		t.Errorf("a cancelled parent is not the call's own bound: %+v", r)
+	}
+}
+
+func TestTheCallBoundCoversTheSubmitWaitWithMargin4576(t *testing.T) {
+	if CallTimeout < time.Duration(SubmitWait)*time.Second+15*time.Second {
+		t.Fatalf("CallTimeout %s leaves no margin over SubmitWait %ds", CallTimeout, SubmitWait)
+	}
 }

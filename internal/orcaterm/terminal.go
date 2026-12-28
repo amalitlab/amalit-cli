@@ -6,6 +6,7 @@ import (
 	"errors"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -343,6 +344,10 @@ func readReceipt(res Result) (Receipt, string) {
 	case res.Killed:
 		return Receipt{ErrCode: "unparsable", Class: ReplyKilled}, ""
 	case res.ExecFailed:
+		return Receipt{ErrCode: "unparsable", Class: ReplyExecFailed}, ""
+	case res.Code != 0 && strings.TrimSpace(res.Stdout) == "":
+		// Orca exited non-zero with nothing on stdout (an unknown flag, a runtime that is down, a version mismatch): it ran
+		// and sent nothing. Only output that arrived and cannot be read, or a call killed at its bound, is a lost reply.
 		return Receipt{ErrCode: "unparsable", Class: ReplyExecFailed}, ""
 	}
 	if json.Unmarshal([]byte(res.Stdout), &raw) != nil {

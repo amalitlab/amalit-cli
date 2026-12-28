@@ -1008,7 +1008,7 @@ func screenFamilies(sc *Screen) (claude, codex bool) {
 // testdata/clear-notices-4576). A closed list: a notice that is not on it keeps the reading unproven, which is the
 // signal to capture it and add it, never to guess.
 var (
-	claudeLogoVersionRow = regexp.MustCompile(`^▐▛███▛█ +Claude Code v\d+\.\d+\.\d+$`)
+	claudeLogoVersionRow = regexp.MustCompile(`^▐▛███▛█ +Claude Code v\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$`)
 	claudeStartupNotices = []*regexp.Regexp{
 		regexp.MustCompile(`^✉ You've got mail · a letter from the Claude Code team · /letter to open$`),
 		regexp.MustCompile(`^Dream even bigger with Opus [\d.]+ and Sonnet [\d.]+\. /model to switch$`),

@@ -33,19 +33,25 @@ type Bound struct {
 	AppID      string
 }
 
-// Env is everything the command touches outside itself: tests inject fakes.
 // orcaSendTimeout bounds a call of a client that can send: `terminal send --wait-submit 30` can legitimately outlast 15
 // seconds, and a call killed at the bound returns an empty reply that reads as a lost one (cli#4576, cause 1).
 const orcaSendTimeout = orcaterm.CallTimeout
 
-// sendRunner is the runner a sending client is built on.
+// sendRunner is the runner a sending client is built on: a `terminal send` call goes to OrcaSend (the floor), every other
+// verb (list, read, wait) stays on Orca's own 15 s bound, so a hung read still costs one short call (cli#4576).
 func (e Env) sendRunner() orcaterm.Runner {
-	if e.OrcaSend != nil {
-		return e.OrcaSend
+	if e.OrcaSend == nil {
+		return e.Orca
 	}
-	return e.Orca
+	return func(ctx context.Context, argv []string) orcaterm.Result {
+		if len(argv) >= 2 && argv[0] == "terminal" && argv[1] == "send" {
+			return e.OrcaSend(ctx, argv)
+		}
+		return e.Orca(ctx, argv)
+	}
 }
 
+// Env is everything the command touches outside itself: tests inject fakes.
 type Env struct {
 	Orca orcaterm.Runner
 	// OrcaSend is the runner for a client that can send (cli#4576): its bound is orcaSendTimeout, never below the send's own
