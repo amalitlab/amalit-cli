@@ -224,3 +224,26 @@ func TestTouchKeepsAUsedRecordFromBeingPruned4537(t *testing.T) {
 		t.Error("a record in use must survive the prune")
 	}
 }
+
+func TestPruneAgeIsSixtyDays4537(t *testing.T) {
+	st := newStore(t)
+	for _, id := range []string{"d59", "d61"} {
+		if err := st.Save(rec(id, "w", credA, true)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for id, days := range map[string]int{"d59": 59, "d61": 61} {
+		p, _ := st.path(srv, id)
+		at := time.Now().Add(-time.Duration(days) * 24 * time.Hour)
+		if err := os.Chtimes(p, at, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	st.Prune(srv, time.Now().Add(-PruneAge))
+	if _, found, _ := st.Load(srv, "d59"); !found {
+		t.Error("a record 59 days old must stay")
+	}
+	if _, found, _ := st.Load(srv, "d61"); found {
+		t.Error("a record 61 days old must go")
+	}
+}

@@ -1000,7 +1000,8 @@ While it does not accept them, the credential is kept but not used and commands
 run on your token as before (bind again once the server accepts them). A
 selector that names two different workers' sessions is refused with nothing
 sent; the directory never decides on its own. Ending the session drops the kept
-credential. A bind itself always runs as you.
+credential; a record unused for 60 days is removed, and a session idle that long runs its
+commands on your token, like one that never had a credential. A bind itself always runs as you.
 
 --reports-to optionally names the worker this worker reports to (name, URN or
 id). The server sets it at bind; omit the flag to preserve the existing relation.
