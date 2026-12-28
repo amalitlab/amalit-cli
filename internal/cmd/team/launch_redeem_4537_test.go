@@ -107,3 +107,15 @@ type http2Stub struct{ noDial4537 }
 func (h *http2Stub) MakeRequest(context.Context, *graphql.Request, *graphql.Response) error {
 	return nil
 }
+
+// An empty answer (no session id) with no login says so, with no session named and no empty `--session` in the message.
+func TestSessionClientAfterRedeemEmptyAnswerMessage4537(t *testing.T) {
+	io, _, _ := output.Test()
+	f := &cmdutil.Factory{IOStreams: io, ServerFlag: "https://h.invalid", HTTPClient: &http.Client{}}
+	for name, resp := range map[string]*gen.StartTeamSessionResponse{"nil": nil, "empty id": {StartSession: &gen.StartTeamSessionStartSession{}}} {
+		_, err := sessionClientAfterRedeem(f, resp, deniedClient{err: errors.New("x")})
+		if err == nil || !strings.Contains(err.Error(), "answered no session") || strings.Contains(err.Error(), "--session") {
+			t.Errorf("%s: want the no-session message, got %v", name, err)
+		}
+	}
+}

@@ -148,11 +148,11 @@ func sessionClientAfterRedeem(f *cmdutil.Factory, resp *gen.StartTeamSessionResp
 	}
 	server, err := f.Server()
 	if err != nil {
-		return nil, err
+		return unusable("this host cannot name the server to carry on with")
 	}
 	c, err := api.NewClient(server, secret.Reveal(), f.HTTPClient, api.WithDeliveryPending(f.DeliveryPending), api.WithCredentialSent(f.Credentials(), api.CredentialSession))
 	if err != nil {
-		return nil, err
+		return unusable("a client for the session credential could not be built")
 	}
 	return c, nil
 }

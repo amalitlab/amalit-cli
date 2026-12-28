@@ -247,3 +247,34 @@ func TestPruneAgeIsSixtyDays4537(t *testing.T) {
 		t.Error("a record 61 days old must go")
 	}
 }
+
+// Load refuses a record path that is not a regular file (a directory, a symlink) and a record file swapped for another file.
+func TestLoadRefusesNonRegularRecords4537(t *testing.T) {
+	st := newStore(t)
+	if err := st.Save(rec("s1", "w1", credA, true)); err != nil {
+		t.Fatal(err)
+	}
+	p, _ := st.path(srv, "s1")
+	if err := os.Remove(p); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(p, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := st.Load(srv, "s1"); !errors.Is(err, ErrUnsafe) {
+		t.Errorf("a directory at the record path must be refused as unsafe, got %v", err)
+	}
+	if err := os.Remove(p); err != nil {
+		t.Fatal(err)
+	}
+	other := filepath.Join(t.TempDir(), "elsewhere.json")
+	if err := os.WriteFile(other, []byte("{}"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(other, p); err != nil {
+		t.Skip("no symlinks here")
+	}
+	if _, _, err := st.Load(srv, "s1"); !errors.Is(err, ErrUnsafe) {
+		t.Errorf("a symlink at the record path must be refused as unsafe, got %v", err)
+	}
+}
