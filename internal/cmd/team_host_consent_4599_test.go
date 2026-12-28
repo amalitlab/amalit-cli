@@ -12,9 +12,8 @@ import (
 // amalit-cli#4599: follow-ups to the `team host consent` commands (#4588, #4596). Each item of the issue was re-read
 // against main; what main already did is pinned here, what it did not is the red part of this file.
 
-// hostile4599 is a server field value carrying every kind of character a terminal acts on: ESC sequences, BEL, CR,
-// BS, NUL, a C1 control (U+009B CSI), bidi overrides and isolates, a zero-width space and a line separator.
-const hostile4599 = "X\u001b[31m\u0007\r\b\u0000\u009b\u202e\u2066\u200b\u2028Y"
+// A hostile field carries every kind of character a terminal acts on: ESC sequences, BEL, CR, BS, NUL, a C1 control
+// (U+009B CSI), bidi overrides and isolates, a zero-width space and a line separator (see hostile4599Json).
 
 func hostileRow4599(id, host string, live bool) string {
 	end := `"withdrawnAt":"` + hostile4599Json("W") + `","withdrawnReason":"` + hostile4599Json("R") + `"`
@@ -176,5 +175,25 @@ func TestConsentHelpSaysAsPersonIsAStatementNotAControl4599(t *testing.T) {
 		if !strings.Contains(h, "your word") || !strings.Contains(h, "not a check") {
 			t.Errorf("%v: help does not say --as-person is your word and not a check:\n%s", args, r.out)
 		}
+	}
+}
+
+// Item 5 / BLIND delta 4: the list of variables a launched agent carries is one list (team.AgentEnvMarks), and each
+// of the five named here alone makes the commands refuse a process with no --as-person. Written out on purpose, so
+// dropping one from the list is a red test, not a silent narrowing.
+func TestConsentEachLaunchedAgentVariableAloneRefuses4599(t *testing.T) {
+	for _, env := range []string{"AMALIT_LAUNCH_GRANT", "AMALIT_LAUNCHED_WORKER", "AMALIT_LAUNCHED_SERVER", "AMALIT_SESSION_ID", "AMALIT_WORKER_ID"} {
+		t.Run(env, func(t *testing.T) {
+			s := consentSrv4588(t, "", nil)
+			r := exec3239(t, s, func(string) { t.Setenv(env, "x") }, consentArgs("list")...)
+			if r.err == nil || r.code != exitcode.Usage || len(s.ops()) != 0 {
+				t.Fatalf("%s alone: code %d err %v ops %v", env, r.code, r.err, s.ops())
+			}
+			s = consentSrv4588(t, "", nil)
+			r = exec3239(t, s, func(string) { t.Setenv(env, "x") }, consentArgs("list", "--as-person")...)
+			if r.err != nil {
+				t.Fatalf("%s with --as-person: %v", env, r.err)
+			}
+		})
 	}
 }

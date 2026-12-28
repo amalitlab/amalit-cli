@@ -30,7 +30,7 @@ const (
 
 func consentSrv4588(t *testing.T, listRows string, replies map[string]string) *srv3239 {
 	// the suite may itself run inside a launched agent, whose environment is exactly what the commands refuse
-	for _, v := range []string{"AMALIT_LAUNCH_GRANT", "AMALIT_LAUNCHED_WORKER", "AMALIT_SESSION_ID", "AMALIT_WORKER_ID"} {
+	for _, v := range team.AgentEnvMarks {
 		t.Setenv(v, "")
 	}
 	return newSrv3239(t, func(op string, _ map[string]any) string {
@@ -410,7 +410,7 @@ func TestConsentRefusesAWorkerBoundBySessionAloneByWorkerCredentialAndByAgentEnv
 	if r.err == nil || r.code != exitcode.Forbidden || len(s.ops()) != 0 {
 		t.Fatalf("a worker credential: code %d err %v ops %v", r.code, r.err, s.ops())
 	}
-	for _, env := range []string{"AMALIT_LAUNCH_GRANT", "AMALIT_LAUNCHED_WORKER", "AMALIT_SESSION_ID", "AMALIT_WORKER_ID"} {
+	for _, env := range team.AgentEnvMarks {
 		agent := func(string) { t.Setenv(env, "x") }
 		s = consentSrv4588(t, "", nil)
 		r = exec3239(t, s, agent, consentArgs("list")...)

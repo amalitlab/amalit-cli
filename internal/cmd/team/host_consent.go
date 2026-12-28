@@ -15,6 +15,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/auth"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostid"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
@@ -33,7 +34,10 @@ const (
 	// consentUseNote is in every help: the server records the permission whether or not it is used yet.
 	consentUseNote = `The permission is recorded now, but a host uses it only once the server accepts
 session credentials for host-launched agents; until then a start still uses the
-holder's own token. Release order: give permission first, then the server switch.`
+holder's own token. Release order: give permission first, then the server switch.
+
+--as-person is your word that it is you, the person, acting: it is not a check, and
+neither this command nor the server can verify it.`
 	consentGiveEffect = "this host may start any worker you hold in this App, without your token, until you take it back"
 	// A person's list is at most this long (the server's own cap), and a list that fills the limit may have been cut.
 	consentListMax     = 500
@@ -114,7 +118,7 @@ func requirePerson(cmd *cobra.Command, f *cmdutil.Factory, asPerson bool) error 
 	// --app given): that is the same caller, so it needs the same explicit word. A rail, not a wall: unsetting the
 	// variables evades it, as passing --as-person does.
 	inAgent := false
-	for _, v := range agentEnvMarks4588 {
+	for _, v := range AgentEnvMarks {
 		if os.Getenv(v) != "" {
 			inAgent = true
 		}
@@ -125,9 +129,10 @@ func requirePerson(cmd *cobra.Command, f *cmdutil.Factory, asPerson bool) error 
 	return nil
 }
 
-// agentEnvMarks4588 are the variables a launched agent carries: the launch grant and the launched worker (what `host run`
-// sets for the agent's whole process tree), and the session and worker ids the poller puts in an agent's environment.
-var agentEnvMarks4588 = []string{"AMALIT_LAUNCH_GRANT", "AMALIT_LAUNCHED_WORKER", "AMALIT_SESSION_ID", "AMALIT_WORKER_ID"}
+// AgentEnvMarks are the variables a launched agent carries: the launch grant, the launched worker and its server (what
+// `host run` sets for the agent's whole process tree), and the session and worker ids the poller puts in an agent's
+// environment. Exported so the test helpers that must clear them read this list instead of copying it (#4599).
+var AgentEnvMarks = []string{"AMALIT_LAUNCH_GRANT", "AMALIT_LAUNCHED_WORKER", "AMALIT_LAUNCHED_SERVER", "AMALIT_SESSION_ID", "AMALIT_WORKER_ID"}
 
 // consentRefusal maps a failed call to its exit code and fixed text.
 func consentRefusal(err error, op string) error {
@@ -222,6 +227,10 @@ server unreachable or answer lost, 8 not permitted, 1 anything else.`,
 			hostID := strings.TrimSpace(args[0])
 			if hostID == "" {
 				return exitcode.Newf(exitcode.Usage, "the host is empty")
+			}
+			// Before anything is sent, as the sibling host commands do (the server's own rule, internal/hostid).
+			if !hostid.Valid(hostID) {
+				return exitcode.Newf(exitcode.Usage, "the host is a host id: letters, digits, \".\", \"_\", \":\" or \"-\", up to 128 characters; the value given is not shown")
 			}
 			if err := requirePerson(cmd, f, asPerson); err != nil {
 				return err
