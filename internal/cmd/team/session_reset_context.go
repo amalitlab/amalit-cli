@@ -77,18 +77,10 @@ session, in the same agent process. In order:
      more: the helper waits until this terminal is idle at an EMPTY prompt (not
      merely idle: text in the box is never typed over), checks again on a fresh
      read of the same terminal and process, types the agent's own clear command
-     (/clear for Claude Code, /new for Codex) and, with it, one line that runs
-     ` + "`session boot-prompt`" + `, then ` + "`session take-checkpoint`" + `: the line is the cleared
-     agent's first prompt. Claude Code draws startup notices under its logo
-     after a clear (a letter from the Claude Code team, a model tip); the helper
-     reads those as chrome for its own post-clear check only. If the line is not
-     typed within 2 minutes of the clear, the host manager is told in team chat
-     at once (the worker's name and a reason code, never screen text), and the
-     helper keeps trying. A dialog (a trust prompt, a menu) is never typed into,
-     and nothing is typed while a turn runs or text is in the box. It gives up
-     after 15 minutes (the recovery line gets at least 5 minutes after the clear).
-     When it cannot finish it posts once to the host manager in team chat, with
-     the reason code. What became of it: ` + "`session reset-context --status`" + `.
+     (/clear for Claude Code, /new for Codex), waits again, and types one line
+     that runs ` + "`session boot-prompt`" + `, then ` + "`session take-checkpoint`" + `. A dialog (a
+     trust prompt, a menu) is never typed into. It gives up after 15 minutes.
+     What became of it: ` + "`session reset-context --status`" + `.
 
 It works for every agent that has a terminal Orca can type into: one a host
 launched, one a host relaunched, one you started by hand in an Orca pane. How the
@@ -104,13 +96,7 @@ a terminal that cannot be typed into or a screen that cannot be read: no_termina
 orca_unreachable, no_binding (the binding cannot be read), clear_unsupported (this
 platform cannot start the helper), probe_failed (the read failed some other way) or
 any other unknown reason of that command. A refusal exits 5 with nothing written
-and nothing ended. A refusal that waiting can change (draft, menu_or_question,
-orca_unreachable, probe_failed, an unrecognized screen) is asked again with backoff
-for up to 15 minutes while this command runs; the refusal that stands then is
-reported after one post to the host manager in team chat (the worker's name and
-the reason code, never screen text). One that waiting cannot change (no_terminal,
-no_binding, clear_unsupported) is reported at once with its one post. Wait, or ask
-the person. With no terminal to type into, run
+and nothing ended; wait, or ask the person. With no terminal to type into, run
 ` + "`session shed`" + ` and type /clear yourself. --no-terminal-check skips only the
 reading of the box, never the finding of the terminal; use it only when sure
 nobody is there. A busy screen with an empty box is the ordinary self-reset and
@@ -138,12 +124,14 @@ context run ` + "`session take-checkpoint --discard`" + ` once), none (nothing w
 registered).
 "clear-pending" is NOT success, and READ STDERR before you end your turn: a helper that could not start says so there ("type /clear yourself"), while this receipt still says clear-pending. The helper's outcome is the record
 hadron-team-reset-status.json beside the session binding (mode 0600; version 1;
-outcome cleared, blocked_dialog, clear_not_started, trigger_not_started,
+outcome cleared, clear_unconfirmed, blocked_dialog, clear_not_started, trigger_not_started,
 terminal_mismatch, timeout, draft or helper_not_started; the checkpoint and,
-when Orca refused a send, its error code; no screen or prompt text), which
+when Orca refused a send, its error code; how the clear's call ended
+(clearReply accepted|refused|killed|exec_failed|malformed, clearStages, clearMs);
+no screen or prompt text), which
 --status reads: ` + "`session reset-context --status [--json]`" + ` prints
 {"outcome":"none|pending|<an outcome above>","sessionId","checkpoint","startedAt",
-"finishedAt","orcaCode"} and writes and sends nothing ("pending": the helper
+"finishedAt","orcaCode","clearReply","clearStages","clearMs"} and writes and sends nothing ("pending": the helper
 runs, or died; it never outlives 15 minutes). A receipt that cannot be written
 starts no helper, and a helper that cannot start is said on stderr: type /clear
 yourself, then run ` + "`session boot-prompt`" + `. This path is not built for Windows.
@@ -192,7 +180,7 @@ Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5
 			// The reset is the agent's own clear, typed into its own Orca terminal (cor:agt:050:27 part 3): it needs a
 			// terminal to type into and no proof of how the agent was launched. When none can be found it refuses
 			// HERE, before a checkpoint or a claim is written (hadron-cli#4418).
-			handle, reason := clearTerminalWithRetry(cmd.Context(), f, noTerminalCheck)
+			handle, reason := clearTerminal(cmd.Context(), f, noTerminalCheck)
 			if reason != "" {
 				return refuseResetContext(reason)
 			}

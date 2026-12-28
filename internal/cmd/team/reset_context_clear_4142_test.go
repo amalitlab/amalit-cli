@@ -93,8 +93,8 @@ func TestClearHelperRecordsWhatStoppedIt4142(t *testing.T) {
 	}{
 		"dialog before the clear":       {[]orca.TypeResult{{Outcome: orca.TypeBlockedDialog}}, resetBlockedDialog, "", 1},
 		"clear not started, no trigger": {[]orca.TypeResult{{Outcome: orca.TypeNotStarted, OrcaCode: "terminal_busy"}}, resetClearNotStarted, "terminal_busy", 1},
-		"trigger not started":           {[]orca.TypeResult{sent("i"), {Outcome: orca.TypeNotStarted}, {Outcome: orca.TypeNotStarted, OrcaCode: "timeout"}}, resetTriggerNotStarted, "timeout", 3},
-		"dialog after the clear":        {[]orca.TypeResult{sent("i"), {Outcome: orca.TypeNotStarted}, {Outcome: orca.TypeBlockedDialog}}, resetBlockedDialog, "", 3},
+		"trigger not started":           {[]orca.TypeResult{sent("i"), {Outcome: orca.TypeNotStarted, OrcaCode: "timeout"}}, resetTriggerNotStarted, "timeout", 2},
+		"dialog after the clear":        {[]orca.TypeResult{sent("i"), {Outcome: orca.TypeBlockedDialog}}, resetBlockedDialog, "", 2},
 		"terminal changed":              {[]orca.TypeResult{{Outcome: orca.TypeMismatch}}, resetTerminalMismatch, "", 1},
 		"deadline":                      {[]orca.TypeResult{{Outcome: orca.TypeTimeout}}, resetTimeout, "", 1},
 		"deadline with a draft":         {[]orca.TypeResult{{Outcome: orca.TypeDraft}}, resetDraft, "", 1},
@@ -180,5 +180,71 @@ func TestResetStatusRecordIsPrivateVersionedAndRoundTrips4142(t *testing.T) {
 func TestClearHelperDeadlineIsFifteenMinutes4142(t *testing.T) {
 	if clearHelperDeadline != 15*time.Minute {
 		t.Fatalf("the documented bound is 15 minutes, got %v", clearHelperDeadline)
+	}
+}
+
+// ---- hadron-cli#4576: a lost reply is neither "not started" nor "cleared" ----
+
+func TestALostReplyToTheClearGoesOnAndIsRecordedUnconfirmed4576(t *testing.T) {
+	lost := orca.TypeResult{Outcome: orca.TypeUnconfirmed, Family: "claude", Incarnation: "inc-1", OrcaCode: "unparsable", Reply: "killed", Stages: []string{}, Elapsed: 15 * time.Second}
+	steps := fakeTyping(t, lost, sent("inc-1"))
+	got, rec := helperRun(t)
+	if got.Outcome != resetClearUnconfirmed || rec.Outcome != resetClearUnconfirmed {
+		t.Fatalf("want clear_unconfirmed, got %+v / recorded %+v", got, *rec)
+	}
+	if len(*steps) != 2 {
+		t.Fatalf("the second step still runs, got %d typings", len(*steps))
+	}
+	second := (*steps)[1]
+	if !second.NeedTurn || !second.AfterClear || second.Incarnation != "inc-1" {
+		t.Errorf("the second step keeps its checks and reads the cleared screen: %+v", second)
+	}
+	if rec.ClearReply != "killed" || rec.ClearMs != 15000 || rec.OrcaCode != "unparsable" {
+		t.Errorf("the record says how the call ended: %+v", *rec)
+	}
+}
+
+// The second step after a lost reply is the same step: it stops where it stops after an accepted one.
+func TestAfterALostReplyTheSecondStepStillStopsWhereItStopped4576(t *testing.T) {
+	lost := orca.TypeResult{Outcome: orca.TypeUnconfirmed, Incarnation: "i", Reply: "malformed"}
+	for name, c := range map[string]struct {
+		second orca.TypeResult
+		want   string
+	}{
+		"draft":    {orca.TypeResult{Outcome: orca.TypeDraft}, resetDraft},
+		"dialog":   {orca.TypeResult{Outcome: orca.TypeBlockedDialog}, resetBlockedDialog},
+		"deadline": {orca.TypeResult{Outcome: orca.TypeTimeout}, resetTimeout},
+		"changed":  {orca.TypeResult{Outcome: orca.TypeMismatch}, resetTerminalMismatch},
+	} {
+		t.Run(name, func(t *testing.T) {
+			fakeTyping(t, lost, c.second)
+			if got, rec := helperRun(t); got.Outcome != c.want || rec.Outcome == resetCleared || rec.Outcome == resetClearUnconfirmed {
+				t.Fatalf("want %s, got %+v", c.want, got)
+			}
+		})
+	}
+}
+
+func TestAnExplicitRefusalAndAnExecFailureStillStopTheClear4576(t *testing.T) {
+	for name, r := range map[string]orca.TypeResult{
+		"refused":     {Outcome: orca.TypeNotStarted, OrcaCode: "terminal_busy", Reply: "refused"},
+		"exec failed": {Outcome: orca.TypeNotStarted, OrcaCode: "unparsable", Reply: "exec_failed"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			steps := fakeTyping(t, r)
+			if got, _ := helperRun(t); got.Outcome != resetClearNotStarted || len(*steps) != 1 {
+				t.Fatalf("%+v, %d typings", got, len(*steps))
+			}
+		})
+	}
+}
+
+func TestACleanClearRecordsItsCallAndStaysCleared4576(t *testing.T) {
+	ok := sent("inc-1")
+	ok.Reply, ok.Stages, ok.Elapsed = "accepted", []string{"submitted"}, 2*time.Second+300*time.Millisecond
+	fakeTyping(t, ok, sent("inc-1"))
+	got, rec := helperRun(t)
+	if got.Outcome != resetCleared || rec.ClearReply != "accepted" || rec.ClearMs != 2300 || len(rec.ClearStages) != 1 {
+		t.Fatalf("%+v", *rec)
 	}
 }

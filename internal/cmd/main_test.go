@@ -51,8 +51,6 @@ func TestMain(m *testing.M) {
 		return tp.InputResult{Contract: tp.InputContract, Input: tp.InputEmpty}, nil
 	})
 	team.SetClearHelperStarterForTest(func(string, string) error { return nil })
-	// cli#4576: no test waits out the pre-check's 15 minutes or posts to a chat; one that tests that sets it itself.
-	team.SetPrecheckForTest(0, nil, nil)
 	dir, err := os.MkdirTemp("", "hadron-cmd-tests-")
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "sandbox: %v\n", err)

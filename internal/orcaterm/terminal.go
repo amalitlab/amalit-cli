@@ -6,6 +6,7 @@ import (
 	"errors"
 	"slices"
 	"strconv"
+	"time"
 )
 
 // Terminal is one `orca terminal list` row.
@@ -254,7 +255,23 @@ type Receipt struct {
 	Stages      []string
 	// ErrCode is Orca's error code when not accepted.
 	ErrCode string
+	// Class says how the call ended (cli#4576); ReplyClass* below. Elapsed is how long the call (the retry included) took.
+	Class   string
+	Elapsed time.Duration
 }
+
+// How a send's call ended. Only ReplyRefused is an explicit answer that nothing was typed; a killed or malformed reply says
+// nothing about whether the text arrived (ReplyLost), and an exec that never started says it did not (ReplyExecFailed).
+const (
+	ReplyAccepted   = "accepted"
+	ReplyRefused    = "refused"
+	ReplyKilled     = "killed"
+	ReplyExecFailed = "exec_failed"
+	ReplyMalformed  = "malformed"
+)
+
+// ReplyLost: the call ended with no readable answer, so whether the text reached the terminal is unknown.
+func (r Receipt) ReplyLost() bool { return r.Class == ReplyKilled || r.Class == ReplyMalformed }
 
 // SendOptions shape one send.
 type SendOptions struct {
@@ -298,11 +315,12 @@ func (c *Client) Send(ctx context.Context, handle, text string, o SendOptions) R
 		argv = append(argv, "--wait-submit", strconv.Itoa(SubmitWait))
 	}
 	argv = append(argv, "--json")
+	started := time.Now()
 	rc, retryID := readReceipt(c.run(ctx, argv))
-	if rc.Accepted || retryID == "" || !observed {
-		return rc
+	if !rc.Accepted && retryID != "" && observed {
+		rc, _ = readReceipt(c.run(ctx, append(argv, "--retry-request", retryID)))
 	}
-	rc, _ = readReceipt(c.run(ctx, append(argv, "--retry-request", retryID)))
+	rc.Elapsed = time.Since(started)
 	return rc
 }
 
@@ -321,12 +339,18 @@ func readReceipt(res Result) (Receipt, string) {
 			Code string `json:"code"`
 		} `json:"error"`
 	}
+	switch {
+	case res.Killed:
+		return Receipt{ErrCode: "unparsable", Class: ReplyKilled}, ""
+	case res.ExecFailed:
+		return Receipt{ErrCode: "unparsable", Class: ReplyExecFailed}, ""
+	}
 	if json.Unmarshal([]byte(res.Stdout), &raw) != nil {
-		return Receipt{ErrCode: "unparsable"}, ""
+		return Receipt{ErrCode: "unparsable", Class: ReplyMalformed}, ""
 	}
 	if raw.OK && raw.Result.Send.Accepted {
 		stages := raw.Result.Send.Prompt.Stages
-		return Receipt{Accepted: true, Stages: stages, TurnStarted: slices.Contains(stages, "turn_started")}, ""
+		return Receipt{Accepted: true, Class: ReplyAccepted, Stages: stages, TurnStarted: slices.Contains(stages, "turn_started")}, ""
 	}
 	var generic any
 	_ = json.Unmarshal([]byte(res.Stdout), &generic)
@@ -334,7 +358,7 @@ func readReceipt(res Result) (Receipt, string) {
 	if raw.Error != nil && raw.Error.Code != "" {
 		code = raw.Error.Code
 	}
-	return Receipt{ErrCode: code}, findRequestID(generic)
+	return Receipt{ErrCode: code, Class: ReplyRefused}, findRequestID(generic)
 }
 
 // findRequestID is the first `requestId` anywhere in a receipt.

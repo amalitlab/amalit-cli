@@ -27,6 +27,10 @@ type Result struct {
 	Code   int
 	Stdout string
 	Stderr string
+	// Killed: the call was killed at its bound. ExecFailed: the binary never ran (missing, a pipe error). Both leave Stdout
+	// empty; a fake runner leaves both false (cli#4576).
+	Killed     bool
+	ExecFailed bool
 }
 
 // Runner execs the `orca` CLI. argv starts at the verb ("terminal", "list",
@@ -66,14 +70,14 @@ func ExecEnv(bin string, timeout time.Duration, env []string) Runner {
 		cmd.Stdout, cmd.Stderr = &stdout, &stderr
 		err := cmd.Run()
 		if ctx.Err() != nil {
-			return Result{Code: 1, Stderr: fmt.Sprintf("call exceeded %s and was killed", timeout)}
+			return Result{Code: 1, Stderr: fmt.Sprintf("call exceeded %s and was killed", timeout), Killed: true}
 		}
 		if err != nil {
 			var exitErr *exec.ExitError
 			if errors.As(err, &exitErr) && exitErr.Exited() {
 				return Result{Code: exitErr.ExitCode(), Stdout: stdout.String(), Stderr: stderr.String()}
 			}
-			return Result{Code: 1, Stderr: "call failed: " + err.Error()}
+			return Result{Code: 1, Stderr: "call failed: " + err.Error(), ExecFailed: true}
 		}
 		return Result{Code: 0, Stdout: stdout.String(), Stderr: stderr.String()}
 	}

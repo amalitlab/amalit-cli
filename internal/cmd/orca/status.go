@@ -34,11 +34,26 @@ type Bound struct {
 }
 
 // Env is everything the command touches outside itself: tests inject fakes.
+// orcaSendTimeout bounds a call of a client that can send: `terminal send --wait-submit 30` can legitimately outlast 15
+// seconds, and a call killed at the bound returns an empty reply that reads as a lost one (cli#4576, cause 1).
+const orcaSendTimeout = orcaterm.CallTimeout
+
+// sendRunner is the runner a sending client is built on.
+func (e Env) sendRunner() orcaterm.Runner {
+	if e.OrcaSend != nil {
+		return e.OrcaSend
+	}
+	return e.Orca
+}
+
 type Env struct {
-	Orca    orcaterm.Runner
-	Now     func() time.Time
-	Reads   func(ctx context.Context, app string) (Reads, error)
-	BoundAt func(ctx context.Context, worktree string) (Bound, bool)
+	Orca orcaterm.Runner
+	// OrcaSend is the runner for a client that can send (cli#4576): its bound is orcaSendTimeout, never below the send's own
+	// wait. Nil means Orca (a test's fake has one runner).
+	OrcaSend orcaterm.Runner
+	Now      func() time.Time
+	Reads    func(ctx context.Context, app string) (Reads, error)
+	BoundAt  func(ctx context.Context, worktree string) (Bound, bool)
 	// OrcaExec builds the runner for an Orca binary named by --config
 	// (delivery.orca_bin, or "orca" for PATH). Nil means the real one.
 	OrcaExec func(bin string) orcaterm.Runner
@@ -49,8 +64,9 @@ type Env struct {
 
 func defaultEnv(f *cmdutil.Factory) Env {
 	return Env{
-		Orca: orcaterm.Exec("orca", 15*time.Second),
-		Now:  time.Now,
+		Orca:     orcaterm.Exec("orca", 15*time.Second),
+		OrcaSend: orcaterm.Exec("orca", orcaSendTimeout),
+		Now:      time.Now,
 		Reads: func(ctx context.Context, app string) (Reads, error) {
 			client, err := f.GraphQLClient()
 			if err != nil {

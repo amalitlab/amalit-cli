@@ -19,10 +19,7 @@ const clearSupported = true
 // helperEnvAllow is what the detached helper inherits, and nothing else: it talks to Orca's CLI and reads local
 // files, so no token, key or agent variable of this agent's environment reaches it. ORCA_* is for the Orca CLI's
 // own discovery of its running app.
-var helperEnvExact = map[string]bool{"PATH": true, "HOME": true, "USER": true, "LOGNAME": true, "SHELL": true, "TMPDIR": true, "LANG": true, GitDirEnv: true,
-	// The alert to the host manager (cli#4576) is posted by the helper as the bound worker, from the credential store: it
-	// needs to find that store and the server the binding names. None of these is a secret; the token is still not passed.
-	"AMALIT_SERVER": true, "AMALIT_CONFIG_DIR": true, "AMALIT_ACCOUNT_LABEL": true}
+var helperEnvExact = map[string]bool{"PATH": true, "HOME": true, "USER": true, "LOGNAME": true, "SHELL": true, "TMPDIR": true, "LANG": true, GitDirEnv: true}
 
 func helperEnv(environ []string) []string {
 	var out []string

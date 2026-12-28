@@ -86,7 +86,7 @@ exits 10, both with nothing typed and no receipt.
 
 func runContextReset(ctx context.Context, f *cmdutil.Factory, env Env, arg string, yes bool) error {
 	// Delivery's guard: list, read, wait and send, nothing else.
-	client := orcaterm.NewClient(orcaterm.Guard(env.Orca))
+	client := orcaterm.NewClient(orcaterm.Guard(env.sendRunner()))
 	p, err := resolveProbe(ctx, f, env, client, arg)
 	if err != nil {
 		return err

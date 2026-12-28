@@ -11,7 +11,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/cmd/orca"
@@ -50,6 +49,7 @@ const (
 	resetClearNotStarted   = "clear_not_started"
 	resetTriggerNotStarted = "trigger_not_started"
 	resetTerminalMismatch  = "terminal_mismatch"
+	resetClearUnconfirmed  = "clear_unconfirmed"
 	resetTimeout           = "timeout"
 	resetDraft             = "draft"
 	resetHelperNotStarted  = "helper_not_started"
@@ -83,6 +83,11 @@ type resetStatus struct {
 	FinishedAt time.Time `json:"finishedAt"`
 	Outcome    string    `json:"outcome"`
 	OrcaCode   string    `json:"orcaCode,omitempty"`
+	// How the call that typed the clear ended (cli#4576): the class (accepted, refused, killed, exec_failed, malformed), Orca's
+	// stages and the call's duration. Codes and numbers only; no screen or prompt text.
+	ClearReply  string   `json:"clearReply,omitempty"`
+	ClearStages []string `json:"clearStages,omitempty"`
+	ClearMs     int64    `json:"clearMs,omitempty"`
 }
 
 // clearTriggerText is the one line typed after the clear: it boots the cleared context from the boot prompt, then
@@ -110,37 +115,17 @@ type clearHelperDeps struct {
 	clock  orca.TypeClock
 	record func(resetStatus) error
 	now    func() time.Time
-	// alert tells the host manager a reset did not finish, once (cli#4576). Nil: nobody is told.
-	alert func(reason string)
-	// afterFunc runs f after d unless stopped; time.AfterFunc when nil.
-	afterFunc func(d time.Duration, f func()) (stop func() bool)
 }
-
-// clearRecoveryAlert is how long after the clear the recovery line may stay untyped before the host manager is told (cli#4576).
-const clearRecoveryAlert = 2 * time.Minute
 
 // runClearHelperWith is the helper's whole job for one request: type the clear, then the trigger, each only at an
 // idle empty prompt of the terminal the parent named, and record what became of it. It never pins, signals or ends
 // an agent: a clear that did not start sends no trigger, and nothing is retried.
 func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest) resetStatus {
 	st := resetStatus{Version: 1, SessionID: req.SessionID, Checkpoint: req.Checkpoint, StartedAt: req.StartedAt}
-	var told sync.Once
-	tell := func(reason string) {
-		if d.alert != nil {
-			told.Do(func() { d.alert(reason) }) // once, whichever of the timer and the outcome speaks first
-		}
-	}
-	var stopTimer func() bool
 	finish := func(outcome, code string) resetStatus {
-		if stopTimer != nil {
-			stopTimer()
-		}
 		st.Outcome, st.OrcaCode, st.FinishedAt = outcome, code, d.now()
 		if d.record != nil {
 			_ = d.record(st) // a record that cannot be written leaves the request in place: --status says pending
-		}
-		if outcome != resetCleared {
-			tell(outcome) // the reason code is the outcome name; never screen text
 		}
 		return st
 	}
@@ -158,61 +143,34 @@ func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest
 		return finish(resetTimeout, "")
 	}
 	// The clear needs only Orca's acceptance, as `orca terminal context reset` does: whether Orca reports a started
-	// turn for a slash command is unobserved, and the recovery line below (an ordinary prompt) is the line seen to start
-	// one. A menu or dialog is waited out, never typed into, until the deadline (cli#4576).
-	first := typeStep(ctx, d.client, orca.TypeStep{Handle: req.Handle, Worktree: req.Worktree, Text: orca.ClearCommandFor, WaitOutDialog: true}, d.clock)
-	if first.Outcome != orca.TypeSent {
+	// turn for a slash command is unobserved, and the trigger below (an ordinary prompt) is the line seen to start one.
+	first := typeStep(ctx, d.client, orca.TypeStep{Handle: req.Handle, Worktree: req.Worktree, Text: orca.ClearCommandFor}, d.clock)
+	st.ClearReply, st.ClearStages, st.ClearMs = first.Reply, first.Stages, first.Elapsed.Milliseconds()
+	// A lost reply (killed at the bound, or unreadable) says nothing about whether the clear was typed: the helper goes on to
+	// the second step under its ordinary screen check and records clear_unconfirmed, never cleared. Only an explicit
+	// refusal stops it (cli#4576). Known limit: if the clear never ran, the recovery line reaches the old conversation,
+	// which re-reads its boot prompt with its context intact: the lesser harm, and never recorded as cleared.
+	unconfirmed := first.Outcome == orca.TypeUnconfirmed
+	if first.Outcome != orca.TypeSent && !unconfirmed {
 		return stop(first, resetClearNotStarted)
 	}
-	// From here the agent has no context and no instructions until the recovery line is typed: two minutes without it
-	// is told at once, whatever the helper is still doing (cli#4576).
-	after := d.afterFunc
-	if after == nil {
-		after = func(dur time.Duration, f func()) func() bool { return time.AfterFunc(dur, f).Stop }
+	// Let the agent finish clearing: its screen can still show the old idle prompt for a moment after the command
+	// was accepted, and the trigger belongs in the fresh context, not the old one.
+	if d.clock.Sleep != nil {
+		_ = d.clock.Sleep(ctx, d.clock.Poll)
 	}
-	stopTimer = after(clearRecoveryAlert, func() { tell(resetRecoveryNotTyped) })
-	// The recovery line goes with the clear, as the cleared context's first prompt (a line typed straight after /clear is
-	// queued behind it and runs as that prompt; measured on Claude Code 2.1.358). Only the identity of the terminal is
-	// re-checked, and nothing is typed over a running turn, a draft or a dialog.
-	trigger := func(string) (string, bool) { return clearTriggerText(), true }
 	second := typeStep(ctx, d.client, orca.TypeStep{
 		Handle: req.Handle, Worktree: req.Worktree, Incarnation: first.Incarnation, NeedTurn: true,
-		Immediate: true, Family: first.Family, Text: trigger,
+		AfterClear: true, // Claude Code's startup notices under its logo are chrome here, and in no other reader (cli#4576)
+		Text:       func(string) (string, bool) { return clearTriggerText(), true },
 	}, d.clock)
-	if second.Outcome == orca.TypeMismatch {
-		return stop(second, resetTriggerNotStarted)
-	}
 	if second.Outcome != orca.TypeSent {
-		// Not typed, or typed and no turn seen: wait, bounded, for a screen that is a cleared one, and type only if the
-		// line is not already on it. The clock's deadline is the helper's, but never less than five minutes from now.
-		clock := d.clock
-		if floor := d.clock.Now().Add(clearRecoveryFloor); clock.Deadline.Before(floor) {
-			clock.Deadline = floor
-		}
-		second = typeStep(ctx, d.client, orca.TypeStep{
-			Handle: req.Handle, Worktree: req.Worktree, Incarnation: first.Incarnation, NeedTurn: true,
-			AfterClear: true, WaitOutDialog: true, AlreadyShows: showsRecoveryLine, Text: trigger,
-		}, clock)
-	}
-	if second.Outcome != orca.TypeSent && second.Outcome != orca.TypeAlreadyThere {
 		return stop(second, resetTriggerNotStarted)
+	}
+	if unconfirmed {
+		return finish(resetClearUnconfirmed, first.OrcaCode)
 	}
 	return finish(resetCleared, "")
-}
-
-// clearRecoveryFloor is the least time the recovery line's guarded step may wait, so a clear that took the helper's
-// whole deadline still gets the line typed.
-const clearRecoveryFloor = 5 * time.Minute
-
-// showsRecoveryLine: the screen already holds the recovery line as a prompt (typed, whether or not its turn was seen).
-func showsRecoveryLine(tail []string) bool {
-	const head = "[amalit reset] Your context was cleared."
-	for _, l := range tail {
-		if strings.Contains(strings.Join(strings.Fields(l), " "), head) {
-			return true
-		}
-	}
-	return false
 }
 
 // clearHelperDepsFor is the helper's real seams: Orca, the clock, and the record written under the binding's lock.
@@ -233,7 +191,6 @@ func clearHelperDepsFor(f *cmdutil.Factory, loc bindingLoc) clearHelperDeps {
 		},
 		record: recordClearResult(loc),
 		now:    now,
-		alert:  func(reason string) { alertHostManager(context.Background(), f, reason) },
 	}
 }
 
@@ -588,6 +545,10 @@ type resetStatusDTO struct {
 	StartedAt  *string `json:"startedAt"`
 	FinishedAt *string `json:"finishedAt"`
 	OrcaCode   *string `json:"orcaCode"`
+	// ClearReply, ClearStages and ClearMs: how the clear's call ended (cli#4576); null, [] and null when no call was made.
+	ClearReply  *string  `json:"clearReply"`
+	ClearStages []string `json:"clearStages"`
+	ClearMs     *int64   `json:"clearMs"`
 }
 
 func printResetStatus(ctx context.Context, f *cmdutil.Factory) error {
@@ -612,7 +573,11 @@ func printResetStatus(ctx context.Context, f *cmdutil.Factory) error {
 		s := t.UTC().Format(time.RFC3339)
 		return &s
 	}
-	d := resetStatusDTO{Outcome: st.Outcome, SessionID: str(st.SessionID), Checkpoint: str(st.Checkpoint), StartedAt: ts(st.StartedAt), FinishedAt: ts(st.FinishedAt), OrcaCode: str(st.OrcaCode)}
+	d := resetStatusDTO{Outcome: st.Outcome, SessionID: str(st.SessionID), Checkpoint: str(st.Checkpoint), StartedAt: ts(st.StartedAt), FinishedAt: ts(st.FinishedAt), OrcaCode: str(st.OrcaCode),
+		ClearReply: str(st.ClearReply), ClearStages: append([]string{}, st.ClearStages...)}
+	if st.ClearReply != "" {
+		d.ClearMs = &st.ClearMs
+	}
 	return output.Write(f.IOStreams, f.JSON, d, func(w io.Writer) error {
 		line := "last clear-based reset: " + d.Outcome
 		if d.Checkpoint != nil {
@@ -620,6 +585,9 @@ func printResetStatus(ctx context.Context, f *cmdutil.Factory) error {
 		}
 		if d.OrcaCode != nil {
 			line += " [orca: " + *d.OrcaCode + "]"
+		}
+		if d.ClearReply != nil {
+			line += fmt.Sprintf(" [clear call: %s, %d ms]", *d.ClearReply, st.ClearMs)
 		}
 		_, e := fmt.Fprintln(w, line)
 		return e
@@ -638,6 +606,3 @@ func (h cacheHandle) readHelperRecord() (resetStatus, error) {
 	raw, err := h.readFile(resetStatusFile)
 	return decodeHelperRecord(raw, err)
 }
-
-// resetRecoveryNotTyped is the reason code of the two-minute alert.
-const resetRecoveryNotTyped = "recovery_not_typed"

@@ -2,7 +2,9 @@ package orcaterm
 
 import (
 	"encoding/json"
+	"io/fs"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -127,5 +129,28 @@ func TestOnlyTheAfterClearReadingAcceptsTheStartupNotices4576(t *testing.T) {
 		if obs := Classify(clearTerm4576, sc, clearNow4576); obs.Status == ts.Idle {
 			t.Errorf("%s: Classify must stay unproven", name)
 		}
+	}
+}
+
+// Only reset-context's post-clear step may read a screen as a cleared one: every other caller (team push, delivery, host
+// move, probes, `orca terminal context reset`) stays on Classify / IdleProofAt, pinned above (cli#3890).
+func TestOnlyTheTypingEngineCallsTheAfterClearReading4576(t *testing.T) {
+	var callers []string
+	err := filepath.WalkDir("../../internal", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return err
+		}
+		b, rerr := os.ReadFile(path)
+		if rerr == nil && strings.Contains(string(b), "ClassifyAfterClear") {
+			callers = append(callers, filepath.ToSlash(strings.TrimPrefix(path, "../../")))
+		}
+		return rerr
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	slices.Sort(callers)
+	if want := []string{"internal/cmd/orca/type_at_prompt.go", "internal/orcaterm/classify.go"}; !slices.Equal(callers, want) {
+		t.Fatalf("callers %v, want %v", callers, want)
 	}
 }
