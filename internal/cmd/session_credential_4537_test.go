@@ -644,3 +644,36 @@ func TestRedeemNotAcceptedWithNoLoginNamesTheBoundSession4537(t *testing.T) {
 	}
 	assertNoSecret4537(t, "the error", err.Error())
 }
+
+// Using a record refreshes it, so the prune (which ages by modification time) never takes a session that is in use.
+func TestUsingAKeptRecordRefreshesIt4537(t *testing.T) {
+	b := bind4537(t, true)
+	st, err := sessioncred.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var file string
+	_ = filepath.Walk(st.Dir, func(p string, info os.FileInfo, err error) error {
+		if err == nil && info.Mode().IsRegular() {
+			file = p
+		}
+		return nil
+	})
+	if file == "" {
+		t.Fatal("no kept record")
+	}
+	old := time.Now().Add(-48 * time.Hour)
+	if err := os.Chtimes(file, old, old); err != nil {
+		t.Fatal(err)
+	}
+	if r := exec4537(t, b.server, "memory", "ls", "--json"); r.err != nil {
+		t.Fatal(r.err)
+	}
+	fi, err := os.Stat(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if time.Since(fi.ModTime()) > time.Hour {
+		t.Errorf("a record in use must be refreshed, its time is still %v", fi.ModTime())
+	}
+}

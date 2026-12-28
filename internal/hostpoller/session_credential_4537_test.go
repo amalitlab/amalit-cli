@@ -90,6 +90,9 @@ func TestRealLoaderHandsOverOnlyAnAcceptedRecord4537(t *testing.T) {
 	if _, ok := loadSessionCredential("https://h.invalid", "s-off", "w"); ok {
 		t.Errorf("a record the server did not accept must not be handed over")
 	}
+	if _, ok := loadSessionCredential("https://h.invalid", "s-ok", ""); ok {
+		t.Errorf("a relaunch that names no worker must not be handed a credential")
+	}
 	if _, ok := loadSessionCredential("https://h.invalid", "s-ok", "another-worker"); ok {
 		t.Errorf("a record of another worker must not be handed over")
 	}

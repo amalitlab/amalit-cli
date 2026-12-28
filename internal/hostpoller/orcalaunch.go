@@ -929,7 +929,7 @@ var loadSessionCredential = func(server, sessionID, workerID string) (string, bo
 		return "", false
 	}
 	r, found, err := st.Load(server, sessionID)
-	if err != nil || !found || !r.Accepted || (workerID != "" && r.WorkerID != workerID) {
+	if err != nil || !found || !r.Accepted || workerID == "" || r.WorkerID != workerID {
 		return "", false
 	}
 	return r.Credential.Reveal(), true
