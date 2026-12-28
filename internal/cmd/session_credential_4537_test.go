@@ -556,3 +556,15 @@ func TestSessionEndDropsTheKeptCredential4537(t *testing.T) {
 		t.Errorf("the record must be dropped when its session ends (stdout %q stderr %q err %v)", r.out, r.errOut, r.err)
 	}
 }
+
+// Only an envelope that rejects redeemLaunchGrant ITSELF is "no redeem": a rejection of just the input type (the operation
+// exists, what was sent was refused) is a refusal with no fallback.
+func TestRedeemInputTypeAloneIsNotAFallback4537(t *testing.T) {
+	redeemEnv4537(t, hostID4537)
+	only := `{"errors":[{"message":"Unknown type \"RedeemLaunchGrantInput\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}],"data":null}`
+	srv, calls := recorder4537(t, redeemFixtures4537(only))
+	r := exec4537(t, srv.URL, "team", "session", "start", "-m", "acme.com::eng-team")
+	if r.err == nil || count4537(calls(), "StartTeamSession") != 0 {
+		t.Errorf("want a failed start with no fallback, got err=%v calls=%v", r.err, calls())
+	}
+}

@@ -82,6 +82,20 @@ reaches an agent it did not mean to give it to. A relaunch under an open session
 to the 0600 launch env file (the same channel the grant already uses). Real relaunch and a reset in the same process both
 recover: the first through the environment, the second through the newer worktree binding.
 
+## Server compatibility
+
+`startSession` and `resumeSession` now select `credential`/`credentialAccepted`. A server older than the schema snapshot
+(amalit-server 3c33dc02) rejects the document, as it would any selection of an unknown field, so binds need that server or
+newer. Redeem alone is judged by an anchored predicate (`IsFrameworkValidationRejectingSuccessor`): only an envelope of
+GRAPHQL_VALIDATION_FAILED errors that rejects `redeemLaunchGrant` itself (plus its input type and the new session fields)
+falls back; anything else is a refusal.
+
+## Kept records
+
+A record is removed by `session end` on this host, by a same-worker reset, and by `Store.Prune` (14 days, run at each bind)
+for sessions that ended elsewhere or whose process died after another worker's bind replaced its binding. A record is looked
+up by session id and server, never through the worktree binding.
+
 ## Out of scope / follow-ups
 
 - A launched agent with no stored login at all (the post-redeem reads still use the holder's token when one exists).

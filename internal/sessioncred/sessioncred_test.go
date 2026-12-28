@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
 
 const (
@@ -183,5 +184,26 @@ func TestLoadRefusesAnEmptyCredential4537(t *testing.T) {
 	}
 	if _, _, err := st.Load(srv, "s1"); err == nil {
 		t.Error("an empty credential must be refused")
+	}
+}
+
+func TestPruneRemovesOnlyOldRecords4537(t *testing.T) {
+	st := newStore(t)
+	for _, id := range []string{"old", "new"} {
+		if err := st.Save(rec(id, "w", credA, true)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p, _ := st.path(srv, "old")
+	past := time.Now().Add(-30 * 24 * time.Hour)
+	if err := os.Chtimes(p, past, past); err != nil {
+		t.Fatal(err)
+	}
+	st.Prune(srv, time.Now().Add(-PruneAge))
+	if _, found, _ := st.Load(srv, "old"); found {
+		t.Error("an old record must be pruned")
+	}
+	if _, found, _ := st.Load(srv, "new"); !found {
+		t.Error("a new record must stay")
 	}
 }

@@ -256,3 +256,28 @@ func (s *Store) MarkNoted(server, sessionID string) error {
 	r.NotedNotAccepted = true
 	return s.Save(r)
 }
+
+// Prune removes this server's records stored before cutoff. A record for a session that ended on another host, or whose
+// process died after another worker's bind replaced its binding, has no end path on this host to delete it; the server refuses
+// an ended session's credential anyway, so an old file is only a stale secret. Best effort, never an error to the caller.
+func (s *Store) Prune(server string, cutoff time.Time) {
+	p, err := s.path(server, "x")
+	if err != nil {
+		return
+	}
+	entries, err := os.ReadDir(filepath.Dir(p))
+	if err != nil {
+		return
+	}
+	for _, e := range entries {
+		if !e.Type().IsRegular() || !strings.HasSuffix(e.Name(), ".json") {
+			continue
+		}
+		if fi, err := e.Info(); err == nil && fi.ModTime().Before(cutoff) {
+			_ = os.Remove(filepath.Join(filepath.Dir(p), e.Name()))
+		}
+	}
+}
+
+// PruneAge is how long a record is kept with no end seen on this host.
+const PruneAge = 14 * 24 * time.Hour

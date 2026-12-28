@@ -127,7 +127,7 @@ func Select(f Facts) (Selection, error) {
 	switch {
 	case haveEnv && haveBind && envRec.SessionID != bindRec.SessionID:
 		if envRec.WorkerID == "" || envRec.WorkerID != bindRec.WorkerID || envRec.AppID != bindRec.AppID {
-			return Selection{}, fmt.Errorf("%w: this process is session %s, and this worktree is bound to session %s of another worker; no credential was sent. Run from the worktree of your own session, or pass --as-me for an act of your own", ErrAmbiguous, f.EnvSession, bindRec.SessionID)
+			return Selection{}, fmt.Errorf("%w: this process is session %s, and this worktree is bound to session %s of another worker; no credential was sent. Run from the worktree of your own session, unset %s and %s, or pass --as-me for an act of your own", ErrAmbiguous, f.EnvSession, bindRec.SessionID, EnvSession, EnvCredential)
 		}
 		chosen = bindRec
 	case haveBind:
@@ -137,7 +137,7 @@ func Select(f Facts) (Selection, error) {
 		}
 	case haveEnv:
 		if b != nil && b.SessionID != envRec.SessionID && b.WorkerID != envRec.WorkerID {
-			return Selection{}, fmt.Errorf("%w: this process is session %s, and this worktree is bound to session %s; no credential was sent. Run from the worktree of your own session, or pass --as-me for an act of your own", ErrAmbiguous, f.EnvSession, b.SessionID)
+			return Selection{}, fmt.Errorf("%w: this process is session %s, and this worktree is bound to session %s; no credential was sent. Run from the worktree of your own session, unset %s and %s, or pass --as-me for an act of your own", ErrAmbiguous, f.EnvSession, b.SessionID, EnvSession, EnvCredential)
 		}
 		chosen = envRec
 	default:

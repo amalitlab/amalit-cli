@@ -3,6 +3,7 @@ package team
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/sessioncred"
@@ -30,6 +31,7 @@ func keepSessionCredential(f *cmdutil.Factory, server, sessionID, workerID, appI
 	}
 	st, err := openSessionStore(f)
 	if err == nil {
+		st.Prune(server, time.Now().Add(-sessioncred.PruneAge))
 		err = st.Save(sessioncred.Record{SessionID: sessionID, WorkerID: workerID, AppID: appID, Server: server, Accepted: accepted, Credential: secret})
 	}
 	if err != nil {
