@@ -209,7 +209,7 @@ stay pending); 1 any other error.`,
 		},
 	}
 	cmd.Flags().StringVar(&configPath, "config", "", "the host configuration file (its delivery state holds the outbox)")
-	cmd.Flags().StringVar(&reporterWorker, "reporter-worker", "", "the worker whose live session, bound in this worktree, posts the reports")
+	cmd.Flags().StringVar(&reporterWorker, "reporter-worker", "", "the worker (name or id) whose live session, bound in this worktree, posts the reports")
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "post nothing; count pending reports")
 	cmd.Flags().DurationVar(&staleAfter, "stale-after", 10*time.Minute, "with --dry-run: count pending reports first held longer ago than this")
 	cmd.Flags().DurationVar(&retainReported, "retain-reported", delivery.DefaultRetainReported, "keep a reported record this long, then remove it on a run (a pending record is never removed); negative keeps them forever")

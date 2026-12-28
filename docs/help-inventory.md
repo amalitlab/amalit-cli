@@ -592,7 +592,7 @@ section between the markers.
 | `team host move` |  |  | y | #1054 | 9346e1f2fb4d |  | unread |  |
 | `team host ops` |  |  | y | #1054 | 572e7b1ca4b2 |  | unread |  |
 | `team host remove` |  |  | y | #1054 | 8c3921b495c2 |  | unread |  |
-| `team host report-stops` |  |  | y | #1054 | 6f1f37417107 |  | unread |  |
+| `team host report-stops` |  |  | y | #1054 | 5a24c3bbf3e1 |  | unread |  |
 | `team host run` |  |  | y | #1054 | 496befc7ab0f |  | unread |  |
 | `team host set` |  |  | y | #1054 | 383a53f7c1f9 |  | unread |  |
 | `team host settings-check` |  |  | y | #1054 | 560f7d9958ca |  | unread |  |
