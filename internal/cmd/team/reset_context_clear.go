@@ -48,12 +48,16 @@ const (
 	resetBlockedDialog     = "blocked_dialog"
 	resetClearNotStarted   = "clear_not_started"
 	resetTriggerNotStarted = "trigger_not_started"
-	resetTerminalMismatch  = "terminal_mismatch"
-	resetTimeout           = "timeout"
-	resetDraft             = "draft"
-	resetHelperNotStarted  = "helper_not_started"
-	resetPending           = "pending"
-	resetNone              = "none"
+	// resetTriggerUnconfirmed: the reply to the recovery line was lost, so it may have been typed. It is never retyped
+	// (a second send could double it), and the record does not say it was not started (cli#4576).
+	resetTriggerUnconfirmed = "trigger_unconfirmed"
+	resetTerminalMismatch   = "terminal_mismatch"
+	resetClearUnconfirmed   = "clear_unconfirmed"
+	resetTimeout            = "timeout"
+	resetDraft              = "draft"
+	resetHelperNotStarted   = "helper_not_started"
+	resetPending            = "pending"
+	resetNone               = "none"
 )
 
 // clearRequest is what the parent hands the helper, in a 0600 file beside the binding.
@@ -82,6 +86,11 @@ type resetStatus struct {
 	FinishedAt time.Time `json:"finishedAt"`
 	Outcome    string    `json:"outcome"`
 	OrcaCode   string    `json:"orcaCode,omitempty"`
+	// How the call that typed the clear ended (cli#4576): the class (accepted, refused, killed, exec_failed, malformed), Orca's
+	// stages and the call's duration. Codes and numbers only; no screen or prompt text.
+	ClearReply  string   `json:"clearReply,omitempty"`
+	ClearStages []string `json:"clearStages,omitempty"`
+	ClearMs     int64    `json:"clearMs,omitempty"`
 }
 
 // clearTriggerText is the one line typed after the clear: it boots the cleared context from the boot prompt, then
@@ -133,13 +142,21 @@ func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest
 			return finish(resetTerminalMismatch, "")
 		case orca.TypeNotStarted:
 			return finish(notStarted, r.OrcaCode)
+		case orca.TypeUnconfirmed:
+			return finish(resetTriggerUnconfirmed, "")
 		}
 		return finish(resetTimeout, "")
 	}
 	// The clear needs only Orca's acceptance, as `orca terminal context reset` does: whether Orca reports a started
 	// turn for a slash command is unobserved, and the trigger below (an ordinary prompt) is the line seen to start one.
 	first := typeStep(ctx, d.client, orca.TypeStep{Handle: req.Handle, Worktree: req.Worktree, Text: orca.ClearCommandFor}, d.clock)
-	if first.Outcome != orca.TypeSent {
+	st.ClearReply, st.ClearStages, st.ClearMs = first.Reply, safeStages(first.Stages), first.Elapsed.Milliseconds()
+	// A lost reply (killed at the bound, or unreadable) says nothing about whether the clear was typed: the helper goes on to
+	// the second step under its ordinary screen check and records clear_unconfirmed, never cleared. Only an explicit
+	// refusal stops it (cli#4576). Known limit: if the clear never ran, the recovery line reaches the old conversation,
+	// which re-reads its boot prompt with its context intact: the lesser harm, and never recorded as cleared.
+	unconfirmed := first.Outcome == orca.TypeUnconfirmed
+	if first.Outcome != orca.TypeSent && !unconfirmed {
 		return stop(first, resetClearNotStarted)
 	}
 	// Let the agent finish clearing: its screen can still show the old idle prompt for a moment after the command
@@ -149,10 +166,14 @@ func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest
 	}
 	second := typeStep(ctx, d.client, orca.TypeStep{
 		Handle: req.Handle, Worktree: req.Worktree, Incarnation: first.Incarnation, NeedTurn: true,
-		Text: func(string) (string, bool) { return clearTriggerText(), true },
+		AfterClear: true, // Claude Code's startup notices under its logo are chrome here, and in no other reader (cli#4576)
+		Text:       func(string) (string, bool) { return clearTriggerText(), true },
 	}, d.clock)
 	if second.Outcome != orca.TypeSent {
 		return stop(second, resetTriggerNotStarted)
+	}
+	if unconfirmed {
+		return finish(resetClearUnconfirmed, "") // clearReply says why; orcaCode stays Orca's own refusal code
 	}
 	return finish(resetCleared, "")
 }
@@ -529,6 +550,10 @@ type resetStatusDTO struct {
 	StartedAt  *string `json:"startedAt"`
 	FinishedAt *string `json:"finishedAt"`
 	OrcaCode   *string `json:"orcaCode"`
+	// ClearReply, ClearStages and ClearMs: how the clear's call ended (cli#4576); null, [] and null when no call was made.
+	ClearReply  *string  `json:"clearReply"`
+	ClearStages []string `json:"clearStages"`
+	ClearMs     *int64   `json:"clearMs"`
 }
 
 func printResetStatus(ctx context.Context, f *cmdutil.Factory) error {
@@ -553,7 +578,11 @@ func printResetStatus(ctx context.Context, f *cmdutil.Factory) error {
 		s := t.UTC().Format(time.RFC3339)
 		return &s
 	}
-	d := resetStatusDTO{Outcome: st.Outcome, SessionID: str(st.SessionID), Checkpoint: str(st.Checkpoint), StartedAt: ts(st.StartedAt), FinishedAt: ts(st.FinishedAt), OrcaCode: str(st.OrcaCode)}
+	d := resetStatusDTO{Outcome: st.Outcome, SessionID: str(st.SessionID), Checkpoint: str(st.Checkpoint), StartedAt: ts(st.StartedAt), FinishedAt: ts(st.FinishedAt), OrcaCode: str(st.OrcaCode),
+		ClearReply: str(st.ClearReply), ClearStages: append([]string{}, st.ClearStages...)}
+	if st.ClearReply != "" {
+		d.ClearMs = &st.ClearMs
+	}
 	return output.Write(f.IOStreams, f.JSON, d, func(w io.Writer) error {
 		line := "last clear-based reset: " + d.Outcome
 		if d.Checkpoint != nil {
@@ -561,6 +590,9 @@ func printResetStatus(ctx context.Context, f *cmdutil.Factory) error {
 		}
 		if d.OrcaCode != nil {
 			line += " [orca: " + *d.OrcaCode + "]"
+		}
+		if d.ClearReply != nil {
+			line += fmt.Sprintf(" [clear call: %s, %d ms]", *d.ClearReply, st.ClearMs)
 		}
 		_, e := fmt.Fprintln(w, line)
 		return e
@@ -578,4 +610,17 @@ func (h cacheHandle) readClearRequest() (clearRequest, bool, error) {
 func (h cacheHandle) readHelperRecord() (resetStatus, error) {
 	raw, err := h.readFile(resetStatusFile)
 	return decodeHelperRecord(raw, err)
+}
+
+// safeStages keeps the clear call's stages that look like Orca's own stage names (lower-case words and underscores, short),
+// at most eight: the record's "no screen text" rests on this check, not on what Orca puts in a stage (cli#4576).
+func safeStages(in []string) []string {
+	var out []string
+	for _, st := range in {
+		if len(out) == 8 || len(st) == 0 || len(st) > 32 || strings.Trim(st, "abcdefghijklmnopqrstuvwxyz_") != "" {
+			continue
+		}
+		out = append(out, st)
+	}
+	return out
 }

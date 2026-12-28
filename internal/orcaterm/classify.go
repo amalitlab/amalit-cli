@@ -51,6 +51,10 @@ func held(family string) Observation {
 // Classify judges terminal t showing sc. now resolves the clock time a
 // harness prints for its last finished turn.
 func Classify(t Terminal, sc *Screen, now time.Time) Observation {
+	return classify(t, sc, now, false)
+}
+
+func classify(t Terminal, sc *Screen, now time.Time, afterClear bool) Observation {
 	if !t.Connected {
 		return Observation{Status: ts.Dark, Prompt: ts.PromptUnknown, Reason: ts.NoAgent}
 	}
@@ -94,7 +98,10 @@ func Classify(t Terminal, sc *Screen, now time.Time) Observation {
 	}
 	obs := held(family)
 	state, _ := ReadComposer(sc, family)
-	live, why := IdleProof(sc.Tail, family)
+	live, why, unmatched := idleProof(sc.Tail, family)
+	if excuseAfterClear(afterClear, family, live, why, unmatched, sc.Tail) {
+		live = Idle
+	}
 	// A usage limit that has lifted, with nothing under its banner (cli#3090):
 	// the failed turn is over, and the "draft" Orca reports over the bare
 	// composer is the cursor cell of Claude Code's placeholder. Judged here and
@@ -487,4 +494,20 @@ func LiftedPlaceholderDraft(tail []string, draft, family string, now time.Time) 
 	}
 	state, _ := liftedPlaceholderReading(sc, family, now, ComposerDraft, Unknown)
 	return state == ComposerEmpty
+}
+
+// ClassifyAfterClear is Classify for the screen of a terminal whose agent was just cleared by the caller (cli#4576): the
+// startup notices Claude Code draws under its logo after a /clear are chrome there, so an empty box under them is idle.
+// Only reset-context's own post-clear check calls it; every other reader (team push, delivery, probes) uses Classify,
+// which still refuses such a screen (cli#3890). A running turn, a draft, a menu, a dialog and any footer the ordinary
+// reading refuses are refused here too: the one thing that differs is the rows between the logo and the box.
+func ClassifyAfterClear(t Terminal, sc *Screen, now time.Time) Observation {
+	return classify(t, sc, now, true)
+}
+
+// excuseAfterClear: an after-clear reading of a Claude screen whose only obstacle to idle is a row the ordinary proof could
+// not place (reason unrecognized-chrome) and which is a fresh clear with listed notices (cli#4576). Any other reason an idle
+// proof is Unknown (scrolled up, no box, no evidence) is never excused.
+func excuseAfterClear(afterClear bool, family string, live Liveness, why, unmatched string, tail []string) bool {
+	return afterClear && family == "claude" && live == Unknown && why == "unrecognized-chrome" && unmatched != "" && freshClearNotices(tail)
 }
