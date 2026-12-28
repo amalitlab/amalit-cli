@@ -310,6 +310,13 @@ func mapError(err error) error {
 		}
 		return exitcode.New(exitcode.Error, cleaned(err))
 	}
+	// cli#4580 (amalit-server#9052, cor:dmo:150:03, Proposed): the boot-prompt compile refuses an include of a literal
+	// node (record, chat message, run-written) whose text holds template syntax, at the includer's tag. A refusal about
+	// the content, like its _MALFORMED sibling: a usage error, in the CLI's words (the code name is Proposed, the
+	// server's sentence may change) with the tag's position, and the code kept for --json's serverCode.
+	if HasErrorCode(err, bootPromptLiteralTemplateCode) {
+		return WithCode(exitcode.New(exitcode.Usage, &serverError{msg: literalTemplateRefusalMessage(err), err: err}), bootPromptLiteralTemplateCode)
+	}
 	// S11: ticker subscription is incompatible with the worker's lifecycle,
 	// not a permission or transport failure. Keep the original error chain so
 	// JSON metadata and callers can still identify the server refusal.
@@ -1742,7 +1749,7 @@ func codeForExtension(code string) int {
 		return exitcode.Conflict
 	case code == "BOOT_PROMPT_INCLUDE_UNAVAILABLE":
 		return exitcode.NotFound
-	case code == "BOOT_PROMPT_INCLUDE_CYCLE" || code == "BOOT_PROMPT_INCLUDE_TOO_DEEP" || code == "BOOT_PROMPT_INCLUDE_SOURCE_DISALLOWED" || code == "BOOT_PROMPT_INCLUDE_MALFORMED" || code == "BOOT_PROMPT_COMPILE_LIMIT_EXCEEDED":
+	case code == "BOOT_PROMPT_INCLUDE_CYCLE" || code == "BOOT_PROMPT_INCLUDE_TOO_DEEP" || code == "BOOT_PROMPT_INCLUDE_SOURCE_DISALLOWED" || code == "BOOT_PROMPT_INCLUDE_MALFORMED" || code == "BOOT_PROMPT_INCLUDE_LITERAL_TEMPLATE" || code == "BOOT_PROMPT_COMPILE_LIMIT_EXCEEDED":
 		return exitcode.Usage
 
 	// S1/R57 self delivery: stale session/proof requires a fresh binding/read.
@@ -2892,4 +2899,46 @@ func requiredArgumentMessage(msg, arg string) bool {
 	rest := strings.TrimSuffix(strings.TrimPrefix(msg, head), `!".`)
 	have, want, ok := strings.Cut(rest, mid)
 	return ok && have != "" && have == want
+}
+
+const bootPromptLiteralTemplateCode = "BOOT_PROMPT_INCLUDE_LITERAL_TEMPLATE"
+
+// literalTemplateRefusalMessage says what the boot-prompt compile refused and where: the include tag at the
+// 1-based line and column of extensions.position, when the server sent a usable one (both whole numbers of at least
+// 1); without one it says the same without a place, never an invented one.
+func literalTemplateRefusalMessage(err error) string {
+	const why = "a literal node (a record, a chat message or a node a run wrote) whose text holds template syntax, " +
+		"which would be rendered when the boot prompt is bound; included literal text must stay text, so edit that node or drop the include"
+	for _, e := range graphQLErrors(err) {
+		if extensionCode(e) != bootPromptLiteralTemplateCode {
+			continue
+		}
+		pos, _ := e.Extensions["position"].(map[string]any)
+		line, lok := wholeNumber(pos["line"])
+		col, cok := wholeNumber(pos["column"])
+		if lok && cok && line >= 1 && col >= 1 {
+			return fmt.Sprintf("the boot prompt cannot be compiled: the include tag at line %d, column %d includes %s", line, col, why)
+		}
+		break
+	}
+	return "the boot prompt cannot be compiled: an include tag includes " + why
+}
+
+// wholeNumber reads a JSON number (decoded as float64 or json.Number, or a Go int) that has no fraction.
+func wholeNumber(v any) (int, bool) {
+	switch n := v.(type) {
+	case int:
+		return n, true
+	case int64:
+		return int(n), true
+	case float64:
+		if n == float64(int(n)) {
+			return int(n), true
+		}
+	case json.Number:
+		if i, err := n.Int64(); err == nil {
+			return int(i), true
+		}
+	}
+	return 0, false
 }

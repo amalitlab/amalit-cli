@@ -145,3 +145,18 @@ func TestC1TransportOutcomeUnknownNoRetry(t *testing.T) {
 		t.Fatalf("unsafe recovery: %v", err)
 	}
 }
+
+// cli#4580: the literal-template refusal exits Usage through a real compile command, in the CLI's words with the
+// includer tag's position, and is never retried.
+func TestC1LiteralTemplateRefusalNamesThePositionAndNeverRetries4580(t *testing.T) {
+	r := c1Responses()
+	r[c1Commands[0].op] = `{"errors":[{"message":"refused","extensions":{"code":"BOOT_PROMPT_INCLUDE_LITERAL_TEMPLATE","position":{"line":4,"column":2}}}]}`
+	calls, _, err := runTeamTask(t, r, c1Commands[0].args...)
+	if exitCodeFor(err) != 2 {
+		t.Fatalf("got %v, want exit 2", err)
+	}
+	if !strings.Contains(err.Error(), "line 4, column 2") || !strings.Contains(err.Error(), "template syntax") {
+		t.Fatalf("message %q", err.Error())
+	}
+	c2Mutation(t, calls, c1Commands[0].op)
+}
