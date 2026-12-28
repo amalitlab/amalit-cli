@@ -579,9 +579,13 @@ section between the markers.
 | `team health status` |  |  | y | #1054 | 9cf20253aa08 |  | unread |  |
 | `team health sweep` |  |  | y | #1054 | 5b45114c1ce1 |  | unread |  |
 | `team health uninstall` |  |  | y | #1054 | 0a9e91d417d0 |  | unread |  |
-| `team host` |  |  | n | #1054 | be03745f6daa |  | unread |  |
+| `team host` |  |  | n | #1054 | de6feb4f61b2 |  | unread |  |
 | `team host assign` |  |  | y | #1054 | d275a526fd54 |  | unread |  |
 | `team host availability` |  |  | y | #1054 | 893d347dd30e |  | unread |  |
+| `team host consent` |  |  | n | #1054 | bfb1b0eae135 |  | unread |  |
+| `team host consent give` |  |  | y | #1054 | 76b08d6d22bd |  | unread |  |
+| `team host consent list` | ls |  | y | #1054 | 52710cfb74c2 |  | unread |  |
+| `team host consent withdraw` |  |  | y | #1054 | 2a309470d2d1 |  | unread |  |
 | `team host doctor` |  |  | y | #1054 | aa82c82192bd |  | unread |  |
 | `team host hosts` |  |  | y | #1054 | f0c1ba295ea0 |  | unread |  |
 | `team host import` |  |  | y | #1054 | c564401be1b6 |  | unread |  |

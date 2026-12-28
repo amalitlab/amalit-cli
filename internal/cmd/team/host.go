@@ -406,6 +406,7 @@ with ` + "`amalit app key scope grant <key-id> host:operate --host-id <host>`" +
 	cmd.AddCommand(newCmdTeamHostJoin(f))
 	cmd.AddCommand(newCmdTeamHostLeave(f))
 	cmd.AddCommand(newCmdTeamHostRemove(f))
+	cmd.AddCommand(newCmdTeamHostConsent(f))
 	cmd.AddCommand(newCmdTeamHostSet(f))
 	cmd.AddCommand(newCmdTeamHostHosts(f))
 	cmd.AddCommand(newCmdTeamHostShow(f))
