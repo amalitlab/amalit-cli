@@ -8,6 +8,7 @@ import (
 	"github.com/spf13/pflag"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
 )
 
 // cli#4582: srv.hadronmemory.com no longer serves anything (the default is https://api-us.amalit.ai), so no `context`
@@ -29,7 +30,7 @@ func TestContextHelpNamesNoDeadServer4582(t *testing.T) {
 		seen++
 		for name, text := range map[string]string{"Short": c.Short, "Long": c.Long, "Example": c.Example} {
 			if strings.Contains(text, deadHost4582) {
-				t.Errorf("`%s` %s names %s; use https://api-us.amalit.ai", c.CommandPath(), name, deadHost4582)
+				t.Errorf("`%s` %s names %s; use %s", c.CommandPath(), name, deadHost4582, config.DefaultServer)
 			}
 		}
 		c.Flags().VisitAll(func(fl *pflag.Flag) {
@@ -64,14 +65,14 @@ func TestContextExamplesShowTwoServersAndTheCurrentDefault4582(t *testing.T) {
 			}
 		}
 	}
-	if !servers["https://api-us.amalit.ai"] || len(servers) < 2 {
-		t.Errorf("context add examples name servers %v; want https://api-us.amalit.ai and a second, different one", servers)
+	if !servers[config.DefaultServer] || len(servers) < 2 {
+		t.Errorf("context add examples name servers %v; want %s and a second, different one", servers, config.DefaultServer)
 	}
 	// The group's own example names some server other than the default.
 	other := false
 	for _, line := range strings.Split(root.Long, "\n") {
 		if _, rest, ok := strings.Cut(line, "--server "); ok {
-			if f := strings.Fields(rest); len(f) > 0 && strings.HasPrefix(f[0], "https://") && f[0] != "https://api-us.amalit.ai" {
+			if f := strings.Fields(rest); len(f) > 0 && strings.HasPrefix(f[0], "https://") && f[0] != config.DefaultServer {
 				other = true
 			}
 		}
