@@ -46,6 +46,8 @@ type Selection struct {
 	// NotAccepted is set when a record was kept and is not used because the server had not accepted session credentials when
 	// the session was bound (the release condition: run on the holder's token, and say to bind again).
 	NotAccepted bool
+	// Noted: the not-accepted note was shown before for this session; the caller says it once.
+	Noted bool
 }
 
 // ErrAmbiguous is a command that cannot tell which session it belongs to. Nothing is sent.
@@ -135,7 +137,7 @@ func Select(f Facts) (Selection, error) {
 		return Selection{Mode: HolderToken}, nil
 	}
 	if !chosen.Accepted {
-		return Selection{Mode: HolderToken, SessionID: chosen.SessionID, NotAccepted: true,
+		return Selection{Mode: HolderToken, SessionID: chosen.SessionID, NotAccepted: true, Noted: chosen.NotedNotAccepted,
 			Note: "this session's credential was kept before the server accepted session credentials, so this command runs on your own token; " + bindAgain}, nil
 	}
 	return Selection{Mode: SessionCredential, Credential: chosen.Credential, SessionID: chosen.SessionID}, nil

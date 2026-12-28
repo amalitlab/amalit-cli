@@ -1575,6 +1575,11 @@ ends the recovered session: run start again to pick it up.`,
 					"current holder, and `worker release` gives the name up if that is what you want.)",
 					err, s.Id, w.DisplayName)
 			}
+			// cli#4537: the bind answered the session credential once; keep it, say the mode, drop the one this bind replaced.
+			if existing != nil && existing.SessionID != "" && existing.SessionID != s.Id {
+				dropSessionCredential(f, server, existing.SessionID)
+			}
+			keepSessionCredential(f, server, s.Id, w.Id, w.AppId, resp.StartSession.Credential, resp.StartSession.CredentialAccepted)
 			return finishBind(cmd, f, client, s, w, path, lapsedBinding, existing, live, repo, nil, tool)
 		},
 	}
@@ -3385,6 +3390,10 @@ nothing ends. For a SHED, which keeps the session open, use
 					text: text, src: src, sessionID: id, summary: summary,
 					answered: api.EndRefusedBeforeCommit(err),
 				}, api.MapError(err))
+			}
+			// cli#4537: the session is over, and so is its credential: the kept record is of no use to anyone.
+			if srv, serr := f.Server(); serr == nil {
+				dropSessionCredential(f, srv, id)
 			}
 			// Clear the binding when it names the session we just ended.
 			if b != nil && b.SessionID == id {

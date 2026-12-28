@@ -803,6 +803,10 @@ mutation StartTeamSession(
 ) {
   startSession(input: $input) {
     ...TeamSessionFields
+    # cli#4537: the session credential, returned ONCE on the answer that binds a worker the caller holds, and whether the
+    # server accepts session credentials now (amalit-server#8996). Kept by internal/sessioncred, never printed.
+    credential
+    credentialAccepted
     # cli#947: the briefing to print, read off the bind's own response. The
     # pre-bind worker read was rendered while the PREVIOUS session was the
     # newest open one, so {{session.llmModel}} named the old model. This is
@@ -928,6 +932,9 @@ mutation ResumeTeamSession(
     outcome
     session {
       ...TeamSessionFields
+      # cli#4537: as on startSession; the credential is answered only when the resume STARTED a session of a worker held.
+      credential
+      credentialAccepted
     }
     candidates {
       sessionId
@@ -2127,4 +2134,19 @@ mutation RegisterSessionCheckpoint(
 # registration in one guarded update; null when nothing is registered or it was already taken.
 mutation TakeSessionCheckpoint($sessionId: ID!) {
   takeSessionCheckpoint(sessionId: $sessionId)
+}
+
+# cli#4537 (amalit-server#8996, S5 of #1880): a host-launched agent's start with NO bearer. The launch grant is the only
+# credential; input.hostId names the host that runs the start. The answer carries the session credential once. The caller must
+# send no Authorization header at all (the server refuses any bearer with REDEEM_TAKES_NO_BEARER), so it is run only through
+# a client built without a token, over a secure URL.
+mutation RedeemLaunchGrant($input: RedeemLaunchGrantInput!) {
+  redeemLaunchGrant(input: $input) {
+    ...TeamSessionFields
+    credential
+    credentialAccepted
+    boundWorker: worker {
+      prompt
+    }
+  }
 }

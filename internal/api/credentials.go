@@ -22,6 +22,9 @@ const (
 	CredentialHostKey CredentialKind = "host-key"
 	// CredentialExplicit is a token the command was handed directly (stdin).
 	CredentialExplicit CredentialKind = "explicit"
+	// CredentialSession is a worker session credential (cli#4537): a bearer that acts only as its own worker, in its own
+	// session. A refusal of it is the session's (ended, rotated, not accepted), never the stored login's.
+	CredentialSession CredentialKind = "session"
 )
 
 // CredentialLedger records the kinds of credential this invocation attempted to

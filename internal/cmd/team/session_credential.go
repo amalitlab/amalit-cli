@@ -1,0 +1,62 @@
+package team
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/sessioncred"
+)
+
+// keepSessionCredential keeps the credential a bind answered, once (cli#4537, amalit-server#1880 item 1). It is the only
+// place a returned credential is read: it goes into the credential store and nowhere else (not into the binding file, which
+// lives in the worktree, not into a DTO, a log or a line). Two lines of stderr say which mode the session runs in, so the
+// holder's-token mode is stated, never silent:
+//
+//   - accepted: the session acts on its own credential; --as-me is the person's way out for one command.
+//   - not accepted (the server's switch is off): the credential is kept but not used, and the session runs on the holder's
+//     token as every session did; bind again once the server accepts session credentials.
+//
+// A credential that cannot be kept is said too, since it is answered once and the session then runs on the holder's token. It
+// never fails the bind and never rolls it back: the session is open and usable. Nothing here holds the credential in an error.
+func keepSessionCredential(f *cmdutil.Factory, server, sessionID, workerID, appID string, credential *string, accepted bool) {
+	if credential == nil || strings.TrimSpace(*credential) == "" {
+		return // a bind with the holder's own token, a session with no worker, or a resume of a session that was already open
+	}
+	secret := sessioncred.NewSecret(strings.TrimSpace(*credential))
+	if !secret.Valid() {
+		fmt.Fprintln(f.IOStreams.ErrOut, "note: the server answered a session credential in a form this CLI does not recognize, so it was not kept; this session runs on your own token")
+		return
+	}
+	st, err := openSessionStore(f)
+	if err == nil {
+		err = st.Save(sessioncred.Record{SessionID: sessionID, WorkerID: workerID, AppID: appID, Server: server, Accepted: accepted, Credential: secret})
+	}
+	if err != nil {
+		fmt.Fprintf(f.IOStreams.ErrOut, "note: the session credential could not be kept (%s); this session runs on your own token\n", sessioncred.Redact(err.Error(), secret))
+		return
+	}
+	if accepted {
+		fmt.Fprintln(f.IOStreams.ErrOut, "note: this session runs on its own credential, kept for it and never shown; add --as-me to a command that is your own act")
+		return
+	}
+	fmt.Fprintln(f.IOStreams.ErrOut, "note: the server does not accept session credentials yet, so this session runs on your own token; its credential is kept and is not used, so bind again with `amalit team session start` once the server accepts them")
+}
+
+func openSessionStore(f *cmdutil.Factory) (*sessioncred.Store, error) {
+	if f.SessionStoreFn != nil {
+		return f.SessionStoreFn()
+	}
+	return sessioncred.Default()
+}
+
+// dropSessionCredential removes a session's kept credential: its session ended, or its binding was replaced. Best effort:
+// a record that cannot be removed is a stale file for a dead session, which the server refuses anyway.
+func dropSessionCredential(f *cmdutil.Factory, server, sessionID string) {
+	if strings.TrimSpace(sessionID) == "" || strings.TrimSpace(server) == "" {
+		return
+	}
+	if st, err := openSessionStore(f); err == nil {
+		_ = st.Delete(server, sessionID)
+	}
+}

@@ -96,6 +96,9 @@ type Record struct {
 	Accepted   bool
 	Credential Secret
 	StoredAt   time.Time
+	// NotedNotAccepted: the one "bind again" line for a record that is not Accepted was already shown, so it is not repeated on
+	// every command (the server being off is the ordinary case today).
+	NotedNotAccepted bool
 }
 
 // stored is the file's form. The credential is the only secret in it.
@@ -108,6 +111,7 @@ type stored struct {
 	Accepted   bool   `json:"accepted"`
 	Credential string `json:"credential"`
 	StoredAt   string `json:"storedAt"`
+	Noted      bool   `json:"notedNotAccepted,omitempty"`
 }
 
 // Store is the directory the records live in.
@@ -170,7 +174,7 @@ func (s *Store) Save(r Record) error {
 		at = time.Now()
 	}
 	b, err := json.Marshal(stored{Version: 1, SessionID: r.SessionID, WorkerID: r.WorkerID, AppID: r.AppID, Server: strings.TrimRight(r.Server, "/"),
-		Accepted: r.Accepted, Credential: r.Credential.Reveal(), StoredAt: at.UTC().Format(time.RFC3339)})
+		Accepted: r.Accepted, Credential: r.Credential.Reveal(), StoredAt: at.UTC().Format(time.RFC3339), Noted: r.NotedNotAccepted})
 	if err != nil {
 		return err
 	}
@@ -220,7 +224,7 @@ func (s *Store) Load(server, sessionID string) (r Record, found bool, err error)
 	}
 	at, _ := time.Parse(time.RFC3339, st.StoredAt)
 	return Record{SessionID: st.SessionID, WorkerID: st.WorkerID, AppID: st.AppID, Server: st.Server, Accepted: st.Accepted,
-		Credential: NewSecret(st.Credential), StoredAt: at}, true, nil
+		Credential: NewSecret(st.Credential), StoredAt: at, NotedNotAccepted: st.Noted}, true, nil
 }
 
 // Delete removes a session's record; missing is success. Called when the session ends or a bind is replaced.
@@ -233,4 +237,14 @@ func (s *Store) Delete(server, sessionID string) error {
 		return err
 	}
 	return nil
+}
+
+// MarkNoted records that the not-accepted line was shown for this session.
+func (s *Store) MarkNoted(server, sessionID string) error {
+	r, found, err := s.Load(server, sessionID)
+	if err != nil || !found {
+		return err
+	}
+	r.NotedNotAccepted = true
+	return s.Save(r)
 }

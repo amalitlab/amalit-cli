@@ -86,6 +86,7 @@ func NewRootCmd(f *cmdutil.Factory) *cobra.Command {
 	f.WorkerWriteSession = teamcmd.WorkerWriteSession(f)
 	f.WorkerSessionIfBound = teamcmd.WorkerSessionIfBound(f)
 	f.BindingSnapshot = teamcmd.BindingSnapshot(f)
+	f.SessionBinding = teamcmd.SessionCredentialBinding()
 	f.TaskUseClaim = teamcmd.TaskUseClaim(f)
 	f.NoteApprovingAsPerson = teamcmd.ApprovalAsPersonNote(f)
 	f.InstructedContext = teamcmd.CredentialInstructionContext(f)
@@ -153,6 +154,11 @@ never ran that command, this does not apply to you.`,
 				}
 				cmd.SetContext(ctx)
 			}
+			// cli#4537: --as-me (this root's, or a command's own of that name) is the person's explicit "this command is mine":
+			// the worker session's credential is not sent for it.
+			if fl := cmd.Flags().Lookup("as-me"); fl != nil && fl.Value.String() == "true" {
+				f.AsMe = true
+			}
 			teamcmd.InstallEndedBindingCheck(f)
 			return nil
 		},
@@ -172,6 +178,7 @@ never ran that command, this does not apply to you.`,
 	root.PersistentFlags().BoolVar(&f.JSON, "json", false, "output JSON instead of text")
 	root.PersistentFlags().StringVar(&f.ServerFlag, "server", "", "Hadron server base URL (overrides config)")
 	root.PersistentFlags().StringVar(&f.ContextFlag, "context", "", "named context to use for this invocation (see 'amalit context'; AMALIT_CONTEXT also selects one)")
+	root.PersistentFlags().Bool("as-me", false, "run this command as yourself, with your own token, even in a worktree bound to a worker session (the session's credential is not sent)")
 	root.PersistentFlags().StringVar(&f.AppFlag, "app", "", "App context for this invocation: hrn:app:<root>:<slug>, <root>:<slug>, or an App id (overrides config)")
 	// hadron-cli#1234, ruling 0129: no flag takes the passphrase itself.
 	root.PersistentFlags().StringArrayVar(&unlock.Memories, "unlock", nil, "read an encrypted memory you own for this invocation (repeatable, up to 8); the passphrase is prompted, never an argument")
@@ -548,6 +555,7 @@ func renderError(f *cmdutil.Factory, err error) int {
 	err = withoutEchoedCommand(err)
 	code := exitCodeFor(err)
 	err = withStoredCredentialHint(f, code, err)
+	err = withSessionCredentialHint(f, code, err)
 
 	if !errors.Is(err, exitcode.ErrSilent) {
 		message := err.Error()
@@ -842,6 +850,21 @@ func withStoredCredentialHint(f *cmdutil.Factory, code int, err error) error {
 		return err
 	}
 	return fmt.Errorf("%w — %s", err, storedCredentialHint)
+}
+
+// withSessionCredentialHint adds the session credential's remedy to a refusal of a request that carried it (cli#4537): an
+// ended or rotated credential and a person-only act are both the session's refusals, and the way out is the person's own
+// token for that command or a new bind, never a quiet retry on the person's token. Only when every credential sent was the
+// session's, like the stored-login hint.
+func withSessionCredentialHint(f *cmdutil.Factory, code int, err error) error {
+	if (code != exitcode.AuthRequired && code != exitcode.Forbidden) || errors.Is(err, exitcode.ErrSilent) ||
+		strings.Contains(err.Error(), "--as-me") || !f.Credentials().Only(api.CredentialSession) {
+		return err
+	}
+	if api.OutputCarriesGuarded(err, err.Error()+" — "+cmdutil.SessionCredentialHint) {
+		return err
+	}
+	return fmt.Errorf("%w — %s", err, cmdutil.SessionCredentialHint)
 }
 
 // exitCodeFor is THE mapping from a command error to the process exit code, and
