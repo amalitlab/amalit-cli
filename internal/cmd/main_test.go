@@ -38,7 +38,7 @@ import (
 func TestMain(m *testing.M) {
 	// cli#4588: the host launch permission commands refuse a process that runs as a launched worker, and the suite may be
 	// run from exactly such a shell (a host-launched agent): no test depends on these, so none may inherit them.
-	for _, v := range team.AgentEnvMarks {
+	for _, v := range team.AgentEnvMarks() {
 		_ = os.Unsetenv(v)
 	}
 	// cli#3516: no test may signal the agent running the suite. Refuse to run

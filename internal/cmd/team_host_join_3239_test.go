@@ -51,6 +51,9 @@ type srv3239 struct {
 	respond func(op string, vars map[string]any) string
 	// down makes every request but TeamAppIdentity fail with a 503.
 	down bool
+	// downOps makes only the named operations fail with a 503, the rest answer as usual (#4599: a lost WRITE after a
+	// successful read).
+	downOps map[string]bool
 }
 
 func refusal3239(code string) string {
@@ -70,7 +73,7 @@ func newSrv3239(t *testing.T, respond func(op string, vars map[string]any) strin
 		s.mu.Lock()
 		s.calls = append(s.calls, call3239{op: req.OperationName, auth: r.Header.Get("Authorization"), session: r.Header.Get("X-Hadron-Session"), vars: req.Variables})
 		s.mu.Unlock()
-		if s.down && req.OperationName != "TeamAppIdentity" {
+		if (s.down && req.OperationName != "TeamAppIdentity") || s.downOps[req.OperationName] {
 			http.Error(w, "unavailable "+key3239, http.StatusServiceUnavailable)
 			return
 		}

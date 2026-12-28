@@ -16,12 +16,12 @@ import (
 // (U+009B CSI), bidi overrides and isolates, a zero-width space and a line separator (see hostile4599Json).
 
 func hostileRow4599(id, host string, live bool) string {
-	end := `"withdrawnAt":"` + hostile4599Json("W") + `","withdrawnReason":"` + hostile4599Json("R") + `"`
+	end := `"withdrawnAt":"` + hostile4599Json("WDRAWNAT4599") + `","withdrawnReason":"` + hostile4599Json("REASON4599") + `"`
 	if live {
 		end = `"withdrawnAt":null,"withdrawnReason":null`
 	}
-	return `{"id":"` + id + `","appId":"` + app3239 + `","appUrn":"` + hostile4599Json("urn") + `","hostId":"` + host +
-		`","givenAt":"` + hostile4599Json("G") + `",` + end + `}`
+	return `{"id":"` + id + `","appId":"` + app3239 + `","appUrn":"` + hostile4599Json("APPURN4599") + `","hostId":"` + host +
+		`","givenAt":"` + hostile4599Json("GIVEN4599") + `",` + end + `}`
 }
 
 // hostile4599Json is hostile4599 behind a one-letter marker, written as JSON escapes (a raw control byte is not JSON).
@@ -47,7 +47,7 @@ func onlyPrintable4599(t *testing.T, what, s string) {
 // (a refusal before printing would pass a bare "no control character" check).
 func TestConsentEveryPrintedServerFieldIsSanitised4599(t *testing.T) {
 	ended := hostileRow4599("c-bad", "box2", false)
-	endedHostileID := hostileRow4599(hostile4599Json("I"), "box2", false)
+	endedHostileID := hostileRow4599(hostile4599Json("IDENT4599"), "box2", false)
 	live := hostileRow4599("c-bad", "box1", true)
 	cases := map[string]struct {
 		rows    string
@@ -55,10 +55,10 @@ func TestConsentEveryPrintedServerFieldIsSanitised4599(t *testing.T) {
 		args    []string
 		frag    []string // a sanitised fragment of each field the command prints
 	}{
-		"list":           {endedHostileID, nil, consentArgs("list"), []string{"W", "R", "G", "urn", "I"}},
-		"withdraw ended": {ended, nil, consentArgs("withdraw", "c-bad", "--yes"), []string{"already ended", "W", "R"}},
-		"withdraw live": {live, map[string]string{"WithdrawHostLaunchConsent": `{"data":{"withdrawHostLaunchConsent":` + strings.Replace(live, `"withdrawnAt":null,"withdrawnReason":null`, `"withdrawnAt":"`+hostile4599Json("W")+`","withdrawnReason":"`+hostile4599Json("R")+`"`, 1) + `}}`},
-			consentArgs("withdraw", "c-bad", "--yes"), []string{"withdrew", "W", "R"}},
+		"list":           {endedHostileID, nil, consentArgs("list"), []string{"WDRAWNAT4599", "REASON4599", "GIVEN4599", "APPURN4599", "IDENT4599"}},
+		"withdraw ended": {ended, nil, consentArgs("withdraw", "c-bad", "--yes"), []string{"already ended", "WDRAWNAT4599", "REASON4599"}},
+		"withdraw live": {live, map[string]string{"WithdrawHostLaunchConsent": `{"data":{"withdrawHostLaunchConsent":` + strings.Replace(live, `"withdrawnAt":null,"withdrawnReason":null`, `"withdrawnAt":"`+hostile4599Json("WDRAWNAT4599")+`","withdrawnReason":"`+hostile4599Json("REASON4599")+`"`, 1) + `}}`},
+			consentArgs("withdraw", "c-bad", "--yes"), []string{"withdrew", "WDRAWNAT4599", "REASON4599"}},
 		"give already": {live, nil, consentArgs("give", "box1", "--app", "acme.com:eng", "--yes"), []string{"already given", "box1"}},
 		"give new":     {"", map[string]string{"GiveHostLaunchConsent": `{"data":{"giveHostLaunchConsent":` + hostileRow4599("c-bad", "box9", true) + `}}`}, consentArgs("give", "box9", "--app", "acme.com:eng", "--yes"), []string{"gave host", "withdraw c-bad"}},
 	}
@@ -71,8 +71,14 @@ func TestConsentEveryPrintedServerFieldIsSanitised4599(t *testing.T) {
 			onlyPrintable4599(t, "stdout", r.out)
 			onlyPrintable4599(t, "stderr", r.errOut)
 			for _, f := range c.frag {
-				if !strings.Contains(r.out, f) {
-					t.Errorf("stdout lacks %q, so the field was dropped rather than sanitised: %q", f, r.out)
+				// a hostile field is wrapped in its own marker at both ends: both surviving means the field was printed
+				// whole and neutralised, not dropped or cut at the first control character
+				want := 1
+				if strings.HasSuffix(f, "4599") {
+					want = 2
+				}
+				if got := strings.Count(r.out, f); got < want {
+					t.Errorf("stdout holds %q %d times, want at least %d, so the field was dropped or cut rather than sanitised: %q", f, got, want, r.out)
 				}
 			}
 		})
@@ -81,7 +87,7 @@ func TestConsentEveryPrintedServerFieldIsSanitised4599(t *testing.T) {
 
 // Item 4: the precheck reads at most 500 rows and says so when it was cut. 499 rows were not cut: no note. The boundary
 // is pinned from both sides.
-func TestConsentCutNoteAppearsAt500AndNotAt4994599(t *testing.T) {
+func TestConsentCutNoteAppearsAt500AndNotAt499Rows4599(t *testing.T) {
 	rowsOf := func(n int) string {
 		rows := make([]string, n)
 		for i := range rows {
@@ -96,11 +102,8 @@ func TestConsentCutNoteAppearsAt500AndNotAt4994599(t *testing.T) {
 		for n, want := range map[int]bool{499: false, 500: true} {
 			t.Run(fmt.Sprintf("%s %d rows", name, n), func(t *testing.T) {
 				r := exec3239(t, consentSrv4588(t, rowsOf(n), nil), nil, args...)
-				if name == "withdraw" && n == 499 {
-					// c-1 is an ended row: the command answers from the list, and says so
-					if r.err != nil {
-						t.Fatal(r.err)
-					}
+				if r.err != nil {
+					t.Fatalf("%s with %d rows: %v", name, n, r.err)
 				}
 				if got := strings.Contains(r.errOut, "at least 500 permissions"); got != want {
 					t.Fatalf("%d rows: cut note = %v, want %v\n%s", n, got, want, r.errOut)
@@ -110,19 +113,39 @@ func TestConsentCutNoteAppearsAt500AndNotAt4994599(t *testing.T) {
 	}
 }
 
-// Item 3: the three paths no test named. A lost answer to a withdraw may have happened; an older server is said for
-// every one of the three commands, not only give.
-func TestConsentLostWithdrawAndOlderServerForEveryCommand4599(t *testing.T) {
-	s := consentSrv4588(t, consentLive4588, map[string]string{"WithdrawHostLaunchConsent": ""})
-	s.down = true
+// Item 3: a lost answer to a WITHDRAW (a write) may have happened, and says so; the precheck READ having been fine.
+// The outage is on the withdraw alone, so the read succeeds and the lostAnswer branch for a write is the one reached.
+func TestConsentLostWithdrawAnswerSaysItMayHaveHappened4599(t *testing.T) {
+	s := consentSrv4588(t, consentLive4588, nil)
+	s.downOps = map[string]bool{"WithdrawHostLaunchConsent": true}
 	r := exec3239(t, s, nil, consentArgs("withdraw", "c-live", "--yes")...)
-	// the precheck read is lost first: a note, then the withdraw itself is lost
 	if r.err == nil || r.code != exitcode.Unavailable {
-		t.Fatalf("withdraw, lost: code %d err %v", r.code, r.err)
+		t.Fatalf("code %d err %v, want exit 7", r.code, r.err)
 	}
-	if !strings.Contains(r.err.Error(), "may or may not have happened") {
-		t.Fatalf("a lost WRITE must say it may have happened: %v", r.err)
+	if !strings.Contains(r.err.Error(), "may or may not have happened") || !strings.Contains(r.err.Error(), "consent list") {
+		t.Fatalf("a lost WRITE must say it may have happened and where to check: %v", r.err)
 	}
+	if strings.Contains(r.errOut, "could not check") {
+		t.Fatalf("the precheck read succeeded, so no note about it: %q", r.errOut)
+	}
+	if s.last("WithdrawHostLaunchConsent").op == "" {
+		t.Fatal("the withdraw was never sent, so no answer was lost")
+	}
+}
+
+// Item 3: the OTHER half: the precheck read alone fails. That is a note, and the withdraw still goes (it does not
+// read as a lost write).
+func TestConsentFailedPrecheckReadDoesNotStopWithdraw4599(t *testing.T) {
+	s := consentSrv4588(t, consentLive4588, nil)
+	s.downOps = map[string]bool{"MyHostLaunchConsents": true}
+	r := exec3239(t, s, nil, consentArgs("withdraw", "c-live", "--yes")...)
+	if r.err != nil || !strings.Contains(r.errOut, "could not check") || s.last("WithdrawHostLaunchConsent").op == "" {
+		t.Fatalf("a failed precheck read stopped withdraw: %v %q", r.err, r.errOut)
+	}
+}
+
+// Item 3: an older server is said for list and withdraw too, not only give.
+func TestConsentOlderServerForListAndWithdraw4599(t *testing.T) {
 	old := func(op, field, on string) map[string]string {
 		return map[string]string{op: `{"errors":[{"message":"Cannot query field \"` + field + `\" on type \"` + on + `\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}],"data":null}`}
 	}
@@ -154,10 +177,8 @@ func TestConsentGiveRefusesAMalformedHostBeforeAnyRequest4599(t *testing.T) {
 			if !strings.Contains(r.err.Error(), "not shown") || strings.Contains(r.err.Error()+r.errOut+r.out, bad) {
 				t.Fatalf("the refusal must not echo the value: %v", r.err)
 			}
-			for _, op := range s.ops() {
-				if op != "" && op != "App" {
-					t.Fatalf("a request went out before the refusal: %v", s.ops())
-				}
+			if len(s.ops()) != 0 {
+				t.Fatalf("a request went out before the refusal: %v", s.ops())
 			}
 		})
 	}

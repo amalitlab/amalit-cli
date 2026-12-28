@@ -118,7 +118,7 @@ func requirePerson(cmd *cobra.Command, f *cmdutil.Factory, asPerson bool) error 
 	// --app given): that is the same caller, so it needs the same explicit word. A rail, not a wall: unsetting the
 	// variables evades it, as passing --as-person does.
 	inAgent := false
-	for _, v := range AgentEnvMarks {
+	for _, v := range AgentEnvMarks() {
 		if os.Getenv(v) != "" {
 			inAgent = true
 		}
@@ -132,7 +132,9 @@ func requirePerson(cmd *cobra.Command, f *cmdutil.Factory, asPerson bool) error 
 // AgentEnvMarks are the variables a launched agent carries: the launch grant, the launched worker and its server (what
 // `host run` sets for the agent's whole process tree), and the session and worker ids the poller puts in an agent's
 // environment. Exported so the test helpers that must clear them read this list instead of copying it (#4599).
-var AgentEnvMarks = []string{"AMALIT_LAUNCH_GRANT", "AMALIT_LAUNCHED_WORKER", "AMALIT_LAUNCHED_SERVER", "AMALIT_SESSION_ID", "AMALIT_WORKER_ID"}
+func AgentEnvMarks() []string {
+	return []string{"AMALIT_LAUNCH_GRANT", "AMALIT_LAUNCHED_WORKER", "AMALIT_LAUNCHED_SERVER", "AMALIT_SESSION_ID", "AMALIT_WORKER_ID"}
+}
 
 // consentRefusal maps a failed call to its exit code and fixed text.
 func consentRefusal(err error, op string) error {
@@ -230,7 +232,7 @@ server unreachable or answer lost, 8 not permitted, 1 anything else.`,
 			}
 			// Before anything is sent, as the sibling host commands do (the server's own rule, internal/hostid).
 			if !hostid.Valid(hostID) {
-				return exitcode.Newf(exitcode.Usage, "the host is a host id: letters, digits, \".\", \"_\", \":\" or \"-\", up to 128 characters; the value given is not shown")
+				return exitcode.Newf(exitcode.Usage, "the host is a host id: letters, digits, \".\", \"_\", \":\" or \"-\", starting with a letter or digit, up to 128 characters; the value given is not shown")
 			}
 			if err := requirePerson(cmd, f, asPerson); err != nil {
 				return err
