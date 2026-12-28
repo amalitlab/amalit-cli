@@ -1749,7 +1749,7 @@ func codeForExtension(code string) int {
 		return exitcode.Conflict
 	case code == "BOOT_PROMPT_INCLUDE_UNAVAILABLE":
 		return exitcode.NotFound
-	case code == "BOOT_PROMPT_INCLUDE_CYCLE" || code == "BOOT_PROMPT_INCLUDE_TOO_DEEP" || code == "BOOT_PROMPT_INCLUDE_SOURCE_DISALLOWED" || code == "BOOT_PROMPT_INCLUDE_MALFORMED" || code == "BOOT_PROMPT_COMPILE_LIMIT_EXCEEDED":
+	case code == "BOOT_PROMPT_INCLUDE_CYCLE" || code == "BOOT_PROMPT_INCLUDE_TOO_DEEP" || code == "BOOT_PROMPT_INCLUDE_SOURCE_DISALLOWED" || code == "BOOT_PROMPT_INCLUDE_MALFORMED" || code == "BOOT_PROMPT_INCLUDE_LITERAL_TEMPLATE" || code == "BOOT_PROMPT_COMPILE_LIMIT_EXCEEDED":
 		return exitcode.Usage
 
 	// S1/R57 self delivery: stale session/proof requires a fresh binding/read.
