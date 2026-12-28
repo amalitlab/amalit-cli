@@ -78,7 +78,7 @@ func TestHostRunPlatformRetriesATransientStartRead3301(t *testing.T) {
 				return `{"errors":[{"message":"boom","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`
 			}
 			return platformAnswer3237("app-1", "host-1", "SERVER")
-		case "RegisterHost", "RegisterHostWithRefused":
+		case "RegisterHost", "RegisterHostWithRefused", "RegisterHostWithRef":
 			cancel() // the host ran: stop the process
 			return registerAnswer3237("host-1")
 		case "CollectHostOperations":
@@ -229,7 +229,7 @@ func TestHostRunPlatformRegistersOnlyThisHostsAssignments3301(t *testing.T) {
 		switch op {
 		case "HostRunPlatform":
 			return answer
-		case "RegisterHost", "RegisterHostWithRefused":
+		case "RegisterHost", "RegisterHostWithRefused", "RegisterHostWithRef":
 			return registerAnswer3237("host-1")
 		case "CollectHostOperations":
 			return `{"data":{"collectHostOperations":[]}}`

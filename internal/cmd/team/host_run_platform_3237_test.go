@@ -187,7 +187,7 @@ func goodServer3237(t *testing.T, app, host string) (*httptest.Server, func() []
 		switch op {
 		case "HostRunPlatform":
 			return platformAnswer3237(app, host, "SERVER")
-		case "RegisterHost", "RegisterHostWithRefused":
+		case "RegisterHost", "RegisterHostWithRefused", "RegisterHostWithRef":
 			return registerAnswer3237(host)
 		case "CollectHostOperations":
 			return `{"data":{"collectHostOperations":[]}}`
@@ -517,7 +517,7 @@ func TestHostRunPlatformWiresWorktreeCreateToOrca3237(t *testing.T) {
 		switch op {
 		case "HostRunPlatform":
 			return platformAnswer3237("app-1", "host-1", "SERVER")
-		case "RegisterHost", "RegisterHostWithRefused":
+		case "RegisterHost", "RegisterHostWithRefused", "RegisterHostWithRef":
 			return registerAnswer3237("host-1")
 		case "CollectHostOperations":
 			return `{"data":{"collectHostOperations":[` + createOp3237("COLLECTED") + `]}}`

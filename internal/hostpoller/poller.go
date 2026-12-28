@@ -107,6 +107,10 @@ type RegisteredHostWorker struct {
 	WorkerID string
 	URN      string
 	Name     string
+	// Ref is the configured reference the server says it resolved to this worker, exactly as
+	// the host sent it (hadron-server#9059, cli#4565). Empty when the server did not say (one
+	// without #9059, or a read of a registration): that is "not told", never "matched nothing".
+	Ref string
 }
 
 // Server is the host's four server calls, made with the host key.
@@ -622,16 +626,37 @@ func renamedURNHint(ref string) string {
 }
 
 // refFor matches a registered worker back to the configured reference it
-// came from: by id, URN or name (names are unique per App case-insensitively,
-// cor:agt:020:02). An unmatched worker gets no operations here, rather than a
-// guess.
+// came from. When the server says which ref it resolved to this worker (w.Ref,
+// hadron-server#9059), that is the answer and the only one: it is used alone, with no
+// comparing of names, so a Worker renamed after the host file was written is still the one
+// the old text named, and a ref the host did not send is no match (cli#4565). Without it (an
+// older server) the match is by id, URN or name as before (names are unique per App
+// case-insensitively, cor:agt:020:02). An unmatched worker gets no operations here, rather
+// than a guess.
 func refFor(w RegisteredHostWorker, sent []RegisteredWorker) string {
+	if w.Ref != "" {
+		for _, s := range sent {
+			if s.Worker == w.Ref {
+				return s.Worker
+			}
+		}
+		return ""
+	}
 	for _, s := range sent {
 		if refMatches(s.Worker, w.WorkerID, w.URN, w.Name) {
 			return s.Worker
 		}
 	}
 	return ""
+}
+
+// answersTo reports whether the configured reference ref is the one the registration resolved to w:
+// the server's own ref alone when it said (cli#4565), else the id, URN or name match refFor falls back to.
+func answersTo(ref string, w RegisteredHostWorker) bool {
+	if w.Ref != "" {
+		return ref == w.Ref
+	}
+	return refMatches(ref, w.WorkerID, w.URN, w.Name)
 }
 
 func refMatches(ref, id, urn, name string) bool {

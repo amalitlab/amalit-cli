@@ -107271,6 +107271,182 @@ func (v *RegisterHostResponse) GetRegisterHost() *RegisterHostRegisterHostHostRe
 	return v.RegisterHost
 }
 
+// RegisterHostWithRefRegisterHostHostRegistration includes the requested fields of the GraphQL type HostRegistration.
+// The GraphQL type's documentation follows.
+//
+// #1709 — a host's registration (hrn:node:hadronmemory.com:specs:cor:agt:070:01).
+type RegisterHostWithRefRegisterHostHostRegistration struct {
+	HostRegistrationFields `json:"-"`
+	// #4222 — on registerHost's own answer only (empty on every read): the workers the host listed that were left out because the App's hostSetupSource is SERVER and the platform did not assign them to this host. The registration itself succeeded with the rest.
+	RefusedWorkers []*RegisterHostWithRefRegisterHostHostRegistrationRefusedWorkersHostRegistrationRefusal `json:"refusedWorkers"`
+	Workers        []*RegisterHostWithRefRegisterHostHostRegistrationWorkersHostRegistrationWorker         `json:"workers"`
+}
+
+// GetRefusedWorkers returns RegisterHostWithRefRegisterHostHostRegistration.RefusedWorkers, and is useful for accessing the field via an interface.
+func (v *RegisterHostWithRefRegisterHostHostRegistration) GetRefusedWorkers() []*RegisterHostWithRefRegisterHostHostRegistrationRefusedWorkersHostRegistrationRefusal {
+	return v.RefusedWorkers
+}
+
+// GetWorkers returns RegisterHostWithRefRegisterHostHostRegistration.Workers, and is useful for accessing the field via an interface.
+func (v *RegisterHostWithRefRegisterHostHostRegistration) GetWorkers() []*RegisterHostWithRefRegisterHostHostRegistrationWorkersHostRegistrationWorker {
+	return v.Workers
+}
+
+// GetHostId returns RegisterHostWithRefRegisterHostHostRegistration.HostId, and is useful for accessing the field via an interface.
+func (v *RegisterHostWithRefRegisterHostHostRegistration) GetHostId() string {
+	return v.HostRegistrationFields.HostId
+}
+
+// GetLabel returns RegisterHostWithRefRegisterHostHostRegistration.Label, and is useful for accessing the field via an interface.
+func (v *RegisterHostWithRefRegisterHostHostRegistration) GetLabel() string {
+	return v.HostRegistrationFields.Label
+}
+
+// GetPollIntervalSeconds returns RegisterHostWithRefRegisterHostHostRegistration.PollIntervalSeconds, and is useful for accessing the field via an interface.
+func (v *RegisterHostWithRefRegisterHostHostRegistration) GetPollIntervalSeconds() int {
+	return v.HostRegistrationFields.PollIntervalSeconds
+}
+
+// GetRegisteredAt returns RegisterHostWithRefRegisterHostHostRegistration.RegisteredAt, and is useful for accessing the field via an interface.
+func (v *RegisterHostWithRefRegisterHostHostRegistration) GetRegisteredAt() string {
+	return v.HostRegistrationFields.RegisteredAt
+}
+
+// GetRefreshedAt returns RegisterHostWithRefRegisterHostHostRegistration.RefreshedAt, and is useful for accessing the field via an interface.
+func (v *RegisterHostWithRefRegisterHostHostRegistration) GetRefreshedAt() string {
+	return v.HostRegistrationFields.RefreshedAt
+}
+
+// GetLive returns RegisterHostWithRefRegisterHostHostRegistration.Live, and is useful for accessing the field via an interface.
+func (v *RegisterHostWithRefRegisterHostHostRegistration) GetLive() bool {
+	return v.HostRegistrationFields.Live
+}
+
+func (v *RegisterHostWithRefRegisterHostHostRegistration) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*RegisterHostWithRefRegisterHostHostRegistration
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.RegisterHostWithRefRegisterHostHostRegistration = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.HostRegistrationFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalRegisterHostWithRefRegisterHostHostRegistration struct {
+	RefusedWorkers []*RegisterHostWithRefRegisterHostHostRegistrationRefusedWorkersHostRegistrationRefusal `json:"refusedWorkers"`
+
+	Workers []*RegisterHostWithRefRegisterHostHostRegistrationWorkersHostRegistrationWorker `json:"workers"`
+
+	HostId string `json:"hostId"`
+
+	Label string `json:"label"`
+
+	PollIntervalSeconds int `json:"pollIntervalSeconds"`
+
+	RegisteredAt string `json:"registeredAt"`
+
+	RefreshedAt string `json:"refreshedAt"`
+
+	Live bool `json:"live"`
+}
+
+func (v *RegisterHostWithRefRegisterHostHostRegistration) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *RegisterHostWithRefRegisterHostHostRegistration) __premarshalJSON() (*__premarshalRegisterHostWithRefRegisterHostHostRegistration, error) {
+	var retval __premarshalRegisterHostWithRefRegisterHostHostRegistration
+
+	retval.RefusedWorkers = v.RefusedWorkers
+	retval.Workers = v.Workers
+	retval.HostId = v.HostRegistrationFields.HostId
+	retval.Label = v.HostRegistrationFields.Label
+	retval.PollIntervalSeconds = v.HostRegistrationFields.PollIntervalSeconds
+	retval.RegisteredAt = v.HostRegistrationFields.RegisteredAt
+	retval.RefreshedAt = v.HostRegistrationFields.RefreshedAt
+	retval.Live = v.HostRegistrationFields.Live
+	return &retval, nil
+}
+
+// RegisterHostWithRefRegisterHostHostRegistrationRefusedWorkersHostRegistrationRefusal includes the requested fields of the GraphQL type HostRegistrationRefusal.
+// The GraphQL type's documentation follows.
+//
+// #4222 — one worker a checked registration left out. code is HOST_WORKER_NOT_ASSIGNED, whatever the reason (unassigned, assigned to another host, retired, of another App, or naming nothing).
+type RegisterHostWithRefRegisterHostHostRegistrationRefusedWorkersHostRegistrationRefusal struct {
+	// The worker as the host named it.
+	Worker string `json:"worker"`
+	Code   string `json:"code"`
+}
+
+// GetWorker returns RegisterHostWithRefRegisterHostHostRegistrationRefusedWorkersHostRegistrationRefusal.Worker, and is useful for accessing the field via an interface.
+func (v *RegisterHostWithRefRegisterHostHostRegistrationRefusedWorkersHostRegistrationRefusal) GetWorker() string {
+	return v.Worker
+}
+
+// GetCode returns RegisterHostWithRefRegisterHostHostRegistrationRefusedWorkersHostRegistrationRefusal.Code, and is useful for accessing the field via an interface.
+func (v *RegisterHostWithRefRegisterHostHostRegistrationRefusedWorkersHostRegistrationRefusal) GetCode() string {
+	return v.Code
+}
+
+// RegisterHostWithRefRegisterHostHostRegistrationWorkersHostRegistrationWorker includes the requested fields of the GraphQL type HostRegistrationWorker.
+// The GraphQL type's documentation follows.
+//
+// #1709 — a worker a host can launch: the family it would run as, and its existing worktrees there.
+type RegisterHostWithRefRegisterHostHostRegistrationWorkersHostRegistrationWorker struct {
+	WorkerId string `json:"workerId"`
+	// #9059: the ref the host listed this worker by, exactly as the host wrote it (an id, a URN or a name). Set only on
+	// registerHost's own answer, for a worker the registration accepted, so it holds only text the host itself sent.
+	// Null on every read of a registration (hostRegistrations, hostRegistrationsPage), which has no sent ref.
+	// A refused ref stays in refusedWorkers.
+	Ref *string `json:"ref"`
+}
+
+// GetWorkerId returns RegisterHostWithRefRegisterHostHostRegistrationWorkersHostRegistrationWorker.WorkerId, and is useful for accessing the field via an interface.
+func (v *RegisterHostWithRefRegisterHostHostRegistrationWorkersHostRegistrationWorker) GetWorkerId() string {
+	return v.WorkerId
+}
+
+// GetRef returns RegisterHostWithRefRegisterHostHostRegistrationWorkersHostRegistrationWorker.Ref, and is useful for accessing the field via an interface.
+func (v *RegisterHostWithRefRegisterHostHostRegistrationWorkersHostRegistrationWorker) GetRef() *string {
+	return v.Ref
+}
+
+// RegisterHostWithRefResponse is returned by RegisterHostWithRef on success.
+type RegisterHostWithRefResponse struct {
+	// #1709 — a host registers, or refreshes, which of its App's workers it can launch, as which model family, and in
+	// which worktrees it declares (hrn:node:hadronmemory.com:specs:cor:agt:070:01). The server validates their tokens, not filesystem existence. A host key only: an App key holding
+	// host:operate, which names the host; the request names none (hrn:node:hadronmemory.com:specs:cor:agt:070:04). Refreshing within the App's lapse count
+	// of poll intervals keeps it live. Refused HOST_KEY_REQUIRED for anyone else, APP_KEY_SCOPE_REQUIRED without the
+	// scope, APP_KEY_SESSION_BOUND with a session, BAD_HOST_REGISTRATION for a bad shape or a worker not of the App.
+	// #4222: while the App's hostSetupSource is SERVER, a listed worker the platform did not assign to this host is
+	// left out and reported in refusedWorkers (HOST_WORKER_NOT_ASSIGNED) instead; the registration still succeeds.
+	RegisterHost *RegisterHostWithRefRegisterHostHostRegistration `json:"registerHost"`
+}
+
+// GetRegisterHost returns RegisterHostWithRefResponse.RegisterHost, and is useful for accessing the field via an interface.
+func (v *RegisterHostWithRefResponse) GetRegisterHost() *RegisterHostWithRefRegisterHostHostRegistration {
+	return v.RegisterHost
+}
+
 // RegisterHostWithRefusedRegisterHostHostRegistration includes the requested fields of the GraphQL type HostRegistration.
 // The GraphQL type's documentation follows.
 //
@@ -178509,6 +178685,14 @@ type __RegisterHostInput struct {
 // GetInput returns __RegisterHostInput.Input, and is useful for accessing the field via an interface.
 func (v *__RegisterHostInput) GetInput() *RegisterHostInput { return v.Input }
 
+// __RegisterHostWithRefInput is used internally by genqlient
+type __RegisterHostWithRefInput struct {
+	Input *RegisterHostInput `json:"input,omitempty"`
+}
+
+// GetInput returns __RegisterHostWithRefInput.Input, and is useful for accessing the field via an interface.
+func (v *__RegisterHostWithRefInput) GetInput() *RegisterHostInput { return v.Input }
+
 // __RegisterHostWithRefusedInput is used internally by genqlient
 type __RegisterHostWithRefusedInput struct {
 	Input *RegisterHostInput `json:"input,omitempty"`
@@ -226606,6 +226790,73 @@ func RegisterHost(
 	}
 
 	data_ = &RegisterHostResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by RegisterHostWithRef.
+const RegisterHostWithRef_Operation = `
+mutation RegisterHostWithRef ($input: RegisterHostInput!) {
+	registerHost(input: $input) {
+		... HostRegistrationFields
+		refusedWorkers {
+			worker
+			code
+		}
+		workers {
+			workerId
+			ref
+		}
+	}
+}
+fragment HostRegistrationFields on HostRegistration {
+	hostId
+	label
+	pollIntervalSeconds
+	registeredAt
+	refreshedAt
+	live
+	workers {
+		workerId
+		worker {
+			id
+			urn
+			displayName
+		}
+		family
+		worktrees
+	}
+}
+`
+
+// cli#4565 / hadron-server#9059: the same registration, also asking each accepted worker for
+// `ref`, the text the host listed it by, exactly as written. It is how the poller matches a
+// registered worker back to its configured ref by identity, not by a name a rename can change.
+// A SEPARATE document again: a server without #9059 refuses any query naming the field, which
+// would take every host poller down. The poller tries this one first and on a schema-skew
+// refusal falls back to RegisterHostWithRefused, then RegisterHost (hostServer.registerHost).
+// Never widen RegisterHost, RegisterHostWithRefused or HostRegistrationFields with the field.
+func RegisterHostWithRef(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	input *RegisterHostInput,
+) (data_ *RegisterHostWithRefResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "RegisterHostWithRef",
+		Query:  RegisterHostWithRef_Operation,
+		Variables: &__RegisterHostWithRefInput{
+			Input: input,
+		},
+	}
+
+	data_ = &RegisterHostWithRefResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
