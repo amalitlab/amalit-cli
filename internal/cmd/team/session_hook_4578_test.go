@@ -180,6 +180,9 @@ func TestTheHookPrintsOneLineOnlyOnSessionStartWithARecoverFile4578(t *testing.T
 		}
 	}
 	line := handleHookEvent(ctx, start)
+	if sg, ok := readResetSignalAt(loc); !ok || sg.PointerPrintedAt == nil || sg.ResetID != "r1" {
+		t.Fatalf("printing the pointer is stamped (a prompt first is recovery only then): %+v ok=%v", sg, ok)
+	}
 	if line != recoverLine || strings.Contains(line, "\n") || !strings.Contains(line, ".amalit/recover.md") {
 		t.Fatalf("one line naming the file, got %q", line)
 	}

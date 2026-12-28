@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	ts "github.com/amalitlab/amalit-cli/v2/internal/terminalstatus"
@@ -243,8 +244,8 @@ func TestAnUnreadableTerminalStillRefuses4578(t *testing.T) {
 	}
 	// two agents' chrome at once
 	both := cap4578{tail: slices.Concat(load4578(t, "codex-default-row-3528/codex-held-chip.json").tail, idle.tail)}
-	if got := reading4578(both); got == ResetReady {
-		t.Fatalf("two agents on one screen read ready")
+	if got := reading4578(both); got != ResetUnrecognized {
+		t.Fatalf("two agents on one screen read %s, want unrecognized", got)
 	}
 	// a screen that only Orca's identity says is an agent, with no chrome of its own
 	bare := cap4578{tail: []string{"some output", "more output", ""}}
@@ -282,5 +283,15 @@ func TestOtherCallersReadTheSameScreensAsBefore4578(t *testing.T) {
 	}
 	if !ShowsQueuedHint(c.screen(), "claude") {
 		t.Fatal("ShowsQueuedHint changed")
+	}
+}
+
+// Orca's identity alone is not a screen that draws the agent: a box with no agent chrome, on a terminal Orca says is
+// Claude, is not ready; only a dialog (which hides the chrome) may stand on the identity.
+func TestIdentityAloneIsNotAScreenThatDrawsTheAgent4578(t *testing.T) {
+	rule := strings.Repeat("─", 40)
+	box := cap4578{tail: []string{"output of something", rule, "❯ ", rule}}
+	if got := reading4578(box); got != ResetUnrecognized {
+		t.Fatalf("a box with no chrome on an identified terminal read %s", got)
 	}
 }

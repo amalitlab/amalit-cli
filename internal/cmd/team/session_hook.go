@@ -61,6 +61,9 @@ type resetSignal struct {
 	ClearFinishedAt *time.Time `json:"clearFinishedAt,omitempty"`
 	// PromptSubmittedAt: a prompt went into the fresh conversation before the recovery line was typed.
 	PromptSubmittedAt *time.Time `json:"promptSubmittedAt,omitempty"`
+	// PointerPrintedAt: the hook printed the pointer line into the fresh conversation. Only then does a prompt that came
+	// first mean the conversation already holds the way back; a prompt with no pointer printed is not recovery.
+	PointerPrintedAt *time.Time `json:"pointerPrintedAt,omitempty"`
 }
 
 // hookSeenRecord is the first time the hook ran in a session.
@@ -138,7 +141,7 @@ func handleHookEvent(ctx context.Context, raw []byte) string {
 	// compaction, a start or a resume prints nothing, and neither does the conversation that asked for the reset (a
 	// reset that is still waiting has typed nothing), whose one-time checkpoint it would otherwise use up. (The recover
 	// file carries the reset it was written for once cli#4576 lands; the match on that id joins this test then.)
-	pointsAtRecover := false
+	printLine := false
 	_ = withBindingLockAt(loc, func(h cacheHandle) error {
 		if seen, ok := readHookSeen(h); !ok || seen.SessionID != b.SessionID {
 			_ = writeHandleJSON(h, hookSeenFile, hookSeenRecord{Version: 1, SessionID: b.SessionID, FirstAt: now.UTC(), LastEvent: ev.Name})
@@ -147,17 +150,22 @@ func handleHookEvent(ctx context.Context, raw []byte) string {
 		if !ok || req.SessionID != b.SessionID {
 			return nil
 		}
-		pointsAtRecover = ev.Name == "SessionStart" && ev.Source == "clear" && req.ResetID != "" && req.ClearTypedAt != nil && !now.Before(*req.ClearTypedAt)
+		pointsAtRecover := ev.Name == "SessionStart" && ev.Source == "clear" && req.ResetID != "" && req.ClearTypedAt != nil && !now.Before(*req.ClearTypedAt)
 		var sig resetSignal
 		if raw, rerr := h.readFile(resetSignalFile); rerr == nil {
 			_ = json.Unmarshal(raw, &sig)
 		}
-		if next, changed := stampResetSignal(req, sig, ev, now); changed {
+		next, changed := stampResetSignal(req, sig, ev, now)
+		if pointsAtRecover && recoverFileExists(ctx, ev.Cwd) {
+			t := now.UTC()
+			next.PointerPrintedAt, changed, printLine = &t, true, true
+		}
+		if changed {
 			return writeHandleJSON(h, resetSignalFile, next)
 		}
 		return nil
 	})
-	if ev.Name == "SessionStart" && pointsAtRecover && recoverFileExists(ctx, ev.Cwd) {
+	if printLine {
 		return recoverLine
 	}
 	return ""
@@ -358,7 +366,10 @@ func runSessionHookCommand(ctx context.Context, f *cmdutil.Factory, check, insta
 	}
 	dto := sessionHookCheckDTO{Tool: piiToolOf(b.Tool), File: file}
 	if has, herr := hostpoller.HasSessionHook(root, exe); exeErr == nil && herr == nil {
-		dto.Installed = has
+		// The hook runs this binary by its full path: a path that is gone (an upgrade removed it) is not installed.
+		if _, serr := os.Stat(exe); serr == nil {
+			dto.Installed = has
+		}
 	}
 	if seen, ok := readHookSeenAt(loc); ok && seen.SessionID == b.SessionID {
 		dto.Fired = true
@@ -382,15 +393,13 @@ func runSessionHookCommand(ctx context.Context, f *cmdutil.Factory, check, insta
 	})
 }
 
-// runningBinary is the full path of this binary, symlinks resolved: the hook runs it by that path.
+// runningBinary is the full path of this binary: the hook runs it by that path.
 func runningBinary() (string, error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return "", err
 	}
-	if r, err := filepath.EvalSymlinks(exe); err == nil {
-		exe = r
-	}
+	// Not symlink-resolved: a package manager's stable link (Homebrew's, say) survives an upgrade, its target does not.
 	return exe, nil
 }
 

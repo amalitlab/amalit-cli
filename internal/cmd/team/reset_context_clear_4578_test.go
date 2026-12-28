@@ -18,6 +18,7 @@ type hookWorld struct {
 	sigOK    bool
 	arrives  time.Duration // the clear-finished stamp lands after this much waiting; 0 = never
 	prompt   bool          // a prompt is submitted before the helper looks
+	pointer  bool          // the hook printed the pointer line
 	slept    time.Duration
 	typedAt  *time.Time
 	recorded resetStatus
@@ -37,6 +38,10 @@ func (w *hookWorld) run(t *testing.T) resetStatus {
 					if w.prompt {
 						p := w.now
 						w.sig.PromptSubmittedAt = &p
+					}
+					if w.pointer {
+						p := w.now
+						w.sig.PointerPrintedAt = &p
 					}
 				}
 				return nil
@@ -80,7 +85,7 @@ func TestSignalThenNarrowCheckThenTheRecoveryLine4578(t *testing.T) {
 func TestAPromptSubmittedFirstTypesNothing4578(t *testing.T) {
 	steps := fakeTyping(t, sent("i"))
 	w := newWorld()
-	w.prompt = true
+	w.prompt, w.pointer = true, true
 	got := w.run(t)
 	if len(*steps) != 1 || got.Outcome != resetCleared || got.RecoveryLine != recoveryPrompt || got.Signal != signalHook {
 		t.Fatalf("%d typings, %+v", len(*steps), got)
@@ -162,9 +167,9 @@ func TestTurnEndedFromTheHooksStampsBeforeTheClear4578(t *testing.T) {
 		ok          bool
 		ended, know bool
 	}{
-		"no stop stamp yet":     {resetSignal{}, true, false, true},
+		"no stop stamp yet":     {resetSignal{}, true, false, false},
 		"stopped":               {resetSignal{TurnStoppedAt: clearStamp4578(time.Now())}, true, true, true},
-		"no signal file at all": {resetSignal{}, false, false, true},
+		"no signal file at all": {resetSignal{}, false, false, false},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -181,3 +186,61 @@ func TestTurnEndedFromTheHooksStampsBeforeTheClear4578(t *testing.T) {
 }
 
 func clearStamp4578(t time.Time) *time.Time { return &t }
+
+func TestSignalIsForThisResetAndSessionOnly4578(t *testing.T) {
+	req := clearRequest{SessionID: "s1", ResetID: "r1"}
+	for name, c := range map[string]struct {
+		sg   resetSignal
+		want bool
+	}{
+		"this reset":      {resetSignal{ResetID: "r1", SessionID: "s1"}, true},
+		"another reset":   {resetSignal{ResetID: "r0", SessionID: "s1"}, false},
+		"another session": {resetSignal{ResetID: "r1", SessionID: "s2"}, false},
+		"an empty stamp":  {resetSignal{}, false},
+	} {
+		if got := signalIsFor(c.sg, req); got != c.want {
+			t.Errorf("%s: %v", name, got)
+		}
+	}
+	if signalIsFor(resetSignal{}, clearRequest{}) {
+		t.Error("two empty ids matched: a request with no reset id has no signal")
+	}
+}
+
+// A hook that was seen once and then stopped (a stale path, a removed entry) must not hold the reset: with no Stop stamp
+// the screen's own full idle proof judges the turn, as with no hook at all.
+func TestAHookSeenOnceThenSilentDoesNotHoldTheTurnQuestion4578(t *testing.T) {
+	steps := fakeTyping(t, orca.TypeResult{Outcome: orca.TypeBlockedDialog})
+	w := newWorld()
+	w.sig, w.sigOK = resetSignal{}, false // seen, but no stamp ever arrives
+	w.run(t)
+	if _, known := (*steps)[0].TurnEnded(); known {
+		t.Fatal("no stamp: the hook must say unknown so the screen decides")
+	}
+	steps = fakeTyping(t, orca.TypeResult{Outcome: orca.TypeBlockedDialog})
+	w = newWorld()
+	w.sig, w.sigOK = resetSignal{TurnStoppedAt: clearStamp4578(w.now)}, true
+	w.run(t)
+	if ended, known := (*steps)[0].TurnEnded(); !ended || !known {
+		t.Fatalf("a Stop stamp settles it: ended=%v known=%v", ended, known)
+	}
+}
+
+// A prompt first with the pointer printed: the conversation holds the way back, so nothing is typed and it is cleared. With
+// NO pointer printed (no recover file) nothing recovered it: nothing is typed, and the outcome is not cleared.
+func TestPromptFirstIsClearedOnlyWhenThePointerWasPrinted4578(t *testing.T) {
+	for name, c := range map[string]struct {
+		pointer bool
+		want    string
+	}{"pointer printed": {true, resetCleared}, "no pointer": {false, resetTriggerNotStarted}} {
+		t.Run(name, func(t *testing.T) {
+			steps := fakeTyping(t, sent("i"))
+			w := newWorld()
+			w.prompt, w.pointer = true, c.pointer
+			got := w.run(t)
+			if len(*steps) != 1 || got.Outcome != c.want || got.RecoveryLine != recoveryPrompt {
+				t.Fatalf("%d typings, %+v", len(*steps), got)
+			}
+		})
+	}
+}

@@ -206,8 +206,13 @@ func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest
 		if !hookOn {
 			return false, false
 		}
-		sg, ok := d.signal()
-		return ok && sg.TurnStoppedAt != nil, true
+		// The hook settles it only when it has a stamp. With none the screen's own full idle proof judges the turn, as
+		// without a hook: a hook that stopped working after it was seen (a stale path, a removed entry) must never hold a
+		// reset for the helper's whole deadline.
+		if sg, ok := d.signal(); ok && sg.TurnStoppedAt != nil {
+			return true, true
+		}
+		return false, false
 	}
 	// The clear needs only Orca's acceptance, as `orca terminal context reset` does: whether Orca reports a started
 	// turn for a slash command is unobserved, and the recovery line (an ordinary prompt) is the one seen to start one.
@@ -234,9 +239,14 @@ func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest
 		if sg, ok := d.awaitClearFinished(ctx); ok {
 			st.Signal, st.SignalAt = signalHook, sg.ClearFinishedAt
 			if sg.PromptSubmittedAt != nil {
-				// A person's prompt, or another process's, is in the fresh conversation, whose context already holds
-				// the pointer (the hook printed it at SessionStart): typing the line now would be typed into that turn.
+				// A prompt is in the fresh conversation; typing the line now would be typed into that turn. When the hook
+				// printed the pointer at SessionStart the conversation already holds the way back. When it did not (no
+				// recover file: cli#4576 not landed, or the file was not there), nothing recovered it: the line is not
+				// typed, and the outcome says so instead of cleared.
 				st.RecoveryLine = recoveryPrompt
+				if sg.PointerPrintedAt == nil {
+					return finish(resetTriggerNotStarted, "")
+				}
 				return finish(resetCleared, "")
 			}
 			recovery.Narrow, recovery.SkipTurn, recovery.NoWait = true, true, true
@@ -305,9 +315,15 @@ func clearHelperDepsFor(f *cmdutil.Factory, loc bindingLoc, req clearRequest) cl
 		markTyped: markClearTyped(loc, req.ResetID),
 		signal: func() (resetSignal, bool) {
 			sg, ok := readResetSignalAt(loc)
-			return sg, ok && sg.ResetID == req.ResetID && sg.SessionID == req.SessionID
+			return sg, ok && signalIsFor(sg, req)
 		},
 	}
+}
+
+// signalIsFor says the hook's stamps are THIS reset's: its id and its session. A stale file of an earlier reset, or of
+// another session, never ends the wait.
+func signalIsFor(sg resetSignal, req clearRequest) bool {
+	return req.ResetID != "" && sg.ResetID == req.ResetID && sg.SessionID == req.SessionID
 }
 
 // markClearTyped stamps the pending request with the moment /clear is about to be typed (cli#4578), so the hook can tell
