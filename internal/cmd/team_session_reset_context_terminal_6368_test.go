@@ -72,8 +72,8 @@ func refused(t *testing.T, err error, rig *shedRig, signals *int, reason string)
 	if !noTerminal && !strings.Contains(err.Error(), "--no-terminal-check") {
 		t.Fatalf("the refusal names the override for %q: %v", reason, err)
 	}
-	if len(rig.calls) != 0 {
-		t.Fatalf("a refusal writes nothing, but the server was called: %v", rig.calls)
+	if calls := writesOnly(rig.calls); len(calls) != 0 {
+		t.Fatalf("a refusal writes nothing, but the server was called: %v", calls)
 	}
 	if _, serr := os.Stat(filepath.Join(os.Getenv(team.GitDirEnv), delivery.RelaunchStampFile)); !os.IsNotExist(serr) {
 		t.Fatalf("a refusal writes no relaunch stamp (stat: %v)", serr)
@@ -192,4 +192,16 @@ func TestResetContextRefusesWhenTheBindingCannotBeRead6368(t *testing.T) {
 	if ot.reads != 0 {
 		t.Fatalf("no worker to read for, but the terminal was read %d times", ot.reads)
 	}
+}
+
+// writesOnly drops the two calls cli#4578's refusal notice makes (who the worker reports to, and the one team-chat post
+// for a refusal waiting cannot cure): a refusal still writes no node, claim or stamp.
+func writesOnly(calls []string) []string {
+	var out []string
+	for _, c := range calls {
+		if c != "GetWorker" && c != "CreateTeamChatMessage" {
+			out = append(out, c)
+		}
+	}
+	return out
 }

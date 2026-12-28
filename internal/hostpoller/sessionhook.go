@@ -2,7 +2,10 @@ package hostpoller
 
 import (
 	"context"
+	"errors"
 	"os"
+	"path/filepath"
+	"strings"
 )
 
 // The reset session hook (cli#4578 part 1): Claude Code runs `amalit team session hook` on three of its events, and
@@ -18,17 +21,19 @@ import (
 // sessionHookTimeout is the hook's own bound, in seconds. The command keeps itself under a second.
 const sessionHookTimeout = 5
 
-const (
-	sessionHookSilent = "amalit team session hook >/dev/null 2>&1 || exit 0"
-	sessionHookStart  = `out=$(amalit team session hook 2>/dev/null) || exit 0; [ -z "$out" ] || printf '%s\n' "$out"; exit 0`
-)
+// shQuote is s as one single-quoted shell word.
+func shQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
-// sessionHooks is every event the reset's hook is installed for.
-func sessionHooks() []toolHook {
+// sessionHooks is every event the reset's hook is installed for. exe is the path of the running binary (cli#4578 gate:
+// the hook runs THIS binary by its full path, never whatever `amalit` a PATH names later), shell-quoted.
+func sessionHooks(exe string) []toolHook {
+	cmd := shQuote(exe) + " team session hook"
+	silent := cmd + " >/dev/null 2>&1 || exit 0"
+	start := `out=$(` + cmd + ` 2>/dev/null) || exit 0; [ -z "$out" ] || printf '%s\n' "$out"; exit 0`
 	return []toolHook{
-		{event: "SessionStart", command: sessionHookStart, timeout: sessionHookTimeout},
-		{event: "UserPromptSubmit", command: sessionHookSilent, timeout: sessionHookTimeout},
-		{event: "Stop", command: sessionHookSilent, timeout: sessionHookTimeout},
+		{event: "SessionStart", command: start, timeout: sessionHookTimeout},
+		{event: "UserPromptSubmit", command: silent, timeout: sessionHookTimeout},
+		{event: "Stop", command: silent, timeout: sessionHookTimeout},
 	}
 }
 
@@ -40,12 +45,15 @@ func SessionHookFile(root string) string {
 
 // InstallSessionHook adds the reset hook's three events to the worktree's .claude/settings.local.json. wrote is false
 // when all three were already there. It only adds: other hooks and settings stay.
-func InstallSessionHook(ctx context.Context, root string) (wrote bool, err error) {
+func InstallSessionHook(ctx context.Context, root, exe string) (wrote bool, err error) {
 	t, err := piiHookTarget("claude", root)
 	if err != nil {
 		return false, err
 	}
-	for _, h := range sessionHooks() {
+	if !filepath.IsAbs(exe) {
+		return false, errors.New("the hook runs the binary by its full path, and this one has none")
+	}
+	for _, h := range sessionHooks(exe) {
 		w, err := installToolHook(ctx, t, h)
 		if err != nil {
 			return wrote, err
@@ -56,7 +64,7 @@ func InstallSessionHook(ctx context.Context, root string) (wrote bool, err error
 }
 
 // HasSessionHook reports whether the worktree's settings file has all three events. A missing file has none.
-func HasSessionHook(root string) (bool, error) {
+func HasSessionHook(root, exe string) (bool, error) {
 	t, err := piiHookTarget("claude", root)
 	if err != nil {
 		return false, err
@@ -64,7 +72,7 @@ func HasSessionHook(root string) (bool, error) {
 	if _, serr := os.Stat(root); serr != nil {
 		return false, serr
 	}
-	for _, h := range sessionHooks() {
+	for _, h := range sessionHooks(exe) {
 		has, err := fileHasToolHook(t, h)
 		if err != nil || !has {
 			return false, err

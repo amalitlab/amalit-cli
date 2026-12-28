@@ -79,6 +79,8 @@ var hookNow = time.Now
 //
 //   - Stop stamps the turn as ended only before the clear was typed, and only if it came after the reset was requested
 //     (an earlier turn's Stop proves nothing about this one).
+//   - A prompt submitted after that Stop, before the clear, takes the stamp back: a queued message starts a new turn
+//     right after the old one stops, and the NEWEST stamp decides (Victor's read of cor:agt:050:27 part 3).
 //   - SessionStart with source "clear" stamps the clear finished only if the helper has typed /clear and the event is
 //     not older than that: a /clear a person typed on their own, before the helper's, is not this reset's.
 //   - UserPromptSubmit stamps a prompt only after the clear finished: before it, the prompt went to the old context.
@@ -105,7 +107,11 @@ func stampResetSignal(req clearRequest, sig resetSignal, ev hookEvent, now time.
 			set(&sig.ClearFinishedAt)
 		}
 	case "UserPromptSubmit":
-		if sig.ClearFinishedAt != nil && sig.PromptSubmittedAt == nil {
+		switch {
+		case req.ClearTypedAt == nil && sig.TurnStoppedAt != nil && !now.Before(req.StartedAt):
+			sig.TurnStoppedAt = nil // a new turn began after the stop
+			changed = true
+		case sig.ClearFinishedAt != nil && sig.PromptSubmittedAt == nil:
 			set(&sig.PromptSubmittedAt)
 		}
 	}
@@ -127,6 +133,12 @@ func handleHookEvent(ctx context.Context, raw []byte) string {
 		return ""
 	}
 	now := hookNow()
+	// The pointer is for THE conversation this reset's clear started, and no other (Victor, cor:agt:050:27 part 3): a
+	// pending reset of the bound session whose /clear has been typed, and a SessionStart no older than that. A
+	// compaction, a start or a resume prints nothing, and neither does the conversation that asked for the reset (a
+	// reset that is still waiting has typed nothing), whose one-time checkpoint it would otherwise use up. (The recover
+	// file carries the reset it was written for once cli#4576 lands; the match on that id joins this test then.)
+	pointsAtRecover := false
 	_ = withBindingLockAt(loc, func(h cacheHandle) error {
 		if seen, ok := readHookSeen(h); !ok || seen.SessionID != b.SessionID {
 			_ = writeHandleJSON(h, hookSeenFile, hookSeenRecord{Version: 1, SessionID: b.SessionID, FirstAt: now.UTC(), LastEvent: ev.Name})
@@ -135,6 +147,7 @@ func handleHookEvent(ctx context.Context, raw []byte) string {
 		if !ok || req.SessionID != b.SessionID {
 			return nil
 		}
+		pointsAtRecover = ev.Name == "SessionStart" && ev.Source == "clear" && req.ResetID != "" && req.ClearTypedAt != nil && !now.Before(*req.ClearTypedAt)
 		var sig resetSignal
 		if raw, rerr := h.readFile(resetSignalFile); rerr == nil {
 			_ = json.Unmarshal(raw, &sig)
@@ -144,7 +157,7 @@ func handleHookEvent(ctx context.Context, raw []byte) string {
 		}
 		return nil
 	})
-	if ev.Name == "SessionStart" && recoverFileExists(ctx, ev.Cwd) {
+	if ev.Name == "SessionStart" && pointsAtRecover && recoverFileExists(ctx, ev.Cwd) {
 		return recoverLine
 	}
 	return ""
@@ -317,11 +330,15 @@ func runSessionHookCommand(ctx context.Context, f *cmdutil.Factory, check, insta
 		return exitcode.Newf(exitcode.Error, "finding where the hook goes: %v", err)
 	}
 	file := hostpoller.SessionHookFile(root)
+	exe, exeErr := runningBinary()
 	if install {
+		if exeErr != nil {
+			return exitcode.Newf(exitcode.Error, "the hook runs this binary by its full path, which cannot be found: %v", exeErr)
+		}
 		if tool := piiToolOf(b.Tool); tool != "" && tool != "claude" {
 			return exitcode.Newf(exitcode.Usage, "this session runs in %s: only Claude Code has the session hook (Codex has no signal for a reset yet)", b.Tool)
 		}
-		wrote, ierr := hostpoller.InstallSessionHook(ctx, root)
+		wrote, ierr := hostpoller.InstallSessionHook(ctx, root, exe)
 		if ierr != nil {
 			return exitcode.Newf(exitcode.Error, "the hook was not installed in %s: %v", file, ierr)
 		}
@@ -340,7 +357,7 @@ func runSessionHookCommand(ctx context.Context, f *cmdutil.Factory, check, insta
 		}
 	}
 	dto := sessionHookCheckDTO{Tool: piiToolOf(b.Tool), File: file}
-	if has, herr := hostpoller.HasSessionHook(root); herr == nil {
+	if has, herr := hostpoller.HasSessionHook(root, exe); exeErr == nil && herr == nil {
 		dto.Installed = has
 	}
 	if seen, ok := readHookSeenAt(loc); ok && seen.SessionID == b.SessionID {
@@ -365,6 +382,18 @@ func runSessionHookCommand(ctx context.Context, f *cmdutil.Factory, check, insta
 	})
 }
 
+// runningBinary is the full path of this binary, symlinks resolved: the hook runs it by that path.
+func runningBinary() (string, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	if r, err := filepath.EvalSymlinks(exe); err == nil {
+		exe = r
+	}
+	return exe, nil
+}
+
 // installSessionHookAtStart adds the hook when a session starts or resumes, for Claude Code only (the tool is what
 // the start was told: --tool, or what the host's launch passes). Best effort: a failure is one stderr line, never a
 // refusal, because the reset works without the hook. Nothing is printed when it is there already.
@@ -377,7 +406,11 @@ func installSessionHookAtStart(ctx context.Context, f *cmdutil.Factory, tool str
 	if err != nil {
 		return
 	}
-	wrote, err := hostpoller.InstallSessionHook(ctx, root)
+	exe, err := runningBinary()
+	if err != nil {
+		return
+	}
+	wrote, err := hostpoller.InstallSessionHook(ctx, root, exe)
 	switch {
 	case err != nil:
 		_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "note: the reset session hook was not installed in %s (%v): a reset will use the screen check\n", hostpoller.SessionHookFile(root), err)

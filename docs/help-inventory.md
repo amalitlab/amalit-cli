@@ -634,9 +634,10 @@ section between the markers.
 | `team saturation-wake-roles` |  |  | n | #1054 | bb64b0f3d0b8 |  | unread |  |
 | `team saturation-wake-roles get` |  |  | n | #1054 | 6d1fdbac5902 |  | unread |  |
 | `team saturation-wake-roles set` |  |  | y | #1054 | d0524eddc0e6 |  | unread |  |
-| `team session` | sessions |  | n | #1054 | f59a30b2417b |  | unread |  |
+| `team session` | sessions |  | n | #1054 | fa0514acf8bf |  | unread |  |
 | `team session boot-prompt` |  |  | y | #1054 | 1a7c24486a28 |  | unread |  |
 | `team session end` |  |  | y | #1054 | 1e73e1cbb18c |  | unread |  |
+| `team session hook` |  |  | y | #1054 | 71ac4c3fcb0b |  | unread |  |
 | `team session install-pii-hook` |  |  | y | #1054 | 76cc7ea7ee2c |  | unread |  |
 | `team session list` | ls |  | y | #1054 | 69ff85ab14ea |  | unread |  |
 | `team session log` |  |  | y | #1054 | 3221cbbf6c47 |  | unread |  |

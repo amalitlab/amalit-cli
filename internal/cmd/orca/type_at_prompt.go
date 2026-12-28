@@ -58,8 +58,9 @@ type TypeStep struct {
 	// idle proof. A step that is not Narrow behaves exactly as before.
 	Narrow bool
 	// TurnEnded, for a Narrow step, says whether the agent's turn has ended from a source other than the screen (the
-	// session hook's stamps): known=false means no such source, and the screen's own idle proof then judges the turn,
-	// as a step that is not Narrow does. Ignored when not Narrow.
+	// session hook's stamps): known=false means the source cannot settle it, and the screen's own idle proof then judges
+	// the turn, as a step that is not Narrow does. When it says ended, a screen that shows the agent waiting for a
+	// background subagent still holds. Ignored when not Narrow.
 	TurnEnded func() (ended, known bool)
 	// SkipTurn, for a Narrow step, asks no turn question: a fresh conversation with no prompt submitted has no turn
 	// running, and the caller knows it from the session hook. Ignored when not Narrow.
@@ -260,6 +261,13 @@ func narrowLook(t orcaterm.Terminal, sc *orcaterm.Screen, s TypeStep, now time.T
 		if ended, known := s.TurnEnded(); known {
 			if !ended {
 				out.verdict = lookWait
+				return out
+			}
+			// A stamp that says the turn stopped does not say a background subagent is done: a Stop can be stamped
+			// while one still runs, and the clear would cut its work off. The screen's waiting row holds the reset
+			// whatever the stamps say (cor:agt:070:01; #4572, #4574).
+			if live, why := orcaterm.IdleProof(sc.Tail, family); live == orcaterm.Busy && why == orcaterm.WaitingForAgentReason {
+				out.verdict, out.reason = lookWait, why
 				return out
 			}
 			out.verdict, out.reason = lookReady, ""

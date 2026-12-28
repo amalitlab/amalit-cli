@@ -224,3 +224,28 @@ func TestOrcaTerminalContextResetKeepsItsFullCheck4578(t *testing.T) {
 		})
 	}
 }
+
+// Victor's read of cor:agt:050:27 (cli#4578): a "turn stopped" stamp does not say a background subagent is done. Before
+// the clear the waiting-for-agent row holds the reset whatever the stamps say; a Stop can be stamped while one runs.
+func TestAStopStampDoesNotReleaseAHoldForABackgroundAgent4578(t *testing.T) {
+	waiting := []string{"✻ Waiting for 1 background agent to finish", rule, "❯ ", rule, claudeHint}
+	s := &scriptOrca{screens: [][]string{waiting}, listFn: oneTerm("/w/claude")}
+	step := narrowStep("/clear")
+	step.TurnEnded = func() (bool, bool) { return true, true }
+	if got := typed(t, s, step, 3*time.Minute); got.Outcome == TypeSent || len(s.sends()) != 0 {
+		t.Fatalf("the clear went to an agent waiting on a background agent: %+v, %d sends", got, len(s.sends()))
+	}
+	// the same screen without the row: released, so the test cannot pass by the hold alone
+	idle := []string{"✻ Crunched for 2s", rule, "❯ ", rule, claudeHint}
+	s2 := &scriptOrca{screens: [][]string{idle}, listFn: oneTerm("/w/claude")}
+	if got := typed(t, s2, step, time.Minute); got.Outcome != TypeSent {
+		t.Fatalf("the control did not send: %+v", got)
+	}
+	// and after the clear (SkipTurn: the recovery line) the hold is not asked for
+	s3 := &scriptOrca{screens: [][]string{waiting}, listFn: oneTerm("/w/claude")}
+	rec := narrowStep("hello")
+	rec.SkipTurn, rec.NoWait = true, true
+	if got := typed(t, s3, rec, time.Minute); got.Outcome != TypeSent {
+		t.Fatalf("after the clear the row is not a hold: %+v", got)
+	}
+}

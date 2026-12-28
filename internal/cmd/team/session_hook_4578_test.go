@@ -19,8 +19,8 @@ import (
 
 var t0 = time.Date(2026, 12, 28, 9, 0, 0, 0, time.UTC)
 
-func at(d time.Duration) time.Time { return t0.Add(d) }
-func ptr(t time.Time) *time.Time   { return &t }
+func at(d time.Duration) time.Time  { return t0.Add(d) }
+func tstamp(t time.Time) *time.Time { return &t }
 
 func TestStampRulesForTheResetSignal4578(t *testing.T) {
 	req := func(typed *time.Time) clearRequest {
@@ -39,13 +39,13 @@ func TestStampRulesForTheResetSignal4578(t *testing.T) {
 	}{
 		"a Stop after the request, before the clear, ends the turn":              {req(nil), []step{{stop, time.Second, true}}, func(s resetSignal) bool { return s.TurnStoppedAt != nil }},
 		"a Stop BEFORE the request is an earlier turn's":                         {req(nil), []step{{stop, -time.Second, false}}, func(s resetSignal) bool { return s.TurnStoppedAt == nil }},
-		"a Stop after the clear was typed is not the turn that asked":            {req(ptr(at(5 * time.Second))), []step{{stop, 6 * time.Second, false}}, func(s resetSignal) bool { return s.TurnStoppedAt == nil }},
-		"a clear a person typed first (before the helper's) is not this reset's": {req(ptr(at(10 * time.Second))), []step{{start, 5 * time.Second, false}}, func(s resetSignal) bool { return s.ClearFinishedAt == nil }},
+		"a Stop after the clear was typed is not the turn that asked":            {req(tstamp(at(5 * time.Second))), []step{{stop, 6 * time.Second, false}}, func(s resetSignal) bool { return s.TurnStoppedAt == nil }},
+		"a clear a person typed first (before the helper's) is not this reset's": {req(tstamp(at(10 * time.Second))), []step{{start, 5 * time.Second, false}}, func(s resetSignal) bool { return s.ClearFinishedAt == nil }},
 		"no clear typed yet: a SessionStart clear stamps nothing":                {req(nil), []step{{start, 5 * time.Second, false}}, func(s resetSignal) bool { return s.ClearFinishedAt == nil }},
-		"the helper's clear finishes":                                            {req(ptr(at(10 * time.Second))), []step{{start, 11 * time.Second, true}}, func(s resetSignal) bool { return s.ClearFinishedAt != nil }},
-		"a startup or resume is not a clear":                                     {req(ptr(at(10 * time.Second))), []step{{hookEvent{Name: "SessionStart", Source: "startup"}, 11 * time.Second, false}}, func(s resetSignal) bool { return s.ClearFinishedAt == nil }},
-		"a prompt before the clear finished went to the old context":             {req(ptr(at(10 * time.Second))), []step{{prompt, 9 * time.Second, false}}, func(s resetSignal) bool { return s.PromptSubmittedAt == nil }},
-		"a prompt after the clear finished is in the new one":                    {req(ptr(at(10 * time.Second))), []step{{start, 11 * time.Second, true}, {prompt, 12 * time.Second, true}}, func(s resetSignal) bool { return s.PromptSubmittedAt != nil }},
+		"the helper's clear finishes":                                            {req(tstamp(at(10 * time.Second))), []step{{start, 11 * time.Second, true}}, func(s resetSignal) bool { return s.ClearFinishedAt != nil }},
+		"a startup or resume is not a clear":                                     {req(tstamp(at(10 * time.Second))), []step{{hookEvent{Name: "SessionStart", Source: "startup"}, 11 * time.Second, false}}, func(s resetSignal) bool { return s.ClearFinishedAt == nil }},
+		"a prompt before the clear finished went to the old context":             {req(tstamp(at(10 * time.Second))), []step{{prompt, 9 * time.Second, false}}, func(s resetSignal) bool { return s.PromptSubmittedAt == nil }},
+		"a prompt after the clear finished is in the new one":                    {req(tstamp(at(10 * time.Second))), []step{{start, 11 * time.Second, true}, {prompt, 12 * time.Second, true}}, func(s resetSignal) bool { return s.PromptSubmittedAt != nil }},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var sig resetSignal
@@ -66,17 +66,17 @@ func TestStampRulesForTheResetSignal4578(t *testing.T) {
 		t.Error("a request with no reset id was stamped")
 	}
 	// stamps of another reset never carry over
-	old := resetSignal{ResetID: "r0", SessionID: "s1", TurnStoppedAt: ptr(at(time.Second))}
+	old := resetSignal{ResetID: "r0", SessionID: "s1", TurnStoppedAt: tstamp(at(time.Second))}
 	if sig, _ := stampResetSignal(req(nil), old, hookEvent{Name: "Other"}, at(2*time.Second)); sig.TurnStoppedAt != nil {
 		t.Error("the previous reset's Stop stamp carried over")
 	}
 }
 
 // bound4578 is a bound plain directory, the hook's working directory.
-func bound4578(t *testing.T, sessionID string) (dir string, loc bindingLoc) {
+func bound4578(t *testing.T) (dir string, loc bindingLoc) {
 	t.Helper()
 	dir = plainDir1391(t)
-	if _, err := writeBinding(context.Background(), &binding{SessionID: sessionID, WorkerID: "w1", WorkerName: "Jibril", AppID: "app1", Tool: "claude-code"}); err != nil {
+	if _, err := writeBinding(context.Background(), &binding{SessionID: "s1", WorkerID: "w1", WorkerName: "Jibril", AppID: "app1", Tool: "claude-code"}); err != nil {
 		t.Fatal(err)
 	}
 	l, err := locateBinding(context.Background(), false)
@@ -94,7 +94,7 @@ func withHookClock(t *testing.T, now func() time.Time) {
 }
 
 func TestTheHookStampsThroughTheBindingAndRecordsThatItFired4578(t *testing.T) {
-	_, loc := bound4578(t, "s1")
+	_, loc := bound4578(t)
 	cur := at(time.Minute)
 	withHookClock(t, func() time.Time { return cur })
 	if hookFiredIn(loc, "s1") {
@@ -117,7 +117,7 @@ func TestTheHookStampsThroughTheBindingAndRecordsThatItFired4578(t *testing.T) {
 	}
 	cur = at(2 * time.Minute)
 	handleHookEvent(context.Background(), []byte(`{"hook_event_name":"Stop"}`))
-	req.ClearTypedAt = ptr(at(3 * time.Minute))
+	req.ClearTypedAt = tstamp(at(3 * time.Minute))
 	if err := writeClearRequest(loc, req); err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +145,7 @@ func TestTheHookStampsThroughTheBindingAndRecordsThatItFired4578(t *testing.T) {
 }
 
 func TestTheHookPrintsOneLineOnlyOnSessionStartWithARecoverFile4578(t *testing.T) {
-	dir, _ := bound4578(t, "s1")
+	dir, _ := bound4578(t)
 	ctx := context.Background()
 	start := []byte(`{"hook_event_name":"SessionStart","source":"clear","cwd":"` + dir + `"}`)
 	if line := handleHookEvent(ctx, start); line != "" {
@@ -156,6 +156,27 @@ func TestTheHookPrintsOneLineOnlyOnSessionStartWithARecoverFile4578(t *testing.T
 	}
 	if err := os.WriteFile(filepath.Join(dir, recoverFileRel), []byte("# recover\n"), 0o600); err != nil {
 		t.Fatal(err)
+	}
+	// the file exists, but no reset is pending: a compaction, start or resume must print nothing (Victor, cor:agt:050:27)
+	if line := handleHookEvent(ctx, start); line != "" {
+		t.Fatalf("no pending reset, yet it printed %q", line)
+	}
+	_, loc := bound4578Loc(t)
+	req := clearRequest{Version: 1, SessionID: "s1", ResetID: "r1", StartedAt: at(0)}
+	if err := writeClearRequest(loc, req); err != nil {
+		t.Fatal(err)
+	}
+	if line := handleHookEvent(ctx, start); line != "" {
+		t.Fatalf("the reset has not typed its clear yet (this is the conversation that asked), yet it printed %q", line)
+	}
+	req.ClearTypedAt = tstamp(time.Now().Add(-time.Minute))
+	if err := writeClearRequest(loc, req); err != nil {
+		t.Fatal(err)
+	}
+	for _, src := range []string{"startup", "resume", "compact"} {
+		if line := handleHookEvent(ctx, []byte(`{"hook_event_name":"SessionStart","source":"`+src+`","cwd":"`+dir+`"}`)); line != "" {
+			t.Fatalf("source %s printed %q", src, line)
+		}
 	}
 	line := handleHookEvent(ctx, start)
 	if line != recoverLine || strings.Contains(line, "\n") || !strings.Contains(line, ".amalit/recover.md") {
@@ -176,6 +197,15 @@ func TestTheHookPrintsOneLineOnlyOnSessionStartWithARecoverFile4578(t *testing.T
 	if got := handleHookEvent(ctx, start); got != "" {
 		t.Errorf("a directory counted as the recover file: %q", got)
 	}
+}
+
+func bound4578Loc(t *testing.T) (string, bindingLoc) {
+	t.Helper()
+	l, err := locateBinding(context.Background(), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return "", l
 }
 
 func hookRun4578(t *testing.T, stdin string) (out string, elapsed time.Duration) {
@@ -223,19 +253,28 @@ func TestTheHookExitsZeroPrintsNothingAndIsFastWithNoBindingOrBadInput4578(t *te
 		t.Fatal("the hook created a binding cache in a directory with none")
 	}
 	// bound, but malformed input: still silent, and nothing recorded
-	_, loc := bound4578(t, "s1")
+	_, loc := bound4578(t)
 	if out, _ := hookRun4578(t, `{"hook_event_name":`); out != "" {
 		t.Fatalf("printed %q", out)
 	}
 	if hookFiredIn(loc, "s1") {
 		t.Fatal("malformed input counted as the hook firing")
 	}
-	// a human at a terminal: no event to read, silent
-	io, _, o := output.Test()
-	io.SetInputTerminal(true)
-	cmd := newCmdSessionHook(&cmdutil.Factory{IOStreams: io})
-	cmd.SetOut(o)
-	if err := cmd.ExecuteContext(context.Background()); err != nil || o.String() != "" {
-		t.Fatalf("at a terminal: %v %q", err, o.String())
+}
+
+// Victor: the newest stamp decides. A prompt after the Stop (a queued message starts the next turn) takes the stop back.
+func TestAPromptAfterTheStopTakesTheTurnEndedStampBack4578(t *testing.T) {
+	req := clearRequest{Version: 1, SessionID: "s1", ResetID: "r1", StartedAt: at(0)}
+	sig, _ := stampResetSignal(req, resetSignal{}, hookEvent{Name: "Stop"}, at(time.Second))
+	if sig.TurnStoppedAt == nil {
+		t.Fatal("stopped")
+	}
+	sig, changed := stampResetSignal(req, sig, hookEvent{Name: "UserPromptSubmit"}, at(2*time.Second))
+	if !changed || sig.TurnStoppedAt != nil {
+		t.Fatalf("stopped, then submitted: the turn has not ended: %+v", sig)
+	}
+	sig, _ = stampResetSignal(req, sig, hookEvent{Name: "Stop"}, at(3*time.Second))
+	if sig.TurnStoppedAt == nil {
+		t.Fatal("stopped again: ended")
 	}
 }

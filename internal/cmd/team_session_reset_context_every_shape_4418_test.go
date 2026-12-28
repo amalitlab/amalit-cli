@@ -165,7 +165,7 @@ func TestResetContextRefusesBeforeWritingWhenNoTerminalCanBeTypedInto4418(t *tes
 			if err == nil || exitCodeFor(err) != exitcode.Conflict || !strings.Contains(err.Error(), "("+c.reason+")") {
 				t.Fatalf("want exit 5 naming %q: %v", c.reason, err)
 			}
-			if len(r.rig.calls) != 0 || r.spy.calls != 0 {
+			if len(writesOnly(r.rig.calls)) != 0 || r.spy.calls != 0 {
 				t.Fatalf("a refusal writes, starts and ends nothing: server %v, helper %d", r.rig.calls, r.spy.calls)
 			}
 			if _, serr := os.Stat(filepath.Join(os.Getenv(team.GitDirEnv), delivery.RelaunchStampFile)); !os.IsNotExist(serr) {
@@ -201,7 +201,7 @@ func TestResetContextNoTerminalCheckStillClearsAndStillNeedsATerminal4418(t *tes
 	r, url = stage4418(t, shape4418{}, func(*shapeRun4418) (tp.InputResult, error) {
 		return tp.InputResult{}, exitcode.Newf(exitcode.NotFound, "no terminal")
 	})
-	if _, _, err := clearRun(t, url, r.spy, "--json", "--no-terminal-check"); err == nil || exitCodeFor(err) != exitcode.Conflict || len(r.rig.calls) != 0 {
+	if _, _, err := clearRun(t, url, r.spy, "--json", "--no-terminal-check"); err == nil || exitCodeFor(err) != exitcode.Conflict || len(writesOnly(r.rig.calls)) != 0 {
 		t.Fatalf("the override cannot conjure a terminal: %v server %v", err, r.rig.calls)
 	}
 }
