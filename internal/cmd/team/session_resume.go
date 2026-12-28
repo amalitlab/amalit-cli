@@ -178,7 +178,7 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 		TranscriptPath:    optStr(rf.transcript),
 		Effort:            rf.effort,
 	}
-	resp, err := gen.ResumeTeamSession(ctx, client, input)
+	resp, err := gen.ResumeTeamSession(ctx, withCredentialFieldFallback(f, client), input)
 	if input.ExpectedDrivenFrom != nil && rejectsExpectedDrivenFrom(err) {
 		return noExpectedDrivenFromRefusal(err)
 	}
@@ -208,7 +208,7 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 		if shown != "" {
 			forced.ExpectedDrivenFrom = &shown
 		}
-		resp, err = gen.ResumeTeamSession(ctx, client, &forced)
+		resp, err = gen.ResumeTeamSession(ctx, withCredentialFieldFallback(f, client), &forced)
 		tookOverLive = err == nil
 		if forced.ExpectedDrivenFrom != nil && rejectsExpectedDrivenFrom(err) {
 			return noExpectedDrivenFromRefusal(err)

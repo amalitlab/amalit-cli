@@ -156,8 +156,11 @@ never ran that command, this does not apply to you.`,
 			}
 			// cli#4537: --as-me (this root's, or a command's own of that name) is the person's explicit "this command is mine":
 			// the worker session's credential is not sent for it.
-			if fl := cmd.Flags().Lookup("as-me"); fl != nil && fl.Value.String() == "true" {
-				f.AsMe = true
+			// --as-person (team host issue/consent, worker onboard) is the same statement under its older name.
+			for _, name := range []string{"as-me", "as-person"} {
+				if fl := cmd.Flags().Lookup(name); fl != nil && fl.Value.String() == "true" {
+					f.AsMe = true
+				}
 			}
 			teamcmd.InstallEndedBindingCheck(f)
 			return nil

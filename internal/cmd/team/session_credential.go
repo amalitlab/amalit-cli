@@ -1,9 +1,15 @@
 package team
 
 import (
+	"context"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
+
+	"github.com/Khan/genqlient/graphql"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/sessioncred"
@@ -76,4 +82,39 @@ func dropReplacedCredential(f *cmdutil.Factory, server string, existing *binding
 		return
 	}
 	dropSessionCredential(f, server, existing.SessionID)
+}
+
+// withCredentialFieldFallback wraps a client for the two binds that select the session credential (cli#4537, ruled by Peter on
+// BLIND F2): a server older than the schema that added Session.credential refuses the whole document at validation, before
+// anything runs. Only then, and only when every error is that validation refusal of `credential` (with `credentialAccepted`),
+// the same request is sent once more without those two fields. Nothing was executed the first time, so the retry is not a second
+// write. The bind it makes is the not-accepted case: no credential comes back, none is kept, and the session runs on the holder's
+// token as before, said on stderr. Any other refusal is returned as it came.
+func withCredentialFieldFallback(f *cmdutil.Factory, inner graphql.Client) graphql.Client {
+	return credentialFieldFallback{inner: inner, f: f}
+}
+
+type credentialFieldFallback struct {
+	inner graphql.Client
+	f     *cmdutil.Factory
+}
+
+var credentialFieldLine = regexp.MustCompile(`(?m)^[ \t]*credential(Accepted)?[ \t]*\r?\n`)
+
+func (c credentialFieldFallback) MakeRequest(ctx context.Context, req *graphql.Request, resp *graphql.Response) error {
+	data := resp.Data
+	err := c.inner.MakeRequest(ctx, req, resp)
+	if err == nil || (req.OpName != "StartTeamSession" && req.OpName != "ResumeTeamSession") ||
+		!api.IsFrameworkValidationRejectingSuccessor(err, "credential", []string{"credentialAccepted"}, nil) {
+		return err
+	}
+	stripped := *req
+	stripped.Query = credentialFieldLine.ReplaceAllString(req.Query, "")
+	if stripped.Query == req.Query {
+		return err
+	}
+	fmt.Fprintln(c.f.IOStreams.ErrOut, "note: this server does not return session credentials yet, so this session runs on your own token, as sessions did before")
+	// the refusal's `"data": null` replaced the destination the generated code decodes into: put it back
+	resp.Data, resp.Errors = data, nil
+	return c.inner.MakeRequest(ctx, &stripped, resp)
 }

@@ -130,14 +130,17 @@ func sessionClientAfterRedeem(f *cmdutil.Factory, resp *gen.StartTeamSessionResp
 		if !noLogin {
 			return current, nil // a client with a login carries on exactly as a plain start does
 		}
-		id := ""
-		if resp != nil && resp.StartSession != nil {
-			id = resp.StartSession.Id
+		if resp == nil || resp.StartSession == nil || resp.StartSession.Id == "" {
+			return nil, exitcode.Newf(exitcode.Error, "the launch redeem answered no session, and this host has no login to look for one with; nothing more was sent. Run `amalit auth login` here and `amalit team session start` to recover it")
 		}
+		id := resp.StartSession.Id
 		return nil, exitcode.Newf(exitcode.Error, "the launch was redeemed and worker session %s is bound on the server, but %s and this host has no login to finish the bind with; nothing more was sent. Run `amalit auth login` here, or end the session with `amalit team session end --session %s` from an account that holds the worker", id, why, id)
 	}
-	if resp == nil || resp.StartSession == nil || resp.StartSession.Credential == nil || !resp.StartSession.CredentialAccepted {
-		return unusable("the server did not hand back a usable session credential")
+	if resp == nil || resp.StartSession == nil || resp.StartSession.Credential == nil {
+		return unusable("the server did not hand back a session credential")
+	}
+	if !resp.StartSession.CredentialAccepted {
+		return unusable("the server does not accept session credentials yet")
 	}
 	secret := sessioncred.NewSecret(strings.TrimSpace(*resp.StartSession.Credential))
 	if !secret.Valid() {

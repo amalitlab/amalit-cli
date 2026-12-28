@@ -84,11 +84,15 @@ recover: the first through the environment, the second through the newer worktre
 
 ## Server compatibility
 
-`startSession` and `resumeSession` now select `credential`/`credentialAccepted`. A server older than the schema snapshot
-(amalit-server 3c33dc02) rejects the document, as it would any selection of an unknown field, so binds need that server or
-newer. Redeem alone is judged by an anchored predicate (`IsFrameworkValidationRejectingSuccessor`): only an envelope of
-GRAPHQL_VALIDATION_FAILED errors that rejects `redeemLaunchGrant` itself (plus its input type and the new session fields)
-falls back; anything else is a refusal.
+`startSession` and `resumeSession` select `credential`/`credentialAccepted`. A server older than the schema that added them
+(amalit-server 3c33dc02) rejects the document at validation, before anything runs. Per Peter's ruling on BLIND F2, the CLI
+sends the same request once more without those two fields, only when every error is the GRAPHQL_VALIDATION_FAILED rejection of
+`credential` (and `credentialAccepted`) and not a 5xx; any other refusal is returned as it came. The retry is not a second
+write (nothing ran), and the bind it makes is the not-accepted case: no credential comes back or is kept, the session runs on
+the holder's token as before, and one stderr line says so. Redeem alone is judged by the same anchored predicate on
+`redeemLaunchGrant` (plus its input type and the new session fields).
+
+`--as-person` (team host issue/consent, worker onboard) counts as `--as-me`: the holder's token, never the worker's credential.
 
 ## Kept records
 

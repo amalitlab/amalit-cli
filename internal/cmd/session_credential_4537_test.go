@@ -77,6 +77,11 @@ func bindFixtures4537(extra map[string]string) map[string]string {
 		"Memories":         `{"data":{"memories":{"total":0,"items":[]}}}`,
 		"EndTeamSession":   `{"data":{"endSession":{"id":"s-new","endedAt":"2026-08-11T11:00:00Z"}}}`,
 	}
+	for k, v := range hostResponses() {
+		if _, taken := m[k]; !taken {
+			m[k] = v
+		}
+	}
 	for k, v := range extra {
 		m[k] = v
 	}
@@ -652,16 +657,19 @@ func TestUsingAKeptRecordRefreshesIt4537(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var file string
-	_ = filepath.Walk(st.Dir, func(p string, info os.FileInfo, err error) error {
+	var files []string
+	if err := filepath.Walk(st.Dir, func(p string, info os.FileInfo, err error) error {
 		if err == nil && info.Mode().IsRegular() {
-			file = p
+			files = append(files, p)
 		}
-		return nil
-	})
-	if file == "" {
-		t.Fatal("no kept record")
+		return err
+	}); err != nil {
+		t.Fatal(err)
 	}
+	if len(files) != 1 {
+		t.Fatalf("want exactly one kept record, found %v", files)
+	}
+	file := files[0]
 	old := time.Now().Add(-48 * time.Hour)
 	if err := os.Chtimes(file, old, old); err != nil {
 		t.Fatal(err)
@@ -675,5 +683,81 @@ func TestUsingAKeptRecordRefreshesIt4537(t *testing.T) {
 	}
 	if time.Since(fi.ModTime()) > time.Hour {
 		t.Errorf("a record in use must be refreshed, its time is still %v", fi.ModTime())
+	}
+}
+
+// --as-person (team host issue/consent, worker onboard) is the person's own act in a bound worktree: it sends the holder's token,
+// never the worker's credential, which the server refuses for these acts (amalit-cli#4596 builds on this).
+func TestAsPersonSendsTheHoldersTokenInABoundWorktree4537(t *testing.T) {
+	b := bind4537(t, true)
+	r := exec4537(t, b.server, "team", "host", "issue", "worktree.remove", "--host", "orca1", "--worker", "Jonas", "--arg", "worktree=jonas-3", "--as-person", "--app", "acme.com:team")
+	if r.err != nil {
+		t.Fatalf("%v\n%s", r.err, r.errOut)
+	}
+	if got := lastAuth4537(b.calls(), "IssueHostOperation"); got != "Bearer "+person4537 {
+		t.Errorf("--as-person must send the person's token, sent %q", got)
+	}
+}
+
+// Peter's ruling on BLIND F2: a server that rejects the credential fields at validation gets the same bind once more without
+// them (nothing ran the first time), stated; a refusal of any other kind is not retried.
+func TestBindRetriesWithoutTheCredentialFieldsOnAnOldServer4537(t *testing.T) {
+	isolate4537(t)
+	t.Setenv("AMALIT_TOKEN", person4537)
+	teamGitDir(t)
+	inner, _ := captureGraphQL(t, bindFixtures4537(map[string]string{"StartTeamSession": `{"data":{"startSession":` + sessionBody + `}}}`}))
+	var mu sync.Mutex
+	var queries []string
+	reject := `{"errors":[{"message":"Cannot query field \"credential\" on type \"Session\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},{"message":"Cannot query field \"credentialAccepted\" on type \"Session\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}],"data":null}`
+	other := `{"errors":[{"message":"worker is held","extensions":{"code":"WORKER_HELD"}}],"data":null}`
+	for _, mode := range []string{"validation", "other"} {
+		queries = nil
+		teamGitDir(t) // a fresh worktree per case: a bind from the first would name its server
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			body, _ := io.ReadAll(r.Body)
+			var q struct {
+				OperationName string `json:"operationName"`
+				Query         string `json:"query"`
+			}
+			_ = json.Unmarshal(body, &q)
+			if q.OperationName == "StartTeamSession" {
+				mu.Lock()
+				queries = append(queries, q.Query)
+				mu.Unlock()
+				if strings.Contains(q.Query, "credentialAccepted") {
+					w.Header().Set("Content-Type", "application/json")
+					if mode == "validation" {
+						_, _ = w.Write([]byte(reject))
+					} else {
+						_, _ = w.Write([]byte(other))
+					}
+					return
+				}
+			}
+			req, _ := http.NewRequest(r.Method, inner.URL+r.URL.Path, bytes.NewReader(body))
+			resp, err := http.DefaultClient.Do(req)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadGateway)
+				return
+			}
+			defer resp.Body.Close()
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = io.Copy(w, resp.Body)
+		}))
+		t.Cleanup(srv.Close)
+		r := exec4537(t, srv.URL, "team", "session", "start", "--as", "Iris", "--tool", "claude-code", "-m", "acme.com::eng-team")
+		mu.Lock()
+		n := len(queries)
+		mu.Unlock()
+		switch mode {
+		case "validation":
+			if r.err != nil || n != 2 || strings.Contains(queries[1], "credential") || !strings.Contains(r.errOut, "your own token") {
+				t.Errorf("want one retry without the fields, stated: err=%v requests=%d\n%s", r.err, n, r.errOut)
+			}
+		case "other":
+			if r.err == nil || n != 1 {
+				t.Errorf("another refusal must not be retried: err=%v requests=%d", r.err, n)
+			}
+		}
 	}
 }

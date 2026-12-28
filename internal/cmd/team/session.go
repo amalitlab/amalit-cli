@@ -1000,8 +1000,9 @@ While it does not accept them, the credential is kept but not used and commands
 run on your token as before (bind again once the server accepts them). A
 selector that names two different workers' sessions is refused with nothing
 sent; the directory never decides on its own. Ending the session drops the kept
-credential; a record unused for 60 days is removed, and a session idle that long runs its
-commands on your token, like one that never had a credential. A bind itself always runs as you.
+credential; a record unused for 60 days is removed at the next bind that keeps one, and a session idle that
+long runs its commands on your token, like one that never had a credential (a host-handed environment pair counts
+only while its record exists). A bind itself always runs as you.
 
 --reports-to optionally names the worker this worker reports to (name, URN or
 id). The server sets it at bind; omit the flag to preserve the existing relation.
@@ -1471,7 +1472,7 @@ ends the recovered session: run start again to pick it up.`,
 				client = sc
 			}
 			if err == nil && resp == nil {
-				resp, err = gen.StartTeamSession(ctx, client, input)
+				resp, err = gen.StartTeamSession(ctx, withCredentialFieldFallback(f, client), input)
 			} else if err != nil {
 				return err
 			}
