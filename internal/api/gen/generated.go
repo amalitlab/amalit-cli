@@ -106148,6 +106148,368 @@ func (v *RecoveryNodesResponse) GetRecoveryNodes() *RecoveryNodesRecoveryNodesRe
 	return v.RecoveryNodes
 }
 
+// amalit-server#8996 — redeemLaunchGrant's input: the grant, the host that runs the start, and what the launched agent
+// reports about itself, as on SessionInput. No App, agent, parent or previous session and no reportsTo: those are the
+// grant's or the bind's. workerRef, when given, must name the grant's worker.
+type RedeemLaunchGrantInput struct {
+	AccountLabel         *string      `json:"accountLabel,omitempty"`
+	Branch               *string      `json:"branch,omitempty"`
+	Effort               *EffortLevel `json:"effort,omitempty"`
+	Family               *string      `json:"family,omitempty"`
+	Host                 *string      `json:"host,omitempty"`
+	HostId               string       `json:"hostId"`
+	Id                   string       `json:"id"`
+	Language             *string      `json:"language,omitempty"`
+	LaunchGrant          string       `json:"launchGrant"`
+	LlmModel             *string      `json:"llmModel,omitempty"`
+	Plan                 *string      `json:"plan,omitempty"`
+	PrNumber             *int         `json:"prNumber,omitempty"`
+	Repo                 *string      `json:"repo,omitempty"`
+	StartSettingsApplied *bool        `json:"startSettingsApplied,omitempty"`
+	Tool                 *string      `json:"tool,omitempty"`
+	TranscriptPath       *string      `json:"transcriptPath,omitempty"`
+	Type                 *string      `json:"type,omitempty"`
+	WorkerRef            *string      `json:"workerRef,omitempty"`
+}
+
+// GetAccountLabel returns RedeemLaunchGrantInput.AccountLabel, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantInput) GetAccountLabel() *string { return v.AccountLabel }
+
+// GetBranch returns RedeemLaunchGrantInput.Branch, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantInput) GetBranch() *string { return v.Branch }
+
+// GetEffort returns RedeemLaunchGrantInput.Effort, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantInput) GetEffort() *EffortLevel { return v.Effort }
+
+// GetFamily returns RedeemLaunchGrantInput.Family, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantInput) GetFamily() *string { return v.Family }
+
+// GetHost returns RedeemLaunchGrantInput.Host, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantInput) GetHost() *string { return v.Host }
+
+// GetHostId returns RedeemLaunchGrantInput.HostId, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantInput) GetHostId() string { return v.HostId }
+
+// GetId returns RedeemLaunchGrantInput.Id, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantInput) GetId() string { return v.Id }
+
+// GetLanguage returns RedeemLaunchGrantInput.Language, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantInput) GetLanguage() *string { return v.Language }
+
+// GetLaunchGrant returns RedeemLaunchGrantInput.LaunchGrant, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantInput) GetLaunchGrant() string { return v.LaunchGrant }
+
+// GetLlmModel returns RedeemLaunchGrantInput.LlmModel, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantInput) GetLlmModel() *string { return v.LlmModel }
+
+// GetPlan returns RedeemLaunchGrantInput.Plan, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantInput) GetPlan() *string { return v.Plan }
+
+// GetPrNumber returns RedeemLaunchGrantInput.PrNumber, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantInput) GetPrNumber() *int { return v.PrNumber }
+
+// GetRepo returns RedeemLaunchGrantInput.Repo, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantInput) GetRepo() *string { return v.Repo }
+
+// GetStartSettingsApplied returns RedeemLaunchGrantInput.StartSettingsApplied, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantInput) GetStartSettingsApplied() *bool { return v.StartSettingsApplied }
+
+// GetTool returns RedeemLaunchGrantInput.Tool, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantInput) GetTool() *string { return v.Tool }
+
+// GetTranscriptPath returns RedeemLaunchGrantInput.TranscriptPath, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantInput) GetTranscriptPath() *string { return v.TranscriptPath }
+
+// GetType returns RedeemLaunchGrantInput.Type, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantInput) GetType() *string { return v.Type }
+
+// GetWorkerRef returns RedeemLaunchGrantInput.WorkerRef, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantInput) GetWorkerRef() *string { return v.WorkerRef }
+
+// RedeemLaunchGrantRedeemLaunchGrantSession includes the requested fields of the GraphQL type Session.
+// The GraphQL type's documentation follows.
+//
+// A unit of work recorded against a user or App: the general row, and what the
+// bare word "session" means throughout this schema (#1034). `type` says which
+// kind — DEVELOPER, CHATBOT, AUTOMATION, EDGE — and `workerId` is optional.
+//
+// A **worker session** is the subtype with `workerId` set: a Worker (named
+// casting) bound to a driver, which is what makes work attributable to a
+// teammate and what a merged PR traces back through. Binding is optional, so a
+// list of these is not a staff view and may hold no worker sessions at all —
+// read `workerId` per row rather than assuming either way.
+//
+// A **chat session** is NOT one of these and has no row here: it is the
+// conversation a human is in — the Claude Desktop window, the Claude Code
+// session, the IDE chat. The two are independent and **ending one does not end
+// the other**: a chat session that closes leaves its worker session open
+// until endSession. Since #1114 nothing ends it for inactivity — silence is not
+// evidence of abandonment — but it stops reading as LIVE once nobody has driven
+// it inside its idle window, so the stale session stops blocking another bind
+// without being ended or losing its unwritten handoff. That changes no HOLD: a
+// human-held name stays held until explicit release, so only its holder can bind
+// it again. Do not use "chat session" for a Chat (the agent conversation entity)
+// — that is an **agent chat**, a third concept.
+type RedeemLaunchGrantRedeemLaunchGrantSession struct {
+	TeamSessionFields `json:"-"`
+	// #1880 — this session's credential, a bearer scoped to this one session (the draft rule
+	// hrn:node:hadronmemory.com:hadron-dev-team-shared:spec-drafts:aut:020:worker-session-credential, not yet cited).
+	// Returned ONCE: only on the answer of the startSession (or resumeSession STARTED) that bound a worker the caller
+	// holds, or of the redeemLaunchGrant that bound one on its holder's behalf (amalit-server#8996); null on every other
+	// read, and for a session with no worker, a session launched with the holder's own token, or a bind with no person
+	// behind it. The server keeps only its hash. Accepted only while the server accepts session credentials: see
+	// credentialAccepted.
+	Credential *string `json:"credential"`
+	// amalit-server#8996 — true when this answer carries a credential (see credential) and the server accepts session
+	// credentials (WORKER_SESSION_CREDENTIAL_ENABLED); false otherwise. A client keeps using its own token while it is false.
+	CredentialAccepted bool `json:"credentialAccepted"`
+	// #980 / cor:agt:020:02: the Worker behind workerId, nested — so a session
+	// list can render the app-qualified compound ('eng-team/Iris') without a
+	// per-row worker(ref:) + app(ref:) round trip (Worker carries name and app).
+	// Resolves for RETIRED workers too: retirement ends the casting, not the
+	// history, so past sessions stay attributable. Worker.app and Worker.agent
+	// run their OWN read gates and mask to null on deny (#552), so this nesting
+	// never widens what the session read admits.
+	BoundWorker *RedeemLaunchGrantRedeemLaunchGrantSessionBoundWorker `json:"boundWorker"`
+}
+
+// GetCredential returns RedeemLaunchGrantRedeemLaunchGrantSession.Credential, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantRedeemLaunchGrantSession) GetCredential() *string { return v.Credential }
+
+// GetCredentialAccepted returns RedeemLaunchGrantRedeemLaunchGrantSession.CredentialAccepted, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantRedeemLaunchGrantSession) GetCredentialAccepted() bool {
+	return v.CredentialAccepted
+}
+
+// GetBoundWorker returns RedeemLaunchGrantRedeemLaunchGrantSession.BoundWorker, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantRedeemLaunchGrantSession) GetBoundWorker() *RedeemLaunchGrantRedeemLaunchGrantSessionBoundWorker {
+	return v.BoundWorker
+}
+
+// GetId returns RedeemLaunchGrantRedeemLaunchGrantSession.Id, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantRedeemLaunchGrantSession) GetId() string { return v.TeamSessionFields.Id }
+
+// GetAgentId returns RedeemLaunchGrantRedeemLaunchGrantSession.AgentId, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantRedeemLaunchGrantSession) GetAgentId() *string {
+	return v.TeamSessionFields.AgentId
+}
+
+// GetWorkerId returns RedeemLaunchGrantRedeemLaunchGrantSession.WorkerId, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantRedeemLaunchGrantSession) GetWorkerId() *string {
+	return v.TeamSessionFields.WorkerId
+}
+
+// GetRole returns RedeemLaunchGrantRedeemLaunchGrantSession.Role, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantRedeemLaunchGrantSession) GetRole() *string {
+	return v.TeamSessionFields.Role
+}
+
+// GetWorker returns RedeemLaunchGrantRedeemLaunchGrantSession.Worker, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantRedeemLaunchGrantSession) GetWorker() *TeamSessionFieldsWorker {
+	return v.TeamSessionFields.Worker
+}
+
+// GetUserId returns RedeemLaunchGrantRedeemLaunchGrantSession.UserId, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantRedeemLaunchGrantSession) GetUserId() *string {
+	return v.TeamSessionFields.UserId
+}
+
+// GetType returns RedeemLaunchGrantRedeemLaunchGrantSession.Type, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantRedeemLaunchGrantSession) GetType() string { return v.TeamSessionFields.Type }
+
+// GetRepo returns RedeemLaunchGrantRedeemLaunchGrantSession.Repo, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantRedeemLaunchGrantSession) GetRepo() *string {
+	return v.TeamSessionFields.Repo
+}
+
+// GetBranch returns RedeemLaunchGrantRedeemLaunchGrantSession.Branch, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantRedeemLaunchGrantSession) GetBranch() *string {
+	return v.TeamSessionFields.Branch
+}
+
+// GetPrNumber returns RedeemLaunchGrantRedeemLaunchGrantSession.PrNumber, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantRedeemLaunchGrantSession) GetPrNumber() *int {
+	return v.TeamSessionFields.PrNumber
+}
+
+// GetStartedAt returns RedeemLaunchGrantRedeemLaunchGrantSession.StartedAt, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantRedeemLaunchGrantSession) GetStartedAt() string {
+	return v.TeamSessionFields.StartedAt
+}
+
+// GetEndedAt returns RedeemLaunchGrantRedeemLaunchGrantSession.EndedAt, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantRedeemLaunchGrantSession) GetEndedAt() *string {
+	return v.TeamSessionFields.EndedAt
+}
+
+// GetAutoExpiredAt returns RedeemLaunchGrantRedeemLaunchGrantSession.AutoExpiredAt, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantRedeemLaunchGrantSession) GetAutoExpiredAt() *string {
+	return v.TeamSessionFields.AutoExpiredAt
+}
+
+// GetHost returns RedeemLaunchGrantRedeemLaunchGrantSession.Host, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantRedeemLaunchGrantSession) GetHost() *string {
+	return v.TeamSessionFields.Host
+}
+
+// GetTool returns RedeemLaunchGrantRedeemLaunchGrantSession.Tool, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantRedeemLaunchGrantSession) GetTool() *string {
+	return v.TeamSessionFields.Tool
+}
+
+// GetTranscriptPath returns RedeemLaunchGrantRedeemLaunchGrantSession.TranscriptPath, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantRedeemLaunchGrantSession) GetTranscriptPath() *string {
+	return v.TeamSessionFields.TranscriptPath
+}
+
+// GetLlmModel returns RedeemLaunchGrantRedeemLaunchGrantSession.LlmModel, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantRedeemLaunchGrantSession) GetLlmModel() *string {
+	return v.TeamSessionFields.LlmModel
+}
+
+func (v *RedeemLaunchGrantRedeemLaunchGrantSession) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*RedeemLaunchGrantRedeemLaunchGrantSession
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.RedeemLaunchGrantRedeemLaunchGrantSession = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamSessionFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalRedeemLaunchGrantRedeemLaunchGrantSession struct {
+	Credential *string `json:"credential"`
+
+	CredentialAccepted bool `json:"credentialAccepted"`
+
+	BoundWorker *RedeemLaunchGrantRedeemLaunchGrantSessionBoundWorker `json:"boundWorker"`
+
+	Id string `json:"id"`
+
+	AgentId *string `json:"agentId"`
+
+	WorkerId *string `json:"workerId"`
+
+	Role *string `json:"role"`
+
+	Worker *TeamSessionFieldsWorker `json:"worker"`
+
+	UserId *string `json:"userId"`
+
+	Type string `json:"type"`
+
+	Repo *string `json:"repo"`
+
+	Branch *string `json:"branch"`
+
+	PrNumber *int `json:"prNumber"`
+
+	StartedAt string `json:"startedAt"`
+
+	EndedAt *string `json:"endedAt"`
+
+	AutoExpiredAt *string `json:"autoExpiredAt"`
+
+	Host *string `json:"host"`
+
+	Tool *string `json:"tool"`
+
+	TranscriptPath *string `json:"transcriptPath"`
+
+	LlmModel *string `json:"llmModel"`
+}
+
+func (v *RedeemLaunchGrantRedeemLaunchGrantSession) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *RedeemLaunchGrantRedeemLaunchGrantSession) __premarshalJSON() (*__premarshalRedeemLaunchGrantRedeemLaunchGrantSession, error) {
+	var retval __premarshalRedeemLaunchGrantRedeemLaunchGrantSession
+
+	retval.Credential = v.Credential
+	retval.CredentialAccepted = v.CredentialAccepted
+	retval.BoundWorker = v.BoundWorker
+	retval.Id = v.TeamSessionFields.Id
+	retval.AgentId = v.TeamSessionFields.AgentId
+	retval.WorkerId = v.TeamSessionFields.WorkerId
+	retval.Role = v.TeamSessionFields.Role
+	retval.Worker = v.TeamSessionFields.Worker
+	retval.UserId = v.TeamSessionFields.UserId
+	retval.Type = v.TeamSessionFields.Type
+	retval.Repo = v.TeamSessionFields.Repo
+	retval.Branch = v.TeamSessionFields.Branch
+	retval.PrNumber = v.TeamSessionFields.PrNumber
+	retval.StartedAt = v.TeamSessionFields.StartedAt
+	retval.EndedAt = v.TeamSessionFields.EndedAt
+	retval.AutoExpiredAt = v.TeamSessionFields.AutoExpiredAt
+	retval.Host = v.TeamSessionFields.Host
+	retval.Tool = v.TeamSessionFields.Tool
+	retval.TranscriptPath = v.TeamSessionFields.TranscriptPath
+	retval.LlmModel = v.TeamSessionFields.LlmModel
+	return &retval, nil
+}
+
+// RedeemLaunchGrantRedeemLaunchGrantSessionBoundWorker includes the requested fields of the GraphQL type Worker.
+// The GraphQL type's documentation follows.
+//
+// A Worker (#974, cor:dmo:050:11) — the named casting of an installed Agent
+// into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
+// The Agent carries the reusable persona dressing; the Worker is the local
+// named identity that does attributable work. Names are unique per App,
+// case-insensitively, forever (retirement and uninstall never free them —
+// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// by its id or by the computed `urn` below (#991).
+type RedeemLaunchGrantRedeemLaunchGrantSessionBoundWorker struct {
+	// The worker's boot prompt: the approved revision of the compiled boot
+	// prompt a bind of this worker is served (hrn:node:hadronmemory.com:specs:cor:agt:040:07),
+	// with the platform variables filled. Null when no prompt can be served.
+	Prompt *string `json:"prompt"`
+}
+
+// GetPrompt returns RedeemLaunchGrantRedeemLaunchGrantSessionBoundWorker.Prompt, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantRedeemLaunchGrantSessionBoundWorker) GetPrompt() *string { return v.Prompt }
+
+// RedeemLaunchGrantResponse is returned by RedeemLaunchGrant on success.
+type RedeemLaunchGrantResponse struct {
+	// amalit-server#8996 (S5 of #1880; hrn:node:hadronmemory.com:specs:cor:agt:020:03) — a host-launched agent's
+	// start with NO bearer: the launch grant in input.launchGrant is the only credential, good for this one act, and
+	// input.hostId names the host that runs it. The App, the worker and the holder are the grant's. It is checked as startSession with a launchGrant checks it, plus a live host launch
+	// permission (giveHostLaunchConsent) of the grant's holder for that host; the session is bound on the holder's behalf in
+	// the transaction that spends the grant, and its credential is answered once (Session.credential).
+	// Refused with the grant unspent: LAUNCH_REDEEM_UNAVAILABLE while the server accepts no session credentials (start with
+	// the holder's own token instead), and REDEEM_TAKES_NO_BEARER whenever any bearer is presented (a host key never
+	// redeems). LAUNCH_GRANT_INVALID, one answer, for a grant that is unknown, used, expired, or for another host or worker.
+	// A valid grant whose holder gave no permission for the host, or took it back (NO_HOST_PERMISSION), and a changed hold,
+	// a holder who may no longer hold the worker (a deleted holder among them) or a worker already live, fail the start with
+	// the reason: LAUNCH_REFUSED. A failed start revokes its grant: the host does not retry with it; a new start is issued
+	// (after the permission is given, for NO_HOST_PERMISSION).
+	RedeemLaunchGrant *RedeemLaunchGrantRedeemLaunchGrantSession `json:"redeemLaunchGrant"`
+}
+
+// GetRedeemLaunchGrant returns RedeemLaunchGrantResponse.RedeemLaunchGrant, and is useful for accessing the field via an interface.
+func (v *RedeemLaunchGrantResponse) GetRedeemLaunchGrant() *RedeemLaunchGrantRedeemLaunchGrantSession {
+	return v.RedeemLaunchGrant
+}
+
 // RegenerateAppKeyRegenerateAppKeyAppKeyRegenerated includes the requested fields of the GraphQL type AppKeyRegenerated.
 // The GraphQL type's documentation follows.
 //
@@ -111477,6 +111839,27 @@ func (v *ResumeTeamSessionResumeSessionResumeSessionResultCandidatesResumeCandid
 // — that is an **agent chat**, a third concept.
 type ResumeTeamSessionResumeSessionResumeSessionResultSession struct {
 	TeamSessionFields `json:"-"`
+	// #1880 — this session's credential, a bearer scoped to this one session (the draft rule
+	// hrn:node:hadronmemory.com:hadron-dev-team-shared:spec-drafts:aut:020:worker-session-credential, not yet cited).
+	// Returned ONCE: only on the answer of the startSession (or resumeSession STARTED) that bound a worker the caller
+	// holds, or of the redeemLaunchGrant that bound one on its holder's behalf (amalit-server#8996); null on every other
+	// read, and for a session with no worker, a session launched with the holder's own token, or a bind with no person
+	// behind it. The server keeps only its hash. Accepted only while the server accepts session credentials: see
+	// credentialAccepted.
+	Credential *string `json:"credential"`
+	// amalit-server#8996 — true when this answer carries a credential (see credential) and the server accepts session
+	// credentials (WORKER_SESSION_CREDENTIAL_ENABLED); false otherwise. A client keeps using its own token while it is false.
+	CredentialAccepted bool `json:"credentialAccepted"`
+}
+
+// GetCredential returns ResumeTeamSessionResumeSessionResumeSessionResultSession.Credential, and is useful for accessing the field via an interface.
+func (v *ResumeTeamSessionResumeSessionResumeSessionResultSession) GetCredential() *string {
+	return v.Credential
+}
+
+// GetCredentialAccepted returns ResumeTeamSessionResumeSessionResumeSessionResultSession.CredentialAccepted, and is useful for accessing the field via an interface.
+func (v *ResumeTeamSessionResumeSessionResumeSessionResultSession) GetCredentialAccepted() bool {
+	return v.CredentialAccepted
 }
 
 // GetId returns ResumeTeamSessionResumeSessionResumeSessionResultSession.Id, and is useful for accessing the field via an interface.
@@ -111590,6 +111973,10 @@ func (v *ResumeTeamSessionResumeSessionResumeSessionResultSession) UnmarshalJSON
 }
 
 type __premarshalResumeTeamSessionResumeSessionResumeSessionResultSession struct {
+	Credential *string `json:"credential"`
+
+	CredentialAccepted bool `json:"credentialAccepted"`
+
 	Id string `json:"id"`
 
 	AgentId *string `json:"agentId"`
@@ -111636,6 +112023,8 @@ func (v *ResumeTeamSessionResumeSessionResumeSessionResultSession) MarshalJSON()
 func (v *ResumeTeamSessionResumeSessionResumeSessionResultSession) __premarshalJSON() (*__premarshalResumeTeamSessionResumeSessionResumeSessionResultSession, error) {
 	var retval __premarshalResumeTeamSessionResumeSessionResumeSessionResultSession
 
+	retval.Credential = v.Credential
+	retval.CredentialAccepted = v.CredentialAccepted
 	retval.Id = v.TeamSessionFields.Id
 	retval.AgentId = v.TeamSessionFields.AgentId
 	retval.WorkerId = v.TeamSessionFields.WorkerId
@@ -126024,6 +126413,17 @@ func (v *StartTeamSessionResponse) GetStartSession() *StartTeamSessionStartSessi
 // — that is an **agent chat**, a third concept.
 type StartTeamSessionStartSession struct {
 	TeamSessionFields `json:"-"`
+	// #1880 — this session's credential, a bearer scoped to this one session (the draft rule
+	// hrn:node:hadronmemory.com:hadron-dev-team-shared:spec-drafts:aut:020:worker-session-credential, not yet cited).
+	// Returned ONCE: only on the answer of the startSession (or resumeSession STARTED) that bound a worker the caller
+	// holds, or of the redeemLaunchGrant that bound one on its holder's behalf (amalit-server#8996); null on every other
+	// read, and for a session with no worker, a session launched with the holder's own token, or a bind with no person
+	// behind it. The server keeps only its hash. Accepted only while the server accepts session credentials: see
+	// credentialAccepted.
+	Credential *string `json:"credential"`
+	// amalit-server#8996 — true when this answer carries a credential (see credential) and the server accepts session
+	// credentials (WORKER_SESSION_CREDENTIAL_ENABLED); false otherwise. A client keeps using its own token while it is false.
+	CredentialAccepted bool `json:"credentialAccepted"`
 	// #980 / cor:agt:020:02: the Worker behind workerId, nested — so a session
 	// list can render the app-qualified compound ('eng-team/Iris') without a
 	// per-row worker(ref:) + app(ref:) round trip (Worker carries name and app).
@@ -126033,6 +126433,12 @@ type StartTeamSessionStartSession struct {
 	// never widens what the session read admits.
 	BoundWorker *StartTeamSessionStartSessionBoundWorker `json:"boundWorker"`
 }
+
+// GetCredential returns StartTeamSessionStartSession.Credential, and is useful for accessing the field via an interface.
+func (v *StartTeamSessionStartSession) GetCredential() *string { return v.Credential }
+
+// GetCredentialAccepted returns StartTeamSessionStartSession.CredentialAccepted, and is useful for accessing the field via an interface.
+func (v *StartTeamSessionStartSession) GetCredentialAccepted() bool { return v.CredentialAccepted }
 
 // GetBoundWorker returns StartTeamSessionStartSession.BoundWorker, and is useful for accessing the field via an interface.
 func (v *StartTeamSessionStartSession) GetBoundWorker() *StartTeamSessionStartSessionBoundWorker {
@@ -126122,6 +126528,10 @@ func (v *StartTeamSessionStartSession) UnmarshalJSON(b []byte) error {
 }
 
 type __premarshalStartTeamSessionStartSession struct {
+	Credential *string `json:"credential"`
+
+	CredentialAccepted bool `json:"credentialAccepted"`
+
 	BoundWorker *StartTeamSessionStartSessionBoundWorker `json:"boundWorker"`
 
 	Id string `json:"id"`
@@ -126170,6 +126580,8 @@ func (v *StartTeamSessionStartSession) MarshalJSON() ([]byte, error) {
 func (v *StartTeamSessionStartSession) __premarshalJSON() (*__premarshalStartTeamSessionStartSession, error) {
 	var retval __premarshalStartTeamSessionStartSession
 
+	retval.Credential = v.Credential
+	retval.CredentialAccepted = v.CredentialAccepted
 	retval.BoundWorker = v.BoundWorker
 	retval.Id = v.TeamSessionFields.Id
 	retval.AgentId = v.TeamSessionFields.AgentId
@@ -177634,6 +178046,14 @@ func (v *__RecoveryNodesInput) GetLimit() int { return v.Limit }
 // GetOffset returns __RecoveryNodesInput.Offset, and is useful for accessing the field via an interface.
 func (v *__RecoveryNodesInput) GetOffset() *int { return v.Offset }
 
+// __RedeemLaunchGrantInput is used internally by genqlient
+type __RedeemLaunchGrantInput struct {
+	Input *RedeemLaunchGrantInput `json:"input,omitempty"`
+}
+
+// GetInput returns __RedeemLaunchGrantInput.Input, and is useful for accessing the field via an interface.
+func (v *__RedeemLaunchGrantInput) GetInput() *RedeemLaunchGrantInput { return v.Input }
+
 // __RegenerateAppKeyInput is used internally by genqlient
 type __RegenerateAppKeyInput struct {
 	AppRef string `json:"appRef"`
@@ -225448,6 +225868,82 @@ func RecoveryNodes(
 	return data_, err_
 }
 
+// The mutation executed by RedeemLaunchGrant.
+const RedeemLaunchGrant_Operation = `
+mutation RedeemLaunchGrant ($input: RedeemLaunchGrantInput!) {
+	redeemLaunchGrant(input: $input) {
+		... TeamSessionFields
+		credential
+		credentialAccepted
+		boundWorker: worker {
+			prompt
+		}
+	}
+}
+fragment TeamSessionFields on Session {
+	id
+	agentId
+	workerId
+	role
+	worker {
+		id
+		displayName
+		role
+		hasLiveSession
+		reportsTo {
+			... WorkerReportingRefFields
+		}
+		reportsToRetired
+	}
+	userId
+	type
+	repo
+	branch
+	prNumber
+	startedAt
+	endedAt
+	autoExpiredAt
+	host
+	tool
+	transcriptPath
+	llmModel
+}
+fragment WorkerReportingRefFields on Worker {
+	id
+	displayName
+	urn
+}
+`
+
+// cli#4537 (amalit-server#8996, S5 of #1880): a host-launched agent's start with NO bearer. The launch grant is the only
+// credential; input.hostId names the host that runs the start. The answer carries the session credential once. The caller must
+// send no Authorization header at all (the server refuses any bearer with REDEEM_TAKES_NO_BEARER), so it is run only through
+// a client built without a token, over a secure URL.
+func RedeemLaunchGrant(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	input *RedeemLaunchGrantInput,
+) (data_ *RedeemLaunchGrantResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "RedeemLaunchGrant",
+		Query:  RedeemLaunchGrant_Operation,
+		Variables: &__RedeemLaunchGrantInput{
+			Input: input,
+		},
+	}
+
+	data_ = &RedeemLaunchGrantResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by RegenerateAppKey.
 const RegenerateAppKey_Operation = `
 mutation RegenerateAppKey ($appRef: ID!) {
@@ -227647,6 +228143,8 @@ mutation ResumeTeamSession ($input: ResumeSessionInput!) {
 		outcome
 		session {
 			... TeamSessionFields
+			credential
+			credentialAccepted
 		}
 		candidates {
 			sessionId
@@ -233515,6 +234013,8 @@ const StartTeamSession_Operation = `
 mutation StartTeamSession ($input: SessionInput!) {
 	startSession(input: $input) {
 		... TeamSessionFields
+		credential
+		credentialAccepted
 		boundWorker: worker {
 			prompt
 		}

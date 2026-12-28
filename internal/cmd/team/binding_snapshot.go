@@ -6,6 +6,7 @@ import (
 
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/sessioncred"
 )
 
 // BindingSnapshot is the LOCAL-ONLY look at this worktree's worker-session binding that a write
@@ -27,5 +28,18 @@ func BindingSnapshot(*cmdutil.Factory) func(context.Context) (string, error) {
 			return "", exitcode.Newf(exitcode.Usage, "cannot read this worktree's session binding (%v), so this write cannot tell whether it is a worker's; nothing was sent", err)
 		}
 		return cmdutil.BindingSnapshotOf(b.SessionID, b.WorkerID, b.AppID, b.Server), nil
+	}
+}
+
+// SessionCredentialBinding is the worktree's binding as the session credential's selector reads it (cli#4537): the
+// session, worker, App and server it names, from the local file only. Nil for no worktree, no binding, or one that cannot be
+// read: the selector then has no directory to go by, and the environment (or nothing) decides, as it always did.
+func SessionCredentialBinding() func(context.Context) *sessioncred.Binding {
+	return func(ctx context.Context) *sessioncred.Binding {
+		b, _, err := readBindingFile(ctx)
+		if err != nil || b == nil || b.SessionID == "" {
+			return nil
+		}
+		return &sessioncred.Binding{SessionID: b.SessionID, WorkerID: b.WorkerID, AppID: b.AppID, Server: b.Server}
 	}
 }
