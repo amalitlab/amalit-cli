@@ -150,14 +150,14 @@ older than the type field --type is refused; leave it off there.`,
 			if e == nil {
 				return exitcode.Newf(exitcode.Error, "createEdge returned no edge")
 			}
-			dto := edgeAddDTO{edgeDTO: edgeDTOFrom(e), Warnings: edgeWarningsFor(sink, createEdgeField)}
+			dto := edgeAddDTO{edgeDTO: edgeDTOFrom(e), Warnings: ownWarnings(sink, createEdgeField)}
 			err = output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				t := output.NewTable(w)
 				t.Row("✓ created", output.SafeCell(dto.SourceLoc+" → "+dto.TargetLoc), output.SafeCell("("+cmdutil.EdgeDisplay(e.Name, e.Loc)+")"), output.SafeCell(dto.ID))
 				return t.Flush()
 			})
 			// After the receipt, in both modes, and even when writing it failed: the edge is already created.
-			writeEdgeWarnings(f, dto.Warnings)
+			cmdutil.WriteWarnings(f, dto.Warnings)
 			return err
 		},
 	}

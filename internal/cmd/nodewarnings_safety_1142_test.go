@@ -156,9 +156,14 @@ func TestNodeWriteWarningMultipleWritesAndPartialFailure1142(t *testing.T) {
 			if (err != nil) != failSecond {
 				t.Fatalf("err=%v failSecond=%v", err, failSecond)
 			}
+			// The first write committed, so its advice shows even though the command then
+			// failed; the refused second write's advice never does (cli#4606).
 			want := 2
 			if failSecond {
-				want = 0
+				want = 1
+				if !strings.Contains(stderr.String(), "createNode advice") || strings.Contains(stderr.String(), "wrong success advice") {
+					t.Fatalf("committed write's advice only: %q", stderr.String())
+				}
 			}
 			if strings.Count(stderr.String(), "warning:") != want {
 				t.Fatalf("partial/success advice %q", stderr.String())

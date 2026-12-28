@@ -15,7 +15,7 @@ import (
 )
 
 // mergedMemoryDTO is the --json shape of memory merge: the target memory as before, plus
-// the warnings the server filed on the merge (cli#4533); the key is absent when there is none.
+// the reverse-link warnings the server filed on the merge (cli#4533, #4606); the key is absent when there is none.
 type mergedMemoryDTO struct {
 	memoryDTO
 	Warnings []cmdutil.WarningDTO `json:"warnings,omitempty"`
@@ -107,14 +107,15 @@ The merge changes both memories, so it asks for confirmation on a terminal;
 			if resp == nil || resp.MergeMemories == nil {
 				return exitcode.Newf(exitcode.Error, "server returned no memory")
 			}
-			m := mergedMemoryDTO{memoryDTO: dtoFromMemory(resp.MergeMemories), Warnings: cmdutil.WarningDTOs(sink.For("mergeMemories"))}
+			m := mergedMemoryDTO{memoryDTO: dtoFromMemory(resp.MergeMemories), Warnings: cmdutil.ReverseLinkWarnings(sink.For("mergeMemories"))}
 			err = output.Write(f.IOStreams, f.JSON, m, func(w io.Writer) error {
 				t := output.NewTable(w)
 				t.Row("✓ merged into", output.SafeCell(m.URN), output.SafeCell(m.Name))
 				return t.Flush()
 			})
-			// After the receipt, in both modes: the merge has already happened.
-			cmdutil.WriteWarnings(f, m.Warnings)
+			// After the receipt, in both modes, and even when writing it failed: the merge has already
+			// happened. stderr gets every warning of mergeMemories, --json the reverse-link ones (cli#4606).
+			cmdutil.WriteWarnings(f, cmdutil.WarningDTOs(sink.For("mergeMemories")))
 			return err
 		},
 	}
