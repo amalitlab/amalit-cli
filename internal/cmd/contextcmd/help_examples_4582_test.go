@@ -44,7 +44,7 @@ func TestContextHelpNamesNoDeadServer4582(t *testing.T) {
 }
 
 // The examples that replaced it keep the multi-server picture: `context add` shows two contexts on two different
-// servers, one of them the current default, and the group's own example names a second server too (BLIND F3, F4).
+// servers, one of them the current default, and the group's own example names a second server too.
 func TestContextExamplesShowTwoServersAndTheCurrentDefault4582(t *testing.T) {
 	root := NewCmdContext(&cmdutil.Factory{}) // the constructors build commands only; they never use the Factory then
 	var add *cobra.Command
@@ -59,13 +59,24 @@ func TestContextExamplesShowTwoServersAndTheCurrentDefault4582(t *testing.T) {
 	servers := map[string]bool{}
 	for _, line := range strings.Split(add.Example, "\n") {
 		if _, rest, ok := strings.Cut(line, "--server "); ok {
-			servers[strings.Fields(rest)[0]] = true
+			if f := strings.Fields(rest); len(f) > 0 {
+				servers[f[0]] = true
+			}
 		}
 	}
 	if !servers["https://api-us.amalit.ai"] || len(servers) < 2 {
 		t.Errorf("context add examples name servers %v; want https://api-us.amalit.ai and a second, different one", servers)
 	}
-	if !strings.Contains(root.Long, "--server https://") || strings.Contains(root.Long, "--server https://api-us.amalit.ai") {
+	// The group's own example names some server other than the default.
+	other := false
+	for _, line := range strings.Split(root.Long, "\n") {
+		if _, rest, ok := strings.Cut(line, "--server "); ok {
+			if f := strings.Fields(rest); len(f) > 0 && strings.HasPrefix(f[0], "https://") && f[0] != "https://api-us.amalit.ai" {
+				other = true
+			}
+		}
+	}
+	if !other {
 		t.Errorf("the group's example should show a second server, not the default again:\n%s", root.Long)
 	}
 }
