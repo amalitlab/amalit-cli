@@ -4,6 +4,7 @@ package team
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -276,5 +277,39 @@ func TestAPromptAfterTheStopTakesTheTurnEndedStampBack4578(t *testing.T) {
 	sig, _ = stampResetSignal(req, sig, hookEvent{Name: "Stop"}, at(3*time.Second))
 	if sig.TurnStoppedAt == nil {
 		t.Fatal("stopped again: ended")
+	}
+}
+
+// `session start` installs the hook for Claude Code only, tells on stderr when it wrote it, and a failure is a note,
+// never a refusal.
+func TestSessionStartInstallsTheHookForClaudeOnlyAndNeverRefuses4578(t *testing.T) {
+	dir, _ := bound4578(t)
+	var roots []string
+	fail := false
+	defer SetSessionHookInstaller(func(_ context.Context, root, exe string) (bool, error) {
+		roots = append(roots, root)
+		if fail {
+			return false, errors.New("boom")
+		}
+		return true, nil
+	})()
+	io, _, errOut := output.Test()
+	f := &cmdutil.Factory{IOStreams: io}
+	installSessionHookAtStart(context.Background(), f, "codex")
+	if len(roots) != 0 {
+		t.Fatalf("a Codex start installed a hook: %v", roots)
+	}
+	installSessionHookAtStart(context.Background(), f, "claude-code")
+	if len(roots) != 1 || !strings.HasPrefix(errOut.String(), "note: added the reset session hook") {
+		t.Fatalf("roots %v, stderr %q", roots, errOut.String())
+	}
+	if r, _ := filepath.EvalSymlinks(roots[0]); r != func() string { d, _ := filepath.EvalSymlinks(dir); return d }() {
+		t.Errorf("installed in %s, the bound directory is %s", roots[0], dir)
+	}
+	errOut.Reset()
+	fail = true
+	installSessionHookAtStart(context.Background(), f, "claude-code")
+	if !strings.Contains(errOut.String(), "boom") || !strings.Contains(errOut.String(), "screen check") {
+		t.Fatalf("a failure is a note: %q", errOut.String())
 	}
 }

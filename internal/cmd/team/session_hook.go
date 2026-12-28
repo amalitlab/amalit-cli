@@ -394,6 +394,17 @@ func runningBinary() (string, error) {
 	return exe, nil
 }
 
+// sessionHookInstaller is the one write `session start` makes, a variable only so a test of some other command does not
+// write a hook into the checkout the suite runs in.
+var sessionHookInstaller = hostpoller.InstallSessionHook
+
+// SetSessionHookInstaller replaces that write for a test and returns the function that puts it back.
+func SetSessionHookInstaller(fn func(ctx context.Context, root, exe string) (bool, error)) (restore func()) {
+	old := sessionHookInstaller
+	sessionHookInstaller = fn
+	return func() { sessionHookInstaller = old }
+}
+
 // installSessionHookAtStart adds the hook when a session starts or resumes, for Claude Code only (the tool is what
 // the start was told: --tool, or what the host's launch passes). Best effort: a failure is one stderr line, never a
 // refusal, because the reset works without the hook. Nothing is printed when it is there already.
@@ -410,7 +421,7 @@ func installSessionHookAtStart(ctx context.Context, f *cmdutil.Factory, tool str
 	if err != nil {
 		return
 	}
-	wrote, err := hostpoller.InstallSessionHook(ctx, root, exe)
+	wrote, err := sessionHookInstaller(ctx, root, exe)
 	switch {
 	case err != nil:
 		_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "note: the reset session hook was not installed in %s (%v): a reset will use the screen check\n", hostpoller.SessionHookFile(root), err)

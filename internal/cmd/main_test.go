@@ -36,6 +36,9 @@ import (
 //
 // "No binding" is a state that has to be ESTABLISHED, not assumed.
 func TestMain(m *testing.M) {
+	// cli#4578: `session start` adds the reset's hook to .claude/settings.local.json of the bound directory; no test of
+	// another command may write that into the checkout the suite runs in (the hook's own tests are in internal/cmd/team).
+	team.SetSessionHookInstaller(func(context.Context, string, string) (bool, error) { return false, nil })
 	// cli#3516: no test may signal the agent running the suite. Refuse to run
 	// rather than run with the agent's pid in reach.
 	if err := testagentpid.Clear(); err != nil {
