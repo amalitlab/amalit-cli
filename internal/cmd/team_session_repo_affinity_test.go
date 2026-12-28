@@ -200,7 +200,7 @@ func TestSessionStartSuggestsTheSoleWorkerForTheRepo(t *testing.T) {
 	teamGitDir(t)
 	jonas := strings.NewReplacer(
 		`"id":"wkr1"`, `"id":"wkr9"`,
-		`"name":"Iris"`, `"name":"Jonas"`,
+		`"name":"Iris","displayName":"Iris"`, `"name":"Jonas","displayName":"Jonas"`,
 		`"role":"backend-engineer"`, `"role":"cli-engineer"`,
 		`"slug":"iris"`, `"slug":"jonas"`,
 	).Replace(withRepos("amalitlab/hadron-cli"))
@@ -230,7 +230,7 @@ func TestSessionStartSuggestsNothingWhenAmbiguousOrRetired(t *testing.T) {
 	mk := func(id, name, role, slug string, retired bool) string {
 		s := strings.NewReplacer(
 			`"id":"wkr1"`, `"id":"`+id+`"`,
-			`"name":"Iris"`, `"name":"`+name+`"`,
+			`"name":"Iris","displayName":"Iris"`, `"name":"`+name+`","displayName":"`+name+`"`,
 			`"role":"backend-engineer"`, `"role":"`+role+`"`,
 			`"slug":"iris"`, `"slug":"`+slug+`"`,
 		).Replace(withRepos("amalitlab/hadron-cli"))

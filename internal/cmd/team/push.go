@@ -217,7 +217,7 @@ memory only, so killing the process can lose it.`, Example: `  amalit team push 
 			if o.Poll > o.Wait {
 				o.Poll = o.Wait
 			}
-			r = e.Run(parent, guardedpush.Request{Sender: sender.Worker.Name, Message: message, Attempt: hex.EncodeToString(nonce), Seq: seq}, o)
+			r = e.Run(parent, guardedpush.Request{Sender: sender.Worker.DisplayName, Message: message, Attempt: hex.EncodeToString(nonce), Seq: seq}, o)
 		}
 		dto := struct {
 			guardedpush.Result

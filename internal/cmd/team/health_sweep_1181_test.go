@@ -69,7 +69,7 @@ func health1181RunMode(t *testing.T, wire string, statusCode int, jsonMode bool)
 // disk (an empty string writes an empty one, which #1181 already pins).
 const health1383MissingState = "\x00no-state-file"
 
-const health1181Registrations = `{"data":{"hostRegistrations":[{"hostId":"own","live":true,"workers":[{"workerId":"w1","worker":{"id":"w1","name":"Iris","urn":"hrn:worker:test:team:iris"},"worktrees":["iris"]}]}]}}`
+const health1181Registrations = `{"data":{"hostRegistrations":[{"hostId":"own","live":true,"workers":[{"workerId":"w1","worker":{"id":"w1","name":"Iris","displayName":"Iris","urn":"hrn:worker:test:team:iris"},"worktrees":["iris"]}]}]}}`
 
 // health1181WorkerExtra is extra YAML lines for the fixture worker (tests set and reset it).
 var health1181WorkerExtra string
@@ -333,7 +333,7 @@ func TestHealth1181RegistrationRefusals(t *testing.T) {
 		code                               int
 		diagnostic                         string
 	}{
-		{"worker null", strings.Replace(health1181Registrations, `{"id":"w1","name":"Iris","urn":"hrn:worker:test:team:iris"}`, `null`, 1), health1181Status, `{"hostId":"own"}`, 1, "cannot resolve registered worker; nothing written"},
+		{"worker null", strings.Replace(health1181Registrations, `{"id":"w1","name":"Iris","displayName":"Iris","urn":"hrn:worker:test:team:iris"}`, `null`, 1), health1181Status, `{"hostId":"own"}`, 1, "cannot resolve registered worker; nothing written"},
 		{"worker mismatched", strings.Replace(health1181Registrations, `"id":"w1"`, `"id":"w2"`, 1), health1181Status, `{"hostId":"own"}`, 1, "cannot resolve registered worker; nothing written"},
 		{"missing status", "", `[]`, `{"hostId":"own"}`, 1, "terminal status did not report every registered worker; nothing written"},
 		{"non-live", strings.Replace(health1181Registrations, `"live":true`, `"live":false`, 1), health1181Status, `{"hostId":"own"}`, 8, "host registration is not live; nothing written"},

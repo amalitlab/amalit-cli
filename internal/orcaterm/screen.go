@@ -798,6 +798,9 @@ func idleProof(lines []string, family string) (Liveness, string, string) {
 			skip[n] = true
 		}
 	}
+	if family == "claude" && claudeWaitsForAgent(window, skip) {
+		return Busy, waitingForAgentReason, ""
+	}
 	i := len(window) - 1
 	for i >= 0 && (isWeakChrome(window[i]) || skip[i]) {
 		i--
@@ -809,6 +812,50 @@ func idleProof(lines []string, family string) (Liveness, string, string) {
 		return Idle, "completed-turn", ""
 	}
 	return Unknown, "unrecognized-chrome", window[i]
+}
+
+// cli#4572: a subagent still runs while the turn that started it is over. Claude Code draws that as a row
+// "✻ Waiting for N background agent(s) to finish" above the box, and, on a completion line, as " · N background agent(s)
+// still running". Both say work goes on, and neither is proof of idle. Notice rows (an update notice, the /clear hint, the
+// share line) and blank rows can be drawn under such a row; they are no evidence either way, so they must not be the row that
+// is judged. One closed shape, at the start of the row and for subagents only (a background shell is not this).
+// waitingForAgentReason is IdleProof's reason code for that hold.
+const waitingForAgentReason = "waiting-for-agent"
+
+var (
+	claudeWaitingForAgent = regexp.MustCompile(`^[✢✳✶✻✽∗*·] Waiting for \d+ background agents? to finish\b`)
+	claudeAgentsStillRun  = regexp.MustCompile(`\b[1-9]\d* background agents? still running\b`)
+	// claudeTurnCompleted: a completion line, which with no running agent named ends a hold. The notices among idleMarkers
+	// (/clear, Share, Update available, a recap, the logo) are not completions of a turn.
+	claudeTurnCompleted = []*regexp.Regexp{
+		regexp.MustCompile(`· done`), regexp.MustCompile(`^⏺ Done`), regexp.MustCompile(`^Done\.`),
+		regexp.MustCompile(`^✻ \w+ for \d+[ms]`), regexp.MustCompile(`^✻ Compacted while idle`),
+	}
+)
+
+// claudeNotice: the notice rows Claude Code draws among or under a transcript that say nothing about a turn: the update
+// notice, the /clear hint, the share line, a recap. They neither end a hold nor are judged over it.
+var claudeNotice = []*regexp.Regexp{
+	regexp.MustCompile(`Update available!`), regexp.MustCompile(`/clear to save`), regexp.MustCompile(`^new task\? /clear`),
+	regexp.MustCompile(`Share Claude Code`), regexp.MustCompile(`recap:`),
+}
+
+// claudeWaitsForAgent reports whether the screen holds for a running subagent: reading up from the box, every row is a
+// notice (or chrome the proof skips) until the newest row that speaks of a running agent. Any other row first (an answer, a
+// tool result, "Agent finished", a completion line naming no running agent) means the transcript moved on, so the hold is
+// over and the screen is judged as it always was. window is squashed, blank rows dropped; skip marks its chrome rows.
+func claudeWaitsForAgent(window []string, skip []bool) bool {
+	for k := len(window) - 1; k >= 0; k-- {
+		l := window[k]
+		switch {
+		case claudeWaitingForAgent.MatchString(l), claudeAgentsStillRun.MatchString(l) && matchesAny(claudeTurnCompleted, l):
+			return true
+		case skip[k], weakUpdate.MatchString(l), weakEffort.MatchString(l), claudeModeFooter.MatchString(l), matchesAny(claudeNotice, l):
+		default:
+			return false
+		}
+	}
+	return false
 }
 
 // The screen of a Codex session that has had no prompt (cli#3864, captured on

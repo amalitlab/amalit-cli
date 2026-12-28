@@ -98,7 +98,7 @@ func classify(t Terminal, sc *Screen, now time.Time, afterClear bool) Observatio
 	}
 	obs := held(family)
 	state, _ := ReadComposer(sc, family)
-	live, _, unmatched := idleProof(sc.Tail, family)
+	live, why, unmatched := idleProof(sc.Tail, family)
 	if afterClear && family == "claude" && live == Unknown && unmatched != "" && freshClearNotices(sc.Tail) {
 		live = Idle
 	}
@@ -123,6 +123,13 @@ func classify(t Terminal, sc *Screen, now time.Time, afterClear bool) Observatio
 	case ComposerOwn, ComposerDraft:
 		obs.Prompt = ts.PromptNotEmpty
 		if live == Busy {
+			obs.Status, obs.Reason = ts.Busy, ""
+		}
+	case ComposerUnknown:
+		// cli#4572: a subagent still runs, and its panel under the box is not a footer the composer proof knows, so the
+		// composer is unread. The agent is working, not stuck: busy, with the prompt left unknown. Only this reading; any
+		// other busy proof beside an unread composer stays held as before.
+		if live == Busy && why == waitingForAgentReason {
 			obs.Status, obs.Reason = ts.Busy, ""
 		}
 	}

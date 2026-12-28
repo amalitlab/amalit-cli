@@ -203,7 +203,7 @@ func sessionDTOFromFields(s gen.TeamSessionFields, fallbackName *string) session
 	name := fallbackName
 	var role *string
 	if s.Worker != nil {
-		name = &s.Worker.Name
+		name = &s.Worker.DisplayName
 		// No fallback for the role: unlike the name, nothing else on the wire
 		// carries it, so absent stays absent rather than being inferred.
 		role = s.Worker.Role
@@ -725,7 +725,7 @@ func warnRepoAffinity(ctx context.Context, f *cmdutil.Factory, client graphql.Cl
 		return
 	}
 	fmt.Fprintf(f.IOStreams.ErrOut, "! %s%s normally works in %s, but --repo is %s\n",
-		w.Name, roleSuffix(w.Role), strings.Join(w.Repos, ", "), repo)
+		w.DisplayName, roleSuffix(w.Role), strings.Join(w.Repos, ", "), repo)
 	// The suggestion is the part that makes this actionable rather than
 	// merely correct, and it is deliberately only offered when it is
 	// UNAMBIGUOUS: exactly one non-retired teammate claims this repo. Two
@@ -771,7 +771,7 @@ func soleWorkerForRepo(ctx context.Context, client graphql.Client, bound gen.Wor
 		if found != "" {
 			return "" // ambiguous: name the mismatch, suggest nothing
 		}
-		found = cand.Name + roleSuffix(cand.Role)
+		found = cand.DisplayName + roleSuffix(cand.Role)
 	}
 	return found
 }
@@ -1166,7 +1166,7 @@ ends the recovered session: run start again to pick it up.`,
 			if existing != nil && !force {
 				// w is set only if the plain-directory check above resolved it,
 				// and that check has proved it is the bound worker.
-				lapsedBinding, err = checkExistingBinding(ctx, f, existing, w.Name)
+				lapsedBinding, err = checkExistingBinding(ctx, f, existing, w.DisplayName)
 				if err != nil {
 					return err
 				}
@@ -1212,7 +1212,7 @@ ends the recovered session: run start again to pick it up.`,
 			}
 			if w.Id != "" && w.RetiredAt != nil {
 				return exitcode.Newf(exitcode.Usage,
-					"worker %s retired %s — a retired worker takes no new sessions (cast a new worker for the role)", w.Name, *w.RetiredAt)
+					"worker %s retired %s — a retired worker takes no new sessions (cast a new worker for the role)", w.DisplayName, *w.RetiredAt)
 			}
 			// A launch skips the pre-flight below: the server decides a launched
 			// bind atomically (LAUNCH_REFUSED for a changed hold or a live
@@ -1268,13 +1268,13 @@ ends the recovered session: run start again to pick it up.`,
 						// sentence. The bind is refused, not attempted.
 						return exitcode.New(exitcode.FromError(aerr), fmt.Errorf(
 							"could not read who is driving worker %s, so --force cannot say whom it takes over from (cor:agt:020:03). Retry: %w",
-							w.Name, aerr))
+							w.DisplayName, aerr))
 					}
 					// No claim about what happens next: this note is printed on
 					// paths that go on to refuse as well as ones that bind, so
 					// promising that the server decides would be false on the first
 					// (@copilot).
-					fmt.Fprintf(f.IOStreams.ErrOut, "note: could not read %s's session detail (%v) — continuing; the bind does not depend on it\n", w.Name, aerr)
+					fmt.Fprintf(f.IOStreams.ErrOut, "note: could not read %s's session detail (%v) — continuing; the bind does not depend on it\n", w.DisplayName, aerr)
 				}
 				last, active := narr.last, narr.active
 				// TAKEN is DERIVED liveness, never an open session row (#550).
@@ -1355,10 +1355,10 @@ ends the recovered session: run start again to pick it up.`,
 				}
 				switch {
 				case live == liveYes && forceHeldBy != "":
-					fmt.Fprintf(f.IOStreams.ErrOut, "worker %s is live — being driven by %s — and the name is held by %s; this CLI could not read your own identity to tell whether that is you, so the server decides: it takes over if the hold is yours and refuses if it is not (a held name is not forceable, cor:agt:020:09)\n", w.Name, drivenBy(narr, live, describe), forceHeldBy)
+					fmt.Fprintf(f.IOStreams.ErrOut, "worker %s is live — being driven by %s — and the name is held by %s; this CLI could not read your own identity to tell whether that is you, so the server decides: it takes over if the hold is yours and refuses if it is not (a held name is not forceable, cor:agt:020:09)\n", w.DisplayName, drivenBy(narr, live, describe), forceHeldBy)
 				case live == liveYes:
 					// Reached only under --force: the gate above refuses otherwise.
-					fmt.Fprintf(f.IOStreams.ErrOut, "taking over worker %s from %s\n", w.Name, drivenBy(narr, live, describe))
+					fmt.Fprintf(f.IOStreams.ErrOut, "taking over worker %s from %s\n", w.DisplayName, drivenBy(narr, live, describe))
 				case live == liveNo && active != nil:
 					// The ordinary post-#1114 shape, and worth naming rather than
 					// calling a takeover: the name is free, and the open row is
@@ -1368,14 +1368,14 @@ ends the recovered session: run start again to pick it up.`,
 					// This response cannot show whether the row is the caller's, and
 					// the bind has not happened yet, so the line names both outcomes
 					// and claims neither as done.
-					fmt.Fprintf(f.IOStreams.ErrOut, "worker %s is not live; an earlier session is open (%s). A successful bind supersedes it if it is your own (it then takes no handoff); another driver's session is left open for them\n", w.Name, describe(active))
+					fmt.Fprintf(f.IOStreams.ErrOut, "worker %s is not live; an earlier session is open (%s). A successful bind supersedes it if it is your own (it then takes no handoff); another driver's session is left open for them\n", w.DisplayName, describe(active))
 				case active != nil:
 					// live == liveUnknown. State the row, claim nothing about it:
 					// "not live" would be a fact the server declined to show us.
-					fmt.Fprintf(f.IOStreams.ErrOut, "worker %s has an open session (%s); whether the name is live is not visible to you, so the server decides at bind\n", w.Name, describe(active))
+					fmt.Fprintf(f.IOStreams.ErrOut, "worker %s has an open session (%s); whether the name is live is not visible to you, so the server decides at bind\n", w.DisplayName, describe(active))
 				case last != nil:
 					// Informational, not a conflict: the last stint ended.
-					fmt.Fprintf(f.IOStreams.ErrOut, "worker %s was last driven by %s\n", w.Name, describe(last))
+					fmt.Fprintf(f.IOStreams.ErrOut, "worker %s was last driven by %s\n", w.DisplayName, describe(last))
 				}
 			}
 			if host == "" {
@@ -1504,7 +1504,7 @@ ends the recovered session: run start again to pick it up.`,
 				if bw := resp.StartSession.BoundWorker; bw != nil && bw.Prompt != nil {
 					w.Prompt = bw.Prompt
 				} else {
-					fmt.Fprintf(f.IOStreams.ErrOut, "note: the briefing below was read before this bind and may show the previous session's model; `amalit team worker get %s` shows the current one\n", w.Name)
+					fmt.Fprintf(f.IOStreams.ErrOut, "note: the briefing below was read before this bind and may show the previous session's model; `amalit team worker get %s` shows the current one\n", w.DisplayName)
 				}
 			}
 			server, _ := f.Server()
@@ -1520,7 +1520,7 @@ ends the recovered session: run start again to pick it up.`,
 				AppBound:   true, // a worker session is always App-bound (cor:agt:020:03)
 				SessionID:  s.Id,
 				WorkerID:   w.Id,
-				WorkerName: w.Name,
+				WorkerName: w.DisplayName,
 				WorkerRole: strOrEmpty(w.Role),
 				AgentID:    w.AgentId,
 				AppID:      w.AppId,
@@ -1573,7 +1573,7 @@ ends the recovered session: run start again to pick it up.`,
 				return fmt.Errorf("%w (session %s was rolled back. Ending a session never clears a name HOLD, "+
 					"so if this bind claimed one it is still yours — `amalit team worker get %s` shows the "+
 					"current holder, and `worker release` gives the name up if that is what you want.)",
-					err, s.Id, w.Name)
+					err, s.Id, w.DisplayName)
 			}
 			return finishBind(cmd, f, client, s, w, path, lapsedBinding, existing, live, repo, nil, tool)
 		},
@@ -1669,7 +1669,7 @@ func finishBind(cmd *cobra.Command, f *cmdutil.Factory, client graphql.Client, s
 		// redeemed a resume claim or the caller's one live session (start
 		// with no worker named), null on an ordinary or launched bind.
 		ResumeOutcome *string `json:"resumeOutcome"`
-	}{sessionDTOFromFields(s, &w.Name), sessionStartWorkerDTO(w), path, continuity, tookOver(live), resumeOutcome}
+	}{sessionDTOFromFields(s, &w.DisplayName), sessionStartWorkerDTO(w), path, continuity, tookOver(live), resumeOutcome}
 	if err := output.Write(f.IOStreams, f.JSON, result, func(out io.Writer) error {
 		verb := "started session"
 		switch {
@@ -1678,7 +1678,7 @@ func finishBind(cmd *cobra.Command, f *cmdutil.Factory, client graphql.Client, s
 		case resumeOutcome != nil:
 			verb = "started the next session"
 		}
-		if _, err := fmt.Fprintf(out, "✓ %s %s as %s%s\n  binding: %s\n", verb, s.Id, w.Name, roleSuffix(w.Role), path); err != nil {
+		if _, err := fmt.Fprintf(out, "✓ %s %s as %s%s\n  binding: %s\n", verb, s.Id, w.DisplayName, roleSuffix(w.Role), path); err != nil {
 			return err
 		}
 		// The worker's portal link, at the bind (#510, beyond that

@@ -24,7 +24,7 @@ const (
 // only; every working-state field null (repos [] and reportsToRetired false are
 // the masked spellings of the two non-null fields).
 const profileWorkerJSON = `{"id":"` + profileHexID + `","urn":"ama:worker:acme.com:eng-team:iris","slug":"iris",
-	"appId":"capp100000000000000000000","agentId":"agt1","name":"Iris","role":"backend-engineer",
+	"appId":"capp100000000000000000000","agentId":"agt1","name":"Iris","displayName":"Iris","role":"backend-engineer",
 	"prompt":null,"signature":null,"trailer":null,"memoryId":null,"family":null,"hasLiveSession":null,
 	"reportsTo":null,"reportsToRetired":false,"repos":[],"checkStatus":null,"bootPromptRef":null,
 	"retiredAt":null,"retiredBy":null,"createdAt":"2026-08-14T00:00:00Z","createdBy":null}`
@@ -240,5 +240,35 @@ func TestWorkerGetNamesErrorsPropagate(t *testing.T) {
 				t.Errorf("no partial success output on failure:\n%s", out)
 			}
 		})
+	}
+}
+
+// cli#4584 (amalit-server#8876): a nameless Worker has `name: null`, and the
+// server says clients show it by `displayName` (its URN). The CLI selects
+// displayName, so the human line and `--json`'s `name` carry the URN, never
+// an empty string; a populated `name` in the fake must not be what is read.
+func TestWorkerGetNamelessWorkerReadsAsItsURN4584(t *testing.T) {
+	const urn = "hrn:worker:acme.com:eng-team:agt-iris"
+	nameless := strings.Replace(profileWorkerJSON, `"name":"Iris","displayName":"Iris"`, `"name":null,"displayName":"`+urn+`"`, 1)
+	if nameless == profileWorkerJSON {
+		t.Fatal("fixture did not change")
+	}
+	out, _, err := runWorkerGet(t, nameless, profileNames, urn)
+	if err != nil {
+		t.Fatalf("execute: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, urn) {
+		t.Errorf("a nameless worker should read as its URN:\n%s", out)
+	}
+	jout, _, err := runWorkerGet(t, nameless, profileNames, urn, "--json")
+	if err != nil {
+		t.Fatalf("execute --json: %v", err)
+	}
+	var dto map[string]any
+	if err := json.Unmarshal([]byte(jout), &dto); err != nil {
+		t.Fatalf("unmarshal: %v\n%s", err, jout)
+	}
+	if dto["name"] != urn {
+		t.Errorf("--json name = %v, want the URN %q (never null or empty)", dto["name"], urn)
 	}
 }

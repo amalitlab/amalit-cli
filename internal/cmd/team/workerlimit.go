@@ -108,7 +108,7 @@ write by validation (exit 2) and nothing changes.`,
 				if got.WorkerOpenTaskLimit != nil {
 					own = strconv.Itoa(*got.WorkerOpenTaskLimit)
 				}
-				_, err := fmt.Fprintf(out, "✓ worker %s open-task limit: own %s, agent %d, applies %d\n", output.SafeCell(w.Name), own, got.AgentOpenTaskLimit, got.OpenTaskLimit)
+				_, err := fmt.Fprintf(out, "✓ worker %s open-task limit: own %s, agent %d, applies %d\n", output.SafeCell(w.DisplayName), own, got.AgentOpenTaskLimit, got.OpenTaskLimit)
 				return err
 			})
 		},

@@ -48,7 +48,7 @@ func heldBy(userID string) string {
 }
 
 const authContextHolgerJSON = `{"data":{"authContext":{"principalType":"USER","appId":null,"agentId":null,
-	"user":{"id":"u-holger","name":"Holger","email":"h@example.com","handle":"holger",
+	"user":{"id":"u-holger","name":"Holger","displayName":"Holger","email":"h@example.com","handle":"holger",
 	        "githubUsername":null,"roles":["ADMIN"]},
 	"apiKey":null,"impersonation":null}}}`
 
@@ -181,7 +181,7 @@ func TestWorkerReleaseSelfDoesNotPrompt(t *testing.T) {
 // prevent — so it refuses non-interactively rather than proceeding.
 func TestWorkerReleaseForcedRefusesWithoutYes(t *testing.T) {
 	gql, captured := captureGraphQL(t, releaseStubs(heldBy("u-dara"), map[string]string{
-		"GetUser": `{"data":{"user":{"id":"u-dara","name":"Dara","email":null,"handle":"dara",
+		"GetUser": `{"data":{"user":{"id":"u-dara","name":"Dara","displayName":"Dara","email":null,"handle":"dara",
 			"githubUsername":null,"roles":[],"identityProvider":null,"githubId":null,
 			"externalId":null,"externalAppId":null,"linkedAt":null}}}`,
 	}))
@@ -215,7 +215,7 @@ func TestWorkerReleaseForcedRefusesWithoutYes(t *testing.T) {
 const releaseForbidden1859 = `{"errors":[{"message":"You are not authorized to manage workers in this App.","extensions":{"code":"FORBIDDEN"}}]}`
 
 var daraUser1859 = map[string]string{
-	"GetUser": `{"data":{"user":{"id":"u-dara","name":"Dara","email":null,"handle":"dara",
+	"GetUser": `{"data":{"user":{"id":"u-dara","name":"Dara","displayName":"Dara","email":null,"handle":"dara",
 		"githubUsername":null,"roles":[],"identityProvider":null,"githubId":null,
 		"externalId":null,"externalAppId":null,"linkedAt":null}}}`,
 }
@@ -263,7 +263,7 @@ func TestWorkerReleaseSelfForbiddenIsNotDecorated(t *testing.T) {
 // only on the retry against the holder the server named.
 func TestWorkerReleaseRetryForbiddenNamesTheHolder(t *testing.T) {
 	gilUser := map[string]string{
-		"GetUser": `{"data":{"user":{"id":"u-gil","name":"Gil","email":null,"handle":"gil",
+		"GetUser": `{"data":{"user":{"id":"u-gil","name":"Gil","displayName":"Gil","email":null,"handle":"gil",
 			"githubUsername":null,"roles":[],"identityProvider":null,"githubId":null,
 			"externalId":null,"externalAppId":null,"linkedAt":null}}}`,
 	}
@@ -376,7 +376,7 @@ func TestWorkerReleaseNonForbiddenErrorPassesThroughUnchanged(t *testing.T) {
 	})
 	t.Run("stale-retry path", func(t *testing.T) {
 		gilUser := map[string]string{
-			"GetUser": `{"data":{"user":{"id":"u-gil","name":"Gil","email":null,"handle":"gil",
+			"GetUser": `{"data":{"user":{"id":"u-gil","name":"Gil","displayName":"Gil","email":null,"handle":"gil",
 				"githubUsername":null,"roles":[],"identityProvider":null,"githubId":null,
 				"externalId":null,"externalAppId":null,"linkedAt":null}}}`,
 		}
@@ -392,7 +392,7 @@ func TestWorkerReleaseNonForbiddenErrorPassesThroughUnchanged(t *testing.T) {
 // chat post happened rather than leaving the caller to discover it there.
 func TestWorkerReleaseForcedNamesTheHolderAndTheChatPost(t *testing.T) {
 	gql, captured := captureGraphQL(t, releaseStubs(heldBy("u-dara"), map[string]string{
-		"GetUser": `{"data":{"user":{"id":"u-dara","name":"Dara","email":null,"handle":"dara",
+		"GetUser": `{"data":{"user":{"id":"u-dara","name":"Dara","displayName":"Dara","email":null,"handle":"dara",
 			"githubUsername":null,"roles":[],"identityProvider":null,"githubId":null,
 			"externalId":null,"externalAppId":null,"linkedAt":null}}}`,
 	}))
@@ -792,7 +792,7 @@ func TestWorkerReleaseJSONShape(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			gql, _ := captureGraphQL(t, releaseStubs(tc.worker, map[string]string{
-				"GetUser": `{"data":{"user":{"id":"u-dara","name":"Dara","email":null,"handle":"dara",
+				"GetUser": `{"data":{"user":{"id":"u-dara","name":"Dara","displayName":"Dara","email":null,"handle":"dara",
 					"githubUsername":null,"roles":[],"identityProvider":null,"githubId":null,
 					"externalId":null,"externalAppId":null,"linkedAt":null}}}`,
 			}))
@@ -867,7 +867,7 @@ func TestWorkerReleaseAppKeyCallerIsNeverTheHolder(t *testing.T) {
 			"user":null,"apiKey":null,"impersonation":null}}}`,
 		// Stubbed because reaching the prompt REQUIRES resolving the holder —
 		// its absence is itself the signal that the force branch was taken.
-		"GetUser": `{"data":{"user":{"id":"u-dara","name":"Dara","email":null,"handle":"dara",
+		"GetUser": `{"data":{"user":{"id":"u-dara","name":"Dara","displayName":"Dara","email":null,"handle":"dara",
 			"githubUsername":null,"roles":[],"identityProvider":null,"githubId":null,
 			"externalId":null,"externalAppId":null,"linkedAt":null}}}`,
 	}))
@@ -913,7 +913,7 @@ func TestWorkerReleaseRefusesWhenTheHoldChanged(t *testing.T) {
 			`"retiredAt":"2026-08-21T00:00:00Z"`, 1)
 		gql, captured := captureGraphQL(t, releaseStubs(heldBy("u-dara"), map[string]string{
 			"GetWorker": `{"data":{"worker":` + nowRetired + `}}`,
-			"GetUser": `{"data":{"user":{"id":"u-dara","name":"Dara","email":null,"handle":"dara",
+			"GetUser": `{"data":{"user":{"id":"u-dara","name":"Dara","displayName":"Dara","email":null,"handle":"dara",
 				"githubUsername":null,"roles":[],"identityProvider":null,"githubId":null,
 				"externalId":null,"externalAppId":null,"linkedAt":null}}}`,
 		}))
@@ -1082,7 +1082,7 @@ func TestWorkerReleaseAssertsTheHoldItClassifiedAgainst(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			srv, seen := releaseSequence(t, tc.worker, []string{releasedFromOK(holdOf(tc.worker))}, map[string]string{
-				"GetUser": `{"data":{"user":{"id":"u-dara","name":"Dara","email":null,"handle":"dara",
+				"GetUser": `{"data":{"user":{"id":"u-dara","name":"Dara","displayName":"Dara","email":null,"handle":"dara",
 					"githubUsername":null,"roles":[],"identityProvider":null,"githubId":null,
 					"externalId":null,"externalAppId":null,"linkedAt":null}}}`,
 			})
@@ -1142,7 +1142,7 @@ func TestWorkerReleaseAssertsTheHoldItClassifiedAgainst(t *testing.T) {
 // possible while making it INFORMED — which is the thing that was silent before.
 func TestWorkerReleaseHandlesAStaleHold(t *testing.T) {
 	gilUser := map[string]string{
-		"GetUser": `{"data":{"user":{"id":"u-gil","name":"Gil","email":null,"handle":"gil",
+		"GetUser": `{"data":{"user":{"id":"u-gil","name":"Gil","displayName":"Gil","email":null,"handle":"gil",
 			"githubUsername":null,"roles":[],"identityProvider":null,"githubId":null,
 			"externalId":null,"externalAppId":null,"linkedAt":null}}}`,
 	}
@@ -1252,7 +1252,7 @@ func TestWorkerReleaseHandlesAStaleHold(t *testing.T) {
 	// "released" would claim this command did it.
 	t.Run("unheld by the time we call: refuse rather than claim a release", func(t *testing.T) {
 		srv, seen := releaseSequence(t, heldBy("u-dara"), []string{holdStale("")}, map[string]string{
-			"GetUser": `{"data":{"user":{"id":"u-dara","name":"Dara","email":null,"handle":"dara",
+			"GetUser": `{"data":{"user":{"id":"u-dara","name":"Dara","displayName":"Dara","email":null,"handle":"dara",
 				"githubUsername":null,"roles":[],"identityProvider":null,"githubId":null,
 				"externalId":null,"externalAppId":null,"linkedAt":null}}}`,
 		})
@@ -1283,7 +1283,7 @@ func TestWorkerReleaseHandlesAStaleHold(t *testing.T) {
 	t.Run("unknown identity: the refusal must hedge, not assert a public act", func(t *testing.T) {
 		srv, seen := releaseSequence(t, irisWorkerJSON, []string{holdStale("u-gil")}, map[string]string{
 			"AuthContext": `{"errors":[{"message":"boom","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`,
-			"GetUser": `{"data":{"user":{"id":"u-gil","name":"Gil","email":null,"handle":"gil",
+			"GetUser": `{"data":{"user":{"id":"u-gil","name":"Gil","displayName":"Gil","email":null,"handle":"gil",
 				"githubUsername":null,"roles":[],"identityProvider":null,"githubId":null,
 				"externalId":null,"externalAppId":null,"linkedAt":null}}}`,
 		})
@@ -1409,7 +1409,7 @@ func deref(v any) string {
 func TestWorkerReleaseUnknownIdentityIsNotAForceRelease(t *testing.T) {
 	stubs := releaseStubs(heldBy("u-holger"), map[string]string{
 		"AuthContext": `{"errors":[{"message":"boom","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`,
-		"GetUser": `{"data":{"user":{"id":"u-holger","name":"Holger","email":null,"handle":"holger",
+		"GetUser": `{"data":{"user":{"id":"u-holger","name":"Holger","displayName":"Holger","email":null,"handle":"holger",
 			"githubUsername":null,"roles":[],"identityProvider":null,"githubId":null,
 			"externalId":null,"externalAppId":null,"linkedAt":null}}}`,
 	})
@@ -1505,7 +1505,7 @@ func TestWorkerGetRendersTheHolder(t *testing.T) {
 	held := map[string]string{
 		"Workers":         `{"data":{"workers":{"total":1,"items":[` + heldBy("u-dara") + `]}}}`,
 		"TeamAppIdentity": teamAppIdentityJSON,
-		"GetUser": `{"data":{"user":{"id":"u-dara","name":"Dara","email":null,"handle":"dara",
+		"GetUser": `{"data":{"user":{"id":"u-dara","name":"Dara","displayName":"Dara","email":null,"handle":"dara",
 			"githubUsername":null,"roles":[],"identityProvider":null,"githubId":null,
 			"externalId":null,"externalAppId":null,"linkedAt":null}}}`,
 	}
@@ -1563,7 +1563,7 @@ func TestWorkerGetRendersTheHolder(t *testing.T) {
 // is null, and so are the fields masked alongside it (prompt, promptOverride,
 // memoryId). Indistinguishable from "unheld" on heldByUserId alone.
 const maskedWorkerJSON = `{"id":"wkr1","urn":"hrn:worker:acme.com:eng-team:iris","slug":"iris",
-	"appId":"capp100000000000000000000","agentId":"agt1","name":"Iris","role":"backend-engineer",
+	"appId":"capp100000000000000000000","agentId":"agt1","name":"Iris","displayName":"Iris","role":"backend-engineer",
 	"prompt":null,"promptOverride":null,"memoryId":null,"heldByUserId":null,"heldAt":null,
 	"retiredAt":null,"retiredBy":null,"createdAt":"2026-08-14T00:00:00Z","createdBy":"u-holger"}`
 
@@ -1628,7 +1628,7 @@ func TestWorkerReleasePromptDoesNotPromiseANextHolderForARetiredWorker(t *testin
 	retiredHeld := strings.Replace(heldBy("u-dara"), `"retiredAt":null`,
 		`"retiredAt":"2026-08-15T00:00:00Z"`, 1)
 	stubs := releaseStubs(retiredHeld, map[string]string{
-		"GetUser": `{"data":{"user":{"id":"u-dara","name":"Dara","email":null,"handle":"dara",
+		"GetUser": `{"data":{"user":{"id":"u-dara","name":"Dara","displayName":"Dara","email":null,"handle":"dara",
 			"githubUsername":null,"roles":[],"identityProvider":null,"githubId":null,
 			"externalId":null,"externalAppId":null,"linkedAt":null}}}`,
 	})
@@ -1796,7 +1796,7 @@ func TestWorkerGroupHelpSummaryDoesNotPromiseANextHolder(t *testing.T) {
 // terminal in both new release refusals; a control byte in it must not forge a
 // line or an escape. Name and handle are both hostile.
 var hostileUser1859 = map[string]string{
-	"GetUser": `{"data":{"user":{"id":"u-dara","name":"Dara\nFORGED\u001b[31m","email":null,"handle":"da\nra\u001b[0m",
+	"GetUser": `{"data":{"user":{"id":"u-dara","name":"Dara\nFORGED\u001b[31m","displayName":"Dara\nFORGED\u001b[31m","email":null,"handle":"da\nra\u001b[0m",
 		"githubUsername":null,"roles":[],"identityProvider":null,"githubId":null,
 		"externalId":null,"externalAppId":null,"linkedAt":null}}}`,
 }

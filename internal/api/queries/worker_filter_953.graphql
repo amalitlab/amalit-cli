@@ -2,7 +2,7 @@
 query FilteredWorkerRoster953($appRef: ID!, $limit: Int!, $offset: Int!) {
   workers(appRef: $appRef, includeRetired: true, limit: $limit, offset: $offset) {
     total
-    items { id name }
+    items { id displayName }
   }
 }
 
@@ -10,6 +10,6 @@ query FilteredWorkerRoster953($appRef: ID!, $limit: Int!, $offset: Int!) {
 # reader checks returned App identity before admitting an explicit reference.
 query FilteredWorkerTarget953($appRef: ID!, $ref: ID!) {
   worker(appRef: $appRef, ref: $ref) {
-    id name appId appUrn
+    id displayName appId appUrn
   }
 }

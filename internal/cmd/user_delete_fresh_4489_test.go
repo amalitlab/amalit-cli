@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/cmd/agentic"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
@@ -29,8 +30,8 @@ func TestUserDeletePointsAtThePortalOnFreshSignIn4489(t *testing.T) {
 		"another user (platform admin)": {
 			args: []string{"user", "delete", "--user", "@old", "--reason", "GDPR", "--yes"},
 			// Also right when --user names yourself: it says to omit --user for your own account.
-			want:    []string{"fresh sign-in", "admin", "no portal page", "omit --user", "Nothing was deleted"},
-			notWant: []string{"delete your account from the account page"},
+			want:    []string{"fresh sign-in", "admin", "/app/user/<id>", "omit --user", "/app/account", "Nothing was deleted"},
+			notWant: []string{"delete your account from the account page", "no portal page", "yet"},
 		},
 	}
 	for name, c := range cases {
@@ -84,5 +85,27 @@ func TestUserDeleteMixedRefusalIsNotThePointer4489(t *testing.T) {
 	}
 	if env := renderJSON3315(t, r.err); env["serverCode"] == "FRESH_SIGN_IN_REQUIRED" {
 		t.Errorf("a code that rides beside another error is not kept as the answer: %v", env)
+	}
+}
+
+// cli#4492: amalit-portal#3646 shipped the admin page (amalit-portal#3721, route /app/user/<id>, served on production), so
+// the pointer, the command's help and agentic-usage.md all name it together: deleting ANOTHER account is done on the admin
+// user page; deleting your OWN stays on the account page (/app/account). None may still say the page does not exist.
+func TestUserDeleteNamesTheAdminPageEverywhere4492(t *testing.T) {
+	f, _ := testFactory(t)
+	root := NewRootCmd(f)
+	del, _, err := root.Find([]string{"user", "delete"})
+	if err != nil || del == nil || del.Name() != "delete" {
+		t.Fatalf("user delete not found: %v", err)
+	}
+	for name, text := range map[string]string{"help (Long)": del.Long, "agentic-usage.md": agentic.Doc()} {
+		if !strings.Contains(text, "/app/user/<id>") {
+			t.Errorf("%s does not name the admin user page /app/user/<id>", name)
+		}
+		for _, gone := range []string{"no page for admin deletion", "has no page for it yet", "no portal page for admin deletion"} {
+			if strings.Contains(text, gone) {
+				t.Errorf("%s still says %q", name, gone)
+			}
+		}
 	}
 }

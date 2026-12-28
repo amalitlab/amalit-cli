@@ -20,6 +20,9 @@ func titleWorker1738(t *testing.T, changes map[string]any) string {
 	}
 	for k, v := range changes {
 		w[k] = v
+		if k == "name" {
+			w["displayName"] = v // the worker's shown name is displayName (cli#4584)
+		}
 	}
 	b, err := json.Marshal(w)
 	if err != nil {
@@ -46,14 +49,14 @@ func TestWorkerTerminalTitle1738(t *testing.T) {
 		fields map[string]any
 		want   string
 	}{
-		{"reported", map[string]any{"model": "claude-sonnet-5-5", "family": "claude", "reportsTo": map[string]any{"id": "leader", "name": "Ada", "urn": nil}, "reportsToRetired": true}, "Iris\n"},
+		{"reported", map[string]any{"model": "claude-sonnet-5-5", "family": "claude", "reportsTo": map[string]any{"id": "leader", "name": "Ada", "displayName": "Ada", "urn": nil}, "reportsToRetired": true}, "Iris\n"},
 		{"family", map[string]any{"family": "codex"}, "Iris\n"},
 		{"masked", map[string]any{}, "Iris\n"},
 		{"role-null", map[string]any{"role": nil}, "Iris\n"},
 		{"empty-name", map[string]any{"name": "[,]\u202e\n"}, "worker unavailable\n"},
-		{"empty-leader", map[string]any{"reportsTo": map[string]any{"id": "l", "name": "[,]\u202e", "urn": nil}}, "Iris\n"},
+		{"empty-leader", map[string]any{"reportsTo": map[string]any{"id": "l", "name": "[,]\u202e", "displayName": "[,]\u202e", "urn": nil}}, "Iris\n"},
 		{"scrub-fallback", map[string]any{"role": "\x1b\u202e[,]\n", "model": "[,]\u0085", "family": "glm"}, "Iris\n"},
-		{"scrub-all", map[string]any{"name": " I[ri],s\n\u202e", "role": " dev\trole ", "model": "M\u2028 x", "reportsTo": map[string]any{"id": "l", "name": "A,da", "urn": nil}}, "I ri s\n"},
+		{"scrub-all", map[string]any{"name": " I[ri],s\n\u202e", "role": " dev\trole ", "model": "M\u2028 x", "reportsTo": map[string]any{"id": "l", "name": "A,da", "displayName": "A,da", "urn": nil}}, "I ri s\n"},
 		{"blank-model-family", map[string]any{"model": "[,]", "family": "\u2029"}, "Iris\n"},
 		{"retired-worker", map[string]any{"retiredAt": "2026-01-01T00:00:00Z"}, "Iris\n"},
 	} {
@@ -70,7 +73,7 @@ func TestWorkerTerminalTitle1738(t *testing.T) {
 }
 
 func TestWorkerTerminalTitleJSON1738(t *testing.T) {
-	fields := map[string]any{"name": "I[ris\n", "model": "\u202e[,]", "family": "glm", "role": nil, "teamPlacement": nil, "reportsTo": map[string]any{"id": "l", "name": "A,da", "urn": nil}, "reportsToRetired": true}
+	fields := map[string]any{"name": "I[ris\n", "model": "\u202e[,]", "family": "glm", "role": nil, "teamPlacement": nil, "reportsTo": map[string]any{"id": "l", "name": "A,da", "displayName": "A,da", "urn": nil}, "reportsToRetired": true}
 	out, log, err := runTitle1738(t, `{"data":{"worker":`+titleWorker1738(t, fields)+`}}`, "hrn:worker:acme.com:eng-team:iris", "--json")
 	if err != nil {
 		t.Fatal(err)
@@ -243,7 +246,7 @@ func TestWorkerTerminalTitleCapBoundaries1738(t *testing.T) {
 }
 
 func TestWorkerTerminalTitleEmptyLabelRawJSON1738(t *testing.T) {
-	out, _, err := runTitle1738(t, `{"data":{"worker":`+titleWorker1738(t, map[string]any{"name": "[,]", "reportsTo": map[string]any{"id": "l", "name": "[,]", "urn": nil}})+`}}`, profileHexID, "--json")
+	out, _, err := runTitle1738(t, `{"data":{"worker":`+titleWorker1738(t, map[string]any{"name": "[,]", "reportsTo": map[string]any{"id": "l", "name": "[,]", "displayName": "[,]", "urn": nil}})+`}}`, profileHexID, "--json")
 	if err != nil {
 		t.Fatal(err)
 	}

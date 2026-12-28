@@ -73,7 +73,7 @@ func wakeSettingsDTOFrom(s *gen.WorkerWakeSettingsFields) wakeSettingsDTO {
 		Dormant:                 s.Dormant,
 	}
 	if s.Worker != nil {
-		n := s.Worker.Name
+		n := s.Worker.DisplayName
 		dto.Worker = taskPartyDTO{ID: s.Worker.Id, Kind: "WORKER", Name: &n, Urn: s.Worker.Urn}
 	}
 	for _, sub := range s.Subscriptions {

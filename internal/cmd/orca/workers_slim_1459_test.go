@@ -32,7 +32,7 @@ func TestOrcaWorkersReadStaysUnderBudget1459(t *testing.T) {
 		items := []string{}
 		for i := 0; i < workers; i++ {
 			item := map[string]any{"id": fmt.Sprintf("w%d", i), "urn": fmt.Sprintf("hrn:worker:acme.com:eng-team:w%d", i),
-				"name": fmt.Sprintf("W%d", i), "retiredAt": nil}
+				"name": fmt.Sprintf("W%d", i), "displayName": fmt.Sprintf("W%d", i), "retiredAt": nil}
 			for _, f := range []string{"prompt", "signature", "trailer"} {
 				if strings.Contains(body.Query, f) {
 					item[f] = strings.Repeat("x", promptSize)

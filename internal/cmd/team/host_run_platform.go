@@ -670,7 +670,7 @@ func platformConfig(ctx context.Context, r *gen.HostRunPlatformResponse, e hostc
 		}
 		x := hostpoller.Assignment{WorkerID: a.WorkerId, Workdir: a.Workdir, Family: a.Family}
 		if a.Worker != nil {
-			x.WorkerName = a.Worker.Name
+			x.WorkerName = a.Worker.DisplayName
 		}
 		if a.Model != nil {
 			x.Model = *a.Model

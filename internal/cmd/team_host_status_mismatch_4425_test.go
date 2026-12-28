@@ -27,8 +27,8 @@ func statusWithDesired4425(t *testing.T, desired string, args ...string) string 
 		switch req.OperationName {
 		case "HostRegistrations":
 			_, _ = w.Write([]byte(`{"data":{"hostRegistrations":[{"hostId":"h1","label":"box1","pollIntervalSeconds":30,"registeredAt":"2026-12-24T00:00:00Z","refreshedAt":"2026-12-24T00:00:00Z","live":true,"workers":[
-				{"workerId":"id-iris","worker":{"id":"id-iris","urn":"urn:iris","name":"iris"},"family":"claude","worktrees":["repo/iris"]},
-				{"workerId":"id-dara","worker":{"id":"id-dara","urn":"urn:dara","name":"dara"},"family":"codex","worktrees":["repo/dara"]}]}]}}`))
+				{"workerId":"id-iris","worker":{"id":"id-iris","urn":"urn:iris","name":"iris","displayName":"iris"},"family":"claude","worktrees":["repo/iris"]},
+				{"workerId":"id-dara","worker":{"id":"id-dara","urn":"urn:dara","name":"dara","displayName":"dara"},"family":"codex","worktrees":["repo/dara"]}]}]}}`))
 		case "HostRelaunchSnapshot":
 			_, _ = w.Write([]byte(desired))
 		case "HostStatusLeaveAlone":

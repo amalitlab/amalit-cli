@@ -18,8 +18,8 @@ const recoverNote2062 = "# State\nwork in flight: #2062\n\n## Standing direction
 func recoverResponses2062() map[string]string {
 	return map[string]string{
 		"GetTeamSession":       `{"data":{"session":` + startedSessionJSON + `}}`,
-		"RecoverWorker":        `{"data":{"worker":{"id":"wkr1","urn":"ama:worker:acme.com:eng-team:iris","name":"Iris","role":"backend-engineer","appId":"capp100000000000000000000","memoryId":"mw1"}}}`,
-		"GetMemory":            `{"data":{"memory":{"id":"mw1","urn":"ama:mem:acme.com:iris-work","name":"Iris work"}}}`,
+		"RecoverWorker":        `{"data":{"worker":{"id":"wkr1","urn":"ama:worker:acme.com:eng-team:iris","name":"Iris","displayName":"Iris","role":"backend-engineer","appId":"capp100000000000000000000","memoryId":"mw1"}}}`,
+		"GetMemory":            `{"data":{"memory":{"id":"mw1","urn":"ama:mem:acme.com:iris-work","name":"Iris work","displayName":"Iris work"}}}`,
 		"AgentTaskList":        taskPage2734(startedTaskFieldsJSON, 1, false),
 		"GetNode":              `{"data":{"node":{"id":"n1","urn":"ama:node:acme.com:iris-work:state","memoryId":"mw1","loc":"state","name":"State","nodeType":"note","tags":[],"content":` + jsonStr1525(recoverNote2062) + `,"updatedAt":"2026-11-15T09:00:00Z"}}}`,
 		"TeamChatReadMetadata": `{"data":{"app":{"id":"capp100000000000000000000","defaultChannel":{"id":"ch1","lastSeq":9}}}}`,

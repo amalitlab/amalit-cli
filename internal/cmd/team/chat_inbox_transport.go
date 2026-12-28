@@ -40,7 +40,7 @@ func (s *sessionInbox) Read(ctx context.Context, scope inboxIdentity) (inboxPage
 		if b == nil || b.Worker == nil {
 			return inboxPage{}, exitcode.Newf(exitcode.Unavailable, "inbox returned an invalid batch")
 		}
-		v := inboxBatch{ID: b.Id, Worker: b.Worker.Name, WorkerID: b.Worker.Id, Text: b.Text, DeliverAfter: b.DeliverAfter, BusyDeadline: b.BusyDeadline, Interrupt: b.Interrupt, Overflow: b.Overflow, Ranges: []inboxRange{}}
+		v := inboxBatch{ID: b.Id, Worker: b.Worker.DisplayName, WorkerID: b.Worker.Id, Text: b.Text, DeliverAfter: b.DeliverAfter, BusyDeadline: b.BusyDeadline, Interrupt: b.Interrupt, Overflow: b.Overflow, Ranges: []inboxRange{}}
 		for _, r := range b.Ranges {
 			if r == nil || r.Channel == nil {
 				return inboxPage{}, exitcode.Newf(exitcode.Unavailable, "inbox returned an invalid range")

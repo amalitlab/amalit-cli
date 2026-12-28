@@ -102,7 +102,7 @@ func TestTeamSafeCells1101(t *testing.T) {
 		}
 		row := stamp(t, rosterJSON, `"unavailableUntil":null`,
 			`"model":"sonnet-5-5","tier":"t1","checkStatus":{"status":"PENDING","pendingReason":"queued behind host restart","lastCheckedAt":null},
-			 "heldBy":{"id":"u1","handle":null,"urn":null,"name":"Ada Hostmark"},"heldAt":"2026-10-12T03:00:00Z"`)
+			 "heldBy":{"id":"u1","handle":null,"urn":null,"name":"Ada Hostmark","displayName":"Ada Hostmark"},"heldAt":"2026-10-12T03:00:00Z"`)
 		r["TeamRoster"] = `{"data":{"teamRoster":` + row + `}}`
 		return r
 	}
@@ -133,7 +133,7 @@ func TestTeamSafeCells1101(t *testing.T) {
 		}
 		row := stamp(t, irisWorkerJSON, `"memoryId":"mw1"`,
 			`"hasLiveSession":false,"heldByUserId":"u-ada","lastActiveAt":"drift-marker-not-a-time",
-			 "reportsTo":{"id":"wkr9","name":"Mira Quill","urn":null},"reportsToRetired":false,
+			 "reportsTo":{"id":"wkr9","name":"Mira Quill","displayName":"Mira Quill","urn":null},"reportsToRetired":false,
 			 "family":"glm","model":"glm-5.3","tier":"standard"`)
 		r["WorkersRoster"] = `{"data":{"workers":{"total":2,"items":[` + row + `,` + retiredWorkerJSON + `]}}}`
 		r["GetUser"] = `{"errors":[{"message":"no such user"}]}`
@@ -151,8 +151,8 @@ func TestTeamSafeCells1101(t *testing.T) {
 		for op, body := range unbound {
 			r[op] = body
 		}
-		ref := `"reportsTo":{"id":"wkr2","name":"Rufus Leadmark","urn":null},"reportsToRetired":false`
-		worker := `"worker":{"id":"wkr1","name":"Iris","role":"backend-engineer"}`
+		ref := `"reportsTo":{"id":"wkr2","name":"Rufus Leadmark","displayName":"Rufus Leadmark","urn":null},"reportsToRetired":false`
+		worker := `"worker":{"id":"wkr1","name":"Iris","displayName":"Iris","role":"backend-engineer"}`
 		session := strings.Replace(activeSessionJSON, worker, strings.TrimSuffix(worker, "}")+","+ref+"}", 1)
 		if session == activeSessionJSON {
 			t.Fatalf("whoami reports-to stamp did not take: fixture would prove nothing")

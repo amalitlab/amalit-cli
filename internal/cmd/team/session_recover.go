@@ -313,7 +313,7 @@ func runSessionRecover(cmd *cobra.Command, f *cmdutil.Factory, mentionsLimit int
 		if w.Worker.MemoryId != nil {
 			memoryID = *w.Worker.MemoryId
 		}
-		dto.Worker.URN, dto.Worker.Name, dto.Worker.LastActiveAt = w.Worker.Urn, w.Worker.Name, w.Worker.LastActiveAt
+		dto.Worker.URN, dto.Worker.Name, dto.Worker.LastActiveAt = w.Worker.Urn, w.Worker.DisplayName, w.Worker.LastActiveAt
 		if w.Worker.Role != nil {
 			dto.Worker.Role = *w.Worker.Role
 		}

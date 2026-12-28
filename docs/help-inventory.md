@@ -290,7 +290,7 @@ section between the markers.
 | `ticket list` | ls |  | y | #1052 | 45dd54926caf |  | unread |  |
 | `ticket mint` |  |  | y | #1052 | e25b2bf3810b |  | unread |  |
 | `user` | users |  | y | #1052 | 5c3b8ec36fa0 |  | unread |  |
-| `user delete` |  |  | y | #1052 | eeed62928390 |  | unread |  |
+| `user delete` |  |  | y | #1052 | 65acba234abf |  | unread |  |
 | `user get` |  |  | y | #1052 | 66670888eac0 |  | unread |  |
 | `user invite` |  |  | y | #1052 | bcfdd623e61c |  | unread |  |
 | `user merge` |  |  | y | #1052 | b8eb99974d2b |  | unread |  |
@@ -822,8 +822,8 @@ section between the markers.
 | `config get` |  |  | y | #1056 | 630aacbd7aa2 |  | unread |  |
 | `config list` | ls |  | y | #1056 | 5a04322e8c68 |  | unread |  |
 | `config set` |  |  | y | #1056 | 33afd8b236de |  | unread |  |
-| `context` |  |  | n | #1056 | fc5ad01ec3cc |  | unread |  |
-| `context add` |  |  | y | #1056 | 6c41c79b77f1 |  | unread |  |
+| `context` |  |  | n | #1056 | c00852dbc2ee |  | unread |  |
+| `context add` |  |  | y | #1056 | 2c956aedff56 |  | unread |  |
 | `context list` | ls |  | y | #1056 | ee202753c6ce |  | unread |  |
 | `context rm` |  |  | y | #1056 | 2d8d8330ef0d |  | unread |  |
 | `context show` |  |  | y | #1056 | a2e9013d64a1 |  | unread |  |

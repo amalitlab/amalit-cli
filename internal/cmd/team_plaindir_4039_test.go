@@ -39,13 +39,13 @@ func renamed4039(t *testing.T, state boundState4039) (string, map[string]string)
 	if err := os.WriteFile(cache, []byte(strings.Replace(bindingWithTeamFixture, `"sessionId":"s-new"`, `"sessionId":"s-old"`, 1)), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	nova := strings.Replace(withLiveness(irisWorkerJSON, "false"), `"name":"Iris"`, `"name":"Nova"`, 1)
+	nova := strings.Replace(withLiveness(irisWorkerJSON, "false"), `"name":"Iris","displayName":"Iris"`, `"name":"Nova","displayName":"Nova"`, 1)
 	stubs := startStubs1391()
 	stubs["GetWorker"] = `{"data":{"worker":` + nova + `}}`
 	stubs["GetWorkerInApp"] = stubs["GetWorker"]
 	stubs["Workers"] = `{"data":{"workers":{"total":1,"items":[` + nova + `]}}}`
 	stubs["WorkersRoster"] = stubs["Workers"]
-	stubs["StartTeamSession"] = `{"data":{"startSession":` + strings.Replace(startedSessionJSON, `"name":"Iris"`, `"name":"Nova"`, 1) + `}}`
+	stubs["StartTeamSession"] = `{"data":{"startSession":` + strings.Replace(startedSessionJSON, `"name":"Iris","displayName":"Iris"`, `"name":"Nova","displayName":"Nova"`, 1) + `}}`
 	stubs["EndTeamSession"] = `{"data":{"endSession":` + endedSessionJSON + `}}`
 	ended, isLive := `"2026-08-11T11:00:00Z"`, "false"
 	switch state {

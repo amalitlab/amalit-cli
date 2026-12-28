@@ -117,8 +117,8 @@ func newBatchFake(t *testing.T, workers []batchWorker) (*httptest.Server, *batch
 				if wk.pointer != "" {
 					ptr = fmt.Sprintf("%q", wk.pointer)
 				}
-				items = append(items, fmt.Sprintf(`{"id":%q,"urn":"ama:worker:acme.com:eng-team:%s","name":%q,"retiredAt":%s,"bootPromptRef":%s,"bootPromptTargetDeleted":%v}`,
-					wk.id, strings.ToLower(wk.name), wk.name, retired, ptr, wk.deleted))
+				items = append(items, fmt.Sprintf(`{"id":%q,"urn":"ama:worker:acme.com:eng-team:%s","name":%q,"displayName":%q,"retiredAt":%s,"bootPromptRef":%s,"bootPromptTargetDeleted":%v}`,
+					wk.id, strings.ToLower(wk.name), wk.name, wk.name, retired, ptr, wk.deleted))
 			}
 			// Page like the server: the full total, the [offset, offset+limit) slice.
 			total := len(items)

@@ -90,7 +90,7 @@ func TestHealth1838DeadlineIsSizedFromTheRosterWithTheOldFloor(t *testing.T) {
 func health1838Registrations(n int) string {
 	var ws []string
 	for i := 1; i <= n; i++ {
-		ws = append(ws, fmt.Sprintf(`{"workerId":"w%d","worker":{"id":"w%d","name":"W%d","urn":"hrn:worker:test:team:w%d"},"worktrees":["x"]}`, i, i, i, i))
+		ws = append(ws, fmt.Sprintf(`{"workerId":"w%d","worker":{"id":"w%d","name":"W%d","displayName":"W%d","urn":"hrn:worker:test:team:w%d"},"worktrees":["x"]}`, i, i, i, i, i))
 	}
 	return `{"data":{"hostRegistrations":[{"hostId":"own","live":true,"workers":[` + strings.Join(ws, ",") + `]}]}}`
 }

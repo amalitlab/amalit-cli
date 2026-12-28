@@ -155,7 +155,7 @@ func runSessionBootPrompt(cmd *cobra.Command, f *cmdutil.Factory) error {
 	w := resp.Worker
 	worker := bootPromptWorkerDTO{ID: b.WorkerID, Name: b.WorkerName}
 	if w != nil {
-		worker = bootPromptWorkerDTO{ID: w.Id, Name: w.Name}
+		worker = bootPromptWorkerDTO{ID: w.Id, Name: w.DisplayName}
 	} else if preview.BootPromptRefusal == nil {
 		return exitcode.Newf(exitcode.NotFound, "the server does not return worker %s for this credential", output.SafeCell(b.WorkerID))
 	}

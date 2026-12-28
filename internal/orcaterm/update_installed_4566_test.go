@@ -69,8 +69,9 @@ func TestTheCapturedWaitingScreenIsNotIdle4566(t *testing.T) {
 // be the row judged, and its text was an idle marker.
 func TestABannerBehindABlankRowDoesNotMakeTheWaitingScreenIdle4566(t *testing.T) {
 	sc := with4566(t, func(tail []string) { tail[bannerRow4566] = pad3947 + banner4566 })
-	if live, reason := IdleProof(sc.Tail, "claude"); live != Unknown || reason != "unrecognized-chrome" {
-		t.Fatalf("IdleProof = %v/%s: the banner is skipped and the waiting row is judged, which proves nothing (unknown/unrecognized-chrome)", live, reason)
+	// cli#4572 turned the waiting row's reading from unknown/unrecognized-chrome into a hold: still not idle, now busy.
+	if live, reason := IdleProof(sc.Tail, "claude"); live != Busy || reason != "waiting-for-agent" {
+		t.Fatalf("IdleProof = %v/%s: the banner is skipped and the waiting row is judged, which holds the screen busy (busy/waiting-for-agent)", live, reason)
 	}
 	if got := Classify(agent("claude"), sc, now); got.Status == ts.Idle {
 		t.Fatalf("Classify = %v, want a hold", got.Status)

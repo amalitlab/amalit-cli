@@ -83,7 +83,7 @@ type hostAssignmentDTO struct {
 func hostAssignmentDTOFrom(a *gen.HostSetupAssignmentFields) hostAssignmentDTO {
 	d := hostAssignmentDTO{ID: a.Id, HostID: a.HostId, WorkerID: a.WorkerId, Workdir: a.Workdir, Family: a.Family, Model: a.Model, CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt}
 	if a.Worker != nil {
-		n := a.Worker.Name
+		n := a.Worker.DisplayName
 		d.WorkerName = &n
 	}
 	return d
@@ -561,7 +561,7 @@ func fetchHostSetup(cmd *cobra.Command, f *cmdutil.Factory, hostID string) (host
 				CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt,
 			})
 			if a.Worker != nil {
-				n := a.Worker.Name
+				n := a.Worker.DisplayName
 				d.Assignments[len(d.Assignments)-1].WorkerName = &n
 			}
 		}

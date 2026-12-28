@@ -187,6 +187,7 @@ func TestMapError(t *testing.T) {
 		{"BOOT_PROMPT_INCLUDE_TOO_DEEP", gqlErr("BOOT_PROMPT_INCLUDE_TOO_DEEP"), exitcode.Usage},
 		{"BOOT_PROMPT_INCLUDE_SOURCE_DISALLOWED", gqlErr("BOOT_PROMPT_INCLUDE_SOURCE_DISALLOWED"), exitcode.Usage},
 		{"BOOT_PROMPT_INCLUDE_MALFORMED", gqlErr("BOOT_PROMPT_INCLUDE_MALFORMED"), exitcode.Usage},
+		{"BOOT_PROMPT_INCLUDE_LITERAL_TEMPLATE", gqlErr("BOOT_PROMPT_INCLUDE_LITERAL_TEMPLATE"), exitcode.Usage},
 		{"BOOT_PROMPT_COMPILE_LIMIT_EXCEEDED", gqlErr("BOOT_PROMPT_COMPILE_LIMIT_EXCEEDED"), exitcode.Usage},
 		// createAppMemory (cli#1176): each refusal's exit is decided, not left to
 		// the default. USER_OWNED_APP_UNSUPPORTED stays on Error (1): it is a
