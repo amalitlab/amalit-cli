@@ -617,11 +617,11 @@ section between the markers.
 | `team register pick` |  |  | y | #1054 | ac4c041a2247 |  | unread |  |
 | `team resume` |  |  | y | #1054 | 6cf7755224ba |  | unread |  |
 | `team review-stats` |  |  | y | #1054 | b9244d6c8347 |  | unread |  |
-| `team role` | roles |  | n | #1054 | 455185852aca |  | unread |  |
+| `team role` | roles |  | n | #1054 | 55f145723ca3 |  | unread |  |
 | `team role create` |  |  | y | #1054 | 7163ff37abb7 |  | unread |  |
 | `team role get` |  |  | y | #1054 | 1f9a21f73db5 |  | unread |  |
-| `team role list` | ls |  | y | #1054 | 1f556a0b3a3c |  | unread |  |
-| `team role rm` | delete |  | y | #1054 | 73ca70b690d6 |  | unread |  |
+| `team role list` | ls |  | y | #1054 | d6c586324188 |  | unread |  |
+| `team role rm` | delete |  | y | #1054 | 748aa5d143f2 |  | unread |  |
 | `team role update` |  |  | y | #1054 | 435624eedeac |  | unread |  |
 | `team role-lists` |  |  | n | #1054 | 0c7f0dd95e92 |  | unread |  |
 | `team role-lists get` |  |  | n | #1054 | 597cadeefddb |  | unread |  |
@@ -717,9 +717,9 @@ section between the markers.
 | `team wakes` |  |  | n | #1054 | c79079e180a1 |  | unread |  |
 | `team wakes ack` |  |  | y | #1054 | 9f58d578ac23 |  | unread |  |
 | `team wakes due` |  |  | y | #1054 | 9eeff0baddb3 |  | unread |  |
-| `team worker` | workers, staff |  | n | #1054 | d0eaa0fdaddb |  | unread |  |
+| `team worker` | workers, staff |  | n | #1054 | 1d4ff8db127b |  | unread |  |
 | `team worker approve` |  |  | y | #1054 | 43d6c0f318e3 |  | unread |  |
-| `team worker cast` |  |  | y | #1054 | b54141ae6fa0 |  | unread |  |
+| `team worker cast` |  |  | y | #1054 | 2ff858b33ef1 |  | unread |  |
 | `team worker change-agent` |  |  | y | #1054 | 0bfb776387b7 |  | unread |  |
 | `team worker compile` |  |  | y | #1054 | 70e2cf305797 |  | unread |  |
 | `team worker find-filtered` |  |  | y | #1054 | 83c4a5edbce8 |  | unread |  |
@@ -728,13 +728,13 @@ section between the markers.
 | `team worker leave-alone` |  |  | y | #1054 | adad16e9a2af |  | unread |  |
 | `team worker lifecycle` |  |  | y | #1054 | 9982d98a41d7 |  | unread |  |
 | `team worker limit` |  |  | y | #1054 | a94686a53498 |  | unread |  |
-| `team worker list` | ls |  | y | #1054 | 71da2d9d48bf |  | unread |  |
+| `team worker list` | ls |  | y | #1054 | 3d5e4782c5de |  | unread |  |
 | `team worker load` |  |  | y | #1054 | a332f6c81937 |  | unread |  |
 | `team worker onboard` |  |  | y | #1054 | c78449a3345e |  | unread |  |
 | `team worker release` |  |  | y | #1054 | 542875cfc17c |  | unread |  |
-| `team worker rename` |  |  | y | #1054 | 8f327b465b7b |  | unread |  |
-| `team worker retire` |  |  | y | #1054 | 058b32a42260 |  | unread |  |
-| `team worker rm` | delete |  | y | #1054 | 69d1535b7575 |  | unread |  |
+| `team worker rename` |  |  | y | #1054 | 06071f5ffac6 |  | unread |  |
+| `team worker retire` |  |  | y | #1054 | c0720d3c457e |  | unread |  |
+| `team worker rm` | delete |  | y | #1054 | 3ec62403ad61 |  | unread |  |
 | `team worker served-prompt` |  |  | y | #1054 | e8ab7a7679da |  | unread |  |
 | `team worker set-boot-prompt` |  |  | y | #1054 | ecec4dfda458 |  | unread |  |
 | `team worker set-reports-to` |  |  | y | #1054 | 3be345e65aec |  | unread |  |

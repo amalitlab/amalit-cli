@@ -227829,9 +227829,10 @@ fragment ChannelCheckFields on WorkerCheckStatus {
 }
 `
 
-// Idempotent; the name stays reserved forever (cor:agt:020:02 — PR trailers
-// and chat archives reference it). The retired worker stops authoring and
-// takes no new sessions.
+// Idempotent; the slug and URN stay with the worker (cor:agt:020:02 — PR
+// trailers and chat archives reference them) and the name is free again
+// (amalit-server#8884). The retired worker stops authoring and takes no new
+// sessions.
 func RetireWorker(
 	ctx_ context.Context,
 	client_ graphql.Client,

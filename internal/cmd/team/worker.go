@@ -31,10 +31,11 @@ func newCmdWorker(f *cmdutil.Factory) *cobra.Command {
 		Short:   "Manage the team's staff — named castings of installed agents",
 		Long: `A worker is the NAMED CASTING of an installed agent into this App:
 "Iris" is the backend-engineer agent cast into the
-eng-team App. The name is unique per App and binds to this one casting
-forever: a name, once a worker's, stays reserved for that worker. The worker
+eng-team App. The name is unique per App among live workers and binds to this
+one casting while it holds it: a retired worker's name is free again, and a name
+given up in a rename is free for another worker. The worker
 can be renamed (` + "`worker rename`" + `), which changes its URN (its id does not); retiring keeps
-its names reserved (PR trailers and chat history reference them), and
+its slug and URN (PR trailers and chat history reference them) but frees its name, and
 ` + "`worker rm`" + ` only removes a casting that never did anything.
 
 The worker carries the identity; the agent carries the reusable persona
@@ -49,8 +50,8 @@ worker. The id never changes: use it in scripts and files that must outlive a
 rename, and read the URN from the server when you need to show it.
 
 LIFECYCLE: cast (create) → a person binds it with ` + "`team session start`" + ` →
-release (give up the name's hold) or retire (end the casting for good; the
-name stays reserved). rm deletes only a casting that never did anything.
+release (give up the name's hold) or retire (end the casting for good; its name
+is free again, its slug stays). rm deletes only a casting that never did anything.
 
 RELATED, NOT HERE:
   who is free, working, OVERDUE   team roster (states and CHECK column)
@@ -171,13 +172,12 @@ ref resolves, the install is what is missing, so pass an installed ref).
 (none: WORKER_AGENT_NOT_FOUND, exit 4; several: WORKER_AGENT_AMBIGUOUS, exit 2;
 the server never guesses).
 
---name IS REQUIRED. A name, once a worker's, stays reserved for that worker
-in this App — retirement, uninstall and a rename never free it — so it is
+--name IS REQUIRED. A name is unique among the App's live workers (a retired
+worker's name is free again, and so is one given up in a rename), and it is
 chosen, never derived: the server will not invent an identifier
 nobody picked. A badly chosen one is corrected with ` + "`worker rename`" + `. A cast without one refuses WORKER_NAME_REQUIRED. The claim
 is one attempt, and WORKER_NAME_TAKEN is the answer rather than a retry;
-` + "`worker list --include-retired`" + ` shows what is already taken —
-retired workers keep their names, so the default listing under-reports it.
+` + "`worker list`" + ` shows the names in use.
 
 A bare --role without --name does not cast: the server no longer picks a name
 for you. --role is not checked against a list of defined roles; a role no
@@ -297,7 +297,7 @@ context).
 				// incomplete answer is the failure this whole message exists to
 				// avoid.
 				return exitcode.Newf(exitcode.Usage,
-					"--name is required: a name stays reserved for its worker in this App, so it is chosen rather than derived — pass --name <n> (`amalit team worker list --include-retired` shows the names already taken; retired workers keep theirs)")
+					"--name is required: a name is chosen rather than derived — pass --name <n> (`amalit team worker list` shows the names in use; a retired worker's name is free again)")
 			}
 			reportsToArg, noTeamArg, err := castChoiceFlags(cmd, reportsTo, noTeam)
 			if err != nil {
@@ -332,7 +332,7 @@ context).
 					if dto.Prompt != nil && *dto.Prompt != "" {
 						fmt.Fprintf(w, "\n%s\n", *dto.Prompt)
 					}
-					fmt.Fprintf(w, "\nnothing was created, and %q is NOT reserved — it may be gone at cast time\n", dto.Name)
+					fmt.Fprintf(w, "\nnothing was created, and %q is NOT held for you — it may be gone at cast time\n", dto.Name)
 					if claimed {
 						fmt.Fprintf(w, "the instruction went out through the worker session; the server records a claim it admits (never a host-launched session's)\n")
 					}
@@ -391,7 +391,7 @@ context).
 	}
 	cmd.Flags().StringVar(&role, "role", "", "cast by role: the single installed agent whose persona role matches (not with --agent)")
 	cmd.Flags().StringVar(&agentRef, "agent", "", "cast this agent (ID or URN; must be installed in the App); its persona role is the worker's role (not with --role)")
-	cmd.Flags().StringVar(&name, "name", "", "the worker's name — REQUIRED; stays reserved for this worker in this App")
+	cmd.Flags().StringVar(&name, "name", "", "the worker's name — REQUIRED; unique among the App's live workers")
 	cmd.Flags().StringVar(&reportsTo, "reports-to", "", "the worker this one reports to (name, URN or id); choose this or --no-team, never both")
 	cmd.Flags().BoolVar(&noTeam, "no-team", false, "record that this worker has no reporting head; choose this or --reports-to, never both")
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "preview the cast (name, agent, composed prompt) without creating anything; reserves nothing")
@@ -423,8 +423,9 @@ reporting head (cast --no-team); an unset relation shows -, a retired target
 is marked (retired), and a masked relation shows ? (unavailable). Session ending
 or quiet time never clears it.
 
-Retired workers are hidden unless --include-retired — their names stay
-bound to them forever, so the retired list is also the reserved-name list.
+Retired workers are hidden unless --include-retired. A retired worker keeps
+its slug and URN but its name is free again, so the default listing is the list
+of names in use.
 
 HELD BY and LAST RECORDED ACTIVITY answer two DIFFERENT questions,
 and reading one as the other is the mistake this table exists to stop.
@@ -553,7 +554,7 @@ reads as MORE idle than it was, never less.`,
 			})
 		},
 	}
-	cmd.Flags().BoolVar(&includeRetired, "include-retired", false, "include retired workers (their names stay reserved)")
+	cmd.Flags().BoolVar(&includeRetired, "include-retired", false, "include retired workers (their names are free again)")
 	return cmd
 }
 
@@ -1304,11 +1305,11 @@ func newCmdWorkerRetire(f *cmdutil.Factory) *cobra.Command {
 	var instructionRaw string
 	cmd := &cobra.Command{
 		Use:   "retire <name-or-id> [--instruction <kind>:<ref>]",
-		Short: "Retire a worker — it stops working; its name stays reserved",
+		Short: "Retire a worker — it stops working; its name is free again",
 		Long: `Retire a worker: it stops authoring and takes no new sessions, and its
-name stays bound to it — PR trailers and chat history reference the name,
-so retiring never frees it for a new casting. Retiring is
-idempotent; there is no un-retire.
+slug and URN stay with it — PR trailers and chat history reference them —
+but its name is free again for a new casting (a new Iris gets the slug iris-2).
+Retiring is idempotent; there is no un-retire.
 
 This is the normal end of a worker. A casting that NEVER did anything (a
 typo'd cast) can instead be removed with ` + "`worker rm`" + `, the hard-delete escape,
@@ -1416,8 +1417,8 @@ func newCmdWorkerRm(f *cmdutil.Factory) *cobra.Command {
 for a miscast: wrong role, typo'd name. The server refuses
 with WORKER_IN_USE when it has persisted references or an unreleased stint;
 a worker with history retires instead
-(` + "`worker retire`" + `), keeping its name reserved. Deleting also removes the
-empty working memory, and — unlike retiring — frees the name.
+(` + "`worker retire`" + `), which keeps its slug and URN. Deleting also removes the
+empty working memory and — unlike retiring — removes the casting itself.
 
 Database checks cannot prove the absence of signed commits, trailers, PRs,
 comments, reviews or other published artifacts naming this worker. Verify
@@ -1490,7 +1491,7 @@ and bumps the fences, as an instructed cast preview does.
 				dto := removePreviewDTO{ID: w.Id, Name: w.DisplayName, AttestationRequired: attestationRequired, Status: "preview"}
 				return output.Write(f.IOStreams, f.JSON, dto, func(out io.Writer) error {
 					fmt.Fprintf(out, "preview: the server would accept a delete request for worker %s (%s)\n", w.DisplayName, w.Id)
-					fmt.Fprintf(out, "nothing was deleted, and the name is not reserved — the real rm re-checks and may still refuse\n")
+					fmt.Fprintf(out, "nothing was deleted, and nothing is held — the real rm re-checks and may still refuse\n")
 					if dto.AttestationRequired {
 						fmt.Fprintf(out, "the attestation is still required: rm needs --confirm-no-external-attribution once you have verified no external artifact names this worker\n")
 					}

@@ -3359,15 +3359,15 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   exit 4 / `WORKER_AGENT_AMBIGUOUS` exit 2, never a guess), takes the name,
   binds the template, provisions the worker's working memory, and returns
   the resolved boot briefing (`prompt`), printed on success.
-  **`--name` IS REQUIRED** (hadron-server#1050): a name, once a worker's, stays
-  reserved for that worker in the App (`cor:agt:020:02`), so it is chosen and
-  never derived — the server will not invent an identifier nobody picked. The CLI refuses a
+  **`--name` IS REQUIRED** (hadron-server#1050): a name is unique among the
+  App's live workers (`cor:agt:020:02`; a retired worker's name is free again,
+  amalit-server#8884), and it is chosen and never derived — the server will not invent an identifier nobody picked. The CLI refuses a
   nameless cast with exit 2 and the remedy; the server's own
   `WORKER_NAME_REQUIRED` also maps to exit 2. The claim is ONE attempt and
-  `WORKER_NAME_TAKEN` (exit 5) is the answer, not a retry — `worker list
-  --include-retired` shows what is taken, and the `--include-retired` is
-  load-bearing: retired workers keep their names forever, so the default
-  listing under-reports it. A bare `--role` used to allocate from the role's
+  `WORKER_NAME_TAKEN` (exit 5) is the answer, not a retry — `worker list`
+  shows the names in use (amalit-server#8884: a retired worker's name is free
+  again, and so is one given up in a rename, so `--include-retired` is no longer
+  needed to find a free name). A bare `--role` used to allocate from the role's
   cast-list register; **that register is gone**, so it no longer casts.
   Two consequences of the same removal: `--team-agent` is gone from `cast`
   (casting reads no system memory now, so the flag had become
@@ -3471,18 +3471,21 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   `transferredTo` are gone from the `--json` payload for the same reason.
   The delete is SOFT (the `roles:<role>` node and its sub-nodes are
   tombstoned, recoverable) and `--yes` is required off a TTY.
-  **Retiring never frees a name for re-casting**: names stay reserved per
-  App against the whole roster (`cor:agt:020:02`), and that was as true with
-  the register as without it — which is the evidence the register was
-  bookkeeping about ALLOCATION rather than identity. The role AGENT is NOT
+  Retiring a role retires none of the workers cast from it, so their names stay
+  in use until those workers are retired (a retired worker's name is free again,
+  amalit-server#8884). The role AGENT is NOT
   touched: `app agent remove <app> <agent> --yes`, then `agent rm <agent>
   --yes`.
-  Names bind **forever** per App (`cor:agt:020:02`, case-insensitive): a name,
-  once a worker's, stays reserved for that worker.
+  Names are unique per App among live workers (`cor:agt:020:02`,
+  case-insensitive; amalit-server#8884): a retired worker's name is free again, and
+  so is a name given up in a rename.
   **`worker rename <name-or-id> <new-name>`** (cli#3920, hadron-server#1077,
-  `cor:agt:020:02`; server 0.94.0 or later) changes the name only: the slug and
-  URN stay, records already written keep the old name, and the old name stays
-  reserved for this worker (it may take it back). It reads the server's history
+  `cor:agt:020:02`; server 0.94.0 or later) changes the name, and the slug and
+  URN with it (amalit-server#8884: the old URN resolves to nothing); records already
+  written keep the old name, and the old name is free for another worker (until one
+  takes it a lookup still reaches this worker, which may take it back). A worker
+  with no name (its `displayName` is its URN) gets its first name here, and the
+  human text says so; `--json` `previousName` is unchanged. It reads the server's history
   counts first and prints `sessions`, `chat messages` and `work records` to
   stderr, also with `--yes`/`--json`. The counts never refuse a rename, but if
   they cannot be read NOTHING is renamed. Needs `--yes` off a TTY (exit 2);
