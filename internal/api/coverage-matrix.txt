@@ -28,7 +28,7 @@
 # reached list query's filter input. A gap here is not a claim of full parity: while any line
 # says gap, the CLI does not cover the platform.
 
-[Query] 276: 242 command, 6 gap, 28 excluded
+[Query] 276: 243 command, 5 gap, 28 excluded
 accountLogins  command team usage login list
 accountUsageAccounts  command team usage accounts
 accountUsageProjection  command team usage project
@@ -198,7 +198,7 @@ myApp  command app whoami
 myChats  gap #64
 myChatsPage  command conversation list
 myGrants  command auth grants
-myHostLaunchConsents  gap #4588
+myHostLaunchConsents  command team host consent list
 myPasskeys  command auth passkey list
 mySecretReadClients  command secret client list
 myUserApiKeys  excluded not-a-capability: legacy unpaged spelling; myUserApiKeysPage carries the same inventory capability (server retirement #2213); Proposed class unruled under #1334 (33-row review)
@@ -306,7 +306,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 407: 380 command, 11 gap, 16 excluded
+[Mutation] 407: 382 command, 9 gap, 16 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -477,7 +477,7 @@ exportNodeToGoogleDoc  command drive create-doc
 extractParentNodeToMemory  command memory extract
 finishAgentTask  command team task finish
 freezePullRequestHead  command coding pr freeze
-giveHostLaunchConsent  gap #4588
+giveHostLaunchConsent  command team host consent give
 grantApp  command team grant add
 grantAppKeyScope  command app key scope grant
 grantCredits  command billing grant
@@ -709,7 +709,7 @@ updateWorker  command team worker update
 withdrawGrant  command team grant withdraw
 withdrawGrantSigningRequest  command team grant signing-request withdraw
 withdrawGrantSigningSelection  command team grant signing-request withdraw-selection
-withdrawHostLaunchConsent  gap #4588
+withdrawHostLaunchConsent  command team host consent withdraw
 withdrawQuestion  command question withdraw
 withdrawReviewVerdict  command coding pr withdraw
 withdrawSecretChangeRequest  command secret change withdraw
