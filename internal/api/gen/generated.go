@@ -226421,8 +226421,9 @@ fragment ChannelCheckFields on WorkerCheckStatus {
 }
 `
 
-// cli#3920 (server#1077): change a worker's name. The slug and URN never
-// change and the former name stays bound to the worker.
+// cli#3920 (server#1077): change a worker's name. The slug and URN are
+// are reissued from the new name (amalit-server#8884) and the old name is free
+// for another worker.
 func RenameWorker(
 	ctx_ context.Context,
 	client_ graphql.Client,

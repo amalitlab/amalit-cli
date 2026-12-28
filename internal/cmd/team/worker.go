@@ -1374,7 +1374,7 @@ needs no App. On a terminal it asks first; without one, --yes is required
 			dto := workerDTOFromFields(*retired)
 			result := retireResultDTO{ID: dto.ID, Name: dto.Name, RetiredAt: dto.RetiredAt, Status: "retired", Advisory: advisory.retireAdvisoryDTO}
 			return output.Write(f.IOStreams, f.JSON, result, func(out io.Writer) error {
-				_, err := fmt.Fprintf(out, "✓ retired worker %s — the name stays bound to it (`worker rm` removes a casting that never did anything and frees its name)\n", dto.Name)
+				_, err := fmt.Fprintf(out, "✓ retired worker %s — its name is free again, and its slug and URN stay (`worker rm` removes a casting that never did anything)\n", dto.Name)
 				return err
 			})
 		},
@@ -2618,7 +2618,7 @@ func placementText(placement *string, reportsToID *string) string {
 
 // RetireConfirmPrompt is the question `worker retire` asks before it acts.
 func RetireConfirmPrompt(name, id string) string {
-	return fmt.Sprintf("Retire worker %s (%s)? It stops working; it keeps its name. A never-used casting can be removed with `worker rm` instead.", name, id)
+	return fmt.Sprintf("Retire worker %s (%s)? It stops working; its name is free again. A never-used casting can be removed with `worker rm` instead.", name, id)
 }
 
 // nonEmpty is s, or nil when s is nil or empty: a blank warning is no warning, in the text and in --json alike.

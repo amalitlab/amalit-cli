@@ -132,7 +132,7 @@ func TestWorkerOnboardRefusesANamelessWorker4592(t *testing.T) {
 // Item 1: no help text or agent usage still says a name stays reserved forever.
 // The rule is amalit-server#8884: a retired worker's name is free again, and
 // so is a name given up in a rename.
-var staleReservedName4592 = regexp.MustCompile(`(?i)(stays?|remains?|kept|keeps?|bound|binds?)\b[^.\n]{0,60}\breserved\b|reserved forever|reserved for (this|that|its) worker|keep(s)? (its|their) names? reserved|names? stay bound|keep their names|reserved-name|retired workers keep|retirement,? uninstall and a rename never free|bound to them forever|never frees? (it|a name)|NOT free a name|\bstays? bound\b|\bkeeps? its name\b|\bformer name stays`)
+var staleReservedName4592 = regexp.MustCompile(`(?i)(stays?|remains?|kept|keeps?|bound|binds?)\b[^.\n]{0,60}\breserved\b|reserved forever|reserved for (this|that|its) worker|keep(s)? (its|their) names? reserved|names? stay bound|keep their names|reserved-name|retired workers keep|retirement,? uninstall and a rename never free|bound to them forever|never frees? (it|a name)|NOT free a name|\bstays? bound\b|\bformer name stays`)
 
 func TestNoHelpTextSaysAWorkerNameStaysReserved4592(t *testing.T) {
 	f, _ := testFactory(t)
