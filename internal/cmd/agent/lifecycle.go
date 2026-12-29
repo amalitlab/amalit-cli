@@ -148,6 +148,11 @@ parent ("not supported for a user-owned Agent yet"). Whoever manages the parent
 Agent may publish: its organization's ADMINs and OWNERs. The server decides and
 reports its refusals as they came.
 
+Publishing an import that already exists is safe to repeat: the same position
+and --required return the existing import unchanged and request no grants. A
+different position or --required is refused with AGENT_IMPORT_ALREADY_EXISTS
+(exit 5) and nothing is written.
+
 --required says whether the dependency is mandatory; without the flag the server
 default (required) stands, and --required=false sends false. Prints "✓ imported
 <imported> into <parent> at position <n>"; --json is the import as the server
@@ -217,6 +222,12 @@ adds grantRequestsStatus and grantRequests.`,
 					}, cmdutil.GrantReportUnavailableOutcome()}, nil
 				})
 			if err != nil {
+				if api.ServerCodeOf(err) == "AGENT_IMPORT_ALREADY_EXISTS" {
+					// cli#4620, version note 9169.md: another position or required than the existing import's.
+					return api.WithServerCode(exitcode.Newf(exitcode.Conflict,
+						"the parent already imports that Agent with another --position or --required value; nothing was written. "+
+							"Publishing the same position and --required again changes nothing and succeeds"), err)
+				}
 				return api.MapError(err)
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {

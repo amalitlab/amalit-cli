@@ -104,7 +104,7 @@ section between the markers.
 | `memory member set-role` |  |  | y | #1051 | 1e1696c56803 |  | unread |  |
 | `memory merge` |  |  | y | #1051 | 6a0f6c5ad2d4 |  | unread |  |
 | `memory reembed-failed` |  |  | y | #1051 | 5701af9687c5 |  | unread |  |
-| `memory rm` | delete |  | y | #1051 | 371d57296691 |  | unread |  |
+| `memory rm` | delete |  | y | #1051 | 45b955c75f6f |  | unread |  |
 | `memory set` | create, new, add |  | y | #1051 | 84d56124f447 |  | unread |  |
 | `memory set-active` | use |  | y | #1051 | 690c34c2b594 |  | unread |  |
 | `memory share` | shares |  | y | #1051 | ec32a440d891 |  | unread |  |
@@ -121,7 +121,7 @@ section between the markers.
 | `memory sync pull` |  |  | y | #1051 | 7aba47217c22 |  | unread |  |
 | `memory sync push` |  |  | y | #1051 | 9f7c6c850f2f |  | unread |  |
 | `memory sync set-token` |  |  | y | #1051 | e6a28fcb794a |  | unread |  |
-| `memory transfer` |  |  | y | #1051 | 5b5a0162a3b1 |  | unread |  |
+| `memory transfer` |  |  | y | #1051 | 661611025fae |  | unread |  |
 | `memory usage` |  |  | y | #1051 | 3eaed6595866 |  | unread |  |
 | `memory validate` | audit, check |  | y | #1051 | 14a8ae9b4f93 |  | unread |  |
 | `memory verify` |  |  | y | #1051 | e04cbe367d3d |  | unread |  |
@@ -312,7 +312,7 @@ section between the markers.
 | `agent create` |  |  | y | #1053 | 979395a64de6 |  | unread |  |
 | `agent get` |  |  | y | #1053 | 21c8327779ff |  | unread |  |
 | `agent import` |  |  | n | #1053 | 5512b47dfcd8 |  | unread |  |
-| `agent import publish` |  |  | y | #1053 | 708562567c65 |  | unread |  |
+| `agent import publish` |  |  | y | #1053 | a96c4ab6a9ee |  | unread |  |
 | `agent import rm` | remove |  | y | #1053 | 3b71c2fa168a |  | unread |  |
 | `agent instructions` |  |  | y | #1053 | 380d3095172b |  | unread |  |
 | `agent list` | ls |  | n | #1053 | 3c5adc619183 |  | unread |  |

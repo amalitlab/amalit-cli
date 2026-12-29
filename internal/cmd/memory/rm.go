@@ -29,8 +29,9 @@ not a terminal (otherwise exit 2). On success it prints "✓ Deleted memory
 
 Who may delete it: the owner of a personal, private or user-owned memory; for
 an organization's memory, an organization admin. An Agent's own system memory
-is deleted only by deleting the Agent, and a memory that holds a chat Channel
-is refused until the Channel is deleted.`,
+is deleted only by deleting the Agent. The memory's chat Channels are deleted
+with it. The server reports no count, so neither the question nor the result
+names one.`,
 		Example: `  amalit memory export acme.com:scratch --out ./scratch-backup
   amalit memory rm acme.com:scratch --yes`,
 		Args: cobra.ExactArgs(1),

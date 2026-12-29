@@ -2093,7 +2093,11 @@ func codeForExtension(code string) int {
 		// The name is refused for a memory (createMemory with a slug, cloneMemory, extractParentNodeToMemory and the
 		// updateMemory rename; amalit-server#8637, cli#4512). These refusals answered CONFLICT before, so scripts test for
 		// exit 5. The server's one message is shown as given: this says neither why nor "taken" (cor:api:260:01).
-		code == "MEMORY_NAME_UNAVAILABLE":
+		code == "MEMORY_NAME_UNAVAILABLE" ||
+		// publishAgentImport on an import that already exists with another position or required (amalit-server#9156,
+		// version note 9169.md): refused, nothing written. The same position and required answer the existing import
+		// unchanged, so only a different one reaches here (cli#4620).
+		code == "AGENT_IMPORT_ALREADY_EXISTS":
 		return exitcode.Conflict
 	// An ambiguous or unusable reference the caller can fix by passing a more
 	// specific argument (TEAM_AGENT_AMBIGUOUS → --team-agent;
