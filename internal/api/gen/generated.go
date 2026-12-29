@@ -42586,14 +42586,16 @@ func (v *ChannelFilter) GetAppRef() *string { return v.AppRef }
 // GetMemoryRef returns ChannelFilter.MemoryRef, and is useful for accessing the field via an interface.
 func (v *ChannelFilter) GetMemoryRef() *string { return v.MemoryRef }
 
-// What kind of feed a Channel is. CHAT today; BLOCKERS / TASKS when built.
+// What kind of feed a Channel is. CHAT is a team channel; AGENT_CHAT a chatbot chat (#8890), which the team-channel surface never returns.
 type ChannelKind string
 
 const (
-	ChannelKindChat ChannelKind = "CHAT"
+	ChannelKindAgentChat ChannelKind = "AGENT_CHAT"
+	ChannelKindChat      ChannelKind = "CHAT"
 )
 
 var AllChannelKind = []ChannelKind{
+	ChannelKindAgentChat,
 	ChannelKindChat,
 }
 
@@ -57552,7 +57554,7 @@ func (v *CreateMemoryInAppResponse) GetCreateMemoryInApp() *CreateMemoryInAppCre
 
 // CreateMemoryResponse is returned by CreateMemory on success.
 type CreateMemoryResponse struct {
-	// Create a free-standing memory. orgRef accepts an organization's ID or URN.
+	// Create a free-standing memory. orgRef accepts an organization's id, slug or hrn:org:<slug> URN.
 	// With orgRef, the default is knowledge-class with ORGANIZATION visibility;
 	// knowledge/group creation requires the org's memory.create grant. Omitting
 	// orgRef (or passing null) creates a user-owned memory in the authenticated
@@ -57875,7 +57877,7 @@ func (v *CreateMemoryWithSlugCreateMemory) GetUpdatedAt() string { return v.Upda
 
 // CreateMemoryWithSlugResponse is returned by CreateMemoryWithSlug on success.
 type CreateMemoryWithSlugResponse struct {
-	// Create a free-standing memory. orgRef accepts an organization's ID or URN.
+	// Create a free-standing memory. orgRef accepts an organization's id, slug or hrn:org:<slug> URN.
 	// With orgRef, the default is knowledge-class with ORGANIZATION visibility;
 	// knowledge/group creation requires the org's memory.create grant. Omitting
 	// orgRef (or passing null) creates a user-owned memory in the authenticated
@@ -61304,7 +61306,7 @@ func (v *CreateUserInvitationCreateUserInvitation) __premarshalJSON() (*__premar
 type CreateUserInvitationResponse struct {
 	// User invitations (org ADMIN or platform ADMIN).
 	//
-	// Accepts the entity's ID or URN.
+	// orgRef accepts an organization's id, slug or hrn:org:<slug> URN.
 	//
 	// Limits (#2984): expiresInDays is a whole number from 1 to 10 and maxActivations from 2 to 1000; omitted or
 	// null means 10 days and two activations. 0, negatives, an explicit 1 for maxActivations and larger values are refused as BAD_USER_INPUT
@@ -62235,7 +62237,7 @@ func (v *DeleteObjectResponse) GetDeleteObject() bool { return v.DeleteObject }
 type DeleteOrganizationResponse struct {
 	// Soft-delete an Organization.
 	//
-	// Accepts the entity's ID or URN.
+	// ref accepts an organization's id, slug or hrn:org:<slug> URN.
 	DeleteOrganization bool `json:"deleteOrganization"`
 }
 
@@ -66177,14 +66179,27 @@ func (v *EncryptMemoryEncryptMemory) GetIsEncrypted() bool { return v.IsEncrypte
 
 // EncryptMemoryResponse is returned by EncryptMemory on success.
 type EncryptMemoryResponse struct {
-	// Convert a plaintext PRIVATE memory to encrypted (spec 041, caller-held
-	// keys). Exactly one of dataKey (base64, 32 bytes) / passphrase (scrypt-
+	// Convert a plaintext PRIVATE or PERSONAL memory to encrypted (spec 041,
+	// caller-held keys; hrn:node:hadronmemory.com:specs:cor:sec:040:02, #6909).
+	// knowledge, group, app and system memories are refused (BAD_USER_INPUT).
+	// Exactly one of dataKey (base64, 32 bytes) / passphrase (scrypt-
 	// derived; salt + params stored on the memory, the key itself never).
 	// First encryption requires the strict owner. The owning App key may only
 	// complete already-encrypted private memory using its existing dataKey and
 	// matching verifier; impersonation and sibling Apps grant no authority. Live and
 	// historical node fields are converted in bounded locked passes. One-way
 	// without the key: the server cannot recover the content.
+	//
+	// What is encrypted: node content, abstract and data, and their revisions.
+	// Not encrypted: node names and the other node fields, and attachments: an
+	// attachment's bytes and its file name and type stay readable at rest.
+	//
+	// #6909: a memory with a share (live or ended) is refused, MEMORY_HAS_SHARES
+	// (an encrypted memory is not shared yet: remove the shares first), and a
+	// personal memory with a Git mirror binding is refused, MEMORY_HAS_GIT_MIRROR
+	// (the mirror keeps what it already pushed: remove the binding first). While
+	// the owner holds the key of an encrypted personal memory, only the owner
+	// acting as themselves is served it; any other reader reads it locked.
 	//
 	// A chat-engine state whose stored envelope fails authentication is never
 	// treated as plaintext and is never repaired. The conversion still converts
@@ -79675,6 +79690,96 @@ func (v *HostRunPlatformResponse) GetAgentTeamHost() *HostRunPlatformAgentTeamHo
 // GetHostSetup returns HostRunPlatformResponse.HostSetup, and is useful for accessing the field via an interface.
 func (v *HostRunPlatformResponse) GetHostSetup() *HostRunPlatformHostSetup { return v.HostSetup }
 
+// HostSessionModelVersionsHostDesiredState includes the requested fields of the GraphQL type HostDesiredState.
+// The GraphQL type's documentation follows.
+//
+// #4224: the desired state of every worker one host runs, and the App's sweep mode.
+type HostSessionModelVersionsHostDesiredState struct {
+	Workers []*HostSessionModelVersionsHostDesiredStateWorkersWorkerDesiredState `json:"workers"`
+}
+
+// GetWorkers returns HostSessionModelVersionsHostDesiredState.Workers, and is useful for accessing the field via an interface.
+func (v *HostSessionModelVersionsHostDesiredState) GetWorkers() []*HostSessionModelVersionsHostDesiredStateWorkersWorkerDesiredState {
+	return v.Workers
+}
+
+// HostSessionModelVersionsHostDesiredStateWorkersWorkerDesiredState includes the requested fields of the GraphQL type WorkerDesiredState.
+// The GraphQL type's documentation follows.
+//
+// #4224: one worker's desired state on one host, with the setup the host needs to start it.
+type HostSessionModelVersionsHostDesiredStateWorkersWorkerDesiredState struct {
+	WorkerId string `json:"workerId"`
+	Name     string `json:"name"`
+	// The worker's open session (not ended), or null. Open, not live: a quiet session is still open.
+	OpenSessionId *string `json:"openSessionId"`
+	// #9336: the version of openSessionId's model report, for reportHostSessionModel's observedVersion. Take it BEFORE reading
+	// the session's file. Given only to the host's own key, and only for a session it may report on (hrn:node:hadronmemory.com:specs:cor:agt:070:04);
+	// null for every other reader and session, and until something reported a model or family.
+	ModelReportVersion *string `json:"modelReportVersion"`
+	// The worker's existing worktrees on this host, as the host names them; empty when it has none.
+	Worktrees []string `json:"worktrees"`
+}
+
+// GetWorkerId returns HostSessionModelVersionsHostDesiredStateWorkersWorkerDesiredState.WorkerId, and is useful for accessing the field via an interface.
+func (v *HostSessionModelVersionsHostDesiredStateWorkersWorkerDesiredState) GetWorkerId() string {
+	return v.WorkerId
+}
+
+// GetName returns HostSessionModelVersionsHostDesiredStateWorkersWorkerDesiredState.Name, and is useful for accessing the field via an interface.
+func (v *HostSessionModelVersionsHostDesiredStateWorkersWorkerDesiredState) GetName() string {
+	return v.Name
+}
+
+// GetOpenSessionId returns HostSessionModelVersionsHostDesiredStateWorkersWorkerDesiredState.OpenSessionId, and is useful for accessing the field via an interface.
+func (v *HostSessionModelVersionsHostDesiredStateWorkersWorkerDesiredState) GetOpenSessionId() *string {
+	return v.OpenSessionId
+}
+
+// GetModelReportVersion returns HostSessionModelVersionsHostDesiredStateWorkersWorkerDesiredState.ModelReportVersion, and is useful for accessing the field via an interface.
+func (v *HostSessionModelVersionsHostDesiredStateWorkersWorkerDesiredState) GetModelReportVersion() *string {
+	return v.ModelReportVersion
+}
+
+// GetWorktrees returns HostSessionModelVersionsHostDesiredStateWorkersWorkerDesiredState.Worktrees, and is useful for accessing the field via an interface.
+func (v *HostSessionModelVersionsHostDesiredStateWorkersWorkerDesiredState) GetWorktrees() []string {
+	return v.Worktrees
+}
+
+// HostSessionModelVersionsResponse is returned by HostSessionModelVersions on success.
+type HostSessionModelVersionsResponse struct {
+	// #4224 (S3 of #4229) — for each worker one host runs: whether its agent process should be running, and why. A
+	// host's sweep reads this once per pass and compares it with what it sees. While the App's hostSetupSource is HOST
+	// (the default), a host's workers are the ones its registration lists (hrn:node:hadronmemory.com:specs:cor:agt:070:01),
+	// live or lapsed, with the family and worktrees it registered. While it is SERVER (#4248), they are the platform's
+	// assignments to that host (hostSetup, #4222), a retired worker's excluded, each with the assignment's family and its
+	// one workdir; a host with an assignment but no registration is found. Rows are ordered by worker name.
+	// Readers: whoever reads the App's tasks and events (hrn:node:hadronmemory.com:specs:cor:agt:050:21), the App's own key included. A key
+	// that holds or ever held host:operate reads its own live host only (hrn:node:hadronmemory.com:specs:cor:agt:070:04); any other hostId
+	// answers HOST_NOT_FOUND, exactly as a host the App does not have. A host key's read is a recorded use
+	// (hrn:node:hadronmemory.com:specs:cor:agt:070:07). Reads only: nothing is started, stopped or changed.
+	// #4260: the optional worker selector (a worker id or an exact name) narrows the rows this answer returns to the
+	// workers of this host it names, for a host's per-worker re-reads — AT MOST ONE ROW: the id form is exactly one
+	// (ids are unique), and the name form is at most one because a worker's name is unique per App,
+	// case-insensitively (workers_app_name_uniq, a functional unique on (app_id, lower(name)) that Prisma's schema
+	// cannot express — prisma/post-push.sql and migration 20260814130000); the name match itself is exact-case, so
+	// a differently-cased selector selects nothing. Worker names are stored trimmed (a cast and a rename both trim a name
+	// before storing it) and a non-empty selector is trimmed the same way, so an exact name
+	// comparison always reaches a stored name. A null, empty or whitespace-only worker is treated as omitted — the
+	// full host list returns. An exact id match takes precedence over a name match, so a worker whose name equals
+	// another listed worker's id selects the id's row alone. A worker this host does not run — another host's, a
+	// retired worker not on this host, an unknown id or name — answers the same empty workers list as an unknown
+	// worker (hrn:node:hadronmemory.com:specs:cor:agt:020:08: denial and absence indistinguishable), so the
+	// selector never probes the App's roster; a retired worker this host still lists keeps its row. The gates,
+	// refusals, key-use recording, row semantics and sweepMode are exactly the host-wide read's; omit it and the
+	// full list returns.
+	HostDesiredState *HostSessionModelVersionsHostDesiredState `json:"hostDesiredState"`
+}
+
+// GetHostDesiredState returns HostSessionModelVersionsResponse.HostDesiredState, and is useful for accessing the field via an interface.
+func (v *HostSessionModelVersionsResponse) GetHostDesiredState() *HostSessionModelVersionsHostDesiredState {
+	return v.HostDesiredState
+}
+
 // HostSetupAssignmentFields includes the GraphQL fields of HostWorkerAssignment requested by the fragment HostSetupAssignmentFields.
 // The GraphQL type's documentation follows.
 //
@@ -83719,7 +83824,7 @@ func (v *LinkGithubAppLinkGithubAppOrganization) __premarshalJSON() (*__premarsh
 type LinkGithubAppResponse struct {
 	// Link a GitHub App installation to an organization (org ADMIN or platform ADMIN).
 	//
-	// Accepts the entity's ID or URN.
+	// orgRef accepts an organization's id, slug or hrn:org:<slug> URN.
 	LinkGithubApp *LinkGithubAppLinkGithubAppOrganization `json:"linkGithubApp"`
 }
 
@@ -108427,7 +108532,7 @@ type RemoveAppMemberInstructedResponse struct {
 	// FR-015 — re-attaches automatically if the user later rejoins the same
 	// App.
 	//
-	// Accepts the entity's ID or URN.
+	// appRef takes an App's id or URN; userRef takes a user's id, handle or hrn:user:<handle> URN (an email is refused).
 	RemoveAppMember *bool `json:"removeAppMember"`
 }
 
@@ -108441,7 +108546,7 @@ type RemoveAppMemberResponse struct {
 	// FR-015 — re-attaches automatically if the user later rejoins the same
 	// App.
 	//
-	// Accepts the entity's ID or URN.
+	// appRef takes an App's id or URN; userRef takes a user's id, handle or hrn:user:<handle> URN (an email is refused).
 	RemoveAppMember *bool `json:"removeAppMember"`
 }
 
@@ -110514,6 +110619,43 @@ type ReportHostOperationResponse struct {
 // GetReportHostOperation returns ReportHostOperationResponse.ReportHostOperation, and is useful for accessing the field via an interface.
 func (v *ReportHostOperationResponse) GetReportHostOperation() *ReportHostOperationReportHostOperation {
 	return v.ReportHostOperation
+}
+
+// ReportHostSessionModelReportHostSessionModelHostSessionModelReport includes the requested fields of the GraphQL type HostSessionModelReport.
+// The GraphQL type's documentation follows.
+//
+// #9336: whether a host's model report was applied.
+type ReportHostSessionModelReportHostSessionModelHostSessionModelReport struct {
+	// False when the report was outdated: a newer one had arrived, or it is about an earlier moment. Nothing was written.
+	Applied bool `json:"applied"`
+	// The session's version now: the one to send with the next report.
+	ModelReportVersion *string `json:"modelReportVersion"`
+}
+
+// GetApplied returns ReportHostSessionModelReportHostSessionModelHostSessionModelReport.Applied, and is useful for accessing the field via an interface.
+func (v *ReportHostSessionModelReportHostSessionModelHostSessionModelReport) GetApplied() bool {
+	return v.Applied
+}
+
+// GetModelReportVersion returns ReportHostSessionModelReportHostSessionModelHostSessionModelReport.ModelReportVersion, and is useful for accessing the field via an interface.
+func (v *ReportHostSessionModelReportHostSessionModelHostSessionModelReport) GetModelReportVersion() *string {
+	return v.ModelReportVersion
+}
+
+// ReportHostSessionModelResponse is returned by ReportHostSessionModel on success.
+type ReportHostSessionModelResponse struct {
+	// #9336 — a host says which model a session it runs really uses (hrn:node:hadronmemory.com:specs:cor:agt:070:04, hrn:node:hadronmemory.com:specs:cor:agt:060:04).
+	// An App key's host:operate scope only. The session must be open, of the key's App and either started by this host for the
+	// platform or of a worker the platform placed on it (while hostSetupSource is SERVER); a host's own registration is no
+	// proof. Every other session answers SESSION_NOT_FOUND. The newest information counts, whoever reports it: see applied.
+	// An applied report sets the session's model, family and modelReportedAt and the worker's last-used model and family,
+	// never the effort, and is not session activity. Every call is a recorded use of the key (hrn:node:hadronmemory.com:specs:cor:agt:070:07).
+	ReportHostSessionModel *ReportHostSessionModelReportHostSessionModelHostSessionModelReport `json:"reportHostSessionModel"`
+}
+
+// GetReportHostSessionModel returns ReportHostSessionModelResponse.ReportHostSessionModel, and is useful for accessing the field via an interface.
+func (v *ReportHostSessionModelResponse) GetReportHostSessionModel() *ReportHostSessionModelReportHostSessionModelHostSessionModelReport {
+	return v.ReportHostSessionModel
 }
 
 // RequestNodeSignatureRequestNodeSignatureSigningRequest includes the requested fields of the GraphQL type SigningRequest.
@@ -135216,7 +135358,7 @@ type TeamGrantSigningRequestFields struct {
 	Version int `json:"version"`
 	// The terms hash pinned at creation (64 lowercase hex, hrn:node:hadronmemory.com:specs:cor:acl:140:09).
 	TermsHash string `json:"termsHash"`
-	// The payload version the signer signs: amalit-grant-signature-v1. It also verifies as the earlier hadron-grant-signature-v1, and as amalit-grant-signature-v2, whose bytes add an attempt line (amalit-server#8365, hrn:node:hadronmemory.com:specs:cor:acl:140:09 v2; new requests move to it in a later release). A row keeps the tag it was signed with, so read the tag from here, never from a constant.
+	// The payload version the signer signs: amalit-grant-signature-v2, whose bytes add the attempt line (amalit-server#8365, hrn:node:hadronmemory.com:specs:cor:acl:140:09 v2). It also verifies as the earlier amalit-grant-signature-v1 and hadron-grant-signature-v1; a row keeps the tag it was signed with, so a request or signature made before a change reports the tag of its time. Read the tag from here, never from a constant.
 	PayloadVersion string `json:"payloadVersion"`
 	// The effective state.
 	State       GrantSigningRequestState                                  `json:"state"`
@@ -150565,7 +150707,7 @@ func (v *UninstallAppResponse) GetUninstallApp() bool { return v.UninstallApp }
 type UnlinkGithubAppResponse struct {
 	// Remove all GitHub App config from an organization.
 	//
-	// Accepts the entity's ID or URN.
+	// orgRef accepts an organization's id, slug or hrn:org:<slug> URN.
 	UnlinkGithubApp *UnlinkGithubAppUnlinkGithubAppOrganization `json:"unlinkGithubApp"`
 }
 
@@ -158794,7 +158936,7 @@ func (v *UpdateObjectResponse) GetUpdateObject() json.RawMessage { return v.Upda
 type UpdateOrgGithubAppResponse struct {
 	// Set GitHub App credentials for an organization (encrypted at rest).
 	//
-	// Accepts the entity's ID or URN.
+	// orgRef accepts an organization's id, slug or hrn:org:<slug> URN.
 	UpdateOrgGithubApp *UpdateOrgGithubAppUpdateOrgGithubAppOrganization `json:"updateOrgGithubApp"`
 }
 
@@ -159062,7 +159204,7 @@ func (v *UpdateOrgMemberUpdateOrgMemberUser) __premarshalJSON() (*__premarshalUp
 type UpdateOrganizationResponse struct {
 	// Update an Organization.
 	//
-	// Accepts the entity's ID or URN.
+	// ref accepts an organization's id, slug or hrn:org:<slug> URN.
 	UpdateOrganization *UpdateOrganizationUpdateOrganization `json:"updateOrganization"`
 }
 
@@ -166032,7 +166174,7 @@ type WorkerRosterFields struct {
 	// lifecycle as family. Null when unbound, when the binding reported none (an older session's is never
 	// inherited), or on the same read gate as hasLiveSession. Self-declared: advisory, never authorization.
 	Model *string `json:"model"`
-	// #2252 — when model was self-reported (a bind, a resume or an updateSession carrying a model; a repeat of the
+	// #2252 — when model was reported (by the session: a bind, a resume or an updateSession carrying a model; or, #9336, by its host; a repeat of the
 	// same model counts). Null when the session never reported one. A report time, not verified detection.
 	ModelReportedAt *string `json:"modelReportedAt"`
 	// #2252 — the coarse tier of model from the platform's one model-to-tier mapping: high (opus- or
@@ -176343,6 +176485,18 @@ func (v *__HostRunPlatformInput) GetAppRef() string { return v.AppRef }
 // GetHostId returns __HostRunPlatformInput.HostId, and is useful for accessing the field via an interface.
 func (v *__HostRunPlatformInput) GetHostId() string { return v.HostId }
 
+// __HostSessionModelVersionsInput is used internally by genqlient
+type __HostSessionModelVersionsInput struct {
+	AppRef string `json:"appRef"`
+	HostId string `json:"hostId"`
+}
+
+// GetAppRef returns __HostSessionModelVersionsInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__HostSessionModelVersionsInput) GetAppRef() string { return v.AppRef }
+
+// GetHostId returns __HostSessionModelVersionsInput.HostId, and is useful for accessing the field via an interface.
+func (v *__HostSessionModelVersionsInput) GetHostId() string { return v.HostId }
+
 // __HostStallStandingInput is used internally by genqlient
 type __HostStallStandingInput struct {
 	AppRef string `json:"appRef"`
@@ -179030,6 +179184,16 @@ type __ReportHostOperationInput struct {
 
 // GetInput returns __ReportHostOperationInput.Input, and is useful for accessing the field via an interface.
 func (v *__ReportHostOperationInput) GetInput() *ReportHostOperationInput { return v.Input }
+
+// __ReportHostSessionModelInput is used internally by genqlient
+type __ReportHostSessionModelInput struct {
+	Input *gqltypes.ReportHostSessionModelInput `json:"input,omitempty"`
+}
+
+// GetInput returns __ReportHostSessionModelInput.Input, and is useful for accessing the field via an interface.
+func (v *__ReportHostSessionModelInput) GetInput() *gqltypes.ReportHostSessionModelInput {
+	return v.Input
+}
 
 // __RequestNodeSignatureInput is used internally by genqlient
 type __RequestNodeSignatureInput struct {
@@ -217316,6 +217480,49 @@ func HostRunPlatform(
 	return data_, err_
 }
 
+// The query executed by HostSessionModelVersions.
+const HostSessionModelVersions_Operation = `
+query HostSessionModelVersions ($appRef: String!, $hostId: String!) {
+	hostDesiredState(appRef: $appRef, hostId: $hostId) {
+		workers {
+			workerId
+			name
+			openSessionId
+			modelReportVersion
+			worktrees
+		}
+	}
+}
+`
+
+// modelReportVersion is the version to send as observedVersion. Take it BEFORE reading the session's file.
+func HostSessionModelVersions(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	hostId string,
+) (data_ *HostSessionModelVersionsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "HostSessionModelVersions",
+		Query:  HostSessionModelVersions_Operation,
+		Variables: &__HostSessionModelVersionsInput{
+			AppRef: appRef,
+			HostId: hostId,
+		},
+	}
+
+	data_ = &HostSessionModelVersionsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by HostStallStanding.
 const HostStallStanding_Operation = `
 query HostStallStanding ($appRef: String!, $hostId: String!, $worker: String!) {
@@ -228283,6 +228490,43 @@ func ReportHostOperation(
 	}
 
 	data_ = &ReportHostOperationResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by ReportHostSessionModel.
+const ReportHostSessionModel_Operation = `
+mutation ReportHostSessionModel ($input: ReportHostSessionModelInput!) {
+	reportHostSessionModel(input: $input) {
+		applied
+		modelReportVersion
+	}
+}
+`
+
+// observedVersion and family are omitted when unset, never null: ReportHostSessionModelInput is bound to
+// gqltypes.ReportHostSessionModelInput.
+func ReportHostSessionModel(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	input *gqltypes.ReportHostSessionModelInput,
+) (data_ *ReportHostSessionModelResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "ReportHostSessionModel",
+		Query:  ReportHostSessionModel_Operation,
+		Variables: &__ReportHostSessionModelInput{
+			Input: input,
+		},
+	}
+
+	data_ = &ReportHostSessionModelResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
