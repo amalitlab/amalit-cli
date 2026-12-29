@@ -42586,14 +42586,16 @@ func (v *ChannelFilter) GetAppRef() *string { return v.AppRef }
 // GetMemoryRef returns ChannelFilter.MemoryRef, and is useful for accessing the field via an interface.
 func (v *ChannelFilter) GetMemoryRef() *string { return v.MemoryRef }
 
-// What kind of feed a Channel is. CHAT today; BLOCKERS / TASKS when built.
+// What kind of feed a Channel is. CHAT is a team channel; AGENT_CHAT a chatbot chat (#8890), which the team-channel surface never returns.
 type ChannelKind string
 
 const (
-	ChannelKindChat ChannelKind = "CHAT"
+	ChannelKindAgentChat ChannelKind = "AGENT_CHAT"
+	ChannelKindChat      ChannelKind = "CHAT"
 )
 
 var AllChannelKind = []ChannelKind{
+	ChannelKindAgentChat,
 	ChannelKindChat,
 }
 
@@ -48438,6 +48440,333 @@ func (v *CommentFieldsTargetCommentTargetRef) GetNodeType() string { return v.No
 // GetRevSeq returns CommentFieldsTargetCommentTargetRef.RevSeq, and is useful for accessing the field via an interface.
 func (v *CommentFieldsTargetCommentTargetRef) GetRevSeq() int { return v.RevSeq }
 
+// CommentThreadRepliesPageCommentThreadsCommentThreadPage includes the requested fields of the GraphQL type CommentThreadPage.
+type CommentThreadRepliesPageCommentThreadsCommentThreadPage struct {
+	// Newest thread first.
+	Items []*CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThread `json:"items"`
+}
+
+// GetItems returns CommentThreadRepliesPageCommentThreadsCommentThreadPage.Items, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPage) GetItems() []*CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThread {
+	return v.Items
+}
+
+// CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThread includes the requested fields of the GraphQL type CommentThread.
+type CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThread struct {
+	Root *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRootComment `json:"root"`
+	// #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of this thread's replies, oldest first (then by id),
+	// read to the last reply. 'total' equals replyCount. limit defaults to 20 (0 counts only, over 200 is served as 200); offset
+	// defaults to 0. The first 200 rows equal replies. A caller who may not read the thread's target gets an empty page with
+	// total 0.
+	RepliesPage *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage `json:"repliesPage"`
+}
+
+// GetRoot returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThread.Root, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThread) GetRoot() *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRootComment {
+	return v.Root
+}
+
+// GetRepliesPage returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThread.RepliesPage, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThread) GetRepliesPage() *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage {
+	return v.RepliesPage
+}
+
+// CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage includes the requested fields of the GraphQL type CommentRepliesPage.
+// The GraphQL type's documentation follows.
+//
+// #9342 — one page of a comment thread's replies (CommentThread.repliesPage). 'total' equals replyCount; 'hasMore' is whether rows remain past this page.
+type CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage struct {
+	Total   int                                                                                                                   `json:"total"`
+	HasMore bool                                                                                                                  `json:"hasMore"`
+	Items   []*CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment `json:"items"`
+}
+
+// GetTotal returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage.Total, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage) GetTotal() int {
+	return v.Total
+}
+
+// GetHasMore returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage.HasMore, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage) GetHasMore() bool {
+	return v.HasMore
+}
+
+// GetItems returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage.Items, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage) GetItems() []*CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment {
+	return v.Items
+}
+
+// CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment includes the requested fields of the GraphQL type Comment.
+// The GraphQL type's documentation follows.
+//
+// #1606 — feedback about a node (hrn:node:hadronmemory.com:specs:cor:dmo:110). A comment is a node of type
+// `comment` in its target's memory, readable by exactly who can read that
+// memory. It is never part of its target's content, never approved,
+// and never authoritative.
+type CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment struct {
+	CommentFields `json:"-"`
+}
+
+// GetId returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.Id, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetId() string {
+	return v.CommentFields.Id
+}
+
+// GetUrn returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.Urn, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetUrn() string {
+	return v.CommentFields.Urn
+}
+
+// GetPortalUrl returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.PortalUrl, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetPortalUrl() *string {
+	return v.CommentFields.PortalUrl
+}
+
+// GetThreadRootId returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.ThreadRootId, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetThreadRootId() *string {
+	return v.CommentFields.ThreadRootId
+}
+
+// GetIsTopLevel returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.IsTopLevel, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetIsTopLevel() bool {
+	return v.CommentFields.IsTopLevel
+}
+
+// GetAnchorRevision returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.AnchorRevision, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetAnchorRevision() int {
+	return v.CommentFields.AnchorRevision
+}
+
+// GetAnchorApprovalHash returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.AnchorApprovalHash, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetAnchorApprovalHash() *string {
+	return v.CommentFields.AnchorApprovalHash
+}
+
+// GetAnchorIsCurrent returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.AnchorIsCurrent, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetAnchorIsCurrent() bool {
+	return v.CommentFields.AnchorIsCurrent
+}
+
+// GetQuote returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.Quote, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetQuote() *string {
+	return v.CommentFields.Quote
+}
+
+// GetBody returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.Body, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetBody() *string {
+	return v.CommentFields.Body
+}
+
+// GetState returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.State, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetState() *CommentThreadState {
+	return v.CommentFields.State
+}
+
+// GetDeleted returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.Deleted, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetDeleted() bool {
+	return v.CommentFields.Deleted
+}
+
+// GetDeletedAt returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.DeletedAt, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetDeletedAt() *string {
+	return v.CommentFields.DeletedAt
+}
+
+// GetResolvedAt returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.ResolvedAt, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetResolvedAt() *string {
+	return v.CommentFields.ResolvedAt
+}
+
+// GetRevSeq returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.RevSeq, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetRevSeq() int {
+	return v.CommentFields.RevSeq
+}
+
+// GetCreatedAt returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.CreatedAt, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetCreatedAt() string {
+	return v.CommentFields.CreatedAt
+}
+
+// GetUpdatedAt returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetUpdatedAt() *string {
+	return v.CommentFields.UpdatedAt
+}
+
+// GetEditedAt returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.EditedAt, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetEditedAt() *string {
+	return v.CommentFields.EditedAt
+}
+
+// GetTarget returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.Target, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetTarget() *CommentFieldsTargetCommentTargetRef {
+	return v.CommentFields.Target
+}
+
+// GetAuthor returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.Author, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetAuthor() *CommentFieldsAuthorCommentAuthor {
+	return v.CommentFields.Author
+}
+
+// GetProvenanceUser returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.ProvenanceUser, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetProvenanceUser() *CommentFieldsProvenanceUserCommentActorRef {
+	return v.CommentFields.ProvenanceUser
+}
+
+// GetResolvedBy returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.ResolvedBy, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetResolvedBy() *CommentFieldsResolvedByCommentActorRef {
+	return v.CommentFields.ResolvedBy
+}
+
+// GetDeletedBy returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.DeletedBy, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetDeletedBy() *CommentFieldsDeletedByCommentActorRef {
+	return v.CommentFields.DeletedBy
+}
+
+// GetEditedBy returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.EditedBy, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetEditedBy() *CommentFieldsEditedByCommentActorRef {
+	return v.CommentFields.EditedBy
+}
+
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.CommentFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalCommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment struct {
+	Id string `json:"id"`
+
+	Urn string `json:"urn"`
+
+	PortalUrl *string `json:"portalUrl"`
+
+	ThreadRootId *string `json:"threadRootId"`
+
+	IsTopLevel bool `json:"isTopLevel"`
+
+	AnchorRevision int `json:"anchorRevision"`
+
+	AnchorApprovalHash *string `json:"anchorApprovalHash"`
+
+	AnchorIsCurrent bool `json:"anchorIsCurrent"`
+
+	Quote *string `json:"quote"`
+
+	Body *string `json:"body"`
+
+	State *CommentThreadState `json:"state"`
+
+	Deleted bool `json:"deleted"`
+
+	DeletedAt *string `json:"deletedAt"`
+
+	ResolvedAt *string `json:"resolvedAt"`
+
+	RevSeq int `json:"revSeq"`
+
+	CreatedAt string `json:"createdAt"`
+
+	UpdatedAt *string `json:"updatedAt"`
+
+	EditedAt *string `json:"editedAt"`
+
+	Target *CommentFieldsTargetCommentTargetRef `json:"target"`
+
+	Author *CommentFieldsAuthorCommentAuthor `json:"author"`
+
+	ProvenanceUser *CommentFieldsProvenanceUserCommentActorRef `json:"provenanceUser"`
+
+	ResolvedBy *CommentFieldsResolvedByCommentActorRef `json:"resolvedBy"`
+
+	DeletedBy *CommentFieldsDeletedByCommentActorRef `json:"deletedBy"`
+
+	EditedBy *CommentFieldsEditedByCommentActorRef `json:"editedBy"`
+}
+
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) __premarshalJSON() (*__premarshalCommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment, error) {
+	var retval __premarshalCommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment
+
+	retval.Id = v.CommentFields.Id
+	retval.Urn = v.CommentFields.Urn
+	retval.PortalUrl = v.CommentFields.PortalUrl
+	retval.ThreadRootId = v.CommentFields.ThreadRootId
+	retval.IsTopLevel = v.CommentFields.IsTopLevel
+	retval.AnchorRevision = v.CommentFields.AnchorRevision
+	retval.AnchorApprovalHash = v.CommentFields.AnchorApprovalHash
+	retval.AnchorIsCurrent = v.CommentFields.AnchorIsCurrent
+	retval.Quote = v.CommentFields.Quote
+	retval.Body = v.CommentFields.Body
+	retval.State = v.CommentFields.State
+	retval.Deleted = v.CommentFields.Deleted
+	retval.DeletedAt = v.CommentFields.DeletedAt
+	retval.ResolvedAt = v.CommentFields.ResolvedAt
+	retval.RevSeq = v.CommentFields.RevSeq
+	retval.CreatedAt = v.CommentFields.CreatedAt
+	retval.UpdatedAt = v.CommentFields.UpdatedAt
+	retval.EditedAt = v.CommentFields.EditedAt
+	retval.Target = v.CommentFields.Target
+	retval.Author = v.CommentFields.Author
+	retval.ProvenanceUser = v.CommentFields.ProvenanceUser
+	retval.ResolvedBy = v.CommentFields.ResolvedBy
+	retval.DeletedBy = v.CommentFields.DeletedBy
+	retval.EditedBy = v.CommentFields.EditedBy
+	return &retval, nil
+}
+
+// CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRootComment includes the requested fields of the GraphQL type Comment.
+// The GraphQL type's documentation follows.
+//
+// #1606 — feedback about a node (hrn:node:hadronmemory.com:specs:cor:dmo:110). A comment is a node of type
+// `comment` in its target's memory, readable by exactly who can read that
+// memory. It is never part of its target's content, never approved,
+// and never authoritative.
+type CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRootComment struct {
+	Id string `json:"id"`
+}
+
+// GetId returns CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRootComment.Id, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetId() string {
+	return v.Id
+}
+
+// CommentThreadRepliesPageResponse is returned by CommentThreadRepliesPage on success.
+type CommentThreadRepliesPageResponse struct {
+	// #1606 — the discussion on a node (ID or URN), newest thread first. Read-gated on the node's memory; an unreadable or missing node is COMMENT_TARGET_NOT_FOUND.
+	CommentThreads *CommentThreadRepliesPageCommentThreadsCommentThreadPage `json:"commentThreads"`
+}
+
+// GetCommentThreads returns CommentThreadRepliesPageResponse.CommentThreads, and is useful for accessing the field via an interface.
+func (v *CommentThreadRepliesPageResponse) GetCommentThreads() *CommentThreadRepliesPageCommentThreadsCommentThreadPage {
+	return v.CommentThreads
+}
+
 // #1606 — a comment thread's state (hrn:node:hadronmemory.com:specs:cor:dmo:110:05). Top-level comments only.
 type CommentThreadState string
 
@@ -48976,6 +49305,572 @@ func (v *CommentThreadsCommentThreadsCommentThreadPageItemsCommentThreadRootComm
 	retval.DeletedBy = v.CommentFields.DeletedBy
 	retval.EditedBy = v.CommentFields.EditedBy
 	return &retval, nil
+}
+
+// CommentThreadsPagedCommentThreadsCommentThreadPage includes the requested fields of the GraphQL type CommentThreadPage.
+type CommentThreadsPagedCommentThreadsCommentThreadPage struct {
+	Total int `json:"total"`
+	// Newest thread first.
+	Items []*CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThread `json:"items"`
+}
+
+// GetTotal returns CommentThreadsPagedCommentThreadsCommentThreadPage.Total, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPage) GetTotal() int { return v.Total }
+
+// GetItems returns CommentThreadsPagedCommentThreadsCommentThreadPage.Items, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPage) GetItems() []*CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThread {
+	return v.Items
+}
+
+// CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThread includes the requested fields of the GraphQL type CommentThread.
+type CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThread struct {
+	Root *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment `json:"root"`
+	// Every live reply, including any beyond the returned 200.
+	ReplyCount int `json:"replyCount"`
+	// #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of this thread's replies, oldest first (then by id),
+	// read to the last reply. 'total' equals replyCount. limit defaults to 20 (0 counts only, over 200 is served as 200); offset
+	// defaults to 0. The first 200 rows equal replies. A caller who may not read the thread's target gets an empty page with
+	// total 0.
+	RepliesPage *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage `json:"repliesPage"`
+}
+
+// GetRoot returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThread.Root, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThread) GetRoot() *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment {
+	return v.Root
+}
+
+// GetReplyCount returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThread.ReplyCount, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThread) GetReplyCount() int {
+	return v.ReplyCount
+}
+
+// GetRepliesPage returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThread.RepliesPage, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThread) GetRepliesPage() *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage {
+	return v.RepliesPage
+}
+
+// CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage includes the requested fields of the GraphQL type CommentRepliesPage.
+// The GraphQL type's documentation follows.
+//
+// #9342 — one page of a comment thread's replies (CommentThread.repliesPage). 'total' equals replyCount; 'hasMore' is whether rows remain past this page.
+type CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage struct {
+	Total   int                                                                                                              `json:"total"`
+	HasMore bool                                                                                                             `json:"hasMore"`
+	Items   []*CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment `json:"items"`
+}
+
+// GetTotal returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage.Total, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage) GetTotal() int {
+	return v.Total
+}
+
+// GetHasMore returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage.HasMore, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage) GetHasMore() bool {
+	return v.HasMore
+}
+
+// GetItems returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage.Items, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage) GetItems() []*CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment {
+	return v.Items
+}
+
+// CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment includes the requested fields of the GraphQL type Comment.
+// The GraphQL type's documentation follows.
+//
+// #1606 — feedback about a node (hrn:node:hadronmemory.com:specs:cor:dmo:110). A comment is a node of type
+// `comment` in its target's memory, readable by exactly who can read that
+// memory. It is never part of its target's content, never approved,
+// and never authoritative.
+type CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment struct {
+	CommentFields `json:"-"`
+}
+
+// GetId returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.Id, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetId() string {
+	return v.CommentFields.Id
+}
+
+// GetUrn returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.Urn, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetUrn() string {
+	return v.CommentFields.Urn
+}
+
+// GetPortalUrl returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.PortalUrl, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetPortalUrl() *string {
+	return v.CommentFields.PortalUrl
+}
+
+// GetThreadRootId returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.ThreadRootId, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetThreadRootId() *string {
+	return v.CommentFields.ThreadRootId
+}
+
+// GetIsTopLevel returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.IsTopLevel, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetIsTopLevel() bool {
+	return v.CommentFields.IsTopLevel
+}
+
+// GetAnchorRevision returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.AnchorRevision, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetAnchorRevision() int {
+	return v.CommentFields.AnchorRevision
+}
+
+// GetAnchorApprovalHash returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.AnchorApprovalHash, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetAnchorApprovalHash() *string {
+	return v.CommentFields.AnchorApprovalHash
+}
+
+// GetAnchorIsCurrent returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.AnchorIsCurrent, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetAnchorIsCurrent() bool {
+	return v.CommentFields.AnchorIsCurrent
+}
+
+// GetQuote returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.Quote, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetQuote() *string {
+	return v.CommentFields.Quote
+}
+
+// GetBody returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.Body, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetBody() *string {
+	return v.CommentFields.Body
+}
+
+// GetState returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.State, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetState() *CommentThreadState {
+	return v.CommentFields.State
+}
+
+// GetDeleted returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.Deleted, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetDeleted() bool {
+	return v.CommentFields.Deleted
+}
+
+// GetDeletedAt returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.DeletedAt, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetDeletedAt() *string {
+	return v.CommentFields.DeletedAt
+}
+
+// GetResolvedAt returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.ResolvedAt, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetResolvedAt() *string {
+	return v.CommentFields.ResolvedAt
+}
+
+// GetRevSeq returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.RevSeq, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetRevSeq() int {
+	return v.CommentFields.RevSeq
+}
+
+// GetCreatedAt returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.CreatedAt, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetCreatedAt() string {
+	return v.CommentFields.CreatedAt
+}
+
+// GetUpdatedAt returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetUpdatedAt() *string {
+	return v.CommentFields.UpdatedAt
+}
+
+// GetEditedAt returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.EditedAt, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetEditedAt() *string {
+	return v.CommentFields.EditedAt
+}
+
+// GetTarget returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.Target, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetTarget() *CommentFieldsTargetCommentTargetRef {
+	return v.CommentFields.Target
+}
+
+// GetAuthor returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.Author, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetAuthor() *CommentFieldsAuthorCommentAuthor {
+	return v.CommentFields.Author
+}
+
+// GetProvenanceUser returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.ProvenanceUser, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetProvenanceUser() *CommentFieldsProvenanceUserCommentActorRef {
+	return v.CommentFields.ProvenanceUser
+}
+
+// GetResolvedBy returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.ResolvedBy, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetResolvedBy() *CommentFieldsResolvedByCommentActorRef {
+	return v.CommentFields.ResolvedBy
+}
+
+// GetDeletedBy returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.DeletedBy, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetDeletedBy() *CommentFieldsDeletedByCommentActorRef {
+	return v.CommentFields.DeletedBy
+}
+
+// GetEditedBy returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment.EditedBy, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) GetEditedBy() *CommentFieldsEditedByCommentActorRef {
+	return v.CommentFields.EditedBy
+}
+
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.CommentFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalCommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment struct {
+	Id string `json:"id"`
+
+	Urn string `json:"urn"`
+
+	PortalUrl *string `json:"portalUrl"`
+
+	ThreadRootId *string `json:"threadRootId"`
+
+	IsTopLevel bool `json:"isTopLevel"`
+
+	AnchorRevision int `json:"anchorRevision"`
+
+	AnchorApprovalHash *string `json:"anchorApprovalHash"`
+
+	AnchorIsCurrent bool `json:"anchorIsCurrent"`
+
+	Quote *string `json:"quote"`
+
+	Body *string `json:"body"`
+
+	State *CommentThreadState `json:"state"`
+
+	Deleted bool `json:"deleted"`
+
+	DeletedAt *string `json:"deletedAt"`
+
+	ResolvedAt *string `json:"resolvedAt"`
+
+	RevSeq int `json:"revSeq"`
+
+	CreatedAt string `json:"createdAt"`
+
+	UpdatedAt *string `json:"updatedAt"`
+
+	EditedAt *string `json:"editedAt"`
+
+	Target *CommentFieldsTargetCommentTargetRef `json:"target"`
+
+	Author *CommentFieldsAuthorCommentAuthor `json:"author"`
+
+	ProvenanceUser *CommentFieldsProvenanceUserCommentActorRef `json:"provenanceUser"`
+
+	ResolvedBy *CommentFieldsResolvedByCommentActorRef `json:"resolvedBy"`
+
+	DeletedBy *CommentFieldsDeletedByCommentActorRef `json:"deletedBy"`
+
+	EditedBy *CommentFieldsEditedByCommentActorRef `json:"editedBy"`
+}
+
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment) __premarshalJSON() (*__premarshalCommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment, error) {
+	var retval __premarshalCommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPageItemsComment
+
+	retval.Id = v.CommentFields.Id
+	retval.Urn = v.CommentFields.Urn
+	retval.PortalUrl = v.CommentFields.PortalUrl
+	retval.ThreadRootId = v.CommentFields.ThreadRootId
+	retval.IsTopLevel = v.CommentFields.IsTopLevel
+	retval.AnchorRevision = v.CommentFields.AnchorRevision
+	retval.AnchorApprovalHash = v.CommentFields.AnchorApprovalHash
+	retval.AnchorIsCurrent = v.CommentFields.AnchorIsCurrent
+	retval.Quote = v.CommentFields.Quote
+	retval.Body = v.CommentFields.Body
+	retval.State = v.CommentFields.State
+	retval.Deleted = v.CommentFields.Deleted
+	retval.DeletedAt = v.CommentFields.DeletedAt
+	retval.ResolvedAt = v.CommentFields.ResolvedAt
+	retval.RevSeq = v.CommentFields.RevSeq
+	retval.CreatedAt = v.CommentFields.CreatedAt
+	retval.UpdatedAt = v.CommentFields.UpdatedAt
+	retval.EditedAt = v.CommentFields.EditedAt
+	retval.Target = v.CommentFields.Target
+	retval.Author = v.CommentFields.Author
+	retval.ProvenanceUser = v.CommentFields.ProvenanceUser
+	retval.ResolvedBy = v.CommentFields.ResolvedBy
+	retval.DeletedBy = v.CommentFields.DeletedBy
+	retval.EditedBy = v.CommentFields.EditedBy
+	return &retval, nil
+}
+
+// CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment includes the requested fields of the GraphQL type Comment.
+// The GraphQL type's documentation follows.
+//
+// #1606 — feedback about a node (hrn:node:hadronmemory.com:specs:cor:dmo:110). A comment is a node of type
+// `comment` in its target's memory, readable by exactly who can read that
+// memory. It is never part of its target's content, never approved,
+// and never authoritative.
+type CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment struct {
+	CommentFields `json:"-"`
+}
+
+// GetId returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.Id, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetId() string {
+	return v.CommentFields.Id
+}
+
+// GetUrn returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.Urn, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetUrn() string {
+	return v.CommentFields.Urn
+}
+
+// GetPortalUrl returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.PortalUrl, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetPortalUrl() *string {
+	return v.CommentFields.PortalUrl
+}
+
+// GetThreadRootId returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.ThreadRootId, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetThreadRootId() *string {
+	return v.CommentFields.ThreadRootId
+}
+
+// GetIsTopLevel returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.IsTopLevel, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetIsTopLevel() bool {
+	return v.CommentFields.IsTopLevel
+}
+
+// GetAnchorRevision returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.AnchorRevision, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetAnchorRevision() int {
+	return v.CommentFields.AnchorRevision
+}
+
+// GetAnchorApprovalHash returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.AnchorApprovalHash, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetAnchorApprovalHash() *string {
+	return v.CommentFields.AnchorApprovalHash
+}
+
+// GetAnchorIsCurrent returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.AnchorIsCurrent, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetAnchorIsCurrent() bool {
+	return v.CommentFields.AnchorIsCurrent
+}
+
+// GetQuote returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.Quote, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetQuote() *string {
+	return v.CommentFields.Quote
+}
+
+// GetBody returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.Body, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetBody() *string {
+	return v.CommentFields.Body
+}
+
+// GetState returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.State, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetState() *CommentThreadState {
+	return v.CommentFields.State
+}
+
+// GetDeleted returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.Deleted, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetDeleted() bool {
+	return v.CommentFields.Deleted
+}
+
+// GetDeletedAt returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.DeletedAt, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetDeletedAt() *string {
+	return v.CommentFields.DeletedAt
+}
+
+// GetResolvedAt returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.ResolvedAt, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetResolvedAt() *string {
+	return v.CommentFields.ResolvedAt
+}
+
+// GetRevSeq returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.RevSeq, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetRevSeq() int {
+	return v.CommentFields.RevSeq
+}
+
+// GetCreatedAt returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.CreatedAt, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetCreatedAt() string {
+	return v.CommentFields.CreatedAt
+}
+
+// GetUpdatedAt returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetUpdatedAt() *string {
+	return v.CommentFields.UpdatedAt
+}
+
+// GetEditedAt returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.EditedAt, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetEditedAt() *string {
+	return v.CommentFields.EditedAt
+}
+
+// GetTarget returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.Target, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetTarget() *CommentFieldsTargetCommentTargetRef {
+	return v.CommentFields.Target
+}
+
+// GetAuthor returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.Author, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetAuthor() *CommentFieldsAuthorCommentAuthor {
+	return v.CommentFields.Author
+}
+
+// GetProvenanceUser returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.ProvenanceUser, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetProvenanceUser() *CommentFieldsProvenanceUserCommentActorRef {
+	return v.CommentFields.ProvenanceUser
+}
+
+// GetResolvedBy returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.ResolvedBy, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetResolvedBy() *CommentFieldsResolvedByCommentActorRef {
+	return v.CommentFields.ResolvedBy
+}
+
+// GetDeletedBy returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.DeletedBy, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetDeletedBy() *CommentFieldsDeletedByCommentActorRef {
+	return v.CommentFields.DeletedBy
+}
+
+// GetEditedBy returns CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment.EditedBy, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) GetEditedBy() *CommentFieldsEditedByCommentActorRef {
+	return v.CommentFields.EditedBy
+}
+
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.CommentFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalCommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment struct {
+	Id string `json:"id"`
+
+	Urn string `json:"urn"`
+
+	PortalUrl *string `json:"portalUrl"`
+
+	ThreadRootId *string `json:"threadRootId"`
+
+	IsTopLevel bool `json:"isTopLevel"`
+
+	AnchorRevision int `json:"anchorRevision"`
+
+	AnchorApprovalHash *string `json:"anchorApprovalHash"`
+
+	AnchorIsCurrent bool `json:"anchorIsCurrent"`
+
+	Quote *string `json:"quote"`
+
+	Body *string `json:"body"`
+
+	State *CommentThreadState `json:"state"`
+
+	Deleted bool `json:"deleted"`
+
+	DeletedAt *string `json:"deletedAt"`
+
+	ResolvedAt *string `json:"resolvedAt"`
+
+	RevSeq int `json:"revSeq"`
+
+	CreatedAt string `json:"createdAt"`
+
+	UpdatedAt *string `json:"updatedAt"`
+
+	EditedAt *string `json:"editedAt"`
+
+	Target *CommentFieldsTargetCommentTargetRef `json:"target"`
+
+	Author *CommentFieldsAuthorCommentAuthor `json:"author"`
+
+	ProvenanceUser *CommentFieldsProvenanceUserCommentActorRef `json:"provenanceUser"`
+
+	ResolvedBy *CommentFieldsResolvedByCommentActorRef `json:"resolvedBy"`
+
+	DeletedBy *CommentFieldsDeletedByCommentActorRef `json:"deletedBy"`
+
+	EditedBy *CommentFieldsEditedByCommentActorRef `json:"editedBy"`
+}
+
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment) __premarshalJSON() (*__premarshalCommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment, error) {
+	var retval __premarshalCommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRootComment
+
+	retval.Id = v.CommentFields.Id
+	retval.Urn = v.CommentFields.Urn
+	retval.PortalUrl = v.CommentFields.PortalUrl
+	retval.ThreadRootId = v.CommentFields.ThreadRootId
+	retval.IsTopLevel = v.CommentFields.IsTopLevel
+	retval.AnchorRevision = v.CommentFields.AnchorRevision
+	retval.AnchorApprovalHash = v.CommentFields.AnchorApprovalHash
+	retval.AnchorIsCurrent = v.CommentFields.AnchorIsCurrent
+	retval.Quote = v.CommentFields.Quote
+	retval.Body = v.CommentFields.Body
+	retval.State = v.CommentFields.State
+	retval.Deleted = v.CommentFields.Deleted
+	retval.DeletedAt = v.CommentFields.DeletedAt
+	retval.ResolvedAt = v.CommentFields.ResolvedAt
+	retval.RevSeq = v.CommentFields.RevSeq
+	retval.CreatedAt = v.CommentFields.CreatedAt
+	retval.UpdatedAt = v.CommentFields.UpdatedAt
+	retval.EditedAt = v.CommentFields.EditedAt
+	retval.Target = v.CommentFields.Target
+	retval.Author = v.CommentFields.Author
+	retval.ProvenanceUser = v.CommentFields.ProvenanceUser
+	retval.ResolvedBy = v.CommentFields.ResolvedBy
+	retval.DeletedBy = v.CommentFields.DeletedBy
+	retval.EditedBy = v.CommentFields.EditedBy
+	return &retval, nil
+}
+
+// CommentThreadsPagedResponse is returned by CommentThreadsPaged on success.
+type CommentThreadsPagedResponse struct {
+	// #1606 — the discussion on a node (ID or URN), newest thread first. Read-gated on the node's memory; an unreadable or missing node is COMMENT_TARGET_NOT_FOUND.
+	CommentThreads *CommentThreadsPagedCommentThreadsCommentThreadPage `json:"commentThreads"`
+}
+
+// GetCommentThreads returns CommentThreadsPagedResponse.CommentThreads, and is useful for accessing the field via an interface.
+func (v *CommentThreadsPagedResponse) GetCommentThreads() *CommentThreadsPagedCommentThreadsCommentThreadPage {
+	return v.CommentThreads
 }
 
 // CommentThreadsResponse is returned by CommentThreads on success.
@@ -57552,7 +58447,7 @@ func (v *CreateMemoryInAppResponse) GetCreateMemoryInApp() *CreateMemoryInAppCre
 
 // CreateMemoryResponse is returned by CreateMemory on success.
 type CreateMemoryResponse struct {
-	// Create a free-standing memory. orgRef accepts an organization's ID or URN.
+	// Create a free-standing memory. orgRef accepts an organization's id, slug or hrn:org:<slug> URN.
 	// With orgRef, the default is knowledge-class with ORGANIZATION visibility;
 	// knowledge/group creation requires the org's memory.create grant. Omitting
 	// orgRef (or passing null) creates a user-owned memory in the authenticated
@@ -57875,7 +58770,7 @@ func (v *CreateMemoryWithSlugCreateMemory) GetUpdatedAt() string { return v.Upda
 
 // CreateMemoryWithSlugResponse is returned by CreateMemoryWithSlug on success.
 type CreateMemoryWithSlugResponse struct {
-	// Create a free-standing memory. orgRef accepts an organization's ID or URN.
+	// Create a free-standing memory. orgRef accepts an organization's id, slug or hrn:org:<slug> URN.
 	// With orgRef, the default is knowledge-class with ORGANIZATION visibility;
 	// knowledge/group creation requires the org's memory.create grant. Omitting
 	// orgRef (or passing null) creates a user-owned memory in the authenticated
@@ -61304,7 +62199,7 @@ func (v *CreateUserInvitationCreateUserInvitation) __premarshalJSON() (*__premar
 type CreateUserInvitationResponse struct {
 	// User invitations (org ADMIN or platform ADMIN).
 	//
-	// Accepts the entity's ID or URN.
+	// orgRef accepts an organization's id, slug or hrn:org:<slug> URN.
 	//
 	// Limits (#2984): expiresInDays is a whole number from 1 to 10 and maxActivations from 2 to 1000; omitted or
 	// null means 10 days and two activations. 0, negatives, an explicit 1 for maxActivations and larger values are refused as BAD_USER_INPUT
@@ -62235,7 +63130,7 @@ func (v *DeleteObjectResponse) GetDeleteObject() bool { return v.DeleteObject }
 type DeleteOrganizationResponse struct {
 	// Soft-delete an Organization.
 	//
-	// Accepts the entity's ID or URN.
+	// ref accepts an organization's id, slug or hrn:org:<slug> URN.
 	DeleteOrganization bool `json:"deleteOrganization"`
 }
 
@@ -66177,14 +67072,27 @@ func (v *EncryptMemoryEncryptMemory) GetIsEncrypted() bool { return v.IsEncrypte
 
 // EncryptMemoryResponse is returned by EncryptMemory on success.
 type EncryptMemoryResponse struct {
-	// Convert a plaintext PRIVATE memory to encrypted (spec 041, caller-held
-	// keys). Exactly one of dataKey (base64, 32 bytes) / passphrase (scrypt-
+	// Convert a plaintext PRIVATE or PERSONAL memory to encrypted (spec 041,
+	// caller-held keys; hrn:node:hadronmemory.com:specs:cor:sec:040:02, #6909).
+	// knowledge, group, app and system memories are refused (BAD_USER_INPUT).
+	// Exactly one of dataKey (base64, 32 bytes) / passphrase (scrypt-
 	// derived; salt + params stored on the memory, the key itself never).
 	// First encryption requires the strict owner. The owning App key may only
 	// complete already-encrypted private memory using its existing dataKey and
 	// matching verifier; impersonation and sibling Apps grant no authority. Live and
 	// historical node fields are converted in bounded locked passes. One-way
 	// without the key: the server cannot recover the content.
+	//
+	// What is encrypted: node content, abstract and data, and their revisions.
+	// Not encrypted: node names and the other node fields, and attachments: an
+	// attachment's bytes and its file name and type stay readable at rest.
+	//
+	// #6909: a memory with a share (live or ended) is refused, MEMORY_HAS_SHARES
+	// (an encrypted memory is not shared yet: remove the shares first), and a
+	// personal memory with a Git mirror binding is refused, MEMORY_HAS_GIT_MIRROR
+	// (the mirror keeps what it already pushed: remove the binding first). While
+	// the owner holds the key of an encrypted personal memory, only the owner
+	// acting as themselves is served it; any other reader reads it locked.
 	//
 	// A chat-engine state whose stored envelope fails authentication is never
 	// treated as plaintext and is never repaired. The conversion still converts
@@ -83719,7 +84627,7 @@ func (v *LinkGithubAppLinkGithubAppOrganization) __premarshalJSON() (*__premarsh
 type LinkGithubAppResponse struct {
 	// Link a GitHub App installation to an organization (org ADMIN or platform ADMIN).
 	//
-	// Accepts the entity's ID or URN.
+	// orgRef accepts an organization's id, slug or hrn:org:<slug> URN.
 	LinkGithubApp *LinkGithubAppLinkGithubAppOrganization `json:"linkGithubApp"`
 }
 
@@ -98707,6 +99615,133 @@ func (v *PRWithdrawWithdrawReviewVerdictPrProtocolResult) __premarshalJSON() (*_
 	return &retval, nil
 }
 
+// PageFieldsProbeCommentThreadsCommentThreadPage includes the requested fields of the GraphQL type CommentThreadPage.
+type PageFieldsProbeCommentThreadsCommentThreadPage struct {
+	// Newest thread first.
+	Items []*PageFieldsProbeCommentThreadsCommentThreadPageItemsCommentThread `json:"items"`
+}
+
+// GetItems returns PageFieldsProbeCommentThreadsCommentThreadPage.Items, and is useful for accessing the field via an interface.
+func (v *PageFieldsProbeCommentThreadsCommentThreadPage) GetItems() []*PageFieldsProbeCommentThreadsCommentThreadPageItemsCommentThread {
+	return v.Items
+}
+
+// PageFieldsProbeCommentThreadsCommentThreadPageItemsCommentThread includes the requested fields of the GraphQL type CommentThread.
+type PageFieldsProbeCommentThreadsCommentThreadPageItemsCommentThread struct {
+	// #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of this thread's replies, oldest first (then by id),
+	// read to the last reply. 'total' equals replyCount. limit defaults to 20 (0 counts only, over 200 is served as 200); offset
+	// defaults to 0. The first 200 rows equal replies. A caller who may not read the thread's target gets an empty page with
+	// total 0.
+	RepliesPage *PageFieldsProbeCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage `json:"repliesPage"`
+}
+
+// GetRepliesPage returns PageFieldsProbeCommentThreadsCommentThreadPageItemsCommentThread.RepliesPage, and is useful for accessing the field via an interface.
+func (v *PageFieldsProbeCommentThreadsCommentThreadPageItemsCommentThread) GetRepliesPage() *PageFieldsProbeCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage {
+	return v.RepliesPage
+}
+
+// PageFieldsProbeCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage includes the requested fields of the GraphQL type CommentRepliesPage.
+// The GraphQL type's documentation follows.
+//
+// #9342 — one page of a comment thread's replies (CommentThread.repliesPage). 'total' equals replyCount; 'hasMore' is whether rows remain past this page.
+type PageFieldsProbeCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage struct {
+	Total int `json:"total"`
+}
+
+// GetTotal returns PageFieldsProbeCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage.Total, and is useful for accessing the field via an interface.
+func (v *PageFieldsProbeCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage) GetTotal() int {
+	return v.Total
+}
+
+// PageFieldsProbeNode includes the requested fields of the GraphQL type Node.
+type PageFieldsProbeNode struct {
+	// #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of this node's outgoing edges: exactly the edges
+	// outgoingEdges lists, in its order (loc, then id), with 'total' the length of that whole list. limit defaults to 20 (0
+	// counts only, over 200 is served as 200); offset defaults to 0. A node that lists no edges (an install the reader may not
+	// read, a node read only through a branch grant, an inherited node read without its child) answers an empty page with
+	// total 0. In a nodeBatch the rows of a page count toward its edge budget and the total does not; over the budget the
+	// answer is the refusal outgoingEdges gives. Never changes what outgoingEdges answers.
+	OutgoingEdgesPage *PageFieldsProbeNodeOutgoingEdgesPageNodeEdgesPage `json:"outgoingEdgesPage"`
+	// #9342: one page of this node's incoming edges; see outgoingEdgesPage.
+	IncomingEdgesPage *PageFieldsProbeNodeIncomingEdgesPageNodeEdgesPage `json:"incomingEdgesPage"`
+}
+
+// GetOutgoingEdgesPage returns PageFieldsProbeNode.OutgoingEdgesPage, and is useful for accessing the field via an interface.
+func (v *PageFieldsProbeNode) GetOutgoingEdgesPage() *PageFieldsProbeNodeOutgoingEdgesPageNodeEdgesPage {
+	return v.OutgoingEdgesPage
+}
+
+// GetIncomingEdgesPage returns PageFieldsProbeNode.IncomingEdgesPage, and is useful for accessing the field via an interface.
+func (v *PageFieldsProbeNode) GetIncomingEdgesPage() *PageFieldsProbeNodeIncomingEdgesPageNodeEdgesPage {
+	return v.IncomingEdgesPage
+}
+
+// PageFieldsProbeNodeIncomingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
+// The GraphQL type's documentation follows.
+//
+// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+type PageFieldsProbeNodeIncomingEdgesPageNodeEdgesPage struct {
+	Total int `json:"total"`
+}
+
+// GetTotal returns PageFieldsProbeNodeIncomingEdgesPageNodeEdgesPage.Total, and is useful for accessing the field via an interface.
+func (v *PageFieldsProbeNodeIncomingEdgesPageNodeEdgesPage) GetTotal() int { return v.Total }
+
+// PageFieldsProbeNodeOutgoingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
+// The GraphQL type's documentation follows.
+//
+// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+type PageFieldsProbeNodeOutgoingEdgesPageNodeEdgesPage struct {
+	Total int `json:"total"`
+}
+
+// GetTotal returns PageFieldsProbeNodeOutgoingEdgesPageNodeEdgesPage.Total, and is useful for accessing the field via an interface.
+func (v *PageFieldsProbeNodeOutgoingEdgesPageNodeEdgesPage) GetTotal() int { return v.Total }
+
+// PageFieldsProbeResponse is returned by PageFieldsProbe on success.
+type PageFieldsProbeResponse struct {
+	// The uniform single-node read (#473) — subsumes the former nodeById(id:)
+	// and node(loc:, memory:) split. 'ref' accepts, in dispatch order:
+	//
+	// 1. a primary key (the unambiguous read — the old nodeById),
+	// 2. a fully-qualified node URN (`hrn:node:<root>:<memory>:<loc>`,
+	// legacy `urn:` scheme accepted),
+	// 3. a bare loc — scoped by 'memoryRef' (an ID or URN) when given; unscoped,
+	// it resolves across every readable memory and a cross-memory loc
+	// collision is REJECTED with extensions.code AMBIGUOUS_NODE_LOC
+	// (listing the candidate memoryIds) rather than silently returning
+	// one (#335). An unprefixed 3+-segment ref whose first two segments
+	// name a live memory is treated as form 2 (a full URN); pass
+	// 'memoryRef' to force loc interpretation.
+	//
+	// raw: true selects stored content without include or variable resolution.
+	// Soft-deleted nodes do not resolve. Access uses the caller's readable-memory
+	// set. A denied or missing node returns null; an explicit memoryRef that is
+	// missing or unreadable raises MEMORY_NOT_FOUND. When addressed in a system
+	// memory by memoryRef or a full node URN, a loc with no local node may read
+	// through to an eligible inherited node under its own address; overrides and
+	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	//
+	// A node URN ending in '#data' (the node's data address) reads the node itself
+	// (#6641; hrn:node:hadronmemory.com:specs:cor:api:040:01,
+	// hrn:node:hadronmemory.com:specs:cor:urn:010:04): the ref is read as given
+	// first, since a stored loc can literally end in '#data', and only when that
+	// finds nothing readable is the address without '#data' read, under the same
+	// gate, so an unreadable node still returns null. Any other fragment names
+	// nothing. Writes, moves and deletes through a '#data' address stay refused.
+	Node *PageFieldsProbeNode `json:"node"`
+	// #1606 — the discussion on a node (ID or URN), newest thread first. Read-gated on the node's memory; an unreadable or missing node is COMMENT_TARGET_NOT_FOUND.
+	CommentThreads *PageFieldsProbeCommentThreadsCommentThreadPage `json:"commentThreads"`
+}
+
+// GetNode returns PageFieldsProbeResponse.Node, and is useful for accessing the field via an interface.
+func (v *PageFieldsProbeResponse) GetNode() *PageFieldsProbeNode { return v.Node }
+
+// GetCommentThreads returns PageFieldsProbeResponse.CommentThreads, and is useful for accessing the field via an interface.
+func (v *PageFieldsProbeResponse) GetCommentThreads() *PageFieldsProbeCommentThreadsCommentThreadPage {
+	return v.CommentThreads
+}
+
 // PasskeyRevokeUrlResponse is returned by PasskeyRevokeUrl on success.
 type PasskeyRevokeUrlResponse struct {
 	// Identity of the hadron-server this GraphQL endpoint is bound to: the
@@ -108427,7 +109462,7 @@ type RemoveAppMemberInstructedResponse struct {
 	// FR-015 — re-attaches automatically if the user later rejoins the same
 	// App.
 	//
-	// Accepts the entity's ID or URN.
+	// appRef takes an App's id or URN; userRef takes a user's id, handle or hrn:user:<handle> URN (an email is refused).
 	RemoveAppMember *bool `json:"removeAppMember"`
 }
 
@@ -108441,7 +109476,7 @@ type RemoveAppMemberResponse struct {
 	// FR-015 — re-attaches automatically if the user later rejoins the same
 	// App.
 	//
-	// Accepts the entity's ID or URN.
+	// appRef takes an App's id or URN; userRef takes a user's id, handle or hrn:user:<handle> URN (an email is refused).
 	RemoveAppMember *bool `json:"removeAppMember"`
 }
 
@@ -135216,7 +136251,7 @@ type TeamGrantSigningRequestFields struct {
 	Version int `json:"version"`
 	// The terms hash pinned at creation (64 lowercase hex, hrn:node:hadronmemory.com:specs:cor:acl:140:09).
 	TermsHash string `json:"termsHash"`
-	// The payload version the signer signs: amalit-grant-signature-v1. It also verifies as the earlier hadron-grant-signature-v1, and as amalit-grant-signature-v2, whose bytes add an attempt line (amalit-server#8365, hrn:node:hadronmemory.com:specs:cor:acl:140:09 v2; new requests move to it in a later release). A row keeps the tag it was signed with, so read the tag from here, never from a constant.
+	// The payload version the signer signs: amalit-grant-signature-v2, whose bytes add the attempt line (amalit-server#8365, hrn:node:hadronmemory.com:specs:cor:acl:140:09 v2). It also verifies as the earlier amalit-grant-signature-v1 and hadron-grant-signature-v1; a row keeps the tag it was signed with, so a request or signature made before a change reports the tag of its time. Read the tag from here, never from a constant.
 	PayloadVersion string `json:"payloadVersion"`
 	// The effective state.
 	State       GrantSigningRequestState                                  `json:"state"`
@@ -150565,7 +151600,7 @@ func (v *UninstallAppResponse) GetUninstallApp() bool { return v.UninstallApp }
 type UnlinkGithubAppResponse struct {
 	// Remove all GitHub App config from an organization.
 	//
-	// Accepts the entity's ID or URN.
+	// orgRef accepts an organization's id, slug or hrn:org:<slug> URN.
 	UnlinkGithubApp *UnlinkGithubAppUnlinkGithubAppOrganization `json:"unlinkGithubApp"`
 }
 
@@ -158794,7 +159829,7 @@ func (v *UpdateObjectResponse) GetUpdateObject() json.RawMessage { return v.Upda
 type UpdateOrgGithubAppResponse struct {
 	// Set GitHub App credentials for an organization (encrypted at rest).
 	//
-	// Accepts the entity's ID or URN.
+	// orgRef accepts an organization's id, slug or hrn:org:<slug> URN.
 	UpdateOrgGithubApp *UpdateOrgGithubAppUpdateOrgGithubAppOrganization `json:"updateOrgGithubApp"`
 }
 
@@ -159062,7 +160097,7 @@ func (v *UpdateOrgMemberUpdateOrgMemberUser) __premarshalJSON() (*__premarshalUp
 type UpdateOrganizationResponse struct {
 	// Update an Organization.
 	//
-	// Accepts the entity's ID or URN.
+	// ref accepts an organization's id, slug or hrn:org:<slug> URN.
 	UpdateOrganization *UpdateOrganizationUpdateOrganization `json:"updateOrganization"`
 }
 
@@ -171803,6 +172838,30 @@ func (v *__CollectHostOperationsInput) GetAppRef() string { return v.AppRef }
 // GetFirst returns __CollectHostOperationsInput.First, and is useful for accessing the field via an interface.
 func (v *__CollectHostOperationsInput) GetFirst() *int { return v.First }
 
+// __CommentThreadRepliesPageInput is used internally by genqlient
+type __CommentThreadRepliesPageInput struct {
+	Target       string               `json:"target"`
+	State        []CommentThreadState `json:"state,omitempty"`
+	ThreadOffset int                  `json:"threadOffset"`
+	ReplyLimit   int                  `json:"replyLimit"`
+	ReplyOffset  int                  `json:"replyOffset"`
+}
+
+// GetTarget returns __CommentThreadRepliesPageInput.Target, and is useful for accessing the field via an interface.
+func (v *__CommentThreadRepliesPageInput) GetTarget() string { return v.Target }
+
+// GetState returns __CommentThreadRepliesPageInput.State, and is useful for accessing the field via an interface.
+func (v *__CommentThreadRepliesPageInput) GetState() []CommentThreadState { return v.State }
+
+// GetThreadOffset returns __CommentThreadRepliesPageInput.ThreadOffset, and is useful for accessing the field via an interface.
+func (v *__CommentThreadRepliesPageInput) GetThreadOffset() int { return v.ThreadOffset }
+
+// GetReplyLimit returns __CommentThreadRepliesPageInput.ReplyLimit, and is useful for accessing the field via an interface.
+func (v *__CommentThreadRepliesPageInput) GetReplyLimit() int { return v.ReplyLimit }
+
+// GetReplyOffset returns __CommentThreadRepliesPageInput.ReplyOffset, and is useful for accessing the field via an interface.
+func (v *__CommentThreadRepliesPageInput) GetReplyOffset() int { return v.ReplyOffset }
+
 // __CommentThreadsInput is used internally by genqlient
 type __CommentThreadsInput struct {
 	Target string               `json:"target"`
@@ -171822,6 +172881,30 @@ func (v *__CommentThreadsInput) GetLimit() int { return v.Limit }
 
 // GetOffset returns __CommentThreadsInput.Offset, and is useful for accessing the field via an interface.
 func (v *__CommentThreadsInput) GetOffset() int { return v.Offset }
+
+// __CommentThreadsPagedInput is used internally by genqlient
+type __CommentThreadsPagedInput struct {
+	Target     string               `json:"target"`
+	State      []CommentThreadState `json:"state,omitempty"`
+	Limit      int                  `json:"limit"`
+	Offset     int                  `json:"offset"`
+	ReplyLimit int                  `json:"replyLimit"`
+}
+
+// GetTarget returns __CommentThreadsPagedInput.Target, and is useful for accessing the field via an interface.
+func (v *__CommentThreadsPagedInput) GetTarget() string { return v.Target }
+
+// GetState returns __CommentThreadsPagedInput.State, and is useful for accessing the field via an interface.
+func (v *__CommentThreadsPagedInput) GetState() []CommentThreadState { return v.State }
+
+// GetLimit returns __CommentThreadsPagedInput.Limit, and is useful for accessing the field via an interface.
+func (v *__CommentThreadsPagedInput) GetLimit() int { return v.Limit }
+
+// GetOffset returns __CommentThreadsPagedInput.Offset, and is useful for accessing the field via an interface.
+func (v *__CommentThreadsPagedInput) GetOffset() int { return v.Offset }
+
+// GetReplyLimit returns __CommentThreadsPagedInput.ReplyLimit, and is useful for accessing the field via an interface.
+func (v *__CommentThreadsPagedInput) GetReplyLimit() int { return v.ReplyLimit }
 
 // __CompileAgentBootPromptInput is used internally by genqlient
 type __CompileAgentBootPromptInput struct {
@@ -203347,6 +204430,121 @@ func CollectHostOperations(
 	return data_, err_
 }
 
+// The query executed by CommentThreadRepliesPage.
+const CommentThreadRepliesPage_Operation = `
+query CommentThreadRepliesPage ($target: ID!, $state: [CommentThreadState!], $threadOffset: Int!, $replyLimit: Int!, $replyOffset: Int!) {
+	commentThreads(targetRef: $target, state: $state, limit: 1, offset: $threadOffset) {
+		items {
+			root {
+				id
+			}
+			repliesPage(limit: $replyLimit, offset: $replyOffset) {
+				total
+				hasMore
+				items {
+					... CommentFields
+				}
+			}
+		}
+	}
+}
+fragment CommentFields on Comment {
+	id
+	urn
+	portalUrl
+	threadRootId
+	isTopLevel
+	anchorRevision
+	anchorApprovalHash
+	anchorIsCurrent
+	quote
+	body
+	state
+	deleted
+	deletedAt
+	resolvedAt
+	revSeq
+	createdAt
+	updatedAt
+	editedAt
+	target {
+		id
+		urn
+		name
+		nodeType
+		revSeq
+	}
+	author {
+		kind
+		worker {
+			... CommentActorFields
+		}
+		user {
+			... CommentActorFields
+		}
+		agent {
+			... CommentActorFields
+		}
+		app {
+			... CommentActorFields
+		}
+	}
+	provenanceUser {
+		... CommentActorFields
+	}
+	resolvedBy {
+		... CommentActorFields
+	}
+	deletedBy {
+		... CommentActorFields
+	}
+	editedBy {
+		... CommentActorFields
+	}
+}
+fragment CommentActorFields on CommentActorRef {
+	id
+	name
+	handle
+	urn
+}
+`
+
+// One thread's later replies: the thread at position $threadOffset of the same
+// target and state filter; the caller checks root.id is the thread it is paging.
+func CommentThreadRepliesPage(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	target string,
+	state []CommentThreadState,
+	threadOffset int,
+	replyLimit int,
+	replyOffset int,
+) (data_ *CommentThreadRepliesPageResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "CommentThreadRepliesPage",
+		Query:  CommentThreadRepliesPage_Operation,
+		Variables: &__CommentThreadRepliesPageInput{
+			Target:       target,
+			State:        state,
+			ThreadOffset: threadOffset,
+			ReplyLimit:   replyLimit,
+			ReplyOffset:  replyOffset,
+		},
+	}
+
+	data_ = &CommentThreadRepliesPageResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by CommentThreads.
 const CommentThreads_Operation = `
 query CommentThreads ($target: ID!, $state: [CommentThreadState!], $limit: Int!, $offset: Int!) {
@@ -203445,6 +204643,124 @@ func CommentThreads(
 	}
 
 	data_ = &CommentThreadsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by CommentThreadsPaged.
+const CommentThreadsPaged_Operation = `
+query CommentThreadsPaged ($target: ID!, $state: [CommentThreadState!], $limit: Int!, $offset: Int!, $replyLimit: Int!) {
+	commentThreads(targetRef: $target, state: $state, limit: $limit, offset: $offset) {
+		total
+		items {
+			root {
+				... CommentFields
+			}
+			replyCount
+			repliesPage(limit: $replyLimit, offset: 0) {
+				total
+				hasMore
+				items {
+					... CommentFields
+				}
+			}
+		}
+	}
+}
+fragment CommentFields on Comment {
+	id
+	urn
+	portalUrl
+	threadRootId
+	isTopLevel
+	anchorRevision
+	anchorApprovalHash
+	anchorIsCurrent
+	quote
+	body
+	state
+	deleted
+	deletedAt
+	resolvedAt
+	revSeq
+	createdAt
+	updatedAt
+	editedAt
+	target {
+		id
+		urn
+		name
+		nodeType
+		revSeq
+	}
+	author {
+		kind
+		worker {
+			... CommentActorFields
+		}
+		user {
+			... CommentActorFields
+		}
+		agent {
+			... CommentActorFields
+		}
+		app {
+			... CommentActorFields
+		}
+	}
+	provenanceUser {
+		... CommentActorFields
+	}
+	resolvedBy {
+		... CommentActorFields
+	}
+	deletedBy {
+		... CommentActorFields
+	}
+	editedBy {
+		... CommentActorFields
+	}
+}
+fragment CommentActorFields on CommentActorRef {
+	id
+	name
+	handle
+	urn
+}
+`
+
+// cli#4633 — the page-field reads (amalit-server#9359, cor:api:120:04). The old
+// `replies` serves at most the first 200; repliesPage reads a thread to its last
+// reply in bounded pages. CommentThreads (above) stays for a server without it.
+func CommentThreadsPaged(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	target string,
+	state []CommentThreadState,
+	limit int,
+	offset int,
+	replyLimit int,
+) (data_ *CommentThreadsPagedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "CommentThreadsPaged",
+		Query:  CommentThreadsPaged_Operation,
+		Variables: &__CommentThreadsPagedInput{
+			Target:     target,
+			State:      state,
+			Limit:      limit,
+			Offset:     offset,
+			ReplyLimit: replyLimit,
+		},
+	}
+
+	data_ = &CommentThreadsPagedResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -224319,6 +225635,52 @@ func PRWithdrawInstructed(
 	}
 
 	data_ = &PRWithdrawInstructedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by PageFieldsProbe.
+const PageFieldsProbe_Operation = `
+query PageFieldsProbe {
+	node(ref: "hrn:node:probe:probe:probe") {
+		outgoingEdgesPage(limit: 0) {
+			total
+		}
+		incomingEdgesPage(limit: 0) {
+			total
+		}
+	}
+	commentThreads(targetRef: "hrn:node:probe:probe:probe", limit: 0, offset: 0) {
+		items {
+			repliesPage(limit: 0) {
+				total
+			}
+		}
+	}
+}
+`
+
+// One probe for the three page fields of #9359 (both edge directions and a
+// thread's replies): the server validates the whole document before running it,
+// so a GRAPHQL_VALIDATION_FAILED answer to THIS document can only mean a page
+// field is unknown (hadron-cli#4633). The ref names nothing; a null node is fine.
+func PageFieldsProbe(
+	ctx_ context.Context,
+	client_ graphql.Client,
+) (data_ *PageFieldsProbeResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "PageFieldsProbe",
+		Query:  PageFieldsProbe_Operation,
+	}
+
+	data_ = &PageFieldsProbeResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
