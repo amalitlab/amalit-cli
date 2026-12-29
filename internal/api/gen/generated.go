@@ -65959,6 +65959,47 @@ func (v *EdgeFilter) GetSourceRef() *string { return v.SourceRef }
 // GetTargetRef returns EdgeFilter.TargetRef, and is useful for accessing the field via an interface.
 func (v *EdgeFilter) GetTargetRef() *string { return v.TargetRef }
 
+// EdgeRow includes the GraphQL fields of Edge requested by the fragment EdgeRow.
+type EdgeRow struct {
+	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the machine-facing discriminator, a free string; relation unless a writer said otherwise. next is reserved for flow routing, which still routes on the name in this release.
+	Type string `json:"type"`
+	Id   string `json:"id"`
+	// Free-form relationship name (e.g. imports, depends_on). Optional since
+	// spec 037 — loc is the identity. (Was the required 'label'.)
+	Name *string `json:"name"`
+	// Colon-delimited path within the (source node's) memory — the edge's
+	// identity and the suffix of its URN hrn:edge:<root>:<memory>:<loc>.
+	Loc string `json:"loc"`
+	// If true, this edge can be executed/run (task automation, conversation
+	// transitions). Mirrors Node.isRunnable.
+	IsRunnable *bool `json:"isRunnable"`
+	// Resolution-order hook (lower = earlier; default 0). When two edges
+	// share a priority, fall back to insertion order.
+	Priority int              `json:"priority"`
+	Data     *json.RawMessage `json:"data"`
+}
+
+// GetType returns EdgeRow.Type, and is useful for accessing the field via an interface.
+func (v *EdgeRow) GetType() string { return v.Type }
+
+// GetId returns EdgeRow.Id, and is useful for accessing the field via an interface.
+func (v *EdgeRow) GetId() string { return v.Id }
+
+// GetName returns EdgeRow.Name, and is useful for accessing the field via an interface.
+func (v *EdgeRow) GetName() *string { return v.Name }
+
+// GetLoc returns EdgeRow.Loc, and is useful for accessing the field via an interface.
+func (v *EdgeRow) GetLoc() string { return v.Loc }
+
+// GetIsRunnable returns EdgeRow.IsRunnable, and is useful for accessing the field via an interface.
+func (v *EdgeRow) GetIsRunnable() *bool { return v.IsRunnable }
+
+// GetPriority returns EdgeRow.Priority, and is useful for accessing the field via an interface.
+func (v *EdgeRow) GetPriority() int { return v.Priority }
+
+// GetData returns EdgeRow.Data, and is useful for accessing the field via an interface.
+func (v *EdgeRow) GetData() *json.RawMessage { return v.Data }
+
 // EditCommentEditComment includes the requested fields of the GraphQL type Comment.
 // The GraphQL type's documentation follows.
 //
@@ -94398,6 +94439,709 @@ type NodeEdgesAttributedResponse struct {
 
 // GetNode returns NodeEdgesAttributedResponse.Node, and is useful for accessing the field via an interface.
 func (v *NodeEdgesAttributedResponse) GetNode() *NodeEdgesAttributedNode { return v.Node }
+
+// NodeEdgesLegacyNode includes the requested fields of the GraphQL type Node.
+type NodeEdgesLegacyNode struct {
+	Id            string                                  `json:"id"`
+	OutgoingEdges []*NodeEdgesLegacyNodeOutgoingEdgesEdge `json:"outgoingEdges"`
+	IncomingEdges []*NodeEdgesLegacyNodeIncomingEdgesEdge `json:"incomingEdges"`
+}
+
+// GetId returns NodeEdgesLegacyNode.Id, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNode) GetId() string { return v.Id }
+
+// GetOutgoingEdges returns NodeEdgesLegacyNode.OutgoingEdges, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNode) GetOutgoingEdges() []*NodeEdgesLegacyNodeOutgoingEdgesEdge {
+	return v.OutgoingEdges
+}
+
+// GetIncomingEdges returns NodeEdgesLegacyNode.IncomingEdges, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNode) GetIncomingEdges() []*NodeEdgesLegacyNodeIncomingEdgesEdge {
+	return v.IncomingEdges
+}
+
+// NodeEdgesLegacyNodeIncomingEdgesEdge includes the requested fields of the GraphQL type Edge.
+type NodeEdgesLegacyNodeIncomingEdgesEdge struct {
+	EdgeRow `json:"-"`
+	// The live source node, or null when deleted or when its memory is unreadable. Cross-memory edges never grant access to an otherwise unreadable endpoint. Deleted-node inspection uses the explicit recovery graph.
+	Source *NodeEdgesLegacyNodeIncomingEdgesEdgeSourceNode `json:"source"`
+}
+
+// GetSource returns NodeEdgesLegacyNodeIncomingEdgesEdge.Source, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeIncomingEdgesEdge) GetSource() *NodeEdgesLegacyNodeIncomingEdgesEdgeSourceNode {
+	return v.Source
+}
+
+// GetType returns NodeEdgesLegacyNodeIncomingEdgesEdge.Type, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeIncomingEdgesEdge) GetType() string { return v.EdgeRow.Type }
+
+// GetId returns NodeEdgesLegacyNodeIncomingEdgesEdge.Id, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeIncomingEdgesEdge) GetId() string { return v.EdgeRow.Id }
+
+// GetName returns NodeEdgesLegacyNodeIncomingEdgesEdge.Name, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeIncomingEdgesEdge) GetName() *string { return v.EdgeRow.Name }
+
+// GetLoc returns NodeEdgesLegacyNodeIncomingEdgesEdge.Loc, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeIncomingEdgesEdge) GetLoc() string { return v.EdgeRow.Loc }
+
+// GetIsRunnable returns NodeEdgesLegacyNodeIncomingEdgesEdge.IsRunnable, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeIncomingEdgesEdge) GetIsRunnable() *bool { return v.EdgeRow.IsRunnable }
+
+// GetPriority returns NodeEdgesLegacyNodeIncomingEdgesEdge.Priority, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeIncomingEdgesEdge) GetPriority() int { return v.EdgeRow.Priority }
+
+// GetData returns NodeEdgesLegacyNodeIncomingEdgesEdge.Data, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeIncomingEdgesEdge) GetData() *json.RawMessage { return v.EdgeRow.Data }
+
+func (v *NodeEdgesLegacyNodeIncomingEdgesEdge) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*NodeEdgesLegacyNodeIncomingEdgesEdge
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.NodeEdgesLegacyNodeIncomingEdgesEdge = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.EdgeRow)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalNodeEdgesLegacyNodeIncomingEdgesEdge struct {
+	Source *NodeEdgesLegacyNodeIncomingEdgesEdgeSourceNode `json:"source"`
+
+	Type string `json:"type"`
+
+	Id string `json:"id"`
+
+	Name *string `json:"name"`
+
+	Loc string `json:"loc"`
+
+	IsRunnable *bool `json:"isRunnable"`
+
+	Priority int `json:"priority"`
+
+	Data *json.RawMessage `json:"data"`
+}
+
+func (v *NodeEdgesLegacyNodeIncomingEdgesEdge) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *NodeEdgesLegacyNodeIncomingEdgesEdge) __premarshalJSON() (*__premarshalNodeEdgesLegacyNodeIncomingEdgesEdge, error) {
+	var retval __premarshalNodeEdgesLegacyNodeIncomingEdgesEdge
+
+	retval.Source = v.Source
+	retval.Type = v.EdgeRow.Type
+	retval.Id = v.EdgeRow.Id
+	retval.Name = v.EdgeRow.Name
+	retval.Loc = v.EdgeRow.Loc
+	retval.IsRunnable = v.EdgeRow.IsRunnable
+	retval.Priority = v.EdgeRow.Priority
+	retval.Data = v.EdgeRow.Data
+	return &retval, nil
+}
+
+// NodeEdgesLegacyNodeIncomingEdgesEdgeSourceNode includes the requested fields of the GraphQL type Node.
+type NodeEdgesLegacyNodeIncomingEdgesEdgeSourceNode struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+	Loc  string `json:"loc"`
+	// Fully-qualified node URN (hrn:node:<root>:<memory>:<loc>), composed server-side from the node's memory URN + loc (#481). Carried by every Node-returning surface (findNodes, node, appNodes, nodeBatch, mutation returns).
+	Urn      string `json:"urn"`
+	MemoryId string `json:"memoryId"`
+}
+
+// GetId returns NodeEdgesLegacyNodeIncomingEdgesEdgeSourceNode.Id, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeIncomingEdgesEdgeSourceNode) GetId() string { return v.Id }
+
+// GetName returns NodeEdgesLegacyNodeIncomingEdgesEdgeSourceNode.Name, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeIncomingEdgesEdgeSourceNode) GetName() string { return v.Name }
+
+// GetLoc returns NodeEdgesLegacyNodeIncomingEdgesEdgeSourceNode.Loc, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeIncomingEdgesEdgeSourceNode) GetLoc() string { return v.Loc }
+
+// GetUrn returns NodeEdgesLegacyNodeIncomingEdgesEdgeSourceNode.Urn, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeIncomingEdgesEdgeSourceNode) GetUrn() string { return v.Urn }
+
+// GetMemoryId returns NodeEdgesLegacyNodeIncomingEdgesEdgeSourceNode.MemoryId, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeIncomingEdgesEdgeSourceNode) GetMemoryId() string { return v.MemoryId }
+
+// NodeEdgesLegacyNodeOutgoingEdgesEdge includes the requested fields of the GraphQL type Edge.
+type NodeEdgesLegacyNodeOutgoingEdgesEdge struct {
+	EdgeRow `json:"-"`
+	// The live target node, or null when deleted or when its memory is unreadable. Deleted-node inspection uses the explicit recovery graph.
+	Target *NodeEdgesLegacyNodeOutgoingEdgesEdgeTargetNode `json:"target"`
+}
+
+// GetTarget returns NodeEdgesLegacyNodeOutgoingEdgesEdge.Target, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeOutgoingEdgesEdge) GetTarget() *NodeEdgesLegacyNodeOutgoingEdgesEdgeTargetNode {
+	return v.Target
+}
+
+// GetType returns NodeEdgesLegacyNodeOutgoingEdgesEdge.Type, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeOutgoingEdgesEdge) GetType() string { return v.EdgeRow.Type }
+
+// GetId returns NodeEdgesLegacyNodeOutgoingEdgesEdge.Id, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeOutgoingEdgesEdge) GetId() string { return v.EdgeRow.Id }
+
+// GetName returns NodeEdgesLegacyNodeOutgoingEdgesEdge.Name, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeOutgoingEdgesEdge) GetName() *string { return v.EdgeRow.Name }
+
+// GetLoc returns NodeEdgesLegacyNodeOutgoingEdgesEdge.Loc, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeOutgoingEdgesEdge) GetLoc() string { return v.EdgeRow.Loc }
+
+// GetIsRunnable returns NodeEdgesLegacyNodeOutgoingEdgesEdge.IsRunnable, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeOutgoingEdgesEdge) GetIsRunnable() *bool { return v.EdgeRow.IsRunnable }
+
+// GetPriority returns NodeEdgesLegacyNodeOutgoingEdgesEdge.Priority, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeOutgoingEdgesEdge) GetPriority() int { return v.EdgeRow.Priority }
+
+// GetData returns NodeEdgesLegacyNodeOutgoingEdgesEdge.Data, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeOutgoingEdgesEdge) GetData() *json.RawMessage { return v.EdgeRow.Data }
+
+func (v *NodeEdgesLegacyNodeOutgoingEdgesEdge) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*NodeEdgesLegacyNodeOutgoingEdgesEdge
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.NodeEdgesLegacyNodeOutgoingEdgesEdge = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.EdgeRow)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalNodeEdgesLegacyNodeOutgoingEdgesEdge struct {
+	Target *NodeEdgesLegacyNodeOutgoingEdgesEdgeTargetNode `json:"target"`
+
+	Type string `json:"type"`
+
+	Id string `json:"id"`
+
+	Name *string `json:"name"`
+
+	Loc string `json:"loc"`
+
+	IsRunnable *bool `json:"isRunnable"`
+
+	Priority int `json:"priority"`
+
+	Data *json.RawMessage `json:"data"`
+}
+
+func (v *NodeEdgesLegacyNodeOutgoingEdgesEdge) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *NodeEdgesLegacyNodeOutgoingEdgesEdge) __premarshalJSON() (*__premarshalNodeEdgesLegacyNodeOutgoingEdgesEdge, error) {
+	var retval __premarshalNodeEdgesLegacyNodeOutgoingEdgesEdge
+
+	retval.Target = v.Target
+	retval.Type = v.EdgeRow.Type
+	retval.Id = v.EdgeRow.Id
+	retval.Name = v.EdgeRow.Name
+	retval.Loc = v.EdgeRow.Loc
+	retval.IsRunnable = v.EdgeRow.IsRunnable
+	retval.Priority = v.EdgeRow.Priority
+	retval.Data = v.EdgeRow.Data
+	return &retval, nil
+}
+
+// NodeEdgesLegacyNodeOutgoingEdgesEdgeTargetNode includes the requested fields of the GraphQL type Node.
+type NodeEdgesLegacyNodeOutgoingEdgesEdgeTargetNode struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+	Loc  string `json:"loc"`
+	// Fully-qualified node URN (hrn:node:<root>:<memory>:<loc>), composed server-side from the node's memory URN + loc (#481). Carried by every Node-returning surface (findNodes, node, appNodes, nodeBatch, mutation returns).
+	Urn      string `json:"urn"`
+	MemoryId string `json:"memoryId"`
+}
+
+// GetId returns NodeEdgesLegacyNodeOutgoingEdgesEdgeTargetNode.Id, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeOutgoingEdgesEdgeTargetNode) GetId() string { return v.Id }
+
+// GetName returns NodeEdgesLegacyNodeOutgoingEdgesEdgeTargetNode.Name, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeOutgoingEdgesEdgeTargetNode) GetName() string { return v.Name }
+
+// GetLoc returns NodeEdgesLegacyNodeOutgoingEdgesEdgeTargetNode.Loc, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeOutgoingEdgesEdgeTargetNode) GetLoc() string { return v.Loc }
+
+// GetUrn returns NodeEdgesLegacyNodeOutgoingEdgesEdgeTargetNode.Urn, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeOutgoingEdgesEdgeTargetNode) GetUrn() string { return v.Urn }
+
+// GetMemoryId returns NodeEdgesLegacyNodeOutgoingEdgesEdgeTargetNode.MemoryId, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyNodeOutgoingEdgesEdgeTargetNode) GetMemoryId() string { return v.MemoryId }
+
+// NodeEdgesLegacyResponse is returned by NodeEdgesLegacy on success.
+type NodeEdgesLegacyResponse struct {
+	// The uniform single-node read (#473) — subsumes the former nodeById(id:)
+	// and node(loc:, memory:) split. 'ref' accepts, in dispatch order:
+	//
+	// 1. a primary key (the unambiguous read — the old nodeById),
+	// 2. a fully-qualified node URN (`hrn:node:<root>:<memory>:<loc>`,
+	// legacy `urn:` scheme accepted),
+	// 3. a bare loc — scoped by 'memoryRef' (an ID or URN) when given; unscoped,
+	// it resolves across every readable memory and a cross-memory loc
+	// collision is REJECTED with extensions.code AMBIGUOUS_NODE_LOC
+	// (listing the candidate memoryIds) rather than silently returning
+	// one (#335). An unprefixed 3+-segment ref whose first two segments
+	// name a live memory is treated as form 2 (a full URN); pass
+	// 'memoryRef' to force loc interpretation.
+	//
+	// raw: true selects stored content without include or variable resolution.
+	// Soft-deleted nodes do not resolve. Access uses the caller's readable-memory
+	// set. A denied or missing node returns null; an explicit memoryRef that is
+	// missing or unreadable raises MEMORY_NOT_FOUND. When addressed in a system
+	// memory by memoryRef or a full node URN, a loc with no local node may read
+	// through to an eligible inherited node under its own address; overrides and
+	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	//
+	// A node URN ending in '#data' (the node's data address) reads the node itself
+	// (#6641; hrn:node:hadronmemory.com:specs:cor:api:040:01,
+	// hrn:node:hadronmemory.com:specs:cor:urn:010:04): the ref is read as given
+	// first, since a stored loc can literally end in '#data', and only when that
+	// finds nothing readable is the address without '#data' read, under the same
+	// gate, so an unreadable node still returns null. Any other fragment names
+	// nothing. Writes, moves and deletes through a '#data' address stay refused.
+	Node *NodeEdgesLegacyNode `json:"node"`
+}
+
+// GetNode returns NodeEdgesLegacyResponse.Node, and is useful for accessing the field via an interface.
+func (v *NodeEdgesLegacyResponse) GetNode() *NodeEdgesLegacyNode { return v.Node }
+
+// NodeEdgesPagesNode includes the requested fields of the GraphQL type Node.
+type NodeEdgesPagesNode struct {
+	Id string `json:"id"`
+	// #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of this node's outgoing edges: exactly the edges
+	// outgoingEdges lists, in its order (loc, then id), with 'total' the length of that whole list. limit defaults to 20 (0
+	// counts only, over 200 is served as 200); offset defaults to 0. A node that lists no edges (an install the reader may not
+	// read, a node read only through a branch grant, an inherited node read without its child) answers an empty page with
+	// total 0. In a nodeBatch the rows of a page count toward its edge budget and the total does not; over the budget the
+	// answer is the refusal outgoingEdges gives. Never changes what outgoingEdges answers.
+	OutgoingEdgesPage *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPage `json:"outgoingEdgesPage"`
+	// #9342: one page of this node's incoming edges; see outgoingEdgesPage.
+	IncomingEdgesPage *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPage `json:"incomingEdgesPage"`
+}
+
+// GetId returns NodeEdgesPagesNode.Id, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNode) GetId() string { return v.Id }
+
+// GetOutgoingEdgesPage returns NodeEdgesPagesNode.OutgoingEdgesPage, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNode) GetOutgoingEdgesPage() *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPage {
+	return v.OutgoingEdgesPage
+}
+
+// GetIncomingEdgesPage returns NodeEdgesPagesNode.IncomingEdgesPage, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNode) GetIncomingEdgesPage() *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPage {
+	return v.IncomingEdgesPage
+}
+
+// NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
+// The GraphQL type's documentation follows.
+//
+// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+type NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPage struct {
+	Total   int                                                          `json:"total"`
+	HasMore bool                                                         `json:"hasMore"`
+	Items   []*NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge `json:"items"`
+}
+
+// GetTotal returns NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPage.Total, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPage) GetTotal() int { return v.Total }
+
+// GetHasMore returns NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPage.HasMore, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPage) GetHasMore() bool { return v.HasMore }
+
+// GetItems returns NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPage.Items, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPage) GetItems() []*NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge {
+	return v.Items
+}
+
+// NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge includes the requested fields of the GraphQL type Edge.
+type NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge struct {
+	EdgeRow `json:"-"`
+	// The live source node, or null when deleted or when its memory is unreadable. Cross-memory edges never grant access to an otherwise unreadable endpoint. Deleted-node inspection uses the explicit recovery graph.
+	Source *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdgeSourceNode `json:"source"`
+}
+
+// GetSource returns NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge.Source, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge) GetSource() *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdgeSourceNode {
+	return v.Source
+}
+
+// GetType returns NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge.Type, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge) GetType() string {
+	return v.EdgeRow.Type
+}
+
+// GetId returns NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge.Id, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge) GetId() string {
+	return v.EdgeRow.Id
+}
+
+// GetName returns NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge.Name, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge) GetName() *string {
+	return v.EdgeRow.Name
+}
+
+// GetLoc returns NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge.Loc, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge) GetLoc() string {
+	return v.EdgeRow.Loc
+}
+
+// GetIsRunnable returns NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge.IsRunnable, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge) GetIsRunnable() *bool {
+	return v.EdgeRow.IsRunnable
+}
+
+// GetPriority returns NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge.Priority, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge) GetPriority() int {
+	return v.EdgeRow.Priority
+}
+
+// GetData returns NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge.Data, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge) GetData() *json.RawMessage {
+	return v.EdgeRow.Data
+}
+
+func (v *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.EdgeRow)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalNodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge struct {
+	Source *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdgeSourceNode `json:"source"`
+
+	Type string `json:"type"`
+
+	Id string `json:"id"`
+
+	Name *string `json:"name"`
+
+	Loc string `json:"loc"`
+
+	IsRunnable *bool `json:"isRunnable"`
+
+	Priority int `json:"priority"`
+
+	Data *json.RawMessage `json:"data"`
+}
+
+func (v *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge) __premarshalJSON() (*__premarshalNodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge, error) {
+	var retval __premarshalNodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge
+
+	retval.Source = v.Source
+	retval.Type = v.EdgeRow.Type
+	retval.Id = v.EdgeRow.Id
+	retval.Name = v.EdgeRow.Name
+	retval.Loc = v.EdgeRow.Loc
+	retval.IsRunnable = v.EdgeRow.IsRunnable
+	retval.Priority = v.EdgeRow.Priority
+	retval.Data = v.EdgeRow.Data
+	return &retval, nil
+}
+
+// NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdgeSourceNode includes the requested fields of the GraphQL type Node.
+type NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdgeSourceNode struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+	Loc  string `json:"loc"`
+	// Fully-qualified node URN (hrn:node:<root>:<memory>:<loc>), composed server-side from the node's memory URN + loc (#481). Carried by every Node-returning surface (findNodes, node, appNodes, nodeBatch, mutation returns).
+	Urn      string `json:"urn"`
+	MemoryId string `json:"memoryId"`
+}
+
+// GetId returns NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdgeSourceNode.Id, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdgeSourceNode) GetId() string {
+	return v.Id
+}
+
+// GetName returns NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdgeSourceNode.Name, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdgeSourceNode) GetName() string {
+	return v.Name
+}
+
+// GetLoc returns NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdgeSourceNode.Loc, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdgeSourceNode) GetLoc() string {
+	return v.Loc
+}
+
+// GetUrn returns NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdgeSourceNode.Urn, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdgeSourceNode) GetUrn() string {
+	return v.Urn
+}
+
+// GetMemoryId returns NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdgeSourceNode.MemoryId, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdgeSourceNode) GetMemoryId() string {
+	return v.MemoryId
+}
+
+// NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
+// The GraphQL type's documentation follows.
+//
+// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+type NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPage struct {
+	Total   int                                                          `json:"total"`
+	HasMore bool                                                         `json:"hasMore"`
+	Items   []*NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge `json:"items"`
+}
+
+// GetTotal returns NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPage.Total, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPage) GetTotal() int { return v.Total }
+
+// GetHasMore returns NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPage.HasMore, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPage) GetHasMore() bool { return v.HasMore }
+
+// GetItems returns NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPage.Items, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPage) GetItems() []*NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge {
+	return v.Items
+}
+
+// NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge includes the requested fields of the GraphQL type Edge.
+type NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge struct {
+	EdgeRow `json:"-"`
+	// The live target node, or null when deleted or when its memory is unreadable. Deleted-node inspection uses the explicit recovery graph.
+	Target *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdgeTargetNode `json:"target"`
+}
+
+// GetTarget returns NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge.Target, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge) GetTarget() *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdgeTargetNode {
+	return v.Target
+}
+
+// GetType returns NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge.Type, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge) GetType() string {
+	return v.EdgeRow.Type
+}
+
+// GetId returns NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge.Id, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge) GetId() string {
+	return v.EdgeRow.Id
+}
+
+// GetName returns NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge.Name, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge) GetName() *string {
+	return v.EdgeRow.Name
+}
+
+// GetLoc returns NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge.Loc, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge) GetLoc() string {
+	return v.EdgeRow.Loc
+}
+
+// GetIsRunnable returns NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge.IsRunnable, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge) GetIsRunnable() *bool {
+	return v.EdgeRow.IsRunnable
+}
+
+// GetPriority returns NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge.Priority, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge) GetPriority() int {
+	return v.EdgeRow.Priority
+}
+
+// GetData returns NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge.Data, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge) GetData() *json.RawMessage {
+	return v.EdgeRow.Data
+}
+
+func (v *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.EdgeRow)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalNodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge struct {
+	Target *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdgeTargetNode `json:"target"`
+
+	Type string `json:"type"`
+
+	Id string `json:"id"`
+
+	Name *string `json:"name"`
+
+	Loc string `json:"loc"`
+
+	IsRunnable *bool `json:"isRunnable"`
+
+	Priority int `json:"priority"`
+
+	Data *json.RawMessage `json:"data"`
+}
+
+func (v *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge) __premarshalJSON() (*__premarshalNodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge, error) {
+	var retval __premarshalNodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge
+
+	retval.Target = v.Target
+	retval.Type = v.EdgeRow.Type
+	retval.Id = v.EdgeRow.Id
+	retval.Name = v.EdgeRow.Name
+	retval.Loc = v.EdgeRow.Loc
+	retval.IsRunnable = v.EdgeRow.IsRunnable
+	retval.Priority = v.EdgeRow.Priority
+	retval.Data = v.EdgeRow.Data
+	return &retval, nil
+}
+
+// NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdgeTargetNode includes the requested fields of the GraphQL type Node.
+type NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdgeTargetNode struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+	Loc  string `json:"loc"`
+	// Fully-qualified node URN (hrn:node:<root>:<memory>:<loc>), composed server-side from the node's memory URN + loc (#481). Carried by every Node-returning surface (findNodes, node, appNodes, nodeBatch, mutation returns).
+	Urn      string `json:"urn"`
+	MemoryId string `json:"memoryId"`
+}
+
+// GetId returns NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdgeTargetNode.Id, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdgeTargetNode) GetId() string {
+	return v.Id
+}
+
+// GetName returns NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdgeTargetNode.Name, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdgeTargetNode) GetName() string {
+	return v.Name
+}
+
+// GetLoc returns NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdgeTargetNode.Loc, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdgeTargetNode) GetLoc() string {
+	return v.Loc
+}
+
+// GetUrn returns NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdgeTargetNode.Urn, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdgeTargetNode) GetUrn() string {
+	return v.Urn
+}
+
+// GetMemoryId returns NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdgeTargetNode.MemoryId, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdgeTargetNode) GetMemoryId() string {
+	return v.MemoryId
+}
+
+// NodeEdgesPagesResponse is returned by NodeEdgesPages on success.
+type NodeEdgesPagesResponse struct {
+	// The uniform single-node read (#473) — subsumes the former nodeById(id:)
+	// and node(loc:, memory:) split. 'ref' accepts, in dispatch order:
+	//
+	// 1. a primary key (the unambiguous read — the old nodeById),
+	// 2. a fully-qualified node URN (`hrn:node:<root>:<memory>:<loc>`,
+	// legacy `urn:` scheme accepted),
+	// 3. a bare loc — scoped by 'memoryRef' (an ID or URN) when given; unscoped,
+	// it resolves across every readable memory and a cross-memory loc
+	// collision is REJECTED with extensions.code AMBIGUOUS_NODE_LOC
+	// (listing the candidate memoryIds) rather than silently returning
+	// one (#335). An unprefixed 3+-segment ref whose first two segments
+	// name a live memory is treated as form 2 (a full URN); pass
+	// 'memoryRef' to force loc interpretation.
+	//
+	// raw: true selects stored content without include or variable resolution.
+	// Soft-deleted nodes do not resolve. Access uses the caller's readable-memory
+	// set. A denied or missing node returns null; an explicit memoryRef that is
+	// missing or unreadable raises MEMORY_NOT_FOUND. When addressed in a system
+	// memory by memoryRef or a full node URN, a loc with no local node may read
+	// through to an eligible inherited node under its own address; overrides and
+	// boot prompts are excluded. An unscoped bare loc does not search inheritance.
+	//
+	// A node URN ending in '#data' (the node's data address) reads the node itself
+	// (#6641; hrn:node:hadronmemory.com:specs:cor:api:040:01,
+	// hrn:node:hadronmemory.com:specs:cor:urn:010:04): the ref is read as given
+	// first, since a stored loc can literally end in '#data', and only when that
+	// finds nothing readable is the address without '#data' read, under the same
+	// gate, so an unreadable node still returns null. Any other fragment names
+	// nothing. Writes, moves and deletes through a '#data' address stay refused.
+	Node *NodeEdgesPagesNode `json:"node"`
+}
+
+// GetNode returns NodeEdgesPagesResponse.Node, and is useful for accessing the field via an interface.
+func (v *NodeEdgesPagesResponse) GetNode() *NodeEdgesPagesNode { return v.Node }
 
 // Single-node export (#386). MD/JSON are the canonical, round-trippable files;
 // PDF is a presentation render (content only) produced by the internal
@@ -178658,6 +179402,38 @@ type __NodeEdgesAttributedInput struct {
 // GetRef returns __NodeEdgesAttributedInput.Ref, and is useful for accessing the field via an interface.
 func (v *__NodeEdgesAttributedInput) GetRef() string { return v.Ref }
 
+// __NodeEdgesLegacyInput is used internally by genqlient
+type __NodeEdgesLegacyInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __NodeEdgesLegacyInput.Ref, and is useful for accessing the field via an interface.
+func (v *__NodeEdgesLegacyInput) GetRef() string { return v.Ref }
+
+// __NodeEdgesPagesInput is used internally by genqlient
+type __NodeEdgesPagesInput struct {
+	Ref       string `json:"ref"`
+	OutLimit  int    `json:"outLimit"`
+	OutOffset int    `json:"outOffset"`
+	InLimit   int    `json:"inLimit"`
+	InOffset  int    `json:"inOffset"`
+}
+
+// GetRef returns __NodeEdgesPagesInput.Ref, and is useful for accessing the field via an interface.
+func (v *__NodeEdgesPagesInput) GetRef() string { return v.Ref }
+
+// GetOutLimit returns __NodeEdgesPagesInput.OutLimit, and is useful for accessing the field via an interface.
+func (v *__NodeEdgesPagesInput) GetOutLimit() int { return v.OutLimit }
+
+// GetOutOffset returns __NodeEdgesPagesInput.OutOffset, and is useful for accessing the field via an interface.
+func (v *__NodeEdgesPagesInput) GetOutOffset() int { return v.OutOffset }
+
+// GetInLimit returns __NodeEdgesPagesInput.InLimit, and is useful for accessing the field via an interface.
+func (v *__NodeEdgesPagesInput) GetInLimit() int { return v.InLimit }
+
+// GetInOffset returns __NodeEdgesPagesInput.InOffset, and is useful for accessing the field via an interface.
+func (v *__NodeEdgesPagesInput) GetInOffset() int { return v.InOffset }
+
 // __NodeExportInput is used internally by genqlient
 type __NodeExportInput struct {
 	Ref    string           `json:"ref"`
@@ -223710,6 +224486,151 @@ func NodeEdgesAttributed(
 	}
 
 	data_ = &NodeEdgesAttributedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by NodeEdgesLegacy.
+const NodeEdgesLegacy_Operation = `
+query NodeEdgesLegacy ($ref: ID!) {
+	node(ref: $ref) {
+		id
+		outgoingEdges {
+			... EdgeRow
+			target {
+				id
+				name
+				loc
+				urn
+				memoryId
+			}
+		}
+		incomingEdges {
+			... EdgeRow
+			source {
+				id
+				name
+				loc
+				urn
+				memoryId
+			}
+		}
+	}
+}
+fragment EdgeRow on Edge {
+	type
+	id
+	name
+	loc
+	isRunnable
+	priority
+	data
+}
+`
+
+// The server without page fields: the old fields serve the whole list.
+func NodeEdgesLegacy(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *NodeEdgesLegacyResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "NodeEdgesLegacy",
+		Query:  NodeEdgesLegacy_Operation,
+		Variables: &__NodeEdgesLegacyInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &NodeEdgesLegacyResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by NodeEdgesPages.
+const NodeEdgesPages_Operation = `
+query NodeEdgesPages ($ref: ID!, $outLimit: Int!, $outOffset: Int!, $inLimit: Int!, $inOffset: Int!) {
+	node(ref: $ref) {
+		id
+		outgoingEdgesPage(limit: $outLimit, offset: $outOffset) {
+			total
+			hasMore
+			items {
+				... EdgeRow
+				target {
+					id
+					name
+					loc
+					urn
+					memoryId
+				}
+			}
+		}
+		incomingEdgesPage(limit: $inLimit, offset: $inOffset) {
+			total
+			hasMore
+			items {
+				... EdgeRow
+				source {
+					id
+					name
+					loc
+					urn
+					memoryId
+				}
+			}
+		}
+	}
+}
+fragment EdgeRow on Edge {
+	type
+	id
+	name
+	loc
+	isRunnable
+	priority
+	data
+}
+`
+
+// One round of both directions. A direction already read to its end asks limit 0
+// (a count) so the other can go on.
+func NodeEdgesPages(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+	outLimit int,
+	outOffset int,
+	inLimit int,
+	inOffset int,
+) (data_ *NodeEdgesPagesResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "NodeEdgesPages",
+		Query:  NodeEdgesPages_Operation,
+		Variables: &__NodeEdgesPagesInput{
+			Ref:       ref,
+			OutLimit:  outLimit,
+			OutOffset: outOffset,
+			InLimit:   inLimit,
+			InOffset:  inOffset,
+		},
+	}
+
+	data_ = &NodeEdgesPagesResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
