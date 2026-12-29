@@ -97,7 +97,12 @@ func TestHealthReportsPlanMode4556(t *testing.T) {
 	if len(reports) != 3 {
 		t.Fatalf("reports %v", reports)
 	}
-	if row, _ := reports[0].(map[string]any); row["reason"] != "plan_mode" || row["status"] != "locked" {
-		t.Errorf("sent %v, want locked/plan_mode", row)
+	want := []struct{ status, reason string }{{"locked", "plan_mode"}, {"idle", ""}, {"idle", ""}}
+	for i, w := range want {
+		row, _ := reports[i].(map[string]any)
+		got, _ := row["reason"].(string)
+		if row["status"] != w.status || got != w.reason {
+			t.Errorf("row %d sent %v, want %s/%q", i, row, w.status, w.reason)
+		}
 	}
 }

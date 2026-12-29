@@ -6,7 +6,8 @@
 // terminal environment would ship its own command emitting the same
 // contract. The closed lists below match the server's Worker.terminal reason
 // enum (hadron-server#2771, plan_mode since amalit-server efd7d93236), and the
-// health report sends each reason as it is (cli#4556).
+// health report sends each reason as it is (cli#4556), except that a server
+// from before draft_held gets that reason as unrecognized (cli#3782).
 package terminalstatus
 
 import (

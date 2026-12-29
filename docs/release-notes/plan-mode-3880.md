@@ -14,5 +14,8 @@ held, on purpose, and now says why:
 matched `unrecognized` for this case now sees it), and `plan-mode` of
 the delivery and push reasons. The roster showed `unrecognized` for these workers
 until cli#4556: `team health sweep` now sends `plan_mode` itself, so it needs a
-server that has the value (0.173.0 or later); an older server refuses the report. `orca terminal input` and
-`context reset` are unchanged.
+server that has the value (amalit-server `efd7d93236`, the commit; version 0.191.0
+contains it). A server from before that commit refuses the whole
+sweep's report at validation, not only the plan-mode worker's row, and nothing is
+stored until the server is upgraded. `orca terminal input` and `context reset` are
+unchanged.
