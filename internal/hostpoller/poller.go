@@ -659,8 +659,9 @@ func answersTo(ref string, w RegisteredHostWorker) bool {
 	return refMatches(ref, w.WorkerID, w.URN, w.Name)
 }
 
-// refMatches is the id, URN or name match. Delivery uses it through Config.RefFor, which differs from the poller's
-// exact-ref rule on purpose (see RefFor, cli#4637).
+// refMatches is the id, URN or name match. The poller uses it only as the fallback when the server sent no ref (refFor,
+// answersTo); Config.RefFor uses it as its whole rule, for delivery and the other callers without a registration (see
+// RefFor, cli#4637).
 func refMatches(ref, id, urn, name string) bool {
 	return ref == id || (urn != "" && ref == urn) || strings.EqualFold(ref, name)
 }

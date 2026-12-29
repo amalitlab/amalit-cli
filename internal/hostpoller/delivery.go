@@ -455,11 +455,12 @@ func (p *Poller) endAccountEpisodes() {
 // when none matches, for a caller that delivers on this host without a live
 // registration (C2, cli#908).
 //
-// This is deliberately looser than the poller's rule. The poller compares the
-// ref the server's registration resolved, exactly (cli#4565); delivery has no
-// registration to read a ref from, and a ref remembered from the last
-// registration would be empty before the first poll. So delivery matches by id,
-// URN or name. It is revisited if a rename mishap is seen on the delivery path
+// This is deliberately looser than the poller's rule. When the server sent the
+// ref its registration resolved, the poller compares that ref exactly (cli#4565;
+// an older server that sends none falls back to the same id, URN or name
+// match). Delivery has no registration to read a ref from, and a ref remembered
+// from the last registration would be empty before the first poll. So delivery
+// always matches by id, URN or name. It is revisited if a rename mishap is seen on the delivery path
 // (cli#4637, ruling B).
 func (c *Config) RefFor(id, urn, name string) string {
 	for _, ref := range c.WorkerRefs() {
