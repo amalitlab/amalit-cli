@@ -41,7 +41,7 @@ func TestEncryptHelpNamesPersonalOwnerAndRefusals4635(t *testing.T) {
 	mustSay4635(t, "encrypt Short", c.Short, "personal or private")
 	mustSay4635(t, "encrypt Long", c.Long,
 		"personal or private",
-		"signed in as yourself",
+		"signed in as themselves",
 		"never an App key, a run, a worker or a bound session",
 		"MEMORY_HAS_SHARES",
 		"MEMORY_HAS_GIT_MIRROR",
