@@ -643,7 +643,7 @@ func launchedMismatchRefusal(launched string, m api.ResumeMismatch, raw error) e
 // versionSkewClause is the sentence a concealed-coercion refusal opens its
 // diagnosis with: it names this CLI's version and does not pick a side.
 func versionSkewClause() string {
-	return "This is amalit " + build.Version + ", and the server may be older or newer than this CLI expects."
+	return "This is amalit " + build.Display().Version + ", and the server may be older or newer than this CLI expects."
 }
 
 func firstNonEmpty(vals ...string) string {

@@ -172,9 +172,9 @@ never ran that command, this does not apply to you.`,
 		// Go/OS/arch); this is the quick spelling. Output routes through the
 		// factory streams (SetOut/SetErr below) so it is not written straight
 		// to os.Stdout.
-		Version: build.Version,
+		Version: build.Display().Version,
 	}
-	root.SetVersionTemplate("amalit {{.Version}} (" + build.Commit + ", " + build.Date + ")\n")
+	root.SetVersionTemplate(versionTemplate(build.Display()))
 	root.SetOut(f.IOStreams.Out)
 	root.SetErr(f.IOStreams.ErrOut)
 
@@ -999,4 +999,11 @@ func neutraliseReflect(v reflect.Value, depth int) reflect.Value {
 		return r
 	}
 	return v
+}
+
+// versionTemplate is the line -v and --version print: the same one
+// `amalit version` prints (cli#4625). It is a literal, not a template over
+// {{.Version}}, because the line carries the install marker too.
+func versionTemplate(info build.Info) string {
+	return "amalit " + info.Line() + "\n"
 }

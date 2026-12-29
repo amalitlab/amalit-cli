@@ -75,7 +75,10 @@ var plainRelease = regexp.MustCompile(`^v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[
 // Env is everything the command reads from the world, so tests can fake each
 // part: no test needs the network or touches an install.
 type Env struct {
-	Version string // the running build's version (build.Version)
+	Version string // the running build's version (build.Version): detection keys on it
+	// DisplayVersion is the version shown and compared (build.Display().Version):
+	// a go install's module version where Version is dev. Empty means Version.
+	DisplayVersion string
 	// Channel is build.Channel: ReleaseChannel only in a release-pipeline build.
 	Channel string
 	// GoModuleSum is the module checksum in the binary's build info. `go install
@@ -97,11 +100,12 @@ type Env struct {
 // bearer token is added only inside the GraphQL client, never here).
 func DefaultEnv(client *http.Client) Env {
 	return Env{
-		Version:     build.Version,
-		Channel:     build.Channel,
-		GoModuleSum: goModuleSum(),
-		GOOS:        runtime.GOOS,
-		GOARCH:      runtime.GOARCH,
+		Version:        build.Version,
+		DisplayVersion: build.Display().Version,
+		Channel:        build.Channel,
+		GoModuleSum:    goModuleSum(),
+		GOOS:           runtime.GOOS,
+		GOARCH:         runtime.GOARCH,
 		Executable: func() (string, error) {
 			p, err := os.Executable()
 			if err != nil {
@@ -166,8 +170,9 @@ guessed from a version or a directory:
   cannot tell      every option above; it picks none (a source or make build,
                    or an archive of a release older than this command)
 
-A go install or source build reports version 'dev', so it is never called
-current. If the latest release cannot be looked up (offline, rate limited),
+A source build reports version 'dev', so it is never called current; a go
+install of a release shows its module version and is compared like any release,
+and a go install of a commit cannot tell. If the latest release cannot be looked up (offline, rate limited),
 the steps and the releases page are still printed and the latest version is
 shown as unknown; the exit code is still 0.
 
@@ -189,8 +194,9 @@ gives the same facts and commands as data.`,
 // plan works out everything the command reports. It never fails: what cannot
 // be told is reported as unknown.
 func plan(ctx context.Context, env Env) upgradeDTO {
+	shown := env.shown()
 	dto := upgradeDTO{
-		CurrentVersion: env.Version,
+		CurrentVersion: shown,
 		ReleasesURL:    releasesURL,
 		OS:             env.GOOS,
 		Arch:           env.GOARCH,
@@ -206,7 +212,7 @@ func plan(ctx context.Context, env Env) upgradeDTO {
 	} else {
 		url := releasesURL + "/tag/v" + latest
 		dto.LatestVersion, dto.LatestURL = &latest, &url
-		if current, ok := releaseVersion(env.Version); ok {
+		if current, ok := releaseVersion(shown); ok {
 			upToDate := compareVersions(current, latest) >= 0
 			dto.UpToDate = &upToDate
 		}
@@ -406,6 +412,14 @@ func detect(env Env, exe string) string {
 	return MethodUnknown
 }
 
+// shown is the version to show and compare: DisplayVersion, else Version.
+func (e Env) shown() string {
+	if e.DisplayVersion != "" {
+		return e.DisplayVersion
+	}
+	return e.Version
+}
+
 // goModuleSum is the checksum of this module in the running binary's build
 // info, or "" when it has none (any build from a checkout).
 func goModuleSum() string {
@@ -430,8 +444,10 @@ func steps(method string, env Env, latest *string, exe string) optionDTO {
 			"If brew refuses to load the cask from an untrusted tap (Homebrew 7.0 and later), run this once, then upgrade again: brew trust --cask "+brewTapCask)
 	case MethodGoInstall:
 		opt.Commands = append(opt.Commands, "go install "+goModule+"@latest")
-		opt.Notes = append(opt.Notes,
-			"A go install build reports version 'dev', so this command cannot tell whether it is current.")
+		if env.shown() == "dev" {
+			opt.Notes = append(opt.Notes,
+				"A go install build reports version 'dev', so this command cannot tell whether it is current.")
+		}
 	case MethodReleaseArchive:
 		opt.Commands = archiveCommands(env, latest, exe)
 		opt.Notes = append(opt.Notes,
@@ -545,6 +561,8 @@ func render(w io.Writer, d upgradeDTO) error {
 	default:
 		if d.CurrentVersion == "dev" {
 			fmt.Fprintf(&b, "\nA 'dev' build cannot tell whether it is current.\n")
+		} else if _, plain := releaseVersion(d.CurrentVersion); !plain && d.Method == MethodGoInstall {
+			fmt.Fprintf(&b, "\nA go install of a commit (%s) cannot tell whether it is current.\n", d.CurrentVersion)
 		}
 		fmt.Fprintf(&b, "\nTo upgrade, run (POSIX shell):\n")
 		writeOption(&b, d.Options[0])
