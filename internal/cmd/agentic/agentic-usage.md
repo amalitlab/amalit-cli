@@ -1230,7 +1230,7 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   while the memory has any share (`MEMORY_HAS_SHARES`) or, for a personal memory, a Git
   mirror binding (`MEMORY_HAS_GIT_MIRROR`); `memory share create|set-role` is refused for
   it (`EncryptedMemoryNotShareableError`); a Git mirror binding or `memory sync set-token`
-  on an encrypted personal memory is refused (`MEMORY_ENCRYPTED`); and `agent session start`
+  on an encrypted personal memory is refused, with a reason on a BAD_USER_INPUT answer (exit 2), not a code: `MEMORY_ENCRYPTED`; and `agent session start`
   refuses the end user's encrypted personal memory (`PERSONAL_MEMORY_ENCRYPTED`). The
   conversion itself: you provide the data key in a file only you can read (a file
   that group or others can access is refused before any request, exit 2, the
