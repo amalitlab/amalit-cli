@@ -87,7 +87,10 @@ user-owned App has no anonymous sessions, so in a user-owned App, omitting it
 is refused (exit 2) and nothing is written. An empty or blank
 --external-user is a usage error, not an anonymous session.
 --timeout-seconds sets the session's timeout; it must be positive. The server
-refuses an Agent owned by a user rather than an organization.
+refuses an Agent owned by a user rather than an organization. An App session is
+never the owner acting as themselves, so the server refuses with
+PERSONAL_MEMORY_ENCRYPTED when the end user's own memory in the App is an
+encrypted personal memory: only its owner opens it.
 
 Prints "✓ started session <id> for agent <agent-id> (<state>)"; --json is the
 session: {"id", "agentId", "appId", "memoryId", "userId", "type", "state",

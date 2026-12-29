@@ -25,6 +25,10 @@ leave a share themselves (share rm without --grantee). They find the memory
 with memory list --shared-with-me. A share can have an end time (--ends-at on
 create and set-role), after which the person has no access.
 
+An encrypted memory is not shared: share create and set-role are refused for it
+(EncryptedMemoryNotShareableError), and memory encrypt is refused while the
+memory has any share (MEMORY_HAS_SHARES), so remove the shares first.
+
 ` + accessHelp,
 		Example: `  amalit memory share create hrn:mem:jane:notes --grantee @sam --role reader
   amalit memory share list hrn:mem:jane:notes

@@ -195,7 +195,8 @@ hidden. Setting a token only stores it: it starts no pull and no push. Run
 --expires-at (an RFC 3339 time such as 2027-01-02T03:04:05Z) is passed to the
 server along with the token; leave it out for none. An encrypted memory is
 never synced, so the server may refuse to store a token for one; its answer is
-shown. Setting a token needs write access to the memory, which the server
+shown. For an encrypted personal memory the refusal is MEMORY_ENCRYPTED: it takes
+no Git mirror binding, because the mirror would hold its content in plaintext. Setting a token needs write access to the memory, which the server
 checks. The token is never printed: not in the output, --json or an error.
 --json: {memory,operation:"set-token",tokenSet:true,expiresAt}.`,
 		Example: "  printf %s \"$TOKEN\" | amalit memory sync set-token acme.com:kb\n  amalit memory sync set-token acme.com:kb --token-file ./kb.token --expires-at 2027-01-02T03:04:05Z",

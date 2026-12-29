@@ -70,7 +70,7 @@ section between the markers.
 | `edge rm` | delete |  | y | #1051 | b80301317a92 |  | unread |  |
 | `edge update` |  |  | y | #1051 | 2418951fc2b1 |  | unread |  |
 | `find` |  |  | y | #1051 | bfa0c5c1d156 |  | unread |  |
-| `memory` | memories |  | y | #1051 | 922294b26617 |  | unread |  |
+| `memory` | memories |  | y | #1051 | 556f1083a64a |  | unread |  |
 | `memory approve-all` |  |  | y | #1051 | a7100f5617d8 |  | unread |  |
 | `memory attach` |  |  | y | #1051 | 02bb889e2315 |  | unread |  |
 | `memory attachments` |  |  | y | #1051 | 345edc4fbc05 |  | unread |  |
@@ -90,7 +90,7 @@ section between the markers.
 | `memory config template rm` | remove |  | y | #1051 | e5573bb36ab4 |  | unread |  |
 | `memory config template update` |  |  | y | #1051 | c9197dbba6df |  | unread |  |
 | `memory detach` |  |  | y | #1051 | 9da127ce10f1 |  | unread |  |
-| `memory encrypt` |  |  | y | #1051 | d08747fd0eb7 |  | unread |  |
+| `memory encrypt` |  |  | y | #1051 | d282670baee0 |  | unread |  |
 | `memory export` |  |  | y | #1051 | 2f5f881d67ca |  | unread |  |
 | `memory extract` |  |  | y | #1051 | e488095a3dcb |  | unread |  |
 | `memory get` |  |  | y | #1051 | 5293cef5793f |  | unread |  |
@@ -105,9 +105,9 @@ section between the markers.
 | `memory merge` |  |  | y | #1051 | 6a0f6c5ad2d4 |  | unread |  |
 | `memory reembed-failed` |  |  | y | #1051 | 5701af9687c5 |  | unread |  |
 | `memory rm` | delete |  | y | #1051 | 45b955c75f6f |  | unread |  |
-| `memory set` | create, new, add |  | y | #1051 | 84d56124f447 |  | unread |  |
+| `memory set` | create, new, add |  | y | #1051 | 8ddcfbf852e6 |  | unread |  |
 | `memory set-active` | use |  | y | #1051 | 690c34c2b594 |  | unread |  |
-| `memory share` | shares |  | y | #1051 | ec32a440d891 |  | unread |  |
+| `memory share` | shares |  | y | #1051 | d67d957d3ffd |  | unread |  |
 | `memory share create` |  |  | y | #1051 | 37350940a55b |  | unread |  |
 | `memory share list` | ls |  | y | #1051 | aea1bfcbd2cb |  | unread |  |
 | `memory share rm` | revoke, delete |  | y | #1051 | be1a4857c111 |  | unread |  |
@@ -120,7 +120,7 @@ section between the markers.
 | `memory sync` |  |  | n | #1051 | c876e0d46cfb |  | unread |  |
 | `memory sync pull` |  |  | y | #1051 | 7aba47217c22 |  | unread |  |
 | `memory sync push` |  |  | y | #1051 | 9f7c6c850f2f |  | unread |  |
-| `memory sync set-token` |  |  | y | #1051 | e6a28fcb794a |  | unread |  |
+| `memory sync set-token` |  |  | y | #1051 | ec8ef07bda0a |  | unread |  |
 | `memory transfer` |  |  | y | #1051 | 661611025fae |  | unread |  |
 | `memory usage` |  |  | y | #1051 | 3eaed6595866 |  | unread |  |
 | `memory validate` | audit, check |  | y | #1051 | 14a8ae9b4f93 |  | unread |  |
@@ -339,7 +339,7 @@ section between the markers.
 | `agent rm` | delete |  | y | #1053 | 94859f1a3d8c |  | unread |  |
 | `agent session` |  |  | n | #1053 | 20dd21449350 |  | unread |  |
 | `agent session end` |  |  | y | #1053 | e5af0bed7216 |  | unread |  |
-| `agent session start` |  |  | y | #1053 | 788e9204888f |  | unread |  |
+| `agent session start` |  |  | y | #1053 | e87d90d3b2d3 |  | unread |  |
 | `agent set-base` |  |  | n | #1053 | 7f452fc4da0c |  | unread |  |
 | `agent set-boot-prompt` |  |  | y | #1053 | bb0e98219f0e |  | unread |  |
 | `agent subscription` |  |  | n | #1053 | 633e5ae475d9 |  | unread |  |
