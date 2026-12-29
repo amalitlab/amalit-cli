@@ -66,7 +66,7 @@ func (s *threadServer4633) handler() http.HandlerFunc {
 			_ = json.Unmarshal(req.Variables["replyLimit"], &limit)
 			s.replyOf = append(s.replyOf, string(req.Variables["replyOffset"]))
 			rows, more := page(off, limit)
-			fmt.Fprintf(w, `{"data":{"commentThreads":{"items":[{"root":{"id":"c1"},"repliesPage":{"total":%d,"hasMore":%v,"items":[%s]}}]}}}`, s.total, more, rows)
+			fmt.Fprintf(w, `{"data":{"commentThreads":{"items":[{"root":{"id":"r0"},"repliesPage":{"total":%d,"hasMore":%v,"items":[%s]}}]}}}`, s.total, more, rows)
 		default:
 			s.t.Errorf("unexpected op %s", req.Op)
 		}

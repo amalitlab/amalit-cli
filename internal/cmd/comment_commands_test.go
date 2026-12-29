@@ -121,6 +121,11 @@ func TestCommentThreadFixtureAndHeaderlessReads(t *testing.T) {
 			Variables map[string]json.RawMessage `json:"variables"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&req)
+		if req.Op == "PageFieldsProbe" { // an older server: the old field serves the thread
+			w.Header().Set("Content-Type", "application/json")
+			fmt.Fprint(w, `{"errors":[{"message":"x","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`)
+			return
+		}
 		if req.Op != "CommentThreads" {
 			t.Errorf("op=%s", req.Op)
 		}

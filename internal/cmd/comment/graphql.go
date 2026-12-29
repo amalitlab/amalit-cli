@@ -34,6 +34,15 @@ func (s *graphqlService) List(ctx context.Context, ref string, states []string, 
 	for i, state := range states {
 		filter[i] = gen.CommentThreadState(state)
 	}
+	// cli#4633: a thread's replies are read through repliesPage, to the last
+	// reply; a server without the page field serves the old field's first 200.
+	paged, err := api.PageFieldsSupported(ctx, s.client)
+	if err != nil {
+		return Page{}, api.MapError(err)
+	}
+	if paged {
+		return s.listPaged(ctx, ref, filter, limit, offset)
+	}
 	r, err := gen.CommentThreads(ctx, s.client, ref, filter, limit, offset)
 	if err != nil {
 		return Page{}, api.MapError(err)
@@ -56,6 +65,68 @@ func (s *graphqlService) List(ctx context.Context, ref string, states []string, 
 		page.Items = append(page.Items, thread)
 	}
 	return page, nil
+}
+
+// listPaged reads each listed thread's replies to the end: the first page rides
+// the thread list, the rest come from the thread at the same position of the
+// same filter (the only door to one thread's replies is commentThreads).
+func (s *graphqlService) listPaged(ctx context.Context, ref string, filter []gen.CommentThreadState, limit, offset int) (Page, error) {
+	r, err := gen.CommentThreadsPaged(ctx, s.client, ref, filter, limit, offset, api.PageSize)
+	if err != nil {
+		return Page{}, api.MapError(err)
+	}
+	if r == nil || r.CommentThreads == nil {
+		return Page{}, missingResult()
+	}
+	page := Page{Items: []Thread{}, Total: r.CommentThreads.Total}
+	for i, item := range r.CommentThreads.Items {
+		if item == nil || item.Root == nil || item.RepliesPage == nil {
+			return Page{}, missingResult()
+		}
+		thread := Thread{Root: fromFields(item.Root.CommentFields), Replies: []Comment{}, ReplyCount: item.ReplyCount}
+		for _, reply := range item.RepliesPage.Items {
+			if reply == nil {
+				return Page{}, missingResult()
+			}
+			thread.Replies = append(thread.Replies, fromFields(reply.CommentFields))
+		}
+		if item.RepliesPage.HasMore {
+			rootID := item.Root.CommentFields.Id
+			first := len(thread.Replies)
+			more, err := api.ReadAllPages(ctx, "replies of thread "+rootID, func(from int) ([]Comment, bool, error) {
+				return s.replyTail(ctx, ref, filter, offset+i, rootID, first+from)
+			})
+			if err != nil {
+				return Page{}, api.MapError(err)
+			}
+			thread.Replies = append(thread.Replies, more...)
+		}
+		page.Items = append(page.Items, thread)
+	}
+	return page, nil
+}
+
+func (s *graphqlService) replyTail(ctx context.Context, ref string, filter []gen.CommentThreadState, threadOffset int, rootID string, replyOffset int) ([]Comment, bool, error) {
+	r, err := gen.CommentThreadRepliesPage(ctx, s.client, ref, filter, threadOffset, api.PageSize, replyOffset)
+	if err != nil {
+		return nil, false, err
+	}
+	if r == nil || r.CommentThreads == nil || len(r.CommentThreads.Items) != 1 || r.CommentThreads.Items[0] == nil || r.CommentThreads.Items[0].Root == nil || r.CommentThreads.Items[0].RepliesPage == nil {
+		return nil, false, missingResult()
+	}
+	item := r.CommentThreads.Items[0]
+	if item.Root.Id != rootID {
+		// The thread list moved between the two reads (a thread opened, resolved or deleted).
+		return nil, false, exitcode.Newf(exitcode.Conflict, "the thread list changed while its replies were being read; no complete list was read, run the command again")
+	}
+	out := make([]Comment, 0, len(item.RepliesPage.Items))
+	for _, reply := range item.RepliesPage.Items {
+		if reply == nil {
+			return nil, false, missingResult()
+		}
+		out = append(out, fromFields(reply.CommentFields))
+	}
+	return out, item.RepliesPage.HasMore, nil
 }
 func (s *graphqlService) Get(ctx context.Context, ref string) (*Comment, error) {
 	r, err := gen.GetComment(ctx, s.client, ref)

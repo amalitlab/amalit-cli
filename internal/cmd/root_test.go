@@ -145,6 +145,10 @@ func unstubbedDefault(op string) (string, bool) {
 	// cli#4542: `app get` and `app agent list` read App.mainAgent in a query of their own. Unstubbed, the server
 	// predates hadron-server#8875 (the validation refusal, so both still answer and show no main Agent); the tests of
 	// the main Agent stub it themselves.
+	case "PageFieldsProbe":
+		// cli#4633: unstubbed, the server predates the page fields of amalit-server#9359 (the validation
+		// refusal, so every read keeps the old fields); the tests of the page reads answer the probe themselves.
+		return `{"errors":[{"message":"Cannot query field \"outgoingEdgesPage\" on type \"Node\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
 	case "GetAppMainAgent":
 		return `{"errors":[{"message":"Cannot query field \"mainAgent\" on type \"App\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
 	case "GetAppSelfJoin":
