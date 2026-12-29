@@ -32,7 +32,7 @@ func newCmdEncrypt(f *cmdutil.Factory) *cobra.Command {
 		Long: `Encrypt a personal or private memory with a key you keep, so that its content
 is stored as ciphertext. Only a memory of class personal or private can be
 encrypted, and only its strict owner may start it. For a personal memory the
-owner must be signed in as yourself, or use your own user key: never an App key,
+owner must be signed in as themselves, or use their own user key: never an App key,
 a run, a worker or a bound session (the server refuses with FORBIDDEN, exit 8).
 An owning App key may complete encryption of an already-encrypted private
 memory, using its existing data key only.
