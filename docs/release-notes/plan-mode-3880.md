@@ -12,6 +12,7 @@ held, on purpose, and now says why:
 
 `plan_mode` is a new value of `terminal-status@1`'s `reason` (a consumer that
 matched `unrecognized` for this case now sees it), and `plan-mode` of
-the delivery and push reasons. The server does not have `plan_mode` yet, so the
-roster still shows `unrecognized` for these workers. `orca terminal input` and
+the delivery and push reasons. The roster showed `unrecognized` for these workers
+until cli#4556: `team health sweep` now sends `plan_mode` itself, so it needs a
+server that has the value (0.173.0 or later); an older server refuses the report. `orca terminal input` and
 `context reset` are unchanged.

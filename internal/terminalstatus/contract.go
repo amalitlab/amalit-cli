@@ -5,8 +5,8 @@
 // JSON this package defines and never imports a classifier, and a later
 // terminal environment would ship its own command emitting the same
 // contract. The closed lists below match the server's Worker.terminal reason
-// enum (hadron-server#2771), except plan_mode, which the health report sends as
-// unrecognized until the server has it (cli#3880).
+// enum (hadron-server#2771, plan_mode since amalit-server efd7d93236), and the
+// health report sends each reason as it is (cli#4556).
 package terminalstatus
 
 import (

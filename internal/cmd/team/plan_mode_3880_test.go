@@ -80,9 +80,9 @@ func TestPushHoldsInPlanMode3880(t *testing.T) {
 	}
 }
 
-// The server's reason enum has no plan_mode yet, so the health report sends
-// the row as unrecognized instead of refusing it.
-func TestHealthReportsPlanModeAsUnrecognized3880(t *testing.T) {
+// The server's reason enum has plan_mode (amalit-server efd7d93236), so the
+// health report sends it as itself (cli#4556), not as unrecognized.
+func TestHealthReportsPlanMode4556(t *testing.T) {
 	status := health3694Batch(
 		health3694Row("Iris", "locked", "empty", "plan_mode"),
 		health3694Row("Juno", "idle", "empty", ""),
@@ -97,7 +97,7 @@ func TestHealthReportsPlanModeAsUnrecognized3880(t *testing.T) {
 	if len(reports) != 3 {
 		t.Fatalf("reports %v", reports)
 	}
-	if row, _ := reports[0].(map[string]any); row["reason"] != "unrecognized" || row["status"] != "locked" {
-		t.Errorf("sent %v, want locked/unrecognized", row)
+	if row, _ := reports[0].(map[string]any); row["reason"] != "plan_mode" || row["status"] != "locked" {
+		t.Errorf("sent %v, want locked/plan_mode", row)
 	}
 }
