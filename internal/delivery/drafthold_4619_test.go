@@ -172,7 +172,7 @@ func TestMarkUnsupportedInterruptedWriteLeavesTheOldMemo4619(t *testing.T) {
 	if err := os.Chmod(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if !d.Unsupported(t4619.Add(time.Minute)) || d.Unsupported(t4619.Add(61 * time.Minute)) {
+	if !d.Unsupported(t4619.Add(time.Minute)) || d.Unsupported(t4619.Add(61*time.Minute)) {
 		t.Fatal("the failed write replaced the old memo")
 	}
 	if ents, _ := os.ReadDir(dir); len(ents) != 1 {
