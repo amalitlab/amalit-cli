@@ -246,29 +246,33 @@ func fetchRootGraph(ctx context.Context, client graphql.Client, mem codingMemory
 	if resp.Node.Content != nil {
 		g.Content = *resp.Node.Content
 	}
-	for _, e := range resp.Node.IncomingEdges {
+	edges, err := api.ReadNodeEdges(ctx, client, ref)
+	if err != nil {
+		return rootGraph{}, api.MapError(err)
+	}
+	for _, e := range edges.Incoming {
 		if e == nil {
 			continue
 		}
-		ge := graphEdge{ID: e.Id, Loc: e.Loc, CrossMemory: edgeCrossMemory(e.Data)}
+		ge := graphEdge{ID: e.ID, Loc: e.Loc, CrossMemory: edgeCrossMemory(e.Data)}
 		if e.Name != nil {
 			ge.Label = *e.Name
 		}
 		if e.Source != nil {
-			ge.OtherID, ge.Other, ge.MemoryID = e.Source.Id, e.Source.Loc, e.Source.MemoryId
+			ge.OtherID, ge.Other, ge.MemoryID = e.Source.ID, e.Source.Loc, e.Source.MemoryID
 		}
 		g.Incoming = append(g.Incoming, ge)
 	}
-	for _, e := range resp.Node.OutgoingEdges {
+	for _, e := range edges.Outgoing {
 		if e == nil {
 			continue
 		}
-		ge := graphEdge{ID: e.Id, Loc: e.Loc, CrossMemory: edgeCrossMemory(e.Data)}
+		ge := graphEdge{ID: e.ID, Loc: e.Loc, CrossMemory: edgeCrossMemory(e.Data)}
 		if e.Name != nil {
 			ge.Label = *e.Name
 		}
 		if e.Target != nil {
-			ge.OtherID, ge.Other, ge.MemoryID = e.Target.Id, e.Target.Loc, e.Target.MemoryId
+			ge.OtherID, ge.Other, ge.MemoryID = e.Target.ID, e.Target.Loc, e.Target.MemoryID
 		}
 		g.Outgoing = append(g.Outgoing, ge)
 	}

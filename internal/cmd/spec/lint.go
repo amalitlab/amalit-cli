@@ -200,7 +200,7 @@ clean result, and everything else still runs.`, abstractSoftMax, abstractHardMax
 			var corpus bool
 			switch {
 			case len(args) == 1:
-				n, err := fetchSpecNode(cmd, client, memURN, args[0])
+				n, err := fetchSpecNodeEdges(cmd, client, memURN, args[0])
 				if err != nil {
 					return err
 				}

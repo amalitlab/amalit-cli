@@ -71783,10 +71783,8 @@ type GetNodeLiveNode struct {
 	// #1610 — the Worker behind the last authored edit. A later authored edit with no worker behind it clears it, so it always describes the last authored edit (not the updatedAt clock, which operational writes also advance).
 	UpdatedByWorker *GetNodeLiveNodeUpdatedByWorkerActorRef `json:"updatedByWorker"`
 	// Passages omitted by the per-node indexing cap; null when not truncated (hrn:node:hadronmemory.com:specs:cor:rag:010:01).
-	IndexTruncated *GetNodeLiveNodeIndexTruncated      `json:"indexTruncated"`
-	UpdatedAt      string                              `json:"updatedAt"`
-	OutgoingEdges  []*GetNodeLiveNodeOutgoingEdgesEdge `json:"outgoingEdges"`
-	IncomingEdges  []*GetNodeLiveNodeIncomingEdgesEdge `json:"incomingEdges"`
+	IndexTruncated *GetNodeLiveNodeIndexTruncated `json:"indexTruncated"`
+	UpdatedAt      string                         `json:"updatedAt"`
 	// #1323 — current live revision. Creation is revision 1; each committed authoring change advances it. NodeRevision.revNo N is the retained snapshot of this node when revision N was current, before the edit that advanced it.
 	Revision int `json:"revision"`
 	// #1326 — attribution of this content state. Null means legacy or unknown. Task identity is redacted unless its memory is independently readable.
@@ -71880,16 +71878,6 @@ func (v *GetNodeLiveNode) GetIndexTruncated() *GetNodeLiveNodeIndexTruncated { r
 
 // GetUpdatedAt returns GetNodeLiveNode.UpdatedAt, and is useful for accessing the field via an interface.
 func (v *GetNodeLiveNode) GetUpdatedAt() string { return v.UpdatedAt }
-
-// GetOutgoingEdges returns GetNodeLiveNode.OutgoingEdges, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNode) GetOutgoingEdges() []*GetNodeLiveNodeOutgoingEdgesEdge {
-	return v.OutgoingEdges
-}
-
-// GetIncomingEdges returns GetNodeLiveNode.IncomingEdges, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNode) GetIncomingEdges() []*GetNodeLiveNodeIncomingEdgesEdge {
-	return v.IncomingEdges
-}
 
 // GetRevision returns GetNodeLiveNode.Revision, and is useful for accessing the field via an interface.
 func (v *GetNodeLiveNode) GetRevision() int { return v.Revision }
@@ -72146,70 +72134,6 @@ func (v *GetNodeLiveNodeCreatedByWorkerActorRef) GetName() string { return v.Nam
 // GetUrn returns GetNodeLiveNodeCreatedByWorkerActorRef.Urn, and is useful for accessing the field via an interface.
 func (v *GetNodeLiveNodeCreatedByWorkerActorRef) GetUrn() *string { return v.Urn }
 
-// GetNodeLiveNodeIncomingEdgesEdge includes the requested fields of the GraphQL type Edge.
-type GetNodeLiveNodeIncomingEdgesEdge struct {
-	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the machine-facing discriminator, a free string; relation unless a writer said otherwise. next is reserved for flow routing, which still routes on the name in this release.
-	Type string `json:"type"`
-	Id   string `json:"id"`
-	// Free-form relationship name (e.g. imports, depends_on). Optional since
-	// spec 037 — loc is the identity. (Was the required 'label'.)
-	Name *string `json:"name"`
-	// Colon-delimited path within the (source node's) memory — the edge's
-	// identity and the suffix of its URN hrn:edge:<root>:<memory>:<loc>.
-	Loc string `json:"loc"`
-	// If true, this edge can be executed/run (task automation, conversation
-	// transitions). Mirrors Node.isRunnable.
-	IsRunnable *bool `json:"isRunnable"`
-	// Resolution-order hook (lower = earlier; default 0). When two edges
-	// share a priority, fall back to insertion order.
-	Priority int              `json:"priority"`
-	Data     *json.RawMessage `json:"data"`
-	// The live source node, or null when deleted or when its memory is unreadable. Cross-memory edges never grant access to an otherwise unreadable endpoint. Deleted-node inspection uses the explicit recovery graph.
-	Source *GetNodeLiveNodeIncomingEdgesEdgeSourceNode `json:"source"`
-}
-
-// GetType returns GetNodeLiveNodeIncomingEdgesEdge.Type, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNodeIncomingEdgesEdge) GetType() string { return v.Type }
-
-// GetId returns GetNodeLiveNodeIncomingEdgesEdge.Id, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNodeIncomingEdgesEdge) GetId() string { return v.Id }
-
-// GetName returns GetNodeLiveNodeIncomingEdgesEdge.Name, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNodeIncomingEdgesEdge) GetName() *string { return v.Name }
-
-// GetLoc returns GetNodeLiveNodeIncomingEdgesEdge.Loc, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNodeIncomingEdgesEdge) GetLoc() string { return v.Loc }
-
-// GetIsRunnable returns GetNodeLiveNodeIncomingEdgesEdge.IsRunnable, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNodeIncomingEdgesEdge) GetIsRunnable() *bool { return v.IsRunnable }
-
-// GetPriority returns GetNodeLiveNodeIncomingEdgesEdge.Priority, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNodeIncomingEdgesEdge) GetPriority() int { return v.Priority }
-
-// GetData returns GetNodeLiveNodeIncomingEdgesEdge.Data, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNodeIncomingEdgesEdge) GetData() *json.RawMessage { return v.Data }
-
-// GetSource returns GetNodeLiveNodeIncomingEdgesEdge.Source, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNodeIncomingEdgesEdge) GetSource() *GetNodeLiveNodeIncomingEdgesEdgeSourceNode {
-	return v.Source
-}
-
-// GetNodeLiveNodeIncomingEdgesEdgeSourceNode includes the requested fields of the GraphQL type Node.
-type GetNodeLiveNodeIncomingEdgesEdgeSourceNode struct {
-	Id       string `json:"id"`
-	Loc      string `json:"loc"`
-	MemoryId string `json:"memoryId"`
-}
-
-// GetId returns GetNodeLiveNodeIncomingEdgesEdgeSourceNode.Id, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNodeIncomingEdgesEdgeSourceNode) GetId() string { return v.Id }
-
-// GetLoc returns GetNodeLiveNodeIncomingEdgesEdgeSourceNode.Loc, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNodeIncomingEdgesEdgeSourceNode) GetLoc() string { return v.Loc }
-
-// GetMemoryId returns GetNodeLiveNodeIncomingEdgesEdgeSourceNode.MemoryId, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNodeIncomingEdgesEdgeSourceNode) GetMemoryId() string { return v.MemoryId }
-
 // GetNodeLiveNodeIndexTruncated includes the requested fields of the GraphQL type IndexTruncated.
 // The GraphQL type's documentation follows.
 //
@@ -72242,74 +72166,6 @@ type GetNodeLiveNodeMemory struct {
 
 // GetUrn returns GetNodeLiveNodeMemory.Urn, and is useful for accessing the field via an interface.
 func (v *GetNodeLiveNodeMemory) GetUrn() string { return v.Urn }
-
-// GetNodeLiveNodeOutgoingEdgesEdge includes the requested fields of the GraphQL type Edge.
-type GetNodeLiveNodeOutgoingEdgesEdge struct {
-	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the machine-facing discriminator, a free string; relation unless a writer said otherwise. next is reserved for flow routing, which still routes on the name in this release.
-	Type string `json:"type"`
-	Id   string `json:"id"`
-	// Free-form relationship name (e.g. imports, depends_on). Optional since
-	// spec 037 — loc is the identity. (Was the required 'label'.)
-	Name *string `json:"name"`
-	// Colon-delimited path within the (source node's) memory — the edge's
-	// identity and the suffix of its URN hrn:edge:<root>:<memory>:<loc>.
-	Loc string `json:"loc"`
-	// If true, this edge can be executed/run (task automation, conversation
-	// transitions). Mirrors Node.isRunnable.
-	IsRunnable *bool `json:"isRunnable"`
-	// Resolution-order hook (lower = earlier; default 0). When two edges
-	// share a priority, fall back to insertion order.
-	Priority int              `json:"priority"`
-	Data     *json.RawMessage `json:"data"`
-	// The live target node, or null when deleted or when its memory is unreadable. Deleted-node inspection uses the explicit recovery graph.
-	Target *GetNodeLiveNodeOutgoingEdgesEdgeTargetNode `json:"target"`
-}
-
-// GetType returns GetNodeLiveNodeOutgoingEdgesEdge.Type, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetType() string { return v.Type }
-
-// GetId returns GetNodeLiveNodeOutgoingEdgesEdge.Id, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetId() string { return v.Id }
-
-// GetName returns GetNodeLiveNodeOutgoingEdgesEdge.Name, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetName() *string { return v.Name }
-
-// GetLoc returns GetNodeLiveNodeOutgoingEdgesEdge.Loc, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetLoc() string { return v.Loc }
-
-// GetIsRunnable returns GetNodeLiveNodeOutgoingEdgesEdge.IsRunnable, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetIsRunnable() *bool { return v.IsRunnable }
-
-// GetPriority returns GetNodeLiveNodeOutgoingEdgesEdge.Priority, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetPriority() int { return v.Priority }
-
-// GetData returns GetNodeLiveNodeOutgoingEdgesEdge.Data, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetData() *json.RawMessage { return v.Data }
-
-// GetTarget returns GetNodeLiveNodeOutgoingEdgesEdge.Target, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNodeOutgoingEdgesEdge) GetTarget() *GetNodeLiveNodeOutgoingEdgesEdgeTargetNode {
-	return v.Target
-}
-
-// GetNodeLiveNodeOutgoingEdgesEdgeTargetNode includes the requested fields of the GraphQL type Node.
-type GetNodeLiveNodeOutgoingEdgesEdgeTargetNode struct {
-	Id       string `json:"id"`
-	Name     string `json:"name"`
-	Loc      string `json:"loc"`
-	MemoryId string `json:"memoryId"`
-}
-
-// GetId returns GetNodeLiveNodeOutgoingEdgesEdgeTargetNode.Id, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNodeOutgoingEdgesEdgeTargetNode) GetId() string { return v.Id }
-
-// GetName returns GetNodeLiveNodeOutgoingEdgesEdgeTargetNode.Name, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNodeOutgoingEdgesEdgeTargetNode) GetName() string { return v.Name }
-
-// GetLoc returns GetNodeLiveNodeOutgoingEdgesEdgeTargetNode.Loc, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNodeOutgoingEdgesEdgeTargetNode) GetLoc() string { return v.Loc }
-
-// GetMemoryId returns GetNodeLiveNodeOutgoingEdgesEdgeTargetNode.MemoryId, and is useful for accessing the field via an interface.
-func (v *GetNodeLiveNodeOutgoingEdgesEdgeTargetNode) GetMemoryId() string { return v.MemoryId }
 
 // GetNodeLiveNodeUpdatedByWorkerActorRef includes the requested fields of the GraphQL type ActorRef.
 // The GraphQL type's documentation follows.
@@ -72501,10 +72357,8 @@ type GetNodeNode struct {
 	// #1610 — the Worker behind the last authored edit. A later authored edit with no worker behind it clears it, so it always describes the last authored edit (not the updatedAt clock, which operational writes also advance).
 	UpdatedByWorker *GetNodeNodeUpdatedByWorkerActorRef `json:"updatedByWorker"`
 	// Passages omitted by the per-node indexing cap; null when not truncated (hrn:node:hadronmemory.com:specs:cor:rag:010:01).
-	IndexTruncated *GetNodeNodeIndexTruncated      `json:"indexTruncated"`
-	UpdatedAt      string                          `json:"updatedAt"`
-	OutgoingEdges  []*GetNodeNodeOutgoingEdgesEdge `json:"outgoingEdges"`
-	IncomingEdges  []*GetNodeNodeIncomingEdgesEdge `json:"incomingEdges"`
+	IndexTruncated *GetNodeNodeIndexTruncated `json:"indexTruncated"`
+	UpdatedAt      string                     `json:"updatedAt"`
 }
 
 // GetId returns GetNodeNode.Id, and is useful for accessing the field via an interface.
@@ -72591,12 +72445,6 @@ func (v *GetNodeNode) GetIndexTruncated() *GetNodeNodeIndexTruncated { return v.
 // GetUpdatedAt returns GetNodeNode.UpdatedAt, and is useful for accessing the field via an interface.
 func (v *GetNodeNode) GetUpdatedAt() string { return v.UpdatedAt }
 
-// GetOutgoingEdges returns GetNodeNode.OutgoingEdges, and is useful for accessing the field via an interface.
-func (v *GetNodeNode) GetOutgoingEdges() []*GetNodeNodeOutgoingEdgesEdge { return v.OutgoingEdges }
-
-// GetIncomingEdges returns GetNodeNode.IncomingEdges, and is useful for accessing the field via an interface.
-func (v *GetNodeNode) GetIncomingEdges() []*GetNodeNodeIncomingEdgesEdge { return v.IncomingEdges }
-
 // GetNodeNodeCreatedByUserNodeRevisionEditor includes the requested fields of the GraphQL type NodeRevisionEditor.
 // The GraphQL type's documentation follows.
 //
@@ -72631,70 +72479,6 @@ func (v *GetNodeNodeCreatedByWorkerActorRef) GetName() string { return v.Name }
 // GetUrn returns GetNodeNodeCreatedByWorkerActorRef.Urn, and is useful for accessing the field via an interface.
 func (v *GetNodeNodeCreatedByWorkerActorRef) GetUrn() *string { return v.Urn }
 
-// GetNodeNodeIncomingEdgesEdge includes the requested fields of the GraphQL type Edge.
-type GetNodeNodeIncomingEdgesEdge struct {
-	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the machine-facing discriminator, a free string; relation unless a writer said otherwise. next is reserved for flow routing, which still routes on the name in this release.
-	Type string `json:"type"`
-	Id   string `json:"id"`
-	// Free-form relationship name (e.g. imports, depends_on). Optional since
-	// spec 037 — loc is the identity. (Was the required 'label'.)
-	Name *string `json:"name"`
-	// Colon-delimited path within the (source node's) memory — the edge's
-	// identity and the suffix of its URN hrn:edge:<root>:<memory>:<loc>.
-	Loc string `json:"loc"`
-	// If true, this edge can be executed/run (task automation, conversation
-	// transitions). Mirrors Node.isRunnable.
-	IsRunnable *bool `json:"isRunnable"`
-	// Resolution-order hook (lower = earlier; default 0). When two edges
-	// share a priority, fall back to insertion order.
-	Priority int              `json:"priority"`
-	Data     *json.RawMessage `json:"data"`
-	// The live source node, or null when deleted or when its memory is unreadable. Cross-memory edges never grant access to an otherwise unreadable endpoint. Deleted-node inspection uses the explicit recovery graph.
-	Source *GetNodeNodeIncomingEdgesEdgeSourceNode `json:"source"`
-}
-
-// GetType returns GetNodeNodeIncomingEdgesEdge.Type, and is useful for accessing the field via an interface.
-func (v *GetNodeNodeIncomingEdgesEdge) GetType() string { return v.Type }
-
-// GetId returns GetNodeNodeIncomingEdgesEdge.Id, and is useful for accessing the field via an interface.
-func (v *GetNodeNodeIncomingEdgesEdge) GetId() string { return v.Id }
-
-// GetName returns GetNodeNodeIncomingEdgesEdge.Name, and is useful for accessing the field via an interface.
-func (v *GetNodeNodeIncomingEdgesEdge) GetName() *string { return v.Name }
-
-// GetLoc returns GetNodeNodeIncomingEdgesEdge.Loc, and is useful for accessing the field via an interface.
-func (v *GetNodeNodeIncomingEdgesEdge) GetLoc() string { return v.Loc }
-
-// GetIsRunnable returns GetNodeNodeIncomingEdgesEdge.IsRunnable, and is useful for accessing the field via an interface.
-func (v *GetNodeNodeIncomingEdgesEdge) GetIsRunnable() *bool { return v.IsRunnable }
-
-// GetPriority returns GetNodeNodeIncomingEdgesEdge.Priority, and is useful for accessing the field via an interface.
-func (v *GetNodeNodeIncomingEdgesEdge) GetPriority() int { return v.Priority }
-
-// GetData returns GetNodeNodeIncomingEdgesEdge.Data, and is useful for accessing the field via an interface.
-func (v *GetNodeNodeIncomingEdgesEdge) GetData() *json.RawMessage { return v.Data }
-
-// GetSource returns GetNodeNodeIncomingEdgesEdge.Source, and is useful for accessing the field via an interface.
-func (v *GetNodeNodeIncomingEdgesEdge) GetSource() *GetNodeNodeIncomingEdgesEdgeSourceNode {
-	return v.Source
-}
-
-// GetNodeNodeIncomingEdgesEdgeSourceNode includes the requested fields of the GraphQL type Node.
-type GetNodeNodeIncomingEdgesEdgeSourceNode struct {
-	Id       string `json:"id"`
-	Loc      string `json:"loc"`
-	MemoryId string `json:"memoryId"`
-}
-
-// GetId returns GetNodeNodeIncomingEdgesEdgeSourceNode.Id, and is useful for accessing the field via an interface.
-func (v *GetNodeNodeIncomingEdgesEdgeSourceNode) GetId() string { return v.Id }
-
-// GetLoc returns GetNodeNodeIncomingEdgesEdgeSourceNode.Loc, and is useful for accessing the field via an interface.
-func (v *GetNodeNodeIncomingEdgesEdgeSourceNode) GetLoc() string { return v.Loc }
-
-// GetMemoryId returns GetNodeNodeIncomingEdgesEdgeSourceNode.MemoryId, and is useful for accessing the field via an interface.
-func (v *GetNodeNodeIncomingEdgesEdgeSourceNode) GetMemoryId() string { return v.MemoryId }
-
 // GetNodeNodeIndexTruncated includes the requested fields of the GraphQL type IndexTruncated.
 // The GraphQL type's documentation follows.
 //
@@ -72727,74 +72511,6 @@ type GetNodeNodeMemory struct {
 
 // GetUrn returns GetNodeNodeMemory.Urn, and is useful for accessing the field via an interface.
 func (v *GetNodeNodeMemory) GetUrn() string { return v.Urn }
-
-// GetNodeNodeOutgoingEdgesEdge includes the requested fields of the GraphQL type Edge.
-type GetNodeNodeOutgoingEdgesEdge struct {
-	// #721 (hrn:node:hadronmemory.com:specs:cor:dmo:060:03): the machine-facing discriminator, a free string; relation unless a writer said otherwise. next is reserved for flow routing, which still routes on the name in this release.
-	Type string `json:"type"`
-	Id   string `json:"id"`
-	// Free-form relationship name (e.g. imports, depends_on). Optional since
-	// spec 037 — loc is the identity. (Was the required 'label'.)
-	Name *string `json:"name"`
-	// Colon-delimited path within the (source node's) memory — the edge's
-	// identity and the suffix of its URN hrn:edge:<root>:<memory>:<loc>.
-	Loc string `json:"loc"`
-	// If true, this edge can be executed/run (task automation, conversation
-	// transitions). Mirrors Node.isRunnable.
-	IsRunnable *bool `json:"isRunnable"`
-	// Resolution-order hook (lower = earlier; default 0). When two edges
-	// share a priority, fall back to insertion order.
-	Priority int              `json:"priority"`
-	Data     *json.RawMessage `json:"data"`
-	// The live target node, or null when deleted or when its memory is unreadable. Deleted-node inspection uses the explicit recovery graph.
-	Target *GetNodeNodeOutgoingEdgesEdgeTargetNode `json:"target"`
-}
-
-// GetType returns GetNodeNodeOutgoingEdgesEdge.Type, and is useful for accessing the field via an interface.
-func (v *GetNodeNodeOutgoingEdgesEdge) GetType() string { return v.Type }
-
-// GetId returns GetNodeNodeOutgoingEdgesEdge.Id, and is useful for accessing the field via an interface.
-func (v *GetNodeNodeOutgoingEdgesEdge) GetId() string { return v.Id }
-
-// GetName returns GetNodeNodeOutgoingEdgesEdge.Name, and is useful for accessing the field via an interface.
-func (v *GetNodeNodeOutgoingEdgesEdge) GetName() *string { return v.Name }
-
-// GetLoc returns GetNodeNodeOutgoingEdgesEdge.Loc, and is useful for accessing the field via an interface.
-func (v *GetNodeNodeOutgoingEdgesEdge) GetLoc() string { return v.Loc }
-
-// GetIsRunnable returns GetNodeNodeOutgoingEdgesEdge.IsRunnable, and is useful for accessing the field via an interface.
-func (v *GetNodeNodeOutgoingEdgesEdge) GetIsRunnable() *bool { return v.IsRunnable }
-
-// GetPriority returns GetNodeNodeOutgoingEdgesEdge.Priority, and is useful for accessing the field via an interface.
-func (v *GetNodeNodeOutgoingEdgesEdge) GetPriority() int { return v.Priority }
-
-// GetData returns GetNodeNodeOutgoingEdgesEdge.Data, and is useful for accessing the field via an interface.
-func (v *GetNodeNodeOutgoingEdgesEdge) GetData() *json.RawMessage { return v.Data }
-
-// GetTarget returns GetNodeNodeOutgoingEdgesEdge.Target, and is useful for accessing the field via an interface.
-func (v *GetNodeNodeOutgoingEdgesEdge) GetTarget() *GetNodeNodeOutgoingEdgesEdgeTargetNode {
-	return v.Target
-}
-
-// GetNodeNodeOutgoingEdgesEdgeTargetNode includes the requested fields of the GraphQL type Node.
-type GetNodeNodeOutgoingEdgesEdgeTargetNode struct {
-	Id       string `json:"id"`
-	Name     string `json:"name"`
-	Loc      string `json:"loc"`
-	MemoryId string `json:"memoryId"`
-}
-
-// GetId returns GetNodeNodeOutgoingEdgesEdgeTargetNode.Id, and is useful for accessing the field via an interface.
-func (v *GetNodeNodeOutgoingEdgesEdgeTargetNode) GetId() string { return v.Id }
-
-// GetName returns GetNodeNodeOutgoingEdgesEdgeTargetNode.Name, and is useful for accessing the field via an interface.
-func (v *GetNodeNodeOutgoingEdgesEdgeTargetNode) GetName() string { return v.Name }
-
-// GetLoc returns GetNodeNodeOutgoingEdgesEdgeTargetNode.Loc, and is useful for accessing the field via an interface.
-func (v *GetNodeNodeOutgoingEdgesEdgeTargetNode) GetLoc() string { return v.Loc }
-
-// GetMemoryId returns GetNodeNodeOutgoingEdgesEdgeTargetNode.MemoryId, and is useful for accessing the field via an interface.
-func (v *GetNodeNodeOutgoingEdgesEdgeTargetNode) GetMemoryId() string { return v.MemoryId }
 
 // GetNodeNodeUpdatedByWorkerActorRef includes the requested fields of the GraphQL type ActorRef.
 // The GraphQL type's documentation follows.
@@ -73884,11 +73600,6 @@ func (v *GetSpecRetireStateSpecNode) GetRevision() int { return v.SpecRetireStat
 // GetTags returns GetSpecRetireStateSpecNode.Tags, and is useful for accessing the field via an interface.
 func (v *GetSpecRetireStateSpecNode) GetTags() []string { return v.SpecRetireState.Tags }
 
-// GetOutgoingEdges returns GetSpecRetireStateSpecNode.OutgoingEdges, and is useful for accessing the field via an interface.
-func (v *GetSpecRetireStateSpecNode) GetOutgoingEdges() []*SpecRetireStateOutgoingEdgesEdge {
-	return v.SpecRetireState.OutgoingEdges
-}
-
 func (v *GetSpecRetireStateSpecNode) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
@@ -73922,8 +73633,6 @@ type __premarshalGetSpecRetireStateSpecNode struct {
 	Revision int `json:"revision"`
 
 	Tags []string `json:"tags"`
-
-	OutgoingEdges []*SpecRetireStateOutgoingEdgesEdge `json:"outgoingEdges"`
 }
 
 func (v *GetSpecRetireStateSpecNode) MarshalJSON() ([]byte, error) {
@@ -73941,7 +73650,6 @@ func (v *GetSpecRetireStateSpecNode) __premarshalJSON() (*__premarshalGetSpecRet
 	retval.MemoryId = v.SpecRetireState.MemoryId
 	retval.Revision = v.SpecRetireState.Revision
 	retval.Tags = v.SpecRetireState.Tags
-	retval.OutgoingEdges = v.SpecRetireState.OutgoingEdges
 	return &retval, nil
 }
 
@@ -73961,11 +73669,6 @@ func (v *GetSpecRetireStateSuccessorNode) GetRevision() int { return v.SpecRetir
 
 // GetTags returns GetSpecRetireStateSuccessorNode.Tags, and is useful for accessing the field via an interface.
 func (v *GetSpecRetireStateSuccessorNode) GetTags() []string { return v.SpecRetireState.Tags }
-
-// GetOutgoingEdges returns GetSpecRetireStateSuccessorNode.OutgoingEdges, and is useful for accessing the field via an interface.
-func (v *GetSpecRetireStateSuccessorNode) GetOutgoingEdges() []*SpecRetireStateOutgoingEdgesEdge {
-	return v.SpecRetireState.OutgoingEdges
-}
 
 func (v *GetSpecRetireStateSuccessorNode) UnmarshalJSON(b []byte) error {
 
@@ -74000,8 +73703,6 @@ type __premarshalGetSpecRetireStateSuccessorNode struct {
 	Revision int `json:"revision"`
 
 	Tags []string `json:"tags"`
-
-	OutgoingEdges []*SpecRetireStateOutgoingEdgesEdge `json:"outgoingEdges"`
 }
 
 func (v *GetSpecRetireStateSuccessorNode) MarshalJSON() ([]byte, error) {
@@ -74019,7 +73720,6 @@ func (v *GetSpecRetireStateSuccessorNode) __premarshalJSON() (*__premarshalGetSp
 	retval.MemoryId = v.SpecRetireState.MemoryId
 	retval.Revision = v.SpecRetireState.Revision
 	retval.Tags = v.SpecRetireState.Tags
-	retval.OutgoingEdges = v.SpecRetireState.OutgoingEdges
 	return &retval, nil
 }
 
@@ -128056,9 +127756,8 @@ type SpecRetireState struct {
 	Id       string `json:"id"`
 	MemoryId string `json:"memoryId"`
 	// #1323 — current live revision. Creation is revision 1; each committed authoring change advances it. NodeRevision.revNo N is the retained snapshot of this node when revision N was current, before the edit that advanced it.
-	Revision      int                                 `json:"revision"`
-	Tags          []string                            `json:"tags"`
-	OutgoingEdges []*SpecRetireStateOutgoingEdgesEdge `json:"outgoingEdges"`
+	Revision int      `json:"revision"`
+	Tags     []string `json:"tags"`
 }
 
 // GetId returns SpecRetireState.Id, and is useful for accessing the field via an interface.
@@ -128072,44 +127771,6 @@ func (v *SpecRetireState) GetRevision() int { return v.Revision }
 
 // GetTags returns SpecRetireState.Tags, and is useful for accessing the field via an interface.
 func (v *SpecRetireState) GetTags() []string { return v.Tags }
-
-// GetOutgoingEdges returns SpecRetireState.OutgoingEdges, and is useful for accessing the field via an interface.
-func (v *SpecRetireState) GetOutgoingEdges() []*SpecRetireStateOutgoingEdgesEdge {
-	return v.OutgoingEdges
-}
-
-// SpecRetireStateOutgoingEdgesEdge includes the requested fields of the GraphQL type Edge.
-type SpecRetireStateOutgoingEdgesEdge struct {
-	// Free-form relationship name (e.g. imports, depends_on). Optional since
-	// spec 037 — loc is the identity. (Was the required 'label'.)
-	Name *string `json:"name"`
-	// The live target node, or null when deleted or when its memory is unreadable. Deleted-node inspection uses the explicit recovery graph.
-	Target *SpecRetireStateOutgoingEdgesEdgeTargetNode `json:"target"`
-}
-
-// GetName returns SpecRetireStateOutgoingEdgesEdge.Name, and is useful for accessing the field via an interface.
-func (v *SpecRetireStateOutgoingEdgesEdge) GetName() *string { return v.Name }
-
-// GetTarget returns SpecRetireStateOutgoingEdgesEdge.Target, and is useful for accessing the field via an interface.
-func (v *SpecRetireStateOutgoingEdgesEdge) GetTarget() *SpecRetireStateOutgoingEdgesEdgeTargetNode {
-	return v.Target
-}
-
-// SpecRetireStateOutgoingEdgesEdgeTargetNode includes the requested fields of the GraphQL type Node.
-type SpecRetireStateOutgoingEdgesEdgeTargetNode struct {
-	Id       string `json:"id"`
-	Loc      string `json:"loc"`
-	MemoryId string `json:"memoryId"`
-}
-
-// GetId returns SpecRetireStateOutgoingEdgesEdgeTargetNode.Id, and is useful for accessing the field via an interface.
-func (v *SpecRetireStateOutgoingEdgesEdgeTargetNode) GetId() string { return v.Id }
-
-// GetLoc returns SpecRetireStateOutgoingEdgesEdgeTargetNode.Loc, and is useful for accessing the field via an interface.
-func (v *SpecRetireStateOutgoingEdgesEdgeTargetNode) GetLoc() string { return v.Loc }
-
-// GetMemoryId returns SpecRetireStateOutgoingEdgesEdgeTargetNode.MemoryId, and is useful for accessing the field via an interface.
-func (v *SpecRetireStateOutgoingEdgesEdgeTargetNode) GetMemoryId() string { return v.MemoryId }
 
 // #1449 — state of one node's reference rewrite in a renumber.
 type SpecRewriteStatus string
@@ -215991,35 +215652,6 @@ query GetNode ($ref: ID!) {
 			omittedChunks
 		}
 		updatedAt
-		outgoingEdges {
-			type
-			id
-			name
-			loc
-			isRunnable
-			priority
-			data
-			target {
-				id
-				name
-				loc
-				memoryId
-			}
-		}
-		incomingEdges {
-			type
-			id
-			name
-			loc
-			isRunnable
-			priority
-			data
-			source {
-				id
-				loc
-				memoryId
-			}
-		}
 	}
 }
 `
@@ -216146,35 +215778,6 @@ query GetNodeLive ($ref: ID!) {
 			omittedChunks
 		}
 		updatedAt
-		outgoingEdges {
-			type
-			id
-			name
-			loc
-			isRunnable
-			priority
-			data
-			target {
-				id
-				name
-				loc
-				memoryId
-			}
-		}
-		incomingEdges {
-			type
-			id
-			name
-			loc
-			isRunnable
-			priority
-			data
-			source {
-				id
-				loc
-				memoryId
-			}
-		}
 		revision
 		authorship {
 			... NodeAuthorshipFields
@@ -216294,35 +215897,6 @@ query GetNodeLiveRaw ($ref: ID!) {
 			omittedChunks
 		}
 		updatedAt
-		outgoingEdges {
-			type
-			id
-			name
-			loc
-			isRunnable
-			priority
-			data
-			target {
-				id
-				name
-				loc
-				memoryId
-			}
-		}
-		incomingEdges {
-			type
-			id
-			name
-			loc
-			isRunnable
-			priority
-			data
-			source {
-				id
-				loc
-				memoryId
-			}
-		}
 		revision
 		authorship {
 			... NodeAuthorshipFields
@@ -216442,35 +216016,6 @@ query GetNodeRaw ($ref: ID!) {
 			omittedChunks
 		}
 		updatedAt
-		outgoingEdges {
-			type
-			id
-			name
-			loc
-			isRunnable
-			priority
-			data
-			target {
-				id
-				name
-				loc
-				memoryId
-			}
-		}
-		incomingEdges {
-			type
-			id
-			name
-			loc
-			isRunnable
-			priority
-			data
-			source {
-				id
-				loc
-				memoryId
-			}
-		}
 	}
 }
 `
@@ -216952,14 +216497,6 @@ fragment SpecRetireState on Node {
 	memoryId
 	revision
 	tags
-	outgoingEdges {
-		name
-		target {
-			id
-			loc
-			memoryId
-		}
-	}
 }
 `
 
@@ -223914,35 +223451,6 @@ query NextNode ($parentRef: ID!, $currentRef: ID, $raw: Boolean!) {
 			omittedChunks
 		}
 		updatedAt
-		outgoingEdges {
-			type
-			id
-			name
-			loc
-			isRunnable
-			priority
-			data
-			target {
-				id
-				name
-				loc
-				memoryId
-			}
-		}
-		incomingEdges {
-			type
-			id
-			name
-			loc
-			isRunnable
-			priority
-			data
-			source {
-				id
-				loc
-				memoryId
-			}
-		}
 	}
 }
 `

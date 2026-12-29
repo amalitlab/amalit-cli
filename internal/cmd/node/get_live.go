@@ -73,6 +73,9 @@ func fetchLiveNode(cmd *cobra.Command, client graphql.Client, id string, raw boo
 		return nil, true, err
 	}
 	d := detailDTO(base)
+	if err := attachEdges(cmd, client, &d); err != nil {
+		return nil, true, err
+	}
 	rev := node.Revision
 	d.Revision = &rev
 	if node.Authorship != nil {

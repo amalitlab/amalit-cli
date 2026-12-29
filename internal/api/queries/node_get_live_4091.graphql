@@ -74,39 +74,6 @@ query GetNodeLive($ref: ID!) {
       omittedChunks
     }
     updatedAt
-    outgoingEdges {
-      # cli#3919: the edge type (cor:dmo:060:03).
-      type
-      id
-      name
-      loc
-      isRunnable
-      priority
-      # cli#2736: the route marker lives in the edge data (crossMemory).
-      data
-      target {
-        id
-        name
-        loc
-        memoryId
-      }
-    }
-    incomingEdges {
-      # cli#3919: the edge type (cor:dmo:060:03).
-      type
-      id
-      name
-      loc
-      isRunnable
-      priority
-      # cli#2736: the route marker lives in the edge data (crossMemory).
-      data
-      source {
-        id
-        loc
-        memoryId
-      }
-    }
     # cli#4091: the revision and its stamps ride THIS request, so they describe
     # the content selected beside them (the server resolves Node.revision against
     # the node state of the same request). No separate revision read brackets it.
@@ -163,39 +130,6 @@ query GetNodeLiveRaw($ref: ID!) {
       omittedChunks
     }
     updatedAt
-    outgoingEdges {
-      # cli#3919: the edge type (cor:dmo:060:03).
-      type
-      id
-      name
-      loc
-      isRunnable
-      priority
-      # cli#2736: the route marker lives in the edge data (crossMemory).
-      data
-      target {
-        id
-        name
-        loc
-        memoryId
-      }
-    }
-    incomingEdges {
-      # cli#3919: the edge type (cor:dmo:060:03).
-      type
-      id
-      name
-      loc
-      isRunnable
-      priority
-      # cli#2736: the route marker lives in the edge data (crossMemory).
-      data
-      source {
-        id
-        loc
-        memoryId
-      }
-    }
     # cli#4091: the revision and its stamps ride THIS request, so they describe
     # the content selected beside them (the server resolves Node.revision against
     # the node state of the same request). No separate revision read brackets it.

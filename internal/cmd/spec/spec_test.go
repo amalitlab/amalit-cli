@@ -431,7 +431,7 @@ func TestTagsOrEmpty(t *testing.T) {
 
 // A role-only spec can have no tags; detail output still promises [] (#312).
 func TestSpecDetailFromNodeEmptyTags(t *testing.T) {
-	dto := specDetailFromNode(&gen.GetNodeNode{Loc: "msg:010:02", Name: "W2", NodeType: "info"}, false, nil, "", corpusInfo{})
+	dto := specDetailFromNode(&specGot{GetNodeNode: &gen.GetNodeNode{Loc: "msg:010:02", Name: "W2", NodeType: "info"}}, false, nil, "", corpusInfo{})
 	if dto.Tags == nil {
 		t.Error("detail DTO tags must never be nil (renders as null)")
 	}
@@ -478,7 +478,7 @@ func TestPageBranchOffsetOnlyIsOneDefaultPage(t *testing.T) {
 // either path is judged as if it had none (@copilot on #710).
 func TestLintProjectionsCarryTheRole(t *testing.T) {
 	role := api.SpecNodeRole
-	if sn := nodeFromGQL(&gen.GetNodeNode{Loc: "x", Role: &role}); sn.Role == nil || *sn.Role != role {
+	if sn := nodeFromGQL(&specGot{GetNodeNode: &gen.GetNodeNode{Loc: "x", Role: &role}}); sn.Role == nil || *sn.Role != role {
 		t.Errorf("nodeFromGQL dropped the role: %v", sn.Role)
 	}
 	if sn := nodeFromBatch(&gen.NodeBatchNodeBatchNodeBatchResultNodesNode{Loc: "x", Role: &role}); sn.Role == nil || *sn.Role != role {
