@@ -23,6 +23,7 @@ import (
 // fakeModelSweep records the order of the calls of one pass.
 type fakeModelSweep struct {
 	calls     []string
+	lookups   int // transcript-path lookups (a server round trip each)
 	sessions  []modelSweepSession
 	files     map[string]string // recorded path by session
 	models    map[string]string // model by recorded path
@@ -45,7 +46,10 @@ func (f *fakeModelSweep) deps() modelSweepDeps {
 			f.calls = append(f.calls, "versions")
 			return f.sessions, nil
 		},
-		transcript: func(_ context.Context, id string) (string, error) { return f.files[id], nil },
+		transcript: func(_ context.Context, id string) (string, error) {
+			f.lookups++
+			return f.files[id], nil
+		},
 		read: func(rec string, _ []string) (string, error) {
 			f.calls = append(f.calls, "read")
 			if f.afterRead != nil {
@@ -255,5 +259,24 @@ func TestReportedModelsPersist4634(t *testing.T) {
 	runModelSweep(context.Background(), g.deps())
 	if again := loadReportedModels(path); again.get("s1") != "" {
 		t.Error("a closed session must be forgotten")
+	}
+}
+
+// BLIND F1 on #4644: a pass in which nothing changed costs no server call per open session. The recorded transcript
+// path is asked for once, then remembered across passes (the sweep is one-shot). Red against a lookup on every pass.
+func TestModelSweepAnUnchangedPassAsksTheServerForNoTranscriptPath4634(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "session-models.json")
+	f := oneSession("v1")
+	f.store = loadReportedModels(path)
+	runModelSweep(context.Background(), f.deps())
+	if f.lookups != 1 {
+		t.Fatalf("the first pass looks the path up once: %d", f.lookups)
+	}
+	g := oneSession("v1")
+	g.store = loadReportedModels(path)
+	runModelSweep(context.Background(), g.deps())
+	runModelSweep(context.Background(), g.deps())
+	if g.lookups != 0 || len(g.reports) != 0 {
+		t.Errorf("an unchanged session needs no lookup and no report: lookups=%d reports=%d", g.lookups, len(g.reports))
 	}
 }

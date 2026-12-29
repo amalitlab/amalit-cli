@@ -62,10 +62,18 @@ func runModelSweep(ctx context.Context, d modelSweepDeps) {
 		open[s.SessionID] = true
 	}
 	d.store.retain(open)
+	defer d.store.save() // also on the older-server return below
 	for _, s := range sessions {
-		recorded, err := d.transcript(ctx, s.SessionID)
-		if err != nil || recorded == "" {
-			continue
+		// The recorded path does not change within a session, so it is asked for once and remembered: a pass in which
+		// nothing changed costs a file read per open session and no server call but the desired state.
+		recorded := d.store.path(s.SessionID)
+		if recorded == "" {
+			var err error
+			recorded, err = d.transcript(ctx, s.SessionID)
+			if err != nil || recorded == "" {
+				continue
+			}
+			d.store.setPath(s.SessionID, recorded)
 		}
 		model, err := d.read(recorded, s.Worktrees)
 		// The reading's time: right after the file was read. A file that cannot be read, or names no model, sends
@@ -101,26 +109,44 @@ func runModelSweep(ctx context.Context, d modelSweepDeps) {
 			d.log("model report failed: not sent or not confirmed")
 		}
 	}
-	d.store.save()
 }
 
-// reportedModels remembers, per session, the model the server confirmed (applied: true), so an unchanged session
-// costs no call. The sweep is a one-shot process, so it lives in a file beside the host state.
+// reportedModels remembers, per session, the model the server confirmed (applied: true) and the transcript path it
+// recorded, so an unchanged session costs no report and no path lookup. The sweep is a one-shot process, so it lives in
+// a file beside the host state.
 type reportedModels struct {
-	path  string
+	file  string
 	byID  map[string]string
+	paths map[string]string
 	dirty bool
 }
 
+type reportedModelsFile struct {
+	Models map[string]string `json:"models"`
+	Paths  map[string]string `json:"paths"`
+}
+
 func loadReportedModels(path string) *reportedModels {
-	r := &reportedModels{path: path, byID: map[string]string{}}
+	r := &reportedModels{file: path, byID: map[string]string{}, paths: map[string]string{}}
 	if raw, err := os.ReadFile(path); err == nil {
-		_ = json.Unmarshal(raw, &r.byID)
-	}
-	if r.byID == nil {
-		r.byID = map[string]string{}
+		var f reportedModelsFile
+		if json.Unmarshal(raw, &f) == nil {
+			if f.Models != nil {
+				r.byID = f.Models
+			}
+			if f.Paths != nil {
+				r.paths = f.Paths
+			}
+		}
 	}
 	return r
+}
+
+func (r *reportedModels) path(id string) string { return r.paths[id] }
+
+func (r *reportedModels) setPath(id, p string) {
+	r.paths[id] = p
+	r.dirty = true
 }
 
 func (r *reportedModels) get(id string) string { return r.byID[id] }
@@ -138,18 +164,24 @@ func (r *reportedModels) retain(open map[string]bool) {
 			r.dirty = true
 		}
 	}
+	for id := range r.paths {
+		if !open[id] {
+			delete(r.paths, id)
+			r.dirty = true
+		}
+	}
 }
 
 func (r *reportedModels) save() {
-	if !r.dirty || r.path == "" {
+	if !r.dirty || r.file == "" {
 		return
 	}
-	raw, err := json.Marshal(r.byID)
+	raw, err := json.Marshal(reportedModelsFile{Models: r.byID, Paths: r.paths})
 	if err != nil {
 		return
 	}
-	tmp := r.path + ".tmp"
-	if os.WriteFile(tmp, raw, 0o600) == nil && os.Rename(tmp, r.path) == nil {
+	tmp := r.file + ".tmp"
+	if os.WriteFile(tmp, raw, 0o600) == nil && os.Rename(tmp, r.file) == nil {
 		r.dirty = false
 	}
 }

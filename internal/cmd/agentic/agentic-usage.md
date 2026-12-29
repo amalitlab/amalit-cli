@@ -5404,8 +5404,9 @@ reads the session's recorded transcript (`internal/modelreport`, the reader of
 `sync-model`), sends that version as `observedVersion`, and sends `observedAt` as
 the time of the read. Only `applied: true` marks a session reported (kept in
 `session-models.json` beside the host state), so an `applied: false` reading, a
-raced one the server discarded, is read again next pass; an unchanged model costs
-no call. An unreadable transcript or one naming no model sends nothing.
+raced one the server discarded, is read again next pass; an unchanged model sends no report
+and its transcript path is looked up once (kept in the same file); each pass still
+reads each open session's file. An unreadable transcript or one naming no model sends nothing.
 `SESSION_NOT_FOUND` stops that session's report for the pass. A server older than
 amalit-server#9363 (no `WorkerDesiredState.modelReportVersion`, found from its
 parsed unknown-field refusal, never a message) skips the report. A report never
