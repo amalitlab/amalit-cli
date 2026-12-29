@@ -5,7 +5,7 @@ screen for a worker's terminal, the poller **surfaces** it and **never types**.
 
 ## What changed
 
-- `internal/delivery/noscreen.go`: `NoScreenTracker` watches the `delivery.Event`
+- `internal/delivery/noscreen.go`: `HoldTracker` watches the `delivery.Event`
   stream the deliverer already emits. Per worker, the first `held screen-unknown`
   starts an episode; after `NoScreenAfter` (15 minutes) of continuous holds it
   fires once. A delivery, reconcile, deferral or a hold of any other reason ends

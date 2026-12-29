@@ -183,9 +183,9 @@ var healthNow = func() time.Time { return time.Now().UTC() }
 // reason unrecognized (what the classifier says for a composer holding a draft)
 // and an open episode in the store delivery writes (cli#3782). Any other row is
 // left exactly as classified.
-func healthDraftHeld(r healthReport, drafts *delivery.DraftHolds, workerID string, now time.Time) bool {
+func healthDraftHeld(r healthReport, drafts *delivery.DraftView, workerID string) bool {
 	return r.Status == string(gen.WorkerTerminalStateLocked) && r.Prompt == string(gen.WorkerTerminalPromptNotEmpty) &&
-		r.Reason != nil && *r.Reason == string(terminalstatus.Unrecognized) && drafts.Open(workerID, now)
+		r.Reason != nil && *r.Reason == string(terminalstatus.Unrecognized) && drafts.Open(workerID)
 }
 
 func healthSendsDraftHeld(inputs []*gen.WorkerTerminalReportInput) bool {
@@ -389,6 +389,8 @@ phase; never screen text. A report in this list is not a storage receipt.`,
 			display := map[string]string{}
 			contextMeasurer := &contextsize.Measurer{}
 			drafts := &delivery.DraftHolds{Dir: cfg.DeliveryStateDir()}
+			// One read of the store for the whole sweep (cli#4619), not one per row.
+			draftView := drafts.Snapshot(healthNow())
 			for _, r := range rows {
 				if id, ok := names[r.Worker]; ok {
 					display[id] = r.Worker
@@ -396,7 +398,7 @@ phase; never screen text. A report in this list is not a storage receipt.`,
 					r.Worker = id
 					// cli#3782: a composer holding a draft, whose delivery has held
 					// a draft for the delivery limit, is draft_held, not unrecognized.
-					if healthDraftHeld(r, drafts, id, healthNow()) && !drafts.Unsupported(healthNow()) {
+					if healthDraftHeld(r, draftView, id) && !draftView.Unsupported() {
 						held := string(terminalstatus.DraftHeld)
 						r.Reason = &held
 					}

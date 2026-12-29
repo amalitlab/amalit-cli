@@ -87,8 +87,8 @@ func TestDraftHoldsSurviveARestart3782(t *testing.T) {
 }
 
 func TestDraftHeldTrackerFiresOncePerEpisodeForDraftOnly3782(t *testing.T) {
-	var fires []NoScreenEpisode
-	tr := &NoScreenTracker{Match: func(r string) bool { return r == HoldDraft }, Fire: func(e NoScreenEpisode) error { fires = append(fires, e); return nil }}
+	var fires []HoldEpisode
+	tr := &HoldTracker{Match: func(r string) bool { return r == HoldDraft }, Fire: func(e HoldEpisode) error { fires = append(fires, e); return nil }}
 	t0 := time.Date(2026, 12, 28, 9, 0, 0, 0, time.UTC)
 	for m := 0; m < 14; m++ {
 		tr.Observe(draftHeld(t0.Add(time.Duration(m) * time.Minute)))
@@ -103,8 +103,8 @@ func TestDraftHeldTrackerFiresOncePerEpisodeForDraftOnly3782(t *testing.T) {
 		t.Fatalf("fires = %+v, want one for wkr-calvin since %v", fires, t0)
 	}
 	// a screen-unknown hold is not a draft hold: it never starts this tracker's clock
-	var other []NoScreenEpisode
-	tr2 := &NoScreenTracker{Match: func(r string) bool { return r == HoldDraft }, Fire: func(e NoScreenEpisode) error { other = append(other, e); return nil }}
+	var other []HoldEpisode
+	tr2 := &HoldTracker{Match: func(r string) bool { return r == HoldDraft }, Fire: func(e HoldEpisode) error { other = append(other, e); return nil }}
 	for m := 0; m <= 30; m++ {
 		e := draftHeld(t0.Add(time.Duration(m) * time.Minute))
 		e.Reason = HoldScreenUnknown

@@ -89,7 +89,7 @@ func TestHostStatusKeepsNoScreenThroughAFamilyMismatchHold4017(t *testing.T) {
 	book := delivery.NewStatusBook(cfg.DeliveryStateDir())
 	e := delivery.Event{Time: since, Worker: "andi", WorkerID: "wkr1", Kind: delivery.Held, Reason: "family-mismatch", Terminal: "term_a"}
 	book.Observe(e)
-	book.NoScreen(delivery.NoScreenEpisode{Worker: "andi", WorkerID: "wkr1", Terminal: "term_a", HeldSince: since, Pending: 1})
+	book.NoScreen(delivery.HoldEpisode{Worker: "andi", WorkerID: "wkr1", Terminal: "term_a", HeldSince: since, Pending: 1})
 	e.Time = now
 	book.Observe(e)
 	if err := book.Step(now, delivery.StepRead); err != nil {

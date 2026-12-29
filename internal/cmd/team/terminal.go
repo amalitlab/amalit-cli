@@ -75,14 +75,20 @@ const terminalUnknown = "?"
 
 var (
 	terminalStatuses = map[string]bool{"busy": true, "idle": true, "locked": true, "dark": true}
-	terminalReasons  = map[string]bool{
-		"bare_shell": true, "draft_held": true, "guardrail_triggered": true, "menu_or_question": true,
-		"model_at_capacity": true, "no_agent": true, "no_terminal": true,
-		"no_turn_for_due_ticker": true, "rate_limited": true,
-		"shed_staged_not_relaunched": true, "token_budget_exhausted": true,
-		"unrecognized": true,
-	}
+	// terminalReasons is every reason this client's schema knows (cli#4619):
+	// built from the generated enum, so a reason the server accepts never
+	// shows as "?" because a hand-kept list lagged. A value from a newer server
+	// is still outside it and still shows "?".
+	terminalReasons = terminalReasonSet()
 )
+
+func terminalReasonSet() map[string]bool {
+	set := map[string]bool{}
+	for _, r := range gen.AllWorkerTerminalReason {
+		set[string(r)] = true
+	}
+	return set
+}
 
 // terminalLabel is the TERMINAL cell: `stale (8h)` past terminalStaleAfter, else `idle (3m)`, `dark (no_turn_for_due_ticker,
 // 12m)`, or "—" when null. The age is on EVERY reported row so a stale report

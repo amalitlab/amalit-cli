@@ -313,7 +313,7 @@ func TestDraftHeldConcealedRefusalIsCodedAndRetried3782(t *testing.T) {
 }
 
 // An old server is asked once an hour, not on every retry and every sweep.
-func TestDraftHeldRefusalIsRememberedAcrossDeliveryAndSweep3782(t *testing.T) {
+func TestDraftHeldRefusalIsRememberedAcrossDeliveryRetries3782(t *testing.T) {
 	refusal := `{"errors":[{"message":"Invalid GraphQL variable input.","extensions":{"code":"BAD_USER_INPUT"}}]}`
 	d, _, calls := noScreenWiring(t, map[string][]string{"HealthSweepSetTerminals": {refusal, refusal, refusal, refusal, refusal, refusal, refusal, refusal, refusal, refusal, refusal, refusal, refusal}})
 	t0 := deliveryNow // the fake server's clock: the memo is read against it
@@ -336,5 +336,34 @@ func TestSweepSkipsDraftHeldWhileARefusalIsRemembered3782(t *testing.T) {
 	}
 	if got := sentReason(t, sent); got != "unrecognized" {
 		t.Fatalf("reason = %q", got)
+	}
+}
+
+// cli#4619: a failed resend (draft_held read as unrecognized) is still the
+// sweep's safe error: no server text, and the refusal is remembered.
+func TestSweepFailedResendReturnsTheSafeError4619(t *testing.T) {
+	_, n, _, err := sweepDraftRun(t, "ENUMOLD_RESEND_FAILS", func(d string, n time.Time) { seedDraft(d, n, 20*time.Minute) }, draftRow)
+	if err == nil {
+		t.Fatal("a failed resend was swallowed")
+	}
+	if n != 2 {
+		t.Fatalf("writes = %d, want the refused batch and one resend, no more", n)
+	}
+	if !strings.Contains(err.Error(), "health sweep failed at") || strings.Contains(err.Error(), "SECRET-INTERNAL-DETAIL") {
+		t.Fatalf("the error is not healthSafeError's: %v", err)
+	}
+}
+
+// A batch that carries no draft_held has nothing to strip: a concealed refusal
+// is the sweep's safe error after ONE write, and sets no refusal memo.
+func TestSweepBatchWithoutDraftHeldIsNotResent4619(t *testing.T) {
+	var dir string
+	seed := func(d string, n time.Time) { dir = d }
+	_, n, _, err := sweepDraftRun(t, "CONCEALED_ALWAYS", seed, health3694Row("Iris", "idle", "empty", ""))
+	if err == nil || n != 1 {
+		t.Fatalf("err %v, writes %d: want the safe error after one write", err, n)
+	}
+	if (&delivery.DraftHolds{Dir: dir}).Unsupported(time.Now()) {
+		t.Fatal("a refusal of a batch with no draft_held was remembered as draft_held's")
 	}
 }

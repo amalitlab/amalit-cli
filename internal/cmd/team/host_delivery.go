@@ -233,8 +233,8 @@ func wireDelivery(p *hostpoller.Poller, cfg *hostpoller.Config, srv *hostServer,
 	// surfaced once per episode: one terminal report (locked, no_screen) the
 	// roster alarm can name, and one host event naming the exact terminal. The
 	// tracker only watches events; it can neither type nor touch a terminal.
-	tracker := &delivery.NoScreenTracker{
-		Fire: func(ep delivery.NoScreenEpisode) error {
+	tracker := &delivery.HoldTracker{
+		Fire: func(ep delivery.HoldEpisode) error {
 			ctx, cancel := context.WithTimeout(context.Background(), noScreenReportTimeout)
 			defer cancel()
 			if err := srv.reportNoScreen(ctx, ep); err != nil {
@@ -256,10 +256,17 @@ func wireDelivery(p *hostpoller.Poller, cfg *hostpoller.Config, srv *hostServer,
 	// the same way, as draft_held. The episode is also kept in a file under the
 	// state directory, where `team health sweep` (another process) reads it, so
 	// its next report says draft_held too instead of replacing this one.
-	drafts := &delivery.DraftHolds{Dir: stateDir}
-	draftTracker := &delivery.NoScreenTracker{
+	drafts := &delivery.DraftHolds{Dir: stateDir,
+		// cli#4619: an unwritable store would otherwise end the sweep's
+		// draft_held silently. The line names the path and the cause only.
+		OnWriteError: func(err error) {
+			emit(hostpoller.Event{Time: srv.clock().UTC(), Kind: "delivery-error", Outcome: "draft-hold-store", Detail: "writing the draft-hold store failed (" + err.Error() + "); the sweep may report unrecognized instead of draft_held"})
+		},
+		Registered: func(worker string) bool { _, ok := p.Registered()[worker]; return ok },
+	}
+	draftTracker := &delivery.HoldTracker{
 		Match: func(reason string) bool { return reason == delivery.HoldDraft },
-		Fire: func(ep delivery.NoScreenEpisode) error {
+		Fire: func(ep delivery.HoldEpisode) error {
 			ctx, cancel := context.WithTimeout(context.Background(), noScreenReportTimeout)
 			defer cancel()
 			// A server that refused draft_held within the hour is not asked again
@@ -408,7 +415,7 @@ func noScreenFailureCode(err error) string {
 // report: locked, reason no_screen, as the SDL says the CLI reports it (the
 // report has no field for the terminal id, held-since or pending count: those
 // ride the host event line and the host status). It sends nothing to Orca.
-func (s *hostServer) reportNoScreen(ctx context.Context, ep delivery.NoScreenEpisode) error {
+func (s *hostServer) reportNoScreen(ctx context.Context, ep delivery.HoldEpisode) error {
 	return s.reportLocked(ctx, ep.WorkerID, gen.WorkerTerminalReasonNoScreen, gen.WorkerTerminalPromptUnknown)
 }
 
@@ -416,8 +423,9 @@ func (s *hostServer) reportNoScreen(ctx context.Context, ep delivery.NoScreenEpi
 // reason draft_held (hadron-server#6402). A server without that value refuses
 // the report at input validation: that comes back as errReasonUnsupported and
 // is retried later, so it is never sent to a server that cannot take it twice
-// in a cycle.
-func (s *hostServer) reportDraftHeld(ctx context.Context, ep delivery.NoScreenEpisode) error {
+// in a cycle. It takes a HoldEpisode: the draft tracker's episode has the shape
+// of the no-screen one, so a second type would only duplicate it.
+func (s *hostServer) reportDraftHeld(ctx context.Context, ep delivery.HoldEpisode) error {
 	return s.reportLocked(ctx, ep.WorkerID, gen.WorkerTerminalReasonDraftHeld, gen.WorkerTerminalPromptNotEmpty)
 }
 
@@ -454,7 +462,7 @@ func (s *hostServer) reportLocked(ctx context.Context, workerID string, reason g
 
 // draftHeldEvent is the host event line a draft-hold episode records: codes,
 // ids and counts only, never the draft.
-func draftHeldEvent(ep delivery.NoScreenEpisode, at time.Time) hostpoller.Event {
+func draftHeldEvent(ep delivery.HoldEpisode, at time.Time) hostpoller.Event {
 	detail := ep.Worker + ": draft held since " + ep.HeldSince.UTC().Format(time.RFC3339) + ", " + strconv.Itoa(ep.Pending) + " pending"
 	if ep.Terminal != "" {
 		detail += ", terminal " + shaped(safeTerminal, ep.Terminal)
@@ -464,7 +472,7 @@ func draftHeldEvent(ep delivery.NoScreenEpisode, at time.Time) hostpoller.Event 
 
 // noScreenEvent is the one host event line an episode records: codes, ids and
 // counts only, so a person can open the exact terminal in Orca.
-func noScreenEvent(ep delivery.NoScreenEpisode, at time.Time) hostpoller.Event {
+func noScreenEvent(ep delivery.HoldEpisode, at time.Time) hostpoller.Event {
 	what := ": no screen since "
 	if ep.Reason == delivery.HoldFamilyMismatch {
 		what = ": family mismatch, no delivery since "

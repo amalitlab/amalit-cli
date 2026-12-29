@@ -188,7 +188,7 @@ func (b *StatusBook) Observe(e Event) {
 }
 
 // NoScreen records ep on its worker's status line. It writes nothing: Step does.
-func (b *StatusBook) NoScreen(ep NoScreenEpisode) {
+func (b *StatusBook) NoScreen(ep HoldEpisode) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	w, ok := b.st.Workers[ep.WorkerID]
