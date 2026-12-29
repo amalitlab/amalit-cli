@@ -5396,7 +5396,21 @@ and the config's App/server, and shares host-up's run lock. `sweep install`
 requires systemd user units: 1m timer, failure restart every 10s, at most three
 starts in 60s, plus a fixed-code OnFailure journal logger. It preserves the
 existing health and report-stops timers and never writes the key to argv/unit.
-The App's mode gates actions; installing does not change it. C5 owns recovery
+The App's mode gates actions; installing does not change it. After the reconcile
+the sweep also reports the model each of this host's open worker sessions runs
+(cli#4634, amalit-server#9336; `reportHostSessionModel` with the host key): it
+takes each session's `modelReportVersion` from the host's desired state BEFORE it
+reads the session's recorded transcript (`internal/modelreport`, the reader of
+`sync-model`), sends that version as `observedVersion`, and sends `observedAt` as
+the time of the read. Only `applied: true` marks a session reported (kept in
+`session-models.json` beside the host state), so an `applied: false` reading, a
+raced one the server discarded, is read again next pass; an unchanged model sends no report
+and its transcript path is looked up once (kept in the same file); each pass still
+reads each open session's file. An unreadable transcript or one naming no model sends nothing.
+`SESSION_NOT_FOUND` stops that session's report for the pass. A server older than
+amalit-server#9363 (no `WorkerDesiredState.modelReportVersion`, found from its
+parsed unknown-field refusal, never a message) skips the report. A report never
+fails the sweep or changes its exit code. C5 owns recovery
 inside the poller, never a new direct host-up launch. C5 now reports closed recovery outcomes through S10; no direct sweep relaunch
 is added. Every host shares C5's managed-daemon readiness gate (every worker
 launches through Orca now, cli#2914). Expected unavailable observations exit0 and wait for the next timer

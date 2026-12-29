@@ -5217,9 +5217,10 @@ input ChannelFilter {
 }
 
 """
-What kind of feed a Channel is. CHAT today; BLOCKERS / TASKS when built.
+What kind of feed a Channel is. CHAT is a team channel; AGENT_CHAT a chatbot chat (#8890), which the team-channel surface never returns.
 """
 enum ChannelKind {
+  AGENT_CHAT
   CHAT
 }
 
@@ -5237,12 +5238,12 @@ type ChannelMember {
   id: ID!
 
   """
-  The read mark: the highest seq this member has seen. The member's own only; null on anyone else's row (#9213, hrn:node:hadronmemory.com:specs:cor:dmo:090:00).
+  The read mark: the highest seq this member has seen. The member's own only; null on anyone else's row.
   """
   lastSeenSeq: Int
 
   """
-  The member's own notification setting; null on anyone else's row (#9213, hrn:node:hadronmemory.com:specs:cor:dmo:090:00). A writer may still set another member's.
+  The member's own notification setting; null on anyone else's row. A writer may still set another member's.
   """
   notify: ChannelNotify
 
@@ -5967,6 +5968,15 @@ enum CommentAuthorKind {
 }
 
 """
+#9342 — one page of a comment thread's replies (CommentThread.repliesPage). 'total' equals replyCount; 'hasMore' is whether rows remain past this page.
+"""
+type CommentRepliesPage {
+  hasMore: Boolean!
+  items: [Comment!]!
+  total: Int!
+}
+
+"""
 #1606 — the trust cue (hrn:node:hadronmemory.com:specs:cor:dmo:110:07). Counts live threads; zeros on a memory that cannot hold comments.
 """
 type CommentSummary {
@@ -6002,6 +6012,14 @@ type CommentTargetRef {
 type CommentThread {
   """Oldest first; at most the first 200."""
   replies: [Comment!]!
+
+  """
+  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of this thread's replies, oldest first (then by id),
+  read to the last reply. 'total' equals replyCount. limit defaults to 20 (0 counts only, over 200 is served as 200); offset
+  defaults to 0. The first 200 rows equal replies. A caller who may not read the thread's target gets an empty page with
+  total 0.
+  """
+  repliesPage(limit: Int, offset: Int): CommentRepliesPage!
 
   """Every live reply, including any beyond the returned 200."""
   replyCount: Int!
@@ -8352,7 +8370,7 @@ type GrantSigningRequest {
   lastRefusedAt: DateTime
 
   """
-  The payload version the signer signs: amalit-grant-signature-v1. It also verifies as the earlier hadron-grant-signature-v1, and as amalit-grant-signature-v2, whose bytes add an attempt line (amalit-server#8365, hrn:node:hadronmemory.com:specs:cor:acl:140:09 v2; new requests move to it in a later release). A row keeps the tag it was signed with, so read the tag from here, never from a constant.
+  The payload version the signer signs: amalit-grant-signature-v2, whose bytes add the attempt line (amalit-server#8365, hrn:node:hadronmemory.com:specs:cor:acl:140:09 v2). It also verifies as the earlier amalit-grant-signature-v1 and hadron-grant-signature-v1; a row keeps the tag it was signed with, so a request or signature made before a change reports the tag of its time. Read the tag from here, never from a constant.
   """
   payloadVersion: String!
   requestedBy: SigningRequester!
@@ -8915,6 +8933,17 @@ type HostRegistrationWorker {
   worker: Worker
   workerId: ID!
   worktrees: [String!]!
+}
+
+"""#9336: whether a host's model report was applied."""
+type HostSessionModelReport {
+  """
+  False when the report was outdated: a newer one had arrived, or it is about an earlier moment. Nothing was written.
+  """
+  applied: Boolean!
+
+  """The session's version now: the one to send with the next report."""
+  modelReportVersion: String
 }
 
 """
@@ -9913,7 +9942,8 @@ type Memory {
   """
   #766 — derived shareability signal: true iff this memory can be shared
   with an individual user via MemoryShare, i.e. class = 'personal'
-  (spec 023 FR-018). Lets the CLI and portal surface or gate the share
+  (spec 023 FR-018) and, since #6909, not encrypted (an encrypted memory
+  is not shared yet, hrn:node:hadronmemory.com:specs:cor:sec:040:02). Lets the CLI and portal surface or gate the share
   action before a createMemoryShare attempt rather than discovering
   InvalidMemoryClassForShareError at execution time.
   """
@@ -12126,7 +12156,7 @@ type Mutation {
   createMcpServer(enabled: Boolean, headers: JSON, name: String!, orgRef: ID!, slug: String!, toolAllowlist: [String!], url: String!): McpServer!
 
   """
-  Create a free-standing memory. orgRef accepts an organization's ID or URN.
+  Create a free-standing memory. orgRef accepts an organization's id, slug or hrn:org:<slug> URN.
   With orgRef, the default is knowledge-class with ORGANIZATION visibility;
   knowledge/group creation requires the org's memory.create grant. Omitting
   orgRef (or passing null) creates a user-owned memory in the authenticated
@@ -12703,7 +12733,7 @@ type Mutation {
   """
   User invitations (org ADMIN or platform ADMIN).
   
-  Accepts the entity's ID or URN.
+  orgRef accepts an organization's id, slug or hrn:org:<slug> URN.
   
   Limits (#2984): expiresInDays is a whole number from 1 to 10 and maxActivations from 2 to 1000; omitted or
   null means 10 days and two activations. 0, negatives, an explicit 1 for maxActivations and larger values are refused as BAD_USER_INPUT
@@ -12806,7 +12836,9 @@ type Mutation {
 
   """
   Soft-delete a saved chat and all its messages. Requires current write access
-  to its host memory.
+  to its host memory. A delete that races a turn, or whose scope (the rows, their
+  role or isRunnable) changed under the chat-root lock, fails closed with
+  CHAT_TURN_BUSY (retryable: true) and deletes nothing; delete again.
   """
   deleteChat(chatId: String!): Boolean!
 
@@ -12960,7 +12992,7 @@ type Mutation {
   """
   Soft-delete an Organization.
   
-  Accepts the entity's ID or URN.
+  ref accepts an organization's id, slug or hrn:org:<slug> URN.
   """
   deleteOrganization(ref: ID!): Boolean!
 
@@ -13160,14 +13192,27 @@ type Mutation {
   emailUpdateDraft(bodyHtml: String!, connectionRef: ID!, draftId: ID!): Boolean!
 
   """
-  Convert a plaintext PRIVATE memory to encrypted (spec 041, caller-held
-  keys). Exactly one of dataKey (base64, 32 bytes) / passphrase (scrypt-
+  Convert a plaintext PRIVATE or PERSONAL memory to encrypted (spec 041,
+  caller-held keys; hrn:node:hadronmemory.com:specs:cor:sec:040:02, #6909).
+  knowledge, group, app and system memories are refused (BAD_USER_INPUT).
+  Exactly one of dataKey (base64, 32 bytes) / passphrase (scrypt-
   derived; salt + params stored on the memory, the key itself never).
   First encryption requires the strict owner. The owning App key may only
   complete already-encrypted private memory using its existing dataKey and
   matching verifier; impersonation and sibling Apps grant no authority. Live and
   historical node fields are converted in bounded locked passes. One-way
   without the key: the server cannot recover the content.
+  
+  What is encrypted: node content, abstract and data, and their revisions.
+  Not encrypted: node names and the other node fields, and attachments: an
+  attachment's bytes and its file name and type stay readable at rest.
+  
+  #6909: a memory with a share (live or ended) is refused, MEMORY_HAS_SHARES
+  (an encrypted memory is not shared yet: remove the shares first), and a
+  personal memory with a Git mirror binding is refused, MEMORY_HAS_GIT_MIRROR
+  (the mirror keeps what it already pushed: remove the binding first). While
+  the owner holds the key of an encrypted personal memory, only the owner
+  acting as themselves is served it; any other reader reads it locked.
   
   A chat-engine state whose stored envelope fails authentication is never
   treated as plaintext and is never repaired. The conversion still converts
@@ -13602,11 +13647,11 @@ type Mutation {
   joinApp(appRef: ID!): JoinAppPayload!
 
   """
-  #8888 (#6382 C4): join a Channel yourself. Anyone who can read the host memory may join. A person who
-  can only read it joins with `canPost` false. A Worker never joins by itself
-  (CHANNEL_MEMBER_WORKER_CANNOT_JOIN). In a private memory only its owner joins. Joining again is a no-op that
-  returns the row; after leaving, it restores the row and keeps the read mark. A person removed by someone else
-  cannot join again by themself (CHANNEL_MEMBER_REMOVED); someone who may write the host memory adds them back.
+  #8888 (#6382 C4), #9244: join a Channel yourself. Only someone who may write the host memory joins; one who
+  can only read it is refused (CHANNEL_MEMBER_WRITE_REQUIRED), and one who cannot read it gets CHANNEL_NOT_FOUND.
+  A Worker never joins by itself (CHANNEL_MEMBER_WORKER_CANNOT_JOIN). In a private memory only its owner joins.
+  Joining again is a no-op that returns the row; after leaving or a removal by anyone, it restores the row and
+  keeps the read mark.
   """
   joinChannel(channelRef: ID!): ChannelMember!
   joinWaitingList(email: String!, requestedFeatures: String): Boolean!
@@ -13659,7 +13704,7 @@ type Mutation {
   """
   Link a GitHub App installation to an organization (org ADMIN or platform ADMIN).
   
-  Accepts the entity's ID or URN.
+  orgRef accepts an organization's id, slug or hrn:org:<slug> URN.
   """
   linkGithubApp(installationId: Int!, orgRef: ID!): Organization!
 
@@ -14385,7 +14430,7 @@ type Mutation {
   FR-015 — re-attaches automatically if the user later rejoins the same
   App.
   
-  Accepts the entity's ID or URN.
+  appRef takes an App's id or URN; userRef takes a user's id, handle or hrn:user:<handle> URN (an email is refused).
   """
   removeAppMember(
     """#764 — the App as an id / URN."""
@@ -14573,6 +14618,16 @@ type Mutation {
   endAgentlessSession's conditions hold, and reads SUCCEEDED, writing no handoff; otherwise it stays FAILED, the session open.
   """
   reportHostOperation(input: ReportHostOperationInput!): HostOperation!
+
+  """
+  #9336 — a host says which model a session it runs really uses (hrn:node:hadronmemory.com:specs:cor:agt:070:04, hrn:node:hadronmemory.com:specs:cor:agt:060:04).
+  An App key's host:operate scope only. The session must be open, of the key's App and either started by this host for the
+  platform or of a worker the platform placed on it (while hostSetupSource is SERVER); a host's own registration is no
+  proof. Every other session answers SESSION_NOT_FOUND. The newest information counts, whoever reports it: see applied.
+  An applied report sets the session's model, family and modelReportedAt and the worker's last-used model and family,
+  never the effort, and is not session activity. Every call is a recorded use of the key (hrn:node:hadronmemory.com:specs:cor:agt:070:07).
+  """
+  reportHostSessionModel(input: ReportHostSessionModelInput!): HostSessionModelReport!
 
   """
   #5001 (hrn:node:hadronmemory.com:specs:cor:acl:140:07, hrn:node:hadronmemory.com:specs:cor:acl:140:09) — ask for a SELECTION of pending grants of one App to be signed with ONE passkey touch, at most 25. The same callers as requestGrantSignature, and every ref must be readable by the caller through the same gate. The request pins each grant's version and terms hash; the signer signs only the grants they may issue and read (and is shown only those), and each activates or fails on its own. Refused whole, before any write, naming the first bad ref in ascending id order: FORBIDDEN while impersonating; SELECTION_EMPTY; SELECTION_TOO_LARGE (extensions.cap); SELECTION_DUPLICATE_GRANT (extensions.grantRef); GRANT_NOT_FOUND (unknown and unreadable alike); SELECTION_MIXED_APPS (grants of more than one App; no App is named); GRANT_NOT_PENDING; GRANT_EXPIRED; GRANT_TERMS_UNREPRESENTABLE (extensions.reason). GraphQL only: the one-grant request has no MCP tool either. No call takes an assertion: the signer signs on the server-hosted ceremony page.
@@ -15725,7 +15780,7 @@ type Mutation {
   """
   Remove all GitHub App config from an organization.
   
-  Accepts the entity's ID or URN.
+  orgRef accepts an organization's id, slug or hrn:org:<slug> URN.
   """
   unlinkGithubApp(orgRef: ID!): Organization!
 
@@ -16251,7 +16306,7 @@ type Mutation {
   """
   Set GitHub App credentials for an organization (encrypted at rest).
   
-  Accepts the entity's ID or URN.
+  orgRef accepts an organization's id, slug or hrn:org:<slug> URN.
   """
   updateOrgGithubApp(appId: String!, orgRef: ID!, privateKey: String!): Organization!
 
@@ -16281,7 +16336,7 @@ type Mutation {
   """
   Update an Organization.
   
-  Accepts the entity's ID or URN.
+  ref accepts an organization's id, slug or hrn:org:<slug> URN.
   """
   updateOrganization(listedOnMarketplace: Boolean, name: String, policy: JSON, ref: ID!, urn: String): Organization!
 
@@ -16751,6 +16806,9 @@ type Node {
   id: ID!
   incomingEdges: [Edge!]!
 
+  """#9342: one page of this node's incoming edges; see outgoingEdgesPage."""
+  incomingEdgesPage(limit: Int, offset: Int): NodeEdgesPage!
+
   """
   Passages omitted by the per-node indexing cap; null when not truncated (hrn:node:hadronmemory.com:specs:cor:rag:010:01).
   """
@@ -16833,6 +16891,16 @@ type Node {
   """
   objectType: String
   outgoingEdges: [Edge!]!
+
+  """
+  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of this node's outgoing edges: exactly the edges
+  outgoingEdges lists, in its order (loc, then id), with 'total' the length of that whole list. limit defaults to 20 (0
+  counts only, over 200 is served as 200); offset defaults to 0. A node that lists no edges (an install the reader may not
+  read, a node read only through a branch grant, an inherited node read without its child) answers an empty page with
+  total 0. In a nodeBatch the rows of a page count toward its edge budget and the total does not; over the budget the
+  answer is the refusal outgoingEdges gives. Never changes what outgoingEdges answers.
+  """
+  outgoingEdgesPage(limit: Int, offset: Int): NodeEdgesPage!
   ownerRepo: String
 
   """
@@ -17253,6 +17321,15 @@ type NodeEdgeRemoval {
 type NodeEdgeRemovalPage {
   hasMore: Boolean!
   items: [NodeEdgeRemoval!]!
+  total: Int!
+}
+
+"""
+#9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+"""
+type NodeEdgesPage {
+  hasMore: Boolean!
+  items: [Edge!]!
   total: Int!
 }
 
@@ -23532,6 +23609,30 @@ input ReportHostOperationInput {
   worktree: String
 }
 
+"""#9336: what a host saw a session run: its model, family and when."""
+input ReportHostSessionModelInput {
+  appRef: String!
+
+  """
+  Optional. Given, it wins; otherwise it is worked out from the model, and a model no family is known for leaves the recorded one.
+  """
+  family: String
+
+  """Not blank, at most 200 characters."""
+  llmModel: String!
+
+  """
+  When the host saw the model. A time ahead of the server counts as now. It is compared with the server time of a report by the session, so a host whose clock runs behind has its report refused until its clock passes that time.
+  """
+  observedAt: DateTime!
+
+  """
+  The modelReportVersion the host held BEFORE it read the session's file; omit it when that was null.
+  """
+  observedVersion: String
+  sessionId: ID!
+}
+
 """
 One org-owned BYO Resend sender. The API key is encrypted and write-only.
 """
@@ -26916,6 +27017,15 @@ type TeamRoster {
   asOf: DateTime!
 
   """
+  #9337 (hrn:node:hadronmemory.com:specs:cor:agt:060:04, Proposed): workers free now and in total, by the tier matching
+  uses. Always four rows, in the order low, mid, high, null, zero ones included. A worker with no bound session is counted
+  by its last-used model, or its host assignment's when it has none recorded, so it can count under a tier its own row
+  does not show. A worker no live host can launch counts under null and is never free. A task's own run settings are not
+  considered. Read under the roster's own gate.
+  """
+  freeByTier: [TeamRosterTierCount!]!
+
+  """
   #7038: the people holding open tasks of the App, the one whose oldest open task is oldest first (ties by user id), at most 50.
   Returned only to a reader who may read the App's tasks (hrn:node:hadronmemory.com:specs:cor:agt:050:21); any other reader gets an
   empty list and a null peopleTotal, so the answer discloses nothing.
@@ -27200,6 +27310,27 @@ type TeamRosterTaskSummary {
   id: ID!
   status: AgentTaskStatus!
   title: String!
+}
+
+"""
+#9337 — one row of TeamRoster.freeByTier: a model tier, the workers free now under it, and all workers under it.
+"""
+type TeamRosterTierCount {
+  """
+  Workers under this tier that are free for work now (hrn:node:hadronmemory.com:specs:cor:agt:060:05).
+  """
+  free: Int!
+
+  """
+  low, mid or high; null is the row of workers with no model reported, or one the platform cannot place. Such a worker
+  is matched only to tasks with no minimum tier.
+  """
+  tier: String
+
+  """
+  All workers of the roster under this tier: the totals of the four rows add up to the roster's rows.
+  """
+  total: Int!
 }
 
 enum TeamSpecForm {
@@ -28778,7 +28909,7 @@ type Worker {
   modelGroups: [String!]
 
   """
-  #2252 — when model was self-reported (a bind, a resume or an updateSession carrying a model; a repeat of the
+  #2252 — when model was reported (by the session: a bind, a resume or an updateSession carrying a model; or, #9336, by its host; a repeat of the
   same model counts). Null when the session never reported one. A report time, not verified detection.
   """
   modelReportedAt: DateTime
@@ -29152,6 +29283,13 @@ type WorkerDesiredState {
   #6211: the worker's effective lifecycle: its own (Worker.lifecycleOverride) when set, else its Agent's. The value the verdict used.
   """
   lifecycle: AgentLifecycle!
+
+  """
+  #9336: the version of openSessionId's model report, for reportHostSessionModel's observedVersion. Take it BEFORE reading
+  the session's file. Given only to the host's own key, and only for a session it may report on (hrn:node:hadronmemory.com:specs:cor:agt:070:04);
+  null for every other reader and session, and until something reported a model or family.
+  """
+  modelReportVersion: String
   name: String!
 
   """
