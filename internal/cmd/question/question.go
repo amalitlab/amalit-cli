@@ -22,6 +22,7 @@ import (
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/lists"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
@@ -199,7 +200,7 @@ an error, so an empty list is not proof that none exists. Give exactly one of
 			if err != nil {
 				return err
 			}
-			resp, err := gen.QuestionLogs(cmd.Context(), client, appPtr, memoryPtr)
+			resp, err := lists.QuestionLogs(cmd.Context(), client, appPtr, memoryPtr)
 			if err != nil {
 				return api.MapError(err)
 			}

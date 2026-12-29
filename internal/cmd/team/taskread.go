@@ -18,6 +18,7 @@ import (
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/lists"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
@@ -1651,7 +1652,7 @@ complete, original values.`,
 			if err != nil {
 				return err
 			}
-			resp, err := gen.AgentTaskTree(ctx, client, rootId)
+			resp, err := lists.AgentTaskTree(ctx, client, rootId)
 			if err != nil {
 				return mapTaskError(err)
 			}

@@ -7,6 +7,7 @@ import (
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/lists"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
@@ -93,7 +94,7 @@ See "amalit agent ticker-subscriptions --help" for what a name does.`,
 			if err != nil {
 				return err
 			}
-			resp, err := gen.AgentTickerSubscriptions(cmd.Context(), client, args[0])
+			resp, err := lists.AgentTickerSubscriptions(cmd.Context(), client, args[0])
 			if err != nil {
 				return api.MapError(err)
 			}

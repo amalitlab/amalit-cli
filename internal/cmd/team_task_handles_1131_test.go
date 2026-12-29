@@ -33,7 +33,7 @@ func handleResponses1131(handle string) map[string]string {
 	r["AgentTaskReady"] = `{"data":{"makeAgentTaskReady":` + pending + `}}`
 	r["AgentTaskGet"] = `{"data":{"agentTask":` + pending + `}}`
 	r["AgentTaskList"] = taskPage2734(pending, 1, false)
-	r["AgentTaskTree"] = `{"data":{"agentTaskTree":[` + pending + `]}}`
+	r["AgentTaskTreePage"] = treePage4632(pending)
 	return r
 }
 
@@ -182,7 +182,7 @@ func TestTeamTaskReferencesPassThroughByteForByte1131(t *testing.T) {
 			argv []string
 		}{
 			{"AgentTaskGet", []string{"get", ref}},
-			{"AgentTaskTree", []string{"tree", ref}},
+			{"AgentTaskTreePage", []string{"tree", ref}},
 			{"AgentTaskStart", []string{"start", ref}},
 			{"AgentTaskProgress", []string{"progress", ref}},
 			{"AgentTaskFinish", []string{"finish", ref, "--outcome", "done"}},

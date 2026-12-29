@@ -11,6 +11,7 @@ import (
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/lists"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
@@ -79,7 +80,7 @@ func readChatbotPin(ctx context.Context, client graphql.Client, ref string, tole
 }
 
 func readChatbotChoices(ctx context.Context, client graphql.Client, ref string) ([]chatbotChoiceDTO, error) {
-	resp, err := gen.ChatAiConfigChoices(ctx, client, ref)
+	resp, err := lists.ChatAiConfigChoices(ctx, client, ref)
 	if err != nil {
 		return nil, api.MapErrorKeepingCode(err)
 	}

@@ -10,6 +10,7 @@ import (
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/lists"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/hostup"
@@ -200,7 +201,7 @@ runs yet refuses this read; no fallback data is invented.`, Example: "  amalit t
 		if err != nil {
 			return err
 		}
-		r, err := gen.HostSweepRuns(ctx, client, scope.Ref, host, &limit)
+		r, err := lists.HostSweepRuns(ctx, client, scope.Ref, host, &limit)
 		if err != nil {
 			return api.WithServerCode(api.MapError(err), err)
 		}

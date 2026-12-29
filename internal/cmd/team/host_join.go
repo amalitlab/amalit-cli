@@ -33,6 +33,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/lists"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/hostcred"
@@ -704,7 +705,7 @@ setting is the default).`,
 			if err != nil {
 				return err
 			}
-			resp, err := gen.AgentTeamHosts(personCtx(cmd.Context()), client, scope.Ref)
+			resp, err := lists.AgentTeamHosts(personCtx(cmd.Context()), client, scope.Ref)
 			if err != nil {
 				return hostRefusal(err, "agentTeamHosts")
 			}

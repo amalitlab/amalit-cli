@@ -43,12 +43,20 @@ func passkeyServer(t *testing.T, capsStatus int, capsBody string, gqlStatus int,
 			_, _ = io.WriteString(w, capsBody)
 			return
 		}
-		posts.Add(1)
-		lastAuth.Store(r.Header.Get("Authorization"))
 		var body struct {
 			OperationName string `json:"operationName"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
+		if body.OperationName == "MyPasskeysPage" {
+			// cli#4632: the list goes to the page field first; this server predates it.
+			resp, _ := unstubbedDefault(body.OperationName)
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = io.WriteString(w, resp)
+			return
+		}
+		posts.Add(1)
+		lastAuth.Store(r.Header.Get("Authorization"))
 		if body.OperationName != "MyPasskeys" {
 			t.Errorf("unexpected operation %q", body.OperationName)
 		}

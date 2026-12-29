@@ -394,9 +394,6 @@ func TestEveryTaskVerbRefusesAMalformedDependencyPage1182(t *testing.T) {
 	one := func(key string) func(string) string {
 		return func(bad string) string { return `{"data":{"` + key + `":` + bad + `}}` }
 	}
-	many := func(key string) func(string) string {
-		return func(bad string) string { return `{"data":{"` + key + `":[` + good + `,` + bad + `]}}` }
-	}
 	// cli#2734: the list verbs read agentTasksPage, so their malformed item
 	// rides inside the page object's items (the legacy array shape is now a
 	// malformed-page refusal, which the 2734 file pins separately).
@@ -429,7 +426,7 @@ func TestEveryTaskVerbRefusesAMalformedDependencyPage1182(t *testing.T) {
 		{"list --created-after", fixed("team", "task", "list", "--created-after", "2026-01-01T00:00:00Z"), "AgentTaskListFiltered", false, paged, taskResponses},
 		{"list --unresolved", fixed("team", "task", "list", "--unresolved"), "AgentTaskListUnresolved", false, paged, taskResponses},
 		{"list --creator", fixed("team", "task", "list", "--creator", "user:holger"), "AgentTaskListCreator", false, paged, taskResponses},
-		{"tree", fixed("team", "task", "tree", "task1"), "AgentTaskTree", false, many("agentTaskTree"), taskResponses},
+		{"tree", fixed("team", "task", "tree", "task1"), "AgentTaskTreePage", false, func(bad string) string { return treePage4632(good + "," + bad) }, taskResponses},
 	}
 	for _, v := range verbs {
 		for _, jsonMode := range []bool{false, true} {

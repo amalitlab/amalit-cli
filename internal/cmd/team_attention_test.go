@@ -99,6 +99,20 @@ func attnServerHook(t *testing.T, responses map[string]string, onOp func(op stri
 			_, _ = w.Write([]byte(resp))
 			return
 		}
+		// cli#4632: a list read goes to its page field first. An unstaged page operation is answered as an older server
+		// answers it, unrecorded, so the CLI reads the old field these tests stage and pin.
+		if field := pageSiblingFields[body.OperationName]; field != "" {
+			attnRespMu.RLock()
+			_, staged := responses[body.OperationName]
+			attnRespMu.RUnlock()
+			if !staged {
+				resp, _ := unstubbedDefault(body.OperationName)
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = w.Write([]byte(resp))
+				return
+			}
+		}
 		// #914's ended-binding read is answered (open) but not recorded: these
 		// tests pin their command's own request order, and the notice's read
 		// is pinned by team_ended_binding_test.go.

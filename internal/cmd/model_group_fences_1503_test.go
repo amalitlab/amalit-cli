@@ -53,6 +53,15 @@ func mgHeaderServer1503(t *testing.T, responses map[string]string) (string, func
 		// session-bearing write: answered open, and RECORDED like every other request so a test
 		// sees the whole sequence.
 		sessionEnd := body.OperationName == "GetBoundSessionEnd" && decodeErr == nil
+		// cli#4632: the list reads go to their page field first; an unstaged one is answered as an older server
+		// answers it, unrecorded, so the old field these tests stage and pin is read.
+		if _, staged := responses[body.OperationName]; !staged && pageSiblingFields[body.OperationName] != "" {
+			resp, _ := unstubbedDefault(body.OperationName)
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(resp))
+			return
+		}
 		mu.Lock()
 		calls = append(calls, mgCall1503{op: body.OperationName, session: r.Header.Get(api.SessionHeader), vars: body.Variables})
 		if decodeErr != nil {

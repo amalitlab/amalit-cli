@@ -9,6 +9,7 @@ import (
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/lists"
 )
 
 // cli#3787 (epic hadron-server#6399). The server keeps the stored terminal
@@ -249,7 +250,7 @@ func readSweepOff(ctx context.Context, client graphql.Client, appRef string) (of
 // with neither a registration nor a run) is a real answer: no run.
 func readHostRan(ctx context.Context, client graphql.Client, appRef, host string) (ran, known bool) {
 	one := 1
-	r, err := gen.HostSweepRuns(ctx, client, appRef, host, &one)
+	r, err := lists.HostSweepRuns(ctx, client, appRef, host, &one)
 	if err != nil {
 		if api.OnlyErrorCodes(err, "HOST_NOT_FOUND") {
 			return false, true

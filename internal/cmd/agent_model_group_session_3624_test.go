@@ -443,6 +443,10 @@ func TestModelGroupDeleteRefusesABindingRemovedWhileResolving3624(t *testing.T) 
 			atomic.AddInt32(&mutations, 1)
 			_, _ = w.Write([]byte(del.ok))
 		default:
+			if resp, ok := unstubbedDefault(body.OperationName); ok && pageSiblingFields[body.OperationName] != "" {
+				_, _ = w.Write([]byte(resp)) // cli#4632: an older server's refusal of the page field
+				return
+			}
 			t.Errorf("unexpected operation %q", body.OperationName)
 		}
 	}))
