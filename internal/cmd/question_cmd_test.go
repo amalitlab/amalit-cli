@@ -181,20 +181,20 @@ func TestQuestionLogCreateRequiresLocAndDecider(t *testing.T) {
 // log list: the server's questionLogs, one scope, [] when none, no request on a
 // wrong scope.
 func TestQuestionLogListScopesAndEmptyIsAnArray(t *testing.T) {
-	c, out, err := runQuestion(t, map[string]string{"QuestionLogs": `{"data":{"questionLogs":[]}}`}, "log", "list", "--app", "hrn:app:acme.com:ops", "--json")
+	c, out, err := runQuestion(t, map[string]string{"QuestionLogsPage": `{"data":{"questionLogsPage":{"hasMore":false,"total":0,"items":[]}}}`}, "log", "list", "--app", "hrn:app:acme.com:ops", "--json")
 	if err != nil || strings.TrimSpace(out) != "[]" {
 		t.Fatalf("err=%v out=%q", err, out)
 	}
-	v := questionOnlyOp(t, c, "QuestionLogs")
+	v := questionOnlyOp(t, c, "QuestionLogsPage")
 	if v["appRef"] != "hrn:app:acme.com:ops" {
 		t.Fatalf("vars: %v", v)
 	}
 	questionAbsent(t, v, "memoryRef")
-	c, out, err = runQuestion(t, map[string]string{"QuestionLogs": `{"data":{"questionLogs":[` + questionLogJSON + `]}}`}, "log", "list", "--memory", "hrn:mem:acme.com:kb")
+	c, out, err = runQuestion(t, map[string]string{"QuestionLogsPage": `{"data":{"questionLogsPage":{"hasMore":false,"total":1,"items":[` + questionLogJSON + `]}}}`}, "log", "list", "--memory", "hrn:mem:acme.com:kb")
 	if err != nil || !strings.Contains(out, "Questions") {
 		t.Fatalf("err=%v out=%q", err, out)
 	}
-	v = questionOnlyOp(t, c, "QuestionLogs")
+	v = questionOnlyOp(t, c, "QuestionLogsPage")
 	questionAbsent(t, v, "appRef")
 	for _, args := range [][]string{{"log", "list"}, {"log", "list", "--app", "a", "--memory", "m"}} {
 		c, _, err = runQuestion(t, nil, args...)

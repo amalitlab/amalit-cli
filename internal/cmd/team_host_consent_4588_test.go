@@ -38,8 +38,8 @@ func consentSrv4588(t *testing.T, listRows string, replies map[string]string) *s
 			return r
 		}
 		switch op {
-		case "MyHostLaunchConsents":
-			return `{"data":{"myHostLaunchConsents":[` + listRows + `]}}`
+		case "MyHostLaunchConsentsPage": // cli#4632
+			return `{"data":{"myHostLaunchConsentsPage":{"hasMore":false,"total":1,"items":[` + listRows + `]}}}`
 		case "GiveHostLaunchConsent":
 			return `{"data":{"giveHostLaunchConsent":` + consentLive4588 + `}}`
 		case "WithdrawHostLaunchConsent":
@@ -190,8 +190,8 @@ func TestConsentListShowsEveryRowAndSaysWhenItMayBeCut4588(t *testing.T) {
 	if strings.Contains(r.out, "older permissions may exist") {
 		t.Error("a list under its limit says it was cut")
 	}
-	if s.last("MyHostLaunchConsents").vars["limit"] != float64(100) {
-		t.Errorf("default limit %v", s.last("MyHostLaunchConsents").vars)
+	if s.last("MyHostLaunchConsentsPage").vars["limit"] != float64(100) {
+		t.Errorf("default limit %v", s.last("MyHostLaunchConsentsPage").vars)
 	}
 	// a list that fills its limit says so
 	r = exec3239(t, consentSrv4588(t, consentLive4588+","+consentEnded4588, nil), nil, consentArgs("list", "--limit", "2", "--json")...)
@@ -250,7 +250,7 @@ func TestConsentTypedRefusals4588(t *testing.T) {
 		{"GiveHostLaunchConsent", "BAD_HOST_LAUNCH_CONSENT_ARGS", consentArgs("give", "bad host", "--app", "acme.com:eng", "--yes"), exitcode.Usage},
 		{"WithdrawHostLaunchConsent", "HOST_LAUNCH_CONSENT_NOT_FOUND", consentArgs("withdraw", "c-x", "--yes"), exitcode.NotFound},
 		{"WithdrawHostLaunchConsent", "FORBIDDEN", consentArgs("withdraw", "c-x", "--yes"), exitcode.Forbidden},
-		{"MyHostLaunchConsents", "FORBIDDEN", consentArgs("list"), exitcode.Forbidden},
+		{"MyHostLaunchConsentsPage", "FORBIDDEN", consentArgs("list"), exitcode.Forbidden},
 	} {
 		t.Run(c.op+"/"+c.code, func(t *testing.T) {
 			s := consentSrv4588(t, "", map[string]string{c.op: refuse(c.code)})
@@ -347,7 +347,7 @@ func TestConsentGiveIsNotSuppressedByAnotherAppsPermissionOrAFailedPrecheck4588(
 		t.Fatalf("another App's permission suppressed give: %v\n%s", r.err, r.out)
 	}
 	// a precheck read that fails is a note; the give still goes
-	s2 := consentSrv4588(t, "", map[string]string{"MyHostLaunchConsents": `{"errors":[{"message":"x","extensions":{"code":"INTERNAL_SERVER_ERROR"}}],"data":null}`})
+	s2 := consentSrv4588(t, "", map[string]string{"MyHostLaunchConsentsPage": `{"errors":[{"message":"x","extensions":{"code":"INTERNAL_SERVER_ERROR"}}],"data":null}`})
 	r = exec3239(t, s2, nil, consentArgs("give", "box1", "--app", "acme.com:eng", "--yes")...)
 	if r.err != nil || s2.last("GiveHostLaunchConsent").op == "" || !strings.Contains(r.errOut, "could not check") {
 		t.Fatalf("a failed precheck stopped give: %v %q", r.err, r.errOut)

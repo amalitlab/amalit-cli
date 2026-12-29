@@ -9,6 +9,7 @@ import (
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/lists"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
@@ -349,7 +350,7 @@ there is none.`, Example: `  amalit memory usage hrn:mem:acme.com:kb`, Args: cob
 		if err != nil {
 			return err
 		}
-		resp, err := gen.MemoryUsageSummary(cmd.Context(), client, memory)
+		resp, err := lists.MemoryUsageSummary(cmd.Context(), client, memory)
 		if err != nil {
 			return api.MapError(err)
 		}

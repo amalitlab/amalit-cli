@@ -17,6 +17,7 @@ import (
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/lists"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
@@ -252,7 +253,7 @@ func runPasskeyList(ctx context.Context, f *cmdutil.Factory) error {
 	if err != nil {
 		return err
 	}
-	resp, err := gen.MyPasskeys(ctx, client)
+	resp, err := lists.MyPasskeys(ctx, client)
 	if err != nil {
 		// The switch went off after discovery: the schema no longer has the
 		// read. Only an envelope of validation errors on exactly these names

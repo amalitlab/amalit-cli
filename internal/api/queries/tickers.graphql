@@ -46,6 +46,7 @@ query TickerSubscribers($ref: String!, $first: Int!,
 # @genqlient(for: "TickerInput.eventReasons", omitempty: true, bind: "*github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes.EventReasons")
 # @genqlient(for: "TickerInput.eventTag", omitempty: true)
 # @genqlient(for: "TickerInput.eventAssigneeRole", omitempty: true)
+# @genqlient(for: "TickerInput.eventOwnTasksOnly", omitempty: true)
 mutation CreateTicker(
  $appRef: String!
  $input: TickerInput!
@@ -67,6 +68,7 @@ mutation CreateTicker(
 # @genqlient(for: "TickerPatch.eventTag", omitempty: true)
 # @genqlient(for: "TickerPatch.clearEventTag", omitempty: true)
 # @genqlient(for: "TickerPatch.eventAssigneeRole", omitempty: true)
+# @genqlient(for: "TickerPatch.eventOwnTasksOnly", omitempty: true)
 # @genqlient(for: "TickerPatch.clearEventAssigneeRole", omitempty: true)
 mutation UpdateTicker(
  $ref: String!

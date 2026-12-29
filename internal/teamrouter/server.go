@@ -7,6 +7,7 @@ import (
 	"github.com/Khan/genqlient/graphql"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/lists"
 )
 
 // GraphQLServer is the router's typed reads (internal/api/queries/
@@ -27,7 +28,7 @@ func NewGraphQLServer(client graphql.Client, app, channel string) *GraphQLServer
 // RegisterRow is the worker's winning register row on the team Channel, or
 // the zero row (which never counts as mention-only) when it has none there.
 func (s *GraphQLServer) RegisterRow(ctx context.Context, workerID string) (RegisterRow, error) {
-	resp, err := gen.RouterRegister(ctx, s.client, workerID, s.app)
+	resp, err := lists.RouterRegister(ctx, s.client, workerID, s.app)
 	if err != nil {
 		return RegisterRow{}, err
 	}

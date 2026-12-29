@@ -137,7 +137,7 @@ func TestConsentLostWithdrawAnswerSaysItMayHaveHappened4599(t *testing.T) {
 // read as a lost write).
 func TestConsentFailedPrecheckReadDoesNotStopWithdraw4599(t *testing.T) {
 	s := consentSrv4588(t, consentLive4588, nil)
-	s.downOps = map[string]bool{"MyHostLaunchConsents": true}
+	s.downOps = map[string]bool{"MyHostLaunchConsentsPage": true}
 	r := exec3239(t, s, nil, consentArgs("withdraw", "c-live", "--yes")...)
 	if r.err != nil || !strings.Contains(r.errOut, "could not check") || s.last("WithdrawHostLaunchConsent").op == "" {
 		t.Fatalf("a failed precheck read stopped withdraw: %v %q", r.err, r.errOut)
@@ -153,7 +153,7 @@ func TestConsentOlderServerForListAndWithdraw4599(t *testing.T) {
 		args    []string
 		replies map[string]string
 	}{
-		"list":     {consentArgs("list"), old("MyHostLaunchConsents", "myHostLaunchConsents", "Query")},
+		"list":     {consentArgs("list"), both4632(old("MyHostLaunchConsentsPage", "myHostLaunchConsentsPage", "Query"), old("MyHostLaunchConsents", "myHostLaunchConsents", "Query"))},
 		"withdraw": {consentArgs("withdraw", "c-live", "--yes"), old("WithdrawHostLaunchConsent", "withdrawHostLaunchConsent", "Mutation")},
 	} {
 		t.Run("older server "+name, func(t *testing.T) {
@@ -245,4 +245,16 @@ func TestConsentGiveIsNotSuppressedByAnotherHostsPermission4599(t *testing.T) {
 	if r.err != nil || !strings.Contains(nows(r.out), `"already":false`) || s.last("GiveHostLaunchConsent").op == "" {
 		t.Fatalf("another host's permission suppressed give: %v\n%s", r.err, r.out)
 	}
+}
+
+// both4632 merges two stub sets: a server that has neither the page field (cli#4632) nor the old one.
+func both4632(a, b map[string]string) map[string]string {
+	out := map[string]string{}
+	for k, v := range a {
+		out[k] = v
+	}
+	for k, v := range b {
+		out[k] = v
+	}
+	return out
 }

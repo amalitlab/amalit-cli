@@ -38,7 +38,7 @@ func TestTaskTerminalHTTP1113(t *testing.T) {
 			encoded, _ := json.Marshal(row)
 			r := taskResponses()
 			r["AgentTaskGet"] = `{"data":{"agentTask":` + string(encoded) + `}}`
-			r["AgentTaskTree"] = `{"data":{"agentTaskTree":[` + string(encoded) + `]}}`
+			r["AgentTaskTreePage"] = treePage4632(string(encoded))
 			r["AgentTeamEventsPage"] = `{"data":{"agentTeamEventsPage":{"events":[],"hasMore":false,"nextCursor":null}}}`
 			for _, verb := range []string{"get", "tree"} {
 				// A malformed ID cannot link itself to the requested root in tree; tree's

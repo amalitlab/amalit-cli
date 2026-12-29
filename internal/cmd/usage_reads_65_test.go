@@ -23,7 +23,7 @@ func usage65RunCounting(t *testing.T, response string, args ...string) (string, 
 	counts := map[string]int{}
 	var mu sync.Mutex
 	srv, calls := captureGraphQLFunc(t, func(op string) string {
-		if op != "UsageEventsPage" && op != "UsageEventsPageByAppKey" && op != "MemoryUsageSummary" {
+		if op != "UsageEventsPage" && op != "UsageEventsPageByAppKey" && op != "MemoryUsageSummaryPage" {
 			t.Errorf("unexpected %s", op)
 		}
 		mu.Lock()
@@ -96,12 +96,12 @@ func TestUsage65EmptyAndMemorySummary(t *testing.T) {
 	if code != 0 || strings.TrimSpace(out) != "[]" {
 		t.Fatal(out)
 	}
-	out, _, code, calls := usage65Run(t, `{"data":{"memoryUsageSummary":[{"nodeLoc":"a:b","type":"read","count":4}]}}`, "memory", "usage", "acme.com:kb", "--json")
+	out, _, code, calls := usage65Run(t, `{"data":{"memoryUsageSummaryPage":{"hasMore":false,"total":1,"items":[{"nodeLoc":"a:b","type":"read","count":4}]}}}`, "memory", "usage", "acme.com:kb", "--json")
 	if code != 0 || !strings.Contains(out, `"count": 4`) {
 		t.Fatal(out)
 	}
 	var v map[string]any
-	_ = json.Unmarshal(calls["MemoryUsageSummary"], &v)
+	_ = json.Unmarshal(calls["MemoryUsageSummaryPage"], &v)
 	if v["memoryRef"] != "ama:mem:acme.com:kb" {
 		t.Fatal(v)
 	}

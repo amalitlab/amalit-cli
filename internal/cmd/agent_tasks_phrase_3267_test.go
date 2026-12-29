@@ -192,10 +192,17 @@ func TestAgentTasksListPlainDocumentHasNoPhraseNames(t *testing.T) {
 				Query string `json:"query"`
 			}
 			_ = json.NewDecoder(r.Body).Decode(&body)
+			w.Header().Set("Content-Type", "application/json")
+			if strings.Contains(body.Query, "agentTaskListPage") {
+				// cli#4632: the page field comes first; this server predates it, and the plain document below is
+				// what an older server is sent.
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = w.Write([]byte(`{"errors":[{"message":"Cannot query field \"agentTaskListPage\" on type \"Query\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`))
+				return
+			}
 			if strings.Contains(body.Query, "agentTaskList") {
 				query = body.Query
 			}
-			w.Header().Set("Content-Type", "application/json")
 			_, _ = w.Write([]byte(`{"data":{"agentTaskList":[]}}`))
 		}))
 		f, _ := testFactory(t)

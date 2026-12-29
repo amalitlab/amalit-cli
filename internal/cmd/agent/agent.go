@@ -16,6 +16,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gqltypes"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/lists"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmd/bootcompile"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmd/chatlimits"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
@@ -2281,7 +2282,7 @@ an older server refuses it, and the plain list keeps working against any server.
 					return t.Flush()
 				})
 			}
-			resp, err := gen.AgentTaskIndexList(cmd.Context(), client, ref)
+			resp, err := lists.AgentTaskIndexList(cmd.Context(), client, ref)
 			if err != nil {
 				return api.MapError(err)
 			}
@@ -2349,7 +2350,7 @@ names the base Agent a row comes from, where it applies.`,
 			if err != nil {
 				return err
 			}
-			resp, err := gen.AgentProcessIndexList(cmd.Context(), client, ref)
+			resp, err := lists.AgentProcessIndexList(cmd.Context(), client, ref)
 			if err != nil {
 				return api.MapError(err)
 			}

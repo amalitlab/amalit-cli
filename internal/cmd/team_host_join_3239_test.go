@@ -102,8 +102,8 @@ func default3239(op string) string {
 		return `{"data":{"removeAgentTeamHost":true}}`
 	case "UpdateAgentTeamHost":
 		return `{"data":{"updateAgentTeamHost":` + hostRow3239 + `}}`
-	case "AgentTeamHosts":
-		return `{"data":{"agentTeamHosts":[` + hostRow3239 + `]}}`
+	case "AgentTeamHostsPage":
+		return `{"data":{"agentTeamHostsPage":{"hasMore":false,"total":1,"items":[` + hostRow3239 + `]}}}`
 	case "AgentTeamHost":
 		return `{"data":{"agentTeamHost":` + hostRow3239 + `}}`
 	case "HostCredentialStatus":
@@ -673,8 +673,8 @@ func TestHostSet3239RefusesContradictionsBeforeAnyCall(t *testing.T) {
 
 func TestHostHostsAndShow3239(t *testing.T) {
 	s := newSrv3239(t, func(op string, _ map[string]any) string {
-		if op == "AgentTeamHosts" {
-			return `{"data":{"agentTeamHosts":[]}}`
+		if op == "AgentTeamHostsPage" {
+			return `{"data":{"agentTeamHostsPage":{"hasMore":false,"total":0,"items":[]}}}`
 		}
 		return ""
 	})

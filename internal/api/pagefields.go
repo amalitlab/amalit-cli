@@ -10,15 +10,8 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-// PageSize is the rows asked of a page field per call: the server's own cap
-// (cor:api:120:04 serves any larger limit as this), so a read costs the fewest
-// round trips the contract allows.
-const PageSize = 200
-
-// MaxPages bounds one list read. PageSize x MaxPages is 20,000 rows; a list
-// that is longer ends the read with a loud error rather than an endless loop
-// or a silently short list (cli#4633).
-const MaxPages = 100
+// PageSize and MaxPages are the page constants of listpaged.go (cli#4632): the server's cap of 200 rows a page
+// (cor:api:120:04) and the page bound of one list read; a longer list ends the read with a loud error (cli#4633).
 
 var pageFieldSupport sync.Map // graphql.Client -> bool
 

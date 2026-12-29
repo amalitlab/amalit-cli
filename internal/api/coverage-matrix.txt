@@ -28,7 +28,7 @@
 # reached list query's filter input. A gap here is not a claim of full parity: while any line
 # says gap, the CLI does not cover the platform.
 
-[Query] 280: 243 command, 9 gap, 28 excluded
+[Query] 297: 258 command, 10 gap, 29 excluded
 accountLogins  command team usage login list
 accountUsageAccounts  command team usage accounts
 accountUsageProjection  command team usage project
@@ -40,7 +40,9 @@ agent  command agent get
 agentAssets  excluded deprecated: its description says "Deprecated; use memoryAssets", which `asset list` reaches
 agentInstructions  command agent instructions
 agentModelGroups  command agent model-group list
+agentModelGroupsPage  command agent model-group list
 agentProcessList  command agent processes list
+agentProcessListPage  command agent processes list
 agentRevisions  command agent revision list
 agentSchedules  command schedule list
 agentServedBootPrompt  command agent boot-prompt
@@ -50,15 +52,19 @@ agentTask  command team task finding-dispositions
 agentTaskExternalIdChanges  command team task find-untracked
 agentTaskLint  command agent tasks lint
 agentTaskList  command agent tasks list
+agentTaskListPage  command agent tasks list
 agentTaskStallSchedule  command team stall-schedule get
 agentTaskTree  command team task tree
+agentTaskTreePage  command team task tree
 agentTasks  excluded not-a-capability: legacy unpaged spelling; agentTasksPage carries the same capability (cli#2734); Proposed class unruled under #1334 (33-row review)
 agentTasksPage  command team task list
 agentTeamEvents  excluded not-a-capability: legacy unpaged spelling; agentTeamEventsPage carries the same capability (cli#1919); Proposed class unruled under #1334 (33-row review)
 agentTeamEventsPage  command team events
 agentTeamHost  command team host show
 agentTeamHosts  command team host hosts
+agentTeamHostsPage  command team host hosts
 agentTickerSubscriptions  command agent ticker-subscriptions list
+agentTickerSubscriptionsPage  command agent ticker-subscriptions list
 agentTickerTemplates  command agent ticker-templates list
 agentWebhooks  command webhook list
 agents  command agent list
@@ -89,6 +95,7 @@ assetDownloadUrl  command asset get
 assets  command asset list
 attachableMemories  command app attachable-memories
 attendeeRegister  command team worker onboard
+attendeeRegisterPage  command team worker onboard
 authContext  command auth whoami
 authenticationStatus  command auth status
 automationApproval  command automation approval
@@ -107,6 +114,7 @@ channelMessages  command channel read
 channelReadState  command channel read-state
 channels  command channel list
 chatAiConfigChoices  command app chatbot-ai-config list
+chatAiConfigChoicesPage  command app chatbot-ai-config list
 chatEffectiveToolChoice  command chat tool-choice
 chatHistory  excluded not-a-capability: legacy unpaged spelling; chatHistoryPage (command conversation history) is the same capability (server retirement #2213)
 chatHistoryPage  command conversation history
@@ -125,6 +133,7 @@ contextReset  excluded host-protocol: the host-side context-reset handler was re
 creditBalance  command billing balance
 creditLedgerEntries  command billing ledger
 dashboardWidgetData  excluded graphical: the data feed for the widgets placed on the portal dashboard grid, one entry per placement in grid order; the data has its own routes: MEMORY_STATS is `memory list --owned-by-me`, AGENT_STATS is `agent list --owned-by-me`, USAGE_ACTIVITY is `usage activity`
+dashboardWidgetDataPage  excluded graphical: the page sibling of the portal dashboard widget feed; the CLI draws no widgets
 dashboardWidgetPresets  excluded graphical: saved display settings for a portal dashboard widget type
 dashboardWidgetPresetsPage  excluded graphical: saved display settings for a portal dashboard widget type
 dashboardWidgets  excluded graphical: places portal dashboard widgets on a 12-column grid (position, span, rowSpan)
@@ -142,6 +151,7 @@ effectiveAccess  command access check
 effectiveAccesses  command access audit
 effectiveActionPolicy  command policy explain
 effectiveModelGroups  command app model-group list
+effectiveModelGroupsPage  command app model-group list
 exchangeConnections  command email connections
 exchangeConnectionsPage  command email connections
 exchangeFolders  excluded not-a-capability: legacy unpaged spelling; exchangeFoldersPage (command email folders) is the same capability (server retirement #2213)
@@ -166,6 +176,7 @@ hostRegistrations  command team host list
 hostRegistrationsPage  command team host list
 hostSetup  command team host setup
 hostSweepRuns  command team host sweep-runs
+hostSweepRunsPage  command team host sweep-runs
 hostWorkerView  command team host workers
 impersonationSession  command admin impersonation get
 impersonationSessions  command admin impersonation list
@@ -192,6 +203,7 @@ memoryLocSegments  command memory loc-segments
 memoryMembers  command memory member list
 memoryNodes  excluded graphical: slim id/loc lists sized for drawing a memory's node-link graph view; `node list` and `edge list` read the same nodes and edges
 memoryUsageSummary  command memory usage
+memoryUsageSummaryPage  command memory usage
 mergeUsersPreview  gap #1304
 myAgentSubscriptions  excluded not-a-capability: legacy unpaged spelling; myAgentSubscriptionsPage (command agent subscription list) is the same capability (server retirement #2213); Proposed class unruled under #1334 (33-row review)
 myAgentSubscriptionsPage  command agent subscription list
@@ -202,8 +214,11 @@ myChats  gap #64
 myChatsPage  command conversation list
 myGrants  command auth grants
 myHostLaunchConsents  command team host consent list
+myHostLaunchConsentsPage  command team host consent list
 myPasskeys  command auth passkey list
+myPasskeysPage  command auth passkey list
 mySecretReadClients  command secret client list
+mySecretReadClientsPage  gap #4632: secret client list pages with its own --limit/--offset/--all flags on the old field; the page sibling is not wired
 mySignIns  gap #4616
 myUserApiKeys  excluded not-a-capability: legacy unpaged spelling; myUserApiKeysPage carries the same inventory capability (server retirement #2213); Proposed class unruled under #1334 (33-row review)
 myUserApiKeysPage  command auth token list
@@ -236,6 +251,7 @@ pullRequestReadiness  command coding pr readiness
 question  command question get
 questionLog  command question log get
 questionLogs  command question log list
+questionLogsPage  command question log list
 questions  command question list
 quotaCounters  command quota list
 rateLimitPolicies  gap #1482: platform-admin rate-limit policy read (server #1793)
@@ -261,6 +277,7 @@ scopes  command scope list
 secret  command secret get
 secretChangeRequest  command secret change get
 secretChangeRequests  command secret change list
+secretChangeRequestsPage  command secret change list
 secretEvents  command secret events
 secrets  command secret list
 selectedSkillFilePlan  command skill export
@@ -728,7 +745,7 @@ withdrawReviewVerdict  command coding pr withdraw
 withdrawSecretChangeRequest  command secret change withdraw
 withdrawSigningRequest  command node signing-request withdraw
 
-[Arguments] 22: 3 gap, 19 excluded
+[Arguments] 24: 5 gap, 19 excluded
 Mutation.createApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiProvider)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
@@ -737,6 +754,7 @@ Mutation.createAppWithGrantReport(aiApiKey)  excluded deprecated: legacy shim; a
 Mutation.createAppWithGrantReport(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createAppWithGrantReport(aiProvider)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createMemory(draftCorpus)  excluded deprecated: @deprecated: Accepted and ignored.
+Mutation.createTicker(input.eventOwnTasksOnly)  gap #4632: new server field (amalit-server#9339), no flag yet
 Mutation.mergeUsers(input.consentProof)  gap #1304
 Mutation.reportExternalTasks(instruction)  gap #3039: no --instruction flag; the gate scopes the command to a thin client with no holder claim
 Mutation.reportHostSessionModel(input.family)  excluded not-a-capability: the server works the family out from the model when it is not given, and the sweep leaves it unset on purpose (cli#4634)
@@ -746,6 +764,7 @@ Mutation.updateApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create
 Mutation.updateApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.updateApp(aiProvider)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.updateMemory(orgRef)  excluded not-a-capability: updateMemory accepts only the memory's current organization and refuses any other with USE_TRANSFER_MEMORY_OWNERSHIP; moving a memory is `memory transfer` (transferMemoryOwnership); Proposed class unruled under #1334 (33-row review)
+Mutation.updateTicker(input.eventOwnTasksOnly)  gap #4632: new server field (amalit-server#9339), no flag yet
 Query.appKeysPage(offset)  excluded not-a-capability: offset is the server's exclusive alternative to the after cursor (never combined with it); the CLI pages by the opaque cursor only (cli#3985); Proposed class unruled under #1334 (33-row review)
 Query.exchangeMessages(filter)  excluded deprecated: the server says raw provider filters are gone and only unreadOnly translates; `email messages --unread` reaches that; Proposed class unruled under #1334 (33-row review)
 Query.myUserApiKeysPage(offset)  excluded not-a-capability: offset is the server's exclusive alternative to the after cursor (never combined with it); the CLI pages by the opaque cursor only (cli#3985); Proposed class unruled under #1334 (33-row review)
