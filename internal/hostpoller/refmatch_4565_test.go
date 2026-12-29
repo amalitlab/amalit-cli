@@ -59,3 +59,25 @@ func TestRekeyReadsTheServersRef4565(t *testing.T) {
 		t.Error("with ref present only that ref answers to the Worker")
 	}
 }
+
+// cli#4611 item 1: the server's ref is compared exactly. Two configured refs that differ only in case are two
+// different entries (the name path is case-insensitive on purpose, the ref path is not), so the one the server named
+// is the one that matches. Red against strings.EqualFold: the first entry would answer for both.
+func TestRefForComparesTheServersRefExactly4611(t *testing.T) {
+	sent := []RegisteredWorker{{Worker: "Iris"}, {Worker: "iris"}}
+	for _, ref := range []string{"Iris", "iris"} {
+		w := RegisteredHostWorker{WorkerID: "w1", Name: "Zed", Ref: ref}
+		if got := refFor(w, sent); got != ref {
+			t.Errorf("ref %q: refFor = %q, want the exact entry", ref, got)
+		}
+		for _, s := range sent {
+			if want := s.Worker == ref; answersTo(s.Worker, w) != want {
+				t.Errorf("ref %q: answersTo(%q) = %v, want %v", ref, s.Worker, !want, want)
+			}
+		}
+	}
+	// A ref that differs from every entry only in case matches none.
+	if got := refFor(RegisteredHostWorker{WorkerID: "w1", Name: "Zed", Ref: "IRIS"}, sent); got != "" {
+		t.Errorf("a ref no entry holds exactly gets none: %q", got)
+	}
+}
