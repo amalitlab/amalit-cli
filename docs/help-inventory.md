@@ -121,7 +121,7 @@ section between the markers.
 | `memory sync pull` |  |  | y | #1051 | 7aba47217c22 |  | unread |  |
 | `memory sync push` |  |  | y | #1051 | 9f7c6c850f2f |  | unread |  |
 | `memory sync set-token` |  |  | y | #1051 | e6a28fcb794a |  | unread |  |
-| `memory transfer` |  |  | y | #1051 | a405a7e29033 |  | unread |  |
+| `memory transfer` |  |  | y | #1051 | 661611025fae |  | unread |  |
 | `memory usage` |  |  | y | #1051 | 3eaed6595866 |  | unread |  |
 | `memory validate` | audit, check |  | y | #1051 | 14a8ae9b4f93 |  | unread |  |
 | `memory verify` |  |  | y | #1051 | e04cbe367d3d |  | unread |  |

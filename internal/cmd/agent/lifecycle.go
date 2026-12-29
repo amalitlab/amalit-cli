@@ -225,9 +225,8 @@ adds grantRequestsStatus and grantRequests.`,
 				if api.ServerCodeOf(err) == "AGENT_IMPORT_ALREADY_EXISTS" {
 					// cli#4620, version note 9169.md: another position or required than the existing import's.
 					return api.WithServerCode(exitcode.Newf(exitcode.Conflict,
-						"%s already imports %s with another --position or --required value; nothing was written. "+
-							"Publishing the same position and --required again changes nothing and succeeds",
-						output.SafeCell(parent), output.SafeCell(imported)), err)
+						"the parent already imports that Agent with another --position or --required value; nothing was written. "+
+							"Publishing the same position and --required again changes nothing and succeeds"), err)
 				}
 				return api.MapError(err)
 			}

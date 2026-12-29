@@ -86,8 +86,7 @@ anything changed since the preview (the new URN, for example) it refuses and
 transfers nothing: preview again.
 
 A transfer turns the memory's authored remote images off, whatever their
-old value and the target class (cor:dmo:060:01); the new manager can turn them
-on again. The preview lists this as the "Remote images" row.
+old value and the target class; the new manager can turn them on again. The preview lists this as the "Remote images" row.
 
 Personal and private memories may transfer only to an organization you
 administer. Crossing a user/org boundary requires an explicit --class. Group

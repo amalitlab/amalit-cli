@@ -49,7 +49,7 @@ func TestHelpSaysServerBehaviours4620(t *testing.T) {
 		not  []string
 	}{
 		{[]string{"agent", "import", "publish", "--help"}, []string{"AGENT_IMPORT_ALREADY_EXISTS", "same position"}, nil},
-		{[]string{"memory", "transfer", "--help"}, []string{"turns the memory's authored remote images off", "cor:dmo:060:01"}, nil},
+		{[]string{"memory", "transfer", "--help"}, []string{"turns the memory's authored remote images off"}, nil},
 		{[]string{"memory", "rm", "--help"}, []string{"Channels are deleted"}, []string{"refused until the Channel"}},
 	}
 	for _, c := range cases {
