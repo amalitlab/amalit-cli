@@ -373,7 +373,9 @@ func TestSweepBatchWithoutDraftHeldIsNotResent4619(t *testing.T) {
 	if !(&delivery.DraftHolds{Dir: dir}).Unsupported(at) {
 		t.Fatal("the check cannot see a memo")
 	}
-	os.Remove(filepath.Join(dir, "draft-held-unsupported"))
+	if err := os.Remove(filepath.Join(dir, "draft-held-unsupported")); err != nil {
+		t.Fatal(err)
+	}
 	if (&delivery.DraftHolds{Dir: dir}).Unsupported(at) {
 		t.Fatal("a refusal of a batch with no draft_held was remembered as draft_held's")
 	}
