@@ -118,6 +118,17 @@ func health1181RunFixture(t *testing.T, wire string, statusCode int, jsonMode bo
 				_, _ = io.WriteString(w, `{"data":{"setHostWorkerTerminals":{"stored":[{"id":"w1","urn":"u"}],"refused":[]}}}`)
 				return
 			}
+			if wire == "ENUMOLD_RESEND_FAILS" {
+				// cli#4619: draft_held is refused as by a pre-#6402 server, and the
+				// resend without it fails with a coded internal error.
+				raw, _ := json.Marshal(q.Variables)
+				if strings.Contains(string(raw), "draft_held") {
+					_, _ = io.WriteString(w, `{"errors":[{"message":"Variable \"$input\" got invalid value \"draft_held\" at \"input.reports[0].reason\"; Value \"draft_held\" does not exist in \"WorkerTerminalReason\" enum.","extensions":{"code":"BAD_USER_INPUT"}}]}`)
+					return
+				}
+				_, _ = io.WriteString(w, `{"errors":[{"message":"SECRET-INTERNAL-DETAIL","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`)
+				return
+			}
 			if wire == "ENUMOLD" || wire == "ENUMOLD_CONCEALED" {
 				// A server from before hadron-server#6402: draft_held is not in its
 				// WorkerTerminalReason enum, so the variables fail coercion (cli#3782).

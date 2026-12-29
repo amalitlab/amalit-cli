@@ -2,8 +2,10 @@ package api
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 
+	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 )
 
@@ -22,6 +24,14 @@ func TestIsUnknownEnumValue3782(t *testing.T) {
 		{"another enum", bad(`Value "draft_held" does not exist in "WorkerTerminalState" enum.`, "BAD_USER_INPUT"), false},
 		{"a resolver error", bad(msg, "INTERNAL_SERVER_ERROR"), false},
 		{"plain", errors.New(msg), false},
+		{"a path (a resolver-time error)", gqlerror.List{&gqlerror.Error{Message: msg, Path: ast.Path{ast.PathName("setHostWorkerTerminals")}, Extensions: map[string]any{"code": "BAD_USER_INPUT"}}}, false},
+		{"several errors, all the refusal", gqlerror.List{bad(msg, "BAD_USER_INPUT").(gqlerror.List)[0], bad(msg, "BAD_USER_INPUT").(gqlerror.List)[0]}, true},
+		{"several errors, one other", gqlerror.List{bad(msg, "BAD_USER_INPUT").(gqlerror.List)[0], bad("boom", "BAD_USER_INPUT").(gqlerror.List)[0]}, false},
+		{"an empty code", gqlerror.List{&gqlerror.Error{Message: msg}}, true},
+		{"GRAPHQL_VALIDATION_FAILED", bad(msg, "GRAPHQL_VALIDATION_FAILED"), true},
+		{"another code", bad(msg, "FORBIDDEN"), false},
+		{"wrapped", fmt.Errorf("sending: %w", bad(msg, "BAD_USER_INPUT")), true},
+		{"an empty list", gqlerror.List{}, false},
 		{"nil", nil, false},
 	} {
 		if got := IsUnknownEnumValue(tc.err, "WorkerTerminalReason", "draft_held"); got != tc.want {
