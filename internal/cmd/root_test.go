@@ -44,7 +44,7 @@ func fakeGraphQL(t *testing.T, responses map[string]string) *httptest.Server {
 		body.OperationName, reshape = grantReportAsLegacy(body.OperationName, func(op string) bool { _, ok := responses[op]; return ok })
 		resp, ok := responses[body.OperationName]
 		if !ok && body.OperationName == "NodeEdgesLegacy" {
-			resp, ok = legacyNodeEdgesFromStubs(responses, body.Variables)
+			resp, ok = legacyNodeEdgesFromStubs(func(op string) string { return responses[op] }, body.Variables)
 		}
 		if !ok && body.OperationName == "NodeBatchContent" {
 			resp, ok = responses["NodeBatch"]
@@ -703,7 +703,7 @@ func edgeMarkedAsPlain(op string, has func(string) bool) string {
 // so a test that stages "this node has these edges" on its GetNode (or
 // NextNode, GetSpecRetireState, ...) answer keeps doing so. The node whose id
 // is the requested ref wins; without a match the first stub with edges does.
-func legacyNodeEdgesFromStubs(responses map[string]string, vars json.RawMessage) (string, bool) {
+func legacyNodeEdgesFromStubs(stub func(op string) string, vars json.RawMessage) (string, bool) {
 	var v struct {
 		Ref string `json:"ref"`
 	}
@@ -715,8 +715,8 @@ func legacyNodeEdgesFromStubs(responses map[string]string, vars json.RawMessage)
 	}
 	var first *edgeNode
 	for _, op := range []string{"GetNode", "GetNodeRaw", "GetNodeLive", "GetNodeLiveRaw", "NextNode", "GetSpecRetireState", "GetNodeById"} {
-		raw, ok := responses[op]
-		if !ok {
+		raw := stub(op)
+		if raw == "" {
 			continue
 		}
 		var env struct {
