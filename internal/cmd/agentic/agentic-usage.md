@@ -1223,8 +1223,16 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   unknown outcome: exit 7, NO success output, never a fabricated `restamped: 0`
   (cli#1008; only a returned integer, including 0, is success).
   Server gate (memory owner / org ADMIN) and its encrypted-memory limits apply.
-- `memory encrypt <memory> --data-key-file <file|->` converts a plaintext memory to
-  encrypted-at-rest: you provide the data key in a file only you can read (a file
+- `memory encrypt <memory> --data-key-file <file|->` converts a plaintext **personal or
+  private** memory to encrypted-at-rest (cli#4635; a personal memory only by its owner
+  signed in as themselves or with their user key, never an App key, run, worker or bound
+  session: FORBIDDEN, exit 8). An encrypted memory is not shared: the encrypt is refused
+  while the memory has any share (`MEMORY_HAS_SHARES`) or, for a personal memory, a Git
+  mirror binding (`MEMORY_HAS_GIT_MIRROR`); `memory share create|set-role` is refused for
+  it (`EncryptedMemoryNotShareableError`); a Git mirror binding or `memory sync set-token`
+  on an encrypted personal memory is refused (`MEMORY_ENCRYPTED`); and `agent session start`
+  refuses the end user's encrypted personal memory (`PERSONAL_MEMORY_ENCRYPTED`). The
+  conversion itself: you provide the data key in a file only you can read (a file
   that group or others can access is refused before any request, exit 2, the
   `readPassphraseFile` rule; `-` reads PIPED stdin, as `--data-key -` does, so it
   needs `--yes`; on a terminal both, and `--passphrase-file -`, are refused before
