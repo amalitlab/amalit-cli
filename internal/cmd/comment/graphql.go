@@ -67,11 +67,17 @@ func (s *graphqlService) List(ctx context.Context, ref string, states []string, 
 	return page, nil
 }
 
+// firstReplyPage is the replies asked of every thread in the thread list. The server's admission cost multiplies the
+// list's size by each thread's reply page (replies x CommentFields), so a full 200-reply page under a list of threads
+// is refused QUERY_TOO_COMPLEX (cli#4633, QA F2). A small first page keeps the list cheap; a thread with more replies is
+// then read alone, at the full page size.
+const firstReplyPage = 20
+
 // listPaged reads each listed thread's replies to the end: the first page rides
 // the thread list, the rest come from the thread at the same position of the
 // same filter (the only door to one thread's replies is commentThreads).
 func (s *graphqlService) listPaged(ctx context.Context, ref string, filter []gen.CommentThreadState, limit, offset int) (Page, error) {
-	r, err := gen.CommentThreadsPaged(ctx, s.client, ref, filter, limit, offset, api.PageSize)
+	r, err := gen.CommentThreadsPaged(ctx, s.client, ref, filter, limit, offset, firstReplyPage)
 	if err != nil {
 		return Page{}, api.MapError(err)
 	}

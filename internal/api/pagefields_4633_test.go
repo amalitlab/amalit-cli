@@ -38,6 +38,11 @@ func TestPageFieldsSupported4633(t *testing.T) {
 		{"supported", nil, true, false},
 		{"validation refusal, no path: unsupported", validation4633(), false, false},
 		{"validation error with a path is an execution error", validation4633(ast.PathName("node")), false, true},
+		// QA F1 (cli#4633): a server that HAS the fields runs the probe, and its commentThreads answers an execution
+		// error at a path for the placeholder ref. That is "supported", not a failure.
+		{"execution error at a path: the document ran, so supported", gqlerror.List{&gqlerror.Error{Message: "no such target", Path: ast.Path{ast.PathName("commentThreads")}, Extensions: map[string]any{"code": "COMMENT_TARGET_NOT_FOUND"}}}, true, false},
+		// An older server may refuse with HTTP 400 and the GraphQL body (blind F4): unwrapped from the HTTPError.
+		{"validation body inside an HTTP 400: unsupported", &graphql.HTTPError{StatusCode: 400, Response: graphql.Response{Errors: gqlerror.List{&gqlerror.Error{Message: "Cannot query field", Extensions: map[string]any{"code": "GRAPHQL_VALIDATION_FAILED"}}}}}, false, false},
 		{"other code is an error", gqlerror.List{&gqlerror.Error{Message: "boom", Extensions: map[string]any{"code": "INTERNAL_SERVER_ERROR"}}}, false, true},
 		{"transport error", errors.New("connection refused"), false, true},
 		// A message that merely says "page" must not decide: only the code and the path do.

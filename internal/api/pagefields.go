@@ -21,7 +21,8 @@ var pageFieldSupport sync.Map // graphql.Client -> bool
 // with one probe document holding only those fields. A server validates a
 // document before running any of it, so a GRAPHQL_VALIDATION_FAILED answer
 // with no execution path can only be about a field of the probe: the page
-// fields are unknown. The decision reads the error code and path, never the
+// fields are unknown. An error at an execution path means the document ran, so the
+// fields exist. The decision reads the error code and path, never the
 // message. Any other failure is returned, not read as "unsupported". The
 // answer is kept per client, so a command probes at most once.
 func PageFieldsSupported(ctx context.Context, client graphql.Client) (bool, error) {
@@ -38,11 +39,24 @@ func PageFieldsSupported(ctx context.Context, client graphql.Client) (bool, erro
 		if len(list) == 0 {
 			return false, err
 		}
+		unsupported := false
 		for _, e := range list {
-			if e == nil || len(e.Path) > 0 || extensionCode(e) != "GRAPHQL_VALIDATION_FAILED" {
+			if e == nil {
+				return false, err
+			}
+			code := extensionCode(e)
+			switch {
+			case len(e.Path) == 0 && code == "GRAPHQL_VALIDATION_FAILED":
+				unsupported = true
+			case len(e.Path) > 0 && code != "GRAPHQL_VALIDATION_FAILED":
+				// An error AT a field path is an execution error: the document passed validation and ran, so the
+				// page fields exist (the probe's commentThreads answers COMMENT_TARGET_NOT_FOUND for its
+				// placeholder ref on a server that has them; cli#4633 QA F1).
+			default:
 				return false, err
 			}
 		}
+		supported = !unsupported
 	}
 	if cacheable {
 		pageFieldSupport.Store(client, supported)

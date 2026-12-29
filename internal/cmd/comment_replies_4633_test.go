@@ -113,7 +113,7 @@ func TestCommentListReadsEveryReplyOfALongThread4633(t *testing.T) {
 	if strings.Contains(out, "later replies are not available") {
 		t.Fatal("a complete read must not claim a truncation")
 	}
-	if strings.Join(s.replyOf, ",") != "200,400" {
+	if strings.Join(s.replyOf, ",") != "20,220,420" {
 		t.Fatalf("tail offsets %v ops %v", s.replyOf, s.ops)
 	}
 }
