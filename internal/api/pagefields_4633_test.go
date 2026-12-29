@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/Khan/genqlient/graphql"
+	"github.com/vektah/gqlparser/v2/ast"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 )
 
@@ -17,8 +18,8 @@ func (f fn4633) MakeRequest(ctx context.Context, q *graphql.Request, r *graphql.
 	return f(ctx, q, r)
 }
 
-func validation4633(path ...any) error {
-	return gqlerror.List{&gqlerror.Error{Message: "Cannot query field", Path: path, Extensions: map[string]any{"code": "GRAPHQL_VALIDATION_FAILED"}}}
+func validation4633(path ...ast.PathElement) error {
+	return gqlerror.List{&gqlerror.Error{Message: "Cannot query field", Path: ast.Path(path), Extensions: map[string]any{"code": "GRAPHQL_VALIDATION_FAILED"}}}
 }
 
 // An older server refuses the whole probe document at validation; a current
@@ -36,7 +37,7 @@ func TestPageFieldsSupported4633(t *testing.T) {
 	}{
 		{"supported", nil, true, false},
 		{"validation refusal, no path: unsupported", validation4633(), false, false},
-		{"validation error with a path is an execution error", validation4633("node"), false, true},
+		{"validation error with a path is an execution error", validation4633(ast.PathName("node")), false, true},
 		{"other code is an error", gqlerror.List{&gqlerror.Error{Message: "boom", Extensions: map[string]any{"code": "INTERNAL_SERVER_ERROR"}}}, false, true},
 		{"transport error", errors.New("connection refused"), false, true},
 		// A message that merely says "page" must not decide: only the code and the path do.
