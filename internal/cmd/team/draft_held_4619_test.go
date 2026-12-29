@@ -15,6 +15,9 @@ import (
 // cli#4619 item 1: a draft-hold store that cannot be written is one host event
 // naming the path, never a draft's text, and delivery goes on.
 func TestDraftHoldStoreWriteFailureIsOneHostEvent4619(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root writes to a 0500 directory")
+	}
 	s, _ := deliveryFake(t, map[string][]string{"HealthSweepSetTerminals": {storedOK}})
 	dir := t.TempDir()
 	cfg := &hostpoller.Config{StateFile: filepath.Join(dir, "state.json"), Delivery: hostpoller.DeliveryConfig{Enabled: true, OrcaBin: "/bin/true"}}
@@ -50,7 +53,7 @@ func TestDraftHoldStoreWriteFailureIsOneHostEvent4619(t *testing.T) {
 func TestTerminalLabelNamesEveryKnownReason4619(t *testing.T) {
 	now := time.Date(2026, 12, 29, 9, 0, 0, 0, time.UTC)
 	at := now.Add(-time.Minute).Format(time.RFC3339)
-	for _, name := range []string{"no_screen", "multiple_terminals", "plan_mode", "draft_held", "account_mismatch", "login_required", "permission_prompt", "trust_folder"} {
+	for _, name := range []string{"bare_shell", "guardrail_triggered", "menu_or_question", "model_at_capacity", "no_agent", "no_terminal", "no_turn_for_due_ticker", "rate_limited", "shed_staged_not_relaunched", "token_budget_exhausted", "unrecognized", "no_screen", "multiple_terminals", "plan_mode", "draft_held", "account_mismatch", "login_required", "permission_prompt", "trust_folder"} {
 		r := name
 		if got := terminalLabel(&workerTerminalDTO{Status: "locked", Reason: &r, CheckedAt: at}, now); got != "locked ("+name+", 1m)" {
 			t.Errorf("%s renders %q", name, got)
@@ -82,5 +85,25 @@ func TestDraftHoldStoreHoldsNoDraftText4619(t *testing.T) {
 	ev := draftHeldEvent(delivery.HoldEpisode{Worker: "Calvin", WorkerID: "wkr1", Terminal: "term_calvin", Pending: 1}, e.Time)
 	if strings.Contains(ev.Detail, "SECRET") {
 		t.Fatalf("event: %q", ev.Detail)
+	}
+}
+
+// A host whose registered set reads empty (config not loaded yet, or keyed
+// differently) must not have its live episodes pruned as "removed workers".
+func TestDraftHoldPruneKeepsEpisodesWhenNoWorkerIsRegistered4619(t *testing.T) {
+	s, _ := deliveryFake(t, map[string][]string{"HealthSweepSetTerminals": {storedOK}})
+	dir := t.TempDir()
+	cfg := &hostpoller.Config{StateFile: filepath.Join(dir, "state.json"), Delivery: hostpoller.DeliveryConfig{Enabled: true, OrcaBin: "/bin/true"}}
+	p := hostpoller.New(cfg, nil, nil, &hostpoller.State{}, "", func(hostpoller.Event) {})
+	d := wireDelivery(p, cfg, s, func(hostpoller.Event) {})
+	t0 := time.Date(2026, 12, 29, 9, 0, 0, 0, time.UTC)
+	for m := 0; m <= 16; m++ {
+		d.Emit(heldDraft(t0.Add(time.Duration(m) * time.Minute)))
+	}
+	other := heldDraft(t0.Add(80 * time.Minute)) // past the hourly prune
+	other.Worker, other.WorkerID = "Other", "wkr2"
+	d.Emit(other)
+	if !(&delivery.DraftHolds{Dir: cfg.DeliveryStateDir()}).Open("wkr1", t0.Add(16*time.Minute)) {
+		t.Fatal("the prune dropped a live episode because no worker was registered")
 	}
 }

@@ -2,6 +2,7 @@ package team
 
 import (
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -358,12 +359,22 @@ func TestSweepFailedResendReturnsTheSafeError4619(t *testing.T) {
 // is the sweep's safe error after ONE write, and sets no refusal memo.
 func TestSweepBatchWithoutDraftHeldIsNotResent4619(t *testing.T) {
 	var dir string
-	seed := func(d string, n time.Time) { dir = d }
+	var at time.Time
+	seed := func(d string, n time.Time) { dir, at = d, n }
 	_, n, _, err := sweepDraftRun(t, "CONCEALED_ALWAYS", seed, health3694Row("Iris", "idle", "empty", ""))
 	if err == nil || n != 1 {
 		t.Fatalf("err %v, writes %d: want the safe error after one write", err, n)
 	}
-	if (&delivery.DraftHolds{Dir: dir}).Unsupported(time.Now()) {
+	if dir == "" || at.IsZero() {
+		t.Fatal("the seed hook did not run: the check below would be vacuous")
+	}
+	// The control: a memo written at the sweep's clock IS seen by that check.
+	(&delivery.DraftHolds{Dir: dir}).MarkUnsupported(at)
+	if !(&delivery.DraftHolds{Dir: dir}).Unsupported(at) {
+		t.Fatal("the check cannot see a memo")
+	}
+	os.Remove(filepath.Join(dir, "draft-held-unsupported"))
+	if (&delivery.DraftHolds{Dir: dir}).Unsupported(at) {
 		t.Fatal("a refusal of a batch with no draft_held was remembered as draft_held's")
 	}
 }

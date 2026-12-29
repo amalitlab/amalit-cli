@@ -160,10 +160,12 @@ func TestMarkUnsupportedWritesWholeAndLeavesNoTemp4619(t *testing.T) {
 
 func TestMarkUnsupportedInterruptedWriteLeavesTheOldMemo4619(t *testing.T) {
 	dir := t.TempDir()
+	if os.Geteuid() == 0 {
+		t.Skip("root writes to a 0500 directory")
+	}
 	d := &DraftHolds{Dir: dir}
 	d.MarkUnsupported(t4619)
-	// A directory where the memo must land makes the final rename fail, after
-	// the temp file was written: the interrupted case.
+	// A read-only directory makes the temp file's creation fail; the old memo stays.
 	if err := os.Chmod(dir, 0o500); err != nil {
 		t.Fatal(err)
 	}
@@ -177,5 +179,19 @@ func TestMarkUnsupportedInterruptedWriteLeavesTheOldMemo4619(t *testing.T) {
 	}
 	if ents, _ := os.ReadDir(dir); len(ents) != 1 {
 		t.Fatalf("a temp file was left: %v", ents)
+	}
+}
+
+// The rename step failing, after the temp file was written: the target is a
+// directory. The temp file must not be left behind.
+func TestMarkUnsupportedRenameFailureLeavesNoTemp4619(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, draftUnsupportedFile), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	(&DraftHolds{Dir: dir}).MarkUnsupported(t4619)
+	ents, _ := os.ReadDir(dir)
+	if len(ents) != 1 || ents[0].Name() != draftUnsupportedFile {
+		t.Fatalf("a temp file was left after the failed rename: %v", ents)
 	}
 }

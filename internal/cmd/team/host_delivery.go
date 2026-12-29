@@ -262,7 +262,12 @@ func wireDelivery(p *hostpoller.Poller, cfg *hostpoller.Config, srv *hostServer,
 		OnWriteError: func(err error) {
 			emit(hostpoller.Event{Time: srv.clock().UTC(), Kind: "delivery-error", Outcome: "draft-hold-store", Detail: "writing the draft-hold store failed (" + err.Error() + "); the sweep may report unrecognized instead of draft_held"})
 		},
-		Registered: func(worker string) bool { _, ok := p.Registered()[worker]; return ok },
+		// An empty registered set is "unknown", not "everyone was removed".
+		Registered: func(worker string) bool {
+			r := p.Registered()
+			_, ok := r[worker]
+			return ok || len(r) == 0
+		},
 	}
 	draftTracker := &delivery.HoldTracker{
 		Match: func(reason string) bool { return reason == delivery.HoldDraft },

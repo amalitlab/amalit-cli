@@ -127,7 +127,9 @@ func (d *DraftHolds) save() {
 // those whose last hold is over a day old, and removes leftover temp files of
 // write (an interrupted write can leave one). It runs at the first Observe and
 // then at most hourly. Only a file named exactly like write's temp file and
-// idle for draftTempAge goes: nothing else in the directory is touched.
+// idle for draftTempAge goes: nothing else in the directory is touched. (The
+// directory is the CLI's own state directory; a person's file named exactly
+// like a temp file would go too.)
 func (d *DraftHolds) pruneLocked(now time.Time) {
 	if !d.lastPruned.IsZero() && now.Sub(d.lastPruned) < draftPruneEvery {
 		return
