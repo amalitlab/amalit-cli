@@ -65,7 +65,8 @@ func runModelSweep(ctx context.Context, d modelSweepDeps) {
 	defer d.store.save() // also on the older-server return below
 	for _, s := range sessions {
 		// The recorded path does not change within a session, so it is asked for once and remembered: a pass in which
-		// nothing changed costs a file read per open session and no server call but the desired state.
+		// nothing changed costs a file read per open session and no server call but the desired state. A failed read
+		// forgets it (below).
 		recorded := d.store.path(s.SessionID)
 		if recorded == "" {
 			var err error
@@ -79,7 +80,15 @@ func runModelSweep(ctx context.Context, d modelSweepDeps) {
 		// The reading's time: right after the file was read. A file that cannot be read, or names no model, sends
 		// nothing: a report never clears a known model.
 		observed := d.now()
-		if err != nil || strings.TrimSpace(model) == "" {
+		if err != nil {
+			// The file the path names may have moved or been deleted while the session is open: forget the path, so the
+			// next pass asks the server for it again (cli#4645) instead of reading a dead one until the session ends.
+			// Only a failed read drops it, and the lookup happens on the next pass, so a read that keeps failing costs
+			// the server one question per pass, never a loop inside one.
+			d.store.dropPath(s.SessionID)
+			continue
+		}
+		if strings.TrimSpace(model) == "" {
 			continue
 		}
 		if d.store.get(s.SessionID) == model {
@@ -147,6 +156,14 @@ func (r *reportedModels) path(id string) string { return r.paths[id] }
 func (r *reportedModels) setPath(id, p string) {
 	r.paths[id] = p
 	r.dirty = true
+}
+
+// dropPath forgets a session's recorded transcript path, so the next pass looks it up again.
+func (r *reportedModels) dropPath(id string) {
+	if _, ok := r.paths[id]; ok {
+		delete(r.paths, id)
+		r.dirty = true
+	}
 }
 
 func (r *reportedModels) get(id string) string { return r.byID[id] }
