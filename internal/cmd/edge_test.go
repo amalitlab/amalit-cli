@@ -36,6 +36,9 @@ func resolveByURN(t *testing.T, ids map[string]string, responses map[string]stri
 			return
 		}
 		resp, ok := responses[edgeMarkedAsPlain(body.OperationName, func(op string) bool { _, ok := responses[op]; return ok })]
+		if !ok && body.OperationName == "PageFieldsProbe" { // cli#4633: an older server
+			resp, ok = probeOlder4633(), true
+		}
 		if !ok {
 			t.Errorf("unexpected operation %q", body.OperationName)
 			resp = `{"errors":[{"message":"unexpected operation"}]}`

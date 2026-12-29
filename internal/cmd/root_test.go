@@ -703,6 +703,13 @@ func edgeMarkedAsPlain(op string, has func(string) bool) string {
 	return plain
 }
 
+// probeOlder4633 is the page-field probe's answer of a server without the fields (cli#4633), for the bespoke fakes
+// whose data maps answer by operation name.
+func probeOlder4633() string {
+	d, _ := unstubbedDefault("PageFieldsProbe")
+	return d
+}
+
 // edgeReadFallback is unstubbedDefault for a bespoke fake server that also
 // answers the single-node edge read (cli#4633): an unstubbed NodeEdgesLegacy is
 // served from the edges of the node stubs, anything else as unstubbedDefault.

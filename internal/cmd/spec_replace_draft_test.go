@@ -38,6 +38,8 @@ func TestSpecReplaceDraftBindsApplyToPreview(t *testing.T) {
 		}
 		var resp string
 		switch req.OperationName {
+		case "PageFieldsProbe":
+			resp = probeOlder4633()
 		case "FindNodes":
 			resp = `{"data":{"nodes":[` + specNodeListWithRole("msg:010:02", `["spec"]`) + `]}}`
 		case "SearchReplaceInSpecNodes":

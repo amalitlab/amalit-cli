@@ -59,85 +59,44 @@ func ReadNodeEdges(ctx context.Context, client graphql.Client, ref string) (*Nod
 	if !paged {
 		return readNodeEdgesLegacy(ctx, client, ref)
 	}
-	first, err := gen.NodeEdgesPages(ctx, client, ref, PageSize, 0, PageSize, 0)
+	outRows, inRows, _, err := readEdgePages(ctx, ref, 0, 0, true, true,
+		func(ol, oo, il, io int) (*EdgePage[*Edge], *EdgePage[*Edge], bool, error) {
+			r, err := gen.NodeEdgesPages(ctx, client, ref, ol, oo, il, io)
+			if err != nil {
+				return nil, nil, false, err
+			}
+			if r == nil || r.Node == nil {
+				return nil, nil, false, nil
+			}
+			var out, in *EdgePage[*Edge]
+			if p := r.Node.OutgoingEdgesPage; p != nil {
+				out = &EdgePage[*Edge]{HasMore: p.HasMore}
+				for _, e := range p.Items {
+					if e == nil {
+						return nil, nil, false, errNoPage
+					}
+					row := edgeFromRow(e.EdgeRow)
+					row.Target = endOf(e.Target)
+					out.Items = append(out.Items, row)
+				}
+			}
+			if p := r.Node.IncomingEdgesPage; p != nil {
+				in = &EdgePage[*Edge]{HasMore: p.HasMore}
+				for _, e := range p.Items {
+					if e == nil {
+						return nil, nil, false, errNoPage
+					}
+					row := edgeFromRow(e.EdgeRow)
+					row.Source = endOfIncoming(e.Source)
+					in.Items = append(in.Items, row)
+				}
+			}
+			return out, in, true, nil
+		})
 	if err != nil {
 		return nil, err
 	}
-	out := &NodeEdges{Outgoing: []*Edge{}, Incoming: []*Edge{}}
-	if first == nil || first.Node == nil {
-		return out, nil
-	}
-	op, ip := first.Node.OutgoingEdgesPage, first.Node.IncomingEdgesPage
-	if op == nil || ip == nil {
-		return nil, errNoPage
-	}
-	for _, e := range op.Items {
-		if e == nil {
-			return nil, errNoPage
-		}
-		row := edgeFromRow(e.EdgeRow)
-		row.Target = endOf(e.Target)
-		out.Outgoing = append(out.Outgoing, row)
-	}
-	for _, e := range ip.Items {
-		if e == nil {
-			return nil, errNoPage
-		}
-		row := edgeFromRow(e.EdgeRow)
-		row.Source = endOfIncoming(e.Source)
-		out.Incoming = append(out.Incoming, row)
-	}
-	if op.HasMore {
-		more, err := ReadAllPages(ctx, "outgoing edges of "+ref, func(from int) ([]*Edge, bool, error) {
-			r, err := gen.NodeEdgesPages(ctx, client, ref, PageSize, len(out.Outgoing)+from, 0, 0)
-			if err != nil {
-				return nil, false, err
-			}
-			if r == nil || r.Node == nil || r.Node.OutgoingEdgesPage == nil {
-				return nil, false, errNoPage
-			}
-			rows := make([]*Edge, 0, len(r.Node.OutgoingEdgesPage.Items))
-			for _, e := range r.Node.OutgoingEdgesPage.Items {
-				if e == nil {
-					return nil, false, errNoPage
-				}
-				row := edgeFromRow(e.EdgeRow)
-				row.Target = endOf(e.Target)
-				rows = append(rows, row)
-			}
-			return rows, r.Node.OutgoingEdgesPage.HasMore, nil
-		})
-		if err != nil {
-			return nil, err
-		}
-		out.Outgoing = append(out.Outgoing, more...)
-	}
-	if ip.HasMore {
-		more, err := ReadAllPages(ctx, "incoming edges of "+ref, func(from int) ([]*Edge, bool, error) {
-			r, err := gen.NodeEdgesPages(ctx, client, ref, 0, 0, PageSize, len(out.Incoming)+from)
-			if err != nil {
-				return nil, false, err
-			}
-			if r == nil || r.Node == nil || r.Node.IncomingEdgesPage == nil {
-				return nil, false, errNoPage
-			}
-			rows := make([]*Edge, 0, len(r.Node.IncomingEdgesPage.Items))
-			for _, e := range r.Node.IncomingEdgesPage.Items {
-				if e == nil {
-					return nil, false, errNoPage
-				}
-				row := edgeFromRow(e.EdgeRow)
-				row.Source = endOfIncoming(e.Source)
-				rows = append(rows, row)
-			}
-			return rows, r.Node.IncomingEdgesPage.HasMore, nil
-		})
-		if err != nil {
-			return nil, err
-		}
-		out.Incoming = append(out.Incoming, more...)
-	}
-	return out, nil
+	return &NodeEdges{Outgoing: outRows, Incoming: inRows}, nil
 }
 
 func readNodeEdgesLegacy(ctx context.Context, client graphql.Client, ref string) (*NodeEdges, error) {

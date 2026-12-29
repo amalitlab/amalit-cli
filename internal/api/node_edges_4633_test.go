@@ -92,12 +92,12 @@ func TestReadNodeEdgesPagesBothDirections4633(t *testing.T) {
 			t.Fatalf("incoming %d: %+v", i, e)
 		}
 	}
-	// 1 first round + 2 outgoing tails + 1 incoming tail; the finished direction asks a count only.
-	if len(s.vars) != 4 {
+	// Three rounds, both directions together; the direction that ends first asks a count only afterwards.
+	if len(s.vars) != 3 {
 		t.Fatalf("rounds: %v", s.vars)
 	}
-	if s.vars[3]["outLimit"] != 0 || s.vars[3]["inOffset"] != 200 {
-		t.Fatalf("incoming tail: %v", s.vars[3])
+	if s.vars[2]["inLimit"] != 0 || s.vars[2]["outOffset"] != 400 {
+		t.Fatalf("last round: %v", s.vars[2])
 	}
 }
 
@@ -127,7 +127,7 @@ func TestReadNodeEdgesAgainstAnOlderServer4633(t *testing.T) {
 func TestReadNodeEdgesRefusesALongerThanCapList4633(t *testing.T) {
 	s := &edgeServer4633{outN: PageSize*(MaxPages+1) + 1}
 	_, err := ReadNodeEdges(context.Background(), s.client(), "r")
-	if err == nil || !strings.Contains(err.Error(), "outgoing edges") {
+	if err == nil || !strings.Contains(err.Error(), "edges of r") {
 		t.Fatalf("cap not reported: %v", err)
 	}
 }

@@ -88,3 +88,65 @@ func ReadAllPages[T any](ctx context.Context, what string, fetch func(offset int
 	}
 	return nil, exitcode.Newf(exitcode.Usage, "%s: more than %d pages of %d rows (%d rows read); no complete list was read. Narrow the read or page it yourself", what, MaxPages, PageSize, len(all))
 }
+
+// EdgePage is one page of one direction of a node's edges: its rows and whether more follow.
+type EdgePage[T any] struct {
+	Items   []T
+	HasMore bool
+}
+
+// readEdgePages reads a node's edges to the end in both directions, starting at the given offsets (rows before them
+// are already in hand). fetch asks one round: a direction already read to its end is asked with limit 0. found is false
+// when the node is not readable (the commands read the node itself first and report it missing there). Pages of
+// PageSize, at most MaxPages rounds; an empty page that claims more, or a list past the bound, is a loud error.
+func readEdgePages[O, I any](ctx context.Context, ref string, outFrom, inFrom int, needOut, needIn bool,
+	fetch func(outLimit, outOffset, inLimit, inOffset int) (out *EdgePage[O], in *EdgePage[I], found bool, err error),
+) (outRows []O, inRows []I, found bool, err error) {
+	outRows, inRows = []O{}, []I{}
+	doneOut, doneIn := !needOut, !needIn
+	for round := 0; !doneOut || !doneIn; round++ {
+		if round >= MaxPages {
+			return nil, nil, false, exitcode.Newf(exitcode.Usage, "edges of %s: more than %d pages of %d rows; no complete list was read. Narrow the read or page it yourself", ref, MaxPages, PageSize)
+		}
+		if err := ctx.Err(); err != nil {
+			return nil, nil, false, err
+		}
+		ol, il := 0, 0
+		if !doneOut {
+			ol = PageSize
+		}
+		if !doneIn {
+			il = PageSize
+		}
+		out, in, ok, err := fetch(ol, outFrom+len(outRows), il, inFrom+len(inRows))
+		if err != nil {
+			return nil, nil, false, err
+		}
+		if !ok {
+			return outRows, inRows, false, nil
+		}
+		if !doneOut {
+			if out == nil {
+				return nil, nil, false, errNoPage
+			}
+			outRows = append(outRows, out.Items...)
+			if !out.HasMore {
+				doneOut = true
+			} else if len(out.Items) == 0 {
+				return nil, nil, false, exitcode.Newf(exitcode.Unavailable, "the server reported more outgoing edges of %s but returned an empty page at row %d; no complete list was read", ref, outFrom+len(outRows))
+			}
+		}
+		if !doneIn {
+			if in == nil {
+				return nil, nil, false, errNoPage
+			}
+			inRows = append(inRows, in.Items...)
+			if !in.HasMore {
+				doneIn = true
+			} else if len(in.Items) == 0 {
+				return nil, nil, false, exitcode.Newf(exitcode.Unavailable, "the server reported more incoming edges of %s but returned an empty page at row %d; no complete list was read", ref, inFrom+len(inRows))
+			}
+		}
+	}
+	return outRows, inRows, true, nil
+}
