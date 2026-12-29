@@ -150,7 +150,7 @@ func taskResponses() map[string]string {
 		// cli#3761: `task get` asks this of a task that has a result; nobody carried the words here.
 		"AgentTaskCarried":           `{"data":{"agentTask":{"id":"task1","result":{"carriedWords":null,"carriedBy":null}}}}`,
 		"AgentTaskList":              taskPage2734(taskFieldsJSON, 1, false),
-		"AgentTaskTree":              `{"data":{"agentTaskTree":[` + taskFieldsJSON + `]}}`,
+		"AgentTaskTreePage":          treePage4632(taskFieldsJSON),
 		"AgentTeamEventsPage":        `{"data":{"agentTeamEventsPage":{"events":[` + eventFieldsJSON + `],"hasMore":false,"nextCursor":null}}}`,
 		"AlarmAcknowledge":           `{"data":{"acknowledgeAlarm":` + ackedAlarmEventFieldsJSON + `}}`,
 		"TeamRoster":                 `{"data":{"teamRoster":` + rosterJSON + `}}`,
@@ -1200,8 +1200,8 @@ func alarmPagingServer(t *testing.T) (*httptest.Server, *[]attnCall) {
 		*calls = append(*calls, attnCall{Op: body.OperationName, Vars: body.Variables, Session: r.Header.Get("X-Hadron-Session")})
 		w.Header().Set("Content-Type", "application/json")
 		switch body.OperationName {
-		case "AgentTaskTree":
-			_, _ = w.Write([]byte(`{"data":{"agentTaskTree":[` + taskFieldsJSON + `]}}`))
+		case "AgentTaskTreePage":
+			_, _ = w.Write([]byte(treePage4632(taskFieldsJSON)))
 		case "AgentTeamEventsPage":
 			if body.Variables["after"] == nil {
 				page := strings.TrimSuffix(strings.Repeat(ackedAlarmRow+",", 200), ",")
@@ -1330,7 +1330,7 @@ func TestTeamTaskTreeOrphanRendersTopLevel(t *testing.T) {
 	// and rows whose parent sits outside the chain silently vanished.
 	orphan := strings.Replace(taskFieldsJSON, `"parentTaskId":null`, `"parentTaskId":"gone-parent"`, 1)
 	responses := taskResponses()
-	responses["AgentTaskTree"] = `{"data":{"agentTaskTree":[` + orphan + `]}}`
+	responses["AgentTaskTreePage"] = treePage4632(orphan)
 	_, out, err := runTeamTask(t, responses, "team", "task", "tree", "task1")
 	if err != nil {
 		t.Fatal(err)
@@ -1347,7 +1347,7 @@ func TestTeamTaskTreeCycleRendersNotNothing(t *testing.T) {
 	a := strings.Replace(taskFieldsJSON, `"parentTaskId":null`, `"parentTaskId":"taskB"`, 1)
 	b := strings.Replace(strings.Replace(taskFieldsJSON, `"id":"task1"`, `"id":"taskB"`, 1), `"parentTaskId":null`, `"parentTaskId":"task1"`, 1)
 	responses := taskResponses()
-	responses["AgentTaskTree"] = `{"data":{"agentTaskTree":[` + a + `,` + b + `]}}`
+	responses["AgentTaskTreePage"] = treePage4632(a + "," + b)
 	_, out, err := runTeamTask(t, responses, "team", "task", "tree", "task1")
 	if err != nil {
 		t.Fatal(err)
@@ -1369,7 +1369,7 @@ func TestTeamTaskGetNullAnswersNotFound(t *testing.T) {
 
 func TestTeamTaskTreeEmptyAnswersNotFound(t *testing.T) {
 	responses := taskResponses()
-	responses["AgentTaskTree"] = `{"data":{"agentTaskTree":[]}}`
+	responses["AgentTaskTreePage"] = treePage4632("")
 	_, _, err := runTeamTask(t, responses, "team", "task", "tree", "task1")
 	if err == nil || exitOf(err) != 4 {
 		t.Fatalf("empty tree: %v (exit %d)", err, exitOf(err))
@@ -1484,8 +1484,8 @@ func TestTeamTaskTreeAlarmPagingStallsLoudly(t *testing.T) {
 		*calls = append(*calls, attnCall{Op: body.OperationName, Vars: body.Variables})
 		w.Header().Set("Content-Type", "application/json")
 		switch body.OperationName {
-		case "AgentTaskTree":
-			_, _ = w.Write([]byte(`{"data":{"agentTaskTree":[` + taskFieldsJSON + `]}}`))
+		case "AgentTaskTreePage":
+			_, _ = w.Write([]byte(treePage4632(taskFieldsJSON)))
 		case "AgentTeamEventsPage":
 			pages++
 			page := strings.TrimSuffix(strings.Repeat(ackedAlarmRow+",", 200), ",")
@@ -1529,4 +1529,9 @@ func TestTeamEventsRosterAvailabilityScopeLines(t *testing.T) {
 			}
 		})
 	}
+}
+
+// treePage4632 is agentTaskTreePage's answer (cli#4632) for the rows given.
+func treePage4632(rows string) string {
+	return `{"data":{"agentTaskTreePage":{"hasMore":false,"total":1,"items":[` + rows + `]}}}`
 }

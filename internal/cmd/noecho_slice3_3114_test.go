@@ -28,7 +28,7 @@ func TestSlice3RefusalsNeverShowTheTypedValue3114(t *testing.T) {
 		{"worker get", noWorker, append([]string{"team", "worker", "get", p}, app...), "no worker", exitcode.NotFound},
 		{"worker get urn", noWorker, []string{"team", "worker", "get", "hrn:worker:acme.com:ops:" + low}, "no worker", exitcode.NotFound},
 		{"task get", map[string]string{"AgentTaskGet": `{"data":{"agentTask":null}}`}, []string{"team", "task", "get", p}, "task not found", exitcode.NotFound},
-		{"task tree", map[string]string{"AgentTaskTree": `{"data":{"agentTaskTree":[]}}`}, []string{"team", "task", "tree", p}, "task not found", exitcode.NotFound},
+		{"task tree", map[string]string{"AgentTaskTreePage": treePage4632("")}, []string{"team", "task", "tree", p}, "task not found", exitcode.NotFound},
 		{"task handle with app id", nil, []string{"team", "task", "get", "AT1.2", "--app", "01a2112fa4677921b26bd792c3cd0e6e"}, "neither value is shown", exitcode.Usage},
 		{"task party", nil, append([]string{"team", "task", "ls", "--assignee", p}, app...), "names a party", exitcode.Usage},
 		{"task ref", nil, append([]string{"team", "task", "create", "x", "--ref", p}, app...), "--ref takes", exitcode.Usage},

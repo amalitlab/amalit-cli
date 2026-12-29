@@ -3048,6 +3048,65 @@ func (v *AgentModelGroupsAgentModelGroupsModelGroup) GetPatterns() []string { re
 // GetUpdatedAt returns AgentModelGroupsAgentModelGroupsModelGroup.UpdatedAt, and is useful for accessing the field via an interface.
 func (v *AgentModelGroupsAgentModelGroupsModelGroup) GetUpdatedAt() string { return v.UpdatedAt }
 
+// AgentModelGroupsPageAgentModelGroupsPageModelGroupPage includes the requested fields of the GraphQL type ModelGroupPage.
+// The GraphQL type's documentation follows.
+//
+// #9341 (#2213 S5) - one page of an Agent's own model groups.
+type AgentModelGroupsPageAgentModelGroupsPageModelGroupPage struct {
+	HasMore bool                                                                     `json:"hasMore"`
+	Total   int                                                                      `json:"total"`
+	Items   []*AgentModelGroupsPageAgentModelGroupsPageModelGroupPageItemsModelGroup `json:"items"`
+}
+
+// GetHasMore returns AgentModelGroupsPageAgentModelGroupsPageModelGroupPage.HasMore, and is useful for accessing the field via an interface.
+func (v *AgentModelGroupsPageAgentModelGroupsPageModelGroupPage) GetHasMore() bool { return v.HasMore }
+
+// GetTotal returns AgentModelGroupsPageAgentModelGroupsPageModelGroupPage.Total, and is useful for accessing the field via an interface.
+func (v *AgentModelGroupsPageAgentModelGroupsPageModelGroupPage) GetTotal() int { return v.Total }
+
+// GetItems returns AgentModelGroupsPageAgentModelGroupsPageModelGroupPage.Items, and is useful for accessing the field via an interface.
+func (v *AgentModelGroupsPageAgentModelGroupsPageModelGroupPage) GetItems() []*AgentModelGroupsPageAgentModelGroupsPageModelGroupPageItemsModelGroup {
+	return v.Items
+}
+
+// AgentModelGroupsPageAgentModelGroupsPageModelGroupPageItemsModelGroup includes the requested fields of the GraphQL type ModelGroup.
+// The GraphQL type's documentation follows.
+//
+// #2831 - one model group: a lowercase name over a list of lowercase model patterns.
+type AgentModelGroupsPageAgentModelGroupsPageModelGroupPageItemsModelGroup struct {
+	Name      string   `json:"name"`
+	Patterns  []string `json:"patterns"`
+	UpdatedAt string   `json:"updatedAt"`
+}
+
+// GetName returns AgentModelGroupsPageAgentModelGroupsPageModelGroupPageItemsModelGroup.Name, and is useful for accessing the field via an interface.
+func (v *AgentModelGroupsPageAgentModelGroupsPageModelGroupPageItemsModelGroup) GetName() string {
+	return v.Name
+}
+
+// GetPatterns returns AgentModelGroupsPageAgentModelGroupsPageModelGroupPageItemsModelGroup.Patterns, and is useful for accessing the field via an interface.
+func (v *AgentModelGroupsPageAgentModelGroupsPageModelGroupPageItemsModelGroup) GetPatterns() []string {
+	return v.Patterns
+}
+
+// GetUpdatedAt returns AgentModelGroupsPageAgentModelGroupsPageModelGroupPageItemsModelGroup.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *AgentModelGroupsPageAgentModelGroupsPageModelGroupPageItemsModelGroup) GetUpdatedAt() string {
+	return v.UpdatedAt
+}
+
+// AgentModelGroupsPageResponse is returned by AgentModelGroupsPage on success.
+type AgentModelGroupsPageResponse struct {
+	// #9341 (#2213 S5) - `agentModelGroups` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same gate (an Agent the
+	// caller cannot read answers as absent, a reader who does not manage it gets FORBIDDEN) and the same rows in name order. `limit` defaults to
+	// 20, 0 returns the count only, a negative limit is 0 and a limit over 200 is served as 200 (never refused). `offset` below 0 is 0.
+	AgentModelGroupsPage *AgentModelGroupsPageAgentModelGroupsPageModelGroupPage `json:"agentModelGroupsPage"`
+}
+
+// GetAgentModelGroupsPage returns AgentModelGroupsPageResponse.AgentModelGroupsPage, and is useful for accessing the field via an interface.
+func (v *AgentModelGroupsPageResponse) GetAgentModelGroupsPage() *AgentModelGroupsPageAgentModelGroupsPageModelGroupPage {
+	return v.AgentModelGroupsPage
+}
+
 // AgentModelGroupsResponse is returned by AgentModelGroups on success.
 type AgentModelGroupsResponse struct {
 	// #2831 S1 (hrn:node:hadronmemory.com:specs:cor:agt:060:12) - the model groups an Agent declares, by name. Whoever manages
@@ -3156,6 +3215,126 @@ func (v *AgentProcessIndexListAgentProcessListAgentListedProcessNodeInheritedFro
 // GetAgentUrn returns AgentProcessIndexListAgentProcessListAgentListedProcessNodeInheritedFrom.AgentUrn, and is useful for accessing the field via an interface.
 func (v *AgentProcessIndexListAgentProcessListAgentListedProcessNodeInheritedFrom) GetAgentUrn() string {
 	return v.AgentUrn
+}
+
+// AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPage includes the requested fields of the GraphQL type AgentListedProcessPage.
+// The GraphQL type's documentation follows.
+//
+// #9341 (#2213 S5) - one page of an Agent's processes.
+type AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPage struct {
+	HasMore bool                                                                                          `json:"hasMore"`
+	Total   int                                                                                           `json:"total"`
+	Items   []*AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcess `json:"items"`
+}
+
+// GetHasMore returns AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPage.HasMore, and is useful for accessing the field via an interface.
+func (v *AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPage) GetHasMore() bool {
+	return v.HasMore
+}
+
+// GetTotal returns AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPage.Total, and is useful for accessing the field via an interface.
+func (v *AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPage) GetTotal() int {
+	return v.Total
+}
+
+// GetItems returns AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPage.Items, and is useful for accessing the field via an interface.
+func (v *AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPage) GetItems() []*AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcess {
+	return v.Items
+}
+
+// AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcess includes the requested fields of the GraphQL type AgentListedProcess.
+// The GraphQL type's documentation follows.
+//
+// #1892 (hrn:node:hadronmemory.com:specs:cor:dmo:050:16) - one process on an Agent's process list.
+type AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcess struct {
+	Node *AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcessNode `json:"node"`
+	Kind AgentProcessKind                                                                                `json:"kind"`
+	// The name of the index edge that lists it, for STARTS; always null for INVOLVED.
+	Trigger *string `json:"trigger"`
+}
+
+// GetNode returns AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcess.Node, and is useful for accessing the field via an interface.
+func (v *AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcess) GetNode() *AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcessNode {
+	return v.Node
+}
+
+// GetKind returns AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcess.Kind, and is useful for accessing the field via an interface.
+func (v *AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcess) GetKind() AgentProcessKind {
+	return v.Kind
+}
+
+// GetTrigger returns AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcess.Trigger, and is useful for accessing the field via an interface.
+func (v *AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcess) GetTrigger() *string {
+	return v.Trigger
+}
+
+// AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcessNode includes the requested fields of the GraphQL type Node.
+type AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcessNode struct {
+	Id string `json:"id"`
+	// Fully-qualified node URN (hrn:node:<root>:<memory>:<loc>), composed server-side from the node's memory URN + loc (#481). Carried by every Node-returning surface (findNodes, node, appNodes, nodeBatch, mutation returns).
+	Urn  string `json:"urn"`
+	Name string `json:"name"`
+	// #1885 (hrn:node:hadronmemory.com:specs:cor:dmo:050:14) - set when this node
+	// was read through an Agent that extends a base: the node belongs to that
+	// base's system memory and comes into the Agent's effective system memory by
+	// inheritance. The node keeps its own address (its urn is the base's); this
+	// names the base it comes from. Null for a node read in its own memory.
+	InheritedFrom *AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcessNodeInheritedFrom `json:"inheritedFrom"`
+}
+
+// GetId returns AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcessNode.Id, and is useful for accessing the field via an interface.
+func (v *AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcessNode) GetId() string {
+	return v.Id
+}
+
+// GetUrn returns AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcessNode.Urn, and is useful for accessing the field via an interface.
+func (v *AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcessNode) GetUrn() string {
+	return v.Urn
+}
+
+// GetName returns AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcessNode.Name, and is useful for accessing the field via an interface.
+func (v *AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcessNode) GetName() string {
+	return v.Name
+}
+
+// GetInheritedFrom returns AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcessNode.InheritedFrom, and is useful for accessing the field via an interface.
+func (v *AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcessNode) GetInheritedFrom() *AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcessNodeInheritedFrom {
+	return v.InheritedFrom
+}
+
+// AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcessNodeInheritedFrom includes the requested fields of the GraphQL type InheritedFrom.
+// The GraphQL type's documentation follows.
+//
+// #1885 (hrn:node:hadronmemory.com:specs:cor:dmo:050:14) - the base Agent an
+// inherited node comes from.
+type AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcessNodeInheritedFrom struct {
+	AgentId string `json:"agentId"`
+	// The base Agent's URN, fully qualified.
+	AgentUrn string `json:"agentUrn"`
+}
+
+// GetAgentId returns AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcessNodeInheritedFrom.AgentId, and is useful for accessing the field via an interface.
+func (v *AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcessNodeInheritedFrom) GetAgentId() string {
+	return v.AgentId
+}
+
+// GetAgentUrn returns AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcessNodeInheritedFrom.AgentUrn, and is useful for accessing the field via an interface.
+func (v *AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPageItemsAgentListedProcessNodeInheritedFrom) GetAgentUrn() string {
+	return v.AgentUrn
+}
+
+// AgentProcessIndexListPageResponse is returned by AgentProcessIndexListPage on success.
+type AgentProcessIndexListPageResponse struct {
+	// #9341 (#2213 S5) - `agentProcessList` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same gate and
+	// the same processes in the same order (those the Agent starts, then those it is involved in, each by loc). `limit` defaults to 20, 0
+	// returns the count only, a negative limit is 0 and a limit over 200 is served as 200 (never refused). `offset` below 0 is 0. Put
+	// together in memory as `agentProcessList`'s is: a page bounds the answer, not the work.
+	AgentProcessListPage *AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPage `json:"agentProcessListPage"`
+}
+
+// GetAgentProcessListPage returns AgentProcessIndexListPageResponse.AgentProcessListPage, and is useful for accessing the field via an interface.
+func (v *AgentProcessIndexListPageResponse) GetAgentProcessListPage() *AgentProcessIndexListPageAgentProcessListPageAgentListedProcessPage {
+	return v.AgentProcessListPage
 }
 
 // AgentProcessIndexListResponse is returned by AgentProcessIndexList on success.
@@ -14097,6 +14276,120 @@ func (v *AgentTaskIndexListAgentTaskListAgentListedTaskNodeInheritedFrom) GetAge
 // GetAgentUrn returns AgentTaskIndexListAgentTaskListAgentListedTaskNodeInheritedFrom.AgentUrn, and is useful for accessing the field via an interface.
 func (v *AgentTaskIndexListAgentTaskListAgentListedTaskNodeInheritedFrom) GetAgentUrn() string {
 	return v.AgentUrn
+}
+
+// AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPage includes the requested fields of the GraphQL type AgentListedTaskPage.
+// The GraphQL type's documentation follows.
+//
+// #9341 (#2213 S5) - one page of an Agent's tasks.
+type AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPage struct {
+	HasMore bool                                                                              `json:"hasMore"`
+	Total   int                                                                               `json:"total"`
+	Items   []*AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTask `json:"items"`
+}
+
+// GetHasMore returns AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPage.HasMore, and is useful for accessing the field via an interface.
+func (v *AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPage) GetHasMore() bool {
+	return v.HasMore
+}
+
+// GetTotal returns AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPage.Total, and is useful for accessing the field via an interface.
+func (v *AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPage) GetTotal() int { return v.Total }
+
+// GetItems returns AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPage.Items, and is useful for accessing the field via an interface.
+func (v *AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPage) GetItems() []*AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTask {
+	return v.Items
+}
+
+// AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTask includes the requested fields of the GraphQL type AgentListedTask.
+// The GraphQL type's documentation follows.
+//
+// #1892 (hrn:node:hadronmemory.com:specs:cor:dmo:050:15) - one task on an Agent's task list.
+type AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTask struct {
+	// The task. A base's task, listed through the Agent, keeps its own URN and carries inheritedFrom.
+	Node *AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTaskNode `json:"node"`
+	// The name of the index edge that lists it; null for a task no index edge lists.
+	Trigger *string `json:"trigger"`
+}
+
+// GetNode returns AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTask.Node, and is useful for accessing the field via an interface.
+func (v *AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTask) GetNode() *AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTaskNode {
+	return v.Node
+}
+
+// GetTrigger returns AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTask.Trigger, and is useful for accessing the field via an interface.
+func (v *AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTask) GetTrigger() *string {
+	return v.Trigger
+}
+
+// AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTaskNode includes the requested fields of the GraphQL type Node.
+type AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTaskNode struct {
+	Id string `json:"id"`
+	// Fully-qualified node URN (hrn:node:<root>:<memory>:<loc>), composed server-side from the node's memory URN + loc (#481). Carried by every Node-returning surface (findNodes, node, appNodes, nodeBatch, mutation returns).
+	Urn  string `json:"urn"`
+	Name string `json:"name"`
+	// #1885 (hrn:node:hadronmemory.com:specs:cor:dmo:050:14) - set when this node
+	// was read through an Agent that extends a base: the node belongs to that
+	// base's system memory and comes into the Agent's effective system memory by
+	// inheritance. The node keeps its own address (its urn is the base's); this
+	// names the base it comes from. Null for a node read in its own memory.
+	InheritedFrom *AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTaskNodeInheritedFrom `json:"inheritedFrom"`
+}
+
+// GetId returns AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTaskNode.Id, and is useful for accessing the field via an interface.
+func (v *AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTaskNode) GetId() string {
+	return v.Id
+}
+
+// GetUrn returns AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTaskNode.Urn, and is useful for accessing the field via an interface.
+func (v *AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTaskNode) GetUrn() string {
+	return v.Urn
+}
+
+// GetName returns AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTaskNode.Name, and is useful for accessing the field via an interface.
+func (v *AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTaskNode) GetName() string {
+	return v.Name
+}
+
+// GetInheritedFrom returns AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTaskNode.InheritedFrom, and is useful for accessing the field via an interface.
+func (v *AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTaskNode) GetInheritedFrom() *AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTaskNodeInheritedFrom {
+	return v.InheritedFrom
+}
+
+// AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTaskNodeInheritedFrom includes the requested fields of the GraphQL type InheritedFrom.
+// The GraphQL type's documentation follows.
+//
+// #1885 (hrn:node:hadronmemory.com:specs:cor:dmo:050:14) - the base Agent an
+// inherited node comes from.
+type AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTaskNodeInheritedFrom struct {
+	AgentId string `json:"agentId"`
+	// The base Agent's URN, fully qualified.
+	AgentUrn string `json:"agentUrn"`
+}
+
+// GetAgentId returns AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTaskNodeInheritedFrom.AgentId, and is useful for accessing the field via an interface.
+func (v *AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTaskNodeInheritedFrom) GetAgentId() string {
+	return v.AgentId
+}
+
+// GetAgentUrn returns AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTaskNodeInheritedFrom.AgentUrn, and is useful for accessing the field via an interface.
+func (v *AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPageItemsAgentListedTaskNodeInheritedFrom) GetAgentUrn() string {
+	return v.AgentUrn
+}
+
+// AgentTaskIndexListPageResponse is returned by AgentTaskIndexListPage on success.
+type AgentTaskIndexListPageResponse struct {
+	// #9341 (#2213 S5) - `agentTaskList` without a phrase, as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04):
+	// the same gate and the same tasks in the same order (loc, then memory id). `limit` defaults to 20, 0 returns the count only, a
+	// negative limit is 0 and a limit over 200 is served as 200 (never refused). `offset` below 0 is 0. The list is put together in
+	// memory as `agentTaskList`'s is: a page bounds the answer, not the work. A task made unreadable between the list and the page is
+	// left out of its page and still counted.
+	AgentTaskListPage *AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPage `json:"agentTaskListPage"`
+}
+
+// GetAgentTaskListPage returns AgentTaskIndexListPageResponse.AgentTaskListPage, and is useful for accessing the field via an interface.
+func (v *AgentTaskIndexListPageResponse) GetAgentTaskListPage() *AgentTaskIndexListPageAgentTaskListPageAgentListedTaskPage {
+	return v.AgentTaskListPage
 }
 
 // AgentTaskIndexListResponse is returned by AgentTaskIndexList on success.
@@ -26309,6 +26602,398 @@ func (v *AgentTaskTreeAgentTaskTreeAgentTask) __premarshalJSON() (*__premarshalA
 	return &retval, nil
 }
 
+// AgentTaskTreePageAgentTaskTreePage includes the requested fields of the GraphQL type AgentTaskTreePage.
+// The GraphQL type's documentation follows.
+//
+// #9341 (#2213 S5) - one page of a task tree.
+type AgentTaskTreePageAgentTaskTreePage struct {
+	HasMore bool                                                `json:"hasMore"`
+	Total   int                                                 `json:"total"`
+	Items   []*AgentTaskTreePageAgentTaskTreePageItemsAgentTask `json:"items"`
+}
+
+// GetHasMore returns AgentTaskTreePageAgentTaskTreePage.HasMore, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePage) GetHasMore() bool { return v.HasMore }
+
+// GetTotal returns AgentTaskTreePageAgentTaskTreePage.Total, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePage) GetTotal() int { return v.Total }
+
+// GetItems returns AgentTaskTreePageAgentTaskTreePage.Items, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePage) GetItems() []*AgentTaskTreePageAgentTaskTreePageItemsAgentTask {
+	return v.Items
+}
+
+// AgentTaskTreePageAgentTaskTreePageItemsAgentTask includes the requested fields of the GraphQL type AgentTask.
+// The GraphQL type's documentation follows.
+//
+// One piece of work a team App has assigned, or wants assigned
+// (hrn:node:hadronmemory.com:specs:cor:agt:050:01). The platform records who holds it, since when and how it
+// ended; it never reads what the work is. Readable by the App's participants,
+// workers acting through their sessions included (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+type AgentTaskTreePageAgentTaskTreePageItemsAgentTask struct {
+	AgentTaskFields `json:"-"`
+}
+
+// GetPriority returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.Priority, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetPriority() int {
+	return v.AgentTaskFields.Priority
+}
+
+// GetBlocked returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.Blocked, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetBlocked() bool {
+	return v.AgentTaskFields.Blocked
+}
+
+// GetBlockedBy returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.BlockedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetBlockedBy() *AgentTaskFieldsBlockedByAgentTaskDependencyPage {
+	return v.AgentTaskFields.BlockedBy
+}
+
+// GetBlocks returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.Blocks, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetBlocks() *AgentTaskFieldsBlocksAgentTaskDependencyPage {
+	return v.AgentTaskFields.Blocks
+}
+
+// GetId returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.Id, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetId() string {
+	return v.AgentTaskFields.Id
+}
+
+// GetHandle returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.Handle, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetHandle() string {
+	return v.AgentTaskFields.Handle
+}
+
+// GetTaskNumber returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.TaskNumber, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetTaskNumber() string {
+	return v.AgentTaskFields.TaskNumber
+}
+
+// GetAppId returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.AppId, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetAppId() string {
+	return v.AgentTaskFields.AppId
+}
+
+// GetTitle returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.Title, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetTitle() string {
+	return v.AgentTaskFields.Title
+}
+
+// GetDescription returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.Description, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetDescription() *string {
+	return v.AgentTaskFields.Description
+}
+
+// GetStatus returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.Status, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetStatus() AgentTaskStatus {
+	return v.AgentTaskFields.Status
+}
+
+// GetQueued returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.Queued, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetQueued() bool {
+	return v.AgentTaskFields.Queued
+}
+
+// GetWaitingOnChildren returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.WaitingOnChildren, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetWaitingOnChildren() bool {
+	return v.AgentTaskFields.WaitingOnChildren
+}
+
+// GetOwner returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.Owner, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetOwner() *AgentTaskFieldsOwnerAgentTaskParty {
+	return v.AgentTaskFields.Owner
+}
+
+// GetAssignee returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.Assignee, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetAssignee() *AgentTaskFieldsAssigneeAgentTaskParty {
+	return v.AgentTaskFields.Assignee
+}
+
+// GetAssignedBy returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.AssignedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetAssignedBy() *AgentTaskFieldsAssignedByAgentTaskParty {
+	return v.AgentTaskFields.AssignedBy
+}
+
+// GetCreatedBy returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.CreatedBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetCreatedBy() *AgentTaskFieldsCreatedByAgentTaskParty {
+	return v.AgentTaskFields.CreatedBy
+}
+
+// GetIsProject returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.IsProject, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetIsProject() bool {
+	return v.AgentTaskFields.IsProject
+}
+
+// GetParentTaskId returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.ParentTaskId, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetParentTaskId() *string {
+	return v.AgentTaskFields.ParentTaskId
+}
+
+// GetTags returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.Tags, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetTags() []string {
+	return v.AgentTaskFields.Tags
+}
+
+// GetSource returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.Source, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetSource() *string {
+	return v.AgentTaskFields.Source
+}
+
+// GetExternalId returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.ExternalId, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetExternalId() *string {
+	return v.AgentTaskFields.ExternalId
+}
+
+// GetReferences returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.References, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetReferences() []*AgentTaskFieldsReferencesAgentTaskReference {
+	return v.AgentTaskFields.References
+}
+
+// GetHandBack returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.HandBack, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetHandBack() *AgentTaskFieldsHandBackAgentTaskHandBack {
+	return v.AgentTaskFields.HandBack
+}
+
+// GetMatchFailure returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.MatchFailure, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetMatchFailure() *AgentTaskFieldsMatchFailureAgentTaskMatchFailure {
+	return v.AgentTaskFields.MatchFailure
+}
+
+// GetStartBy returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.StartBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetStartBy() *string {
+	return v.AgentTaskFields.StartBy
+}
+
+// GetFinishBy returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.FinishBy, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetFinishBy() *string {
+	return v.AgentTaskFields.FinishBy
+}
+
+// GetCreatedAt returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.CreatedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetCreatedAt() string {
+	return v.AgentTaskFields.CreatedAt
+}
+
+// GetUpdatedAt returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetUpdatedAt() *string {
+	return v.AgentTaskFields.UpdatedAt
+}
+
+// GetStartedAt returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.StartedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetStartedAt() *string {
+	return v.AgentTaskFields.StartedAt
+}
+
+// GetFinishedAt returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.FinishedAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetFinishedAt() *string {
+	return v.AgentTaskFields.FinishedAt
+}
+
+// GetCancelledAt returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.CancelledAt, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetCancelledAt() *string {
+	return v.AgentTaskFields.CancelledAt
+}
+
+// GetCloseSessionWhenDone returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.CloseSessionWhenDone, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetCloseSessionWhenDone() bool {
+	return v.AgentTaskFields.CloseSessionWhenDone
+}
+
+// GetRunSettings returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.RunSettings, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetRunSettings() *AgentTaskFieldsRunSettingsAgentTaskRunSettings {
+	return v.AgentTaskFields.RunSettings
+}
+
+// GetAppliedRunSettings returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.AppliedRunSettings, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetAppliedRunSettings() *AgentTaskFieldsAppliedRunSettingsAgentTaskAppliedRunSettings {
+	return v.AgentTaskFields.AppliedRunSettings
+}
+
+// GetRequirements returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.Requirements, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetRequirements() *AgentTaskFieldsRequirementsAgentTaskRequirements {
+	return v.AgentTaskFields.Requirements
+}
+
+// GetResult returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.Result, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetResult() *AgentTaskFieldsResultAgentTaskResult {
+	return v.AgentTaskFields.Result
+}
+
+// GetProperties returns AgentTaskTreePageAgentTaskTreePageItemsAgentTask.Properties, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) GetProperties() *json.RawMessage {
+	return v.AgentTaskFields.Properties
+}
+
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*AgentTaskTreePageAgentTaskTreePageItemsAgentTask
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.AgentTaskTreePageAgentTaskTreePageItemsAgentTask = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentTaskFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalAgentTaskTreePageAgentTaskTreePageItemsAgentTask struct {
+	Priority int `json:"priority"`
+
+	Blocked bool `json:"blocked"`
+
+	BlockedBy *AgentTaskFieldsBlockedByAgentTaskDependencyPage `json:"blockedBy"`
+
+	Blocks *AgentTaskFieldsBlocksAgentTaskDependencyPage `json:"blocks"`
+
+	Id string `json:"id"`
+
+	Handle string `json:"handle"`
+
+	TaskNumber string `json:"taskNumber"`
+
+	AppId string `json:"appId"`
+
+	Title string `json:"title"`
+
+	Description *string `json:"description"`
+
+	Status AgentTaskStatus `json:"status"`
+
+	Queued bool `json:"queued"`
+
+	WaitingOnChildren bool `json:"waitingOnChildren"`
+
+	Owner *AgentTaskFieldsOwnerAgentTaskParty `json:"owner"`
+
+	Assignee *AgentTaskFieldsAssigneeAgentTaskParty `json:"assignee"`
+
+	AssignedBy *AgentTaskFieldsAssignedByAgentTaskParty `json:"assignedBy"`
+
+	CreatedBy *AgentTaskFieldsCreatedByAgentTaskParty `json:"createdBy"`
+
+	IsProject bool `json:"isProject"`
+
+	ParentTaskId *string `json:"parentTaskId"`
+
+	Tags []string `json:"tags"`
+
+	Source *string `json:"source"`
+
+	ExternalId *string `json:"externalId"`
+
+	References []*AgentTaskFieldsReferencesAgentTaskReference `json:"references"`
+
+	HandBack *AgentTaskFieldsHandBackAgentTaskHandBack `json:"handBack"`
+
+	MatchFailure *AgentTaskFieldsMatchFailureAgentTaskMatchFailure `json:"matchFailure"`
+
+	StartBy *string `json:"startBy"`
+
+	FinishBy *string `json:"finishBy"`
+
+	CreatedAt string `json:"createdAt"`
+
+	UpdatedAt *string `json:"updatedAt"`
+
+	StartedAt *string `json:"startedAt"`
+
+	FinishedAt *string `json:"finishedAt"`
+
+	CancelledAt *string `json:"cancelledAt"`
+
+	CloseSessionWhenDone bool `json:"closeSessionWhenDone"`
+
+	RunSettings *AgentTaskFieldsRunSettingsAgentTaskRunSettings `json:"runSettings"`
+
+	AppliedRunSettings *AgentTaskFieldsAppliedRunSettingsAgentTaskAppliedRunSettings `json:"appliedRunSettings"`
+
+	Requirements *AgentTaskFieldsRequirementsAgentTaskRequirements `json:"requirements"`
+
+	Result *AgentTaskFieldsResultAgentTaskResult `json:"result"`
+
+	Properties *json.RawMessage `json:"properties"`
+}
+
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *AgentTaskTreePageAgentTaskTreePageItemsAgentTask) __premarshalJSON() (*__premarshalAgentTaskTreePageAgentTaskTreePageItemsAgentTask, error) {
+	var retval __premarshalAgentTaskTreePageAgentTaskTreePageItemsAgentTask
+
+	retval.Priority = v.AgentTaskFields.Priority
+	retval.Blocked = v.AgentTaskFields.Blocked
+	retval.BlockedBy = v.AgentTaskFields.BlockedBy
+	retval.Blocks = v.AgentTaskFields.Blocks
+	retval.Id = v.AgentTaskFields.Id
+	retval.Handle = v.AgentTaskFields.Handle
+	retval.TaskNumber = v.AgentTaskFields.TaskNumber
+	retval.AppId = v.AgentTaskFields.AppId
+	retval.Title = v.AgentTaskFields.Title
+	retval.Description = v.AgentTaskFields.Description
+	retval.Status = v.AgentTaskFields.Status
+	retval.Queued = v.AgentTaskFields.Queued
+	retval.WaitingOnChildren = v.AgentTaskFields.WaitingOnChildren
+	retval.Owner = v.AgentTaskFields.Owner
+	retval.Assignee = v.AgentTaskFields.Assignee
+	retval.AssignedBy = v.AgentTaskFields.AssignedBy
+	retval.CreatedBy = v.AgentTaskFields.CreatedBy
+	retval.IsProject = v.AgentTaskFields.IsProject
+	retval.ParentTaskId = v.AgentTaskFields.ParentTaskId
+	retval.Tags = v.AgentTaskFields.Tags
+	retval.Source = v.AgentTaskFields.Source
+	retval.ExternalId = v.AgentTaskFields.ExternalId
+	retval.References = v.AgentTaskFields.References
+	retval.HandBack = v.AgentTaskFields.HandBack
+	retval.MatchFailure = v.AgentTaskFields.MatchFailure
+	retval.StartBy = v.AgentTaskFields.StartBy
+	retval.FinishBy = v.AgentTaskFields.FinishBy
+	retval.CreatedAt = v.AgentTaskFields.CreatedAt
+	retval.UpdatedAt = v.AgentTaskFields.UpdatedAt
+	retval.StartedAt = v.AgentTaskFields.StartedAt
+	retval.FinishedAt = v.AgentTaskFields.FinishedAt
+	retval.CancelledAt = v.AgentTaskFields.CancelledAt
+	retval.CloseSessionWhenDone = v.AgentTaskFields.CloseSessionWhenDone
+	retval.RunSettings = v.AgentTaskFields.RunSettings
+	retval.AppliedRunSettings = v.AgentTaskFields.AppliedRunSettings
+	retval.Requirements = v.AgentTaskFields.Requirements
+	retval.Result = v.AgentTaskFields.Result
+	retval.Properties = v.AgentTaskFields.Properties
+	return &retval, nil
+}
+
+// AgentTaskTreePageResponse is returned by AgentTaskTreePage on success.
+type AgentTaskTreePageResponse struct {
+	// #9341 (#2213 S5) - `agentTaskTree` as a page with the real total, so a tree of more than 1000 tasks is read to the end
+	// (hrn:node:hadronmemory.com:specs:cor:api:120:04). The same gate (null for a missing or unreadable root), each task once,
+	// the root first, then by depth, creation time and id (code-unit order). That is `agentTaskTree`'s order for a tree of at most
+	// 1000 tasks; above that `agentTaskTree` keeps an arbitrary 1000 and this reaches every task. `limit` defaults to 20, 0 returns
+	// the count only, a negative limit is 0 and a limit over 200 is served as 200 (never refused). `offset` below 0 is 0.
+	AgentTaskTreePage *AgentTaskTreePageAgentTaskTreePage `json:"agentTaskTreePage"`
+}
+
+// GetAgentTaskTreePage returns AgentTaskTreePageResponse.AgentTaskTreePage, and is useful for accessing the field via an interface.
+func (v *AgentTaskTreePageResponse) GetAgentTaskTreePage() *AgentTaskTreePageAgentTaskTreePage {
+	return v.AgentTaskTreePage
+}
+
 // AgentTaskTreeResponse is returned by AgentTaskTree on success.
 type AgentTaskTreeResponse struct {
 	// #1705 — a task and every task below it, the root first, then by depth and
@@ -28286,6 +28971,147 @@ func (v *AgentTeamHostsAgentTeamHostsAgentTeamHost) __premarshalJSON() (*__prema
 	return &retval, nil
 }
 
+// AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPage includes the requested fields of the GraphQL type AgentTeamHostPage.
+// The GraphQL type's documentation follows.
+//
+// #9341 (#2213 S5) - one page of an App's live team hosts.
+type AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPage struct {
+	HasMore bool                                                                       `json:"hasMore"`
+	Total   int                                                                        `json:"total"`
+	Items   []*AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost `json:"items"`
+}
+
+// GetHasMore returns AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPage.HasMore, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPage) GetHasMore() bool { return v.HasMore }
+
+// GetTotal returns AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPage.Total, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPage) GetTotal() int { return v.Total }
+
+// GetItems returns AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPage.Items, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPage) GetItems() []*AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost {
+	return v.Items
+}
+
+// AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost includes the requested fields of the GraphQL type AgentTeamHost.
+// The GraphQL type's documentation follows.
+//
+// #5259 — a host of a team App and its settings (hrn:node:hadronmemory.com:specs:cor:agt:070:01, Proposed). A null setting is the product default. It holds no path, program, credential or account detail, and never a key.
+type AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost struct {
+	AgentTeamHostFields `json:"-"`
+}
+
+// GetId returns AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost.Id, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost) GetId() string {
+	return v.AgentTeamHostFields.Id
+}
+
+// GetHostId returns AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost.HostId, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost) GetHostId() string {
+	return v.AgentTeamHostFields.HostId
+}
+
+// GetLabel returns AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost.Label, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost) GetLabel() string {
+	return v.AgentTeamHostFields.Label
+}
+
+// GetPollIntervalSeconds returns AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost.PollIntervalSeconds, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost) GetPollIntervalSeconds() *int {
+	return v.AgentTeamHostFields.PollIntervalSeconds
+}
+
+// GetDeliveryEnabled returns AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost.DeliveryEnabled, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost) GetDeliveryEnabled() *bool {
+	return v.AgentTeamHostFields.DeliveryEnabled
+}
+
+// GetCreatedAt returns AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost.CreatedAt, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost) GetCreatedAt() string {
+	return v.AgentTeamHostFields.CreatedAt
+}
+
+// GetUpdatedAt returns AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost) GetUpdatedAt() string {
+	return v.AgentTeamHostFields.UpdatedAt
+}
+
+func (v *AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentTeamHostFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalAgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost struct {
+	Id string `json:"id"`
+
+	HostId string `json:"hostId"`
+
+	Label string `json:"label"`
+
+	PollIntervalSeconds *int `json:"pollIntervalSeconds"`
+
+	DeliveryEnabled *bool `json:"deliveryEnabled"`
+
+	CreatedAt string `json:"createdAt"`
+
+	UpdatedAt string `json:"updatedAt"`
+}
+
+func (v *AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost) __premarshalJSON() (*__premarshalAgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost, error) {
+	var retval __premarshalAgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPageItemsAgentTeamHost
+
+	retval.Id = v.AgentTeamHostFields.Id
+	retval.HostId = v.AgentTeamHostFields.HostId
+	retval.Label = v.AgentTeamHostFields.Label
+	retval.PollIntervalSeconds = v.AgentTeamHostFields.PollIntervalSeconds
+	retval.DeliveryEnabled = v.AgentTeamHostFields.DeliveryEnabled
+	retval.CreatedAt = v.AgentTeamHostFields.CreatedAt
+	retval.UpdatedAt = v.AgentTeamHostFields.UpdatedAt
+	return &retval, nil
+}
+
+// AgentTeamHostsPageResponse is returned by AgentTeamHostsPage on success.
+type AgentTeamHostsPageResponse struct {
+	// #9341 (#2213 S5) - `agentTeamHosts` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same App gate,
+	// the same host-key narrowing (a host key reads only its own host's record, so its total is 1 or 0; a key whose host:operate was revoked
+	// is refused FORBIDDEN) and the same rows in host id order. A host key's read is recorded as one use counting the items on this page.
+	// `limit` defaults to 20, 0 returns the count only (recorded as count 0), a negative limit is 0 and a limit over 200 is served as 200
+	// (never refused). `offset` below 0 is 0.
+	AgentTeamHostsPage *AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPage `json:"agentTeamHostsPage"`
+}
+
+// GetAgentTeamHostsPage returns AgentTeamHostsPageResponse.AgentTeamHostsPage, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostsPageResponse) GetAgentTeamHostsPage() *AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPage {
+	return v.AgentTeamHostsPage
+}
+
 // AgentTeamHostsResponse is returned by AgentTeamHosts on success.
 type AgentTeamHostsResponse struct {
 	// #5259 — the App's live hosts and their settings, by host id (hrn:node:hadronmemory.com:specs:cor:agt:070:01, the host
@@ -28315,6 +29141,60 @@ func (v *AgentTickerSubscriptionsAgentTickerSubscriptionsAgentTickerSubscription
 // GetName returns AgentTickerSubscriptionsAgentTickerSubscriptionsAgentTickerSubscription.Name, and is useful for accessing the field via an interface.
 func (v *AgentTickerSubscriptionsAgentTickerSubscriptionsAgentTickerSubscription) GetName() string {
 	return v.Name
+}
+
+// AgentTickerSubscriptionsPageAgentTickerSubscriptionsPageAgentTickerSubscriptionPage includes the requested fields of the GraphQL type AgentTickerSubscriptionPage.
+// The GraphQL type's documentation follows.
+//
+// #9341 (#2213 S5) - one page of an Agent's ticker subscriptions.
+type AgentTickerSubscriptionsPageAgentTickerSubscriptionsPageAgentTickerSubscriptionPage struct {
+	HasMore bool                                                                                                               `json:"hasMore"`
+	Total   int                                                                                                                `json:"total"`
+	Items   []*AgentTickerSubscriptionsPageAgentTickerSubscriptionsPageAgentTickerSubscriptionPageItemsAgentTickerSubscription `json:"items"`
+}
+
+// GetHasMore returns AgentTickerSubscriptionsPageAgentTickerSubscriptionsPageAgentTickerSubscriptionPage.HasMore, and is useful for accessing the field via an interface.
+func (v *AgentTickerSubscriptionsPageAgentTickerSubscriptionsPageAgentTickerSubscriptionPage) GetHasMore() bool {
+	return v.HasMore
+}
+
+// GetTotal returns AgentTickerSubscriptionsPageAgentTickerSubscriptionsPageAgentTickerSubscriptionPage.Total, and is useful for accessing the field via an interface.
+func (v *AgentTickerSubscriptionsPageAgentTickerSubscriptionsPageAgentTickerSubscriptionPage) GetTotal() int {
+	return v.Total
+}
+
+// GetItems returns AgentTickerSubscriptionsPageAgentTickerSubscriptionsPageAgentTickerSubscriptionPage.Items, and is useful for accessing the field via an interface.
+func (v *AgentTickerSubscriptionsPageAgentTickerSubscriptionsPageAgentTickerSubscriptionPage) GetItems() []*AgentTickerSubscriptionsPageAgentTickerSubscriptionsPageAgentTickerSubscriptionPageItemsAgentTickerSubscription {
+	return v.Items
+}
+
+// AgentTickerSubscriptionsPageAgentTickerSubscriptionsPageAgentTickerSubscriptionPageItemsAgentTickerSubscription includes the requested fields of the GraphQL type AgentTickerSubscription.
+type AgentTickerSubscriptionsPageAgentTickerSubscriptionsPageAgentTickerSubscriptionPageItemsAgentTickerSubscription struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// GetId returns AgentTickerSubscriptionsPageAgentTickerSubscriptionsPageAgentTickerSubscriptionPageItemsAgentTickerSubscription.Id, and is useful for accessing the field via an interface.
+func (v *AgentTickerSubscriptionsPageAgentTickerSubscriptionsPageAgentTickerSubscriptionPageItemsAgentTickerSubscription) GetId() string {
+	return v.Id
+}
+
+// GetName returns AgentTickerSubscriptionsPageAgentTickerSubscriptionsPageAgentTickerSubscriptionPageItemsAgentTickerSubscription.Name, and is useful for accessing the field via an interface.
+func (v *AgentTickerSubscriptionsPageAgentTickerSubscriptionsPageAgentTickerSubscriptionPageItemsAgentTickerSubscription) GetName() string {
+	return v.Name
+}
+
+// AgentTickerSubscriptionsPageResponse is returned by AgentTickerSubscriptionsPage on success.
+type AgentTickerSubscriptionsPageResponse struct {
+	// #9341 (#2213 S5) - `agentTickerSubscriptions` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same read
+	// gate (an Agent the caller cannot read answers as absent) and the same rows in the same order (the folded name). `limit` defaults to 20,
+	// 0 returns the count only, a negative limit is 0 and a limit over 200 is served as 200 (never refused). `offset` below 0 is 0.
+	AgentTickerSubscriptionsPage *AgentTickerSubscriptionsPageAgentTickerSubscriptionsPageAgentTickerSubscriptionPage `json:"agentTickerSubscriptionsPage"`
+}
+
+// GetAgentTickerSubscriptionsPage returns AgentTickerSubscriptionsPageResponse.AgentTickerSubscriptionsPage, and is useful for accessing the field via an interface.
+func (v *AgentTickerSubscriptionsPageResponse) GetAgentTickerSubscriptionsPage() *AgentTickerSubscriptionsPageAgentTickerSubscriptionsPageAgentTickerSubscriptionPage {
+	return v.AgentTickerSubscriptionsPage
 }
 
 // AgentTickerSubscriptionsResponse is returned by AgentTickerSubscriptions on success.
@@ -44063,6 +44943,91 @@ func (v *ChatAiConfigChoicesChatAiConfigChoicesChatAiConfigChoice) GetProvider()
 // GetModel returns ChatAiConfigChoicesChatAiConfigChoicesChatAiConfigChoice.Model, and is useful for accessing the field via an interface.
 func (v *ChatAiConfigChoicesChatAiConfigChoicesChatAiConfigChoice) GetModel() *string { return v.Model }
 
+// ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePage includes the requested fields of the GraphQL type ChatAiConfigChoicePage.
+// The GraphQL type's documentation follows.
+//
+// #9341 (#2213 S5) - one page of the AI configuration choices of an App's chats.
+type ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePage struct {
+	HasMore bool                                                                                           `json:"hasMore"`
+	Total   int                                                                                            `json:"total"`
+	Items   []*ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePageItemsChatAiConfigChoice `json:"items"`
+}
+
+// GetHasMore returns ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePage.HasMore, and is useful for accessing the field via an interface.
+func (v *ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePage) GetHasMore() bool {
+	return v.HasMore
+}
+
+// GetTotal returns ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePage.Total, and is useful for accessing the field via an interface.
+func (v *ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePage) GetTotal() int {
+	return v.Total
+}
+
+// GetItems returns ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePage.Items, and is useful for accessing the field via an interface.
+func (v *ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePage) GetItems() []*ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePageItemsChatAiConfigChoice {
+	return v.Items
+}
+
+// ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePageItemsChatAiConfigChoice includes the requested fields of the GraphQL type ChatAiConfigChoice.
+// The GraphQL type's documentation follows.
+//
+// #3957 (hrn:node:hadronmemory.com:specs:cor:dmo:050:10): one entry of the list a chat chooses its AI config from. No key material.
+type ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePageItemsChatAiConfigChoice struct {
+	// `default` for the walk entry, else the config id: the value to send back as aiConfigChoice.
+	Value     string `json:"value"`
+	Name      string `json:"name"`
+	IsDefault bool   `json:"isDefault"`
+	// True for the App's own chatbot config (App.chatbotAiConfigId).
+	IsAppChatbotConfig bool `json:"isAppChatbotConfig"`
+	// Null for the `default` entry, which names no single config.
+	Provider *string `json:"provider"`
+	Model    *string `json:"model"`
+}
+
+// GetValue returns ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePageItemsChatAiConfigChoice.Value, and is useful for accessing the field via an interface.
+func (v *ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePageItemsChatAiConfigChoice) GetValue() string {
+	return v.Value
+}
+
+// GetName returns ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePageItemsChatAiConfigChoice.Name, and is useful for accessing the field via an interface.
+func (v *ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePageItemsChatAiConfigChoice) GetName() string {
+	return v.Name
+}
+
+// GetIsDefault returns ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePageItemsChatAiConfigChoice.IsDefault, and is useful for accessing the field via an interface.
+func (v *ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePageItemsChatAiConfigChoice) GetIsDefault() bool {
+	return v.IsDefault
+}
+
+// GetIsAppChatbotConfig returns ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePageItemsChatAiConfigChoice.IsAppChatbotConfig, and is useful for accessing the field via an interface.
+func (v *ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePageItemsChatAiConfigChoice) GetIsAppChatbotConfig() bool {
+	return v.IsAppChatbotConfig
+}
+
+// GetProvider returns ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePageItemsChatAiConfigChoice.Provider, and is useful for accessing the field via an interface.
+func (v *ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePageItemsChatAiConfigChoice) GetProvider() *string {
+	return v.Provider
+}
+
+// GetModel returns ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePageItemsChatAiConfigChoice.Model, and is useful for accessing the field via an interface.
+func (v *ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePageItemsChatAiConfigChoice) GetModel() *string {
+	return v.Model
+}
+
+// ChatAiConfigChoicesPageResponse is returned by ChatAiConfigChoicesPage on success.
+type ChatAiConfigChoicesPageResponse struct {
+	// #9341 (#2213 S5) - `chatAiConfigChoices` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same gate (the
+	// same APP_NOT_FOUND for a missing App, a non-member and a request that is not a signed-in person) and the same rows in the same order:
+	// the built-in `default` choice first (it is a row and counts in `total`), then the App's own enabled configs by name and id. `limit`
+	// defaults to 20, 0 returns the count only, a negative limit is 0 and a limit over 200 is served as 200 (never refused). `offset` below 0 is 0.
+	ChatAiConfigChoicesPage *ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePage `json:"chatAiConfigChoicesPage"`
+}
+
+// GetChatAiConfigChoicesPage returns ChatAiConfigChoicesPageResponse.ChatAiConfigChoicesPage, and is useful for accessing the field via an interface.
+func (v *ChatAiConfigChoicesPageResponse) GetChatAiConfigChoicesPage() *ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePage {
+	return v.ChatAiConfigChoicesPage
+}
+
 // ChatAiConfigChoicesResponse is returned by ChatAiConfigChoices on success.
 type ChatAiConfigChoicesResponse struct {
 	// #3957 (hrn:node:hadronmemory.com:specs:cor:dmo:050:10): what a chat of this App may choose from — the App's OWN enabled AI configs plus one
@@ -54891,7 +55856,7 @@ type CreateAppResponse struct {
 	// Selected dependencies must also be licensed before any App is created.
 	// The server enforces this even when a caller bypasses the portal.
 	//
-	// Accepts the entity's ID or URN.
+	// Accepts the entity's ID or URN; when orgRef is given it also takes the organization's slug.
 	CreateApp *CreateAppCreateApp `json:"createApp"`
 }
 
@@ -55055,7 +56020,7 @@ type CreateAppSettingsPolicyResponse struct {
 	// Selected dependencies must also be licensed before any App is created.
 	// The server enforces this even when a caller bypasses the portal.
 	//
-	// Accepts the entity's ID or URN.
+	// Accepts the entity's ID or URN; when orgRef is given it also takes the organization's slug.
 	CreateApp *CreateAppSettingsPolicyCreateApp `json:"createApp"`
 }
 
@@ -55266,7 +56231,7 @@ type CreateAppSettingsResponse struct {
 	// Selected dependencies must also be licensed before any App is created.
 	// The server enforces this even when a caller bypasses the portal.
 	//
-	// Accepts the entity's ID or URN.
+	// Accepts the entity's ID or URN; when orgRef is given it also takes the organization's slug.
 	CreateApp *CreateAppSettingsCreateApp `json:"createApp"`
 }
 
@@ -57801,7 +58766,7 @@ func (v *CreateMemorySubscriptionCreateMemorySubscriptionOrganization) GetUrn() 
 type CreateMemorySubscriptionResponse struct {
 	// Create a cross-org Memory subscription.
 	//
-	// Accepts the entity's ID or URN.
+	// Accepts the entity's ID or URN; orgRef also takes the organization's slug.
 	CreateMemorySubscription *CreateMemorySubscriptionCreateMemorySubscription `json:"createMemorySubscription"`
 }
 
@@ -62164,7 +63129,7 @@ func (v *DeleteMemoryShareResponse) GetDeleteMemoryShare() *DeleteMemoryShareDel
 type DeleteMemorySubscriptionResponse struct {
 	// Delete a cross-org Memory subscription.
 	//
-	// Accepts the entity's ID or URN.
+	// Accepts the entity's ID or URN; orgRef also takes the organization's slug.
 	DeleteMemorySubscription bool `json:"deleteMemorySubscription"`
 }
 
@@ -65618,6 +66583,70 @@ func (v *EffectiveModelGroupsEffectiveModelGroupsEffectiveModelGroup) GetOrigin(
 	return v.Origin
 }
 
+// EffectiveModelGroupsPageEffectiveModelGroupsPageEffectiveModelGroupPage includes the requested fields of the GraphQL type EffectiveModelGroupPage.
+// The GraphQL type's documentation follows.
+//
+// #9341 (#2213 S5) - one page of an App's effective model groups.
+type EffectiveModelGroupsPageEffectiveModelGroupsPageEffectiveModelGroupPage struct {
+	HasMore bool                                                                                               `json:"hasMore"`
+	Total   int                                                                                                `json:"total"`
+	Items   []*EffectiveModelGroupsPageEffectiveModelGroupsPageEffectiveModelGroupPageItemsEffectiveModelGroup `json:"items"`
+}
+
+// GetHasMore returns EffectiveModelGroupsPageEffectiveModelGroupsPageEffectiveModelGroupPage.HasMore, and is useful for accessing the field via an interface.
+func (v *EffectiveModelGroupsPageEffectiveModelGroupsPageEffectiveModelGroupPage) GetHasMore() bool {
+	return v.HasMore
+}
+
+// GetTotal returns EffectiveModelGroupsPageEffectiveModelGroupsPageEffectiveModelGroupPage.Total, and is useful for accessing the field via an interface.
+func (v *EffectiveModelGroupsPageEffectiveModelGroupsPageEffectiveModelGroupPage) GetTotal() int {
+	return v.Total
+}
+
+// GetItems returns EffectiveModelGroupsPageEffectiveModelGroupsPageEffectiveModelGroupPage.Items, and is useful for accessing the field via an interface.
+func (v *EffectiveModelGroupsPageEffectiveModelGroupsPageEffectiveModelGroupPage) GetItems() []*EffectiveModelGroupsPageEffectiveModelGroupsPageEffectiveModelGroupPageItemsEffectiveModelGroup {
+	return v.Items
+}
+
+// EffectiveModelGroupsPageEffectiveModelGroupsPageEffectiveModelGroupPageItemsEffectiveModelGroup includes the requested fields of the GraphQL type EffectiveModelGroup.
+// The GraphQL type's documentation follows.
+//
+// #2831 - a model group as it applies in one App (hrn:node:hadronmemory.com:specs:cor:agt:060:12).
+type EffectiveModelGroupsPageEffectiveModelGroupsPageEffectiveModelGroupPageItemsEffectiveModelGroup struct {
+	Name     string           `json:"name"`
+	Patterns []string         `json:"patterns"`
+	Origin   ModelGroupOrigin `json:"origin"`
+}
+
+// GetName returns EffectiveModelGroupsPageEffectiveModelGroupsPageEffectiveModelGroupPageItemsEffectiveModelGroup.Name, and is useful for accessing the field via an interface.
+func (v *EffectiveModelGroupsPageEffectiveModelGroupsPageEffectiveModelGroupPageItemsEffectiveModelGroup) GetName() string {
+	return v.Name
+}
+
+// GetPatterns returns EffectiveModelGroupsPageEffectiveModelGroupsPageEffectiveModelGroupPageItemsEffectiveModelGroup.Patterns, and is useful for accessing the field via an interface.
+func (v *EffectiveModelGroupsPageEffectiveModelGroupsPageEffectiveModelGroupPageItemsEffectiveModelGroup) GetPatterns() []string {
+	return v.Patterns
+}
+
+// GetOrigin returns EffectiveModelGroupsPageEffectiveModelGroupsPageEffectiveModelGroupPageItemsEffectiveModelGroup.Origin, and is useful for accessing the field via an interface.
+func (v *EffectiveModelGroupsPageEffectiveModelGroupsPageEffectiveModelGroupPageItemsEffectiveModelGroup) GetOrigin() ModelGroupOrigin {
+	return v.Origin
+}
+
+// EffectiveModelGroupsPageResponse is returned by EffectiveModelGroupsPage on success.
+type EffectiveModelGroupsPageResponse struct {
+	// #9341 (#2213 S5) - `effectiveModelGroups` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same gate and
+	// refusals (APP_NOT_FOUND, TEAM_AGENT_AMBIGUOUS, SESSION_NOT_BOUND) and the same rows in name order. The effective set is put together in
+	// memory as `effectiveModelGroups`'s is (at most 50 per owner): a page bounds the answer, not the work. `limit` defaults to 20, 0 returns
+	// the count only, a negative limit is 0 and a limit over 200 is served as 200 (never refused). `offset` below 0 is 0.
+	EffectiveModelGroupsPage *EffectiveModelGroupsPageEffectiveModelGroupsPageEffectiveModelGroupPage `json:"effectiveModelGroupsPage"`
+}
+
+// GetEffectiveModelGroupsPage returns EffectiveModelGroupsPageResponse.EffectiveModelGroupsPage, and is useful for accessing the field via an interface.
+func (v *EffectiveModelGroupsPageResponse) GetEffectiveModelGroupsPage() *EffectiveModelGroupsPageEffectiveModelGroupsPageEffectiveModelGroupPage {
+	return v.EffectiveModelGroupsPage
+}
+
 // EffectiveModelGroupsResponse is returned by EffectiveModelGroups on success.
 type EffectiveModelGroupsResponse struct {
 	// #2831 S1 (hrn:node:hadronmemory.com:specs:cor:agt:060:12) - the model groups in force in an App, resolved live: the Team Agent's groups with the App's
@@ -65880,7 +66909,7 @@ func (v *EmailConnectionsPageResponse) GetExchangeConnectionsPage() *EmailConnec
 type EmailConnectionsResponse struct {
 	// Exchange connections for an org.
 	//
-	// Accepts the entity's ID or URN.
+	// Accepts the organization's ID, slug or URN.
 	ExchangeConnections []*EmailConnectionsExchangeConnectionsExchangeConnection `json:"exchangeConnections"`
 }
 
@@ -80166,6 +81195,151 @@ func (v *HostSweepRunsHostSweepRunsHostSweepRunLinesHostSweepRunLine) GetReason(
 	return v.Reason
 }
 
+// HostSweepRunsPageHostSweepRunsPageHostSweepRunPage includes the requested fields of the GraphQL type HostSweepRunPage.
+// The GraphQL type's documentation follows.
+//
+// #9341 (#2213 S5) - one page of a host's recorded sweep runs.
+type HostSweepRunsPageHostSweepRunsPageHostSweepRunPage struct {
+	HasMore bool                                                                   `json:"hasMore"`
+	Total   int                                                                    `json:"total"`
+	Items   []*HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun `json:"items"`
+}
+
+// GetHasMore returns HostSweepRunsPageHostSweepRunsPageHostSweepRunPage.HasMore, and is useful for accessing the field via an interface.
+func (v *HostSweepRunsPageHostSweepRunsPageHostSweepRunPage) GetHasMore() bool { return v.HasMore }
+
+// GetTotal returns HostSweepRunsPageHostSweepRunsPageHostSweepRunPage.Total, and is useful for accessing the field via an interface.
+func (v *HostSweepRunsPageHostSweepRunsPageHostSweepRunPage) GetTotal() int { return v.Total }
+
+// GetItems returns HostSweepRunsPageHostSweepRunsPageHostSweepRunPage.Items, and is useful for accessing the field via an interface.
+func (v *HostSweepRunsPageHostSweepRunsPageHostSweepRunPage) GetItems() []*HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun {
+	return v.Items
+}
+
+// HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun includes the requested fields of the GraphQL type HostSweepRun.
+// The GraphQL type's documentation follows.
+//
+// #4233 (S10 of #4229): one run of a host's sweep, as the host reported it.
+type HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun struct {
+	Id     string `json:"id"`
+	HostId string `json:"hostId"`
+	// The host's own token for the run.
+	RunId     string `json:"runId"`
+	StartedAt string `json:"startedAt"`
+	EndedAt   string `json:"endedAt"`
+	// OBSERVE or APPLY; a sweep in mode OFF records nothing.
+	Mode    SweepMode `json:"mode"`
+	Planned int       `json:"planned"`
+	Applied int       `json:"applied"`
+	Skipped int       `json:"skipped"`
+	Failed  int       `json:"failed"`
+	// When the server stored the run.
+	RecordedAt string `json:"recordedAt"`
+	// At most 50 lines.
+	Lines []*HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRunLinesHostSweepRunLine `json:"lines"`
+}
+
+// GetId returns HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun.Id, and is useful for accessing the field via an interface.
+func (v *HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun) GetId() string {
+	return v.Id
+}
+
+// GetHostId returns HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun.HostId, and is useful for accessing the field via an interface.
+func (v *HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun) GetHostId() string {
+	return v.HostId
+}
+
+// GetRunId returns HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun.RunId, and is useful for accessing the field via an interface.
+func (v *HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun) GetRunId() string {
+	return v.RunId
+}
+
+// GetStartedAt returns HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun.StartedAt, and is useful for accessing the field via an interface.
+func (v *HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun) GetStartedAt() string {
+	return v.StartedAt
+}
+
+// GetEndedAt returns HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun.EndedAt, and is useful for accessing the field via an interface.
+func (v *HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun) GetEndedAt() string {
+	return v.EndedAt
+}
+
+// GetMode returns HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun.Mode, and is useful for accessing the field via an interface.
+func (v *HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun) GetMode() SweepMode {
+	return v.Mode
+}
+
+// GetPlanned returns HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun.Planned, and is useful for accessing the field via an interface.
+func (v *HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun) GetPlanned() int {
+	return v.Planned
+}
+
+// GetApplied returns HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun.Applied, and is useful for accessing the field via an interface.
+func (v *HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun) GetApplied() int {
+	return v.Applied
+}
+
+// GetSkipped returns HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun.Skipped, and is useful for accessing the field via an interface.
+func (v *HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun) GetSkipped() int {
+	return v.Skipped
+}
+
+// GetFailed returns HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun.Failed, and is useful for accessing the field via an interface.
+func (v *HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun) GetFailed() int {
+	return v.Failed
+}
+
+// GetRecordedAt returns HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun.RecordedAt, and is useful for accessing the field via an interface.
+func (v *HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun) GetRecordedAt() string {
+	return v.RecordedAt
+}
+
+// GetLines returns HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun.Lines, and is useful for accessing the field via an interface.
+func (v *HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRun) GetLines() []*HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRunLinesHostSweepRunLine {
+	return v.Lines
+}
+
+// HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRunLinesHostSweepRunLine includes the requested fields of the GraphQL type HostSweepRunLine.
+// The GraphQL type's documentation follows.
+//
+// #4233: one worker's line in a sweep run: the worker as the host named it, what became of it, and a reason code.
+type HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRunLinesHostSweepRunLine struct {
+	Worker  string          `json:"worker"`
+	Outcome SweepRunOutcome `json:"outcome"`
+	// A code (capital letters, digits, underscores), never text.
+	Reason string `json:"reason"`
+}
+
+// GetWorker returns HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRunLinesHostSweepRunLine.Worker, and is useful for accessing the field via an interface.
+func (v *HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRunLinesHostSweepRunLine) GetWorker() string {
+	return v.Worker
+}
+
+// GetOutcome returns HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRunLinesHostSweepRunLine.Outcome, and is useful for accessing the field via an interface.
+func (v *HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRunLinesHostSweepRunLine) GetOutcome() SweepRunOutcome {
+	return v.Outcome
+}
+
+// GetReason returns HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRunLinesHostSweepRunLine.Reason, and is useful for accessing the field via an interface.
+func (v *HostSweepRunsPageHostSweepRunsPageHostSweepRunPageItemsHostSweepRunLinesHostSweepRunLine) GetReason() string {
+	return v.Reason
+}
+
+// HostSweepRunsPageResponse is returned by HostSweepRunsPage on success.
+type HostSweepRunsPageResponse struct {
+	// #9341 (#2213 S5) - `hostSweepRuns` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same access
+	// refusals (APP_NOT_FOUND, HOST_NOT_FOUND, and a host key reads only its own host), the same rows in the same order (newest recorded
+	// first, id last). The size is clamped, never refused, which `hostSweepRuns` does not do: `limit` defaults to 20 (as there), 0 returns
+	// the count only, a negative limit is 0 and a limit over 200 is served as 200 (`hostSweepRuns` refuses a limit outside 1 to 100 with
+	// BAD_USER_INPUT). `offset` below 0 is 0. A host key's read is recorded as one use counting the rows on this page.
+	HostSweepRunsPage *HostSweepRunsPageHostSweepRunsPageHostSweepRunPage `json:"hostSweepRunsPage"`
+}
+
+// GetHostSweepRunsPage returns HostSweepRunsPageResponse.HostSweepRunsPage, and is useful for accessing the field via an interface.
+func (v *HostSweepRunsPageResponse) GetHostSweepRunsPage() *HostSweepRunsPageHostSweepRunsPageHostSweepRunPage {
+	return v.HostSweepRunsPage
+}
+
 // HostSweepRunsResponse is returned by HostSweepRuns on success.
 type HostSweepRunsResponse struct {
 	// #4233 (S10 of #4229) — the recorded runs of one host's sweep, newest first: when each ran, its mode, the counts
@@ -89515,6 +90689,67 @@ func (v *MemoryUsageSummaryMemoryUsageSummaryUsageSummaryEntry) GetType() string
 // GetCount returns MemoryUsageSummaryMemoryUsageSummaryUsageSummaryEntry.Count, and is useful for accessing the field via an interface.
 func (v *MemoryUsageSummaryMemoryUsageSummaryUsageSummaryEntry) GetCount() int { return v.Count }
 
+// MemoryUsageSummaryPageMemoryUsageSummaryPageUsageSummaryEntryPage includes the requested fields of the GraphQL type UsageSummaryEntryPage.
+// The GraphQL type's documentation follows.
+//
+// #9341 (#2213 S5) - one page of a memory's usage summary.
+type MemoryUsageSummaryPageMemoryUsageSummaryPageUsageSummaryEntryPage struct {
+	HasMore bool                                                                                       `json:"hasMore"`
+	Total   int                                                                                        `json:"total"`
+	Items   []*MemoryUsageSummaryPageMemoryUsageSummaryPageUsageSummaryEntryPageItemsUsageSummaryEntry `json:"items"`
+}
+
+// GetHasMore returns MemoryUsageSummaryPageMemoryUsageSummaryPageUsageSummaryEntryPage.HasMore, and is useful for accessing the field via an interface.
+func (v *MemoryUsageSummaryPageMemoryUsageSummaryPageUsageSummaryEntryPage) GetHasMore() bool {
+	return v.HasMore
+}
+
+// GetTotal returns MemoryUsageSummaryPageMemoryUsageSummaryPageUsageSummaryEntryPage.Total, and is useful for accessing the field via an interface.
+func (v *MemoryUsageSummaryPageMemoryUsageSummaryPageUsageSummaryEntryPage) GetTotal() int {
+	return v.Total
+}
+
+// GetItems returns MemoryUsageSummaryPageMemoryUsageSummaryPageUsageSummaryEntryPage.Items, and is useful for accessing the field via an interface.
+func (v *MemoryUsageSummaryPageMemoryUsageSummaryPageUsageSummaryEntryPage) GetItems() []*MemoryUsageSummaryPageMemoryUsageSummaryPageUsageSummaryEntryPageItemsUsageSummaryEntry {
+	return v.Items
+}
+
+// MemoryUsageSummaryPageMemoryUsageSummaryPageUsageSummaryEntryPageItemsUsageSummaryEntry includes the requested fields of the GraphQL type UsageSummaryEntry.
+type MemoryUsageSummaryPageMemoryUsageSummaryPageUsageSummaryEntryPageItemsUsageSummaryEntry struct {
+	NodeLoc string `json:"nodeLoc"`
+	Type    string `json:"type"`
+	Count   int    `json:"count"`
+}
+
+// GetNodeLoc returns MemoryUsageSummaryPageMemoryUsageSummaryPageUsageSummaryEntryPageItemsUsageSummaryEntry.NodeLoc, and is useful for accessing the field via an interface.
+func (v *MemoryUsageSummaryPageMemoryUsageSummaryPageUsageSummaryEntryPageItemsUsageSummaryEntry) GetNodeLoc() string {
+	return v.NodeLoc
+}
+
+// GetType returns MemoryUsageSummaryPageMemoryUsageSummaryPageUsageSummaryEntryPageItemsUsageSummaryEntry.Type, and is useful for accessing the field via an interface.
+func (v *MemoryUsageSummaryPageMemoryUsageSummaryPageUsageSummaryEntryPageItemsUsageSummaryEntry) GetType() string {
+	return v.Type
+}
+
+// GetCount returns MemoryUsageSummaryPageMemoryUsageSummaryPageUsageSummaryEntryPageItemsUsageSummaryEntry.Count, and is useful for accessing the field via an interface.
+func (v *MemoryUsageSummaryPageMemoryUsageSummaryPageUsageSummaryEntryPageItemsUsageSummaryEntry) GetCount() int {
+	return v.Count
+}
+
+// MemoryUsageSummaryPageResponse is returned by MemoryUsageSummaryPage on success.
+type MemoryUsageSummaryPageResponse struct {
+	// #9341 (#2213 S5) - `memoryUsageSummary` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): one row per node and
+	// event type, the same gate (a denied and a missing memory throw the same error) and the same rows in the same order (node loc, then event
+	// type). `limit` defaults to 20, 0 returns the count only, a negative limit is 0 and a limit over 200 is served as 200 (never refused).
+	// `offset` below 0 is 0.
+	MemoryUsageSummaryPage *MemoryUsageSummaryPageMemoryUsageSummaryPageUsageSummaryEntryPage `json:"memoryUsageSummaryPage"`
+}
+
+// GetMemoryUsageSummaryPage returns MemoryUsageSummaryPageResponse.MemoryUsageSummaryPage, and is useful for accessing the field via an interface.
+func (v *MemoryUsageSummaryPageResponse) GetMemoryUsageSummaryPage() *MemoryUsageSummaryPageMemoryUsageSummaryPageUsageSummaryEntryPage {
+	return v.MemoryUsageSummaryPage
+}
+
 // MemoryUsageSummaryResponse is returned by MemoryUsageSummary on success.
 type MemoryUsageSummaryResponse struct {
 	// Aggregated usage counts per node and type for a memory.
@@ -91232,6 +92467,151 @@ func (v *MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent) __premarshal
 	return &retval, nil
 }
 
+// MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPage includes the requested fields of the GraphQL type HostLaunchConsentPage.
+// The GraphQL type's documentation follows.
+//
+// #9341 (#2213 S5) - one page of the caller's own host launch permissions.
+type MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPage struct {
+	HasMore bool                                                                                           `json:"hasMore"`
+	Total   int                                                                                            `json:"total"`
+	Items   []*MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent `json:"items"`
+}
+
+// GetHasMore returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPage.HasMore, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPage) GetHasMore() bool {
+	return v.HasMore
+}
+
+// GetTotal returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPage.Total, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPage) GetTotal() int {
+	return v.Total
+}
+
+// GetItems returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPage.Items, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPage) GetItems() []*MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent {
+	return v.Items
+}
+
+// MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent includes the requested fields of the GraphQL type HostLaunchConsent.
+// The GraphQL type's documentation follows.
+//
+// amalit-server#8996 — a person's standing permission for one host of one App to start the workers they hold with no
+// personal token on that host (redeemLaunchGrant). Each giving is its own record; a withdrawal is final.
+type MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent struct {
+	HostLaunchConsentFields `json:"-"`
+}
+
+// GetId returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent.Id, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent) GetId() string {
+	return v.HostLaunchConsentFields.Id
+}
+
+// GetAppId returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent.AppId, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent) GetAppId() string {
+	return v.HostLaunchConsentFields.AppId
+}
+
+// GetAppUrn returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent.AppUrn, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent) GetAppUrn() *string {
+	return v.HostLaunchConsentFields.AppUrn
+}
+
+// GetHostId returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent.HostId, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent) GetHostId() string {
+	return v.HostLaunchConsentFields.HostId
+}
+
+// GetGivenAt returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent.GivenAt, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent) GetGivenAt() string {
+	return v.HostLaunchConsentFields.GivenAt
+}
+
+// GetWithdrawnAt returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent.WithdrawnAt, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent) GetWithdrawnAt() *string {
+	return v.HostLaunchConsentFields.WithdrawnAt
+}
+
+// GetWithdrawnReason returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent.WithdrawnReason, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent) GetWithdrawnReason() *string {
+	return v.HostLaunchConsentFields.WithdrawnReason
+}
+
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.HostLaunchConsentFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalMyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent struct {
+	Id string `json:"id"`
+
+	AppId string `json:"appId"`
+
+	AppUrn *string `json:"appUrn"`
+
+	HostId string `json:"hostId"`
+
+	GivenAt string `json:"givenAt"`
+
+	WithdrawnAt *string `json:"withdrawnAt"`
+
+	WithdrawnReason *string `json:"withdrawnReason"`
+}
+
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent) __premarshalJSON() (*__premarshalMyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent, error) {
+	var retval __premarshalMyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent
+
+	retval.Id = v.HostLaunchConsentFields.Id
+	retval.AppId = v.HostLaunchConsentFields.AppId
+	retval.AppUrn = v.HostLaunchConsentFields.AppUrn
+	retval.HostId = v.HostLaunchConsentFields.HostId
+	retval.GivenAt = v.HostLaunchConsentFields.GivenAt
+	retval.WithdrawnAt = v.HostLaunchConsentFields.WithdrawnAt
+	retval.WithdrawnReason = v.HostLaunchConsentFields.WithdrawnReason
+	return &retval, nil
+}
+
+// MyHostLaunchConsentsPageResponse is returned by MyHostLaunchConsentsPage on success.
+type MyHostLaunchConsentsPageResponse struct {
+	// #9341 (#2213 S5) - `myHostLaunchConsents` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same
+	// gate (anyone not a person acting as themselves reads an empty page with total 0), the same rows in the same order, withdrawn ones
+	// included. `limit` defaults to 20 (`myHostLaunchConsents` defaults to 100), 0 returns the count only, a negative limit is 0 and a
+	// limit over 200 is served as 200 (`myHostLaunchConsents` allows 500, and 0 there returns none). `offset` below 0 is 0.
+	MyHostLaunchConsentsPage *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPage `json:"myHostLaunchConsentsPage"`
+}
+
+// GetMyHostLaunchConsentsPage returns MyHostLaunchConsentsPageResponse.MyHostLaunchConsentsPage, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsPageResponse) GetMyHostLaunchConsentsPage() *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPage {
+	return v.MyHostLaunchConsentsPage
+}
+
 // MyHostLaunchConsentsResponse is returned by MyHostLaunchConsents on success.
 type MyHostLaunchConsentsResponse struct {
 	// amalit-server#8996 — the caller's own host launch permissions, given and withdrawn, newest first (limit: default 100,
@@ -91337,6 +92717,154 @@ func (v *MyPasskeysMyPasskeysPasskeyCredentialWindowPasskeyWindow) GetOutcome() 
 // GetRegistrationMethod returns MyPasskeysMyPasskeysPasskeyCredentialWindowPasskeyWindow.RegistrationMethod, and is useful for accessing the field via an interface.
 func (v *MyPasskeysMyPasskeysPasskeyCredentialWindowPasskeyWindow) GetRegistrationMethod() *string {
 	return v.RegistrationMethod
+}
+
+// MyPasskeysPageMyPasskeysPagePasskeyCredentialPage includes the requested fields of the GraphQL type PasskeyCredentialPage.
+// The GraphQL type's documentation follows.
+//
+// #9341 (#2213 S5) - one page of the caller's own passkey records.
+type MyPasskeysPageMyPasskeysPagePasskeyCredentialPage struct {
+	HasMore bool                                                                       `json:"hasMore"`
+	Total   int                                                                        `json:"total"`
+	Items   []*MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential `json:"items"`
+}
+
+// GetHasMore returns MyPasskeysPageMyPasskeysPagePasskeyCredentialPage.HasMore, and is useful for accessing the field via an interface.
+func (v *MyPasskeysPageMyPasskeysPagePasskeyCredentialPage) GetHasMore() bool { return v.HasMore }
+
+// GetTotal returns MyPasskeysPageMyPasskeysPagePasskeyCredentialPage.Total, and is useful for accessing the field via an interface.
+func (v *MyPasskeysPageMyPasskeysPagePasskeyCredentialPage) GetTotal() int { return v.Total }
+
+// GetItems returns MyPasskeysPageMyPasskeysPagePasskeyCredentialPage.Items, and is useful for accessing the field via an interface.
+func (v *MyPasskeysPageMyPasskeysPagePasskeyCredentialPage) GetItems() []*MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential {
+	return v.Items
+}
+
+// MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential includes the requested fields of the GraphQL type PasskeyCredential.
+// The GraphQL type's documentation follows.
+//
+// #1631: a passkey record, as its owner sees it. Never a private key.
+type MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential struct {
+	Id string `json:"id"`
+	// The owner's name for it; the fixed text "Erased passkey" once the owner's account is deleted.
+	Label          string   `json:"label"`
+	Transports     []string `json:"transports"`
+	BackupEligible bool     `json:"backupEligible"`
+	BackedUp       bool     `json:"backedUp"`
+	RegisteredAt   string   `json:"registeredAt"`
+	LastUsedAt     *string  `json:"lastUsedAt"`
+	RevokedAt      *string  `json:"revokedAt"`
+	// A first passkey's cooling-off window; null for a later passkey.
+	Window *MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredentialWindowPasskeyWindow `json:"window"`
+	// When its cancel link was used; null if never cancelled. The cancel IP address and user agent,
+	// and the credential id, are shown only on the interactive revocation page after the owner proves who they are,
+	// never over a bearer credential (#1631 PR3 §10).
+	Cancel *MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredentialCancelPasskeyCancelRecord `json:"cancel"`
+}
+
+// GetId returns MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential.Id, and is useful for accessing the field via an interface.
+func (v *MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential) GetId() string {
+	return v.Id
+}
+
+// GetLabel returns MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential.Label, and is useful for accessing the field via an interface.
+func (v *MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential) GetLabel() string {
+	return v.Label
+}
+
+// GetTransports returns MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential.Transports, and is useful for accessing the field via an interface.
+func (v *MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential) GetTransports() []string {
+	return v.Transports
+}
+
+// GetBackupEligible returns MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential.BackupEligible, and is useful for accessing the field via an interface.
+func (v *MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential) GetBackupEligible() bool {
+	return v.BackupEligible
+}
+
+// GetBackedUp returns MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential.BackedUp, and is useful for accessing the field via an interface.
+func (v *MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential) GetBackedUp() bool {
+	return v.BackedUp
+}
+
+// GetRegisteredAt returns MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential.RegisteredAt, and is useful for accessing the field via an interface.
+func (v *MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential) GetRegisteredAt() string {
+	return v.RegisteredAt
+}
+
+// GetLastUsedAt returns MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential.LastUsedAt, and is useful for accessing the field via an interface.
+func (v *MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential) GetLastUsedAt() *string {
+	return v.LastUsedAt
+}
+
+// GetRevokedAt returns MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential.RevokedAt, and is useful for accessing the field via an interface.
+func (v *MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential) GetRevokedAt() *string {
+	return v.RevokedAt
+}
+
+// GetWindow returns MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential.Window, and is useful for accessing the field via an interface.
+func (v *MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential) GetWindow() *MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredentialWindowPasskeyWindow {
+	return v.Window
+}
+
+// GetCancel returns MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential.Cancel, and is useful for accessing the field via an interface.
+func (v *MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredential) GetCancel() *MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredentialCancelPasskeyCancelRecord {
+	return v.Cancel
+}
+
+// MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredentialCancelPasskeyCancelRecord includes the requested fields of the GraphQL type PasskeyCancelRecord.
+type MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredentialCancelPasskeyCancelRecord struct {
+	At string `json:"at"`
+}
+
+// GetAt returns MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredentialCancelPasskeyCancelRecord.At, and is useful for accessing the field via an interface.
+func (v *MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredentialCancelPasskeyCancelRecord) GetAt() string {
+	return v.At
+}
+
+// MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredentialWindowPasskeyWindow includes the requested fields of the GraphQL type PasskeyWindow.
+type MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredentialWindowPasskeyWindow struct {
+	EndsAt  string  `json:"endsAt"`
+	EndedAt *string `json:"endedAt"`
+	// ran-out | ended-early | cancelled, or null while open (a window that ran out reads by its end time).
+	Outcome *string `json:"outcome"`
+	// The fresh sign-in method it was registered with.
+	RegistrationMethod *string `json:"registrationMethod"`
+}
+
+// GetEndsAt returns MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredentialWindowPasskeyWindow.EndsAt, and is useful for accessing the field via an interface.
+func (v *MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredentialWindowPasskeyWindow) GetEndsAt() string {
+	return v.EndsAt
+}
+
+// GetEndedAt returns MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredentialWindowPasskeyWindow.EndedAt, and is useful for accessing the field via an interface.
+func (v *MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredentialWindowPasskeyWindow) GetEndedAt() *string {
+	return v.EndedAt
+}
+
+// GetOutcome returns MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredentialWindowPasskeyWindow.Outcome, and is useful for accessing the field via an interface.
+func (v *MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredentialWindowPasskeyWindow) GetOutcome() *string {
+	return v.Outcome
+}
+
+// GetRegistrationMethod returns MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredentialWindowPasskeyWindow.RegistrationMethod, and is useful for accessing the field via an interface.
+func (v *MyPasskeysPageMyPasskeysPagePasskeyCredentialPageItemsPasskeyCredentialWindowPasskeyWindow) GetRegistrationMethod() *string {
+	return v.RegistrationMethod
+}
+
+// MyPasskeysPageResponse is returned by MyPasskeysPage on success.
+type MyPasskeysPageResponse struct {
+	// #9341 (#2213 S5) - `myPasskeys` as a page: the same refusals (UNAUTHENTICATED for an App key or no user, FORBIDDEN
+	// for an impersonation session), judged before any passkey is read; the same rows in the same order (newest first, id
+	// last), and the real total, revoked passkeys included (hrn:node:hadronmemory.com:specs:cor:api:120:04).
+	// `limit` defaults to 20 (`myPasskeys` has no cut), 0 returns the count only, a negative limit is 0 and a limit over
+	// 200 is served as 200 (never refused). `offset` below 0 is 0. Present only while passkey registration is enabled.
+	MyPasskeysPage *MyPasskeysPageMyPasskeysPagePasskeyCredentialPage `json:"myPasskeysPage"`
+}
+
+// GetMyPasskeysPage returns MyPasskeysPageResponse.MyPasskeysPage, and is useful for accessing the field via an interface.
+func (v *MyPasskeysPageResponse) GetMyPasskeysPage() *MyPasskeysPageMyPasskeysPagePasskeyCredentialPage {
+	return v.MyPasskeysPage
 }
 
 // MyPasskeysResponse is returned by MyPasskeys on success.
@@ -103745,6 +105273,210 @@ type QuestionLogResponse struct {
 // GetQuestionLog returns QuestionLogResponse.QuestionLog, and is useful for accessing the field via an interface.
 func (v *QuestionLogResponse) GetQuestionLog() *QuestionLogQuestionLog { return v.QuestionLog }
 
+// QuestionLogsPageQuestionLogsPageQuestionLogPage includes the requested fields of the GraphQL type QuestionLogPage.
+// The GraphQL type's documentation follows.
+//
+// #9341 (#2213 S5) - one page of question logs.
+type QuestionLogsPageQuestionLogsPageQuestionLogPage struct {
+	HasMore bool                                                               `json:"hasMore"`
+	Total   int                                                                `json:"total"`
+	Items   []*QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog `json:"items"`
+}
+
+// GetHasMore returns QuestionLogsPageQuestionLogsPageQuestionLogPage.HasMore, and is useful for accessing the field via an interface.
+func (v *QuestionLogsPageQuestionLogsPageQuestionLogPage) GetHasMore() bool { return v.HasMore }
+
+// GetTotal returns QuestionLogsPageQuestionLogsPageQuestionLogPage.Total, and is useful for accessing the field via an interface.
+func (v *QuestionLogsPageQuestionLogsPageQuestionLogPage) GetTotal() int { return v.Total }
+
+// GetItems returns QuestionLogsPageQuestionLogsPageQuestionLogPage.Items, and is useful for accessing the field via an interface.
+func (v *QuestionLogsPageQuestionLogsPageQuestionLogPage) GetItems() []*QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog {
+	return v.Items
+}
+
+// QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog includes the requested fields of the GraphQL type QuestionLog.
+// The GraphQL type's documentation follows.
+//
+// #1641 — a question log's settings (never a question, never approved).
+type QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog struct {
+	QuestionLogFields `json:"-"`
+}
+
+// GetId returns QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog.Id, and is useful for accessing the field via an interface.
+func (v *QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog) GetId() string {
+	return v.QuestionLogFields.Id
+}
+
+// GetUrn returns QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog.Urn, and is useful for accessing the field via an interface.
+func (v *QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog) GetUrn() string {
+	return v.QuestionLogFields.Urn
+}
+
+// GetLoc returns QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog.Loc, and is useful for accessing the field via an interface.
+func (v *QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog) GetLoc() string {
+	return v.QuestionLogFields.Loc
+}
+
+// GetName returns QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog.Name, and is useful for accessing the field via an interface.
+func (v *QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog) GetName() string {
+	return v.QuestionLogFields.Name
+}
+
+// GetPrefix returns QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog.Prefix, and is useful for accessing the field via an interface.
+func (v *QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog) GetPrefix() string {
+	return v.QuestionLogFields.Prefix
+}
+
+// GetLastCode returns QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog.LastCode, and is useful for accessing the field via an interface.
+func (v *QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog) GetLastCode() int {
+	return v.QuestionLogFields.LastCode
+}
+
+// GetRevSeq returns QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog.RevSeq, and is useful for accessing the field via an interface.
+func (v *QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog) GetRevSeq() int {
+	return v.QuestionLogFields.RevSeq
+}
+
+// GetPortalUrl returns QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog.PortalUrl, and is useful for accessing the field via an interface.
+func (v *QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog) GetPortalUrl() *string {
+	return v.QuestionLogFields.PortalUrl
+}
+
+// GetMemoryId returns QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog.MemoryId, and is useful for accessing the field via an interface.
+func (v *QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog) GetMemoryId() string {
+	return v.QuestionLogFields.MemoryId
+}
+
+// GetDefaultDeciderIds returns QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog.DefaultDeciderIds, and is useful for accessing the field via an interface.
+func (v *QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog) GetDefaultDeciderIds() []string {
+	return v.QuestionLogFields.DefaultDeciderIds
+}
+
+// GetDefaultDeciders returns QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog.DefaultDeciders, and is useful for accessing the field via an interface.
+func (v *QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog) GetDefaultDeciders() []*QuestionLogFieldsDefaultDecidersCommentActorRef {
+	return v.QuestionLogFields.DefaultDeciders
+}
+
+// GetEligibleDeciderIds returns QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog.EligibleDeciderIds, and is useful for accessing the field via an interface.
+func (v *QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog) GetEligibleDeciderIds() []string {
+	return v.QuestionLogFields.EligibleDeciderIds
+}
+
+// GetEligibleDeciders returns QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog.EligibleDeciders, and is useful for accessing the field via an interface.
+func (v *QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog) GetEligibleDeciders() []*QuestionLogFieldsEligibleDecidersCommentActorRef {
+	return v.QuestionLogFields.EligibleDeciders
+}
+
+// GetIdentityMerges returns QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog.IdentityMerges, and is useful for accessing the field via an interface.
+func (v *QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog) GetIdentityMerges() []*QuestionLogFieldsIdentityMergesQuestionIdentityMerge {
+	return v.QuestionLogFields.IdentityMerges
+}
+
+// GetPurges returns QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog.Purges, and is useful for accessing the field via an interface.
+func (v *QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog) GetPurges() []*QuestionLogFieldsPurgesQuestionPurge {
+	return v.QuestionLogFields.Purges
+}
+
+func (v *QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.QuestionLogFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalQuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog struct {
+	Id string `json:"id"`
+
+	Urn string `json:"urn"`
+
+	Loc string `json:"loc"`
+
+	Name string `json:"name"`
+
+	Prefix string `json:"prefix"`
+
+	LastCode int `json:"lastCode"`
+
+	RevSeq int `json:"revSeq"`
+
+	PortalUrl *string `json:"portalUrl"`
+
+	MemoryId string `json:"memoryId"`
+
+	DefaultDeciderIds []string `json:"defaultDeciderIds"`
+
+	DefaultDeciders []*QuestionLogFieldsDefaultDecidersCommentActorRef `json:"defaultDeciders"`
+
+	EligibleDeciderIds []string `json:"eligibleDeciderIds"`
+
+	EligibleDeciders []*QuestionLogFieldsEligibleDecidersCommentActorRef `json:"eligibleDeciders"`
+
+	IdentityMerges []*QuestionLogFieldsIdentityMergesQuestionIdentityMerge `json:"identityMerges"`
+
+	Purges []*QuestionLogFieldsPurgesQuestionPurge `json:"purges"`
+}
+
+func (v *QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *QuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog) __premarshalJSON() (*__premarshalQuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog, error) {
+	var retval __premarshalQuestionLogsPageQuestionLogsPageQuestionLogPageItemsQuestionLog
+
+	retval.Id = v.QuestionLogFields.Id
+	retval.Urn = v.QuestionLogFields.Urn
+	retval.Loc = v.QuestionLogFields.Loc
+	retval.Name = v.QuestionLogFields.Name
+	retval.Prefix = v.QuestionLogFields.Prefix
+	retval.LastCode = v.QuestionLogFields.LastCode
+	retval.RevSeq = v.QuestionLogFields.RevSeq
+	retval.PortalUrl = v.QuestionLogFields.PortalUrl
+	retval.MemoryId = v.QuestionLogFields.MemoryId
+	retval.DefaultDeciderIds = v.QuestionLogFields.DefaultDeciderIds
+	retval.DefaultDeciders = v.QuestionLogFields.DefaultDeciders
+	retval.EligibleDeciderIds = v.QuestionLogFields.EligibleDeciderIds
+	retval.EligibleDeciders = v.QuestionLogFields.EligibleDeciders
+	retval.IdentityMerges = v.QuestionLogFields.IdentityMerges
+	retval.Purges = v.QuestionLogFields.Purges
+	return &retval, nil
+}
+
+// QuestionLogsPageResponse is returned by QuestionLogsPage on success.
+type QuestionLogsPageResponse struct {
+	// #9341 (#2213 S5) - `questionLogs` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same scope rules (exactly one of
+	// appRef and memoryRef; an unknown or unreadable one is an empty page) and the same logs in the same order, without the cap of 200:
+	// a scope with 201 logs answers total 201 where `questionLogs` refuses. `limit` defaults to 20, 0 returns the count only, a negative limit is
+	// 0 and a limit over 200 is served as 200 (never refused). `offset` below 0 is 0.
+	QuestionLogsPage *QuestionLogsPageQuestionLogsPageQuestionLogPage `json:"questionLogsPage"`
+}
+
+// GetQuestionLogsPage returns QuestionLogsPageResponse.QuestionLogsPage, and is useful for accessing the field via an interface.
+func (v *QuestionLogsPageResponse) GetQuestionLogsPage() *QuestionLogsPageQuestionLogsPageQuestionLogPage {
+	return v.QuestionLogsPage
+}
+
 // QuestionLogsQuestionLogsQuestionLog includes the requested fields of the GraphQL type QuestionLog.
 // The GraphQL type's documentation follows.
 //
@@ -114874,6 +116606,106 @@ func (v *RouterRegisterAttendeeRegisterRegisterViewRowEntryRegisterEntry) GetMen
 	return v.MentionOnly
 }
 
+// RouterRegisterPageAttendeeRegisterPageRegisterViewRowPage includes the requested fields of the GraphQL type RegisterViewRowPage.
+// The GraphQL type's documentation follows.
+//
+// #9341 (#2213 S5) - one page of an attendee's resolved register.
+type RouterRegisterPageAttendeeRegisterPageRegisterViewRowPage struct {
+	HasMore bool                                                                             `json:"hasMore"`
+	Total   int                                                                              `json:"total"`
+	Items   []*RouterRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow `json:"items"`
+}
+
+// GetHasMore returns RouterRegisterPageAttendeeRegisterPageRegisterViewRowPage.HasMore, and is useful for accessing the field via an interface.
+func (v *RouterRegisterPageAttendeeRegisterPageRegisterViewRowPage) GetHasMore() bool {
+	return v.HasMore
+}
+
+// GetTotal returns RouterRegisterPageAttendeeRegisterPageRegisterViewRowPage.Total, and is useful for accessing the field via an interface.
+func (v *RouterRegisterPageAttendeeRegisterPageRegisterViewRowPage) GetTotal() int { return v.Total }
+
+// GetItems returns RouterRegisterPageAttendeeRegisterPageRegisterViewRowPage.Items, and is useful for accessing the field via an interface.
+func (v *RouterRegisterPageAttendeeRegisterPageRegisterViewRowPage) GetItems() []*RouterRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow {
+	return v.Items
+}
+
+// RouterRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow includes the requested fields of the GraphQL type RegisterViewRow.
+// The GraphQL type's documentation follows.
+//
+// One row of an attendee's RESOLVED register (spec 049 §4.3): the winning
+// register entry for a Channel (App › organization, Worker › Agent › everyone,
+// never unioned), the Channel's watermark, and the ATTENDEE's real standing on
+// the host memory — canRead / canPost are the existing gates, the register
+// grants nothing. A row the attendee cannot act on is returned with its reason,
+// never dropped. Host memory identifiers remain gated for the VIEWER.
+type RouterRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow struct {
+	NamedBy RegisterNamedBy                                                                                          `json:"namedBy"`
+	Channel *RouterRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRowChannelRegisterViewChannel `json:"channel"`
+	Entry   *RouterRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRowEntryRegisterEntry         `json:"entry"`
+}
+
+// GetNamedBy returns RouterRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow.NamedBy, and is useful for accessing the field via an interface.
+func (v *RouterRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow) GetNamedBy() RegisterNamedBy {
+	return v.NamedBy
+}
+
+// GetChannel returns RouterRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow.Channel, and is useful for accessing the field via an interface.
+func (v *RouterRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow) GetChannel() *RouterRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRowChannelRegisterViewChannel {
+	return v.Channel
+}
+
+// GetEntry returns RouterRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow.Entry, and is useful for accessing the field via an interface.
+func (v *RouterRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow) GetEntry() *RouterRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRowEntryRegisterEntry {
+	return v.Entry
+}
+
+// RouterRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRowChannelRegisterViewChannel includes the requested fields of the GraphQL type RegisterViewChannel.
+// The GraphQL type's documentation follows.
+//
+// The Channel half of a register view row; the host memory's URN only when the viewer may read it.
+type RouterRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRowChannelRegisterViewChannel struct {
+	Id string `json:"id"`
+}
+
+// GetId returns RouterRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRowChannelRegisterViewChannel.Id, and is useful for accessing the field via an interface.
+func (v *RouterRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRowChannelRegisterViewChannel) GetId() string {
+	return v.Id
+}
+
+// RouterRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRowEntryRegisterEntry includes the requested fields of the GraphQL type RegisterEntry.
+// The GraphQL type's documentation follows.
+//
+// A REGISTER ENTRY (spec 049): "this attendee takes part in
+// this Channel". The attendee is a Worker when cast, otherwise an Agent in an
+// App; both null = every attendee in the owner's context (org-wide for an
+// organization row, App-wide for an App row). Not a trigger list — a row never
+// starts a run. The register never grants: what the attendee may read or post
+// is the Channel's host memory's decision. Not exportable.
+type RouterRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRowEntryRegisterEntry struct {
+	// Only messages mentioning the attendee count as new for it.
+	MentionOnly bool `json:"mentionOnly"`
+}
+
+// GetMentionOnly returns RouterRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRowEntryRegisterEntry.MentionOnly, and is useful for accessing the field via an interface.
+func (v *RouterRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRowEntryRegisterEntry) GetMentionOnly() bool {
+	return v.MentionOnly
+}
+
+// RouterRegisterPageResponse is returned by RouterRegisterPage on success.
+type RouterRegisterPageResponse struct {
+	// #9341 (#2213 S5) - `attendeeRegister` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same gate (a
+	// foreign or nonexistent attendee is an empty page, never an oracle) and the same rows in the same order, one per Channel. The register
+	// is put together in memory as `attendeeRegister`'s is: a page bounds the answer and the per-row resolution, not the collection.
+	// `limit` defaults to 20, 0 returns the count only, a negative limit is 0 and a limit over 200 is served as 200 (never refused).
+	// `offset` below 0 is 0.
+	AttendeeRegisterPage *RouterRegisterPageAttendeeRegisterPageRegisterViewRowPage `json:"attendeeRegisterPage"`
+}
+
+// GetAttendeeRegisterPage returns RouterRegisterPageResponse.AttendeeRegisterPage, and is useful for accessing the field via an interface.
+func (v *RouterRegisterPageResponse) GetAttendeeRegisterPage() *RouterRegisterPageAttendeeRegisterPageRegisterViewRowPage {
+	return v.AttendeeRegisterPage
+}
+
 // RouterRegisterResponse is returned by RouterRegister on success.
 type RouterRegisterResponse struct {
 	// Spec 049 Phase 6 — an attendee's RESOLVED register: the rows that apply to
@@ -117392,6 +119224,84 @@ func (v *SecretChangeRequestSecretChangeRequest) GetCreatedAt() string { return 
 
 // GetExpiresAt returns SecretChangeRequestSecretChangeRequest.ExpiresAt, and is useful for accessing the field via an interface.
 func (v *SecretChangeRequestSecretChangeRequest) GetExpiresAt() string { return v.ExpiresAt }
+
+// SecretChangeRequestsPageResponse is returned by SecretChangeRequestsPage on success.
+type SecretChangeRequestsPageResponse struct {
+	// #9341 (#2213 S5) - `secretChangeRequests` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same gate
+	// (every caller who is not a person acting as themselves gets an empty page with total 0, never an error), the same open-only judgement
+	// on one server clock, the same order (newest first, id last), without the cut at 100: the pages reach every open request. `limit`
+	// defaults to 20 (`secretChangeRequests` returns up to 100), 0 returns the count only, a negative limit is 0 and a limit over 200 is
+	// served as 200 (never refused). `offset` below 0 is 0. Absent where signing is off.
+	SecretChangeRequestsPage *SecretChangeRequestsPageSecretChangeRequestsPage `json:"secretChangeRequestsPage"`
+}
+
+// GetSecretChangeRequestsPage returns SecretChangeRequestsPageResponse.SecretChangeRequestsPage, and is useful for accessing the field via an interface.
+func (v *SecretChangeRequestsPageResponse) GetSecretChangeRequestsPage() *SecretChangeRequestsPageSecretChangeRequestsPage {
+	return v.SecretChangeRequestsPage
+}
+
+// SecretChangeRequestsPageSecretChangeRequestsPage includes the requested fields of the GraphQL type SecretChangeRequestsPage.
+// The GraphQL type's documentation follows.
+//
+// #9341 (#2213 S5) - one page of the caller's own open secret change requests.
+type SecretChangeRequestsPageSecretChangeRequestsPage struct {
+	HasMore bool                                                                        `json:"hasMore"`
+	Total   int                                                                         `json:"total"`
+	Items   []*SecretChangeRequestsPageSecretChangeRequestsPageItemsSecretChangeRequest `json:"items"`
+}
+
+// GetHasMore returns SecretChangeRequestsPageSecretChangeRequestsPage.HasMore, and is useful for accessing the field via an interface.
+func (v *SecretChangeRequestsPageSecretChangeRequestsPage) GetHasMore() bool { return v.HasMore }
+
+// GetTotal returns SecretChangeRequestsPageSecretChangeRequestsPage.Total, and is useful for accessing the field via an interface.
+func (v *SecretChangeRequestsPageSecretChangeRequestsPage) GetTotal() int { return v.Total }
+
+// GetItems returns SecretChangeRequestsPageSecretChangeRequestsPage.Items, and is useful for accessing the field via an interface.
+func (v *SecretChangeRequestsPageSecretChangeRequestsPage) GetItems() []*SecretChangeRequestsPageSecretChangeRequestsPageItemsSecretChangeRequest {
+	return v.Items
+}
+
+// SecretChangeRequestsPageSecretChangeRequestsPageItemsSecretChangeRequest includes the requested fields of the GraphQL type SecretChangeRequest.
+// The GraphQL type's documentation follows.
+//
+// Requester-only state, never the value or ciphertext. hrn:node:hadronmemory.com:specs:cor:sec:070:02
+type SecretChangeRequestsPageSecretChangeRequestsPageItemsSecretChangeRequest struct {
+	// The change request id.
+	Id string `json:"id"`
+	// The effective state, with expiry judged on the server clock: open, completed, declined (the requester declined on the ceremony page), expired, withdrawn (the requester withdrew it) or stale (the secret changed first).
+	State string `json:"state"`
+	// The requested operation: STORE, DELETE, SET_PROTECTED, CLEAR_PROTECTED, SET_DELETE_AFTER_USE or CLEAR_DELETE_AFTER_USE. STORE is staged by createSecret and updateSecret (a create, a new value version, a metadata edit or a protection change); DELETE by deleteSecret; the protection pair by setSecretProtected; the deleteAfterUse pair by updateSecret(deleteAfterUse:) on a protected secret.
+	Operation string `json:"operation"`
+	// Creation time.
+	CreatedAt string `json:"createdAt"`
+	// Expiry time.
+	ExpiresAt string `json:"expiresAt"`
+}
+
+// GetId returns SecretChangeRequestsPageSecretChangeRequestsPageItemsSecretChangeRequest.Id, and is useful for accessing the field via an interface.
+func (v *SecretChangeRequestsPageSecretChangeRequestsPageItemsSecretChangeRequest) GetId() string {
+	return v.Id
+}
+
+// GetState returns SecretChangeRequestsPageSecretChangeRequestsPageItemsSecretChangeRequest.State, and is useful for accessing the field via an interface.
+func (v *SecretChangeRequestsPageSecretChangeRequestsPageItemsSecretChangeRequest) GetState() string {
+	return v.State
+}
+
+// GetOperation returns SecretChangeRequestsPageSecretChangeRequestsPageItemsSecretChangeRequest.Operation, and is useful for accessing the field via an interface.
+func (v *SecretChangeRequestsPageSecretChangeRequestsPageItemsSecretChangeRequest) GetOperation() string {
+	return v.Operation
+}
+
+// GetCreatedAt returns SecretChangeRequestsPageSecretChangeRequestsPageItemsSecretChangeRequest.CreatedAt, and is useful for accessing the field via an interface.
+func (v *SecretChangeRequestsPageSecretChangeRequestsPageItemsSecretChangeRequest) GetCreatedAt() string {
+	return v.CreatedAt
+}
+
+// GetExpiresAt returns SecretChangeRequestsPageSecretChangeRequestsPageItemsSecretChangeRequest.ExpiresAt, and is useful for accessing the field via an interface.
+func (v *SecretChangeRequestsPageSecretChangeRequestsPageItemsSecretChangeRequest) GetExpiresAt() string {
+	return v.ExpiresAt
+}
 
 // SecretChangeRequestsResponse is returned by SecretChangeRequests on success.
 type SecretChangeRequestsResponse struct {
@@ -127461,7 +129371,7 @@ func (v *SubscribeOrgToAgentCreateAgentOrgGrant) GetRevokedAt() *string { return
 type SubscribeOrgToAgentResponse struct {
 	// Subscribe an organization to a PUBLIC Agent without creating an App.
 	//
-	// Accepts the entity's ID or URN.
+	// Accepts the entity's ID or URN; orgRef also takes the organization's slug.
 	CreateAgentOrgGrant *SubscribeOrgToAgentCreateAgentOrgGrant `json:"createAgentOrgGrant"`
 }
 
@@ -129996,6 +131906,121 @@ func (v *TeamAttendeeRegisterAttendeeRegisterRegisterViewRowChannelRegisterViewC
 // GetLoc returns TeamAttendeeRegisterAttendeeRegisterRegisterViewRowChannelRegisterViewChannel.Loc, and is useful for accessing the field via an interface.
 func (v *TeamAttendeeRegisterAttendeeRegisterRegisterViewRowChannelRegisterViewChannel) GetLoc() string {
 	return v.Loc
+}
+
+// TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPage includes the requested fields of the GraphQL type RegisterViewRowPage.
+// The GraphQL type's documentation follows.
+//
+// #9341 (#2213 S5) - one page of an attendee's resolved register.
+type TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPage struct {
+	HasMore bool                                                                                   `json:"hasMore"`
+	Total   int                                                                                    `json:"total"`
+	Items   []*TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow `json:"items"`
+}
+
+// GetHasMore returns TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPage.HasMore, and is useful for accessing the field via an interface.
+func (v *TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPage) GetHasMore() bool {
+	return v.HasMore
+}
+
+// GetTotal returns TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPage.Total, and is useful for accessing the field via an interface.
+func (v *TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPage) GetTotal() int {
+	return v.Total
+}
+
+// GetItems returns TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPage.Items, and is useful for accessing the field via an interface.
+func (v *TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPage) GetItems() []*TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow {
+	return v.Items
+}
+
+// TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow includes the requested fields of the GraphQL type RegisterViewRow.
+// The GraphQL type's documentation follows.
+//
+// One row of an attendee's RESOLVED register (spec 049 §4.3): the winning
+// register entry for a Channel (App › organization, Worker › Agent › everyone,
+// never unioned), the Channel's watermark, and the ATTENDEE's real standing on
+// the host memory — canRead / canPost are the existing gates, the register
+// grants nothing. A row the attendee cannot act on is returned with its reason,
+// never dropped. Host memory identifiers remain gated for the VIEWER.
+type TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow struct {
+	AttendeeUrn *string         `json:"attendeeUrn"`
+	NamedBy     RegisterNamedBy `json:"namedBy"`
+	CanRead     bool            `json:"canRead"`
+	// False for a Worker without an eligible driver (UNKNOWN_ACTOR); null only when no access subject was supplied.
+	CanPost *bool `json:"canPost"`
+	// Phase 7 — the attendee's cursor; null until read-state lands.
+	LastSeenSeq *int                                                                                                           `json:"lastSeenSeq"`
+	Channel     *TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRowChannelRegisterViewChannel `json:"channel"`
+}
+
+// GetAttendeeUrn returns TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow.AttendeeUrn, and is useful for accessing the field via an interface.
+func (v *TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow) GetAttendeeUrn() *string {
+	return v.AttendeeUrn
+}
+
+// GetNamedBy returns TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow.NamedBy, and is useful for accessing the field via an interface.
+func (v *TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow) GetNamedBy() RegisterNamedBy {
+	return v.NamedBy
+}
+
+// GetCanRead returns TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow.CanRead, and is useful for accessing the field via an interface.
+func (v *TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow) GetCanRead() bool {
+	return v.CanRead
+}
+
+// GetCanPost returns TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow.CanPost, and is useful for accessing the field via an interface.
+func (v *TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow) GetCanPost() *bool {
+	return v.CanPost
+}
+
+// GetLastSeenSeq returns TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow.LastSeenSeq, and is useful for accessing the field via an interface.
+func (v *TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow) GetLastSeenSeq() *int {
+	return v.LastSeenSeq
+}
+
+// GetChannel returns TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow.Channel, and is useful for accessing the field via an interface.
+func (v *TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRow) GetChannel() *TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRowChannelRegisterViewChannel {
+	return v.Channel
+}
+
+// TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRowChannelRegisterViewChannel includes the requested fields of the GraphQL type RegisterViewChannel.
+// The GraphQL type's documentation follows.
+//
+// The Channel half of a register view row; the host memory's URN only when the viewer may read it.
+type TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRowChannelRegisterViewChannel struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+	Loc  string `json:"loc"`
+}
+
+// GetId returns TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRowChannelRegisterViewChannel.Id, and is useful for accessing the field via an interface.
+func (v *TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRowChannelRegisterViewChannel) GetId() string {
+	return v.Id
+}
+
+// GetName returns TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRowChannelRegisterViewChannel.Name, and is useful for accessing the field via an interface.
+func (v *TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRowChannelRegisterViewChannel) GetName() string {
+	return v.Name
+}
+
+// GetLoc returns TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRowChannelRegisterViewChannel.Loc, and is useful for accessing the field via an interface.
+func (v *TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPageItemsRegisterViewRowChannelRegisterViewChannel) GetLoc() string {
+	return v.Loc
+}
+
+// TeamAttendeeRegisterPageResponse is returned by TeamAttendeeRegisterPage on success.
+type TeamAttendeeRegisterPageResponse struct {
+	// #9341 (#2213 S5) - `attendeeRegister` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same gate (a
+	// foreign or nonexistent attendee is an empty page, never an oracle) and the same rows in the same order, one per Channel. The register
+	// is put together in memory as `attendeeRegister`'s is: a page bounds the answer and the per-row resolution, not the collection.
+	// `limit` defaults to 20, 0 returns the count only, a negative limit is 0 and a limit over 200 is served as 200 (never refused).
+	// `offset` below 0 is 0.
+	AttendeeRegisterPage *TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPage `json:"attendeeRegisterPage"`
+}
+
+// GetAttendeeRegisterPage returns TeamAttendeeRegisterPageResponse.AttendeeRegisterPage, and is useful for accessing the field via an interface.
+func (v *TeamAttendeeRegisterPageResponse) GetAttendeeRegisterPage() *TeamAttendeeRegisterPageAttendeeRegisterPageRegisterViewRowPage {
+	return v.AttendeeRegisterPage
 }
 
 // TeamAttendeeRegisterResponse is returned by TeamAttendeeRegister on success.
@@ -149648,6 +151673,8 @@ type TickerInput struct {
 	Enabled        *bool    `json:"enabled,omitempty"`
 	// #6311: limit eventReasons to tasks whose current assignee holds this role (case-insensitive). Needs eventReasons.
 	EventAssigneeRole *string `json:"eventAssigneeRole,omitempty"`
+	// #9339: with eventReasons of exactly [assignment:matched], wake a subscriber only for a task it owns that the matcher gave to another worker (see Ticker.eventOwnTasksOnly). Refused with any other codes. On update, absent = unchanged; false removes it and moves the event window up.
+	EventOwnTasksOnly *bool `json:"eventOwnTasksOnly,omitempty"`
 	// #6311: task and assignment event codes that wake a subscribed worker, exact task:<type> or assignment:<type> strings over every task event type and the two assignment types (for example task:finished, task:edited, assignment:matched); anything else is refused. Every subscriber is woken once per event, for a caller who may read the App's tasks (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed). Absent on create = none; on update, absent = unchanged and an empty list removes them. A ticker may carry event codes alone.
 	EventReasons *gqltypes.EventReasons `json:"eventReasons,omitempty"`
 	// #6311: limit eventReasons to tasks carrying this tag (1 to 64 characters, exact). Needs eventReasons.
@@ -149676,6 +151703,9 @@ func (v *TickerInput) GetEnabled() *bool { return v.Enabled }
 
 // GetEventAssigneeRole returns TickerInput.EventAssigneeRole, and is useful for accessing the field via an interface.
 func (v *TickerInput) GetEventAssigneeRole() *string { return v.EventAssigneeRole }
+
+// GetEventOwnTasksOnly returns TickerInput.EventOwnTasksOnly, and is useful for accessing the field via an interface.
+func (v *TickerInput) GetEventOwnTasksOnly() *bool { return v.EventOwnTasksOnly }
 
 // GetEventReasons returns TickerInput.EventReasons, and is useful for accessing the field via an interface.
 func (v *TickerInput) GetEventReasons() *gqltypes.EventReasons { return v.EventReasons }
@@ -149709,6 +151739,8 @@ type TickerPatch struct {
 	Enabled                *bool                  `json:"enabled,omitempty"`
 	// #6311: limit eventReasons to tasks whose current assignee holds this role (case-insensitive). Needs eventReasons.
 	EventAssigneeRole *string `json:"eventAssigneeRole,omitempty"`
+	// #9339: with eventReasons of exactly [assignment:matched], wake a subscriber only for a task it owns that the matcher gave to another worker (see Ticker.eventOwnTasksOnly). Refused with any other codes. On update, absent = unchanged; false removes it and moves the event window up.
+	EventOwnTasksOnly *bool `json:"eventOwnTasksOnly,omitempty"`
 	// #6311: task and assignment event codes that wake a subscribed worker, exact task:<type> or assignment:<type> strings over every task event type and the two assignment types (for example task:finished, task:edited, assignment:matched); anything else is refused. Every subscriber is woken once per event, for a caller who may read the App's tasks (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed). Absent on create = none; on update, absent = unchanged and an empty list removes them. A ticker may carry event codes alone.
 	EventReasons *gqltypes.EventReasons `json:"eventReasons,omitempty"`
 	// #6311: limit eventReasons to tasks carrying this tag (1 to 64 characters, exact). Needs eventReasons.
@@ -149749,6 +151781,9 @@ func (v *TickerPatch) GetEnabled() *bool { return v.Enabled }
 
 // GetEventAssigneeRole returns TickerPatch.EventAssigneeRole, and is useful for accessing the field via an interface.
 func (v *TickerPatch) GetEventAssigneeRole() *string { return v.EventAssigneeRole }
+
+// GetEventOwnTasksOnly returns TickerPatch.EventOwnTasksOnly, and is useful for accessing the field via an interface.
+func (v *TickerPatch) GetEventOwnTasksOnly() *bool { return v.EventOwnTasksOnly }
 
 // GetEventReasons returns TickerPatch.EventReasons, and is useful for accessing the field via an interface.
 func (v *TickerPatch) GetEventReasons() *gqltypes.EventReasons { return v.EventReasons }
@@ -151163,7 +153198,7 @@ func (v *UnlockNodeRoleRuleUnlockNodeRoleRuleNodeRoleRulePayloadWarningsMemoryCo
 type UnsubscribeOrgFromAgentResponse struct {
 	// Revoke an organization's Agent subscription without deleting install state.
 	//
-	// Accepts the entity's ID or URN.
+	// Accepts the entity's ID or URN; orgRef also takes the organization's slug.
 	RevokeAgentOrgGrant *UnsubscribeOrgFromAgentRevokeAgentOrgGrant `json:"revokeAgentOrgGrant"`
 }
 
@@ -157038,7 +159073,7 @@ func (v *UpdateMemoryShareRoleUpdateMemoryShareRoleUpdateMemoryShareRolePayloadM
 type UpdateMemorySubscriptionResponse struct {
 	// Update a cross-org Memory subscription.
 	//
-	// Accepts the entity's ID or URN.
+	// Accepts the entity's ID or URN; orgRef also takes the organization's slug.
 	UpdateMemorySubscription *UpdateMemorySubscriptionUpdateMemorySubscription `json:"updateMemorySubscription"`
 }
 
@@ -168097,6 +170132,22 @@ type __AgentModelGroupsInput struct {
 // GetAgentRef returns __AgentModelGroupsInput.AgentRef, and is useful for accessing the field via an interface.
 func (v *__AgentModelGroupsInput) GetAgentRef() string { return v.AgentRef }
 
+// __AgentModelGroupsPageInput is used internally by genqlient
+type __AgentModelGroupsPageInput struct {
+	AgentRef string `json:"agentRef"`
+	Limit    *int   `json:"limit"`
+	Offset   *int   `json:"offset"`
+}
+
+// GetAgentRef returns __AgentModelGroupsPageInput.AgentRef, and is useful for accessing the field via an interface.
+func (v *__AgentModelGroupsPageInput) GetAgentRef() string { return v.AgentRef }
+
+// GetLimit returns __AgentModelGroupsPageInput.Limit, and is useful for accessing the field via an interface.
+func (v *__AgentModelGroupsPageInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __AgentModelGroupsPageInput.Offset, and is useful for accessing the field via an interface.
+func (v *__AgentModelGroupsPageInput) GetOffset() *int { return v.Offset }
+
 // __AgentProcessIndexListInput is used internally by genqlient
 type __AgentProcessIndexListInput struct {
 	Ref string `json:"ref"`
@@ -168104,6 +170155,22 @@ type __AgentProcessIndexListInput struct {
 
 // GetRef returns __AgentProcessIndexListInput.Ref, and is useful for accessing the field via an interface.
 func (v *__AgentProcessIndexListInput) GetRef() string { return v.Ref }
+
+// __AgentProcessIndexListPageInput is used internally by genqlient
+type __AgentProcessIndexListPageInput struct {
+	Ref    string `json:"ref"`
+	Limit  *int   `json:"limit"`
+	Offset *int   `json:"offset"`
+}
+
+// GetRef returns __AgentProcessIndexListPageInput.Ref, and is useful for accessing the field via an interface.
+func (v *__AgentProcessIndexListPageInput) GetRef() string { return v.Ref }
+
+// GetLimit returns __AgentProcessIndexListPageInput.Limit, and is useful for accessing the field via an interface.
+func (v *__AgentProcessIndexListPageInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __AgentProcessIndexListPageInput.Offset, and is useful for accessing the field via an interface.
+func (v *__AgentProcessIndexListPageInput) GetOffset() *int { return v.Offset }
 
 // __AgentRevisionsInput is used internally by genqlient
 type __AgentRevisionsInput struct {
@@ -168556,6 +170623,22 @@ type __AgentTaskIndexListInput struct {
 
 // GetRef returns __AgentTaskIndexListInput.Ref, and is useful for accessing the field via an interface.
 func (v *__AgentTaskIndexListInput) GetRef() string { return v.Ref }
+
+// __AgentTaskIndexListPageInput is used internally by genqlient
+type __AgentTaskIndexListPageInput struct {
+	Ref    string `json:"ref"`
+	Limit  *int   `json:"limit"`
+	Offset *int   `json:"offset"`
+}
+
+// GetRef returns __AgentTaskIndexListPageInput.Ref, and is useful for accessing the field via an interface.
+func (v *__AgentTaskIndexListPageInput) GetRef() string { return v.Ref }
+
+// GetLimit returns __AgentTaskIndexListPageInput.Limit, and is useful for accessing the field via an interface.
+func (v *__AgentTaskIndexListPageInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __AgentTaskIndexListPageInput.Offset, and is useful for accessing the field via an interface.
+func (v *__AgentTaskIndexListPageInput) GetOffset() *int { return v.Offset }
 
 // __AgentTaskLintInput is used internally by genqlient
 type __AgentTaskLintInput struct {
@@ -169909,6 +171992,22 @@ type __AgentTaskTreeInput struct {
 // GetRoot returns __AgentTaskTreeInput.Root, and is useful for accessing the field via an interface.
 func (v *__AgentTaskTreeInput) GetRoot() string { return v.Root }
 
+// __AgentTaskTreePageInput is used internally by genqlient
+type __AgentTaskTreePageInput struct {
+	Root   string `json:"root"`
+	Limit  *int   `json:"limit"`
+	Offset *int   `json:"offset"`
+}
+
+// GetRoot returns __AgentTaskTreePageInput.Root, and is useful for accessing the field via an interface.
+func (v *__AgentTaskTreePageInput) GetRoot() string { return v.Root }
+
+// GetLimit returns __AgentTaskTreePageInput.Limit, and is useful for accessing the field via an interface.
+func (v *__AgentTaskTreePageInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __AgentTaskTreePageInput.Offset, and is useful for accessing the field via an interface.
+func (v *__AgentTaskTreePageInput) GetOffset() *int { return v.Offset }
+
 // __AgentTaskUpdateInput is used internally by genqlient
 type __AgentTaskUpdateInput struct {
 	TaskId string                `json:"taskId"`
@@ -170063,6 +172162,22 @@ type __AgentTeamHostsInput struct {
 // GetAppRef returns __AgentTeamHostsInput.AppRef, and is useful for accessing the field via an interface.
 func (v *__AgentTeamHostsInput) GetAppRef() string { return v.AppRef }
 
+// __AgentTeamHostsPageInput is used internally by genqlient
+type __AgentTeamHostsPageInput struct {
+	AppRef string `json:"appRef"`
+	Limit  *int   `json:"limit"`
+	Offset *int   `json:"offset"`
+}
+
+// GetAppRef returns __AgentTeamHostsPageInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__AgentTeamHostsPageInput) GetAppRef() string { return v.AppRef }
+
+// GetLimit returns __AgentTeamHostsPageInput.Limit, and is useful for accessing the field via an interface.
+func (v *__AgentTeamHostsPageInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __AgentTeamHostsPageInput.Offset, and is useful for accessing the field via an interface.
+func (v *__AgentTeamHostsPageInput) GetOffset() *int { return v.Offset }
+
 // __AgentTickerSubscriptionsInput is used internally by genqlient
 type __AgentTickerSubscriptionsInput struct {
 	AgentRef string `json:"agentRef"`
@@ -170070,6 +172185,22 @@ type __AgentTickerSubscriptionsInput struct {
 
 // GetAgentRef returns __AgentTickerSubscriptionsInput.AgentRef, and is useful for accessing the field via an interface.
 func (v *__AgentTickerSubscriptionsInput) GetAgentRef() string { return v.AgentRef }
+
+// __AgentTickerSubscriptionsPageInput is used internally by genqlient
+type __AgentTickerSubscriptionsPageInput struct {
+	AgentRef string `json:"agentRef"`
+	Limit    *int   `json:"limit"`
+	Offset   *int   `json:"offset"`
+}
+
+// GetAgentRef returns __AgentTickerSubscriptionsPageInput.AgentRef, and is useful for accessing the field via an interface.
+func (v *__AgentTickerSubscriptionsPageInput) GetAgentRef() string { return v.AgentRef }
+
+// GetLimit returns __AgentTickerSubscriptionsPageInput.Limit, and is useful for accessing the field via an interface.
+func (v *__AgentTickerSubscriptionsPageInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __AgentTickerSubscriptionsPageInput.Offset, and is useful for accessing the field via an interface.
+func (v *__AgentTickerSubscriptionsPageInput) GetOffset() *int { return v.Offset }
 
 // __AgentTickerTemplatesInput is used internally by genqlient
 type __AgentTickerTemplatesInput struct {
@@ -171588,6 +173719,22 @@ type __ChatAiConfigChoicesInput struct {
 
 // GetAppRef returns __ChatAiConfigChoicesInput.AppRef, and is useful for accessing the field via an interface.
 func (v *__ChatAiConfigChoicesInput) GetAppRef() string { return v.AppRef }
+
+// __ChatAiConfigChoicesPageInput is used internally by genqlient
+type __ChatAiConfigChoicesPageInput struct {
+	AppRef string `json:"appRef"`
+	Limit  *int   `json:"limit"`
+	Offset *int   `json:"offset"`
+}
+
+// GetAppRef returns __ChatAiConfigChoicesPageInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__ChatAiConfigChoicesPageInput) GetAppRef() string { return v.AppRef }
+
+// GetLimit returns __ChatAiConfigChoicesPageInput.Limit, and is useful for accessing the field via an interface.
+func (v *__ChatAiConfigChoicesPageInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __ChatAiConfigChoicesPageInput.Offset, and is useful for accessing the field via an interface.
+func (v *__ChatAiConfigChoicesPageInput) GetOffset() *int { return v.Offset }
 
 // __ChatEffectiveToolChoiceInput is used internally by genqlient
 type __ChatEffectiveToolChoiceInput struct {
@@ -175029,6 +177176,22 @@ type __EffectiveModelGroupsInput struct {
 // GetAppRef returns __EffectiveModelGroupsInput.AppRef, and is useful for accessing the field via an interface.
 func (v *__EffectiveModelGroupsInput) GetAppRef() string { return v.AppRef }
 
+// __EffectiveModelGroupsPageInput is used internally by genqlient
+type __EffectiveModelGroupsPageInput struct {
+	AppRef string `json:"appRef"`
+	Limit  *int   `json:"limit"`
+	Offset *int   `json:"offset"`
+}
+
+// GetAppRef returns __EffectiveModelGroupsPageInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__EffectiveModelGroupsPageInput) GetAppRef() string { return v.AppRef }
+
+// GetLimit returns __EffectiveModelGroupsPageInput.Limit, and is useful for accessing the field via an interface.
+func (v *__EffectiveModelGroupsPageInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __EffectiveModelGroupsPageInput.Offset, and is useful for accessing the field via an interface.
+func (v *__EffectiveModelGroupsPageInput) GetOffset() *int { return v.Offset }
+
 // __EmailCategorizeMessageInput is used internally by genqlient
 type __EmailCategorizeMessageInput struct {
 	ConnectionRef string   `json:"connectionRef"`
@@ -176553,6 +178716,26 @@ func (v *__HostSweepRunsInput) GetHostId() string { return v.HostId }
 // GetLimit returns __HostSweepRunsInput.Limit, and is useful for accessing the field via an interface.
 func (v *__HostSweepRunsInput) GetLimit() *int { return v.Limit }
 
+// __HostSweepRunsPageInput is used internally by genqlient
+type __HostSweepRunsPageInput struct {
+	AppRef string `json:"appRef"`
+	HostId string `json:"hostId"`
+	Limit  *int   `json:"limit"`
+	Offset *int   `json:"offset"`
+}
+
+// GetAppRef returns __HostSweepRunsPageInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__HostSweepRunsPageInput) GetAppRef() string { return v.AppRef }
+
+// GetHostId returns __HostSweepRunsPageInput.HostId, and is useful for accessing the field via an interface.
+func (v *__HostSweepRunsPageInput) GetHostId() string { return v.HostId }
+
+// GetLimit returns __HostSweepRunsPageInput.Limit, and is useful for accessing the field via an interface.
+func (v *__HostSweepRunsPageInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __HostSweepRunsPageInput.Offset, and is useful for accessing the field via an interface.
+func (v *__HostSweepRunsPageInput) GetOffset() *int { return v.Offset }
+
 // __HostUpWorkerRepairInput is used internally by genqlient
 type __HostUpWorkerRepairInput struct {
 	Ref    string `json:"ref"`
@@ -177423,6 +179606,22 @@ type __MemoryUsageSummaryInput struct {
 // GetMemoryRef returns __MemoryUsageSummaryInput.MemoryRef, and is useful for accessing the field via an interface.
 func (v *__MemoryUsageSummaryInput) GetMemoryRef() string { return v.MemoryRef }
 
+// __MemoryUsageSummaryPageInput is used internally by genqlient
+type __MemoryUsageSummaryPageInput struct {
+	MemoryRef string `json:"memoryRef"`
+	Limit     *int   `json:"limit"`
+	Offset    *int   `json:"offset"`
+}
+
+// GetMemoryRef returns __MemoryUsageSummaryPageInput.MemoryRef, and is useful for accessing the field via an interface.
+func (v *__MemoryUsageSummaryPageInput) GetMemoryRef() string { return v.MemoryRef }
+
+// GetLimit returns __MemoryUsageSummaryPageInput.Limit, and is useful for accessing the field via an interface.
+func (v *__MemoryUsageSummaryPageInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __MemoryUsageSummaryPageInput.Offset, and is useful for accessing the field via an interface.
+func (v *__MemoryUsageSummaryPageInput) GetOffset() *int { return v.Offset }
+
 // __MergeMemoriesInput is used internally by genqlient
 type __MergeMemoriesInput struct {
 	Input *MergeMemoriesInput `json:"input,omitempty"`
@@ -177588,6 +179787,30 @@ type __MyHostLaunchConsentsInput struct {
 
 // GetLimit returns __MyHostLaunchConsentsInput.Limit, and is useful for accessing the field via an interface.
 func (v *__MyHostLaunchConsentsInput) GetLimit() *int { return v.Limit }
+
+// __MyHostLaunchConsentsPageInput is used internally by genqlient
+type __MyHostLaunchConsentsPageInput struct {
+	Limit  *int `json:"limit"`
+	Offset *int `json:"offset"`
+}
+
+// GetLimit returns __MyHostLaunchConsentsPageInput.Limit, and is useful for accessing the field via an interface.
+func (v *__MyHostLaunchConsentsPageInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __MyHostLaunchConsentsPageInput.Offset, and is useful for accessing the field via an interface.
+func (v *__MyHostLaunchConsentsPageInput) GetOffset() *int { return v.Offset }
+
+// __MyPasskeysPageInput is used internally by genqlient
+type __MyPasskeysPageInput struct {
+	Limit  *int `json:"limit"`
+	Offset *int `json:"offset"`
+}
+
+// GetLimit returns __MyPasskeysPageInput.Limit, and is useful for accessing the field via an interface.
+func (v *__MyPasskeysPageInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __MyPasskeysPageInput.Offset, and is useful for accessing the field via an interface.
+func (v *__MyPasskeysPageInput) GetOffset() *int { return v.Offset }
 
 // __MySecretReadClientsInput is used internally by genqlient
 type __MySecretReadClientsInput struct {
@@ -178428,6 +180651,26 @@ func (v *__QuestionLogsInput) GetAppRef() *string { return v.AppRef }
 
 // GetMemoryRef returns __QuestionLogsInput.MemoryRef, and is useful for accessing the field via an interface.
 func (v *__QuestionLogsInput) GetMemoryRef() *string { return v.MemoryRef }
+
+// __QuestionLogsPageInput is used internally by genqlient
+type __QuestionLogsPageInput struct {
+	AppRef    *string `json:"appRef,omitempty"`
+	MemoryRef *string `json:"memoryRef,omitempty"`
+	Limit     *int    `json:"limit"`
+	Offset    *int    `json:"offset"`
+}
+
+// GetAppRef returns __QuestionLogsPageInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__QuestionLogsPageInput) GetAppRef() *string { return v.AppRef }
+
+// GetMemoryRef returns __QuestionLogsPageInput.MemoryRef, and is useful for accessing the field via an interface.
+func (v *__QuestionLogsPageInput) GetMemoryRef() *string { return v.MemoryRef }
+
+// GetLimit returns __QuestionLogsPageInput.Limit, and is useful for accessing the field via an interface.
+func (v *__QuestionLogsPageInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __QuestionLogsPageInput.Offset, and is useful for accessing the field via an interface.
+func (v *__QuestionLogsPageInput) GetOffset() *int { return v.Offset }
 
 // __QuestionsInput is used internally by genqlient
 type __QuestionsInput struct {
@@ -179615,6 +181858,26 @@ func (v *__RouterRegisterInput) GetWorkerRef() string { return v.WorkerRef }
 // GetAppRef returns __RouterRegisterInput.AppRef, and is useful for accessing the field via an interface.
 func (v *__RouterRegisterInput) GetAppRef() string { return v.AppRef }
 
+// __RouterRegisterPageInput is used internally by genqlient
+type __RouterRegisterPageInput struct {
+	WorkerRef string `json:"workerRef"`
+	AppRef    string `json:"appRef"`
+	Limit     *int   `json:"limit"`
+	Offset    *int   `json:"offset"`
+}
+
+// GetWorkerRef returns __RouterRegisterPageInput.WorkerRef, and is useful for accessing the field via an interface.
+func (v *__RouterRegisterPageInput) GetWorkerRef() string { return v.WorkerRef }
+
+// GetAppRef returns __RouterRegisterPageInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__RouterRegisterPageInput) GetAppRef() string { return v.AppRef }
+
+// GetLimit returns __RouterRegisterPageInput.Limit, and is useful for accessing the field via an interface.
+func (v *__RouterRegisterPageInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __RouterRegisterPageInput.Offset, and is useful for accessing the field via an interface.
+func (v *__RouterRegisterPageInput) GetOffset() *int { return v.Offset }
+
 // __RunChatTurnInput is used internally by genqlient
 type __RunChatTurnInput struct {
 	ChatId      string `json:"chatId"`
@@ -179890,6 +182153,18 @@ type __SecretChangeRequestInput struct {
 
 // GetId returns __SecretChangeRequestInput.Id, and is useful for accessing the field via an interface.
 func (v *__SecretChangeRequestInput) GetId() string { return v.Id }
+
+// __SecretChangeRequestsPageInput is used internally by genqlient
+type __SecretChangeRequestsPageInput struct {
+	Limit  *int `json:"limit"`
+	Offset *int `json:"offset"`
+}
+
+// GetLimit returns __SecretChangeRequestsPageInput.Limit, and is useful for accessing the field via an interface.
+func (v *__SecretChangeRequestsPageInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __SecretChangeRequestsPageInput.Offset, and is useful for accessing the field via an interface.
+func (v *__SecretChangeRequestsPageInput) GetOffset() *int { return v.Offset }
 
 // __SecretEventsInput is used internally by genqlient
 type __SecretEventsInput struct {
@@ -181134,6 +183409,30 @@ func (v *__TeamAttendeeRegisterInput) GetAgentRef() *string { return v.AgentRef 
 
 // GetWorkerRef returns __TeamAttendeeRegisterInput.WorkerRef, and is useful for accessing the field via an interface.
 func (v *__TeamAttendeeRegisterInput) GetWorkerRef() *string { return v.WorkerRef }
+
+// __TeamAttendeeRegisterPageInput is used internally by genqlient
+type __TeamAttendeeRegisterPageInput struct {
+	AppRef    string  `json:"appRef"`
+	AgentRef  *string `json:"agentRef,omitempty"`
+	WorkerRef *string `json:"workerRef,omitempty"`
+	Limit     *int    `json:"limit"`
+	Offset    *int    `json:"offset"`
+}
+
+// GetAppRef returns __TeamAttendeeRegisterPageInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__TeamAttendeeRegisterPageInput) GetAppRef() string { return v.AppRef }
+
+// GetAgentRef returns __TeamAttendeeRegisterPageInput.AgentRef, and is useful for accessing the field via an interface.
+func (v *__TeamAttendeeRegisterPageInput) GetAgentRef() *string { return v.AgentRef }
+
+// GetWorkerRef returns __TeamAttendeeRegisterPageInput.WorkerRef, and is useful for accessing the field via an interface.
+func (v *__TeamAttendeeRegisterPageInput) GetWorkerRef() *string { return v.WorkerRef }
+
+// GetLimit returns __TeamAttendeeRegisterPageInput.Limit, and is useful for accessing the field via an interface.
+func (v *__TeamAttendeeRegisterPageInput) GetLimit() *int { return v.Limit }
+
+// GetOffset returns __TeamAttendeeRegisterPageInput.Offset, and is useful for accessing the field via an interface.
+func (v *__TeamAttendeeRegisterPageInput) GetOffset() *int { return v.Offset }
 
 // __TeamAvailabilityInput is used internally by genqlient
 type __TeamAvailabilityInput struct {
@@ -187010,6 +189309,50 @@ func AgentModelGroups(
 	return data_, err_
 }
 
+// The query executed by AgentModelGroupsPage.
+const AgentModelGroupsPage_Operation = `
+query AgentModelGroupsPage ($agentRef: ID!, $limit: Int, $offset: Int) {
+	agentModelGroupsPage(agentRef: $agentRef, limit: $limit, offset: $offset) {
+		hasMore
+		total
+		items {
+			name
+			patterns
+			updatedAt
+		}
+	}
+}
+`
+
+func AgentModelGroupsPage(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	agentRef string,
+	limit *int,
+	offset *int,
+) (data_ *AgentModelGroupsPageResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentModelGroupsPage",
+		Query:  AgentModelGroupsPage_Operation,
+		Variables: &__AgentModelGroupsPageInput{
+			AgentRef: agentRef,
+			Limit:    limit,
+			Offset:   offset,
+		},
+	}
+
+	data_ = &AgentModelGroupsPageResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by AgentProcessIndexList.
 const AgentProcessIndexList_Operation = `
 query AgentProcessIndexList ($ref: ID!) {
@@ -187043,6 +189386,58 @@ func AgentProcessIndexList(
 	}
 
 	data_ = &AgentProcessIndexListResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by AgentProcessIndexListPage.
+const AgentProcessIndexListPage_Operation = `
+query AgentProcessIndexListPage ($ref: ID!, $limit: Int, $offset: Int) {
+	agentProcessListPage(ref: $ref, limit: $limit, offset: $offset) {
+		hasMore
+		total
+		items {
+			node {
+				id
+				urn
+				name
+				inheritedFrom {
+					agentId
+					agentUrn
+				}
+			}
+			kind
+			trigger
+		}
+	}
+}
+`
+
+func AgentProcessIndexListPage(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+	limit *int,
+	offset *int,
+) (data_ *AgentProcessIndexListPageResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentProcessIndexListPage",
+		Query:  AgentProcessIndexListPage_Operation,
+		Variables: &__AgentProcessIndexListPageInput{
+			Ref:    ref,
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &AgentProcessIndexListPageResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -190732,6 +193127,57 @@ func AgentTaskIndexList(
 	}
 
 	data_ = &AgentTaskIndexListResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by AgentTaskIndexListPage.
+const AgentTaskIndexListPage_Operation = `
+query AgentTaskIndexListPage ($ref: ID!, $limit: Int, $offset: Int) {
+	agentTaskListPage(ref: $ref, limit: $limit, offset: $offset) {
+		hasMore
+		total
+		items {
+			node {
+				id
+				urn
+				name
+				inheritedFrom {
+					agentId
+					agentUrn
+				}
+			}
+			trigger
+		}
+	}
+}
+`
+
+func AgentTaskIndexListPage(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+	limit *int,
+	offset *int,
+) (data_ *AgentTaskIndexListPageResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentTaskIndexListPage",
+		Query:  AgentTaskIndexListPage_Operation,
+		Variables: &__AgentTaskIndexListPageInput{
+			Ref:    ref,
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &AgentTaskIndexListPageResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -195932,6 +198378,159 @@ func AgentTaskTree(
 	return data_, err_
 }
 
+// The query executed by AgentTaskTreePage.
+const AgentTaskTreePage_Operation = `
+query AgentTaskTreePage ($root: ID!, $limit: Int, $offset: Int) {
+	agentTaskTreePage(root: $root, limit: $limit, offset: $offset) {
+		hasMore
+		total
+		items {
+			... AgentTaskFields
+		}
+	}
+}
+fragment AgentTaskFields on AgentTask {
+	priority
+	blocked
+	blockedBy(limit: 20, offset: 0) {
+		total
+		hasMore
+		items {
+			... AgentTaskDependencyFields
+		}
+	}
+	blocks(limit: 20, offset: 0) {
+		total
+		hasMore
+		items {
+			... AgentTaskDependencyFields
+		}
+	}
+	id
+	handle
+	taskNumber
+	appId
+	title
+	description
+	status
+	queued
+	waitingOnChildren
+	owner {
+		... AgentTaskPartyFields
+	}
+	assignee {
+		... AgentTaskPartyFields
+	}
+	assignedBy {
+		... AgentTaskPartyFields
+	}
+	createdBy {
+		... AgentTaskPartyFields
+	}
+	isProject
+	parentTaskId
+	tags
+	source
+	externalId
+	references {
+		kind
+		target
+		label
+	}
+	handBack {
+		code
+		text
+		handedBackAt
+	}
+	matchFailure {
+		reason
+		failedAt
+	}
+	startBy
+	finishBy
+	createdAt
+	updatedAt
+	startedAt
+	finishedAt
+	cancelledAt
+	closeSessionWhenDone
+	runSettings {
+		family
+		model
+		tier
+		effort
+	}
+	appliedRunSettings {
+		family
+		model
+		effort
+	}
+	requirements {
+		minTier
+		role
+		roles
+		teamWorkerId
+		familyIn
+		familyNotIn
+		modelGroupIn
+		modelGroupNotIn
+		excludeWorkerIds
+	}
+	result {
+		outcome
+		summary
+		evidence
+		workedFromRoleTaskRefs {
+			nodeId
+			urn
+			revision
+		}
+	}
+	properties
+}
+fragment AgentTaskDependencyFields on AgentTask {
+	id
+	handle
+	title
+	status
+}
+fragment AgentTaskPartyFields on AgentTaskParty {
+	id
+	kind
+	name
+	urn
+}
+`
+
+func AgentTaskTreePage(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	root string,
+	limit *int,
+	offset *int,
+) (data_ *AgentTaskTreePageResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentTaskTreePage",
+		Query:  AgentTaskTreePage_Operation,
+		Variables: &__AgentTaskTreePageInput{
+			Root:   root,
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &AgentTaskTreePageResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by AgentTaskUpdate.
 const AgentTaskUpdate_Operation = `
 mutation AgentTaskUpdate ($taskId: ID!, $input: UpdateAgentTaskInput!) {
@@ -196575,6 +199174,57 @@ func AgentTeamHosts(
 	return data_, err_
 }
 
+// The query executed by AgentTeamHostsPage.
+const AgentTeamHostsPage_Operation = `
+query AgentTeamHostsPage ($appRef: String!, $limit: Int, $offset: Int) {
+	agentTeamHostsPage(appRef: $appRef, limit: $limit, offset: $offset) {
+		hasMore
+		total
+		items {
+			... AgentTeamHostFields
+		}
+	}
+}
+fragment AgentTeamHostFields on AgentTeamHost {
+	id
+	hostId
+	label
+	pollIntervalSeconds
+	deliveryEnabled
+	createdAt
+	updatedAt
+}
+`
+
+func AgentTeamHostsPage(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	limit *int,
+	offset *int,
+) (data_ *AgentTeamHostsPageResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentTeamHostsPage",
+		Query:  AgentTeamHostsPage_Operation,
+		Variables: &__AgentTeamHostsPageInput{
+			AppRef: appRef,
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &AgentTeamHostsPageResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by AgentTickerSubscriptions.
 const AgentTickerSubscriptions_Operation = `
 query AgentTickerSubscriptions ($agentRef: String!) {
@@ -196601,6 +199251,49 @@ func AgentTickerSubscriptions(
 	}
 
 	data_ = &AgentTickerSubscriptionsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by AgentTickerSubscriptionsPage.
+const AgentTickerSubscriptionsPage_Operation = `
+query AgentTickerSubscriptionsPage ($agentRef: String!, $limit: Int, $offset: Int) {
+	agentTickerSubscriptionsPage(agentRef: $agentRef, limit: $limit, offset: $offset) {
+		hasMore
+		total
+		items {
+			id
+			name
+		}
+	}
+}
+`
+
+func AgentTickerSubscriptionsPage(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	agentRef string,
+	limit *int,
+	offset *int,
+) (data_ *AgentTickerSubscriptionsPageResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentTickerSubscriptionsPage",
+		Query:  AgentTickerSubscriptionsPage_Operation,
+		Variables: &__AgentTickerSubscriptionsPageInput{
+			AgentRef: agentRef,
+			Limit:    limit,
+			Offset:   offset,
+		},
+	}
+
+	data_ = &AgentTickerSubscriptionsPageResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -202191,6 +204884,53 @@ func ChatAiConfigChoices(
 	}
 
 	data_ = &ChatAiConfigChoicesResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by ChatAiConfigChoicesPage.
+const ChatAiConfigChoicesPage_Operation = `
+query ChatAiConfigChoicesPage ($appRef: ID!, $limit: Int, $offset: Int) {
+	chatAiConfigChoicesPage(appRef: $appRef, limit: $limit, offset: $offset) {
+		hasMore
+		total
+		items {
+			value
+			name
+			isDefault
+			isAppChatbotConfig
+			provider
+			model
+		}
+	}
+}
+`
+
+func ChatAiConfigChoicesPage(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	limit *int,
+	offset *int,
+) (data_ *ChatAiConfigChoicesPageResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "ChatAiConfigChoicesPage",
+		Query:  ChatAiConfigChoicesPage_Operation,
+		Variables: &__ChatAiConfigChoicesPageInput{
+			AppRef: appRef,
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &ChatAiConfigChoicesPageResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -211256,6 +213996,50 @@ func EffectiveModelGroups(
 	return data_, err_
 }
 
+// The query executed by EffectiveModelGroupsPage.
+const EffectiveModelGroupsPage_Operation = `
+query EffectiveModelGroupsPage ($appRef: ID!, $limit: Int, $offset: Int) {
+	effectiveModelGroupsPage(appRef: $appRef, limit: $limit, offset: $offset) {
+		hasMore
+		total
+		items {
+			name
+			patterns
+			origin
+		}
+	}
+}
+`
+
+func EffectiveModelGroupsPage(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	limit *int,
+	offset *int,
+) (data_ *EffectiveModelGroupsPageResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "EffectiveModelGroupsPage",
+		Query:  EffectiveModelGroupsPage_Operation,
+		Variables: &__EffectiveModelGroupsPageInput{
+			AppRef: appRef,
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &EffectiveModelGroupsPageResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by EmailCategorizeMessage.
 const EmailCategorizeMessage_Operation = `
 mutation EmailCategorizeMessage ($connectionRef: ID!, $messageId: ID!, $categories: [String!]!) {
@@ -217701,6 +220485,65 @@ func HostSweepRuns(
 	return data_, err_
 }
 
+// The query executed by HostSweepRunsPage.
+const HostSweepRunsPage_Operation = `
+query HostSweepRunsPage ($appRef: String!, $hostId: String!, $limit: Int, $offset: Int) {
+	hostSweepRunsPage(appRef: $appRef, hostId: $hostId, limit: $limit, offset: $offset) {
+		hasMore
+		total
+		items {
+			id
+			hostId
+			runId
+			startedAt
+			endedAt
+			mode
+			planned
+			applied
+			skipped
+			failed
+			recordedAt
+			lines {
+				worker
+				outcome
+				reason
+			}
+		}
+	}
+}
+`
+
+func HostSweepRunsPage(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	hostId string,
+	limit *int,
+	offset *int,
+) (data_ *HostSweepRunsPageResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "HostSweepRunsPage",
+		Query:  HostSweepRunsPage_Operation,
+		Variables: &__HostSweepRunsPageInput{
+			AppRef: appRef,
+			HostId: hostId,
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &HostSweepRunsPageResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by HostUpWorkerRepair.
 const HostUpWorkerRepair_Operation = `
 query HostUpWorkerRepair ($ref: ID!, $appRef: ID!) {
@@ -221108,6 +223951,50 @@ func MemoryUsageSummary(
 	return data_, err_
 }
 
+// The query executed by MemoryUsageSummaryPage.
+const MemoryUsageSummaryPage_Operation = `
+query MemoryUsageSummaryPage ($memoryRef: ID!, $limit: Int, $offset: Int) {
+	memoryUsageSummaryPage(memoryRef: $memoryRef, limit: $limit, offset: $offset) {
+		hasMore
+		total
+		items {
+			nodeLoc
+			type
+			count
+		}
+	}
+}
+`
+
+func MemoryUsageSummaryPage(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	memoryRef string,
+	limit *int,
+	offset *int,
+) (data_ *MemoryUsageSummaryPageResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "MemoryUsageSummaryPage",
+		Query:  MemoryUsageSummaryPage_Operation,
+		Variables: &__MemoryUsageSummaryPageInput{
+			MemoryRef: memoryRef,
+			Limit:     limit,
+			Offset:    offset,
+		},
+	}
+
+	data_ = &MemoryUsageSummaryPageResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by MergeMemories.
 const MergeMemories_Operation = `
 mutation MergeMemories ($input: MergeMemoriesInput!) {
@@ -221834,6 +224721,55 @@ func MyHostLaunchConsents(
 	return data_, err_
 }
 
+// The query executed by MyHostLaunchConsentsPage.
+const MyHostLaunchConsentsPage_Operation = `
+query MyHostLaunchConsentsPage ($limit: Int, $offset: Int) {
+	myHostLaunchConsentsPage(limit: $limit, offset: $offset) {
+		hasMore
+		total
+		items {
+			... HostLaunchConsentFields
+		}
+	}
+}
+fragment HostLaunchConsentFields on HostLaunchConsent {
+	id
+	appId
+	appUrn
+	hostId
+	givenAt
+	withdrawnAt
+	withdrawnReason
+}
+`
+
+func MyHostLaunchConsentsPage(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	limit *int,
+	offset *int,
+) (data_ *MyHostLaunchConsentsPageResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "MyHostLaunchConsentsPage",
+		Query:  MyHostLaunchConsentsPage_Operation,
+		Variables: &__MyHostLaunchConsentsPageInput{
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &MyHostLaunchConsentsPageResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by MyPasskeys.
 const MyPasskeys_Operation = `
 query MyPasskeys {
@@ -221876,6 +224812,62 @@ func MyPasskeys(
 	}
 
 	data_ = &MyPasskeysResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by MyPasskeysPage.
+const MyPasskeysPage_Operation = `
+query MyPasskeysPage ($limit: Int, $offset: Int) {
+	myPasskeysPage(limit: $limit, offset: $offset) {
+		hasMore
+		total
+		items {
+			id
+			label
+			transports
+			backupEligible
+			backedUp
+			registeredAt
+			lastUsedAt
+			revokedAt
+			window {
+				endsAt
+				endedAt
+				outcome
+				registrationMethod
+			}
+			cancel {
+				at
+			}
+		}
+	}
+}
+`
+
+func MyPasskeysPage(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	limit *int,
+	offset *int,
+) (data_ *MyPasskeysPageResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "MyPasskeysPage",
+		Query:  MyPasskeysPage_Operation,
+		Variables: &__MyPasskeysPageInput{
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &MyPasskeysPageResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -225647,6 +228639,99 @@ func QuestionLogs(
 	}
 
 	data_ = &QuestionLogsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by QuestionLogsPage.
+const QuestionLogsPage_Operation = `
+query QuestionLogsPage ($appRef: ID, $memoryRef: ID, $limit: Int, $offset: Int) {
+	questionLogsPage(appRef: $appRef, memoryRef: $memoryRef, limit: $limit, offset: $offset) {
+		hasMore
+		total
+		items {
+			... QuestionLogFields
+		}
+	}
+}
+fragment QuestionLogFields on QuestionLog {
+	id
+	urn
+	loc
+	name
+	prefix
+	lastCode
+	revSeq
+	portalUrl
+	memoryId
+	defaultDeciderIds
+	defaultDeciders {
+		... QuestionActorRefFields
+	}
+	eligibleDeciderIds
+	eligibleDeciders {
+		... QuestionActorRefFields
+	}
+	identityMerges {
+		... QuestionIdentityMergeFields
+	}
+	purges {
+		code
+		at
+		reason
+		contentHash
+		byUserId
+		by {
+			... QuestionActorRefFields
+		}
+	}
+}
+fragment QuestionActorRefFields on CommentActorRef {
+	id
+	name
+	handle
+	urn
+}
+fragment QuestionIdentityMergeFields on QuestionIdentityMerge {
+	fromUserId
+	from {
+		... QuestionActorRefFields
+	}
+	toUserId
+	to {
+		... QuestionActorRefFields
+	}
+	mergedAt
+}
+`
+
+func QuestionLogsPage(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef *string,
+	memoryRef *string,
+	limit *int,
+	offset *int,
+) (data_ *QuestionLogsPageResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "QuestionLogsPage",
+		Query:  QuestionLogsPage_Operation,
+		Variables: &__QuestionLogsPageInput{
+			AppRef:    appRef,
+			MemoryRef: memoryRef,
+			Limit:     limit,
+			Offset:    offset,
+		},
+	}
+
+	data_ = &QuestionLogsPageResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -230433,6 +233518,56 @@ func RouterRegister(
 	return data_, err_
 }
 
+// The query executed by RouterRegisterPage.
+const RouterRegisterPage_Operation = `
+query RouterRegisterPage ($workerRef: ID!, $appRef: ID!, $limit: Int, $offset: Int) {
+	attendeeRegisterPage(workerRef: $workerRef, appRef: $appRef, limit: $limit, offset: $offset) {
+		hasMore
+		total
+		items {
+			namedBy
+			channel {
+				id
+			}
+			entry {
+				mentionOnly
+			}
+		}
+	}
+}
+`
+
+func RouterRegisterPage(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	workerRef string,
+	appRef string,
+	limit *int,
+	offset *int,
+) (data_ *RouterRegisterPageResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "RouterRegisterPage",
+		Query:  RouterRegisterPage_Operation,
+		Variables: &__RouterRegisterPageInput{
+			WorkerRef: workerRef,
+			AppRef:    appRef,
+			Limit:     limit,
+			Offset:    offset,
+		},
+	}
+
+	data_ = &RouterRegisterPageResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by RunChatTurn.
 const RunChatTurn_Operation = `
 mutation RunChatTurn ($chatId: String!, $userMessage: String!, $clientKey: String!) {
@@ -231383,6 +234518,50 @@ func SecretChangeRequests(
 	}
 
 	data_ = &SecretChangeRequestsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by SecretChangeRequestsPage.
+const SecretChangeRequestsPage_Operation = `
+query SecretChangeRequestsPage ($limit: Int, $offset: Int) {
+	secretChangeRequestsPage(limit: $limit, offset: $offset) {
+		hasMore
+		total
+		items {
+			id
+			state
+			operation
+			createdAt
+			expiresAt
+		}
+	}
+}
+`
+
+func SecretChangeRequestsPage(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	limit *int,
+	offset *int,
+) (data_ *SecretChangeRequestsPageResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "SecretChangeRequestsPage",
+		Query:  SecretChangeRequestsPage_Operation,
+		Variables: &__SecretChangeRequestsPageInput{
+			Limit:  limit,
+			Offset: offset,
+		},
+	}
+
+	data_ = &SecretChangeRequestsPageResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -236195,6 +239374,61 @@ func TeamAttendeeRegister(
 	}
 
 	data_ = &TeamAttendeeRegisterResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by TeamAttendeeRegisterPage.
+const TeamAttendeeRegisterPage_Operation = `
+query TeamAttendeeRegisterPage ($appRef: ID!, $agentRef: ID, $workerRef: ID, $limit: Int, $offset: Int) {
+	attendeeRegisterPage(appRef: $appRef, agentRef: $agentRef, workerRef: $workerRef, limit: $limit, offset: $offset) {
+		hasMore
+		total
+		items {
+			attendeeUrn
+			namedBy
+			canRead
+			canPost
+			lastSeenSeq
+			channel {
+				id
+				name
+				loc
+			}
+		}
+	}
+}
+`
+
+func TeamAttendeeRegisterPage(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	agentRef *string,
+	workerRef *string,
+	limit *int,
+	offset *int,
+) (data_ *TeamAttendeeRegisterPageResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamAttendeeRegisterPage",
+		Query:  TeamAttendeeRegisterPage_Operation,
+		Variables: &__TeamAttendeeRegisterPageInput{
+			AppRef:    appRef,
+			AgentRef:  agentRef,
+			WorkerRef: workerRef,
+			Limit:     limit,
+			Offset:    offset,
+		},
+	}
+
+	data_ = &TeamAttendeeRegisterPageResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

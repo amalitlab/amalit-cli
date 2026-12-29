@@ -231,11 +231,11 @@ func TestSweepHistoryLimitsAndHumanOutput2153(t *testing.T) {
 					return
 				}
 				calls++
-				if q.Op != "HostSweepRuns" || q.Vars["limit"] != float64(limit) {
+				if q.Op != "HostSweepRunsPage" || q.Vars["limit"] != float64(limit) {
 					t.Errorf("wrong request %+v", q)
 				}
 				w.Header().Set("Content-Type", "application/json")
-				fmt.Fprint(w, `{"data":{"hostSweepRuns":[{"id":"r","hostId":"h1","runId":"run\u001b[31m","startedAt":"2026-01-01T00:00:00Z","endedAt":"2026-01-01T00:00:01Z","mode":"OBSERVE","planned":1,"applied":0,"skipped":1,"failed":0,"recordedAt":"2026-01-01T00:00:01Z","lines":[]}]}}`)
+				fmt.Fprint(w, `{"data":{"hostSweepRunsPage":{"hasMore":false,"total":1,"items":[{"id":"r","hostId":"h1","runId":"run\u001b[31m","startedAt":"2026-01-01T00:00:00Z","endedAt":"2026-01-01T00:00:01Z","mode":"OBSERVE","planned":1,"applied":0,"skipped":1,"failed":0,"recordedAt":"2026-01-01T00:00:01Z","lines":[]}]}}}`)
 			})
 			t.Setenv("AMALIT_TOKEN", "synthetic-reader")
 			f.AppFlag = "hrn:app:example.com:team"

@@ -7,6 +7,7 @@ import (
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/lists"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
@@ -123,7 +124,7 @@ that matches no one.
 			if err != nil {
 				return err
 			}
-			resp, err := gen.EffectiveModelGroups(cmd.Context(), client, ref)
+			resp, err := lists.EffectiveModelGroups(cmd.Context(), client, ref)
 			if err != nil {
 				return api.MapErrorKeepingCode(err)
 			}

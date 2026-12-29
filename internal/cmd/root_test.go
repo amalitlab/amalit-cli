@@ -141,6 +141,12 @@ func pageBeyondFirst(op string, vars json.RawMessage, resp string) string {
 // exercised everywhere), while a test that does care stubs the modern answer.
 // Anything else unstubbed is still an error.
 func unstubbedDefault(op string) (string, bool) {
+	// cli#4632: a list read goes to its page sibling first. Unstubbed, the server predates amalit-server#9357 (the
+	// validation refusal of the page field, so the read still answers through the old field the test stubbed); the tests
+	// of the page path stub the page operation themselves.
+	if field, ok := pageSiblingFields[op]; ok {
+		return `{"errors":[{"message":"Cannot query field \"` + field + `\" on type \"Query\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
+	}
 	switch op {
 	// cli#4542: `app get` and `app agent list` read App.mainAgent in a query of their own. Unstubbed, the server
 	// predates hadron-server#8875 (the validation refusal, so both still answer and show no main Agent); the tests of
@@ -688,4 +694,16 @@ func edgeMarkedAsPlain(op string, has func(string) bool) string {
 		return op
 	}
 	return plain
+}
+
+// pageSiblingFields maps each page operation (cli#4632) to its Query field.
+var pageSiblingFields = map[string]string{
+	"AgentTeamHostsPage": "agentTeamHostsPage", "HostSweepRunsPage": "hostSweepRunsPage", "AgentTaskTreePage": "agentTaskTreePage",
+	"AgentTaskIndexListPage": "agentTaskListPage", "AgentProcessIndexListPage": "agentProcessListPage",
+	"RouterRegisterPage": "attendeeRegisterPage", "TeamAttendeeRegisterPage": "attendeeRegisterPage",
+	"EffectiveModelGroupsPage": "effectiveModelGroupsPage", "AgentModelGroupsPage": "agentModelGroupsPage",
+	"AgentTickerSubscriptionsPage": "agentTickerSubscriptionsPage", "QuestionLogsPage": "questionLogsPage",
+	"MemoryUsageSummaryPage": "memoryUsageSummaryPage", "SecretChangeRequestsPage": "secretChangeRequestsPage",
+	"MyHostLaunchConsentsPage": "myHostLaunchConsentsPage", "MyPasskeysPage": "myPasskeysPage",
+	"ChatAiConfigChoicesPage": "chatAiConfigChoicesPage",
 }

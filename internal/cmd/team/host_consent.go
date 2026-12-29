@@ -12,6 +12,7 @@ import (
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/lists"
 	"github.com/amalitlab/amalit-cli/v2/internal/auth"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
@@ -170,7 +171,7 @@ func listMine(ctx context.Context, f *cmdutil.Factory, limit int) ([]hostConsent
 		return nil, err
 	}
 	l := limit
-	resp, err := gen.MyHostLaunchConsents(personCtx(ctx), client, &l)
+	resp, err := lists.MyHostLaunchConsents(personCtx(ctx), client, &l)
 	if err != nil {
 		return nil, consentRefusal(err, "myHostLaunchConsents")
 	}
