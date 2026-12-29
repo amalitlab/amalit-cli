@@ -47366,18 +47366,20 @@ func (v *CloneNodeResponse) GetCloneNode() *CloneNodeCloneNode { return v.CloneN
 // The GraphQL type's documentation follows.
 //
 // #1709 — one typed operation issued to one host (hrn:node:hadronmemory.com:specs:cor:agt:070:02, :03). type is one of
-// worktree.create, worker.start, worker.deliver, worker.end, worktree.remove, worker.reset-context; args are its typed
+// worktree.create, worker.start, worker.deliver, worker.end, worktree.remove, worker.reset-context, worker.relaunch; args are its typed
 // arguments (ids and name tokens only, never a command): worktree.create {workerId, repo, baseBranch, branchName,
 // label}; worker.start {workerId, worktree, family, taskId?}; worker.deliver {workerId, sessionId, eventId}; worker.end
 // {workerId, sessionId}; worktree.remove {workerId, worktree}; worker.reset-context {workerId, sessionId, taskId,
-// resetId} (#2162). The per-type arguments are #1709's design, Proposed.
+// resetId} (#2162); worker.relaunch {workerId, sessionId} (amalit-server#8997). The per-type arguments are #1709's
+// design, Proposed.
 type CollectHostOperationsCollectHostOperationsHostOperation struct {
 	HostOperationFields `json:"-"`
 	// #1709 — worker.start only, and only in collectHostOperations' answer: the single-use launch grant to pass to the
 	// agent the host starts (it redeems it at startSession with its holder's own token). Short-lived; never stored in clear
 	// and never shown again. #1928: while it is live, a re-collection leaves the start out of the answer; once it expires,
 	// the next collection revokes it and delivers the start with a fresh one; once redeemed, the start is delivered with
-	// null here, so a restarted host can still report it. Null everywhere else.
+	// null here, so a restarted host can still report it. amalit-server#8997: a relaunch operation carries its relaunch grant
+	// here the same way, for the relaunched agent to redeem with redeemRelaunchGrant. Null everywhere else.
 	LaunchGrant *string `json:"launchGrant"`
 }
 
@@ -77934,11 +77936,12 @@ func (v *HostLaunchConsentFields) GetWithdrawnReason() *string { return v.Withdr
 // The GraphQL type's documentation follows.
 //
 // #1709 — one typed operation issued to one host (hrn:node:hadronmemory.com:specs:cor:agt:070:02, :03). type is one of
-// worktree.create, worker.start, worker.deliver, worker.end, worktree.remove, worker.reset-context; args are its typed
+// worktree.create, worker.start, worker.deliver, worker.end, worktree.remove, worker.reset-context, worker.relaunch; args are its typed
 // arguments (ids and name tokens only, never a command): worktree.create {workerId, repo, baseBranch, branchName,
 // label}; worker.start {workerId, worktree, family, taskId?}; worker.deliver {workerId, sessionId, eventId}; worker.end
 // {workerId, sessionId}; worktree.remove {workerId, worktree}; worker.reset-context {workerId, sessionId, taskId,
-// resetId} (#2162). The per-type arguments are #1709's design, Proposed.
+// resetId} (#2162); worker.relaunch {workerId, sessionId} (amalit-server#8997). The per-type arguments are #1709's
+// design, Proposed.
 type HostOperationFields struct {
 	Id               string                     `json:"id"`
 	AppId            string                     `json:"appId"`
@@ -77955,7 +77958,8 @@ type HostOperationFields struct {
 	CollectedAt      *string                    `json:"collectedAt"`
 	FinishedAt       *string                    `json:"finishedAt"`
 	// A success's typed result, by type: {worktree} for worktree.create, {sessionId} (the worker session the start's grant
-	// bound) for worker.start, {handoff} (a boolean: whether a handoff was written) for worker.end. Null for worker.deliver,
+	// bound) for worker.start, {sessionId} (the session whose credential the grant replaced) for worker.relaunch, {handoff}
+	// (a boolean: whether a handoff was written) for worker.end. Null for worker.deliver,
 	// worktree.remove and worker.reset-context, for a failure, and until the operation finishes.
 	Result *json.RawMessage `json:"result"`
 	// Why it failed, as the host said it.
@@ -78101,11 +78105,12 @@ func (v *HostOperationsHostOperationsHostOperationPage) GetEndCursor() *string {
 // The GraphQL type's documentation follows.
 //
 // #1709 — one typed operation issued to one host (hrn:node:hadronmemory.com:specs:cor:agt:070:02, :03). type is one of
-// worktree.create, worker.start, worker.deliver, worker.end, worktree.remove, worker.reset-context; args are its typed
+// worktree.create, worker.start, worker.deliver, worker.end, worktree.remove, worker.reset-context, worker.relaunch; args are its typed
 // arguments (ids and name tokens only, never a command): worktree.create {workerId, repo, baseBranch, branchName,
 // label}; worker.start {workerId, worktree, family, taskId?}; worker.deliver {workerId, sessionId, eventId}; worker.end
 // {workerId, sessionId}; worktree.remove {workerId, worktree}; worker.reset-context {workerId, sessionId, taskId,
-// resetId} (#2162). The per-type arguments are #1709's design, Proposed.
+// resetId} (#2162); worker.relaunch {workerId, sessionId} (amalit-server#8997). The per-type arguments are #1709's
+// design, Proposed.
 type HostOperationsHostOperationsHostOperationPageItemsHostOperation struct {
 	HostOperationFields `json:"-"`
 }
@@ -78317,11 +78322,12 @@ func (v *HostOperationsWithReasonHostOperationsHostOperationPage) GetEndCursor()
 // The GraphQL type's documentation follows.
 //
 // #1709 — one typed operation issued to one host (hrn:node:hadronmemory.com:specs:cor:agt:070:02, :03). type is one of
-// worktree.create, worker.start, worker.deliver, worker.end, worktree.remove, worker.reset-context; args are its typed
+// worktree.create, worker.start, worker.deliver, worker.end, worktree.remove, worker.reset-context, worker.relaunch; args are its typed
 // arguments (ids and name tokens only, never a command): worktree.create {workerId, repo, baseBranch, branchName,
 // label}; worker.start {workerId, worktree, family, taskId?}; worker.deliver {workerId, sessionId, eventId}; worker.end
 // {workerId, sessionId}; worktree.remove {workerId, worktree}; worker.reset-context {workerId, sessionId, taskId,
-// resetId} (#2162). The per-type arguments are #1709's design, Proposed.
+// resetId} (#2162); worker.relaunch {workerId, sessionId} (amalit-server#8997). The per-type arguments are #1709's
+// design, Proposed.
 type HostOperationsWithReasonHostOperationsHostOperationPageItemsHostOperation struct {
 	HostOperationFields `json:"-"`
 	// #4231 — why the platform issued it when no task did: DESIRED_RUNNING for the start of a long-lived worker that
@@ -82466,11 +82472,12 @@ func (v *IssueHostOperationInput) GetWorker() string { return v.Worker }
 // The GraphQL type's documentation follows.
 //
 // #1709 — one typed operation issued to one host (hrn:node:hadronmemory.com:specs:cor:agt:070:02, :03). type is one of
-// worktree.create, worker.start, worker.deliver, worker.end, worktree.remove, worker.reset-context; args are its typed
+// worktree.create, worker.start, worker.deliver, worker.end, worktree.remove, worker.reset-context, worker.relaunch; args are its typed
 // arguments (ids and name tokens only, never a command): worktree.create {workerId, repo, baseBranch, branchName,
 // label}; worker.start {workerId, worktree, family, taskId?}; worker.deliver {workerId, sessionId, eventId}; worker.end
 // {workerId, sessionId}; worktree.remove {workerId, worktree}; worker.reset-context {workerId, sessionId, taskId,
-// resetId} (#2162). The per-type arguments are #1709's design, Proposed.
+// resetId} (#2162); worker.relaunch {workerId, sessionId} (amalit-server#8997). The per-type arguments are #1709's
+// design, Proposed.
 type IssueHostOperationInstructedIssueHostOperation struct {
 	HostOperationFields `json:"-"`
 }
@@ -82652,7 +82659,10 @@ type IssueHostOperationInstructedResponse struct {
 	// holder, the worker it reports to directly (not further up the chain), or whoever manages the App (else HOST_OPERATION_NOT_PERMITTED). worker.start:
 	// whoever manages the App only, with an optional taskId, for a held worker with no live session and no start in
 	// flight, in a worktree and family the live host registers for it (WORKER_NOT_HELD, WORKER_LIVE,
-	// WORKER_START_PENDING). worker.end: whoever manages the App only (else HOST_OPERATION_NOT_PERMITTED), naming an open
+	// WORKER_START_PENDING). amalit-server#8997: worker.relaunch: whoever manages the App only (else
+	// HOST_OPERATION_NOT_PERMITTED), naming an open session of the worker that this host launched (else
+	// BAD_HOST_OPERATION_ARGS), to a host that declared the worker.relaunch capability (else HOST_OPERATION_NOT_ISSUABLE),
+	// with no relaunch of that session in flight (else WORKER_RELAUNCH_PENDING). worker.end: whoever manages the App only (else HOST_OPERATION_NOT_PERMITTED), naming an open
 	// session of the worker on a host that registers it (else BAD_HOST_OPERATION_ARGS). worker.deliver is the one type
 	// not issued yet, HOST_OPERATION_NOT_ISSUABLE until a host has a delivery path for it (hadron-cli#829).
 	// worker.reset-context is HOST_OPERATION_NOT_ISSUABLE here: the platform issues it when a task ends (#2162). An App key
@@ -82670,11 +82680,12 @@ func (v *IssueHostOperationInstructedResponse) GetIssueHostOperation() *IssueHos
 // The GraphQL type's documentation follows.
 //
 // #1709 — one typed operation issued to one host (hrn:node:hadronmemory.com:specs:cor:agt:070:02, :03). type is one of
-// worktree.create, worker.start, worker.deliver, worker.end, worktree.remove, worker.reset-context; args are its typed
+// worktree.create, worker.start, worker.deliver, worker.end, worktree.remove, worker.reset-context, worker.relaunch; args are its typed
 // arguments (ids and name tokens only, never a command): worktree.create {workerId, repo, baseBranch, branchName,
 // label}; worker.start {workerId, worktree, family, taskId?}; worker.deliver {workerId, sessionId, eventId}; worker.end
 // {workerId, sessionId}; worktree.remove {workerId, worktree}; worker.reset-context {workerId, sessionId, taskId,
-// resetId} (#2162). The per-type arguments are #1709's design, Proposed.
+// resetId} (#2162); worker.relaunch {workerId, sessionId} (amalit-server#8997). The per-type arguments are #1709's
+// design, Proposed.
 type IssueHostOperationIssueHostOperation struct {
 	HostOperationFields `json:"-"`
 }
@@ -82850,7 +82861,10 @@ type IssueHostOperationResponse struct {
 	// holder, the worker it reports to directly (not further up the chain), or whoever manages the App (else HOST_OPERATION_NOT_PERMITTED). worker.start:
 	// whoever manages the App only, with an optional taskId, for a held worker with no live session and no start in
 	// flight, in a worktree and family the live host registers for it (WORKER_NOT_HELD, WORKER_LIVE,
-	// WORKER_START_PENDING). worker.end: whoever manages the App only (else HOST_OPERATION_NOT_PERMITTED), naming an open
+	// WORKER_START_PENDING). amalit-server#8997: worker.relaunch: whoever manages the App only (else
+	// HOST_OPERATION_NOT_PERMITTED), naming an open session of the worker that this host launched (else
+	// BAD_HOST_OPERATION_ARGS), to a host that declared the worker.relaunch capability (else HOST_OPERATION_NOT_ISSUABLE),
+	// with no relaunch of that session in flight (else WORKER_RELAUNCH_PENDING). worker.end: whoever manages the App only (else HOST_OPERATION_NOT_PERMITTED), naming an open
 	// session of the worker on a host that registers it (else BAD_HOST_OPERATION_ARGS). worker.deliver is the one type
 	// not issued yet, HOST_OPERATION_NOT_ISSUABLE until a host has a delivery path for it (hadron-cli#829).
 	// worker.reset-context is HOST_OPERATION_NOT_ISSUABLE here: the platform issues it when a task ends (#2162). An App key
@@ -106541,10 +106555,10 @@ type RedeemLaunchGrantRedeemLaunchGrantSession struct {
 	// #1880 — this session's credential, a bearer scoped to this one session (the draft rule
 	// hrn:node:hadronmemory.com:hadron-dev-team-shared:spec-drafts:aut:020:worker-session-credential, not yet cited).
 	// Returned ONCE: only on the answer of the startSession (or resumeSession STARTED) that bound a worker the caller
-	// holds, or of the redeemLaunchGrant that bound one on its holder's behalf (amalit-server#8996); null on every other
-	// read, and for a session with no worker, a session launched with the holder's own token, or a bind with no person
-	// behind it. The server keeps only its hash. Accepted only while the server accepts session credentials: see
-	// credentialAccepted.
+	// holds, of the redeemLaunchGrant that bound one on its holder's behalf (amalit-server#8996), or (#8997) of the
+	// reissueSessionCredential, or resumeSession with credentialLost, that issued it again; null on every other read, and
+	// for a session with no worker, a session launched with the holder's own token, or a bind with no person behind it. The
+	// server keeps only its hash. Accepted only while the server accepts session credentials: see credentialAccepted.
 	Credential *string `json:"credential"`
 	// amalit-server#8996 — true when this answer carries a credential (see credential) and the server accepts session
 	// credentials (WORKER_SESSION_CREDENTIAL_ENABLED); false otherwise. A client keeps using its own token while it is false.
@@ -107131,7 +107145,7 @@ func (v *RegisterEntryFilter) GetOwnerRef() *string { return v.OwnerRef }
 
 type RegisterHostInput struct {
 	AppRef string `json:"appRef"`
-	// #2162 — the capability-gated operation types this host performs, in full at every refresh: worker.reset-context. Omitted means none. Anything else is BAD_HOST_REGISTRATION.
+	// #2162 — the capability-gated operation types this host performs, in full at every refresh: today the context reset and (amalit-server#8997) the relaunch, by their operation type names. Omitted means none. Anything else is BAD_HOST_REGISTRATION.
 	Capabilities []string `json:"capabilities,omitempty"`
 	Label        string   `json:"label"`
 	// How often the host checks in; it lapses after the App's count of these without one.
@@ -110306,11 +110320,12 @@ func (v *ReportHostOperationInput) GetWorktree() *string { return v.Worktree }
 // The GraphQL type's documentation follows.
 //
 // #1709 — one typed operation issued to one host (hrn:node:hadronmemory.com:specs:cor:agt:070:02, :03). type is one of
-// worktree.create, worker.start, worker.deliver, worker.end, worktree.remove, worker.reset-context; args are its typed
+// worktree.create, worker.start, worker.deliver, worker.end, worktree.remove, worker.reset-context, worker.relaunch; args are its typed
 // arguments (ids and name tokens only, never a command): worktree.create {workerId, repo, baseBranch, branchName,
 // label}; worker.start {workerId, worktree, family, taskId?}; worker.deliver {workerId, sessionId, eventId}; worker.end
 // {workerId, sessionId}; worktree.remove {workerId, worktree}; worker.reset-context {workerId, sessionId, taskId,
-// resetId} (#2162). The per-type arguments are #1709's design, Proposed.
+// resetId} (#2162); worker.relaunch {workerId, sessionId} (amalit-server#8997). The per-type arguments are #1709's
+// design, Proposed.
 type ReportHostOperationReportHostOperation struct {
 	HostOperationFields `json:"-"`
 }
@@ -112043,6 +112058,14 @@ type ResumeSessionInput struct {
 	// session it resumes keeps the label of its start: never overwritten, never filled. A label that breaks SessionInput.accountLabel's
 	// rule: BAD_USER_INPUT, before any claim is spent.
 	AccountLabel *string `json:"accountLabel,omitempty"`
+	// #8997 (S6 of #1880; issued again only if it was lost): the session credential was lost (the answer that carried it
+	// never arrived, or the process that kept it no longer has it). On a RESUMED session it is issued again, by a rotation:
+	// the old credential is refused from then on, and the new one is answered once on Session.credential. A session this
+	// redemption STARTS gets a new credential anyway. Omitted or false: a plain resume, which never touches the credential.
+	// A person act, as reissueSessionCredential: a worker session credential, an impersonation or a run is refused FORBIDDEN
+	// before any claim is read or spent. A credential that ended for good refuses CREDENTIAL_NOT_REISSUED after the resume,
+	// which stands.
+	CredentialLost *bool `json:"credentialLost"`
 	// What the next session is about, when the redemption starts one (its plan).
 	Description *string `json:"description,omitempty"`
 	// #4291: recorded on a session the redemption starts, and refreshed on an open session it resumes. Omitted or null never clears.
@@ -112099,6 +112122,9 @@ type ResumeSessionInput struct {
 
 // GetAccountLabel returns ResumeSessionInput.AccountLabel, and is useful for accessing the field via an interface.
 func (v *ResumeSessionInput) GetAccountLabel() *string { return v.AccountLabel }
+
+// GetCredentialLost returns ResumeSessionInput.CredentialLost, and is useful for accessing the field via an interface.
+func (v *ResumeSessionInput) GetCredentialLost() *bool { return v.CredentialLost }
 
 // GetDescription returns ResumeSessionInput.Description, and is useful for accessing the field via an interface.
 func (v *ResumeSessionInput) GetDescription() *string { return v.Description }
@@ -112304,10 +112330,10 @@ type ResumeTeamSessionResumeSessionResumeSessionResultSession struct {
 	// #1880 — this session's credential, a bearer scoped to this one session (the draft rule
 	// hrn:node:hadronmemory.com:hadron-dev-team-shared:spec-drafts:aut:020:worker-session-credential, not yet cited).
 	// Returned ONCE: only on the answer of the startSession (or resumeSession STARTED) that bound a worker the caller
-	// holds, or of the redeemLaunchGrant that bound one on its holder's behalf (amalit-server#8996); null on every other
-	// read, and for a session with no worker, a session launched with the holder's own token, or a bind with no person
-	// behind it. The server keeps only its hash. Accepted only while the server accepts session credentials: see
-	// credentialAccepted.
+	// holds, of the redeemLaunchGrant that bound one on its holder's behalf (amalit-server#8996), or (#8997) of the
+	// reissueSessionCredential, or resumeSession with credentialLost, that issued it again; null on every other read, and
+	// for a session with no worker, a session launched with the holder's own token, or a bind with no person behind it. The
+	// server keeps only its hash. Accepted only while the server accepts session credentials: see credentialAccepted.
 	Credential *string `json:"credential"`
 	// amalit-server#8996 — true when this answer carries a credential (see credential) and the server accepts session
 	// credentials (WORKER_SESSION_CREDENTIAL_ENABLED); false otherwise. A client keeps using its own token while it is false.
@@ -126879,10 +126905,10 @@ type StartTeamSessionStartSession struct {
 	// #1880 — this session's credential, a bearer scoped to this one session (the draft rule
 	// hrn:node:hadronmemory.com:hadron-dev-team-shared:spec-drafts:aut:020:worker-session-credential, not yet cited).
 	// Returned ONCE: only on the answer of the startSession (or resumeSession STARTED) that bound a worker the caller
-	// holds, or of the redeemLaunchGrant that bound one on its holder's behalf (amalit-server#8996); null on every other
-	// read, and for a session with no worker, a session launched with the holder's own token, or a bind with no person
-	// behind it. The server keeps only its hash. Accepted only while the server accepts session credentials: see
-	// credentialAccepted.
+	// holds, of the redeemLaunchGrant that bound one on its holder's behalf (amalit-server#8996), or (#8997) of the
+	// reissueSessionCredential, or resumeSession with credentialLost, that issued it again; null on every other read, and
+	// for a session with no worker, a session launched with the holder's own token, or a bind with no person behind it. The
+	// server keeps only its hash. Accepted only while the server accepts session credentials: see credentialAccepted.
 	Credential *string `json:"credential"`
 	// amalit-server#8996 — true when this answer carries a credential (see credential) and the server accepts session
 	// credentials (WORKER_SESSION_CREDENTIAL_ENABLED); false otherwise. A client keeps using its own token while it is false.
@@ -135190,7 +135216,7 @@ type TeamGrantSigningRequestFields struct {
 	Version int `json:"version"`
 	// The terms hash pinned at creation (64 lowercase hex, hrn:node:hadronmemory.com:specs:cor:acl:140:09).
 	TermsHash string `json:"termsHash"`
-	// The payload version the signer signs: amalit-grant-signature-v1. It also verifies as the earlier hadron-grant-signature-v1; a row keeps the tag it was signed with, so a request or signature made before the change reports hadron-grant-signature-v1.
+	// The payload version the signer signs: amalit-grant-signature-v1. It also verifies as the earlier hadron-grant-signature-v1, and as amalit-grant-signature-v2, whose bytes add an attempt line (amalit-server#8365, hrn:node:hadronmemory.com:specs:cor:acl:140:09 v2; new requests move to it in a later release). A row keeps the tag it was signed with, so read the tag from here, never from a constant.
 	PayloadVersion string `json:"payloadVersion"`
 	// The effective state.
 	State       GrantSigningRequestState                                  `json:"state"`
