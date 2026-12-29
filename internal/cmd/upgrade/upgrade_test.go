@@ -602,15 +602,15 @@ func TestHomebrewStepsNameOnlyTheAmalitCask4130(t *testing.T) {
 
 // cli#4625: the shown version of a go install is its module version. Detection
 // keeps keying on the raw stamp (dev + a sum); the comparison uses the shown one.
-func goInstallEnv(shown, latest string) Env {
-	env := fakeEnv("dev", "/home/u/go/bin/amalit", latest)
+func goInstallEnv(shown string) Env {
+	env := fakeEnv("dev", "/home/u/go/bin/amalit", "2.3.0")
 	env.GoModuleSum = "h1:abc"
 	env.DisplayVersion = shown
 	return env
 }
 
 func TestGoInstallOfAReleaseSaysWhetherItIsCurrent4625(t *testing.T) {
-	cur := goInstallEnv("2.3.0", "2.3.0")
+	cur := goInstallEnv("2.3.0")
 	doc := runJSON(t, cur)
 	if doc["method"] != "go-install" || doc["currentVersion"] != "2.3.0" || doc["upToDate"] != true {
 		t.Fatalf("method %v current %v upToDate %v", doc["method"], doc["currentVersion"], doc["upToDate"])
@@ -618,7 +618,7 @@ func TestGoInstallOfAReleaseSaysWhetherItIsCurrent4625(t *testing.T) {
 	if out := run(t, cur, false); !strings.Contains(out, "nothing to upgrade") || strings.Contains(out, "cannot tell") {
 		t.Fatalf("a current go install must say so:\n%s", out)
 	}
-	behind := goInstallEnv("2.2.0", "2.3.0")
+	behind := goInstallEnv("2.2.0")
 	doc = runJSON(t, behind)
 	if doc["upToDate"] != false || doc["method"] != "go-install" {
 		t.Fatalf("a behind go install: upToDate %v method %v", doc["upToDate"], doc["method"])
@@ -629,7 +629,7 @@ func TestGoInstallOfAReleaseSaysWhetherItIsCurrent4625(t *testing.T) {
 }
 
 func TestGoInstallOfACommitCannotTellWhetherItIsCurrent4625(t *testing.T) {
-	env := goInstallEnv("2.3.1-0.20261229101500-abcdef012345", "2.3.0")
+	env := goInstallEnv("2.3.1-0.20261229101500-abcdef012345")
 	if doc := runJSON(t, env); doc["upToDate"] != nil {
 		t.Fatalf("upToDate = %v for a pseudo-version, want null", doc["upToDate"])
 	}
@@ -653,7 +653,7 @@ func TestDevBuildSentenceIsUnchanged4625(t *testing.T) {
 // shown version is a release number, and a make build with a plain version and
 // no sum (cli#3434) is neither a go install nor a release archive.
 func TestDetectionKeysOnTheRawStamp4625(t *testing.T) {
-	if got := detect(goInstallEnv("2.3.0", "2.3.0"), "/home/u/go/bin/amalit"); got != MethodGoInstall {
+	if got := detect(goInstallEnv("2.3.0"), "/home/u/go/bin/amalit"); got != MethodGoInstall {
 		t.Fatalf("dev + sum = %s, want go-install", got)
 	}
 	mk := fakeEnv("2.3.0", "/home/u/bin/amalit", "2.3.0")

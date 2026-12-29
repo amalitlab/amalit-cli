@@ -835,8 +835,8 @@ section between the markers.
 | `context use` |  |  | y | #1056 | b28a9d8c9ff3 |  | unread |  |
 | `help` |  | generated | y | #1056 | 56431ad7f151 |  | unread |  |
 | `server-info` | serverinfo |  | y | #1056 | 9423081f6668 |  | unread |  |
-| `upgrade` |  |  | y | #1056 | 13b7f43c0749 |  | unread |  |
-| `version` |  |  | y | #1056 | 55f85253fbe0 |  | unread |  |
+| `upgrade` |  |  | y | #1056 | ebec7161ded7 |  | unread |  |
+| `version` |  |  | y | #1056 | a13882ac40b2 |  | unread |  |
 <!-- group:1056 end -->
 
 ## Group: integration and account commands (#1184)
