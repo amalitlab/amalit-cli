@@ -599,3 +599,66 @@ func TestHomebrewStepsNameOnlyTheAmalitCask4130(t *testing.T) {
 		t.Errorf("notes = %q, want the one brew trust note for amalitlab/amalit-cli/amalit", opt.Notes)
 	}
 }
+
+// cli#4625: the shown version of a go install is its module version. Detection
+// keeps keying on the raw stamp (dev + a sum); the comparison uses the shown one.
+func goInstallEnv(shown, latest string) Env {
+	env := fakeEnv("dev", "/home/u/go/bin/amalit", latest)
+	env.GoModuleSum = "h1:abc"
+	env.DisplayVersion = shown
+	return env
+}
+
+func TestGoInstallOfAReleaseSaysWhetherItIsCurrent4625(t *testing.T) {
+	cur := goInstallEnv("2.3.0", "2.3.0")
+	doc := runJSON(t, cur)
+	if doc["method"] != "go-install" || doc["currentVersion"] != "2.3.0" || doc["upToDate"] != true {
+		t.Fatalf("method %v current %v upToDate %v", doc["method"], doc["currentVersion"], doc["upToDate"])
+	}
+	if out := run(t, cur, false); !strings.Contains(out, "nothing to upgrade") || strings.Contains(out, "cannot tell") {
+		t.Fatalf("a current go install must say so:\n%s", out)
+	}
+	behind := goInstallEnv("2.2.0", "2.3.0")
+	doc = runJSON(t, behind)
+	if doc["upToDate"] != false || doc["method"] != "go-install" {
+		t.Fatalf("a behind go install: upToDate %v method %v", doc["upToDate"], doc["method"])
+	}
+	if out := run(t, behind, false); strings.Contains(out, "cannot tell") || !strings.Contains(out, "go install") {
+		t.Fatalf("a behind go install prints the go-install steps:\n%s", out)
+	}
+}
+
+func TestGoInstallOfACommitCannotTellWhetherItIsCurrent4625(t *testing.T) {
+	env := goInstallEnv("2.3.1-0.20261229101500-abcdef012345", "2.3.0")
+	if doc := runJSON(t, env); doc["upToDate"] != nil {
+		t.Fatalf("upToDate = %v for a pseudo-version, want null", doc["upToDate"])
+	}
+	out := run(t, env, false)
+	if !strings.Contains(out, "A go install of a commit (2.3.1-0.20261229101500-abcdef012345) cannot tell whether it is current.") || strings.Contains(out, "'dev' build") {
+		t.Fatalf("the pseudo-version sentence is missing:\n%s", out)
+	}
+}
+
+// A dev build keeps today's sentence, byte for byte.
+func TestDevBuildSentenceIsUnchanged4625(t *testing.T) {
+	env := fakeEnv("dev", "/home/u/go/bin/amalit", "2.3.0")
+	env.GoModuleSum = "h1:abc"
+	env.DisplayVersion = "dev"
+	if out := run(t, env, false); !strings.Contains(out, "A 'dev' build cannot tell whether it is current.") {
+		t.Fatalf("dev sentence changed:\n%s", out)
+	}
+}
+
+// Detection is still the raw stamp's: dev + a sum is a go install even when the
+// shown version is a release number, and a make build with a plain version and
+// no sum (cli#3434) is neither a go install nor a release archive.
+func TestDetectionKeysOnTheRawStamp4625(t *testing.T) {
+	if got := detect(goInstallEnv("2.3.0", "2.3.0"), "/home/u/go/bin/amalit"); got != MethodGoInstall {
+		t.Fatalf("dev + sum = %s, want go-install", got)
+	}
+	mk := fakeEnv("2.3.0", "/home/u/bin/amalit", "2.3.0")
+	mk.Channel = ""
+	if got := detect(mk, "/home/u/bin/amalit"); got != MethodUnknown {
+		t.Fatalf("make build with a plain version = %s, want unknown", got)
+	}
+}
