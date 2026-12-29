@@ -119,7 +119,10 @@ refusal restarts a service.`, Example: "  amalit team host sweep --config /etc/h
 				}
 				return reportUnavailableSweep(cmd, f, cfg, configPath, host, reason, started)
 			}
-			return runHostUp(cmd, f, sweepHostUpOptions(host, cfg.WorktreesRoot, orca, configPath, cfg.UsesOrcaLaunch(), started))
+			err = runHostUp(cmd, f, sweepHostUpOptions(host, cfg.WorktreesRoot, orca, configPath, cfg.UsesOrcaLaunch(), started))
+			// cli#4634: report each session's model after the reconcile. It never changes the sweep's result.
+			sweepModelReport(cmd.Context(), f, cfg, configPath, host, f.IOStreams.ErrOut)
+			return err
 		}}
 	c.Flags().StringVar(&configPath, "config", "", "host configuration (required)")
 	install := newScheduledInstall(f, healthsched.Sweep)

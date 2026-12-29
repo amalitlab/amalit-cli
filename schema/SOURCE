@@ -39,6 +39,6 @@
 # tsx= and graphql= are the exporter's tool versions, the single place they live: the
 # schema-drift workflow installs exactly these (scripts/read-tool-pins.sh reads them),
 # because a floating graphql minor can change printSchema bytes. Bump deliberately.
-server_sha=571c22af673b27e9c5fbc0efaa83ae3d4b1b3304
+server_sha=f6c7cc30dc3d9196798453663b255b328af9b341
 tsx=4.23.15
 graphql=16.15.0

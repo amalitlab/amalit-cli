@@ -90,7 +90,7 @@ section between the markers.
 | `memory config template rm` | remove |  | y | #1051 | e5573bb36ab4 |  | unread |  |
 | `memory config template update` |  |  | y | #1051 | c9197dbba6df |  | unread |  |
 | `memory detach` |  |  | y | #1051 | 9da127ce10f1 |  | unread |  |
-| `memory encrypt` |  |  | y | #1051 | d282670baee0 |  | unread |  |
+| `memory encrypt` |  |  | y | #1051 | 996d07626799 |  | unread |  |
 | `memory export` |  |  | y | #1051 | 2f5f881d67ca |  | unread |  |
 | `memory extract` |  |  | y | #1051 | e488095a3dcb |  | unread |  |
 | `memory get` |  |  | y | #1051 | 5293cef5793f |  | unread |  |
@@ -105,7 +105,7 @@ section between the markers.
 | `memory merge` |  |  | y | #1051 | 6a0f6c5ad2d4 |  | unread |  |
 | `memory reembed-failed` |  |  | y | #1051 | 5701af9687c5 |  | unread |  |
 | `memory rm` | delete |  | y | #1051 | 45b955c75f6f |  | unread |  |
-| `memory set` | create, new, add |  | y | #1051 | 8ddcfbf852e6 |  | unread |  |
+| `memory set` | create, new, add |  | y | #1051 | 0bbb24a41526 |  | unread |  |
 | `memory set-active` | use |  | y | #1051 | 690c34c2b594 |  | unread |  |
 | `memory share` | shares |  | y | #1051 | d67d957d3ffd |  | unread |  |
 | `memory share create` |  |  | y | #1051 | 37350940a55b |  | unread |  |
@@ -120,7 +120,7 @@ section between the markers.
 | `memory sync` |  |  | n | #1051 | c876e0d46cfb |  | unread |  |
 | `memory sync pull` |  |  | y | #1051 | 7aba47217c22 |  | unread |  |
 | `memory sync push` |  |  | y | #1051 | 9f7c6c850f2f |  | unread |  |
-| `memory sync set-token` |  |  | y | #1051 | ec8ef07bda0a |  | unread |  |
+| `memory sync set-token` |  |  | y | #1051 | a9e945d9f6d4 |  | unread |  |
 | `memory transfer` |  |  | y | #1051 | 661611025fae |  | unread |  |
 | `memory usage` |  |  | y | #1051 | 3eaed6595866 |  | unread |  |
 | `memory validate` | audit, check |  | y | #1051 | 14a8ae9b4f93 |  | unread |  |

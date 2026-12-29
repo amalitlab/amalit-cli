@@ -8935,6 +8935,17 @@ type HostRegistrationWorker {
   worktrees: [String!]!
 }
 
+"""#9336: whether a host's model report was applied."""
+type HostSessionModelReport {
+  """
+  False when the report was outdated: a newer one had arrived, or it is about an earlier moment. Nothing was written.
+  """
+  applied: Boolean!
+
+  """The session's version now: the one to send with the next report."""
+  modelReportVersion: String
+}
+
 """
 #4222 — what the platform says an App's hosts run: the switch, and the assignments in effect (a retired worker's are left out), by host then worker.
 """
@@ -14607,6 +14618,16 @@ type Mutation {
   endAgentlessSession's conditions hold, and reads SUCCEEDED, writing no handoff; otherwise it stays FAILED, the session open.
   """
   reportHostOperation(input: ReportHostOperationInput!): HostOperation!
+
+  """
+  #9336 — a host says which model a session it runs really uses (hrn:node:hadronmemory.com:specs:cor:agt:070:04, hrn:node:hadronmemory.com:specs:cor:agt:060:04).
+  An App key's host:operate scope only. The session must be open, of the key's App and either started by this host for the
+  platform or of a worker the platform placed on it (while hostSetupSource is SERVER); a host's own registration is no
+  proof. Every other session answers SESSION_NOT_FOUND. The newest information counts, whoever reports it: see applied.
+  An applied report sets the session's model, family and modelReportedAt and the worker's last-used model and family,
+  never the effort, and is not session activity. Every call is a recorded use of the key (hrn:node:hadronmemory.com:specs:cor:agt:070:07).
+  """
+  reportHostSessionModel(input: ReportHostSessionModelInput!): HostSessionModelReport!
 
   """
   #5001 (hrn:node:hadronmemory.com:specs:cor:acl:140:07, hrn:node:hadronmemory.com:specs:cor:acl:140:09) — ask for a SELECTION of pending grants of one App to be signed with ONE passkey touch, at most 25. The same callers as requestGrantSignature, and every ref must be readable by the caller through the same gate. The request pins each grant's version and terms hash; the signer signs only the grants they may issue and read (and is shown only those), and each activates or fails on its own. Refused whole, before any write, naming the first bad ref in ascending id order: FORBIDDEN while impersonating; SELECTION_EMPTY; SELECTION_TOO_LARGE (extensions.cap); SELECTION_DUPLICATE_GRANT (extensions.grantRef); GRANT_NOT_FOUND (unknown and unreadable alike); SELECTION_MIXED_APPS (grants of more than one App; no App is named); GRANT_NOT_PENDING; GRANT_EXPIRED; GRANT_TERMS_UNREPRESENTABLE (extensions.reason). GraphQL only: the one-grant request has no MCP tool either. No call takes an assertion: the signer signs on the server-hosted ceremony page.
@@ -23588,6 +23609,30 @@ input ReportHostOperationInput {
   worktree: String
 }
 
+"""#9336: what a host saw a session run: its model, family and when."""
+input ReportHostSessionModelInput {
+  appRef: String!
+
+  """
+  Optional. Given, it wins; otherwise it is worked out from the model, and a model no family is known for leaves the recorded one.
+  """
+  family: String
+
+  """Not blank, at most 200 characters."""
+  llmModel: String!
+
+  """
+  When the host saw the model. A time ahead of the server counts as now. It is compared with the server time of a report by the session, so a host whose clock runs behind has its report refused until its clock passes that time.
+  """
+  observedAt: DateTime!
+
+  """
+  The modelReportVersion the host held BEFORE it read the session's file; omit it when that was null.
+  """
+  observedVersion: String
+  sessionId: ID!
+}
+
 """
 One org-owned BYO Resend sender. The API key is encrypted and write-only.
 """
@@ -28864,7 +28909,7 @@ type Worker {
   modelGroups: [String!]
 
   """
-  #2252 — when model was self-reported (a bind, a resume or an updateSession carrying a model; a repeat of the
+  #2252 — when model was reported (by the session: a bind, a resume or an updateSession carrying a model; or, #9336, by its host; a repeat of the
   same model counts). Null when the session never reported one. A report time, not verified detection.
   """
   modelReportedAt: DateTime
@@ -29238,6 +29283,13 @@ type WorkerDesiredState {
   #6211: the worker's effective lifecycle: its own (Worker.lifecycleOverride) when set, else its Agent's. The value the verdict used.
   """
   lifecycle: AgentLifecycle!
+
+  """
+  #9336: the version of openSessionId's model report, for reportHostSessionModel's observedVersion. Take it BEFORE reading
+  the session's file. Given only to the host's own key, and only for a session it may report on (hrn:node:hadronmemory.com:specs:cor:agt:070:04);
+  null for every other reader and session, and until something reported a model or family.
+  """
+  modelReportVersion: String
   name: String!
 
   """

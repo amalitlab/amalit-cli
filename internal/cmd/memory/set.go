@@ -77,7 +77,7 @@ the memory is created (memory transfer can change it later):
   private    only you, ever. Both can be encrypted (memory encrypt); an
              encrypted memory is not shared, and an encrypted personal memory
              takes no Git mirror binding (--git-source, --read-branch,
-             --write-branch are refused with MEMORY_ENCRYPTED).
+             --write-branch are refused: reason MEMORY_ENCRYPTED (exit 2)).
   app        a memory that belongs to an App (see Apps below).
 --owner-me instead of --org creates a personal (the default) or private memory
 that belongs to you rather than an organization; its URN is
