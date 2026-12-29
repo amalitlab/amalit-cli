@@ -81,3 +81,17 @@ func TestRefForComparesTheServersRefExactly4611(t *testing.T) {
 		t.Errorf("a ref no entry holds exactly gets none: %q", got)
 	}
 }
+
+// cli#4622 item 1: with no ref in the answer the name path is case-insensitive on purpose. A Worker whose Name differs
+// from the sent ref only in case matches, and answersTo agrees with refFor. Red against a case-sensitive name compare
+// (strings.EqualFold in refMatches replaced by ==): refFor would return "" and answersTo false.
+func TestRefForNamePathIgnoresCase4622(t *testing.T) {
+	sent := []RegisteredWorker{{Worker: "Iris"}, {Worker: "other"}}
+	w := RegisteredHostWorker{WorkerID: "w1", Name: "IRIS"} // empty Ref
+	if got := refFor(w, sent); got != "Iris" {
+		t.Errorf("an empty Ref and a Name differing only in case still match: refFor = %q, want %q", got, "Iris")
+	}
+	if !answersTo("Iris", w) {
+		t.Error("answersTo agrees with refFor on the case-only difference")
+	}
+}
