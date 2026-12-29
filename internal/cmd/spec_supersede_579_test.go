@@ -171,6 +171,22 @@ func server579(t *testing.T) (*httptest.Server, *corpus579) {
 				}
 			}
 			data["nodeBatch"] = map[string]any{"nodes": ns, "truncated": false, "omitted": []any{}, "unavailable": []any{}}
+		case "PageFieldsProbe": // cli#4633: an older server; the node's edges are read by the legacy operation
+			d, _ := unstubbedDefault(q.OperationName)
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(d))
+			return
+		case "NodeEdgesLegacy":
+			ref, _ := q.Variables["ref"].(string)
+			edges := map[string]any{"id": ref, "outgoingEdges": []any{}, "incomingEdges": []any{}}
+			if n := c.nodes[ref]; n != nil {
+				for _, k := range []string{"outgoingEdges", "incomingEdges"} {
+					if v, ok := n[k]; ok && v != nil {
+						edges[k] = v
+					}
+				}
+			}
+			data["node"] = edges
 		case "SpecPlaceholderScan":
 			data["findNodes"] = map[string]any{"hits": []any{}}
 		case "SpecUnresolvedReferencesPage":

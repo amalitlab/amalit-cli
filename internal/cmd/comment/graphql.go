@@ -91,7 +91,7 @@ func (s *graphqlService) listPaged(ctx context.Context, ref string, filter []gen
 			thread.Replies = append(thread.Replies, fromFields(reply.CommentFields))
 		}
 		if item.RepliesPage.HasMore {
-			rootID := item.Root.CommentFields.Id
+			rootID := item.Root.Id
 			first := len(thread.Replies)
 			more, err := api.ReadAllPages(ctx, "replies of thread "+rootID, func(from int) ([]Comment, bool, error) {
 				return s.replyTail(ctx, ref, filter, offset+i, rootID, first+from)

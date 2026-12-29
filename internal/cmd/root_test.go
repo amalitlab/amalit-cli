@@ -697,6 +697,16 @@ func edgeMarkedAsPlain(op string, has func(string) bool) string {
 	return plain
 }
 
+// edgeReadFallback is unstubbedDefault for a bespoke fake server that also
+// answers the single-node edge read (cli#4633): an unstubbed NodeEdgesLegacy is
+// served from the edges of the node stubs, anything else as unstubbedDefault.
+func edgeReadFallback(op string, vars json.RawMessage, stub func(op string) string) (string, bool) {
+	if op == "NodeEdgesLegacy" {
+		return legacyNodeEdgesFromStubs(stub, vars)
+	}
+	return unstubbedDefault(op)
+}
+
 // legacyNodeEdgesFromStubs answers an UNSTUBBED NodeEdgesLegacy (cli#4633: a
 // node's edges are read by their own operation, no longer inline in the node
 // read) from the old inline edges of the node stubs the test already carries,

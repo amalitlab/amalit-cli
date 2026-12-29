@@ -204,6 +204,8 @@ func revisionSequence(t *testing.T, revs ...int) (*httptest.Server, func() (read
 		case "GetNode":
 			reads++
 			return nodeGetJSON(testNodeURL)
+		case "NodeEdgesLegacy": // cli#4633: the edges read is not a content read
+			return `{"data":{"node":{"id":"n1","outgoingEdges":[],"incomingEdges":[]}}}`
 		case "NodeLiveRevisions":
 			rev := revs[min(calls, len(revs)-1)]
 			calls++
