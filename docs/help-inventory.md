@@ -377,9 +377,9 @@ section between the markers.
 | `app agent compile` |  |  | y | #1053 | 3034aec1c3b7 |  | unread |  |
 | `app agent customize` |  |  | y | #1053 | 9b86a1f869c4 |  | unread |  |
 | `app agent list` | ls |  | y | #1053 | 85d123c8fd58 |  | unread |  |
-| `app agent remove` | rm, uninstall |  | y | #1053 | 3b13c19a81ce |  | unread |  |
+| `app agent remove` | rm, uninstall |  | y | #1053 | 65ce1dfad504 |  | unread |  |
 | `app agent set-boot-prompt` |  |  | y | #1053 | 2a25d4f49298 |  | unread |  |
-| `app agent set-main` |  |  | y | #1053 | 822aea5edf5f |  | unread |  |
+| `app agent set-main` |  |  | y | #1053 | 33ac8bdb77f6 |  | unread |  |
 | `app ai-config` |  |  | n | #1053 | e99208837f16 |  | unread |  |
 | `app ai-config clear` |  |  | y | #1053 | f450ca42d3bf |  | unread |  |
 | `app asset-upload` |  |  | n | #1053 | 8d979de36d60 |  | unread |  |
@@ -649,13 +649,13 @@ section between the markers.
 | `team session log` |  |  | y | #1054 | ff1deff469ee |  | unread |  |
 | `team session outcome` |  |  | y | #1054 | 11fda91b099c |  | unread |  |
 | `team session record-pii-access` |  |  | y | #1054 | ab7241ac24d6 |  | unread |  |
-| `team session recover` |  |  | y | #1054 | f274f4ecc375 |  | unread |  |
+| `team session recover` |  |  | y | #1054 | 80d66804a966 |  | unread |  |
 | `team session reset-context` |  |  | y | #1054 | 60c9d5032649 |  | unread |  |
 | `team session restart` |  |  | y | #1054 | 8a06ebbf67a3 |  | unread |  |
 | `team session resume-claim` |  |  | y | #1054 | 1857342e0d7c |  | unread |  |
 | `team session served-prompts` |  |  | y | #1054 | fc07a255202a |  | unread |  |
 | `team session set-model` |  |  | y | #1054 | 41626ab3b906 |  | unread |  |
-| `team session shed` |  |  | y | #1054 | 185291842344 |  | unread |  |
+| `team session shed` |  |  | y | #1054 | 748bd317758f |  | unread |  |
 | `team session start` |  |  | y | #1054 | 379ba7e4f404 |  | unread |  |
 | `team session sync-model` |  |  | y | #1054 | 2cbb93a1a8c4 |  | unread |  |
 | `team session take-checkpoint` |  |  | y | #1054 | b7d61783f5b7 |  | unread |  |
@@ -936,7 +936,7 @@ section between the markers.
 | `orca terminal input` |  |  | y | #1396 | 3d95b20137b4 |  | unread |  |
 | `orca terminal last-turn` |  |  | y | #1396 | 185fb27f37ca |  | unread |  |
 | `orca terminal model-family` |  |  | y | #1396 | 4cef80d0d896 |  | unread |  |
-| `orca terminal status` |  |  | y | #1396 | fdb4d6f85f66 |  | unread |  |
+| `orca terminal status` |  |  | y | #1396 | fab6b65eaa3d |  | unread |  |
 | `slack` |  |  | y | #1396 | 9757d6a6be0d |  | unread |  |
 | `slack connect` |  |  | y | #1396 | 54e4f0f2cd77 |  | unread |  |
 | `slack disconnect` |  |  | y | #1396 | 62ad9af041ab |  | unread |  |

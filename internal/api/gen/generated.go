@@ -77276,6 +77276,61 @@ func (v *GetWorkerSignatureLintWorkerSignatureLintLintWarningPage) __premarshalJ
 	return &retval, nil
 }
 
+// GetWorkerStateNoteResponse is returned by GetWorkerStateNote on success.
+type GetWorkerStateNoteResponse struct {
+	// One Worker by ref (#974) — its id, its URN (#991), or (with appRef) its
+	// NAME (#1015), the ergonomic handle a human already knows. The name form is
+	// ADDITIVE: it is activated by appRef, since a name is unique only within an
+	// App. Without appRef the ref must be an id or URN, and anything else refuses
+	// WORKER_NOT_FOUND as before. An id or URN wins over appRef rather than being
+	// checked against it, so a typo'd URN never degrades into a roster search.
+	//
+	// Selecting `prompt` re-renders the worker's boot briefing live from the
+	// role agent's template — the read that lets an agent recover a briefing it
+	// lost to a context compaction, instead of opening a second session or
+	// forcing a takeover of itself.
+	//
+	// Authorization (#1149, hrn:node:hadronmemory.com:specs:cor:dmo:050:11): by id or URN,
+	// any signed-in user reads the worker's PROFILE (identity scalars, appName,
+	// ownerName, appUrn), and `agent` when the Agent's own visibility admits
+	// them; the working-state fields stay masked unless the caller participates
+	// in the App (an AppMember at any role, org CONTRIBUTOR+, the owner of a
+	// user-owned App, or the App's own key). An anonymous caller, another App's
+	// key or run, a support session outside the App's org and a deleted App are
+	// refused WORKER_NOT_FOUND exactly as an absent worker. The NAME form stays
+	// participant-only: its gate runs BEFORE the lookup and a denial is reported
+	// as WORKER_NOT_FOUND, so the roster is not an existence oracle.
+	Worker *GetWorkerStateNoteWorker `json:"worker"`
+}
+
+// GetWorker returns GetWorkerStateNoteResponse.Worker, and is useful for accessing the field via an interface.
+func (v *GetWorkerStateNoteResponse) GetWorker() *GetWorkerStateNoteWorker { return v.Worker }
+
+// GetWorkerStateNoteWorker includes the requested fields of the GraphQL type Worker.
+// The GraphQL type's documentation follows.
+//
+// A Worker (#974, cor:dmo:050:11) — the named casting of an installed Agent
+// into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
+// The Agent carries the reusable persona dressing; the Worker is the local
+// named identity that does attributable work. Names are unique per App,
+// case-insensitively, forever (retirement and uninstall never free them —
+// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// by its id or by the computed `urn` below (#991).
+type GetWorkerStateNoteWorker struct {
+	Id string `json:"id"`
+	// #8882 (#6382 W8): the node URN of this Worker's state note, whether or not the note exists yet: state in its own
+	// working memory, or workers:<worker-id>:state in the App's shared memory for a Worker of the App's main Agent that has
+	// no memory of its own (hrn:node:hadronmemory.com:specs:cor:dmo:050:11). Read the note here, not at state in memoryId.
+	// Null until the Worker has a working memory, and on deny: the same gate as memoryId.
+	StateNoteUrn *string `json:"stateNoteUrn"`
+}
+
+// GetId returns GetWorkerStateNoteWorker.Id, and is useful for accessing the field via an interface.
+func (v *GetWorkerStateNoteWorker) GetId() string { return v.Id }
+
+// GetStateNoteUrn returns GetWorkerStateNoteWorker.StateNoteUrn, and is useful for accessing the field via an interface.
+func (v *GetWorkerStateNoteWorker) GetStateNoteUrn() *string { return v.StateNoteUrn }
+
 // GetWorkerTerminalResponse is returned by GetWorkerTerminal on success.
 type GetWorkerTerminalResponse struct {
 	// One Worker by ref (#974) — its id, its URN (#991), or (with appRef) its
@@ -111152,6 +111207,11 @@ type RecoverWorkerWorker struct {
 	// workers:<worker-id>: (hrn:node:hadronmemory.com:specs:cor:dmo:050:11). Behind the worker read gate, masked to null on
 	// deny.
 	MemoryId *string `json:"memoryId"`
+	// #8882 (#6382 W8): the node URN of this Worker's state note, whether or not the note exists yet: state in its own
+	// working memory, or workers:<worker-id>:state in the App's shared memory for a Worker of the App's main Agent that has
+	// no memory of its own (hrn:node:hadronmemory.com:specs:cor:dmo:050:11). Read the note here, not at state in memoryId.
+	// Null until the Worker has a working memory, and on deny: the same gate as memoryId.
+	StateNoteUrn *string `json:"stateNoteUrn"`
 	// hadron-cli#487 — when this worker was last DRIVEN, over every session it has
 	// ever had. Null for a worker nobody has ever bound, and that null is the
 	// point: a casting nobody picked up renders identically to one worked
@@ -111183,6 +111243,9 @@ func (v *RecoverWorkerWorker) GetAppId() string { return v.AppId }
 
 // GetMemoryId returns RecoverWorkerWorker.MemoryId, and is useful for accessing the field via an interface.
 func (v *RecoverWorkerWorker) GetMemoryId() *string { return v.MemoryId }
+
+// GetStateNoteUrn returns RecoverWorkerWorker.StateNoteUrn, and is useful for accessing the field via an interface.
+func (v *RecoverWorkerWorker) GetStateNoteUrn() *string { return v.StateNoteUrn }
 
 // GetLastActiveAt returns RecoverWorkerWorker.LastActiveAt, and is useful for accessing the field via an interface.
 func (v *RecoverWorkerWorker) GetLastActiveAt() *string { return v.LastActiveAt }
@@ -182071,6 +182134,14 @@ func (v *__GetWorkerSignatureLintInput) GetRef() string { return v.Ref }
 // GetAfter returns __GetWorkerSignatureLintInput.After, and is useful for accessing the field via an interface.
 func (v *__GetWorkerSignatureLintInput) GetAfter() *string { return v.After }
 
+// __GetWorkerStateNoteInput is used internally by genqlient
+type __GetWorkerStateNoteInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __GetWorkerStateNoteInput.Ref, and is useful for accessing the field via an interface.
+func (v *__GetWorkerStateNoteInput) GetRef() string { return v.Ref }
+
 // __GetWorkerTerminalInput is used internally by genqlient
 type __GetWorkerTerminalInput struct {
 	Ref string `json:"ref"`
@@ -223031,6 +223102,45 @@ func GetWorkerSignatureLint(
 	return data_, err_
 }
 
+// The query executed by GetWorkerStateNote.
+const GetWorkerStateNote_Operation = `
+query GetWorkerStateNote ($ref: ID!) {
+	worker(ref: $ref) {
+		id
+		stateNoteUrn
+	}
+}
+`
+
+// cli#4532 (amalit-server#8882, W8): where the worker's state note is, so `team session shed` writes its checkpoint under
+// the right prefix. Deliberately a separate operation from GetWorker, like GetWorkerProfile and GetWorkerContinuity: a
+// server that predates Worker.stateNoteUrn rejects a document selecting it before execution, and the ordinary lookup
+// (used by about ten commands) must still bind there. Null: no working memory yet, or the caller may not read it.
+func GetWorkerStateNote(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *GetWorkerStateNoteResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "GetWorkerStateNote",
+		Query:  GetWorkerStateNote_Operation,
+		Variables: &__GetWorkerStateNoteInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &GetWorkerStateNoteResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by GetWorkerTerminal.
 const GetWorkerTerminal_Operation = `
 query GetWorkerTerminal ($ref: ID!) {
@@ -234283,6 +234393,7 @@ query RecoverWorker ($ref: ID!) {
 		role
 		appId
 		memoryId
+		stateNoteUrn
 		lastActiveAt
 	}
 }

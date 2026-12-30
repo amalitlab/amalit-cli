@@ -323,6 +323,17 @@ query GetWorker($ref: ID!) {
   }
 }
 
+# cli#4532 (amalit-server#8882, W8): where the worker's state note is, so `team session shed` writes its checkpoint under
+# the right prefix. Deliberately a separate operation from GetWorker, like GetWorkerProfile and GetWorkerContinuity: a
+# server that predates Worker.stateNoteUrn rejects a document selecting it before execution, and the ordinary lookup
+# (used by about ten commands) must still bind there. Null: no working memory yet, or the caller may not read it.
+query GetWorkerStateNote($ref: ID!) {
+  worker(ref: $ref) {
+    id
+    stateNoteUrn
+  }
+}
+
 # cli#2062: `team session recover` needs only the worker's identity, and
 # WorkerFields carries the whole served boot prompt (thousands of words) that a
 # recovery read must not pull on every call.
@@ -335,6 +346,10 @@ query RecoverWorker($ref: ID!) {
     appId
     # The worker's working memory (null until provisioned, or withheld).
     memoryId
+    # cli#4532 (amalit-server#8882, W8): where the state note is, whether or not it exists yet. A Worker of the App's main
+    # Agent works in the App's shared memory, so the note is NOT at `state` in memoryId: read it here. Null when there is
+    # no working memory yet or the caller may not read it (the same gate as memoryId).
+    stateNoteUrn
     # cli#3584: the platform's one derivation of the worker's last activity (null: never bound, or masked).
     lastActiveAt
   }

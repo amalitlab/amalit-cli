@@ -240,10 +240,7 @@ control-free display text capped at 256 runes; --json preserves the original.`,
 				hostCtx := loadTerminalHostContext(ctx, client, scope.Ref, refs, now)
 				t := output.NewTable(w, "WORKER", "STATE", "CHECK", "TERMINAL", "ROLE", "FAMILY", "MODEL", "TIER", "GROUPS", "LIVE", "TASKS", "ALARMS", "REPORTS TO", "HELD BY", "SINCE")
 				for _, e := range dto.Workers {
-					name := e.Worker.ID
-					if e.Worker.Name != nil {
-						name = *e.Worker.Name
-					}
+					name := partyLabel(e.Worker) // the name, else the URN of a nameless Worker, else the id (cli#4532)
 					family := strOr(e.Family)
 					live := "quiet"
 					if e.LiveSession {

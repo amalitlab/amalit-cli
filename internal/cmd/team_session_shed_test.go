@@ -57,6 +57,8 @@ func shedServer(t *testing.T, override map[string]string) (string, *shedRig) {
 		switch op {
 		case "GetWorker":
 			return `{"data":{"worker":` + irisWorkerJSON + `}}`
+		case "GetWorkerStateNote":
+			return `{"data":{"worker":{"id":"wkr1","stateNoteUrn":"ama:node:acme.com:iris-work:state"}}}`
 		case "TeamChatReadHead":
 			return `{"data":{"teamChatMessages":{"items":[{"seq":41435}]}}}`
 		case "TeamDefaultChannel":

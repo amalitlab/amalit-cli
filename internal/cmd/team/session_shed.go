@@ -216,7 +216,8 @@ func renderShedBody(notes, transcriptTail string) string {
 }
 
 // shedLocFor is the checkpoint loc: auto `sheds:auto-<YYYYMMDD-HHMMSS>`,
-// manual `sheds:<YYYY-MM-DD-HHMM>`, both UTC, in the worker's own memory.
+// manual `sheds:<YYYY-MM-DD-HHMM>`, both UTC, in the worker's own memory (under workers:<id>: when that memory is the
+// App's shared one, cli#4532).
 func shedLocFor(now time.Time, auto bool) string {
 	now = now.UTC()
 	if auto {
@@ -514,6 +515,32 @@ func runShed(ctx context.Context, f *cmdutil.Factory, o shedOptions) shedOutcome
 		return failClear("the worker memory could not be read")
 	}
 	memoryID := *w.Worker.MemoryId
+	// A Worker of the App's main Agent works in the App's SHARED memory: its checkpoint goes under workers:<id>: there,
+	// never at the memory's root among every Worker's notes (cli#4532, W8). No answer for where its notes live is no write.
+	note, err := gen.GetWorkerStateNote(rctx, client, b.WorkerID)
+	if err != nil {
+		if strings.Contains(err.Error(), "stateNoteUrn") {
+			// A server that predates Worker.stateNoteUrn (amalit-server#8882) rejects the document before running it. The
+			// checkpoint's place cannot be guessed (a main-Agent Worker shares its memory), so nothing is written, and
+			// the line says why instead of a generic lookup failure (cli#4532).
+			return failClear("this server does not serve Worker.stateNoteUrn (it predates amalit-server#8882), so the checkpoint's place is unknown; nothing was written, and the server needs upgrading before `team session shed` can hand over")
+		}
+		return failClear(workerLookupReason(err))
+	}
+	var stateNoteURN *string
+	if note.Worker != nil {
+		stateNoteURN = note.Worker.StateNoteUrn
+	}
+	notePrefix, perr := workerNotePrefix(stateNoteURN, b.WorkerID)
+	if perr != nil {
+		return failClear(perr.Error())
+	}
+	if notePrefix != "" {
+		loc = notePrefix + loc
+		if ck.loc != "" {
+			ck.loc = notePrefix + ck.loc
+		}
+	}
 	if o.printPrompt {
 		prompt := renderRecoveryPrompt(memoryID, ck, o.resetContext)
 		return shedOutcome{dto: shedDTO{Status: shedPrinted, Claim: shedClaimNone, Handover: shedHandoverNone, Prompt: &prompt}}
@@ -702,7 +729,9 @@ that keeps it open: write one ` + "`sheds:`" + ` node into the worker's own memo
 read it back, and only then write the resume claim.
 
 The node is ` + "`sheds:<YYYY-MM-DD-HHMM>`" + ` (UTC), or ` + "`sheds:auto-<YYYYMMDD-HHMMSS>`" + `
-with --auto. It holds your note (--note-file) and, when asked for, the
+with --auto. A Worker of the App's main Agent works in the App's shared memory: its node
+then goes under ` + "`workers:<id>:`" + ` (the prefix its state note has), never at the memory's root,
+and a shed refuses to write when the server does not say where the worker's notes live. It holds your note (--note-file) and, when asked for, the
 transcript tail: nothing the platform already shows (your tasks, your binding,
 your read mark), and no recovery prompt. Without --note-file its Notes section
 says there is none; with neither --note-file nor --transcript the recovery

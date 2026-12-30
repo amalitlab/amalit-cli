@@ -78,12 +78,14 @@ terminal and requires --yes non-interactively.`,
 			// Merging mutates the target and can delete the source — gate it like
 			// the other destructive/bulk-write commands.
 			// A bare loc composes with the memory (-m or the saved one): say which (cli#1236).
-			inMem := cmdutil.InMemory("", memory, args[0], into)
-			prompt := fmt.Sprintf("About to merge %s into %s%s.", args[0], into, inMem)
+			// Each side names the memory only when it composes with one: a bare source with a
+			// qualified --into must not read as if the target were in the saved memory.
+			src, dst := cmdutil.InMemory(args[0], memory, args[0]), cmdutil.InMemory(into, memory, into)
+			prompt := fmt.Sprintf("About to merge %s into %s.", src, dst)
 			if deleteSource {
 				// --delete-source hard-removes the source — call out that it's
 				// irreversible, matching the deletion prompts' wording.
-				prompt = fmt.Sprintf("About to merge %s into %s%s and hard-delete the source. This cannot be undone.", args[0], into, inMem)
+				prompt = fmt.Sprintf("About to merge %s into %s and hard-delete the source. This cannot be undone.", src, dst)
 			}
 			if err := cmdutil.Confirm(f.IOStreams, yes, prompt); err != nil {
 				return err

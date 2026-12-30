@@ -160,8 +160,10 @@ contract:
 
   status  busy   a turn is running
           idle   an empty prompt, safe to push one line
-          locked an identifiable block (reason menu_or_question, or rate_limited
-                 for a usage-limit screen: waiting on a reset, see resetAt),
+          locked an identifiable block (reason menu_or_question; one of
+                 Claude Code's own dialogs: login_required, trust_folder,
+                 permission_prompt; or rate_limited for a usage-limit screen:
+                 waiting on a reset, see resetAt),
                  Claude Code in plan mode with no turn running (plan_mode:
                  delivery holds on purpose), no rendered screen from Orca
                  (no_screen), several agent terminals bound to one worker

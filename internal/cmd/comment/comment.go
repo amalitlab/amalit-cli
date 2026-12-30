@@ -126,8 +126,7 @@ func readCmd(f *cmdutil.Factory, connect Connect, list bool) *cobra.Command {
 		cmd.Flags().IntVar(&offset, "offset", 0, "threads to skip")
 	}
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		// The saved active memory names a bare loc when -m is absent (cli#1236); the prompt below
-		// carries the resolved ref, so it already says which memory the delete lands in.
+		// The saved active memory names a bare loc when -m is absent (cli#1236).
 		memory = cmdutil.MemoryOrActive(f, cmd, memory, args[0])
 		if list && cmd.Flags().Changed("state") && len(states) == 0 {
 			return exitcode.Newf(exitcode.Usage, "--state must name OPEN or RESOLVED; omit it to read all states")

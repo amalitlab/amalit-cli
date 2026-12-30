@@ -1959,6 +1959,10 @@ func codeForExtension(code string) int {
 		return exitcode.Forbidden
 	case code == "AGENT_BASE_CYCLE" || code == "AGENT_BASE_CHAIN_TOO_LONG" || code == "AGENT_IN_USE":
 		return exitcode.Conflict
+	// amalit-server#9011 (cli#4532): the App's main Agent is never uninstalled, also when it is the App's only Agent.
+	// A state the caller changes first (name another main Agent), not an argument to fix: retrying blind cannot help.
+	case code == "MAIN_AGENT_UNINSTALL_REFUSED":
+		return exitcode.Conflict
 	// Key supply the server refused (hadron-server#1817): BAD_UNLOCK_INPUT is
 	// a malformed, channel-mismatched, or already-consumed operation key;
 	// WRONG_KEY is a key that fails verification against an existing one. The
