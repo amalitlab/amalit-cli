@@ -45,7 +45,7 @@ func SessionHookFile(root string) string {
 
 // InstallSessionHook adds the reset hook's three events to the worktree's .claude/settings.local.json. wrote is false
 // when all three were already there. It only adds: other hooks and settings stay.
-func InstallSessionHook(ctx context.Context, root, exe string) (wrote bool, err error) {
+func InstallSessionHook(ctx context.Context, root, exe string, accept ...string) (wrote bool, err error) {
 	t, err := piiHookTarget("claude", root)
 	if err != nil {
 		return false, err
@@ -64,7 +64,8 @@ func InstallSessionHook(ctx context.Context, root, exe string) (wrote bool, err 
 }
 
 // HasSessionHook reports whether the worktree's settings file has all three events. A missing file has none.
-func HasSessionHook(root, exe string) (bool, error) {
+func HasSessionHook(root string, exes ...string) (bool, error) {
+	exe := exes[0]
 	t, err := piiHookTarget("claude", root)
 	if err != nil {
 		return false, err

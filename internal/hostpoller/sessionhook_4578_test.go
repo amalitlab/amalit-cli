@@ -123,3 +123,114 @@ func TestInstallSessionHookNeedsAFullBinaryPath4578(t *testing.T) {
 		t.Fatal("a bare name was accepted: the hook must run this binary by its full path")
 	}
 }
+
+// cli#4601 item 1: a hook installed with the resolved path of an earlier release is still "installed" to the next
+// `--check`, whichever form the running binary now bakes in.
+func TestHasSessionHookAcceptsEveryFormItIsGiven4601(t *testing.T) {
+	root := t.TempDir()
+	if _, err := InstallSessionHook(t.Context(), root, "/cellar/amalit/2.1.0/bin/amalit"); err != nil {
+		t.Fatal(err)
+	}
+	const link = "/opt/homebrew/bin/amalit"
+	if has, err := HasSessionHook(root, link); err != nil || has {
+		t.Fatalf("the stable link alone is not what is installed: has=%v err=%v", has, err)
+	}
+	if has, err := HasSessionHook(root, link, "/cellar/amalit/2.1.0/bin/amalit"); err != nil || !has {
+		t.Fatalf("the old resolved form must be accepted beside the new one: has=%v err=%v", has, err)
+	}
+	if has, err := HasSessionHook(root, "/cellar/amalit/2.1.0/bin/amalit", link); err != nil || !has {
+		t.Fatalf("order of the forms must not matter: has=%v err=%v", has, err)
+	}
+}
+
+type sessionHookCommands4601 map[string][]string
+
+func readSessionHookCommands4601(t *testing.T, root string) sessionHookCommands4601 {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(root, claudeHookRel))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cfg struct {
+		Hooks map[string][]struct {
+			Hooks []struct{ Command string } `json:"hooks"`
+		} `json:"hooks"`
+	}
+	if err := json.Unmarshal(raw, &cfg); err != nil {
+		t.Fatal(err)
+	}
+	out := sessionHookCommands4601{}
+	for ev, groups := range cfg.Hooks {
+		for _, g := range groups {
+			for _, h := range g.Hooks {
+				out[ev] = append(out[ev], h.Command)
+			}
+		}
+	}
+	return out
+}
+
+// The stale-path case: a hook baked with a path that no longer exists is repaired by the next install, and the file
+// holds ONE hook per event, never two (a changed command beside the old one would run twice). Other hooks stay.
+func TestInstallReplacesAStalePathHookOneHookNeverTwo4601(t *testing.T) {
+	root := t.TempDir()
+	const stale, fresh = "/cellar/amalit/2.1.0/bin/amalit", "/opt/homebrew/bin/amalit"
+	file := filepath.Join(root, claudeHookRel)
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	own := `{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"amalit team session sync-model --hook"}]}]}}`
+	if err := os.WriteFile(file, []byte(own), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := InstallSessionHook(t.Context(), root, stale); err != nil {
+		t.Fatal(err)
+	}
+	wrote, err := InstallSessionHook(t.Context(), root, fresh)
+	if err != nil || !wrote {
+		t.Fatalf("the repair must write: wrote=%v err=%v", wrote, err)
+	}
+	got := readSessionHookCommands4601(t, root)
+	want := map[string]string{}
+	for _, h := range sessionHooks(fresh) {
+		want[h.event] = h.command
+	}
+	for ev, cmd := range want {
+		mine := 0
+		for _, c := range got[ev] {
+			if strings.Contains(c, "team session hook") {
+				mine++
+				if c != cmd {
+					t.Errorf("%s: the surviving hook is %q, want the fresh one", ev, c)
+				}
+			}
+		}
+		if mine != 1 {
+			t.Errorf("%s: %d session hooks, want exactly one: %q", ev, mine, got[ev])
+		}
+	}
+	if len(got["Stop"]) != 2 || got["Stop"][0] != "amalit team session sync-model --hook" {
+		t.Errorf("a person's own Stop hook must stay first and untouched: %q", got["Stop"])
+	}
+	if again, err := InstallSessionHook(t.Context(), root, fresh); err != nil || again {
+		t.Fatalf("a repeat changes nothing: wrote=%v err=%v", again, err)
+	}
+}
+
+// A hook in a form the caller accepts (the resolved path of the running binary, still on disk) is left alone, so the
+// stable link and the resolved path never both end up in the file.
+func TestInstallLeavesAnAcceptedFormAlone4601(t *testing.T) {
+	root := t.TempDir()
+	const resolved, link = "/cellar/amalit/2.1.0/bin/amalit", "/opt/homebrew/bin/amalit"
+	if _, err := InstallSessionHook(t.Context(), root, resolved); err != nil {
+		t.Fatal(err)
+	}
+	before, _ := os.ReadFile(filepath.Join(root, claudeHookRel))
+	wrote, err := InstallSessionHook(t.Context(), root, link, resolved)
+	if err != nil || wrote {
+		t.Fatalf("an accepted form is installed: wrote=%v err=%v", wrote, err)
+	}
+	if after, _ := os.ReadFile(filepath.Join(root, claudeHookRel)); string(after) != string(before) {
+		t.Error("the file was rewritten")
+	}
+}

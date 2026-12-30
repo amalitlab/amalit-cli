@@ -53,6 +53,8 @@ const (
 	resetBlockedDialog     = "blocked_dialog"
 	resetClearNotStarted   = "clear_not_started"
 	resetTriggerNotStarted = "trigger_not_started"
+	// reasonNoPointer: a prompt reached the fresh conversation first and the hook printed no pointer into it. TODO(4601) red stub.
+	reasonNoPointer = "pointer_not_printed"
 	// resetTriggerUnconfirmed: the reply to the recovery line was lost, so it may have been typed. It is never retyped
 	// (a second send could double it), and the record does not say it was not started (cli#4576).
 	resetTriggerUnconfirmed = "trigger_unconfirmed"

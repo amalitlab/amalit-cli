@@ -406,9 +406,11 @@ func runningBinary() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	// Not symlink-resolved: a package manager's stable link (Homebrew's, say) survives an upgrade, its target does not.
-	return exe, nil
+	return stableBinary(exe, "", nil), nil
 }
+
+// stableBinary is the path the hook bakes in. TODO(4601): red stub.
+func stableBinary(exe, arg0 string, lookPath func(string) (string, error)) string { return exe }
 
 // sessionHookInstaller is the one write `session start` makes, a variable only so a test of some other command does not
 // write a hook into the checkout the suite runs in.
@@ -417,7 +419,7 @@ var sessionHookInstaller = hostpoller.InstallSessionHook
 // SetSessionHookInstaller replaces that write for a test and returns the function that puts it back.
 func SetSessionHookInstaller(fn func(ctx context.Context, root, exe string) (bool, error)) (restore func()) {
 	old := sessionHookInstaller
-	sessionHookInstaller = fn
+	sessionHookInstaller = func(ctx context.Context, root, exe string, _ ...string) (bool, error) { return fn(ctx, root, exe) }
 	return func() { sessionHookInstaller = old }
 }
 
