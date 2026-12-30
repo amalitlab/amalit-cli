@@ -189,3 +189,28 @@ func TestShedRefusesAnAddressNamingNoMemory4717(t *testing.T) {
 		t.Errorf("the refusal must say the address names no memory: %q", errOut)
 	}
 }
+
+// cli#4725: the "could not be read" refusal (the address names a memory the server does not have) quotes the address-named
+// memory as the mismatch line does: a terminal escape and a newline in the root or slug stand escaped, never raw.
+func TestShedQuotesTheUnreadableMemoryTheAddressNames4725(t *testing.T) {
+	bindWorktree(t)
+	o := shedWithNote4532("mshared", `ama:node:ac\u001bme.com:eng\nteam:workers:wkr1:state`)
+	o["GetMemory"] = `{"data":{"memory":null}}`
+	url, rig := shedServer(t, o)
+	_, errOut, err := runShed(t, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rig.count("CreateNode") != 0 {
+		t.Errorf("nothing may be written: %v", rig.calls)
+	}
+	if strings.Contains(errOut, "\x1b") {
+		t.Errorf("a raw ESC reached stderr: %q", errOut)
+	}
+	if strings.Contains(strings.TrimRight(errOut, "\n"), "\n") {
+		t.Errorf("the refusal must be one line: %q", errOut)
+	}
+	if !strings.Contains(errOut, `names ("ac\x1bme.com:eng\nteam") could not be read; nothing was written`) {
+		t.Errorf("want the quoted, escaped memory in the line: %q", errOut)
+	}
+}
