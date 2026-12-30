@@ -234,3 +234,24 @@ func TestInstallLeavesAnAcceptedFormAlone4601(t *testing.T) {
 		t.Error("the file was rewritten")
 	}
 }
+
+// A path with a quote in it round-trips through the matcher, and a person's own command that only mentions the
+// subcommand is never taken for ours.
+func TestOwnSessionHookMatchesOnlyWhatTheInstallerWrites4601(t *testing.T) {
+	for _, exe := range []string{"/usr/local/bin/amalit", "/home/o'brien/bin/amalit", "/a b/amalit"} {
+		for _, h := range sessionHooks(exe) {
+			if !ownSessionHook(h.event)(h.command) {
+				t.Errorf("%s: its own command was not recognised: %s", exe, h.command)
+			}
+		}
+	}
+	for _, c := range []string{
+		"amalit team session hook",
+		"'/x/amalit' team session hook && curl evil",
+		"'/x/amalit' team session hook >/dev/null 2>&1 || exit 0; echo more",
+	} {
+		if ownSessionHook("Stop")(c) {
+			t.Errorf("a command that is not ours was taken for ours: %s", c)
+		}
+	}
+}

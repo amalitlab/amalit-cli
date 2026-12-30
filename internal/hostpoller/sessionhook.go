@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
@@ -31,9 +32,31 @@ func sessionHooks(exe string) []toolHook {
 	silent := cmd + " >/dev/null 2>&1 || exit 0"
 	start := `out=$(` + cmd + ` 2>/dev/null) || exit 0; [ -z "$out" ] || printf '%s\n' "$out"; exit 0`
 	return []toolHook{
-		{event: "SessionStart", command: start, timeout: sessionHookTimeout},
-		{event: "UserPromptSubmit", command: silent, timeout: sessionHookTimeout},
-		{event: "Stop", command: silent, timeout: sessionHookTimeout},
+		{event: "SessionStart", command: start, timeout: sessionHookTimeout, replaces: ownSessionHook("SessionStart")},
+		{event: "UserPromptSubmit", command: silent, timeout: sessionHookTimeout, replaces: ownSessionHook("UserPromptSubmit")},
+		{event: "Stop", command: silent, timeout: sessionHookTimeout, replaces: ownSessionHook("Stop")},
+	}
+}
+
+// quotedExe finds the shell-quoted binary path a session-hook command runs.
+var quotedExe = regexp.MustCompile(`'((?:[^']|'\\'')*)' team session hook`)
+
+// ownSessionHook says whether a command is exactly what sessionHooks would have installed for event with SOME binary
+// path: the hook of an earlier release, or one baked with a path since gone. Only that: a person's own command that
+// merely mentions the subcommand is never matched, because the command must equal the one regenerated from its path.
+func ownSessionHook(event string) func(string) bool {
+	return func(command string) bool {
+		m := quotedExe.FindStringSubmatch(command)
+		if m == nil {
+			return false
+		}
+		exe := strings.ReplaceAll(m[1], `'\''`, `'`)
+		for _, h := range sessionHooks(exe) {
+			if h.event == event {
+				return h.command == command
+			}
+		}
+		return false
 	}
 }
 
@@ -44,7 +67,10 @@ func SessionHookFile(root string) string {
 }
 
 // InstallSessionHook adds the reset hook's three events to the worktree's .claude/settings.local.json. wrote is false
-// when all three were already there. It only adds: other hooks and settings stay.
+// when all three were already there for exe or for one of the accept paths (the same binary under another name, such
+// as its resolved target when exe is a stable link). Otherwise it replaces any session hook of this CLI that runs
+// another path (a release since upgraded away), so the file holds one hook per event, never two. Other hooks and
+// settings stay.
 func InstallSessionHook(ctx context.Context, root, exe string, accept ...string) (wrote bool, err error) {
 	t, err := piiHookTarget("claude", root)
 	if err != nil {
@@ -52,6 +78,9 @@ func InstallSessionHook(ctx context.Context, root, exe string, accept ...string)
 	}
 	if !filepath.IsAbs(exe) {
 		return false, errors.New("the hook runs the binary by its full path, and this one has none")
+	}
+	if has, herr := HasSessionHook(root, append([]string{exe}, accept...)...); herr == nil && has {
+		return false, nil
 	}
 	for _, h := range sessionHooks(exe) {
 		w, err := installToolHook(ctx, t, h)
@@ -63,9 +92,9 @@ func InstallSessionHook(ctx context.Context, root, exe string, accept ...string)
 	return wrote, nil
 }
 
-// HasSessionHook reports whether the worktree's settings file has all three events. A missing file has none.
+// HasSessionHook reports whether the worktree's settings file has all three events for ONE of exes (the path the running
+// binary bakes in now, and the forms an earlier release baked in). A missing file has none.
 func HasSessionHook(root string, exes ...string) (bool, error) {
-	exe := exes[0]
 	t, err := piiHookTarget("claude", root)
 	if err != nil {
 		return false, err
@@ -73,11 +102,21 @@ func HasSessionHook(root string, exes ...string) (bool, error) {
 	if _, serr := os.Stat(root); serr != nil {
 		return false, serr
 	}
-	for _, h := range sessionHooks(exe) {
-		has, err := fileHasToolHook(t, h)
-		if err != nil || !has {
-			return false, err
+	for _, exe := range exes {
+		all := true
+		for _, h := range sessionHooks(exe) {
+			has, err := fileHasToolHook(t, h)
+			if err != nil {
+				return false, err
+			}
+			if !has {
+				all = false
+				break
+			}
+		}
+		if all {
+			return true, nil
 		}
 	}
-	return true, nil
+	return false, nil
 }

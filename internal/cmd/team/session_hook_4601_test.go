@@ -2,12 +2,16 @@ package team
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#4601 item 1, choice (a): the hook bakes in the stable link the user ran (a package manager's link survives an
@@ -165,4 +169,107 @@ func TestAFailedStampWritePrintsNoPointer4601(t *testing.T) {
 	if line := handleHookEvent(context.Background(), []byte(`{"hook_event_name":"SessionStart","source":"clear","cwd":"`+dir+`"}`)); line != "" {
 		t.Fatalf("the stamp was not written, yet the pointer printed: %q", line)
 	}
+}
+
+func checkInstalled4601(t *testing.T) bool {
+	t.Helper()
+	io, out, _ := output.Test()
+	f := &cmdutil.Factory{IOStreams: io, JSON: true}
+	if err := runSessionHookCommand(context.Background(), f, true, false); err != nil {
+		t.Fatal(err)
+	}
+	var dto sessionHookCheckDTO
+	if err := json.Unmarshal(out.Bytes(), &dto); err != nil {
+		t.Fatalf("%v: %s", err, out.String())
+	}
+	return dto.Installed
+}
+
+// cli#4601, the stale-path case through the commands: a hook baked with a path that no longer exists reads as not
+// installed, the next install repairs it, and the file then holds one session hook per event, never two.
+func TestAStalePathHookIsReportedAndRepairedWithOneHookPerEvent4601(t *testing.T) {
+	dir, _ := bound4578(t)
+	root, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := hostpoller.InstallSessionHook(context.Background(), root, "/gone/Cellar/amalit/0.9.0/bin/amalit"); err != nil {
+		t.Fatal(err)
+	}
+	if checkInstalled4601(t) {
+		t.Fatal("a hook baked with a path that is gone was reported installed")
+	}
+	io, _, _ := output.Test()
+	if err := runSessionHookCommand(context.Background(), &cmdutil.Factory{IOStreams: io, JSON: true}, false, true); err != nil {
+		t.Fatal(err)
+	}
+	if !checkInstalled4601(t) {
+		t.Fatal("the install did not repair the hook")
+	}
+	raw, err := os.ReadFile(hostpoller.SessionHookFile(root))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(string(raw), "team session hook"); n != 3 {
+		t.Fatalf("%d session hook commands in the file, want 3 (one per event):\n%s", n, raw)
+	}
+	if strings.Contains(string(raw), "/gone/") {
+		t.Fatalf("the stale path is still in the file:\n%s", raw)
+	}
+}
+
+// A hook that an earlier release installed with the resolved path of THIS binary is still reported installed, and the
+// installer leaves it alone.
+func TestAnEarlierReleasesResolvedFormIsStillInstalled4601(t *testing.T) {
+	dir, _ := bound4578(t)
+	root, _ := filepath.EvalSymlinks(dir)
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	resolved, err := filepath.EvalSymlinks(self)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := hostpoller.InstallSessionHook(context.Background(), root, resolved); err != nil {
+		t.Fatal(err)
+	}
+	if !checkInstalled4601(t) {
+		t.Fatal("the resolved form an earlier release baked in must read as installed")
+	}
+}
+
+// runningBinary is what the hook bakes in: run under the name of a link to this binary, it is that link, not the target.
+func TestRunningBinaryBakesInTheLinkItWasRunBy4601(t *testing.T) {
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "amalit")
+	if err := os.Symlink(self, link); err != nil {
+		t.Skipf("no symlinks here: %v", err)
+	}
+	old := os.Args[0]
+	os.Args[0] = link
+	t.Cleanup(func() { os.Args[0] = old })
+	got, err := runningBinary()
+	if err != nil || got != link {
+		t.Fatalf("runningBinary = %q (%v), want the link %q", got, err, link)
+	}
+	exe, accept, err := hookBinaries()
+	if err != nil || exe != link {
+		t.Fatalf("hookBinaries exe = %q (%v)", exe, err)
+	}
+	if r, _ := filepath.EvalSymlinks(self); r != link && !slicesContains4601(accept, r) {
+		t.Fatalf("the resolved target %q must be an accepted form: %v", r, accept)
+	}
+}
+
+func slicesContains4601(list []string, s string) bool {
+	for _, v := range list {
+		if v == s {
+			return true
+		}
+	}
+	return false
 }
