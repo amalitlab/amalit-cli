@@ -178,16 +178,14 @@ again) and restore it with amalit node revision restore <revision-id>.`,
 			// cli#4685: the saved memory (memory set-active) is a home for what already needs a memory, never the
 			// selection. The refusal above is checked first, so a saved memory alone selects nothing; it then serves a
 			// bare --node loc (composed into that memory, which stays unselected) and a --prefix (which narrows it).
+			// -m given (even empty) is the selection and the helper leaves it alone.
 			savedMemory := ""
-			if !explicitMemory(cmd, memories) {
-				if prefix != "" {
-					savedMemory = cmdutil.MemoryOrActive(f, cmd, "")
-					if savedMemory != "" {
-						memories = []string{savedMemory}
-					}
-				} else {
-					savedMemory = cmdutil.MemoryOrActive(f, cmd, "", nodes...)
+			if prefix != "" {
+				if savedMemory = cmdutil.MemoryOrActive(f, cmd, ""); savedMemory != "" {
+					memories = []string{savedMemory}
 				}
+			} else {
+				savedMemory = cmdutil.MemoryOrActive(f, cmd, "", nodes...)
 			}
 			if prefix != "" && len(memories) == 0 {
 				return exitcode.Newf(exitcode.Usage, "--prefix requires --memory (loc is only unique within a memory)")
@@ -411,12 +409,6 @@ func previewedNodes(preview replaceResultDTO) string {
 		list += fmt.Sprintf(" and %d more", more)
 	}
 	return fmt.Sprintf(" (the preview listed %d node(s): %s)", len(preview.Results), list)
-}
-
-// explicitMemory reports that -m/--memory was given (even empty): the flag is then the selection and the saved memory
-// plays no part.
-func explicitMemory(cmd *cobra.Command, memories []string) bool {
-	return len(memories) > 0 || cmd.Flags().Changed("memory")
 }
 
 // composeBareNodes resolves each bare --node loc in the saved memory; a node id, a qualified URN and an event code
