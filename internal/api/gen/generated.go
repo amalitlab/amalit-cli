@@ -28854,6 +28854,39 @@ func (v *AgentTeamHostFields) GetCreatedAt() string { return v.CreatedAt }
 // GetUpdatedAt returns AgentTeamHostFields.UpdatedAt, and is useful for accessing the field via an interface.
 func (v *AgentTeamHostFields) GetUpdatedAt() string { return v.UpdatedAt }
 
+// AgentTeamHostResetWorktreeAgentTeamHost includes the requested fields of the GraphQL type AgentTeamHost.
+// The GraphQL type's documentation follows.
+//
+// #5259 — a host of a team App and its settings (hrn:node:hadronmemory.com:specs:cor:agt:070:01, Proposed). A null setting is the product default. It holds no path, program, credential or account detail, and never a key.
+type AgentTeamHostResetWorktreeAgentTeamHost struct {
+	// The host's id within the App: the one its key's host:operate scope, its registration and its assignments name.
+	HostId string `json:"hostId"`
+	// amalit-server#9345 — whether the host brings a worker's existing worktree back to a clean base when it starts the worker (hrn:node:hadronmemory.com:specs:cor:agt:070:06). Null and false both mean off. Set by whoever manages the App, never by a host key; it never lifts that rule's refusals.
+	ResetWorktreeOnStart *bool `json:"resetWorktreeOnStart"`
+}
+
+// GetHostId returns AgentTeamHostResetWorktreeAgentTeamHost.HostId, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostResetWorktreeAgentTeamHost) GetHostId() string { return v.HostId }
+
+// GetResetWorktreeOnStart returns AgentTeamHostResetWorktreeAgentTeamHost.ResetWorktreeOnStart, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostResetWorktreeAgentTeamHost) GetResetWorktreeOnStart() *bool {
+	return v.ResetWorktreeOnStart
+}
+
+// AgentTeamHostResetWorktreeResponse is returned by AgentTeamHostResetWorktree on success.
+type AgentTeamHostResetWorktreeResponse struct {
+	// #5259 — one live host of the App and its settings. HOST_NOT_FOUND for a host the App does not have or has removed. A
+	// host key reads only its own host: another host's id answers exactly as an unknown one, decided before any lookup
+	// (hrn:node:hadronmemory.com:specs:cor:agt:070:04). Each host-key read is recorded, a refused one too
+	// (hrn:node:hadronmemory.com:specs:cor:agt:070:07).
+	AgentTeamHost *AgentTeamHostResetWorktreeAgentTeamHost `json:"agentTeamHost"`
+}
+
+// GetAgentTeamHost returns AgentTeamHostResetWorktreeResponse.AgentTeamHost, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostResetWorktreeResponse) GetAgentTeamHost() *AgentTeamHostResetWorktreeAgentTeamHost {
+	return v.AgentTeamHost
+}
+
 // AgentTeamHostResponse is returned by AgentTeamHost on success.
 type AgentTeamHostResponse struct {
 	// #5259 — one live host of the App and its settings. HOST_NOT_FOUND for a host the App does not have or has removed. A
@@ -29110,6 +29143,40 @@ type AgentTeamHostsPageResponse struct {
 // GetAgentTeamHostsPage returns AgentTeamHostsPageResponse.AgentTeamHostsPage, and is useful for accessing the field via an interface.
 func (v *AgentTeamHostsPageResponse) GetAgentTeamHostsPage() *AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPage {
 	return v.AgentTeamHostsPage
+}
+
+// AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost includes the requested fields of the GraphQL type AgentTeamHost.
+// The GraphQL type's documentation follows.
+//
+// #5259 — a host of a team App and its settings (hrn:node:hadronmemory.com:specs:cor:agt:070:01, Proposed). A null setting is the product default. It holds no path, program, credential or account detail, and never a key.
+type AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost struct {
+	// The host's id within the App: the one its key's host:operate scope, its registration and its assignments name.
+	HostId string `json:"hostId"`
+	// amalit-server#9345 — whether the host brings a worker's existing worktree back to a clean base when it starts the worker (hrn:node:hadronmemory.com:specs:cor:agt:070:06). Null and false both mean off. Set by whoever manages the App, never by a host key; it never lifts that rule's refusals.
+	ResetWorktreeOnStart *bool `json:"resetWorktreeOnStart"`
+}
+
+// GetHostId returns AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost.HostId, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost) GetHostId() string { return v.HostId }
+
+// GetResetWorktreeOnStart returns AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost.ResetWorktreeOnStart, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost) GetResetWorktreeOnStart() *bool {
+	return v.ResetWorktreeOnStart
+}
+
+// AgentTeamHostsResetWorktreeResponse is returned by AgentTeamHostsResetWorktree on success.
+type AgentTeamHostsResetWorktreeResponse struct {
+	// #5259 — the App's live hosts and their settings, by host id (hrn:node:hadronmemory.com:specs:cor:agt:070:01, the host
+	// and its settings, Proposed). A removed host is left out. Whoever reads the App's tasks and events, the App's own key
+	// included. A host key reads only its own host's record (hrn:node:hadronmemory.com:specs:cor:agt:070:04); a key whose
+	// host:operate was revoked is refused FORBIDDEN. Each host-key read is recorded
+	// (hrn:node:hadronmemory.com:specs:cor:agt:070:07).
+	AgentTeamHosts []*AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost `json:"agentTeamHosts"`
+}
+
+// GetAgentTeamHosts returns AgentTeamHostsResetWorktreeResponse.AgentTeamHosts, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostsResetWorktreeResponse) GetAgentTeamHosts() []*AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost {
+	return v.AgentTeamHosts
 }
 
 // AgentTeamHostsResponse is returned by AgentTeamHosts on success.
@@ -149955,6 +150022,171 @@ func (v *TeamStallScheduleAgentTaskStallSchedule) __premarshalJSON() (*__premars
 	return &retval, nil
 }
 
+// TeamStallScheduleEscalationAgentTaskStallSchedule includes the requested fields of the GraphQL type AgentTaskStallSchedule.
+// The GraphQL type's documentation follows.
+//
+// #1706 — an App's effective stall windows, in minutes (hrn:node:hadronmemory.com:specs:cor:agt:050:14–:17).
+// Tunables, not contract: the platform defaults are 15, 60, 20 and 30.
+type TeamStallScheduleEscalationAgentTaskStallSchedule struct {
+	AgentTaskStallScheduleFields `json:"-"`
+	// #5704 — how many minutes a host may go on reporting that it cannot bring a worker back (a refused or failed relaunch, its cap reached, no launch snapshot) before the platform raises alarm.relaunch-stuck, and that alarm's climb step (hrn:node:hadronmemory.com:specs:cor:agt:070:01): 1 to 10080, default 60. A change applies from the next pass to episodes not yet raised; a raised alarm keeps the step it was raised with.
+	RelaunchAlarmMinutes int `json:"relaunchAlarmMinutes"`
+	// #6207 — the latest a task's waiting mark may end, in minutes from when it is set, and the end of a mark set with no until (hrn:node:hadronmemory.com:specs:cor:agt:050:15): 1 to 10080, default 1440 (24 hours). A change applies to marks set after it; a mark already set keeps its end.
+	WaitingMaxMinutes int `json:"waitingMaxMinutes"`
+	// #9338 (a setting for each team, off by default; hrn:node:hadronmemory.com:specs:cor:agt:060:06) — how many minutes a queued task waits for a busy worker of a lower sufficient tier before the matcher gives it to a higher tier: 0 to 10080, default 0, which is no wait. It applies only while a worker of a lower tier could take the task and is merely busy at its open-task limit; with none, the task goes up at once. It counts from the task's couldn't-be-assigned clock (a stop hold does not use it up) and always ends before that alarm: the setter refuses more than assignmentMinutes less 2, and the matcher limits it the same way on read. The matcher runs every 60 seconds, so a task is assigned at the first pass after the wait ends, up to about a minute late. A match asked for when a task is created, an atomic batch create, the recovery of an interrupted match and a match preview ignore the wait. Added in #9338; additive, existing clients read 0.
+	EscalationWaitMinutes int `json:"escalationWaitMinutes"`
+}
+
+// GetRelaunchAlarmMinutes returns TeamStallScheduleEscalationAgentTaskStallSchedule.RelaunchAlarmMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleEscalationAgentTaskStallSchedule) GetRelaunchAlarmMinutes() int {
+	return v.RelaunchAlarmMinutes
+}
+
+// GetWaitingMaxMinutes returns TeamStallScheduleEscalationAgentTaskStallSchedule.WaitingMaxMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleEscalationAgentTaskStallSchedule) GetWaitingMaxMinutes() int {
+	return v.WaitingMaxMinutes
+}
+
+// GetEscalationWaitMinutes returns TeamStallScheduleEscalationAgentTaskStallSchedule.EscalationWaitMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleEscalationAgentTaskStallSchedule) GetEscalationWaitMinutes() int {
+	return v.EscalationWaitMinutes
+}
+
+// GetAppId returns TeamStallScheduleEscalationAgentTaskStallSchedule.AppId, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleEscalationAgentTaskStallSchedule) GetAppId() string {
+	return v.AgentTaskStallScheduleFields.AppId
+}
+
+// GetAssignmentMinutes returns TeamStallScheduleEscalationAgentTaskStallSchedule.AssignmentMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleEscalationAgentTaskStallSchedule) GetAssignmentMinutes() int {
+	return v.AgentTaskStallScheduleFields.AssignmentMinutes
+}
+
+// GetNotStartedMinutes returns TeamStallScheduleEscalationAgentTaskStallSchedule.NotStartedMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleEscalationAgentTaskStallSchedule) GetNotStartedMinutes() int {
+	return v.AgentTaskStallScheduleFields.NotStartedMinutes
+}
+
+// GetNoProgressMinutes returns TeamStallScheduleEscalationAgentTaskStallSchedule.NoProgressMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleEscalationAgentTaskStallSchedule) GetNoProgressMinutes() int {
+	return v.AgentTaskStallScheduleFields.NoProgressMinutes
+}
+
+// GetOwnerReactionMinutes returns TeamStallScheduleEscalationAgentTaskStallSchedule.OwnerReactionMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleEscalationAgentTaskStallSchedule) GetOwnerReactionMinutes() int {
+	return v.AgentTaskStallScheduleFields.OwnerReactionMinutes
+}
+
+// GetHostLapseCheckIns returns TeamStallScheduleEscalationAgentTaskStallSchedule.HostLapseCheckIns, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleEscalationAgentTaskStallSchedule) GetHostLapseCheckIns() int {
+	return v.AgentTaskStallScheduleFields.HostLapseCheckIns
+}
+
+// GetSessionEndGraceMinutes returns TeamStallScheduleEscalationAgentTaskStallSchedule.SessionEndGraceMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleEscalationAgentTaskStallSchedule) GetSessionEndGraceMinutes() int {
+	return v.AgentTaskStallScheduleFields.SessionEndGraceMinutes
+}
+
+// GetHostReportTimeoutMinutes returns TeamStallScheduleEscalationAgentTaskStallSchedule.HostReportTimeoutMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleEscalationAgentTaskStallSchedule) GetHostReportTimeoutMinutes() int {
+	return v.AgentTaskStallScheduleFields.HostReportTimeoutMinutes
+}
+
+// GetUpdatedAt returns TeamStallScheduleEscalationAgentTaskStallSchedule.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleEscalationAgentTaskStallSchedule) GetUpdatedAt() *string {
+	return v.AgentTaskStallScheduleFields.UpdatedAt
+}
+
+func (v *TeamStallScheduleEscalationAgentTaskStallSchedule) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamStallScheduleEscalationAgentTaskStallSchedule
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamStallScheduleEscalationAgentTaskStallSchedule = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentTaskStallScheduleFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamStallScheduleEscalationAgentTaskStallSchedule struct {
+	RelaunchAlarmMinutes int `json:"relaunchAlarmMinutes"`
+
+	WaitingMaxMinutes int `json:"waitingMaxMinutes"`
+
+	EscalationWaitMinutes int `json:"escalationWaitMinutes"`
+
+	AppId string `json:"appId"`
+
+	AssignmentMinutes int `json:"assignmentMinutes"`
+
+	NotStartedMinutes int `json:"notStartedMinutes"`
+
+	NoProgressMinutes int `json:"noProgressMinutes"`
+
+	OwnerReactionMinutes int `json:"ownerReactionMinutes"`
+
+	HostLapseCheckIns int `json:"hostLapseCheckIns"`
+
+	SessionEndGraceMinutes int `json:"sessionEndGraceMinutes"`
+
+	HostReportTimeoutMinutes int `json:"hostReportTimeoutMinutes"`
+
+	UpdatedAt *string `json:"updatedAt"`
+}
+
+func (v *TeamStallScheduleEscalationAgentTaskStallSchedule) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamStallScheduleEscalationAgentTaskStallSchedule) __premarshalJSON() (*__premarshalTeamStallScheduleEscalationAgentTaskStallSchedule, error) {
+	var retval __premarshalTeamStallScheduleEscalationAgentTaskStallSchedule
+
+	retval.RelaunchAlarmMinutes = v.RelaunchAlarmMinutes
+	retval.WaitingMaxMinutes = v.WaitingMaxMinutes
+	retval.EscalationWaitMinutes = v.EscalationWaitMinutes
+	retval.AppId = v.AgentTaskStallScheduleFields.AppId
+	retval.AssignmentMinutes = v.AgentTaskStallScheduleFields.AssignmentMinutes
+	retval.NotStartedMinutes = v.AgentTaskStallScheduleFields.NotStartedMinutes
+	retval.NoProgressMinutes = v.AgentTaskStallScheduleFields.NoProgressMinutes
+	retval.OwnerReactionMinutes = v.AgentTaskStallScheduleFields.OwnerReactionMinutes
+	retval.HostLapseCheckIns = v.AgentTaskStallScheduleFields.HostLapseCheckIns
+	retval.SessionEndGraceMinutes = v.AgentTaskStallScheduleFields.SessionEndGraceMinutes
+	retval.HostReportTimeoutMinutes = v.AgentTaskStallScheduleFields.HostReportTimeoutMinutes
+	retval.UpdatedAt = v.AgentTaskStallScheduleFields.UpdatedAt
+	return &retval, nil
+}
+
+// TeamStallScheduleEscalationResponse is returned by TeamStallScheduleEscalation on success.
+type TeamStallScheduleEscalationResponse struct {
+	// #1706 — an App's effective stall windows (hrn:node:hadronmemory.com:specs:cor:agt:050:14–:17), and (#1763) its
+	// host-registration lapse (hrn:node:hadronmemory.com:specs:cor:agt:070:01). Readers:
+	// the App's task audience (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
+	AgentTaskStallSchedule *TeamStallScheduleEscalationAgentTaskStallSchedule `json:"agentTaskStallSchedule"`
+}
+
+// GetAgentTaskStallSchedule returns TeamStallScheduleEscalationResponse.AgentTaskStallSchedule, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleEscalationResponse) GetAgentTaskStallSchedule() *TeamStallScheduleEscalationAgentTaskStallSchedule {
+	return v.AgentTaskStallSchedule
+}
+
 // TeamStallScheduleNoWaitingAgentTaskStallSchedule includes the requested fields of the GraphQL type AgentTaskStallSchedule.
 // The GraphQL type's documentation follows.
 //
@@ -150266,6 +150498,338 @@ type TeamStallScheduleResponse struct {
 // GetAgentTaskStallSchedule returns TeamStallScheduleResponse.AgentTaskStallSchedule, and is useful for accessing the field via an interface.
 func (v *TeamStallScheduleResponse) GetAgentTaskStallSchedule() *TeamStallScheduleAgentTaskStallSchedule {
 	return v.AgentTaskStallSchedule
+}
+
+// TeamStallScheduleSetEscalationResponse is returned by TeamStallScheduleSetEscalation on success.
+type TeamStallScheduleSetEscalationResponse struct {
+	// #1706 — set an App's stall windows, and (#1763) its host-registration lapse: whoever manages the App. Refusals:
+	// APP_NOT_FOUND, APP_MANAGER_REQUIRED, BAD_USER_INPUT, SESSION_NOT_BOUND,
+	// APP_UNINSTALLED.
+	// #3323: the App-manager arm also admits the manager's held worker on an instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12), recorded as one app.manager-act event, ids only.
+	SetAgentTaskStallSchedule *TeamStallScheduleSetEscalationSetAgentTaskStallSchedule `json:"setAgentTaskStallSchedule"`
+}
+
+// GetSetAgentTaskStallSchedule returns TeamStallScheduleSetEscalationResponse.SetAgentTaskStallSchedule, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetEscalationResponse) GetSetAgentTaskStallSchedule() *TeamStallScheduleSetEscalationSetAgentTaskStallSchedule {
+	return v.SetAgentTaskStallSchedule
+}
+
+// TeamStallScheduleSetEscalationSetAgentTaskStallSchedule includes the requested fields of the GraphQL type AgentTaskStallSchedule.
+// The GraphQL type's documentation follows.
+//
+// #1706 — an App's effective stall windows, in minutes (hrn:node:hadronmemory.com:specs:cor:agt:050:14–:17).
+// Tunables, not contract: the platform defaults are 15, 60, 20 and 30.
+type TeamStallScheduleSetEscalationSetAgentTaskStallSchedule struct {
+	AgentTaskStallScheduleFields `json:"-"`
+	// #5704 — how many minutes a host may go on reporting that it cannot bring a worker back (a refused or failed relaunch, its cap reached, no launch snapshot) before the platform raises alarm.relaunch-stuck, and that alarm's climb step (hrn:node:hadronmemory.com:specs:cor:agt:070:01): 1 to 10080, default 60. A change applies from the next pass to episodes not yet raised; a raised alarm keeps the step it was raised with.
+	RelaunchAlarmMinutes int `json:"relaunchAlarmMinutes"`
+	// #6207 — the latest a task's waiting mark may end, in minutes from when it is set, and the end of a mark set with no until (hrn:node:hadronmemory.com:specs:cor:agt:050:15): 1 to 10080, default 1440 (24 hours). A change applies to marks set after it; a mark already set keeps its end.
+	WaitingMaxMinutes int `json:"waitingMaxMinutes"`
+	// #9338 (a setting for each team, off by default; hrn:node:hadronmemory.com:specs:cor:agt:060:06) — how many minutes a queued task waits for a busy worker of a lower sufficient tier before the matcher gives it to a higher tier: 0 to 10080, default 0, which is no wait. It applies only while a worker of a lower tier could take the task and is merely busy at its open-task limit; with none, the task goes up at once. It counts from the task's couldn't-be-assigned clock (a stop hold does not use it up) and always ends before that alarm: the setter refuses more than assignmentMinutes less 2, and the matcher limits it the same way on read. The matcher runs every 60 seconds, so a task is assigned at the first pass after the wait ends, up to about a minute late. A match asked for when a task is created, an atomic batch create, the recovery of an interrupted match and a match preview ignore the wait. Added in #9338; additive, existing clients read 0.
+	EscalationWaitMinutes int `json:"escalationWaitMinutes"`
+}
+
+// GetRelaunchAlarmMinutes returns TeamStallScheduleSetEscalationSetAgentTaskStallSchedule.RelaunchAlarmMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetEscalationSetAgentTaskStallSchedule) GetRelaunchAlarmMinutes() int {
+	return v.RelaunchAlarmMinutes
+}
+
+// GetWaitingMaxMinutes returns TeamStallScheduleSetEscalationSetAgentTaskStallSchedule.WaitingMaxMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetEscalationSetAgentTaskStallSchedule) GetWaitingMaxMinutes() int {
+	return v.WaitingMaxMinutes
+}
+
+// GetEscalationWaitMinutes returns TeamStallScheduleSetEscalationSetAgentTaskStallSchedule.EscalationWaitMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetEscalationSetAgentTaskStallSchedule) GetEscalationWaitMinutes() int {
+	return v.EscalationWaitMinutes
+}
+
+// GetAppId returns TeamStallScheduleSetEscalationSetAgentTaskStallSchedule.AppId, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetEscalationSetAgentTaskStallSchedule) GetAppId() string {
+	return v.AgentTaskStallScheduleFields.AppId
+}
+
+// GetAssignmentMinutes returns TeamStallScheduleSetEscalationSetAgentTaskStallSchedule.AssignmentMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetEscalationSetAgentTaskStallSchedule) GetAssignmentMinutes() int {
+	return v.AgentTaskStallScheduleFields.AssignmentMinutes
+}
+
+// GetNotStartedMinutes returns TeamStallScheduleSetEscalationSetAgentTaskStallSchedule.NotStartedMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetEscalationSetAgentTaskStallSchedule) GetNotStartedMinutes() int {
+	return v.AgentTaskStallScheduleFields.NotStartedMinutes
+}
+
+// GetNoProgressMinutes returns TeamStallScheduleSetEscalationSetAgentTaskStallSchedule.NoProgressMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetEscalationSetAgentTaskStallSchedule) GetNoProgressMinutes() int {
+	return v.AgentTaskStallScheduleFields.NoProgressMinutes
+}
+
+// GetOwnerReactionMinutes returns TeamStallScheduleSetEscalationSetAgentTaskStallSchedule.OwnerReactionMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetEscalationSetAgentTaskStallSchedule) GetOwnerReactionMinutes() int {
+	return v.AgentTaskStallScheduleFields.OwnerReactionMinutes
+}
+
+// GetHostLapseCheckIns returns TeamStallScheduleSetEscalationSetAgentTaskStallSchedule.HostLapseCheckIns, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetEscalationSetAgentTaskStallSchedule) GetHostLapseCheckIns() int {
+	return v.AgentTaskStallScheduleFields.HostLapseCheckIns
+}
+
+// GetSessionEndGraceMinutes returns TeamStallScheduleSetEscalationSetAgentTaskStallSchedule.SessionEndGraceMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetEscalationSetAgentTaskStallSchedule) GetSessionEndGraceMinutes() int {
+	return v.AgentTaskStallScheduleFields.SessionEndGraceMinutes
+}
+
+// GetHostReportTimeoutMinutes returns TeamStallScheduleSetEscalationSetAgentTaskStallSchedule.HostReportTimeoutMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetEscalationSetAgentTaskStallSchedule) GetHostReportTimeoutMinutes() int {
+	return v.AgentTaskStallScheduleFields.HostReportTimeoutMinutes
+}
+
+// GetUpdatedAt returns TeamStallScheduleSetEscalationSetAgentTaskStallSchedule.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetEscalationSetAgentTaskStallSchedule) GetUpdatedAt() *string {
+	return v.AgentTaskStallScheduleFields.UpdatedAt
+}
+
+func (v *TeamStallScheduleSetEscalationSetAgentTaskStallSchedule) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamStallScheduleSetEscalationSetAgentTaskStallSchedule
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamStallScheduleSetEscalationSetAgentTaskStallSchedule = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentTaskStallScheduleFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamStallScheduleSetEscalationSetAgentTaskStallSchedule struct {
+	RelaunchAlarmMinutes int `json:"relaunchAlarmMinutes"`
+
+	WaitingMaxMinutes int `json:"waitingMaxMinutes"`
+
+	EscalationWaitMinutes int `json:"escalationWaitMinutes"`
+
+	AppId string `json:"appId"`
+
+	AssignmentMinutes int `json:"assignmentMinutes"`
+
+	NotStartedMinutes int `json:"notStartedMinutes"`
+
+	NoProgressMinutes int `json:"noProgressMinutes"`
+
+	OwnerReactionMinutes int `json:"ownerReactionMinutes"`
+
+	HostLapseCheckIns int `json:"hostLapseCheckIns"`
+
+	SessionEndGraceMinutes int `json:"sessionEndGraceMinutes"`
+
+	HostReportTimeoutMinutes int `json:"hostReportTimeoutMinutes"`
+
+	UpdatedAt *string `json:"updatedAt"`
+}
+
+func (v *TeamStallScheduleSetEscalationSetAgentTaskStallSchedule) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamStallScheduleSetEscalationSetAgentTaskStallSchedule) __premarshalJSON() (*__premarshalTeamStallScheduleSetEscalationSetAgentTaskStallSchedule, error) {
+	var retval __premarshalTeamStallScheduleSetEscalationSetAgentTaskStallSchedule
+
+	retval.RelaunchAlarmMinutes = v.RelaunchAlarmMinutes
+	retval.WaitingMaxMinutes = v.WaitingMaxMinutes
+	retval.EscalationWaitMinutes = v.EscalationWaitMinutes
+	retval.AppId = v.AgentTaskStallScheduleFields.AppId
+	retval.AssignmentMinutes = v.AgentTaskStallScheduleFields.AssignmentMinutes
+	retval.NotStartedMinutes = v.AgentTaskStallScheduleFields.NotStartedMinutes
+	retval.NoProgressMinutes = v.AgentTaskStallScheduleFields.NoProgressMinutes
+	retval.OwnerReactionMinutes = v.AgentTaskStallScheduleFields.OwnerReactionMinutes
+	retval.HostLapseCheckIns = v.AgentTaskStallScheduleFields.HostLapseCheckIns
+	retval.SessionEndGraceMinutes = v.AgentTaskStallScheduleFields.SessionEndGraceMinutes
+	retval.HostReportTimeoutMinutes = v.AgentTaskStallScheduleFields.HostReportTimeoutMinutes
+	retval.UpdatedAt = v.AgentTaskStallScheduleFields.UpdatedAt
+	return &retval, nil
+}
+
+// TeamStallScheduleSetInstructedEscalationResponse is returned by TeamStallScheduleSetInstructedEscalation on success.
+type TeamStallScheduleSetInstructedEscalationResponse struct {
+	// #1706 — set an App's stall windows, and (#1763) its host-registration lapse: whoever manages the App. Refusals:
+	// APP_NOT_FOUND, APP_MANAGER_REQUIRED, BAD_USER_INPUT, SESSION_NOT_BOUND,
+	// APP_UNINSTALLED.
+	// #3323: the App-manager arm also admits the manager's held worker on an instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12), recorded as one app.manager-act event, ids only.
+	SetAgentTaskStallSchedule *TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule `json:"setAgentTaskStallSchedule"`
+}
+
+// GetSetAgentTaskStallSchedule returns TeamStallScheduleSetInstructedEscalationResponse.SetAgentTaskStallSchedule, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetInstructedEscalationResponse) GetSetAgentTaskStallSchedule() *TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule {
+	return v.SetAgentTaskStallSchedule
+}
+
+// TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule includes the requested fields of the GraphQL type AgentTaskStallSchedule.
+// The GraphQL type's documentation follows.
+//
+// #1706 — an App's effective stall windows, in minutes (hrn:node:hadronmemory.com:specs:cor:agt:050:14–:17).
+// Tunables, not contract: the platform defaults are 15, 60, 20 and 30.
+type TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule struct {
+	AgentTaskStallScheduleFields `json:"-"`
+	// #5704 — how many minutes a host may go on reporting that it cannot bring a worker back (a refused or failed relaunch, its cap reached, no launch snapshot) before the platform raises alarm.relaunch-stuck, and that alarm's climb step (hrn:node:hadronmemory.com:specs:cor:agt:070:01): 1 to 10080, default 60. A change applies from the next pass to episodes not yet raised; a raised alarm keeps the step it was raised with.
+	RelaunchAlarmMinutes int `json:"relaunchAlarmMinutes"`
+	// #6207 — the latest a task's waiting mark may end, in minutes from when it is set, and the end of a mark set with no until (hrn:node:hadronmemory.com:specs:cor:agt:050:15): 1 to 10080, default 1440 (24 hours). A change applies to marks set after it; a mark already set keeps its end.
+	WaitingMaxMinutes int `json:"waitingMaxMinutes"`
+	// #9338 (a setting for each team, off by default; hrn:node:hadronmemory.com:specs:cor:agt:060:06) — how many minutes a queued task waits for a busy worker of a lower sufficient tier before the matcher gives it to a higher tier: 0 to 10080, default 0, which is no wait. It applies only while a worker of a lower tier could take the task and is merely busy at its open-task limit; with none, the task goes up at once. It counts from the task's couldn't-be-assigned clock (a stop hold does not use it up) and always ends before that alarm: the setter refuses more than assignmentMinutes less 2, and the matcher limits it the same way on read. The matcher runs every 60 seconds, so a task is assigned at the first pass after the wait ends, up to about a minute late. A match asked for when a task is created, an atomic batch create, the recovery of an interrupted match and a match preview ignore the wait. Added in #9338; additive, existing clients read 0.
+	EscalationWaitMinutes int `json:"escalationWaitMinutes"`
+}
+
+// GetRelaunchAlarmMinutes returns TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule.RelaunchAlarmMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule) GetRelaunchAlarmMinutes() int {
+	return v.RelaunchAlarmMinutes
+}
+
+// GetWaitingMaxMinutes returns TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule.WaitingMaxMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule) GetWaitingMaxMinutes() int {
+	return v.WaitingMaxMinutes
+}
+
+// GetEscalationWaitMinutes returns TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule.EscalationWaitMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule) GetEscalationWaitMinutes() int {
+	return v.EscalationWaitMinutes
+}
+
+// GetAppId returns TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule.AppId, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule) GetAppId() string {
+	return v.AgentTaskStallScheduleFields.AppId
+}
+
+// GetAssignmentMinutes returns TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule.AssignmentMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule) GetAssignmentMinutes() int {
+	return v.AgentTaskStallScheduleFields.AssignmentMinutes
+}
+
+// GetNotStartedMinutes returns TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule.NotStartedMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule) GetNotStartedMinutes() int {
+	return v.AgentTaskStallScheduleFields.NotStartedMinutes
+}
+
+// GetNoProgressMinutes returns TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule.NoProgressMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule) GetNoProgressMinutes() int {
+	return v.AgentTaskStallScheduleFields.NoProgressMinutes
+}
+
+// GetOwnerReactionMinutes returns TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule.OwnerReactionMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule) GetOwnerReactionMinutes() int {
+	return v.AgentTaskStallScheduleFields.OwnerReactionMinutes
+}
+
+// GetHostLapseCheckIns returns TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule.HostLapseCheckIns, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule) GetHostLapseCheckIns() int {
+	return v.AgentTaskStallScheduleFields.HostLapseCheckIns
+}
+
+// GetSessionEndGraceMinutes returns TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule.SessionEndGraceMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule) GetSessionEndGraceMinutes() int {
+	return v.AgentTaskStallScheduleFields.SessionEndGraceMinutes
+}
+
+// GetHostReportTimeoutMinutes returns TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule.HostReportTimeoutMinutes, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule) GetHostReportTimeoutMinutes() int {
+	return v.AgentTaskStallScheduleFields.HostReportTimeoutMinutes
+}
+
+// GetUpdatedAt returns TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule.UpdatedAt, and is useful for accessing the field via an interface.
+func (v *TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule) GetUpdatedAt() *string {
+	return v.AgentTaskStallScheduleFields.UpdatedAt
+}
+
+func (v *TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.AgentTaskStallScheduleFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalTeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule struct {
+	RelaunchAlarmMinutes int `json:"relaunchAlarmMinutes"`
+
+	WaitingMaxMinutes int `json:"waitingMaxMinutes"`
+
+	EscalationWaitMinutes int `json:"escalationWaitMinutes"`
+
+	AppId string `json:"appId"`
+
+	AssignmentMinutes int `json:"assignmentMinutes"`
+
+	NotStartedMinutes int `json:"notStartedMinutes"`
+
+	NoProgressMinutes int `json:"noProgressMinutes"`
+
+	OwnerReactionMinutes int `json:"ownerReactionMinutes"`
+
+	HostLapseCheckIns int `json:"hostLapseCheckIns"`
+
+	SessionEndGraceMinutes int `json:"sessionEndGraceMinutes"`
+
+	HostReportTimeoutMinutes int `json:"hostReportTimeoutMinutes"`
+
+	UpdatedAt *string `json:"updatedAt"`
+}
+
+func (v *TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *TeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule) __premarshalJSON() (*__premarshalTeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule, error) {
+	var retval __premarshalTeamStallScheduleSetInstructedEscalationSetAgentTaskStallSchedule
+
+	retval.RelaunchAlarmMinutes = v.RelaunchAlarmMinutes
+	retval.WaitingMaxMinutes = v.WaitingMaxMinutes
+	retval.EscalationWaitMinutes = v.EscalationWaitMinutes
+	retval.AppId = v.AgentTaskStallScheduleFields.AppId
+	retval.AssignmentMinutes = v.AgentTaskStallScheduleFields.AssignmentMinutes
+	retval.NotStartedMinutes = v.AgentTaskStallScheduleFields.NotStartedMinutes
+	retval.NoProgressMinutes = v.AgentTaskStallScheduleFields.NoProgressMinutes
+	retval.OwnerReactionMinutes = v.AgentTaskStallScheduleFields.OwnerReactionMinutes
+	retval.HostLapseCheckIns = v.AgentTaskStallScheduleFields.HostLapseCheckIns
+	retval.SessionEndGraceMinutes = v.AgentTaskStallScheduleFields.SessionEndGraceMinutes
+	retval.HostReportTimeoutMinutes = v.AgentTaskStallScheduleFields.HostReportTimeoutMinutes
+	retval.UpdatedAt = v.AgentTaskStallScheduleFields.UpdatedAt
+	return &retval, nil
 }
 
 // TeamStallScheduleSetInstructedNoWaitingResponse is returned by TeamStallScheduleSetInstructedNoWaiting on success.
@@ -175215,6 +175779,18 @@ func (v *__AgentTeamHostInput) GetAppRef() string { return v.AppRef }
 // GetHostId returns __AgentTeamHostInput.HostId, and is useful for accessing the field via an interface.
 func (v *__AgentTeamHostInput) GetHostId() string { return v.HostId }
 
+// __AgentTeamHostResetWorktreeInput is used internally by genqlient
+type __AgentTeamHostResetWorktreeInput struct {
+	AppRef string `json:"appRef"`
+	HostId string `json:"hostId"`
+}
+
+// GetAppRef returns __AgentTeamHostResetWorktreeInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__AgentTeamHostResetWorktreeInput) GetAppRef() string { return v.AppRef }
+
+// GetHostId returns __AgentTeamHostResetWorktreeInput.HostId, and is useful for accessing the field via an interface.
+func (v *__AgentTeamHostResetWorktreeInput) GetHostId() string { return v.HostId }
+
 // __AgentTeamHostsInput is used internally by genqlient
 type __AgentTeamHostsInput struct {
 	AppRef string `json:"appRef"`
@@ -175238,6 +175814,14 @@ func (v *__AgentTeamHostsPageInput) GetLimit() *int { return v.Limit }
 
 // GetOffset returns __AgentTeamHostsPageInput.Offset, and is useful for accessing the field via an interface.
 func (v *__AgentTeamHostsPageInput) GetOffset() *int { return v.Offset }
+
+// __AgentTeamHostsResetWorktreeInput is used internally by genqlient
+type __AgentTeamHostsResetWorktreeInput struct {
+	AppRef string `json:"appRef"`
+}
+
+// GetAppRef returns __AgentTeamHostsResetWorktreeInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__AgentTeamHostsResetWorktreeInput) GetAppRef() string { return v.AppRef }
 
 // __AgentTickerSubscriptionsInput is used internally by genqlient
 type __AgentTickerSubscriptionsInput struct {
@@ -187917,6 +188501,14 @@ func (v *__TeamSessionsPageSortedInput) GetOffset() *int { return v.Offset }
 // GetSort returns __TeamSessionsPageSortedInput.Sort, and is useful for accessing the field via an interface.
 func (v *__TeamSessionsPageSortedInput) GetSort() []*SessionSortInput { return v.Sort }
 
+// __TeamStallScheduleEscalationInput is used internally by genqlient
+type __TeamStallScheduleEscalationInput struct {
+	AppRef string `json:"appRef"`
+}
+
+// GetAppRef returns __TeamStallScheduleEscalationInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__TeamStallScheduleEscalationInput) GetAppRef() string { return v.AppRef }
+
 // __TeamStallScheduleInput is used internally by genqlient
 type __TeamStallScheduleInput struct {
 	AppRef string `json:"appRef"`
@@ -187941,6 +188533,20 @@ type __TeamStallScheduleRelaunchInput struct {
 // GetAppRef returns __TeamStallScheduleRelaunchInput.AppRef, and is useful for accessing the field via an interface.
 func (v *__TeamStallScheduleRelaunchInput) GetAppRef() string { return v.AppRef }
 
+// __TeamStallScheduleSetEscalationInput is used internally by genqlient
+type __TeamStallScheduleSetEscalationInput struct {
+	AppRef string                                `json:"appRef"`
+	Input  *gqltypes.AgentTaskStallScheduleInput `json:"input,omitempty"`
+}
+
+// GetAppRef returns __TeamStallScheduleSetEscalationInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__TeamStallScheduleSetEscalationInput) GetAppRef() string { return v.AppRef }
+
+// GetInput returns __TeamStallScheduleSetEscalationInput.Input, and is useful for accessing the field via an interface.
+func (v *__TeamStallScheduleSetEscalationInput) GetInput() *gqltypes.AgentTaskStallScheduleInput {
+	return v.Input
+}
+
 // __TeamStallScheduleSetInput is used internally by genqlient
 type __TeamStallScheduleSetInput struct {
 	AppRef string                                `json:"appRef"`
@@ -187953,6 +188559,26 @@ func (v *__TeamStallScheduleSetInput) GetAppRef() string { return v.AppRef }
 // GetInput returns __TeamStallScheduleSetInput.Input, and is useful for accessing the field via an interface.
 func (v *__TeamStallScheduleSetInput) GetInput() *gqltypes.AgentTaskStallScheduleInput {
 	return v.Input
+}
+
+// __TeamStallScheduleSetInstructedEscalationInput is used internally by genqlient
+type __TeamStallScheduleSetInstructedEscalationInput struct {
+	AppRef      string                                `json:"appRef"`
+	Input       *gqltypes.AgentTaskStallScheduleInput `json:"input,omitempty"`
+	Instruction *ActInstructionInput                  `json:"instruction,omitempty"`
+}
+
+// GetAppRef returns __TeamStallScheduleSetInstructedEscalationInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__TeamStallScheduleSetInstructedEscalationInput) GetAppRef() string { return v.AppRef }
+
+// GetInput returns __TeamStallScheduleSetInstructedEscalationInput.Input, and is useful for accessing the field via an interface.
+func (v *__TeamStallScheduleSetInstructedEscalationInput) GetInput() *gqltypes.AgentTaskStallScheduleInput {
+	return v.Input
+}
+
+// GetInstruction returns __TeamStallScheduleSetInstructedEscalationInput.Instruction, and is useful for accessing the field via an interface.
+func (v *__TeamStallScheduleSetInstructedEscalationInput) GetInstruction() *ActInstructionInput {
+	return v.Instruction
 }
 
 // __TeamStallScheduleSetInstructedInput is used internally by genqlient
@@ -202340,6 +202966,47 @@ func AgentTeamHost(
 	return data_, err_
 }
 
+// The query executed by AgentTeamHostResetWorktree.
+const AgentTeamHostResetWorktree_Operation = `
+query AgentTeamHostResetWorktree ($appRef: String!, $hostId: String!) {
+	agentTeamHost(appRef: $appRef, hostId: $hostId) {
+		hostId
+		resetWorktreeOnStart
+	}
+}
+`
+
+// cli#4657: amalit-server#9345's resetWorktreeOnStart, read APART from AgentTeamHostFields on purpose. The
+// fragment is shared by join, show, hosts and set, so a server without the field (it validates the whole
+// document) would refuse all four; here only these reads fail, and the caller treats that one rejected
+// field (api.IsFrameworkValidationOnlyFor) as "the server has no such setting", which reads as off.
+func AgentTeamHostResetWorktree(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	hostId string,
+) (data_ *AgentTeamHostResetWorktreeResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentTeamHostResetWorktree",
+		Query:  AgentTeamHostResetWorktree_Operation,
+		Variables: &__AgentTeamHostResetWorktreeInput{
+			AppRef: appRef,
+			HostId: hostId,
+		},
+	}
+
+	data_ = &AgentTeamHostResetWorktreeResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by AgentTeamHosts.
 const AgentTeamHosts_Operation = `
 query AgentTeamHosts ($appRef: String!) {
@@ -202423,6 +203090,41 @@ func AgentTeamHostsPage(
 	}
 
 	data_ = &AgentTeamHostsPageResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by AgentTeamHostsResetWorktree.
+const AgentTeamHostsResetWorktree_Operation = `
+query AgentTeamHostsResetWorktree ($appRef: String!) {
+	agentTeamHosts(appRef: $appRef) {
+		hostId
+		resetWorktreeOnStart
+	}
+}
+`
+
+func AgentTeamHostsResetWorktree(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+) (data_ *AgentTeamHostsResetWorktreeResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentTeamHostsResetWorktree",
+		Query:  AgentTeamHostsResetWorktree_Operation,
+		Variables: &__AgentTeamHostsResetWorktreeInput{
+			AppRef: appRef,
+		},
+	}
+
+	data_ = &AgentTeamHostsResetWorktreeResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -247816,6 +248518,56 @@ func TeamStallSchedule(
 	return data_, err_
 }
 
+// The query executed by TeamStallScheduleEscalation.
+const TeamStallScheduleEscalation_Operation = `
+query TeamStallScheduleEscalation ($appRef: ID!) {
+	agentTaskStallSchedule(appRef: $appRef) {
+		... AgentTaskStallScheduleFields
+		relaunchAlarmMinutes
+		waitingMaxMinutes
+		escalationWaitMinutes
+	}
+}
+fragment AgentTaskStallScheduleFields on AgentTaskStallSchedule {
+	appId
+	assignmentMinutes
+	notStartedMinutes
+	noProgressMinutes
+	ownerReactionMinutes
+	hostLapseCheckIns
+	sessionEndGraceMinutes
+	hostReportTimeoutMinutes
+	updatedAt
+}
+`
+
+// cli#4658 (amalit-server#9338, cor:agt:060:06): the same read and write plus escalationWaitMinutes, the newest rung
+// of the stall-schedule ladder; the three rungs above stay for a server without it.
+func TeamStallScheduleEscalation(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+) (data_ *TeamStallScheduleEscalationResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamStallScheduleEscalation",
+		Query:  TeamStallScheduleEscalation_Operation,
+		Variables: &__TeamStallScheduleEscalationInput{
+			AppRef: appRef,
+		},
+	}
+
+	data_ = &TeamStallScheduleEscalationResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by TeamStallScheduleNoWaiting.
 const TeamStallScheduleNoWaiting_Operation = `
 query TeamStallScheduleNoWaiting ($appRef: ID!) {
@@ -247964,6 +248716,56 @@ func TeamStallScheduleSet(
 	return data_, err_
 }
 
+// The mutation executed by TeamStallScheduleSetEscalation.
+const TeamStallScheduleSetEscalation_Operation = `
+mutation TeamStallScheduleSetEscalation ($appRef: ID!, $input: AgentTaskStallScheduleInput!) {
+	setAgentTaskStallSchedule(appRef: $appRef, input: $input) {
+		... AgentTaskStallScheduleFields
+		relaunchAlarmMinutes
+		waitingMaxMinutes
+		escalationWaitMinutes
+	}
+}
+fragment AgentTaskStallScheduleFields on AgentTaskStallSchedule {
+	appId
+	assignmentMinutes
+	notStartedMinutes
+	noProgressMinutes
+	ownerReactionMinutes
+	hostLapseCheckIns
+	sessionEndGraceMinutes
+	hostReportTimeoutMinutes
+	updatedAt
+}
+`
+
+func TeamStallScheduleSetEscalation(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	input *gqltypes.AgentTaskStallScheduleInput,
+) (data_ *TeamStallScheduleSetEscalationResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamStallScheduleSetEscalation",
+		Query:  TeamStallScheduleSetEscalation_Operation,
+		Variables: &__TeamStallScheduleSetEscalationInput{
+			AppRef: appRef,
+			Input:  input,
+		},
+	}
+
+	data_ = &TeamStallScheduleSetEscalationResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by TeamStallScheduleSetInstructed.
 const TeamStallScheduleSetInstructed_Operation = `
 mutation TeamStallScheduleSetInstructed ($appRef: ID!, $input: AgentTaskStallScheduleInput!, $instruction: ActInstructionInput!) {
@@ -248002,6 +248804,59 @@ func TeamStallScheduleSetInstructed(
 	}
 
 	data_ = &TeamStallScheduleSetInstructedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by TeamStallScheduleSetInstructedEscalation.
+const TeamStallScheduleSetInstructedEscalation_Operation = `
+mutation TeamStallScheduleSetInstructedEscalation ($appRef: ID!, $input: AgentTaskStallScheduleInput!, $instruction: ActInstructionInput!) {
+	setAgentTaskStallSchedule(appRef: $appRef, input: $input, instruction: $instruction) {
+		... AgentTaskStallScheduleFields
+		relaunchAlarmMinutes
+		waitingMaxMinutes
+		escalationWaitMinutes
+	}
+}
+fragment AgentTaskStallScheduleFields on AgentTaskStallSchedule {
+	appId
+	assignmentMinutes
+	notStartedMinutes
+	noProgressMinutes
+	ownerReactionMinutes
+	hostLapseCheckIns
+	sessionEndGraceMinutes
+	hostReportTimeoutMinutes
+	updatedAt
+}
+`
+
+// cli#4658: the instructed write with escalationWaitMinutes (see TeamStallScheduleSetEscalation).
+func TeamStallScheduleSetInstructedEscalation(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	input *gqltypes.AgentTaskStallScheduleInput,
+	instruction *ActInstructionInput,
+) (data_ *TeamStallScheduleSetInstructedEscalationResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamStallScheduleSetInstructedEscalation",
+		Query:  TeamStallScheduleSetInstructedEscalation_Operation,
+		Variables: &__TeamStallScheduleSetInstructedEscalationInput{
+			AppRef:      appRef,
+			Input:       input,
+			Instruction: instruction,
+		},
+	}
+
+	data_ = &TeamStallScheduleSetInstructedEscalationResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

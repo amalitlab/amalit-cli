@@ -579,7 +579,7 @@ section between the markers.
 | `team health status` |  |  | y | #1054 | 9cf20253aa08 |  | unread |  |
 | `team health sweep` |  |  | y | #1054 | 5b45114c1ce1 |  | unread |  |
 | `team health uninstall` |  |  | y | #1054 | 0a9e91d417d0 |  | unread |  |
-| `team host` |  |  | n | #1054 | de6feb4f61b2 |  | unread |  |
+| `team host` |  |  | n | #1054 | 942cb24fc609 |  | unread |  |
 | `team host assign` |  |  | y | #1054 | d275a526fd54 |  | unread |  |
 | `team host availability` |  |  | y | #1054 | 893d347dd30e |  | unread |  |
 | `team host consent` |  |  | n | #1054 | ef0ec6444b49 |  | unread |  |
@@ -587,7 +587,7 @@ section between the markers.
 | `team host consent list` | ls |  | y | #1054 | beb666baaeff |  | unread |  |
 | `team host consent withdraw` |  |  | y | #1054 | 319d6b443dd6 |  | unread |  |
 | `team host doctor` |  |  | y | #1054 | aa82c82192bd |  | unread |  |
-| `team host hosts` |  |  | y | #1054 | f0c1ba295ea0 |  | unread |  |
+| `team host hosts` |  |  | y | #1054 | 7b461a6b953c |  | unread |  |
 | `team host import` |  |  | y | #1054 | c564401be1b6 |  | unread |  |
 | `team host issue` |  |  | y | #1054 | f8b7df6900ef |  | unread |  |
 | `team host join` |  |  | y | #1054 | 4e1b2bce75d7 |  | unread |  |
@@ -598,10 +598,10 @@ section between the markers.
 | `team host remove` |  |  | y | #1054 | b009cf0eb8a9 |  | unread |  |
 | `team host report-stops` |  |  | y | #1054 | 22f68d4ab02f |  | unread |  |
 | `team host run` |  |  | y | #1054 | f95ae2d1d77c |  | unread |  |
-| `team host set` |  |  | y | #1054 | eb440520f26a |  | unread |  |
+| `team host set` |  |  | y | #1054 | 78658397fb92 |  | unread |  |
 | `team host settings-check` |  |  | y | #1054 | 3944f5bf69a4 |  | unread |  |
 | `team host setup` |  |  | y | #1054 | 08ffc9403941 |  | unread |  |
-| `team host show` |  |  | y | #1054 | 05be988758a7 |  | unread |  |
+| `team host show` |  |  | y | #1054 | 26fe2c0b6062 |  | unread |  |
 | `team host status` |  |  | y | #1054 | 1b733bf026ea |  | unread |  |
 | `team host sweep` |  |  | y | #1054 | 1f5aa9460100 |  | unread |  |
 | `team host sweep install` |  |  | y | #1054 | 7288583997da |  | unread |  |
@@ -659,8 +659,8 @@ section between the markers.
 | `team session whoami` |  |  | y | #1054 | c5ed09ffadf4 |  | unread |  |
 | `team session work-items` |  |  | y | #1054 | 458e0c16a53d |  | unread |  |
 | `team stall-schedule` |  |  | n | #1054 | bbcfebe742f2 |  | unread |  |
-| `team stall-schedule get` |  |  | n | #1054 | 755398222062 |  | unread |  |
-| `team stall-schedule set` |  |  | n | #1054 | 077f47ffc9a8 |  | unread |  |
+| `team stall-schedule get` |  |  | n | #1054 | 64ba1a44414d |  | unread |  |
+| `team stall-schedule set` |  |  | n | #1054 | 736f1e07b805 |  | unread |  |
 | `team stop` |  |  | y | #1054 | 143617d1a786 |  | unread |  |
 | `team stop lift` |  |  | n | #1054 | 090f4659341f |  | unread |  |
 | `team stop list` | ls |  | n | #1054 | c6f96c10f37c |  | unread |  |

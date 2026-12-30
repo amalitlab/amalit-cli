@@ -582,7 +582,7 @@ replaceSubtree  excluded deprecated: @deprecated: Retired (#454): every authoriz
 replyToComment  command comment reply
 reportAccountLoginExpiry  command team usage collect
 reportContextResetAgentStopped  excluded host-protocol: agent-stop reporting went with the removed host-side handler (cli#3017); a reset op is answered FAILED, so no stop is reported
-reportContextResetCleared  excluded host-protocol: the host's report that a reset cleared the worker's conversation (amalit-server#9333); the host-side reset handler was removed (cli#3017), so the CLI sends none of the reportContextReset* steps
+reportContextResetCleared  excluded host-protocol: a host's report of the context-reset step to the platform, not a person's command; the sibling reportContextReset* rows are excluded as host-protocol too (their handler was removed, cli#3017); a command for the reset itself is #4654
 reportContextResetRelaunchFailed  excluded host-protocol: relaunch-failure reporting went with the removed host-side handler (cli#3017); a reset op is answered FAILED, so no relaunch failure is reported
 reportContextResetRelaunched  excluded host-protocol: relaunch reporting went with the removed host-side handler (cli#3017); a reset op is answered FAILED, so no relaunch is reported
 reportExternalTasks  command team external-tasks report
@@ -746,7 +746,7 @@ withdrawReviewVerdict  command coding pr withdraw
 withdrawSecretChangeRequest  command secret change withdraw
 withdrawSigningRequest  command node signing-request withdraw
 
-[Arguments] 26: 7 gap, 19 excluded
+[Arguments] 24: 5 gap, 19 excluded
 Mutation.createApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiProvider)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
@@ -760,9 +760,7 @@ Mutation.mergeUsers(input.consentProof)  gap #1304
 Mutation.reportExternalTasks(instruction)  gap #3039: no --instruction flag; the gate scopes the command to a thin client with no holder claim
 Mutation.reportHostSessionModel(input.family)  excluded not-a-capability: the server works the family out from the model when it is not given, and the sweep leaves it unset on purpose (cli#4634)
 Mutation.resumeSession(input.credentialLost)  gap #4628
-Mutation.setAgentTaskStallSchedule(input.escalationWaitMinutes)  gap #4658
 Mutation.setWorkerOpenTaskLimit(input.appRef)  excluded not-a-capability: another spelling of naming the worker; `team worker limit` resolves the worker (a name within --app, or an id or URN) and sends its id (cli#4407)
-Mutation.updateAgentTeamHost(input.resetWorktreeOnStart)  gap #4657
 Mutation.updateApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.updateApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.updateApp(aiProvider)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
