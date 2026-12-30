@@ -10,6 +10,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -128,6 +129,27 @@ func resetAgentFrom(v string) resetAgent {
 	return resetAgent{Tool: tool, Version: version}
 }
 
+// resetCodeRe is the shape of a code the log and the report may carry: letters, digits, dots, dashes and underscores,
+// no spaces or slashes, bounded (cli#4670; capitals and dashes are legal, cli#2040). Every probe reason and every
+// refusal code of the CLI's own has this shape.
+var resetCodeRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$`)
+
+// codeOrUnknown is s when it has the shape of a code, else "unknown" (also for ""): free text and paths never pass.
+func codeOrUnknown(s string) string {
+	if resetCodeRe.MatchString(s) {
+		return s
+	}
+	return "unknown"
+}
+
+// optionalCode is codeOrUnknown for a code that may be absent: "" stays "".
+func optionalCode(s string) string {
+	if s == "" {
+		return ""
+	}
+	return codeOrUnknown(s)
+}
+
 // thisAgent is the agent this process runs under.
 func thisAgent() resetAgent { return resetAgentFrom(os.Getenv("AI_AGENT")) }
 
@@ -151,7 +173,7 @@ func logCall(step string, r orca.TypeResult) (resetLogCall, bool) {
 	if stages == nil {
 		stages = []string{}
 	}
-	return resetLogCall{Step: step, Class: r.Reply, Stages: stages, OrcaCode: r.OrcaCode, ExitCode: r.ExitCode, Ms: r.Elapsed.Milliseconds()}, true
+	return resetLogCall{Step: step, Class: r.Reply, Stages: stages, OrcaCode: optionalCode(r.OrcaCode), ExitCode: r.ExitCode, Ms: r.Elapsed.Milliseconds()}, true
 }
 
 // appendResetLog appends one entry and, when unmatched is not empty, keeps that line apart; both files are rewritten
@@ -223,24 +245,63 @@ func readResetLog(dir string) ([]resetLogEntry, int, error) {
 	}
 	defer func() { _ = f.Close() }() // read-only: a close error loses nothing
 	entries, skipped := []resetLogEntry{}, 0
-	sc := bufio.NewScanner(f)
-	sc.Buffer(make([]byte, 0, 64*1024), 1024*1024)
-	for sc.Scan() {
-		line := bytes.TrimSpace(sc.Bytes())
+	err = forEachLogLine(f, resetLogMaxLine, func(line []byte, tooLong bool) {
+		line = bytes.TrimSpace(line)
+		if tooLong {
+			skipped++
+			return
+		}
 		if len(line) == 0 {
-			continue
+			return
 		}
 		var e resetLogEntry
 		if json.Unmarshal(line, &e) != nil || e.Version != resetLogVersion {
 			skipped++
-			continue
+			return
 		}
 		entries = append(entries, e)
-	}
-	if err := sc.Err(); err != nil {
+	})
+	if err != nil {
 		return nil, 0, err
 	}
 	return entries, skipped, nil
+}
+
+// resetLogMaxLine is the longest line the reader parses. The writer cannot produce a longer one, so a longer line is
+// outside damage: it is counted as skipped and the writer drops it at its next append (cli#4670).
+const resetLogMaxLine = 1024 * 1024
+
+// forEachLogLine calls fn for each line of r (without its newline; the last line needs none). A line over max bytes
+// is never held whole: fn gets tooLong true and no bytes for it, and the rest of that line is read and discarded.
+func forEachLogLine(r io.Reader, max int, fn func(line []byte, tooLong bool)) error {
+	br := bufio.NewReaderSize(r, 64*1024)
+	var line []byte
+	tooLong := false
+	for {
+		chunk, err := br.ReadSlice('\n')
+		if !tooLong {
+			if len(line)+len(chunk) > max+1 { // +1: the newline is not part of the line
+				tooLong, line = true, nil
+			} else {
+				line = append(line, chunk...)
+			}
+		}
+		if errors.Is(err, bufio.ErrBufferFull) {
+			continue // the line goes on in the next chunk
+		}
+		if err != nil && !errors.Is(err, io.EOF) {
+			return err
+		}
+		if tooLong {
+			fn(nil, true)
+		} else if len(line) > 0 {
+			fn(bytes.TrimSuffix(line, []byte("\n")), false)
+		}
+		line, tooLong = line[:0], false
+		if err != nil { // EOF: the last line had no newline, or none follows
+			return nil
+		}
+	}
 }
 
 // readUnmatchedRows reads the kept lines; a line that does not parse is dropped at the next write.

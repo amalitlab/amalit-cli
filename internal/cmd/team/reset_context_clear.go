@@ -144,7 +144,7 @@ func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest
 			_ = d.record(st) // a record that cannot be written leaves the request in place: --status says pending
 		}
 		if d.log != nil {
-			entry.Step, entry.Outcome, entry.OrcaCode, entry.FinishedAt = step, outcome, code, st.FinishedAt
+			entry.Step, entry.Outcome, entry.OrcaCode, entry.FinishedAt = step, outcome, optionalCode(code), st.FinishedAt
 			if step == stepRecoveryLine && outcome != resetTriggerUnconfirmed {
 				entry.Outcome, entry.Reason = logNotRecovered, outcome
 			}

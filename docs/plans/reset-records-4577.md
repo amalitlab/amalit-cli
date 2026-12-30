@@ -142,3 +142,20 @@ at its next append.
 Mutants run against these tests and caught: no count bound, no age bound, an unmatched cap ten times
 too large, no `not_recovered` mapping, the row put into the reason, no refusal log, a killed call
 given an exit code, `Unmatched` marshalled, and a report that ignores `--since`.
+
+## Hardening (cli#4670)
+
+No change to how a reset behaves; the "no screen text, no path" promise is now enforced where the values enter the
+log and the report, not assumed of the probe, Orca or the file.
+
+- **Reader:** `readResetLog` reads with `forEachLogLine` (a `bufio.Reader`, one line held at most `resetLogMaxLine`).
+  A longer line, in the middle or last without a line break, counts as one skipped line and is never held whole, so
+  it no longer fails the read and stops every later append; the writer drops it at its next append.
+- **Codes:** `codeOrUnknown` (`^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$`) is applied once to the probe's refusal reason in
+  `clearTerminal` (log and refusal message share it) and to `orcaCode` on the entry and on each call
+  (`optionalCode`: absent stays absent). Every `tp.ResetReasons` value and the CLI's own refusal codes pass unchanged.
+- **Report:** outcome and step that are not code-shaped, and an agent tool/version failing `resetAgentFrom`'s
+  patterns, count as `unknown`; worker names (and those under `unreadable`) are clipped to 256 runes on text and
+  `--json` alike, and names equal after clipping add up. The text writer still neutralises control and bidi
+  characters with `output.SafeCell` (pinned: removing it from the worker or the unreadable line turns a test red).
+- Tests: `reset_log_4670_test.go`, `team_reset_records_refusal_4670_test.go`.
