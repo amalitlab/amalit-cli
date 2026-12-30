@@ -28854,6 +28854,39 @@ func (v *AgentTeamHostFields) GetCreatedAt() string { return v.CreatedAt }
 // GetUpdatedAt returns AgentTeamHostFields.UpdatedAt, and is useful for accessing the field via an interface.
 func (v *AgentTeamHostFields) GetUpdatedAt() string { return v.UpdatedAt }
 
+// AgentTeamHostResetWorktreeAgentTeamHost includes the requested fields of the GraphQL type AgentTeamHost.
+// The GraphQL type's documentation follows.
+//
+// #5259 — a host of a team App and its settings (hrn:node:hadronmemory.com:specs:cor:agt:070:01, Proposed). A null setting is the product default. It holds no path, program, credential or account detail, and never a key.
+type AgentTeamHostResetWorktreeAgentTeamHost struct {
+	// The host's id within the App: the one its key's host:operate scope, its registration and its assignments name.
+	HostId string `json:"hostId"`
+	// amalit-server#9345 — whether the host brings a worker's existing worktree back to a clean base when it starts the worker (hrn:node:hadronmemory.com:specs:cor:agt:070:06). Null and false both mean off. Set by whoever manages the App, never by a host key; it never lifts that rule's refusals.
+	ResetWorktreeOnStart *bool `json:"resetWorktreeOnStart"`
+}
+
+// GetHostId returns AgentTeamHostResetWorktreeAgentTeamHost.HostId, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostResetWorktreeAgentTeamHost) GetHostId() string { return v.HostId }
+
+// GetResetWorktreeOnStart returns AgentTeamHostResetWorktreeAgentTeamHost.ResetWorktreeOnStart, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostResetWorktreeAgentTeamHost) GetResetWorktreeOnStart() *bool {
+	return v.ResetWorktreeOnStart
+}
+
+// AgentTeamHostResetWorktreeResponse is returned by AgentTeamHostResetWorktree on success.
+type AgentTeamHostResetWorktreeResponse struct {
+	// #5259 — one live host of the App and its settings. HOST_NOT_FOUND for a host the App does not have or has removed. A
+	// host key reads only its own host: another host's id answers exactly as an unknown one, decided before any lookup
+	// (hrn:node:hadronmemory.com:specs:cor:agt:070:04). Each host-key read is recorded, a refused one too
+	// (hrn:node:hadronmemory.com:specs:cor:agt:070:07).
+	AgentTeamHost *AgentTeamHostResetWorktreeAgentTeamHost `json:"agentTeamHost"`
+}
+
+// GetAgentTeamHost returns AgentTeamHostResetWorktreeResponse.AgentTeamHost, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostResetWorktreeResponse) GetAgentTeamHost() *AgentTeamHostResetWorktreeAgentTeamHost {
+	return v.AgentTeamHost
+}
+
 // AgentTeamHostResponse is returned by AgentTeamHost on success.
 type AgentTeamHostResponse struct {
 	// #5259 — one live host of the App and its settings. HOST_NOT_FOUND for a host the App does not have or has removed. A
@@ -29110,6 +29143,40 @@ type AgentTeamHostsPageResponse struct {
 // GetAgentTeamHostsPage returns AgentTeamHostsPageResponse.AgentTeamHostsPage, and is useful for accessing the field via an interface.
 func (v *AgentTeamHostsPageResponse) GetAgentTeamHostsPage() *AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPage {
 	return v.AgentTeamHostsPage
+}
+
+// AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost includes the requested fields of the GraphQL type AgentTeamHost.
+// The GraphQL type's documentation follows.
+//
+// #5259 — a host of a team App and its settings (hrn:node:hadronmemory.com:specs:cor:agt:070:01, Proposed). A null setting is the product default. It holds no path, program, credential or account detail, and never a key.
+type AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost struct {
+	// The host's id within the App: the one its key's host:operate scope, its registration and its assignments name.
+	HostId string `json:"hostId"`
+	// amalit-server#9345 — whether the host brings a worker's existing worktree back to a clean base when it starts the worker (hrn:node:hadronmemory.com:specs:cor:agt:070:06). Null and false both mean off. Set by whoever manages the App, never by a host key; it never lifts that rule's refusals.
+	ResetWorktreeOnStart *bool `json:"resetWorktreeOnStart"`
+}
+
+// GetHostId returns AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost.HostId, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost) GetHostId() string { return v.HostId }
+
+// GetResetWorktreeOnStart returns AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost.ResetWorktreeOnStart, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost) GetResetWorktreeOnStart() *bool {
+	return v.ResetWorktreeOnStart
+}
+
+// AgentTeamHostsResetWorktreeResponse is returned by AgentTeamHostsResetWorktree on success.
+type AgentTeamHostsResetWorktreeResponse struct {
+	// #5259 — the App's live hosts and their settings, by host id (hrn:node:hadronmemory.com:specs:cor:agt:070:01, the host
+	// and its settings, Proposed). A removed host is left out. Whoever reads the App's tasks and events, the App's own key
+	// included. A host key reads only its own host's record (hrn:node:hadronmemory.com:specs:cor:agt:070:04); a key whose
+	// host:operate was revoked is refused FORBIDDEN. Each host-key read is recorded
+	// (hrn:node:hadronmemory.com:specs:cor:agt:070:07).
+	AgentTeamHosts []*AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost `json:"agentTeamHosts"`
+}
+
+// GetAgentTeamHosts returns AgentTeamHostsResetWorktreeResponse.AgentTeamHosts, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostsResetWorktreeResponse) GetAgentTeamHosts() []*AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost {
+	return v.AgentTeamHosts
 }
 
 // AgentTeamHostsResponse is returned by AgentTeamHosts on success.
@@ -175712,6 +175779,18 @@ func (v *__AgentTeamHostInput) GetAppRef() string { return v.AppRef }
 // GetHostId returns __AgentTeamHostInput.HostId, and is useful for accessing the field via an interface.
 func (v *__AgentTeamHostInput) GetHostId() string { return v.HostId }
 
+// __AgentTeamHostResetWorktreeInput is used internally by genqlient
+type __AgentTeamHostResetWorktreeInput struct {
+	AppRef string `json:"appRef"`
+	HostId string `json:"hostId"`
+}
+
+// GetAppRef returns __AgentTeamHostResetWorktreeInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__AgentTeamHostResetWorktreeInput) GetAppRef() string { return v.AppRef }
+
+// GetHostId returns __AgentTeamHostResetWorktreeInput.HostId, and is useful for accessing the field via an interface.
+func (v *__AgentTeamHostResetWorktreeInput) GetHostId() string { return v.HostId }
+
 // __AgentTeamHostsInput is used internally by genqlient
 type __AgentTeamHostsInput struct {
 	AppRef string `json:"appRef"`
@@ -175735,6 +175814,14 @@ func (v *__AgentTeamHostsPageInput) GetLimit() *int { return v.Limit }
 
 // GetOffset returns __AgentTeamHostsPageInput.Offset, and is useful for accessing the field via an interface.
 func (v *__AgentTeamHostsPageInput) GetOffset() *int { return v.Offset }
+
+// __AgentTeamHostsResetWorktreeInput is used internally by genqlient
+type __AgentTeamHostsResetWorktreeInput struct {
+	AppRef string `json:"appRef"`
+}
+
+// GetAppRef returns __AgentTeamHostsResetWorktreeInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__AgentTeamHostsResetWorktreeInput) GetAppRef() string { return v.AppRef }
 
 // __AgentTickerSubscriptionsInput is used internally by genqlient
 type __AgentTickerSubscriptionsInput struct {
@@ -202879,6 +202966,47 @@ func AgentTeamHost(
 	return data_, err_
 }
 
+// The query executed by AgentTeamHostResetWorktree.
+const AgentTeamHostResetWorktree_Operation = `
+query AgentTeamHostResetWorktree ($appRef: String!, $hostId: String!) {
+	agentTeamHost(appRef: $appRef, hostId: $hostId) {
+		hostId
+		resetWorktreeOnStart
+	}
+}
+`
+
+// cli#4657: amalit-server#9345's resetWorktreeOnStart, read APART from AgentTeamHostFields on purpose. The
+// fragment is shared by join, show, hosts and set, so a server without the field (it validates the whole
+// document) would refuse all four; here only these reads fail, and the caller treats that one rejected
+// field (api.IsFrameworkValidationOnlyFor) as "the server has no such setting", which reads as off.
+func AgentTeamHostResetWorktree(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	hostId string,
+) (data_ *AgentTeamHostResetWorktreeResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentTeamHostResetWorktree",
+		Query:  AgentTeamHostResetWorktree_Operation,
+		Variables: &__AgentTeamHostResetWorktreeInput{
+			AppRef: appRef,
+			HostId: hostId,
+		},
+	}
+
+	data_ = &AgentTeamHostResetWorktreeResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by AgentTeamHosts.
 const AgentTeamHosts_Operation = `
 query AgentTeamHosts ($appRef: String!) {
@@ -202962,6 +203090,41 @@ func AgentTeamHostsPage(
 	}
 
 	data_ = &AgentTeamHostsPageResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by AgentTeamHostsResetWorktree.
+const AgentTeamHostsResetWorktree_Operation = `
+query AgentTeamHostsResetWorktree ($appRef: String!) {
+	agentTeamHosts(appRef: $appRef) {
+		hostId
+		resetWorktreeOnStart
+	}
+}
+`
+
+func AgentTeamHostsResetWorktree(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+) (data_ *AgentTeamHostsResetWorktreeResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentTeamHostsResetWorktree",
+		Query:  AgentTeamHostsResetWorktree_Operation,
+		Variables: &__AgentTeamHostsResetWorktreeInput{
+			AppRef: appRef,
+		},
+	}
+
+	data_ = &AgentTeamHostsResetWorktreeResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
