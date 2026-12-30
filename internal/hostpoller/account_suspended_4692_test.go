@@ -119,3 +119,53 @@ func TestPollerStillEndsOnAnOrdinaryExit8Refusal4692(t *testing.T) {
 func gqlerrFor4692(code string) error {
 	return gqlerror.List{{Message: "no", Extensions: map[string]any{"code": code}}}
 }
+
+// BLIND F3: while suspended nothing is collected, launched, or reported as a crash.
+func TestPollerLaunchesAndCollectsNothingWhileSuspended4692(t *testing.T) {
+	p, srv, host := testPoller(t)
+	var logs []Event
+	p.emit = func(e Event) { logs = append(logs, e) }
+	srv.registerErr = fmt.Errorf("registering: %w", suspended4692())
+	ctx, cancel := context.WithCancel(context.Background())
+	n := 0
+	p.sleep = func(context.Context, time.Duration) error {
+		if n++; n >= 4 {
+			cancel()
+			return context.Canceled
+		}
+		return nil
+	}
+	_ = p.Run(ctx)
+	srv.mu.Lock()
+	collects, reports := srv.collects, len(srv.reports)
+	srv.mu.Unlock()
+	host.mu.Lock()
+	launches := len(host.launches)
+	host.mu.Unlock()
+	if collects != 0 || reports != 0 || launches != 0 {
+		t.Fatalf("collected %d, reported %d, launched %d while suspended; want none", collects, reports, launches)
+	}
+	for _, e := range logs {
+		if e.Kind != "account-suspended" {
+			t.Errorf("only the one suspended notice is expected, got %+v", e)
+		}
+	}
+}
+
+// BLIND F5: a host's own interval longer than the floor is kept, not cut to a minute.
+func TestPollerKeepsALongerOwnIntervalWhileSuspended4692(t *testing.T) {
+	p, srv, _ := testPoller(t)
+	p.startCfg.PollIntervalSeconds = 300
+	srv.registerErr = fmt.Errorf("registering: %w", suspended4692())
+	ctx, cancel := context.WithCancel(context.Background())
+	var slept []time.Duration
+	p.sleep = func(_ context.Context, d time.Duration) error {
+		slept = append(slept, d)
+		cancel()
+		return context.Canceled
+	}
+	_ = p.Run(ctx)
+	if len(slept) != 1 || slept[0] != 5*time.Minute {
+		t.Fatalf("slept %v, want the host's own 5m", slept)
+	}
+}

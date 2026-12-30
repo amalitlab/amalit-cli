@@ -818,13 +818,16 @@ func retryStart(ctx context.Context, s *hostSlot, restart func(context.Context, 
 	}
 }
 
+// suspendedStartFloor is the poller's floor; a variable so a test can shorten it.
+var suspendedStartFloor = hostpoller.SuspendedPollFloor
+
 // platformStartBackoffFor is the wait before retry n of a start that failed with err: platformStartBackoff, but
 // never under the poller's suspended floor when the failure is a suspended account (cli#4692), for every call is
 // refused until the lift and a 5-second look only costs the server answers.
 func platformStartBackoffFor(n int, err error) time.Duration {
 	d := platformStartBackoff(n)
 	if api.IsAccountSuspended(err) {
-		d = max(d, hostpoller.SuspendedPollFloor)
+		d = max(d, suspendedStartFloor)
 	}
 	return d
 }

@@ -13,5 +13,5 @@ reports `account-suspended` once, looks again at most once a minute, relaunches
 no worker and reports none as crashed, and carries on at its own pace by itself
 after the lift (`account-resumed`), with no restart.
 
-Exit 8 for `UNAUTHENTICATED`/`FORBIDDEN` is unchanged. Ships before
+`UNAUTHENTICATED` (exit 3) and `FORBIDDEN` (exit 8) are unchanged. Ships before
 amalit-server#9623; an older server never sends the code.
