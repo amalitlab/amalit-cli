@@ -85,6 +85,26 @@ const PlanMode Reason = "plan_mode"
 // report, not for `orca terminal status`.
 const DraftHeld Reason = "draft_held"
 
+// The blocking dialogs Claude Code draws in place of its prompt, each named from a captured screen (cli#4604;
+// hadron-server#9215 added them to WorkerTerminalReason). Locked, prompt menu: like MenuOrQuestion they wait on a person,
+// and nothing is ever typed into them. account_mismatch, the fourth #9215 name, has no captured screen yet and is not
+// emitted: such a screen still answers Locked/Unrecognized.
+const (
+	LoginRequired    Reason = "login_required"
+	PermissionPrompt Reason = "permission_prompt"
+	TrustFolder      Reason = "trust_folder"
+)
+
+// Dialog reports whether r is a blocking dialog or question: MenuOrQuestion or one of the dialogs named from their own
+// screen. A caller that stops on a menu stops on each of them.
+func (r Reason) Dialog() bool {
+	switch r {
+	case MenuOrQuestion, LoginRequired, PermissionPrompt, TrustFolder:
+		return true
+	}
+	return false
+}
+
 // Deferred reasons (token_budget_exhausted, guardrail_triggered,
 // model_at_capacity, shed_staged_not_relaunched) have no captured screen yet:
 // until one exists such a screen answers Locked/Unrecognized, never a guess.
@@ -92,7 +112,8 @@ const DraftHeld Reason = "draft_held"
 // Valid reports whether r is on the closed list.
 func (r Reason) Valid() bool {
 	switch r {
-	case Unrecognized, MenuOrQuestion, NoTurnForDueTicker, NoTerminal, BareShell, NoAgent, RateLimited, NoScreen, MultipleTerminals, PlanMode, DraftHeld:
+	case Unrecognized, MenuOrQuestion, NoTurnForDueTicker, NoTerminal, BareShell, NoAgent, RateLimited, NoScreen, MultipleTerminals, PlanMode, DraftHeld,
+		LoginRequired, PermissionPrompt, TrustFolder:
 		return true
 	}
 	return false

@@ -176,17 +176,19 @@ func (p probed) unreadable(strict bool) *tp.Reason {
 		return r(tp.Unrecognized)
 	}
 	if strict {
-		switch p.obs.Reason {
-		case ts.RateLimited:
+		switch {
+		case p.obs.Reason == ts.RateLimited:
 			return r(tp.RateLimited)
-		case ts.MenuOrQuestion:
+		case p.obs.Reason.Dialog():
+			// A named dialog (cli#4604) is a menu to every caller that types: the
+			// probe contracts keep menu_or_question.
 			return r(tp.MenuOrQuestion)
 		}
 	}
 	// Orca's identity alone is not a screen the probe recognizes: a fact is
-	// read only from a screen that draws the agent, or from a menu or
-	// question, which is a recognized screen of its own.
-	if p.shown == "" && p.obs.Reason != ts.MenuOrQuestion {
+	// read only from a screen that draws the agent, or from a menu, question
+	// or named dialog, which is a recognized screen of its own.
+	if p.shown == "" && !p.obs.Reason.Dialog() {
 		return r(tp.Unrecognized)
 	}
 	return nil
