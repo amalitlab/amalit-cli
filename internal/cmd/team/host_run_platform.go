@@ -635,6 +635,10 @@ func readResetSetting(ctx context.Context, h platformHost) (*bool, error) {
 	return resetSettingFrom(resp, err), err
 }
 
+// It runs on every platform poll (the start's build and the refresh callback), so it costs one extra small
+// HostResetSetting query per poll; it is called from the poller's single refresh goroutine, like the facts
+// state in last, so resetReadDown needs no lock.
+//
 // platformConfigWithReset is one poll's Config with the host record's reset setting applied: the line that
 // connects the read to the workers. A failed read is off and said once per outage, by its exit code only.
 func platformConfigWithReset(ctx context.Context, h platformHost, r *gen.HostRunPlatformResponse, e hostcred.Entry, facts *hostfacts.Facts, orcaBin, dir string, emit func(hostpoller.Event), last *lastFacts) *hostpoller.Config {
@@ -643,7 +647,7 @@ func platformConfigWithReset(ctx context.Context, h platformHost, r *gen.HostRun
 	switch {
 	case err != nil && !last.resetReadDown:
 		last.resetReadDown = true
-		emit(hostpoller.Event{Time: time.Now().UTC(), Kind: "reset-setting-unreadable", Detail: fmt.Sprintf("the host's reset-at-start setting could not be read (exit code %d); it counts as off, so no worker is reset until it reads again", exitcode.FromError(api.MapError(err)))})
+		emit(hostpoller.Event{Time: time.Now().UTC(), Kind: "reset-setting-unreadable", Detail: fmt.Sprintf("the host's reset-at-start setting could not be read (exit code %d; a server older than amalit-server#9345 has no such setting); it counts as off, so no worker is reset until it reads again", exitcode.FromError(api.MapError(err)))})
 	case err == nil && last.resetReadDown:
 		last.resetReadDown = false
 		emit(hostpoller.Event{Time: time.Now().UTC(), Kind: "reset-setting-readable", Detail: "the host's reset-at-start setting reads again"})
