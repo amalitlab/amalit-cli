@@ -2,10 +2,12 @@ package hostpoller
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -66,11 +68,13 @@ func SessionHookFile(root string) string {
 	return f
 }
 
-// InstallSessionHook adds the reset hook's three events to the worktree's .claude/settings.local.json. wrote is false
-// when all three were already there for exe or for one of the accept paths (the same binary under another name, such
-// as its resolved target when exe is a stable link). Otherwise it replaces any session hook of this CLI that runs
-// another path (a release since upgraded away), so the file holds one hook per event, never two. Other hooks and
-// settings stay.
+// InstallSessionHook adds the reset hook's three events to the worktree's .claude/settings.local.json. The hook is
+// baked with ONE path, chosen by what the paths resolve to (cli#4601): exe when it is a stable link, else a stable-link
+// hook already in the file that names this same binary (a run by the resolved path does not downgrade it), else exe.
+// Every other session hook of this CLI (an earlier release's path, a second hook beside the first) is replaced, so the
+// file holds one hook per event, never two, and a hook baked with the resolved path migrates to the link as soon as
+// the link is what runs. wrote is false when the file already was exactly that. accept names further paths known to be
+// this same binary (not on disk, say). Other hooks and settings stay.
 func InstallSessionHook(ctx context.Context, root, exe string, accept ...string) (wrote bool, err error) {
 	t, err := piiHookTarget("claude", root)
 	if err != nil {
@@ -79,10 +83,16 @@ func InstallSessionHook(ctx context.Context, root, exe string, accept ...string)
 	if !filepath.IsAbs(exe) {
 		return false, errors.New("the hook runs the binary by its full path, and this one has none")
 	}
-	if has, herr := HasSessionHook(root, append([]string{exe}, accept...)...); herr == nil && has {
-		return false, nil
+	keep := exe
+	if !isLinkPath(exe) {
+		for _, p := range ownHookExes(t) {
+			if p != exe && isLinkPath(p) && sameBinary(p, exe, accept) {
+				keep = p
+				break
+			}
+		}
 	}
-	for _, h := range sessionHooks(exe) {
+	for _, h := range sessionHooks(keep) {
 		w, err := installToolHook(ctx, t, h)
 		if err != nil {
 			return wrote, err
@@ -90,6 +100,57 @@ func InstallSessionHook(ctx context.Context, root, exe string, accept ...string)
 		wrote = wrote || w
 	}
 	return wrote, nil
+}
+
+// sameBinary says whether p names the same binary as exe: the same path, one of the paths known to be it, or a path
+// that resolves to the same file.
+func sameBinary(p, exe string, accept []string) bool {
+	if p == exe || slices.Contains(accept, p) {
+		return true
+	}
+	a, err1 := filepath.EvalSymlinks(p)
+	b, err2 := filepath.EvalSymlinks(exe)
+	return err1 == nil && err2 == nil && a == b
+}
+
+// isLinkPath says whether p is a link to somewhere else (a stable link, not a resolved target).
+func isLinkPath(p string) bool {
+	r, err := filepath.EvalSymlinks(p)
+	return err == nil && r != p
+}
+
+// ownHookExes is the binary path of every session hook of this CLI the worktree's file holds, in file order.
+func ownHookExes(t modelHookTarget) []string {
+	root, err := os.OpenRoot(t.root)
+	if err != nil {
+		return nil
+	}
+	defer func() { _ = root.Close() }()
+	raw, _, exists, err := readHookConfig(root, t.rel)
+	if err != nil || !exists {
+		return nil
+	}
+	var cfg struct {
+		Hooks map[string][]struct {
+			Hooks []struct {
+				Command string `json:"command"`
+			} `json:"hooks"`
+		} `json:"hooks"`
+	}
+	if json.Unmarshal(raw, &cfg) != nil {
+		return nil
+	}
+	var out []string
+	for _, h := range sessionHooks("/x") {
+		for _, g := range cfg.Hooks[h.event] {
+			for _, e := range g.Hooks {
+				if m := quotedExe.FindStringSubmatch(e.Command); m != nil && ownSessionHook(h.event)(e.Command) {
+					out = append(out, strings.ReplaceAll(m[1], `'\''`, `'`))
+				}
+			}
+		}
+	}
+	return out
 }
 
 // HasSessionHook reports whether the worktree's settings file has all three events for ONE of exes (the path the running
@@ -101,6 +162,16 @@ func HasSessionHook(root string, exes ...string) (bool, error) {
 	}
 	if _, serr := os.Stat(root); serr != nil {
 		return false, serr
+	}
+	// A hook naming another path of the SAME binary (its stable link when this run is by the resolved target, or the
+	// reverse) is the hook installed: judge it by what its path resolves to, not by the name it was run by.
+	for _, p := range ownHookExes(t) {
+		for _, e := range exes {
+			if sameBinary(p, e, nil) {
+				exes = append(exes, p)
+				break
+			}
+		}
 	}
 	for _, exe := range exes {
 		all := true

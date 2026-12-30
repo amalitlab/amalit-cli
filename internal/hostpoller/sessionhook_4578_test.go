@@ -217,22 +217,113 @@ func TestInstallReplacesAStalePathHookOneHookNeverTwo4601(t *testing.T) {
 	}
 }
 
-// A hook in a form the caller accepts (the resolved path of the running binary, still on disk) is left alone, so the
-// stable link and the resolved path never both end up in the file.
-func TestInstallLeavesAnAcceptedFormAlone4601(t *testing.T) {
+// binaryAndLink4601 is a real binary file and a stable link to it, as a package manager lays them out.
+func binaryAndLink4601(t *testing.T) (resolved, link string) {
+	t.Helper()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	resolved = filepath.Join(dir, "cellar-2.1.0-amalit")
+	link = filepath.Join(dir, "amalit")
+	if err := os.WriteFile(resolved, []byte("x"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(resolved, link); err != nil {
+		t.Skip("no symlinks here:", err)
+	}
+	return resolved, link
+}
+
+func sessionHooksOf4601(t *testing.T, root string) map[string][]string {
+	t.Helper()
+	out := map[string][]string{}
+	for ev, cmds := range readSessionHookCommands4601(t, root) {
+		for _, c := range cmds {
+			if strings.Contains(c, "team session hook") {
+				out[ev] = append(out[ev], c)
+			}
+		}
+	}
+	return out
+}
+
+func wantOneHookFor4601(t *testing.T, root, exe string) {
+	t.Helper()
+	got := sessionHooksOf4601(t, root)
+	for _, h := range sessionHooks(exe) {
+		if len(got[h.event]) != 1 || got[h.event][0] != h.command {
+			t.Errorf("%s: want exactly the hook for %s, have %q", h.event, exe, got[h.event])
+		}
+	}
+}
+
+// P2-1: a hook baked with the resolved path migrates to the stable link once the link is what runs.
+func TestInstallMigratesAResolvedPathHookToTheStableLink4601(t *testing.T) {
+	resolved, link := binaryAndLink4601(t)
 	root := t.TempDir()
-	const resolved, link = "/cellar/amalit/2.1.0/bin/amalit", "/opt/homebrew/bin/amalit"
 	if _, err := InstallSessionHook(t.Context(), root, resolved); err != nil {
 		t.Fatal(err)
 	}
-	before, _ := os.ReadFile(filepath.Join(root, claudeHookRel))
 	wrote, err := InstallSessionHook(t.Context(), root, link, resolved)
-	if err != nil || wrote {
-		t.Fatalf("an accepted form is installed: wrote=%v err=%v", wrote, err)
+	if err != nil || !wrote {
+		t.Fatalf("the migration must write: wrote=%v err=%v", wrote, err)
+	}
+	wantOneHookFor4601(t, root, link)
+	if again, err := InstallSessionHook(t.Context(), root, link, resolved); err != nil || again {
+		t.Fatalf("a repeat changes nothing: wrote=%v err=%v", again, err)
+	}
+}
+
+// P2-2: run by the resolved path, a good link hook is installed (--check) and is not downgraded by a start.
+func TestARunByTheResolvedPathKeepsAndAcceptsTheLinkHook4601(t *testing.T) {
+	resolved, link := binaryAndLink4601(t)
+	root := t.TempDir()
+	if _, err := InstallSessionHook(t.Context(), root, link); err != nil {
+		t.Fatal(err)
+	}
+	if has, err := HasSessionHook(root, resolved); err != nil || !has {
+		t.Fatalf("a link hook for this binary is installed: has=%v err=%v", has, err)
+	}
+	before, _ := os.ReadFile(filepath.Join(root, claudeHookRel))
+	if wrote, err := InstallSessionHook(t.Context(), root, resolved); err != nil || wrote {
+		t.Fatalf("a start by the resolved path must leave the link hook: wrote=%v err=%v", wrote, err)
 	}
 	if after, _ := os.ReadFile(filepath.Join(root, claudeHookRel)); string(after) != string(before) {
 		t.Error("the file was rewritten")
 	}
+	wantOneHookFor4601(t, root, link)
+}
+
+// P2-3: a file already holding two session hooks per event (an old path and the current one) is reduced to one.
+func TestInstallReducesAFileHoldingTwoHooksPerEventToOne4601(t *testing.T) {
+	root := t.TempDir()
+	const old, cur = "/cellar/amalit/2.0.0/bin/amalit", "/opt/homebrew/bin/amalit"
+	file := filepath.Join(root, claudeHookRel)
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	groups := func(ev string) string {
+		var parts []string
+		for _, e := range []string{old, cur} {
+			for _, h := range sessionHooks(e) {
+				if h.event == ev {
+					c, _ := json.Marshal(h.command)
+					parts = append(parts, `{"hooks":[{"type":"command","command":`+string(c)+`}]}`)
+				}
+			}
+		}
+		return `"` + ev + `":[` + strings.Join(parts, ",") + `]`
+	}
+	body := `{"hooks":{` + groups("SessionStart") + "," + groups("UserPromptSubmit") + "," + groups("Stop") + `}}`
+	if err := os.WriteFile(file, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	wrote, err := InstallSessionHook(t.Context(), root, cur, old)
+	if err != nil || !wrote {
+		t.Fatalf("two hooks per event must be repaired: wrote=%v err=%v", wrote, err)
+	}
+	wantOneHookFor4601(t, root, cur)
 }
 
 // A path with a quote in it round-trips through the matcher, and a person's own command that only mentions the
