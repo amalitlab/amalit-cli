@@ -142,3 +142,14 @@ func retireAdvisoryRunWith4691(t *testing.T, retireBody string) error {
 	root.SetArgs([]string{"team", "worker", "retire", "Iris", "--app", "acme.com:eng-team", "--server", gql.URL, "--yes"})
 	return root.Execute()
 }
+
+// BLIND F1: the way out the retire help names must work for the main Agent too: `app agent remove` refuses it, so the
+// help says to name another main Agent first.
+func TestWorkerRetireHelpNamesTheWayOutForTheMainAgentToo4691(t *testing.T) {
+	retire := helpText4532(t, "team", "worker", "retire")
+	for _, s := range []string{"last Worker of an installed Agent", "(exit 5)", "app agent remove", "app agent set-main", "remove refuses the main Agent too"} {
+		if !strings.Contains(retire, s) {
+			t.Errorf("retire help lacks %q:\n%s", s, retire)
+		}
+	}
+}

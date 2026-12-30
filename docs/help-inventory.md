@@ -740,7 +740,7 @@ section between the markers.
 | `team worker onboard` |  |  | y | #1054 | 3fab61f6ac0a |  | unread |  |
 | `team worker release` |  |  | y | #1054 | fdf2965c8a01 |  | unread |  |
 | `team worker rename` |  |  | y | #1054 | ee868a5a4de0 |  | unread |  |
-| `team worker retire` |  |  | y | #1054 | 9feee1f254ef |  | unread |  |
+| `team worker retire` |  |  | y | #1054 | 455922fdc9a0 |  | unread |  |
 | `team worker rm` | delete |  | y | #1054 | ebda5c43fc8f |  | unread |  |
 | `team worker served-prompt` |  |  | y | #1054 | cef4050f2b2d |  | unread |  |
 | `team worker set-boot-prompt` |  |  | y | #1054 | 2f8f3dadb332 |  | unread |  |
