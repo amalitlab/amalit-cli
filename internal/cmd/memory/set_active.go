@@ -31,8 +31,13 @@ and a delete's confirmation names the memory it will delete in.
 
 Commands where -m only narrows a list ignore it, so a saved memory never
 silently shrinks a result: node list, edge list without a node, asset list,
-search and every other command, such as replace and node import. Give those
--m or a full URN.
+search and every other command, such as node import. Give those -m or a full
+URN.
+
+replace text uses it only where it already needs a memory: for a bare --node
+loc, and for --prefix. A saved memory is never the selection, so replace with
+no --node and no -m is still refused; name the memory with -m to rewrite a
+whole one. Its confirmation names the memory and says it is the saved default.
 
 To create a memory and make it the default: memory set --org <org> --name
 <name> prints the new URN; pass that URN here.`,

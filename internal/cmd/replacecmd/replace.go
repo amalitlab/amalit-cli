@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/Khan/genqlient/graphql"
 	"github.com/spf13/cobra"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
@@ -91,6 +92,13 @@ Choose the nodes with --node (a node URN or id, repeatable), with -m/--memory
 (every node in that memory, repeatable), or both; at least one is required.
 Needs write access to every memory it writes in.
 
+The memory saved with amalit memory set-active is used only where a selection
+already needs a memory: a bare --node loc is read in it, and --prefix narrows
+it. It is never the selection itself: with no --node and no -m the command is
+refused, so a default can not turn into a rewrite of a whole memory. The
+question before the write names the memory and where it came from ("saved
+default" or "--memory"); a stderr note says when the saved one was used.
+
 Some nodes are never changed, and are skipped without a warning. A skipped
 node was not inspected, so it may still contain the old text:
   - comments (change them with comment edit);
@@ -167,6 +175,20 @@ again) and restore it with amalit node revision restore <revision-id>.`,
 			if len(nodes) == 0 && len(memories) == 0 {
 				return exitcode.Newf(exitcode.Usage, "select nodes with at least one --node or --memory")
 			}
+			// cli#4685: the saved memory (memory set-active) is a home for what already needs a memory, never the
+			// selection. The refusal above is checked first, so a saved memory alone selects nothing; it then serves a
+			// bare --node loc (composed into that memory, which stays unselected) and a --prefix (which narrows it).
+			savedMemory := ""
+			if !explicitMemory(cmd, memories) {
+				if prefix != "" {
+					savedMemory = cmdutil.MemoryOrActive(f, cmd, "")
+					if savedMemory != "" {
+						memories = []string{savedMemory}
+					}
+				} else {
+					savedMemory = cmdutil.MemoryOrActive(f, cmd, "", nodes...)
+				}
+			}
 			if prefix != "" && len(memories) == 0 {
 				return exitcode.Newf(exitcode.Usage, "--prefix requires --memory (loc is only unique within a memory)")
 			}
@@ -196,6 +218,13 @@ again) and restore it with amalit node revision restore <revision-id>.`,
 			if err != nil {
 				return err
 			}
+
+			if savedMemory != "" {
+				if nodes, err = composeBareNodes(cmd, client, savedMemory, nodes); err != nil {
+					return err
+				}
+			}
+			scope := replaceScope(savedMemory, memories)
 
 			var preview replaceResultDTO
 			run := func(dry bool) (replaceResultDTO, error) {
@@ -271,12 +300,12 @@ again) and restore it with amalit node revision restore <revision-id>.`,
 			}
 			if yes {
 				// No prompt, but never write blind: surface the count on stderr first.
-				fmt.Fprintf(f.IOStreams.ErrOut, "Replacing %d occurrence(s) across %d node(s) (--yes)...\n",
-					preview.TotalReplacements, preview.NodesChanged)
+				fmt.Fprintf(f.IOStreams.ErrOut, "Replacing %d occurrence(s) across %d node(s) (--yes)%s...\n",
+					preview.TotalReplacements, preview.NodesChanged, scope)
 			} else {
 				_ = renderReport(f.IOStreams.ErrOut, preview)
-				prompt := fmt.Sprintf("Replace %d occurrence(s) across %d node(s)? Changes are saved to version history.",
-					preview.TotalReplacements, preview.NodesChanged)
+				prompt := fmt.Sprintf("Replace %d occurrence(s) across %d node(s)%s? Changes are saved to version history.",
+					preview.TotalReplacements, preview.NodesChanged, scope)
 				if err := cmdutil.Confirm(f.IOStreams, yes, prompt); err != nil {
 					return err
 				}
@@ -289,8 +318,8 @@ again) and restore it with amalit node revision restore <revision-id>.`,
 			return writeReport(f, dto)
 		},
 	}
-	cmd.Flags().StringVar(&prefix, "prefix", "", "only the node at this loc in --memory and everything below it")
-	cmd.Flags().StringArrayVar(&nodes, "node", nil, "node URN or ID to edit (repeatable)")
+	cmd.Flags().StringVar(&prefix, "prefix", "", "only the node at this loc in --memory (or the saved memory) and everything below it")
+	cmd.Flags().StringArrayVar(&nodes, "node", nil, "node URN or ID to edit (repeatable); a bare loc is read in the saved memory (memory set-active)")
 	cmd.Flags().StringArrayVarP(&memories, "memory", "m", nil, "memory to edit every node in (ID or URN; repeatable)")
 	cmd.Flags().StringArrayVar(&fields, "field", nil, "text field to search, repeatable: content, name, alias, description, abstract, tags")
 	cmd.Flags().BoolVar(&regex, "regex", false, "treat <old> as a regular expression and <new> as a replacement pattern")
@@ -382,4 +411,40 @@ func previewedNodes(preview replaceResultDTO) string {
 		list += fmt.Sprintf(" and %d more", more)
 	}
 	return fmt.Sprintf(" (the preview listed %d node(s): %s)", len(preview.Results), list)
+}
+
+// explicitMemory reports that -m/--memory was given (even empty): the flag is then the selection and the saved memory
+// plays no part.
+func explicitMemory(cmd *cobra.Command, memories []string) bool {
+	return len(memories) > 0 || cmd.Flags().Changed("memory")
+}
+
+// composeBareNodes resolves each bare --node loc in the saved memory; a node id, a qualified URN and an event code
+// name their own node and go as typed.
+func composeBareNodes(cmd *cobra.Command, client graphql.Client, memory string, nodes []string) ([]string, error) {
+	out := make([]string, len(nodes))
+	for i, n := range nodes {
+		if !cmdutil.ComposesWithMemory(n) {
+			out[i] = n
+			continue
+		}
+		id, err := cmdutil.ResolveNodeRef(cmd, client, memory, n)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = id
+	}
+	return out, nil
+}
+
+// replaceScope is the memory a confirmation names, and where it came from: " in memory <ref> (saved default)" for
+// the saved memory, " in memory <a>, <b> (--memory)" for the flag, "" when only nodes name their own memories.
+func replaceScope(saved string, memories []string) string {
+	switch {
+	case saved != "":
+		return " in memory " + saved + " (saved default, amalit memory set-active)"
+	case len(memories) > 0:
+		return " in memory " + strings.Join(memories, ", ") + " (--memory)"
+	}
+	return ""
 }
