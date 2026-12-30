@@ -88,6 +88,11 @@ type TypeResult struct {
 	Reply   string
 	Stages  []string
 	Elapsed time.Duration
+	// ExitCode is the send's `orca` exit status; nil when nothing was sent, or the call was killed or never ran (cli#4577).
+	ExitCode *int
+	// Unmatched is the last screen line that kept a look from reading idle (orcaterm.UnmatchedLine), "" when none did.
+	// Screen text, for the reset's local record only (cli#4577).
+	Unmatched string
 }
 
 // TypeClock is the step's time: its poll, its deadline and the seams a test replaces.
@@ -127,6 +132,9 @@ func TypeAtEmptyPrompt(ctx context.Context, client *orcaterm.Client, s TypeStep,
 		first := lookAt(ctx, client, s, res.Incarnation, c.Now())
 		if first.incarnation != "" {
 			res.Incarnation = first.incarnation
+		}
+		if first.verdict == lookWait {
+			res.Unmatched = first.unmatched // the latest look's line: a screen that moved on to busy clears it
 		}
 		switch first.verdict {
 		case lookStop:
@@ -168,6 +176,7 @@ type lookResult struct {
 	incarnation string
 	draft       bool
 	reason      string // a Narrow refusal's reading
+	unmatched   string // the line an unrecognized screen could not place (cli#4577)
 }
 
 // lookAt reads the terminal once: a fresh list for the handle (worktree and process must be the expected ones),
@@ -210,6 +219,8 @@ func lookAt(ctx context.Context, client *orcaterm.Client, s TypeStep, wantInc st
 		out.verdict, out.outcome = lookStop, TypeMismatch
 	case tp.Draft:
 		out.verdict, out.draft = lookWait, true
+	case tp.Unrecognized:
+		out.verdict, out.unmatched = lookWait, unmatchedOf(p)
 	default: // busy, a usage limit, a screen not yet readable
 		out.verdict = lookWait
 	}
@@ -224,7 +235,7 @@ func typeNow(ctx context.Context, client *orcaterm.Client, s TypeStep, res TypeR
 		return res
 	}
 	rc := client.Send(ctx, s.Handle, text, orcaterm.SendOptions{})
-	res.Reply, res.Stages, res.Elapsed = rc.Class, rc.Stages, rc.Elapsed
+	res.Reply, res.Stages, res.Elapsed, res.ExitCode = rc.Class, rc.Stages, rc.Elapsed, rc.ExitCode
 	switch {
 	case rc.ReplyLost():
 		res.Outcome = TypeUnconfirmed // no Orca code: it never answered; Reply says how the call ended

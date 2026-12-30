@@ -91,6 +91,8 @@ var localOnlySliceA = []string{
 // #2578, Wolfgang's stop, hadron-cli
 // findings:host-command-help-harness-must-sandbox).
 var expectedRefusalsSliceA = map[string]string{
+	"amalit team host reset-report":                                                                     "with no --config the worktrees are Orca's local list, and the sandbox's stub orca refuses, so the report refuses with exit 10 before reading anything; the page documents it (cli#4577)",
+	"amalit team host reset-report --since 24h --json":                                                  "with no --config the worktrees are Orca's local list, and the sandbox's stub orca refuses, so the report refuses with exit 10 before reading anything; the page documents it (cli#4577)",
 	"amalit team host move Jonas --from orca1 --to m1 --config host.yaml --receipt jonas-move.json":     "the receipt is the file the source run wrote on the other host, so it does not exist here (exit 2 before any request); the page says to copy it over (cli#3784)",
 	"amalit team host move Jonas --from m1 --to orca1 --config host.yaml --receipt jonas-back.json":     "the receipt is the file the source run wrote on the other host, so it does not exist here (exit 2 before any request); the page says to copy it over (cli#3790)",
 	"amalit team host move Jonas --from orca1 --to m1 --receipt jonas-move.json":                        "the receipt is the file the source run wrote on the other host, so it does not exist here (exit 2 before any request); the page says to copy it over (cli#3903)",

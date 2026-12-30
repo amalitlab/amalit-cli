@@ -22,6 +22,7 @@ type hookWorld struct {
 	slept    time.Duration
 	typedAt  *time.Time
 	recorded resetStatus
+	logged   []resetLogEntry
 }
 
 func (w *hookWorld) run(t *testing.T) resetStatus {
@@ -49,6 +50,7 @@ func (w *hookWorld) run(t *testing.T) resetStatus {
 			Poll: time.Second, Deadline: w.now.Add(time.Hour),
 		},
 		record:    func(s resetStatus) error { w.recorded = s; return nil },
+		log:       func(e resetLogEntry, _ string) error { w.logged = append(w.logged, e); return nil },
 		now:       func() time.Time { return w.now },
 		hookFired: func() bool { return w.fired },
 		markTyped: func(at time.Time) error { w.typedAt = &at; return nil },
@@ -272,4 +274,25 @@ func TestLostReplyJoinedWithTheHookAndWithoutIt4578(t *testing.T) {
 			t.Fatalf("%+v, %d typings", got, len(*steps))
 		}
 	})
+}
+
+// cli#4577 and cli#4578 joined: the reset log says what the recovery line waited on, and whether the hook was on.
+func TestTheResetLogNamesTheHookWhenItJudgedTheClear4578(t *testing.T) {
+	fakeTyping(t, sent("i"), sent("i"))
+	w := newWorld()
+	got := w.run(t)
+	if got.Outcome != resetCleared || len(w.logged) != 1 {
+		t.Fatalf("%+v, %d log entries", got, len(w.logged))
+	}
+	e := w.logged[0]
+	if !e.SessionHook || e.Recovery == nil || e.Recovery.WaitedOn != recoveryWaitedOnHook || e.Step != stepRecovery || e.ResetID != "r1" {
+		t.Fatalf("hook path log: %+v recovery=%+v", e, e.Recovery)
+	}
+	fakeTyping(t, sent("i"), sent("i"))
+	w2 := newWorld()
+	w2.fired = false
+	w2.run(t)
+	if e := w2.logged[0]; e.SessionHook || e.Recovery == nil || e.Recovery.WaitedOn != recoveryWaitedOnScreen {
+		t.Fatalf("no-hook path log: %+v recovery=%+v", e, e.Recovery)
+	}
 }

@@ -579,7 +579,7 @@ section between the markers.
 | `team health status` |  |  | y | #1054 | 9cf20253aa08 |  | unread |  |
 | `team health sweep` |  |  | y | #1054 | 5b45114c1ce1 |  | unread |  |
 | `team health uninstall` |  |  | y | #1054 | 0a9e91d417d0 |  | unread |  |
-| `team host` |  |  | n | #1054 | 3e8d861f3934 |  | unread |  |
+| `team host` |  |  | n | #1054 | ef8c62c78ce1 |  | unread |  |
 | `team host assign` |  |  | y | #1054 | d275a526fd54 |  | unread |  |
 | `team host availability` |  |  | y | #1054 | 893d347dd30e |  | unread |  |
 | `team host consent` |  |  | n | #1054 | ef0ec6444b49 |  | unread |  |
@@ -598,6 +598,7 @@ section between the markers.
 | `team host remove` |  |  | y | #1054 | b009cf0eb8a9 |  | unread |  |
 | `team host report-stops` |  |  | y | #1054 | 22f68d4ab02f |  | unread |  |
 | `team host reset-opt-in` |  |  | y | #1054 | 60a4a383727d |  | unread |  |
+| `team host reset-report` |  |  | y | #1054 | edf98c952aa0 |  | unread |  |
 | `team host run` |  |  | y | #1054 | f95ae2d1d77c |  | unread |  |
 | `team host set` |  |  | y | #1054 | 78658397fb92 |  | unread |  |
 | `team host settings-check` |  |  | y | #1054 | 3944f5bf69a4 |  | unread |  |
@@ -649,7 +650,7 @@ section between the markers.
 | `team session outcome` |  |  | y | #1054 | 11fda91b099c |  | unread |  |
 | `team session record-pii-access` |  |  | y | #1054 | ab7241ac24d6 |  | unread |  |
 | `team session recover` |  |  | y | #1054 | f274f4ecc375 |  | unread |  |
-| `team session reset-context` |  |  | y | #1054 | c7aa9bcb0bf6 |  | unread |  |
+| `team session reset-context` |  |  | y | #1054 | 60c9d5032649 |  | unread |  |
 | `team session restart` |  |  | y | #1054 | 8a06ebbf67a3 |  | unread |  |
 | `team session resume-claim` |  |  | y | #1054 | 1857342e0d7c |  | unread |  |
 | `team session served-prompts` |  |  | y | #1054 | fc07a255202a |  | unread |  |
