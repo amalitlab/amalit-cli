@@ -139,20 +139,22 @@ func TestReadPlatformASuspensionIsATransientStartThatWaitsAMinute4692(t *testing
 func TestRetryStartWaitsTheSuspendedFloorBetweenTries4692(t *testing.T) {
 	oldB, oldF := platformStartBackoff, suspendedStartFloor
 	platformStartBackoff = func(int) time.Duration { return time.Millisecond }
-	suspendedStartFloor = 40 * time.Millisecond
+	suspendedStartFloor = 300 * time.Millisecond
 	defer func() { platformStartBackoff, suspendedStartFloor = oldB, oldF }()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second) // a hang fails the test, not the suite
+	defer cancel()
 	suspendedErr := errTransientStart{fmt.Errorf("reading: %w", api.MapError(gqlerrorFor4692("ACCOUNT_SUSPENDED")))}
 	for name, tc := range map[string]struct {
 		fail    error
 		atLeast time.Duration
 		atMost  time.Duration
 	}{
-		"suspended": {suspendedErr, 80 * time.Millisecond, time.Hour},
-		"other":     {errTransientStart{errors.New("503")}, 0, 30 * time.Millisecond},
+		"suspended": {suspendedErr, 600 * time.Millisecond, time.Hour},
+		"other":     {errTransientStart{errors.New("503")}, 0, 250 * time.Millisecond},
 	} {
 		tries := 0
 		start := time.Now()
-		_, p, err := retryStart(context.Background(), &hostSlot{err: tc.fail, emit: func(hostpoller.Event) {}},
+		_, p, err := retryStart(ctx, &hostSlot{err: tc.fail, emit: func(hostpoller.Event) {}},
 			func(context.Context, *hostSlot) (platformHost, *hostpoller.Poller, error) {
 				tries++
 				if tries < 3 {

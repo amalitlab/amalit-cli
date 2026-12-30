@@ -27,9 +27,15 @@ func TestSuspendedAccountIsExit8WithItsOwnText4692(t *testing.T) {
 			t.Errorf("%s: exit %d, want %d", name, got, exitcode.Forbidden)
 		}
 		msg := strings.ToLower(mapped.Error())
-		for _, want := range []string{"suspended", "nothing was deleted", "lifted"} {
+		for _, want := range []string{"suspended", "lifted"} {
 			if !strings.Contains(msg, want) {
 				t.Errorf("%s: %q lacks %q", name, mapped.Error(), want)
+			}
+		}
+		// cli#4704: nothing the CLI cannot check (the server's data, who can lift it).
+		for _, claim := range []string{"deleted", "administrator", "works again"} {
+			if strings.Contains(msg, claim) {
+				t.Errorf("%s: %q claims %q, which the CLI cannot check", name, mapped.Error(), claim)
 			}
 		}
 		for _, bad := range []string{"sign in", "log in", "login", "signed in"} {

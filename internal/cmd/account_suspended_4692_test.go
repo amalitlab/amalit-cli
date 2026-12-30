@@ -35,7 +35,7 @@ func TestEveryCommandSaysTheAccountIsSuspended4692(t *testing.T) {
 				t.Errorf("exit %d, want %d (%v)", got, exitcode.Forbidden, err)
 			}
 			msg := strings.ToLower(err.Error())
-			if !strings.Contains(msg, "suspended") || !strings.Contains(msg, "nothing was deleted") {
+			if !strings.Contains(msg, "suspended") || !strings.Contains(msg, "lifted") {
 				t.Errorf("text %q", err)
 			}
 			for _, bad := range []string{"sign in", "log in", "login"} {
