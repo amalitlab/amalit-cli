@@ -537,6 +537,19 @@ func runShed(ctx context.Context, f *cmdutil.Factory, o shedOptions) shedOutcome
 		return failClear(perr.Error())
 	}
 	if notePrefix != "" {
+		// A prefix means the notes live in a SHARED memory, named by the address. It must be the memory Worker.memoryId names:
+		// if the two fields disagree the CLI cannot tell which is right, so nothing is written (cli#4691 item 3).
+		named := workerNoteMemoryRef(stateNoteURN)
+		nm, merr := gen.GetMemory(rctx, client, named)
+		if merr != nil {
+			return failClear(workerLookupReason(merr))
+		}
+		if nm.Memory == nil {
+			return failClear("the memory the worker's state note address names (" + strings.TrimPrefix(named, "hrn:mem:") + ") could not be read; nothing was written")
+		}
+		if nm.Memory.Id != memoryID {
+			return failClear("the worker's state note address points into a memory other than the worker's own: the address names " + strings.TrimPrefix(named, "hrn:mem:") + " (" + nm.Memory.Id + ") but the worker's memory is " + memoryID + "; nothing was written")
+		}
 		loc = notePrefix + loc
 		if ck.loc != "" {
 			ck.loc = notePrefix + ck.loc

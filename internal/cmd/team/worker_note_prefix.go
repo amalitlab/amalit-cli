@@ -46,3 +46,24 @@ func workerNotePrefix(stateNoteURN *string, workerID string) (string, error) {
 	}
 	return "", fmt.Errorf("the worker's state note is at an address this CLI does not know how to scope to")
 }
+
+// workerNoteMemoryRef is the memory a state note address names, as the flat v2 memory URN (hrn:mem:<root>:<slug>), read from
+// the same address workerNotePrefix accepted. It is "" for an address of no known shape. The shed compares that memory with
+// Worker.memoryId before it writes under a workers:<id>: prefix (cli#4691): two server fields that disagree leave the CLI
+// unable to tell which memory is right, and a guess would write into the wrong one.
+func workerNoteMemoryRef(stateNoteURN *string) string {
+	if stateNoteURN == nil {
+		return ""
+	}
+	rest := *stateNoteURN
+	for _, scheme := range []string{"ama:node:", "hrn:node:", "urn:node:"} {
+		if r, ok := strings.CutPrefix(rest, scheme); ok {
+			parts := strings.Split(r, ":")
+			if len(parts) < 3 {
+				return ""
+			}
+			return "hrn:mem:" + parts[0] + ":" + parts[1]
+		}
+	}
+	return ""
+}
