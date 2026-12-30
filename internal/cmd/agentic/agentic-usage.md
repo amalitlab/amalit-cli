@@ -343,6 +343,20 @@ actions, and telling an authenticated caller to log in is a false remedy.
 Expect this class to grow: hadron-server#1220 migrates ~59 further call sites
 onto typed `FORBIDDEN`, 17 of them inside seven shared gates.
 
+**A suspended account is exit 8 too** (cli#4692, amalit-server#9623, `cor:urn:010:06`).
+The server answers every call of a suspended person's sessions, API keys and
+workers with HTTP 403 and the code `ACCOUNT_SUSPENDED`. Every command says so in
+one sentence of its own (nothing was deleted; it works again once the suspension
+is lifted; it never suggests signing in, which is refused too), exits 8, and
+`--json`'s error carries `"serverCode": "ACCOUNT_SUSPENDED"`. A script that gets
+it should stop and wait for a person, not retry: a worker's own command is one
+call and ends with it. `UNAUTHENTICATED` (3) and `FORBIDDEN` (8) keep their text.
+`amalit auth logout` is local and works. The host poller (`team host run`) does
+not end on it: it says `account-suspended` once, looks again no faster than once
+a minute (its own poll interval when that is longer), relaunches and reports
+nothing, and on the first good answer says `account-resumed` and is back at its
+own pace; a start that meets it waits the same way.
+
 **One `FORBIDDEN` exits 3, on purpose: an MCP-only key (#681).** A user key
 whose OAuth grant is `mcp` alone (what a browser login from hadron v0.14.0 or
 earlier stored) is valid for MCP clients and refused on every CLI surface. The

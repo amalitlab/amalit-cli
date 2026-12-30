@@ -299,6 +299,13 @@ func mapError(err error) error {
 	if errors.As(err, &coded) {
 		return err
 	}
+	// cli#4692 (amalit-server#9623): a suspended account. Ahead of every mapping below, so the 403 carrying it is
+	// never read as a plain FORBIDDEN (the same exit, but with a text that says nothing) nor as UNAUTHENTICATED,
+	// whose remedy (signing in) is refused too. Exit 8: the server knows who you are and will not let you act;
+	// the code rides to --json's serverCode.
+	if HasErrorCode(err, AccountSuspendedCode) {
+		return WithCode(exitcode.New(exitcode.Forbidden, &accountSuspendedError{err: err}), AccountSuspendedCode)
+	}
 	// cli#3603: a validation-shaped 5xx is the server failing, not the
 	// caller's input. This precedes every caller-blaming mapping below (a typed
 	// code in the same envelope must not turn it into a Usage error or a
@@ -1957,6 +1964,9 @@ func codeForExtension(code string) int {
 	// one), so without this case it fell to the default, exit 1.
 	case code == "BOOT_PROMPT_INSTALL_LICENSE_INACTIVE":
 		return exitcode.Forbidden
+	// cli#4692: the suspended account (mapError says it in words of its own; this row is for the raw paths).
+	case code == AccountSuspendedCode:
+		return exitcode.Forbidden
 	case code == "AGENT_BASE_CYCLE" || code == "AGENT_BASE_CHAIN_TOO_LONG" || code == "AGENT_IN_USE":
 		return exitcode.Conflict
 	// amalit-server#9011 (cli#4532): the App's main Agent is never uninstalled, also when it is the App's only Agent.
@@ -2980,5 +2990,33 @@ func wholeNumber(v any) (int, bool) {
 	return 0, false
 }
 
-// IsAccountSuspended is the compile stub of cli#4692: the real reader follows the red pins.
-func IsAccountSuspended(err error) bool { return false }
+// AccountSuspendedCode is the server's refusal of every call a suspended person's sessions, API keys and workers
+// make (amalit-server#9623, cor:urn:010:06 "Suspending a person"): HTTP 403 with this extensions.code.
+const AccountSuspendedCode = "ACCOUNT_SUSPENDED"
+
+// accountSuspendedMessage is the CLI's own words, never the server's (cli#4692). It says what is true and what
+// the person can do: nothing was deleted, and it works again after the lift. It does not point at signing in
+// (the sign-in is refused too, and a script that read "sign in" would try it without end), so the words
+// "sign in", "log in" and "login" stay out of it.
+const accountSuspendedMessage = "your account is suspended on this server: nothing was deleted, and everything works again once the suspension is lifted (an administrator of this server can lift it); until then every call is refused"
+
+// accountSuspendedError is the mapped suspension. Its marker is what a poller or a worker's loop reads through any
+// wrapper (IsAccountSuspended), so it can wait instead of ending or retrying at full speed.
+type accountSuspendedError struct{ err error }
+
+func (e *accountSuspendedError) Error() string          { return accountSuspendedMessage }
+func (e *accountSuspendedError) Unwrap() error          { return e.err }
+func (e *accountSuspendedError) AccountSuspended() bool { return true }
+
+// IsAccountSuspended reports whether err is the server's ACCOUNT_SUSPENDED refusal, raw or mapped, however many
+// wrappers sit on it. Nothing else reads as one: UNAUTHENTICATED and FORBIDDEN keep their own handling.
+func IsAccountSuspended(err error) bool {
+	if err == nil {
+		return false
+	}
+	var marked interface{ AccountSuspended() bool }
+	if errors.As(err, &marked) && marked.AccountSuspended() {
+		return true
+	}
+	return HasErrorCode(err, AccountSuspendedCode)
+}
