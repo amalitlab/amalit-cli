@@ -33,7 +33,7 @@ var knownCodes = map[string]bool{
 	"APP_KEY_SCOPE_REQUIRED": true, "HOST_KEY_REQUIRED": true, "APP_NOT_FOUND": true,
 	"APP_KEY_SESSION_BOUND": true, "BAD_USER_INPUT": true, "WAKE_PROOF_STALE": true,
 	"WAKE_PROOF_INVALID": true, "WAKE_PROOF_REQUESTER_MISMATCH": true,
-	"FORBIDDEN": true, "UNAUTHENTICATED": true,
+	"FORBIDDEN": true, "UNAUTHENTICATED": true, "ACCOUNT_SUSPENDED": true,
 	"server-refused": true, "unauthenticated": true, "forbidden": true,
 	"unavailable": true, "transport-error": true,
 	"no-page": true, "no-cursor": true, "bad-deliver-after": true,

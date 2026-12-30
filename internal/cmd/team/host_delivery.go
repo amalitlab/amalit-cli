@@ -52,6 +52,9 @@ var deliveryCodes = []string{
 	"APP_KEY_SCOPE_REQUIRED", "HOST_KEY_REQUIRED", "APP_NOT_FOUND", "APP_KEY_SESSION_BOUND",
 	"BAD_USER_INPUT", "WAKE_PROOF_STALE", "WAKE_PROOF_INVALID", "WAKE_PROOF_REQUESTER_MISMATCH",
 	"FORBIDDEN", "UNAUTHENTICATED",
+	// cli#4704: a suspension that lands between collect and delivery. Nothing is acknowledged, as for any refusal;
+	// the code says why.
+	"ACCOUNT_SUSPENDED",
 }
 
 // deliveryCallError is a delivery call's failure as the operator may see

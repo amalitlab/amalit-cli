@@ -442,7 +442,7 @@ func (p *Poller) Run(ctx context.Context) error {
 			// nothing (Step ends before its relaunch and delivery passes on this error).
 			if !suspended {
 				suspended = true
-				p.log("account-suspended", "", "", "", "the account is suspended on this server: nothing was deleted; this host waits, looking again no faster than once a minute, and carries on by itself once the suspension is lifted")
+				p.log("account-suspended", "", "", "", "the account is suspended on this server; this host waits, looking again no faster than once a minute, and carries on by itself once the suspension is lifted")
 			}
 		case err != nil:
 			p.log("error", "", "", "", err.Error())
