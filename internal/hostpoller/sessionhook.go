@@ -70,7 +70,7 @@ func SessionHookFile(root string) string {
 }
 
 // InstallSessionHook adds the reset hook's three events to the worktree's .claude/settings.local.json. The hook is
-// baked with ONE path, chosen by what the paths resolve to (cli#4601): exe when it is a stable link, else a stable-link
+// baked with ONE path, chosen by what the paths resolve to (cli#4601, cli#4676): exe when it ends in a link of its own, else a link-path
 // hook already in the file that names this same binary (a run by the resolved path does not downgrade it), else exe.
 // Every other session hook of this CLI (an earlier release's path, a second hook beside the first) is replaced, so the
 // file holds one hook per event, never two, and a hook baked with the resolved path migrates to the link as soon as
@@ -85,12 +85,12 @@ func InstallSessionHook(ctx context.Context, root, exe string, accept ...string)
 		return false, errors.New("the hook runs the binary by its full path, and this one has none")
 	}
 	keep := exe
-	if !isLinkPath(exe) {
-		for _, p := range ownHookExes(t) {
-			if p != exe && isLinkPath(p) && sameBinary(p, exe, accept) {
-				keep = p
-				break
-			}
+	for _, p := range ownHookExes(t) {
+		// An installed link hook for this binary stays, unless ONLY the running path ends in a link (the running one is then
+		// the stable link and the installed one is a folder link or a versioned path reached through a link).
+		if p != exe && isLinkPath(p) && sameBinary(p, exe, accept) && (!endsInLink(exe) || endsInLink(p)) {
+			keep = p
+			break
 		}
 	}
 	for _, h := range sessionHooks(keep) {
@@ -112,6 +112,16 @@ func sameBinary(p, exe string, accept []string) bool {
 	a, err1 := filepath.EvalSymlinks(p)
 	b, err2 := filepath.EvalSymlinks(exe)
 	return err1 == nil && err2 == nil && a == b
+}
+
+// endsInLink says whether the last part of p is itself a symbolic link: the running binary was reached by a link of its own
+// (a package manager's stable link). It is the question that decides whether the running path is the one to bake in
+// (cli#4676): asking whether ANY part of the path is a link made a symlinked /home turn every versioned path into a
+// "stable link" that replaced the real one. A link that is a FOLDER (current/bin/amalit) ends in a plain file, so it
+// does not decide here, and the hook that already names it is kept by isLinkPath below.
+func endsInLink(p string) bool {
+	st, err := os.Lstat(p)
+	return err == nil && st.Mode()&os.ModeSymlink != 0
 }
 
 // isLinkPath says whether p is a link to somewhere else (a stable link, not a resolved target).
