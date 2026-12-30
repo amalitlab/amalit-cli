@@ -262,9 +262,10 @@ Agent you cannot read that is not installed answers as an absent one (exit 4).
 
 The main Agent cannot be uninstalled (app agent remove refuses it, exit 5, also
 when it is the App's only Agent): to replace it, name another installed Agent here,
-then uninstall the former one. It is null only after the main Agent is hard-deleted
-(for example when its owner's account is erased), and no successor is picked then:
-this is the command that names one. It changes nothing else, and naming the
+then uninstall the former one. It is null after the main Agent is hard-deleted
+(for example when its owner's account is erased), and for an App whose main Agent
+was cleared before the server made the main Agent permanent; no successor is picked
+then: this is the command that names one. It changes nothing else, and naming the
 current main Agent again is accepted.
 
 Who may: as app agent add, the owner of a user-owned App, or an organization
