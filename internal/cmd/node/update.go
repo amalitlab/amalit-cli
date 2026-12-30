@@ -85,7 +85,7 @@ lookup is an error. Credentials without a user keep the existing preview.
 Other server checks (a memory's schema, for example) run on the real write.
 With --json its warnings are objects like a real update's, {code, text,
 edgeUrn}, coded cli.node.template-tags-dropped, cli.node.guard-dropped or
-cli.dry-run.expected-revision-unchecked (each warning used to be a string).
+cli.dry-run.expected-revision-unchecked.
 
 --expected-revision <n> writes only if the node is still at revision n (see
 node get --json); if someone or something changed it since, the write is
@@ -379,7 +379,7 @@ combined with --expected-revision, --dry-run, --install or a --role clear. Use
 					input.Content = &body
 					if stored != nil {
 						if w := cmdutil.TemplateDropWarning(strVal(stored.Content), body); w != "" {
-							warnings = append(warnings, clientWarning(TemplateTagsDroppedCode, w))
+							warnings = append(warnings, clientWarning(templateTagsDroppedCode, w))
 						}
 					}
 				}
@@ -444,7 +444,7 @@ combined with --expected-revision, --dry-run, --install or a --role clear. Use
 				// and the exit code are unchanged.
 				if stored != nil {
 					for _, w := range DroppedGuardWarnings(stored.Tags, tags, changed("tag"), stored.Data, input.Data) {
-						warnings = append(warnings, clientWarning(GuardDroppedCode, w))
+						warnings = append(warnings, clientWarning(guardDroppedCode, w))
 					}
 				}
 				// cli#479: sent only when given, so an explicit 0 is a position
@@ -618,13 +618,13 @@ var updateFields = []struct {
 // server code uses. The namespace and these codes are a contract agents parse:
 // a released code is never renamed without a major-version note.
 const (
-	// TemplateTagsDroppedCode: the new body drops template tags the stored body has.
-	TemplateTagsDroppedCode = "cli.node.template-tags-dropped"
-	// GuardDroppedCode: the new tags drop a "spec" or p<N> tag, or the new data
+	// templateTagsDroppedCode: the new body drops template tags the stored body has.
+	templateTagsDroppedCode = "cli.node.template-tags-dropped"
+	// guardDroppedCode: the new tags drop a "spec" or p<N> tag, or the new data
 	// drops data.version (the text says which).
-	GuardDroppedCode = "cli.node.guard-dropped"
-	// ExpectedRevisionUncheckedCode: --expected-revision is not checked in a dry run.
-	ExpectedRevisionUncheckedCode = "cli.dry-run.expected-revision-unchecked"
+	guardDroppedCode = "cli.node.guard-dropped"
+	// expectedRevisionUncheckedCode: --expected-revision is not checked in a dry run.
+	expectedRevisionUncheckedCode = "cli.dry-run.expected-revision-unchecked"
 )
 
 // clientWarning is one CLI advisory in the shape a real update's --json
@@ -661,7 +661,7 @@ func writeUpdatePreview(f *cmdutil.Factory, stored *gen.GetNodeNode, changed fun
 	if expectedRevision != nil {
 		// Copy first: appending to the caller's slice could write into its
 		// spare capacity (#1075).
-		warnings = append(slices.Clone(warnings), clientWarning(ExpectedRevisionUncheckedCode,
+		warnings = append(slices.Clone(warnings), clientWarning(expectedRevisionUncheckedCode,
 			fmt.Sprintf("expected revision %d is advisory and not validated by the server in a dry run", *expectedRevision)))
 	}
 	if warnings == nil {
