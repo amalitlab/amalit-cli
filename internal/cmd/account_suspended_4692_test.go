@@ -24,14 +24,14 @@ func TestEveryCommandSaysTheAccountIsSuspended4692(t *testing.T) {
 	for name, args := range map[string][]string{
 		"read":  {"memory", "ls", "--json"},
 		"write": {"edge", "rm", "e1", "--yes", "--json"},
-		"team":  {"team", "worker", "ls", "--app", "app1", "--json"},
+		"team":  {"team", "worker", "ls", "--app", "acme.com:team", "--json"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, _, err := runCmd(t, s.url, args...)
 			if err == nil {
 				t.Fatal("want a refusal")
 			}
-			if got := exitcode.FromError(err); got != exitcode.Forbidden {
+			if got := exitCodeFor(err); got != exitcode.Forbidden {
 				t.Errorf("exit %d, want %d (%v)", got, exitcode.Forbidden, err)
 			}
 			msg := strings.ToLower(err.Error())
@@ -55,8 +55,8 @@ func TestUnauthenticatedAndForbiddenAreUnchanged4692(t *testing.T) {
 	for code, want := range map[string]int{"UNAUTHENTICATED": exitcode.AuthRequired, "FORBIDDEN": exitcode.Forbidden} {
 		s := suspendedServer4692(t, code)
 		_, _, err := runCmd(t, s.url, "memory", "ls", "--json")
-		if err == nil || exitcode.FromError(err) != want || strings.Contains(strings.ToLower(err.Error()), "suspended") {
-			t.Errorf("%s: exit %d, %v; want %d and no mention of a suspension", code, exitcode.FromError(err), err, want)
+		if err == nil || exitCodeFor(err) != want || strings.Contains(strings.ToLower(err.Error()), "suspended") {
+			t.Errorf("%s: exit %d, %v; want %d and no mention of a suspension", code, exitCodeFor(err), err, want)
 		}
 	}
 }
