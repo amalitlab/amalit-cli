@@ -1,0 +1,17 @@
+# hadron-cli#4654 over amalit-server#9463 (#9407): one host's opt-in to the platform-issued worker.reset-context
+# operation. The answer is the host and its new value, nothing else. Two documents, as the other App-manager writes:
+# the instructed one is sent only when the caller gave --instruction.
+
+mutation TeamHostResetOptIn($input: SetHostResetContextInput!) {
+  setHostResetContext(input: $input) {
+    hostId
+    enabled
+  }
+}
+
+mutation TeamHostResetOptInInstructed($input: SetHostResetContextInput!, $instruction: ActInstructionInput!) {
+  setHostResetContext(input: $input, instruction: $instruction) {
+    hostId
+    enabled
+  }
+}

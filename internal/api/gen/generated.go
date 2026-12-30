@@ -8823,7 +8823,7 @@ type AgentTaskDependencyFields struct {
 	// number within each parent down to it (hrn:node:hadronmemory.com:specs:cor:agt:050:01). "AT0" is the reserved
 	// project "No project": a task made with no project is AT0.<n>. An alias for the id, which stays canonical; every
 	// task operation that takes a task id also takes the handle. Immutable: parentage is fixed at creation. A person who
-	// belongs to several Apps qualifies it with the task's urn, hrn:agenttask:<app-urn>:at3.405, where the App URN is the
+	// belongs to several Apps qualifies it with the task's urn, ama:agenttask:<app-urn>:at3.405, where the App URN is the
 	// App's urn (as written; only the handle is read in either case). The handle is not the number of any GitHub issue the task's source names.
 	Handle string          `json:"handle"`
 	Title  string          `json:"title"`
@@ -9102,7 +9102,7 @@ type AgentTaskFields struct {
 	// number within each parent down to it (hrn:node:hadronmemory.com:specs:cor:agt:050:01). "AT0" is the reserved
 	// project "No project": a task made with no project is AT0.<n>. An alias for the id, which stays canonical; every
 	// task operation that takes a task id also takes the handle. Immutable: parentage is fixed at creation. A person who
-	// belongs to several Apps qualifies it with the task's urn, hrn:agenttask:<app-urn>:at3.405, where the App URN is the
+	// belongs to several Apps qualifies it with the task's urn, ama:agenttask:<app-urn>:at3.405, where the App URN is the
 	// App's urn (as written; only the handle is read in either case). The handle is not the number of any GitHub issue the task's source names.
 	Handle string `json:"handle"`
 	// This task's own number inside its handle (the last segment), counted per parent. Permanent: never changed, never given to another task.
@@ -22231,7 +22231,7 @@ const (
 	AgentTaskReferenceKindNode AgentTaskReferenceKind = "NODE"
 	// An absolute https URL of a pull request.
 	AgentTaskReferenceKindPullRequest AgentTaskReferenceKind = "PULL_REQUEST"
-	// An agent-task URN (hrn:agenttask:<root>:<app-slug>:<task id or handle>), never a bare handle.
+	// An agent-task URN (ama:agenttask:<root>:<app-slug>:<task id or handle>), never a bare handle.
 	AgentTaskReferenceKindTask AgentTaskReferenceKind = "TASK"
 	// An absolute http or https URL.
 	AgentTaskReferenceKindUrl AgentTaskReferenceKind = "URL"
@@ -27794,7 +27794,7 @@ type AgentTeamEventFields struct {
 	//
 	// Other events: availability.changed; assignment.queued, assignment.matched (the platform's assignment,
 	// hrn:node:hadronmemory.com:specs:cor:agt:060:06); host.registered, host.lost; host.joined, host.updated, host.removed (#5259: payload is hostId, and for host.joined whether it replaced a live
-	// key; never the label or a key); host.operation.succeeded, host.operation.failed
+	// key, and for host.updated "changes": each setting that changed with its old and new value (#9345); never the label or a key); host.operation.succeeded, host.operation.failed
 	// (hrn:node:hadronmemory.com:specs:cor:agt:070:02); question.answered, question.answer-retracted (#4431: a question that blocks the task was answered, or its answer
 	// taken back; payload is questionId, code, revision and state only, never the answer; only question.answered wakes
 	// the task's assignee).
@@ -77767,7 +77767,7 @@ type GlobalSearchGlobalSearchGlobalSearchResultHitsGlobalSearchHit struct {
 	Id         string           `json:"id"`
 	EntityType SearchEntityType `json:"entityType"`
 	Name       *string          `json:"name"`
-	// #3950: for an agentTask, the URN AgentTask.urn serves (hrn:agenttask:<root>:<app-slug>:<handle>, handle in lower case), null only when its App's urn cannot compose one; matched as a case-insensitive, separator-agnostic substring (hrn:node:hadronmemory.com:specs:cor:api:050:01).
+	// #3950: for an agentTask, the URN AgentTask.urn serves (ama:agenttask:<root>:<app-slug>:<handle>, handle in lower case), null only when its App's urn cannot compose one; matched as a case-insensitive, separator-agnostic substring (hrn:node:hadronmemory.com:specs:cor:api:050:01).
 	Urn            *string     `json:"urn"`
 	Description    *string     `json:"description"`
 	Score          float64     `json:"score"`
@@ -83948,7 +83948,7 @@ type IntakeClaimTaskCreateAgentTask struct {
 	// number within each parent down to it (hrn:node:hadronmemory.com:specs:cor:agt:050:01). "AT0" is the reserved
 	// project "No project": a task made with no project is AT0.<n>. An alias for the id, which stays canonical; every
 	// task operation that takes a task id also takes the handle. Immutable: parentage is fixed at creation. A person who
-	// belongs to several Apps qualifies it with the task's urn, hrn:agenttask:<app-urn>:at3.405, where the App URN is the
+	// belongs to several Apps qualifies it with the task's urn, ama:agenttask:<app-urn>:at3.405, where the App URN is the
 	// App's urn (as written; only the handle is read in either case). The handle is not the number of any GitHub issue the task's source names.
 	Handle string          `json:"handle"`
 	Title  string          `json:"title"`
@@ -84135,7 +84135,7 @@ type IntakeExternalIdChangesAgentTaskExternalIdChangesAgentTaskExternalIdChangeP
 	// number within each parent down to it (hrn:node:hadronmemory.com:specs:cor:agt:050:01). "AT0" is the reserved
 	// project "No project": a task made with no project is AT0.<n>. An alias for the id, which stays canonical; every
 	// task operation that takes a task id also takes the handle. Immutable: parentage is fixed at creation. A person who
-	// belongs to several Apps qualifies it with the task's urn, hrn:agenttask:<app-urn>:at3.405, where the App URN is the
+	// belongs to several Apps qualifies it with the task's urn, ama:agenttask:<app-urn>:at3.405, where the App URN is the
 	// App's urn (as written; only the handle is read in either case). The handle is not the number of any GitHub issue the task's source names.
 	Handle string `json:"handle"`
 	// #4084 (hrn:node:hadronmemory.com:specs:cor:agt:120) — the portal page that opens this task,
@@ -91819,7 +91819,7 @@ type MergeMemoriesResponse struct {
 	//
 	// The merge commits in batches, and is resumable. A refusal raised after
 	// some batches committed (#1686) says so: it carries
-	// extensions.partialMerge { applied, relocated, folded, edgesMoved,
+	// extensions.partialMerge { applied, relocated, channelsMoved, folded, edgesMoved,
 	// edgesDropped, remainingSourceNodes, sourceIntact, remedy } and keeps its
 	// own code, or is MERGE_PARTIALLY_APPLIED (with causeCode) when the cause
 	// was untyped. The source memory is never deleted by a refused merge;
@@ -102534,7 +102534,7 @@ type PRProtocolReceiptTaskAgentTask struct {
 	// number within each parent down to it (hrn:node:hadronmemory.com:specs:cor:agt:050:01). "AT0" is the reserved
 	// project "No project": a task made with no project is AT0.<n>. An alias for the id, which stays canonical; every
 	// task operation that takes a task id also takes the handle. Immutable: parentage is fixed at creation. A person who
-	// belongs to several Apps qualifies it with the task's urn, hrn:agenttask:<app-urn>:at3.405, where the App URN is the
+	// belongs to several Apps qualifies it with the task's urn, ama:agenttask:<app-urn>:at3.405, where the App URN is the
 	// App's urn (as written; only the handle is read in either case). The handle is not the number of any GitHub issue the task's source names.
 	Handle string          `json:"handle"`
 	Status AgentTaskStatus `json:"status"`
@@ -103000,7 +103000,7 @@ type PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTask struct {
 	// number within each parent down to it (hrn:node:hadronmemory.com:specs:cor:agt:050:01). "AT0" is the reserved
 	// project "No project": a task made with no project is AT0.<n>. An alias for the id, which stays canonical; every
 	// task operation that takes a task id also takes the handle. Immutable: parentage is fixed at creation. A person who
-	// belongs to several Apps qualifies it with the task's urn, hrn:agenttask:<app-urn>:at3.405, where the App URN is the
+	// belongs to several Apps qualifies it with the task's urn, ama:agenttask:<app-urn>:at3.405, where the App URN is the
 	// App's urn (as written; only the handle is read in either case). The handle is not the number of any GitHub issue the task's source names.
 	Handle string `json:"handle"`
 	// Set only on a finished task.
@@ -113222,6 +113222,8 @@ type ReleaseWorkerResponse struct {
 	// unconditionally sends undefined — present, and read as an assertion nobody
 	// made. That is a live hazard in this codebase, so a safety precondition does
 	// not lean on it.
+	// A person who force-releases a name and does not own its working memory is refused it by startSession
+	// (WORKER_RELEASED_BY_CALLER, hadron-internal#290) until another person has held it.
 	ReleaseWorker *ReleaseWorkerReleaseWorkerReleaseWorkerPayload `json:"releaseWorker"`
 }
 
@@ -127353,6 +127355,23 @@ func (v *SetAutomationTeamSnapshotGrantSetAutomationTeamSnapshotGrant) __premars
 	retval.RevokedBy = v.AutomationTeamSnapshotGrantFields.RevokedBy
 	return &retval, nil
 }
+
+// amalit-server#9407 — setHostResetContext's input: the App, the host, and whether the host carries out context resets.
+type SetHostResetContextInput struct {
+	AppRef string `json:"appRef"`
+	// true turns the opt-in on, false off.
+	Enabled bool   `json:"enabled"`
+	HostId  string `json:"hostId"`
+}
+
+// GetAppRef returns SetHostResetContextInput.AppRef, and is useful for accessing the field via an interface.
+func (v *SetHostResetContextInput) GetAppRef() string { return v.AppRef }
+
+// GetEnabled returns SetHostResetContextInput.Enabled, and is useful for accessing the field via an interface.
+func (v *SetHostResetContextInput) GetEnabled() bool { return v.Enabled }
+
+// GetHostId returns SetHostResetContextInput.HostId, and is useful for accessing the field via an interface.
+func (v *SetHostResetContextInput) GetHostId() string { return v.HostId }
 
 type SetHostWorkerAvailabilityInput struct {
 	AppRef string `json:"appRef"`
@@ -142148,6 +142167,84 @@ func (v *TeamHostImportRosterTeamRosterWorkersTeamRosterEntryWorkerAgentTaskPart
 // GetUrn returns TeamHostImportRosterTeamRosterWorkersTeamRosterEntryWorkerAgentTaskParty.Urn, and is useful for accessing the field via an interface.
 func (v *TeamHostImportRosterTeamRosterWorkersTeamRosterEntryWorkerAgentTaskParty) GetUrn() *string {
 	return v.Urn
+}
+
+// TeamHostResetOptInInstructedResponse is returned by TeamHostResetOptInInstructed on success.
+type TeamHostResetOptInInstructedResponse struct {
+	// amalit-server#9407 — turn a host's opt-in to context resets on or off
+	// (hrn:node:hadronmemory.com:specs:cor:agt:070:01, Proposed: off unless whoever manages the App turns it on; a host key never
+	// changes it). While it is off the host is issued no reset, whatever it declares, and its registration succeeds without the
+	// 'worker.reset-context' capability (HostRegistration.capabilitiesNotAccepted names it). Turning it off works at the next
+	// issue and the next registration refresh; a reset already issued settles as before. Whoever manages the App for the act
+	// that commands a host, as a person or through their held worker on an instruction: a platform ADMIN may on an
+	// organization's App, never on a person's own. Never an App key, a host key included. Records a 'host.updated' event with
+	// the old and new value, and none when the value does not change.
+	// Refused AGENT_TEAM_HOST_NOT_PERMITTED, BAD_AGENT_TEAM_HOST_ARGS, APP_NOT_FOUND and HOST_NOT_FOUND (not joined, removed, or
+	// never registered: a host with no registration counts as off, so there is nothing to set).
+	SetHostResetContext *TeamHostResetOptInInstructedSetHostResetContextHostResetContextSetting `json:"setHostResetContext"`
+}
+
+// GetSetHostResetContext returns TeamHostResetOptInInstructedResponse.SetHostResetContext, and is useful for accessing the field via an interface.
+func (v *TeamHostResetOptInInstructedResponse) GetSetHostResetContext() *TeamHostResetOptInInstructedSetHostResetContextHostResetContextSetting {
+	return v.SetHostResetContext
+}
+
+// TeamHostResetOptInInstructedSetHostResetContextHostResetContextSetting includes the requested fields of the GraphQL type HostResetContextSetting.
+// The GraphQL type's documentation follows.
+//
+// amalit-server#9407 — a host's reset opt-in after setHostResetContext: the host and the new value, nothing else.
+type TeamHostResetOptInInstructedSetHostResetContextHostResetContextSetting struct {
+	HostId  string `json:"hostId"`
+	Enabled bool   `json:"enabled"`
+}
+
+// GetHostId returns TeamHostResetOptInInstructedSetHostResetContextHostResetContextSetting.HostId, and is useful for accessing the field via an interface.
+func (v *TeamHostResetOptInInstructedSetHostResetContextHostResetContextSetting) GetHostId() string {
+	return v.HostId
+}
+
+// GetEnabled returns TeamHostResetOptInInstructedSetHostResetContextHostResetContextSetting.Enabled, and is useful for accessing the field via an interface.
+func (v *TeamHostResetOptInInstructedSetHostResetContextHostResetContextSetting) GetEnabled() bool {
+	return v.Enabled
+}
+
+// TeamHostResetOptInResponse is returned by TeamHostResetOptIn on success.
+type TeamHostResetOptInResponse struct {
+	// amalit-server#9407 — turn a host's opt-in to context resets on or off
+	// (hrn:node:hadronmemory.com:specs:cor:agt:070:01, Proposed: off unless whoever manages the App turns it on; a host key never
+	// changes it). While it is off the host is issued no reset, whatever it declares, and its registration succeeds without the
+	// 'worker.reset-context' capability (HostRegistration.capabilitiesNotAccepted names it). Turning it off works at the next
+	// issue and the next registration refresh; a reset already issued settles as before. Whoever manages the App for the act
+	// that commands a host, as a person or through their held worker on an instruction: a platform ADMIN may on an
+	// organization's App, never on a person's own. Never an App key, a host key included. Records a 'host.updated' event with
+	// the old and new value, and none when the value does not change.
+	// Refused AGENT_TEAM_HOST_NOT_PERMITTED, BAD_AGENT_TEAM_HOST_ARGS, APP_NOT_FOUND and HOST_NOT_FOUND (not joined, removed, or
+	// never registered: a host with no registration counts as off, so there is nothing to set).
+	SetHostResetContext *TeamHostResetOptInSetHostResetContextHostResetContextSetting `json:"setHostResetContext"`
+}
+
+// GetSetHostResetContext returns TeamHostResetOptInResponse.SetHostResetContext, and is useful for accessing the field via an interface.
+func (v *TeamHostResetOptInResponse) GetSetHostResetContext() *TeamHostResetOptInSetHostResetContextHostResetContextSetting {
+	return v.SetHostResetContext
+}
+
+// TeamHostResetOptInSetHostResetContextHostResetContextSetting includes the requested fields of the GraphQL type HostResetContextSetting.
+// The GraphQL type's documentation follows.
+//
+// amalit-server#9407 — a host's reset opt-in after setHostResetContext: the host and the new value, nothing else.
+type TeamHostResetOptInSetHostResetContextHostResetContextSetting struct {
+	HostId  string `json:"hostId"`
+	Enabled bool   `json:"enabled"`
+}
+
+// GetHostId returns TeamHostResetOptInSetHostResetContextHostResetContextSetting.HostId, and is useful for accessing the field via an interface.
+func (v *TeamHostResetOptInSetHostResetContextHostResetContextSetting) GetHostId() string {
+	return v.HostId
+}
+
+// GetEnabled returns TeamHostResetOptInSetHostResetContextHostResetContextSetting.Enabled, and is useful for accessing the field via an interface.
+func (v *TeamHostResetOptInSetHostResetContextHostResetContextSetting) GetEnabled() bool {
+	return v.Enabled
 }
 
 // TeamHostSetSourceInstructedResponse is returned by TeamHostSetSourceInstructed on success.
@@ -187470,6 +187567,28 @@ type __TeamHostImportRosterInput struct {
 
 // GetAppRef returns __TeamHostImportRosterInput.AppRef, and is useful for accessing the field via an interface.
 func (v *__TeamHostImportRosterInput) GetAppRef() string { return v.AppRef }
+
+// __TeamHostResetOptInInput is used internally by genqlient
+type __TeamHostResetOptInInput struct {
+	Input *SetHostResetContextInput `json:"input,omitempty"`
+}
+
+// GetInput returns __TeamHostResetOptInInput.Input, and is useful for accessing the field via an interface.
+func (v *__TeamHostResetOptInInput) GetInput() *SetHostResetContextInput { return v.Input }
+
+// __TeamHostResetOptInInstructedInput is used internally by genqlient
+type __TeamHostResetOptInInstructedInput struct {
+	Input       *SetHostResetContextInput `json:"input,omitempty"`
+	Instruction *ActInstructionInput      `json:"instruction,omitempty"`
+}
+
+// GetInput returns __TeamHostResetOptInInstructedInput.Input, and is useful for accessing the field via an interface.
+func (v *__TeamHostResetOptInInstructedInput) GetInput() *SetHostResetContextInput { return v.Input }
+
+// GetInstruction returns __TeamHostResetOptInInstructedInput.Instruction, and is useful for accessing the field via an interface.
+func (v *__TeamHostResetOptInInstructedInput) GetInstruction() *ActInstructionInput {
+	return v.Instruction
+}
 
 // __TeamHostSetSourceInput is used internally by genqlient
 type __TeamHostSetSourceInput struct {
@@ -245863,6 +245982,78 @@ func TeamHostImportRoster(
 	}
 
 	data_ = &TeamHostImportRosterResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by TeamHostResetOptIn.
+const TeamHostResetOptIn_Operation = `
+mutation TeamHostResetOptIn ($input: SetHostResetContextInput!) {
+	setHostResetContext(input: $input) {
+		hostId
+		enabled
+	}
+}
+`
+
+func TeamHostResetOptIn(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	input *SetHostResetContextInput,
+) (data_ *TeamHostResetOptInResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamHostResetOptIn",
+		Query:  TeamHostResetOptIn_Operation,
+		Variables: &__TeamHostResetOptInInput{
+			Input: input,
+		},
+	}
+
+	data_ = &TeamHostResetOptInResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by TeamHostResetOptInInstructed.
+const TeamHostResetOptInInstructed_Operation = `
+mutation TeamHostResetOptInInstructed ($input: SetHostResetContextInput!, $instruction: ActInstructionInput!) {
+	setHostResetContext(input: $input, instruction: $instruction) {
+		hostId
+		enabled
+	}
+}
+`
+
+func TeamHostResetOptInInstructed(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	input *SetHostResetContextInput,
+	instruction *ActInstructionInput,
+) (data_ *TeamHostResetOptInInstructedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamHostResetOptInInstructed",
+		Query:  TeamHostResetOptInInstructed_Operation,
+		Variables: &__TeamHostResetOptInInstructedInput{
+			Input:       input,
+			Instruction: instruction,
+		},
+	}
+
+	data_ = &TeamHostResetOptInInstructedResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
