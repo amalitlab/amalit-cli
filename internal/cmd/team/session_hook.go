@@ -354,7 +354,7 @@ func runSessionHookCommand(ctx context.Context, f *cmdutil.Factory, check, insta
 		return exitcode.Newf(exitcode.Error, "finding where the hook goes: %v", err)
 	}
 	file := hostpoller.SessionHookFile(root)
-	exe, accept, exeErr := hookBinaries()
+	exe, accept, exeErr := runningHookBinaries()
 	if install {
 		if exeErr != nil {
 			return exitcode.Newf(exitcode.Error, "the hook runs this binary by its full path, which cannot be found: %v", exeErr)
@@ -485,6 +485,10 @@ func hookBinaries() (exe string, accept []string, err error) {
 	return exe, accept, nil
 }
 
+// runningHookBinaries is hookBinaries, a variable only so a test names the running build (cli#4698): the suite's own
+// binary sits wherever `go test` put it, which a test must not depend on.
+var runningHookBinaries = hookBinaries
+
 // hookTempDir is the temp folder a build running from it is judged against; a variable only so a test sets it.
 var hookTempDir = os.TempDir
 
@@ -511,7 +515,7 @@ func installSessionHookAtStart(ctx context.Context, f *cmdutil.Factory, tool str
 	if err != nil {
 		return
 	}
-	exe, accept, err := hookBinaries()
+	exe, accept, err := runningHookBinaries()
 	if err != nil {
 		return
 	}
