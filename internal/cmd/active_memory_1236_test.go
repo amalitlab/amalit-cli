@@ -51,10 +51,10 @@ func run1236(t *testing.T, answers, active string, stubs map[string]string, args
 
 // runAny1236 is run1236 against a server that refuses every operation: the tests that use it read the
 // requests (or the stderr note), not an answer.
-func runAny1236(t *testing.T, answers, active string, args ...string) (stderr string, captured map[string]json.RawMessage, err error) {
+func runAny1236(t *testing.T, active string, args ...string) (stderr string, captured map[string]json.RawMessage, err error) {
 	t.Helper()
 	gql, cap := captureGraphQLFunc(t, func(string) string { return `{"errors":[{"message":"stop here"}]}` })
-	f, out, errOut := testFactoryTTY(t, answers)
+	f, out, errOut := testFactoryTTY(t, "")
 	if active != "" {
 		cfg := NewRootCmd(f)
 		cfg.SetArgs([]string{"config", "set", "memory", active})
@@ -242,7 +242,7 @@ func TestListCommandsIgnoreTheActiveMemory1236(t *testing.T) {
 }
 
 func TestEdgeListTakesTheActiveMemoryOnlyToNameANode1236(t *testing.T) {
-	errOut, captured, _ := runAny1236(t, "", active1236, "edge", "list", bareLoc1236)
+	errOut, captured, _ := runAny1236(t, active1236, "edge", "list", bareLoc1236)
 	if !strings.Contains(errOut, activeNote1236) {
 		t.Errorf("a node named by a bare loc takes the default: %q", errOut)
 	}
@@ -264,7 +264,7 @@ func TestRequiredMemoryCommandsTakeTheDefaultAndRefuseAsBeforeWithout1236(t *tes
 	}
 	for _, tc := range cases {
 		t.Run(tc.name+" with the default", func(t *testing.T) {
-			errOut, _, err := runAny1236(t, "", active1236, tc.args...)
+			errOut, _, err := runAny1236(t, active1236, tc.args...)
 			if err != nil && (strings.Contains(err.Error(), `required flag(s) "memory"`) || strings.Contains(err.Error(), "-m/--memory is required")) {
 				t.Fatalf("a saved memory must satisfy the required -m, got %v", err)
 			}
@@ -273,7 +273,7 @@ func TestRequiredMemoryCommandsTakeTheDefaultAndRefuseAsBeforeWithout1236(t *tes
 			}
 		})
 		t.Run(tc.name+" without it", func(t *testing.T) {
-			_, _, err := runAny1236(t, "", "", tc.args...)
+			_, _, err := runAny1236(t, "", tc.args...)
 			if exitCodeFor(err) != exitcode.Usage {
 				t.Fatalf("with no -m and no saved memory the refusal is unchanged (usage), got %v", err)
 			}
@@ -283,14 +283,14 @@ func TestRequiredMemoryCommandsTakeTheDefaultAndRefuseAsBeforeWithout1236(t *tes
 
 func TestNodeCreateNamesTheTargetFromTheDefaultOrRefusesAsBefore1236(t *testing.T) {
 	args := []string{"node", "create", "--loc", "findings:x", "--name", "X", "--content", "c"}
-	errOut, _, err := runAny1236(t, "", active1236, args...)
+	errOut, _, err := runAny1236(t, active1236, args...)
 	if err != nil && strings.Contains(err.Error(), "pass --memory or --install") {
 		t.Fatalf("a saved memory must name the target, got %v", err)
 	}
 	if !strings.Contains(errOut, activeNote1236) {
 		t.Errorf("the default must be announced: %q", errOut)
 	}
-	_, _, err = runAny1236(t, "", "", args...)
+	_, _, err = runAny1236(t, "", args...)
 	if exitCodeFor(err) != exitcode.Usage || !strings.Contains(err.Error(), "--memory or --install") {
 		t.Fatalf("with nothing saved the refusal is unchanged, got %v", err)
 	}
@@ -302,7 +302,7 @@ func TestInstallTargetIsNeverCombinedWithTheActiveMemory1236(t *testing.T) {
 		{"node", "get", bareLoc1236, "--install", "acme/agent"},
 		{"node", "create", "--loc", "findings:x", "--name", "X", "--install", "acme/agent"},
 	} {
-		errOut, _, _ := runAny1236(t, "", active1236, args...)
+		errOut, _, _ := runAny1236(t, active1236, args...)
 		if strings.Contains(errOut, "using active memory") {
 			t.Errorf("%v: --install already names the memory, no note: %q", args[:2], errOut)
 		}

@@ -230,7 +230,7 @@ included, and is recorded for every node the batch changes.`,
 			return updateBatchExit(dto.Results)
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against; defaults to the active memory (memory set-active)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against; when omitted, the active memory (memory set-active)")
 	cmd.Flags().StringVar(&nodeType, "type", "", "new node type")
 	cmd.Flags().StringArrayVar(&tags, "tag", nil, "replace tags (repeatable)")
 	cmd.Flags().BoolVar(&clearTags, "clear-tags", false, "remove every tag")
