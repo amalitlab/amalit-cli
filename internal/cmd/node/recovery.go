@@ -205,6 +205,7 @@ or deleted while --all runs can move between pages.`,
   amalit node recovery ls -m hrn:mem:acme.com:kb --all --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			memRef, err := requireRecoveryMemory(memory)
 			if err != nil {
 				return err
@@ -251,7 +252,7 @@ or deleted while --all runs can move between pages.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "Memory to list (hrn:mem:<root>:<slug>)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "Memory to list (hrn:mem:<root>:<slug>); defaults to the active memory (memory set-active)")
 	pf.bind(cmd)
 	return cmd
 }
@@ -274,6 +275,7 @@ for node recovery list.`,
 		Example: `  amalit node recovery graph -m hrn:mem:acme.com:kb --json`,
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			memRef, err := requireRecoveryMemory(memory)
 			if err != nil {
 				return err
@@ -331,7 +333,7 @@ for node recovery list.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "Memory to read (hrn:mem:<root>:<slug>)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "Memory to read (hrn:mem:<root>:<slug>); defaults to the active memory (memory set-active)")
 	cmd.Flags().StringArrayVar(&edgeRefs, "edge", nil, "only this edge, by id or URN (repeatable, at most 200)")
 	pf.bind(cmd)
 	return cmd
@@ -366,6 +368,7 @@ absent, or this account may not recover it.`,
   amalit node recovery get findings:flaky-ci -m hrn:mem:acme.com:kb --content`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			ref, err := cmdutil.BatchNodeRef(memory, args[0])
 			if err != nil {
 				return err
@@ -412,7 +415,7 @@ absent, or this account may not recover it.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "Memory, to name a bare <loc> (hrn:mem:<root>:<slug>)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "Memory, to name a bare <loc> (hrn:mem:<root>:<slug>); defaults to the active memory (memory set-active)")
 	cmd.Flags().BoolVar(&content, "content", false, "Also read the raw stored body")
 	return cmd
 }

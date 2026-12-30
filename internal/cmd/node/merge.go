@@ -48,6 +48,7 @@ terminal and requires --yes non-interactively.`,
   amalit node merge hrn:node:acme.com:kb:findings:dup --into hrn:node:acme.com:kb:findings:canonical --delete-source --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			// Validate flags before any network/auth so a bad combo is a usage
 			// error, not an auth/transport failure.
 			if strings.TrimSpace(into) == "" {
@@ -115,7 +116,7 @@ terminal and requires --yes non-interactively.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve bare <loc> source/target against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve bare <loc> source/target against; defaults to the active memory (memory set-active)")
 	cmd.Flags().StringVar(&into, "into", "", "the surviving target node (URN, or <loc> with -m)")
 	cmd.Flags().StringArrayVar(&fields, "field", nil, "field to fold in (repeatable): CONTENT|ABSTRACT|DESCRIPTION|TAGS|DATA|PROPERTIES|EDGES (default: all)")
 	cmd.Flags().BoolVar(&deleteSource, "delete-source", false, "hard-delete the source node after a successful merge")

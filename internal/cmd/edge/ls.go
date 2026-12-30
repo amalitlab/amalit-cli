@@ -230,6 +230,9 @@ listed unless --limit or --offset asks for one page; --json prints
 			if err != nil {
 				return err
 			}
+			// Naming a node, -m only composes a bare loc, so the saved memory may fill it in (cli#1236).
+			// Listing without a node keeps -m a filter, which the default never narrows.
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args[0])
 			id, err := cmdutil.ResolveNodeRef(cmd, client, memory, args[0])
 			if err != nil {
 				return err
@@ -294,7 +297,7 @@ listed unless --limit or --offset asks for one page; --json prints
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "a memory ID or URN (hrn:mem:<root>:<slug>) to resolve a bare <loc> against; without a node, only that memory's edges")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "a memory ID or URN (hrn:mem:<root>:<slug>) to resolve a bare <loc> against (defaults to the active memory; with no node it only narrows the list and no default applies); without a node, only that memory's edges")
 	cmd.Flags().StringVar(&u.source, "source", "", "without a node: only edges leaving this node (id or URN)")
 	cmd.Flags().StringVar(&u.target, "target", "", "without a node: only edges arriving at this node (id or URN)")
 	cmd.Flags().BoolVar(&u.runnable, "runnable", false, "without a node: only edges marked runnable (--runnable=false: only those explicitly marked not runnable)")

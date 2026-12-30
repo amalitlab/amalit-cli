@@ -44,6 +44,7 @@ server still records a node read and may decrypt internally.`,
   amalit node open hrn:node:acme.com:kb:findings:flaky-ci --print`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			if cmd.Flags().Changed("memory") && strings.TrimSpace(memory) == "" {
 				return exitcode.Newf(exitcode.Usage, "-m/--memory must not be empty")
 			}
@@ -73,7 +74,7 @@ server still records a node read and may decrypt internally.`,
 			return writeNodePortal(f, dto, printOnly, f.IOStreams.IsTerminal(), auth.OpenInBrowser)
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory for a bare node loc")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory for a bare node loc; defaults to the active memory (memory set-active)")
 	cmd.Flags().BoolVar(&printOnly, "print", false, "print the pointer without requesting a browser launcher")
 	return cmd
 }

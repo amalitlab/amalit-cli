@@ -178,6 +178,8 @@ included, and is recorded for every node the batch changes.`,
 			if err != nil {
 				return err
 			}
+			// Bare locs take the saved active memory when -m is absent (cli#1236).
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			if memory, err = cmdutil.ResolveMemoryRefForNodes(cmd, client, memory); err != nil {
 				return err
 			}
@@ -228,7 +230,7 @@ included, and is recorded for every node the batch changes.`,
 			return updateBatchExit(dto.Results)
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against; defaults to the active memory (memory set-active)")
 	cmd.Flags().StringVar(&nodeType, "type", "", "new node type")
 	cmd.Flags().StringArrayVar(&tags, "tag", nil, "replace tags (repeatable)")
 	cmd.Flags().BoolVar(&clearTags, "clear-tags", false, "remove every tag")

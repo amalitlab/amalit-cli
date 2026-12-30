@@ -40,11 +40,34 @@ func run1236(t *testing.T, answers, active string, stubs map[string]string, args
 		if e := cfg.Execute(); e != nil {
 			t.Fatalf("config set memory: %v", e)
 		}
+		out.Reset() // `config set` confirms on the shared streams; the command under test starts clean
+		errOut.Reset()
 	}
 	root := NewRootCmd(f)
 	root.SetArgs(append(args, "--server", gql.URL))
 	err = root.Execute()
 	return out.String(), errOut.String(), cap, err
+}
+
+// runAny1236 is run1236 against a server that refuses every operation: the tests that use it read the
+// requests (or the stderr note), not an answer.
+func runAny1236(t *testing.T, answers, active string, args ...string) (stderr string, captured map[string]json.RawMessage, err error) {
+	t.Helper()
+	gql, cap := captureGraphQLFunc(t, func(string) string { return `{"errors":[{"message":"stop here"}]}` })
+	f, out, errOut := testFactoryTTY(t, answers)
+	if active != "" {
+		cfg := NewRootCmd(f)
+		cfg.SetArgs([]string{"config", "set", "memory", active})
+		if e := cfg.Execute(); e != nil {
+			t.Fatalf("config set memory: %v", e)
+		}
+		out.Reset()
+		errOut.Reset()
+	}
+	root := NewRootCmd(f)
+	root.SetArgs(append(args, "--server", gql.URL))
+	err = root.Execute()
+	return errOut.String(), cap, err
 }
 
 func resolvedURN1236(t *testing.T, captured map[string]json.RawMessage) string {
@@ -180,5 +203,97 @@ func TestNodeRmWithNoDefaultAndNoFlagRefusesAsBefore1236(t *testing.T) {
 	}
 	if _, called := captured["DeleteNode"]; called {
 		t.Error("nothing may be deleted on a refusal")
+	}
+}
+
+// An optional -m that only narrows a list is NOT defaulted: a saved memory must never shrink a result
+// without the caller asking. Each case sends the command with a saved memory and no -m, and asserts the
+// request carries no memory.
+func TestListCommandsIgnoreTheActiveMemory1236(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		op   string
+		args []string
+	}{
+		{"node list", "FindNodes", []string{"node", "list"}},
+		{"search", "SearchNodes", []string{"search", "flaky"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, errOut, captured, _ := run1236(t, "", active1236, map[string]string{tc.op: `{"data":{"nodes":[]}}`}, tc.args...)
+			if strings.Contains(errOut, "using active memory") {
+				t.Errorf("no note: the default was not used: %q", errOut)
+			}
+			if strings.Contains(string(captured[tc.op]), "acme.com") {
+				t.Errorf("a saved memory must not narrow %s, request carried it: %s", tc.name, captured[tc.op])
+			}
+		})
+	}
+}
+
+func TestEdgeListTakesTheActiveMemoryOnlyToNameANode1236(t *testing.T) {
+	errOut, captured, _ := runAny1236(t, "", active1236, "edge", "list", bareLoc1236)
+	if !strings.Contains(errOut, activeNote1236) {
+		t.Errorf("a node named by a bare loc takes the default: %q", errOut)
+	}
+	if got := resolvedURN1236(t, captured); !strings.Contains(got, "acme.com:notes") {
+		t.Errorf("the node must resolve in the active memory, got %q", got)
+	}
+}
+
+func TestRequiredMemoryCommandsTakeTheDefaultAndRefuseAsBeforeWithout1236(t *testing.T) {
+	cases := []struct {
+		name string
+		op   string
+		args []string
+	}{
+		{"object find", "FindObjects", []string{"object", "find", "--type", "competitor"}},
+		{"object create", "CreateObject", []string{"object", "create", "--type", "competitor", "--fields", `{"a":1}`}},
+		{"asset upload", "", []string{"asset", "upload", "/nonexistent-1236"}},
+		{"node match-paths", "MatchNodePaths", []string{"node", "match-paths", "lib/a.dart"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name+" with the default", func(t *testing.T) {
+			errOut, _, err := runAny1236(t, "", active1236, tc.args...)
+			if err != nil && (strings.Contains(err.Error(), `required flag(s) "memory"`) || strings.Contains(err.Error(), "-m/--memory is required")) {
+				t.Fatalf("a saved memory must satisfy the required -m, got %v", err)
+			}
+			if !strings.Contains(errOut, activeNote1236) {
+				t.Errorf("the default must be announced: %q", errOut)
+			}
+		})
+		t.Run(tc.name+" without it", func(t *testing.T) {
+			_, _, err := runAny1236(t, "", "", tc.args...)
+			if exitCodeFor(err) != exitcode.Usage {
+				t.Fatalf("with no -m and no saved memory the refusal is unchanged (usage), got %v", err)
+			}
+		})
+	}
+}
+
+func TestNodeCreateNamesTheTargetFromTheDefaultOrRefusesAsBefore1236(t *testing.T) {
+	args := []string{"node", "create", "--loc", "findings:x", "--name", "X", "--content", "c"}
+	errOut, _, err := runAny1236(t, "", active1236, args...)
+	if err != nil && strings.Contains(err.Error(), "pass --memory or --install") {
+		t.Fatalf("a saved memory must name the target, got %v", err)
+	}
+	if !strings.Contains(errOut, activeNote1236) {
+		t.Errorf("the default must be announced: %q", errOut)
+	}
+	_, _, err = runAny1236(t, "", "", args...)
+	if exitCodeFor(err) != exitcode.Usage || !strings.Contains(err.Error(), "--memory or --install") {
+		t.Fatalf("with nothing saved the refusal is unchanged, got %v", err)
+	}
+}
+
+// --install names the memory itself, so the saved memory neither competes with it nor is announced.
+func TestInstallTargetIsNeverCombinedWithTheActiveMemory1236(t *testing.T) {
+	for _, args := range [][]string{
+		{"node", "get", bareLoc1236, "--install", "acme/agent"},
+		{"node", "create", "--loc", "findings:x", "--name", "X", "--install", "acme/agent"},
+	} {
+		errOut, _, _ := runAny1236(t, "", active1236, args...)
+		if strings.Contains(errOut, "using active memory") {
+			t.Errorf("%v: --install already names the memory, no note: %q", args[:2], errOut)
+		}
 	}
 }

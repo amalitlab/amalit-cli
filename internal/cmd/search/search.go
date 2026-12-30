@@ -227,6 +227,11 @@ memories of the App in use: --app, else the one set with amalit app
 set-active), or "global" (your organization's view). A scope name also needs
 that App.
 
+The memory saved with amalit memory set-active is not used here: a search
+without -m covers every memory you can read (or the --scope you name), so a
+saved default never narrows it. Save a search scope with amalit scope use, or
+give -m.
+
 An encrypted memory's hits print ciphertext unless you add --unlock
 <memory-ref> (a global flag; see amalit memory encrypt), which asks for its
 passphrase for this one invocation. Words inside its content are not found.

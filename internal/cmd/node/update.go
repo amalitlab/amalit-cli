@@ -131,6 +131,10 @@ combined with --expected-revision, --dry-run, --install or a --role clear. Use
   amalit node update hrn:node:acme.com:kb:findings:flaky-ci --data-merge '{"status":"closed"}'`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			// --install names the memory itself, so the saved memory never competes with it.
+			if !cmd.Flags().Changed("install") {
+				memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
+			}
 			if dryRun && wantsLintWarnings(cmd) {
 				return exitcode.Newf(exitcode.Usage, "--lint-warnings cannot be combined with --dry-run")
 			}
@@ -516,7 +520,7 @@ combined with --expected-revision, --dry-run, --install or a --role clear. Use
 		},
 	}
 	cmd.Flags().StringVar(&install, "install", "", installFlagHelp)
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against; defaults to the active memory (memory set-active)")
 	cmd.Flags().StringVar(&name, "name", "", "new node name")
 	cmd.Flags().StringVarP(&content, "content", "c", "", `new content ("-" reads stdin)`)
 	cmd.Flags().StringVar(&contentFile, "content-file", "", `read new content from a file ("-" reads piped stdin)`)

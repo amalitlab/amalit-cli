@@ -118,7 +118,7 @@ func readCmd(f *cmdutil.Factory, connect Connect, list bool) *cobra.Command {
 		refLabel = "<target-ref>"
 	}
 	cmd := &cobra.Command{Use: verb + " " + refLabel, Short: map[bool]string{true: "List the comment threads on a node", false: "Show one comment and its write counter"}[list], Long: verbLong[verb], Example: verbExample[verb], Args: cobra.ExactArgs(1)}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory to resolve a bare <loc> against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory to resolve a bare <loc> against; defaults to the active memory (memory set-active)")
 	if list {
 		cmd.Aliases = []string{"ls"}
 		cmd.Flags().StringSliceVar(&states, "state", nil, "OPEN or RESOLVED (comma-separated)")
@@ -126,6 +126,9 @@ func readCmd(f *cmdutil.Factory, connect Connect, list bool) *cobra.Command {
 		cmd.Flags().IntVar(&offset, "offset", 0, "threads to skip")
 	}
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
+		// The saved active memory names a bare loc when -m is absent (cli#1236); the prompt below
+		// carries the resolved ref, so it already says which memory the delete lands in.
+		memory = cmdutil.MemoryOrActive(f, cmd, memory, args[0])
 		if list && cmd.Flags().Changed("state") && len(states) == 0 {
 			return exitcode.Newf(exitcode.Usage, "--state must name OPEN or RESOLVED; omit it to read all states")
 		}
@@ -200,7 +203,7 @@ func writeCmd(f *cmdutil.Factory, connect Connect, verb string) *cobra.Command {
 		refLabel = "<target-ref>"
 	}
 	cmd := &cobra.Command{Use: verb + " " + refLabel, Short: map[string]string{"create": "Start a comment thread on a node", "reply": "Reply in a comment thread", "edit": "Change the text or quote of your comment", "delete": "Delete a comment (yours, or any as a memory manager)", "resolve": "Mark a thread resolved, or reopen it"}[verb], Long: verbLong[verb], Example: verbExample[verb], Args: cobra.ExactArgs(1)}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory to resolve a bare <loc> against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory to resolve a bare <loc> against; defaults to the active memory (memory set-active)")
 	text := verb == "create" || verb == "reply" || verb == "edit"
 	guarded := verb == "edit" || verb == "delete" || verb == "resolve"
 	if verb == "delete" {
@@ -234,6 +237,9 @@ func writeCmd(f *cmdutil.Factory, connect Connect, verb string) *cobra.Command {
 		cmd.Flags().BoolVar(&reopen, "reopen", false, "reopen a resolved thread instead")
 	}
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
+		// The saved active memory names a bare loc when -m is absent (cli#1236); the prompt below
+		// carries the resolved ref, so it already says which memory the delete lands in.
+		memory = cmdutil.MemoryOrActive(f, cmd, memory, args[0])
 		changed := cmd.Flags().Changed
 		if verb == "delete" && thread {
 			return deleteThread(cmd, f, connect, memory, args[0], reason, yes)

@@ -114,7 +114,11 @@ Which server, App and memory a command uses: by default the hosted server
 (https://api-us.amalit.ai) and no App. A setting saved with
 'amalit config set' (or 'app set-active', 'memory set-active', 'org use',
 'scope use') applies to every later command until you change it, including
-the saved org and search scope; 'amalit config list' shows them. The
+the saved org and search scope; 'amalit config list' shows them. The saved
+memory ('memory set-active') is used by the commands that take -m to name a
+memory for a bare loc or a write (node, edge, comment, object, asset upload,
+spec, coding) when -m is left out; list commands, search and the rest ignore
+it. The
 --server and --app flags override the saved setting for one command; the
 AMALIT_SERVER environment variable overrides the saved server too. To work
 with several servers, save one 'amalit context' per server and pick it with

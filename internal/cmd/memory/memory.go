@@ -87,7 +87,7 @@ URN, hrn:mem:<root>:<slug>, and a class that decides who can read and write it
 
 Create and choose
   set           create a memory, or change its name, description or settings
-  set-active    make it the default memory for spec and coding commands
+  set-active    make it the default memory when -m is left out (node, edge, comment, object, asset upload, spec, coding)
   list          list the memories you can access
   get           show one memory's settings
   loc-segments  browse one page of next loc segments

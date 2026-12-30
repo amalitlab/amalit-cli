@@ -112,6 +112,10 @@ asks for that memory's passphrase for this one invocation.
   amalit node get tasks:start-worker-session -m hrn:mem:us.amalit.ai:core --raw --json
   amalit node get tasks:start-worker-session -m hrn:mem:us.amalit.ai:core --body-only > body.md`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			// --install names the memory itself, so the saved memory never competes with it.
+			if !cmd.Flags().Changed("install") {
+				memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
+			}
 			if bodyOnly && wantsLintWarnings(cmd) {
 				return exitcode.Newf(exitcode.Usage, "--lint-warnings cannot be combined with --body-only")
 			}
@@ -350,7 +354,7 @@ asks for that memory's passphrase for this one invocation.
 		},
 	}
 	cmd.Flags().StringVar(&install, "install", "", installFlagHelp)
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "a memory ID or URN (hrn:mem:<root>:<slug>) to resolve a bare <loc> against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "a memory ID or URN (hrn:mem:<root>:<slug>) to resolve a bare <loc> against; defaults to the active memory (memory set-active)")
 	cmd.Flags().StringVar(&locPrefix, "prefix", "", "read every node under this loc prefix in one call (needs -m; empty means the whole memory)")
 	cmd.Flags().BoolVar(&raw, "raw", false, "return the stored body with {{…}} placeholders intact, not the rendered one (to edit content, use --body-only)")
 	cmd.Flags().BoolVar(&bodyOnly, "body-only", false, "print only the stored body of one node, byte for byte — the read to edit from (implies --raw; alias: --content-only)")
