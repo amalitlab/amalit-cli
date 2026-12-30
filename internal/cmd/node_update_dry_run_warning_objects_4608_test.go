@@ -241,8 +241,11 @@ func runReal4715(t *testing.T, extensions string) (string, string, error) {
 	return out.String(), errOut.String(), err
 }
 
-// The --dry-run paragraph of `node update --help` ends with exactly this sentence, naming the three codes and no change
-// history (cli#4699, cli#4715). Only that paragraph is read, so wording elsewhere in the help does not trip the pin.
+// The --dry-run paragraph of `node update --help` is pinned whole (cli#4699, cli#4715, cli#4721): it names the three
+// codes and carries no change history, and any added or changed sentence fails, wherever it sits in the paragraph. Only
+// that paragraph is read, so wording elsewhere in the help does not trip the pin. Normalization: the paragraph is the
+// blank-line-separated block starting "--dry-run shows", with every run of whitespace (line wraps included) collapsed
+// to one space, so rewrapping the help text does not fail the pin and nothing else is forgiven.
 func TestNodeUpdateHelpNamesTheCodesWithoutHistory4699(t *testing.T) {
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
@@ -259,9 +262,15 @@ func TestNodeUpdateHelpNamesTheCodesWithoutHistory4699(t *testing.T) {
 	if para == "" {
 		t.Fatalf("no --dry-run paragraph in the help:\n%s", out.String())
 	}
-	const want = "With --json its warnings are objects like a real update's, {code, text, edgeUrn}, coded " +
+	const want = "--dry-run shows what would change, with a diff of the content, and writes nothing. " +
+		"After reading the target, it asks the server for the signed-in user's write access. " +
+		"A denied caller gets exit 8 and no plan; a failed access lookup is an error. " +
+		"Credentials without a user keep the existing preview. " +
+		"Other server checks (a memory's schema, for example) run on the real write. " +
+		"With --json its warnings are objects like a real update's, {code, text, edgeUrn}, coded " +
 		"cli.node.template-tags-dropped, cli.node.guard-dropped or cli.dry-run.expected-revision-unchecked."
-	if !strings.HasSuffix(para, " "+want) {
-		t.Fatalf("the --dry-run paragraph must end with %q; got %q", want, para)
+	if para != want {
+		t.Fatalf("the --dry-run paragraph of `node update --help` changed; if the change is intended, update this pin "+
+			"on purpose (it names the three codes and must carry no change history)\nwant: %q\ngot:  %q", want, para)
 	}
 }
