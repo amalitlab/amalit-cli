@@ -21,8 +21,17 @@ func resetsOn(c *Config) bool {
 	return false
 }
 
-func platformWith(set PlatformSettings) *Config {
-	return BuildPlatformConfig("app", set, []Assignment{{WorkerID: "w1", Workdir: "repo/w1", Family: "claude"}}, PlatformFacts{})
+func platformWith(set *bool) *Config {
+	c := BuildPlatformConfig("app", PlatformSettings{}, []Assignment{{WorkerID: "w1", Workdir: "repo/w1", Family: "claude"}}, PlatformFacts{})
+	c.ApplyResetWorktreeOnStart(set)
+	return c
+}
+
+// A platform config nobody applied the host record's setting to resets nothing.
+func TestPlatformConfigResetsNothingUntilTheHostRecordSaysSo4631(t *testing.T) {
+	if resetsOn(BuildPlatformConfig("app", PlatformSettings{}, []Assignment{{WorkerID: "w1", Workdir: "repo/w1", Family: "claude"}}, PlatformFacts{})) {
+		t.Fatal("a freshly built platform config must be off")
+	}
 }
 
 func TestHostRecordSettingDecidesTheResetAtStart4631(t *testing.T) {
@@ -31,7 +40,7 @@ func TestHostRecordSettingDecidesTheResetAtStart4631(t *testing.T) {
 		set  *bool
 		want bool
 	}{"true": {&on, true}, "false": {&off, false}, "null or unreadable": {nil, false}} {
-		if got := resetsOn(platformWith(PlatformSettings{ResetWorktreeOnStart: tc.set})); got != tc.want {
+		if got := resetsOn(platformWith(tc.set)); got != tc.want {
 			t.Errorf("%s: resets = %v, want %v", name, got, tc.want)
 		}
 	}
@@ -54,6 +63,9 @@ func TestLeftoverHostYamlResetKeyNeverTurnsTheResetOn4631(t *testing.T) {
 	}
 	if resetsOn(c) {
 		t.Fatal("reset_on_start in host.yaml turned the reset on; only the host record may")
+	}
+	if len(c.Warnings) != 1 || !strings.Contains(c.Warnings[0], "reset_on_start is retired") {
+		t.Fatalf("a leftover key must say it is ignored: %v", c.Warnings)
 	}
 }
 

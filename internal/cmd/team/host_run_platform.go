@@ -345,10 +345,12 @@ func startLockedHost(ctx context.Context, h platformHost, deps platformDeps, fac
 		return h, nil, err
 	}
 	last := &lastFacts{}
-	build := func(r *gen.HostRunPlatformResponse) *hostpoller.Config {
-		return platformConfig(ctx, r, e, facts, orcaBin, dir, emit, last)
+	build := func(ctx context.Context, r *gen.HostRunPlatformResponse) *hostpoller.Config {
+		c := platformConfig(ctx, r, e, facts, orcaBin, dir, emit, last)
+		c.ApplyResetWorktreeOnStart(readResetSetting(ctx, h))
+		return c
 	}
-	cfg := build(resp)
+	cfg := build(ctx, resp)
 	state, err := hostpoller.LoadState(cfg.StateFile)
 	if err != nil {
 		return h, nil, exitcode.Newf(exitcode.Error, "reading host state %s: %v", cfg.StateFile, err)
@@ -364,7 +366,7 @@ func startLockedHost(ctx context.Context, h platformHost, deps platformDeps, fac
 		if r.HostSetup.Source != gen.HostSetupSourceServer {
 			return nil, hostpoller.ErrSetupSourceHost
 		}
-		return build(r), nil
+		return build(ctx, r), nil
 	})
 	profiles := hostpoller.AssignmentProfiles{Get: p.Current, Lookup: hostpoller.PlatformAccountLookup(facts)}
 	if deliveryOnlyHost(deps.goos) {
@@ -627,6 +629,21 @@ func readPlatform(ctx context.Context, h platformHost) (*gen.HostRunPlatformResp
 	return resp, nil
 }
 
+// readResetSetting is the host record's resetWorktreeOnStart (amalit-server#9345, cli#4631), read apart from
+// the platform read so a server without the field loses only the reset. Every failure, a skew answer
+// included, and a null are OFF: the reset is opt-in, so an unreadable setting never turns it on.
+func readResetSetting(ctx context.Context, h platformHost) *bool {
+	resp, err := gen.HostResetSetting(api.WithoutSession(ctx), h.client, h.entry.AppID, h.entry.HostID)
+	return resetSettingFrom(resp, err)
+}
+
+func resetSettingFrom(resp *gen.HostResetSettingResponse, err error) *bool {
+	if err != nil || resp == nil || resp.AgentTeamHost == nil {
+		return nil
+	}
+	return resp.AgentTeamHost.ResetWorktreeOnStart
+}
+
 // failureClassPlatform is the fixed text of a refused platform read: a host key that is revoked or the host
 // removed reads as not found or not permitted; the fix is to join again.
 func failureClassPlatform(code int) string {
@@ -662,7 +679,6 @@ func platformConfig(ctx context.Context, r *gen.HostRunPlatformResponse, e hostc
 		set.Label = r.AgentTeamHost.Label
 		set.PollIntervalSeconds = r.AgentTeamHost.PollIntervalSeconds
 		set.DeliveryEnabled = r.AgentTeamHost.DeliveryEnabled
-		set.ResetWorktreeOnStart = r.AgentTeamHost.ResetWorktreeOnStart
 	}
 	var as []hostpoller.Assignment
 	for _, a := range r.HostSetup.Assignments {

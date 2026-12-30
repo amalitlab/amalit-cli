@@ -53,6 +53,10 @@ func fakeServer3237(t *testing.T, answer func(op string, vars json.RawMessage) s
 		calls = append(calls, call3237{body.OperationName, r.Header.Get("Authorization"), r.Header.Get("X-Hadron-Session"), string(raw), body.Variables})
 		mu.Unlock()
 		resp := answer(body.OperationName, body.Variables)
+		if resp == "" && body.OperationName == "HostResetSetting" {
+			// cli#4631: its own read, off unless a test says otherwise.
+			resp = `{"data":{"agentTeamHost":{"resetWorktreeOnStart":null}}}`
+		}
 		if resp == "" {
 			t.Errorf("unexpected operation %q", body.OperationName)
 			resp = `{"errors":[{"message":"unexpected"}]}`

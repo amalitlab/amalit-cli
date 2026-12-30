@@ -1,37 +1,33 @@
 package team
 
 import (
-	"context"
-	"strings"
+	"errors"
 	"testing"
 
-	"github.com/amalitlab/amalit-cli/v2/internal/hostcred"
-	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
-// cli#4631: the reset at start follows the host record's resetWorktreeOnStart; a record without it,
-// or with it null or false, resets nothing.
-func TestPlatformConfigResetFollowsTheHostRecord4631(t *testing.T) {
-	base := platformAnswer3237("app-1", "host-1", "SERVER")
+// cli#4631: the host record's resetWorktreeOnStart is read in its own query, and every way of not having
+// a true answer (an error such as an older server's schema skew, no row, null, false) is OFF.
+func TestResetSettingFromIsOnOnlyForATrueAnswer4631(t *testing.T) {
+	yes, no := true, false
+	row := func(v *bool) *gen.HostResetSettingResponse {
+		return &gen.HostResetSettingResponse{AgentTeamHost: &gen.HostResetSettingAgentTeamHost{ResetWorktreeOnStart: v}}
+	}
 	for name, tc := range map[string]struct {
-		answer string
-		want   bool
+		resp *gen.HostResetSettingResponse
+		err  error
+		want bool
 	}{
-		"true":          {strings.Replace(base, `"deliveryEnabled":true`, `"deliveryEnabled":true,"resetWorktreeOnStart":true`, 1), true},
-		"false":         {strings.Replace(base, `"deliveryEnabled":true`, `"deliveryEnabled":true,"resetWorktreeOnStart":false`, 1), false},
-		"null":          {strings.Replace(base, `"deliveryEnabled":true`, `"deliveryEnabled":true,"resetWorktreeOnStart":null`, 1), false},
-		"field missing": {base, false},
-		"no host row":   {strings.Replace(base, `"agentTeamHost":{`, `"x":{`, 1), false},
+		"true":         {row(&yes), nil, true},
+		"false":        {row(&no), nil, false},
+		"null":         {row(nil), nil, false},
+		"no host row":  {&gen.HostResetSettingResponse{}, nil, false},
+		"nil response": {nil, nil, false},
+		"older server": {row(&yes), errors.New("Cannot query field \"resetWorktreeOnStart\" on type \"AgentTeamHost\""), false},
 	} {
-		resp := platformResponse3534(t, tc.answer)
-		c := platformConfig(context.Background(), resp, hostcred.Entry{AppID: "app-1", HostID: "host-1"}, facts3237(t), "/opt/orca/bin/orca", t.TempDir(), func(hostpoller.Event) {}, &lastFacts{})
-		if len(c.Workers) == 0 {
-			t.Fatalf("%s: no workers built", name)
-		}
-		for ref, w := range c.Workers {
-			if w.ResetOnStart != tc.want {
-				t.Errorf("%s: worker %s ResetOnStart = %v, want %v", name, ref, w.ResetOnStart, tc.want)
-			}
+		if got := resetSettingFrom(tc.resp, tc.err); (got != nil && *got) != tc.want {
+			t.Errorf("%s: on = %v, want %v", name, got, tc.want)
 		}
 	}
 }

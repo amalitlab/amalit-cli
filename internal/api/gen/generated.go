@@ -81422,6 +81422,34 @@ func (v *HostRelaunchWorkerResponse) GetHostDesiredState() *HostRelaunchWorkerHo
 	return v.HostDesiredState
 }
 
+// HostResetSettingAgentTeamHost includes the requested fields of the GraphQL type AgentTeamHost.
+// The GraphQL type's documentation follows.
+//
+// #5259 — a host of a team App and its settings (hrn:node:hadronmemory.com:specs:cor:agt:070:01, Proposed). A null setting is the product default. It holds no path, program, credential or account detail, and never a key.
+type HostResetSettingAgentTeamHost struct {
+	// amalit-server#9345 — whether the host brings a worker's existing worktree back to a clean base when it starts the worker (hrn:node:hadronmemory.com:specs:cor:agt:070:06). Null and false both mean off. Set by whoever manages the App, never by a host key; it never lifts that rule's refusals.
+	ResetWorktreeOnStart *bool `json:"resetWorktreeOnStart"`
+}
+
+// GetResetWorktreeOnStart returns HostResetSettingAgentTeamHost.ResetWorktreeOnStart, and is useful for accessing the field via an interface.
+func (v *HostResetSettingAgentTeamHost) GetResetWorktreeOnStart() *bool {
+	return v.ResetWorktreeOnStart
+}
+
+// HostResetSettingResponse is returned by HostResetSetting on success.
+type HostResetSettingResponse struct {
+	// #5259 — one live host of the App and its settings. HOST_NOT_FOUND for a host the App does not have or has removed. A
+	// host key reads only its own host: another host's id answers exactly as an unknown one, decided before any lookup
+	// (hrn:node:hadronmemory.com:specs:cor:agt:070:04). Each host-key read is recorded, a refused one too
+	// (hrn:node:hadronmemory.com:specs:cor:agt:070:07).
+	AgentTeamHost *HostResetSettingAgentTeamHost `json:"agentTeamHost"`
+}
+
+// GetAgentTeamHost returns HostResetSettingResponse.AgentTeamHost, and is useful for accessing the field via an interface.
+func (v *HostResetSettingResponse) GetAgentTeamHost() *HostResetSettingAgentTeamHost {
+	return v.AgentTeamHost
+}
+
 // HostRunPlatformAgentTeamHost includes the requested fields of the GraphQL type AgentTeamHost.
 // The GraphQL type's documentation follows.
 //
@@ -81434,8 +81462,6 @@ type HostRunPlatformAgentTeamHost struct {
 	PollIntervalSeconds *int `json:"pollIntervalSeconds"`
 	// Whether the host delivers wakes to its workers. Null: the default, on.
 	DeliveryEnabled *bool `json:"deliveryEnabled"`
-	// amalit-server#9345 — whether the host brings a worker's existing worktree back to a clean base when it starts the worker (hrn:node:hadronmemory.com:specs:cor:agt:070:06). Null and false both mean off. Set by whoever manages the App, never by a host key; it never lifts that rule's refusals.
-	ResetWorktreeOnStart *bool `json:"resetWorktreeOnStart"`
 }
 
 // GetHostId returns HostRunPlatformAgentTeamHost.HostId, and is useful for accessing the field via an interface.
@@ -81449,9 +81475,6 @@ func (v *HostRunPlatformAgentTeamHost) GetPollIntervalSeconds() *int { return v.
 
 // GetDeliveryEnabled returns HostRunPlatformAgentTeamHost.DeliveryEnabled, and is useful for accessing the field via an interface.
 func (v *HostRunPlatformAgentTeamHost) GetDeliveryEnabled() *bool { return v.DeliveryEnabled }
-
-// GetResetWorktreeOnStart returns HostRunPlatformAgentTeamHost.ResetWorktreeOnStart, and is useful for accessing the field via an interface.
-func (v *HostRunPlatformAgentTeamHost) GetResetWorktreeOnStart() *bool { return v.ResetWorktreeOnStart }
 
 // HostRunPlatformHostSetup includes the requested fields of the GraphQL type HostSetup.
 // The GraphQL type's documentation follows.
@@ -181750,6 +181773,18 @@ func (v *__HostRelaunchWorkerInput) GetHostId() string { return v.HostId }
 // GetWorker returns __HostRelaunchWorkerInput.Worker, and is useful for accessing the field via an interface.
 func (v *__HostRelaunchWorkerInput) GetWorker() string { return v.Worker }
 
+// __HostResetSettingInput is used internally by genqlient
+type __HostResetSettingInput struct {
+	AppRef string `json:"appRef"`
+	HostId string `json:"hostId"`
+}
+
+// GetAppRef returns __HostResetSettingInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__HostResetSettingInput) GetAppRef() string { return v.AppRef }
+
+// GetHostId returns __HostResetSettingInput.HostId, and is useful for accessing the field via an interface.
+func (v *__HostResetSettingInput) GetHostId() string { return v.HostId }
+
 // __HostRunPlatformInput is used internally by genqlient
 type __HostRunPlatformInput struct {
 	AppRef string `json:"appRef"`
@@ -223525,6 +223560,46 @@ func HostRelaunchWorker(
 	return data_, err_
 }
 
+// The query executed by HostResetSetting.
+const HostResetSetting_Operation = `
+query HostResetSetting ($appRef: String!, $hostId: String!) {
+	agentTeamHost(appRef: $appRef, hostId: $hostId) {
+		resetWorktreeOnStart
+	}
+}
+`
+
+// cli#4631 (amalit-server#9345): the host's reset-at-start opt-in. Its own document, apart from HostRunPlatform on
+// purpose: a server older than #9345 lacks AgentTeamHost.resetWorktreeOnStart, and a field the shared document
+// selected would fail the whole platform read (assignments, delivery, poll settings), not just this feature.
+// Read with the host key only, like HostRunPlatform. Any failure of this read counts as OFF.
+func HostResetSetting(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	hostId string,
+) (data_ *HostResetSettingResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "HostResetSetting",
+		Query:  HostResetSetting_Operation,
+		Variables: &__HostResetSettingInput{
+			AppRef: appRef,
+			HostId: hostId,
+		},
+	}
+
+	data_ = &HostResetSettingResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by HostRunPlatform.
 const HostRunPlatform_Operation = `
 query HostRunPlatform ($appRef: String!, $hostId: String!) {
@@ -223536,7 +223611,6 @@ query HostRunPlatform ($appRef: String!, $hostId: String!) {
 		label
 		pollIntervalSeconds
 		deliveryEnabled
-		resetWorktreeOnStart
 	}
 	hostSetup(appRef: $appRef) {
 		source

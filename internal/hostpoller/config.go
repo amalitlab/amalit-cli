@@ -164,6 +164,10 @@ func validateOrcaWorker(c *Config, ref string, w WorkerConfig) []string {
 		// used to be ignored without a word. Load still succeeds: it is a warning, said once by `host run`.
 		c.Warnings = append(c.Warnings, fmt.Sprintf("worker %q: launch is ignored by worker.start, which launches from launcher_profile; remove the launch line", ref))
 	}
+	if w.LegacyResetOnStart {
+		// cli#4631: the switch is the host record's resetWorktreeOnStart; a host run from a file never resets.
+		c.Warnings = append(c.Warnings, fmt.Sprintf("worker %q: reset_on_start is retired and ignored; the reset at start is a setting on the host's platform record, which a host run with --config does not read, so this worker is not reset", ref))
+	}
 	a, ok := c.Accounts[w.Profile.Account]
 	if !ok {
 		errs = append(errs, fmt.Sprintf("worker %q: launcher_profile account %q is not in account_profiles", ref, w.Profile.Account))
