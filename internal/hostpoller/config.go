@@ -247,9 +247,13 @@ type WorkerConfig struct {
 	// a clean base before it launches the agent (hadron-cli#2057 C2b; G6: part of
 	// starting, no new operation type): a dirty tree or a HEAD on no remote branch
 	// refuses the start, a worker without Git starts with no reset. Default off.
-	// TRANSITIONAL like stop_on_end: it is meant for a short-lived worker, and
-	// goes with host.yaml when the worker's lifecycle reaches the host (S3).
-	ResetOnStart bool `yaml:"reset_on_start"`
+	// It is set only from the host's platform record (resetWorktreeOnStart,
+	// amalit-server#9345; cli#4631) by BuildPlatformConfig, never from a file.
+	ResetOnStart bool `yaml:"-"`
+	// LegacyResetOnStart is the retired host.yaml key reset_on_start. It is parsed so a
+	// config that still carries it loads (the decoder refuses unknown keys) and is
+	// never read: the host record decides (cli#4631).
+	LegacyResetOnStart bool `yaml:"reset_on_start"`
 	// StopWait bounds how long a stopping worker.end gives a delivered end
 	// prompt before it stops the process (default 60s). With no end prompt,
 	// or one that failed, there is nothing to wait for and the stop is

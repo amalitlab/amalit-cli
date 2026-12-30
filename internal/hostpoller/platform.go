@@ -40,6 +40,9 @@ type PlatformSettings struct {
 	Label               string
 	PollIntervalSeconds *int
 	DeliveryEnabled     *bool
+	// ResetWorktreeOnStart is the host record's resetWorktreeOnStart (amalit-server#9345, cli#4631): nil, a
+	// missing record and an unreadable value are all OFF.
+	ResetWorktreeOnStart *bool
 }
 
 // PlatformFacts is what this machine has, read at the poll (hostfacts).
@@ -94,11 +97,12 @@ func BuildPlatformConfig(app string, set PlatformSettings, assignments []Assignm
 	}
 	for _, a := range assignments {
 		w := WorkerConfig{
-			Family:    a.Family,
-			LaunchVia: "orca",
-			Profile:   &LauncherProfile{Family: a.Family, Mode: ModeLong, Model: a.Model, Effort: a.Effort, Account: a.Account},
-			DiskTmp:   filepath.Join(f.HostDir, "tmp", a.WorkerID),
-			Worktrees: []string{},
+			Family:       a.Family,
+			LaunchVia:    "orca",
+			Profile:      &LauncherProfile{Family: a.Family, Mode: ModeLong, Model: a.Model, Effort: a.Effort, Account: a.Account},
+			DiskTmp:      filepath.Join(f.HostDir, "tmp", a.WorkerID),
+			ResetOnStart: set.ResetWorktreeOnStart != nil && *set.ResetWorktreeOnStart,
+			Worktrees:    []string{},
 		}
 		if e, ok := f.Accounts.Entries[a.Account]; ok && hostfacts.CanonicalFamily(a.Family) == e.Family {
 			w.TUI = e.Tool()

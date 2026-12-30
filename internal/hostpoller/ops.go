@@ -337,7 +337,10 @@ func (p *Poller) workerStart(ctx context.Context, op Operation) {
 			p.finish(ctx, op, Failed, "", reason)
 			return
 		case out.Reset:
-			detail := fmt.Sprintf("reset %s to %s", token, out.Base)
+			detail := out.Summary()
+			if out.Path == "" { // a host that names no path (a test double)
+				detail = fmt.Sprintf("reset %s to %s", token, out.Base)
+			}
 			if len(out.Rescued) > 0 {
 				detail += "; rescue refs: " + strings.Join(out.Rescued, ", ")
 			}

@@ -662,6 +662,7 @@ func platformConfig(ctx context.Context, r *gen.HostRunPlatformResponse, e hostc
 		set.Label = r.AgentTeamHost.Label
 		set.PollIntervalSeconds = r.AgentTeamHost.PollIntervalSeconds
 		set.DeliveryEnabled = r.AgentTeamHost.DeliveryEnabled
+		set.ResetWorktreeOnStart = r.AgentTeamHost.ResetWorktreeOnStart
 	}
 	var as []hostpoller.Assignment
 	for _, a := range r.HostSetup.Assignments {

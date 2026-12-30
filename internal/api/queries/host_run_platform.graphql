@@ -12,6 +12,8 @@ query HostRunPlatform($appRef: String!, $hostId: String!) {
     label
     pollIntervalSeconds
     deliveryEnabled
+    # amalit-server#9345 (cli#4631): null or false is off; an old server without it fails this read as schema skew.
+    resetWorktreeOnStart
   }
   hostSetup(appRef: $appRef) {
     source

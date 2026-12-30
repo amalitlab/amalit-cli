@@ -2494,6 +2494,11 @@ type AgentTeamHost {
   Seconds between the host's check-ins, 1 to 86400. Null: the host's own default.
   """
   pollIntervalSeconds: Int
+
+  """
+  amalit-server#9345 — whether the host brings a worker's existing worktree back to a clean base when it starts the worker (hrn:node:hadronmemory.com:specs:cor:agt:070:06). Null and false both mean off. Set by whoever manages the App, never by a host key; it never lifts that rule's refusals.
+  """
+  resetWorktreeOnStart: Boolean
   updatedAt: DateTime!
 }
 
@@ -28246,6 +28251,11 @@ input UpdateAgentTeamHostInput {
 
   """1 to 86400, or null for the default."""
   pollIntervalSeconds: Int
+
+  """
+  Null for the default, off. Whoever manages the App sets it; a host key is refused.
+  """
+  resetWorktreeOnStart: Boolean
 }
 
 input UpdateChannelInput {

@@ -39,9 +39,31 @@ type ResetOutcome struct {
 	Base string
 	// Rescued lists the rescue refs recorded for commits on no remote branch.
 	Rescued []string
+	// Path, Branch, From and To say what the reset moved (cli#4631): the worktree, the
+	// branch it was on ("(detached HEAD)" when none), the commit it left ("(no commits)"
+	// on an unborn branch) and the commit it moved to, as full ids.
+	Path, Branch, From, To string
 	// Code and Detail describe a refusal: Code is one of the codes above.
 	Code   string
 	Detail string
+}
+
+// Changed reports whether the reset moved HEAD.
+func (o ResetOutcome) Changed() bool { return o.From != o.To }
+
+// Summary is the one line a start gives for a reset it did (cli#4631): the worktree,
+// the branch, the commit left and the commit moved to, or that nothing changed.
+func (o ResetOutcome) Summary() string {
+	short := func(s string) string {
+		if len(s) > 12 && !strings.HasPrefix(s, "(") {
+			return s[:12]
+		}
+		return s
+	}
+	if !o.Changed() {
+		return fmt.Sprintf("reset %s (branch %s): already at %s (%s); nothing changed", o.Path, o.Branch, short(o.To), o.Base)
+	}
+	return fmt.Sprintf("reset %s (branch %s): left %s, moved to %s (%s)", o.Path, o.Branch, short(o.From), short(o.To), o.Base)
 }
 
 // Refused reports whether the reset was refused.
@@ -127,6 +149,13 @@ func ResetWorktree(ctx context.Context, dir string, now time.Time) (ResetOutcome
 			return o, nil
 		}
 	}
+	from, branch := "(no commits)", "(detached HEAD)"
+	if herr == nil && head != "" {
+		from = head
+	}
+	if b, _, err := runGitTree(ctx, dir, "symbolic-ref", "-q", "--short", "HEAD"); err == nil && b != "" {
+		branch = b
+	}
 	base, sha, err := resetBase(ctx, dir, remote)
 	if err != nil {
 		return refuse(CodeResetFailed, err.Error()), nil
@@ -144,7 +173,8 @@ func ResetWorktree(ctx context.Context, dir string, now time.Time) (ResetOutcome
 	if _, errOut, err := runGitTree(ctx, dir, "checkout", "--quiet", "--detach", sha); err != nil {
 		return refuse(CodeResetFailed, fmt.Sprintf("git checkout %s failed: %s", base, firstNonEmpty(errOut, err.Error()))), nil
 	}
-	return ResetOutcome{Reset: true, Base: base + " (" + sha[:min(len(sha), 12)] + ")", Rescued: rescued}, nil
+	return ResetOutcome{Reset: true, Base: base + " (" + sha[:min(len(sha), 12)] + ")", Rescued: rescued,
+		Path: dir, Branch: branch, From: from, To: sha}, nil
 }
 
 func refuse(code, detail string) ResetOutcome { return ResetOutcome{Code: code, Detail: detail} }

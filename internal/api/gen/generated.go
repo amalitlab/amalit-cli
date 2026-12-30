@@ -81434,6 +81434,8 @@ type HostRunPlatformAgentTeamHost struct {
 	PollIntervalSeconds *int `json:"pollIntervalSeconds"`
 	// Whether the host delivers wakes to its workers. Null: the default, on.
 	DeliveryEnabled *bool `json:"deliveryEnabled"`
+	// amalit-server#9345 — whether the host brings a worker's existing worktree back to a clean base when it starts the worker (hrn:node:hadronmemory.com:specs:cor:agt:070:06). Null and false both mean off. Set by whoever manages the App, never by a host key; it never lifts that rule's refusals.
+	ResetWorktreeOnStart *bool `json:"resetWorktreeOnStart"`
 }
 
 // GetHostId returns HostRunPlatformAgentTeamHost.HostId, and is useful for accessing the field via an interface.
@@ -81447,6 +81449,9 @@ func (v *HostRunPlatformAgentTeamHost) GetPollIntervalSeconds() *int { return v.
 
 // GetDeliveryEnabled returns HostRunPlatformAgentTeamHost.DeliveryEnabled, and is useful for accessing the field via an interface.
 func (v *HostRunPlatformAgentTeamHost) GetDeliveryEnabled() *bool { return v.DeliveryEnabled }
+
+// GetResetWorktreeOnStart returns HostRunPlatformAgentTeamHost.ResetWorktreeOnStart, and is useful for accessing the field via an interface.
+func (v *HostRunPlatformAgentTeamHost) GetResetWorktreeOnStart() *bool { return v.ResetWorktreeOnStart }
 
 // HostRunPlatformHostSetup includes the requested fields of the GraphQL type HostSetup.
 // The GraphQL type's documentation follows.
@@ -223531,6 +223536,7 @@ query HostRunPlatform ($appRef: String!, $hostId: String!) {
 		label
 		pollIntervalSeconds
 		deliveryEnabled
+		resetWorktreeOnStart
 	}
 	hostSetup(appRef: $appRef) {
 		source
