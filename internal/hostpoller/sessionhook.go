@@ -85,12 +85,12 @@ func InstallSessionHook(ctx context.Context, root, exe string, accept ...string)
 		return false, errors.New("the hook runs the binary by its full path, and this one has none")
 	}
 	keep := exe
-	if !endsInLink(exe) {
-		for _, p := range ownHookExes(t) {
-			if p != exe && isLinkPath(p) && sameBinary(p, exe, accept) {
-				keep = p
-				break
-			}
+	for _, p := range ownHookExes(t) {
+		// An installed link hook for this binary stays, unless ONLY the running path ends in a link (the running one is then
+		// the stable link and the installed one is a folder link or a versioned path reached through a link).
+		if p != exe && isLinkPath(p) && sameBinary(p, exe, accept) && !(endsInLink(exe) && !endsInLink(p)) {
+			keep = p
+			break
 		}
 	}
 	for _, h := range sessionHooks(keep) {
