@@ -77,7 +77,8 @@ type resetLogEntry struct {
 	Recovery   *resetRecovery `json:"recovery"`
 	Agent      resetAgent     `json:"agent"`
 	CLI        string         `json:"cli"`
-	// SessionHook: whether #4578's session hook is installed; false until it exists.
+	// SessionHook: whether #4578's session hook was on for this reset (it had fired in the session). True also when no
+	// stamp came and the screen check judged, where recovery.waitedOn says screen.
 	SessionHook bool `json:"sessionHook"`
 	// UnmatchedKept: a screen line was kept in resetUnmatchedFile for this attempt. The line itself is never here.
 	UnmatchedKept bool `json:"unmatchedKept"`

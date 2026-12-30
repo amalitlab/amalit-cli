@@ -138,7 +138,7 @@ func TypeAtEmptyPrompt(ctx context.Context, client *orcaterm.Client, s TypeStep,
 		}
 		switch first.verdict {
 		case lookStop:
-			res.Outcome, res.Reason = first.outcome, first.reason
+			res.Outcome, res.Reason, res.Unmatched = first.outcome, first.reason, first.unmatched
 			return res
 		case lookWait:
 			sawDraft = first.draft
@@ -268,6 +268,10 @@ func narrowLook(t orcaterm.Terminal, sc *orcaterm.Screen, s TypeStep, now time.T
 	out := lookResult{incarnation: t.IncarnationID, family: family, reason: string(r)}
 	if r != orcaterm.ResetReady {
 		out.reason = string(r)
+		if r == orcaterm.ResetUnrecognized {
+			// The line the reader could not place is kept for the log as in the full check (cli#4577).
+			out.unmatched = orcaterm.UnmatchedLine(sc.Tail, family)
+		}
 		switch {
 		case r == orcaterm.ResetNoAgent || r == orcaterm.ResetBareShell:
 			out.verdict, out.outcome = lookStop, TypeMismatch
@@ -311,6 +315,9 @@ func narrowLook(t orcaterm.Terminal, sc *orcaterm.Screen, s TypeStep, now time.T
 		out.verdict = lookWait
 		out.draft = *full == tp.Draft
 		out.reason = string(*full)
+		if *full == tp.Unrecognized {
+			out.unmatched = unmatchedOf(p)
+		}
 		return out
 	}
 	out.verdict, out.reason = lookReady, ""

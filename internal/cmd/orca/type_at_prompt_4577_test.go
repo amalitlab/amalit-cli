@@ -40,6 +40,26 @@ func TestATimedOutStepNamesTheLineThatHeldItBack4577(t *testing.T) {
 	}
 }
 
+// The helper's real clear step is Narrow (cli#4578): a screen its reader cannot place keeps the same line for the record,
+// whether the step waits (timeout) or refuses at once (the recovery line).
+func TestANarrowStepNamesTheLineThatHeldItBackToo4577(t *testing.T) {
+	screen := unknownRowScreen4577()
+	want := orcaterm.UnmatchedLine(screen, "claude")
+	s := &scriptOrca{screens: [][]string{screen}, listFn: oneTerm("/w/claude")}
+	clock, _ := stepClock(time.Minute)
+	step := clearStep()
+	step.Narrow = true
+	if got := TypeAtEmptyPrompt(context.Background(), s.client(), step, clock); got.Outcome != TypeTimeout || got.Unmatched != want || want == "" {
+		t.Fatalf("a waiting Narrow step: %+v, want line %q", got, want)
+	}
+	s2 := &scriptOrca{screens: [][]string{screen}, listFn: oneTerm("/w/claude")}
+	clock2, _ := stepClock(time.Minute)
+	step.NoWait = true
+	if got := TypeAtEmptyPrompt(context.Background(), s2.client(), step, clock2); got.Outcome != TypeRefused || got.Reason != "unrecognized" || got.Unmatched != want {
+		t.Fatalf("a Narrow step that refuses at once: %+v, want line %q", got, want)
+	}
+}
+
 func TestASendReportsItsExitStatus4577(t *testing.T) {
 	for name, c := range map[string]struct {
 		send func() orcaterm.Result
