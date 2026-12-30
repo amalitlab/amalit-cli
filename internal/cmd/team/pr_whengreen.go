@@ -274,7 +274,7 @@ func resolveWhenGreenPR(ctx context.Context, client graphql.Client, task, flagPR
 	}
 	resp, err := gen.PRTaskReferences(ctx, client, task)
 	if err != nil {
-		return "", nil, false, mapPRError(err)
+		return "", nil, false, mapPRErrorFor(err, "freeze", task)
 	}
 	if resp == nil || resp.AgentTask == nil {
 		return "", nil, false, exitcode.Newf(exitcode.NotFound, "task not found or not readable")
@@ -424,7 +424,7 @@ func runFreezeWhenGreen(ctx context.Context, f *cmdutil.Factory, task string, op
 	_, _ = fmt.Fprintf(errOut, "all %d checks passed at %s; freezing it\n", len(snap.checks), shortSHA(head))
 	r, err := gen.PRFreeze(ctx, client, task, head)
 	if err != nil {
-		return mapPRError(err)
+		return mapPRErrorFor(err, "freeze", task)
 	}
 	if r == nil || r.FreezePullRequestHead == nil {
 		return exitcode.Newf(exitcode.Unavailable, "server returned no PR receipt; inspect task/events before repeating the command")
