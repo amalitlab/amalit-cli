@@ -861,7 +861,7 @@ func withStoredCredentialHint(f *cmdutil.Factory, code int, err error) error {
 // session's, like the stored-login hint.
 func withSessionCredentialHint(f *cmdutil.Factory, code int, err error) error {
 	if (code != exitcode.AuthRequired && code != exitcode.Forbidden) || errors.Is(err, exitcode.ErrSilent) ||
-		strings.Contains(err.Error(), "--as-me") || !f.Credentials().Only(api.CredentialSession) {
+		strings.Contains(err.Error(), "--as-me") || strings.Contains(err.Error(), cmdutil.SessionCredentialHintPrefix) || !f.Credentials().Only(api.CredentialSession) {
 		return err
 	}
 	hint := cmdutil.SessionCredentialHintFor(err.Error())
