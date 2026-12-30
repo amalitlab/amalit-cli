@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 )
@@ -190,4 +191,48 @@ func HasSessionHook(root string, exes ...string) (bool, error) {
 		}
 	}
 	return false, nil
+}
+
+// UnderDir says whether p is inside dir (or is dir), comparing what both resolve to: a temp folder reached through a
+// link (macOS's /var is /private/var) is still that folder. A path that cannot be resolved is judged as written.
+func UnderDir(p, dir string) bool {
+	if p == "" || dir == "" {
+		return false
+	}
+	resolve := func(s string) string {
+		if r, err := filepath.EvalSymlinks(s); err == nil {
+			return r
+		}
+		return filepath.Clean(s)
+	}
+	rel, err := filepath.Rel(resolve(dir), resolve(p))
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) && !filepath.IsAbs(rel)
+}
+
+// runnableFile says whether p is a regular file that can be run (an executable bit, off Windows).
+func runnableFile(p string) bool {
+	st, err := os.Stat(p)
+	if err != nil || !st.Mode().IsRegular() {
+		return false
+	}
+	return runtime.GOOS == "windows" || st.Mode().Perm()&0o111 != 0
+}
+
+// LiveForeignSessionHook returns the binary of a reset hook of this CLI already in the worktree's settings file that a
+// build running from a temporary folder must not take over (cli#4678): its binary exists, can be run, is outside tmp,
+// and is not the running binary (or one of accept, the other forms of it). A hook whose binary is gone, or sits in tmp
+// itself, is not one: the caller replaces it. Only hooks of this CLI are looked at; a person's own hooks are never read
+// as ours (ownSessionHook), so they are neither returned nor touched.
+func LiveForeignSessionHook(root, running, tmp string, accept ...string) (string, bool) {
+	t, err := piiHookTarget("claude", root)
+	if err != nil {
+		return "", false
+	}
+	for _, p := range ownHookExes(t) {
+		if sameBinary(p, running, accept) || UnderDir(p, tmp) || !runnableFile(p) {
+			continue
+		}
+		return p, true
+	}
+	return "", false
 }
