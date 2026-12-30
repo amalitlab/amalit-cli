@@ -759,7 +759,9 @@ func newCmdTeamHostHosts(f *cmdutil.Factory) *cobra.Command {
 		Use:   "hosts [--app <ref>]",
 		Short: "List the hosts the platform records for a team App (made by join), with their settings",
 		Long: `List the App's hosts as the platform records them (made by ` + "`join`" + `): each
-host's id, label, check-in interval, wake delivery and worktree reset, by host id. A removed
+host's id, label, check-in interval, wake delivery and worktree reset, by host id (the
+worktree reset is a second request: if it fails, so does the command, rather
+than show a host as off that may be on). A removed
 host is left out. This is the platform's record, not the hosts'
 registrations: ` + "`list`" + ` shows those (which workers each host can run, and
 whether it is live). Whoever reads the App's tasks and events may; the
@@ -811,7 +813,8 @@ are none; a null setting is the default).`,
 }
 
 // fillResetWorktrees is fillResetWorktree for the App's rows, by host id (one read, the unpaged agentTeamHosts that
-// returns every live host).
+// returns every live host; the rows come from the paged list of the same App, so the two cover the same hosts, and
+// a host that is in only one of them, added or removed between the reads, reads as the default).
 func fillResetWorktrees(ctx context.Context, client graphql.Client, appRef string, rows []agentTeamHostDTO) error {
 	resp, err := gen.AgentTeamHostsResetWorktree(personCtx(ctx), client, appRef)
 	switch {
@@ -841,7 +844,9 @@ func newCmdTeamHostShow(f *cmdutil.Factory) *cobra.Command {
 		Use:   "show <host> [--app <ref>]",
 		Short: "Show one of a team App's hosts and its settings",
 		Long: `Show the platform's record of one of the App's hosts: its id, label,
-check-in interval, wake delivery and worktree reset. A host the App does not have, or has
+check-in interval, wake delivery and worktree reset (the worktree reset is a
+second request: if it fails, so does the command, rather than show a host as
+off that may be on). A host the App does not have, or has
 removed, exits 4. Whoever reads the App's tasks and events may; the request
 carries the signed-in person's credential and no worker session. --json
 prints {id, hostId, label, pollIntervalSeconds, deliveryEnabled,

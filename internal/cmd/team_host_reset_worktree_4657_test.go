@@ -214,3 +214,34 @@ func TestHostSetHelp4657SaysWhatItDoes(t *testing.T) {
 		}
 	}
 }
+
+// cli#4659 LOCAL P2: only the validation error naming exactly this field means "no such setting". Any other failure of
+// the read apart is an error, never a host shown as off.
+func TestHost4657OtherFailuresOfTheReadApartAreNotOff(t *testing.T) {
+	deny := func(op string, _ map[string]any) string {
+		if op == "AgentTeamHostResetWorktree" || op == "AgentTeamHostsResetWorktree" {
+			return refusal3239("FORBIDDEN")
+		}
+		return ""
+	}
+	for _, argv := range [][]string{
+		{"team", "host", "show", "box1", "--app", "acme.com:eng"},
+		{"team", "host", "show", "box1", "--app", "acme.com:eng", "--json"},
+		{"team", "host", "hosts", "--app", "acme.com:eng"},
+		{"team", "host", "hosts", "--app", "acme.com:eng", "--json"},
+	} {
+		s := newSrv3239(t, deny)
+		r := exec3239(t, s, nil, argv...)
+		if r.code != exitcode.Forbidden || strings.Contains(r.out, "default (off)") || strings.Contains(r.out, "resetWorktreeOnStart") {
+			t.Errorf("%v: exit %d, out %q; want 8 and no setting shown", argv, r.code, r.out)
+		}
+		r.assertNoKey(t)
+	}
+	// after a write the update already went through: said on stderr, exit 0, and the setting is not claimed
+	s := newSrv3239(t, deny)
+	r := set4657(t, s, "--reset-worktree-on-start", "--json")
+	var d map[string]any
+	if r.code != 0 || !strings.Contains(r.errOut, "the change was made") || json.Unmarshal([]byte(r.out), &d) != nil {
+		t.Fatalf("set: exit %d stderr %q out %q", r.code, r.errOut, r.out)
+	}
+}

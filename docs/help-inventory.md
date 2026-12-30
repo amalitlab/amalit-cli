@@ -587,7 +587,7 @@ section between the markers.
 | `team host consent list` | ls |  | y | #1054 | beb666baaeff |  | unread |  |
 | `team host consent withdraw` |  |  | y | #1054 | 319d6b443dd6 |  | unread |  |
 | `team host doctor` |  |  | y | #1054 | aa82c82192bd |  | unread |  |
-| `team host hosts` |  |  | y | #1054 | 1afa83cd91ab |  | unread |  |
+| `team host hosts` |  |  | y | #1054 | 7b461a6b953c |  | unread |  |
 | `team host import` |  |  | y | #1054 | c564401be1b6 |  | unread |  |
 | `team host issue` |  |  | y | #1054 | f8b7df6900ef |  | unread |  |
 | `team host join` |  |  | y | #1054 | 4e1b2bce75d7 |  | unread |  |
@@ -601,7 +601,7 @@ section between the markers.
 | `team host set` |  |  | y | #1054 | 78658397fb92 |  | unread |  |
 | `team host settings-check` |  |  | y | #1054 | 3944f5bf69a4 |  | unread |  |
 | `team host setup` |  |  | y | #1054 | 08ffc9403941 |  | unread |  |
-| `team host show` |  |  | y | #1054 | 71638466a22b |  | unread |  |
+| `team host show` |  |  | y | #1054 | 26fe2c0b6062 |  | unread |  |
 | `team host status` |  |  | y | #1054 | 1b733bf026ea |  | unread |  |
 | `team host sweep` |  |  | y | #1054 | 1f5aa9460100 |  | unread |  |
 | `team host sweep install` |  |  | y | #1054 | 7288583997da |  | unread |  |
