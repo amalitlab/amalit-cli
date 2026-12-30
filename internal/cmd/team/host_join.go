@@ -622,14 +622,14 @@ an older CLI ignores the setting. Only whoever manages the App may set it, never
 			case defaultDelivery:
 				input.ClearDelivery = true
 			}
-			m := 0
+			resetFlags := 0
 			for _, b := range []bool{resetWT, noResetWT, defaultResetWT} {
 				if b {
-					m++
+					resetFlags++
 				}
 			}
 			switch {
-			case m > 1:
+			case resetFlags > 1:
 				return exitcode.Newf(exitcode.Usage, "--reset-worktree-on-start, --no-reset-worktree-on-start and --default-reset-worktree-on-start contradict each other: give one")
 			case resetWT || noResetWT:
 				on := resetWT
@@ -676,7 +676,7 @@ an older CLI ignores the setting. Only whoever manages the App may set it, never
 				return exitcode.Newf(exitcode.Error, "server returned no host; outcome unknown, run `amalit team host show <host>` before retrying (the host given is not shown)")
 			}
 			dto := agentTeamHostFrom(*host)
-			if err := fillResetWorktree(cmd.Context(), client, scope.Ref, &dto, input.ResetWorktreeOnStart != nil || input.ClearResetWorktreeOnStart, f); err != nil {
+			if err := fillResetWorktree(cmd.Context(), client, scope.Ref, &dto, true, f); err != nil {
 				return err
 			}
 			return writeAgentTeamHost(f, lazyAppLabel(cmd.Context(), f, scope), dto)
@@ -695,10 +695,12 @@ an older CLI ignores the setting. Only whoever manages the App may set it, never
 	return cmd
 }
 
-// fillResetWorktree sets dto's worktree-reset setting from a read APART from the shared host fragment (cli#4657,
-// delta 4): a server without amalit-server#9345 refuses only that one field, which means it has no such setting,
-// so the row keeps null (off). After a write (wrote), the setting's own answer matters and a failed read is said on
-// stderr, since the write itself went through.
+// fillResetWorktree sets dto's worktree-reset setting from a read APART from the shared host fragment (cli#4657): a
+// server without amalit-server#9345 refuses only that one field, which means it has no such setting, so the row keeps
+// null (off). After a write (wrote: `set`, whatever it changed) the update already went through, so a failed read-back
+// is said on stderr and the command still succeeds; a read (show) fails with the read's refusal. The setting is
+// deliberately a second request: a shared fragment naming it would break every host command on a server without
+// amalit-server#9345.
 func fillResetWorktree(ctx context.Context, client graphql.Client, appRef string, dto *agentTeamHostDTO, wrote bool, f *cmdutil.Factory) error {
 	resp, err := gen.AgentTeamHostResetWorktree(personCtx(ctx), client, appRef, dto.HostID)
 	switch {

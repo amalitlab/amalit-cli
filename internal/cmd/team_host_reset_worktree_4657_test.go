@@ -174,8 +174,33 @@ func TestHostSet4657OnAServerWithoutTheFieldIsAnError(t *testing.T) {
 		return ""
 	})
 	r := set4657(t, s, "--reset-worktree-on-start")
-	if r.err == nil || r.code == 0 {
-		t.Fatalf("want a refusal, got exit %d err %v out %q", r.code, r.err, r.out)
+	if r.code != exitcode.Usage {
+		t.Fatalf("want exit 2 (the server refused the input), got exit %d err %v out %q", r.code, r.err, r.out)
+	}
+	if !strings.Contains(r.err.Error(), "refused") {
+		t.Errorf("the refusal is not named: %v", r.err)
+	}
+}
+
+// cli#4659 BLIND P2: the update went through, so a failed read-back never turns it into a failure, whatever the
+// command changed.
+func TestHostSet4657FailedReadBackAfterASuccessfulWriteIsNotAFailure(t *testing.T) {
+	for _, args := range [][]string{{"--no-delivery"}, {"--reset-worktree-on-start"}} {
+		s := newSrv3239(t, nil)
+		s.downOps = map[string]bool{"AgentTeamHostResetWorktree": true}
+		r := set4657(t, s, args...)
+		if r.err != nil || r.code != 0 {
+			t.Fatalf("%v: exit %d err %v; the write succeeded", args, r.code, r.err)
+		}
+		if !strings.Contains(r.errOut, "the change was made") || !strings.Contains(r.out, "host: box1") {
+			t.Errorf("%v: stderr %q stdout %q", args, r.errOut, r.out)
+		}
+	}
+	// show is a read: its failed second request is the command's failure.
+	s := newSrv3239(t, nil)
+	s.downOps = map[string]bool{"AgentTeamHostResetWorktree": true}
+	if r := exec3239(t, s, nil, "team", "host", "show", "box1", "--app", "acme.com:eng"); r.code != exitcode.Unavailable {
+		t.Errorf("show with the second read down: exit %d, want 7", r.code)
 	}
 }
 
