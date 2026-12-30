@@ -6,7 +6,10 @@ import (
 	"strings"
 )
 
-// workerNoteIDRE is the Worker id segment of workers:<id>: (the server's own ids: letters, digits, "_" and "-").
+// workerNoteIDRE is the Worker id segment of workers:<id>: (letters, digits, "_" and "-", 1 to 64). The server mints Worker
+// ids itself and its schema types them ID! with no stated bound (schema/schema.graphql, Worker.id, Worker.stateNoteUrn), so
+// this bound is the CLI's own generous one, not a copy of a server rule (cli#4707). It fails safe: an id outside it is
+// refused loudly and nothing is written, never mis-scoped.
 var workerNoteIDRE = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 
 // workerNotePrefix is the prefix a Worker's own notes live under in the memory its memoryId names (cli#4532, W8,

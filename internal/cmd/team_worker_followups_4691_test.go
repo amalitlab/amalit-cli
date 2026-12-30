@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -158,6 +159,35 @@ func retireAdvisoryRunWith4691(t *testing.T, retireBody string) error {
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"team", "worker", "retire", "Iris", "--app", "acme.com:eng-team", "--server", gql.URL, "--yes"})
 	return root.Execute()
+}
+
+// cli#4707 item 2: under --json the refusal keeps the server's code as serverCode (the same mapping as
+// MAIN_AGENT_UNINSTALL_REFUSED), so an agent parsing the envelope can branch on it, and exit 5 holds.
+func TestWorkerRetireLastOfInstallKeepsServerCodeUnderJSON4707(t *testing.T) {
+	const msg = "This is the last Worker of an installed Agent in this App. Only uninstalling the Agent retires its last Worker."
+	err := retireAdvisoryRunWith4691(t, `{"data":null,"errors":[{"message":`+jsonStr1525(msg)+
+		`,"extensions":{"code":"WORKER_LAST_OF_INSTALL","workerId":"wkr1"}}]}`)
+	if err == nil {
+		t.Fatal("no error")
+	}
+	f, out := testFactory(t)
+	f.JSON = true
+	renderError(f, err)
+	var env struct {
+		Error map[string]any `json:"error"`
+	}
+	if jerr := json.Unmarshal([]byte(out.String()), &env); jerr != nil {
+		t.Fatal(jerr, out.String())
+	}
+	if env.Error["serverCode"] != "WORKER_LAST_OF_INSTALL" {
+		t.Errorf("serverCode = %v, want WORKER_LAST_OF_INSTALL: %v", env.Error["serverCode"], env.Error)
+	}
+	if got, ok := env.Error["exitCode"]; ok && got != float64(exitcode.Conflict) {
+		t.Errorf("exitCode = %v, want %d", got, exitcode.Conflict)
+	}
+	if m, _ := env.Error["message"].(string); !strings.Contains(m, msg) {
+		t.Errorf("the server's sentence is shown as worded: %v", env.Error)
+	}
 }
 
 // BLIND F1: the way out the retire help names must work for the main Agent too: `app agent remove` refuses it, so the
