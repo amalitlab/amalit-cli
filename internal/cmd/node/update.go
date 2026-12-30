@@ -83,6 +83,9 @@ nothing. After reading the target, it asks the server for the signed-in
 user's write access. A denied caller gets exit 8 and no plan; a failed access
 lookup is an error. Credentials without a user keep the existing preview.
 Other server checks (a memory's schema, for example) run on the real write.
+With --json its warnings are objects like a real update's, {code, text,
+edgeUrn}, coded cli.node.template-tags-dropped, cli.node.guard-dropped or
+cli.dry-run.expected-revision-unchecked (each warning used to be a string).
 
 --expected-revision <n> writes only if the node is still at revision n (see
 node get --json); if someone or something changed it since, the write is
@@ -371,12 +374,12 @@ combined with --expected-revision, --dry-run, --install or a --role clear. Use
 				if changed("name") {
 					input.Name = &name
 				}
-				warnings := []string{}
+				warnings := []cmdutil.WarningDTO{}
 				if contentChanged {
 					input.Content = &body
 					if stored != nil {
 						if w := cmdutil.TemplateDropWarning(strVal(stored.Content), body); w != "" {
-							warnings = append(warnings, w)
+							warnings = append(warnings, clientWarning(TemplateTagsDroppedCode, w))
 						}
 					}
 				}
@@ -440,7 +443,9 @@ combined with --expected-revision, --dry-run, --install or a --role clear. Use
 				// data.version warns (stderr; --dry-run lists it). The write
 				// and the exit code are unchanged.
 				if stored != nil {
-					warnings = append(warnings, DroppedGuardWarnings(stored.Tags, tags, changed("tag"), stored.Data, input.Data)...)
+					for _, w := range DroppedGuardWarnings(stored.Tags, tags, changed("tag"), stored.Data, input.Data) {
+						warnings = append(warnings, clientWarning(GuardDroppedCode, w))
+					}
 				}
 				// cli#479: sent only when given, so an explicit 0 is a position
 				// and absence preserves. No client check of the node's kind: the
@@ -468,7 +473,7 @@ combined with --expected-revision, --dry-run, --install or a --role clear. Use
 					return writeUpdatePreview(f, stored, changed, body, contentChanged, warnings, input.ExpectedRevision)
 				}
 				for _, w := range warnings {
-					fmt.Fprintf(f.IOStreams.ErrOut, "warning: %s\n", w)
+					fmt.Fprintf(f.IOStreams.ErrOut, "warning: %s\n", w.Text)
 				}
 
 				// The gate reads the kind the node is now AND the kind it will
@@ -607,17 +612,41 @@ var updateFields = []struct {
 	{"seq", []string{"seq"}},
 }
 
+// The CLI's own advisories on a node update, as `node update --dry-run --json`
+// names them (cli#4608). A dry run sends no write, so the server sends it no
+// warning: these are the CLI's, coded in its own `cli.` namespace, which no
+// server code uses. The namespace and these codes are a contract agents parse:
+// a released code is never renamed without a major-version note.
+const (
+	// TemplateTagsDroppedCode: the new body drops template tags the stored body has.
+	TemplateTagsDroppedCode = "cli.node.template-tags-dropped"
+	// GuardDroppedCode: the new tags drop a "spec" or p<N> tag, or the new data
+	// drops data.version (the text says which).
+	GuardDroppedCode = "cli.node.guard-dropped"
+	// ExpectedRevisionUncheckedCode: --expected-revision is not checked in a dry run.
+	ExpectedRevisionUncheckedCode = "cli.dry-run.expected-revision-unchecked"
+)
+
+// clientWarning is one CLI advisory in the shape a real update's --json
+// `warnings` uses; it names no link, so edgeUrn is null.
+func clientWarning(code, text string) cmdutil.WarningDTO {
+	return cmdutil.WarningDTO{Code: code, Text: text}
+}
+
 // updatePreviewDTO is `node update --dry-run --json` (#873). content is null
-// unless the body changes; warnings is always a list.
+// unless the body changes; warnings is always a list (never null; [] when
+// none) of objects shaped like a real update's (cli#4608): before #4608 its
+// elements were the text alone. A real update still prints these advisories
+// on stderr only, its --json `warnings` holding the server's.
 type updatePreviewDTO struct {
-	DryRun           bool               `json:"dryRun"`
-	ID               string             `json:"id"`
-	URN              string             `json:"urn"`
-	Loc              string             `json:"loc"`
-	Fields           []string           `json:"fields"`
-	Content          *contentPreviewDTO `json:"content"`
-	Warnings         []string           `json:"warnings"`
-	ExpectedRevision *int               `json:"expectedRevision"`
+	DryRun           bool                 `json:"dryRun"`
+	ID               string               `json:"id"`
+	URN              string               `json:"urn"`
+	Loc              string               `json:"loc"`
+	Fields           []string             `json:"fields"`
+	Content          *contentPreviewDTO   `json:"content"`
+	Warnings         []cmdutil.WarningDTO `json:"warnings"`
+	ExpectedRevision *int                 `json:"expectedRevision"`
 }
 
 // contentPreviewDTO is the body change: stored (raw) → proposed, and their
@@ -628,11 +657,15 @@ type contentPreviewDTO struct {
 	Diff   string `json:"diff"`
 }
 
-func writeUpdatePreview(f *cmdutil.Factory, stored *gen.GetNodeNode, changed func(string) bool, body string, contentChanged bool, warnings []string, expectedRevision *int) error {
+func writeUpdatePreview(f *cmdutil.Factory, stored *gen.GetNodeNode, changed func(string) bool, body string, contentChanged bool, warnings []cmdutil.WarningDTO, expectedRevision *int) error {
 	if expectedRevision != nil {
 		// Copy first: appending to the caller's slice could write into its
 		// spare capacity (#1075).
-		warnings = append(slices.Clone(warnings), fmt.Sprintf("expected revision %d is advisory and not validated by the server in a dry run", *expectedRevision))
+		warnings = append(slices.Clone(warnings), clientWarning(ExpectedRevisionUncheckedCode,
+			fmt.Sprintf("expected revision %d is advisory and not validated by the server in a dry run", *expectedRevision)))
+	}
+	if warnings == nil {
+		warnings = []cmdutil.WarningDTO{}
 	}
 	dto := updatePreviewDTO{DryRun: true, ID: stored.Id, URN: stored.Urn, Loc: stored.Loc, Fields: []string{}, Warnings: warnings, ExpectedRevision: expectedRevision}
 	for _, uf := range updateFields {
@@ -660,7 +693,7 @@ func writeUpdatePreview(f *cmdutil.Factory, stored *gen.GetNodeNode, changed fun
 			}
 		}
 		for _, warn := range dto.Warnings {
-			fmt.Fprintf(w, "\nwarning: %s\n", warn)
+			fmt.Fprintf(w, "\nwarning: %s\n", warn.Text)
 		}
 		return nil
 	})
