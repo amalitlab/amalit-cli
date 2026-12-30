@@ -75,12 +75,23 @@ func TestMergeWithBothSidesQualifiedTakesNoDefault4690(t *testing.T) {
 func TestMergeWithoutIntoRefusesWithoutTheDefaultNote4690(t *testing.T) {
 	for _, src := range []string{bareLoc1236, qualified1236} {
 		errOut, _, err := runAny1236(t, active1236, "node", "merge", src, "--yes")
-		if exitCodeFor(err) != exitcode.Usage || !strings.Contains(err.Error(), "--into") {
+		if err == nil || exitCodeFor(err) != exitcode.Usage || !strings.Contains(err.Error(), "--into") {
 			t.Fatalf("%s: want the --into usage refusal, got %v", src, err)
 		}
 		if strings.Contains(errOut, "using active memory") {
 			t.Errorf("%s: no default note before the refusal, got %q", src, errOut)
 		}
+	}
+}
+
+// A bad --field refuses before the saved memory is announced too (LOCAL P3 on #4697).
+func TestMergeWithABadFieldRefusesWithoutTheDefaultNote4690(t *testing.T) {
+	errOut, _, err := runAny1236(t, active1236, "node", "merge", bareLoc1236, "--into", "findings:z", "--field", "NOPE", "--yes")
+	if err == nil || exitCodeFor(err) != exitcode.Usage {
+		t.Fatalf("want the usage refusal for a bad --field, got %v", err)
+	}
+	if strings.Contains(errOut, "using active memory") {
+		t.Errorf("no default note before the refusal, got %q", errOut)
 	}
 }
 
@@ -149,27 +160,43 @@ func TestTheRemainingCallSitesTakeTheDefault4690(t *testing.T) {
 // storage host, with a file name that is not ASCII. The unit stack has what the live stack lacked (a storage
 // host that resolves), so the whole upload is read, not only the memory resolution.
 func TestAssetUploadTakesTheSavedMemoryAndANonASCIIName4690(t *testing.T) {
+	const saved = "hrn:mem:acme.com:kb" // the v2 form `memory set-active` writes
 	fx := newUploadFixture(t, http.StatusOK)
+	begin := `{"data":{"beginAssetUploadV2":{"uploadId":"up1","putUrl":"` + fx.storeURL +
+		`","putHeaders":[{"name":"Content-Type","value":"image/png"}],"storageKey":"k","maxSizeBytes":10485760,` +
+		`"allowedMimeType":"image/png","expiresAt":"2026-08-06T01:00:00Z"}}}`
+	complete := `{"data":{"completeAssetUpload":{"id":"a1","urn":"hrn:asset:acme.com:kb:assets:a1","filename":"x.png",` +
+		`"mimeType":"image/png","sizeBytes":7,"scanStatus":"PENDING","uploadedAt":"2026-08-06T00:00:00Z",` +
+		`"memoryId":"mem1","publicUrl":null}}}`
+	gql, captured := captureGraphQL(t, map[string]string{
+		"GetMemory": assetMemoryResp, "BeginAssetUpload": begin, "CompleteAssetUpload": complete,
+	})
 	src := writeTempFile(t, "logo-é-日本.png", "PNGDATA")
 
 	f, out := testFactory(t)
 	cfg := NewRootCmd(f)
-	cfg.SetArgs([]string{"config", "set", "memory", "hrn:mem:acme.com:kb"})
+	cfg.SetArgs([]string{"config", "set", "memory", saved})
 	if err := cfg.Execute(); err != nil {
 		t.Fatal(err)
 	}
 	out.Reset()
 	root := NewRootCmd(f)
-	root.SetArgs([]string{"asset", "upload", src, "--server", fx.gqlURL, "--json"})
+	root.SetArgs([]string{"asset", "upload", src, "--server", gql.URL, "--json"})
 	if err := root.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
+	}
+	// the saved memory is the one the upload was resolved against, and the name reached the begin request intact
+	if v := string(captured["GetMemory"]); !strings.Contains(v, "acme.com") || !strings.Contains(v, "kb") {
+		t.Errorf("the saved memory must be the one resolved, got GetMemory variables %s", v)
+	}
+	if v := string(captured["BeginAssetUpload"]); !strings.Contains(v, "logo-é-日本.png") {
+		t.Errorf("the non-ASCII file name must reach the begin request, got %s", v)
 	}
 	if fx.putCalls != 1 || fx.putBody != "PNGDATA" {
 		t.Errorf("the file's bytes must reach storage once: calls=%d body=%q", fx.putCalls, fx.putBody)
 	}
 	var dto struct {
-		ID         string `json:"id"`
-		ScanStatus string `json:"scanStatus"`
+		ID string `json:"id"`
 	}
 	if err := json.Unmarshal([]byte(out.String()), &dto); err != nil {
 		t.Fatalf("json: %v\n%s", err, out.String())
