@@ -124,7 +124,15 @@ server enforces this; the CLI adds no local authorization or collision checks.
 Both account owners must consent. The server refuses a merge without proof
 that both people signed in to agree, and refuses API-token callers, so from
 the CLI it currently ends with exit 2 "Both accounts must consent before
-merging." Check both accounts first with amalit user search.`,
+merging." Check both accounts first with amalit user search.
+
+The merge can also be refused because the two accounts' chatbot values cannot be
+settled: MERGE_CHATBOT_SHAPES_MIXED (an account holds one value name in more than
+one shape), MERGE_CHATBOT_LOG_ENCRYPTED (a log both accounts share is encrypted
+on one side or both) or MERGE_CHATBOT_LOG_MALFORMED (such a log is not in the
+expected format). Each rolls the whole merge back and exits 5; the message names
+the code and a count, nothing else. Running it again gives the same answer until
+the accounts' data has been looked at by whoever runs the platform.`,
 		Example: `  amalit user search dup-handle
   amalit user merge dup-handle --into canonical-handle
   amalit user merge dup-handle --into canonical-handle --yes --json`,
@@ -158,7 +166,7 @@ merging." Check both accounts first with amalit user search.`,
 			}
 			resp, err := gen.MergeUsers(cmd.Context(), client, source, into)
 			if err != nil {
-				return api.MapError(err)
+				return mapMergeError(err)
 			}
 			// mergeUsers is declared User! so a conformant server never returns
 			// null without an error, but guard the deref rather than panic on a
@@ -180,6 +188,32 @@ merging." Check both accounts first with amalit user search.`,
 	_ = cmd.MarkFlagRequired("into")
 	cmd.Flags().BoolVar(&yes, "yes", false, "skip the confirmation prompt")
 	return cmd
+}
+
+// mergeChatbotRefusals are the three coded refusals mergeUsers answers when the two accounts' chatbot values cannot be
+// settled (amalit-server#9557, cli#4673); the whole merge rolls back on each. The text is the CLI's own: the server's
+// message and every extension but valueCount are never printed, since the server promises only a count and nothing here
+// may become a way to echo more.
+var mergeChatbotRefusals = map[string]string{
+	"MERGE_CHATBOT_SHAPES_MIXED":  "an account holds one chatbot value name in more than one shape",
+	"MERGE_CHATBOT_LOG_ENCRYPTED": "a chatbot log both accounts share is encrypted on one side or both",
+	"MERGE_CHATBOT_LOG_MALFORMED": "a chatbot log both accounts share is not in the expected format",
+}
+
+// mapMergeError is MapError, except that the three chatbot refusals name their code and their count and exit with
+// exitcode.Conflict (5, a state conflict): the command line is not wrong, and running it again changes nothing until the
+// accounts' data does. The server's code is kept for --json's serverCode.
+func mapMergeError(err error) error {
+	code := api.ServerCodeOf(err)
+	why, ok := mergeChatbotRefusals[code]
+	if !ok {
+		return api.MapError(err)
+	}
+	count := ""
+	if n, has := api.ExtensionInt(err, "valueCount"); has && n >= 0 {
+		count = fmt.Sprintf(" (%d affected)", n)
+	}
+	return api.WithCode(exitcode.Newf(exitcode.Conflict, "merge refused (%s): %s%s; nothing was changed. Running it again gives the same answer until someone who runs the platform has looked at both accounts' chatbot values", code, why, count), code)
 }
 
 func newCmdSearch(f *cmdutil.Factory) *cobra.Command {

@@ -1748,6 +1748,10 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   the source and that credential stops authenticating. Compare both accounts'
   `identityProvider`/`email`/`githubId` via `user search` first, and pick the
   target for the handle you want to keep — there is no admin handle rename.
+  A merge whose chatbot values cannot be settled is refused whole with
+  `MERGE_CHATBOT_SHAPES_MIXED`, `MERGE_CHATBOT_LOG_ENCRYPTED` or
+  `MERGE_CHATBOT_LOG_MALFORMED`: exit 5, the message names the code and a count
+  and nothing else, nothing was changed, and the same call gives the same answer.
 - `server-info` reports the hadron-server this invocation targets:
   `{url, version, baseUrl, authenticated}`. It works **signed out** (the field
   is public), so it doubles as a reachability probe — a failure REACHING the
