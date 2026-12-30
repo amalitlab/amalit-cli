@@ -17,8 +17,9 @@ func newCmdSetActive(f *cmdutil.Factory) *cobra.Command {
 		Short:   "Set the default memory for node, edge, comment, object, asset upload, spec and coding commands",
 		Long: `Save a default memory in ~/.config/amalit/config.toml. Pass "" to clear it. With a context active (amalit context), the value is saved in that context, which applies it only to its own server.
 
-A command that takes -m/--memory to name the one memory a bare <loc> or a write
-lands in uses it when you leave -m out; -m always wins, and a full node URN
+A command that takes -m/--memory to name the one memory a bare <loc> (a node's
+path inside its memory, without the hrn:node: prefix) or a write lands in uses
+it when you leave -m out; -m always wins, and a full node URN
 names its own memory and is never overridden. Those are the node commands that
 take a bare <loc> or a target memory (create, get, update, delete, move, merge,
 clone, export and the rest of that kind, and match-paths), edge create and

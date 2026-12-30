@@ -106,7 +106,7 @@ section between the markers.
 | `memory reembed-failed` |  |  | y | #1051 | 5701af9687c5 |  | unread |  |
 | `memory rm` | delete |  | y | #1051 | 45b955c75f6f |  | unread |  |
 | `memory set` | create, new, add |  | y | #1051 | bda7605d3d9a |  | unread |  |
-| `memory set-active` | use |  | y | #1051 | 3e6ede2b3a55 |  | unread |  |
+| `memory set-active` | use |  | y | #1051 | 36056586a5ec |  | unread |  |
 | `memory share` | shares |  | y | #1051 | d67d957d3ffd |  | unread |  |
 | `memory share create` |  |  | y | #1051 | 37350940a55b |  | unread |  |
 | `memory share list` | ls |  | y | #1051 | aea1bfcbd2cb |  | unread |  |
@@ -821,7 +821,7 @@ section between the markers.
 <!-- group:1056 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `(root)` |  |  | n | #1056 | 459d08818cf6 |  | unread |  |
+| `(root)` |  |  | n | #1056 | 28431a890e6d |  | unread |  |
 | `agentic-usage` |  |  | y | #1056 | 0b81b433d0bf |  | unread |  |
 | `api` |  |  | y | #1056 | 9b211b6c649f |  | unread |  |
 | `completion` |  | generated | n | #1056 | e70ad06ae49a |  | unread |  |
