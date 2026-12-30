@@ -1,6 +1,7 @@
 package team
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -24,5 +25,26 @@ func TestShedQuotedCutsOnARuneBoundary4717(t *testing.T) {
 	}
 	if shedQuoted(strings.Repeat("a", 80)) != `"`+strings.Repeat("a", 80)+`"` {
 		t.Error("an id of exactly 80 bytes is not cut")
+	}
+}
+
+// cli#4725: the cut keeps the most whole runes that fit in 80 bytes and never splits one, for a 4-byte rune at the cut and for
+// input that is not valid UTF-8.
+func TestShedQuotedKeepsWholeRunesAtTheCut4725(t *testing.T) {
+	emoji := "\U0001F600" // 4 bytes
+	for name, c := range map[string]struct{ in, kept string }{
+		"4-byte rune ends exactly at byte 80":  {strings.Repeat("a", 76) + emoji + "tail", strings.Repeat("a", 76) + emoji},
+		"4-byte rune straddles byte 80 (1 in)": {strings.Repeat("a", 79) + emoji + "tail", strings.Repeat("a", 79)},
+		"4-byte rune straddles byte 80 (2 in)": {strings.Repeat("a", 78) + emoji + "tail", strings.Repeat("a", 78)},
+		"4-byte rune straddles byte 80 (3 in)": {strings.Repeat("a", 77) + emoji + "tail", strings.Repeat("a", 77)},
+		"invalid UTF-8: stray lead bytes":      {strings.Repeat("\xff", 100), strings.Repeat("\xff", 80)},
+		"invalid UTF-8: only continuation":     {strings.Repeat("\x80", 100), ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, want := shedQuoted(c.in), strconv.Quote(c.kept+"...")
+			if got != want {
+				t.Errorf("got %s, want %s", got, want)
+			}
+		})
 	}
 }
