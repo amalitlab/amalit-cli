@@ -147,3 +147,32 @@ func TestTeamHostResetOptIn4654AnswerlessResponseIsAnUnknownOutcome(t *testing.T
 		t.Fatalf("no answer must not read as success: %v / %q", err, out)
 	}
 }
+
+// cli#4664: a real older server (graphql 16.13.1 validate()) answers with the field error AND an Unknown type error
+// per input type of the document, so two errors without --instruction and three with it.
+func TestTeamHostResetOptIn4654RealOlderServerAnswerRefusesWithOneLine(t *testing.T) {
+	typ := func(n string) string {
+		return `{"message":"Unknown type \"` + n + `\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}`
+	}
+	field := `{"message":"Cannot query field \"setHostResetContext\" on type \"Mutation\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}`
+	cases := map[string]struct {
+		op, body string
+		args     []string
+	}{
+		"two errors": {"TeamHostResetOptIn", `{"errors":[` + typ("SetHostResetContextInput") + `,` + field + `]}`, nil},
+		"three errors": {"TeamHostResetOptInInstructed",
+			`{"errors":[` + typ("SetHostResetContextInput") + `,` + typ("ActInstructionInput") + `,` + field + `]}`,
+			[]string{"--instruction", "task:AT0.1"}},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			r := resetOptInResponses4654("true")
+			r[c.op] = c.body
+			args := append([]string{"team", "host", "reset-opt-in", "orca1", "on"}, c.args...)
+			_, out, err := runTeamTask(t, r, args...)
+			if err == nil || !strings.Contains(err.Error(), "this server does not have setHostResetContext") || strings.Contains(out, "is now") {
+				t.Fatalf("older server: %v / %q", err, out)
+			}
+		})
+	}
+}

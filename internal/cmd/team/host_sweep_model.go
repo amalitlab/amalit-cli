@@ -109,7 +109,7 @@ func runModelSweep(ctx context.Context, d modelSweepDeps) {
 		case err == nil:
 			// applied:false is normal (the version moved, or a newer report stands): not marked reported, so the
 			// next pass re-reads with the fresh version.
-		case api.IsUnknownTypeField(err, "Mutation", "reportHostSessionModel"):
+		case api.IsUnknownTypeFieldWithInputs(err, "Mutation", "reportHostSessionModel", "ReportHostSessionModelInput"): // the real older-server shape also names the input type (cli#4664)
 			return // an older server without the door
 		case api.ServerCodeOf(err) == "SESSION_NOT_FOUND":
 			// Stops for this session until the next desired state, which is the next pass.

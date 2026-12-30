@@ -86,9 +86,10 @@ func TestStallLadderDoesNotFallBackOnA5xx3603(t *testing.T) {
 		}
 		got, err := stallLadder(
 			func() (stallAnswer, error) { return stallAnswer{}, raw },
+			func() (stallAnswer, error) { return stallAnswer{}, raw },
 			func() (stallAnswer, error) { t.Fatal("the skew names another field"); return stallAnswer{}, nil },
 			func() (stallAnswer, error) { legacyCalls++; return stallAnswer{relaunch: &legacyCalls}, nil },
-			false, false,
+			false, false, false,
 			func(e error) error { return e },
 		)
 		usedLegacy := got.relaunch != nil

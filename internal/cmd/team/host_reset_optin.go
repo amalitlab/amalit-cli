@@ -116,7 +116,7 @@ one line, and nothing is changed.
 // hostResetOptInError maps a refusal keeping the server's code. A server older than amalit-server#9463 refuses the
 // mutation at validation: that parsed rejection, never a message string, is the one-line refusal.
 func hostResetOptInError(err error) error {
-	if api.IsUnknownTypeField(err, "Mutation", "setHostResetContext") {
+	if api.IsUnknownTypeFieldWithInputs(err, "Mutation", "setHostResetContext", "SetHostResetContextInput", "ActInstructionInput") {
 		return exitcode.Newf(exitcode.Error, "this server does not have setHostResetContext (amalit-server#9463): nothing was changed")
 	}
 	return api.MapErrorKeepingCode(err)
