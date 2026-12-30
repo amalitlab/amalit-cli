@@ -265,6 +265,8 @@ func TestNamesOccupant4712(t *testing.T) {
 		"a sibling":      {"pid 7, /tmp/a/claude-evil -x", 7, "/tmp/a/claude", false},
 		"cut too short":  {"pid 7, /tmp/…", 7, bin, false},
 		"short bin cut":  {"pid 7, /tmp/a/cl…", 7, "/tmp/a/claude", false},
+		"another cut":    {"pid 7, /usr/" + strings.Repeat("x", argvDisplayLimit-5) + "…", 7, bin, false},
+		"rune back-off":  {"pid 7, " + bin[:argvDisplayLimit-3] + "…", 7, bin, true},
 		"cut too long":   {"pid 7, " + bin[:argvDisplayLimit+5] + "…", 7, bin, false},
 		"bare ellipsis":  {"pid 7, …", 7, bin, false},
 	} {
