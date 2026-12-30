@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -133,10 +134,11 @@ func TestSessionStartThenAPromptThenTheSignalRead4601(t *testing.T) {
 		t.Fatal(err)
 	}
 	read := clearHelperDepsFor(&cmdutil.Factory{}, loc, req).signal
-	// a prompt BEFORE the clear finished is not the fresh conversation's: it stamps nothing
+	// a prompt BEFORE the clear finished is not the fresh conversation's: it stamps nothing. The stamp file itself is
+	// read (a zero value from a missing file would pass a nil check by itself): it must not exist yet.
 	handleHookEvent(ctx, []byte(`{"hook_event_name":"UserPromptSubmit","cwd":"`+dir+`"}`))
-	if sg, _ := read(); sg.PromptSubmittedAt != nil {
-		t.Fatalf("a prompt before SessionStart was stamped: %+v", sg)
+	if sg, ok := readResetSignalAt(loc); ok {
+		t.Fatalf("a prompt before SessionStart wrote a stamp: %+v", sg)
 	}
 	line := handleHookEvent(ctx, []byte(`{"hook_event_name":"SessionStart","source":"clear","cwd":"`+dir+`"}`))
 	sg, ok := read()
@@ -262,16 +264,39 @@ func TestRunningBinaryBakesInTheLinkItWasRunBy4601(t *testing.T) {
 	if err != nil || exe != link {
 		t.Fatalf("hookBinaries exe = %q (%v)", exe, err)
 	}
-	if r, _ := filepath.EvalSymlinks(self); r != link && !slicesContains4601(accept, r) {
+	if r, _ := filepath.EvalSymlinks(self); r != link && !slices.Contains(accept, r) {
 		t.Fatalf("the resolved target %q must be an accepted form: %v", r, accept)
 	}
 }
 
-func slicesContains4601(list []string, s string) bool {
-	for _, v := range list {
-		if v == s {
-			return true
-		}
+// `session start` passes the accepted forms of this binary to the installer: run by a link, the resolved target is the form
+// an earlier release baked in, and without it a start would downgrade or duplicate that hook (cli#4676 item 5). The seam
+// used by most tests discards `accept`, so this one replaces the installer variable itself.
+func TestSessionStartPassesTheAcceptedFormsToTheInstaller4676(t *testing.T) {
+	bound4578(t)
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
 	}
-	return false
+	link := filepath.Join(t.TempDir(), "amalit")
+	if err := os.Symlink(self, link); err != nil {
+		t.Skipf("no symlinks here: %v", err)
+	}
+	old := os.Args[0]
+	os.Args[0] = link
+	t.Cleanup(func() { os.Args[0] = old })
+	var gotExe string
+	var gotAccept []string
+	prev := sessionHookInstaller
+	t.Cleanup(func() { sessionHookInstaller = prev })
+	sessionHookInstaller = func(_ context.Context, _, exe string, accept ...string) (bool, error) {
+		gotExe, gotAccept = exe, accept
+		return false, nil
+	}
+	io, _, _ := output.Test()
+	installSessionHookAtStart(context.Background(), &cmdutil.Factory{IOStreams: io}, "claude-code")
+	resolved, _ := filepath.EvalSymlinks(self)
+	if gotExe != link || !slices.Contains(gotAccept, resolved) {
+		t.Errorf("installer got exe=%q accept=%v, want the link %q with the resolved target %q accepted", gotExe, gotAccept, link, resolved)
+	}
 }
