@@ -96,8 +96,10 @@ The memory saved with amalit memory set-active is used only to read a bare
 --node loc in it. It is never a selection: with no --node and no -m the command
 is refused, and --prefix still needs -m, so a default can not turn into a
 rewrite of a branch or a whole memory. The
-question before the write names the memory and where it came from ("saved
-default" or "--memory"); a stderr note says when the saved one was used.
+question before the write names the memory it reads a bare loc in or the
+--memory it selects, and where it came from ("saved default" or "--memory"); a
+call that names only qualified nodes names no memory. A stderr note says when
+the saved memory was used.
 
 Some nodes are never changed, and are skipped without a warning. A skipped
 node was not inspected, so it may still contain the old text:
@@ -218,7 +220,7 @@ again) and restore it with amalit node revision restore <revision-id>.`,
 					return err
 				}
 			}
-			scope := replaceScope(savedMemory, memories)
+			scope := replaceScope(savedMemory, memories, prefix)
 
 			var preview replaceResultDTO
 			run := func(dry bool) (replaceResultDTO, error) {
@@ -312,8 +314,8 @@ again) and restore it with amalit node revision restore <revision-id>.`,
 			return writeReport(f, dto)
 		},
 	}
-	cmd.Flags().StringVar(&prefix, "prefix", "", "only the node at this loc in --memory and everything below it (the saved memory does not stand in for --memory)")
-	cmd.Flags().StringArrayVar(&nodes, "node", nil, "node URN or ID to edit (repeatable); a bare loc is read in the saved memory (memory set-active), unless --prefix is given")
+	cmd.Flags().StringVar(&prefix, "prefix", "", "with --memory: only the node at this loc and everything below it (needs --memory; the saved memory does not stand in)")
+	cmd.Flags().StringArrayVar(&nodes, "node", nil, "node URN or ID to edit (repeatable); a bare loc is read in the saved memory (memory set-active) when neither -m nor --prefix is given")
 	cmd.Flags().StringArrayVarP(&memories, "memory", "m", nil, "memory to edit every node in (ID or URN; repeatable)")
 	cmd.Flags().StringArrayVar(&fields, "field", nil, "text field to search, repeatable: content, name, alias, description, abstract, tags")
 	cmd.Flags().BoolVar(&regex, "regex", false, "treat <old> as a regular expression and <new> as a replacement pattern")
@@ -425,14 +427,20 @@ func composeBareNodes(cmd *cobra.Command, client graphql.Client, memory string, 
 	return out, nil
 }
 
-// replaceScope is the memory a confirmation names, and where it came from: " in memory <ref> (saved default)" for
-// the saved memory, " in memory <a>, <b> (--memory)" for the flag, "" when only nodes name their own memories.
-func replaceScope(saved string, memories []string) string {
+// replaceScope is what a confirmation says about the memory in play, and where it came from: for the saved memory
+// " (bare locs read in memory <ref>, saved default)" (it reads those locs and selects nothing: other nodes may be
+// written in their own memories); for the flag " in memory <a>, <b>[, prefix p] (--memory)"; "" when only nodes name
+// their own memories.
+func replaceScope(saved string, memories []string, prefix string) string {
 	switch {
 	case saved != "":
-		return " in memory " + saved + " (saved default, amalit memory set-active)"
+		return " (bare locs read in memory " + saved + ", saved default, amalit memory set-active)"
 	case len(memories) > 0:
-		return " in memory " + strings.Join(memories, ", ") + " (--memory)"
+		in := " in memory " + strings.Join(memories, ", ")
+		if prefix != "" {
+			in += ", prefix " + prefix
+		}
+		return in + " (--memory)"
 	}
 	return ""
 }

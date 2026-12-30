@@ -189,7 +189,7 @@ section between the markers.
 | `question verify` |  |  | y | #1051 | d53b44c17491 |  | unread |  |
 | `question withdraw` |  |  | y | #1051 | 712cc796a9da |  | unread |  |
 | `replace` |  |  | y | #1051 | 597adb28cf87 |  | unread |  |
-| `replace text` |  |  | y | #1051 | 66f0bfa37a09 |  | unread |  |
+| `replace text` |  |  | y | #1051 | ecd4e9156f4f |  | unread |  |
 | `search` |  |  | y | #1051 | ccba93da540e |  | unread |  |
 <!-- group:1051 end -->
 

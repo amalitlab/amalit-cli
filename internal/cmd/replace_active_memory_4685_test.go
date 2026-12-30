@@ -46,8 +46,8 @@ func TestReplaceWithOnlyASavedMemoryStaysTheUsageRefusal4685(t *testing.T) {
 		{"replace", "text", "a", "b", "--field", "content", "--yes"},
 	} {
 		stderr, captured, err := runAny1236(t, active1236, args...)
-		if exitCodeFor(err) != exitcode.Usage {
-			t.Errorf("%v: want a usage refusal, got %v", args, err)
+		if exitCodeFor(err) != exitcode.Usage || err == nil || !strings.Contains(err.Error(), "select nodes with at least one --node or --memory") {
+			t.Errorf("%v: want the no-selector usage refusal, got %v", args, err)
 		}
 		if len(captured) != 0 {
 			t.Errorf("%v: nothing may be sent, got %v", args, captured)
@@ -156,7 +156,7 @@ func TestReplacePromptNamesTheSavedMemoryAndItsSource4685(t *testing.T) {
 		t.Fatalf("replace with a saved memory: %v", err)
 	}
 	p := replacePrompt4685(stderr)
-	for _, want := range []string{"3 occurrence(s)", "2 node(s)", active1236, "saved default"} {
+	for _, want := range []string{"3 occurrence(s)", "2 node(s)", active1236, "saved default", "bare locs"} {
 		if !strings.Contains(p, want) {
 			t.Errorf("the prompt must contain %q, got %q", want, p)
 		}
@@ -192,7 +192,11 @@ func TestReplacePromptNamesNoMemoryWhenNoneIsInPlay4685(t *testing.T) {
 	if err != nil {
 		t.Fatalf("replace --node <urn>: %v", err)
 	}
-	if p := replacePrompt4685(stderr); strings.Contains(p, " in memory") || strings.Contains(p, "saved default") {
+	p := replacePrompt4685(stderr)
+	if p == "" {
+		t.Fatalf("no confirmation was shown: %q", stderr)
+	}
+	if strings.Contains(p, "memory") || strings.Contains(p, "saved default") {
 		t.Errorf("no memory is in play, got %q", p)
 	}
 }
@@ -209,5 +213,55 @@ func TestReplaceJSONIsTheSameWithTheSavedMemory4685(t *testing.T) {
 	}
 	if with != without {
 		t.Errorf("stdout differs:\n%s\n%s", with, without)
+	}
+}
+
+// The write itself (not the preview) carries the resolved node and no memory selection.
+func TestReplaceTheWriteBodyHasTheResolvedNodeAndNoMemory4685(t *testing.T) {
+	_, _, captured, err := run1236(t, "", active1236, replaceStubs4685(), "replace", "text", "a", "b", "--field", "content", "--node", bareLoc1236, "--yes")
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := replaceInput(t, captured)
+	if in.DryRun == nil || *in.DryRun {
+		t.Fatalf("the last request must be the write, got dryRun %v", in.DryRun)
+	}
+	if len(in.NodeRefs) != 1 || in.NodeRefs[0] != "n1" || len(in.MemoryRefs) != 0 || in.Prefix != nil {
+		t.Errorf("want the resolved node alone, got %+v", in)
+	}
+}
+
+// -m with --prefix, a memory saved: the flag is the selection, the prefix narrows it, no note.
+func TestReplaceFlagAndPrefixBeatTheSavedMemory4685(t *testing.T) {
+	_, stderr, captured, err := run1236(t, "", active1236, replaceStubs4685(), "replace", "text", "a", "b", "--field", "content", "-m", flagMem1236, "--prefix", "findings", "--dry-run")
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := replaceInput(t, captured)
+	if len(in.MemoryRefs) != 1 || in.MemoryRefs[0] != flagMem1236 || in.Prefix == nil || *in.Prefix != "findings" || strings.Contains(stderr, "using active memory") {
+		t.Errorf("got %+v, stderr %q", in, stderr)
+	}
+}
+
+// A declined question writes nothing: the only request is the preview.
+func TestReplaceDeclinedQuestionWritesNothing4685(t *testing.T) {
+	_, _, captured, err := run1236(t, "n\n", active1236, replaceStubs4685(), "replace", "text", "a", "b", "--field", "content", "--node", bareLoc1236)
+	if err == nil {
+		t.Fatal("a declined question must not succeed")
+	}
+	in := replaceInput(t, captured)
+	if in.DryRun == nil || !*in.DryRun {
+		t.Errorf("only the preview may have been sent, got dryRun %v", in.DryRun)
+	}
+}
+
+// A bare loc that does not resolve is the lookup's own failure, and nothing is searched or written.
+func TestReplaceUnresolvedBareLocSendsNoReplace4685(t *testing.T) {
+	_, _, captured, err := run1236(t, "", active1236, map[string]string{"ResolveUrn": resolveNullJSON, "SearchReplaceInNodes": replaceStub4685}, "replace", "text", "a", "b", "--field", "content", "--node", bareLoc1236, "--yes")
+	if err == nil {
+		t.Fatal("an unresolved loc must fail")
+	}
+	if _, sent := captured["SearchReplaceInNodes"]; sent {
+		t.Error("nothing may be searched or written for an unresolved node")
 	}
 }
