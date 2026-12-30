@@ -122,3 +122,70 @@ func TestShedEscapesServerIDsInItsRefusal4691(t *testing.T) {
 		t.Errorf("a raw ESC reached stderr: %q", errOut)
 	}
 }
+
+// cli#4717 item 3: the three pins the #4713 seats asked for, each red on the code it guards.
+
+// The 80-byte bound: a 100-byte server id stands in the line as its first 80 bytes and "...", never whole.
+func TestShedBoundsAServerIDInItsRefusal4717(t *testing.T) {
+	bindWorktree(t)
+	long := strings.Repeat("a", 100)
+	url, _ := shedServer(t, shedSharedMemory4691(long))
+	_, errOut, err := runShed(t, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(errOut, strings.Repeat("a", 81)) {
+		t.Errorf("an id longer than 80 bytes reached stderr whole: %q", errOut)
+	}
+	if !strings.Contains(errOut, `"`+strings.Repeat("a", 80)+`..."`) {
+		t.Errorf("want the first 80 bytes then an ellipsis, quoted: %q", errOut)
+	}
+}
+
+// The escape also covers the segment named by the ADDRESS (root or slug), not only the ids the server returns for memories.
+func TestShedEscapesTheMemoryTheAddressNames4717(t *testing.T) {
+	bindWorktree(t)
+	o := shedWithNote4532("mshared", `ama:node:ac\u001bme.com:eng-team-shared:workers:wkr1:state`)
+	o["GetMemory"] = `{"data":{"memory":{"id":"mother","urn":"x"}}}`
+	url, _ := shedServer(t, o)
+	_, errOut, err := runShed(t, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(errOut, "\x1b") {
+		t.Errorf("a raw ESC from the address reached stderr: %q", errOut)
+	}
+	if !strings.Contains(errOut, `"ac\x1bme.com:eng-team-shared"`) {
+		t.Errorf("the address-named memory must stand escaped and quoted: %q", errOut)
+	}
+}
+
+// The quoted, escaped form itself: strconv.Quote's, for the id the server returned.
+func TestShedQuotesTheServerIDInItsRefusal4717(t *testing.T) {
+	bindWorktree(t)
+	url, _ := shedServer(t, shedSharedMemory4691(`m\u001b[31mred`))
+	_, errOut, err := runShed(t, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(errOut, `("m\x1b[31mred")`) {
+		t.Errorf("want the id quoted and escaped as (\"m\\x1b[31mred\"): %q", errOut)
+	}
+}
+
+// Item 4: an address whose memory segment is empty passes the prefix parse but names no memory, so the shed refuses
+// before reading any memory. The branch is reachable (the two parsers disagreed on empty segments), so it is pinned.
+func TestShedRefusesAnAddressNamingNoMemory4717(t *testing.T) {
+	bindWorktree(t)
+	url, rig := shedServer(t, shedWithNote4532("mshared", "ama:node::eng-team-shared:workers:wkr1:state"))
+	_, errOut, err := runShed(t, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rig.count("GetMemory") != 0 || rig.count("CreateNode") != 0 {
+		t.Errorf("no memory read and nothing written, got %v", rig.calls)
+	}
+	if !strings.Contains(errOut, "names no memory this CLI can read") {
+		t.Errorf("the refusal must say the address names no memory: %q", errOut)
+	}
+}
