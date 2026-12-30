@@ -210,7 +210,7 @@ func buildResetReport(trees []string, cutoff time.Time) resetReportDTO {
 			continue
 		}
 		seen[dir] = true
-		owner := bindingWorkerName(dir)
+		owner := clipReportKey(bindingWorkerName(dir))
 		entries, skipped, err := readResetLog(dir)
 		if err != nil {
 			d.Unreadable = append(d.Unreadable, resetReportUnreadableDTO{Worker: owner, Code: resetReportUnreadable})
@@ -225,7 +225,7 @@ func buildResetReport(trees []string, cutoff time.Time) resetReportDTO {
 			if e.StartedAt.Before(cutoff) {
 				continue
 			}
-			name := e.Worker
+			name := clipReportKey(e.Worker) // free text: clipped; equal names add up
 			if name == "" {
 				name = owner
 			}
@@ -239,11 +239,11 @@ func buildResetReport(trees []string, cutoff time.Time) resetReportDTO {
 			if e.ResetID == "" {
 				d.BeforeIDs++
 			}
-			outcome := orUnknown(e.Outcome)
+			outcome := codeOrUnknown(e.Outcome)
 			d.ByOutcome[outcome]++
 			wk.ByOutcome[outcome]++
-			d.ByStep[orUnknown(e.Step)]++
-			d.ByAgent[orUnknown(strings.TrimSpace(e.Agent.Tool+" "+e.Agent.Version))]++
+			d.ByStep[codeOrUnknown(e.Step)]++
+			d.ByAgent[reportAgentKey(e.Agent)]++
 			if e.Outcome == resetCleared {
 				d.Cleared++
 				wk.Cleared++
@@ -269,11 +269,24 @@ func bindingWorkerName(dir string) string {
 	return "unbound"
 }
 
-func orUnknown(s string) string {
-	if s == "" {
-		return "unknown"
+// resetReportKeyMax bounds a worker name in the report, on text and --json alike (the text cell bound, cli#4670).
+const resetReportKeyMax = 256
+
+// clipReportKey cuts a free-text key to resetReportKeyMax runes. The text writer neutralises it for the terminal.
+func clipReportKey(s string) string {
+	if r := []rune(s); len(r) > resetReportKeyMax {
+		return string(r[:resetReportKeyMax])
 	}
 	return s
+}
+
+// reportAgentKey is "<tool> <version>" when both have the shape resetAgentFrom accepts (the version may be absent),
+// else "unknown": a log's agent is never printed as it stands.
+func reportAgentKey(a resetAgent) string {
+	if !agentToolRe.MatchString(a.Tool) || (a.Version != "" && !agentVersionRe.MatchString(a.Version)) {
+		return "unknown"
+	}
+	return strings.TrimSpace(a.Tool + " " + a.Version)
 }
 
 func writeResetReport(w io.Writer, d resetReportDTO) error {

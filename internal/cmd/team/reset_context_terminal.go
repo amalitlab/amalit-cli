@@ -83,7 +83,9 @@ func clearTerminal(ctx context.Context, f *cmdutil.Factory, noCheck bool) (handl
 			return "", refusalMenu, ""
 		default:
 			if res.Reason != nil && *res.Reason != "" {
-				return "", string(*res.Reason), res.Unmatched
+				// The reason is the probe's, and the log's "no screen text" promise rests on this check (cli#4670): one
+				// source for the log and the refusal message.
+				return "", codeOrUnknown(string(*res.Reason)), res.Unmatched
 			}
 			return "", string(tp.Unrecognized), res.Unmatched // an unknown screen with no (or an empty) reason still refuses
 		}
