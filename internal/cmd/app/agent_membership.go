@@ -1,11 +1,14 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/spf13/cobra"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
@@ -156,7 +159,12 @@ they persist as orphans and become reachable again if the same Agent is
 reinstalled, so this is reversible with ` + "`app agent add`" + `.
 
 Idempotent server-side — it succeeds whether or not the row exists, so a
-repeat run is not an error.
+repeat run is not an error, with one exception: the App's main Agent is never
+uninstalled, also when it is the App's only Agent. That is refused and nothing
+changes (exit 5). The server's sentence is shown as it words it, and the way out
+is ` + "`app agent set-main`" + `: name another installed Agent the main Agent first,
+then remove the former one. To drop an App's last Agent, uninstall or delete the
+App.
 
 Authorization is CONTRIBUTOR+ on the App's owning org, or ownership of a
 user-owned App.`,
@@ -180,7 +188,7 @@ user-owned App.`,
 			}
 			resp, err := gen.UninstallAgentFromApp(cmd.Context(), client, appRef, args[1])
 			if err != nil {
-				return cmdutil.InstallForbiddenGuidance(err)
+				return mainAgentRefusalGuidance(cmdutil.InstallForbiddenGuidance(err), err)
 			}
 			if resp.UninstallAgentFromApp == nil {
 				return exitcode.Newf(exitcode.Error, "server returned no result")
@@ -200,4 +208,27 @@ user-owned App.`,
 	}
 	cmd.Flags().BoolVar(&yes, "yes", false, "skip the confirmation prompt")
 	return cmd
+}
+
+// mainAgentRefusal is the server's code for uninstalling the App's main Agent (amalit-server#9011).
+const mainAgentRefusal = "MAIN_AGENT_UNINSTALL_REFUSED"
+
+// mainAgentRefusalGuidance leaves every error as it was, except the main Agent's refusal: that keeps the server's own
+// sentence untouched and, only when that sentence names setAppMainAgent as the way out (it does not on an uninstalled
+// App), adds the CLI's command for it. The exit code is the mapped one (5).
+func mainAgentRefusalGuidance(mapped, raw error) error {
+	if !api.HasErrorCode(raw, mainAgentRefusal) || !strings.Contains(mapped.Error(), "setAppMainAgent") {
+		return mapped
+	}
+	return exitcode.Newf(exitcode.FromError(mapped), "%v\n  to name another main Agent first: amalit app agent set-main <app> <another-agent>, then run this command again",
+		unwrapServerMessage(mapped))
+}
+
+// unwrapServerMessage is the mapped error's own sentence, without the exit-code wrapper.
+func unwrapServerMessage(err error) error {
+	var coded *exitcode.CodedError
+	if errors.As(err, &coded) {
+		return coded.Err
+	}
+	return err
 }

@@ -18,7 +18,7 @@ const recoverNote2062 = "# State\nwork in flight: #2062\n\n## Standing direction
 func recoverResponses2062() map[string]string {
 	return map[string]string{
 		"GetTeamSession":       `{"data":{"session":` + startedSessionJSON + `}}`,
-		"RecoverWorker":        `{"data":{"worker":{"id":"wkr1","urn":"ama:worker:acme.com:eng-team:iris","name":"Iris","displayName":"Iris","role":"backend-engineer","appId":"capp100000000000000000000","memoryId":"mw1"}}}`,
+		"RecoverWorker":        `{"data":{"worker":{"id":"wkr1","urn":"ama:worker:acme.com:eng-team:iris","name":"Iris","displayName":"Iris","role":"backend-engineer","appId":"capp100000000000000000000","memoryId":"mw1","stateNoteUrn":"ama:node:acme.com:iris-work:state"}}}`,
 		"GetMemory":            `{"data":{"memory":{"id":"mw1","urn":"ama:mem:acme.com:iris-work","name":"Iris work","displayName":"Iris work"}}}`,
 		"AgentTaskList":        taskPage2734(startedTaskFieldsJSON, 1, false),
 		"GetNode":              `{"data":{"node":{"id":"n1","urn":"ama:node:acme.com:iris-work:state","memoryId":"mw1","loc":"state","name":"State","nodeType":"note","tags":[],"content":` + jsonStr1525(recoverNote2062) + `,"updatedAt":"2026-11-15T09:00:00Z"}}}`,
@@ -207,7 +207,8 @@ func TestSessionRecoverNoWatermarkIsNotZero2062(t *testing.T) {
 
 func TestSessionRecoverUsesTheWorkersMemoryID2062(t *testing.T) {
 	r := recoverResponses2062()
-	r["RecoverWorker"] = strings.Replace(r["RecoverWorker"], `"memoryId":"mw1"`, `"memoryId":null`, 1)
+	// no working memory: the server sends no state note address either (cli#4532: the same gate as memoryId)
+	r["RecoverWorker"] = strings.Replace(r["RecoverWorker"], `"memoryId":"mw1","stateNoteUrn":"ama:node:acme.com:iris-work:state"`, `"memoryId":null,"stateNoteUrn":null`, 1)
 	out, calls, err := runRecover2062(t, r, "--json")
 	if err != nil {
 		t.Fatalf("no working memory reads as no note, got %v", err)
@@ -219,7 +220,7 @@ func TestSessionRecoverUsesTheWorkersMemoryID2062(t *testing.T) {
 	}
 	for _, c := range *calls {
 		if c.Op == "GetNode" || c.Op == "GetMemory" {
-			t.Errorf("%s was read although the worker has no memoryId; the address must come from memoryId, never a slug guess", c.Op)
+			t.Errorf("%s was read although the worker has no working memory; the address comes from stateNoteUrn, never a slug guess", c.Op)
 		}
 	}
 }
@@ -278,7 +279,8 @@ func TestSessionRecoverTextOutput2062(t *testing.T) {
 }
 
 func TestSessionRecoverStateNoteFailureIsLoud2062(t *testing.T) {
-	for _, op := range []string{"GetMemory", "GetNode"} {
+	// cli#4532: the note is read by the address the server gives (stateNoteUrn), so the memory is no longer read first.
+	for _, op := range []string{"GetNode"} {
 		r := recoverResponses2062()
 		r[op] = `{"errors":[{"message":"boom","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`
 		out, _, err := runRecover2062(t, r, "--json")

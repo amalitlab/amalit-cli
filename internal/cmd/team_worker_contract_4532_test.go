@@ -78,7 +78,7 @@ func workerWithNote4532(memoryID, note string) string {
 	if note != "" {
 		n = `"` + note + `"`
 	}
-	return strings.Replace(irisWorkerJSON, `"memoryId":"mw1"`, `"memoryId":"`+memoryID+`","stateNoteUrn":`+n, 1)
+	return strings.Replace(irisWorkerJSON, `"memoryId":"mw1","stateNoteUrn":"ama:node:acme.com:iris-work:state"`, `"memoryId":"`+memoryID+`","stateNoteUrn":`+n, 1)
 }
 
 // W8 (Lucas, Gabriel F3): a Worker of the main Agent has the App's SHARED memory as memoryId, so a checkpoint written at the
@@ -117,12 +117,15 @@ func TestShedKeepsItsLocInTheWorkersOwnMemory4532(t *testing.T) {
 func TestShedRefusesWhenTheNoteAddressIsNotServed4532(t *testing.T) {
 	bindWorktree(t)
 	url, rig := shedServer(t, map[string]string{"GetWorker": `{"data":{"worker":` + workerWithNote4532("mshared", "") + `}}`})
-	_, _, err := runShed(t, url, "--json")
-	if err == nil {
-		t.Fatal("a shed with no served note address was accepted")
+	_, errOut, err := runShed(t, url) // a shed that cannot write exits 0 with one sanitized line (its contract)
+	if err != nil {
+		t.Fatalf("shed must exit 0, got %v", err)
 	}
 	if rig.count("CreateNode") != 0 || rig.count("CreateResumeClaim") != 0 {
 		t.Errorf("nothing may be written: %v", rig.calls)
+	}
+	if !strings.Contains(errOut, "team session shed:") {
+		t.Errorf("the refusal is one stderr line: %q", errOut)
 	}
 }
 
@@ -130,17 +133,16 @@ func TestShedRefusesWhenTheNoteAddressIsNotServed4532(t *testing.T) {
 // sentence names setAppMainAgent the CLI adds its own command for it. Exit 5: a state the caller changes first.
 func TestAppAgentRemoveShowsTheMainAgentRefusal4532(t *testing.T) {
 	const msg = "The App's main Agent cannot be uninstalled: name another Agent with setAppMainAgent first."
-	run := func(message string) (string, error) {
+	run := func(message string) error {
 		gql, _ := captureGraphQL(t, map[string]string{
 			"UninstallAgentFromApp": `{"data":null,"errors":[{"message":` + jsonStr1525(message) + `,"extensions":{"code":"MAIN_AGENT_UNINSTALL_REFUSED"}}]}`,
 		})
-		f, out := testFactory(t)
+		f, _ := testFactory(t)
 		root := NewRootCmd(f)
 		root.SetArgs([]string{"app", "agent", "remove", "hrn:app:acme.com:eng-team", "hrn:agent:acme.com:iris", "--yes", "--server", gql.URL})
-		err := root.Execute()
-		return out.String(), err
+		return root.Execute()
 	}
-	_, err := run(msg)
+	err := run(msg)
 	if err == nil {
 		t.Fatal("no error")
 	}
@@ -155,7 +157,7 @@ func TestAppAgentRemoveShowsTheMainAgentRefusal4532(t *testing.T) {
 	}
 	// On an uninstalled App the server's sentence does not name setAppMainAgent: no way out is invented.
 	const gone = "The App is uninstalled."
-	_, err = run(gone)
+	err = run(gone)
 	if err == nil || !strings.Contains(err.Error(), gone) || strings.Contains(err.Error(), "set-main") {
 		t.Errorf("a refusal that names no way out gets none added: %v", err)
 	}

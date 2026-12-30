@@ -42334,6 +42334,9 @@ func (v *CastWorkerCastWorker) GetRepos() []string { return v.WorkerFields.Repos
 // GetMemoryId returns CastWorkerCastWorker.MemoryId, and is useful for accessing the field via an interface.
 func (v *CastWorkerCastWorker) GetMemoryId() *string { return v.WorkerFields.MemoryId }
 
+// GetStateNoteUrn returns CastWorkerCastWorker.StateNoteUrn, and is useful for accessing the field via an interface.
+func (v *CastWorkerCastWorker) GetStateNoteUrn() *string { return v.WorkerFields.StateNoteUrn }
+
 // GetFamily returns CastWorkerCastWorker.Family, and is useful for accessing the field via an interface.
 func (v *CastWorkerCastWorker) GetFamily() *string { return v.WorkerFields.Family }
 
@@ -42431,6 +42434,8 @@ type __premarshalCastWorkerCastWorker struct {
 
 	MemoryId *string `json:"memoryId"`
 
+	StateNoteUrn *string `json:"stateNoteUrn"`
+
 	Family *string `json:"family"`
 
 	Model *string `json:"model"`
@@ -42483,6 +42488,7 @@ func (v *CastWorkerCastWorker) __premarshalJSON() (*__premarshalCastWorkerCastWo
 	retval.BootPromptTargetDeleted = v.WorkerFields.BootPromptTargetDeleted
 	retval.Repos = v.WorkerFields.Repos
 	retval.MemoryId = v.WorkerFields.MemoryId
+	retval.StateNoteUrn = v.WorkerFields.StateNoteUrn
 	retval.Family = v.WorkerFields.Family
 	retval.Model = v.WorkerFields.Model
 	retval.HeldByUserId = v.WorkerFields.HeldByUserId
@@ -42574,6 +42580,11 @@ func (v *CastWorkerInstructedCastWorker) GetRepos() []string { return v.WorkerFi
 
 // GetMemoryId returns CastWorkerInstructedCastWorker.MemoryId, and is useful for accessing the field via an interface.
 func (v *CastWorkerInstructedCastWorker) GetMemoryId() *string { return v.WorkerFields.MemoryId }
+
+// GetStateNoteUrn returns CastWorkerInstructedCastWorker.StateNoteUrn, and is useful for accessing the field via an interface.
+func (v *CastWorkerInstructedCastWorker) GetStateNoteUrn() *string {
+	return v.WorkerFields.StateNoteUrn
+}
 
 // GetFamily returns CastWorkerInstructedCastWorker.Family, and is useful for accessing the field via an interface.
 func (v *CastWorkerInstructedCastWorker) GetFamily() *string { return v.WorkerFields.Family }
@@ -42678,6 +42689,8 @@ type __premarshalCastWorkerInstructedCastWorker struct {
 
 	MemoryId *string `json:"memoryId"`
 
+	StateNoteUrn *string `json:"stateNoteUrn"`
+
 	Family *string `json:"family"`
 
 	Model *string `json:"model"`
@@ -42730,6 +42743,7 @@ func (v *CastWorkerInstructedCastWorker) __premarshalJSON() (*__premarshalCastWo
 	retval.BootPromptTargetDeleted = v.WorkerFields.BootPromptTargetDeleted
 	retval.Repos = v.WorkerFields.Repos
 	retval.MemoryId = v.WorkerFields.MemoryId
+	retval.StateNoteUrn = v.WorkerFields.StateNoteUrn
 	retval.Family = v.WorkerFields.Family
 	retval.Model = v.WorkerFields.Model
 	retval.HeldByUserId = v.WorkerFields.HeldByUserId
@@ -43130,6 +43144,11 @@ func (v *ChangeWorkerAgentChangeWorkerAgentWorker) GetMemoryId() *string {
 	return v.WorkerFields.MemoryId
 }
 
+// GetStateNoteUrn returns ChangeWorkerAgentChangeWorkerAgentWorker.StateNoteUrn, and is useful for accessing the field via an interface.
+func (v *ChangeWorkerAgentChangeWorkerAgentWorker) GetStateNoteUrn() *string {
+	return v.WorkerFields.StateNoteUrn
+}
+
 // GetFamily returns ChangeWorkerAgentChangeWorkerAgentWorker.Family, and is useful for accessing the field via an interface.
 func (v *ChangeWorkerAgentChangeWorkerAgentWorker) GetFamily() *string { return v.WorkerFields.Family }
 
@@ -43241,6 +43260,8 @@ type __premarshalChangeWorkerAgentChangeWorkerAgentWorker struct {
 
 	MemoryId *string `json:"memoryId"`
 
+	StateNoteUrn *string `json:"stateNoteUrn"`
+
 	Family *string `json:"family"`
 
 	Model *string `json:"model"`
@@ -43293,6 +43314,7 @@ func (v *ChangeWorkerAgentChangeWorkerAgentWorker) __premarshalJSON() (*__premar
 	retval.BootPromptTargetDeleted = v.WorkerFields.BootPromptTargetDeleted
 	retval.Repos = v.WorkerFields.Repos
 	retval.MemoryId = v.WorkerFields.MemoryId
+	retval.StateNoteUrn = v.WorkerFields.StateNoteUrn
 	retval.Family = v.WorkerFields.Family
 	retval.Model = v.WorkerFields.Model
 	retval.HeldByUserId = v.WorkerFields.HeldByUserId
@@ -43407,6 +43429,11 @@ func (v *ChangeWorkerAgentInstructedChangeWorkerAgentWorker) GetRepos() []string
 // GetMemoryId returns ChangeWorkerAgentInstructedChangeWorkerAgentWorker.MemoryId, and is useful for accessing the field via an interface.
 func (v *ChangeWorkerAgentInstructedChangeWorkerAgentWorker) GetMemoryId() *string {
 	return v.WorkerFields.MemoryId
+}
+
+// GetStateNoteUrn returns ChangeWorkerAgentInstructedChangeWorkerAgentWorker.StateNoteUrn, and is useful for accessing the field via an interface.
+func (v *ChangeWorkerAgentInstructedChangeWorkerAgentWorker) GetStateNoteUrn() *string {
+	return v.WorkerFields.StateNoteUrn
 }
 
 // GetFamily returns ChangeWorkerAgentInstructedChangeWorkerAgentWorker.Family, and is useful for accessing the field via an interface.
@@ -43526,6 +43553,8 @@ type __premarshalChangeWorkerAgentInstructedChangeWorkerAgentWorker struct {
 
 	MemoryId *string `json:"memoryId"`
 
+	StateNoteUrn *string `json:"stateNoteUrn"`
+
 	Family *string `json:"family"`
 
 	Model *string `json:"model"`
@@ -43578,6 +43607,7 @@ func (v *ChangeWorkerAgentInstructedChangeWorkerAgentWorker) __premarshalJSON() 
 	retval.BootPromptTargetDeleted = v.WorkerFields.BootPromptTargetDeleted
 	retval.Repos = v.WorkerFields.Repos
 	retval.MemoryId = v.WorkerFields.MemoryId
+	retval.StateNoteUrn = v.WorkerFields.StateNoteUrn
 	retval.Family = v.WorkerFields.Family
 	retval.Model = v.WorkerFields.Model
 	retval.HeldByUserId = v.WorkerFields.HeldByUserId
@@ -76313,6 +76343,9 @@ func (v *GetWorkerInAppWorker) GetRepos() []string { return v.WorkerFields.Repos
 // GetMemoryId returns GetWorkerInAppWorker.MemoryId, and is useful for accessing the field via an interface.
 func (v *GetWorkerInAppWorker) GetMemoryId() *string { return v.WorkerFields.MemoryId }
 
+// GetStateNoteUrn returns GetWorkerInAppWorker.StateNoteUrn, and is useful for accessing the field via an interface.
+func (v *GetWorkerInAppWorker) GetStateNoteUrn() *string { return v.WorkerFields.StateNoteUrn }
+
 // GetFamily returns GetWorkerInAppWorker.Family, and is useful for accessing the field via an interface.
 func (v *GetWorkerInAppWorker) GetFamily() *string { return v.WorkerFields.Family }
 
@@ -76410,6 +76443,8 @@ type __premarshalGetWorkerInAppWorker struct {
 
 	MemoryId *string `json:"memoryId"`
 
+	StateNoteUrn *string `json:"stateNoteUrn"`
+
 	Family *string `json:"family"`
 
 	Model *string `json:"model"`
@@ -76462,6 +76497,7 @@ func (v *GetWorkerInAppWorker) __premarshalJSON() (*__premarshalGetWorkerInAppWo
 	retval.BootPromptTargetDeleted = v.WorkerFields.BootPromptTargetDeleted
 	retval.Repos = v.WorkerFields.Repos
 	retval.MemoryId = v.WorkerFields.MemoryId
+	retval.StateNoteUrn = v.WorkerFields.StateNoteUrn
 	retval.Family = v.WorkerFields.Family
 	retval.Model = v.WorkerFields.Model
 	retval.HeldByUserId = v.WorkerFields.HeldByUserId
@@ -77507,6 +77543,9 @@ func (v *GetWorkerWorker) GetRepos() []string { return v.WorkerFields.Repos }
 // GetMemoryId returns GetWorkerWorker.MemoryId, and is useful for accessing the field via an interface.
 func (v *GetWorkerWorker) GetMemoryId() *string { return v.WorkerFields.MemoryId }
 
+// GetStateNoteUrn returns GetWorkerWorker.StateNoteUrn, and is useful for accessing the field via an interface.
+func (v *GetWorkerWorker) GetStateNoteUrn() *string { return v.WorkerFields.StateNoteUrn }
+
 // GetFamily returns GetWorkerWorker.Family, and is useful for accessing the field via an interface.
 func (v *GetWorkerWorker) GetFamily() *string { return v.WorkerFields.Family }
 
@@ -77604,6 +77643,8 @@ type __premarshalGetWorkerWorker struct {
 
 	MemoryId *string `json:"memoryId"`
 
+	StateNoteUrn *string `json:"stateNoteUrn"`
+
 	Family *string `json:"family"`
 
 	Model *string `json:"model"`
@@ -77656,6 +77697,7 @@ func (v *GetWorkerWorker) __premarshalJSON() (*__premarshalGetWorkerWorker, erro
 	retval.BootPromptTargetDeleted = v.WorkerFields.BootPromptTargetDeleted
 	retval.Repos = v.WorkerFields.Repos
 	retval.MemoryId = v.WorkerFields.MemoryId
+	retval.StateNoteUrn = v.WorkerFields.StateNoteUrn
 	retval.Family = v.WorkerFields.Family
 	retval.Model = v.WorkerFields.Model
 	retval.HeldByUserId = v.WorkerFields.HeldByUserId
@@ -111152,6 +111194,11 @@ type RecoverWorkerWorker struct {
 	// workers:<worker-id>: (hrn:node:hadronmemory.com:specs:cor:dmo:050:11). Behind the worker read gate, masked to null on
 	// deny.
 	MemoryId *string `json:"memoryId"`
+	// #8882 (#6382 W8): the node URN of this Worker's state note, whether or not the note exists yet: state in its own
+	// working memory, or workers:<worker-id>:state in the App's shared memory for a Worker of the App's main Agent that has
+	// no memory of its own (hrn:node:hadronmemory.com:specs:cor:dmo:050:11). Read the note here, not at state in memoryId.
+	// Null until the Worker has a working memory, and on deny: the same gate as memoryId.
+	StateNoteUrn *string `json:"stateNoteUrn"`
 	// hadron-cli#487 — when this worker was last DRIVEN, over every session it has
 	// ever had. Null for a worker nobody has ever bound, and that null is the
 	// point: a casting nobody picked up renders identically to one worked
@@ -111183,6 +111230,9 @@ func (v *RecoverWorkerWorker) GetAppId() string { return v.AppId }
 
 // GetMemoryId returns RecoverWorkerWorker.MemoryId, and is useful for accessing the field via an interface.
 func (v *RecoverWorkerWorker) GetMemoryId() *string { return v.MemoryId }
+
+// GetStateNoteUrn returns RecoverWorkerWorker.StateNoteUrn, and is useful for accessing the field via an interface.
+func (v *RecoverWorkerWorker) GetStateNoteUrn() *string { return v.StateNoteUrn }
 
 // GetLastActiveAt returns RecoverWorkerWorker.LastActiveAt, and is useful for accessing the field via an interface.
 func (v *RecoverWorkerWorker) GetLastActiveAt() *string { return v.LastActiveAt }
@@ -113066,6 +113116,11 @@ func (v *ReleaseWorkerReleaseWorkerReleaseWorkerPayloadWorker) GetMemoryId() *st
 	return v.WorkerFields.MemoryId
 }
 
+// GetStateNoteUrn returns ReleaseWorkerReleaseWorkerReleaseWorkerPayloadWorker.StateNoteUrn, and is useful for accessing the field via an interface.
+func (v *ReleaseWorkerReleaseWorkerReleaseWorkerPayloadWorker) GetStateNoteUrn() *string {
+	return v.WorkerFields.StateNoteUrn
+}
+
 // GetFamily returns ReleaseWorkerReleaseWorkerReleaseWorkerPayloadWorker.Family, and is useful for accessing the field via an interface.
 func (v *ReleaseWorkerReleaseWorkerReleaseWorkerPayloadWorker) GetFamily() *string {
 	return v.WorkerFields.Family
@@ -113183,6 +113238,8 @@ type __premarshalReleaseWorkerReleaseWorkerReleaseWorkerPayloadWorker struct {
 
 	MemoryId *string `json:"memoryId"`
 
+	StateNoteUrn *string `json:"stateNoteUrn"`
+
 	Family *string `json:"family"`
 
 	Model *string `json:"model"`
@@ -113235,6 +113292,7 @@ func (v *ReleaseWorkerReleaseWorkerReleaseWorkerPayloadWorker) __premarshalJSON(
 	retval.BootPromptTargetDeleted = v.WorkerFields.BootPromptTargetDeleted
 	retval.Repos = v.WorkerFields.Repos
 	retval.MemoryId = v.WorkerFields.MemoryId
+	retval.StateNoteUrn = v.WorkerFields.StateNoteUrn
 	retval.Family = v.WorkerFields.Family
 	retval.Model = v.WorkerFields.Model
 	retval.HeldByUserId = v.WorkerFields.HeldByUserId
@@ -113855,6 +113913,11 @@ func (v *RenameWorkerInstructedRenameWorker) GetRepos() []string { return v.Work
 // GetMemoryId returns RenameWorkerInstructedRenameWorker.MemoryId, and is useful for accessing the field via an interface.
 func (v *RenameWorkerInstructedRenameWorker) GetMemoryId() *string { return v.WorkerFields.MemoryId }
 
+// GetStateNoteUrn returns RenameWorkerInstructedRenameWorker.StateNoteUrn, and is useful for accessing the field via an interface.
+func (v *RenameWorkerInstructedRenameWorker) GetStateNoteUrn() *string {
+	return v.WorkerFields.StateNoteUrn
+}
+
 // GetFamily returns RenameWorkerInstructedRenameWorker.Family, and is useful for accessing the field via an interface.
 func (v *RenameWorkerInstructedRenameWorker) GetFamily() *string { return v.WorkerFields.Family }
 
@@ -113958,6 +114021,8 @@ type __premarshalRenameWorkerInstructedRenameWorker struct {
 
 	MemoryId *string `json:"memoryId"`
 
+	StateNoteUrn *string `json:"stateNoteUrn"`
+
 	Family *string `json:"family"`
 
 	Model *string `json:"model"`
@@ -114010,6 +114075,7 @@ func (v *RenameWorkerInstructedRenameWorker) __premarshalJSON() (*__premarshalRe
 	retval.BootPromptTargetDeleted = v.WorkerFields.BootPromptTargetDeleted
 	retval.Repos = v.WorkerFields.Repos
 	retval.MemoryId = v.WorkerFields.MemoryId
+	retval.StateNoteUrn = v.WorkerFields.StateNoteUrn
 	retval.Family = v.WorkerFields.Family
 	retval.Model = v.WorkerFields.Model
 	retval.HeldByUserId = v.WorkerFields.HeldByUserId
@@ -114125,6 +114191,9 @@ func (v *RenameWorkerRenameWorker) GetRepos() []string { return v.WorkerFields.R
 // GetMemoryId returns RenameWorkerRenameWorker.MemoryId, and is useful for accessing the field via an interface.
 func (v *RenameWorkerRenameWorker) GetMemoryId() *string { return v.WorkerFields.MemoryId }
 
+// GetStateNoteUrn returns RenameWorkerRenameWorker.StateNoteUrn, and is useful for accessing the field via an interface.
+func (v *RenameWorkerRenameWorker) GetStateNoteUrn() *string { return v.WorkerFields.StateNoteUrn }
+
 // GetFamily returns RenameWorkerRenameWorker.Family, and is useful for accessing the field via an interface.
 func (v *RenameWorkerRenameWorker) GetFamily() *string { return v.WorkerFields.Family }
 
@@ -114222,6 +114291,8 @@ type __premarshalRenameWorkerRenameWorker struct {
 
 	MemoryId *string `json:"memoryId"`
 
+	StateNoteUrn *string `json:"stateNoteUrn"`
+
 	Family *string `json:"family"`
 
 	Model *string `json:"model"`
@@ -114274,6 +114345,7 @@ func (v *RenameWorkerRenameWorker) __premarshalJSON() (*__premarshalRenameWorker
 	retval.BootPromptTargetDeleted = v.WorkerFields.BootPromptTargetDeleted
 	retval.Repos = v.WorkerFields.Repos
 	retval.MemoryId = v.WorkerFields.MemoryId
+	retval.StateNoteUrn = v.WorkerFields.StateNoteUrn
 	retval.Family = v.WorkerFields.Family
 	retval.Model = v.WorkerFields.Model
 	retval.HeldByUserId = v.WorkerFields.HeldByUserId
@@ -117831,6 +117903,11 @@ func (v *RetireWorkerInstructedRetireWorker) GetRepos() []string { return v.Work
 // GetMemoryId returns RetireWorkerInstructedRetireWorker.MemoryId, and is useful for accessing the field via an interface.
 func (v *RetireWorkerInstructedRetireWorker) GetMemoryId() *string { return v.WorkerFields.MemoryId }
 
+// GetStateNoteUrn returns RetireWorkerInstructedRetireWorker.StateNoteUrn, and is useful for accessing the field via an interface.
+func (v *RetireWorkerInstructedRetireWorker) GetStateNoteUrn() *string {
+	return v.WorkerFields.StateNoteUrn
+}
+
 // GetFamily returns RetireWorkerInstructedRetireWorker.Family, and is useful for accessing the field via an interface.
 func (v *RetireWorkerInstructedRetireWorker) GetFamily() *string { return v.WorkerFields.Family }
 
@@ -117934,6 +118011,8 @@ type __premarshalRetireWorkerInstructedRetireWorker struct {
 
 	MemoryId *string `json:"memoryId"`
 
+	StateNoteUrn *string `json:"stateNoteUrn"`
+
 	Family *string `json:"family"`
 
 	Model *string `json:"model"`
@@ -117986,6 +118065,7 @@ func (v *RetireWorkerInstructedRetireWorker) __premarshalJSON() (*__premarshalRe
 	retval.BootPromptTargetDeleted = v.WorkerFields.BootPromptTargetDeleted
 	retval.Repos = v.WorkerFields.Repos
 	retval.MemoryId = v.WorkerFields.MemoryId
+	retval.StateNoteUrn = v.WorkerFields.StateNoteUrn
 	retval.Family = v.WorkerFields.Family
 	retval.Model = v.WorkerFields.Model
 	retval.HeldByUserId = v.WorkerFields.HeldByUserId
@@ -118090,6 +118170,9 @@ func (v *RetireWorkerRetireWorker) GetRepos() []string { return v.WorkerFields.R
 // GetMemoryId returns RetireWorkerRetireWorker.MemoryId, and is useful for accessing the field via an interface.
 func (v *RetireWorkerRetireWorker) GetMemoryId() *string { return v.WorkerFields.MemoryId }
 
+// GetStateNoteUrn returns RetireWorkerRetireWorker.StateNoteUrn, and is useful for accessing the field via an interface.
+func (v *RetireWorkerRetireWorker) GetStateNoteUrn() *string { return v.WorkerFields.StateNoteUrn }
+
 // GetFamily returns RetireWorkerRetireWorker.Family, and is useful for accessing the field via an interface.
 func (v *RetireWorkerRetireWorker) GetFamily() *string { return v.WorkerFields.Family }
 
@@ -118187,6 +118270,8 @@ type __premarshalRetireWorkerRetireWorker struct {
 
 	MemoryId *string `json:"memoryId"`
 
+	StateNoteUrn *string `json:"stateNoteUrn"`
+
 	Family *string `json:"family"`
 
 	Model *string `json:"model"`
@@ -118239,6 +118324,7 @@ func (v *RetireWorkerRetireWorker) __premarshalJSON() (*__premarshalRetireWorker
 	retval.BootPromptTargetDeleted = v.WorkerFields.BootPromptTargetDeleted
 	retval.Repos = v.WorkerFields.Repos
 	retval.MemoryId = v.WorkerFields.MemoryId
+	retval.StateNoteUrn = v.WorkerFields.StateNoteUrn
 	retval.Family = v.WorkerFields.Family
 	retval.Model = v.WorkerFields.Model
 	retval.HeldByUserId = v.WorkerFields.HeldByUserId
@@ -128636,6 +128722,11 @@ func (v *SetWorkerBootPromptSetWorkerBootPromptWorker) GetMemoryId() *string {
 	return v.WorkerFields.MemoryId
 }
 
+// GetStateNoteUrn returns SetWorkerBootPromptSetWorkerBootPromptWorker.StateNoteUrn, and is useful for accessing the field via an interface.
+func (v *SetWorkerBootPromptSetWorkerBootPromptWorker) GetStateNoteUrn() *string {
+	return v.WorkerFields.StateNoteUrn
+}
+
 // GetFamily returns SetWorkerBootPromptSetWorkerBootPromptWorker.Family, and is useful for accessing the field via an interface.
 func (v *SetWorkerBootPromptSetWorkerBootPromptWorker) GetFamily() *string {
 	return v.WorkerFields.Family
@@ -128753,6 +128844,8 @@ type __premarshalSetWorkerBootPromptSetWorkerBootPromptWorker struct {
 
 	MemoryId *string `json:"memoryId"`
 
+	StateNoteUrn *string `json:"stateNoteUrn"`
+
 	Family *string `json:"family"`
 
 	Model *string `json:"model"`
@@ -128805,6 +128898,7 @@ func (v *SetWorkerBootPromptSetWorkerBootPromptWorker) __premarshalJSON() (*__pr
 	retval.BootPromptTargetDeleted = v.WorkerFields.BootPromptTargetDeleted
 	retval.Repos = v.WorkerFields.Repos
 	retval.MemoryId = v.WorkerFields.MemoryId
+	retval.StateNoteUrn = v.WorkerFields.StateNoteUrn
 	retval.Family = v.WorkerFields.Family
 	retval.Model = v.WorkerFields.Model
 	retval.HeldByUserId = v.WorkerFields.HeldByUserId
@@ -129181,6 +129275,11 @@ func (v *SetWorkerReportsToSetWorkerReportsToWorker) GetMemoryId() *string {
 	return v.WorkerFields.MemoryId
 }
 
+// GetStateNoteUrn returns SetWorkerReportsToSetWorkerReportsToWorker.StateNoteUrn, and is useful for accessing the field via an interface.
+func (v *SetWorkerReportsToSetWorkerReportsToWorker) GetStateNoteUrn() *string {
+	return v.WorkerFields.StateNoteUrn
+}
+
 // GetFamily returns SetWorkerReportsToSetWorkerReportsToWorker.Family, and is useful for accessing the field via an interface.
 func (v *SetWorkerReportsToSetWorkerReportsToWorker) GetFamily() *string {
 	return v.WorkerFields.Family
@@ -129296,6 +129395,8 @@ type __premarshalSetWorkerReportsToSetWorkerReportsToWorker struct {
 
 	MemoryId *string `json:"memoryId"`
 
+	StateNoteUrn *string `json:"stateNoteUrn"`
+
 	Family *string `json:"family"`
 
 	Model *string `json:"model"`
@@ -129348,6 +129449,7 @@ func (v *SetWorkerReportsToSetWorkerReportsToWorker) __premarshalJSON() (*__prem
 	retval.BootPromptTargetDeleted = v.WorkerFields.BootPromptTargetDeleted
 	retval.Repos = v.WorkerFields.Repos
 	retval.MemoryId = v.WorkerFields.MemoryId
+	retval.StateNoteUrn = v.WorkerFields.StateNoteUrn
 	retval.Family = v.WorkerFields.Family
 	retval.Model = v.WorkerFields.Model
 	retval.HeldByUserId = v.WorkerFields.HeldByUserId
@@ -167929,6 +168031,11 @@ func (v *UpdateWorkerSigningInstructedUpdateWorker) GetMemoryId() *string {
 	return v.WorkerFields.MemoryId
 }
 
+// GetStateNoteUrn returns UpdateWorkerSigningInstructedUpdateWorker.StateNoteUrn, and is useful for accessing the field via an interface.
+func (v *UpdateWorkerSigningInstructedUpdateWorker) GetStateNoteUrn() *string {
+	return v.WorkerFields.StateNoteUrn
+}
+
 // GetFamily returns UpdateWorkerSigningInstructedUpdateWorker.Family, and is useful for accessing the field via an interface.
 func (v *UpdateWorkerSigningInstructedUpdateWorker) GetFamily() *string { return v.WorkerFields.Family }
 
@@ -168040,6 +168147,8 @@ type __premarshalUpdateWorkerSigningInstructedUpdateWorker struct {
 
 	MemoryId *string `json:"memoryId"`
 
+	StateNoteUrn *string `json:"stateNoteUrn"`
+
 	Family *string `json:"family"`
 
 	Model *string `json:"model"`
@@ -168092,6 +168201,7 @@ func (v *UpdateWorkerSigningInstructedUpdateWorker) __premarshalJSON() (*__prema
 	retval.BootPromptTargetDeleted = v.WorkerFields.BootPromptTargetDeleted
 	retval.Repos = v.WorkerFields.Repos
 	retval.MemoryId = v.WorkerFields.MemoryId
+	retval.StateNoteUrn = v.WorkerFields.StateNoteUrn
 	retval.Family = v.WorkerFields.Family
 	retval.Model = v.WorkerFields.Model
 	retval.HeldByUserId = v.WorkerFields.HeldByUserId
@@ -168210,6 +168320,11 @@ func (v *UpdateWorkerSigningUpdateWorker) GetRepos() []string { return v.WorkerF
 // GetMemoryId returns UpdateWorkerSigningUpdateWorker.MemoryId, and is useful for accessing the field via an interface.
 func (v *UpdateWorkerSigningUpdateWorker) GetMemoryId() *string { return v.WorkerFields.MemoryId }
 
+// GetStateNoteUrn returns UpdateWorkerSigningUpdateWorker.StateNoteUrn, and is useful for accessing the field via an interface.
+func (v *UpdateWorkerSigningUpdateWorker) GetStateNoteUrn() *string {
+	return v.WorkerFields.StateNoteUrn
+}
+
 // GetFamily returns UpdateWorkerSigningUpdateWorker.Family, and is useful for accessing the field via an interface.
 func (v *UpdateWorkerSigningUpdateWorker) GetFamily() *string { return v.WorkerFields.Family }
 
@@ -168313,6 +168428,8 @@ type __premarshalUpdateWorkerSigningUpdateWorker struct {
 
 	MemoryId *string `json:"memoryId"`
 
+	StateNoteUrn *string `json:"stateNoteUrn"`
+
 	Family *string `json:"family"`
 
 	Model *string `json:"model"`
@@ -168365,6 +168482,7 @@ func (v *UpdateWorkerSigningUpdateWorker) __premarshalJSON() (*__premarshalUpdat
 	retval.BootPromptTargetDeleted = v.WorkerFields.BootPromptTargetDeleted
 	retval.Repos = v.WorkerFields.Repos
 	retval.MemoryId = v.WorkerFields.MemoryId
+	retval.StateNoteUrn = v.WorkerFields.StateNoteUrn
 	retval.Family = v.WorkerFields.Family
 	retval.Model = v.WorkerFields.Model
 	retval.HeldByUserId = v.WorkerFields.HeldByUserId
@@ -171158,6 +171276,11 @@ type WorkerFields struct {
 	// workers:<worker-id>: (hrn:node:hadronmemory.com:specs:cor:dmo:050:11). Behind the worker read gate, masked to null on
 	// deny.
 	MemoryId *string `json:"memoryId"`
+	// #8882 (#6382 W8): the node URN of this Worker's state note, whether or not the note exists yet: state in its own
+	// working memory, or workers:<worker-id>:state in the App's shared memory for a Worker of the App's main Agent that has
+	// no memory of its own (hrn:node:hadronmemory.com:specs:cor:dmo:050:11). Read the note here, not at state in memoryId.
+	// Null until the Worker has a working memory, and on deny: the same gate as memoryId.
+	StateNoteUrn *string `json:"stateNoteUrn"`
 	// #1707 — the model family of this worker's binding (hrn:node:hadronmemory.com:specs:cor:agt:060:04):
 	// its newest open session's family. It follows the binding, not activity: a
 	// quiet session keeps it, and it is cleared when the session ends or replaced
@@ -171290,6 +171413,9 @@ func (v *WorkerFields) GetRepos() []string { return v.Repos }
 
 // GetMemoryId returns WorkerFields.MemoryId, and is useful for accessing the field via an interface.
 func (v *WorkerFields) GetMemoryId() *string { return v.MemoryId }
+
+// GetStateNoteUrn returns WorkerFields.StateNoteUrn, and is useful for accessing the field via an interface.
+func (v *WorkerFields) GetStateNoteUrn() *string { return v.StateNoteUrn }
 
 // GetFamily returns WorkerFields.Family, and is useful for accessing the field via an interface.
 func (v *WorkerFields) GetFamily() *string { return v.Family }
@@ -207923,6 +208049,7 @@ fragment WorkerFields on Worker {
 	bootPromptTargetDeleted
 	repos
 	memoryId
+	stateNoteUrn
 	family
 	model
 	heldByUserId
@@ -208026,6 +208153,7 @@ fragment WorkerFields on Worker {
 	bootPromptTargetDeleted
 	repos
 	memoryId
+	stateNoteUrn
 	family
 	model
 	heldByUserId
@@ -208233,6 +208361,7 @@ fragment WorkerFields on Worker {
 	bootPromptTargetDeleted
 	repos
 	memoryId
+	stateNoteUrn
 	family
 	model
 	heldByUserId
@@ -208315,6 +208444,7 @@ fragment WorkerFields on Worker {
 	bootPromptTargetDeleted
 	repos
 	memoryId
+	stateNoteUrn
 	family
 	model
 	heldByUserId
@@ -222210,6 +222340,7 @@ fragment WorkerFields on Worker {
 	bootPromptTargetDeleted
 	repos
 	memoryId
+	stateNoteUrn
 	family
 	model
 	heldByUserId
@@ -222563,6 +222694,7 @@ fragment WorkerFields on Worker {
 	bootPromptTargetDeleted
 	repos
 	memoryId
+	stateNoteUrn
 	family
 	model
 	heldByUserId
@@ -234283,6 +234415,7 @@ query RecoverWorker ($ref: ID!) {
 		role
 		appId
 		memoryId
+		stateNoteUrn
 		lastActiveAt
 	}
 }
@@ -235060,6 +235193,7 @@ fragment WorkerFields on Worker {
 	bootPromptTargetDeleted
 	repos
 	memoryId
+	stateNoteUrn
 	family
 	model
 	heldByUserId
@@ -235589,6 +235723,7 @@ fragment WorkerFields on Worker {
 	bootPromptTargetDeleted
 	repos
 	memoryId
+	stateNoteUrn
 	family
 	model
 	heldByUserId
@@ -235674,6 +235809,7 @@ fragment WorkerFields on Worker {
 	bootPromptTargetDeleted
 	repos
 	memoryId
+	stateNoteUrn
 	family
 	model
 	heldByUserId
@@ -237037,6 +237173,7 @@ fragment WorkerFields on Worker {
 	bootPromptTargetDeleted
 	repos
 	memoryId
+	stateNoteUrn
 	family
 	model
 	heldByUserId
@@ -237121,6 +237258,7 @@ fragment WorkerFields on Worker {
 	bootPromptTargetDeleted
 	repos
 	memoryId
+	stateNoteUrn
 	family
 	model
 	heldByUserId
@@ -241563,6 +241701,7 @@ fragment WorkerFields on Worker {
 	bootPromptTargetDeleted
 	repos
 	memoryId
+	stateNoteUrn
 	family
 	model
 	heldByUserId
@@ -241820,6 +241959,7 @@ fragment WorkerFields on Worker {
 	bootPromptTargetDeleted
 	repos
 	memoryId
+	stateNoteUrn
 	family
 	model
 	heldByUserId
@@ -255727,6 +255867,7 @@ fragment WorkerFields on Worker {
 	bootPromptTargetDeleted
 	repos
 	memoryId
+	stateNoteUrn
 	family
 	model
 	heldByUserId
@@ -255812,6 +255953,7 @@ fragment WorkerFields on Worker {
 	bootPromptTargetDeleted
 	repos
 	memoryId
+	stateNoteUrn
 	family
 	model
 	heldByUserId

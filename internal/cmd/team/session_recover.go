@@ -197,8 +197,10 @@ worktree's bound worker:
              ` + "`amalit task use`" + `, when one is, because your node writes
              here still say they followed it
   tasks      your PENDING and STARTED tasks (up to 200; tasksMore says more exist)
-  state note the worker's state note: the node "` + recoverStateNoteLoc + `" in its own working
-             memory; null when there is none
+  state note the worker's state note, read at the address the server gives
+             (Worker.stateNoteUrn): the node "` + recoverStateNoteLoc + `" in its own working memory, or
+             workers:<id>:state in the App's shared memory for a Worker of the
+             App's main Agent; null when there is none
   directions the note's "Standing directions" section, verbatim; null without one.
              The text read prints it once, inside the note; --json carries it
              as its own field
@@ -304,14 +306,16 @@ func runSessionRecover(cmd *cobra.Command, f *cmdutil.Factory, mentionsLimit int
 	}
 
 	// Worker: canonical identity and its working memory.
-	memoryID := ""
+	stateNoteURN := ""
 	if w, err := gen.RecoverWorker(ctx, client, b.WorkerID); err != nil {
 		fail("worker", err)
 	} else if w == nil || w.Worker == nil {
 		fail("worker", exitcode.Newf(exitcode.NotFound, "the server does not return worker %s for this credential", b.WorkerID))
 	} else {
-		if w.Worker.MemoryId != nil {
-			memoryID = *w.Worker.MemoryId
+		// The state note is read where the server says it is (cli#4532, W8): for a Worker of the App's main Agent it
+		// is not at `state` in memoryId. Null: no working memory yet, or withheld: no note.
+		if w.Worker.StateNoteUrn != nil {
+			stateNoteURN = *w.Worker.StateNoteUrn
 		}
 		dto.Worker.URN, dto.Worker.Name, dto.Worker.LastActiveAt = w.Worker.Urn, w.Worker.DisplayName, w.Worker.LastActiveAt
 		if w.Worker.Role != nil {
@@ -337,9 +341,9 @@ func runSessionRecover(cmd *cobra.Command, f *cmdutil.Factory, mentionsLimit int
 	}
 
 	// State note and standing directions, from the worker's own working
-	// memory. No memoryId (not provisioned, or withheld) reads as no note.
-	if memoryID != "" {
-		recoverStateNote(ctx, client, memoryID, &dto, fail)
+	// memory. No address (not provisioned, or withheld) reads as no note.
+	if stateNoteURN != "" {
+		recoverStateNote(ctx, client, stateNoteURN, &dto, fail)
 	}
 
 	// Mentions after the watermark, unattributed so nothing is acknowledged.
@@ -378,17 +382,8 @@ func runSessionRecover(cmd *cobra.Command, f *cmdutil.Factory, mentionsLimit int
 // is addressed by id, which the node read does not take as a prefix, so its URN
 // is read first (no slug grammar is assumed anywhere). An absent note is
 // normal; any other failure is an unavailable section.
-func recoverStateNote(ctx context.Context, client graphql.Client, memoryID string, dto *recoverDTO, fail func(string, error)) {
-	mem, err := gen.GetMemory(ctx, client, memoryID)
-	if err != nil {
-		fail("stateNote", err)
-		return
-	}
-	if mem == nil || mem.Memory == nil || mem.Memory.Urn == "" {
-		fail("stateNote", exitcode.Newf(exitcode.NotFound, "the server does not return the worker's working memory %s for this credential", memoryID))
-		return
-	}
-	note, err := gen.GetNode(ctx, client, cmdutil.NodeURN(mem.Memory.Urn, recoverStateNoteLoc))
+func recoverStateNote(ctx context.Context, client graphql.Client, stateNoteURN string, dto *recoverDTO, fail func(string, error)) {
+	note, err := gen.GetNode(ctx, client, stateNoteURN)
 	switch {
 	case err != nil && !isNodeNotFound(err):
 		fail("stateNote", err)

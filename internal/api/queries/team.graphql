@@ -76,6 +76,8 @@ fragment WorkerFields on Worker {
   # make an unconfigured team look misconfigured.
   repos
   memoryId
+  # cli#4532 (amalit-server#8882, W8): the address of the state note; see RecoverWorker. A checkpoint is written under its prefix.
+  stateNoteUrn
   # hadron-cli#887: the bound session's model family, as the server records it
   # (cor:agt:060:04). Null is unknown and stays null; a host such as
   # `claude-code` is not a family and the CLI never fills one in.
@@ -335,6 +337,10 @@ query RecoverWorker($ref: ID!) {
     appId
     # The worker's working memory (null until provisioned, or withheld).
     memoryId
+    # cli#4532 (amalit-server#8882, W8): where the state note is, whether or not it exists yet. A Worker of the App's main
+    # Agent works in the App's shared memory, so the note is NOT at `state` in memoryId: read it here. Null when there is
+    # no working memory yet or the caller may not read it (the same gate as memoryId).
+    stateNoteUrn
     # cli#3584: the platform's one derivation of the worker's last activity (null: never bound, or masked).
     lastActiveAt
   }

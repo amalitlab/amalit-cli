@@ -1,4 +1,44 @@
 package team
 
-// workerNotePrefix is the prefix a Worker's own notes live under in its memory (cli#4532, W8). TODO red stub.
-func workerNotePrefix(stateNoteURN *string) (string, error) { return "", nil }
+import (
+	"fmt"
+	"regexp"
+	"strings"
+)
+
+// workerNoteIDRE is the Worker id segment of workers:<id>: (the server's own ids: letters, digits, "_" and "-").
+var workerNoteIDRE = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+
+// workerNotePrefix is the prefix a Worker's own notes live under in the memory its memoryId names (cli#4532, W8,
+// amalit-server#8882, cor:dmo:050:11). The server says where the state note is (Worker.stateNoteUrn) and the CLI derives
+// the prefix from that address, never from memoryId alone: "" for a Worker with a memory of its own (the note is
+// `state`), `workers:<id>:` for a Worker of the App's main Agent, which works in the App's SHARED memory and whose notes
+// sit among every Worker's. An address of any other shape, or none, is refused: a guess would write into the wrong place.
+func workerNotePrefix(stateNoteURN *string) (string, error) {
+	if stateNoteURN == nil || strings.TrimSpace(*stateNoteURN) == "" {
+		return "", fmt.Errorf("the server did not say where the worker's notes live (no state note address)")
+	}
+	rest := *stateNoteURN
+	for _, scheme := range []string{"ama:node:", "hrn:node:", "urn:node:"} {
+		if r, ok := strings.CutPrefix(rest, scheme); ok {
+			rest = r
+			break
+		}
+	}
+	if rest == *stateNoteURN {
+		return "", fmt.Errorf("the worker's state note address is not a node URN")
+	}
+	parts := strings.Split(rest, ":")
+	// <root>:<memory-slug>:<loc...>
+	if len(parts) < 3 {
+		return "", fmt.Errorf("the worker's state note address is not a node URN")
+	}
+	loc := parts[2:]
+	switch {
+	case len(loc) == 1 && loc[0] == "state":
+		return "", nil
+	case len(loc) == 3 && loc[0] == "workers" && workerNoteIDRE.MatchString(loc[1]) && loc[2] == "state":
+		return "workers:" + loc[1] + ":", nil
+	}
+	return "", fmt.Errorf("the worker's state note is at an address this CLI does not know how to scope to")
+}
