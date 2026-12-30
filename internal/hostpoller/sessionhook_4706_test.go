@@ -218,6 +218,11 @@ func TestACopyInAGroupOfAnotherShapeIsKept4706(t *testing.T) {
 		"two groups with the same matcher": {func(e map[string]any) []any {
 			return []any{map[string]any{"matcher": "startup", "hooks": []any{e}}, map[string]any{"matcher": "startup", "hooks": []any{e}}}
 		}, 1, true},
+		// BLIND and LOCAL P2 on #4728 (second head): each shape keeps its own first copy.
+		"startup, plain, plain":          {func(e map[string]any) []any { return mixed4706(e, "m", "", "") }, 2, true},
+		"plain, startup, startup":        {func(e map[string]any) []any { return mixed4706(e, "", "m", "m") }, 2, true},
+		"plain, startup, plain":          {func(e map[string]any) []any { return mixed4706(e, "", "m", "") }, 2, true},
+		"startup, startup, plain, plain": {func(e map[string]any) []any { return mixed4706(e, "m", "m", "", "") }, 2, true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			root := t.TempDir()
@@ -243,4 +248,17 @@ func TestACopyInAGroupOfAnotherShapeIsKept4706(t *testing.T) {
 			}
 		})
 	}
+}
+
+// mixed4706 is one group per matcher given: "" for a plain group, else a group scoped to that matcher.
+func mixed4706(e map[string]any, matchers ...string) []any {
+	var out []any
+	for _, m := range matchers {
+		g := map[string]any{"hooks": []any{e}}
+		if m != "" {
+			g["matcher"] = m
+		}
+		out = append(out, g)
+	}
+	return out
 }

@@ -332,8 +332,7 @@ func mergeToolHook(old []byte, h toolHook) ([]byte, bool, error) {
 }
 
 // dropDuplicateToolHooks removes every later copy of h from groups, keeping the first (cli#4706): two identical hooks run
-// the hook twice per event. A copy counts only when it is the command of h in a group of the same shape as the first
-// copy's (the same matcher and other keys), so a copy scoped to other events or sources is never dropped in favour of one that
+// the hook twice per event. The first copy of each shape stays (the same matcher and other keys make one shape), so a copy scoped to other events or sources is never dropped in favour of one that
 // is not. A group left with no hook goes with it; everything else is returned as it was.
 func dropDuplicateToolHooks(groups []any, h toolHook) (out []any, removed bool) {
 	shape := func(group map[string]any) string {
@@ -346,7 +345,7 @@ func dropDuplicateToolHooks(groups []any, h toolHook) (out []any, removed bool) 
 		b, _ := json.Marshal(rest)
 		return string(b)
 	}
-	firstShape, seen := "", false
+	seen := map[string]bool{} // the shapes whose first copy has been kept
 	out = make([]any, 0, len(groups))
 	for _, g := range groups {
 		group, ok := g.(map[string]any)
@@ -359,11 +358,11 @@ func dropDuplicateToolHooks(groups []any, h toolHook) (out []any, removed bool) 
 		for _, v := range list {
 			hook, _ := v.(map[string]any)
 			if c, _ := hook["command"].(string); c == h.command {
-				if !seen {
-					seen, firstShape = true, shape(group)
-				} else if shape(group) == firstShape {
+				if sh := shape(group); seen[sh] {
 					removed = true
 					continue
+				} else {
+					seen[sh] = true
 				}
 			}
 			kept = append(kept, v)
