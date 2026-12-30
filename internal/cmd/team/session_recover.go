@@ -378,10 +378,8 @@ func runSessionRecover(cmd *cobra.Command, f *cmdutil.Factory, mentionsLimit int
 	return nil
 }
 
-// recoverStateNote reads the state note from the working memory. The memory
-// is addressed by id, which the node read does not take as a prefix, so its URN
-// is read first (no slug grammar is assumed anywhere). An absent note is
-// normal; any other failure is an unavailable section.
+// recoverStateNote reads the state note at the address the server gave (Worker.stateNoteUrn, cli#4532): no slug
+// grammar is assumed anywhere. An absent note is normal; any other failure is an unavailable section.
 func recoverStateNote(ctx context.Context, client graphql.Client, stateNoteURN string, dto *recoverDTO, fail func(string, error)) {
 	note, err := gen.GetNode(ctx, client, stateNoteURN)
 	switch {

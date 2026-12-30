@@ -205,7 +205,7 @@ func TestSessionRecoverNoWatermarkIsNotZero2062(t *testing.T) {
 	}
 }
 
-func TestSessionRecoverUsesTheWorkersMemoryID2062(t *testing.T) {
+func TestSessionRecoverReadsTheNoteAtTheServersAddress2062(t *testing.T) {
 	r := recoverResponses2062()
 	// no working memory: the server sends no state note address either (cli#4532: the same gate as memoryId)
 	r["RecoverWorker"] = strings.Replace(r["RecoverWorker"], `"memoryId":"mw1","stateNoteUrn":"ama:node:acme.com:iris-work:state"`, `"memoryId":null,"stateNoteUrn":null`, 1)
@@ -280,7 +280,7 @@ func TestSessionRecoverTextOutput2062(t *testing.T) {
 
 func TestSessionRecoverStateNoteFailureIsLoud2062(t *testing.T) {
 	// cli#4532: the note is read by the address the server gives (stateNoteUrn), so the memory is no longer read first.
-	for _, op := range []string{"GetNode"} {
+	for _, op := range []string{"GetNode"} { // a loop so a later read is one more entry
 		r := recoverResponses2062()
 		r[op] = `{"errors":[{"message":"boom","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`
 		out, _, err := runRecover2062(t, r, "--json")

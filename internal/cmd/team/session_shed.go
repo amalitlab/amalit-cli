@@ -517,7 +517,7 @@ func runShed(ctx context.Context, f *cmdutil.Factory, o shedOptions) shedOutcome
 	memoryID := *w.Worker.MemoryId
 	// A Worker of the App's main Agent works in the App's SHARED memory: its checkpoint goes under workers:<id>: there,
 	// never at the memory's root among every Worker's notes (cli#4532, W8). No answer for where its notes live is no write.
-	notePrefix, perr := workerNotePrefix(w.Worker.StateNoteUrn)
+	notePrefix, perr := workerNotePrefix(w.Worker.StateNoteUrn, b.WorkerID)
 	if perr != nil {
 		return failClear(perr.Error())
 	}

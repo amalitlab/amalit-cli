@@ -2,6 +2,8 @@ package cmd
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -190,7 +192,35 @@ func TestAppAgentHelpStatesTheMainAgentIsNeverUninstalled4532(t *testing.T) {
 			t.Errorf("remove help lacks %q:\n%s", s, remove)
 		}
 	}
-	if strings.Contains(remove, "it succeeds whether or not the row exists, so") && !strings.Contains(remove, "except") {
+	if strings.Contains(remove, "it succeeds whether or not the row exists, so") && !strings.Contains(remove, "with one exception") {
 		t.Errorf("remove help claims unconditional idempotence:\n%s", remove)
+	}
+}
+
+// Local F2: when the handover of the checkpoint fails, the recovery prompt names the node itself (`node get -m <memory>
+// <loc>`), so for a main-Agent Worker the loc carries the workers:<id>: prefix it was written under. A prompt without it
+// would send the next context to a node that is not there.
+func TestShedPromptNamesTheCheckpointUnderTheWorkersPrefix4532(t *testing.T) {
+	bindWorktree(t)
+	f := filepath.Join(t.TempDir(), "note.md")
+	if err := os.WriteFile(f, []byte("in flight: x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	failHandover := `{"errors":[{"message":"boom","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`
+	for name, c := range map[string]struct{ memory, note, want string }{
+		"shared memory":     {"mshared", sharedNoteURN4532, "node get -m mshared workers:wkr1:sheds:"},
+		"own memory (bare)": {"mw1", ownNoteURN4532, "node get -m mw1 sheds:"},
+	} {
+		url, _ := shedServer(t, map[string]string{
+			"GetWorker":                 `{"data":{"worker":` + workerWithNote4532(c.memory, c.note) + `}}`,
+			"RegisterSessionCheckpoint": failHandover,
+		})
+		out, _, err := runShed(t, url, "--note-file", f)
+		if err != nil {
+			t.Fatalf("%s: shed: %v", name, err)
+		}
+		if !strings.Contains(out, c.want) {
+			t.Errorf("%s: the prompt should say %q, got: %s", name, c.want, out)
+		}
 	}
 }

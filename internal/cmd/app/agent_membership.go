@@ -162,9 +162,8 @@ Idempotent server-side — it succeeds whether or not the row exists, so a
 repeat run is not an error, with one exception: the App's main Agent is never
 uninstalled, also when it is the App's only Agent. That is refused and nothing
 changes (exit 5). The server's sentence is shown as it words it, and the way out
-is ` + "`app agent set-main`" + `: name another installed Agent the main Agent first,
-then remove the former one. To drop an App's last Agent, uninstall or delete the
-App.
+is ` + "`app agent set-main`" + `: make another installed Agent the main Agent first
+(install one with ` + "`app agent add`" + ` if there is none), then remove the former one.
 
 Authorization is CONTRIBUTOR+ on the App's owning org, or ownership of a
 user-owned App.`,

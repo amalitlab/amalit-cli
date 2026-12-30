@@ -1,6 +1,9 @@
 package team
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func ptr4532(s string) *string { return &s }
 
@@ -41,12 +44,36 @@ func TestWorkerNotePrefix4532(t *testing.T) {
 		"empty":               {ptr4532(""), "", false},
 		"another loc":         {ptr4532("hrn:node:acme.com:m:notes:state"), "", false},
 		"a path up":           {ptr4532("hrn:node:acme.com:m:workers:../x:state"), "", false},
+		"another worker's":    {ptr4532("hrn:node:acme.com:m:workers:w2:state"), "", false},
 		"deeper":              {ptr4532("hrn:node:acme.com:m:workers:w1:x:state"), "", false},
 		"no state leaf":       {ptr4532("hrn:node:acme.com:m:workers:w1:other"), "", false},
 	} {
-		got, err := workerNotePrefix(c.urn)
+		got, err := workerNotePrefix(c.urn, "w1")
 		if (err == nil) != c.ok || got != c.prefix {
 			t.Errorf("%s: prefix %q err %v, want %q ok=%v", name, got, err, c.prefix, c.ok)
 		}
+	}
+}
+
+// Local F1: the receipt, the wake-settings view and (through partyLabel) the roster name a nameless Worker by its URN,
+// never a blank or a raw id.
+func TestNamelessWorkerRenderersShowTheURN4532(t *testing.T) {
+	const urn = "hrn:worker:acme.com:eng-team:wkr1"
+	p := taskPartyDTO{ID: "w1", Kind: "WORKER", Urn: ptr4532(urn)}
+
+	var rb strings.Builder
+	if err := writeTaskReceipt(&rb, "assigned", taskDTO{ID: "t1", Status: "PENDING", Assignee: &p}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(rb.String(), "assignee: "+urn) {
+		t.Errorf("the receipt drops or mislabels a nameless assignee: %q", rb.String())
+	}
+
+	var wb strings.Builder
+	if err := renderWakeSettings(&wb, wakeSettingsDTO{Worker: p, Mentions: "all"}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(wb.String(), urn) || strings.Contains(wb.String(), "(unnamed)") {
+		t.Errorf("wake settings do not name a nameless Worker by URN: %q", wb.String())
 	}
 }

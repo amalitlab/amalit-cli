@@ -377,7 +377,7 @@ section between the markers.
 | `app agent compile` |  |  | y | #1053 | 3034aec1c3b7 |  | unread |  |
 | `app agent customize` |  |  | y | #1053 | 9b86a1f869c4 |  | unread |  |
 | `app agent list` | ls |  | y | #1053 | 85d123c8fd58 |  | unread |  |
-| `app agent remove` | rm, uninstall |  | y | #1053 | c082bd77b646 |  | unread |  |
+| `app agent remove` | rm, uninstall |  | y | #1053 | 65ce1dfad504 |  | unread |  |
 | `app agent set-boot-prompt` |  |  | y | #1053 | 2a25d4f49298 |  | unread |  |
 | `app agent set-main` |  |  | y | #1053 | 33ac8bdb77f6 |  | unread |  |
 | `app ai-config` |  |  | n | #1053 | e99208837f16 |  | unread |  |

@@ -14,7 +14,7 @@ var workerNoteIDRE = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 // the prefix from that address, never from memoryId alone: "" for a Worker with a memory of its own (the note is
 // `state`), `workers:<id>:` for a Worker of the App's main Agent, which works in the App's SHARED memory and whose notes
 // sit among every Worker's. An address of any other shape, or none, is refused: a guess would write into the wrong place.
-func workerNotePrefix(stateNoteURN *string) (string, error) {
+func workerNotePrefix(stateNoteURN *string, workerID string) (string, error) {
 	if stateNoteURN == nil || strings.TrimSpace(*stateNoteURN) == "" {
 		return "", fmt.Errorf("the server did not say where the worker's notes live (no state note address)")
 	}
@@ -38,6 +38,10 @@ func workerNotePrefix(stateNoteURN *string) (string, error) {
 	case len(loc) == 1 && loc[0] == "state":
 		return "", nil
 	case len(loc) == 3 && loc[0] == "workers" && workerNoteIDRE.MatchString(loc[1]) && loc[2] == "state":
+		// The notes are this Worker's own: an address naming another Worker's prefix would write into theirs.
+		if loc[1] != workerID {
+			return "", fmt.Errorf("the worker's state note address names another worker's notes")
+		}
 		return "workers:" + loc[1] + ":", nil
 	}
 	return "", fmt.Errorf("the worker's state note is at an address this CLI does not know how to scope to")
