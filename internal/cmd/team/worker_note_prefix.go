@@ -59,7 +59,7 @@ func workerNoteMemoryRef(stateNoteURN *string) string {
 	for _, scheme := range []string{"ama:node:", "hrn:node:", "urn:node:"} {
 		if r, ok := strings.CutPrefix(rest, scheme); ok {
 			parts := strings.Split(r, ":")
-			if len(parts) < 3 {
+			if len(parts) < 3 || parts[0] == "" || parts[1] == "" {
 				return ""
 			}
 			return "hrn:mem:" + parts[0] + ":" + parts[1]

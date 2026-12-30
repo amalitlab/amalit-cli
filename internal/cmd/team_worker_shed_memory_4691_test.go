@@ -30,7 +30,7 @@ func TestShedRefusesWhenTheNoteAddressNamesAnotherMemory4691(t *testing.T) {
 	if !strings.Contains(errOut, "team session shed:") {
 		t.Errorf("the refusal is one stderr line: %q", errOut)
 	}
-	for _, want := range []string{"mshared", "acme.com:eng-team-shared"} {
+	for _, want := range []string{"mshared", "acme.com:eng-team-shared", "mother"} {
 		if !strings.Contains(errOut, want) {
 			t.Errorf("the refusal must name both memories; %q is missing from %q", want, errOut)
 		}
@@ -83,7 +83,39 @@ func TestShedRefusesWhenTheNamedMemoryCannotBeRead4691(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rig.count("CreateNode") != 0 || !strings.Contains(errOut, "team session shed:") {
+	if rig.count("CreateNode") != 0 || !strings.Contains(errOut, "could not be read") || !strings.Contains(errOut, "nothing was written") {
 		t.Errorf("an unreadable memory writes nothing and says so: calls %v, err %q", rig.calls, errOut)
+	}
+}
+
+// A failed read of the named memory (a GraphQL error, not a null) is worded for the memory, not the Worker lookup, and
+// writes nothing.
+func TestShedRefusesWhenReadingTheNamedMemoryFails4691(t *testing.T) {
+	bindWorktree(t)
+	o := shedWithNote4532("mshared", sharedNoteURN4532)
+	o["GetMemory"] = `{"errors":[{"message":"boom","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`
+	url, rig := shedServer(t, o)
+	_, errOut, err := runShed(t, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rig.count("CreateNode") != 0 || rig.count("CreateResumeClaim") != 0 {
+		t.Errorf("nothing may be written: %v", rig.calls)
+	}
+	if !strings.Contains(errOut, "the memory the worker's state note address names could not be read") || strings.Contains(errOut, "worker lookup failed") || !strings.Contains(errOut, "nothing was written") {
+		t.Errorf("the line must be about the memory read: %q", errOut)
+	}
+}
+
+// A control character in a server-supplied id is escaped in the one stderr line.
+func TestShedEscapesServerIDsInItsRefusal4691(t *testing.T) {
+	bindWorktree(t)
+	url, _ := shedServer(t, shedSharedMemory4691("m\u001b[31mred"))
+	_, errOut, err := runShed(t, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(errOut, "\x1b") {
+		t.Errorf("a raw ESC reached stderr: %q", errOut)
 	}
 }

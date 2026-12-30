@@ -57,9 +57,16 @@ func TestWorkerNoteMemoryRef4691(t *testing.T) {
 			t.Errorf("%s: got %q", scheme, got)
 		}
 	}
-	bad := "acme.com:eng-team-shared:state"
-	if got := workerNoteMemoryRef(&bad); got != "" {
-		t.Errorf("an address that is not a node URN names no memory, got %q", got)
+	for _, bad := range []string{
+		"acme.com:eng-team-shared:state",    // no scheme
+		"ama:node:acme.com:eng-team-shared", // no loc: two segments
+		"ama:node:acme.com",                 // one segment
+		"ama:node::eng-team-shared:state",   // empty root
+		"ama:node:acme.com::state",          // empty slug
+	} {
+		if got := workerNoteMemoryRef(&bad); got != "" {
+			t.Errorf("%q names no memory, got %q", bad, got)
+		}
 	}
 	if got := workerNoteMemoryRef(nil); got != "" {
 		t.Errorf("nil names no memory, got %q", got)
