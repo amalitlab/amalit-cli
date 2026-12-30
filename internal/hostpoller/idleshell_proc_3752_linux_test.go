@@ -201,7 +201,7 @@ func TestStartScanIgnoresOnlyAnIdleOrcaShell3752(t *testing.T) {
 		c, bin := startAgentFixture3810(t, tree)
 		var got string
 		waitFor(t, "the agent", func() bool { got, _ = occupiedForStart(tree); return got != "" })
-		if !strings.Contains(got, fmt.Sprintf("pid %d, %s", c.Process.Pid, bin)) {
+		if !namesOccupant4712(got, c.Process.Pid, bin) {
 			t.Errorf("an agent process must refuse the start, got %q", got)
 		}
 	}
