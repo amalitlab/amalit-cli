@@ -302,7 +302,17 @@ func mergeToolHook(old []byte, h toolHook) ([]byte, bool, error) {
 	groups, _ := hooks[h.event].([]any)
 	removed := false
 	if h.replaces != nil {
-		groups, removed = dropToolHooks(groups, func(c string) bool { return c != h.command && h.replaces(c) })
+		// Later copies of the current command go too (cli#4706): two identical hooks run the hook twice per event.
+		// The first copy stays, so a person's ordering is kept and a file with one copy is unchanged.
+		seen := false
+		groups, removed = dropToolHooks(groups, func(c string) bool {
+			if c == h.command {
+				dup := seen
+				seen = true
+				return dup
+			}
+			return h.replaces(c)
+		})
 	}
 	has, err := hasToolHook(groups, h)
 	if err != nil {
