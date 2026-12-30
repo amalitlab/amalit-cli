@@ -141,7 +141,9 @@ func TestScanWorktreeAgentsCollapsesAChainToOneSupervisedAgent(t *testing.T) {
 	if !found[0].Supervised {
 		t.Fatalf("the chain's agent must be supervised through its recorded launcher: %+v", found[0])
 	}
-	if found[0].Base != "claude" || !strings.Contains(found[0].Display, string(os.PathSeparator)+"claude") {
+	// Base, not Display: Display is the argv truncated for a log line, so a path in it moves with the length of
+	// the temp folder (cli#4705). Base is the matched binary's name: the shim's is "claude", the child's "codex".
+	if found[0].Base != "claude" {
 		t.Fatalf("the logical agent is the chain's oldest census member (the shim): %+v", found[0])
 	}
 	// The same chain with no record, a record that names another process, a
