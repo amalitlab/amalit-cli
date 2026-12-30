@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -537,6 +538,22 @@ func runShed(ctx context.Context, f *cmdutil.Factory, o shedOptions) shedOutcome
 		return failClear(perr.Error())
 	}
 	if notePrefix != "" {
+		// A prefix means the notes live in a SHARED memory, named by the address. It must be the memory Worker.memoryId names:
+		// if the two fields disagree the CLI cannot tell which is right, so nothing is written (cli#4691 item 3).
+		named := workerNoteMemoryRef(stateNoteURN)
+		if named == "" {
+			return failClear("the worker's state note address names no memory this CLI can read; nothing was written")
+		}
+		nm, merr := gen.GetMemory(rctx, client, named)
+		if merr != nil {
+			return failClear("the memory the worker's state note address names could not be read (" + lookupFailureDetail(merr) + "); nothing was written")
+		}
+		if nm.Memory == nil {
+			return failClear("the memory the worker's state note address names (" + shedQuoted(strings.TrimPrefix(named, "hrn:mem:")) + ") could not be read; nothing was written")
+		}
+		if nm.Memory.Id != memoryID {
+			return failClear("the worker's state note address points into a memory other than the worker's own: the address names " + shedQuoted(strings.TrimPrefix(named, "hrn:mem:")) + " (" + shedQuoted(nm.Memory.Id) + ") but the worker's memory is " + shedQuoted(memoryID) + "; nothing was written")
+		}
 		loc = notePrefix + loc
 		if ck.loc != "" {
 			ck.loc = notePrefix + ck.loc
@@ -607,6 +624,15 @@ func runShed(ctx context.Context, f *cmdutil.Factory, o shedOptions) shedOutcome
 // server prose (a shed's stderr line is one sanitized line): only the server's error code, the HTTP status, or the
 // fixed phrase api.TransportCause gives a request that got no answer (a timeout, a dropped connection, an
 // unreachable server).
+// shedQuoted is a server-supplied id as it may stand in the shed's one stderr line: quoted, so a control character is
+// escaped, and bounded (cli#4691 item 3).
+func shedQuoted(v string) string {
+	if len(v) > 80 {
+		v = v[:80] + "..."
+	}
+	return strconv.Quote(v)
+}
+
 func workerLookupReason(err error) string {
 	detail := lookupFailureDetail(err)
 	if exitcode.FromError(api.MapError(err)) == exitcode.Unavailable {

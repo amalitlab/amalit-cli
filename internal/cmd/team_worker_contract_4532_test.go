@@ -94,7 +94,7 @@ func shedWithNote4532(memoryID, note string) map[string]string {
 // memory's root would sit among every Worker's notes. The CLI scopes it to workers:<id>: (the prefix its state note has).
 func TestShedScopesItsNodeToTheWorkersPrefixInTheSharedMemory4532(t *testing.T) {
 	bindWorktree(t)
-	url, rig := shedServer(t, shedWithNote4532("mshared", sharedNoteURN4532))
+	url, rig := shedServer(t, shedSharedMemory4691("mshared"))
 	if _, _, err := runShed(t, url, "--json"); err != nil {
 		t.Fatalf("shed: %v", err)
 	}
@@ -219,6 +219,7 @@ func TestShedPromptNamesTheCheckpointUnderTheWorkersPrefix4532(t *testing.T) {
 		"own memory (bare)": {"mw1", ownNoteURN4532, "node get -m mw1 sheds:"},
 	} {
 		over := shedWithNote4532(c.memory, c.note)
+		over["GetMemory"] = `{"data":{"memory":{"id":"mshared","urn":"hrn:mem:acme.com:eng-team-shared"}}}` // cli#4691: read only under a prefix
 		over["RegisterSessionCheckpoint"] = failHandover
 		url, _ := shedServer(t, over)
 		out, _, err := runShed(t, url, "--note-file", f)
