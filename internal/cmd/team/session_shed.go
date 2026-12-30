@@ -519,8 +519,9 @@ func runShed(ctx context.Context, f *cmdutil.Factory, o shedOptions) shedOutcome
 	// never at the memory's root among every Worker's notes (cli#4532, W8). No answer for where its notes live is no write.
 	note, err := gen.GetWorkerStateNote(rctx, client, b.WorkerID)
 	if err != nil {
-		if strings.Contains(err.Error(), "stateNoteUrn") {
-			// A server that predates Worker.stateNoteUrn (amalit-server#8882) rejects the document before running it. The
+		if api.IsUnknownTypeField(err, "Worker", "stateNoteUrn") {
+			// A server that predates Worker.stateNoteUrn (amalit-server#8882) rejects the document before running it, with a
+			// validation error for that field on that type (cli#4691: matched by its shape, not by the word in its text). The
 			// checkpoint's place cannot be guessed (a main-Agent Worker shares its memory), so nothing is written, and
 			// the line says why instead of a generic lookup failure (cli#4532).
 			return failClear("this server does not serve Worker.stateNoteUrn (it predates amalit-server#8882), so the checkpoint's place is unknown; nothing was written, and the server needs upgrading before `team session shed` can hand over")

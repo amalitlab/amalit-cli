@@ -1971,7 +1971,9 @@ func codeForExtension(code string) int {
 		return exitcode.Conflict
 	// amalit-server#9011 (cli#4532): the App's main Agent is never uninstalled, also when it is the App's only Agent.
 	// A state the caller changes first (name another main Agent), not an argument to fix: retrying blind cannot help.
-	case code == "MAIN_AGENT_UNINSTALL_REFUSED":
+	// amalit-server#8876 (cli#4691): an installed Agent's last Worker is retired only by uninstalling the Agent; the same
+	// class: the caller changes that state first, and the server's sentence says how.
+	case code == "MAIN_AGENT_UNINSTALL_REFUSED" || code == "WORKER_LAST_OF_INSTALL":
 		return exitcode.Conflict
 	// Key supply the server refused (hadron-server#1817): BAD_UNLOCK_INPUT is
 	// a malformed, channel-mismatched, or already-consumed operation key;
