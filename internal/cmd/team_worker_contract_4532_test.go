@@ -245,3 +245,22 @@ func TestStateNoteUrnIsNotInTheSharedWorkerLookup4532(t *testing.T) {
 		t.Error("GetWorkerStateNote must select stateNoteUrn")
 	}
 }
+
+// Blind delta P2 / LOCAL P3: a server that predates Worker.stateNoteUrn rejects GetWorkerStateNote before running it. The
+// shed refuses with a line that says so, and writes nothing (it cannot know where a main-Agent Worker's notes go).
+func TestShedNamesAServerWithoutStateNoteUrn4532(t *testing.T) {
+	bindWorktree(t)
+	over := shedWithNote4532("mw1", ownNoteURN4532)
+	over["GetWorkerStateNote"] = `{"errors":[{"message":"Cannot query field \"stateNoteUrn\" on type \"Worker\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`
+	url, rig := shedServer(t, over)
+	_, errOut, err := runShed(t, url) // a shed that cannot write exits 0 with one sanitized line (its contract)
+	if err != nil {
+		t.Fatalf("shed must exit 0, got %v", err)
+	}
+	if rig.count("CreateNode") != 0 || rig.count("CreateResumeClaim") != 0 {
+		t.Errorf("nothing may be written: %v", rig.calls)
+	}
+	if !strings.Contains(errOut, "does not serve Worker.stateNoteUrn") {
+		t.Errorf("the refusal should say the server lacks the field, got %q", errOut)
+	}
+}
