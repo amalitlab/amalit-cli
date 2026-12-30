@@ -94,18 +94,20 @@ func TestReplaceQualifiedNodeIgnoresTheSavedMemory4685(t *testing.T) {
 	}
 }
 
-// --prefix needs a memory: with a node given and no -m, the saved memory is it, and the prefix narrows it to one branch.
-func TestReplacePrefixTakesTheSavedMemory4685(t *testing.T) {
-	_, stderr, captured, err := run1236(t, "", active1236, replaceStubs4685(), "replace", "text", "a", "b", "--field", "content", "--node", qualified1236, "--prefix", "findings", "--dry-run")
-	if err != nil {
-		t.Fatalf("replace --prefix with a saved memory: %v", err)
-	}
-	in := replaceInput(t, captured)
-	if len(in.MemoryRefs) != 1 || in.MemoryRefs[0] != active1236 || in.Prefix == nil || *in.Prefix != "findings" {
-		t.Errorf("want the saved memory narrowed by the prefix, got %+v", in)
-	}
-	if !strings.Contains(stderr, activeNote1236) {
-		t.Errorf("the default must be announced on stderr, got %q", stderr)
+// --prefix narrows a memory SELECTION, so it needs -m: a saved memory would make it select a branch by itself, beside the
+// node, and rewrite nodes the caller never named (cli#4685 BLIND P1). With a saved memory it stays the refusal.
+func TestReplacePrefixWithOnlyASavedMemoryStaysRefused4685(t *testing.T) {
+	for _, node := range []string{qualified1236, bareLoc1236} {
+		stderr, captured, err := runAny1236(t, active1236, "replace", "text", "a", "b", "--field", "content", "--node", node, "--prefix", "findings", "--dry-run")
+		if exitCodeFor(err) != exitcode.Usage || !strings.Contains(err.Error(), "--prefix requires --memory") {
+			t.Errorf("--node %s --prefix: want the --prefix refusal, got %v", node, err)
+		}
+		if len(captured) != 0 {
+			t.Errorf("--node %s --prefix: nothing may be sent, got %v", node, captured)
+		}
+		if strings.Contains(stderr, "using active memory") {
+			t.Errorf("the default was not used, so no note: %q", stderr)
+		}
 	}
 }
 
