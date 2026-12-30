@@ -195,7 +195,7 @@ func TestStartScanIgnoresOnlyAnIdleOrcaShell3752(t *testing.T) {
 			t.Errorf("a shell with no terminal is not an idle terminal shell and must refuse, got %q", got)
 		}
 	})
-	t.Run("an agent process refuses", func(t *testing.T) {
+	agentRefuses := func(t *testing.T) {
 		requireProc(t, procRoot)
 		tree := workTree(t)
 		c, bin := startAgentFixture3810(t, tree)
@@ -204,7 +204,64 @@ func TestStartScanIgnoresOnlyAnIdleOrcaShell3752(t *testing.T) {
 		if !strings.Contains(got, fmt.Sprintf("pid %d, %s", c.Process.Pid, bin)) {
 			t.Errorf("an agent process must refuse the start, got %q", got)
 		}
+	}
+	t.Run("an agent process refuses", agentRefuses)
+	// cli#4712: the occupant's command line is a bounded rendering (argvDisplayLimit), so a long temp folder cuts the
+	// binary's path. The refusal must hold, and be judged, whatever TMPDIR is.
+	t.Run("an agent process refuses under a long temp folder", func(t *testing.T) {
+		// Not t.TempDir(): a test's temp root is fixed by its first call, and the fixture's folder must come
+		// from the long TMPDIR set here.
+		root, err := os.MkdirTemp("", "long4712")
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.RemoveAll(root) })
+		long := filepath.Join(root, strings.Repeat("d", 120), strings.Repeat("e", 60))
+		if err := os.MkdirAll(long, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("TMPDIR", long)
+		agentRefuses(t)
 	})
+}
+
+// namesOccupant4712 reports that a refusal line names the process pid running bin. The line is "pid N, <command line>"
+// with the command line cut at argvDisplayLimit and an ellipsis added, so a path longer than the limit survives only
+// as its start: the line must begin with bin, or be a cut that is a start of it.
+func namesOccupant4712(line string, pid int, bin string) bool {
+	rest, ok := strings.CutPrefix(line, fmt.Sprintf("pid %d, ", pid))
+	if !ok {
+		return false
+	}
+	if strings.HasPrefix(rest, bin) {
+		return true
+	}
+	cut, ok := strings.CutSuffix(rest, "…")
+	return ok && cut != "" && strings.HasPrefix(bin, cut)
+}
+
+// The matcher itself: whole, cut, another pid, another binary, nothing.
+func TestNamesOccupant4712(t *testing.T) {
+	bin := "/tmp/" + strings.Repeat("x", 300) + "/claude"
+	cut := "pid 7, " + bin[:argvDisplayLimit] + "…"
+	for name, c := range map[string]struct {
+		line string
+		pid  int
+		bin  string
+		want bool
+	}{
+		"whole":          {"pid 7, /tmp/a/claude -test.run=x", 7, "/tmp/a/claude", true},
+		"cut":            {cut, 7, bin, true},
+		"another pid":    {"pid 8, /tmp/a/claude", 7, "/tmp/a/claude", false},
+		"another binary": {"pid 7, /tmp/b/claude", 7, "/tmp/a/claude", false},
+		"cut elsewhere":  {"pid 7, /usr/bin/" + strings.Repeat("y", 200) + "…", 7, bin, false},
+		"nothing":        {"", 7, bin, false},
+		"bare ellipsis":  {"pid 7, …", 7, bin, false},
+	} {
+		if got := namesOccupant4712(c.line, c.pid, c.bin); got != c.want {
+			t.Errorf("%s: got %v, want %v", name, got, c.want)
+		}
+	}
 }
 
 const agentFixtureEnv3810 = "HOSTPOLLER_AGENT_FIXTURE_3810"
