@@ -1,6 +1,8 @@
 package cmd
 
 import (
+	"encoding/json"
+	"net/http"
 	"strings"
 	"testing"
 )
@@ -120,5 +122,39 @@ func TestTheRemainingCallSitesTakeTheDefault4690(t *testing.T) {
 				t.Errorf("a qualified ref names its own memory: no default, no note, got %q", errOut)
 			}
 		})
+	}
+}
+
+// Item 4 (QA notes on #4684): an asset upload that takes the saved memory and runs to the end through a fake
+// storage host, with a file name that is not ASCII. The unit stack has what the live stack lacked (a storage
+// host that resolves), so the whole upload is read, not only the memory resolution.
+func TestAssetUploadTakesTheSavedMemoryAndANonASCIIName4690(t *testing.T) {
+	fx := newUploadFixture(t, http.StatusOK)
+	src := writeTempFile(t, "logo-é-日本.png", "PNGDATA")
+
+	f, out := testFactory(t)
+	cfg := NewRootCmd(f)
+	cfg.SetArgs([]string{"config", "set", "memory", "acme.com::kb"})
+	if err := cfg.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"asset", "upload", src, "--server", fx.gqlURL, "--json"})
+	if err := root.Execute(); err != nil {
+		t.Fatalf("execute: %v", err)
+	}
+	if fx.putCalls != 1 || fx.putBody != "PNGDATA" {
+		t.Errorf("the file's bytes must reach storage once: calls=%d body=%q", fx.putCalls, fx.putBody)
+	}
+	var dto struct {
+		ID         string `json:"id"`
+		ScanStatus string `json:"scanStatus"`
+	}
+	if err := json.Unmarshal([]byte(out.String()), &dto); err != nil {
+		t.Fatalf("json: %v\n%s", err, out.String())
+	}
+	if dto.ID != "a1" {
+		t.Errorf("unexpected DTO: %+v", dto)
 	}
 }
