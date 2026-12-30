@@ -23,6 +23,8 @@ var lockUserFiles2327 = map[string]string{
 	"internal/cmd/team/state.go":                "session",  // withBindingLock/At, updateBinding, clearBinding, recordChatWatermark, bindingIsSession
 	"internal/cmd/team/session.go":              "session",  // updateBinding, clearBinding
 	"internal/cmd/team/reset_context_clear.go":  "session",  // withBindingLockAt (the clear helper's request and record, #4142)
+	"internal/cmd/team/session_hook.go":         "session",  // withBindingLockAt (the reset hook's stamps, #4578)
+	"internal/cmd/team/reset_context_notice.go": "session",  // withBindingLockAt (the once-an-hour refusal notice record, #4578)
 	"internal/cmd/team/reset_log.go":            "session",  // withBindingLockAt (the reset log and the unmatched-row file, cli#4577)
 	"internal/cmd/team/task_use.go":             "task use", // updateBinding
 	"internal/cmd/team/chat.go":                 "chat",     // recordChatWatermark

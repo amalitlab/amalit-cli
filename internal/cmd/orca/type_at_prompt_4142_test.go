@@ -19,6 +19,7 @@ import (
 type scriptOrca struct {
 	mu      sync.Mutex
 	screens [][]string
+	drafts  []string // a read's `draft` (Orca's own reading of the box), parallel to screens; "" omits it
 	reads   int
 	lists   int
 	listFn  func(n int) []map[string]any
@@ -42,7 +43,11 @@ func (s *scriptOrca) run(_ context.Context, argv []string) orcaterm.Result {
 			i = len(s.screens) - 1
 		}
 		s.reads++
-		b, _ := json.Marshal(map[string]any{"ok": true, "result": map[string]any{"terminal": map[string]any{"source": "screen", "tail": s.screens[i]}}})
+		tm := map[string]any{"source": "screen", "tail": s.screens[i]}
+		if i < len(s.drafts) && s.drafts[i] != "" {
+			tm["draft"] = s.drafts[i]
+		}
+		b, _ := json.Marshal(map[string]any{"ok": true, "result": map[string]any{"terminal": tm}})
 		return orcaterm.Result{Stdout: string(b)}
 	case "terminal send":
 		if s.refuse {

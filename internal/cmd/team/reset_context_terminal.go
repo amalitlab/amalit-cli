@@ -33,7 +33,7 @@ const (
 )
 
 // readOwnInput reads the prompt box of this worker's terminal. A variable only so a test can stand in for Orca.
-var readOwnInput = orca.ReadWorkerInput
+var readOwnInput = orca.ReadWorkerResetInput
 
 // SetOwnInputReaderForTest replaces the terminal read and returns a restore func. TESTS ONLY, not goroutine-safe.
 func SetOwnInputReaderForTest(fn func(ctx context.Context, f *cmdutil.Factory, workerID, appID string) (tp.InputResult, error)) func() {
@@ -141,6 +141,10 @@ func refusalWhy(reason string) string {
 		return "cannot be typed into on this platform (the reset types the agent's clear command through Orca)"
 	case refusalNoBinding:
 		return "has no readable session binding, so its terminal cannot be looked up"
+	case "plan_mode":
+		return "is in plan mode, where a reset is not typed"
+	case "multiple_terminals":
+		return "is not the only agent terminal in this worktree, so which one to clear cannot be told"
 	}
 	return fmt.Sprintf("could not be read (%s)", reason)
 }

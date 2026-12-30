@@ -25,7 +25,7 @@ func TestResetRefusalWithAnUnknownRowIsLoggedAndTheRowKeptApart4577(t *testing.T
 	if err == nil || exitCodeFor(err) != exitcode.Conflict || !strings.Contains(err.Error(), "(unrecognized)") {
 		t.Fatalf("an unknown screen refuses with exit 5: %v", err)
 	}
-	if len(rig.calls) != 0 || spy.calls != 0 {
+	if len(writesOnly(rig.calls)) != 0 || spy.calls != 0 {
 		t.Fatalf("the refusal writes nothing to the server and starts nothing: %v %d", rig.calls, spy.calls)
 	}
 	dir := os.Getenv(team.GitDirEnv)
