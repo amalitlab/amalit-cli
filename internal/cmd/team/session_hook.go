@@ -142,6 +142,10 @@ func handleHookEvent(ctx context.Context, raw []byte) string {
 	// reset that is still waiting has typed nothing), whose one-time checkpoint it would otherwise use up. (The recover
 	// file carries the reset it was written for once cli#4576 lands; the match on that id joins this test then.)
 	printLine := false
+	// The recover file is looked for BEFORE the binding lock is taken: finding it can run git (clearWorktree), and a slow
+	// git must not hold the lock every other command of this worker waits on (cli#4601). Only a SessionStart that follows
+	// a /clear can print the pointer, so no other event pays for the probe.
+	recoverExists := ev.Name == "SessionStart" && ev.Source == "clear" && recoverProbe(ctx, ev.Cwd)
 	_ = withBindingLockAt(loc, func(h cacheHandle) error {
 		if seen, ok := readHookSeen(h); !ok || seen.SessionID != b.SessionID {
 			_ = writeHandleJSON(h, hookSeenFile, hookSeenRecord{Version: 1, SessionID: b.SessionID, FirstAt: now.UTC(), LastEvent: ev.Name})
@@ -156,7 +160,7 @@ func handleHookEvent(ctx context.Context, raw []byte) string {
 			_ = json.Unmarshal(raw, &sig)
 		}
 		next, changed := stampResetSignal(req, sig, ev, now)
-		if pointsAtRecover && recoverFileExists(ctx, ev.Cwd) {
+		if pointsAtRecover && recoverExists {
 			t := now.UTC()
 			next.PointerPrintedAt, changed, printLine = &t, true, true
 		}
@@ -170,6 +174,9 @@ func handleHookEvent(ctx context.Context, raw []byte) string {
 	}
 	return ""
 }
+
+// recoverProbe is recoverFileExists; a test replaces it to see what the caller holds while it runs.
+var recoverProbe = recoverFileExists
 
 // recoverFileExists reports whether the worktree has a recover file: under the event's cwd, else the working directory,
 // else its Git root. A name a person put there that is not a regular file is not one.

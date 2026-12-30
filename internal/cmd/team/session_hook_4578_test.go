@@ -316,3 +316,53 @@ func TestSessionStartInstallsTheHookForClaudeOnlyAndNeverRefuses4578(t *testing.
 		t.Fatalf("a failure is a note: %q", errOut.String())
 	}
 }
+
+// cli#4601: finding the recover file can run git, so it must run while no binding lock is held; a slow git then holds up
+// nothing but the hook itself. The probe here takes the lock from another goroutine: it can only succeed when the hook's
+// own call is not holding it.
+func TestTheRecoverFileIsLookedForBeforeTheBindingLockIsTaken4601(t *testing.T) {
+	dir, loc := bound4578(t)
+	req := clearRequest{Version: 1, SessionID: "s1", ResetID: "r1", StartedAt: at(0), ClearTypedAt: tstamp(time.Now().Add(-time.Minute))}
+	if err := writeClearRequest(loc, req); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, ".amalit"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, recoverFileRel), []byte("# recover\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var calls int
+	var lockFree bool
+	old := recoverProbe
+	recoverProbe = func(ctx context.Context, cwd string) bool {
+		calls++
+		time.Sleep(50 * time.Millisecond) // a slow git
+		done := make(chan struct{})
+		go func() {
+			_ = withBindingLockAt(loc, func(cacheHandle) error { close(done); return nil })
+		}()
+		select {
+		case <-done:
+			lockFree = true
+		case <-time.After(2 * time.Second):
+		}
+		return old(ctx, cwd)
+	}
+	t.Cleanup(func() { recoverProbe = old })
+	line := handleHookEvent(context.Background(), []byte(`{"hook_event_name":"SessionStart","source":"clear","cwd":"`+dir+`"}`))
+	if calls != 1 || !lockFree {
+		t.Fatalf("the probe ran %d times; the binding lock was free while it ran: %v", calls, lockFree)
+	}
+	if line != recoverLine {
+		t.Fatalf("the pointer is still printed, got %q", line)
+	}
+	// events that cannot print the pointer do not pay for the probe
+	calls = 0
+	for _, in := range []string{`{"hook_event_name":"Stop","cwd":"` + dir + `"}`, `{"hook_event_name":"SessionStart","source":"resume","cwd":"` + dir + `"}`} {
+		handleHookEvent(context.Background(), []byte(in))
+	}
+	if calls != 0 {
+		t.Fatalf("the probe ran %d times for an event that cannot print the pointer", calls)
+	}
+}
