@@ -62,6 +62,10 @@ func regServer2091(t *testing.T, answers map[string]string) (*hostServer, func()
 	}))
 	t.Cleanup(srv.Close)
 	s := &hostServer{client: graphql.NewClient(srv.URL, srv.Client()), app: "hrn:app:acme.com:eng-team"}
+	// These tests are about the refusedWorkers document and its fallback: the server they model has
+	// no `ref` (cli#4565), so the document that asks for it is not tried. host_run_ref_4565_test.go
+	// covers that tier.
+	s.noRefAt.Store(time.Now().UnixNano())
 	return s, func() []string { mu.Lock(); defer mu.Unlock(); return append([]string{}, ops...) }
 }
 
@@ -208,6 +212,7 @@ func TestRegisterFallbackEdgeCases(t *testing.T) {
 			client: graphql.NewClient("http://registration.invalid/graphql", &http.Client{Transport: transport}),
 			app:    "hrn:app:acme.com:eng-team",
 		}
+		s.noRefAt.Store(time.Now().UnixNano()) // the server modelled has no `ref` (cli#4565)
 		_, err := s.Register(context.Background(), hostpoller.Registration{Label: "box1", PollIntervalSeconds: 30})
 		// The returned failure must be THIS transport's. The CLI maps a
 		// transport error to its own diagnostic and does not wrap the cause (a

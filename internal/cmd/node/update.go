@@ -507,7 +507,8 @@ combined with --expected-revision, --dry-run, --install or a --role clear. Use
 			}
 
 			dto.LintWarnings = loadLintWarnings(cmd, client, dto.ID)
-			return writeWithLint(f, dto, dto.LintWarnings, func(w io.Writer) error {
+			written := writtenNodeDTO{nodeDTO: dto, Warnings: cmdutil.CollectedReverseLinkWarnings(cmd.Context())}
+			return writeWithLint(f, written, dto.LintWarnings, func(w io.Writer) error {
 				t := output.NewTable(w)
 				t.Row("✓ updated", output.SafeCell(dto.Loc), output.SafeCell(dto.Name))
 				return t.Flush()

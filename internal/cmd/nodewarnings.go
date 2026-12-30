@@ -1,11 +1,8 @@
 package cmd
 
 import (
-	"fmt"
-
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
-	"github.com/amalitlab/amalit-cli/v2/internal/output"
 	"github.com/spf13/cobra"
 )
 
@@ -31,8 +28,10 @@ import (
 //   - updateNodeRevision is left out on purpose: it edits a revision's label only
 //     and writes no content.
 //
-// A later failed write suppresses the advice already collected for an earlier
-// committed one: the failed-command contract. Changing that is its own decision.
+// The advice of a write that committed is printed even when the command then fails (a later
+// write refused, a batch with a failed entry): the write stands, and the advice is about it
+// (cli#4606; before that a failed command printed none). A request that failed files none.
+// The rules every writer shares are in cmdutil/writewarnings.go.
 func installNodeWriteWarnings(cmd *cobra.Command, f *cmdutil.Factory) {
 	if run := cmd.RunE; run != nil {
 		cmd.RunE = func(cmd *cobra.Command, args []string) error {
@@ -44,15 +43,13 @@ func installNodeWriteWarnings(cmd *cobra.Command, f *cmdutil.Factory) {
 				"searchReplaceInNodes", "searchReplaceInSpecNodes", "updateNodes")
 			cmd.SetContext(ctx)
 			defer cmd.SetContext(original)
-			if err := run(cmd, args); err != nil {
-				return err
-			}
-			for _, warning := range sink.All() {
-				// An advisory must never turn a committed write into a failure/retry,
-				// including when the diagnostic stream itself cannot be written.
-				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "warning: [%s] %s\n", output.SafeCell(warning.Code), output.SafeCell(warning.Text))
-			}
-			return nil
+			err := run(cmd, args)
+			// An advisory must never turn a committed write into a failure/retry,
+			// including when the diagnostic stream itself cannot be written, and it
+			// is shown after a failed command too. The existing link of a warning
+			// follows its text (cli#4533, #4606).
+			cmdutil.WriteWarnings(f, cmdutil.WarningDTOs(sink.All()))
+			return err
 		}
 	}
 	for _, child := range cmd.Commands() {

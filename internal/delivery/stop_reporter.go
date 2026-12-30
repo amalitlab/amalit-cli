@@ -432,7 +432,8 @@ func (r *StopReporter) Run(ctx context.Context) (ReportRun, error) {
 			if err != nil {
 				return run, fmt.Errorf("%w: %v", ErrNoReporterBinding, err)
 			}
-			if id == "" || !strings.EqualFold(name, r.ReporterWorker) {
+			// The reporter is named by its name or its id: a nameless worker's name is its URN (amalit-server#8876, cli#4592).
+			if id == "" || (id != r.ReporterWorker && !strings.EqualFold(name, r.ReporterWorker)) {
 				return run, fmt.Errorf("%w: bound to worker %q, not %q", ErrNoReporterBinding, name, r.ReporterWorker)
 			}
 			workerID = id

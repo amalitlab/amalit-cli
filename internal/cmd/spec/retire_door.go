@@ -186,7 +186,36 @@ func reportRetireFailure(cmd *cobra.Command, client graphql.Client, in *gen.Reti
 }
 
 // readRetireState is the one re-read. A nil Spec means it could not see it.
-func readRetireState(cmd *cobra.Command, client graphql.Client, in *gen.RetireSpecInput) *gen.GetSpecRetireStateResponse {
+func readRetireState(cmd *cobra.Command, client graphql.Client, in *gen.RetireSpecInput) *retireState {
+	state := &retireState{GetSpecRetireStateResponse: readRetireNodes(cmd, client, in)}
+	// The successor links are the spec's outgoing edges, read through the page
+	// fields to the last edge (cli#4633). An edge read that fails leaves the
+	// links unknown to this read, which the wording already says.
+	if state.Spec != nil {
+		if e, err := api.ReadNodeEdges(cmd.Context(), client, state.Spec.Id); err == nil {
+			state.specOut = e.Outgoing
+		} else {
+			state.specUnknown = true
+		}
+	}
+	if state.Successor != nil {
+		if e, err := api.ReadNodeEdges(cmd.Context(), client, state.Successor.Id); err == nil {
+			state.succOut = e.Outgoing
+		} else {
+			state.succUnknown = true
+		}
+	}
+	return state
+}
+
+// retireState is the re-read: the two nodes' state and their outgoing edges.
+type retireState struct {
+	*gen.GetSpecRetireStateResponse
+	specOut, succOut         []*api.Edge
+	specUnknown, succUnknown bool
+}
+
+func readRetireNodes(cmd *cobra.Command, client graphql.Client, in *gen.RetireSpecInput) *gen.GetSpecRetireStateResponse {
 	successor, with := in.Ref, false
 	if in.SuccessorRef != nil {
 		successor, with = *in.SuccessorRef, true
@@ -204,9 +233,10 @@ func readRetireState(cmd *cobra.Command, client graphql.Client, in *gen.RetireSp
 
 // successorLinks reads the superseded-by* edges (the prefix, ruling 0213):
 // the readable targets, and whether any target is hidden from this read.
-func successorLinks(s *gen.SpecRetireState) (targets []string, hidden bool) {
+func successorLinks(s *gen.SpecRetireState, out []*api.Edge, unknown bool) (targets []string, hidden bool) {
 	targets = []string{}
-	for _, e := range s.OutgoingEdges {
+	hidden = unknown
+	for _, e := range out {
 		if e == nil || !strings.HasPrefix(edgeNameStr(e.Name), supersededByLabel) {
 			continue
 		}
@@ -215,15 +245,15 @@ func successorLinks(s *gen.SpecRetireState) (targets []string, hidden bool) {
 			continue
 		}
 		label := output.SafeCell(e.Target.Loc)
-		if e.Target.MemoryId != s.MemoryId {
-			label += " (in memory " + output.SafeCell(e.Target.MemoryId) + ")"
+		if e.Target.MemoryID != s.MemoryId {
+			label += " (in memory " + output.SafeCell(e.Target.MemoryID) + ")"
 		}
 		targets = append(targets, label)
 	}
 	return targets, hidden
 }
 
-func currentState(state *gen.GetSpecRetireStateResponse) *retireCurrentDTO {
+func currentState(state *retireState) *retireCurrentDTO {
 	if state.Spec == nil {
 		return &retireCurrentDTO{Statement: "the current state is unknown (the spec could not be re-read)"}
 	}
@@ -233,7 +263,7 @@ func currentState(state *gen.GetSpecRetireStateResponse) *retireCurrentDTO {
 	if !retired {
 		cur.Statement = "currently not retired"
 	}
-	targets, hidden := successorLinks(s)
+	targets, hidden := successorLinks(s, state.specOut, state.specUnknown)
 	switch {
 	case len(targets) > 0:
 		cur.LinkedTo = targets
@@ -250,7 +280,7 @@ func currentState(state *gen.GetSpecRetireStateResponse) *retireCurrentDTO {
 // conflictReading words a NODE_WRITE_CONFLICT, whose one guarantee is that this
 // request wrote nothing. The rest describes the spec as it is now, in the
 // order the door judges it; it invents no edge the read cannot see.
-func conflictReading(state *gen.GetSpecRetireStateResponse, in *gen.RetireSpecInput, created bool) string {
+func conflictReading(state *retireState, in *gen.RetireSpecInput, created bool) string {
 	if state.Spec == nil {
 		return causeNotVisible
 	}
@@ -258,7 +288,7 @@ func conflictReading(state *gen.GetSpecRetireStateResponse, in *gen.RetireSpecIn
 	if hasTag(s.Tags, supersededTag) {
 		return "refused: the spec is already retired (nothing written)"
 	}
-	targets, hidden := successorLinks(s)
+	targets, hidden := successorLinks(s, state.specOut, state.specUnknown)
 	switch {
 	case len(targets) > 0:
 		return "refused, nothing written: the spec is currently linked to " + strings.Join(targets, ", ") + ", not retired. " + strings.TrimSuffix(manualReviewWording, ".")
@@ -273,7 +303,7 @@ func conflictReading(state *gen.GetSpecRetireStateResponse, in *gen.RetireSpecIn
 	}
 	if in.SuccessorRef != nil && state.Successor != nil {
 		n := &state.Successor.SpecRetireState
-		links, hiddenLink := successorLinks(n)
+		links, hiddenLink := successorLinks(n, state.succOut, state.succUnknown)
 		if n.Id == s.Id || n.MemoryId != s.MemoryId || hasTag(n.Tags, supersededTag) || len(links) > 0 || hiddenLink {
 			return "refused, nothing written: the successor can't be used"
 		}

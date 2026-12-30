@@ -136,7 +136,7 @@ func TestNoHookOrAHookThatNeverFiredIsTodaysFlow4578(t *testing.T) {
 			w.fired = fired
 			got := w.run(t)
 			(*steps)[0].Text("claude")
-			if got.Signal != signalNone || got.Outcome != resetClearUnconfirmed || w.typedAt != nil {
+			if got.Signal != signalNone || got.Outcome != resetCleared || w.typedAt != nil {
 				t.Fatalf("%+v typedAt=%v", got, w.typedAt)
 			}
 			if _, known := (*steps)[0].TurnEnded(); known {

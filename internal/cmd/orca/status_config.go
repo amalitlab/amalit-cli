@@ -66,14 +66,20 @@ func loadHostMode(ctx context.Context, f *cmdutil.Factory, env Env, path string,
 	// fallback is ever reached.
 	bin := healthsched.OrcaOrPath(cfg.Delivery.OrcaBin)
 	exec := env.OrcaExec
+	var sendExec func(bin string) orcaterm.Runner
 	if exec == nil {
 		// The Orca child gets the environment minus every credential and any
 		// variable carrying the key, even when the launcher already holds one.
 		childEnv := hostkey.Scrubbed(os.Environ(), key.Scrub)
 		exec = func(bin string) orcaterm.Runner { return orcaterm.ExecEnv(bin, 15*time.Second, childEnv) }
+		sendExec = func(bin string) orcaterm.Runner { return orcaterm.ExecEnv(bin, orcaSendTimeout, childEnv) }
 	}
 	h := &hostMode{cfg: cfg, path: path, env: env}
 	h.env.Orca = exec(bin)
+	h.env.OrcaSend = nil // a test's one fake runner serves both
+	if sendExec != nil {
+		h.env.OrcaSend = sendExec(bin)
+	}
 	h.env.Reads = func(context.Context, string) (Reads, error) { return reads, nil }
 	return h, nil
 }

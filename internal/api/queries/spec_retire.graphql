@@ -45,12 +45,4 @@ fragment SpecRetireState on Node {
   memoryId
   revision
   tags
-  outgoingEdges {
-    name
-    target {
-      id
-      loc
-      memoryId
-    }
-  }
 }

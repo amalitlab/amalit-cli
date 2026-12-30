@@ -142,14 +142,14 @@ func selectionAfter2844(t *testing.T, op, anchor string) string {
 }
 
 func TestEdgeReadOperationsSelectEdgeData2844(t *testing.T) {
+	// cli#4633: a node's edges are read by their own operations, no longer inline in GetNode / NodeBatch; the row
+	// fragment they share must request data.
 	for _, op := range []struct{ name, text string }{
-		{"GetNode", gen.GetNode_Operation},
-		{"NodeBatch", gen.NodeBatch_Operation},
+		{"NodeEdgesLegacy", gen.NodeEdgesLegacy_Operation},
+		{"NodeEdgesPages", gen.NodeEdgesPages_Operation},
 	} {
-		for _, anchor := range []string{"outgoingEdges {", "incomingEdges {"} {
-			if !strings.Contains(selectionAfter2844(t, op.text, anchor), "data") {
-				t.Errorf("%s: the %s selection must request data", op.name, anchor)
-			}
+		if !strings.Contains(selectionAfter2844(t, op.text, "fragment EdgeRow on Edge {"), "data") {
+			t.Errorf("%s: the EdgeRow fragment must request data", op.name)
 		}
 	}
 	for _, op := range []struct{ name, text string }{

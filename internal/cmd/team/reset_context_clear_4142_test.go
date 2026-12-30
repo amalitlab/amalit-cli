@@ -54,7 +54,7 @@ func sent(inc string) orca.TypeResult {
 func TestClearHelperClearsThenTriggersAndRecordsCleared4142(t *testing.T) {
 	steps := fakeTyping(t, sent("inc-1"), sent("inc-1"))
 	got, rec := helperRun(t)
-	if got.Outcome != resetClearUnconfirmed || rec.Outcome != resetClearUnconfirmed { // no hook: nothing proves the clear (cli#4578)
+	if got.Outcome != resetCleared || rec.Outcome != resetCleared {
 		t.Fatalf("both lines typed is cleared: %+v / recorded %+v", got, *rec)
 	}
 	if rec.Version != 1 || rec.SessionID != "sess-1" || rec.Checkpoint == "" || rec.FinishedAt.IsZero() {
@@ -180,5 +180,101 @@ func TestResetStatusRecordIsPrivateVersionedAndRoundTrips4142(t *testing.T) {
 func TestClearHelperDeadlineIsFifteenMinutes4142(t *testing.T) {
 	if clearHelperDeadline != 15*time.Minute {
 		t.Fatalf("the documented bound is 15 minutes, got %v", clearHelperDeadline)
+	}
+}
+
+// ---- hadron-cli#4576: a lost reply is neither "not started" nor "cleared" ----
+
+func TestALostReplyToTheClearGoesOnAndIsRecordedUnconfirmed4576(t *testing.T) {
+	lost := orca.TypeResult{Outcome: orca.TypeUnconfirmed, Family: "claude", Incarnation: "inc-1", OrcaCode: "unparsable", Reply: "killed", Stages: []string{}, Elapsed: 15 * time.Second}
+	steps := fakeTyping(t, lost, sent("inc-1"))
+	got, rec := helperRun(t)
+	if got.Outcome != resetClearUnconfirmed || rec.Outcome != resetClearUnconfirmed {
+		t.Fatalf("want clear_unconfirmed, got %+v / recorded %+v", got, *rec)
+	}
+	if len(*steps) != 2 {
+		t.Fatalf("the second step still runs, got %d typings", len(*steps))
+	}
+	second := (*steps)[1]
+	if !second.NeedTurn || !second.AfterClear || second.Incarnation != "inc-1" {
+		t.Errorf("the second step keeps its checks and reads the cleared screen: %+v", second)
+	}
+	if rec.ClearReply != "killed" || rec.ClearMs != 15000 || rec.OrcaCode != "" {
+		t.Errorf("the record says how the call ended: %+v", *rec)
+	}
+}
+
+// The second step after a lost reply is the same step: it stops where it stops after an accepted one.
+func TestAfterALostReplyTheSecondStepStillStopsWhereItStopped4576(t *testing.T) {
+	lost := orca.TypeResult{Outcome: orca.TypeUnconfirmed, Incarnation: "i", Reply: "malformed"}
+	for name, c := range map[string]struct {
+		second orca.TypeResult
+		want   string
+	}{
+		"draft":    {orca.TypeResult{Outcome: orca.TypeDraft}, resetDraft},
+		"dialog":   {orca.TypeResult{Outcome: orca.TypeBlockedDialog}, resetBlockedDialog},
+		"deadline": {orca.TypeResult{Outcome: orca.TypeTimeout}, resetTimeout},
+		"changed":  {orca.TypeResult{Outcome: orca.TypeMismatch}, resetTerminalMismatch},
+	} {
+		t.Run(name, func(t *testing.T) {
+			fakeTyping(t, lost, c.second)
+			if got, rec := helperRun(t); got.Outcome != c.want || rec.Outcome == resetCleared || rec.Outcome == resetClearUnconfirmed {
+				t.Fatalf("want %s, got %+v", c.want, got)
+			}
+		})
+	}
+}
+
+func TestAnExplicitRefusalAndAnExecFailureStillStopTheClear4576(t *testing.T) {
+	for name, r := range map[string]orca.TypeResult{
+		"refused":     {Outcome: orca.TypeNotStarted, OrcaCode: "terminal_busy", Reply: "refused"},
+		"exec failed": {Outcome: orca.TypeNotStarted, OrcaCode: "unparsable", Reply: "exec_failed"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			steps := fakeTyping(t, r)
+			if got, _ := helperRun(t); got.Outcome != resetClearNotStarted || len(*steps) != 1 {
+				t.Fatalf("%+v, %d typings", got, len(*steps))
+			}
+		})
+	}
+}
+
+func TestACleanClearRecordsItsCallAndStaysCleared4576(t *testing.T) {
+	ok := sent("inc-1")
+	ok.Reply, ok.Stages, ok.Elapsed = "accepted", []string{"submitted"}, 2*time.Second+300*time.Millisecond
+	fakeTyping(t, ok, sent("inc-1"))
+	got, rec := helperRun(t)
+	if got.Outcome != resetCleared || rec.ClearReply != "accepted" || rec.ClearMs != 2300 || len(rec.ClearStages) != 1 {
+		t.Fatalf("%+v", *rec)
+	}
+}
+
+// A lost reply to the recovery line is its own outcome: it may have been typed, so it is not "not started" and not retyped.
+func TestALostReplyToTheRecoveryLineIsTriggerUnconfirmed4576(t *testing.T) {
+	steps := fakeTyping(t, sent("inc-1"), orca.TypeResult{Outcome: orca.TypeUnconfirmed, Reply: "killed"})
+	got, rec := helperRun(t)
+	if got.Outcome != resetTriggerUnconfirmed || rec.Outcome != resetTriggerUnconfirmed || rec.OrcaCode != "" || len(*steps) != 2 {
+		t.Fatalf("%+v / %+v, %d typings", got, *rec, len(*steps))
+	}
+}
+
+func TestTheRecordKeepsOnlyStageNamesNeverText4576(t *testing.T) {
+	got := safeStages([]string{"input_accepted", "turn_started", "Hello there, secret", "", strings.Repeat("a", 40), "a b", "x1"})
+	if len(got) != 2 || got[0] != "input_accepted" || got[1] != "turn_started" {
+		t.Fatalf("%q", got)
+	}
+	if n := len(safeStages([]string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"})); n != 8 {
+		t.Errorf("at most eight, got %d", n)
+	}
+}
+
+// What the status record keeps of the clear call's stages is filtered where it is written, not trusted.
+func TestTheRecordOfTheClearCallFiltersItsStages4576(t *testing.T) {
+	ok := sent("inc-1")
+	ok.Reply, ok.Stages = "accepted", []string{"input_accepted", "Some text that is not a stage name"}
+	fakeTyping(t, ok, sent("inc-1"))
+	_, rec := helperRun(t)
+	if len(rec.ClearStages) != 1 || rec.ClearStages[0] != "input_accepted" {
+		t.Fatalf("%q", rec.ClearStages)
 	}
 }

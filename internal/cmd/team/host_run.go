@@ -55,6 +55,11 @@ type hostServer struct {
 	// document, and look again every refusedReprobeEvery, so a server upgraded
 	// while the host runs is noticed (cli#2091, cli#2100).
 	noRefusedAt atomic.Int64
+	// noRefAt is the same for the document that also asks each accepted worker for `ref`
+	// (hadron-server#9059, cli#4565): set when this server refused it as schema skew while an
+	// older registration document worked, cleared when the server answers it, and looked at again
+	// every refusedReprobeEvery.
+	noRefAt atomic.Int64
 	// noSelectorAt is when this server refused the one-worker desired read's
 	// `worker` selector (cli#2816) while the host-wide read worked (unix
 	// nanos; 0 = not pinned): it predates hadron-server#4693, so per-worker
@@ -91,11 +96,53 @@ type hostServer struct {
 // server, so an upgrade is noticed without a restart (cli#2100).
 const refusedReprobeEvery = 30 * time.Minute
 
-func (s *hostServer) registerHost(ctx context.Context, in *gen.RegisterHostInput) (reg *gen.HostRegistrationFields, refused []*gen.RegisterHostWithRefusedRegisterHostHostRegistrationRefusedWorkersHostRegistrationRefusal, known bool, err error) {
+func (s *hostServer) registerHost(ctx context.Context, in *gen.RegisterHostInput) (reg *gen.HostRegistrationFields, refused []*gen.RegisterHostWithRefusedRegisterHostHostRegistrationRefusedWorkersHostRegistrationRefusal, known bool, refs map[string]string, err error) {
 	now := time.Now
 	if s.now != nil {
 		now = s.now
 	}
+	// First the document that also carries each worker's `ref` (cli#4565). A server without it
+	// refuses the field as schema skew; the registration is then made with the older documents,
+	// and only if one of them works is the field proved missing and the document skipped.
+	at := s.noRefAt.Load()
+	if at == 0 || now().Sub(time.Unix(0, at)) >= refusedReprobeEvery {
+		resp, err := gen.RegisterHostWithRef(ctx, s.client, in)
+		switch {
+		case err == nil:
+			if resp.RegisterHost == nil {
+				return nil, nil, false, nil, exitcode.Newf(exitcode.Error, "the server returned no registration")
+			}
+			s.noRefAt.Store(0)
+			r := resp.RegisterHost
+			refs = map[string]string{}
+			for _, w := range r.Workers {
+				if w != nil && w.Ref != nil {
+					refs[w.WorkerId] = *w.Ref
+				}
+			}
+			var out []*gen.RegisterHostWithRefusedRegisterHostHostRegistrationRefusedWorkersHostRegistrationRefusal
+			for _, x := range r.RefusedWorkers {
+				if x != nil {
+					out = append(out, &gen.RegisterHostWithRefusedRegisterHostHostRegistrationRefusedWorkersHostRegistrationRefusal{Worker: x.Worker, Code: x.Code})
+				}
+			}
+			return &r.HostRegistrationFields, out, true, refs, nil
+		case !api.IsSchemaSkew(err):
+			return nil, nil, false, nil, api.MapError(err)
+		}
+		reg, refused, known, err = s.registerHostOlder(ctx, in, now)
+		if err != nil {
+			return nil, nil, false, nil, err
+		}
+		s.noRefAt.Store(now().UnixNano())
+		return reg, refused, known, nil, nil
+	}
+	reg, refused, known, err = s.registerHostOlder(ctx, in, now)
+	return reg, refused, known, nil, err
+}
+
+// registerHostOlder is the registration without `ref`: the refusedWorkers document, then the plain one.
+func (s *hostServer) registerHostOlder(ctx context.Context, in *gen.RegisterHostInput, now func() time.Time) (reg *gen.HostRegistrationFields, refused []*gen.RegisterHostWithRefusedRegisterHostHostRegistrationRefusedWorkersHostRegistrationRefusal, known bool, err error) {
 	at := s.noRefusedAt.Load()
 	if at == 0 || now().Sub(time.Unix(0, at)) >= refusedReprobeEvery {
 		resp, err := gen.RegisterHostWithRefused(ctx, s.client, in)
@@ -143,7 +190,7 @@ func (s *hostServer) Register(ctx context.Context, r hostpoller.Registration) (h
 			Worker: w.Worker, Family: w.Family, Worktrees: append([]string{}, w.Worktrees...),
 		})
 	}
-	reg, refused, known, err := s.registerHost(ctx, in)
+	reg, refused, known, refs, err := s.registerHost(ctx, in)
 	if err != nil {
 		return hostpoller.RegisteredHost{}, err
 	}
@@ -152,7 +199,7 @@ func (s *hostServer) Register(ctx context.Context, r hostpoller.Registration) (h
 		if w == nil {
 			continue
 		}
-		rw := hostpoller.RegisteredHostWorker{WorkerID: w.WorkerId}
+		rw := hostpoller.RegisteredHostWorker{WorkerID: w.WorkerId, Ref: refs[w.WorkerId]}
 		if w.Worker != nil {
 			rw.Name = w.Worker.DisplayName
 			if w.Worker.Urn != nil {
@@ -1313,7 +1360,10 @@ the tool this poller last launched, which overrides it. It prints FAMILY
 MISMATCH saying which (familyMismatch in --json). After 15 minutes of either
 with wakes or chat batches pending, the poller reports the worker once as locked (reason
 no_screen) and logs one delivery-no-screen event naming the terminal, since
-when and how many wakes wait; it never types into a terminal it cannot see. A held worker is re-evaluated every cycle; a
+when and how many wakes wait; it never types into a terminal it cannot see.
+A draft hold (hold code draft) lasting 15 minutes is reported once as locked
+(reason draft_held) and logs one delivery-draft-held event; team health sweep
+keeps that reason until the draft clears. A held worker is re-evaluated every cycle; a
 held record whose newest event is older than three poll intervals is marked
 NOT RE-EVALUATED (notRevisited in --json): no newer local event, so the
 hold shown may be stale; the cause is not recorded (the server may list no

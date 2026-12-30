@@ -84,20 +84,18 @@ func wireEdges(cmd *cobra.Command, client graphql.Client, memoryRef, sourceID st
 // existingEdgeKeys reads the upserted node's current outgoing edges so wireEdges
 // can skip any (target, label) that already exists.
 func existingEdgeKeys(cmd *cobra.Command, client graphql.Client, nodeID string) (map[string]bool, error) {
-	resp, err := gen.GetNode(cmd.Context(), client, nodeID)
+	edges, err := api.ReadNodeEdges(cmd.Context(), client, nodeID)
 	if err != nil {
 		return nil, api.MapError(err)
 	}
 	keys := map[string]bool{}
-	if resp.Node != nil {
-		for _, e := range resp.Node.OutgoingEdges {
-			if e != nil && e.Target != nil {
-				name := ""
-				if e.Name != nil {
-					name = *e.Name
-				}
-				keys[edgeKey(e.Target.Id, name)] = true
+	for _, e := range edges.Outgoing {
+		if e != nil && e.Target != nil {
+			name := ""
+			if e.Name != nil {
+				name = *e.Name
 			}
+			keys[edgeKey(e.Target.ID, name)] = true
 		}
 	}
 	return keys, nil

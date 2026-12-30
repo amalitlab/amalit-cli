@@ -84,7 +84,7 @@ func TestHostRunPlatformWiresDeliveryWhenTheRowStartsOff3301(t *testing.T) {
 		switch op {
 		case "HostRunPlatform":
 			return strings.Replace(platformAnswer3237("app-1", "host-1", "SERVER"), `"deliveryEnabled":true`, `"deliveryEnabled":false`, 1)
-		case "RegisterHost", "RegisterHostWithRefused":
+		case "RegisterHost", "RegisterHostWithRefused", "RegisterHostWithRef":
 			return registerAnswer3237("host-1")
 		case "CollectHostOperations":
 			return `{"data":{"collectHostOperations":[]}}`
@@ -237,7 +237,7 @@ func TestHostRunPlatformRealWireDeliveryWiresWithTheRowOff3301(t *testing.T) {
 		switch op {
 		case "HostRunPlatform":
 			return strings.Replace(platformAnswer3237("app-1", "host-1", "SERVER"), `"deliveryEnabled":true`, `"deliveryEnabled":false`, 1)
-		case "RegisterHost", "RegisterHostWithRefused":
+		case "RegisterHost", "RegisterHostWithRefused", "RegisterHostWithRef":
 			return registerAnswer3237("host-1")
 		case "CollectHostOperations":
 			return `{"data":{"collectHostOperations":[]}}`
@@ -658,7 +658,7 @@ func TestHostRunPlatformHoldsTheLockWhileRunning3301(t *testing.T) {
 					return `{"errors":[{"message":"boom","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`
 				}
 				return platformAnswer3237("app-1", "host-1", "SERVER")
-			case "RegisterHost", "RegisterHostWithRefused":
+			case "RegisterHost", "RegisterHostWithRefused", "RegisterHostWithRef":
 				return registerAnswer3237("host-1")
 			case "CollectHostOperations":
 				lk, err := lockHostRun(e)

@@ -170,9 +170,9 @@ func TestSweepHistoryEmptyAndMalformed2056(t *testing.T) {
 		name, body string
 		wantErr    bool
 	}{
-		{"empty", `{"data":{"hostSweepRuns":[]}}`, false},
-		{"null", `{"data":{"hostSweepRuns":null}}`, true},
-		{"row", `{"data":{"hostSweepRuns":[null]}}`, true},
+		{"empty", `{"data":{"hostSweepRunsPage":{"hasMore":false,"total":0,"items":[]}}}`, false},
+		{"null", `{"data":{"hostSweepRunsPage":null}}`, true},
+		{"row", `{"data":{"hostSweepRunsPage":{"hasMore":false,"total":1,"items":[null]}}}`, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -339,12 +339,12 @@ func TestSweepHistoryRequiresHostBeforeNetwork2295(t *testing.T) {
 				switch q.Op {
 				case "TeamAppIdentity":
 					fmt.Fprint(w, `{"data":{"app":{"id":"app-id","urn":"ama:app:example.com:team","name":"Team"}}}`)
-				case "HostSweepRuns":
+				case "HostSweepRunsPage":
 					reads.Add(1)
 					if q.Vars["hostId"] != "synthetic-host-2295" || q.Vars["limit"] != float64(10) || q.Vars["appRef"] != "ama:app:example.com:team" {
 						t.Errorf("wrong history variables: %+v", q.Vars)
 					}
-					fmt.Fprint(w, `{"data":{"hostSweepRuns":[]}}`)
+					fmt.Fprint(w, `{"data":{"hostSweepRunsPage":{"hasMore":false,"total":0,"items":[]}}}`)
 				default:
 					t.Errorf("unexpected operation %q", q.Op)
 					fmt.Fprint(w, `{"errors":[{"message":"unexpected operation"}]}`)

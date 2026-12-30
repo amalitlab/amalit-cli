@@ -613,3 +613,36 @@ func TestStopReporterTightensTheOutboxDir_1629(t *testing.T) {
 		t.Fatalf("outbox dir mode %o, want 700", st.Mode().Perm())
 	}
 }
+
+// cli#4592 item 2: a nameless worker's name is its URN (amalit-server#8876),
+// which nobody types as --reporter-worker. The reporter is also found by its
+// id, and a different id or name is still refused.
+func TestStopReporterNamelessReporterIsFoundByItsID_4592(t *testing.T) {
+	const urn = "hrn:worker:acme.com:eng-team:hugo"
+	for _, tc := range []struct {
+		name, reporter string
+		reported       bool
+	}{
+		{"by id", "w-hugo", true},
+		{"by its URN, which is its name", urn, true},
+		{"another id", "w-gil", false},
+		{"another name", "Gil", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newReporterFixture(t)
+			f.chat.boundID, f.chat.boundName = "w-hugo", urn
+			r := f.reporter()
+			r.ReporterWorker = tc.reporter
+			_, err := r.Run(context.Background())
+			if tc.reported {
+				if err != nil {
+					t.Fatalf("err = %v", err)
+				}
+				return
+			}
+			if !errors.Is(err, ErrNoReporterBinding) {
+				t.Fatalf("err = %v, want ErrNoReporterBinding", err)
+			}
+		})
+	}
+}

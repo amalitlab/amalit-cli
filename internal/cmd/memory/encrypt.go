@@ -28,11 +28,21 @@ func newCmdEncrypt(f *cmdutil.Factory) *cobra.Command {
 	var yes bool
 	cmd := &cobra.Command{
 		Use:   "encrypt <memoryRef>",
-		Short: "Encrypt a private memory with a key you keep (cannot be undone)",
-		Long: `Encrypt a private memory with a key you keep, so that its content is stored
-as ciphertext. Only a memory of class private can be encrypted, and only its
-strict owner may start it. An owning App key may complete encryption of an
-already-encrypted private memory, using its existing data key only.
+		Short: "Encrypt a personal or private memory with a key you keep (cannot be undone)",
+		Long: `Encrypt a personal or private memory with a key you keep, so that its content
+is stored as ciphertext. Only a memory of class personal or private can be
+encrypted, and only its strict owner may start it. For a personal memory the
+owner must be signed in as themselves, or use their own user key: never an App key,
+a run, a worker or a bound session (the server refuses with FORBIDDEN, exit 8).
+An owning App key may complete encryption of an already-encrypted private
+memory, using its existing data key only.
+
+An encrypted memory is not shared: it is refused while the memory has any share,
+live or ended (MEMORY_HAS_SHARES: remove them with memory share rm first), and
+a personal memory with a Git mirror binding is refused (MEMORY_HAS_GIT_MIRROR:
+remove the binding first, because the mirror keeps what it already pushed).
+Afterwards memory share create and set-role are refused for it, and an App
+session cannot open an encrypted personal memory.
 
 This is ONE-WAY: there is no decrypt command, and the server never stores the
 key, so keep it safe. If you lose it, the content is lost.

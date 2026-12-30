@@ -5,8 +5,9 @@
 // JSON this package defines and never imports a classifier, and a later
 // terminal environment would ship its own command emitting the same
 // contract. The closed lists below match the server's Worker.terminal reason
-// enum (hadron-server#2771), except plan_mode, which the health report sends as
-// unrecognized until the server has it (cli#3880).
+// enum (hadron-server#2771, plan_mode since amalit-server efd7d93236), and the
+// health report sends each reason as it is (cli#4556), except that a server
+// from before draft_held gets that reason as unrecognized (cli#3782).
 package terminalstatus
 
 import (
@@ -77,6 +78,13 @@ const (
 // (cli#3880). Locked: a message would start a turn in the middle of planning.
 const PlanMode Reason = "plan_mode"
 
+// DraftHeld: a chat delivery has been held for a draft in the prompt for the
+// delivery limit (cli#3782; hadron-server#6402). Locked, with prompt not_empty.
+// The classifier never emits it: delivery and `team health sweep` derive it from
+// the delivery's draft-hold episode, so it is on the list for the roster and the
+// report, not for `orca terminal status`.
+const DraftHeld Reason = "draft_held"
+
 // Deferred reasons (token_budget_exhausted, guardrail_triggered,
 // model_at_capacity, shed_staged_not_relaunched) have no captured screen yet:
 // until one exists such a screen answers Locked/Unrecognized, never a guess.
@@ -84,7 +92,7 @@ const PlanMode Reason = "plan_mode"
 // Valid reports whether r is on the closed list.
 func (r Reason) Valid() bool {
 	switch r {
-	case Unrecognized, MenuOrQuestion, NoTurnForDueTicker, NoTerminal, BareShell, NoAgent, RateLimited, NoScreen, MultipleTerminals, PlanMode:
+	case Unrecognized, MenuOrQuestion, NoTurnForDueTicker, NoTerminal, BareShell, NoAgent, RateLimited, NoScreen, MultipleTerminals, PlanMode, DraftHeld:
 		return true
 	}
 	return false

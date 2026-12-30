@@ -14,6 +14,11 @@ import (
 // #122255). The tracker below only WATCHES the events delivery already emits; it
 // holds no Orca handle, so it cannot type, resize, kill or relaunch.
 
+// The NoScreen* constants below serve two episodes with one clock: the
+// no-screen hold (screen-unknown, family-mismatch) and the draft hold
+// (cli#3782, #4619). They keep their names because they are the same limits by
+// design (a draft hold is reported at the same threshold, gap and retry), and a
+// second set would let the two drift apart.
 const (
 	// NoScreenAfter is how long a worker's wakes must be held (either reason),
 	// continuously, before one event is recorded for the episode.
@@ -26,9 +31,10 @@ const (
 	NoScreenRetry = 5 * time.Minute
 )
 
-// NoScreenEpisode is one worker's run of those holds, as recorded when
+// HoldEpisode is one worker's run of holds of one kind (no-screen, or draft
+// since cli#3782: one shape serves both trackers), as recorded when
 // it crosses NoScreenAfter. It is codes, ids and counts only: never screen text.
-type NoScreenEpisode struct {
+type HoldEpisode struct {
 	Worker, WorkerID string
 	// Terminal is Orca's handle for the held terminal, so a person can open that
 	// exact terminal. Empty when no hold named one.
@@ -45,12 +51,16 @@ type NoScreenEpisode struct {
 // read again, so its episode is over: a delivery, a reconcile, a deferral, or a
 // hold of any other reason. Skipped and failed events say nothing about the
 // screen and leave an episode as it is. The tracker and the status book share it.
-func endsNoScreen(e Event) bool {
+func endsNoScreen(e Event) bool { return endsHold(e, noScreenHold) }
+
+// endsHold is endsNoScreen for any set of hold reasons: an event that is not a
+// hold of that set but shows the screen was read (cli#3782: the draft episode).
+func endsHold(e Event, match func(string) bool) bool {
 	switch e.Kind {
 	case Delivered, Reconciled, Deferred:
 		return true
 	case Held:
-		return !noScreenHold(e.Reason)
+		return !match(e.Reason)
 	}
 	return false
 }
@@ -61,7 +71,7 @@ func noScreenHold(reason string) bool {
 	return reason == HoldScreenUnknown || reason == HoldFamilyMismatch
 }
 
-// NoScreenTracker turns delivery events into at most one NoScreenEpisode per
+// HoldTracker (the no-screen tracker, and with Match the draft tracker) turns delivery events into at most one HoldEpisode per
 // worker per episode. An episode ends by endsNoScreen, or when no such
 // hold arrives for NoScreenGap. Fire returning an error leaves the episode
 // unrecorded: the next hold after NoScreenRetry tries again; a nil return records
@@ -69,16 +79,20 @@ func noScreenHold(reason string) bool {
 // is called on every later hold of a recorded episode with its current count, so
 // the status stays current. The state is in memory: a restart inside an episode
 // records it again after another NoScreenAfter. Safe for concurrent Observe calls.
-type NoScreenTracker struct {
-	Fire   func(NoScreenEpisode) error
-	Active func(NoScreenEpisode)
+type HoldTracker struct {
+	Fire   func(HoldEpisode) error
+	Active func(HoldEpisode)
+	// Match says which hold reasons count toward an episode; nil is the
+	// no-screen set (screen-unknown, family-mismatch). The draft hold uses its
+	// own tracker with a Match of HoldDraft alone (cli#3782).
+	Match func(reason string) bool
 
 	mu  sync.Mutex
 	eps map[string]*noScreenState
 }
 
 type noScreenState struct {
-	NoScreenEpisode
+	HoldEpisode
 	lastHeld time.Time
 	retryAt  time.Time
 	spans    map[string]bool
@@ -86,8 +100,15 @@ type noScreenState struct {
 	inFlight bool
 }
 
+func (t *HoldTracker) match(reason string) bool {
+	if t.Match != nil {
+		return t.Match(reason)
+	}
+	return noScreenHold(reason)
+}
+
 // Observe feeds one delivery event.
-func (t *NoScreenTracker) Observe(e Event) {
+func (t *HoldTracker) Observe(e Event) {
 	if e.WorkerID == "" {
 		return
 	}
@@ -95,8 +116,8 @@ func (t *NoScreenTracker) Observe(e Event) {
 	if t.eps == nil {
 		t.eps = map[string]*noScreenState{}
 	}
-	if e.Kind != Held || !noScreenHold(e.Reason) {
-		if endsNoScreen(e) {
+	if e.Kind != Held || !t.match(e.Reason) {
+		if endsHold(e, t.match) {
 			delete(t.eps, e.WorkerID) // a screen was read: today's rules apply
 		}
 		t.mu.Unlock()
@@ -118,7 +139,7 @@ func (t *NoScreenTracker) Observe(e Event) {
 	}
 	s.spans[e.Span] = true
 	s.Pending = len(s.spans)
-	ep := s.NoScreenEpisode
+	ep := s.HoldEpisode
 	switch {
 	case t.Fire == nil:
 		t.mu.Unlock()

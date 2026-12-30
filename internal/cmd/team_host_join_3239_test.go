@@ -35,6 +35,7 @@ const (
 )
 
 type call3239 struct {
+	query   string
 	op      string
 	auth    string
 	session string
@@ -51,6 +52,12 @@ type srv3239 struct {
 	respond func(op string, vars map[string]any) string
 	// down makes every request but TeamAppIdentity fail with a 503.
 	down bool
+	// downOps makes only the named operations fail with a 503, the rest answer as usual (#4599: a lost WRITE after a
+	// successful read).
+	downOps map[string]bool
+	// withoutField simulates a server that lacks one field (amalit-server#9345, cli#4657): a request whose document
+	// names it is refused whole with the validator's GRAPHQL_VALIDATION_FAILED, as a real older server does.
+	withoutField string
 }
 
 func refusal3239(code string) string {
@@ -63,15 +70,21 @@ func newSrv3239(t *testing.T, respond func(op string, vars map[string]any) strin
 	h := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
 		var req struct {
+			Query         string         `json:"query"`
 			OperationName string         `json:"operationName"`
 			Variables     map[string]any `json:"variables"`
 		}
 		_ = json.Unmarshal(body, &req)
 		s.mu.Lock()
-		s.calls = append(s.calls, call3239{op: req.OperationName, auth: r.Header.Get("Authorization"), session: r.Header.Get("X-Hadron-Session"), vars: req.Variables})
+		s.calls = append(s.calls, call3239{op: req.OperationName, query: req.Query, auth: r.Header.Get("Authorization"), session: r.Header.Get("X-Hadron-Session"), vars: req.Variables})
 		s.mu.Unlock()
-		if s.down && req.OperationName != "TeamAppIdentity" {
+		if (s.down && req.OperationName != "TeamAppIdentity") || s.downOps[req.OperationName] {
 			http.Error(w, "unavailable "+key3239, http.StatusServiceUnavailable)
+			return
+		}
+		if s.withoutField != "" && strings.Contains(req.Query, s.withoutField) {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = io.WriteString(w, `{"errors":[{"message":"Cannot query field \"`+s.withoutField+`\" on type \"AgentTeamHost\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`)
 			return
 		}
 		out := ""
@@ -99,10 +112,14 @@ func default3239(op string) string {
 		return `{"data":{"removeAgentTeamHost":true}}`
 	case "UpdateAgentTeamHost":
 		return `{"data":{"updateAgentTeamHost":` + hostRow3239 + `}}`
-	case "AgentTeamHosts":
-		return `{"data":{"agentTeamHosts":[` + hostRow3239 + `]}}`
+	case "AgentTeamHostsPage":
+		return `{"data":{"agentTeamHostsPage":{"hasMore":false,"total":1,"items":[` + hostRow3239 + `]}}}`
 	case "AgentTeamHost":
 		return `{"data":{"agentTeamHost":` + hostRow3239 + `}}`
+	case "AgentTeamHostResetWorktree":
+		return `{"data":{"agentTeamHost":{"hostId":"box1","resetWorktreeOnStart":null}}}`
+	case "AgentTeamHostsResetWorktree":
+		return `{"data":{"agentTeamHosts":[{"hostId":"box1","resetWorktreeOnStart":null}]}}`
 	case "HostCredentialStatus":
 		return `{"data":{"authenticationStatus":"AUTHENTICATED","myApp":{"id":"` + app3239 + `"}}}`
 	}
@@ -670,8 +687,8 @@ func TestHostSet3239RefusesContradictionsBeforeAnyCall(t *testing.T) {
 
 func TestHostHostsAndShow3239(t *testing.T) {
 	s := newSrv3239(t, func(op string, _ map[string]any) string {
-		if op == "AgentTeamHosts" {
-			return `{"data":{"agentTeamHosts":[]}}`
+		if op == "AgentTeamHostsPage" {
+			return `{"data":{"agentTeamHostsPage":{"hasMore":false,"total":0,"items":[]}}}`
 		}
 		return ""
 	})
@@ -686,7 +703,7 @@ func TestHostHostsAndShow3239(t *testing.T) {
 	if r.err != nil {
 		t.Fatalf("show: %v", r.err)
 	}
-	want := []string{"createdAt", "deliveryEnabled", "hostId", "id", "label", "pollIntervalSeconds", "updatedAt"}
+	want := []string{"createdAt", "deliveryEnabled", "hostId", "id", "label", "pollIntervalSeconds", "resetWorktreeOnStart", "updatedAt"}
 	if got := jsonKeys3239(t, r.out); strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Errorf("show --json keys %v, want %v", got, want)
 	}

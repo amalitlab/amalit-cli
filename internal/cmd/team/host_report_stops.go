@@ -209,7 +209,7 @@ stay pending); 1 any other error.`,
 		},
 	}
 	cmd.Flags().StringVar(&configPath, "config", "", "the host configuration file (its delivery state holds the outbox)")
-	cmd.Flags().StringVar(&reporterWorker, "reporter-worker", "", "the worker whose live session, bound in this worktree, posts the reports")
+	cmd.Flags().StringVar(&reporterWorker, "reporter-worker", "", "the worker (name or id) whose live session, bound in this worktree, posts the reports")
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "post nothing; count pending reports")
 	cmd.Flags().DurationVar(&staleAfter, "stale-after", 10*time.Minute, "with --dry-run: count pending reports first held longer ago than this")
 	cmd.Flags().DurationVar(&retainReported, "retain-reported", delivery.DefaultRetainReported, "keep a reported record this long, then remove it on a run (a pending record is never removed); negative keeps them forever")
@@ -280,6 +280,7 @@ func reporterSessionIdentity(ctx context.Context, client graphql.Client, b *bind
 	if s.WorkerId == nil || *s.WorkerId == "" || s.Worker == nil || s.Worker.Id != *s.WorkerId {
 		return "", "", fmt.Errorf("the bound session %s is not a worker session", b.SessionID)
 	}
+	// Compared by id: the name (a URN when the worker has none) is only error text (cli#4592).
 	if *s.WorkerId != b.WorkerID {
 		return "", "", fmt.Errorf("the bound session %s belongs to worker %s, not the binding's worker %s", b.SessionID, s.Worker.DisplayName, b.WorkerName)
 	}

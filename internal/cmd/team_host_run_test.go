@@ -53,6 +53,14 @@ func hostServerFake(t *testing.T, responses map[string]string) (*httptest.Server
 			}
 		}
 		_, stubbed := responses[recorded]
+		// cli#4565: the registration asks for each worker's `ref` first. A test that does not stub
+		// RegisterHostWithRef is a server without it (a schema-skew refusal): the refusal is answered
+		// without being recorded, so the call log keeps the older registration it asserts on.
+		if recorded == "RegisterHostWithRef" && !stubbed {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"errors":[{"message":"Cannot query field \"ref\" on type \"HostRegistrationWorker\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`))
+			return
+		}
 		if recorded != "HostRelaunchSnapshot" || stubbed {
 			// A test that does not stub the relaunch snapshot (every host run reads it now, cli#2914) is
 			// not asserting on it: it is answered below without being recorded.

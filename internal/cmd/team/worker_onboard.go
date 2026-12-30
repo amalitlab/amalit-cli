@@ -186,6 +186,12 @@ func runWorkerOnboard(cmd *cobra.Command, f *cmdutil.Factory, o onboardOptions) 
 	if w.RetiredAt != nil || w.HeldByUserId == nil {
 		return exitcode.Newf(exitcode.Usage, "onboard requires an existing, held, non-retired worker; nothing queued")
 	}
+	// The roster names a worker by its name, and the mention-only register row
+	// is read by it: a nameless worker's displayName is its URN, which is no
+	// name to route by (cli#4592). Name it first.
+	if workerIsNameless(w.DisplayName, w.Urn) {
+		return exitcode.Newf(exitcode.Usage, "worker %s has no name yet, and the router roster names a worker by its name: give it one with `amalit team worker rename %s <name>` first; nothing queued", w.Id, w.Id)
+	}
 	// Resolve both app spellings through the server, never compare a name to an id.
 	identity, err := gen.TeamAppIdentity(cmd.Context(), client, cfg.App)
 	if err != nil {

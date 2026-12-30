@@ -47,18 +47,21 @@ const (
 // Status record outcomes (a local, versioned contract).
 const (
 	resetCleared = "cleared"
-	// resetClearUnconfirmed: the recovery line was typed, but nothing proved the clear took effect (no hook stamp). cleared
-	// is kept for a clear the hook confirmed, until cli#4576 PR 2 defines proof for the other paths.
+	// resetClearUnconfirmed: the recovery line was typed, but nothing proved the clear took effect: its reply was lost
+	// (cli#4576), or the session hook had fired and sent no stamp (cli#4578).
 	resetClearUnconfirmed  = "clear_unconfirmed"
 	resetBlockedDialog     = "blocked_dialog"
 	resetClearNotStarted   = "clear_not_started"
 	resetTriggerNotStarted = "trigger_not_started"
-	resetTerminalMismatch  = "terminal_mismatch"
-	resetTimeout           = "timeout"
-	resetDraft             = "draft"
-	resetHelperNotStarted  = "helper_not_started"
-	resetPending           = "pending"
-	resetNone              = "none"
+	// resetTriggerUnconfirmed: the reply to the recovery line was lost, so it may have been typed. It is never retyped
+	// (a second send could double it), and the record does not say it was not started (cli#4576).
+	resetTriggerUnconfirmed = "trigger_unconfirmed"
+	resetTerminalMismatch   = "terminal_mismatch"
+	resetTimeout            = "timeout"
+	resetDraft              = "draft"
+	resetHelperNotStarted   = "helper_not_started"
+	resetPending            = "pending"
+	resetNone               = "none"
 )
 
 // clearRequest is what the parent hands the helper, in a 0600 file beside the binding.
@@ -106,6 +109,11 @@ type resetStatus struct {
 	RecoveryLine string `json:"recoveryLine,omitempty"`
 	// Reason is the narrow check's refusal when RecoveryLine is "not_typed_refused".
 	Reason string `json:"reason,omitempty"`
+	// How the call that typed the clear ended (cli#4576): the class (accepted, refused, killed, exec_failed, malformed), Orca's
+	// stages and the call's duration. Codes and numbers only; no screen or prompt text.
+	ClearReply  string   `json:"clearReply,omitempty"`
+	ClearStages []string `json:"clearStages,omitempty"`
+	ClearMs     int64    `json:"clearMs,omitempty"`
 }
 
 // clearTriggerText is the one line typed after the clear: it boots the cleared context from the boot prompt, then
@@ -195,6 +203,8 @@ func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest
 				return finish(resetBlockedDialog, "")
 			}
 			return finish(resetRefusedAfterClear, "")
+		case orca.TypeUnconfirmed:
+			return finish(resetTriggerUnconfirmed, "")
 		}
 		return finish(resetTimeout, "")
 	}
@@ -228,12 +238,17 @@ func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest
 			return text, ok
 		},
 	}, d.clock)
-	if first.Outcome != orca.TypeSent {
+	st.ClearReply, st.ClearStages, st.ClearMs = first.Reply, safeStages(first.Stages), first.Elapsed.Milliseconds()
+	// A lost reply (killed at the bound, or unreadable) says nothing about whether the clear was typed (cli#4576): the helper
+	// goes on, and records clear_unconfirmed, never cleared. Only an explicit refusal stops it.
+	unconfirmed := first.Outcome == orca.TypeUnconfirmed
+	if first.Outcome != orca.TypeSent && !unconfirmed {
 		return stop(first, resetClearNotStarted)
 	}
 	recovery := orca.TypeStep{
 		Handle: req.Handle, Worktree: req.Worktree, Incarnation: first.Incarnation, NeedTurn: true,
-		Text: func(string) (string, bool) { return clearTriggerText(), true },
+		AfterClear: true, // the screen path: Claude Code's startup notices under its logo are chrome here (cli#4576)
+		Text:       func(string) (string, bool) { return clearTriggerText(), true },
 	}
 	if hookOn {
 		if sg, ok := d.awaitClearFinished(ctx); ok {
@@ -269,7 +284,13 @@ func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest
 		return stop(second, resetTriggerNotStarted)
 	}
 	st.RecoveryLine = recoveryTyped
-	return finish(resetClearUnconfirmed, "")
+	// The hook had fired in this session but sent no stamp: nothing proves the clear took effect, whatever the screen
+	// showed, so it is never recorded as cleared. With no hook at all the record is what it was before the hook existed
+	// (cli#4576): cleared for an accepted clear, clear_unconfirmed when the clear's reply was lost.
+	if unconfirmed || st.Signal == signalUnconfirmed {
+		return finish(resetClearUnconfirmed, "")
+	}
+	return finish(resetCleared, "")
 }
 
 // awaitClearFinished waits for the hook's stamp that this reset's clear has finished, up to clearSignalWait. It reads the
@@ -713,6 +734,10 @@ type resetStatusDTO struct {
 	SignalAt     *string `json:"signalAt"`
 	RecoveryLine *string `json:"recoveryLine"`
 	Reason       *string `json:"reason"`
+	// ClearReply, ClearStages and ClearMs: how the clear's call ended (cli#4576); null, [] and null when no call was made.
+	ClearReply  *string  `json:"clearReply"`
+	ClearStages []string `json:"clearStages"`
+	ClearMs     *int64   `json:"clearMs"`
 }
 
 func printResetStatus(ctx context.Context, f *cmdutil.Factory) error {
@@ -742,7 +767,11 @@ func printResetStatus(ctx context.Context, f *cmdutil.Factory) error {
 		signalAt = ts(*st.SignalAt)
 	}
 	d := resetStatusDTO{Outcome: st.Outcome, SessionID: str(st.SessionID), Checkpoint: str(st.Checkpoint), StartedAt: ts(st.StartedAt), FinishedAt: ts(st.FinishedAt), OrcaCode: str(st.OrcaCode),
-		ResetID: str(st.ResetID), Signal: str(st.Signal), SignalAt: signalAt, RecoveryLine: str(st.RecoveryLine), Reason: str(st.Reason)}
+		ResetID: str(st.ResetID), Signal: str(st.Signal), SignalAt: signalAt, RecoveryLine: str(st.RecoveryLine), Reason: str(st.Reason),
+		ClearReply: str(st.ClearReply), ClearStages: append([]string{}, st.ClearStages...)}
+	if st.ClearReply != "" {
+		d.ClearMs = &st.ClearMs
+	}
 	return output.Write(f.IOStreams, f.JSON, d, func(w io.Writer) error {
 		line := "last clear-based reset: " + d.Outcome
 		if d.Checkpoint != nil {
@@ -753,6 +782,9 @@ func printResetStatus(ctx context.Context, f *cmdutil.Factory) error {
 		}
 		if d.Signal != nil && d.RecoveryLine != nil {
 			line += " (clear finished by: " + *d.Signal + "; recovery line: " + *d.RecoveryLine + ")"
+		}
+		if d.ClearReply != nil {
+			line += fmt.Sprintf(" [clear call: %s, %d ms]", *d.ClearReply, st.ClearMs)
 		}
 		_, e := fmt.Fprintln(w, line)
 		return e
@@ -770,4 +802,17 @@ func (h cacheHandle) readClearRequest() (clearRequest, bool, error) {
 func (h cacheHandle) readHelperRecord() (resetStatus, error) {
 	raw, err := h.readFile(resetStatusFile)
 	return decodeHelperRecord(raw, err)
+}
+
+// safeStages keeps the clear call's stages that look like Orca's own stage names (lower-case words and underscores, short),
+// at most eight: the record's "no screen text" rests on this check, not on what Orca puts in a stage (cli#4576).
+func safeStages(in []string) []string {
+	var out []string
+	for _, st := range in {
+		if len(out) == 8 || len(st) == 0 || len(st) > 32 || strings.Trim(st, "abcdefghijklmnopqrstuvwxyz_") != "" {
+			continue
+		}
+		out = append(out, st)
+	}
+	return out
 }

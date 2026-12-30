@@ -525,6 +525,13 @@ type Agent {
   appAgents: [AppAgent!]!
 
   """
+  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of appAgents: exactly the rows it lists (the same
+  audience as apps), in its order (createdAt, then App id), with 'total' the length of that whole list, never a count of
+  Apps the caller may not read. limit defaults to 20 (0 counts only, over 200 is served as 200); offset defaults to 0. Never changes what appAgents answers.
+  """
+  appAgentsPage(limit: Int, offset: Int): AgentAppAgentsPage!
+
+  """
   Adoption count: the owning tenant's total (#551) of usable installs of this
   Agent: installed, licensed and live. It counts Apps the viewer may not be
   able to read, so it can exceed the length of apps, and it can also be
@@ -617,7 +624,17 @@ type Agent {
   hasAiApiKey: Boolean!
   id: ID!
   importedBy: [AgentImport!]!
+
+  """
+  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of importedBy (only the rows it lists for this caller), in its order (position, then parent Agent id); 'total' is the length of the whole list. limit defaults to 20 (0 counts only, over 200 is served as 200); offset defaults to 0. Never changes what importedBy answers.
+  """
+  importedByPage(limit: Int, offset: Int): AgentImportedByPage!
   imports: [AgentImport!]!
+
+  """
+  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of imports, in its order (position); 'total' is the length of the whole list. limit defaults to 20 (0 counts only, over 200 is served as 200); offset defaults to 0. Never changes what imports answers.
+  """
+  importsPage(limit: Int, offset: Int): AgentImportsPage!
 
   """
   008-agent-installation: the declared limits for each App that installs this Agent (member cap and member roles).
@@ -639,6 +656,13 @@ type Agent {
   """
   mayEditAnyTask: Boolean!
   memoryItems: [AgentMemoryItem!]!
+
+  """
+  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of memoryItems: exactly the items it lists (only those
+  this caller may read), in its order (createdAt, then id), with 'total' the length of that whole list. limit defaults to 20 (0 counts only, over 200 is served as 200); offset defaults to 0.
+  Never changes what memoryItems answers.
+  """
+  memoryItemsPage(limit: Int, offset: Int): AgentMemoryItemsPage!
   name: String!
 
   """
@@ -666,6 +690,14 @@ type Agent {
   otherwise), regardless of the agent's PUBLIC visibility.
   """
   orgGrants: [AgentOrgGrant!]!
+
+  """
+  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of orgGrants, in its order (createdAt, then
+  organization id), with 'total' the length of that whole list. Only members of the Agent's owning organization get
+  rows; everyone else gets an empty page with total 0, as orgGrants is empty for them. limit defaults to 20 (0 counts only, over 200 is served as 200); offset defaults to 0. Never changes what
+  orgGrants answers.
+  """
+  orgGrantsPage(limit: Int, offset: Int): AgentOrgGrantsPage!
   organizationId: String
 
   """
@@ -774,6 +806,15 @@ type AgentAIConfig {
   provider: String!
 }
 
+"""
+#9342 — one page of Agent.appAgents. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+"""
+type AgentAppAgentsPage {
+  hasMore: Boolean!
+  items: [AppAgent!]!
+  total: Int!
+}
+
 """#2177 - one page of Agent.extendedBy."""
 type AgentExtensionPage {
   """Opaque. Null when hasMore is false."""
@@ -815,6 +856,24 @@ type AgentImport {
   parentAgentId: ID!
   position: Int!
   required: Boolean!
+}
+
+"""
+#9342 — one page of Agent.importedBy. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+"""
+type AgentImportedByPage {
+  hasMore: Boolean!
+  items: [AgentImport!]!
+  total: Int!
+}
+
+"""
+#9342 — one page of Agent.imports. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+"""
+type AgentImportsPage {
+  hasMore: Boolean!
+  items: [AgentImport!]!
+  total: Int!
 }
 
 """
@@ -934,6 +993,13 @@ type AgentListedProcess {
   trigger: String
 }
 
+"""#9341 (#2213 S5) - one page of an Agent's processes."""
+type AgentListedProcessPage {
+  hasMore: Boolean!
+  items: [AgentListedProcess!]!
+  total: Int!
+}
+
 """
 #1892 (hrn:node:hadronmemory.com:specs:cor:dmo:050:15) - one task on an Agent's task list.
 """
@@ -961,6 +1027,13 @@ type AgentListedTask {
   trigger: String
 }
 
+"""#9341 (#2213 S5) - one page of an Agent's tasks."""
+type AgentListedTaskPage {
+  hasMore: Boolean!
+  items: [AgentListedTask!]!
+  total: Int!
+}
+
 type AgentMemoryItem {
   createdAt: DateTime!
   id: ID!
@@ -973,6 +1046,15 @@ type AgentMemoryItem {
   """
   retrieval: Boolean!
   role: String!
+}
+
+"""
+#9342 — one page of Agent.memoryItems. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+"""
+type AgentMemoryItemsPage {
+  hasMore: Boolean!
+  items: [AgentMemoryItem!]!
+  total: Int!
 }
 
 """
@@ -1041,6 +1123,15 @@ type AgentOrgGrant {
   organization: Organization
   revokedAt: DateTime
   revokedBy: ID
+}
+
+"""
+#9342 — one page of Agent.orgGrants. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+"""
+type AgentOrgGrantsPage {
+  hasMore: Boolean!
+  items: [AgentOrgGrant!]!
+  total: Int!
 }
 
 """
@@ -1392,7 +1483,7 @@ type AgentTask {
   number within each parent down to it (hrn:node:hadronmemory.com:specs:cor:agt:050:01). "AT0" is the reserved
   project "No project": a task made with no project is AT0.<n>. An alias for the id, which stays canonical; every
   task operation that takes a task id also takes the handle. Immutable: parentage is fixed at creation. A person who
-  belongs to several Apps qualifies it with the task's urn, hrn:agenttask:<app-urn>:at3.405, where the App URN is the
+  belongs to several Apps qualifies it with the task's urn, ama:agenttask:<app-urn>:at3.405, where the App URN is the
   App's urn (as written; only the handle is read in either case). The handle is not the number of any GitHub issue the task's source names.
   """
   handle: String!
@@ -1502,8 +1593,8 @@ type AgentTask {
   updatedAt: DateTime
 
   """
-  #3878: this task's URN, hrn:agenttask:<root>:<app-slug>:<handle>, for example
-  hrn:agenttask:hadronmemory.com:hadron-dev-team:at3.405 (hrn:node:hadronmemory.com:specs:cor:urn:010:01). Computed
+  #3878: this task's URN, ama:agenttask:<root>:<app-slug>:<handle>, for example
+  ama:agenttask:hadronmemory.com:hadron-dev-team:at3.405 (hrn:node:hadronmemory.com:specs:cor:urn:010:01). Computed
   when read from the App's current urn and the handle, never stored; emitted with the handle in lower case, while
   the handle field and every display keep AT3.405. Query.resolveUrn reads the handle in either case (the App part is matched as written, by reference), behind this task's
   own read gate, and an old App spelling still resolves after the App is renamed. Null only when the App's urn
@@ -1931,7 +2022,7 @@ enum AgentTaskReferenceKind {
   PULL_REQUEST
 
   """
-  An agent-task URN (hrn:agenttask:<root>:<app-slug>:<task id or handle>), never a bare handle.
+  An agent-task URN (ama:agenttask:<root>:<app-slug>:<task id or handle>), never a bare handle.
   """
   TASK
 
@@ -2204,6 +2295,11 @@ type AgentTaskStallSchedule {
   assignmentMinutes: Int!
 
   """
+  #9338 (a setting for each team, off by default; hrn:node:hadronmemory.com:specs:cor:agt:060:06) — how many minutes a queued task waits for a busy worker of a lower sufficient tier before the matcher gives it to a higher tier: 0 to 10080, default 0, which is no wait. It applies only while a worker of a lower tier could take the task and is merely busy at its open-task limit; with none, the task goes up at once. It counts from the task's couldn't-be-assigned clock (a stop hold does not use it up) and always ends before that alarm: the setter refuses more than assignmentMinutes less 2, and the matcher limits it the same way on read. The matcher runs every 60 seconds, so a task is assigned at the first pass after the wait ends, up to about a minute late. A match asked for when a task is created, an atomic batch create, the recovery of an interrupted match and a match preview ignore the wait. Added in #9338; additive, existing clients read 0.
+  """
+  escalationWaitMinutes: Int!
+
+  """
   #1763 — how many of a host's own check-in intervals may pass without a refresh before its registration in this App lapses (hrn:node:hadronmemory.com:specs:cor:agt:070:01): 2 to 10, default 3.
   """
   hostLapseCheckIns: Int!
@@ -2250,10 +2346,11 @@ type AgentTaskStallSchedule {
 }
 
 """
-An omitted field keeps its value; null returns it to the platform default. Each window is 1 to 10080 minutes; hostLapseCheckIns is 2 to 10; sessionEndGraceMinutes is 1 to 1440; hostReportTimeoutMinutes is 5 to 1440; relaunchAlarmMinutes is 1 to 10080; waitingMaxMinutes is 1 to 10080.
+An omitted field keeps its value; null returns it to the platform default. Each window is 1 to 10080 minutes; hostLapseCheckIns is 2 to 10; sessionEndGraceMinutes is 1 to 1440; hostReportTimeoutMinutes is 5 to 1440; relaunchAlarmMinutes is 1 to 10080; waitingMaxMinutes is 1 to 10080; escalationWaitMinutes is 0 to 10080 and at most assignmentMinutes less 2 once the edit is applied (BAD_USER_INPUT otherwise, whichever of the two the edit changes; #9338).
 """
 input AgentTaskStallScheduleInput {
   assignmentMinutes: Int
+  escalationWaitMinutes: Int
   hostLapseCheckIns: Int
   hostReportTimeoutMinutes: Int
   noProgressMinutes: Int
@@ -2275,6 +2372,13 @@ enum AgentTaskStatus {
   FINISHED
   PENDING
   STARTED
+}
+
+"""#9341 (#2213 S5) - one page of a task tree."""
+type AgentTaskTreePage {
+  hasMore: Boolean!
+  items: [AgentTask!]!
+  total: Int!
 }
 
 """
@@ -2345,7 +2449,7 @@ type AgentTeamEvent {
   id: ID!
 
   """
-  A dark-worker alarm's payload carries its reason (overdue, wake-unacked) and window for every reader; its evidence (lastCheckedAt, oldestWakeAgeSeconds) only for a reader of the worker's internals.
+  A dark-worker alarm's payload carries its reason (overdue, wake-unacked or terminal-locked: the terminal has been reported locked past the window) and window for every reader; its evidence (lastCheckedAt, oldestWakeAgeSeconds, and for terminal-locked the coded terminalReason and lockedSince) only for a reader of the worker's internals.
   """
   payload: JSON!
 
@@ -2416,7 +2520,7 @@ type AgentTeamEvent {
   
   Other events: availability.changed; assignment.queued, assignment.matched (the platform's assignment,
   hrn:node:hadronmemory.com:specs:cor:agt:060:06); host.registered, host.lost; host.joined, host.updated, host.removed (#5259: payload is hostId, and for host.joined whether it replaced a live
-  key; never the label or a key); host.operation.succeeded, host.operation.failed
+  key, and for host.updated "changes": each setting that changed with its old and new value (#9345); never the label or a key); host.operation.succeeded, host.operation.failed
   (hrn:node:hadronmemory.com:specs:cor:agt:070:02); question.answered, question.answer-retracted (#4431: a question that blocks the task was answered, or its answer
   taken back; payload is questionId, code, revision and state only, never the answer; only question.answered wakes
   the task's assignee).
@@ -2473,7 +2577,19 @@ type AgentTeamHost {
   Seconds between the host's check-ins, 1 to 86400. Null: the host's own default.
   """
   pollIntervalSeconds: Int
+
+  """
+  amalit-server#9345 — whether the host brings a worker's existing worktree back to a clean base when it starts the worker (hrn:node:hadronmemory.com:specs:cor:agt:070:06). Null and false both mean off. Set by whoever manages the App, never by a host key; it never lifts that rule's refusals.
+  """
+  resetWorktreeOnStart: Boolean
   updatedAt: DateTime!
+}
+
+"""#9341 (#2213 S5) - one page of an App's live team hosts."""
+type AgentTeamHostPage {
+  hasMore: Boolean!
+  items: [AgentTeamHost!]!
+  total: Int!
 }
 
 type AgentTickerSubscription {
@@ -2484,6 +2600,13 @@ type AgentTickerSubscription {
 type AgentTickerSubscriptionChange {
   announcementFailed: Boolean!
   changed: Boolean!
+}
+
+"""#9341 (#2213 S5) - one page of an Agent's ticker subscriptions."""
+type AgentTickerSubscriptionPage {
+  hasMore: Boolean!
+  items: [AgentTickerSubscription!]!
+  total: Int!
 }
 
 """
@@ -3116,6 +3239,13 @@ type App {
   agents: [Agent!]
 
   """
+  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of agents: exactly the Agents it lists (only those this
+  caller may read), in its order, with 'total' the length of that whole list. null exactly where agents is null
+  (WITHHELD). limit defaults to 20 (0 counts only, over 200 is served as 200); offset defaults to 0. Never changes what agents answers.
+  """
+  agentsPage(limit: Int, offset: Int): AppAgentsPage
+
+  """
   null can mean WITHHELD from this caller (#2089), not only that it is not configured.
   """
   aiModel: String
@@ -3138,6 +3268,13 @@ type App {
   Never read null as no installed Agents.
   """
   appAgents: [AppAgent!]
+
+  """
+  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of appAgents: exactly its entries, in its order, with
+  'total' the length of that whole list (one entry per install). null exactly where appAgents is null (WITHHELD). limit defaults to 20 (0 counts only, over 200 is served as 200); offset defaults to 0.
+  Never changes what appAgents answers.
+  """
+  appAgentsPage(limit: Int, offset: Int): AppAppAgentsPage
   appType: AppType!
 
   """
@@ -3148,6 +3285,13 @@ type App {
   grants the key nothing (it stays listed, inert, until detached).
   """
   attachedMemories: [AppAttachedMemory!]
+
+  """
+  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of attachedMemories: exactly its entries, in its order
+  (createdAt, memory id, attacher), with 'total' the length of that whole list. null exactly where attachedMemories is
+  null (withheld); an empty page with total 0 where it is empty. limit defaults to 20 (0 counts only, over 200 is served as 200); offset defaults to 0. Never changes what attachedMemories answers.
+  """
+  attachedMemoriesPage(limit: Int, offset: Int): AppAttachedMemoriesPage
 
   """
   #2171: the member roles this App offers: the union over its installed Agents, primary first.
@@ -3232,6 +3376,13 @@ type App {
   The App's members. null means WITHHELD from this caller (#2089): an impersonated caller, or one who reaches a user-owned App only by an outer-object route. Never read null as an empty roster. The App's owning user, a current owner-role member of a user-owned App (#3765), and callers of an org-owned App get the real list (a real empty list included).
   """
   members: [AppMember!]
+
+  """
+  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of members: exactly the rows members lists, in its
+  order (createdAt, then user id), with 'total' the length of that whole list. null exactly where members is null
+  (WITHHELD); an empty page with total 0 where it is empty. limit defaults to 20 (0 counts only, over 200 is served as 200); offset defaults to 0. Never changes what members answers.
+  """
+  membersPage(limit: Int, offset: Int): AppMembersPage
   name: String!
 
   """
@@ -3451,6 +3602,33 @@ type AppAgent {
   installMethod: InstallMethod
   updatedAt: DateTime
   updatedBy: String
+}
+
+"""
+#9342 — one page of App.agents. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+"""
+type AppAgentsPage {
+  hasMore: Boolean!
+  items: [Agent!]!
+  total: Int!
+}
+
+"""
+#9342 — one page of App.appAgents. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+"""
+type AppAppAgentsPage {
+  hasMore: Boolean!
+  items: [AppAgent!]!
+  total: Int!
+}
+
+"""
+#9342 — one page of App.attachedMemories. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+"""
+type AppAttachedMemoriesPage {
+  hasMore: Boolean!
+  items: [AppAttachedMemory!]!
+  total: Int!
 }
 
 """#5185 — one link of a memory to an App."""
@@ -3730,6 +3908,15 @@ type AppMember {
   updatedAt: DateTime
   user: User!
   userId: ID!
+}
+
+"""
+#9342 — one page of App.members. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+"""
+type AppMembersPage {
+  hasMore: Boolean!
+  items: [AppMember!]!
+  total: Int!
 }
 
 """#2190: one reason a memory is in an App's scope."""
@@ -4950,6 +5137,15 @@ enum BootPromptSigningPreviewState {
   UNSIGNED_STOPS
 }
 
+"""
+#8881 (hrn:node:hadronmemory.com:specs:cor:agt:040:07) — whose choice a worker's boot-prompt pointer is. OWN: a person
+set it on that worker. APP: the App-level pointer, written to every worker of the App and Agent whose source is not OWN.
+"""
+enum BootPromptSource {
+  APP
+  OWN
+}
+
 type CalendarAttendee {
   address: String!
   name: String
@@ -5177,6 +5373,15 @@ type Channel {
   loc: String!
 
   """
+  #8888 (#6382 C4): who belongs to this Channel, oldest first. The gate is the host memory's read gate, the one that
+  lets you read the Channel. Removed rows are left out, and so is a Worker whose Agent is not installed and licensed
+  in its App. While an encrypted host memory is closed this refuses SESSION_EXPIRED, as every other read of the
+  Channel does; the field is null with that error, so a list of Channels still answers. `after` is the
+  `endCursor` of the page before; a page can be shorter than `first` when rows are left out.
+  """
+  members(after: String, first: Int = 50): ChannelMemberConnection
+
+  """
   #2509: this memory's record, exactly as Query.memory answers it to the
   caller, or null when the caller may not read that record (or it is
   deleted). Seeing this channel does not grant its memory's record, so use
@@ -5199,10 +5404,77 @@ input ChannelFilter {
 }
 
 """
-What kind of feed a Channel is. CHAT today; BLOCKERS / TASKS when built.
+What kind of feed a Channel is. CHAT is a team channel; AGENT_CHAT a chatbot chat (#8890), which the team-channel surface never returns.
 """
 enum ChannelKind {
+  AGENT_CHAT
   CHAT
+}
+
+"""
+#8888 (#6382 C4): one participant of one Channel, a person or a Worker. Membership never grants reading or
+writing: the host memory's gates still decide both. `canPost` is false for a person who could
+only read the host memory when they joined or were added; a post needs an active membership AND the memory's
+write gate. `active` false is a paused member.
+"""
+type ChannelMember {
+  active: Boolean!
+  canPost: Boolean!
+  channel: Channel!
+  createdAt: DateTime!
+  id: ID!
+
+  """
+  The read mark: the highest seq this member has seen. The member's own only; null on anyone else's row.
+  """
+  lastSeenSeq: Int
+
+  """
+  The member's own notification setting; null on anyone else's row. A writer may still set another member's.
+  """
+  notify: ChannelNotify
+
+  """Set for a person member; null for a Worker."""
+  user: ChannelMemberUser
+
+  """Set for a Worker member; null for a person."""
+  worker: ChannelMemberWorker
+}
+
+type ChannelMemberConnection {
+  """Pass as `after` for the next page; null when there is none."""
+  endCursor: String
+  hasNextPage: Boolean!
+  items: [ChannelMember!]!
+}
+
+"""
+#8888 (#6382 C4): a person as a Channel member shows to the other members: the handle and the display name, and
+nothing else (#552). A member may belong to another tenant.
+"""
+type ChannelMemberUser {
+  """The person's name, or the handle when there is none."""
+  displayName: String!
+  handle: String!
+}
+
+"""
+#8888 (#6382 C4): a Worker as a Channel member. A projection, never the Worker type, whose fields hand out its
+working state. `agent` is null unless you may read that Agent.
+"""
+type ChannelMemberWorker {
+  agent: Agent
+  displayName: String!
+  id: ID!
+  name: String
+  runBy: WorkerRunner!
+}
+
+"""#8888: how much of a Channel's traffic wakes a member."""
+enum ChannelNotify {
+  ALL
+  MENTIONS
+  NONE
 }
 
 """
@@ -5315,6 +5587,15 @@ type ChatAiConfigChoice {
   `default` for the walk entry, else the config id: the value to send back as aiConfigChoice.
   """
   value: String!
+}
+
+"""
+#9341 (#2213 S5) - one page of the AI configuration choices of an App's chats.
+"""
+type ChatAiConfigChoicePage {
+  hasMore: Boolean!
+  items: [ChatAiConfigChoice!]!
+  total: Int!
 }
 
 """
@@ -5883,6 +6164,15 @@ enum CommentAuthorKind {
 }
 
 """
+#9342 — one page of a comment thread's replies (CommentThread.repliesPage). 'total' equals replyCount; 'hasMore' is whether rows remain past this page.
+"""
+type CommentRepliesPage {
+  hasMore: Boolean!
+  items: [Comment!]!
+  total: Int!
+}
+
+"""
 #1606 — the trust cue (hrn:node:hadronmemory.com:specs:cor:dmo:110:07). Counts live threads; zeros on a memory that cannot hold comments.
 """
 type CommentSummary {
@@ -5918,6 +6208,14 @@ type CommentTargetRef {
 type CommentThread {
   """Oldest first; at most the first 200."""
   replies: [Comment!]!
+
+  """
+  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of this thread's replies, oldest first (then by id),
+  read to the last reply. 'total' equals replyCount. limit defaults to 20 (0 counts only, over 200 is served as 200); offset
+  defaults to 0. The first 200 rows equal replies. A caller who may not read the thread's target gets an empty page with
+  total 0.
+  """
+  repliesPage(limit: Int, offset: Int): CommentRepliesPage!
 
   """Every live reply, including any beyond the returned 200."""
   replyCount: Int!
@@ -5962,6 +6260,19 @@ type CompiledBootPrompt {
 }
 
 """
+Whether a compile run now would take another revision for a part than the last compile recorded.
+"""
+enum CompiledPartChange {
+  CHANGED
+  UNCHANGED
+
+  """
+  The caller cannot read the part, or what its address names now cannot be checked. Never to be read as unchanged.
+  """
+  UNKNOWN
+}
+
+"""
 One recorded source/include occurrence; contains no source text (hrn:node:hadronmemory.com:specs:cor:agt:040:12).
 """
 type CompiledPromptOccurrence {
@@ -5980,6 +6291,37 @@ type CompiledPromptOccurrence {
   replacesNodeId: ID
   revNo: Int!
   selection: CompiledPromptSelection!
+}
+
+"""#9117: one compiled prompt's answer."""
+type CompiledPromptPartChanges {
+  """
+  CHANGED if any part is; else UNKNOWN if any part is, or there is no usable compile record; else UNCHANGED.
+  """
+  change: CompiledPartChange!
+  nodeId: ID!
+  parts: [CompiledPromptPartState!]!
+
+  """
+  The compiled revision compared; null when the node has no compile record.
+  """
+  revNo: Int
+}
+
+"""
+#9117: one recorded part of a compiled prompt: its source (order 0), an include or a replacing node.
+"""
+type CompiledPromptPartState {
+  change: CompiledPartChange!
+
+  """source, include or replacement."""
+  kind: String!
+  nodeId: ID!
+  order: Int!
+  parent: Int
+
+  """The revision the last compile recorded."""
+  revNo: Int!
 }
 
 """
@@ -6830,6 +7172,15 @@ type DashboardWidgetData {
 }
 
 """
+#9341 (#2213 S5) - one page of the data of the caller's placed widgets.
+"""
+type DashboardWidgetDataPage {
+  hasMore: Boolean!
+  items: [DashboardWidgetData!]!
+  total: Int!
+}
+
+"""
 One widget in a setDashboardWidgets selection; grid position is the array order.
 """
 input DashboardWidgetInput {
@@ -7562,6 +7913,13 @@ type EffectiveModelGroup {
   patterns: [String!]!
 }
 
+"""#9341 (#2213 S5) - one page of an App's effective model groups."""
+type EffectiveModelGroupPage {
+  hasMore: Boolean!
+  items: [EffectiveModelGroup!]!
+  total: Int!
+}
+
 """
 #4291 (hrn:node:hadronmemory.com:specs:cor:agt:060:04) — the generic effort scale of a run. LOW to MAX are levels the launcher maps to the
 family's own values; UNSET is the family's default. NOT_APPLICABLE is report-only: a session whose family has no effort
@@ -7821,7 +8179,7 @@ type GlobalSearchHit {
   score: Float!
 
   """
-  #3950: for an agentTask, the URN AgentTask.urn serves (hrn:agenttask:<root>:<app-slug>:<handle>, handle in lower case), null only when its App's urn cannot compose one; matched as a case-insensitive, separator-agnostic substring (hrn:node:hadronmemory.com:specs:cor:api:050:01).
+  #3950: for an agentTask, the URN AgentTask.urn serves (ama:agenttask:<root>:<app-slug>:<handle>, handle in lower case), null only when its App's urn cannot compose one; matched as a case-insensitive, separator-agnostic substring (hrn:node:hadronmemory.com:specs:cor:api:050:01).
   """
   urn: String
 }
@@ -8224,7 +8582,7 @@ type GrantSigningRequest {
   lastRefusedAt: DateTime
 
   """
-  The payload version the signer signs: amalit-grant-signature-v1. It also verifies as the earlier hadron-grant-signature-v1; a row keeps the tag it was signed with, so a request or signature made before the change reports hadron-grant-signature-v1.
+  The payload version the signer signs: amalit-grant-signature-v2, whose bytes add the attempt line (amalit-server#8365, hrn:node:hadronmemory.com:specs:cor:acl:140:09 v2). It also verifies as the earlier amalit-grant-signature-v1 and hadron-grant-signature-v1; a row keeps the tag it was signed with, so a request or signature made before a change reports the tag of its time. Read the tag from here, never from a constant.
   """
   payloadVersion: String!
   requestedBy: SigningRequester!
@@ -8643,12 +9001,22 @@ type HostLaunchConsent {
 }
 
 """
+#9341 (#2213 S5) - one page of the caller's own host launch permissions.
+"""
+type HostLaunchConsentsPage {
+  hasMore: Boolean!
+  items: [HostLaunchConsent!]!
+  total: Int!
+}
+
+"""
 #1709 — one typed operation issued to one host (hrn:node:hadronmemory.com:specs:cor:agt:070:02, :03). type is one of
-worktree.create, worker.start, worker.deliver, worker.end, worktree.remove, worker.reset-context; args are its typed
+worktree.create, worker.start, worker.deliver, worker.end, worktree.remove, worker.reset-context, worker.relaunch; args are its typed
 arguments (ids and name tokens only, never a command): worktree.create {workerId, repo, baseBranch, branchName,
 label}; worker.start {workerId, worktree, family, taskId?}; worker.deliver {workerId, sessionId, eventId}; worker.end
 {workerId, sessionId}; worktree.remove {workerId, worktree}; worker.reset-context {workerId, sessionId, taskId,
-resetId} (#2162). The per-type arguments are #1709's design, Proposed.
+resetId} (#2162); worker.relaunch {workerId, sessionId} (amalit-server#8997). The per-type arguments are #1709's
+design, Proposed.
 """
 type HostOperation {
   appId: ID!
@@ -8677,13 +9045,15 @@ type HostOperation {
   agent the host starts (it redeems it at startSession with its holder's own token). Short-lived; never stored in clear
   and never shown again. #1928: while it is live, a re-collection leaves the start out of the answer; once it expires,
   the next collection revokes it and delivers the start with a fresh one; once redeemed, the start is delivered with
-  null here, so a restarted host can still report it. Null everywhere else.
+  null here, so a restarted host can still report it. amalit-server#8997: a relaunch operation carries its relaunch grant
+  here the same way, for the relaunched agent to redeem with redeemRelaunchGrant. Null everywhere else.
   """
   launchGrant: String
 
   """
   A success's typed result, by type: {worktree} for worktree.create, {sessionId} (the worker session the start's grant
-  bound) for worker.start, {handoff} (a boolean: whether a handoff was written) for worker.end. Null for worker.deliver,
+  bound) for worker.start, {sessionId} (the session whose credential the grant replaced) for worker.relaunch, {handoff}
+  (a boolean: whether a handoff was written) for worker.end. Null for worker.deliver,
   worktree.remove and worker.reset-context, for a failure, and until the operation finishes.
   """
   result: JSON
@@ -8728,9 +9098,14 @@ enum HostOperationStatus {
 """
 type HostRegistration {
   """
-  #2162 — the capability-gated operation types this host declared it performs (hrn:node:hadronmemory.com:specs:cor:agt:070:01, Proposed): worker.reset-context. A host is never issued one it did not declare.
+  #2162 — the capability-gated operation types this host declared it performs (hrn:node:hadronmemory.com:specs:cor:agt:070:01, Proposed): today the context reset and (amalit-server#8997) the relaunch. A host is never issued one it did not declare.
   """
   capabilities: [String!]!
+
+  """
+  #9333 — on registerHost's own answer only (empty on every read): the capabilities the host declared that were left out, because the host's setting for them is off (today worker.reset-context, off unless whoever manages the App turns it on). The registration itself succeeded.
+  """
+  capabilitiesNotAccepted: [String!]!
 
   """
   The host's id within its App: the one its key's host:operate scope names.
@@ -8784,6 +9159,25 @@ type HostRegistrationWorker {
   worker: Worker
   workerId: ID!
   worktrees: [String!]!
+}
+
+"""
+amalit-server#9407 — a host's reset opt-in after setHostResetContext: the host and the new value, nothing else.
+"""
+type HostResetContextSetting {
+  enabled: Boolean!
+  hostId: String!
+}
+
+"""#9336: whether a host's model report was applied."""
+type HostSessionModelReport {
+  """
+  False when the report was outdated: a newer one had arrived, or it is about an earlier moment. Nothing was written.
+  """
+  applied: Boolean!
+
+  """The session's version now: the one to send with the next report."""
+  modelReportVersion: String
 }
 
 """
@@ -8843,6 +9237,13 @@ input HostSweepRunLineInput {
   outcome: SweepRunOutcome!
   reason: String!
   worker: String!
+}
+
+"""#9341 (#2213 S5) - one page of a host's recorded sweep runs."""
+type HostSweepRunPage {
+  hasMore: Boolean!
+  items: [HostSweepRun!]!
+  total: Int!
 }
 
 """
@@ -9626,7 +10027,15 @@ type Memory {
   appLinksPage(limit: Int, offset: Int): MemoryAppLinksPage
 
   """
-  #5688: Whether the deleteMemory authorization admits this caller, including the system-memory refusal. Live Channels and question records can still prevent deletion. Null if the Memory is unreadable or evaluation fails.
+  #9155 (hrn:node:hadronmemory.com:specs:cor:dmo:060:01): whether authored remote images in this memory's content are shown as images or as the text
+  written. `enabled` is the value in effect; `isSet` is whether anyone set it (false means the class default is in
+  effect: on only for a private memory with no App and no Agent, off for every other class). Readable wherever the
+  memory's content is readable; carries no secret. A surface that cannot read it shows images as the text written.
+  """
+  authoredRemoteImages: MemoryRemoteImages
+
+  """
+  #5688: Whether the deleteMemory authorization admits this caller, including the system-memory refusal. Question records can still prevent deletion (a memory's Channels are deleted with it, #8892). Null if the Memory is unreadable or evaluation fails.
   """
   canDelete: Boolean
 
@@ -9774,7 +10183,8 @@ type Memory {
   """
   #766 — derived shareability signal: true iff this memory can be shared
   with an individual user via MemoryShare, i.e. class = 'personal'
-  (spec 023 FR-018). Lets the CLI and portal surface or gate the share
+  (spec 023 FR-018) and, since #6909, not encrypted (an encrypted memory
+  is not shared yet, hrn:node:hadronmemory.com:specs:cor:sec:040:02). Lets the CLI and portal surface or gate the share
   action before a createMemoryShare attempt rather than discovering
   InvalidMemoryClassForShareError at execution time.
   """
@@ -9791,9 +10201,24 @@ type Memory {
   Strict ownership: hrn:node:hadronmemory.com:specs:cor:acl:010:02.
   """
   shares: [MemoryShare!]!
+
+  """
+  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of shares: exactly the rows shares lists, in its order
+  (createdAt, then grantee id), with 'total' the length of that whole list. Only the strict owner gets rows; everyone
+  else gets an empty page with total 0, as shares is empty for them. limit defaults to 20 (0 counts only, over 200 is
+  served as 200); offset defaults to 0. Never changes what shares answers.
+  """
+  sharesPage(limit: Int, offset: Int): MemorySharesPage!
   shortDescription: String
   source: String
   subscriptions: [MemorySubscription!]!
+
+  """
+  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of subscriptions: exactly the rows subscriptions
+  lists, in its order (createdAt, then id), with 'total' the length of that whole list. limit defaults to 20 (0 counts
+  only, over 200 is served as 200); offset defaults to 0. Never changes what subscriptions answers.
+  """
+  subscriptionsPage(limit: Int, offset: Int): MemorySubscriptionsPage!
   syncError: String
   syncStatus: SyncStatus!
   tags: [String!]!
@@ -10309,6 +10734,14 @@ type MemoryOwnerTransferPreview {
 }
 
 """
+#9155: a memory's switch for authored remote images: the value in effect, and whether anyone set it.
+"""
+type MemoryRemoteImages {
+  enabled: Boolean!
+  isSet: Boolean!
+}
+
+"""
 023-app-shape US3: asymmetric cross-user grant on a personal-class
 Memory. The principal (memory.userId) grants a grantee read/write
 access. Used for per-pairing isolation patterns (e.g., Alice's
@@ -10372,6 +10805,15 @@ enum MemoryShareRole {
   writer
 }
 
+"""
+#9342 — one page of Memory.shares. 'total' is the whole list shares answers; 'hasMore' is whether rows remain past this page.
+"""
+type MemorySharesPage {
+  hasMore: Boolean!
+  items: [MemoryShare!]!
+  total: Int!
+}
+
 """An organization's subscription to a memory it does not own."""
 type MemorySubscription {
   activated: Boolean!
@@ -10384,6 +10826,15 @@ type MemorySubscription {
   """
   organization: Organization
   role: Role!
+}
+
+"""
+#9342 — one page of Memory.subscriptions. 'total' is the whole list subscriptions answers; 'hasMore' is whether rows remain past this page.
+"""
+type MemorySubscriptionsPage {
+  hasMore: Boolean!
+  items: [MemorySubscription!]!
+  total: Int!
 }
 
 type MemoryTransferBlocker {
@@ -10725,6 +11176,13 @@ enum ModelGroupOrigin {
   APP_OVERRIDE
 }
 
+"""#9341 (#2213 S5) - one page of an Agent's own model groups."""
+type ModelGroupPage {
+  hasMore: Boolean!
+  items: [ModelGroup!]!
+  total: Int!
+}
+
 type Mutation {
   """
   Accepts an invitation by its acceptance slug (not its id). Refusals are typed:
@@ -10797,6 +11255,16 @@ type Mutation {
 
   """Install an Agent and report visible install grant requests (#5525)."""
   addAgentToAppWithGrantReport(agentRef: ID!, appRef: ID!, trainingMode: Boolean): AddAgentToAppWithGrantReportPayload!
+
+  """
+  #8888 (#6382 C4): add a person (`userRef`) or a Worker (`workerRef`), exactly one, to a Channel. You must be
+  able to write the host memory. A person must be able to read it, and is added with `canPost` false if they can
+  only read it. In a private memory only Workers, or the owner, may be added (CHANNEL_MEMBER_PRIVATE_MEMORY).
+  A person erased while the call waited answers USER_NOT_FOUND and no row is written. When a merge, a transfer or a delete of the
+  host memory holds it longer than a few seconds, the call is refused with CHANNEL_MEMBER_BUSY (extensions.retryable true);
+  nothing was written, and calling again is safe.
+  """
+  addChannelMember(canPost: Boolean, channelRef: ID!, notify: ChannelNotify, userRef: ID, workerRef: ID): ChannelMember!
 
   """
   023-app-shape US4 — add a team member to a group-class Memory.
@@ -11507,7 +11975,7 @@ type Mutation {
   hrn:node:hadronmemory.com:specs:cor:agt:040:12). The NAMED identity is a
   Worker, cast with castWorker; names never live on agents.
   
-  orgRef accepts the org's ID or URN; an empty orgRef is BAD_USER_INPUT. An empty
+  orgRef accepts the org's ID, slug or URN; an empty orgRef is BAD_USER_INPUT. An empty
   systemMemoryRef means none (a system memory is provisioned).
   """
   createAgent(
@@ -11563,7 +12031,7 @@ type Mutation {
   """
   Subscribe an organization to a PUBLIC Agent without creating an App.
   
-  Accepts the entity's ID or URN.
+  Accepts the entity's ID or URN; orgRef also takes the organization's slug.
   """
   createAgentOrgGrant(agentRef: ID!, orgRef: ID!): AgentOrgGrant!
 
@@ -11715,7 +12183,7 @@ type Mutation {
   Selected dependencies must also be licensed before any App is created.
   The server enforces this even when a caller bypasses the portal.
   
-  Accepts the entity's ID or URN.
+  Accepts the entity's ID or URN; when orgRef is given it also takes the organization's slug.
   """
   createApp(
     """
@@ -11756,7 +12224,7 @@ type Mutation {
     Provide to create an ORG-owned App (requires org ADMIN). OMIT to create a
     USER-OWNED App owned by the caller — rooted on the caller's bare handle
     (hrn:app:<handle>:<slug>, grammar v2 — no @ sigil), owner-only. Accepts the
-    org's ID or URN.
+    org's ID, slug or URN.
     """
     orgRef: ID
 
@@ -11858,7 +12326,7 @@ type Mutation {
     Provide to create an ORG-owned App (requires org ADMIN). OMIT to create a
     USER-OWNED App owned by the caller — rooted on the caller's bare handle
     (hrn:app:<handle>:<slug>, grammar v2 — no @ sigil), owner-only. Accepts the
-    org's ID or URN.
+    org's ID, slug or URN.
     """
     orgRef: ID
 
@@ -11972,7 +12440,7 @@ type Mutation {
   createMcpServer(enabled: Boolean, headers: JSON, name: String!, orgRef: ID!, slug: String!, toolAllowlist: [String!], url: String!): McpServer!
 
   """
-  Create a free-standing memory. orgRef accepts an organization's ID or URN.
+  Create a free-standing memory. orgRef accepts an organization's id, slug or hrn:org:<slug> URN.
   With orgRef, the default is knowledge-class with ORGANIZATION visibility;
   knowledge/group creation requires the org's memory.create grant. Omitting
   orgRef (or passing null) creates a user-owned memory in the authenticated
@@ -12177,7 +12645,7 @@ type Mutation {
   """
   Create a cross-org Memory subscription.
   
-  Accepts the entity's ID or URN.
+  Accepts the entity's ID or URN; orgRef also takes the organization's slug.
   """
   createMemorySubscription(
     """#764 — the memory as an id or URN."""
@@ -12549,7 +13017,7 @@ type Mutation {
   """
   User invitations (org ADMIN or platform ADMIN).
   
-  Accepts the entity's ID or URN.
+  orgRef accepts an organization's id, slug or hrn:org:<slug> URN.
   
   Limits (#2984): expiresInDays is a whole number from 1 to 10 and maxActivations from 2 to 1000; omitted or
   null means 10 days and two activations. 0, negatives, an explicit 1 for maxActivations and larger values are refused as BAD_USER_INPUT
@@ -12652,7 +13120,9 @@ type Mutation {
 
   """
   Soft-delete a saved chat and all its messages. Requires current write access
-  to its host memory.
+  to its host memory. A delete that races a turn, or whose scope (the rows, their
+  role or isRunnable) changed under the chat-root lock, fails closed with
+  CHAT_TURN_BUSY (retryable: true) and deletes nothing; delete again.
   """
   deleteChat(chatId: String!): Boolean!
 
@@ -12749,7 +13219,7 @@ type Mutation {
   """
   Delete a cross-org Memory subscription.
   
-  Accepts the entity's ID or URN.
+  Accepts the entity's ID or URN; orgRef also takes the organization's slug.
   """
   deleteMemorySubscription(
     """#764 — the memory as an id or URN."""
@@ -12806,7 +13276,7 @@ type Mutation {
   """
   Soft-delete an Organization.
   
-  Accepts the entity's ID or URN.
+  ref accepts an organization's id, slug or hrn:org:<slug> URN.
   """
   deleteOrganization(ref: ID!): Boolean!
 
@@ -13006,14 +13476,27 @@ type Mutation {
   emailUpdateDraft(bodyHtml: String!, connectionRef: ID!, draftId: ID!): Boolean!
 
   """
-  Convert a plaintext PRIVATE memory to encrypted (spec 041, caller-held
-  keys). Exactly one of dataKey (base64, 32 bytes) / passphrase (scrypt-
+  Convert a plaintext PRIVATE or PERSONAL memory to encrypted (spec 041,
+  caller-held keys; hrn:node:hadronmemory.com:specs:cor:sec:040:02, #6909).
+  knowledge, group, app and system memories are refused (BAD_USER_INPUT).
+  Exactly one of dataKey (base64, 32 bytes) / passphrase (scrypt-
   derived; salt + params stored on the memory, the key itself never).
   First encryption requires the strict owner. The owning App key may only
   complete already-encrypted private memory using its existing dataKey and
   matching verifier; impersonation and sibling Apps grant no authority. Live and
   historical node fields are converted in bounded locked passes. One-way
   without the key: the server cannot recover the content.
+  
+  What is encrypted: node content, abstract and data, and their revisions.
+  Not encrypted: node names and the other node fields, and attachments: an
+  attachment's bytes and its file name and type stay readable at rest.
+  
+  #6909: a memory with a share (live or ended) is refused, MEMORY_HAS_SHARES
+  (an encrypted memory is not shared yet: remove the shares first), and a
+  personal memory with a Git mirror binding is refused, MEMORY_HAS_GIT_MIRROR
+  (the mirror keeps what it already pushed: remove the binding first). While
+  the owner holds the key of an encrypted personal memory, only the owner
+  acting as themselves is served it; any other reader reads it locked.
   
   A chat-engine state whose stored envelope fails authentication is never
   treated as plaintext and is never repaired. The conversion still converts
@@ -13376,7 +13859,10 @@ type Mutation {
   holder, the worker it reports to directly (not further up the chain), or whoever manages the App (else HOST_OPERATION_NOT_PERMITTED). worker.start:
   whoever manages the App only, with an optional taskId, for a held worker with no live session and no start in
   flight, in a worktree and family the live host registers for it (WORKER_NOT_HELD, WORKER_LIVE,
-  WORKER_START_PENDING). worker.end: whoever manages the App only (else HOST_OPERATION_NOT_PERMITTED), naming an open
+  WORKER_START_PENDING). amalit-server#8997: worker.relaunch: whoever manages the App only (else
+  HOST_OPERATION_NOT_PERMITTED), naming an open session of the worker that this host launched (else
+  BAD_HOST_OPERATION_ARGS), to a host that declared the worker.relaunch capability (else HOST_OPERATION_NOT_ISSUABLE),
+  with no relaunch of that session in flight (else WORKER_RELAUNCH_PENDING). worker.end: whoever manages the App only (else HOST_OPERATION_NOT_PERMITTED), naming an open
   session of the worker on a host that registers it (else BAD_HOST_OPERATION_ARGS). worker.deliver is the one type
   not issued yet, HOST_OPERATION_NOT_ISSUABLE until a host has a delivery path for it (hadron-cli#829).
   worker.reset-context is HOST_OPERATION_NOT_ISSUABLE here: the platform issues it when a task ends (#2162). An App key
@@ -13443,6 +13929,21 @@ type Mutation {
   Accepts the entity's ID or URN.
   """
   joinApp(appRef: ID!): JoinAppPayload!
+
+  """
+  Join a Channel yourself. The checks run in this order: a caller who cannot read the host memory gets CHANNEL_NOT_FOUND;
+  in a private memory only its owner may join (CHANNEL_MEMBER_PRIVATE_MEMORY); then only someone who may write the host
+  memory joins, and one who can only read it is refused (CHANNEL_MEMBER_WRITE_REQUIRED). A Worker never joins by itself
+  (CHANNEL_MEMBER_WORKER_CANNOT_JOIN).
+  When a merge, a transfer or a delete of the host memory holds it longer than a few seconds, the call is refused with
+  CHANNEL_MEMBER_BUSY (extensions.retryable true); nothing was written, and calling again is safe.
+  Joining again is a no-op that returns the row. After leaving, or after a removal by anyone, joining restores the row and
+  keeps the read mark; a removal is no sanction, because blocking a person is not built. Whether a person who returns keeps
+  a muted state (canPost false) they had before is not decided yet. The answer is always the row as it stands: if the
+  membership changes while it is being restored, the call is refused with the retryable CHANNEL_MEMBER_RESTORE_RACE, and
+  sending it again is safe.
+  """
+  joinChannel(channelRef: ID!): ChannelMember!
   joinWaitingList(email: String!, requestedFeatures: String): Boolean!
 
   """
@@ -13474,6 +13975,11 @@ type Mutation {
   leaveApp(appRef: ID!, instruction: ActInstructionInput): LeaveAppPayload!
 
   """
+  #8888: leave a Channel. NOT_CHANNEL_MEMBER when you are not a member. The row keeps your read mark.
+  """
+  leaveChannel(channelRef: ID!): Boolean!
+
+  """
   #2022 (hrn:node:hadronmemory.com:specs:cor:agt:090:05, :06) — lift a stop signal. Whoever manages the App, any; a host key, a HALT on its own host.
   Lifting one never ends another. changed is false when it had already ended. Refusals as setTeamStopSignal.
   #3321: the App-manager arm also admits the manager's held worker on an instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12), recorded as one app.manager-act event, ids only.
@@ -13488,7 +13994,7 @@ type Mutation {
   """
   Link a GitHub App installation to an organization (org ADMIN or platform ADMIN).
   
-  Accepts the entity's ID or URN.
+  orgRef accepts an organization's id, slug or hrn:org:<slug> URN.
   """
   linkGithubApp(installationId: Int!, orgRef: ID!): Organization!
 
@@ -13582,7 +14088,7 @@ type Mutation {
   
   The merge commits in batches, and is resumable. A refusal raised after
   some batches committed (#1686) says so: it carries
-  extensions.partialMerge { applied, relocated, folded, edgesMoved,
+  extensions.partialMerge { applied, relocated, channelsMoved, folded, edgesMoved,
   edgesDropped, remainingSourceNodes, sourceIntact, remedy } and keeps its
   own code, or is MERGE_PARTIALLY_APPLIED (with causeCode) when the cause
   was untyped. The source memory is never deleted by a refused merge;
@@ -13746,6 +14252,12 @@ type Mutation {
   (#7667; built as, not ruled: the licence model is organization-to-organization):
   refused with AGENT_IMPORT_USER_PARENT_UNSUPPORTED, after the read and
   definition gates, and nothing is written. It is not FORBIDDEN: nobody may.
+  
+  Publishing an import that already exists (#9156), after every check above:
+  the same position and required answers the existing import unchanged and
+  requests no grants; another position or required is refused with
+  AGENT_IMPORT_ALREADY_EXISTS, and nothing is written. required left out
+  means true.
   
   Accepts the entity's ID or URN for both Agent ids.
   """
@@ -13973,6 +14485,25 @@ type Mutation {
   redeemLaunchGrant(input: RedeemLaunchGrantInput!): Session!
 
   """
+  amalit-server#8997 (S6 of #1880) — a host relaunches an open session it launched: the agent it starts again redeems the
+  worker.relaunch operation's grant here, and is answered the session with a new credential (Session.credential, once).
+  No bearer: the grant is the only credential (REDEEM_TAKES_NO_BEARER otherwise). LAUNCH_REDEEM_UNAVAILABLE while worker
+  session credentials are off.
+  
+  The grant is single-use and bound to its session and its host: one that is unknown, used, revoked or expired, another
+  host's, or another session's is LAUNCH_GRANT_INVALID, the same answer each time. The session's live credential ends
+  (rotated) and the new one is issued as relaunch; it descends from the holder's live permission for this host, so
+  withdrawing that permission ends it.
+  
+  RELAUNCH_REFUSED with a reason, which also fails the operation: host-permission-withdrawn (no live permission of the
+  holder for this host, or the credential descends from an earlier one), not-host-launched, holder-may-not-hold (the
+  holder lost the App, even if access came back, or it was installed again), hold-changed (the worker changed hands),
+  session-ended, session-expired, session-rebound, session-deleted, worker-retired, holder-deleted,
+  issued-before-switch-on (bind the worker again), session-dormant, no-credential.
+  """
+  redeemRelaunchGrant(input: RedeemRelaunchGrantInput!): Session!
+
+  """
   App key management — revoke all active keys for an App and mint a
   fresh one. Only whoever manages the App, as themselves
   (hrn:node:hadronmemory.com:specs:cor:dmo:050:05; hrn:node:hadronmemory.com:specs:cor:acl:010:01).
@@ -14034,6 +14565,26 @@ type Mutation {
   does not mean nothing was written.
   """
   reinstallAppWithGrantReport(ref: ID!): ReinstallAppWithGrantReportPayload!
+
+  """
+  #8997 (S6 of #1880; kept across restarts, and issued again only if it was lost): issue the credential of your
+  own open worker session again, because it was lost (the startSession answer that carried it never arrived, or the
+  process that kept it no longer has it). A rotation in one transaction: the old credential ends (rotated) and is
+  refused from then on; the new one is answered once on Session.credential and descends from the login you ask with, so
+  revoking that login ends it. The session goes on as it was.
+  
+  A person act (worker-credential.reissue): asked with your own login. A worker session credential (its own session's or
+  another's), an impersonation, a run or an App key is refused FORBIDDEN: the old credential never earns a new one.
+  Another person's session, and one that does not exist: SESSION_NOT_FOUND.
+  
+  Lost, not ended: CREDENTIAL_NOT_REISSUED with a reason when the credential ended for good, and the worker binds again:
+  holder-may-not-hold (you lost the App, even if access came back, or it was uninstalled), hold-changed (the worker
+  changed hands, even back to you), session-ended, session-expired, session-rebound, worker-retired, holder-deleted,
+  issued-before-switch-on; session-dormant (never woken, hrn:node:hadronmemory.com:specs:cor:agt:020:13); host-launched (its relaunch grant asks, not
+  your login); no-credential (nothing to issue again). A credential that ended only because the login it descended from
+  was withdrawn is issued again to a login that is good.
+  """
+  reissueSessionCredential(sessionId: ID!): Session!
 
   """
   #6054: the assignee rejects a pending or started task to backlog, clearing its assignment and leaving it out of
@@ -14107,6 +14658,8 @@ type Mutation {
   unconditionally sends undefined — present, and read as an assertion nobody
   made. That is a live hazard in this codebase, so a safety precondition does
   not lean on it.
+  A person who force-releases a name and does not own its working memory is refused it by startSession
+  (WORKER_RELEASED_BY_CALLER, hadron-internal#290) until another person has held it.
   """
   releaseWorker(
     """Assert the name is held by nobody. Mismatch refuses WORKER_HOLD_STALE."""
@@ -14169,7 +14722,7 @@ type Mutation {
   FR-015 — re-attaches automatically if the user later rejoins the same
   App.
   
-  Accepts the entity's ID or URN.
+  appRef takes an App's id or URN; userRef takes a user's id, handle or hrn:user:<handle> URN (an email is refused).
   """
   removeAppMember(
     """#764 — the App as an id / URN."""
@@ -14185,6 +14738,11 @@ type Mutation {
     """
     userRef: ID!
   ): Boolean!
+
+  """
+  #8888: remove a member row: your own, or anyone's if you can write the host memory. The row keeps its read mark.
+  """
+  removeChannelMember(memberId: ID!): Boolean!
 
   """
   hadron-server#6049 - deleteEdge's door (same authorization, same refusals), answering the source node's edge-set marker as the delete's own transaction left it.
@@ -14320,6 +14878,15 @@ type Mutation {
   reportContextResetAgentStopped(input: ContextResetStepInput!): ContextResetStep!
 
   """
+  #9333 (amalit-server; hrn:node:hadronmemory.com:specs:cor:agt:050:27 part 3) — the host cleared the worker's conversation in the same process: nothing was
+  stopped and nothing relaunched, so process is the claim's own. Taken after the claim (with or without a registered
+  recovery) while the claim lease runs and the worker has not acted since. Report it BEFORE typing the recovery line. The
+  operation's SUCCEEDED needs only this. Refused with the claim's usual typed reasons (CLAIM_LAPSED, NOT_IDLE,
+  PROCESS_CHANGED), a replay returns the same step. The CLI schema snapshot (schema/SOURCE) moves in lockstep.
+  """
+  reportContextResetCleared(input: ReportContextResetClearedInput!): ContextResetStep!
+
+  """
   #2162 — a failure after the claim that the host saw; the reset ends and the mark is released.
   """
   reportContextResetRelaunchFailed(input: ReportContextResetRelaunchFailedInput!): ContextResetStep!
@@ -14352,6 +14919,16 @@ type Mutation {
   endAgentlessSession's conditions hold, and reads SUCCEEDED, writing no handoff; otherwise it stays FAILED, the session open.
   """
   reportHostOperation(input: ReportHostOperationInput!): HostOperation!
+
+  """
+  #9336 — a host says which model a session it runs really uses (hrn:node:hadronmemory.com:specs:cor:agt:070:04, hrn:node:hadronmemory.com:specs:cor:agt:060:04).
+  An App key's host:operate scope only. The session must be open, of the key's App and either started by this host for the
+  platform or of a worker the platform placed on it (while hostSetupSource is SERVER); a host's own registration is no
+  proof. Every other session answers SESSION_NOT_FOUND. The newest information counts, whoever reports it: see applied.
+  An applied report sets the session's model, family and modelReportedAt and the worker's last-used model and family,
+  never the effort, and is not session activity. Every call is a recorded use of the key (hrn:node:hadronmemory.com:specs:cor:agt:070:07).
+  """
+  reportHostSessionModel(input: ReportHostSessionModelInput!): HostSessionModelReport!
 
   """
   #5001 (hrn:node:hadronmemory.com:specs:cor:acl:140:07, hrn:node:hadronmemory.com:specs:cor:acl:140:09) — ask for a SELECTION of pending grants of one App to be signed with ONE passkey touch, at most 25. The same callers as requestGrantSignature, and every ref must be readable by the caller through the same gate. The request pins each grant's version and terms hash; the signer signs only the grants they may issue and read (and is shown only those), and each activates or fails on its own. Refused whole, before any write, naming the first bad ref in ascending id order: FORBIDDEN while impersonating; SELECTION_EMPTY; SELECTION_TOO_LARGE (extensions.cap); SELECTION_DUPLICATE_GRANT (extensions.grantRef); GRANT_NOT_FOUND (unknown and unreadable alike); SELECTION_MIXED_APPS (grants of more than one App; no App is named); GRANT_NOT_PENDING; GRANT_EXPIRED; GRANT_TERMS_UNREPRESENTABLE (extensions.reason). GraphQL only: the one-grant request has no MCP tool either. No call takes an assertion: the signer signs on the server-hosted ceremony page.
@@ -14543,7 +15120,7 @@ type Mutation {
   """
   Revoke an organization's Agent subscription without deleting install state.
   
-  Accepts the entity's ID or URN.
+  Accepts the entity's ID or URN; orgRef also takes the organization's slug.
   """
   revokeAgentOrgGrant(agentRef: ID!, orgRef: ID!): AgentOrgGrant!
 
@@ -14988,6 +15565,20 @@ type Mutation {
   setDashboardWidgets(widgets: [DashboardWidgetInput!]!): [DashboardWidget!]!
 
   """
+  amalit-server#9407 — turn a host's opt-in to context resets on or off
+  (hrn:node:hadronmemory.com:specs:cor:agt:070:01, Proposed: off unless whoever manages the App turns it on; a host key never
+  changes it). While it is off the host is issued no reset, whatever it declares, and its registration succeeds without the
+  'worker.reset-context' capability (HostRegistration.capabilitiesNotAccepted names it). Turning it off works at the next
+  issue and the next registration refresh; a reset already issued settles as before. Whoever manages the App for the act
+  that commands a host, as a person or through their held worker on an instruction: a platform ADMIN may on an
+  organization's App, never on a person's own. Never an App key, a host key included. Records a 'host.updated' event with
+  the old and new value, and none when the value does not change.
+  Refused AGENT_TEAM_HOST_NOT_PERMITTED, BAD_AGENT_TEAM_HOST_ARGS, APP_NOT_FOUND and HOST_NOT_FOUND (not joined, removed, or
+  never registered: a host with no registration counts as off, so there is nothing to set).
+  """
+  setHostResetContext(input: SetHostResetContextInput!, instruction: ActInstructionInput): HostResetContextSetting!
+
+  """
   #4222 — set who states which workers the App's hosts run: HOST (the default) or SERVER. Whoever manages the App
   (HOST_ASSIGNMENT_NOT_PERMITTED otherwise). Under SERVER, registerHost accepts only the workers assigned to that
   host and reports the rest per row as HOST_WORKER_NOT_ASSIGNED in refusedWorkers, never failing the registration;
@@ -15014,6 +15605,14 @@ type Mutation {
   Since #4933 it decides one thing: the platform issues no desired-running start for a worker whose agent this host already runs (hrn:node:hadronmemory.com:specs:cor:agt:070:08); it feeds no check status, availability, stall rule or alarm.
   """
   setHostWorkerTerminals(input: SetHostWorkerTerminalsInput!): SetHostWorkerTerminalsResult!
+
+  """
+  #9155 (hrn:node:hadronmemory.com:specs:cor:dmo:060:01): set whether authored remote images in a memory's content are shown as images (true) or as the
+  text written (false); an explicit null puts the class default back (leaving enabled out is refused, not a reset). Whoever manages the memory, as a person acting as themselves:
+  a worker or agent session, an App key, a run and an impersonation are refused, and someone who cannot manage the
+  memory is told it is not found. Writes one audit record (who, when, old, new) when the stored value changes.
+  """
+  setMemoryAuthoredRemoteImages(enabled: Boolean, ref: ID!): Memory!
 
   """
   Set encrypted source token for non-GitHub-App repos.
@@ -15445,6 +16044,9 @@ type Mutation {
   organization), these moves are refused FORBIDDEN, also by dryRun: a move to themselves; a move to an organization they
   are a current member of, at any role; and a move that leaves the memory a group memory, including a group memory
   moved with no targetClass. Moving a memory for someone else works as before.
+  #9197 (hrn:node:hadronmemory.com:specs:cor:dmo:060:01): a transfer turns the memory's authored remote images OFF, whatever
+  their old value and the target class (the new manager can turn them on again); dryRun lists it as the dependent
+  "Remote images" (handling REMOVE; count 0 when the stored value is already off, 1 otherwise, a never-set memory included).
   """
   transferMemoryOwnership(dryRun: Boolean = false, expectedNewUrn: String, memoryRef: ID!, orgRef: ID, resetGroupMembers: Boolean = false, targetClass: MemoryClass, userRef: ID): MemoryOwnerTransferPreview!
 
@@ -15493,7 +16095,7 @@ type Mutation {
   """
   Remove all GitHub App config from an organization.
   
-  Accepts the entity's ID or URN.
+  orgRef accepts an organization's id, slug or hrn:org:<slug> URN.
   """
   unlinkGithubApp(orgRef: ID!): Organization!
 
@@ -15727,6 +16329,15 @@ type Mutation {
   updateChannel(input: UpdateChannelInput!, ref: ID!): Channel!
 
   """
+  #8888 (#6382 C4): change a member row. The member (a person, on their own row) or anyone who can write the host
+  memory may; a person who cannot write it cannot set their own `canPost` to true. #9212: `active` false pauses
+  the member. A pause someone else made is ended (`active` true) only by another person who may write the host
+  memory, never by the member (CHANNEL_MEMBER_PAUSED, and nothing in the call is written); a member who paused
+  themself may end that pause. Leaving and joining again keeps a pause.
+  """
+  updateChannelMember(active: Boolean, canPost: Boolean, memberId: ID!, notify: ChannelNotify): ChannelMember!
+
+  """
   Rename a saved chat with current write access to its host memory.
   A changed trimmed title is revisioned once (hrn:node:hadronmemory.com:specs:cor:dmo:060:04).
   A same-title rename writes nothing. Only trusted portal identity mints HUMAN
@@ -15878,7 +16489,7 @@ type Mutation {
   """
   Update a cross-org Memory subscription.
   
-  Accepts the entity's ID or URN.
+  Accepts the entity's ID or URN; orgRef also takes the organization's slug.
   """
   updateMemorySubscription(
     """#764 — the memory as an id or URN."""
@@ -16013,7 +16624,7 @@ type Mutation {
   """
   Set GitHub App credentials for an organization (encrypted at rest).
   
-  Accepts the entity's ID or URN.
+  orgRef accepts an organization's id, slug or hrn:org:<slug> URN.
   """
   updateOrgGithubApp(appId: String!, orgRef: ID!, privateKey: String!): Organization!
 
@@ -16043,7 +16654,7 @@ type Mutation {
   """
   Update an Organization.
   
-  Accepts the entity's ID or URN.
+  ref accepts an organization's id, slug or hrn:org:<slug> URN.
   """
   updateOrganization(listedOnMarketplace: Boolean, name: String, policy: JSON, ref: ID!, urn: String): Organization!
 
@@ -16320,6 +16931,32 @@ type Mutation {
   withdrawSigningRequest(id: ID!): SigningRequest!
 }
 
+"""One provider sign-in connected to the caller's account."""
+type MySignIn {
+  """When it was connected. Null: it was connected before dates were kept."""
+  addedAt: DateTime
+
+  """Whether another way to sign in would remain without it."""
+  canDisconnect: Boolean!
+
+  """Why it cannot be removed, in plain words; null when it can."""
+  disconnectBlockedReason: String
+  provider: SignInProvider!
+}
+
+type MySignIns {
+  """The providers this server can connect now."""
+  connectable: [SignInProvider!]!
+
+  """
+  Whether an email address on the account is a way to sign in. The address is not returned here.
+  """
+  hasEmail: Boolean!
+
+  """The providers connected to the account."""
+  signIns: [MySignIn!]!
+}
+
 type Node {
   """
   Paragraph-length summary of this node. Opt-in on amalit_get_node via the contentScope parameter. amalit_find_nodes preview surfacing ships in spec 031 US2 — not yet live. Never surfaced in amalit_list_nodes. Cap is 2000 characters; longer values are rejected with NodeAbstractTooLongError. Empty + whitespace-only values normalize to null. Spec 031.
@@ -16487,6 +17124,9 @@ type Node {
   id: ID!
   incomingEdges: [Edge!]!
 
+  """#9342: one page of this node's incoming edges; see outgoingEdgesPage."""
+  incomingEdgesPage(limit: Int, offset: Int): NodeEdgesPage!
+
   """
   Passages omitted by the per-node indexing cap; null when not truncated (hrn:node:hadronmemory.com:specs:cor:rag:010:01).
   """
@@ -16569,6 +17209,16 @@ type Node {
   """
   objectType: String
   outgoingEdges: [Edge!]!
+
+  """
+  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of this node's outgoing edges: exactly the edges
+  outgoingEdges lists, in its order (loc, then id), with 'total' the length of that whole list. limit defaults to 20 (0
+  counts only, over 200 is served as 200); offset defaults to 0. A node that lists no edges (an install the reader may not
+  read, a node read only through a branch grant, an inherited node read without its child) answers an empty page with
+  total 0. In a nodeBatch the rows of a page count toward its edge budget and the total does not; over the budget the
+  answer is the refusal outgoingEdges gives. Never changes what outgoingEdges answers.
+  """
+  outgoingEdgesPage(limit: Int, offset: Int): NodeEdgesPage!
   ownerRepo: String
 
   """
@@ -16989,6 +17639,15 @@ type NodeEdgeRemoval {
 type NodeEdgeRemovalPage {
   hasMore: Boolean!
   items: [NodeEdgeRemoval!]!
+  total: Int!
+}
+
+"""
+#9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+"""
+type NodeEdgesPage {
+  hasMore: Boolean!
+  items: [Edge!]!
   total: Int!
 }
 
@@ -17951,8 +18610,25 @@ type Organization {
   Resolvable to ADMIN/OWNER of the org only.
   """
   agentOrgGrants: [AgentOrgGrant!]!
+
+  """
+  #9342: one page of agentOrgGrants, in its order (createdAt, then Agent id). Only an organization ADMIN or OWNER (or a platform one) gets rows; everyone else gets an empty page with total 0, as agentOrgGrants is empty for them. See agentsPage.
+  """
+  agentOrgGrantsPage(limit: Int, offset: Int): OrganizationAgentOrgGrantsPage!
   agents: [Agent!]!
+
+  """
+  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of agents: exactly the rows agents lists, in its order
+  (name, then id), with 'total' the length of that whole list. limit defaults to 20 (0 counts only, over 200 is served as 200); offset defaults to 0. An organization closed to the caller answers
+  an empty page with total 0. Never changes what agents answers.
+  """
+  agentsPage(limit: Int, offset: Int): OrganizationAgentsPage!
   apps: [App!]!
+
+  """
+  #9342: one page of apps (only the Apps this caller may read), in its order (name, then id); see agentsPage.
+  """
+  appsPage(limit: Int, offset: Int): OrganizationAppsPage!
   createdAt: DateTime!
   exchangeConnections: [ExchangeConnection!]!
   githubAppId: String
@@ -17969,7 +18645,22 @@ type Organization {
   The roster, read by a person (a member, or a platform admin). An empty list for an App key and for a caller with no user id.
   """
   members: [OrgMember!]!
+
+  """
+  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of members: exactly the rows members lists, in its
+  order (createdAt, then id), with 'total' the length of that whole list. limit defaults to 20 (0 counts only, over 200 is
+  served as 200); offset defaults to 0. Where members is empty (an App key, a caller with no user id, an organization closed
+  to the caller) the page is empty with total 0. Never changes what members answers.
+  """
+  membersPage(limit: Int, offset: Int): OrganizationMembersPage!
   memories: [Memory!]!
+
+  """
+  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of memories: exactly the rows memories lists, in its
+  order (name, then id), with 'total' the length of that whole list. limit defaults to 20 (0 counts only, over 200 is
+  served as 200); offset defaults to 0. Never changes what memories answers.
+  """
+  memoriesPage(limit: Int, offset: Int): OrganizationMemoriesPage!
   name: String!
 
   """
@@ -17977,8 +18668,40 @@ type Organization {
   """
   policy: JSON
   subscriptions: [MemorySubscription!]!
+
+  """
+  #9342: one page of subscriptions, in its order (createdAt, then id); see memoriesPage.
+  """
+  subscriptionsPage(limit: Int, offset: Int): OrganizationSubscriptionsPage!
   updatedAt: DateTime!
   urn: String!
+}
+
+"""
+#9342 — one page of Organization.agentOrgGrants. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+"""
+type OrganizationAgentOrgGrantsPage {
+  hasMore: Boolean!
+  items: [AgentOrgGrant!]!
+  total: Int!
+}
+
+"""
+#9342 — one page of Organization.agents. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+"""
+type OrganizationAgentsPage {
+  hasMore: Boolean!
+  items: [Agent!]!
+  total: Int!
+}
+
+"""
+#9342 — one page of Organization.apps. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+"""
+type OrganizationAppsPage {
+  hasMore: Boolean!
+  items: [App!]!
+  total: Int!
 }
 
 """Filter for the uniform organizations() list (#473)."""
@@ -17989,6 +18712,33 @@ input OrganizationFilter {
   org; the old myOrganizations semantics.
   """
   memberOnly: Boolean
+}
+
+"""
+#9342 — one page of Organization.members. 'total' is the whole list members answers; 'hasMore' is whether rows remain past this page.
+"""
+type OrganizationMembersPage {
+  hasMore: Boolean!
+  items: [OrgMember!]!
+  total: Int!
+}
+
+"""
+#9342 — one page of Organization.memories. 'total' is the whole list memories answers; 'hasMore' is whether rows remain past this page.
+"""
+type OrganizationMemoriesPage {
+  hasMore: Boolean!
+  items: [Memory!]!
+  total: Int!
+}
+
+"""
+#9342 — one page of Organization.subscriptions. 'total' is the whole list subscriptions answers; 'hasMore' is whether rows remain past this page.
+"""
+type OrganizationSubscriptionsPage {
+  hasMore: Boolean!
+  items: [MemorySubscription!]!
+  total: Int!
 }
 
 type OrganizationsPage {
@@ -18093,6 +18843,13 @@ type PasskeyCredential {
 
   """A first passkey's cooling-off window; null for a later passkey."""
   window: PasskeyWindow
+}
+
+"""#9341 (#2213 S5) - one page of the caller's own passkey records."""
+type PasskeyCredentialPage {
+  hasMore: Boolean!
+  items: [PasskeyCredential!]!
+  total: Int!
 }
 
 type PasskeyWindow {
@@ -18444,6 +19201,19 @@ enum PrincipalType {
 }
 
 """
+amalit-server#9450: one provider's callback override checked against the deployment's origin. Never carries the URL.
+"""
+type ProviderCallbackCheck {
+  """
+  True when the override's origin is BASE_URL's origin; false when it is another origin or is not a readable http(s) URL.
+  """
+  originMatchesBaseUrl: Boolean!
+
+  """The provider's name, as the sign-in pages name it (github)."""
+  provider: String!
+}
+
+"""
 Filter for the publicAgents() marketplace slice (#551). ONLY 'type' narrows.
 Deliberately a SEPARATE, narrower input from AgentFilter: the slice is PUBLIC
 by definition (so 'visibility' is meaningless) and a PUBLIC agent is never
@@ -18697,6 +19467,13 @@ type Query {
   agentModelGroups(agentRef: ID!): [ModelGroup!]!
 
   """
+  #9341 (#2213 S5) - `agentModelGroups` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same gate (an Agent the
+  caller cannot read answers as absent, a reader who does not manage it gets FORBIDDEN) and the same rows in name order. `limit` defaults to
+  20, 0 returns the count only, a negative limit is 0 and a limit over 200 is served as 200 (never refused). `offset` below 0 is 0.
+  """
+  agentModelGroupsPage(agentRef: ID!, limit: Int, offset: Int): ModelGroupPage!
+
+  """
   #1892 (hrn:node:hadronmemory.com:specs:cor:dmo:050:16) - an Agent's processes: the ones its own
   processes index lists (STARTS, with the edge's trigger), then the ones with
   a stage edge (named 'stage ...') to one of its agentTaskList tasks (INVOLVED, no
@@ -18704,6 +19481,14 @@ type Query {
   amalit_agent_processes returns the same list. Accepts the Agent's ID or URN.
   """
   agentProcessList(ref: ID!): [AgentListedProcess!]!
+
+  """
+  #9341 (#2213 S5) - `agentProcessList` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same gate and
+  the same processes in the same order (those the Agent starts, then those it is involved in, each by loc). `limit` defaults to 20, 0
+  returns the count only, a negative limit is 0 and a limit over 200 is served as 200 (never refused). `offset` below 0 is 0. Put
+  together in memory as `agentProcessList`'s is: a page bounds the answer, not the work.
+  """
+  agentProcessListPage(limit: Int, offset: Int, ref: ID!): AgentListedProcessPage!
 
   """
   An Agent's revisions, newest first, with the slot limit, the highest slot used and the saves left (#4488).
@@ -18811,6 +19596,15 @@ type Query {
   agentTaskList(limit: Int, phrase: String, ref: ID!): [AgentListedTask!]!
 
   """
+  #9341 (#2213 S5) - `agentTaskList` without a phrase, as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04):
+  the same gate and the same tasks in the same order (loc, then memory id). `limit` defaults to 20, 0 returns the count only, a
+  negative limit is 0 and a limit over 200 is served as 200 (never refused). `offset` below 0 is 0. The list is put together in
+  memory as `agentTaskList`'s is: a page bounds the answer, not the work. A task made unreadable between the list and the page is
+  left out of its page and still counted.
+  """
+  agentTaskListPage(limit: Int, offset: Int, ref: ID!): AgentListedTaskPage!
+
+  """
   #1706 — an App's effective stall windows (hrn:node:hadronmemory.com:specs:cor:agt:050:14–:17), and (#1763) its
   host-registration lapse (hrn:node:hadronmemory.com:specs:cor:agt:070:01). Readers:
   the App's task audience (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
@@ -18822,6 +19616,15 @@ type Query {
   creation. Null when the root is missing or unreadable. Bounded at 1000 rows.
   """
   agentTaskTree(root: ID!): [AgentTask!]
+
+  """
+  #9341 (#2213 S5) - `agentTaskTree` as a page with the real total, so a tree of more than 1000 tasks is read to the end
+  (hrn:node:hadronmemory.com:specs:cor:api:120:04). The same gate (null for a missing or unreadable root), each task once,
+  the root first, then by depth, creation time and id (code-unit order). That is `agentTaskTree`'s order for a tree of at most
+  1000 tasks; above that `agentTaskTree` keeps an arbitrary 1000 and this reaches every task. `limit` defaults to 20, 0 returns
+  the count only, a negative limit is 0 and a limit over 200 is served as 200 (never refused). `offset` below 0 is 0.
+  """
+  agentTaskTreePage(limit: Int, offset: Int, root: ID!): AgentTaskTreePage
 
   """
   #1705 — a team App's agent tasks, newest first. Party filters combine with the other selectors;
@@ -19161,9 +19964,25 @@ type Query {
   agentTeamHosts(appRef: String!): [AgentTeamHost!]!
 
   """
+  #9341 (#2213 S5) - `agentTeamHosts` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same App gate,
+  the same host-key narrowing (a host key reads only its own host's record, so its total is 1 or 0; a key whose host:operate was revoked
+  is refused FORBIDDEN) and the same rows in host id order. A host key's read is recorded as one use counting the items on this page.
+  `limit` defaults to 20, 0 returns the count only (recorded as count 0), a negative limit is 0 and a limit over 200 is served as 200
+  (never refused). `offset` below 0 is 0.
+  """
+  agentTeamHostsPage(appRef: String!, limit: Int, offset: Int): AgentTeamHostPage!
+
+  """
   Ticker names configured by an Agent; names resolve separately in each installed App.
   """
   agentTickerSubscriptions(agentRef: String!): [AgentTickerSubscription!]!
+
+  """
+  #9341 (#2213 S5) - `agentTickerSubscriptions` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same read
+  gate (an Agent the caller cannot read answers as absent) and the same rows in the same order (the folded name). `limit` defaults to 20,
+  0 returns the count only, a negative limit is 0 and a limit over 200 is served as 200 (never refused). `offset` below 0 is 0.
+  """
+  agentTickerSubscriptionsPage(agentRef: String!, limit: Int, offset: Int): AgentTickerSubscriptionPage!
 
   """
   #2024 — the live ticker templates of an Agent, by name. Anyone who can read the Agent. An Agent the caller cannot read answers
@@ -19495,6 +20314,15 @@ type Query {
   attendeeRegister(agentRef: ID, appRef: ID, workerRef: ID): [RegisterViewRow!]!
 
   """
+  #9341 (#2213 S5) - `attendeeRegister` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same gate (a
+  foreign or nonexistent attendee is an empty page, never an oracle) and the same rows in the same order, one per Channel. The register
+  is put together in memory as `attendeeRegister`'s is: a page bounds the answer and the per-row resolution, not the collection.
+  `limit` defaults to 20, 0 returns the count only, a negative limit is 0 and a limit over 200 is served as 200 (never refused).
+  `offset` below 0 is 0.
+  """
+  attendeeRegisterPage(agentRef: ID, appRef: ID, limit: Int, offset: Int, workerRef: ID): RegisterViewRowPage!
+
+  """
   The resolved principal for the credential on THIS request (issue #562).
   Credential-type-agnostic: works for personal API keys, JWT sessions, and
   App keys alike — unlike me, which is null for a valid App credential.
@@ -19704,6 +20532,16 @@ type Query {
   chatAiConfigChoices(appRef: ID!): [ChatAiConfigChoice!]!
 
   """
+  #9341 (#2213 S5) - `chatAiConfigChoices` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same gate (the
+  same APP_NOT_FOUND for a missing App, a non-member and a request that is not a signed-in person) and the same rows in the same order:
+  the built-in `default` choice first (it is a row and counts in `total`), then the App's own enabled configs by name and id. `limit`
+  defaults to 20, 0 returns the count only, a negative limit is 0 and a limit over 200 is served as 200 (never refused). `offset` below 0 is 0.
+  Count and rows are separate reads, not one snapshot: under a concurrent write to the App's configs, `total` and `items` can
+  differ by one.
+  """
+  chatAiConfigChoicesPage(appRef: ID!, limit: Int, offset: Int): ChatAiConfigChoicePage!
+
+  """
   #4042 (hrn:node:hadronmemory.com:specs:cor:dmo:050:10, hrn:node:hadronmemory.com:specs:cor:acl:030:01): the tool-choice decision the chat turn will use for this chat's
   effective config: same predicate, same resolve order as the turn (the chat's stored choice, else the App's chatbot
   config, else the `default` walk). Null when no level matches (the walk gives a person's App no organization or platform level, #5075); otherwise non-null.
@@ -19813,6 +20651,14 @@ type Query {
   commentThreads(limit: Int = 20, offset: Int = 0, state: [CommentThreadState!], targetRef: ID!): CommentThreadPage!
 
   """
+  #9117 (hrn:node:hadronmemory.com:specs:cor:agt:040:12): for each compiled boot prompt, which parts of its last compile a
+  compile run now would change. nodeRefs name compiled prompts by node id or node URN; a ref the caller cannot read, or that
+  names no compiled prompt, gets no entry. Answers in the order asked, repeats once. At most 50 refs holding at most 5000 recorded
+  parts; more is refused with BOOT_PROMPT_CHANGES_LIST_TOO_LARGE and nothing is computed. Writes nothing and returns no text.
+  """
+  compiledPromptPartChanges(nodeRefs: [ID!]!): [CompiledPromptPartChanges!]!
+
+  """
   Recorded source revisions for exactly revNo of a compiled boot prompt (hrn:node:hadronmemory.com:specs:cor:agt:040:12).
   Uses the compiled node's read gate; denied, missing, deleted or noncompiled nodes return null.
   Provenance survives pruning; pruned marks absent revision text. Source status is null when unreadable.
@@ -19874,6 +20720,15 @@ type Query {
   #797 — data for each of the caller's PLACED widgets, in position order, one entry per placement built from its own config. Empty for a non-user caller.
   """
   dashboardWidgetData: [DashboardWidgetData!]!
+
+  """
+  #9341 (#2213 S5) - `dashboardWidgetData` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04). The caller's placed
+  widgets that have a data provider are paged first, in position order, and only the providers of the page's widgets run (once per
+  distinct type and configuration on the page), so a page bounds the work. A placement with no provider is in neither the rows nor
+  the total. Empty page for a non-user or impersonated caller. `limit` defaults to 20, 0 returns the count only and runs no provider, a
+  negative limit is 0 and a limit over 200 is served as 200 (never refused). `offset` below 0 is 0.
+  """
+  dashboardWidgetDataPage(limit: Int, offset: Int): DashboardWidgetDataPage!
 
   """
   #806 — the caller's saved widget configurations, name-ordered (id tiebreak),
@@ -20083,9 +20938,17 @@ type Query {
   effectiveModelGroups(appRef: ID!): [EffectiveModelGroup!]!
 
   """
+  #9341 (#2213 S5) - `effectiveModelGroups` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same gate and
+  refusals (APP_NOT_FOUND, TEAM_AGENT_AMBIGUOUS, SESSION_NOT_BOUND) and the same rows in name order. The effective set is put together in
+  memory as `effectiveModelGroups`'s is (at most 50 per owner): a page bounds the answer, not the work. `limit` defaults to 20, 0 returns
+  the count only, a negative limit is 0 and a limit over 200 is served as 200 (never refused). `offset` below 0 is 0.
+  """
+  effectiveModelGroupsPage(appRef: ID!, limit: Int, offset: Int): EffectiveModelGroupPage!
+
+  """
   Exchange connections for an org.
   
-  Accepts the entity's ID or URN.
+  Accepts the organization's ID, slug or URN.
   """
   exchangeConnections(orgRef: ID!): [ExchangeConnection!]!
 
@@ -20424,6 +21287,15 @@ type Query {
   hostSweepRuns(appRef: String!, hostId: String!, limit: Int): [HostSweepRun!]!
 
   """
+  #9341 (#2213 S5) - `hostSweepRuns` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same access
+  refusals (APP_NOT_FOUND, HOST_NOT_FOUND, and a host key reads only its own host), the same rows in the same order (newest recorded
+  first, id last). The size is clamped, never refused, which `hostSweepRuns` does not do: `limit` defaults to 20 (as there), 0 returns
+  the count only, a negative limit is 0 and a limit over 200 is served as 200 (`hostSweepRuns` refuses a limit outside 1 to 100 with
+  BAD_USER_INPUT). `offset` below 0 is 0. A host key's read is recorded as one use counting the rows on this page.
+  """
+  hostSweepRunsPage(appRef: String!, hostId: String!, limit: Int, offset: Int): HostSweepRunPage!
+
+  """
   #6367 — which host runs which worker, and which hosts are lost, in one read (hrn:node:hadronmemory.com:specs:cor:agt:070:01).
   `hostSetup` has the placements but no liveness, `hostRegistrations` the liveness but no placements, `agentTeamHosts`
   hosts without workers; this joins them per worker. One row per worker of the App that is not retired and is placed on a
@@ -20711,6 +21583,14 @@ type Query {
   memoryUsageSummary(memoryRef: ID!): [UsageSummaryEntry!]!
 
   """
+  #9341 (#2213 S5) - `memoryUsageSummary` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): one row per node and
+  event type, the same gate (a denied and a missing memory throw the same error) and the same rows in the same order (node loc, then event
+  type). `limit` defaults to 20, 0 returns the count only, a negative limit is 0 and a limit over 200 is served as 200 (never refused).
+  `offset` below 0 is 0.
+  """
+  memoryUsageSummaryPage(limit: Int, memoryRef: ID!, offset: Int): UsageSummaryEntryPage!
+
+  """
   Read-only estimate for the requester of a fully approved, unexpired proof. Never consumes or extends the proof; outcomes may change before execution. Entitlements report readable organization, App, Agent-subscription, memory-membership and memory-share collision rows and rule names, not recomputed winners; unreadable resources are omitted. If an owning module is absent, the preview refuses rather than returning an incomplete plan.
   """
   mergeUsersPreview(input: MergeUsersPreviewInput!): MergeUsersPreview!
@@ -20736,6 +21616,18 @@ type Query {
   The App authenticated by the current AppKey (null for JWT users without an App)
   """
   myApp: App
+
+  """
+  #8888 (#6382 C4): your own member row in a Channel, or null when you are not a member. A Worker session answers
+  with its Worker's row. A Channel you cannot read answers as a missing one.
+  """
+  myChannelMembership(channelRef: ID!): ChannelMember
+
+  """
+  #8888 (#6382 C4): your memberships, oldest first, in Channels you can still read. `appRef` narrows to Channels
+  hosted in that App's memories. Channels in a closed encrypted memory are left out.
+  """
+  myChannels(after: String, appRef: ID, first: Int = 50): ChannelMemberConnection!
 
   """
   The caller's saved chats with an Agent, newest first: chats in the caller's own memory for the Agent, in the
@@ -20778,6 +21670,16 @@ type Query {
   myHostLaunchConsents(limit: Int): [HostLaunchConsent!]!
 
   """
+  #9341 (#2213 S5) - `myHostLaunchConsents` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same
+  gate (anyone not a person acting as themselves reads an empty page with total 0), the same rows in the same order, withdrawn ones
+  included. `limit` defaults to 20 (`myHostLaunchConsents` defaults to 100), 0 returns the count only, a negative limit is 0 and a
+  limit over 200 is served as 200 (`myHostLaunchConsents` allows 500, and 0 there returns none). `offset` below 0 is 0.
+  Count and rows are two reads, not one snapshot: under a concurrent write to the caller's own rows, `total` and `items` can
+  differ by one.
+  """
+  myHostLaunchConsentsPage(limit: Int, offset: Int): HostLaunchConsentsPage!
+
+  """
   #1631 PR3: the caller's own passkey records, revoked ones included, newest first. Only the
   owner sees them: an App key or an impersonation session is refused. Registering and revoking are interactive
   ceremonies on the server-hosted pages, never GraphQL. Present only while passkey registration is enabled.
@@ -20785,10 +21687,35 @@ type Query {
   myPasskeys: [PasskeyCredential!]!
 
   """
+  #9341 (#2213 S5) - `myPasskeys` as a page: the same refusals (UNAUTHENTICATED for an App key or no user, FORBIDDEN
+  for an impersonation session), judged before any passkey is read; the same rows in the same order (newest first, id
+  last), and the real total, revoked passkeys included (hrn:node:hadronmemory.com:specs:cor:api:120:04).
+  `limit` defaults to 20 (`myPasskeys` has no cut), 0 returns the count only, a negative limit is 0 and a limit over
+  200 is served as 200 (never refused). `offset` below 0 is 0. Count and rows are two reads, not one snapshot: under a concurrent
+  write to the caller's own passkeys, `total` and `items` can differ by one. Present only while passkey registration is enabled.
+  """
+  myPasskeysPage(limit: Int, offset: Int): PasskeyCredentialPage!
+
+  """
   The read clients the caller issued or holds (hrn:node:hadronmemory.com:specs:cor:sec:060): a client id is shown only to its issuer and
   its holder. Empty for an App key, a run and an impersonation. Revoke one with revokeGrant on its grantId.
   """
   mySecretReadClients(limit: Int, offset: Int): [SecretReadClient!]!
+
+  """
+  #9341 (#2213 S5) - `mySecretReadClients` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same
+  audience, liveness and order (newest first, id last); a caller who can never be a person (an App key, a run, an impersonation,
+  no user) gets an empty page with total 0 and spends no rate admission; any other call spends it once. `limit` defaults to 20
+  (the same as `mySecretReadClients`), 0 returns the count only, a negative limit is 0 and a limit over 200 is served as 200
+  (never refused). `offset` below 0 is 0.
+  """
+  mySecretReadClientsPage(limit: Int, offset: Int): SecretReadClientsPage!
+
+  """
+  The caller's own provider sign-ins (amalit-server#9061, hrn:node:hadronmemory.com:specs:cor:aut:030:01). Only the
+  person signed in as themselves: an App key, a user API key, a worker session, a run and an impersonation are refused.
+  """
+  mySignIns: MySignIns!
 
   """
   025-oauth-for-mcp FR-004: list the calling User's API keys (active
@@ -21195,6 +22122,14 @@ type Query {
   questionLogs(appRef: ID, memoryRef: ID): [QuestionLog!]!
 
   """
+  #9341 (#2213 S5) - `questionLogs` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same scope rules (exactly one of
+  appRef and memoryRef; an unknown or unreadable one is an empty page) and the same logs in the same order, without the cap of 200:
+  a scope with 201 logs answers total 201 where `questionLogs` refuses. `limit` defaults to 20, 0 returns the count only, a negative limit is
+  0 and a limit over 200 is served as 200 (never refused). `offset` below 0 is 0.
+  """
+  questionLogsPage(appRef: ID, limit: Int, memoryRef: ID, offset: Int): QuestionLogPage!
+
+  """
   #1641 — the questions of one log (logRef), or with awaitingMe the OPEN questions the caller
   decides across every memory they can read. State is derived for every candidate BEFORE the
   filters, sort and paging; a list above 5000 candidates refuses (QUESTION_LOG_TOO_LARGE_FOR_FILTER).
@@ -21523,6 +22458,15 @@ type Query {
   returns. Absent where signing is off. hrn:node:hadronmemory.com:specs:cor:sec:070:02
   """
   secretChangeRequests: [SecretChangeRequest!]!
+
+  """
+  #9341 (#2213 S5) - `secretChangeRequests` as a page with the real total (hrn:node:hadronmemory.com:specs:cor:api:120:04): the same gate
+  (every caller who is not a person acting as themselves gets an empty page with total 0, never an error), the same open-only judgement
+  on one server clock, the same order (newest first, id last), without the cut at 100: the pages reach every open request. `limit`
+  defaults to 20 (`secretChangeRequests` returns up to 100), 0 returns the count only, a negative limit is 0 and a limit over 200 is
+  served as 200 (never refused). `offset` below 0 is 0. Absent where signing is off.
+  """
+  secretChangeRequestsPage(limit: Int, offset: Int): SecretChangeRequestsPage!
 
   """
   The audit events of ONE App secret, newest first, for any member of the App (hrn:node:hadronmemory.com:specs:cor:sec:010:05).
@@ -22483,6 +23427,13 @@ type QuestionLog {
   urn: String!
 }
 
+"""#9341 (#2213 S5) - one page of question logs."""
+type QuestionLogPage {
+  hasMore: Boolean!
+  items: [QuestionLog!]!
+  total: Int!
+}
+
 input QuestionNoRecommendationInput {
   reason: String!
 }
@@ -22812,6 +23763,15 @@ input RedeemLaunchGrantInput {
   workerRef: String
 }
 
+"""
+amalit-server#8997 — redeemRelaunchGrant's input: the grant, the host that relaunches, and the session it is bound to.
+"""
+input RedeemRelaunchGrantInput {
+  hostId: String!
+  relaunchGrant: String!
+  sessionId: ID!
+}
+
 input RegisterContextResetRecoveryInput {
   appRef: String!
 
@@ -22925,7 +23885,7 @@ input RegisterHostInput {
   appRef: String!
 
   """
-  #2162 — the capability-gated operation types this host performs, in full at every refresh: worker.reset-context. Omitted means none. Anything else is BAD_HOST_REGISTRATION.
+  #2162 — the capability-gated operation types this host performs, in full at every refresh: today the context reset and (amalit-server#8997) the relaunch, by their operation type names. Omitted means none. Anything else is BAD_HOST_REGISTRATION.
   """
   capabilities: [String!]
   label: String!
@@ -23058,6 +24018,13 @@ type RegisterViewRow {
   """Phase 7 — the attendee's cursor; null until read-state lands."""
   lastSeenSeq: Int
   namedBy: RegisterNamedBy!
+}
+
+"""#9341 (#2213 S5) - one page of an attendee's resolved register."""
+type RegisterViewRowPage {
+  hasMore: Boolean!
+  items: [RegisterViewRow!]!
+  total: Int!
 }
 
 type ReinstallAppWithGrantReportPayload {
@@ -23201,6 +24168,15 @@ input ReportAccountLoginExpiryInput {
   label: String!
 }
 
+input ReportContextResetClearedInput {
+  appRef: String!
+  epoch: Int!
+
+  """The agent process the claim observed: a clear never changes it."""
+  process: ObservedProcessInput!
+  resetId: ID!
+}
+
 input ReportContextResetRelaunchFailedInput {
   appRef: String!
   epoch: Int!
@@ -23231,6 +24207,30 @@ input ReportHostOperationInput {
 
   """worktree.create's success only: the worktree it created."""
   worktree: String
+}
+
+"""#9336: what a host saw a session run: its model, family and when."""
+input ReportHostSessionModelInput {
+  appRef: String!
+
+  """
+  Optional. Given, it wins; otherwise it is worked out from the model, and a model no family is known for leaves the recorded one.
+  """
+  family: String
+
+  """Not blank, at most 200 characters."""
+  llmModel: String!
+
+  """
+  When the host saw the model. A time ahead of the server counts as now. It is compared with the server time of a report by the session, so a host whose clock runs behind has its report refused until its clock passes that time.
+  """
+  observedAt: DateTime!
+
+  """
+  The modelReportVersion the host held BEFORE it read the session's file; omit it when that was null.
+  """
+  observedVersion: String
+  sessionId: ID!
 }
 
 """
@@ -23383,6 +24383,17 @@ input ResumeSessionInput {
   rule: BAD_USER_INPUT, before any claim is spent.
   """
   accountLabel: String
+
+  """
+  #8997 (S6 of #1880; issued again only if it was lost): the session credential was lost (the answer that carried it
+  never arrived, or the process that kept it no longer has it). On a RESUMED session it is issued again, by a rotation:
+  the old credential is refused from then on, and the new one is answered once on Session.credential. A session this
+  redemption STARTS gets a new credential anyway. Omitted or false: a plain resume, which never touches the credential.
+  A person act, as reissueSessionCredential: a worker session credential, an impersonation or a run is refused FORBIDDEN
+  before any claim is read or spent. A credential that ended for good refuses CREDENTIAL_NOT_REISSUED after the resume,
+  which stands.
+  """
+  credentialLost: Boolean
 
   """
   What the next session is about, when the redemption starts one (its plan).
@@ -24162,6 +25173,15 @@ type SecretChangeRequest {
 }
 
 """
+#9341 (#2213 S5) - one page of the caller's own open secret change requests.
+"""
+type SecretChangeRequestsPage {
+  hasMore: Boolean!
+  items: [SecretChangeRequest!]!
+  total: Int!
+}
+
+"""
 One audit event of an App secret: who did what, when, with what outcome. Never a value.
 """
 type SecretEvent {
@@ -24403,6 +25423,16 @@ type ServerInfo {
   passkeyRevokeUrl: String!
 
   """
+  amalit-server#9450: for a signed-in caller (a person or a key) only, null to an anonymous caller: one entry for each provider whose sign-in callback is set by an override apart from BASE_URL (today GitHub's GITHUB_OAUTH_APP_AUTH_CALLBACK_URL), saying whether that override's origin is the deployment's own. false means the sign-in is sent to another host and cannot finish: the server warns at boot and keeps the override. Names the provider and a boolean, never the URL or an origin. An empty list means no provider has an override. The providers' own registered redirect URIs are not visible to the server.
+  """
+  providerCallbacks: [ProviderCallbackCheck!]
+
+  """
+  amalit-server#9061 (hrn:node:hadronmemory.com:specs:cor:aut:030:01): the server pages that connect and remove a provider sign-in: one entry for each provider a sign-in can be removed of (GitHub included), with a connect address only for one that can be connected now; empty while these pages are not served. A client links to them, adding `account=<the id of the account it shows>` and `return=account`. The person is sent back to the portal's account page with `signIn=<result>` and `provider=<apple|google>`, where result is one of connected, disconnected, account_mismatch, fresh_sign_in_required, not_connected, last_way_in, already_connected, provider_account_taken or failed. The addresses grant nothing.
+  """
+  signInPages: [SignInPages!]!
+
+  """
   Present and true only when this deployment offers node signing. Discovery never grants access to sign.
   """
   signing: Boolean!
@@ -24447,10 +25477,10 @@ type Session {
   #1880 — this session's credential, a bearer scoped to this one session (the draft rule
   hrn:node:hadronmemory.com:hadron-dev-team-shared:spec-drafts:aut:020:worker-session-credential, not yet cited).
   Returned ONCE: only on the answer of the startSession (or resumeSession STARTED) that bound a worker the caller
-  holds, or of the redeemLaunchGrant that bound one on its holder's behalf (amalit-server#8996); null on every other
-  read, and for a session with no worker, a session launched with the holder's own token, or a bind with no person
-  behind it. The server keeps only its hash. Accepted only while the server accepts session credentials: see
-  credentialAccepted.
+  holds, of the redeemLaunchGrant that bound one on its holder's behalf (amalit-server#8996), or (#8997) of the
+  reissueSessionCredential, or resumeSession with credentialLost, that issued it again; null on every other read, and
+  for a session with no worker, a session launched with the holder's own token, or a bind with no person behind it. The
+  server keeps only its hash. Accepted only while the server accepts session credentials: see credentialAccepted.
   """
   credential: String
 
@@ -24491,6 +25521,15 @@ type Session {
   The newest activity event of a session that is still open is kept, so its last activity is unchanged.
   """
   events: [UsageEvent!]!
+
+  """
+  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): every event of this session, a page at a time: the rows events
+  reads (the same session and memory filter, and the same limited fields for another person's events), newest first,
+  then by id, read to the last one instead of stopping at 50. 'total' counts every stored row that filter serves; read
+  events already folded away (see events) are not in it. The first 50 equal events. limit defaults to 20 (0 counts only, over 200 is served as 200); offset defaults to 0. A session the caller
+  may not read answers an empty page with total 0. Never changes what events answers.
+  """
+  eventsPage(limit: Int, offset: Int): SessionEventsPage!
   expiresAt: DateTime
 
   """
@@ -24629,6 +25668,15 @@ enum SessionEndReason {
   expired
   superseded
   unknown
+}
+
+"""
+#9342 — one page of Session.events, read to the last event. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+"""
+type SessionEventsPage {
+  hasMore: Boolean!
+  items: [UsageEvent!]!
+  total: Int!
 }
 
 input SessionInput {
@@ -24902,6 +25950,17 @@ input SetAiModelPriceInput {
   tier: Int
 }
 
+"""
+amalit-server#9407 — setHostResetContext's input: the App, the host, and whether the host carries out context resets.
+"""
+input SetHostResetContextInput {
+  appRef: String!
+
+  """true turns the opt-in on, false off."""
+  enabled: Boolean!
+  hostId: String!
+}
+
 input SetHostWorkerAvailabilityInput {
   appRef: String!
 
@@ -25050,8 +26109,9 @@ input SetWorkerLeaveAloneInput {
   answer to the call that set it). When the worker is marked and the "at" of its mark is another, the clear is refused with
   WORKER_LEAVE_ALONE_CHANGED and nothing changes. A worker already unmarked answers unchanged. Omitted, a clear
   removes whatever mark is there; an explicit null is the same as omitting it. Sent with leaveAlone: true it is
-  BAD_USER_INPUT. A mark that replaces a mark always gets a later "at". Limit: the "at" has millisecond precision, so
-  a mark, a clear and a new mark inside one millisecond share an "at", and a clear naming the first removes the last.
+  BAD_USER_INPUT. A mark that replaces a mark always gets a later "at". Limit: the "at" has millisecond precision, and
+  clearing resets it, so a later mark can reuse an earlier "at" within the same millisecond or after a clock step back.
+  A same-millisecond sequence may also yield different values. A stale clear removes the new mark when the values match.
   """
   expectedLeaveAloneAt: DateTime
   leaveAlone: Boolean!
@@ -25101,6 +26161,21 @@ type SharedOrganization {
 type SharedOrganizationsPage {
   items: [SharedOrganization!]!
   total: Int!
+}
+
+"""The server pages that connect and remove one provider sign-in."""
+type SignInPages {
+  """Null when this provider cannot be connected now."""
+  connectUrl: String
+  disconnectUrl: String!
+  provider: SignInProvider!
+}
+
+"""A social sign-in provider an account can hold one sign-in of."""
+enum SignInProvider {
+  APPLE
+  GITHUB
+  GOOGLE
 }
 
 """
@@ -26585,6 +27660,15 @@ type TeamRoster {
   asOf: DateTime!
 
   """
+  #9337 (hrn:node:hadronmemory.com:specs:cor:agt:060:04, Proposed): workers free now and in total, by the tier matching
+  uses. Always four rows, in the order low, mid, high, null, zero ones included. A worker with no bound session is counted
+  by its last-used model, or its host assignment's when it has none recorded, so it can count under a tier its own row
+  does not show. A worker no live host can launch counts under null and is never free. A task's own run settings are not
+  considered. Read under the roster's own gate.
+  """
+  freeByTier: [TeamRosterTierCount!]!
+
+  """
   #7038: the people holding open tasks of the App, the one whose oldest open task is oldest first (ties by user id), at most 50.
   Returned only to a reader who may read the App's tasks (hrn:node:hadronmemory.com:specs:cor:agt:050:21); any other reader gets an
   empty list and a null peopleTotal, so the answer discloses nothing.
@@ -26871,6 +27955,27 @@ type TeamRosterTaskSummary {
   title: String!
 }
 
+"""
+#9337 — one row of TeamRoster.freeByTier: a model tier, the workers free now under it, and all workers under it.
+"""
+type TeamRosterTierCount {
+  """
+  Workers under this tier that are free for work now (hrn:node:hadronmemory.com:specs:cor:agt:060:05).
+  """
+  free: Int!
+
+  """
+  low, mid or high; null is the row of workers with no model reported, or one the platform cannot place. Such a worker
+  is matched only to tasks with no minimum tier.
+  """
+  tier: String
+
+  """
+  All workers of the roster under this tier: the totals of the four rows add up to the roster's rows.
+  """
+  total: Int!
+}
+
 enum TeamSpecForm {
   CLIENT_INPUT
   SERVER
@@ -27151,6 +28256,11 @@ type Ticker {
   eventAssigneeRole: String
 
   """
+  #9339: with eventReasons of exactly assignment:matched, a subscriber is woken only for a task it owns that the matcher gave to another worker, while that assignment stands and the owner has not acted on it, and not for a match its own create call was answered with. False = every task. Old clients that do not select it are unaffected (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed).
+  """
+  eventOwnTasksOnly: Boolean!
+
+  """
   #6311: the task and assignment event codes that wake a subscribed worker, canonical task:<type> and assignment:<type> strings (for example task:finished, task:waiting.set, assignment:matched); empty when none. A code retired since it was stored still reads back and never matches (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed).
   """
   eventReasons: [String!]!
@@ -27244,6 +28354,11 @@ input TickerInput {
   eventAssigneeRole: String
 
   """
+  #9339: with eventReasons of exactly [assignment:matched], wake a subscriber only for a task it owns that the matcher gave to another worker (see Ticker.eventOwnTasksOnly). Refused with any other codes. On update, absent = unchanged; false removes it and moves the event window up.
+  """
+  eventOwnTasksOnly: Boolean
+
+  """
   #6311: task and assignment event codes that wake a subscribed worker, exact task:<type> or assignment:<type> strings over every task event type and the two assignment types (for example task:finished, task:edited, assignment:matched); anything else is refused. Every subscriber is woken once per event, for a caller who may read the App's tasks (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed). Absent on create = none; on update, absent = unchanged and an empty list removes them. A ticker may carry event codes alone.
   """
   eventReasons: [String!]
@@ -27290,6 +28405,11 @@ input TickerPatch {
   #6311: limit eventReasons to tasks whose current assignee holds this role (case-insensitive). Needs eventReasons.
   """
   eventAssigneeRole: String
+
+  """
+  #9339: with eventReasons of exactly [assignment:matched], wake a subscriber only for a task it owns that the matcher gave to another worker (see Ticker.eventOwnTasksOnly). Refused with any other codes. On update, absent = unchanged; false removes it and moves the event window up.
+  """
+  eventOwnTasksOnly: Boolean
 
   """
   #6311: task and assignment event codes that wake a subscribed worker, exact task:<type> or assignment:<type> strings over every task event type and the two assignment types (for example task:finished, task:edited, assignment:matched); anything else is refused. Every subscriber is woken once per event, for a caller who may read the App's tasks (hrn:node:hadronmemory.com:specs:cor:agt:080:01, Proposed). Absent on create = none; on update, absent = unchanged and an empty list removes them. A ticker may carry event codes alone.
@@ -27513,6 +28633,11 @@ input UpdateAgentTeamHostInput {
 
   """1 to 86400, or null for the default."""
   pollIntervalSeconds: Int
+
+  """
+  Null for the default, off. Whoever manages the App sets it; a host key is refused.
+  """
+  resetWorktreeOnStart: Boolean
 }
 
 input UpdateChannelInput {
@@ -27889,6 +29014,13 @@ type UsageSummaryEntry {
   type: String!
 }
 
+"""#9341 (#2213 S5) - one page of a memory's usage summary."""
+type UsageSummaryEntryPage {
+  hasMore: Boolean!
+  items: [UsageSummaryEntry!]!
+  total: Int!
+}
+
 type User {
   """
   008-agent-installation: User-App memberships. Resolves to a non-empty
@@ -28252,20 +29384,28 @@ type Worker {
   availability: WorkerAvailability
 
   """
-  #2045 — the canonical URN of the compiled boot prompt this worker's pointer names now
-  (set for customised workers only). Null when no pointer is set OR when the caller may not see it (WORKING-STATE
-  field, behind the worker read gate): null is not proof that no pointer exists.
+  #2045 — the canonical URN of the compiled boot prompt this worker's pointer names now: its own, or (#8881) the App's
+  pointer an App-level compile wrote to it (see bootPromptSource). Null when no pointer is set OR when the caller may not
+  see it (WORKING-STATE field, behind the worker read gate): null is not proof that no pointer exists.
   """
   bootPromptRef: String
 
   """
   #2708 — what this worker's NEXT bind would be served now (hrn:node:hadronmemory.com:specs:cor:agt:040:10): its own
-  pointer, else the install's, else the Agent's. Computed by the resolver the bind itself uses, so the bind is refused
+  pointer, else the App's (held by its workers since #8881), else the Agent's. Computed by the resolver the bind itself uses, so the bind is refused
   exactly when refusal is set and records exactly the revision served names. Only the boot prompt is judged: a bind
   can still be refused for other reasons (a retired worker, a held worker). Null when the caller may not see it (same
   gate as bootPromptRef, WORKING-STATE), which is judged before anything is resolved.
   """
   bootPromptServe: BootPromptServeOutcome
+
+  """
+  #8881 (hrn:node:hadronmemory.com:specs:cor:agt:040:07) — whose choice this worker's pointer is: OWN (a person set it on
+  this worker; an App-level compile keeps it) or APP (the App-level pointer, which every App-level compile and
+  setAppAgentBootPrompt write to each worker of the App and Agent whose source is not OWN). Null when no pointer is set
+  or the caller may not see it. Same gate as bootPromptRef.
+  """
+  bootPromptSource: BootPromptSource
 
   """
   #2045 — whether the pointer's target is deleted (soft or hard): true / false, and null when no pointer is set
@@ -28439,7 +29579,7 @@ type Worker {
   modelGroups: [String!]
 
   """
-  #2252 — when model was self-reported (a bind, a resume or an updateSession carrying a model; a repeat of the
+  #2252 — when model was reported (by the session: a bind, a resume or an updateSession carrying a model; or, #9336, by its host; a repeat of the
   same model counts). Null when the session never reported one. A report time, not verified detection.
   """
   modelReportedAt: DateTime
@@ -28813,6 +29953,13 @@ type WorkerDesiredState {
   #6211: the worker's effective lifecycle: its own (Worker.lifecycleOverride) when set, else its Agent's. The value the verdict used.
   """
   lifecycle: AgentLifecycle!
+
+  """
+  #9336: the version of openSessionId's model report, for reportHostSessionModel's observedVersion. Take it BEFORE reading
+  the session's file. Given only to the host's own key, and only for a session it may report on (hrn:node:hadronmemory.com:specs:cor:agt:070:04);
+  null for every other reader and session, and until something reported a model or family.
+  """
+  modelReportVersion: String
   name: String!
 
   """
@@ -29051,6 +30198,10 @@ enum WorkerTerminalPrompt {
 #2771 — why a terminal is locked or dark: a closed code (hadron-cli#1187), never text from the screen.
 """
 enum WorkerTerminalReason {
+  """
+  #9208: the session belongs to another account and the terminal shows that dialog. Reported with status locked, it counts towards the dark-worker alarm (terminal-locked), as do login_required, permission_prompt, trust_folder, menu_or_question, and unrecognized with prompt unknown.
+  """
+  account_mismatch
   bare_shell
 
   """
@@ -29058,6 +30209,9 @@ enum WorkerTerminalReason {
   """
   draft_held
   guardrail_triggered
+
+  """#9208: the agent is at a login dialog."""
+  login_required
   menu_or_question
   model_at_capacity
 
@@ -29074,6 +30228,9 @@ enum WorkerTerminalReason {
   no_terminal
   no_turn_for_due_ticker
 
+  """#9208: the agent waits at a permission prompt."""
+  permission_prompt
+
   """
   #6513 (hadron-cli#3880): the host is holding delivery to a Claude Code session held in plan mode. This is a hold, not a fault: the roster shows why the worker is not getting messages, and nothing alarms. Like every reason, it is accepted with locked or dark.
   """
@@ -29081,6 +30238,9 @@ enum WorkerTerminalReason {
   rate_limited
   shed_staged_not_relaunched
   token_budget_exhausted
+
+  """#9208: the agent asks whether to trust the folder."""
+  trust_folder
   unrecognized
 }
 

@@ -7,6 +7,7 @@ import (
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/lists"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
@@ -262,7 +263,7 @@ or delivery is performed.
 		if e != nil {
 			return e
 		}
-		r, e := gen.TeamAttendeeRegister(cmd.Context(), client, s.Ref, optStr(agent), optStr(worker))
+		r, e := lists.TeamAttendeeRegister(cmd.Context(), client, s.Ref, optStr(agent), optStr(worker))
 		if e != nil {
 			return api.MapError(e)
 		}

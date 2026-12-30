@@ -264,6 +264,9 @@ func TestC3cEveryCommandUsesReturnedIDAndPreservesOptOut(t *testing.T) {
 					out, _, captured, err = runNode(t, responses, "", args...)
 					recorded := []attnCall{}
 					for op, raw := range captured {
+						if len(raw) == 0 { // an operation with no variables (the cli#4633 page-field probe)
+							continue
+						}
 						var vars map[string]any
 						if e := json.Unmarshal(raw, &vars); e != nil {
 							t.Fatal(e)

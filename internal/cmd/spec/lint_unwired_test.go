@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 )
 
@@ -130,10 +131,10 @@ func TestUnwiredForeignSameLocEdgeIsNotLocalWiring(t *testing.T) {
 		return []edge{{str(third), "msg:010", mem}, {str(inherit), "msg:010:00", mem}}
 	}
 	single := func(es []edge) specNode {
-		n := &gen.GetNodeNode{Loc: "msg:010:03", Name: "msg:010:03 — Third", MemoryId: "local", Tags: []string{"spec"}}
+		n := &specGot{GetNodeNode: &gen.GetNodeNode{Loc: "msg:010:03", Name: "msg:010:03 — Third", MemoryId: "local", Tags: []string{"spec"}}}
 		for _, e := range es {
-			n.OutgoingEdges = append(n.OutgoingEdges, &gen.GetNodeNodeOutgoingEdgesEdge{
-				Name: e.name, Target: &gen.GetNodeNodeOutgoingEdgesEdgeTargetNode{Loc: e.loc, MemoryId: e.mem}})
+			n.Out = append(n.Out, &api.Edge{
+				Name: e.name, Target: &api.EdgeEnd{Loc: e.loc, MemoryID: e.mem}})
 		}
 		return nodeFromGQL(n)
 	}

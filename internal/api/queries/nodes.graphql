@@ -354,39 +354,6 @@ query GetNode($ref: ID!) {
       omittedChunks
     }
     updatedAt
-    outgoingEdges {
-      # cli#3919: the edge type (cor:dmo:060:03).
-      type
-      id
-      name
-      loc
-      isRunnable
-      priority
-      # cli#2736: the route marker lives in the edge data (crossMemory).
-      data
-      target {
-        id
-        name
-        loc
-        memoryId
-      }
-    }
-    incomingEdges {
-      # cli#3919: the edge type (cor:dmo:060:03).
-      type
-      id
-      name
-      loc
-      isRunnable
-      priority
-      # cli#2736: the route marker lives in the edge data (crossMemory).
-      data
-      source {
-        id
-        loc
-        memoryId
-      }
-    }
   }
 }
 
@@ -451,39 +418,6 @@ query GetNodeRaw($ref: ID!) {
       omittedChunks
     }
     updatedAt
-    outgoingEdges {
-      # cli#3919: the edge type (cor:dmo:060:03).
-      type
-      id
-      name
-      loc
-      isRunnable
-      priority
-      # cli#2736: the route marker lives in the edge data (crossMemory).
-      data
-      target {
-        id
-        name
-        loc
-        memoryId
-      }
-    }
-    incomingEdges {
-      # cli#3919: the edge type (cor:dmo:060:03).
-      type
-      id
-      name
-      loc
-      isRunnable
-      priority
-      # cli#2736: the route marker lives in the edge data (crossMemory).
-      data
-      source {
-        id
-        loc
-        memoryId
-      }
-    }
   }
 }
 

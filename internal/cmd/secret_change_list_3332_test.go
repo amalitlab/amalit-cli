@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -18,7 +19,8 @@ func listRow3332(id, op string) string {
 }
 
 func listBody3332(rows ...string) string {
-	return `{"data":{"secretChangeRequests":[` + strings.Join(rows, ",") + `]}}`
+	// cli#4632: the list is read through secretChangeRequestsPage.
+	return `{"data":{"secretChangeRequestsPage":{"hasMore":false,"total":` + strconv.Itoa(len(rows)) + `,"items":[` + strings.Join(rows, ",") + `]}}}`
 }
 
 // One row per open request with the five fields the single read prints, in the server's order,
@@ -47,8 +49,8 @@ func TestChangeListShowsEachOpenRequest3332(t *testing.T) {
 	if len(got[0]) != 5 {
 		t.Errorf("a row carries exactly the five fields of the single read: %v", got[0])
 	}
-	if ops := ops2738(calls); len(ops) != 1 || ops[0] != "SecretChangeRequests" {
-		t.Errorf("one SecretChangeRequests read, got %v", ops)
+	if ops := ops2738(calls); len(ops) != 1 || ops[0] != "SecretChangeRequestsPage" {
+		t.Errorf("one SecretChangeRequestsPage read, got %v", ops)
 	}
 	for _, c := range *calls {
 		if strings.Contains(strings.ToLower(c.Query), "ceremony") || strings.Contains(c.Query, "staged") {

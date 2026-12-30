@@ -127,7 +127,7 @@ func TestWorkerRmDryRunTextIsAdvisory1735(t *testing.T) {
 	if r.err != nil {
 		t.Fatal(r.err)
 	}
-	for _, want := range []string{"nothing was deleted", "not reserved", "--confirm-no-external-attribution", "still required", "may still refuse"} {
+	for _, want := range []string{"nothing was deleted", "nothing is held", "--confirm-no-external-attribution", "still required", "may still refuse"} {
 		if !strings.Contains(r.out, want) {
 			t.Errorf("preview text lacks %q:\n%s", want, r.out)
 		}

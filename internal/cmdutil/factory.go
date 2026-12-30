@@ -21,6 +21,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/config"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
+	"github.com/amalitlab/amalit-cli/v2/internal/sessioncred"
 	"github.com/amalitlab/amalit-cli/v2/internal/urlsec"
 )
 
@@ -92,6 +93,13 @@ type Factory struct {
 	// to name. It changes nothing that is sent.
 	NoteApprovingAsPerson func(ctx context.Context, withAsWorker bool)
 
+	// SessionBinding is installed by the root (cli#4537): this worktree's binding as the credential selector reads it, local
+	// only (nil for no worktree, no binding or one it cannot read). SessionStoreFn opens the credential store; nil is the
+	// default store. AsMe is the person's explicit "this command is mine" (--as-me), set by the root.
+	SessionBinding func(ctx context.Context) *sessioncred.Binding
+	SessionStoreFn func() (*sessioncred.Store, error)
+	AsMe           bool
+
 	// Persistent flag values, bound by the root command.
 	JSON       bool
 	ServerFlag string
@@ -112,6 +120,11 @@ type Factory struct {
 	// token lookup at render time. Read it through Credentials().
 	credentials     *api.CredentialLedger
 	credentialsOnce sync.Once
+
+	sessionOnce  sync.Once
+	sessionSel   sessioncred.Selection
+	sessionErr   error
+	sessionStore *sessioncred.Store
 
 	cfg        *config.Config
 	tokenStore store.Store
@@ -305,20 +318,25 @@ func (f *Factory) graphQLClient(httpClient *http.Client) (graphql.Client, error)
 	if err != nil {
 		return nil, err
 	}
-	token, source, err := f.Token()
+	b, source, err := f.bearerFor(server)
 	if err != nil {
 		return nil, err
 	}
-	if source == auth.SourceNone {
+	if source == auth.SourceNone && !b.session {
 		return nil, exitcode.Newf(exitcode.AuthRequired, "not signed in to %s — run `amalit auth login` or set %s%s", urlsec.Redact(server), store.EnvToken, f.movedDefaultHint(server)+f.schemelessSignInHint(server))
 	}
-	client, err := api.NewClient(server, token, httpClient, api.WithDeliveryPending(f.DeliveryPending),
-		api.WithCredentialSent(f.Credentials(), CredentialKindFor(source)))
+	client, err := api.NewClient(server, b.token, httpClient, api.WithDeliveryPending(f.DeliveryPending),
+		api.WithCredentialSent(f.Credentials(), b.kind))
 	if err != nil {
 		return nil, err
 	}
 	if f.GraphQLRequestContext != nil {
-		return &requestContextClient{inner: client, context: f.GraphQLRequestContext, guard: f.GraphQLRequestGuard}, nil
+		ctxHook := f.GraphQLRequestContext
+		if b.session {
+			// The credential IS its session: no worktree attribution rides beside it (cli#4537).
+			ctxHook = nil
+		}
+		return &requestContextClient{inner: client, context: ctxHook, guard: f.GraphQLRequestGuard}, nil
 	}
 	return client, nil
 }
@@ -336,17 +354,18 @@ func (f *Factory) PublicGraphQLClient() (client graphql.Client, authenticated bo
 	if err != nil {
 		return nil, false, err
 	}
-	token, source, err := f.Token()
+	b, source, err := f.bearerFor(server)
 	if err != nil {
 		return nil, false, err
 	}
-	if source == auth.SourceNone {
+	token := b.token
+	if source == auth.SourceNone && !b.session {
 		// NewClient sends no bearer for an empty token, and RequireSecureURL
 		// permits plain http when there are no credentials to leak.
 		token = ""
 	}
 	c, err := api.NewClient(server, token, f.HTTPClient, api.WithDeliveryPending(f.DeliveryPending),
-		api.WithCredentialSent(f.Credentials(), CredentialKindFor(source)))
+		api.WithCredentialSent(f.Credentials(), b.kind))
 	if err != nil {
 		return nil, false, err
 	}
@@ -367,7 +386,10 @@ func (c *requestContextClient) MakeRequest(ctx context.Context, req *graphql.Req
 			return err
 		}
 	}
-	return c.inner.MakeRequest(c.context(ctx, req), req, resp)
+	if c.context != nil {
+		ctx = c.context(ctx, req)
+	}
+	return c.inner.MakeRequest(ctx, req, resp)
 }
 
 // AsWorkerFlagUsage is the one description of --as-worker on every command

@@ -916,6 +916,14 @@ func (m *hostMover) preflight(ctx context.Context) error {
 		if !m.targetHasTree && strings.TrimSpace(m.o.repo) == "" {
 			return m.missingTree()
 		}
+		// A worktree the move will create needs a branch: refuse now, before
+		// the first write, rather than at the creation step after the target
+		// has been assigned (cli#4592).
+		if !m.targetHasTree {
+			if _, err := m.worktreeBranch(path.Base(m.o.workdir)); err != nil {
+				return err
+			}
+		}
 		if !joined {
 			return m.sourceReports(ctx)
 		}
@@ -1019,6 +1027,22 @@ func checksIn(seconds int) string {
 	return fmt.Sprintf("it checks in every %d s", seconds)
 }
 
+// worktreeBranch is the branch a created worktree gets: --branch, else the
+// default built from the worker's name. A nameless worker's displayName is its
+// URN, which is no git ref, so there is no default for it: the move refuses
+// asking for --branch (cli#4584) — and preflight asks the same question before
+// the first write, so it never fails mid-move (cli#4592).
+func (m *hostMover) worktreeBranch(label string) (string, error) {
+	if branch := strings.TrimSpace(m.o.branch); branch != "" {
+		return branch, nil
+	}
+	branch, ok := defaultWorktreeBranch(m.row.DisplayName, label)
+	if !ok {
+		return "", exitcode.Newf(exitcode.Usage, "no default branch can be built from the worker name %q (a nameless worker shows as its URN, and a name with spaces is no git branch either); give the branch with --branch <name>; nothing was changed", m.row.DisplayName)
+	}
+	return branch, nil
+}
+
 // issueWorktree has the target host create the worktree, and waits for it.
 func (m *hostMover) issueWorktree(ctx context.Context) error {
 	repo, label := strings.TrimSpace(m.o.repo), path.Base(m.o.workdir)
@@ -1027,12 +1051,9 @@ func (m *hostMover) issueWorktree(ctx context.Context) error {
 	if m.o.workdir != path.Base(repo)+"/"+label && m.o.workdir != repo+"/"+label {
 		return exitcode.Newf(exitcode.Usage, "--workdir must be <repo name>/<name> for the repo given by --repo")
 	}
-	branch := strings.TrimSpace(m.o.branch)
-	if branch == "" {
-		var ok bool
-		if branch, ok = defaultWorktreeBranch(m.row.DisplayName, label); !ok {
-			return exitcode.Newf(exitcode.Usage, "no default branch can be built from the worker name %q (a nameless worker shows as its URN, and a name with spaces is no git branch either); give the branch with --branch <name>", m.row.DisplayName)
-		}
+	branch, err := m.worktreeBranch(label)
+	if err != nil {
+		return err
 	}
 	raw, err := json.Marshal(map[string]string{"repo": repo, "baseBranch": m.o.baseBranch, "branchName": branch, "label": label})
 	if err != nil {

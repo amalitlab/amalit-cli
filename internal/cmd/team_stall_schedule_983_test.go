@@ -180,8 +180,8 @@ func TestC983GetJSONCarriesBothFields(t *testing.T) {
 				t.Fatalf("%v: existing key %q missing", argv, k)
 			}
 		}
-		if len(dto) != 11 {
-			t.Fatalf("%v: want exactly the 7 existing keys plus 4 (#3480 adds relaunchAlarmMinutes, #3916 waitingMaxMinutes), got %v", argv, dto)
+		if len(dto) != 12 {
+			t.Fatalf("%v: want exactly the 7 existing keys plus 5 (#3480 adds relaunchAlarmMinutes, #3916 waitingMaxMinutes, #4658 escalationWaitMinutes), got %v", argv, dto)
 		}
 	}
 }

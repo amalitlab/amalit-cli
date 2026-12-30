@@ -51,6 +51,15 @@ func WithWarningSink(ctx context.Context) (context.Context, *WarningSink) {
 	return context.WithValue(ctx, warningSinkKey{}, sink), sink
 }
 
+// WarningSinkFrom returns the sink an outer layer installed in ctx, or nil. A
+// command that renders the warnings of the request it makes reads the sink the
+// tree-wide hook already filled, rather than installing a second one that would
+// shadow it (cli#4533).
+func WarningSinkFrom(ctx context.Context) *WarningSink {
+	sink, _ := ctx.Value(warningSinkKey{}).(*WarningSink)
+	return sink
+}
+
 // WithWarningSinkForFields collects only warnings whose response key belongs to
 // one of the selected mutation fields. Typed CLI operations select direct root
 // fields; unresolved root fragments fail closed rather than displaying advice

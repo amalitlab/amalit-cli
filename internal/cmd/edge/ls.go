@@ -7,7 +7,6 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
-	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
@@ -235,16 +234,16 @@ listed unless --limit or --offset asks for one page; --json prints
 			if err != nil {
 				return err
 			}
-			resp, err := gen.NodeEdgesAttributed(cmd.Context(), client, id)
+			resp, err := api.ReadNodeEdgesAttributed(cmd.Context(), client, id)
 			if err != nil {
 				return api.MapError(err)
 			}
-			if resp.Node == nil {
+			if !resp.Found {
 				return exitcode.Newf(exitcode.NotFound, "node not found (the ref given is not shown)")
 			}
 
 			edges := []edgeListDTO{}
-			for _, e := range resp.Node.OutgoingEdges {
+			for _, e := range resp.Outgoing {
 				// #781: target is null when its memory is unreadable to the
 				// caller (a cross-memory edge's far endpoint) — leave the node
 				// id/loc blank rather than dereferencing nil.
@@ -261,7 +260,7 @@ listed unless --limit or --offset asks for one page; --json prints
 				}
 				edges = append(edges, edgeListRow(e.Id, "outgoing", e.Name, e.Loc, e.IsRunnable, e.Priority, e.Type, tid, tloc, st))
 			}
-			for _, e := range resp.Node.IncomingEdges {
+			for _, e := range resp.Incoming {
 				sid, sloc := "", ""
 				if e.Source != nil {
 					sid, sloc = e.Source.Id, e.Source.Loc

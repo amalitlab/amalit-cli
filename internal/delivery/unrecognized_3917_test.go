@@ -135,8 +135,8 @@ func TestUnrecognizedRowIsInNoSerializedPayload3917(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			h := newHarness(t)
-			var episodes []NoScreenEpisode
-			tracker := &NoScreenTracker{Fire: func(ep NoScreenEpisode) error { episodes = append(episodes, ep); return nil }}
+			var episodes []HoldEpisode
+			tracker := &HoldTracker{Fire: func(ep HoldEpisode) error { episodes = append(episodes, ep); return nil }}
 			h.d.Emit = func(e Event) { h.events = append(h.events, e); tracker.Observe(e) }
 			h.show3902(c.screen)
 			var outcomes []Outcome

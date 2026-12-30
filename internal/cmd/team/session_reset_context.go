@@ -124,12 +124,14 @@ context run ` + "`session take-checkpoint --discard`" + ` once), none (nothing w
 registered).
 "clear-pending" is NOT success, and READ STDERR before you end your turn: a helper that could not start says so there ("type /clear yourself"), while this receipt still says clear-pending. The helper's outcome is the record
 hadron-team-reset-status.json beside the session binding (mode 0600; version 1;
-outcome cleared, blocked_dialog, clear_not_started, trigger_not_started,
+outcome cleared, clear_unconfirmed, trigger_unconfirmed, blocked_dialog, clear_not_started, trigger_not_started,
 terminal_mismatch, timeout, draft or helper_not_started; the checkpoint and,
-when Orca refused a send, its error code; no screen or prompt text), which
+when Orca refused a send, its error code; how the clear's call ended
+(clearReply accepted|refused|killed|exec_failed|malformed, clearStages, clearMs);
+no screen or prompt text), which
 --status reads: ` + "`session reset-context --status [--json]`" + ` prints
 {"outcome":"none|pending|<an outcome above>","sessionId","checkpoint","startedAt",
-"finishedAt","orcaCode"} and writes and sends nothing ("pending": the helper
+"finishedAt","orcaCode","clearReply","clearStages","clearMs"} and writes and sends nothing ("pending": the helper
 runs, or died; it never outlives 15 minutes). A receipt that cannot be written
 starts no helper, and a helper that cannot start is said on stderr: type /clear
 yourself, then run ` + "`session boot-prompt`" + `. This path is not built for Windows.

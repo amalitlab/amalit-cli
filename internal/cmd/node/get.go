@@ -236,6 +236,9 @@ asks for that memory's passphrase for this one invocation.
 							return nil, err
 						}
 						dto = detailDTO(node)
+						if err := attachEdges(cmd, client, &dto); err != nil {
+							return nil, err
+						}
 						if f.JSON {
 							dto.EdgeSetSeq = edgeSetSeqField{read: true, seq: seqs[node.Id]}
 						}
@@ -561,6 +564,36 @@ func edgeRefOf(edgeID string, name *string, edgeLoc string, isRunnable *bool, pr
 	}
 }
 
+// attachEdges fills a node DTO's edge lists from the page fields, to the last
+// edge (cli#4633, cor:api:120:04): a node read no longer carries its edges
+// inline, so a node with more edges than one page lists every one.
+func attachEdges(cmd *cobra.Command, client graphql.Client, dto *nodeDetailDTO) error {
+	edges, err := api.ReadNodeEdges(cmd.Context(), client, dto.ID)
+	if err != nil {
+		return api.MapError(err)
+	}
+	dto.OutgoingEdges = make([]edgeRefDTO, 0, len(edges.Outgoing))
+	for _, e := range edges.Outgoing {
+		// #781: target/source is null when its memory is unreadable to the
+		// caller (a cross-memory edge's far endpoint) — surface a blank ref
+		// rather than dereferencing nil.
+		var far api.EdgeEnd
+		if e.Target != nil {
+			far = *e.Target
+		}
+		dto.OutgoingEdges = append(dto.OutgoingEdges, edgeRefOf(e.ID, e.Name, e.Loc, e.IsRunnable, e.Priority, e.Type, e.Data, far.ID, far.Loc, far.MemoryID))
+	}
+	dto.IncomingEdges = make([]edgeRefDTO, 0, len(edges.Incoming))
+	for _, e := range edges.Incoming {
+		var far api.EdgeEnd
+		if e.Source != nil {
+			far = *e.Source
+		}
+		dto.IncomingEdges = append(dto.IncomingEdges, edgeRefOf(e.ID, e.Name, e.Loc, e.IsRunnable, e.Priority, e.Type, e.Data, far.ID, far.Loc, far.MemoryID))
+	}
+	return nil
+}
+
 func detailDTO(n *gen.GetNodeNode) nodeDetailDTO {
 	dto := nodeDetailDTO{
 		nodeDTO: nodeDTO{
@@ -591,25 +624,6 @@ func detailDTO(n *gen.GetNodeNode) nodeDetailDTO {
 		CreatedAt:          n.CreatedAt,
 		OutgoingEdges:      []edgeRefDTO{},
 		IncomingEdges:      []edgeRefDTO{},
-	}
-	for _, e := range n.OutgoingEdges {
-		// #781: target/source is null when its memory is unreadable to the
-		// caller (a cross-memory edge's far endpoint) — surface a blank ref
-		// rather than dereferencing nil.
-		tid, tloc, tmem := "", "", ""
-		if e.Target != nil {
-			tid, tloc, tmem = e.Target.Id, e.Target.Loc, e.Target.MemoryId
-		}
-		dto.OutgoingEdges = append(dto.OutgoingEdges,
-			edgeRefOf(e.Id, e.Name, e.Loc, e.IsRunnable, e.Priority, e.Type, e.Data, tid, tloc, tmem))
-	}
-	for _, e := range n.IncomingEdges {
-		sid, sloc, smem := "", "", ""
-		if e.Source != nil {
-			sid, sloc, smem = e.Source.Id, e.Source.Loc, e.Source.MemoryId
-		}
-		dto.IncomingEdges = append(dto.IncomingEdges,
-			edgeRefOf(e.Id, e.Name, e.Loc, e.IsRunnable, e.Priority, e.Type, e.Data, sid, sloc, smem))
 	}
 	if u := n.CreatedByUser; u != nil {
 		dto.CreatedByUser = cmdutil.NewAttribution(u.Handle, u.Urn)

@@ -48,13 +48,24 @@ func newOpServer(t *testing.T, answer func(op string) (status int, body string))
 			return
 		}
 		var body struct {
-			OperationName string `json:"operationName"`
+			OperationName string          `json:"operationName"`
+			Variables     json.RawMessage `json:"variables"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		s.mu.Lock()
 		s.ops = append(s.ops, body.OperationName)
 		s.mu.Unlock()
 		status, resp := answer(body.OperationName)
+		if status == 0 && body.OperationName == "PageFieldsProbe" {
+			if d, ok := unstubbedDefault(body.OperationName); ok {
+				status, resp = 200, d
+			}
+		}
+		if status == 0 && body.OperationName == "NodeEdgesLegacy" { // cli#4633: the edges ride the node stub
+			if d, ok := legacyNodeEdgesFromStubs(func(op string) string { _, b := answer(op); return b }, body.Variables); ok {
+				status, resp = 200, d
+			}
+		}
 		if status == 0 {
 			t.Errorf("unexpected operation %q", body.OperationName)
 			status, resp = 200, `{"errors":[{"message":"unexpected operation"}]}`

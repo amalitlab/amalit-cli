@@ -29,6 +29,8 @@ func TestTerminalLabel(t *testing.T) {
 		// Age is from checkedAt, never reportedAt.
 		{"age from checkedAt", &workerTerminalDTO{Status: "idle", CheckedAt: ago(3 * time.Minute), ReportedAt: ago(9 * time.Hour)}, "idle (3m)"},
 		{"unknown status", &workerTerminalDTO{Status: "\x1b[31mevil", CheckedAt: ago(time.Minute)}, "? (1m)"},
+		// cli#3782: the roster names a held draft beside the status.
+		{"draft held", &workerTerminalDTO{Status: "locked", Reason: reason("draft_held"), CheckedAt: ago(3 * time.Minute)}, "locked (draft_held, 3m)"},
 		{"unknown reason", &workerTerminalDTO{Status: "dark", Reason: reason("newer_reason"), CheckedAt: ago(time.Minute)}, "dark (?, 1m)"},
 		{"bad time", &workerTerminalDTO{Status: "idle", CheckedAt: "garbage"}, "idle (?)"},
 		{"future time", &workerTerminalDTO{Status: "idle", CheckedAt: now.Add(time.Hour).Format(time.RFC3339)}, "idle (<1m)"},

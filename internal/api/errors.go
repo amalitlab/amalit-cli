@@ -1021,6 +1021,32 @@ func IsConcealedVariableInput(err error) bool {
 	return true
 }
 
+// IsUnknownEnumValue reports whether err is graphql-js refusing a variable
+// because value is not in the enum type, and nothing else: a server older than
+// the value's addition (cli#3782: draft_held before hadron-server#6402). The
+// refusal is at input validation, so nothing was stored. The real server
+// conceals the detail (IsConcealedVariableInput); a caller that sent one
+// possible cause may treat that as this too.
+func IsUnknownEnumValue(err error, enumType, value string) bool {
+	list := graphQLErrors(err)
+	if len(list) == 0 {
+		return false
+	}
+	want := `Value "` + value + `" does not exist in "` + enumType + `" enum`
+	for _, e := range list {
+		if e == nil || (len(e.Path) > 0) {
+			return false
+		}
+		if c := extensionCode(e); c != "" && c != "BAD_USER_INPUT" && c != "GRAPHQL_VALIDATION_FAILED" {
+			return false
+		}
+		if !strings.Contains(e.Message, want) {
+			return false
+		}
+	}
+	return true
+}
+
 // IsDefiniteRefusal reports whether err is the server ANSWERING with a coded
 // refusal of the operation: a non-empty GraphQL error list in which every error
 // carries a code other than INTERNAL_SERVER_ERROR. Only then is it safe to say
@@ -2067,7 +2093,11 @@ func codeForExtension(code string) int {
 		// The name is refused for a memory (createMemory with a slug, cloneMemory, extractParentNodeToMemory and the
 		// updateMemory rename; amalit-server#8637, cli#4512). These refusals answered CONFLICT before, so scripts test for
 		// exit 5. The server's one message is shown as given: this says neither why nor "taken" (cor:api:260:01).
-		code == "MEMORY_NAME_UNAVAILABLE":
+		code == "MEMORY_NAME_UNAVAILABLE" ||
+		// publishAgentImport on an import that already exists with another position or required (amalit-server#9156,
+		// version note 9169.md): refused, nothing written. The same position and required answer the existing import
+		// unchanged, so only a different one reaches here (cli#4620).
+		code == "AGENT_IMPORT_ALREADY_EXISTS":
 		return exitcode.Conflict
 	// An ambiguous or unusable reference the caller can fix by passing a more
 	// specific argument (TEAM_AGENT_AMBIGUOUS → --team-agent;

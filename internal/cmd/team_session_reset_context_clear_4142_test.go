@@ -275,7 +275,7 @@ func TestResetContextClearHelperRunsEndToEndAgainstAFakeOrca4142(t *testing.T) {
 		t.Fatalf("/clear, then the trigger: %q", sends)
 	}
 	rec, err := os.ReadFile(filepath.Join(dir, "hadron-team-reset-status.json"))
-	if err != nil || !strings.Contains(string(rec), `"outcome":"clear_unconfirmed"`) || !strings.Contains(string(rec), `"sessionId":"s-new"`) {
+	if err != nil || !strings.Contains(string(rec), `"outcome":"cleared"`) || !strings.Contains(string(rec), `"sessionId":"s-new"`) {
 		t.Fatalf("the record: %v %s", err, rec)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "hadron-team-reset-request.json")); !os.IsNotExist(err) {

@@ -37,7 +37,7 @@ func runLabelPinFixture(t *testing.T, listing, batch string) ([]map[string]any, 
 		t.Fatal(err)
 	}
 	for op := range calls {
-		if op != "FindNodes" && op != "NodeBatch" {
+		if op != "FindNodes" && op != "NodeBatch" && op != "PageFieldsProbe" {
 			t.Fatalf("unexpected read/write: %s", op)
 		}
 	}

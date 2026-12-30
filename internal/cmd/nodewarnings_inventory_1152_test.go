@@ -114,16 +114,16 @@ func TestExcludedNodeRootsStaySilent1152(t *testing.T) {
 	}
 }
 
-// The failed-command contract the comment in nodewarnings.go states: a later
-// failed write suppresses the advice already collected for an earlier committed
-// one (two requests: advice on the first, an error on the second).
-func TestLaterFailedWriteSuppressesEarlierAdvice1152(t *testing.T) {
+// The failed-command rule the comment in nodewarnings.go states (cli#4606): a later
+// failed write does NOT suppress the advice of an earlier committed one (two requests:
+// advice on the first, an error on the second); the command still fails and prints no stdout.
+func TestLaterFailedWriteKeepsEarlierAdvice1152(t *testing.T) {
 	first := `{"data":{"updateNode":{"id":"n"}},"extensions":{"warnings":[{"path":"updateNode","code":"include.pin.unkept","text":"first write advice"}]}}`
 	second := `{"errors":[{"message":"refused"}]}`
 	stderr, stdout, err := stubRun1152(t, map[string]string{"M1152A": first, "M1152B": second},
 		[][2]string{{"M1152A", `mutation M1152A { updateNode { id } }`}, {"M1152B", `mutation M1152B { updateNode { id } }`}})
-	if err == nil || stdout != "" || strings.Contains(stderr, "warning:") {
-		t.Fatalf("a later failure must suppress the earlier write's advice: err=%v stdout=%q stderr=%q", err, stdout, stderr)
+	if err == nil || stdout != "" || !strings.Contains(stderr, "first write advice") || strings.Count(stderr, "warning:") != 1 {
+		t.Fatalf("a later failure must keep the committed write's advice: err=%v stdout=%q stderr=%q", err, stdout, stderr)
 	}
 	// Control: with no later failure the first write's advice shows.
 	stderr, _, err = stubRun1152(t, map[string]string{"M1152A": first, "M1152B": `{"data":{"updateNode":{"id":"n"}}}`},

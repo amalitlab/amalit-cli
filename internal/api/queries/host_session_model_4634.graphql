@@ -1,0 +1,26 @@
+# cli#4634 (companion of amalit-server#9336): the host sweep reports the model each of this host's worker sessions runs.
+# Both operations go through the HOST key (host:operate), never a worker session. They are separate from
+# HostDesiredState on purpose: a server older than #9363 lacks WorkerDesiredState.modelReportVersion, and a field the
+# shared document selected would fail the whole reconcile.
+
+# modelReportVersion is the version to send as observedVersion. Take it BEFORE reading the session's file.
+query HostSessionModelVersions($appRef: String!, $hostId: String!) {
+  hostDesiredState(appRef: $appRef, hostId: $hostId) {
+    workers {
+      workerId
+      name
+      openSessionId
+      modelReportVersion
+      worktrees
+    }
+  }
+}
+
+# observedVersion and family are omitted when unset, never null: ReportHostSessionModelInput is bound to
+# gqltypes.ReportHostSessionModelInput.
+mutation ReportHostSessionModel($input: ReportHostSessionModelInput!) {
+  reportHostSessionModel(input: $input) {
+    applied
+    modelReportVersion
+  }
+}

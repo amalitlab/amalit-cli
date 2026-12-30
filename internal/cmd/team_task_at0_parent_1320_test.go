@@ -137,7 +137,7 @@ func TestTaskGetJSONKeepsRawParentTaskId1320(t *testing.T) {
 
 func TestTaskTreeHidesReservedAT0Ancestor1320(t *testing.T) {
 	responses := taskResponses()
-	responses["AgentTaskTree"] = `{"data":{"agentTaskTree":[` + at0ProjectFieldsJSON1320 + `,` + at0ChildFieldsJSON1320 + `]}}`
+	responses["AgentTaskTreePage"] = treePage4632(at0ProjectFieldsJSON1320 + `,` + at0ChildFieldsJSON1320)
 	_, out, err := runTeamTask(t, responses, "team", "task", "tree", "AT0.7")
 	if err != nil {
 		t.Fatal(err)
@@ -155,7 +155,7 @@ func TestTaskTreeHidesReservedAT0Ancestor1320(t *testing.T) {
 
 func TestTaskTreeExplicitAT0RootStillRenders1320(t *testing.T) {
 	responses := taskResponses()
-	responses["AgentTaskTree"] = `{"data":{"agentTaskTree":[` + at0ProjectFieldsJSON1320 + `,` + at0ChildFieldsJSON1320 + `]}}`
+	responses["AgentTaskTreePage"] = treePage4632(at0ProjectFieldsJSON1320 + `,` + at0ChildFieldsJSON1320)
 	_, out, err := runTeamTask(t, responses, "team", "task", "tree", "AT0")
 	if err != nil {
 		t.Fatal(err)
@@ -170,7 +170,7 @@ func TestTaskTreeExplicitAT0RootStillRenders1320(t *testing.T) {
 
 func TestTaskTreeRealProjectChainUnchanged1320(t *testing.T) {
 	responses := taskResponses()
-	responses["AgentTaskTree"] = `{"data":{"agentTaskTree":[` + at0ProjectFieldsJSON1320 + `,` + realProjectChildFieldsJSON1320 + `]}}`
+	responses["AgentTaskTreePage"] = treePage4632(at0ProjectFieldsJSON1320 + `,` + realProjectChildFieldsJSON1320)
 	// The reserved row is present in the chain but is nobody's parent here:
 	// proj1 is not in the result, so AT1.2 is an orphan-root, AT0 a bare root.
 	_, out, err := runTeamTask(t, responses, "team", "task", "tree", "AT1.2")
@@ -228,7 +228,7 @@ func TestTaskTreeQualifiedAT0RootStillRenders1320(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			responses := taskResponses()
-			responses["AgentTaskTree"] = `{"data":{"agentTaskTree":[` + at0ProjectFieldsJSON1320 + `,` + at0ChildFieldsJSON1320 + `]}}`
+			responses["AgentTaskTreePage"] = treePage4632(at0ProjectFieldsJSON1320 + `,` + at0ChildFieldsJSON1320)
 			_, out, err := runTeamTask(t, responses, args...)
 			if err != nil {
 				t.Fatal(err)

@@ -108,7 +108,7 @@ Health and maintenance
   approve-all     approve every note's current version
   config          rules for which tasks write and check nodes of a role
 Encryption and Apps
-  encrypt       encrypt a private memory (cannot be undone)
+  encrypt       encrypt a personal or private memory (cannot be undone)
   attach        attach a memory you can read to an App
   attachments   list the Apps a memory is attached to
   detach        remove an attachment (the memory is unchanged)

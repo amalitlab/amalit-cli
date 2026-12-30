@@ -40,6 +40,9 @@ const (
 	TypeTimeout TypeOutcome = "timeout"
 	// TypeRefused: a Narrow step with NoWait read the box and was refused at once (TypeResult.Reason says why).
 	TypeRefused TypeOutcome = "refused"
+	// TypeUnconfirmed: the call's reply was lost (killed at its bound, or unreadable), so whether the text reached the terminal
+	// is unknown (cli#4576). Only an explicit refusal says it did not, and that stays TypeNotStarted.
+	TypeUnconfirmed TypeOutcome = "sent_unconfirmed"
 )
 
 // TypeStep is one line to type.
@@ -68,6 +71,9 @@ type TypeStep struct {
 	// NoWait, for a Narrow step, refuses at once on a box that holds a draft or a dialog, or a screen that is not
 	// ready, instead of waiting for it to clear: used where nothing may be typed late (the recovery line).
 	NoWait bool
+	// AfterClear reads the screen as that of an agent the caller has just cleared (orcaterm.ClassifyAfterClear, cli#4576):
+	// the startup notices Claude Code draws under its logo are chrome. Everything else that holds a typing back still does.
+	AfterClear bool
 }
 
 // TypeResult is the outcome, the family and process the step saw, and Orca's error code for TypeNotStarted.
@@ -78,6 +84,10 @@ type TypeResult struct {
 	OrcaCode    string
 	// Reason is why a Narrow NoWait step was refused (an orcaterm.ResetReading), "" otherwise.
 	Reason string
+	// Reply is how the send's call ended (orcaterm.Reply*), its stages and how long it took; zero when nothing was sent.
+	Reply   string
+	Stages  []string
+	Elapsed time.Duration
 }
 
 // TypeClock is the step's time: its poll, its deadline and the seams a test replaces.
@@ -89,8 +99,10 @@ type TypeClock struct {
 }
 
 // NewTypingClient is the Orca client a typing helper uses: list, read, wait and send, nothing else.
-func NewTypingClient(f *cmdutil.Factory) *orcaterm.Client {
-	return orcaterm.NewClient(orcaterm.Guard(defaultEnv(f).Orca))
+func NewTypingClient(f *cmdutil.Factory) *orcaterm.Client { return newTypingClient(defaultEnv(f)) }
+
+func newTypingClient(env Env) *orcaterm.Client {
+	return orcaterm.NewClient(orcaterm.Guard(env.sendRunner()))
 }
 
 // TypeAtEmptyPrompt waits for the terminal to be idle at an empty prompt, checks again on a fresh read, and types.
@@ -180,7 +192,11 @@ func lookAt(ctx context.Context, client *orcaterm.Client, s TypeStep, wantInc st
 		return narrowLook(*t, sc, s, now)
 	}
 	p := probed{now: now}
-	p.read(*t, sc, orcaterm.Classify(*t, sc, now))
+	classify := orcaterm.Classify
+	if s.AfterClear {
+		classify = orcaterm.ClassifyAfterClear
+	}
+	p.read(*t, sc, classify(*t, sc, now))
 	out := lookResult{incarnation: t.IncarnationID, family: p.family}
 	r := resetRefusal(p)
 	if r == nil {
@@ -208,7 +224,10 @@ func typeNow(ctx context.Context, client *orcaterm.Client, s TypeStep, res TypeR
 		return res
 	}
 	rc := client.Send(ctx, s.Handle, text, orcaterm.SendOptions{})
+	res.Reply, res.Stages, res.Elapsed = rc.Class, rc.Stages, rc.Elapsed
 	switch {
+	case rc.ReplyLost():
+		res.Outcome = TypeUnconfirmed // no Orca code: it never answered; Reply says how the call ended
 	case !rc.Accepted:
 		res.Outcome, res.OrcaCode = TypeNotStarted, rc.ErrCode
 	case s.NeedTurn && !rc.TurnStarted:

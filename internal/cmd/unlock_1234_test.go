@@ -130,6 +130,8 @@ func TestUnlock1234NodeGetReadsBackPlaintext(t *testing.T) {
 				return 200, `{"data":{"resolveUrn":{"id":"n1","kind":"node","memoryId":"mem1"}}}`
 			case "GetNode":
 				return 200, strings.Replace(node1513("null"), `"content":null`, `"content":`+content, 1)
+			case "NodeEdgesLegacy": // cli#4633
+				return 200, `{"data":{"node":{"id":"n1","outgoingEdges":[],"incomingEdges":[]}}}`
 			}
 			return 200, `{"data":null,"errors":[{"message":"unexpected ` + op + `"}]}`
 		})
