@@ -260,8 +260,9 @@ type sessionHookCheckDTO struct {
 	Fired        bool    `json:"fired"`
 	FirstFiredAt *string `json:"firstFiredAt"`
 	// Usable: installed and fired, so a reset waits on its signal.
-	Usable bool   `json:"usable"`
-	Note   string `json:"note"`
+	Usable      bool    `json:"usable"`
+	OtherBinary *string `json:"otherBinary"`
+	Note        string  `json:"note"`
 }
 
 func newCmdSessionHook(f *cmdutil.Factory) *cobra.Command {
@@ -472,6 +473,8 @@ func hookBinaries() (exe string, accept []string, err error) {
 	}
 	return exe, accept, nil
 }
+
+var hookTempDir = os.TempDir
 
 // sessionHookInstaller is the one write `session start` makes, a variable only so a test of some other command does not
 // write a hook into the checkout the suite runs in.
