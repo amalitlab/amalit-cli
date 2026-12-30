@@ -259,6 +259,9 @@ type Receipt struct {
 	// Class says how the call ended (cli#4576); ReplyClass* below. Elapsed is how long the call (the retry included) took.
 	Class   string
 	Elapsed time.Duration
+	// ExitCode is the exit status of the `orca` process that answered (the retry's, when there was one); nil when the call
+	// was killed or never ran, so it never exited (cli#4577).
+	ExitCode *int
 }
 
 // How a send's call ended. Only ReplyRefused is an explicit answer that nothing was typed; a killed or malformed reply says
@@ -317,12 +320,22 @@ func (c *Client) Send(ctx context.Context, handle, text string, o SendOptions) R
 	}
 	argv = append(argv, "--json")
 	started := time.Now()
-	rc, retryID := readReceipt(c.run(ctx, argv))
+	rc, retryID := readSend(c.run(ctx, argv))
 	if !rc.Accepted && retryID != "" && observed {
-		rc, _ = readReceipt(c.run(ctx, append(argv, "--retry-request", retryID)))
+		rc, _ = readSend(c.run(ctx, append(argv, "--retry-request", retryID)))
 	}
 	rc.Elapsed = time.Since(started)
 	return rc
+}
+
+// readSend is readReceipt plus the process's exit status, which only a process that exited has.
+func readSend(res Result) (Receipt, string) {
+	rc, id := readReceipt(res)
+	if !res.Killed && !res.ExecFailed {
+		code := res.Code
+		rc.ExitCode = &code
+	}
+	return rc, id
 }
 
 func readReceipt(res Result) (Receipt, string) {

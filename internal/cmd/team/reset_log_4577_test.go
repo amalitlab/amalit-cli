@@ -58,7 +58,7 @@ func readUnmatchedFile(t *testing.T, dir string) []unmatchedRow {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	var rows []unmatchedRow
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {
@@ -166,6 +166,28 @@ func TestResetLogKeepsTheUnmatchedRowApart4577(t *testing.T) {
 	}
 	if len(rows) != 1 || rows[0].Row != unmatchedRow4577 || rows[0].At.IsZero() {
 		t.Fatalf("the row is in its own file: %+v", rows)
+	}
+}
+
+// The age bound on its own: with far fewer than resetLogMaxEntries, an entry past 90 days is cut and one inside it
+// stays (the count bound cannot be what removes it here).
+func TestResetLogCutsByAgeAlone4577(t *testing.T) {
+	loc := bindingLoc{dir: t.TempDir()}
+	now := time.Date(2026, 12, 30, 12, 0, 0, 0, time.UTC)
+	for _, age := range []time.Duration{91 * 24 * time.Hour, 89 * 24 * time.Hour, time.Hour} {
+		e := resetLogEntry{Version: 1, StartedAt: now.Add(-age), Outcome: resetCleared, Step: stepRecovery}
+		if err := appendResetLog(loc, e, "", now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	entries := readLogFile(t, loc.dir)
+	if len(entries) != 2 {
+		t.Fatalf("the 91-day-old entry is cut and the other two stay: %d entries", len(entries))
+	}
+	for _, e := range entries {
+		if now.Sub(e.StartedAt) > resetLogMaxAge {
+			t.Errorf("an entry older than 90 days stayed: %v", e.StartedAt)
+		}
 	}
 }
 

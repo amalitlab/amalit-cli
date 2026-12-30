@@ -3,6 +3,7 @@ package team
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/cmd/orca"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
@@ -47,17 +48,17 @@ func SetOwnInputReaderForTest(fn func(ctx context.Context, f *cmdutil.Factory, w
 // the one terminal the worker's binding has on this host. How the agent was launched (a host with a pid, a host
 // relaunch without one, a hand start in a pane) is no part of the answer: only whether a terminal can be typed into.
 // noCheck skips the judgement of the prompt box (a draft, a menu), never the finding of the terminal.
-func clearTerminal(ctx context.Context, f *cmdutil.Factory, noCheck bool) (handle, reason string) {
+func clearTerminal(ctx context.Context, f *cmdutil.Factory, noCheck bool) (handle, reason, unmatched string) {
 	if !clearSupported {
-		return "", refusalUnsupported
+		return "", refusalUnsupported, ""
 	}
 	env := orcaHandle()
 	if noCheck && env != "" {
-		return env, ""
+		return env, "", ""
 	}
 	b, _, err := readBindingFile(ctx)
 	if err != nil || b == nil || b.WorkerID == "" {
-		return "", refusalNoBinding
+		return "", refusalNoBinding, ""
 	}
 	target := env
 	if target == "" {
@@ -67,33 +68,49 @@ func clearTerminal(ctx context.Context, f *cmdutil.Factory, noCheck bool) (handl
 	if err != nil {
 		switch exitcode.FromError(err) {
 		case exitcode.NotFound:
-			return "", refusalNoTerminal
+			return "", refusalNoTerminal, ""
 		case exitcode.OrcaUnreachable:
-			return "", refusalOrca
+			return "", refusalOrca, ""
 		}
-		return "", refusalProbe
+		return "", refusalProbe, ""
 	}
 	if !noCheck {
 		switch res.Input {
 		case tp.InputEmpty:
 		case tp.InputDraft:
-			return "", refusalDraft
+			return "", refusalDraft, ""
 		case tp.InputMenu:
-			return "", refusalMenu
+			return "", refusalMenu, ""
 		default:
 			if res.Reason != nil && *res.Reason != "" {
-				return "", string(*res.Reason)
+				return "", string(*res.Reason), res.Unmatched
 			}
-			return "", string(tp.Unrecognized) // an unknown screen with no (or an empty) reason still refuses
+			return "", string(tp.Unrecognized), res.Unmatched // an unknown screen with no (or an empty) reason still refuses
 		}
 	}
 	if env != "" {
-		return env, ""
+		return env, "", ""
 	}
 	if res.Terminal == nil || *res.Terminal == "" {
-		return "", refusalNoTerminal
+		return "", refusalNoTerminal, ""
 	}
-	return *res.Terminal, ""
+	return *res.Terminal, "", ""
+}
+
+// logRefusal writes the refusal's log entry before anything else is written (cli#4577): step check, its reason, and
+// the screen line the check could not match kept apart. Without a readable binding there is nowhere to write it.
+func logRefusal(ctx context.Context, reason, unmatched string, now time.Time) {
+	loc, err := locateBinding(ctx, false)
+	if err != nil {
+		return
+	}
+	worker, session := "", ""
+	if b, _, berr := readBindingFile(ctx); berr == nil && b != nil {
+		worker, session = b.WorkerName, b.SessionID
+	}
+	e := newResetLogEntry(now.UTC(), worker, session, "", "", thisAgent())
+	e.Step, e.Outcome, e.Reason, e.FinishedAt = stepCheck, logRefused, reason, now.UTC()
+	_ = appendResetLog(loc, e, unmatched, now) // a record, not the refusal: the refusal stands either way
 }
 
 // refuseResetContext is the refusal as an error: exit 5, with the reason and the way past it.
@@ -105,7 +122,7 @@ func refuseResetContext(reason string) error {
 	case refusalOrca:
 		hint = "Start or reach Orca and retry, or run `amalit team session shed` and clear by hand"
 	}
-	return exitcode.Newf(exitcode.Conflict, "reset-context refused (%s): this worker's terminal %s. Nothing was written and nothing was ended. %s", reason, refusalWhy(reason), hint)
+	return exitcode.Newf(exitcode.Conflict, "reset-context refused (%s): this worker's terminal %s. Nothing was written but the reset log's line, and nothing was ended. %s", reason, refusalWhy(reason), hint)
 }
 
 func refusalWhy(reason string) string {

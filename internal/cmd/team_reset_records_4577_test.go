@@ -105,8 +105,8 @@ func TestResetRefusalWithAnUnknownRowIsLoggedAndTheRowKeptApart4577(t *testing.T
 	t.Cleanup(team.SetResetReportWorktreesForTest(func(context.Context, string) ([]string, error) {
 		return []string{filepath.Dir(dir)}, nil
 	}))
-	reportJSON, _, rerr := runReport4577(t, url, "--json")
-	reportText, _, rerr2 := runReport4577(t, url)
+	reportJSON, reportJSONErr, rerr := runReport4577(t, url, "--json")
+	reportText, reportTextErr, rerr2 := runReport4577(t, url)
 	if rerr != nil || rerr2 != nil {
 		t.Fatalf("report: %v %v", rerr, rerr2)
 	}
@@ -114,6 +114,7 @@ func TestResetRefusalWithAnUnknownRowIsLoggedAndTheRowKeptApart4577(t *testing.T
 	for what, s := range map[string]string{
 		"stdout": out, "stderr": errOut, "the error": err.Error(), "the log": string(logRaw),
 		"--status --json": statusJSON, "--status": statusText, "reset-report --json": reportJSON, "reset-report": reportText,
+		"reset-report --json's stderr": reportJSONErr, "reset-report's stderr": reportTextErr,
 	} {
 		if strings.Contains(s, "XYZZY") {
 			t.Errorf("the unmatched row leaked into %s:\n%s", what, s)

@@ -117,3 +117,28 @@ asking the server would be a network call.
 - logs that could not be read, as `{worker, code}`.
 
 It prints worker names and codes only: no paths, no session text and no unmatched rows.
+
+**Refusals.** `--since` takes a positive whole number of days, hours or minutes (`7d`, `24h`,
+`90m`); anything else exits 2. With no `--config` and no Orca that answers, it exits 10
+(`ORCA_UNREACHABLE`) before reading anything. A log that exists and cannot be read is listed with
+`LOG_UNREADABLE`; a line that does not parse is counted in `skippedLines`, and the writer drops it
+at its next append.
+
+## Tests
+
+- `internal/cmd/team/reset_log_4577_test.go`: an entry for each way the helper ends; a killed call
+  has its duration and no exit code; an entry with and without the reset ID; the unmatched row kept
+  apart; both files 0600 and bounded (250 appends never pass 200; the newest 20 rows), and the age
+  bound on its own (`TestResetLogCutsByAgeAlone4577`, so the count bound cannot hide it); a line
+  that does not parse is skipped; `AI_AGENT` parsing that refuses free text.
+- `internal/cmd/team_reset_records_4577_test.go`: a refusal with an unknown row is logged at
+  `check`, and the row appears in none of stdout, stderr, the error, the log, `--status` (text and
+  `--json`) or the report (text, `--json` and stderr); `--status` names the log and the step and
+  keeps its old keys; twenty staged resets match the report's counts exactly, with an httptest
+  server that fails on any request; bad `--since` values exit 2.
+- `internal/cmd/orca/type_at_prompt_4577_test.go`: the typing step names the line that held it
+  back; a send reports its exit status; `InputResult.Unmatched` never marshals.
+
+Mutants run against these tests and caught: no count bound, no age bound, an unmatched cap ten times
+too large, no `not_recovered` mapping, the row put into the reason, no refusal log, a killed call
+given an exit code, `Unmatched` marshalled, and a report that ignores `--since`.

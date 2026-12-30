@@ -74,6 +74,11 @@ type clearRequest struct {
 	// stands in.
 	HelperPid   int    `json:"helperPid,omitempty"`
 	HelperStart string `json:"helperStart,omitempty"`
+	// For the log (cli#4577): the reset's ID (#4576 PR 2 mints it; "" before), the worker's name and the agent tool
+	// and version the parent ran under. Codes and names only.
+	ResetID    string     `json:"resetId,omitempty"`
+	WorkerName string     `json:"workerName,omitempty"`
+	Agent      resetAgent `json:"agent,omitempty"`
 }
 
 // resetStatus is the helper's record: what became of the clear. It holds no screen text, no prompt text and no
@@ -91,6 +96,8 @@ type resetStatus struct {
 	ClearReply  string   `json:"clearReply,omitempty"`
 	ClearStages []string `json:"clearStages,omitempty"`
 	ClearMs     int64    `json:"clearMs,omitempty"`
+	// Step is the last step the attempt reached (cli#4577): turn_end, clear, recovery_line or recovery.
+	Step string `json:"step,omitempty"`
 }
 
 // clearTriggerText is the one line typed after the clear: it boots the cleared context from the boot prompt, then
@@ -117,7 +124,9 @@ type clearHelperDeps struct {
 	client *orcaterm.Client
 	clock  orca.TypeClock
 	record func(resetStatus) error
-	now    func() time.Time
+	// log appends the attempt's entry and keeps an unmatched screen line apart (cli#4577); nil writes no log.
+	log func(resetLogEntry, string) error
+	now func() time.Time
 }
 
 // runClearHelperWith is the helper's whole job for one request: type the clear, then the trigger, each only at an
@@ -125,39 +134,61 @@ type clearHelperDeps struct {
 // an agent: a clear that did not start sends no trigger, and nothing is retried.
 func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest) resetStatus {
 	st := resetStatus{Version: 1, SessionID: req.SessionID, Checkpoint: req.Checkpoint, StartedAt: req.StartedAt}
-	finish := func(outcome, code string) resetStatus {
-		st.Outcome, st.OrcaCode, st.FinishedAt = outcome, code, d.now()
+	entry := newResetLogEntry(req.StartedAt, req.WorkerName, req.SessionID, req.Checkpoint, req.ResetID, req.Agent)
+	unmatched := ""
+	// finish records the outcome and the step it reached; the log entry says the same, except that a clear whose
+	// recovery line never went through is not_recovered there, with the helper's outcome as the reason (cli#4577).
+	finish := func(outcome, code, step string) resetStatus {
+		st.Outcome, st.OrcaCode, st.Step, st.FinishedAt = outcome, code, step, d.now()
 		if d.record != nil {
 			_ = d.record(st) // a record that cannot be written leaves the request in place: --status says pending
 		}
+		if d.log != nil {
+			entry.Step, entry.Outcome, entry.OrcaCode, entry.FinishedAt = step, outcome, code, st.FinishedAt
+			if step == stepRecoveryLine && outcome != resetTriggerUnconfirmed {
+				entry.Outcome, entry.Reason = logNotRecovered, outcome
+			}
+			if step == stepRecoveryLine || step == stepRecovery {
+				entry.Recovery = &resetRecovery{WaitedOn: recoveryWaitedOnScreen, Events: []string{}}
+			}
+			_ = d.log(entry, unmatched) // the log is a record, not the reset: a failed write changes nothing here
+		}
 		return st
 	}
-	stop := func(r orca.TypeResult, notStarted string) resetStatus {
+	// stop ends at a step that did not go through: a refusal of the send itself is at that send's step, anything that
+	// held the screen back is at the wait before it.
+	stop := func(r orca.TypeResult, notStarted, sendStep, waitStep string) resetStatus {
+		if r.Unmatched != "" {
+			unmatched = r.Unmatched
+		}
 		switch r.Outcome {
 		case orca.TypeBlockedDialog:
-			return finish(resetBlockedDialog, "")
+			return finish(resetBlockedDialog, "", waitStep)
 		case orca.TypeDraft:
-			return finish(resetDraft, "")
+			return finish(resetDraft, "", waitStep)
 		case orca.TypeMismatch:
-			return finish(resetTerminalMismatch, "")
+			return finish(resetTerminalMismatch, "", waitStep)
 		case orca.TypeNotStarted:
-			return finish(notStarted, r.OrcaCode)
+			return finish(notStarted, r.OrcaCode, sendStep)
 		case orca.TypeUnconfirmed:
-			return finish(resetTriggerUnconfirmed, "")
+			return finish(resetTriggerUnconfirmed, "", sendStep)
 		}
-		return finish(resetTimeout, "")
+		return finish(resetTimeout, "", waitStep)
 	}
 	// The clear needs only Orca's acceptance, as `orca terminal context reset` does: whether Orca reports a started
 	// turn for a slash command is unobserved, and the trigger below (an ordinary prompt) is the line seen to start one.
 	first := typeStep(ctx, d.client, orca.TypeStep{Handle: req.Handle, Worktree: req.Worktree, Text: orca.ClearCommandFor}, d.clock)
 	st.ClearReply, st.ClearStages, st.ClearMs = first.Reply, safeStages(first.Stages), first.Elapsed.Milliseconds()
+	if c, ok := logCall(stepClear, first); ok {
+		entry.Calls = append(entry.Calls, c)
+	}
 	// A lost reply (killed at the bound, or unreadable) says nothing about whether the clear was typed: the helper goes on to
 	// the second step under its ordinary screen check and records clear_unconfirmed, never cleared. Only an explicit
 	// refusal stops it (cli#4576). Known limit: if the clear never ran, the recovery line reaches the old conversation,
 	// which re-reads its boot prompt with its context intact: the lesser harm, and never recorded as cleared.
 	unconfirmed := first.Outcome == orca.TypeUnconfirmed
 	if first.Outcome != orca.TypeSent && !unconfirmed {
-		return stop(first, resetClearNotStarted)
+		return stop(first, resetClearNotStarted, stepClear, stepTurnEnd)
 	}
 	// Let the agent finish clearing: its screen can still show the old idle prompt for a moment after the command
 	// was accepted, and the trigger belongs in the fresh context, not the old one.
@@ -169,13 +200,16 @@ func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest
 		AfterClear: true, // Claude Code's startup notices under its logo are chrome here, and in no other reader (cli#4576)
 		Text:       func(string) (string, bool) { return clearTriggerText(), true },
 	}, d.clock)
+	if c, ok := logCall(stepRecoveryLine, second); ok {
+		entry.Calls = append(entry.Calls, c)
+	}
 	if second.Outcome != orca.TypeSent {
-		return stop(second, resetTriggerNotStarted)
+		return stop(second, resetTriggerNotStarted, stepRecoveryLine, stepRecoveryLine)
 	}
 	if unconfirmed {
-		return finish(resetClearUnconfirmed, "") // clearReply says why; orcaCode stays Orca's own refusal code
+		return finish(resetClearUnconfirmed, "", stepRecovery) // clearReply says why; orcaCode stays Orca's own refusal code
 	}
-	return finish(resetCleared, "")
+	return finish(resetCleared, "", stepRecovery)
 }
 
 // clearHelperDepsFor is the helper's real seams: Orca, the clock, and the record written under the binding's lock.
@@ -195,6 +229,7 @@ func clearHelperDepsFor(f *cmdutil.Factory, loc bindingLoc) clearHelperDeps {
 			},
 		},
 		record: recordClearResult(loc),
+		log:    resetLogWriter(loc),
 		now:    now,
 	}
 }
@@ -406,12 +441,16 @@ func startClear(ctx context.Context, f *cmdutil.Factory, o shedOptions, d resetC
 	if err != nil || berr != nil || b == nil || b.SessionID == "" || werr != nil || d.Node == nil {
 		if err == nil && d.Node != nil {
 			// --status must not keep answering for the previous reset.
-			_ = writeResetStatus(loc, resetStatus{Version: 1, Checkpoint: *d.Node, StartedAt: o.now().UTC(), FinishedAt: o.now().UTC(), Outcome: resetHelperNotStarted})
+			_ = writeResetStatus(loc, resetStatus{Version: 1, Checkpoint: *d.Node, StartedAt: o.now().UTC(), FinishedAt: o.now().UTC(), Outcome: resetHelperNotStarted, Step: stepTurnEnd})
+			e := newResetLogEntry(o.now().UTC(), "", "", *d.Node, "", thisAgent())
+			e.Step, e.Outcome, e.FinishedAt = stepTurnEnd, resetHelperNotStarted, o.now().UTC()
+			_ = appendResetLog(loc, e, "", o.now())
 		}
 		fail("the clear helper could not be started (no readable binding or worktree)")
 		return
 	}
-	req := clearRequest{Version: 1, SessionID: b.SessionID, WorkerID: b.WorkerID, Checkpoint: *d.Node, Handle: o.clearHandle, Worktree: worktree, StartedAt: o.now().UTC()}
+	req := clearRequest{Version: 1, SessionID: b.SessionID, WorkerID: b.WorkerID, Checkpoint: *d.Node, Handle: o.clearHandle, Worktree: worktree, StartedAt: o.now().UTC(),
+		WorkerName: b.WorkerName, Agent: thisAgent()}
 	reportClearLaunch(f.IOStreams.ErrOut, launchClear(ctx, loc, req, o.now), fail)
 }
 
@@ -463,7 +502,10 @@ func launchClear(ctx context.Context, loc bindingLoc, req clearRequest, now func
 		pid, err := startClearHelper(ctx, req)
 		if err != nil {
 			_ = h.remove(resetRequestFile)
-			_ = writeHandleJSON(h, resetStatusFile, resetStatus{Version: 1, SessionID: req.SessionID, Checkpoint: req.Checkpoint, StartedAt: req.StartedAt, FinishedAt: now().UTC(), Outcome: resetHelperNotStarted})
+			_ = writeHandleJSON(h, resetStatusFile, resetStatus{Version: 1, SessionID: req.SessionID, Checkpoint: req.Checkpoint, StartedAt: req.StartedAt, FinishedAt: now().UTC(), Outcome: resetHelperNotStarted, Step: stepTurnEnd})
+			e := newResetLogEntry(req.StartedAt, req.WorkerName, req.SessionID, req.Checkpoint, req.ResetID, req.Agent)
+			e.Step, e.Outcome, e.FinishedAt = stepTurnEnd, resetHelperNotStarted, now().UTC()
+			_ = appendResetLogHeld(h, e, "", now()) // the lock is held: this append must not take it again
 			result = clearHelperNotStarted
 			return nil
 		}
@@ -554,6 +596,10 @@ type resetStatusDTO struct {
 	ClearReply  *string  `json:"clearReply"`
 	ClearStages []string `json:"clearStages"`
 	ClearMs     *int64   `json:"clearMs"`
+	// Step is the last step the reset reached, null when the record has none (pending, none, or older than cli#4577);
+	// LogFile is the reset log's path, where every attempt and refusal is kept (cli#4577).
+	Step    *string `json:"step"`
+	LogFile string  `json:"logFile"`
 }
 
 func printResetStatus(ctx context.Context, f *cmdutil.Factory) error {
@@ -579,7 +625,8 @@ func printResetStatus(ctx context.Context, f *cmdutil.Factory) error {
 		return &s
 	}
 	d := resetStatusDTO{Outcome: st.Outcome, SessionID: str(st.SessionID), Checkpoint: str(st.Checkpoint), StartedAt: ts(st.StartedAt), FinishedAt: ts(st.FinishedAt), OrcaCode: str(st.OrcaCode),
-		ClearReply: str(st.ClearReply), ClearStages: append([]string{}, st.ClearStages...)}
+		ClearReply: str(st.ClearReply), ClearStages: append([]string{}, st.ClearStages...),
+		Step: str(st.Step), LogFile: filepath.Join(loc.dir, resetLogFile)}
 	if st.ClearReply != "" {
 		d.ClearMs = &st.ClearMs
 	}
@@ -594,6 +641,10 @@ func printResetStatus(ctx context.Context, f *cmdutil.Factory) error {
 		if d.ClearReply != nil {
 			line += fmt.Sprintf(" [clear call: %s, %d ms]", *d.ClearReply, st.ClearMs)
 		}
+		if d.Step != nil {
+			line += "\nstep: " + *d.Step
+		}
+		line += "\nlog: " + d.LogFile
 		_, e := fmt.Fprintln(w, line)
 		return e
 	})

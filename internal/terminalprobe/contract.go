@@ -87,6 +87,9 @@ type InputResult struct {
 	Text      *string   `json:"text"`
 	Reason    *Reason   `json:"reason"`
 	CheckedAt time.Time `json:"checkedAt"`
+	// Unmatched is the screen line that kept an unrecognized read from placing the box (orcaterm.UnmatchedLine), for
+	// the reset's local record only (cli#4577). It is screen text: never marshalled, never printed, never sent.
+	Unmatched string `json:"-"`
 }
 
 // Turn is the state of the agent's latest turn.
