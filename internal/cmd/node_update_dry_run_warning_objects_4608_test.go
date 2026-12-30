@@ -9,6 +9,7 @@ package cmd
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -154,43 +155,94 @@ func TestHumanDryRunPrintsTheTextOnly4608(t *testing.T) {
 	}
 }
 
-// A real update's --json is unchanged by #4608: its `warnings` holds the server's warnings only (none from this fake
-// server, so the key is left out), never a CLI advisory; the advisories go to stderr, one "warning: " line each
-// (cli#4699).
+// A real update's --json `warnings` holds the server's warnings only, never one of the CLI's own advisories, which go to
+// stderr, one "warning: " line each (cli#4699, cli#4715). The input drops a template tag, a spec tag and data.version
+// (three stderr lines) and passes --expected-revision, whose advisory belongs to the dry run alone and must not appear.
+// The fake server answers once with no warning (the key is left out) and once with a reverse-link warning of its own,
+// which must be the only entry: the codes are compared exactly, so a leaked client code is caught whatever its prefix.
 func TestRealUpdateJSONCarriesNoClientAdvisory4699(t *testing.T) {
-	out, stderr, err := run4608(t, `["spec","p1"]`, `{"version":3}`, "Hi {{who}}", "--content", "Hi", "--tag", "p1", "--data", `{}`, "--json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var d map[string]json.RawMessage
-	if err := json.Unmarshal([]byte(out), &d); err != nil {
-		t.Fatalf("%v: %s", err, out)
-	}
-	if _, ok := d["dryRun"]; ok {
-		t.Fatalf("a real update printed a dry-run plan: %s", out)
-	}
-	if raw, ok := d["warnings"]; ok {
-		var ws []struct {
-			Code string `json:"code"`
-		}
-		if err := json.Unmarshal(raw, &ws); err != nil {
-			t.Fatalf("warnings: %v: %s", err, raw)
-		}
-		for _, w := range ws {
-			if strings.HasPrefix(w.Code, "cli.") {
-				t.Fatalf("a real update's --json carries a client advisory: %s", raw)
+	for name, c := range map[string]struct {
+		extensions string
+		want       []string
+	}{
+		"no server warning":     {"", nil},
+		"a server warning only": {`{"warnings":[` + reverseWarning3927("updateNode") + `]}`, []string{reverseCode3927}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			out, stderr, err := runReal4715(t, c.extensions)
+			if err != nil {
+				t.Fatal(err)
 			}
-		}
-	}
-	if strings.Contains(out, "cli.node.") {
-		t.Fatalf("a client advisory code reached stdout: %s", out)
-	}
-	if got := warnLines38(stderr); len(got) != 3 {
-		t.Fatalf("the three advisories go to stderr, one line each; got %q", got)
+			var d map[string]json.RawMessage
+			if err := json.Unmarshal([]byte(out), &d); err != nil {
+				t.Fatalf("%v: %s", err, out)
+			}
+			if _, ok := d["dryRun"]; ok {
+				t.Fatalf("a real update printed a dry-run plan: %s", out)
+			}
+			raw, ok := d["warnings"]
+			if c.want == nil {
+				if ok {
+					t.Fatalf("no server warning, yet --json has warnings: %s", raw)
+				}
+			} else {
+				var ws []struct {
+					Code string `json:"code"`
+				}
+				if err := json.Unmarshal(raw, &ws); err != nil {
+					t.Fatalf("warnings: %v: %s", err, raw)
+				}
+				got := []string{}
+				for _, w := range ws {
+					got = append(got, w.Code)
+				}
+				if !slices.Equal(got, c.want) {
+					t.Fatalf("warnings codes = %v, want exactly the server's %v: %s", got, c.want, raw)
+				}
+			}
+			for _, code := range []string{"cli.node.template-tags-dropped", "cli.node.guard-dropped", "cli.dry-run.expected-revision-unchecked"} {
+				if strings.Contains(out, code) {
+					t.Fatalf("client advisory %s reached stdout: %s", code, out)
+				}
+			}
+			var advisories []string
+			for _, l := range warnLines38(stderr) {
+				if !strings.Contains(l, reverseText3927) {
+					advisories = append(advisories, l)
+				}
+			}
+			if len(advisories) != 3 {
+				t.Fatalf("the three advisories go to stderr, one line each; got %q", advisories)
+			}
+		})
 	}
 }
 
-// The --dry-run paragraph of `node update --help` names the three codes and carries no change history (cli#4699).
+// runReal4715 is run4608's real update with --json, its UpdateNode answer carrying extensions when given.
+func runReal4715(t *testing.T, extensions string) (string, string, error) {
+	t.Helper()
+	node := strings.Replace(storedNode38(`["spec","p1"]`, `{"version":3}`), `"content":"body"`, `"content":`+mustJSON4608(t, "Hi {{who}}"), 1)
+	stored := `{"data":{"node":` + node + `}}`
+	update := `{"data":{"updateNode":` + nodeJSON + `}`
+	if extensions != "" {
+		update += `,"extensions":` + extensions
+	}
+	gql, _ := captureGraphQL(t, map[string]string{
+		"AuthContext": `{"data":{"authContext":null}}`,
+		"ResolveUrn":  resolveNodeJSON,
+		"GetNode":     stored,
+		"GetNodeRaw":  stored,
+		"UpdateNode":  update + `}`,
+	})
+	f, out, errOut := testFactoryTTY(t, "")
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"node", "update", nodeURN, "--content", "Hi", "--tag", "p1", "--data", `{}`, "--expected-revision", "3", "--json", "--server", gql.URL})
+	err := root.Execute()
+	return out.String(), errOut.String(), err
+}
+
+// The --dry-run paragraph of `node update --help` ends with exactly this sentence, naming the three codes and no change
+// history (cli#4699, cli#4715). Only that paragraph is read, so wording elsewhere in the help does not trip the pin.
 func TestNodeUpdateHelpNamesTheCodesWithoutHistory4699(t *testing.T) {
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
@@ -198,13 +250,18 @@ func TestNodeUpdateHelpNamesTheCodesWithoutHistory4699(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatal(err)
 	}
-	help := out.String()
-	for _, code := range []string{"cli.node.template-tags-dropped", "cli.node.guard-dropped", "cli.dry-run.expected-revision-unchecked"} {
-		if !strings.Contains(help, code) {
-			t.Errorf("help does not name %s", code)
+	var para string
+	for _, p := range strings.Split(out.String(), "\n\n") {
+		if strings.HasPrefix(strings.TrimSpace(p), "--dry-run shows") {
+			para = strings.Join(strings.Fields(p), " ")
 		}
 	}
-	if strings.Contains(help, "used to be") {
-		t.Error("help carries change history")
+	if para == "" {
+		t.Fatalf("no --dry-run paragraph in the help:\n%s", out.String())
+	}
+	const want = "With --json its warnings are objects like a real update's, {code, text, edgeUrn}, coded " +
+		"cli.node.template-tags-dropped, cli.node.guard-dropped or cli.dry-run.expected-revision-unchecked."
+	if !strings.HasSuffix(para, " "+want) {
+		t.Fatalf("the --dry-run paragraph must end with %q; got %q", want, para)
 	}
 }

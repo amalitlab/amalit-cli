@@ -40,8 +40,10 @@ After:
 
 **What to change:** read `.text` where you read the entry itself, or switch on
 `.code`. For example, `jq '.warnings[]'` now yields objects, so use
-`jq '.warnings[].text'` for the old strings; `test(...)` and string comparisons on
-an entry fail on an object. `.warnings | length` is unchanged.
+`jq '.warnings[].text'` for the old strings. `test(...)` on an entry now stops jq
+with an error (it needs a string), and `.warnings[] == "…"` is silently false for
+every entry, so a filter built on it matches nothing. `.warnings | length` is
+unchanged.
 
 **Not affected:** the dry run's text output; a real `node update`, whose `--json`
 `warnings` still holds only the server's warnings and which prints these
