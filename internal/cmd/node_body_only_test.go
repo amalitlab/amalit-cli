@@ -223,8 +223,12 @@ func TestNodeUpdateDryRunWritesNothing(t *testing.T) {
 		ID       string   `json:"id"`
 		Loc      string   `json:"loc"`
 		Fields   []string `json:"fields"`
-		Warnings []string `json:"warnings"`
-		Content  *struct {
+		Warnings []struct {
+			Code    string  `json:"code"`
+			Text    string  `json:"text"`
+			EdgeURN *string `json:"edgeUrn"`
+		} `json:"warnings"`
+		Content *struct {
 			Before string `json:"before"`
 			After  string `json:"after"`
 			Diff   string `json:"diff"`
@@ -240,8 +244,10 @@ func TestNodeUpdateDryRunWritesNothing(t *testing.T) {
 		!strings.Contains(dto.Content.Diff, "-{{=<% %>=}}") {
 		t.Errorf("content preview = %+v", dto.Content)
 	}
-	if len(dto.Warnings) != 1 || !strings.Contains(dto.Warnings[0], "{{=<% %>=}}") {
-		t.Errorf("warnings = %q", dto.Warnings)
+	// cli#4608: an object, coded in the CLI's namespace, naming no link.
+	if len(dto.Warnings) != 1 || !strings.Contains(dto.Warnings[0].Text, "{{=<% %>=}}") ||
+		dto.Warnings[0].Code != "cli.node.template-tags-dropped" || dto.Warnings[0].EdgeURN != nil {
+		t.Errorf("warnings = %+v", dto.Warnings)
 	}
 }
 

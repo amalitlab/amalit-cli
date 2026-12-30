@@ -1308,7 +1308,11 @@ func newCmdWorkerRetire(f *cmdutil.Factory) *cobra.Command {
 		Long: `Retire a worker: it stops authoring and takes no new sessions, and its
 slug and URN stay with it — PR trailers and chat history reference them —
 but its name is free again for a new casting (a new Iris gets the slug iris-2).
-Retiring is idempotent; there is no un-retire.
+Retiring is idempotent; there is no un-retire. The last Worker of an installed
+Agent in an App is not retired this way: the server refuses it (exit 5) and says so;
+uninstall the Agent (` + "`app agent remove`" + `) to retire it. If that Agent is the App's
+main Agent, name another one first (` + "`app agent set-main`" + `): remove refuses the main
+Agent too.
 
 This is the normal end of a worker. A casting that NEVER did anything (a
 typo'd cast) can instead be removed with ` + "`worker rm`" + `, the hard-delete escape,
