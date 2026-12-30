@@ -176,3 +176,28 @@ func TestTeamHostResetOptIn4654RealOlderServerAnswerRefusesWithOneLine(t *testin
 		})
 	}
 }
+
+// cli#4667: an error that merely CONTAINS the field message is not the older-server answer. A strings.Contains check
+// on "Cannot query field" would pass every case above; these pin that the command reads the parsed shape: the
+// server's own code, or a resolver path, makes it an ordinary refusal, shown as it came.
+func TestTeamHostResetOptIn4667AMessageThatOnlyContainsTheFieldTextIsAnOrdinaryError(t *testing.T) {
+	const msg = `Cannot query field \"setHostResetContext\" on type \"Mutation\".`
+	cases := map[string]string{
+		"another code": `{"errors":[{"message":"` + msg + `","extensions":{"code":"HOST_RESET_CONTEXT_NOT_PERMITTED"}}]}`,
+		"a resolver path": `{"errors":[{"message":"` + msg + `","path":["setHostResetContext"],` +
+			`"extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
+		"contained in a longer message": `{"errors":[{"message":"the server said: ` + msg + `","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
+		"next to a real refusal": `{"errors":[{"message":"` + msg + `","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}},` +
+			`{"message":"denied","extensions":{"code":"AGENT_TEAM_HOST_NOT_PERMITTED"}}]}`,
+	}
+	for name, body := range cases {
+		t.Run(name, func(t *testing.T) {
+			r := resetOptInResponses4654("true")
+			r["TeamHostResetOptIn"] = body
+			_, out, err := runTeamTask(t, r, "team", "host", "reset-opt-in", "orca1", "on")
+			if err == nil || strings.Contains(err.Error(), "this server does not have setHostResetContext") || strings.Contains(out, "is now") {
+				t.Fatalf("not an older-server answer: %v / %q", err, out)
+			}
+		})
+	}
+}
