@@ -7894,13 +7894,15 @@ composed without a read and is refused (exit 2, nothing sent). A qualified ref
 refused (exit 2, nothing sent); naming the same App it is sent unchanged. A
 task id or any other non-handle is sent unchanged. Without `--app` nothing
 changes: the configured App context never qualifies a handle. cli#3037: the
-worktree binding does, for the two READS only: `team task get` and `coding pr
-readiness` (no --app) qualify a bare handle in the binding's App (one App-identity
-read, by the binding's App id; whatever cannot be established leaves the ref as
-given), `--app` now reaches all six `coding pr` verbs' task refs (it was ignored),
-and the pr writes and `task start|progress|...` keep resolving through the
-worker session they send. A member of more than one App with no binding and no
---app still gets the server's `TASK_HANDLE_QUALIFY` for a bare handle. `task mine` keeps its own --app check; a pure permission refusal on its App read exits 2 as a missing App (cli#1896, #2239: see `--as-worker` above).
+worktree binding does: `team task get` and EVERY `coding pr` verb (`schedule`,
+`freeze` including `--when-green`, `seat`, `verdict`, `withdraw`, `readiness`, `ready`;
+cli#4650 added the writes) with no --app qualify a bare handle in the binding's App
+(one App-identity read, by the binding's App id; whatever cannot be established leaves
+the ref as given), `--app` reaches all of them, and `task start|progress|...` keep
+resolving through the worker session they send. A member of more than one App with no
+binding and no --app still gets the server's `TASK_HANDLE_QUALIFY` for a bare handle;
+on a `coding pr` verb the refusal now ends with the command to rerun,
+`amalit coding pr <verb> --app <app> <task> ...` (the handle you typed is not echoed). `task mine` keeps its own --app check; a pure permission refusal on its App read exits 2 as a missing App (cli#1896, #2239: see `--as-worker` above).
 
 ## Task single-shot matching (cli#1549)
 
