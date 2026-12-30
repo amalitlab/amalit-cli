@@ -260,7 +260,9 @@ type sessionHookCheckDTO struct {
 	Fired        bool    `json:"fired"`
 	FirstFiredAt *string `json:"firstFiredAt"`
 	// Usable: installed and fired, so a reset waits on its signal.
-	Usable      bool    `json:"usable"`
+	Usable bool `json:"usable"`
+	// OtherBinary is the path another binary's hook runs, when this worktree has such a live hook and none for this
+	// build (cli#4678); null otherwise.
 	OtherBinary *string `json:"otherBinary"`
 	Note        string  `json:"note"`
 }
@@ -400,9 +402,18 @@ func runSessionHookCommand(ctx context.Context, f *cmdutil.Factory, check, insta
 		dto.FirstFiredAt = &s
 	}
 	dto.Usable = dto.Installed && dto.Fired
+	if !dto.Installed && exeErr == nil {
+		// A hook for another binary that can still run: this build is not what it runs (cli#4678). The temp folder is
+		// passed as empty so a hook inside it counts too: the question here is only whether another binary's hook is there.
+		if other, ok := hostpoller.LiveForeignSessionHook(root, exe, "", accept...); ok {
+			dto.OtherBinary = &other
+		}
+	}
 	switch {
 	case dto.Tool != "" && dto.Tool != "claude":
 		dto.Note = "this tool has no session hook here: a reset has no signal and uses the screen check"
+	case !dto.Installed && dto.OtherBinary != nil:
+		dto.Note = "a hook for another binary is installed (" + *dto.OtherBinary + "): it does not run this build. `amalit team session hook --install` makes it run this one"
 	case !dto.Installed:
 		dto.Note = "not installed: run `amalit team session hook --install`; until then a reset uses the screen check"
 	case !dto.Fired:
@@ -474,6 +485,7 @@ func hookBinaries() (exe string, accept []string, err error) {
 	return exe, accept, nil
 }
 
+// hookTempDir is the temp folder a build running from it is judged against; a variable only so a test sets it.
 var hookTempDir = os.TempDir
 
 // sessionHookInstaller is the one write `session start` makes, a variable only so a test of some other command does not
@@ -502,6 +514,15 @@ func installSessionHookAtStart(ctx context.Context, f *cmdutil.Factory, tool str
 	exe, accept, err := hookBinaries()
 	if err != nil {
 		return
+	}
+	// A build running from the temp folder (a scratch or dev build) does not take over a live hook of a binary that
+	// stays: if the scratch build is deleted, the hook would silently do nothing (cli#4678). `session hook --install`
+	// still replaces it, and a hook whose binary is gone is replaced as before.
+	if hostpoller.UnderDir(exe, hookTempDir()) {
+		if other, ok := hostpoller.LiveForeignSessionHook(root, exe, hookTempDir(), accept...); ok {
+			_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "note: left the reset session hook in %s as it is: it runs %s, and this build runs from the temp folder (%s). `amalit team session hook --install` makes it run this build\n", hostpoller.SessionHookFile(root), other, exe)
+			return
+		}
 	}
 	wrote, err := sessionHookInstaller(ctx, root, exe, accept...)
 	switch {

@@ -194,7 +194,7 @@ func TestCheckNamesTheOtherBinarysHook4678(t *testing.T) {
 		OtherBinary *string `json:"otherBinary"`
 		Note        string  `json:"note"`
 	}
-	if err := json.Unmarshal([]byte(out.String()), &dto); err != nil {
+	if err := json.Unmarshal(out.Bytes(), &dto); err != nil {
 		t.Fatalf("%v: %s", err, out.String())
 	}
 	if dto.Installed || dto.OtherBinary == nil || *dto.OtherBinary != other || !strings.Contains(dto.Note, other) {
