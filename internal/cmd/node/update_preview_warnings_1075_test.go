@@ -18,9 +18,9 @@ func TestUpdatePreviewWarningsOwnership1075(t *testing.T) {
 	const advisory = "expected revision 7 is advisory and not validated by the server in a dry run"
 	for _, asJSON := range []bool{false, true} {
 		t.Run(map[bool]string{false: "text", true: "json"}[asJSON], func(t *testing.T) {
-			backing := make([]string, 2, 4)
-			backing[0] = "template dropped"
-			backing[1] = "sentinel"
+			backing := make([]cmdutil.WarningDTO, 2, 4)
+			backing[0] = clientWarning(TemplateTagsDroppedCode, "template dropped")
+			backing[1] = clientWarning("sentinel", "sentinel")
 			caller := backing[:1]
 			streams, out, _ := output.Test()
 			f := &cmdutil.Factory{IOStreams: streams, JSON: asJSON}
@@ -30,11 +30,11 @@ func TestUpdatePreviewWarningsOwnership1075(t *testing.T) {
 			if err := writeUpdatePreview(f, stored, changed, "", false, caller, &rev); err != nil {
 				t.Fatal(err)
 			}
-			if len(caller) != 1 || caller[0] != "template dropped" {
-				t.Fatalf("caller slice changed: %q", caller)
+			if len(caller) != 1 || caller[0].Text != "template dropped" {
+				t.Fatalf("caller slice changed: %+v", caller)
 			}
-			if backing[1] != "sentinel" {
-				t.Fatalf("helper wrote into the caller's spare capacity: %q", backing[1])
+			if backing[1].Text != "sentinel" {
+				t.Fatalf("helper wrote into the caller's spare capacity: %+v", backing[1])
 			}
 			if !asJSON {
 				if !strings.Contains(out.String(), "\nwarning: template dropped\n") || !strings.Contains(out.String(), "\nwarning: "+advisory+"\n") {
@@ -43,14 +43,14 @@ func TestUpdatePreviewWarningsOwnership1075(t *testing.T) {
 				return
 			}
 			var d struct {
-				Warnings         []string `json:"warnings"`
-				ExpectedRevision *int     `json:"expectedRevision"`
+				Warnings         []cmdutil.WarningDTO `json:"warnings"`
+				ExpectedRevision *int                 `json:"expectedRevision"`
 			}
 			if err := json.Unmarshal(out.Bytes(), &d); err != nil {
 				t.Fatal(err)
 			}
-			if len(d.Warnings) != 2 || d.Warnings[0] != "template dropped" || d.Warnings[1] != advisory {
-				t.Fatalf("json warnings: %q", d.Warnings)
+			if len(d.Warnings) != 2 || d.Warnings[0].Text != "template dropped" || d.Warnings[1].Text != advisory || d.Warnings[1].Code != ExpectedRevisionUncheckedCode {
+				t.Fatalf("json warnings: %+v", d.Warnings)
 			}
 			if d.ExpectedRevision == nil || *d.ExpectedRevision != 7 {
 				t.Fatalf("expectedRevision: %v", d.ExpectedRevision)
