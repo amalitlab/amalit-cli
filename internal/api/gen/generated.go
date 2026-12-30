@@ -8823,7 +8823,7 @@ type AgentTaskDependencyFields struct {
 	// number within each parent down to it (hrn:node:hadronmemory.com:specs:cor:agt:050:01). "AT0" is the reserved
 	// project "No project": a task made with no project is AT0.<n>. An alias for the id, which stays canonical; every
 	// task operation that takes a task id also takes the handle. Immutable: parentage is fixed at creation. A person who
-	// belongs to several Apps qualifies it with the task's urn, hrn:agenttask:<app-urn>:at3.405, where the App URN is the
+	// belongs to several Apps qualifies it with the task's urn, ama:agenttask:<app-urn>:at3.405, where the App URN is the
 	// App's urn (as written; only the handle is read in either case). The handle is not the number of any GitHub issue the task's source names.
 	Handle string          `json:"handle"`
 	Title  string          `json:"title"`
@@ -9102,7 +9102,7 @@ type AgentTaskFields struct {
 	// number within each parent down to it (hrn:node:hadronmemory.com:specs:cor:agt:050:01). "AT0" is the reserved
 	// project "No project": a task made with no project is AT0.<n>. An alias for the id, which stays canonical; every
 	// task operation that takes a task id also takes the handle. Immutable: parentage is fixed at creation. A person who
-	// belongs to several Apps qualifies it with the task's urn, hrn:agenttask:<app-urn>:at3.405, where the App URN is the
+	// belongs to several Apps qualifies it with the task's urn, ama:agenttask:<app-urn>:at3.405, where the App URN is the
 	// App's urn (as written; only the handle is read in either case). The handle is not the number of any GitHub issue the task's source names.
 	Handle string `json:"handle"`
 	// This task's own number inside its handle (the last segment), counted per parent. Permanent: never changed, never given to another task.
@@ -22231,7 +22231,7 @@ const (
 	AgentTaskReferenceKindNode AgentTaskReferenceKind = "NODE"
 	// An absolute https URL of a pull request.
 	AgentTaskReferenceKindPullRequest AgentTaskReferenceKind = "PULL_REQUEST"
-	// An agent-task URN (hrn:agenttask:<root>:<app-slug>:<task id or handle>), never a bare handle.
+	// An agent-task URN (ama:agenttask:<root>:<app-slug>:<task id or handle>), never a bare handle.
 	AgentTaskReferenceKindTask AgentTaskReferenceKind = "TASK"
 	// An absolute http or https URL.
 	AgentTaskReferenceKindUrl AgentTaskReferenceKind = "URL"
@@ -27794,7 +27794,7 @@ type AgentTeamEventFields struct {
 	//
 	// Other events: availability.changed; assignment.queued, assignment.matched (the platform's assignment,
 	// hrn:node:hadronmemory.com:specs:cor:agt:060:06); host.registered, host.lost; host.joined, host.updated, host.removed (#5259: payload is hostId, and for host.joined whether it replaced a live
-	// key; never the label or a key); host.operation.succeeded, host.operation.failed
+	// key, and for host.updated "changes": each setting that changed with its old and new value (#9345); never the label or a key); host.operation.succeeded, host.operation.failed
 	// (hrn:node:hadronmemory.com:specs:cor:agt:070:02); question.answered, question.answer-retracted (#4431: a question that blocks the task was answered, or its answer
 	// taken back; payload is questionId, code, revision and state only, never the answer; only question.answered wakes
 	// the task's assignee).
@@ -77767,7 +77767,7 @@ type GlobalSearchGlobalSearchGlobalSearchResultHitsGlobalSearchHit struct {
 	Id         string           `json:"id"`
 	EntityType SearchEntityType `json:"entityType"`
 	Name       *string          `json:"name"`
-	// #3950: for an agentTask, the URN AgentTask.urn serves (hrn:agenttask:<root>:<app-slug>:<handle>, handle in lower case), null only when its App's urn cannot compose one; matched as a case-insensitive, separator-agnostic substring (hrn:node:hadronmemory.com:specs:cor:api:050:01).
+	// #3950: for an agentTask, the URN AgentTask.urn serves (ama:agenttask:<root>:<app-slug>:<handle>, handle in lower case), null only when its App's urn cannot compose one; matched as a case-insensitive, separator-agnostic substring (hrn:node:hadronmemory.com:specs:cor:api:050:01).
 	Urn            *string     `json:"urn"`
 	Description    *string     `json:"description"`
 	Score          float64     `json:"score"`
@@ -83948,7 +83948,7 @@ type IntakeClaimTaskCreateAgentTask struct {
 	// number within each parent down to it (hrn:node:hadronmemory.com:specs:cor:agt:050:01). "AT0" is the reserved
 	// project "No project": a task made with no project is AT0.<n>. An alias for the id, which stays canonical; every
 	// task operation that takes a task id also takes the handle. Immutable: parentage is fixed at creation. A person who
-	// belongs to several Apps qualifies it with the task's urn, hrn:agenttask:<app-urn>:at3.405, where the App URN is the
+	// belongs to several Apps qualifies it with the task's urn, ama:agenttask:<app-urn>:at3.405, where the App URN is the
 	// App's urn (as written; only the handle is read in either case). The handle is not the number of any GitHub issue the task's source names.
 	Handle string          `json:"handle"`
 	Title  string          `json:"title"`
@@ -84135,7 +84135,7 @@ type IntakeExternalIdChangesAgentTaskExternalIdChangesAgentTaskExternalIdChangeP
 	// number within each parent down to it (hrn:node:hadronmemory.com:specs:cor:agt:050:01). "AT0" is the reserved
 	// project "No project": a task made with no project is AT0.<n>. An alias for the id, which stays canonical; every
 	// task operation that takes a task id also takes the handle. Immutable: parentage is fixed at creation. A person who
-	// belongs to several Apps qualifies it with the task's urn, hrn:agenttask:<app-urn>:at3.405, where the App URN is the
+	// belongs to several Apps qualifies it with the task's urn, ama:agenttask:<app-urn>:at3.405, where the App URN is the
 	// App's urn (as written; only the handle is read in either case). The handle is not the number of any GitHub issue the task's source names.
 	Handle string `json:"handle"`
 	// #4084 (hrn:node:hadronmemory.com:specs:cor:agt:120) — the portal page that opens this task,
@@ -91819,7 +91819,7 @@ type MergeMemoriesResponse struct {
 	//
 	// The merge commits in batches, and is resumable. A refusal raised after
 	// some batches committed (#1686) says so: it carries
-	// extensions.partialMerge { applied, relocated, folded, edgesMoved,
+	// extensions.partialMerge { applied, relocated, channelsMoved, folded, edgesMoved,
 	// edgesDropped, remainingSourceNodes, sourceIntact, remedy } and keeps its
 	// own code, or is MERGE_PARTIALLY_APPLIED (with causeCode) when the cause
 	// was untyped. The source memory is never deleted by a refused merge;
@@ -102534,7 +102534,7 @@ type PRProtocolReceiptTaskAgentTask struct {
 	// number within each parent down to it (hrn:node:hadronmemory.com:specs:cor:agt:050:01). "AT0" is the reserved
 	// project "No project": a task made with no project is AT0.<n>. An alias for the id, which stays canonical; every
 	// task operation that takes a task id also takes the handle. Immutable: parentage is fixed at creation. A person who
-	// belongs to several Apps qualifies it with the task's urn, hrn:agenttask:<app-urn>:at3.405, where the App URN is the
+	// belongs to several Apps qualifies it with the task's urn, ama:agenttask:<app-urn>:at3.405, where the App URN is the
 	// App's urn (as written; only the handle is read in either case). The handle is not the number of any GitHub issue the task's source names.
 	Handle string          `json:"handle"`
 	Status AgentTaskStatus `json:"status"`
@@ -103000,7 +103000,7 @@ type PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTask struct {
 	// number within each parent down to it (hrn:node:hadronmemory.com:specs:cor:agt:050:01). "AT0" is the reserved
 	// project "No project": a task made with no project is AT0.<n>. An alias for the id, which stays canonical; every
 	// task operation that takes a task id also takes the handle. Immutable: parentage is fixed at creation. A person who
-	// belongs to several Apps qualifies it with the task's urn, hrn:agenttask:<app-urn>:at3.405, where the App URN is the
+	// belongs to several Apps qualifies it with the task's urn, ama:agenttask:<app-urn>:at3.405, where the App URN is the
 	// App's urn (as written; only the handle is read in either case). The handle is not the number of any GitHub issue the task's source names.
 	Handle string `json:"handle"`
 	// Set only on a finished task.
