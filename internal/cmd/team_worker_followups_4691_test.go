@@ -54,6 +54,10 @@ func TestShedDoesNotReadAnUnrelatedErrorNamingTheFieldAsAnOldServer4691(t *testi
 			if strings.Contains(errOut, "does not serve Worker.stateNoteUrn") {
 				t.Errorf("an error that is not the old server's validation refusal was read as one: %q", errOut)
 			}
+			// It is still one refusal line of the shed's own (the generic lookup failure), not silence.
+			if !strings.Contains(errOut, "team session shed:") {
+				t.Errorf("the shed must still say it wrote nothing, on one stderr line: %q", errOut)
+			}
 			if rig.count("CreateNode") != 0 || rig.count("CreateResumeClaim") != 0 {
 				t.Errorf("nothing may be written: %v", rig.calls)
 			}
@@ -68,13 +72,19 @@ func TestMainAgentRefusalHintNeverEchoesTheTypedRefs4691(t *testing.T) {
 	gql, _ := captureGraphQL(t, map[string]string{
 		"UninstallAgentFromApp": `{"data":null,"errors":[{"message":` + jsonStr1525(msg) + `,"extensions":{"code":"MAIN_AGENT_UNINSTALL_REFUSED"}}]}`,
 	})
-	f, _ := testFactory(t)
+	f, out, errOut := testFactoryTTY(t, "")
 	root := NewRootCmd(f)
 	const typedApp, typedAgent = "hrn:app:acme.com:typed-app-4691", "hrn:agent:acme.com:typed-agent-4691"
 	root.SetArgs([]string{"app", "agent", "remove", typedApp, typedAgent, "--yes", "--server", gql.URL})
 	err := root.Execute()
 	if err == nil {
 		t.Fatal("no error")
+	}
+	// Nothing printed beside the error carries a typed ref inside a command line either (the prompt is skipped by --yes).
+	for _, stream := range []string{out.String(), errOut.String()} {
+		if strings.Contains(stream, "set-main "+typedApp) || strings.Contains(stream, "set-main "+typedAgent) {
+			t.Errorf("a stream echoes a typed ref into a set-main command: %q", stream)
+		}
 	}
 	if !strings.Contains(err.Error(), "amalit app agent set-main <app> <another-agent>") {
 		t.Errorf("the hint is the placeholder template: %v", err)
@@ -116,12 +126,19 @@ func TestTeamRosterWorkerCellFallsBackToTheURNThenTheID4691(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"Ann", "ama:worker:acme.com:eng-team:nameless-4691", "w-bare-4691"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("the WORKER column lacks %q:\n%s", want, out)
+	// The WORKER cell is the first column of each row: compare it exactly, not anywhere in the output.
+	cells := map[string]bool{}
+	for _, line := range strings.Split(out, "\n") {
+		if f := strings.Fields(line); len(f) > 0 {
+			cells[f[0]] = true
 		}
 	}
-	if strings.Contains(out, "ama:worker:acme.com:eng-team:ann") {
+	for _, want := range []string{"Ann", "ama:worker:acme.com:eng-team:nameless-4691", "w-bare-4691"} {
+		if !cells[want] {
+			t.Errorf("no row has %q as its WORKER cell:\n%s", want, out)
+		}
+	}
+	if cells["ama:worker:acme.com:eng-team:ann"] {
 		t.Errorf("a named Worker shows its name, not its URN:\n%s", out)
 	}
 }
