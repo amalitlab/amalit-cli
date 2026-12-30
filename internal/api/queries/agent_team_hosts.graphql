@@ -97,3 +97,21 @@ query HostCredentialStatus {
     id
   }
 }
+
+# cli#4657: amalit-server#9345's resetWorktreeOnStart, read APART from AgentTeamHostFields on purpose. The
+# fragment is shared by join, show, hosts and set, so a server without the field (it validates the whole
+# document) would refuse all four; here only these reads fail, and the caller treats that one rejected
+# field (api.IsFrameworkValidationOnlyFor) as "the server has no such setting", which reads as off.
+query AgentTeamHostResetWorktree($appRef: String!, $hostId: String!) {
+  agentTeamHost(appRef: $appRef, hostId: $hostId) {
+    hostId
+    resetWorktreeOnStart
+  }
+}
+
+query AgentTeamHostsResetWorktree($appRef: String!) {
+  agentTeamHosts(appRef: $appRef) {
+    hostId
+    resetWorktreeOnStart
+  }
+}

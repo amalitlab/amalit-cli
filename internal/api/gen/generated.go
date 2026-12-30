@@ -8823,7 +8823,7 @@ type AgentTaskDependencyFields struct {
 	// number within each parent down to it (hrn:node:hadronmemory.com:specs:cor:agt:050:01). "AT0" is the reserved
 	// project "No project": a task made with no project is AT0.<n>. An alias for the id, which stays canonical; every
 	// task operation that takes a task id also takes the handle. Immutable: parentage is fixed at creation. A person who
-	// belongs to several Apps qualifies it with the task's urn, hrn:agenttask:<app-urn>:at3.405, where the App URN is the
+	// belongs to several Apps qualifies it with the task's urn, ama:agenttask:<app-urn>:at3.405, where the App URN is the
 	// App's urn (as written; only the handle is read in either case). The handle is not the number of any GitHub issue the task's source names.
 	Handle string          `json:"handle"`
 	Title  string          `json:"title"`
@@ -9102,7 +9102,7 @@ type AgentTaskFields struct {
 	// number within each parent down to it (hrn:node:hadronmemory.com:specs:cor:agt:050:01). "AT0" is the reserved
 	// project "No project": a task made with no project is AT0.<n>. An alias for the id, which stays canonical; every
 	// task operation that takes a task id also takes the handle. Immutable: parentage is fixed at creation. A person who
-	// belongs to several Apps qualifies it with the task's urn, hrn:agenttask:<app-urn>:at3.405, where the App URN is the
+	// belongs to several Apps qualifies it with the task's urn, ama:agenttask:<app-urn>:at3.405, where the App URN is the
 	// App's urn (as written; only the handle is read in either case). The handle is not the number of any GitHub issue the task's source names.
 	Handle string `json:"handle"`
 	// This task's own number inside its handle (the last segment), counted per parent. Permanent: never changed, never given to another task.
@@ -22231,7 +22231,7 @@ const (
 	AgentTaskReferenceKindNode AgentTaskReferenceKind = "NODE"
 	// An absolute https URL of a pull request.
 	AgentTaskReferenceKindPullRequest AgentTaskReferenceKind = "PULL_REQUEST"
-	// An agent-task URN (hrn:agenttask:<root>:<app-slug>:<task id or handle>), never a bare handle.
+	// An agent-task URN (ama:agenttask:<root>:<app-slug>:<task id or handle>), never a bare handle.
 	AgentTaskReferenceKindTask AgentTaskReferenceKind = "TASK"
 	// An absolute http or https URL.
 	AgentTaskReferenceKindUrl AgentTaskReferenceKind = "URL"
@@ -27794,7 +27794,7 @@ type AgentTeamEventFields struct {
 	//
 	// Other events: availability.changed; assignment.queued, assignment.matched (the platform's assignment,
 	// hrn:node:hadronmemory.com:specs:cor:agt:060:06); host.registered, host.lost; host.joined, host.updated, host.removed (#5259: payload is hostId, and for host.joined whether it replaced a live
-	// key; never the label or a key); host.operation.succeeded, host.operation.failed
+	// key, and for host.updated "changes": each setting that changed with its old and new value (#9345); never the label or a key); host.operation.succeeded, host.operation.failed
 	// (hrn:node:hadronmemory.com:specs:cor:agt:070:02); question.answered, question.answer-retracted (#4431: a question that blocks the task was answered, or its answer
 	// taken back; payload is questionId, code, revision and state only, never the answer; only question.answered wakes
 	// the task's assignee).
@@ -28854,6 +28854,39 @@ func (v *AgentTeamHostFields) GetCreatedAt() string { return v.CreatedAt }
 // GetUpdatedAt returns AgentTeamHostFields.UpdatedAt, and is useful for accessing the field via an interface.
 func (v *AgentTeamHostFields) GetUpdatedAt() string { return v.UpdatedAt }
 
+// AgentTeamHostResetWorktreeAgentTeamHost includes the requested fields of the GraphQL type AgentTeamHost.
+// The GraphQL type's documentation follows.
+//
+// #5259 — a host of a team App and its settings (hrn:node:hadronmemory.com:specs:cor:agt:070:01, Proposed). A null setting is the product default. It holds no path, program, credential or account detail, and never a key.
+type AgentTeamHostResetWorktreeAgentTeamHost struct {
+	// The host's id within the App: the one its key's host:operate scope, its registration and its assignments name.
+	HostId string `json:"hostId"`
+	// amalit-server#9345 — whether the host brings a worker's existing worktree back to a clean base when it starts the worker (hrn:node:hadronmemory.com:specs:cor:agt:070:06). Null and false both mean off. Set by whoever manages the App, never by a host key; it never lifts that rule's refusals.
+	ResetWorktreeOnStart *bool `json:"resetWorktreeOnStart"`
+}
+
+// GetHostId returns AgentTeamHostResetWorktreeAgentTeamHost.HostId, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostResetWorktreeAgentTeamHost) GetHostId() string { return v.HostId }
+
+// GetResetWorktreeOnStart returns AgentTeamHostResetWorktreeAgentTeamHost.ResetWorktreeOnStart, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostResetWorktreeAgentTeamHost) GetResetWorktreeOnStart() *bool {
+	return v.ResetWorktreeOnStart
+}
+
+// AgentTeamHostResetWorktreeResponse is returned by AgentTeamHostResetWorktree on success.
+type AgentTeamHostResetWorktreeResponse struct {
+	// #5259 — one live host of the App and its settings. HOST_NOT_FOUND for a host the App does not have or has removed. A
+	// host key reads only its own host: another host's id answers exactly as an unknown one, decided before any lookup
+	// (hrn:node:hadronmemory.com:specs:cor:agt:070:04). Each host-key read is recorded, a refused one too
+	// (hrn:node:hadronmemory.com:specs:cor:agt:070:07).
+	AgentTeamHost *AgentTeamHostResetWorktreeAgentTeamHost `json:"agentTeamHost"`
+}
+
+// GetAgentTeamHost returns AgentTeamHostResetWorktreeResponse.AgentTeamHost, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostResetWorktreeResponse) GetAgentTeamHost() *AgentTeamHostResetWorktreeAgentTeamHost {
+	return v.AgentTeamHost
+}
+
 // AgentTeamHostResponse is returned by AgentTeamHost on success.
 type AgentTeamHostResponse struct {
 	// #5259 — one live host of the App and its settings. HOST_NOT_FOUND for a host the App does not have or has removed. A
@@ -29110,6 +29143,40 @@ type AgentTeamHostsPageResponse struct {
 // GetAgentTeamHostsPage returns AgentTeamHostsPageResponse.AgentTeamHostsPage, and is useful for accessing the field via an interface.
 func (v *AgentTeamHostsPageResponse) GetAgentTeamHostsPage() *AgentTeamHostsPageAgentTeamHostsPageAgentTeamHostPage {
 	return v.AgentTeamHostsPage
+}
+
+// AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost includes the requested fields of the GraphQL type AgentTeamHost.
+// The GraphQL type's documentation follows.
+//
+// #5259 — a host of a team App and its settings (hrn:node:hadronmemory.com:specs:cor:agt:070:01, Proposed). A null setting is the product default. It holds no path, program, credential or account detail, and never a key.
+type AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost struct {
+	// The host's id within the App: the one its key's host:operate scope, its registration and its assignments name.
+	HostId string `json:"hostId"`
+	// amalit-server#9345 — whether the host brings a worker's existing worktree back to a clean base when it starts the worker (hrn:node:hadronmemory.com:specs:cor:agt:070:06). Null and false both mean off. Set by whoever manages the App, never by a host key; it never lifts that rule's refusals.
+	ResetWorktreeOnStart *bool `json:"resetWorktreeOnStart"`
+}
+
+// GetHostId returns AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost.HostId, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost) GetHostId() string { return v.HostId }
+
+// GetResetWorktreeOnStart returns AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost.ResetWorktreeOnStart, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost) GetResetWorktreeOnStart() *bool {
+	return v.ResetWorktreeOnStart
+}
+
+// AgentTeamHostsResetWorktreeResponse is returned by AgentTeamHostsResetWorktree on success.
+type AgentTeamHostsResetWorktreeResponse struct {
+	// #5259 — the App's live hosts and their settings, by host id (hrn:node:hadronmemory.com:specs:cor:agt:070:01, the host
+	// and its settings, Proposed). A removed host is left out. Whoever reads the App's tasks and events, the App's own key
+	// included. A host key reads only its own host's record (hrn:node:hadronmemory.com:specs:cor:agt:070:04); a key whose
+	// host:operate was revoked is refused FORBIDDEN. Each host-key read is recorded
+	// (hrn:node:hadronmemory.com:specs:cor:agt:070:07).
+	AgentTeamHosts []*AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost `json:"agentTeamHosts"`
+}
+
+// GetAgentTeamHosts returns AgentTeamHostsResetWorktreeResponse.AgentTeamHosts, and is useful for accessing the field via an interface.
+func (v *AgentTeamHostsResetWorktreeResponse) GetAgentTeamHosts() []*AgentTeamHostsResetWorktreeAgentTeamHostsAgentTeamHost {
+	return v.AgentTeamHosts
 }
 
 // AgentTeamHostsResponse is returned by AgentTeamHosts on success.
@@ -77767,7 +77834,7 @@ type GlobalSearchGlobalSearchGlobalSearchResultHitsGlobalSearchHit struct {
 	Id         string           `json:"id"`
 	EntityType SearchEntityType `json:"entityType"`
 	Name       *string          `json:"name"`
-	// #3950: for an agentTask, the URN AgentTask.urn serves (hrn:agenttask:<root>:<app-slug>:<handle>, handle in lower case), null only when its App's urn cannot compose one; matched as a case-insensitive, separator-agnostic substring (hrn:node:hadronmemory.com:specs:cor:api:050:01).
+	// #3950: for an agentTask, the URN AgentTask.urn serves (ama:agenttask:<root>:<app-slug>:<handle>, handle in lower case), null only when its App's urn cannot compose one; matched as a case-insensitive, separator-agnostic substring (hrn:node:hadronmemory.com:specs:cor:api:050:01).
 	Urn            *string     `json:"urn"`
 	Description    *string     `json:"description"`
 	Score          float64     `json:"score"`
@@ -83948,7 +84015,7 @@ type IntakeClaimTaskCreateAgentTask struct {
 	// number within each parent down to it (hrn:node:hadronmemory.com:specs:cor:agt:050:01). "AT0" is the reserved
 	// project "No project": a task made with no project is AT0.<n>. An alias for the id, which stays canonical; every
 	// task operation that takes a task id also takes the handle. Immutable: parentage is fixed at creation. A person who
-	// belongs to several Apps qualifies it with the task's urn, hrn:agenttask:<app-urn>:at3.405, where the App URN is the
+	// belongs to several Apps qualifies it with the task's urn, ama:agenttask:<app-urn>:at3.405, where the App URN is the
 	// App's urn (as written; only the handle is read in either case). The handle is not the number of any GitHub issue the task's source names.
 	Handle string          `json:"handle"`
 	Title  string          `json:"title"`
@@ -84135,7 +84202,7 @@ type IntakeExternalIdChangesAgentTaskExternalIdChangesAgentTaskExternalIdChangeP
 	// number within each parent down to it (hrn:node:hadronmemory.com:specs:cor:agt:050:01). "AT0" is the reserved
 	// project "No project": a task made with no project is AT0.<n>. An alias for the id, which stays canonical; every
 	// task operation that takes a task id also takes the handle. Immutable: parentage is fixed at creation. A person who
-	// belongs to several Apps qualifies it with the task's urn, hrn:agenttask:<app-urn>:at3.405, where the App URN is the
+	// belongs to several Apps qualifies it with the task's urn, ama:agenttask:<app-urn>:at3.405, where the App URN is the
 	// App's urn (as written; only the handle is read in either case). The handle is not the number of any GitHub issue the task's source names.
 	Handle string `json:"handle"`
 	// #4084 (hrn:node:hadronmemory.com:specs:cor:agt:120) — the portal page that opens this task,
@@ -91819,7 +91886,7 @@ type MergeMemoriesResponse struct {
 	//
 	// The merge commits in batches, and is resumable. A refusal raised after
 	// some batches committed (#1686) says so: it carries
-	// extensions.partialMerge { applied, relocated, folded, edgesMoved,
+	// extensions.partialMerge { applied, relocated, channelsMoved, folded, edgesMoved,
 	// edgesDropped, remainingSourceNodes, sourceIntact, remedy } and keeps its
 	// own code, or is MERGE_PARTIALLY_APPLIED (with causeCode) when the cause
 	// was untyped. The source memory is never deleted by a refused merge;
@@ -102534,7 +102601,7 @@ type PRProtocolReceiptTaskAgentTask struct {
 	// number within each parent down to it (hrn:node:hadronmemory.com:specs:cor:agt:050:01). "AT0" is the reserved
 	// project "No project": a task made with no project is AT0.<n>. An alias for the id, which stays canonical; every
 	// task operation that takes a task id also takes the handle. Immutable: parentage is fixed at creation. A person who
-	// belongs to several Apps qualifies it with the task's urn, hrn:agenttask:<app-urn>:at3.405, where the App URN is the
+	// belongs to several Apps qualifies it with the task's urn, ama:agenttask:<app-urn>:at3.405, where the App URN is the
 	// App's urn (as written; only the handle is read in either case). The handle is not the number of any GitHub issue the task's source names.
 	Handle string          `json:"handle"`
 	Status AgentTaskStatus `json:"status"`
@@ -103000,7 +103067,7 @@ type PRUndisposedSeatsAgentTasksPageAgentTaskPageItemsAgentTask struct {
 	// number within each parent down to it (hrn:node:hadronmemory.com:specs:cor:agt:050:01). "AT0" is the reserved
 	// project "No project": a task made with no project is AT0.<n>. An alias for the id, which stays canonical; every
 	// task operation that takes a task id also takes the handle. Immutable: parentage is fixed at creation. A person who
-	// belongs to several Apps qualifies it with the task's urn, hrn:agenttask:<app-urn>:at3.405, where the App URN is the
+	// belongs to several Apps qualifies it with the task's urn, ama:agenttask:<app-urn>:at3.405, where the App URN is the
 	// App's urn (as written; only the handle is read in either case). The handle is not the number of any GitHub issue the task's source names.
 	Handle string `json:"handle"`
 	// Set only on a finished task.
@@ -175215,6 +175282,18 @@ func (v *__AgentTeamHostInput) GetAppRef() string { return v.AppRef }
 // GetHostId returns __AgentTeamHostInput.HostId, and is useful for accessing the field via an interface.
 func (v *__AgentTeamHostInput) GetHostId() string { return v.HostId }
 
+// __AgentTeamHostResetWorktreeInput is used internally by genqlient
+type __AgentTeamHostResetWorktreeInput struct {
+	AppRef string `json:"appRef"`
+	HostId string `json:"hostId"`
+}
+
+// GetAppRef returns __AgentTeamHostResetWorktreeInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__AgentTeamHostResetWorktreeInput) GetAppRef() string { return v.AppRef }
+
+// GetHostId returns __AgentTeamHostResetWorktreeInput.HostId, and is useful for accessing the field via an interface.
+func (v *__AgentTeamHostResetWorktreeInput) GetHostId() string { return v.HostId }
+
 // __AgentTeamHostsInput is used internally by genqlient
 type __AgentTeamHostsInput struct {
 	AppRef string `json:"appRef"`
@@ -175238,6 +175317,14 @@ func (v *__AgentTeamHostsPageInput) GetLimit() *int { return v.Limit }
 
 // GetOffset returns __AgentTeamHostsPageInput.Offset, and is useful for accessing the field via an interface.
 func (v *__AgentTeamHostsPageInput) GetOffset() *int { return v.Offset }
+
+// __AgentTeamHostsResetWorktreeInput is used internally by genqlient
+type __AgentTeamHostsResetWorktreeInput struct {
+	AppRef string `json:"appRef"`
+}
+
+// GetAppRef returns __AgentTeamHostsResetWorktreeInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__AgentTeamHostsResetWorktreeInput) GetAppRef() string { return v.AppRef }
 
 // __AgentTickerSubscriptionsInput is used internally by genqlient
 type __AgentTickerSubscriptionsInput struct {
@@ -202340,6 +202427,47 @@ func AgentTeamHost(
 	return data_, err_
 }
 
+// The query executed by AgentTeamHostResetWorktree.
+const AgentTeamHostResetWorktree_Operation = `
+query AgentTeamHostResetWorktree ($appRef: String!, $hostId: String!) {
+	agentTeamHost(appRef: $appRef, hostId: $hostId) {
+		hostId
+		resetWorktreeOnStart
+	}
+}
+`
+
+// cli#4657: amalit-server#9345's resetWorktreeOnStart, read APART from AgentTeamHostFields on purpose. The
+// fragment is shared by join, show, hosts and set, so a server without the field (it validates the whole
+// document) would refuse all four; here only these reads fail, and the caller treats that one rejected
+// field (api.IsFrameworkValidationOnlyFor) as "the server has no such setting", which reads as off.
+func AgentTeamHostResetWorktree(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	hostId string,
+) (data_ *AgentTeamHostResetWorktreeResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentTeamHostResetWorktree",
+		Query:  AgentTeamHostResetWorktree_Operation,
+		Variables: &__AgentTeamHostResetWorktreeInput{
+			AppRef: appRef,
+			HostId: hostId,
+		},
+	}
+
+	data_ = &AgentTeamHostResetWorktreeResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by AgentTeamHosts.
 const AgentTeamHosts_Operation = `
 query AgentTeamHosts ($appRef: String!) {
@@ -202423,6 +202551,41 @@ func AgentTeamHostsPage(
 	}
 
 	data_ = &AgentTeamHostsPageResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by AgentTeamHostsResetWorktree.
+const AgentTeamHostsResetWorktree_Operation = `
+query AgentTeamHostsResetWorktree ($appRef: String!) {
+	agentTeamHosts(appRef: $appRef) {
+		hostId
+		resetWorktreeOnStart
+	}
+}
+`
+
+func AgentTeamHostsResetWorktree(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+) (data_ *AgentTeamHostsResetWorktreeResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AgentTeamHostsResetWorktree",
+		Query:  AgentTeamHostsResetWorktree_Operation,
+		Variables: &__AgentTeamHostsResetWorktreeInput{
+			AppRef: appRef,
+		},
+	}
+
+	data_ = &AgentTeamHostsResetWorktreeResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

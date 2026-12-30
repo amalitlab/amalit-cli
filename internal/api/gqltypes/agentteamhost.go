@@ -20,6 +20,11 @@ type AgentTeamHostUpdateInput struct {
 
 	DeliveryEnabled *bool `json:"deliveryEnabled"`
 	ClearDelivery   bool  `json:"-"`
+
+	// ResetWorktreeOnStart is amalit-server#9345's setting (cli#4657): the host brings the worker's
+	// existing worktree back to a clean base at each start. Three-state like delivery.
+	ResetWorktreeOnStart      *bool `json:"resetWorktreeOnStart"`
+	ClearResetWorktreeOnStart bool  `json:"-"`
 }
 
 func (i AgentTeamHostUpdateInput) MarshalJSON() ([]byte, error) {
@@ -38,6 +43,12 @@ func (i AgentTeamHostUpdateInput) MarshalJSON() ([]byte, error) {
 		fields["deliveryEnabled"] = nil
 	case i.DeliveryEnabled != nil:
 		fields["deliveryEnabled"] = *i.DeliveryEnabled
+	}
+	switch {
+	case i.ClearResetWorktreeOnStart:
+		fields["resetWorktreeOnStart"] = nil
+	case i.ResetWorktreeOnStart != nil:
+		fields["resetWorktreeOnStart"] = *i.ResetWorktreeOnStart
 	}
 	return json.Marshal(fields)
 }
