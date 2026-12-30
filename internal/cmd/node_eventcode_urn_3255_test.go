@@ -279,7 +279,7 @@ func TestEventCodeURN3255HelpExample(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out.String(), "amalit node get "+eventCodeURN3255) {
+	if !strings.Contains(out.String(), "amalit node get hrn:eventcode:hadronmemory.com:team-agent:task.finish.open-children") {
 		t.Error("missing event code URN example")
 	}
 	if strings.Contains(out.String(), "hrn:action") {
