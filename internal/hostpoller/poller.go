@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
@@ -424,20 +425,42 @@ func (p *Poller) config() *Config {
 // for when it needs the workers as they are now (cli#2623).
 func (p *Poller) Current() *Config { return p.config() }
 
+// SuspendedPollFloor is the shortest wait between two check-ins while the server answers ACCOUNT_SUSPENDED
+// (cli#4692): every call is refused until the lift, so looking faster only costs the server answers. A longer
+// poll interval of the host's own is kept.
+const SuspendedPollFloor = time.Minute
+
 // Run polls until ctx ends, then waits for operations in flight.
 func (p *Poller) Run(ctx context.Context) error {
+	suspended := false
 	for {
-		if err := p.Step(ctx); err != nil {
+		err := p.Step(ctx)
+		switch {
+		case err != nil && api.IsAccountSuspended(err):
+			// cli#4692: the server refuses every call of a suspended account, and exit 8 would end the run (a
+			// refused key does not heal). A suspension does: it waits, says so once, and relaunches and reports
+			// nothing (Step ends before its relaunch and delivery passes on this error).
+			if !suspended {
+				suspended = true
+				p.log("account-suspended", "", "", "", "the account is suspended on this server: nothing was deleted; this host waits, looking again no faster than once a minute, and carries on by itself once the suspension is lifted")
+			}
+		case err != nil:
 			p.log("error", "", "", "", err.Error())
 			if p.Fatal != nil && p.Fatal(err) {
 				p.cancelRelaunch()
 				p.wg.Wait()
 				return err
 			}
+		case suspended:
+			suspended = false
+			p.log("account-resumed", "", "", "", "the suspension is lifted: this host is back at its own poll interval")
 		}
 		// Read after every Step: a platform host's interval is its platform row's, which the Step just read,
 		// so a change applies at the next cycle (hadron-cli#3237); a file's is read only at start.
 		interval := time.Duration(p.config().PollIntervalSeconds) * time.Second
+		if suspended {
+			interval = max(interval, SuspendedPollFloor)
+		}
 		if err := p.pause(ctx, interval); err != nil {
 			p.wg.Wait()
 			return nil
