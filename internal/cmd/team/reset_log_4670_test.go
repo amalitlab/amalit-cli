@@ -1,6 +1,7 @@
 package team
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -228,5 +229,35 @@ func TestResetReportClipsByRuneAndMergesNamesEqualAfterClipping4670(t *testing.T
 	d := buildResetReport([]string{tree}, at.Add(-time.Hour))
 	if len(d.Workers) != 1 || d.Workers[0].Entries != 2 || d.Workers[0].Worker != got || d.Entries != 2 {
 		t.Fatalf("two names that differ only after the bound are one worker: %+v", d.Workers)
+	}
+}
+
+// The bound worker's name stands in for a workerless entry and names an unreadable log: it is clipped too.
+func TestResetReportClipsTheBindingsWorkerName4670(t *testing.T) {
+	long := strings.Repeat("é", resetReportKeyMax+30)
+	dir := t.TempDir()
+	at := time.Now().UTC()
+	if err := StageResetLogForTest(dir, StagedReset{Worker: "", Outcome: "cleared", Step: "clear", At: at}); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := os.ReadFile(filepath.Join(dir, resetLogFile))
+	bind, err := json.Marshal(binding{SessionID: "s", WorkerID: "w", WorkerName: long})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tree := t.TempDir()
+	cache := filepath.Join(tree, plainDirCacheName)
+	if err := os.Mkdir(cache, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(cache, resetLogFile), raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(cache, bindingFileName), bind, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	d := buildResetReport([]string{tree}, at.Add(-time.Hour))
+	if len(d.Workers) != 1 || utf8.RuneCountInString(d.Workers[0].Worker) != resetReportKeyMax {
+		t.Fatalf("the binding's name stands in, clipped: %+v", d.Workers)
 	}
 }
