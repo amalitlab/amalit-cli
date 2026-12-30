@@ -336,8 +336,18 @@ func buildInput(p probed) tp.InputResult {
 		res.Input = tp.InputMenu
 	default:
 		res.Reason = reasonPtr(tp.Unrecognized)
+		res.Unmatched = unmatchedOf(p)
 	}
 	return res
+}
+
+// unmatchedOf is the line the classifier could not place on this screen, "" when none stands out (cli#4577). Screen
+// text: for a local record only.
+func unmatchedOf(p probed) string {
+	if p.sc == nil {
+		return ""
+	}
+	return orcaterm.UnmatchedLine(p.sc.Tail, p.family)
 }
 
 func newCmdLastTurn(f *cmdutil.Factory, env Env) *cobra.Command {
