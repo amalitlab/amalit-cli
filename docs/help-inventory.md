@@ -936,7 +936,7 @@ section between the markers.
 | `orca terminal input` |  |  | y | #1396 | 3d95b20137b4 |  | unread |  |
 | `orca terminal last-turn` |  |  | y | #1396 | 185fb27f37ca |  | unread |  |
 | `orca terminal model-family` |  |  | y | #1396 | 4cef80d0d896 |  | unread |  |
-| `orca terminal status` |  |  | y | #1396 | fdb4d6f85f66 |  | unread |  |
+| `orca terminal status` |  |  | y | #1396 | fab6b65eaa3d |  | unread |  |
 | `slack` |  |  | y | #1396 | 9757d6a6be0d |  | unread |  |
 | `slack connect` |  |  | y | #1396 | 54e4f0f2cd77 |  | unread |  |
 | `slack disconnect` |  |  | y | #1396 | 62ad9af041ab |  | unread |  |

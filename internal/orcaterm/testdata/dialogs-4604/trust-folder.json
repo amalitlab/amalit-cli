@@ -1,0 +1,66 @@
+{
+  "id": "scratch",
+  "ok": true,
+  "result": {
+    "terminal": {
+      "handle": "term_00000000-0000-0000-0000-000000000000",
+      "status": "running",
+      "tail": [
+        "orca@team2:~/scratch$ claude --model haiku",
+        "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+        " Trust this folder?",
+        " │ /home/orca/.local/state/amalit/hosts/team2/tmp/01a00918141f76bbbf4acaaa5c028c3c/claude-988/s/490283030504/scratchpad",
+        " │ /trustprobe2",
+        " Files here can run code without asking. Learn more",
+        " ❯ No, exit",
+        "   Yes, I trust this folder",
+        " enter to confirm · esc to cancel"
+      ],
+      "truncated": false,
+      "limited": false,
+      "oldestCursor": "0",
+      "nextCursor": "14",
+      "latestCursor": "14",
+      "returnedLineCount": 9,
+      "tailRows": [
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        }
+      ],
+      "source": "screen"
+    }
+  }
+}

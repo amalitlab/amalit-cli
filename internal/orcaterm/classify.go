@@ -79,6 +79,12 @@ func classify(t Terminal, sc *Screen, now time.Time, afterClear bool) Observatio
 		return held("")
 	}
 	shown, id := ScreenAgentFamily(sc), t.Identity()
+	// cli#4604: one of Claude Code's own blocking dialogs, captured and named. It may hide all of the agent's chrome (a
+	// login or trust dialog draws none), so it is judged before the family is; a screen or an Orca identity that says
+	// another agent is a disagreement, and holds below.
+	if reason, ok := namedDialog(sc.Tail); ok && (shown == "" || shown == "claude") && (id == "" || id == "claude") {
+		return Observation{Status: ts.Locked, Prompt: ts.PromptMenu, Reason: reason, Family: "claude", LastTurnAt: LastTurnAt(sc, "claude", now)}
+	}
 	if shown == "" && id == "" {
 		// A shell needs POSITIVE evidence, a shell prompt on the last line:
 		// output nothing recognizes is not proof of a shell.
