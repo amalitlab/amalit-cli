@@ -70,6 +70,16 @@ func runAny1236(t *testing.T, answers, active string, args ...string) (stderr st
 	return errOut.String(), cap, err
 }
 
+// promptLine1236 is the confirmation question itself, not the note printed before it.
+func promptLine1236(stderr string) string {
+	for _, l := range strings.Split(stderr, "\n") {
+		if strings.Contains(l, "Delete ") {
+			return l
+		}
+	}
+	return ""
+}
+
 func resolvedURN1236(t *testing.T, captured map[string]json.RawMessage) string {
 	t.Helper()
 	var v struct {
@@ -156,8 +166,9 @@ func TestNodeRmPromptNamesTheMemoryTheDeleteLandsIn1236(t *testing.T) {
 	if exitCodeFor(err) != exitcode.Cancelled {
 		t.Fatalf("declining must cancel, got %v", err)
 	}
-	if !strings.Contains(errOut, active1236) {
-		t.Errorf("the prompt must name the memory it will delete in, got %q", errOut)
+	// The note on the line above also names the memory; the question itself must too.
+	if q := promptLine1236(errOut); !strings.Contains(q, active1236) {
+		t.Errorf("the prompt must name the memory it will delete in, got %q", q)
 	}
 	if _, called := captured["DeleteNode"]; called {
 		t.Error("the delete ran after a declined prompt")
