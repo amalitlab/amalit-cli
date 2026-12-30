@@ -346,9 +346,7 @@ func startLockedHost(ctx context.Context, h platformHost, deps platformDeps, fac
 	}
 	last := &lastFacts{}
 	build := func(ctx context.Context, r *gen.HostRunPlatformResponse) *hostpoller.Config {
-		c := platformConfig(ctx, r, e, facts, orcaBin, dir, emit, last)
-		c.ApplyResetWorktreeOnStart(readResetSetting(ctx, h))
-		return c
+		return platformConfigWithReset(ctx, h, r, e, facts, orcaBin, dir, emit, last)
 	}
 	cfg := build(ctx, resp)
 	state, err := hostpoller.LoadState(cfg.StateFile)
@@ -632,9 +630,26 @@ func readPlatform(ctx context.Context, h platformHost) (*gen.HostRunPlatformResp
 // readResetSetting is the host record's resetWorktreeOnStart (amalit-server#9345, cli#4631), read apart from
 // the platform read so a server without the field loses only the reset. Every failure, a skew answer
 // included, and a null are OFF: the reset is opt-in, so an unreadable setting never turns it on.
-func readResetSetting(ctx context.Context, h platformHost) *bool {
+func readResetSetting(ctx context.Context, h platformHost) (*bool, error) {
 	resp, err := gen.HostResetSetting(api.WithoutSession(ctx), h.client, h.entry.AppID, h.entry.HostID)
-	return resetSettingFrom(resp, err)
+	return resetSettingFrom(resp, err), err
+}
+
+// platformConfigWithReset is one poll's Config with the host record's reset setting applied: the line that
+// connects the read to the workers. A failed read is off and said once per outage, by its exit code only.
+func platformConfigWithReset(ctx context.Context, h platformHost, r *gen.HostRunPlatformResponse, e hostcred.Entry, facts *hostfacts.Facts, orcaBin, dir string, emit func(hostpoller.Event), last *lastFacts) *hostpoller.Config {
+	c := platformConfig(ctx, r, e, facts, orcaBin, dir, emit, last)
+	on, err := readResetSetting(ctx, h)
+	switch {
+	case err != nil && !last.resetReadDown:
+		last.resetReadDown = true
+		emit(hostpoller.Event{Time: time.Now().UTC(), Kind: "reset-setting-unreadable", Detail: fmt.Sprintf("the host's reset-at-start setting could not be read (exit code %d); it counts as off, so no worker is reset until it reads again", exitcode.FromError(api.MapError(err)))})
+	case err == nil && last.resetReadDown:
+		last.resetReadDown = false
+		emit(hostpoller.Event{Time: time.Now().UTC(), Kind: "reset-setting-readable", Detail: "the host's reset-at-start setting reads again"})
+	}
+	c.ApplyResetWorktreeOnStart(on)
+	return c
 }
 
 func resetSettingFrom(resp *gen.HostResetSettingResponse, err error) *bool {
@@ -660,6 +675,7 @@ func failureClassPlatform(code int) string {
 type lastFacts struct {
 	ok            bool
 	down          bool
+	resetReadDown bool // the reset setting could not be read: said once per outage (cli#4631)
 	accountsError string
 	repos         []hostfacts.Repo
 	trees         []hostfacts.Worktree
