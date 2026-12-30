@@ -271,19 +271,20 @@ func readResetLog(dir string) ([]resetLogEntry, int, error) {
 // outside damage: it is counted as skipped and the writer drops it at its next append (cli#4670).
 const resetLogMaxLine = 1024 * 1024
 
-// forEachLogLine calls fn for each line of r (without its newline; the last line needs none). A line over max bytes
-// is never held whole: fn gets tooLong true and no bytes for it, and the rest of that line is read and discarded.
-func forEachLogLine(r io.Reader, max int, fn func(line []byte, tooLong bool)) error {
+// forEachLogLine calls fn for each line of r, without its line ending (the last line needs none). A line whose content
+// is over limit bytes (the line ending not counted, so a CRLF line and an unterminated last line count as a terminated
+// one) is never held whole: fn gets tooLong true and no bytes for it, and the rest of that line is read and discarded.
+// The bytes fn gets are valid only during the call.
+func forEachLogLine(r io.Reader, limit int, fn func(line []byte, tooLong bool)) error {
 	br := bufio.NewReaderSize(r, 64*1024)
 	var line []byte
 	tooLong := false
 	for {
 		chunk, err := br.ReadSlice('\n')
 		if !tooLong {
-			if len(line)+len(chunk) > max+1 { // +1: the newline is not part of the line
+			line = append(line, chunk...)
+			if len(line) > limit+2 { // room for a CRLF; the exact check is at the line's end
 				tooLong, line = true, nil
-			} else {
-				line = append(line, chunk...)
 			}
 		}
 		if errors.Is(err, bufio.ErrBufferFull) {
@@ -292,10 +293,12 @@ func forEachLogLine(r io.Reader, max int, fn func(line []byte, tooLong bool)) er
 		if err != nil && !errors.Is(err, io.EOF) {
 			return err
 		}
-		if tooLong {
+		content := bytes.TrimRight(line, "\r\n")
+		switch {
+		case tooLong || len(content) > limit:
 			fn(nil, true)
-		} else if len(line) > 0 {
-			fn(bytes.TrimSuffix(line, []byte("\n")), false)
+		case len(line) > 0:
+			fn(content, false)
 		}
 		line, tooLong = line[:0], false
 		if err != nil { // EOF: the last line had no newline, or none follows
