@@ -173,6 +173,40 @@ func TestSameBinaryComparesWhatThePathsResolveTo4676(t *testing.T) {
 	wantOneHookFor4601(t, mine, l.stable)
 }
 
+// The accept list names paths known to be this binary even when they do not resolve to it (not on disk, say): an installed
+// link hook that is on it is kept. Ignoring the list inside sameBinary leaves the other tests green (BLIND P3-1).
+func TestAnAcceptedLinkHookIsKept4676(t *testing.T) {
+	l := newLayout4676(t)
+	elsewhere := filepath.Join(l.real, "cellar", "9.9.9", "amalit-other")
+	if err := os.MkdirAll(filepath.Dir(elsewhere), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(elsewhere, []byte("y"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	named := filepath.Join(l.real, "bin", "named")
+	if err := os.Symlink(elsewhere, named); err != nil {
+		t.Skip("no symlinks here:", err)
+	}
+	root := t.TempDir()
+	if _, err := InstallSessionHook(t.Context(), root, named); err != nil {
+		t.Fatal(err)
+	}
+	// Not accepted: it resolves to another binary, so it is replaced.
+	other := t.TempDir()
+	if _, err := InstallSessionHook(t.Context(), other, named); err != nil {
+		t.Fatal(err)
+	}
+	if wrote, err := InstallSessionHook(t.Context(), other, l.resolved); err != nil || !wrote {
+		t.Fatalf("a link to another binary is replaced: wrote=%v err=%v", wrote, err)
+	}
+	// Accepted: the caller says the link is this binary, so it stays.
+	if wrote, err := InstallSessionHook(t.Context(), root, l.resolved, named); err != nil || wrote {
+		t.Fatalf("an accepted link hook is kept: wrote=%v err=%v", wrote, err)
+	}
+	wantOneHookFor4601(t, root, named)
+}
+
 // Item 2: two hooks of this CLI for one event are not an installed hook; after an install there is one per event, and it
 // is installed.
 func TestTwoHooksForOneEventAreNotInstalled4676(t *testing.T) {
