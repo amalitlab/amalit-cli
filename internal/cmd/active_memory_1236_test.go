@@ -368,7 +368,9 @@ func TestEveryWiredCommandTakesTheDefaultForABareLocAndNotForAQualifiedRef1236(t
 		{"node next", []string{"node", "next", bareLoc1236}, []string{"node", "next", qualified1236}},
 		{"edge create", []string{"edge", "create", "--from", bareLoc1236, "--to", "findings:z", "--name", "routes-to"}, []string{"edge", "create", "--from", qualified1236, "--to", other, "--name", "routes-to"}},
 		{"comment read", []string{"comment", "list", bareLoc1236}, []string{"comment", "list", qualified1236}},
-		{"comment add", []string{"comment", "create", bareLoc1236, "--body", "hi"}, []string{"comment", "create", qualified1236, "--body", "hi"}},
+		{"comment create", []string{"comment", "create", bareLoc1236, "--body", "hi"}, []string{"comment", "create", qualified1236, "--body", "hi"}},
+		{"comment edit", []string{"comment", "edit", bareLoc1236, "--body", "hi", "--expected-revision", "1"}, []string{"comment", "edit", qualified1236, "--body", "hi", "--expected-revision", "1"}},
+		{"comment add", []string{"comment", "add", bareLoc1236, "--body", "hi"}, []string{"comment", "add", qualified1236, "--body", "hi"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
