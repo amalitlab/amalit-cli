@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Khan/genqlient/graphql"
 
@@ -99,5 +100,28 @@ func TestStallLadderDoesNotFallBackOnA5xx3603(t *testing.T) {
 		if !tc.wantLegacy && err == nil {
 			t.Errorf("%d: the 5xx must be returned, not swallowed", tc.status)
 		}
+	}
+}
+
+// cli#4692: a suspended account at the platform read is neither a fatal refusal (exit 8 ends a start) nor a plain
+// transient one retried every 5 seconds: it is a start that waits, no faster than once a minute.
+func TestReadPlatformASuspensionIsATransientStartThatWaitsAMinute4692(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(403)
+		_, _ = w.Write([]byte(`{"errors":[{"message":"denied","extensions":{"code":"ACCOUNT_SUSPENDED"}}]}`))
+	}))
+	defer srv.Close()
+	h := platformHost{entry: hostcred.Entry{HostID: "h1", AppID: "a1"}, client: graphql.NewClient(srv.URL, srv.Client())}
+	_, got := readPlatform(context.Background(), h)
+	var transient errTransientStart
+	if !errors.As(got, &transient) {
+		t.Fatalf("a suspension at start must be retried, not end the host: %v", got)
+	}
+	if !strings.Contains(strings.ToLower(got.Error()), "suspended") {
+		t.Errorf("the start says why it waits: %v", got)
+	}
+	if d := platformStartBackoffFor(1, got); d < time.Minute {
+		t.Errorf("the first wait is %v, want at least 1m", d)
 	}
 }

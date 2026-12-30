@@ -2979,3 +2979,6 @@ func wholeNumber(v any) (int, bool) {
 	}
 	return 0, false
 }
+
+// IsAccountSuspended is the compile stub of cli#4692: the real reader follows the red pins.
+func IsAccountSuspended(err error) bool { return false }

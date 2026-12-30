@@ -809,3 +809,6 @@ func retryStart(ctx context.Context, s *hostSlot, restart func(context.Context, 
 		}
 	}
 }
+
+// platformStartBackoffFor is the compile stub of cli#4692.
+func platformStartBackoffFor(n int, _ error) time.Duration { return platformStartBackoff(n) }
