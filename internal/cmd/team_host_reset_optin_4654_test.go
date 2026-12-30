@@ -116,6 +116,22 @@ func TestTeamHostResetOptIn4654OlderServerRefusesWithOneLine(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "this server does not have setHostResetContext") || strings.Contains(out, "is now") {
 		t.Fatalf("older server: %v / %q", err, out)
 	}
+	// The real older server (graphql-js 16 validate, checked by Jake in #4664) answers one error per unknown type next to
+	// the field error: two for the plain document, three for the instructed one. Both are the one-line refusal.
+	field := `{"message":"Cannot query field \"setHostResetContext\" on type \"Mutation\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}`
+	input := `{"message":"Unknown type \"SetHostResetContextInput\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}`
+	instr := `{"message":"Unknown type \"ActInstructionInput\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}`
+	r["TeamHostResetOptIn"] = `{"errors":[` + input + `,` + field + `]}`
+	r["TeamHostResetOptInInstructed"] = `{"errors":[` + input + `,` + instr + `,` + field + `]}`
+	for _, argv := range [][]string{
+		{"team", "host", "reset-opt-in", "orca1", "on"},
+		{"team", "host", "reset-opt-in", "orca1", "on", "--instruction", "task:hrn:task:acme.com:eng:7"},
+	} {
+		_, out, err = runTeamTask(t, r, argv...)
+		if err == nil || !strings.Contains(err.Error(), "this server does not have setHostResetContext") || strings.Contains(out, "is now") {
+			t.Fatalf("a real older server's several errors (%v): %v / %q", argv[len(argv)-1], err, out)
+		}
+	}
 	// Not by prose: a different error that merely mentions the field is the server's own refusal, shown as it came.
 	r["TeamHostResetOptIn"] = `{"errors":[{"message":"the setHostResetContext door is shut.","extensions":{"code":"HOST_RESET_CONTEXT_NOT_PERMITTED"}}]}`
 	_, _, err = runTeamTask(t, r, "team", "host", "reset-opt-in", "orca1", "on")

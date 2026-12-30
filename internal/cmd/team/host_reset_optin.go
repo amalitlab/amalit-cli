@@ -114,9 +114,11 @@ is refused with one line and nothing is sent twice.
 }
 
 // hostResetOptInError maps a refusal keeping the server's code. A server older than amalit-server#9463 refuses the
-// mutation at validation: that parsed rejection, never a message string, is the one-line refusal.
+// mutation at validation: that parsed rejection, never a message string, is the one-line refusal. graphql-js answers it
+// with the field error AND one unknown-type error for each of the document's own variable types (amalit-cli#4664), so
+// the input type and the instruction type are named here.
 func hostResetOptInError(err error) error {
-	if api.IsUnknownTypeField(err, "Mutation", "setHostResetContext") {
+	if api.IsUnknownTypeFieldWithInputs(err, "Mutation", "setHostResetContext", "SetHostResetContextInput", "ActInstructionInput") {
 		return exitcode.Newf(exitcode.Error, "this server does not have setHostResetContext (amalit-server#9463): nothing was changed")
 	}
 	return api.MapErrorKeepingCode(err)
