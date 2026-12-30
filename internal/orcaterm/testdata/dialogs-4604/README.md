@@ -13,7 +13,14 @@ the path named the host's session folder, a worker id and a session id.
 | `theme-picker.json` | the first screen of the never-used config home: a dialog that is **not** on the list. The shell-echo row above it is replaced by the redacted row. | `locked/unrecognized` (fail closed) |
 
 The permission dialog is the real capture from cli#3863, `../manual-mode-3863/permission.json` (2.1.346, a Bash
-`touch`). It reads `locked/menu/permission_prompt`.
+`touch`). It reads `locked/menu/permission_prompt`. cli#4686 adds two captures from Claude Code **2.1.358**
+(Haiku 5.5, `--permission-mode default`, a tmux pane of 120x40 on team2, 2026-12-30; neither prompt was answered,
+both were declined with Esc and nothing was created): `../manual-mode-3863/permission-bash-2.1.358.json` (a Bash `touch`, the
+question "Do you want to proceed?") and `../manual-mode-3863/permission-edit-2.1.358.json` (a Write of a new file, the
+question "Do you want to create <file>?"). Both read `locked/menu/permission_prompt`. Each keeps the screen from the
+prompt that raised it down; the banner above (which named a worker's worktree path) is dropped, and, as `orca terminal
+read` does, the blank spacer rows tmux shows are not in the tail. Only these two shapes are matched: an edit of an
+existing file, a delete or another tool's prompt was not captured and reads `menu_or_question`.
 
 **Not captured, so not built:**
 - `account_mismatch` ("This session belongs to another account"): team2 has one Claude account (`orca account list`).
