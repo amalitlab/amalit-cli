@@ -195,12 +195,14 @@ func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest
 	// finish records the outcome and the step it reached; the log entry says the same, except that a clear whose
 	// recovery line never went through is not_recovered there, with the helper's outcome as the reason (cli#4577).
 	finish := func(outcome, code, step string) resetStatus {
+		// Orca's code is vetted here, once, so the status file, the log and the answer carry the same checked value (cli#4675).
+		code = optionalCode(code)
 		st.Outcome, st.OrcaCode, st.Step, st.FinishedAt = outcome, code, step, d.now()
 		if d.record != nil {
 			_ = d.record(st) // a record that cannot be written leaves the request in place: --status says pending
 		}
 		if d.log != nil {
-			entry.Step, entry.Outcome, entry.OrcaCode, entry.FinishedAt = step, outcome, optionalCode(code), st.FinishedAt
+			entry.Step, entry.Outcome, entry.OrcaCode, entry.FinishedAt = step, outcome, code, st.FinishedAt
 			if step == stepRecoveryLine && outcome != resetTriggerUnconfirmed {
 				entry.Outcome, entry.Reason = logNotRecovered, outcome
 			}
@@ -561,6 +563,9 @@ func readResetStatus(loc bindingLoc) (resetStatus, error) {
 	if err := json.Unmarshal(raw, &st); err != nil {
 		return resetStatus{}, fmt.Errorf("the reset record is not readable: %w", err)
 	}
+	// A record an older CLI wrote can hold a value that is not a code; it is checked again on the way out, so
+	// --status (text and --json) never prints it (cli#4675).
+	st.OrcaCode = optionalCode(st.OrcaCode)
 	return st, nil
 }
 
