@@ -117,6 +117,27 @@ func TestAResolvedPathHookStillMovesToTheLinkUnderASymlinkedParent4676(t *testin
 	wantOneHookFor4601(t, root, l.viaHomeBin)
 }
 
+// Gate rule for item 1: when the running path and the installed hook's path both end in a link to one binary, the installed
+// hook is kept; only a running path that ends in a link while the installed one does not replaces it.
+func TestTwoStableLinksToOneBinaryKeepTheInstalledOne4676(t *testing.T) {
+	l := newLayout4676(t)
+	second := filepath.Join(l.real, "bin2", "amalit")
+	if err := os.MkdirAll(filepath.Dir(second), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(l.resolved, second); err != nil {
+		t.Skip("no symlinks here:", err)
+	}
+	root := t.TempDir()
+	if _, err := InstallSessionHook(t.Context(), root, l.stable); err != nil {
+		t.Fatal(err)
+	}
+	if wrote, err := InstallSessionHook(t.Context(), root, second); err != nil || wrote {
+		t.Fatalf("a second link to the same binary must leave the installed link hook: wrote=%v err=%v", wrote, err)
+	}
+	wantOneHookFor4601(t, root, l.stable)
+}
+
 // Item 4: the resolved-path comparison in sameBinary. A link hook for ANOTHER binary is never kept for this one, and a
 // link hook that resolves to this binary is, with no accept list to say so.
 func TestSameBinaryComparesWhatThePathsResolveTo4676(t *testing.T) {
@@ -196,8 +217,14 @@ func TestTwoHooksForOneEventAreNotInstalled4676(t *testing.T) {
 	if err := json.Unmarshal(b, &cfg); err != nil {
 		t.Fatal(err)
 	}
+	var stopOld string
+	for _, h := range sessionHooks(old) {
+		if h.event == "Stop" {
+			stopOld = h.command
+		}
+	}
 	var dup map[string]any
-	_ = json.Unmarshal([]byte(`{"hooks":[{"type":"command","command":`+mustJSON4676(sessionHooks(old)[2].command)+`}]}`), &dup)
+	_ = json.Unmarshal([]byte(`{"hooks":[{"type":"command","command":`+mustJSON4676(stopOld)+`}]}`), &dup)
 	cfg["hooks"]["Stop"] = append(cfg["hooks"]["Stop"], dup)
 	nb, _ := json.Marshal(cfg)
 	if err := os.WriteFile(file, nb, 0o600); err != nil {
