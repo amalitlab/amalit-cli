@@ -45,3 +45,50 @@ func TestUnknownQueryField1554(t *testing.T) {
 		})
 	}
 }
+
+// amalit-cli#4664: a server that lacks a mutation answers graphql-js validation with the field error AND one
+// `Unknown type "<T>".` for each of the operation's own variable types the server does not know, so the real shape of an
+// older server is several errors, not one. The caller names those types. The fixture is the answer graphql 16.13.1's
+// validate() gives for a document with variable types against a schema that lacks them and the field (Jake's check in
+// the issue): the type errors first, then the field error.
+func TestUnknownTypeFieldWithInputs4664(t *testing.T) {
+	ext := map[string]any{"code": "GRAPHQL_VALIDATION_FAILED"}
+	field := gqlerror.Error{Message: `Cannot query field "setHostResetContext" on type "Mutation".`, Extensions: ext}
+	input := gqlerror.Error{Message: `Unknown type "SetHostResetContextInput".`, Extensions: ext}
+	instr := gqlerror.Error{Message: `Unknown type "ActInstructionInput".`, Extensions: ext}
+	hint := gqlerror.Error{Message: `Unknown type "SetHostResetContextInput". Did you mean "SetHostWorkerAvailabilityInput"?`, Extensions: ext}
+	other := gqlerror.Error{Message: `Unknown type "SomethingElse".`, Extensions: ext}
+	types := []string{"SetHostResetContextInput", "ActInstructionInput"}
+	for _, tt := range []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{"real two-error shape", gqlerror.List{&input, &field}, true},
+		{"real three-error shape (instructed)", gqlerror.List{&input, &instr, &field}, true},
+		{"field error first", gqlerror.List{&field, &input}, true},
+		{"with a did-you-mean suffix", gqlerror.List{&hint, &field}, true},
+		{"the field error alone still counts", gqlerror.List{&field}, true},
+		{"an unknown type alone is not the door", gqlerror.List{&input}, false},
+		{"a type the caller did not name", gqlerror.List{&other, &field}, false},
+		{"unknown type with another code", gqlerror.List{{Message: input.Message, Extensions: map[string]any{"code": "FORBIDDEN"}}, &field}, false},
+		{"prose in a plain error", errors.New(input.Message + " " + field.Message), false},
+		{"mixed with a real refusal", gqlerror.List{&input, &field, {Message: "denied", Extensions: map[string]any{"code": "FORBIDDEN"}}}, false},
+		{"http 500", &graphql.HTTPError{StatusCode: 500, Response: graphql.Response{Errors: gqlerror.List{&input, &field}}}, false},
+		{"http 400", &graphql.HTTPError{StatusCode: 400, Response: graphql.Response{Errors: gqlerror.List{&input, &field}}}, true},
+		{"a null entry", gqlerror.List{&input, &field, nil}, false},
+		{"prose that only contains the field error", gqlerror.List{{Message: `the server said: ` + field.Message, Extensions: ext}}, false},
+		{"prose that only contains the type error", gqlerror.List{{Message: `the server said: ` + input.Message, Extensions: ext}, &field}, false},
+		{"a resolver path", gqlerror.List{{Message: input.Message, Extensions: ext, Path: ast.Path{ast.PathName("x")}}, &field}, false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := IsUnknownTypeFieldWithInputs(tt.err, "Mutation", "setHostResetContext", types...); got != tt.want {
+				t.Fatalf("got=%v want %v", got, tt.want)
+			}
+		})
+	}
+	// Without naming the types the old rule holds: the extra error is not accepted.
+	if IsUnknownTypeField(gqlerror.List{&input, &field}, "Mutation", "setHostResetContext") {
+		t.Fatal("IsUnknownTypeField is unchanged: it accepts only the field error")
+	}
+}
