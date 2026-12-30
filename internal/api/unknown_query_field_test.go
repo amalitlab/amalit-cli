@@ -77,6 +77,8 @@ func TestUnknownTypeFieldWithInputs4664(t *testing.T) {
 		{"http 500", &graphql.HTTPError{StatusCode: 500, Response: graphql.Response{Errors: gqlerror.List{&input, &field}}}, false},
 		{"http 400", &graphql.HTTPError{StatusCode: 400, Response: graphql.Response{Errors: gqlerror.List{&input, &field}}}, true},
 		{"a null entry", gqlerror.List{&input, &field, nil}, false},
+		{"prose that only contains the field error", gqlerror.List{{Message: `the server said: ` + field.Message, Extensions: ext}}, false},
+		{"prose that only contains the type error", gqlerror.List{{Message: `the server said: ` + input.Message, Extensions: ext}, &field}, false},
 		{"a resolver path", gqlerror.List{{Message: input.Message, Extensions: ext, Path: ast.Path{ast.PathName("x")}}, &field}, false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
