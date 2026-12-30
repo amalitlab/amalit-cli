@@ -5,10 +5,18 @@ Unreleased (cli#4608). **BREAKING for scripts that read the dry run's
 
 `node update --dry-run --json` printed each entry of `warnings` as a string. A real
 `node update --json` prints `warnings` as objects. The dry run now prints objects
-too, in the same shape:
+too, in the same shape.
+
+Before:
 
 ```json
-{"code": "cli.node.guard-dropped", "text": "the new tags drop the \"spec\" tag the stored node has.", "edgeUrn": null}
+"warnings": ["the new tags drop the \"spec\" tag the stored node has."]
+```
+
+After:
+
+```json
+"warnings": [{"code": "cli.node.guard-dropped", "text": "the new tags drop the \"spec\" tag the stored node has.", "edgeUrn": null}]
 ```
 
 - **`code`** is one of three, all in the CLI's own `cli.` namespace, which no
@@ -22,13 +30,18 @@ too, in the same shape:
 
   These codes are a contract: a released one is not renamed without a
   major-version note.
-- **`text`** is the string the entry used to be, unchanged, and the same as the
-  `warning:` line a real update prints on stderr for the same input.
+- **`text`** is the string the entry used to be, unchanged. For
+  `cli.node.template-tags-dropped` and `cli.node.guard-dropped` it is also the
+  line a real update prints on stderr for the same input, without that line's
+  `warning: ` prefix. `cli.dry-run.expected-revision-unchecked` belongs to the dry
+  run only, so a real update prints no such line.
 - **`edgeUrn`** is always `null`: no advisory names a link.
 - `warnings` is still always a list: `[]` when there are none.
 
 **What to change:** read `.text` where you read the entry itself, or switch on
-`.code`.
+`.code`. For example, `jq '.warnings[]'` now yields objects, so use
+`jq '.warnings[].text'` for the old strings; `test(...)` and string comparisons on
+an entry fail on an object. `.warnings | length` is unchanged.
 
 **Not affected:** the dry run's text output; a real `node update`, whose `--json`
 `warnings` still holds only the server's warnings and which prints these
