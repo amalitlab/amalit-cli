@@ -48,8 +48,11 @@ type ResetOutcome struct {
 	Detail string
 }
 
-// Changed reports whether the reset moved HEAD.
-func (o ResetOutcome) Changed() bool { return o.From != o.To }
+// Changed reports whether the reset moved the worktree: to another commit, or off a branch
+// onto the detached base (the same commit, but no longer on its branch).
+func (o ResetOutcome) Changed() bool { return o.From != o.To || o.Branch != detachedHead }
+
+const detachedHead = "(detached HEAD)"
 
 // Summary is the one line a start gives for a reset it did (cli#4631): the worktree,
 // the branch, the commit left and the commit moved to, or that nothing changed.
@@ -59,6 +62,9 @@ func (o ResetOutcome) Summary() string {
 			return s[:12]
 		}
 		return s
+	}
+	if o.From == o.To && o.Branch != detachedHead {
+		return fmt.Sprintf("reset %s: already at %s (%s); left branch %s, now detached", o.Path, short(o.To), o.Base, o.Branch)
 	}
 	if !o.Changed() {
 		return fmt.Sprintf("reset %s (branch %s): already at %s (%s); nothing changed", o.Path, o.Branch, short(o.To), o.Base)
@@ -149,7 +155,7 @@ func ResetWorktree(ctx context.Context, dir string, now time.Time) (ResetOutcome
 			return o, nil
 		}
 	}
-	from, branch := "(no commits)", "(detached HEAD)"
+	from, branch := "(no commits)", detachedHead
 	if herr == nil && head != "" {
 		from = head
 	}

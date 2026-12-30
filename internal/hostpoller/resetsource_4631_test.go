@@ -78,12 +78,27 @@ func TestResetOutcomeNamesPathBranchAndBothCommits4631(t *testing.T) {
 
 func TestResetThatChangesNothingSaysSo4631(t *testing.T) {
 	_, clone := resetRepo(t)
+	gitIn(t, clone, "checkout", "-q", "--detach") // already detached at the base
 	out, err := ResetWorktree(context.Background(), clone, resetNow)
 	if err != nil || !out.Reset || out.Changed() {
 		t.Fatalf("%+v %v", out, err)
 	}
 	if s := out.Summary(); !strings.Contains(s, "nothing changed") || !strings.Contains(s, clone) {
 		t.Fatalf("summary %q must say nothing changed and name the path", s)
+	}
+}
+
+// On a branch at the tip of origin/main the commit is the same but the worktree leaves its branch:
+// that is not "nothing changed" (Victor's FIT on #4656).
+func TestResetOffABranchAtTheSameCommitSaysItLeftTheBranch4631(t *testing.T) {
+	_, clone := resetRepo(t)
+	out, err := ResetWorktree(context.Background(), clone, resetNow)
+	if err != nil || !out.Reset || !out.Changed() {
+		t.Fatalf("%+v %v", out, err)
+	}
+	s := out.Summary()
+	if strings.Contains(s, "nothing changed") || !strings.Contains(s, "left branch main, now detached") {
+		t.Fatalf("summary %q", s)
 	}
 }
 
@@ -128,7 +143,7 @@ func TestStartLogsWhatItResetsAndWhenNothingChanges4631(t *testing.T) {
 	}{
 		"moved": {ResetOutcome{Reset: true, Path: "/w/iris", Branch: "main", From: strings.Repeat("a", 40), To: strings.Repeat("b", 40), Base: "origin/main (bbbbbbbbbbbb)"},
 			[]string{"/w/iris", "main", strings.Repeat("a", 12), strings.Repeat("b", 12)}},
-		"same": {ResetOutcome{Reset: true, Path: "/w/iris", Branch: "main", From: strings.Repeat("b", 40), To: strings.Repeat("b", 40), Base: "origin/main (bbbbbbbbbbbb)"},
+		"same": {ResetOutcome{Reset: true, Path: "/w/iris", Branch: "(detached HEAD)", From: strings.Repeat("b", 40), To: strings.Repeat("b", 40), Base: "origin/main (bbbbbbbbbbbb)"},
 			[]string{"/w/iris", "nothing changed"}},
 	} {
 		p, srv, host := testPoller(t)
