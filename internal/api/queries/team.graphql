@@ -76,8 +76,6 @@ fragment WorkerFields on Worker {
   # make an unconfigured team look misconfigured.
   repos
   memoryId
-  # cli#4532 (amalit-server#8882, W8): the address of the state note; see RecoverWorker. A checkpoint is written under its prefix.
-  stateNoteUrn
   # hadron-cli#887: the bound session's model family, as the server records it
   # (cor:agt:060:04). Null is unknown and stays null; a host such as
   # `claude-code` is not a family and the CLI never fills one in.
@@ -322,6 +320,17 @@ query DeleteWorkerPreviewInstructed($workerRef: ID!, $instruction: ActInstructio
 query GetWorker($ref: ID!) {
   worker(ref: $ref) {
     ...WorkerFields
+  }
+}
+
+# cli#4532 (amalit-server#8882, W8): where the worker's state note is, so `team session shed` writes its checkpoint under
+# the right prefix. Deliberately a separate operation from GetWorker, like GetWorkerProfile and GetWorkerContinuity: a
+# server that predates Worker.stateNoteUrn rejects a document selecting it before execution, and the ordinary lookup
+# (used by about ten commands) must still bind there. Null: no working memory yet, or the caller may not read it.
+query GetWorkerStateNote($ref: ID!) {
+  worker(ref: $ref) {
+    id
+    stateNoteUrn
   }
 }
 

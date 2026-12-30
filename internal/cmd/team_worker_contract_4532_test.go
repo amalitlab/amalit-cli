@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
@@ -75,19 +76,25 @@ func TestRecoverWithANullStateNoteURNHasNoNote4532(t *testing.T) {
 	}
 }
 
-func workerWithNote4532(memoryID, note string) string {
+// shedWithNote4532 is the shed's two Worker reads: the ordinary lookup (memoryId) and the state note's own operation
+// (stateNoteUrn, a separate one so an older server still binds the ordinary lookup).
+func shedWithNote4532(memoryID, note string) map[string]string {
 	n := "null"
 	if note != "" {
 		n = `"` + note + `"`
 	}
-	return strings.Replace(irisWorkerJSON, `"memoryId":"mw1","stateNoteUrn":"ama:node:acme.com:iris-work:state"`, `"memoryId":"`+memoryID+`","stateNoteUrn":`+n, 1)
+	worker := strings.Replace(irisWorkerJSON, `"memoryId":"mw1"`, `"memoryId":"`+memoryID+`"`, 1)
+	return map[string]string{
+		"GetWorker":          `{"data":{"worker":` + worker + `}}`,
+		"GetWorkerStateNote": `{"data":{"worker":{"id":"wkr1","stateNoteUrn":` + n + `}}}`,
+	}
 }
 
 // W8 (Lucas, Gabriel F3): a Worker of the main Agent has the App's SHARED memory as memoryId, so a checkpoint written at the
 // memory's root would sit among every Worker's notes. The CLI scopes it to workers:<id>: (the prefix its state note has).
 func TestShedScopesItsNodeToTheWorkersPrefixInTheSharedMemory4532(t *testing.T) {
 	bindWorktree(t)
-	url, rig := shedServer(t, map[string]string{"GetWorker": `{"data":{"worker":` + workerWithNote4532("mshared", sharedNoteURN4532) + `}}`})
+	url, rig := shedServer(t, shedWithNote4532("mshared", sharedNoteURN4532))
 	if _, _, err := runShed(t, url, "--json"); err != nil {
 		t.Fatalf("shed: %v", err)
 	}
@@ -102,7 +109,7 @@ func TestShedScopesItsNodeToTheWorkersPrefixInTheSharedMemory4532(t *testing.T) 
 
 func TestShedKeepsItsLocInTheWorkersOwnMemory4532(t *testing.T) {
 	bindWorktree(t)
-	url, rig := shedServer(t, map[string]string{"GetWorker": `{"data":{"worker":` + workerWithNote4532("mw1", ownNoteURN4532) + `}}`})
+	url, rig := shedServer(t, shedWithNote4532("mw1", ownNoteURN4532))
 	if _, _, err := runShed(t, url, "--json"); err != nil {
 		t.Fatalf("shed: %v", err)
 	}
@@ -118,7 +125,7 @@ func TestShedKeepsItsLocInTheWorkersOwnMemory4532(t *testing.T) {
 // A memory with no answer for where the Worker's notes go is not guessed at: nothing is written.
 func TestShedRefusesWhenTheNoteAddressIsNotServed4532(t *testing.T) {
 	bindWorktree(t)
-	url, rig := shedServer(t, map[string]string{"GetWorker": `{"data":{"worker":` + workerWithNote4532("mshared", "") + `}}`})
+	url, rig := shedServer(t, shedWithNote4532("mshared", ""))
 	_, errOut, err := runShed(t, url) // a shed that cannot write exits 0 with one sanitized line (its contract)
 	if err != nil {
 		t.Fatalf("shed must exit 0, got %v", err)
@@ -211,10 +218,9 @@ func TestShedPromptNamesTheCheckpointUnderTheWorkersPrefix4532(t *testing.T) {
 		"shared memory":     {"mshared", sharedNoteURN4532, "node get -m mshared workers:wkr1:sheds:"},
 		"own memory (bare)": {"mw1", ownNoteURN4532, "node get -m mw1 sheds:"},
 	} {
-		url, _ := shedServer(t, map[string]string{
-			"GetWorker":                 `{"data":{"worker":` + workerWithNote4532(c.memory, c.note) + `}}`,
-			"RegisterSessionCheckpoint": failHandover,
-		})
+		over := shedWithNote4532(c.memory, c.note)
+		over["RegisterSessionCheckpoint"] = failHandover
+		url, _ := shedServer(t, over)
 		out, _, err := runShed(t, url, "--note-file", f)
 		if err != nil {
 			t.Fatalf("%s: shed: %v", name, err)
@@ -222,5 +228,20 @@ func TestShedPromptNamesTheCheckpointUnderTheWorkersPrefix4532(t *testing.T) {
 		if !strings.Contains(out, c.want) {
 			t.Errorf("%s: the prompt should say %q, got: %s", name, c.want, out)
 		}
+	}
+}
+
+// Blind P2-2: Worker.stateNoteUrn is read by its own operation (shed) and by RecoverWorker, never through the shared
+// WorkerFields fragment that about ten commands' lookups use: a server that predates the field rejects a document
+// selecting it before execution, and the ordinary lookup must still bind there (the GetWorkerProfile precedent).
+func TestStateNoteUrnIsNotInTheSharedWorkerLookup4532(t *testing.T) {
+	if strings.Contains(gen.GetWorker_Operation, "stateNoteUrn") {
+		t.Error("GetWorker (the shared WorkerFields lookup) selects stateNoteUrn")
+	}
+	if strings.Contains(gen.Workers_Operation, "stateNoteUrn") {
+		t.Error("Workers (the shared WorkerFields list) selects stateNoteUrn")
+	}
+	if !strings.Contains(gen.GetWorkerStateNote_Operation, "stateNoteUrn") {
+		t.Error("GetWorkerStateNote must select stateNoteUrn")
 	}
 }
