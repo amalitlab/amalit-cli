@@ -1,0 +1,149 @@
+package cmd
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+)
+
+// cli#4691: the follow-ups of #4683 (cli#4532): items 1, 4, 5, 6 and 7 (item 2 is a unit test in internal/cmd/team; item 3
+// waits for the author's word on a mismatch). Each pin below has a mutant that turns it red.
+
+// Item 7: amalit-server#8876's refusal to retire an installed Agent's last Worker. A state the caller changes first (it
+// uninstalls the Agent), the same class as MAIN_AGENT_UNINSTALL_REFUSED: exit 5, the server's sentence as worded.
+func TestWorkerRetireMapsTheLastOfInstallRefusalToExit5WithTheServersSentence4691(t *testing.T) {
+	const msg = "This is the last Worker of an installed Agent in this App. Only uninstalling the Agent retires its last Worker."
+	_, _, _, _, err := retireAdvisoryRunWith4691(t, `{"data":null,"errors":[{"message":`+jsonStr1525(msg)+
+		`,"extensions":{"code":"WORKER_LAST_OF_INSTALL","workerId":"wkr1"}}]}`)
+	if err == nil {
+		t.Fatal("no error")
+	}
+	if got := exitCodeFor(err); got != exitcode.Conflict {
+		t.Errorf("exit %d (%v), want %d", got, err, exitcode.Conflict)
+	}
+	if !strings.Contains(err.Error(), msg) {
+		t.Errorf("the server's sentence is shown as worded: %v", err)
+	}
+	// A control: a retire refused for any other code keeps the exit it had (here the default, 1).
+	_, _, _, _, err = retireAdvisoryRunWith4691(t, `{"data":null,"errors":[{"message":"boom","extensions":{"code":"SOMETHING_ELSE"}}]}`)
+	if err == nil || exitCodeFor(err) == exitcode.Conflict {
+		t.Errorf("an unrelated refusal must not read as a conflict: %v", err)
+	}
+}
+
+// Item 6: the shed tells a server that predates Worker.stateNoteUrn from any other failure by the GraphQL validation
+// error's type and field, not by the word in an error's text. An unrelated error that merely names the field is a
+// lookup failure, and must not be reported as an old server.
+func TestShedDoesNotReadAnUnrelatedErrorNamingTheFieldAsAnOldServer4691(t *testing.T) {
+	for name, body := range map[string]string{
+		"a resolver failure on the field": `{"data":{"worker":null},"errors":[{"message":"stateNoteUrn: the memory could not be read","path":["worker","stateNoteUrn"],"extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`,
+		"the field on another type":       `{"errors":[{"message":"Cannot query field \"stateNoteUrn\" on type \"Agent\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
+		"another field of the type":       `{"errors":[{"message":"Cannot query field \"stateNote\" on type \"Worker\". Did you mean \"stateNoteUrn\"?","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`,
+		"a refusal that quotes the text":  `{"errors":[{"message":"forbidden: Cannot query field \"stateNoteUrn\" on type \"Worker\".","extensions":{"code":"FORBIDDEN"}}]}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			bindWorktree(t)
+			over := shedWithNote4532("mw1", ownNoteURN4532)
+			over["GetWorkerStateNote"] = body
+			url, rig := shedServer(t, over)
+			_, errOut, err := runShed(t, url)
+			if err != nil {
+				t.Fatalf("shed must exit 0, got %v", err)
+			}
+			if strings.Contains(errOut, "does not serve Worker.stateNoteUrn") {
+				t.Errorf("an error that is not the old server's validation refusal was read as one: %q", errOut)
+			}
+			if rig.count("CreateNode") != 0 || rig.count("CreateResumeClaim") != 0 {
+				t.Errorf("nothing may be written: %v", rig.calls)
+			}
+		})
+	}
+}
+
+// Item 1 (cli#3114): the way out the refusal names is a template with placeholders. The refs the person typed are never
+// echoed back into a command line, so a ref typed with a mistake or a secret-looking id is not repeated.
+func TestMainAgentRefusalHintNeverEchoesTheTypedRefs4691(t *testing.T) {
+	const msg = "The App's main Agent cannot be uninstalled: name another Agent with setAppMainAgent first."
+	gql, _ := captureGraphQL(t, map[string]string{
+		"UninstallAgentFromApp": `{"data":null,"errors":[{"message":` + jsonStr1525(msg) + `,"extensions":{"code":"MAIN_AGENT_UNINSTALL_REFUSED"}}]}`,
+	})
+	f, _ := testFactory(t)
+	root := NewRootCmd(f)
+	const typedApp, typedAgent = "hrn:app:acme.com:typed-app-4691", "hrn:agent:acme.com:typed-agent-4691"
+	root.SetArgs([]string{"app", "agent", "remove", typedApp, typedAgent, "--yes", "--server", gql.URL})
+	err := root.Execute()
+	if err == nil {
+		t.Fatal("no error")
+	}
+	if !strings.Contains(err.Error(), "amalit app agent set-main <app> <another-agent>") {
+		t.Errorf("the hint is the placeholder template: %v", err)
+	}
+	for _, typed := range []string{typedApp, typedAgent, "typed-app-4691", "typed-agent-4691"} {
+		if strings.Contains(err.Error(), typed) {
+			t.Errorf("the hint echoes a ref the person typed (%q): %v", typed, err)
+		}
+	}
+}
+
+// Item 4: the set-main help says when the main Agent is null: not only after a hard delete, also for an App cleared
+// before amalit-server#9011 made the main Agent permanent.
+func TestSetMainHelpSaysWhenTheMainAgentIsNull4691(t *testing.T) {
+	setMain := helpText4532(t, "app", "agent", "set-main")
+	if strings.Contains(setMain, "It is null only after the main Agent is hard-deleted") {
+		t.Errorf("set-main help still says a null main Agent happens only after a hard delete:\n%s", setMain)
+	}
+	for _, s := range []string{"hard-deleted", "before amalit-server#9011"} {
+		if !strings.Contains(setMain, s) {
+			t.Errorf("set-main help lacks %q:\n%s", s, setMain)
+		}
+	}
+}
+
+// Item 5: the roster's WORKER column is the party label: the name, else the URN of a nameless Worker, else the id. The
+// old fallback (a dash for a Worker with no name) would have kept every other roster test green.
+func TestTeamRosterWorkerCellFallsBackToTheURNThenTheID4691(t *testing.T) {
+	row := func(id, name, urn string) string {
+		r := rosterRow993("x", "AVAILABLE", true, `"m"`, `"high"`)
+		return strings.Replace(r, `{"id":"w-x","kind":"WORKER","name":"x","urn":null}`,
+			`{"id":"`+id+`","kind":"WORKER","name":`+name+`,"urn":`+urn+`}`, 1)
+	}
+	_, out, err := runTeamTask(t, rosterResponses993(
+		row("w-named", `"Ann"`, `"ama:worker:acme.com:eng-team:ann"`),
+		row("w-nameless", `null`, `"ama:worker:acme.com:eng-team:nameless-4691"`),
+		row("w-bare-4691", `null`, `null`),
+	), "team", "roster")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"Ann", "ama:worker:acme.com:eng-team:nameless-4691", "w-bare-4691"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("the WORKER column lacks %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "ama:worker:acme.com:eng-team:ann") {
+		t.Errorf("a named Worker shows its name, not its URN:\n%s", out)
+	}
+}
+
+// retireAdvisoryRunWith4691 retires Iris against a server that answers RetireWorker with the given body.
+func retireAdvisoryRunWith4691(t *testing.T, retireBody string) (string, string, []string, map[string]string, error) {
+	t.Helper()
+	worker := withLiveness(irisWorkerJSON, "null")
+	staff := `{"data":{"workers":{"total":1,"items":[` + worker + `]}}}`
+	responses := map[string]string{
+		"Workers": staff, "WorkersRoster": staff, "GetWorkerInApp": `{"data":{"worker":` + worker + `}}`,
+		"GetWorkerRetireAdvisory": advFirst,
+		"RetireWorker":            retireBody,
+	}
+	var ops []string
+	gql, _ := captureGraphQLFunc(t, func(op string) string {
+		ops = append(ops, op)
+		return responses[op]
+	})
+	f, out, errOut := testFactoryTTY(t, "y\n")
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"team", "worker", "retire", "Iris", "--app", "acme.com:eng-team", "--server", gql.URL, "--yes"})
+	err := root.Execute()
+	return out.String(), errOut.String(), ops, nil, err
+}
