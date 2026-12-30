@@ -616,6 +616,20 @@ func runShed(ctx context.Context, f *cmdutil.Factory, o shedOptions) shedOutcome
 	return out
 }
 
+// shedQuoted is a server-supplied id as it may stand in the shed's one stderr line: quoted, so a control character is
+// escaped, and bounded to 80 bytes cut on a rune boundary, so a multi-byte id never renders as half a character
+// (cli#4691 item 3, cli#4717).
+func shedQuoted(v string) string {
+	if len(v) > 80 {
+		cut := 80
+		for cut > 0 && !utf8.RuneStart(v[cut]) {
+			cut--
+		}
+		v = v[:cut] + "..."
+	}
+	return strconv.Quote(v)
+}
+
 // workerLookupReason names why the GetWorker read failed (hadron-cli#4064). It used to be one sentence about the
 // worker's memory for every error, which sent a worker hunting a memory fault when the server was only slow. A
 // transport failure or a busy server (exit 7, api.MapError's try-again-later class) says so and says a retry is
@@ -624,15 +638,6 @@ func runShed(ctx context.Context, f *cmdutil.Factory, o shedOptions) shedOutcome
 // server prose (a shed's stderr line is one sanitized line): only the server's error code, the HTTP status, or the
 // fixed phrase api.TransportCause gives a request that got no answer (a timeout, a dropped connection, an
 // unreachable server).
-// shedQuoted is a server-supplied id as it may stand in the shed's one stderr line: quoted, so a control character is
-// escaped, and bounded (cli#4691 item 3).
-func shedQuoted(v string) string {
-	if len(v) > 80 {
-		v = v[:80] + "..."
-	}
-	return strconv.Quote(v)
-}
-
 func workerLookupReason(err error) string {
 	detail := lookupFailureDetail(err)
 	if exitcode.FromError(api.MapError(err)) == exitcode.Unavailable {
