@@ -109,8 +109,8 @@ func runModelSweep(ctx context.Context, d modelSweepDeps) {
 		case err == nil:
 			// applied:false is normal (the version moved, or a newer report stands): not marked reported, so the
 			// next pass re-reads with the fresh version.
-		case api.IsUnknownTypeField(err, "Mutation", "reportHostSessionModel"):
-			return // an older server without the door
+		case api.IsUnknownTypeField(err, "Mutation", "reportHostSessionModel", "ReportHostSessionModelInput"):
+			return // an older server without the door: the pass stops once (cli#4664: its answer also says Unknown type)
 		case api.ServerCodeOf(err) == "SESSION_NOT_FOUND":
 			// Stops for this session until the next desired state, which is the next pass.
 			d.log("model report refused: session not found for this host")

@@ -19,7 +19,13 @@ func IsUnknownQueryField(err error, field string) bool {
 // query field "<field>" on type "<typeName>".` and nothing else. A server older than the field answers it for a root
 // field (typeName "Query" or "Mutation") or a nested one (cli#4634: WorkerDesiredState.modelReportVersion). It is read
 // from the error's parsed shape, never from prose elsewhere in a message.
-func IsUnknownTypeField(err error, typeName, field string) bool {
+//
+// inputTypes are the operation's own input types (cli#4664). An operation that declares a variable of an input type the
+// older server lacks is answered with TWO validation errors, `Unknown type "<Input>".` beside the field error (graphql
+// 16.13.1 validate against a schema without the field), so each such error is accepted, but only for a name the caller
+// passed and only beside the field error itself. Every other rule holds for every error: nothing else qualifies, the
+// path is empty, the extension code is empty or GRAPHQL_VALIDATION_FAILED.
+func IsUnknownTypeField(err error, typeName, field string, inputTypes ...string) bool {
 	list := graphQLErrors(err)
 	if len(list) == 0 {
 		return false
@@ -36,8 +42,16 @@ func IsUnknownTypeField(err error, typeName, field string) bool {
 		return false
 	}
 	prefix := `Cannot query field "` + field + `" on type "` + typeName + `".`
+	sawField := false
 	for _, e := range list {
-		if len(e.Path) != 0 || !strings.HasPrefix(e.Message, prefix) {
+		if len(e.Path) != 0 {
+			return false
+		}
+		switch {
+		case strings.HasPrefix(e.Message, prefix):
+			sawField = true
+		case isUnknownInputType(e.Message, inputTypes):
+		default:
 			return false
 		}
 		code := extensionCode(e)
@@ -45,5 +59,15 @@ func IsUnknownTypeField(err error, typeName, field string) bool {
 			return false
 		}
 	}
-	return true
+	return sawField
+}
+
+// isUnknownInputType reports whether msg is `Unknown type "<T>".` for one of the named input types.
+func isUnknownInputType(msg string, names []string) bool {
+	for _, n := range names {
+		if strings.HasPrefix(msg, `Unknown type "`+n+`".`) {
+			return true
+		}
+	}
+	return false
 }
