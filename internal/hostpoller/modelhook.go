@@ -302,17 +302,12 @@ func mergeToolHook(old []byte, h toolHook) ([]byte, bool, error) {
 	groups, _ := hooks[h.event].([]any)
 	removed := false
 	if h.replaces != nil {
-		// Later copies of the current command go too (cli#4706): two identical hooks run the hook twice per event.
-		// The first copy stays, so a person's ordering is kept and a file with one copy is unchanged.
-		seen := false
-		groups, removed = dropToolHooks(groups, func(c string) bool {
-			if c == h.command {
-				dup := seen
-				seen = true
-				return dup
-			}
-			return h.replaces(c)
-		})
+		// Only the hooks that set replaces (the session hooks) are deduplicated; the PreToolUse hooks refuse a second
+		// copy in hasToolHook instead.
+		groups, removed = dropToolHooks(groups, func(c string) bool { return c != h.command && h.replaces(c) })
+		var dup bool
+		groups, dup = dropDuplicateToolHooks(groups, h)
+		removed = removed || dup
 	}
 	has, err := hasToolHook(groups, h)
 	if err != nil {
@@ -334,6 +329,58 @@ func mergeToolHook(old []byte, h toolHook) ([]byte, bool, error) {
 		return nil, false, err
 	}
 	return out.Bytes(), true, nil
+}
+
+// dropDuplicateToolHooks removes every later copy of h from groups, keeping the first (cli#4706): two identical hooks run
+// the hook twice per event. A copy counts only when it is the command of h in a group of the same shape as the first
+// copy's (the same matcher and other keys), so a copy scoped to other events or sources is never dropped in favour of one that
+// is not. A group left with no hook goes with it; everything else is returned as it was.
+func dropDuplicateToolHooks(groups []any, h toolHook) (out []any, removed bool) {
+	shape := func(group map[string]any) string {
+		rest := map[string]any{}
+		for k, v := range group {
+			if k != "hooks" {
+				rest[k] = v
+			}
+		}
+		b, _ := json.Marshal(rest)
+		return string(b)
+	}
+	firstShape, seen := "", false
+	out = make([]any, 0, len(groups))
+	for _, g := range groups {
+		group, ok := g.(map[string]any)
+		list, lok := group["hooks"].([]any)
+		if !ok || !lok {
+			out = append(out, g)
+			continue
+		}
+		kept := make([]any, 0, len(list))
+		for _, v := range list {
+			hook, _ := v.(map[string]any)
+			if c, _ := hook["command"].(string); c == h.command {
+				if !seen {
+					seen, firstShape = true, shape(group)
+				} else if shape(group) == firstShape {
+					removed = true
+					continue
+				}
+			}
+			kept = append(kept, v)
+		}
+		switch {
+		case len(kept) == len(list):
+			out = append(out, g)
+		case len(kept) > 0:
+			ng := map[string]any{}
+			for k, v := range group {
+				ng[k] = v
+			}
+			ng["hooks"] = kept
+			out = append(out, ng)
+		}
+	}
+	return out, removed
 }
 
 // dropToolHooks removes every hook whose command drop accepts from groups, and a group left with no hook. Every other

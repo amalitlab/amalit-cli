@@ -199,3 +199,48 @@ func TestTheFirstCopyStaysWhereItWas4706(t *testing.T) {
 		t.Fatalf("Stop after --install = %q, want [ours, echo mine]", got)
 	}
 }
+
+// BLIND P2 / LOCAL P3 on #4728: a copy is dropped only for a group of the same shape. SessionStart
+// [{matcher:startup, ours}, {ours}] runs the hook on startup AND on resume and clear; keeping only the startup group would
+// stop it running on the others, so both stay (as before cli#4706). Two startup-only groups are identical and collapse.
+func TestACopyInAGroupOfAnotherShapeIsKept4706(t *testing.T) {
+	for name, c := range map[string]struct {
+		groups   func(entry map[string]any) []any
+		wantLen  int
+		wantRead bool // read installed after --install
+	}{
+		"matcher group then plain group": {func(e map[string]any) []any {
+			return []any{map[string]any{"matcher": "startup", "hooks": []any{e}}, map[string]any{"hooks": []any{e}}}
+		}, 2, true},
+		"plain group then matcher group": {func(e map[string]any) []any {
+			return []any{map[string]any{"hooks": []any{e}}, map[string]any{"matcher": "startup", "hooks": []any{e}}}
+		}, 2, true},
+		"two groups with the same matcher": {func(e map[string]any) []any {
+			return []any{map[string]any{"matcher": "startup", "hooks": []any{e}}, map[string]any{"matcher": "startup", "hooks": []any{e}}}
+		}, 1, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			file := settings4706(t, root, map[string]int{"SessionStart": 1, "UserPromptSubmit": 1, "Stop": 1}, false)
+			b, _ := os.ReadFile(file)
+			var cfg map[string]any
+			_ = json.Unmarshal(b, &cfg)
+			hooks := cfg["hooks"].(map[string]any)
+			entry := hooks["SessionStart"].([]any)[0].(map[string]any)["hooks"].([]any)[0].(map[string]any)
+			hooks["SessionStart"] = c.groups(entry)
+			b, _ = json.Marshal(cfg)
+			if err := os.WriteFile(file, b, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := InstallSessionHook(context.Background(), root, exe4706); err != nil {
+				t.Fatal(err)
+			}
+			if got := commands4706(t, file, "SessionStart"); len(got) != c.wantLen {
+				t.Fatalf("SessionStart copies after --install = %d, want %d", len(got), c.wantLen)
+			}
+			if has, err := HasSessionHook(root, exe4706); err != nil || has != c.wantRead {
+				t.Fatalf("has=%v err=%v", has, err)
+			}
+		})
+	}
+}
