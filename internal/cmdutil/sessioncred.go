@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"regexp"
 	"strings"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
@@ -103,3 +104,21 @@ func (f *Factory) bearerFor(server string) (bearer, auth.TokenSource, error) {
 // SessionCredentialHint is appended to a refusal of a request that carried the session credential, and only of one: it
 // names the session (ended, rotated, not accepted, or a person-only act) and the two ways out, never a fallback.
 const SessionCredentialHint = "this command ran on the worker session's credential; for an act of your own add --as-me, or bind again with `amalit team session start`"
+
+// personOnlyRefusal reads the server's verdict that a door is a person's own act: "A worker session's credential may not
+// call <door>. A person does this with their own credential." The door is what the server names, so no command is guessed
+// here (cli#4680).
+var personOnlyRefusal = regexp.MustCompile(`may not call ([A-Za-z_][A-Za-z0-9_]*)\. A person does this with their own credential\.`)
+
+// SessionCredentialHintFor is the hint for one refusal text. A refusal that names a person-only door is not served by the
+// person's token for one command: the session header still reaches that door from a bound worktree, so the advice is a
+// route that works, outside a worker worktree or from a login session, and never the flag. Every other refusal gets
+// SessionCredentialHint unchanged (cli#4680).
+func SessionCredentialHintFor(refusal string) string {
+	m := personOnlyRefusal.FindStringSubmatch(refusal)
+	if m == nil {
+		return SessionCredentialHint
+	}
+	return "this command ran on the worker session's credential, and " + m[1] + " is a person's own act that it cannot do from a bound worktree; " +
+		"run it outside a worker worktree (a directory with no worker binding), or from your own login session"
+}
