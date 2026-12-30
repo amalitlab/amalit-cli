@@ -191,6 +191,8 @@ hadron-team-reset-unmatched.jsonl (0600, the newest 20); it is never printed.
 			// HERE, before a checkpoint or a claim is written (hadron-cli#4418).
 			handle, reason, unmatched := clearTerminal(cmd.Context(), f, noTerminalCheck)
 			if reason != "" {
+				// cli#4578: a refusal waiting cannot cure is said once to whoever this worker reports to.
+				noteUncurableRefusal(cmd.Context(), f, reason)
 				logRefusal(cmd.Context(), reason, unmatched, time.Now())
 				return refuseResetContext(reason)
 			}

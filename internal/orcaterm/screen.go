@@ -822,6 +822,10 @@ func idleProof(lines []string, family string) (Liveness, string, string) {
 // waitingForAgentReason is IdleProof's reason code for that hold.
 const waitingForAgentReason = "waiting-for-agent"
 
+// WaitingForAgentReason is waitingForAgentReason for a caller outside the package: a reset keeps this hold before the
+// clear whatever any other source says about the turn (cli#4578, Victor's read of cor:agt:070:01).
+const WaitingForAgentReason = waitingForAgentReason
+
 var (
 	claudeWaitingForAgent = regexp.MustCompile(`^[✢✳✶✻✽∗*·] Waiting for \d+ background agents? to finish\b`)
 	claudeAgentsStillRun  = regexp.MustCompile(`\b[1-9]\d* background agents? still running\b`)

@@ -1,0 +1,125 @@
+package hostpoller
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// cli#4578 part 1: the reset's session hook definitions are pinned (a changed command is a second hook beside the first),
+// installed add-only on three events, and safe against an older release that does not know the command.
+
+func TestTheSessionHookDefinitionsArePinned4578(t *testing.T) {
+	const exe = "/opt/it's/amalit"
+	want := map[string]string{
+		"SessionStart":     `out=$('/opt/it'\''s/amalit' team session hook 2>/dev/null) || exit 0; [ -z "$out" ] || printf '%s\n' "$out"; exit 0`,
+		"UserPromptSubmit": `'/opt/it'\''s/amalit' team session hook >/dev/null 2>&1 || exit 0`,
+		"Stop":             `'/opt/it'\''s/amalit' team session hook >/dev/null 2>&1 || exit 0`,
+	}
+	got := sessionHooks(exe)
+	if len(got) != len(want) {
+		t.Fatalf("%d hooks, want %d", len(got), len(want))
+	}
+	for _, h := range got {
+		if h.command != want[h.event] || h.timeout != 5 {
+			t.Errorf("%s hook = %+v", h.event, h)
+		}
+		delete(want, h.event)
+	}
+	if len(want) != 0 {
+		t.Errorf("events not installed: %v", want)
+	}
+	// An older release answers an unknown command with exit 2, which BLOCKS a prompt and keeps a Stop going: the two
+	// events that must never be held end in `exit 0` themselves, and print nothing.
+	for _, h := range got {
+		if !strings.HasSuffix(h.command, "exit 0") && !strings.Contains(h.command, "|| exit 0") {
+			t.Errorf("%s hook can exit nonzero: %s", h.event, h.command)
+		}
+		if h.event != "SessionStart" && !strings.Contains(h.command, ">/dev/null 2>&1") {
+			t.Errorf("%s hook prints: %s", h.event, h.command)
+		}
+	}
+}
+
+const exe4578 = "/usr/local/bin/amalit"
+
+func TestInstallSessionHookAddsThreeEventsOnlyAddsAndIsIdempotent4578(t *testing.T) {
+	root := t.TempDir()
+	file := filepath.Join(root, claudeHookRel)
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	// a person's own settings and an existing Stop hook (the model report) stay
+	seed := `{"permissions":{"allow":["Bash(ls)"]},"hooks":{"Stop":[{"hooks":[{"type":"command","command":"amalit team session sync-model --hook"}]}]}}`
+	if err := os.WriteFile(file, []byte(seed), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if has, err := HasSessionHook(root, exe4578); err != nil || has {
+		t.Fatalf("before: has=%v err=%v", has, err)
+	}
+	wrote, err := InstallSessionHook(t.Context(), root, exe4578)
+	if err != nil || !wrote {
+		t.Fatalf("first install: wrote=%v err=%v", wrote, err)
+	}
+	if has, err := HasSessionHook(root, exe4578); err != nil || !has {
+		t.Fatalf("after: has=%v err=%v", has, err)
+	}
+	var cfg struct {
+		Permissions map[string]any `json:"permissions"`
+		Hooks       map[string][]struct {
+			Hooks []struct{ Command string } `json:"hooks"`
+		} `json:"hooks"`
+	}
+	raw, _ := os.ReadFile(file)
+	if err := json.Unmarshal(raw, &cfg); err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Permissions["allow"] == nil {
+		t.Error("the person's own settings were dropped")
+	}
+	var stop []string
+	for _, g := range cfg.Hooks["Stop"] {
+		for _, h := range g.Hooks {
+			stop = append(stop, h.Command)
+		}
+	}
+	if len(stop) != 2 || stop[0] != "amalit team session sync-model --hook" {
+		t.Errorf("the Stop hooks are %q: the model report must stay first and untouched", stop)
+	}
+	if len(cfg.Hooks["SessionStart"]) != 1 || len(cfg.Hooks["UserPromptSubmit"]) != 1 {
+		t.Errorf("events: %v", cfg.Hooks)
+	}
+	again, err := InstallSessionHook(t.Context(), root, exe4578)
+	if err != nil || again {
+		t.Fatalf("a second install changes nothing: wrote=%v err=%v", again, err)
+	}
+	if after, _ := os.ReadFile(file); string(after) != string(raw) {
+		t.Error("a second install rewrote the file")
+	}
+}
+
+func TestInstallSessionHookRefusesAFileItCannotReadAndLeavesItAlone4578(t *testing.T) {
+	root := t.TempDir()
+	file := filepath.Join(root, claudeHookRel)
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	const junk = "{ not json"
+	if err := os.WriteFile(file, []byte(junk), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := InstallSessionHook(t.Context(), root, exe4578); err == nil {
+		t.Fatal("a settings file that is not JSON was written over")
+	}
+	if got, _ := os.ReadFile(file); string(got) != junk {
+		t.Fatalf("the file was changed: %q", got)
+	}
+}
+
+func TestInstallSessionHookNeedsAFullBinaryPath4578(t *testing.T) {
+	if _, err := InstallSessionHook(t.Context(), t.TempDir(), "amalit"); err == nil {
+		t.Fatal("a bare name was accepted: the hook must run this binary by its full path")
+	}
+}

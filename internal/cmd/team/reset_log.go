@@ -52,8 +52,12 @@ const (
 	logNotRecovered = "not_recovered" // cleared, and the recovery line was never typed
 )
 
-// recoveryWaitedOnScreen: the recovery line waited on the full screen check. #4578's session hook will write "hook".
-const recoveryWaitedOnScreen = "screen"
+// recoveryWaitedOnScreen: the recovery line waited on the full screen check; recoveryWaitedOnHook: on the session hook's
+// stamp that the clear finished (cli#4578).
+const (
+	recoveryWaitedOnScreen = "screen"
+	recoveryWaitedOnHook   = "hook"
+)
 
 // resetLogEntry is one attempt.
 type resetLogEntry struct {
@@ -73,7 +77,8 @@ type resetLogEntry struct {
 	Recovery   *resetRecovery `json:"recovery"`
 	Agent      resetAgent     `json:"agent"`
 	CLI        string         `json:"cli"`
-	// SessionHook: whether #4578's session hook is installed; false until it exists.
+	// SessionHook: whether #4578's session hook was on for this reset (it had fired in the session). True also when no
+	// stamp came and the screen check judged, where recovery.waitedOn says screen.
 	SessionHook bool `json:"sessionHook"`
 	// UnmatchedKept: a screen line was kept in resetUnmatchedFile for this attempt. The line itself is never here.
 	UnmatchedKept bool `json:"unmatchedKept"`
