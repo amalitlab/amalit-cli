@@ -2996,11 +2996,12 @@ func wholeNumber(v any) (int, bool) {
 // make (amalit-server#9623, cor:urn:010:06 "Suspending a person"): HTTP 403 with this extensions.code.
 const AccountSuspendedCode = "ACCOUNT_SUSPENDED"
 
-// accountSuspendedMessage is the CLI's own words, never the server's (cli#4692). It says what is true and what
-// the person can do: nothing was deleted, and it works again after the lift. It does not point at signing in
-// (the sign-in is refused too, and a script that read "sign in" would try it without end), so the words
-// "sign in", "log in" and "login" stay out of it.
-const accountSuspendedMessage = "your account is suspended on this server: nothing was deleted, and everything works again once the suspension is lifted (an administrator of this server can lift it); until then every call is refused"
+// accountSuspendedMessage is the CLI's own words, never the server's (cli#4692). It says only what the CLI can
+// check: the server refused the call with ACCOUNT_SUSPENDED, so every call is refused until the suspension is
+// lifted. It makes no claim about the server's data (that nothing was deleted) or about who can lift it (cli#4704):
+// the CLI cannot see either. It does not point at signing in (the sign-in is refused too, and a script that read
+// "sign in" would try it without end), so the words "sign in", "log in" and "login" stay out of it.
+const accountSuspendedMessage = "your account is suspended on this server, so every call is refused until the suspension is lifted; ask whoever runs this server about it"
 
 // accountSuspendedError is the mapped suspension. Its marker is what a poller or a worker's loop reads through any
 // wrapper (IsAccountSuspended), so it can wait instead of ending or retrying at full speed.
