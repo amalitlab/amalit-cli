@@ -41,12 +41,12 @@ first, does not switch anything else on and is not retried. A refusal prints the
 server's code and message as returned. Switching it on for a real host is a
 recorded step of its own, not something to try out here.
 
-Needs a server that has setHostResetContext; an older one
-is refused with one line and nothing is sent twice.
+Needs a server that has setHostResetContext. An older server refuses it with
+one line, and nothing is changed.
 
 ` + hostSetupWriteHelp,
-		Example: `  amalit team host reset-opt-in orca1 on
-  amalit team host reset-opt-in orca1 off --json`,
+		Example: `  amalit team host reset-opt-in my-host on
+  amalit team host reset-opt-in my-host off --json`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			hostID := strings.TrimSpace(args[0])

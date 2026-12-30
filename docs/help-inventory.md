@@ -597,7 +597,7 @@ section between the markers.
 | `team host ops` |  |  | y | #1054 | b86de5cc4e85 |  | unread |  |
 | `team host remove` |  |  | y | #1054 | b009cf0eb8a9 |  | unread |  |
 | `team host report-stops` |  |  | y | #1054 | 22f68d4ab02f |  | unread |  |
-| `team host reset-opt-in` |  |  | y | #1054 | 4a5bb4467ab2 |  | unread |  |
+| `team host reset-opt-in` |  |  | y | #1054 | 60a4a383727d |  | unread |  |
 | `team host run` |  |  | y | #1054 | f95ae2d1d77c |  | unread |  |
 | `team host set` |  |  | y | #1054 | eb440520f26a |  | unread |  |
 | `team host settings-check` |  |  | y | #1054 | 3944f5bf69a4 |  | unread |  |
