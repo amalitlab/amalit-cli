@@ -3699,7 +3699,9 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   prints nothing; an older server exits 1. The flags exclude each other and
   `--check` (exit 2). Plain `whoami` is unchanged.
   `worker retire` (requires `--yes`, idempotent) stops the worker and keeps
-  its name reserved — PR trailers and chat history reference it. Before the confirmation it prints a handoff advisory on
+  its name reserved — PR trailers and chat history reference it. The last
+  Worker of an installed Agent in an App is refused (`WORKER_LAST_OF_INSTALL`,
+  exit 5, the server's sentence as worded): uninstall the Agent instead (cli#4691). Before the confirmation it prints a handoff advisory on
   STDERR (also under `--yes`/`--json`): stored continuity facts only
   (CURRENT / FIRST_STINT / MISSING, the visible handoff URN, and that an open
   session may still write); never a claim that a handoff is unconsumed or

@@ -14,7 +14,7 @@ import (
 // uninstalls the Agent), the same class as MAIN_AGENT_UNINSTALL_REFUSED: exit 5, the server's sentence as worded.
 func TestWorkerRetireMapsTheLastOfInstallRefusalToExit5WithTheServersSentence4691(t *testing.T) {
 	const msg = "This is the last Worker of an installed Agent in this App. Only uninstalling the Agent retires its last Worker."
-	_, _, _, _, err := retireAdvisoryRunWith4691(t, `{"data":null,"errors":[{"message":`+jsonStr1525(msg)+
+	err := retireAdvisoryRunWith4691(t, `{"data":null,"errors":[{"message":`+jsonStr1525(msg)+
 		`,"extensions":{"code":"WORKER_LAST_OF_INSTALL","workerId":"wkr1"}}]}`)
 	if err == nil {
 		t.Fatal("no error")
@@ -26,7 +26,7 @@ func TestWorkerRetireMapsTheLastOfInstallRefusalToExit5WithTheServersSentence469
 		t.Errorf("the server's sentence is shown as worded: %v", err)
 	}
 	// A control: a retire refused for any other code keeps the exit it had (here the default, 1).
-	_, _, _, _, err = retireAdvisoryRunWith4691(t, `{"data":null,"errors":[{"message":"boom","extensions":{"code":"SOMETHING_ELSE"}}]}`)
+	err = retireAdvisoryRunWith4691(t, `{"data":null,"errors":[{"message":"boom","extensions":{"code":"SOMETHING_ELSE"}}]}`)
 	if err == nil || exitCodeFor(err) == exitcode.Conflict {
 		t.Errorf("an unrelated refusal must not read as a conflict: %v", err)
 	}
@@ -87,13 +87,13 @@ func TestMainAgentRefusalHintNeverEchoesTheTypedRefs4691(t *testing.T) {
 }
 
 // Item 4: the set-main help says when the main Agent is null: not only after a hard delete, also for an App cleared
-// before amalit-server#9011 made the main Agent permanent.
+// before the server made the main Agent permanent (amalit-server#9011; help carries no issue numbers, cli#2525).
 func TestSetMainHelpSaysWhenTheMainAgentIsNull4691(t *testing.T) {
 	setMain := helpText4532(t, "app", "agent", "set-main")
 	if strings.Contains(setMain, "It is null only after the main Agent is hard-deleted") {
 		t.Errorf("set-main help still says a null main Agent happens only after a hard delete:\n%s", setMain)
 	}
-	for _, s := range []string{"hard-deleted", "before amalit-server#9011"} {
+	for _, s := range []string{"hard-deleted", "before the server made the main Agent permanent"} {
 		if !strings.Contains(setMain, s) {
 			t.Errorf("set-main help lacks %q:\n%s", s, setMain)
 		}
@@ -127,7 +127,7 @@ func TestTeamRosterWorkerCellFallsBackToTheURNThenTheID4691(t *testing.T) {
 }
 
 // retireAdvisoryRunWith4691 retires Iris against a server that answers RetireWorker with the given body.
-func retireAdvisoryRunWith4691(t *testing.T, retireBody string) (string, string, []string, map[string]string, error) {
+func retireAdvisoryRunWith4691(t *testing.T, retireBody string) error {
 	t.Helper()
 	worker := withLiveness(irisWorkerJSON, "null")
 	staff := `{"data":{"workers":{"total":1,"items":[` + worker + `]}}}`
@@ -136,14 +136,9 @@ func retireAdvisoryRunWith4691(t *testing.T, retireBody string) (string, string,
 		"GetWorkerRetireAdvisory": advFirst,
 		"RetireWorker":            retireBody,
 	}
-	var ops []string
-	gql, _ := captureGraphQLFunc(t, func(op string) string {
-		ops = append(ops, op)
-		return responses[op]
-	})
-	f, out, errOut := testFactoryTTY(t, "y\n")
+	gql, _ := captureGraphQLFunc(t, func(op string) string { return responses[op] })
+	f, _, _ := testFactoryTTY(t, "y\n")
 	root := NewRootCmd(f)
 	root.SetArgs([]string{"team", "worker", "retire", "Iris", "--app", "acme.com:eng-team", "--server", gql.URL, "--yes"})
-	err := root.Execute()
-	return out.String(), errOut.String(), ops, nil, err
+	return root.Execute()
 }
