@@ -1,10 +1,11 @@
 package cmd
 
-// cli#4608 (Holger's QAQK = A, Xenophon's re-gate on the issue): `node update --dry-run --json` prints its warnings as
-// objects, the shape a real update's --json `warnings` has (code, text, edgeUrn). A dry run sends no write, so its
-// warnings are the CLI's own advisories, and the CLI names them with codes in its own `cli.` namespace: the namespace
-// is the contract, a server code never starts with it. The text is exactly the line a real update prints on stderr
-// for the same input. A real update's --json is unchanged.
+// cli#4608: `node update --dry-run --json` prints its warnings as objects, the shape a real update's --json
+// `warnings` has (code, text, edgeUrn). A dry run sends no write, so its warnings are the CLI's own advisories, and the
+// CLI names them with codes in its own `cli.` namespace: the namespace is the contract, a server code never starts with
+// it. For the two codes a real update also prints, the text is that update's stderr line without its "warning: "
+// prefix; the expected-revision advisory is a dry run's only. A real update's --json carries the server's warnings
+// only and never these advisories, which it prints on stderr (cli#4699).
 
 import (
 	"encoding/json"
@@ -102,16 +103,16 @@ func TestDryRunWarningsAreObjectsWithTheRealUpdatesText4608(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			real := warnLines38(stderr)
-			if len(ws) != len(c.codes) || len(real) != len(c.codes) {
-				t.Fatalf("dry run %v, real update %q, want %d each", ws, real, len(c.codes))
+			realLines := warnLines38(stderr)
+			if len(ws) != len(c.codes) || len(realLines) != len(c.codes) {
+				t.Fatalf("dry run %v, real update %q, want %d each", ws, realLines, len(c.codes))
 			}
 			for i, w := range ws {
 				if w["code"] != c.codes[i] {
 					t.Errorf("warning %d code %v, want %s", i, w["code"], c.codes[i])
 				}
-				if "warning: "+w["text"].(string) != real[i] {
-					t.Errorf("warning %d text %q is not the real update's stderr line %q", i, w["text"], real[i])
+				if "warning: "+w["text"].(string) != realLines[i] {
+					t.Errorf("warning %d text %q is not the real update's stderr line %q", i, w["text"], realLines[i])
 				}
 			}
 		})
@@ -135,11 +136,10 @@ func TestDryRunWithNoWarningPrintsAnEmptyList4608(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// dryRunWarnings4608 refuses a null or absent list, so this is the [] pin, read from the decoded JSON and not
+	// from the writer's spacing.
 	if ws := dryRunWarnings4608(t, out); len(ws) != 0 {
 		t.Fatalf("%v", ws)
-	}
-	if !strings.Contains(out, `"warnings": []`) {
-		t.Fatalf("no warning renders as []: %s", out)
 	}
 }
 
@@ -151,5 +151,60 @@ func TestHumanDryRunPrintsTheTextOnly4608(t *testing.T) {
 	}
 	if !strings.Contains(out, "\nwarning: the new tags drop the \"spec\" tag the stored node has.\n") || strings.Contains(out, "cli.") {
 		t.Fatalf("%s", out)
+	}
+}
+
+// A real update's --json is unchanged by #4608: its `warnings` holds the server's warnings only (none from this fake
+// server, so the key is left out), never a CLI advisory; the advisories go to stderr, one "warning: " line each
+// (cli#4699).
+func TestRealUpdateJSONCarriesNoClientAdvisory4699(t *testing.T) {
+	out, stderr, err := run4608(t, `["spec","p1"]`, `{"version":3}`, "Hi {{who}}", "--content", "Hi", "--tag", "p1", "--data", `{}`, "--json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var d map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(out), &d); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	if _, ok := d["dryRun"]; ok {
+		t.Fatalf("a real update printed a dry-run plan: %s", out)
+	}
+	if raw, ok := d["warnings"]; ok {
+		var ws []struct {
+			Code string `json:"code"`
+		}
+		if err := json.Unmarshal(raw, &ws); err != nil {
+			t.Fatalf("warnings: %v: %s", err, raw)
+		}
+		for _, w := range ws {
+			if strings.HasPrefix(w.Code, "cli.") {
+				t.Fatalf("a real update's --json carries a client advisory: %s", raw)
+			}
+		}
+	}
+	if strings.Contains(out, "cli.node.") {
+		t.Fatalf("a client advisory code reached stdout: %s", out)
+	}
+	if got := warnLines38(stderr); len(got) != 3 {
+		t.Fatalf("the three advisories go to stderr, one line each; got %q", got)
+	}
+}
+
+// The --dry-run paragraph of `node update --help` names the three codes and carries no change history (cli#4699).
+func TestNodeUpdateHelpNamesTheCodesWithoutHistory4699(t *testing.T) {
+	f, out := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"node", "update", "--help"})
+	if err := root.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	help := out.String()
+	for _, code := range []string{"cli.node.template-tags-dropped", "cli.node.guard-dropped", "cli.dry-run.expected-revision-unchecked"} {
+		if !strings.Contains(help, code) {
+			t.Errorf("help does not name %s", code)
+		}
+	}
+	if strings.Contains(help, "used to be") {
+		t.Error("help carries change history")
 	}
 }

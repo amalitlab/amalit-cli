@@ -138,7 +138,7 @@ section between the markers.
 | `node import` |  |  | y | #1051 | c2e13bd6c076 |  | unread |  |
 | `node list` | ls |  | y | #1051 | 0d0edc75f962 |  | unread |  |
 | `node match-paths` |  |  | y | #1051 | 7b12bd057f43 |  | unread |  |
-| `node merge` |  |  | y | #1051 | 47271f26f006 |  | unread |  |
+| `node merge` |  |  | y | #1051 | 8b61f4b52120 |  | unread |  |
 | `node move` | mv |  | y | #1051 | 01f0086f1963 |  | unread |  |
 | `node next` |  |  | y | #1051 | bbacb0284957 |  | unread |  |
 | `node open` |  |  | y | #1051 | 90f0207ec949 |  | unread |  |
@@ -162,7 +162,7 @@ section between the markers.
 | `node signing-request get` |  |  | y | #1051 | 70e29c4a21a0 |  | unread |  |
 | `node signing-request list` | ls |  | y | #1051 | ab445bb4fb9b |  | unread |  |
 | `node signing-request withdraw` |  |  | n | #1051 | 41f05ca3abdf |  | unread |  |
-| `node update` |  |  | y | #1051 | 78336858c984 |  | unread |  |
+| `node update` |  |  | y | #1051 | 3bed18f1bb39 |  | unread |  |
 | `node update-batch` |  |  | y | #1051 | a81637305f8c |  | unread |  |
 | `node validation` |  |  | n | #1051 | 5212bb228d6b |  | unread |  |
 | `node validation record` |  |  | y | #1051 | 72206fe9835b |  | unread |  |

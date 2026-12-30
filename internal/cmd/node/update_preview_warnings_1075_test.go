@@ -19,7 +19,7 @@ func TestUpdatePreviewWarningsOwnership1075(t *testing.T) {
 	for _, asJSON := range []bool{false, true} {
 		t.Run(map[bool]string{false: "text", true: "json"}[asJSON], func(t *testing.T) {
 			backing := make([]cmdutil.WarningDTO, 2, 4)
-			backing[0] = clientWarning(TemplateTagsDroppedCode, "template dropped")
+			backing[0] = clientWarning(templateTagsDroppedCode, "template dropped")
 			backing[1] = clientWarning("sentinel", "sentinel")
 			caller := backing[:1]
 			streams, out, _ := output.Test()
@@ -49,7 +49,7 @@ func TestUpdatePreviewWarningsOwnership1075(t *testing.T) {
 			if err := json.Unmarshal(out.Bytes(), &d); err != nil {
 				t.Fatal(err)
 			}
-			if len(d.Warnings) != 2 || d.Warnings[0].Text != "template dropped" || d.Warnings[1].Text != advisory || d.Warnings[1].Code != ExpectedRevisionUncheckedCode {
+			if len(d.Warnings) != 2 || d.Warnings[0].Text != "template dropped" || d.Warnings[1].Text != advisory || d.Warnings[1].Code != expectedRevisionUncheckedCode {
 				t.Fatalf("json warnings: %+v", d.Warnings)
 			}
 			if d.ExpectedRevision == nil || *d.ExpectedRevision != 7 {
