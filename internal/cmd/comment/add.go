@@ -62,8 +62,7 @@ func addCmd(f *cmdutil.Factory, connect Connect) *cobra.Command {
 	cmd.Flags().StringVar(&quote, "quote", "", "the passage of the note the comment is about (plain text)")
 	cmd.Flags().IntVar(&anchor, "anchor-revision", 0, "attach to an earlier revision N of the node (default: its current revision)")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
-		// The saved active memory names a bare loc when -m is absent (cli#1236); the prompt below
-		// carries the resolved ref, so it already says which memory the delete lands in.
+		// The saved active memory names a bare loc when -m is absent (cli#1236).
 		memory = cmdutil.MemoryOrActive(f, cmd, memory, args[0])
 		changed := cmd.Flags().Changed
 		if changed("anchor-revision") && anchor < 1 {

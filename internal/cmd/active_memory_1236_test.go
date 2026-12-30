@@ -343,3 +343,46 @@ func TestOtherDeletePromptsNameTheMemory1236(t *testing.T) {
 		}
 	}
 }
+
+// Every call site that takes the default is pinned here (BLIND P2 on #4684: removing the call from
+// comment, edge create, node update, move, export or revision kept the suite green). A saved memory plus a
+// bare loc must announce the note; the same command given a qualified URN must not (BLIND F3).
+func TestEveryWiredCommandTakesTheDefaultForABareLocAndNotForAQualifiedRef1236(t *testing.T) {
+	const other = "hrn:node:acme.com:other:findings:y"
+	cases := []struct {
+		name         string
+		bare, qualed []string
+	}{
+		{"node update", []string{"node", "update", bareLoc1236, "--name", "N"}, []string{"node", "update", qualified1236, "--name", "N"}},
+		{"node move", []string{"node", "move", bareLoc1236, "--to-urn", other}, []string{"node", "move", qualified1236, "--to-urn", other}},
+		{"node clone", []string{"node", "clone", bareLoc1236, "--to-urn", other}, []string{"node", "clone", qualified1236, "--to-urn", other}},
+		{"node export", []string{"node", "export", bareLoc1236}, []string{"node", "export", qualified1236}},
+		{"node restore", []string{"node", "restore", bareLoc1236}, []string{"node", "restore", qualified1236}},
+		{"node set-properties", []string{"node", "set-properties", bareLoc1236, "--patch", `{"a":1}`}, []string{"node", "set-properties", qualified1236, "--patch", `{"a":1}`}},
+		{"node merge", []string{"node", "merge", bareLoc1236, "--into", "findings:z", "--yes"}, []string{"node", "merge", qualified1236, "--into", other, "--yes"}},
+		{"node revision list", []string{"node", "revision", "list", bareLoc1236}, []string{"node", "revision", "list", qualified1236}},
+		{"node revision clear", []string{"node", "revision", "clear", bareLoc1236, "--yes"}, []string{"node", "revision", "clear", qualified1236, "--yes"}},
+		{"node provenance", []string{"node", "provenance", bareLoc1236, "--revision", "1"}, []string{"node", "provenance", qualified1236, "--revision", "1"}},
+		{"node check-schema", []string{"node", "check-schema", bareLoc1236}, []string{"node", "check-schema", qualified1236}},
+		{"node open", []string{"node", "open", bareLoc1236, "--print"}, []string{"node", "open", qualified1236, "--print"}},
+		{"node next", []string{"node", "next", bareLoc1236}, []string{"node", "next", qualified1236}},
+		{"edge create", []string{"edge", "create", "--from", bareLoc1236, "--to", "findings:z", "--name", "routes-to"}, []string{"edge", "create", "--from", qualified1236, "--to", other, "--name", "routes-to"}},
+		{"comment read", []string{"comment", "list", bareLoc1236}, []string{"comment", "list", qualified1236}},
+		{"comment add", []string{"comment", "create", bareLoc1236, "--body", "hi"}, []string{"comment", "create", qualified1236, "--body", "hi"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			errOut, _, _ := runAny1236(t, active1236, tc.bare...)
+			if strings.Contains(errOut, "unknown command") || strings.Contains(errOut, "accepts") {
+				t.Fatalf("test arguments are wrong for %s: %q", tc.name, errOut)
+			}
+			if !strings.Contains(errOut, activeNote1236) {
+				t.Errorf("a bare loc must take the saved memory (note on stderr), got %q", errOut)
+			}
+			errOut, _, _ = runAny1236(t, active1236, tc.qualed...)
+			if strings.Contains(errOut, "using active memory") {
+				t.Errorf("a qualified ref names its own memory: no default, no note, got %q", errOut)
+			}
+		})
+	}
+}
