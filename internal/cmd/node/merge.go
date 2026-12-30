@@ -50,14 +50,15 @@ terminal and requires --yes non-interactively.`,
   amalit node merge hrn:node:acme.com:kb:findings:dup --into hrn:node:acme.com:kb:findings:canonical --delete-source --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			// Both endpoints are offered to the default: a bare --into takes the saved memory beside a qualified
-			// source, and a qualified --into keeps its own (cli#4690).
-			memory = cmdutil.MemoryOrActive(f, cmd, memory, append(append([]string{}, args...), into)...)
 			// Validate flags before any network/auth so a bad combo is a usage
-			// error, not an auth/transport failure.
+			// error, not an auth/transport failure. This comes before the saved-memory default so a missing
+			// --into refuses without announcing a memory the command then does not use.
 			if strings.TrimSpace(into) == "" {
 				return exitcode.Newf(exitcode.Usage, "specify the surviving node with --into <urn> (or <loc> with -m)")
 			}
+			// Both endpoints are offered to the default: a bare --into takes the saved memory beside a qualified
+			// source, and a qualified --into keeps its own (cli#4690).
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args[0], into)
 			include, err := cmdutil.ParseMergeFields(fields)
 			if err != nil {
 				return err

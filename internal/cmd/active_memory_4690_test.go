@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
 // cli#4690, the P3 follow-ups of #4684 (cli#1236): node merge's --into takes the saved memory for a bare
@@ -57,6 +59,9 @@ func TestMergeIntoTakesTheSavedMemoryForABareTargetWhateverTheSource4690(t *test
 
 func TestMergeWithBothSidesQualifiedTakesNoDefault4690(t *testing.T) {
 	q, errOut := mergePrompt4690(t, qualified1236, "--into", other4690)
+	if q == "" {
+		t.Fatalf("the confirmation prompt was never reached, so the checks below would pass for nothing: %q", errOut)
+	}
 	if strings.Contains(errOut, "using active memory") {
 		t.Errorf("two qualified refs name their own memories: no default, no note, got %q", errOut)
 	}
@@ -65,6 +70,21 @@ func TestMergeWithBothSidesQualifiedTakesNoDefault4690(t *testing.T) {
 	}
 }
 
+// A missing --into refuses before the saved memory is announced: the note would name a memory the command
+// then does not use (BLIND P2 and LOCAL P3 on #4697).
+func TestMergeWithoutIntoRefusesWithoutTheDefaultNote4690(t *testing.T) {
+	for _, src := range []string{bareLoc1236, qualified1236} {
+		errOut, _, err := runAny1236(t, active1236, "node", "merge", src, "--yes")
+		if exitCodeFor(err) != exitcode.Usage || !strings.Contains(err.Error(), "--into") {
+			t.Fatalf("%s: want the --into usage refusal, got %v", src, err)
+		}
+		if strings.Contains(errOut, "using active memory") {
+			t.Errorf("%s: no default note before the refusal, got %q", src, errOut)
+		}
+	}
+}
+
+// The per-side prompt shipped with #4684; this pins it.
 // Item 3: the per-side prompt. Each side names the memory only when it composes with one.
 func TestMergePromptNamesTheMemoryPerSide4690(t *testing.T) {
 	for _, tc := range []struct{ name, source, into, want string }{
@@ -89,8 +109,8 @@ func TestMergePromptNamesTheMemoryPerSide4690(t *testing.T) {
 // commands take no ref (-m is their scope), so only the default is pinned for them.
 func TestTheRemainingCallSitesTakeTheDefault4690(t *testing.T) {
 	cases := []struct {
-		name         string
-		bare, qualed []string
+		name            string
+		bare, qualified []string
 	}{
 		{"node approve", []string{"node", "approve", bareLoc1236}, []string{"node", "approve", qualified1236}},
 		{"node verify", []string{"node", "verify", bareLoc1236}, []string{"node", "verify", qualified1236}},
@@ -114,10 +134,10 @@ func TestTheRemainingCallSitesTakeTheDefault4690(t *testing.T) {
 			if !strings.Contains(errOut, activeNote1236) {
 				t.Errorf("a bare loc must take the saved memory (note on stderr), got %q", errOut)
 			}
-			if tc.qualed == nil {
+			if tc.qualified == nil {
 				return
 			}
-			errOut, _, _ = runAny1236(t, active1236, tc.qualed...)
+			errOut, _, _ = runAny1236(t, active1236, tc.qualified...)
 			if strings.Contains(errOut, "using active memory") {
 				t.Errorf("a qualified ref names its own memory: no default, no note, got %q", errOut)
 			}
@@ -134,7 +154,7 @@ func TestAssetUploadTakesTheSavedMemoryAndANonASCIIName4690(t *testing.T) {
 
 	f, out := testFactory(t)
 	cfg := NewRootCmd(f)
-	cfg.SetArgs([]string{"config", "set", "memory", "acme.com::kb"})
+	cfg.SetArgs([]string{"config", "set", "memory", "hrn:mem:acme.com:kb"})
 	if err := cfg.Execute(); err != nil {
 		t.Fatal(err)
 	}
