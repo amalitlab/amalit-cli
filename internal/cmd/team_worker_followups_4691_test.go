@@ -182,8 +182,9 @@ func TestWorkerRetireLastOfInstallKeepsServerCodeUnderJSON4707(t *testing.T) {
 	if env.Error["serverCode"] != "WORKER_LAST_OF_INSTALL" {
 		t.Errorf("serverCode = %v, want WORKER_LAST_OF_INSTALL: %v", env.Error["serverCode"], env.Error)
 	}
-	if got, ok := env.Error["exitCode"]; ok && got != float64(exitcode.Conflict) {
-		t.Errorf("exitCode = %v, want %d", got, exitcode.Conflict)
+	// The envelope's "code" is the exit code (cli#4718): read it unconditionally, so a missing key or another exit fails.
+	if got := env.Error["code"]; got != float64(exitcode.Conflict) {
+		t.Errorf("code = %v, want %d: %v", got, exitcode.Conflict, env.Error)
 	}
 	if m, _ := env.Error["message"].(string); !strings.Contains(m, msg) {
 		t.Errorf("the server's sentence is shown as worded: %v", env.Error)
