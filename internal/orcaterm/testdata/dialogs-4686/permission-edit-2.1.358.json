@@ -1,0 +1,25 @@
+{
+  "id": "scratch",
+  "ok": true,
+  "result": {
+    "terminal": {
+      "handle": "term_00000000-0000-0000-0000-000000000000",
+      "status": "running",
+      "tail": [
+        "❯ Create a file named x4686-edit.txt in the current folder containing the word hello, using the Write tool.",
+        "● Write(x4686-edit.txt)",
+        "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
+        " Create file",
+        " x4686-edit.txt",
+        "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+        "  1 hello",
+        "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+        " Do you want to create x4686-edit.txt?",
+        " ❯ 1. Yes",
+        "   2. Yes, and switch to accept edits (auto-approve file edits and common file commands) for this session (shift+tab)",
+        "   3. No",
+        " tab to amend · ctrl+x r to report unwanted prompt · esc to cancel"
+      ]
+    }
+  }
+}

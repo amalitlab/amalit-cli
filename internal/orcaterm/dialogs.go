@@ -41,12 +41,25 @@ var loginOptions = []string{
 	"3. 3rd-party platform · Bedrock, Microsoft Foundry, Google Vertex AI",
 }
 
-// The permission dialog (2.1.346, cli#3863): the tool's own rows (which vary by tool) above the question, then the
-// numbered options from "Yes" to "No" and the key hint. Only the question, the options and the hint are matched.
+// The permission dialog: the tool's own rows (which vary by tool) above the question, then the numbered options from
+// "Yes" to "No" and the key hint. Only the question, the options and the hint are matched. Captured shapes only:
+//   - 2.1.346 (cli#3863, a Bash prompt): the hint directly under the last option.
+//   - 2.1.358 (cli#4686, a Bash prompt and a file-create prompt, testdata/dialogs-4686, read with `orca terminal read
+//     --screen`): the same shape, and the create prompt's own question, "Do you want to create <file>?".
+//
+// A question or a shape that was not captured (another tool's wording, the edit of an existing file) is not added: it
+// reads menu_or_question, which fails safe.
 const (
 	permissionQuestion = "Do you want to proceed?"
 	permissionHint     = "tab to amend · ctrl+x r to report unwanted prompt · esc to cancel"
 )
+
+// permissionCreateQuestion is the file-create prompt's question: the file name is the one part that varies.
+var permissionCreateQuestion = regexp.MustCompile(`^Do you want to create [^ ].*\?$`)
+
+func permissionQuestionRow(row string) bool {
+	return row == permissionQuestion || permissionCreateQuestion.MatchString(row)
+}
 
 var permissionMiddle = regexp.MustCompile(`^Yes, and .+$`)
 
@@ -101,7 +114,10 @@ func trustDialog(rows []string) bool {
 	if n < 7 || rows[n-1] != trustHint || !options(rows[n-3:n-1], trustOptions) || rows[n-4] != trustWarning {
 		return false
 	}
-	// The folder: one or more wrapped `│` rows, or else exactly one plain row. Then the question directly under a rule.
+	// The folder: one or more wrapped `│` rows, or else exactly one plain row. The plain row is ANY non-blank row, by
+	// design: the folder is the one row that varies, so it cannot be matched exactly. Every row around it is matched
+	// exactly: the rule and the question above, the warning, the two options and the hint below. Then the question
+	// directly under a rule.
 	i := n - 5
 	for i >= 0 && strings.HasPrefix(rows[i], "│ ") {
 		i--
@@ -126,14 +142,15 @@ func permissionDialog(rows []string) bool {
 		return false
 	}
 	// The options run up from the hint to the question: "1. Yes", any "k. Yes, and …", and "N. No".
-	q := n - 2
-	for q >= 0 && rows[q] != permissionQuestion {
+	end := n - 1
+	q := end - 1
+	for q >= 0 && !permissionQuestionRow(rows[q]) {
 		q--
 	}
 	if q < 0 {
 		return false
 	}
-	opts := rows[q+1 : n-1]
+	opts := rows[q+1 : end]
 	if len(opts) < 2 {
 		return false
 	}

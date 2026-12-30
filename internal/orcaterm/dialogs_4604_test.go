@@ -56,6 +56,8 @@ var dialogFixtures4604 = []struct {
 	{"testdata/dialogs-4604/trust-folder.json", ts.TrustFolder},
 	{"testdata/dialogs-4604/trust-folder-short.json", ts.TrustFolder},
 	{"testdata/manual-mode-3863/permission.json", ts.PermissionPrompt},
+	{"testdata/dialogs-4686/permission-bash-2.1.358.json", ts.PermissionPrompt},
+	{"testdata/dialogs-4686/permission-edit-2.1.358.json", ts.PermissionPrompt},
 }
 
 func claudeIdentity4604() *string { s := "claude"; return &s }
@@ -158,7 +160,7 @@ func dialogStart4604(t *testing.T, tail []string, r ts.Reason) int {
 	head := map[ts.Reason]string{
 		ts.TrustFolder:      "Trust this folder?",
 		ts.LoginRequired:    "Claude Code can be used with your Claude subscription",
-		ts.PermissionPrompt: "Do you want to proceed?",
+		ts.PermissionPrompt: "Do you want to ",
 	}[r]
 	i := slices.IndexFunc(tail, func(l string) bool { return strings.Contains(l, head) })
 	if i < 0 {
