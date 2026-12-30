@@ -659,8 +659,8 @@ section between the markers.
 | `team session whoami` |  |  | y | #1054 | c5ed09ffadf4 |  | unread |  |
 | `team session work-items` |  |  | y | #1054 | 458e0c16a53d |  | unread |  |
 | `team stall-schedule` |  |  | n | #1054 | bbcfebe742f2 |  | unread |  |
-| `team stall-schedule get` |  |  | n | #1054 | 755398222062 |  | unread |  |
-| `team stall-schedule set` |  |  | n | #1054 | 077f47ffc9a8 |  | unread |  |
+| `team stall-schedule get` |  |  | n | #1054 | 64ba1a44414d |  | unread |  |
+| `team stall-schedule set` |  |  | n | #1054 | 736f1e07b805 |  | unread |  |
 | `team stop` |  |  | y | #1054 | 143617d1a786 |  | unread |  |
 | `team stop lift` |  |  | n | #1054 | 090f4659341f |  | unread |  |
 | `team stop list` | ls |  | n | #1054 | c6f96c10f37c |  | unread |  |

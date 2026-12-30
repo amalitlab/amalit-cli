@@ -113,6 +113,20 @@ func attnServerHook(t *testing.T, responses map[string]string, onOp func(op stri
 				return
 			}
 		}
+		// cli#4658: the stall-schedule ladder's newest rung (escalationWaitMinutes). An unstaged one is answered as a server
+		// without the field answers it, unrecorded, so the older rungs these tests stage and pin are the ones that run.
+		// Tests of the new rung stage it (see team_stall_escalation_4658_test.go).
+		if escalationRungOps4658[body.OperationName] {
+			attnRespMu.RLock()
+			_, staged := responses[body.OperationName]
+			attnRespMu.RUnlock()
+			if !staged {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = w.Write([]byte(escalationSkew4658))
+				return
+			}
+		}
 		// #914's ended-binding read is answered (open) but not recorded: these
 		// tests pin their command's own request order, and the notice's read
 		// is pinned by team_ended_binding_test.go.
