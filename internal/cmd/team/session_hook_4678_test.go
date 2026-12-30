@@ -24,17 +24,27 @@ import (
 type hook4678 struct {
 	dir      string
 	exe      string
+	tmp      string // the folder the test calls temp
 	installs int
 }
 
 func newHook4678(t *testing.T, tempHoldsTheRunningBuild bool) *hook4678 {
 	t.Helper()
 	dir, _ := bound4578(t)
-	exe, err := os.Executable()
-	if err != nil {
+	// The folder the test calls "temp", and the running build: a file inside it, or inside a folder of its own beside it.
+	// Neither depends on where `go test` put the suite binary (cli#4698).
+	tmp, runDir := t.TempDir(), t.TempDir()
+	if tempHoldsTheRunningBuild {
+		runDir = tmp
+	}
+	exe := filepath.Join(runDir, "amalit")
+	if err := os.WriteFile(exe, []byte("x"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	h := &hook4678{dir: dir, exe: exe}
+	h := &hook4678{dir: dir, exe: exe, tmp: tmp}
+	oldRun := runningHookBinaries
+	t.Cleanup(func() { runningHookBinaries = oldRun })
+	runningHookBinaries = func() (string, []string, error) { return exe, nil, nil }
 	restore := SetSessionHookInstaller(func(context.Context, string, string) (bool, error) {
 		h.installs++
 		return true, nil
@@ -42,12 +52,7 @@ func newHook4678(t *testing.T, tempHoldsTheRunningBuild bool) *hook4678 {
 	t.Cleanup(restore)
 	old := hookTempDir
 	t.Cleanup(func() { hookTempDir = old })
-	if tempHoldsTheRunningBuild {
-		hookTempDir = func() string { return filepath.Dir(exe) }
-	} else {
-		other := t.TempDir()
-		hookTempDir = func() string { return other }
-	}
+	hookTempDir = func() string { return tmp }
 	return h
 }
 
@@ -62,11 +67,6 @@ func (h *hook4678) start(t *testing.T) string {
 func (h *hook4678) otherHook(t *testing.T, mode os.FileMode) string {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), "stable", "amalit")
-	if hostpoller.UnderDir(p, hookTempDir()) {
-		// The suite binary itself sits in the folder the test calls "temp" (go test -c -o /tmp/x), so a second binary made
-		// under t.TempDir() would be inside it too, and the case would not be the one it names.
-		t.Skip("the test binary runs from the temp folder, so no binary can be made outside it")
-	}
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -144,11 +144,10 @@ func TestATempBuildReplacesAHookThatCannotRun4678(t *testing.T) {
 		},
 		"not executable": func(t *testing.T, h *hook4678) { h.otherHook(t, 0o644) },
 		"inside the temp folder": func(t *testing.T, h *hook4678) {
-			p := filepath.Join(filepath.Dir(h.exe), "scratch-amalit-4678")
+			p := filepath.Join(h.tmp, "scratch-amalit-4678")
 			if err := os.WriteFile(p, []byte("x"), 0o755); err != nil {
 				t.Fatal(err)
 			}
-			t.Cleanup(func() { _ = os.Remove(p) })
 			if _, err := hostpoller.InstallSessionHook(context.Background(), h.dir, p); err != nil {
 				t.Fatal(err)
 			}
@@ -185,11 +184,10 @@ func TestATempBuildReplacesAHookForADirectory4678(t *testing.T) {
 // and only `session start` keeps a temp build out.
 func TestCheckNamesAHookInsideTheTempFolderToo4678(t *testing.T) {
 	h := newHook4678(t, true)
-	p := filepath.Join(filepath.Dir(h.exe), "scratch-amalit-4678b")
+	p := filepath.Join(h.tmp, "scratch-amalit-4678b")
 	if err := os.WriteFile(p, []byte("x"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = os.Remove(p) })
 	if _, err := hostpoller.InstallSessionHook(context.Background(), h.dir, p); err != nil {
 		t.Fatal(err)
 	}
