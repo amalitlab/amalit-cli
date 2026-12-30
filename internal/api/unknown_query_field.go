@@ -20,16 +20,6 @@ func IsUnknownQueryField(err error, field string) bool {
 // field (typeName "Query" or "Mutation") or a nested one (cli#4634: WorkerDesiredState.modelReportVersion). It is read
 // from the error's parsed shape, never from prose elsewhere in a message.
 func IsUnknownTypeField(err error, typeName, field string) bool {
-	return IsUnknownTypeFieldWithInputs(err, typeName, field)
-}
-
-// IsUnknownTypeFieldWithInputs is IsUnknownTypeField for an operation that declares variables of types an older server
-// does not know either (amalit-cli#4664). graphql-js then answers one `Unknown type "<T>".` for each of them next to the
-// field error, so the real shape of an older server is several errors. The caller names the operation's own variable
-// types (inputTypes); every error must be either the field rejection or an unknown-type rejection of one of those, and
-// the field rejection must be among them: an unknown type alone is not the door, and a type the caller did not name is
-// not accepted. The same envelope rules apply: no resolver path, a validation code or none, no data, nothing but 400.
-func IsUnknownTypeFieldWithInputs(err error, typeName, field string, inputTypes ...string) bool {
 	list := graphQLErrors(err)
 	if len(list) == 0 {
 		return false
@@ -46,31 +36,14 @@ func IsUnknownTypeFieldWithInputs(err error, typeName, field string, inputTypes 
 		return false
 	}
 	prefix := `Cannot query field "` + field + `" on type "` + typeName + `".`
-	sawField := false
 	for _, e := range list {
-		if len(e.Path) != 0 {
+		if len(e.Path) != 0 || !strings.HasPrefix(e.Message, prefix) {
 			return false
 		}
 		code := extensionCode(e)
 		if code != "" && code != "GRAPHQL_VALIDATION_FAILED" {
 			return false
 		}
-		switch {
-		case strings.HasPrefix(e.Message, prefix):
-			sawField = true
-		case isUnknownInputType(e.Message, inputTypes):
-		default:
-			return false
-		}
 	}
-	return sawField
-}
-
-func isUnknownInputType(message string, inputTypes []string) bool {
-	for _, t := range inputTypes {
-		if strings.HasPrefix(message, `Unknown type "`+t+`".`) {
-			return true
-		}
-	}
-	return false
+	return true
 }

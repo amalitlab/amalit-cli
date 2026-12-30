@@ -241,22 +241,6 @@ func TestModelSweepAgainstAnOlderServer4634(t *testing.T) {
 	if len(g.reports) != 1 {
 		t.Errorf("the pass must stop at the first refusal by an older server, got %d reports", len(g.reports))
 	}
-	// The real older server (graphql-js validate, cli#4664) also answers an unknown-type error for the input type of the
-	// mutation's variable: that shape stops the pass too, with no "model report failed" line per session.
-	h := oneSession("v1")
-	h.sessions = append(h.sessions, modelSweepSession{SessionID: "s2"})
-	h.files["s2"], h.models["/t/s2.jsonl"] = "/t/s2.jsonl", "claude-opus-5-5"
-	ext := map[string]any{"code": "GRAPHQL_VALIDATION_FAILED"}
-	h.answer = func(gqltypes.ReportHostSessionModelInput) (bool, error) {
-		return false, gqlerror.List{
-			{Message: `Unknown type "ReportHostSessionModelInput".`, Extensions: ext},
-			{Message: `Cannot query field "reportHostSessionModel" on type "Mutation".`, Extensions: ext},
-		}
-	}
-	runModelSweep(context.Background(), h.deps())
-	if len(h.reports) != 1 || len(h.logs) != 0 {
-		t.Errorf("a real older server's two errors must stop the pass quietly, got %d reports, logs %v", len(h.reports), h.logs)
-	}
 }
 
 // What was confirmed survives to the next pass (the sweep is a one-shot process), and sessions that closed are dropped.
