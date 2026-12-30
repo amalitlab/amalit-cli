@@ -123,6 +123,11 @@ func readEdgePages[O, I any](ctx context.Context, ref string, outFrom, inFrom in
 			return nil, nil, false, err
 		}
 		if !ok {
+			if len(outRows) > 0 || len(inRows) > 0 {
+				// The node was readable on an earlier page: it was deleted or hidden while its edges were being read, and a
+				// list cut short there must not pass for the whole one.
+				return nil, nil, false, exitcode.Newf(exitcode.Conflict, "node %s disappeared while its edges were being read (%d outgoing, %d incoming rows read); no complete list was read, run the command again", ref, len(outRows), len(inRows))
+			}
 			return outRows, inRows, false, nil
 		}
 		if !doneOut {

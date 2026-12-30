@@ -131,3 +131,23 @@ func TestReadNodeEdgesRefusesALongerThanCapList4633(t *testing.T) {
 		t.Fatalf("cap not reported: %v", err)
 	}
 }
+
+// A node that vanishes between two pages must not return the rows read so far as if they were the whole list (blind F3).
+func TestReadNodeEdgesNodeVanishingMidReadIsAnError4633(t *testing.T) {
+	s := &edgeServer4633{outN: 450}
+	inner := s.client()
+	calls := 0
+	c := fn4633(func(ctx context.Context, q *graphql.Request, r *graphql.Response) error {
+		if q.OpName == "NodeEdgesPages" {
+			calls++
+			if calls == 2 {
+				return json.Unmarshal([]byte(`{"node":null}`), r.Data)
+			}
+		}
+		return inner.MakeRequest(ctx, q, r)
+	})
+	got, err := ReadNodeEdges(context.Background(), c, "r")
+	if err == nil {
+		t.Fatalf("a partial list was returned: %d rows", len(got.Outgoing))
+	}
+}
