@@ -77,11 +77,13 @@ terminal and requires --yes non-interactively.`,
 
 			// Merging mutates the target and can delete the source — gate it like
 			// the other destructive/bulk-write commands.
-			prompt := fmt.Sprintf("About to merge %s into %s.", args[0], into)
+			// A bare loc composes with the memory (-m or the saved one): say which (cli#1236).
+			inMem := cmdutil.InMemory("", memory, args[0], into)
+			prompt := fmt.Sprintf("About to merge %s into %s%s.", args[0], into, inMem)
 			if deleteSource {
 				// --delete-source hard-removes the source — call out that it's
 				// irreversible, matching the deletion prompts' wording.
-				prompt = fmt.Sprintf("About to merge %s into %s and hard-delete the source. This cannot be undone.", args[0], into)
+				prompt = fmt.Sprintf("About to merge %s into %s%s and hard-delete the source. This cannot be undone.", args[0], into, inMem)
 			}
 			if err := cmdutil.Confirm(f.IOStreams, yes, prompt); err != nil {
 				return err

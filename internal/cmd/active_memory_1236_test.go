@@ -308,3 +308,38 @@ func TestInstallTargetIsNeverCombinedWithTheActiveMemory1236(t *testing.T) {
 		}
 	}
 }
+
+// Every delete prompt that takes the default names the memory it lands in (LOCAL P2 on #4684).
+func TestOtherDeletePromptsNameTheMemory1236(t *testing.T) {
+	for _, args := range [][]string{
+		{"node", "revision", "clear", bareLoc1236},
+		{"node", "merge", bareLoc1236, "--into", "findings:other", "--delete-source"},
+	} {
+		gql, _ := captureGraphQLFunc(t, func(op string) string {
+			if op == "ResolveUrn" {
+				return resolveNodeJSON
+			}
+			return `{"errors":[{"message":"stop here"}]}`
+		})
+		f, out, errOut := testFactoryTTY(t, "n\n")
+		cfg := NewRootCmd(f)
+		cfg.SetArgs([]string{"config", "set", "memory", active1236})
+		if err := cfg.Execute(); err != nil {
+			t.Fatal(err)
+		}
+		out.Reset()
+		errOut.Reset()
+		root := NewRootCmd(f)
+		root.SetArgs(append(append([]string{}, args...), "--server", gql.URL))
+		_ = root.Execute()
+		var q string
+		for _, l := range strings.Split(errOut.String(), "\n") {
+			if !strings.HasPrefix(l, "note:") && strings.Contains(l, "(y/N)") {
+				q = l
+			}
+		}
+		if !strings.Contains(q, active1236) {
+			t.Errorf("%v: the prompt must name the memory, got %q (stderr %q)", args[:3], q, errOut.String())
+		}
+	}
+}

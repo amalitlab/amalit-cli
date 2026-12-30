@@ -477,7 +477,7 @@ from bringing it back.`,
 			if err != nil {
 				return err
 			}
-			if err := cmdutil.ConfirmDeletion(f.IOStreams, yes, "all revision history for "+args[0]); err != nil {
+			if err := cmdutil.ConfirmDeletion(f.IOStreams, yes, cmdutil.InMemory("all revision history for "+args[0], memory, args[0])); err != nil {
 				return err
 			}
 			resp, err := gen.ClearNodeHistory(cmd.Context(), client, ref)
