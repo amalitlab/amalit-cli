@@ -110,10 +110,13 @@ func TestShedRefusesWhenReadingTheNamedMemoryFails4691(t *testing.T) {
 // A control character in a server-supplied id is escaped in the one stderr line.
 func TestShedEscapesServerIDsInItsRefusal4691(t *testing.T) {
 	bindWorktree(t)
-	url, _ := shedServer(t, shedSharedMemory4691("m\u001b[31mred"))
+	url, _ := shedServer(t, shedSharedMemory4691("m\\u001b[31mred"))
 	_, errOut, err := runShed(t, url)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !strings.Contains(errOut, "refused") && !strings.Contains(errOut, "other than the worker") {
+		t.Fatalf("the mismatch line was not reached: %q", errOut)
 	}
 	if strings.Contains(errOut, "\x1b") {
 		t.Errorf("a raw ESC reached stderr: %q", errOut)
