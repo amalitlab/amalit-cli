@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -160,13 +162,17 @@ func handleHookEvent(ctx context.Context, raw []byte) string {
 			_ = json.Unmarshal(raw, &sig)
 		}
 		next, changed := stampResetSignal(req, sig, ev, now)
-		if pointsAtRecover && recoverExists {
+		ptr := pointsAtRecover && recoverExists
+		if ptr {
 			t := now.UTC()
-			next.PointerPrintedAt, changed, printLine = &t, true, true
+			next.PointerPrintedAt, changed = &t, true
 		}
 		if changed {
-			return writeHandleJSON(h, resetSignalFile, next)
+			if err := writeHandleJSON(h, resetSignalFile, next); err != nil {
+				return err // nothing recorded, so nothing printed: the helper would read a pointer that was never stamped
+			}
 		}
+		printLine = ptr
 		return nil
 	})
 	if printLine {
@@ -345,7 +351,7 @@ func runSessionHookCommand(ctx context.Context, f *cmdutil.Factory, check, insta
 		return exitcode.Newf(exitcode.Error, "finding where the hook goes: %v", err)
 	}
 	file := hostpoller.SessionHookFile(root)
-	exe, exeErr := runningBinary()
+	exe, accept, exeErr := hookBinaries()
 	if install {
 		if exeErr != nil {
 			return exitcode.Newf(exitcode.Error, "the hook runs this binary by its full path, which cannot be found: %v", exeErr)
@@ -353,7 +359,7 @@ func runSessionHookCommand(ctx context.Context, f *cmdutil.Factory, check, insta
 		if tool := piiToolOf(b.Tool); tool != "" && tool != "claude" {
 			return exitcode.Newf(exitcode.Usage, "this session runs in %s: only Claude Code has the session hook (Codex has no signal for a reset yet)", b.Tool)
 		}
-		wrote, ierr := hostpoller.InstallSessionHook(ctx, root, exe)
+		wrote, ierr := hostpoller.InstallSessionHook(ctx, root, exe, accept...)
 		if ierr != nil {
 			return exitcode.Newf(exitcode.Error, "the hook was not installed in %s: %v", file, ierr)
 		}
@@ -372,10 +378,19 @@ func runSessionHookCommand(ctx context.Context, f *cmdutil.Factory, check, insta
 		}
 	}
 	dto := sessionHookCheckDTO{Tool: piiToolOf(b.Tool), File: file}
-	if has, herr := hostpoller.HasSessionHook(root, exe); exeErr == nil && herr == nil {
-		// The hook runs this binary by its full path: a path that is gone (an upgrade removed it) is not installed.
-		if _, serr := os.Stat(exe); serr == nil {
-			dto.Installed = has
+	if exeErr == nil {
+		// The hook runs this binary by its full path: a path that is gone (an upgrade removed it) is not installed, so
+		// only forms still on disk are asked after.
+		var live []string
+		for _, p := range append([]string{exe}, accept...) {
+			if _, serr := os.Stat(p); serr == nil {
+				live = append(live, p)
+			}
+		}
+		if len(live) > 0 {
+			if has, herr := hostpoller.HasSessionHook(root, live...); herr == nil {
+				dto.Installed = has
+			}
 		}
 	}
 	if seen, ok := readHookSeenAt(loc); ok && seen.SessionID == b.SessionID {
@@ -400,14 +415,62 @@ func runSessionHookCommand(ctx context.Context, f *cmdutil.Factory, check, insta
 	})
 }
 
-// runningBinary is the full path of this binary: the hook runs it by that path.
+// runningBinary is the full path the hook runs this binary by: the stable link the user ran when there is one (see
+// stableBinary), else the binary's own path.
 func runningBinary() (string, error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return "", err
 	}
-	// Not symlink-resolved: a package manager's stable link (Homebrew's, say) survives an upgrade, its target does not.
-	return exe, nil
+	return stableBinary(exe, os.Args[0], exec.LookPath), nil
+}
+
+// stableBinary is the path the hook bakes in (cli#4601, choice (a)). A package manager's stable link (Homebrew's, say)
+// survives an upgrade, its versioned target does not, and on Linux os.Executable already returns the resolved target,
+// so the hook would name a path the next upgrade removes. When the name the user ran (arg0: a path as typed, else a
+// lookup on PATH) is a link to this very binary, that name, made absolute and never resolved, is what the hook runs.
+// Anything else (another binary under that name, no PATH hit, no arg0) keeps exe.
+func stableBinary(exe, arg0 string, lookPath func(string) (string, error)) string {
+	if arg0 == "" {
+		return exe
+	}
+	cand := arg0
+	if !strings.ContainsRune(arg0, filepath.Separator) {
+		if lookPath == nil {
+			return exe
+		}
+		p, err := lookPath(arg0)
+		if err != nil {
+			return exe
+		}
+		cand = p
+	}
+	abs, err := filepath.Abs(cand)
+	if err != nil {
+		return exe
+	}
+	got, err1 := filepath.EvalSymlinks(abs)
+	want, err2 := filepath.EvalSymlinks(exe)
+	if err1 != nil || err2 != nil || got != want {
+		return exe
+	}
+	return abs
+}
+
+// hookBinaries is the path the hook is installed with and the other forms of this same binary a hook may already run
+// by: the resolved target an earlier release baked in. `--check` accepts either (a hook installed before this change is
+// not "not installed"), and the installer leaves either alone, so the file never holds both.
+func hookBinaries() (exe string, accept []string, err error) {
+	exe, err = runningBinary()
+	if err != nil {
+		return "", nil, err
+	}
+	if self, serr := os.Executable(); serr == nil {
+		if r, rerr := filepath.EvalSymlinks(self); rerr == nil && r != exe {
+			accept = append(accept, r)
+		}
+	}
+	return exe, accept, nil
 }
 
 // sessionHookInstaller is the one write `session start` makes, a variable only so a test of some other command does not
@@ -417,7 +480,7 @@ var sessionHookInstaller = hostpoller.InstallSessionHook
 // SetSessionHookInstaller replaces that write for a test and returns the function that puts it back.
 func SetSessionHookInstaller(fn func(ctx context.Context, root, exe string) (bool, error)) (restore func()) {
 	old := sessionHookInstaller
-	sessionHookInstaller = fn
+	sessionHookInstaller = func(ctx context.Context, root, exe string, _ ...string) (bool, error) { return fn(ctx, root, exe) }
 	return func() { sessionHookInstaller = old }
 }
 
@@ -433,11 +496,11 @@ func installSessionHookAtStart(ctx context.Context, f *cmdutil.Factory, tool str
 	if err != nil {
 		return
 	}
-	exe, err := runningBinary()
+	exe, accept, err := hookBinaries()
 	if err != nil {
 		return
 	}
-	wrote, err := sessionHookInstaller(ctx, root, exe)
+	wrote, err := sessionHookInstaller(ctx, root, exe, accept...)
 	switch {
 	case err != nil:
 		_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "note: the reset session hook was not installed in %s (%v): a reset will use the screen check\n", hostpoller.SessionHookFile(root), err)

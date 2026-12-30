@@ -53,6 +53,9 @@ const (
 	resetBlockedDialog     = "blocked_dialog"
 	resetClearNotStarted   = "clear_not_started"
 	resetTriggerNotStarted = "trigger_not_started"
+	// reasonNoPointer is the receipt's reason for a prompt-first trigger_not_started: a prompt reached the fresh
+	// conversation first and the hook printed no pointer into it (cli#4601).
+	reasonNoPointer = "pointer_not_printed"
 	// resetTriggerUnconfirmed: the reply to the recovery line was lost, so it may have been typed. It is never retyped
 	// (a second send could double it), and the record does not say it was not started (cli#4576).
 	resetTriggerUnconfirmed = "trigger_unconfirmed"
@@ -111,7 +114,8 @@ type resetStatus struct {
 	// RecoveryLine: "typed", "not_typed_prompt_first" (a prompt had gone into the fresh conversation, which already
 	// holds the pointer) or "not_typed_refused" (the narrow check refused; Reason says why).
 	RecoveryLine string `json:"recoveryLine,omitempty"`
-	// Reason is the narrow check's refusal when RecoveryLine is "not_typed_refused".
+	// Reason is the narrow check's refusal when RecoveryLine is "not_typed_refused", or "pointer_not_printed" for a
+	// prompt-first trigger_not_started (no pointer reached the fresh conversation).
 	Reason string `json:"reason,omitempty"`
 	// How the call that typed the clear ended (cli#4576): the class (accepted, refused, killed, exec_failed, malformed), Orca's
 	// stages and the call's duration. Codes and numbers only; no screen or prompt text.
@@ -295,6 +299,7 @@ func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest
 				// typed, and the outcome says so instead of cleared.
 				st.RecoveryLine = recoveryPrompt
 				if sg.PointerPrintedAt == nil {
+					st.Reason = reasonNoPointer
 					return finish(resetTriggerNotStarted, "", stepRecoveryLine)
 				}
 				return finish(resetCleared, "", stepRecovery)
