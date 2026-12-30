@@ -6,7 +6,7 @@
       "handle": "term_00000000-0000-0000-0000-000000000000",
       "status": "running",
       "tail": [
-        "a5c028c3c/claude-988/s/490283030504/scratchpad/trustprobe && claude --model haiku",
+        "orca@team2:~/scratch$ claude --model haiku",
         "Welcome to Claude Code v2.1.358",
         "..........................................................",
         "            ░░░░░░",

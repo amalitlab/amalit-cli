@@ -3,6 +3,7 @@ package orca
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -17,9 +18,10 @@ import (
 // them and carries no screen text.
 
 var dialogScreens4604 = map[string]struct{ file, reason, words string }{
-	"login":      {"../../orcaterm/testdata/dialogs-4604/login-method.json", "login_required", "login method"},
-	"trust":      {"../../orcaterm/testdata/dialogs-4604/trust-folder.json", "trust_folder", "Trust this folder"},
-	"permission": {"../../orcaterm/testdata/manual-mode-3863/permission.json", "permission_prompt", "Do you want to proceed"},
+	"login":       {"../../orcaterm/testdata/dialogs-4604/login-method.json", "login_required", "login method"},
+	"trust":       {"../../orcaterm/testdata/dialogs-4604/trust-folder.json", "trust_folder", "Trust this folder"},
+	"trust-short": {"../../orcaterm/testdata/dialogs-4604/trust-folder-short.json", "trust_folder", "Trust this folder"},
+	"permission":  {"../../orcaterm/testdata/manual-mode-3863/permission.json", "permission_prompt", "Do you want to proceed"},
 }
 
 func dialogScreen4604(t *testing.T, path string) []string {
@@ -81,7 +83,7 @@ func TestResetRefusesEachDialogAsAMenu4604(t *testing.T) {
 func TestTheTypingEngineStopsOnEachDialog4604(t *testing.T) {
 	for name, c := range dialogScreens4604 {
 		for _, afterClear := range []bool{false, true} {
-			t.Run(name, func(t *testing.T) {
+			t.Run(fmt.Sprintf("%s/afterClear=%v", name, afterClear), func(t *testing.T) {
 				s := &scriptOrca{screens: [][]string{dialogScreen4604(t, c.file)}, listFn: oneTerm("/w/claude")}
 				clock, _ := stepClock(2 * time.Minute)
 				got := TypeAtEmptyPrompt(context.Background(), s.client(), recoveryStep(afterClear), clock)

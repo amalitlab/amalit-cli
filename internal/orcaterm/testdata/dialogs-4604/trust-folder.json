@@ -9,7 +9,7 @@
         "orca@team2:~/scratch$ claude --model haiku",
         "────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────",
         " Trust this folder?",
-        " │ /home/orca/.local/state/amalit/hosts/team2/tmp/01a00918141f76bbbf4acaaa5c028c3c/claude-988/s/490283030504/scratchpad",
+        " │ /home/orca/scratch/a-folder-name-long-enough-that-claude-code-wraps-it-onto-a-second-row-of-the-dialog-",
         " │ /trustprobe2",
         " Files here can run code without asking. Learn more",
         " ❯ No, exit",

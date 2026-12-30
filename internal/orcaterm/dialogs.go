@@ -2,7 +2,8 @@ package orcaterm
 
 // Claude Code's blocking dialogs, named from their own screen text (cli#4604 slice A). Each shape is the one captured in
 // testdata (dialogs-4604, and manual-mode-3863/permission.json), matched as the WHOLE bottom of the screen: every row
-// from the dialog's first row to the last drawn row must be the captured row, in order, so a transcript or banner that
+// from the dialog's first matched row (the permission dialog's question: the tool's rows above it vary and are not
+// matched) to the last drawn row must be the captured row, in order, so a transcript or banner that
 // quotes a dialog above anything else is not one. A dialog that is not on this list, or is drawn differently, reads as
 // it did before: unrecognized, or menu_or_question for a menu the composer reading recognizes. Detection only: nothing
 // here is ever typed into, and no screen text leaves the package.
@@ -17,8 +18,8 @@ import (
 
 var dialogRule = regexp.MustCompile(`^─+$`)
 
-// The trust dialog (2.1.358): a rule, the question, the folder (one or more `│` rows, as it wraps), one line of
-// warning, the two options and the key hint.
+// The trust dialog (2.1.358): a rule, the question, the folder, one line of warning, the two options and the key hint.
+// The folder is one plain row when its path fits the width, and one or more `│` rows when it wraps (both captured).
 const (
 	trustHeader  = "Trust this folder?"
 	trustWarning = "Files here can run code without asking. Learn more"
@@ -100,12 +101,18 @@ func trustDialog(rows []string) bool {
 	if n < 7 || rows[n-1] != trustHint || !options(rows[n-3:n-1], trustOptions) || rows[n-4] != trustWarning {
 		return false
 	}
+	// The folder: one or more wrapped `│` rows, or else exactly one plain row. Then the question directly under a rule.
 	i := n - 5
 	for i >= 0 && strings.HasPrefix(rows[i], "│ ") {
 		i--
 	}
-	// At least one folder row, then the question directly under a rule.
-	return i < n-5 && i >= 1 && rows[i] == trustHeader && dialogRule.MatchString(rows[i-1])
+	if i == n-5 {
+		if rows[i] == "" {
+			return false
+		}
+		i--
+	}
+	return i >= 1 && rows[i] == trustHeader && dialogRule.MatchString(rows[i-1])
 }
 
 func loginDialog(rows []string) bool {

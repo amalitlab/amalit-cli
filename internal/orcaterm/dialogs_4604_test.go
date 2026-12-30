@@ -54,6 +54,7 @@ var dialogFixtures4604 = []struct {
 }{
 	{"testdata/dialogs-4604/login-method.json", ts.LoginRequired},
 	{"testdata/dialogs-4604/trust-folder.json", ts.TrustFolder},
+	{"testdata/dialogs-4604/trust-folder-short.json", ts.TrustFolder},
 	{"testdata/manual-mode-3863/permission.json", ts.PermissionPrompt},
 }
 
@@ -119,8 +120,8 @@ func TestDialogRowsAboveAnythingElseAreNotTheDialog4604(t *testing.T) {
 }
 
 // Every row of the dialog is part of the match: a row changed or added anywhere in it is no longer that dialog. The rows
-// that vary by nature are not changed here: the trust dialog's folder path (`│ …`) and the permission dialog's middle
-// options (`Yes, and …`, which name a path or a mode).
+// that vary by nature are not changed here: the trust dialog's folder path (the row under its question, and any `│ …`
+// row) and the permission dialog's middle options (`Yes, and …`, which name a path or a mode).
 func TestADialogWithAnyRowChangedIsNotNamed4604(t *testing.T) {
 	for _, c := range dialogFixtures4604 {
 		base := dialogCapture4604(t, c.file)
@@ -131,7 +132,8 @@ func TestADialogWithAnyRowChangedIsNotNamed4604(t *testing.T) {
 				continue
 			}
 			tails := map[string][]string{}
-			if !strings.HasPrefix(s, "│") && !strings.Contains(s, ". Yes, and ") {
+			folder := c.reason == ts.TrustFolder && i == first+1
+			if !folder && !strings.HasPrefix(s, "│") && !strings.Contains(s, ". Yes, and ") {
 				changed := slices.Clone(base)
 				changed[i] = base[i] + " x"
 				tails["changed"] = changed
@@ -233,6 +235,46 @@ func TestADialogWithNoCursorOrTwoIsNotNamed4604(t *testing.T) {
 			obs := Classify(Terminal{Connected: true, Writable: true, AgentIdentity: claudeIdentity4604()}, &Screen{Source: SourceScreen, Tail: tail}, dialogNow4604)
 			if obs.Reason == c.reason {
 				t.Errorf("%s with %s read %s", c.file, name, obs.Reason)
+			}
+		}
+	}
+}
+
+// The trust dialog's folder is one plain row (a path that fits) or one or more `│` rows (a path that wraps), and nothing
+// else: no folder row, a blank one, two plain rows, or a plain row mixed with wrapped ones is not the dialog.
+func TestTheTrustFolderIsOnePlainRowOrWrappedRows4604(t *testing.T) {
+	short := dialogCapture4604(t, "testdata/dialogs-4604/trust-folder-short.json")
+	long := dialogCapture4604(t, "testdata/dialogs-4604/trust-folder.json")
+	f := dialogStart4604(t, short, ts.TrustFolder) + 1
+	w := dialogStart4604(t, long, ts.TrustFolder) + 1
+	notTrust := map[string][]string{
+		"no folder row":       slices.Delete(slices.Clone(short), f, f+1),
+		"a blank folder row":  slices.Replace(slices.Clone(short), f, f+1, ""),
+		"two plain rows":      slices.Insert(slices.Clone(short), f, " /home/orca/other"),
+		"plain above wrapped": slices.Insert(slices.Clone(long), w, " /home/orca/other"),
+		"plain under wrapped": slices.Insert(slices.Clone(long), w+2, " /home/orca/other"),
+	}
+	for name, tail := range notTrust {
+		obs := Classify(Terminal{Connected: true, Writable: true, AgentIdentity: claudeIdentity4604()}, &Screen{Source: SourceScreen, Tail: tail}, dialogNow4604)
+		if obs.Reason == ts.TrustFolder {
+			t.Errorf("%s read %s", name, obs.Reason)
+		}
+	}
+	// One wrapped row is the dialog too: a path just over the width.
+	one := slices.Delete(slices.Clone(long), w+1, w+2)
+	if obs := Classify(Terminal{Connected: true, Writable: true}, &Screen{Source: SourceScreen, Tail: one}, dialogNow4604); obs.Reason != ts.TrustFolder {
+		t.Errorf("one wrapped row read %s", obs.Reason)
+	}
+}
+
+// `team session reset-context` reads the prompt box the narrow way (ReadForReset), which this slice leaves unchanged: on
+// every captured dialog it is never ready, and says menu_or_question or unrecognized as before, never a dialog's name.
+func TestTheNarrowResetReadingNeverReadsADialogReady4604(t *testing.T) {
+	for _, c := range dialogFixtures4604 {
+		for _, id := range []*string{nil, claudeIdentity4604()} {
+			_, r := ReadForReset(Terminal{Connected: true, Writable: true, AgentIdentity: id}, &Screen{Source: SourceScreen, Tail: dialogCapture4604(t, c.file)}, dialogNow4604)
+			if r != ResetMenu && r != ResetUnrecognized {
+				t.Errorf("%s (identity set %v): %s, want menu_or_question or unrecognized", c.file, id != nil, r)
 			}
 		}
 	}
