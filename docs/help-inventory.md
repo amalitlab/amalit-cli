@@ -106,7 +106,7 @@ section between the markers.
 | `memory reembed-failed` |  |  | y | #1051 | 5701af9687c5 |  | unread |  |
 | `memory rm` | delete |  | y | #1051 | 45b955c75f6f |  | unread |  |
 | `memory set` | create, new, add |  | y | #1051 | bda7605d3d9a |  | unread |  |
-| `memory set-active` | use |  | y | #1051 | 886f0ad44865 |  | unread |  |
+| `memory set-active` | use |  | y | #1051 | 43ee98944073 |  | unread |  |
 | `memory share` | shares |  | y | #1051 | d67d957d3ffd |  | unread |  |
 | `memory share create` |  |  | y | #1051 | 37350940a55b |  | unread |  |
 | `memory share list` | ls |  | y | #1051 | aea1bfcbd2cb |  | unread |  |
@@ -189,7 +189,7 @@ section between the markers.
 | `question verify` |  |  | y | #1051 | d53b44c17491 |  | unread |  |
 | `question withdraw` |  |  | y | #1051 | 712cc796a9da |  | unread |  |
 | `replace` |  |  | y | #1051 | 597adb28cf87 |  | unread |  |
-| `replace text` |  |  | y | #1051 | ecf8fea100f5 |  | unread |  |
+| `replace text` |  |  | y | #1051 | 66f0bfa37a09 |  | unread |  |
 | `search` |  |  | y | #1051 | ccba93da540e |  | unread |  |
 <!-- group:1051 end -->
 

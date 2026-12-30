@@ -92,10 +92,10 @@ Choose the nodes with --node (a node URN or id, repeatable), with -m/--memory
 (every node in that memory, repeatable), or both; at least one is required.
 Needs write access to every memory it writes in.
 
-The memory saved with amalit memory set-active is used only where a selection
-already needs a memory: a bare --node loc is read in it, and --prefix narrows
-it. It is never the selection itself: with no --node and no -m the command is
-refused, so a default can not turn into a rewrite of a whole memory. The
+The memory saved with amalit memory set-active is used only to read a bare
+--node loc in it. It is never a selection: with no --node and no -m the command
+is refused, and --prefix still needs -m, so a default can not turn into a
+rewrite of a branch or a whole memory. The
 question before the write names the memory and where it came from ("saved
 default" or "--memory"); a stderr note says when the saved one was used.
 
@@ -175,16 +175,12 @@ again) and restore it with amalit node revision restore <revision-id>.`,
 			if len(nodes) == 0 && len(memories) == 0 {
 				return exitcode.Newf(exitcode.Usage, "select nodes with at least one --node or --memory")
 			}
-			// cli#4685: the saved memory (memory set-active) is a home for what already needs a memory, never the
-			// selection. The refusal above is checked first, so a saved memory alone selects nothing; it then serves a
-			// bare --node loc (composed into that memory, which stays unselected) and a --prefix (which narrows it).
+			// cli#4685: the saved memory (memory set-active) is a home for a bare --node loc, never a selection. The
+			// refusal above is checked first, so a saved memory alone selects nothing; --prefix narrows a memory
+			// selection, so it needs -m (a saved memory would select a branch by itself, beside the node).
 			// -m given (even empty) is the selection and the helper leaves it alone.
 			savedMemory := ""
-			if prefix != "" {
-				if savedMemory = cmdutil.MemoryOrActive(f, cmd, ""); savedMemory != "" {
-					memories = []string{savedMemory}
-				}
-			} else {
+			if prefix == "" {
 				savedMemory = cmdutil.MemoryOrActive(f, cmd, "", nodes...)
 			}
 			if prefix != "" && len(memories) == 0 {
@@ -316,8 +312,8 @@ again) and restore it with amalit node revision restore <revision-id>.`,
 			return writeReport(f, dto)
 		},
 	}
-	cmd.Flags().StringVar(&prefix, "prefix", "", "only the node at this loc in --memory (or the saved memory) and everything below it")
-	cmd.Flags().StringArrayVar(&nodes, "node", nil, "node URN or ID to edit (repeatable); a bare loc is read in the saved memory (memory set-active)")
+	cmd.Flags().StringVar(&prefix, "prefix", "", "only the node at this loc in --memory and everything below it (the saved memory does not stand in for --memory)")
+	cmd.Flags().StringArrayVar(&nodes, "node", nil, "node URN or ID to edit (repeatable); a bare loc is read in the saved memory (memory set-active), unless --prefix is given")
 	cmd.Flags().StringArrayVarP(&memories, "memory", "m", nil, "memory to edit every node in (ID or URN; repeatable)")
 	cmd.Flags().StringArrayVar(&fields, "field", nil, "text field to search, repeatable: content, name, alias, description, abstract, tags")
 	cmd.Flags().BoolVar(&regex, "regex", false, "treat <old> as a regular expression and <new> as a replacement pattern")

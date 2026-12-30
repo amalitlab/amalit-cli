@@ -34,10 +34,9 @@ silently shrinks a result: node list, edge list without a node, asset list,
 search and every other command, such as node import. Give those -m or a full
 URN.
 
-replace text uses it only where it already needs a memory: for a bare --node
-loc, and for --prefix. A saved memory is never the selection, so replace with
-no --node and no -m is still refused; name the memory with -m to rewrite a
-whole one. Its confirmation names the memory and says it is the saved default.
+replace text uses it only to read a bare --node loc. A saved memory is never a
+selection, so replace with no --node and no -m is still refused, and --prefix
+still needs -m; name the memory with -m to rewrite a branch or a whole one. Its confirmation names the memory and says it is the saved default.
 
 To create a memory and make it the default: memory set --org <org> --name
 <name> prints the new URN; pass that URN here.`,
