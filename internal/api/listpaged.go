@@ -27,7 +27,10 @@ func ListPaged[T any](pageField string, page func(limit, offset int) (items any,
 }
 
 // ListPagedUpTo is ListPaged for a command that wants at most max rows (0 = all of them): it stops paging at max and
-// trims, so a user's --limit is honoured exactly.
+// trims, so a user's --limit is honoured exactly, even from a server that sends more than a page's limit.
+//
+// Paging by offset is not a snapshot: a row added or removed between two pages can shift the rest, so a long list read
+// while it changes may repeat or skip a row. Each page is consistent; the whole is as of no single moment.
 func ListPagedUpTo[T any](pageField string, max int, page func(limit, offset int) (items any, hasMore bool, err error), old func() ([]T, error)) ([]T, error) {
 	out := []T{}
 	for n := 0; n < MaxPages; n++ {
@@ -57,6 +60,10 @@ func ListPagedUpTo[T any](pageField string, max int, page func(limit, offset int
 		}
 		out = append(out, rows...)
 		if !hasMore || (max > 0 && len(out) >= max) {
+			// A server that ignores limit can send more than was asked: the bound holds on this path as in the fallback.
+			if max > 0 && len(out) > max {
+				out = out[:max]
+			}
 			return out, nil
 		}
 		if len(rows) == 0 {
