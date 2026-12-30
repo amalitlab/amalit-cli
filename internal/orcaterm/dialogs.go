@@ -1,7 +1,7 @@
 package orcaterm
 
 // Claude Code's blocking dialogs, named from their own screen text (cli#4604 slice A). Each shape is the one captured in
-// testdata (dialogs-4604, and manual-mode-3863/permission.json), matched as the WHOLE bottom of the screen: every row
+// testdata (dialogs-4604, and manual-mode-3863/permission*.json), matched as the WHOLE bottom of the screen: every row
 // from the dialog's first matched row (the permission dialog's question: the tool's rows above it vary and are not
 // matched) to the last drawn row must be the captured row, in order, so a transcript or banner that
 // quotes a dialog above anything else is not one. A dialog that is not on this list, or is drawn differently, reads as
@@ -41,14 +41,22 @@ var loginOptions = []string{
 	"3. 3rd-party platform · Bedrock, Microsoft Foundry, Google Vertex AI",
 }
 
-// The permission dialog (2.1.346, cli#3863): the tool's own rows (which vary by tool) above the question, then the
+// The permission dialog (cli#3863, cli#4686): the tool's own rows (which vary by tool) above the question, then the
 // numbered options from "Yes" to "No" and the key hint. Only the question, the options and the hint are matched.
-const (
-	permissionQuestion = "Do you want to proceed?"
-	permissionHint     = "tab to amend · ctrl+x r to report unwanted prompt · esc to cancel"
+// The questions are the captured ones: a Bash prompt asks "Do you want to proceed?" (2.1.346 and 2.1.358) and a file
+// create asks "Do you want to create <file>?" (2.1.358). Another tool's question (an edit of an existing file, a
+// delete, a web fetch) was not captured, so it is not named: it reads menu_or_question, which fails safe.
+const permissionHint = "tab to amend · ctrl+x r to report unwanted prompt · esc to cancel"
+
+var (
+	permissionQuestionBash   = "Do you want to proceed?"
+	permissionQuestionCreate = regexp.MustCompile(`^Do you want to create \S.*\?$`)
+	permissionMiddle         = regexp.MustCompile(`^Yes, and .+$`)
 )
 
-var permissionMiddle = regexp.MustCompile(`^Yes, and .+$`)
+func permissionQuestion(row string) bool {
+	return row == permissionQuestionBash || permissionQuestionCreate.MatchString(row)
+}
 
 // namedDialog is the reason of the blocking dialog the screen ends with, if it is one of the captured ones.
 func namedDialog(tail []string) (ts.Reason, bool) {
@@ -96,6 +104,9 @@ func options(rows, want []string) bool {
 	return cursors == 1
 }
 
+// trustDialog matches the whole bottom of the screen. The folder row is the one row that varies, so the plain form of it
+// is ANY non-blank row, by design (the path is the user's own); every row around it is matched exactly: the rule and
+// the question above, the warning, the two options and the key hint below. A wrapped folder is one or more `│` rows.
 func trustDialog(rows []string) bool {
 	n := len(rows)
 	if n < 7 || rows[n-1] != trustHint || !options(rows[n-3:n-1], trustOptions) || rows[n-4] != trustWarning {
@@ -127,7 +138,7 @@ func permissionDialog(rows []string) bool {
 	}
 	// The options run up from the hint to the question: "1. Yes", any "k. Yes, and …", and "N. No".
 	q := n - 2
-	for q >= 0 && rows[q] != permissionQuestion {
+	for q >= 0 && !permissionQuestion(rows[q]) {
 		q--
 	}
 	if q < 0 {
