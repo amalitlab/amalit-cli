@@ -70,6 +70,9 @@ fields are null because this command does not fetch those separate snapshots.`,
 				return output.Write(f.IOStreams, f.JSON, nil, func(w io.Writer) error { _, err := fmt.Fprintln(w, "end of sibling chain"); return err })
 			}
 			dto := detailDTO(resp.NextNode)
+			if err := attachEdges(cmd, client, &dto); err != nil {
+				return err
+			}
 			if dto.Tags == nil {
 				dto.Tags = []string{}
 			}

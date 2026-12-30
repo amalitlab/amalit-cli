@@ -1,0 +1,56 @@
+# cli#4633 — a node's edges, read through the page fields of amalit-server#9359
+# (cor:api:120:04) and, on a server that lacks them, through the old fields.
+# Every command that lists a node's edges reads them here (api.ReadNodeEdges),
+# not inline in a node read, so the page loop, its cap and the fallback live in
+# one place. The two selections carry the superset of what the commands read.
+
+fragment EdgeRow on Edge {
+  # the edge type (cor:dmo:060:03)
+  type
+  id
+  name
+  loc
+  isRunnable
+  priority
+  # the route marker lives in the edge data (crossMemory).
+  data
+}
+
+# One round of both directions. A direction already read to its end asks limit 0
+# (a count) so the other can go on.
+query NodeEdgesPages($ref: ID!, $outLimit: Int!, $outOffset: Int!, $inLimit: Int!, $inOffset: Int!) {
+  node(ref: $ref) {
+    id
+    outgoingEdgesPage(limit: $outLimit, offset: $outOffset) {
+      total
+      hasMore
+      items {
+        ...EdgeRow
+        target { id name loc urn memoryId }
+      }
+    }
+    incomingEdgesPage(limit: $inLimit, offset: $inOffset) {
+      total
+      hasMore
+      items {
+        ...EdgeRow
+        source { id name loc urn memoryId }
+      }
+    }
+  }
+}
+
+# The server without page fields: the old fields serve the whole list.
+query NodeEdgesLegacy($ref: ID!) {
+  node(ref: $ref) {
+    id
+    outgoingEdges {
+      ...EdgeRow
+      target { id name loc urn memoryId }
+    }
+    incomingEdges {
+      ...EdgeRow
+      source { id name loc urn memoryId }
+    }
+  }
+}

@@ -75,3 +75,40 @@ query NodeCommentSummaries($refs: [ID!]!) {
   nodes { id commentSummary { openThreads resolvedThreads comments } }
  }
 }
+
+# cli#4633 — the page-field reads (amalit-server#9359, cor:api:120:04). The old
+# `replies` serves at most the first 200; repliesPage reads a thread to its last
+# reply in bounded pages. CommentThreads (above) stays for a server without it.
+query CommentThreadsPaged($target: ID!,
+ # @genqlient(omitempty: true)
+ $state: [CommentThreadState!],
+ $limit: Int!,
+ $offset: Int!,
+ $replyLimit: Int!
+) {
+ commentThreads(targetRef: $target, state: $state, limit: $limit, offset: $offset) {
+  total items { root { ...CommentFields } replyCount repliesPage(limit: $replyLimit, offset: 0) { total hasMore items { ...CommentFields } } }
+ }
+}
+# One thread's later replies: the thread at position $threadOffset of the same
+# target and state filter; the caller checks root.id is the thread it is paging.
+query CommentThreadRepliesPage($target: ID!,
+ # @genqlient(omitempty: true)
+ $state: [CommentThreadState!],
+ $threadOffset: Int!,
+ $replyLimit: Int!,
+ $replyOffset: Int!
+) {
+ commentThreads(targetRef: $target, state: $state, limit: 1, offset: $threadOffset) {
+  items { root { id } repliesPage(limit: $replyLimit, offset: $replyOffset) { total hasMore items { ...CommentFields } } }
+ }
+}
+
+# One probe for the three page fields of #9359 (both edge directions and a
+# thread's replies): the server validates the whole document before running it,
+# so a GRAPHQL_VALIDATION_FAILED answer to THIS document can only mean a page
+# field is unknown (hadron-cli#4633). The ref names nothing; a null node is fine.
+query PageFieldsProbe {
+ node(ref: "hrn:node:probe:probe:probe") { outgoingEdgesPage(limit: 0) { total } incomingEdgesPage(limit: 0) { total } }
+ commentThreads(targetRef: "hrn:node:probe:probe:probe", limit: 0, offset: 0) { items { repliesPage(limit: 0) { total } } }
+}

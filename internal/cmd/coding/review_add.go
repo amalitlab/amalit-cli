@@ -445,12 +445,16 @@ func confirmParentEdge(ctx context.Context, client graphql.Client, nodeID, paren
 	if resp.Node == nil {
 		return "", false, nil
 	}
-	for _, e := range resp.Node.OutgoingEdges {
+	edges, err := api.ReadNodeEdges(ctx, client, nodeID)
+	if err != nil {
+		return "", false, api.MapError(err)
+	}
+	for _, e := range edges.Outgoing {
 		if e == nil || e.Target == nil {
 			continue
 		}
-		if e.Target.Id == parentID {
-			return e.Id, true, nil
+		if e.Target.ID == parentID {
+			return e.ID, true, nil
 		}
 	}
 	return "", false, nil

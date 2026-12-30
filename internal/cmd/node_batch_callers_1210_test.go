@@ -86,7 +86,7 @@ func TestEdgeCapCallerParity1210(t *testing.T) {
 						}
 						body, ok := stubs[q.OperationName]
 						if !ok {
-							body, ok = unstubbedDefault(q.OperationName)
+							body, ok = edgeReadFallback(q.OperationName, q.Variables, func(op string) string { return stubs[op] })
 						}
 						if !ok {
 							t.Errorf("unexpected %s", q.OperationName)

@@ -225,24 +225,32 @@ router body that was not updated. The message says which part is missing.`,
 			// second one.
 			// Leaf: the edge lives on the target, so that is the set to look in.
 			var existingFwd, existingBack *existingEdge
+			targetEdges, err := api.ReadNodeEdges(cmd.Context(), client, target.Node.Id)
+			if err != nil {
+				return api.MapError(err)
+			}
 			if leaf {
-				for _, e := range target.Node.OutgoingEdges {
-					if e != nil && e.Target != nil && e.Target.Id == router.Node.Id && e.Name != nil && *e.Name == label {
-						dto.EdgeID = e.Id
-						existingFwd = &existingEdge{ID: e.Id, Data: e.Data}
+				for _, e := range targetEdges.Outgoing {
+					if e != nil && e.Target != nil && e.Target.ID == router.Node.Id && e.Name != nil && *e.Name == label {
+						dto.EdgeID = e.ID
+						existingFwd = &existingEdge{ID: e.ID, Data: e.Data}
 					}
 				}
 			} else {
-				for _, e := range router.Node.OutgoingEdges {
-					if e != nil && e.Target != nil && e.Target.Id == targetID &&
+				routerEdges, err := api.ReadNodeEdges(cmd.Context(), client, router.Node.Id)
+				if err != nil {
+					return api.MapError(err)
+				}
+				for _, e := range routerEdges.Outgoing {
+					if e != nil && e.Target != nil && e.Target.ID == targetID &&
 						e.Name != nil && *e.Name == label {
-						dto.EdgeID = e.Id
-						existingFwd = &existingEdge{ID: e.Id, Data: e.Data}
+						dto.EdgeID = e.ID
+						existingFwd = &existingEdge{ID: e.ID, Data: e.Data}
 					}
 				}
-				for _, e := range target.Node.OutgoingEdges {
-					if e != nil && e.Target != nil && e.Target.Id == router.Node.Id && e.Name != nil && *e.Name == label {
-						existingBack = &existingEdge{ID: e.Id, Data: e.Data}
+				for _, e := range targetEdges.Outgoing {
+					if e != nil && e.Target != nil && e.Target.ID == router.Node.Id && e.Name != nil && *e.Name == label {
+						existingBack = &existingEdge{ID: e.ID, Data: e.Data}
 					}
 				}
 			}

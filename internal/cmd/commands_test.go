@@ -65,6 +65,9 @@ func captureGraphQL(t *testing.T, responses map[string]string) (*httptest.Server
 		if !ok && body.OperationName == "NodeBatchContent" {
 			resp, ok = responses["NodeBatch"]
 		}
+		if !ok && body.OperationName == "NodeEdgesLegacy" {
+			resp, ok = legacyNodeEdgesFromStubs(func(op string) string { return responses[op] }, body.Variables)
+		}
 		if !ok {
 			resp, ok = workerFromStaff(responses, body.OperationName, body.Variables)
 		}
@@ -123,6 +126,9 @@ func captureGraphQLFunc(t *testing.T, respond func(op string) string) (*httptest
 		resp := pageBeyondFirst(body.OperationName, body.Variables, respond(body.OperationName))
 		if resp == "" {
 			resp, _ = unstubbedDefault(body.OperationName)
+		}
+		if resp == "" && body.OperationName == "NodeEdgesLegacy" {
+			resp, _ = legacyNodeEdgesFromStubs(respond, body.Variables)
 		}
 		if resp == "" {
 			t.Errorf("unexpected operation %q", body.OperationName)

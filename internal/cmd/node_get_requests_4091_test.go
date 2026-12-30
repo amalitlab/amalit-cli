@@ -102,11 +102,13 @@ func TestNodeGetPlainTextSendsNoRequestTwice4091(t *testing.T) {
 }
 
 // The bound is stated, not discovered: a text-mode read of one node by URN is
-// at most FOUR requests — the signing capability probe, the node URN
-// resolve, the content (with its revision and stamps) and the comment
-// summary. The signature summary is a fifth only where the server advertises
-// signing, and the lint advisory only when asked for; this fake does neither.
-const nodeGetTextBound4091 = 4
+// at most SIX requests — the signing capability probe, the node URN resolve,
+// the content (with its revision and stamps), the page-field probe and the
+// edge read (cli#4633: the edges left the content read; the probe is asked
+// once per client), and the comment summary. The signature summary is a
+// seventh only where the server advertises signing, and the lint advisory
+// only when asked for; this fake does neither.
+const nodeGetTextBound4091 = 6
 
 func TestNodeGetPlainTextRequestBound4091(t *testing.T) {
 	rec := runPlainNodeGet4091(t, testNodeURN)

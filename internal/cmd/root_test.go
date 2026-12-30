@@ -43,6 +43,9 @@ func fakeGraphQL(t *testing.T, responses map[string]string) *httptest.Server {
 		body.OperationName = edgeMarkedAsPlain(body.OperationName, func(op string) bool { _, ok := responses[op]; return ok })
 		body.OperationName, reshape = grantReportAsLegacy(body.OperationName, func(op string) bool { _, ok := responses[op]; return ok })
 		resp, ok := responses[body.OperationName]
+		if !ok && body.OperationName == "NodeEdgesLegacy" {
+			resp, ok = legacyNodeEdgesFromStubs(func(op string) string { return responses[op] }, body.Variables)
+		}
 		if !ok && body.OperationName == "NodeBatchContent" {
 			resp, ok = responses["NodeBatch"]
 		}
@@ -151,6 +154,10 @@ func unstubbedDefault(op string) (string, bool) {
 	// cli#4542: `app get` and `app agent list` read App.mainAgent in a query of their own. Unstubbed, the server
 	// predates hadron-server#8875 (the validation refusal, so both still answer and show no main Agent); the tests of
 	// the main Agent stub it themselves.
+	case "PageFieldsProbe":
+		// cli#4633: unstubbed, the server predates the page fields of amalit-server#9359 (the validation
+		// refusal, so every read keeps the old fields); the tests of the page reads answer the probe themselves.
+		return `{"errors":[{"message":"Cannot query field \"outgoingEdgesPage\" on type \"Node\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
 	case "GetAppMainAgent":
 		return `{"errors":[{"message":"Cannot query field \"mainAgent\" on type \"App\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`, true
 	case "GetAppSelfJoin":
@@ -694,6 +701,82 @@ func edgeMarkedAsPlain(op string, has func(string) bool) string {
 		return op
 	}
 	return plain
+}
+
+// probeOlder4633 is the page-field probe's answer of a server without the fields (cli#4633), for the bespoke fakes
+// whose data maps answer by operation name.
+func probeOlder4633() string {
+	d, _ := unstubbedDefault("PageFieldsProbe")
+	return d
+}
+
+// edgeReadFallback is unstubbedDefault for a bespoke fake server that also
+// answers the single-node edge read (cli#4633): an unstubbed NodeEdgesLegacy is
+// served from the edges of the node stubs, anything else as unstubbedDefault.
+func edgeReadFallback(op string, vars json.RawMessage, stub func(op string) string) (string, bool) {
+	if op == "NodeEdgesLegacy" {
+		return legacyNodeEdgesFromStubs(stub, vars)
+	}
+	return unstubbedDefault(op)
+}
+
+// legacyNodeEdgesFromStubs answers an UNSTUBBED NodeEdgesLegacy (cli#4633: a
+// node's edges are read by their own operation, no longer inline in the node
+// read) from the old inline edges of the node stubs the test already carries,
+// so a test that stages "this node has these edges" on its GetNode (or
+// NextNode, GetSpecRetireState, ...) answer keeps doing so. The node whose id
+// is the requested ref wins; without a match the first stub with edges does.
+func legacyNodeEdgesFromStubs(stub func(op string) string, vars json.RawMessage) (string, bool) {
+	var v struct {
+		Ref string `json:"ref"`
+	}
+	_ = json.Unmarshal(vars, &v)
+	type edgeNode struct {
+		ID  string          `json:"id"`
+		Out json.RawMessage `json:"outgoingEdges"`
+		In  json.RawMessage `json:"incomingEdges"`
+	}
+	var first *edgeNode
+	for _, op := range []string{"GetNode", "GetNodeRaw", "GetNodeLive", "GetNodeLiveRaw", "NextNode", "GetSpecRetireState", "GetNodeById"} {
+		raw := stub(op)
+		if raw == "" {
+			continue
+		}
+		var env struct {
+			Data map[string]json.RawMessage `json:"data"`
+		}
+		if json.Unmarshal([]byte(raw), &env) != nil {
+			continue
+		}
+		for _, key := range []string{"node", "nextNode", "spec", "successor"} {
+			var n edgeNode
+			if json.Unmarshal(env.Data[key], &n) != nil || (len(n.Out) == 0 && len(n.In) == 0) {
+				continue
+			}
+			if n.ID == v.Ref {
+				first = &n
+				break
+			}
+			if first == nil {
+				c := n
+				first = &c
+			}
+		}
+		if first != nil && first.ID == v.Ref {
+			break
+		}
+	}
+	if first == nil {
+		return `{"data":{"node":{"id":"x","outgoingEdges":[],"incomingEdges":[]}}}`, true
+	}
+	out, in := first.Out, first.In
+	if len(out) == 0 || string(out) == "null" {
+		out = json.RawMessage("[]")
+	}
+	if len(in) == 0 || string(in) == "null" {
+		in = json.RawMessage("[]")
+	}
+	return `{"data":{"node":{"id":"` + first.ID + `","outgoingEdges":` + string(out) + `,"incomingEdges":` + string(in) + `}}}`, true
 }
 
 // pageSiblingFields maps each page operation (cli#4632) to its Query field.

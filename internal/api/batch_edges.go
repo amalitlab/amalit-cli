@@ -20,6 +20,15 @@ import (
 // Prefixes and an indivisible ref refuse explicitly; partial data from any
 // failed request is discarded. No ordinary edges() projection is substituted.
 func ReadNodeBatch(ctx context.Context, client graphql.Client, refs []string, memory, prefix *string) (*gen.NodeBatchResponse, error) {
+	// cli#4633: where the server has the page fields the edges come as first pages and are completed per node; the
+	// old read below serves a server without them (decided once per client by the probe).
+	paged, perr := PageFieldsSupported(ctx, client)
+	if perr != nil {
+		return nil, perr
+	}
+	if paged {
+		return readNodeBatchPaged(ctx, client, refs, memory, prefix)
+	}
 	resp, err := gen.NodeBatch(ctx, client, refs, memory, prefix)
 	max, capError := batchEdgeCap(err)
 	if !capError {

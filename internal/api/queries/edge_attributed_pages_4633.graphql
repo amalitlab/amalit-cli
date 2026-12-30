@@ -1,0 +1,27 @@
+# cli#4633 — `edge list <node>`'s attributed rows through the page fields (see NodeEdgesAttributed, the old-field twin).
+fragment AttributedEdge on Edge {
+  type
+  id
+  name
+  loc
+  isRunnable
+  priority
+  createdAt
+  updatedAt
+  createdByUser { handle urn }
+  updatedByUser { handle urn }
+}
+
+query NodeEdgesAttributedPages($ref: ID!, $outLimit: Int!, $outOffset: Int!, $inLimit: Int!, $inOffset: Int!) {
+  node(ref: $ref) {
+    id
+    outgoingEdgesPage(limit: $outLimit, offset: $outOffset) {
+      hasMore
+      items { ...AttributedEdge target { id loc memoryId } }
+    }
+    incomingEdgesPage(limit: $inLimit, offset: $inOffset) {
+      hasMore
+      items { ...AttributedEdge source { id loc memoryId } }
+    }
+  }
+}

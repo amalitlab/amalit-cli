@@ -78,8 +78,9 @@ func contentCheckedServer1706(t *testing.T, responses map[string]string) *httpte
 			return
 		}
 		var q struct {
-			OperationName string `json:"operationName"`
-			Query         string `json:"query"`
+			OperationName string          `json:"operationName"`
+			Query         string          `json:"query"`
+			Variables     json.RawMessage `json:"variables"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&q); err != nil {
 			t.Error(err)
@@ -91,7 +92,7 @@ func contentCheckedServer1706(t *testing.T, responses map[string]string) *httpte
 		}
 		body, ok := responses[q.OperationName]
 		if !ok {
-			body, ok = unstubbedDefault(q.OperationName)
+			body, ok = edgeReadFallback(q.OperationName, q.Variables, func(op string) string { return responses[op] })
 		}
 		if !ok {
 			t.Errorf("unexpected operation %s", q.OperationName)

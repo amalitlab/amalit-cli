@@ -1,0 +1,118 @@
+
+# cli#4633 — the edge selections of NodeBatch, shared by its page-field twin and the tail read so both yield one Go type.
+fragment BatchOutEdge on Edge {
+  # cli#3919: the edge type (cor:dmo:060:03).
+  type
+  id
+  name
+  loc
+  description
+  isRunnable
+  priority
+  condition
+  # cli#2844: the edge's data.
+  data
+  target {
+    id
+    loc
+    memoryId
+  }
+}
+fragment BatchInEdge on Edge {
+  type
+  id
+  name
+  loc
+  priority
+  isRunnable
+  data
+  source {
+    id
+    loc
+    memoryId
+  }
+}
+
+# The rest of one node's edges after the first page the batch carried (cli#4633).
+query NodeBatchEdgesTail($ref: ID!, $outLimit: Int!, $outOffset: Int!, $inLimit: Int!, $inOffset: Int!) {
+  node(ref: $ref) {
+    id
+    outgoingEdgesPage(limit: $outLimit, offset: $outOffset) { hasMore items { ...BatchOutEdge } }
+    incomingEdgesPage(limit: $inLimit, offset: $inOffset) { hasMore items { ...BatchInEdge } }
+  }
+}
+
+# cli#4633 — NodeBatch with the page fields: same node projection, edges as first pages.
+query NodeBatchPaged(
+  $edgeLimit: Int!
+
+  # @genqlient(omitempty: true)
+  $refs: [ID!]
+  # @genqlient(omitempty: true)
+  $memory: ID
+  # @genqlient(omitempty: true)
+  $locPrefix: String
+) {
+  nodeBatch(refs: $refs, memory: $memory, locPrefix: $locPrefix) {
+    truncated
+    omitted
+    unavailable
+    nodes {
+      id
+      # Same two as GetNode (#515): a batched read must not print a different
+      # shape from a single-ref read of the same node. renderNodeDetail is
+      # shared between them, so selecting these in one query and not the other
+      # is how `node get <ref>` and `node get <ref> <ref>` start disagreeing.
+      urn
+      # Register entry's second address (hadron-server#2610): null on every other node (#1138). Selected here too, so a batched read prints what a single read prints.
+      eventCodeUrn
+      portalUrl
+      memoryId
+      loc
+      name
+      alias
+      nodeType
+      role
+      objectType
+      isRunnable
+      description
+      abstract
+      abstractOriginHash
+      tags
+      seq
+      data
+      properties
+      # Explicit, not the default (cli#916 C3a): every caller wants stored text, and nodeBatch's stored default (R21 A) is stated rather than assumed.
+      content(raw: true)
+      createdAt
+      createdByUser {
+        handle
+        urn
+      }
+      # hadron-cli#3653: the Worker behind this node's creation; null when no worker was behind it. Selected on BOTH GetNode and NodeBatch so single and batch `node get` cannot disagree.
+      createdByWorker {
+        name
+        urn
+      }
+      # hadron-cli#3653: the Worker behind the last authored edit; null when none was behind it. Same selection rule as createdByWorker.
+      updatedByWorker {
+        name
+        urn
+      }
+      # hadron-cli#1481: more chunks than the index cap leaves the rest unembedded; null when fully indexed. Selected on BOTH GetNode reads (one Go type) and NodeBatch so single and batch `node get` cannot disagree.
+      indexTruncated {
+        omittedChunks
+      }
+      updatedAt
+      # cli#4633: the first page of each direction rides the batch; a node with more is completed by NodeBatchEdgesTail.
+      outgoingEdgesPage(limit: $edgeLimit, offset: 0) {
+        hasMore
+        items { ...BatchOutEdge }
+      }
+      incomingEdgesPage(limit: $edgeLimit, offset: 0) {
+        hasMore
+        items { ...BatchInEdge }
+      }
+    }
+  }
+}

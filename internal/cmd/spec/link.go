@@ -115,7 +115,11 @@ label), it reports "already linked" and writes nothing.`,
 			// `spec link` is the repair the remedies name (#687), so a re-run
 			// must not stack a duplicate: an edge already there is reported,
 			// and nothing is written.
-			if id, ok := existingLink(fromNode, toNode.Id, label); ok {
+			fromEdges, err := api.ReadNodeEdges(cmd.Context(), client, fromNode.Id)
+			if err != nil {
+				return api.MapError(err)
+			}
+			if id, ok := existingLink(fromEdges.Outgoing, toNode.Id, label); ok {
 				result.EdgeID, result.AlreadyLinked = id, true
 			} else if !dryRun {
 				// dry-run and the executed path render the same result; only the
@@ -126,8 +130,8 @@ label), it reports "already linked" and writes nothing.`,
 					// and the write; the server then refuses the duplicate with an
 					// opaque error. Success means the edge exists, so re-read: an
 					// edge found there is the link, anything else is the error.
-					if again, rerr := fetchSpecNode(cmd, client, memURN, from); rerr == nil {
-						if id, ok := existingLink(again, toNode.Id, label); ok {
+					if again, rerr := api.ReadNodeEdges(cmd.Context(), client, fromNode.Id); rerr == nil {
+						if id, ok := existingLink(again.Outgoing, toNode.Id, label); ok {
 							result.EdgeID, result.AlreadyLinked = id, true
 							return output.Write(f.IOStreams, f.JSON, result, func(w io.Writer) error {
 								return renderLinkResult(w, result)
@@ -177,10 +181,10 @@ func fetchSpecLinkEndpoint(cmd *cobra.Command, client graphql.Client, memoryURN,
 
 // existingLink finds from's outgoing edge to targetID under label: the same
 // edge `spec link` would create.
-func existingLink(from *gen.GetNodeNode, targetID, label string) (string, bool) {
-	for _, e := range from.OutgoingEdges {
-		if e != nil && e.Target != nil && e.Target.Id == targetID && e.Name != nil && *e.Name == label {
-			return e.Id, true
+func existingLink(out []*api.Edge, targetID, label string) (string, bool) {
+	for _, e := range out {
+		if e != nil && e.Target != nil && e.Target.ID == targetID && e.Name != nil && *e.Name == label {
+			return e.ID, true
 		}
 	}
 	return "", false
