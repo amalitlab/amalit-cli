@@ -62,6 +62,11 @@ func (h *hook4678) start(t *testing.T) string {
 func (h *hook4678) otherHook(t *testing.T, mode os.FileMode) string {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), "stable", "amalit")
+	if hostpoller.UnderDir(p, hookTempDir()) {
+		// The suite binary itself sits in the folder the test calls "temp" (go test -c -o /tmp/x), so a second binary made
+		// under t.TempDir() would be inside it too, and the case would not be the one it names.
+		t.Skip("the test binary runs from the temp folder, so no binary can be made outside it")
+	}
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -89,6 +94,8 @@ func TestATempBuildLeavesALiveHookAlone4678(t *testing.T) {
 	h := newHook4678(t, true)
 	other := h.otherHook(t, 0o755)
 	before := h.settings(t)
+	// The installer is stubbed here, so the byte comparison below cannot fail by itself: installs == 0 is what carries the
+	// case, and the comparison only shows the start did not write the file some other way.
 	note := h.start(t)
 	if h.installs != 0 {
 		t.Fatalf("the temp build installed over a live hook (%d installs)", h.installs)
@@ -155,6 +162,43 @@ func TestATempBuildReplacesAHookThatCannotRun4678(t *testing.T) {
 				t.Fatalf("installs = %d, want 1: a hook that cannot run is replaced", h.installs)
 			}
 		})
+	}
+}
+
+// A directory with an executable bit is not a binary that can be run, so a hook for one is replaced.
+func TestATempBuildReplacesAHookForADirectory4678(t *testing.T) {
+	h := newHook4678(t, true)
+	other := h.otherHook(t, 0o755)
+	if err := os.Remove(other); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(other, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	h.start(t)
+	if h.installs != 1 {
+		t.Fatalf("installs = %d, want 1: a directory is not a runnable hook binary", h.installs)
+	}
+}
+
+// `--check` is asked about every other binary's live hook, one in the temp folder included: it reports what is installed,
+// and only `session start` keeps a temp build out.
+func TestCheckNamesAHookInsideTheTempFolderToo4678(t *testing.T) {
+	h := newHook4678(t, true)
+	p := filepath.Join(filepath.Dir(h.exe), "scratch-amalit-4678b")
+	if err := os.WriteFile(p, []byte("x"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Remove(p) })
+	if _, err := hostpoller.InstallSessionHook(context.Background(), h.dir, p); err != nil {
+		t.Fatal(err)
+	}
+	io, out, _ := output.Test()
+	if err := runSessionHookCommand(context.Background(), &cmdutil.Factory{IOStreams: io, JSON: true}, true, false); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), p) {
+		t.Errorf("--check must name the other binary's hook even inside the temp folder: %s", out.String())
 	}
 }
 
