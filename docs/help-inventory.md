@@ -579,7 +579,7 @@ section between the markers.
 | `team health status` |  |  | y | #1054 | 9cf20253aa08 |  | unread |  |
 | `team health sweep` |  |  | y | #1054 | 5b45114c1ce1 |  | unread |  |
 | `team health uninstall` |  |  | y | #1054 | 0a9e91d417d0 |  | unread |  |
-| `team host` |  |  | n | #1054 | 942cb24fc609 |  | unread |  |
+| `team host` |  |  | n | #1054 | 3e8d861f3934 |  | unread |  |
 | `team host assign` |  |  | y | #1054 | d275a526fd54 |  | unread |  |
 | `team host availability` |  |  | y | #1054 | 893d347dd30e |  | unread |  |
 | `team host consent` |  |  | n | #1054 | ef0ec6444b49 |  | unread |  |
@@ -597,6 +597,7 @@ section between the markers.
 | `team host ops` |  |  | y | #1054 | b86de5cc4e85 |  | unread |  |
 | `team host remove` |  |  | y | #1054 | b009cf0eb8a9 |  | unread |  |
 | `team host report-stops` |  |  | y | #1054 | 22f68d4ab02f |  | unread |  |
+| `team host reset-opt-in` |  |  | y | #1054 | 60a4a383727d |  | unread |  |
 | `team host run` |  |  | y | #1054 | f95ae2d1d77c |  | unread |  |
 | `team host set` |  |  | y | #1054 | 78658397fb92 |  | unread |  |
 | `team host settings-check` |  |  | y | #1054 | 3944f5bf69a4 |  | unread |  |

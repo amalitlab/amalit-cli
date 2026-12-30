@@ -327,7 +327,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 417: 383 command, 17 gap, 17 excluded
+[Mutation] 418: 384 command, 17 gap, 17 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -647,6 +647,7 @@ setAppTickerSettings  command team ticker settings set
 setAssetPublicLink  command asset public-link
 setAutomationTeamSnapshotGrant  command automation team-snapshot-grant set
 setDashboardWidgets  excluded graphical: places portal dashboard widgets on a 12-column grid (position, span, rowSpan)
+setHostResetContext  command team host reset-opt-in
 setHostSetupSource  command team host setup
 setHostWorkerAvailability  command team host availability
 setHostWorkerTerminals  command team health sweep

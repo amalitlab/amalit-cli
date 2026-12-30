@@ -45328,6 +45328,8 @@ type ChatAiConfigChoicesPageResponse struct {
 	// same APP_NOT_FOUND for a missing App, a non-member and a request that is not a signed-in person) and the same rows in the same order:
 	// the built-in `default` choice first (it is a row and counts in `total`), then the App's own enabled configs by name and id. `limit`
 	// defaults to 20, 0 returns the count only, a negative limit is 0 and a limit over 200 is served as 200 (never refused). `offset` below 0 is 0.
+	// Count and rows are separate reads, not one snapshot: under a concurrent write to the App's configs, `total` and `items` can
+	// differ by one.
 	ChatAiConfigChoicesPage *ChatAiConfigChoicesPageChatAiConfigChoicesPageChatAiConfigChoicePage `json:"chatAiConfigChoicesPage"`
 }
 
@@ -52950,7 +52952,7 @@ type CreateAgentResponse struct {
 	// hrn:node:hadronmemory.com:specs:cor:agt:040:12). The NAMED identity is a
 	// Worker, cast with castWorker; names never live on agents.
 	//
-	// orgRef accepts the org's ID or URN; an empty orgRef is BAD_USER_INPUT. An empty
+	// orgRef accepts the org's ID, slug or URN; an empty orgRef is BAD_USER_INPUT. An empty
 	// systemMemoryRef means none (a system memory is provisioned).
 	CreateAgent *CreateAgentCreateAgent `json:"createAgent"`
 }
@@ -53460,7 +53462,7 @@ type CreateAgentSlugResponse struct {
 	// hrn:node:hadronmemory.com:specs:cor:agt:040:12). The NAMED identity is a
 	// Worker, cast with castWorker; names never live on agents.
 	//
-	// orgRef accepts the org's ID or URN; an empty orgRef is BAD_USER_INPUT. An empty
+	// orgRef accepts the org's ID, slug or URN; an empty orgRef is BAD_USER_INPUT. An empty
 	// systemMemoryRef means none (a system memory is provisioned).
 	CreateAgent *CreateAgentSlugCreateAgent `json:"createAgent"`
 }
@@ -54184,7 +54186,7 @@ type CreateAgentWithContextCapResponse struct {
 	// hrn:node:hadronmemory.com:specs:cor:agt:040:12). The NAMED identity is a
 	// Worker, cast with castWorker; names never live on agents.
 	//
-	// orgRef accepts the org's ID or URN; an empty orgRef is BAD_USER_INPUT. An empty
+	// orgRef accepts the org's ID, slug or URN; an empty orgRef is BAD_USER_INPUT. An empty
 	// systemMemoryRef means none (a system memory is provisioned).
 	CreateAgent *CreateAgentWithContextCapCreateAgent `json:"createAgent"`
 }
@@ -54463,7 +54465,7 @@ type CreateAgentWithContextCapSlugResponse struct {
 	// hrn:node:hadronmemory.com:specs:cor:agt:040:12). The NAMED identity is a
 	// Worker, cast with castWorker; names never live on agents.
 	//
-	// orgRef accepts the org's ID or URN; an empty orgRef is BAD_USER_INPUT. An empty
+	// orgRef accepts the org's ID, slug or URN; an empty orgRef is BAD_USER_INPUT. An empty
 	// systemMemoryRef means none (a system memory is provisioned).
 	CreateAgent *CreateAgentWithContextCapSlugCreateAgent `json:"createAgent"`
 }
@@ -54721,7 +54723,7 @@ type CreateAgentWithLifecycleResponse struct {
 	// hrn:node:hadronmemory.com:specs:cor:agt:040:12). The NAMED identity is a
 	// Worker, cast with castWorker; names never live on agents.
 	//
-	// orgRef accepts the org's ID or URN; an empty orgRef is BAD_USER_INPUT. An empty
+	// orgRef accepts the org's ID, slug or URN; an empty orgRef is BAD_USER_INPUT. An empty
 	// systemMemoryRef means none (a system memory is provisioned).
 	CreateAgent *CreateAgentWithLifecycleCreateAgent `json:"createAgent"`
 }
@@ -54985,7 +54987,7 @@ type CreateAgentWithLifecycleSlugResponse struct {
 	// hrn:node:hadronmemory.com:specs:cor:agt:040:12). The NAMED identity is a
 	// Worker, cast with castWorker; names never live on agents.
 	//
-	// orgRef accepts the org's ID or URN; an empty orgRef is BAD_USER_INPUT. An empty
+	// orgRef accepts the org's ID, slug or URN; an empty orgRef is BAD_USER_INPUT. An empty
 	// systemMemoryRef means none (a system memory is provisioned).
 	CreateAgent *CreateAgentWithLifecycleSlugCreateAgent `json:"createAgent"`
 }
@@ -55284,7 +55286,7 @@ type CreateAgentWithMayEditAnyTaskResponse struct {
 	// hrn:node:hadronmemory.com:specs:cor:agt:040:12). The NAMED identity is a
 	// Worker, cast with castWorker; names never live on agents.
 	//
-	// orgRef accepts the org's ID or URN; an empty orgRef is BAD_USER_INPUT. An empty
+	// orgRef accepts the org's ID, slug or URN; an empty orgRef is BAD_USER_INPUT. An empty
 	// systemMemoryRef means none (a system memory is provisioned).
 	CreateAgent *CreateAgentWithMayEditAnyTaskCreateAgent `json:"createAgent"`
 }
@@ -55573,7 +55575,7 @@ type CreateAgentWithOpenTaskLimitResponse struct {
 	// hrn:node:hadronmemory.com:specs:cor:agt:040:12). The NAMED identity is a
 	// Worker, cast with castWorker; names never live on agents.
 	//
-	// orgRef accepts the org's ID or URN; an empty orgRef is BAD_USER_INPUT. An empty
+	// orgRef accepts the org's ID, slug or URN; an empty orgRef is BAD_USER_INPUT. An empty
 	// systemMemoryRef means none (a system memory is provisioned).
 	CreateAgent *CreateAgentWithOpenTaskLimitCreateAgent `json:"createAgent"`
 }
@@ -55891,7 +55893,7 @@ type CreateAgentWithWaitingTaskWeightResponse struct {
 	// hrn:node:hadronmemory.com:specs:cor:agt:040:12). The NAMED identity is a
 	// Worker, cast with castWorker; names never live on agents.
 	//
-	// orgRef accepts the org's ID or URN; an empty orgRef is BAD_USER_INPUT. An empty
+	// orgRef accepts the org's ID, slug or URN; an empty orgRef is BAD_USER_INPUT. An empty
 	// systemMemoryRef means none (a system memory is provisioned).
 	CreateAgent *CreateAgentWithWaitingTaskWeightCreateAgent `json:"createAgent"`
 }
@@ -56227,7 +56229,7 @@ type CreateAgentWithWeightExpressionResponse struct {
 	// hrn:node:hadronmemory.com:specs:cor:agt:040:12). The NAMED identity is a
 	// Worker, cast with castWorker; names never live on agents.
 	//
-	// orgRef accepts the org's ID or URN; an empty orgRef is BAD_USER_INPUT. An empty
+	// orgRef accepts the org's ID, slug or URN; an empty orgRef is BAD_USER_INPUT. An empty
 	// systemMemoryRef means none (a system memory is provisioned).
 	CreateAgent *CreateAgentWithWeightExpressionCreateAgent `json:"createAgent"`
 }
@@ -93409,86 +93411,82 @@ func (v *MyHostLaunchConsentsMyHostLaunchConsentsHostLaunchConsent) __premarshal
 	return &retval, nil
 }
 
-// MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPage includes the requested fields of the GraphQL type HostLaunchConsentPage.
+// MyHostLaunchConsentsPageMyHostLaunchConsentsPage includes the requested fields of the GraphQL type HostLaunchConsentsPage.
 // The GraphQL type's documentation follows.
 //
 // #9341 (#2213 S5) - one page of the caller's own host launch permissions.
-type MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPage struct {
-	HasMore bool                                                                                           `json:"hasMore"`
-	Total   int                                                                                            `json:"total"`
-	Items   []*MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent `json:"items"`
+type MyHostLaunchConsentsPageMyHostLaunchConsentsPage struct {
+	HasMore bool                                                                      `json:"hasMore"`
+	Total   int                                                                       `json:"total"`
+	Items   []*MyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent `json:"items"`
 }
 
-// GetHasMore returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPage.HasMore, and is useful for accessing the field via an interface.
-func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPage) GetHasMore() bool {
-	return v.HasMore
-}
+// GetHasMore returns MyHostLaunchConsentsPageMyHostLaunchConsentsPage.HasMore, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPage) GetHasMore() bool { return v.HasMore }
 
-// GetTotal returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPage.Total, and is useful for accessing the field via an interface.
-func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPage) GetTotal() int {
-	return v.Total
-}
+// GetTotal returns MyHostLaunchConsentsPageMyHostLaunchConsentsPage.Total, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPage) GetTotal() int { return v.Total }
 
-// GetItems returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPage.Items, and is useful for accessing the field via an interface.
-func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPage) GetItems() []*MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent {
+// GetItems returns MyHostLaunchConsentsPageMyHostLaunchConsentsPage.Items, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPage) GetItems() []*MyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent {
 	return v.Items
 }
 
-// MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent includes the requested fields of the GraphQL type HostLaunchConsent.
+// MyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent includes the requested fields of the GraphQL type HostLaunchConsent.
 // The GraphQL type's documentation follows.
 //
 // amalit-server#8996 — a person's standing permission for one host of one App to start the workers they hold with no
 // personal token on that host (redeemLaunchGrant). Each giving is its own record; a withdrawal is final.
-type MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent struct {
+type MyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent struct {
 	HostLaunchConsentFields `json:"-"`
 }
 
-// GetId returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent.Id, and is useful for accessing the field via an interface.
-func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent) GetId() string {
+// GetId returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent.Id, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent) GetId() string {
 	return v.HostLaunchConsentFields.Id
 }
 
-// GetAppId returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent.AppId, and is useful for accessing the field via an interface.
-func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent) GetAppId() string {
+// GetAppId returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent.AppId, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent) GetAppId() string {
 	return v.HostLaunchConsentFields.AppId
 }
 
-// GetAppUrn returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent.AppUrn, and is useful for accessing the field via an interface.
-func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent) GetAppUrn() *string {
+// GetAppUrn returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent.AppUrn, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent) GetAppUrn() *string {
 	return v.HostLaunchConsentFields.AppUrn
 }
 
-// GetHostId returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent.HostId, and is useful for accessing the field via an interface.
-func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent) GetHostId() string {
+// GetHostId returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent.HostId, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent) GetHostId() string {
 	return v.HostLaunchConsentFields.HostId
 }
 
-// GetGivenAt returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent.GivenAt, and is useful for accessing the field via an interface.
-func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent) GetGivenAt() string {
+// GetGivenAt returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent.GivenAt, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent) GetGivenAt() string {
 	return v.HostLaunchConsentFields.GivenAt
 }
 
-// GetWithdrawnAt returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent.WithdrawnAt, and is useful for accessing the field via an interface.
-func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent) GetWithdrawnAt() *string {
+// GetWithdrawnAt returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent.WithdrawnAt, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent) GetWithdrawnAt() *string {
 	return v.HostLaunchConsentFields.WithdrawnAt
 }
 
-// GetWithdrawnReason returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent.WithdrawnReason, and is useful for accessing the field via an interface.
-func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent) GetWithdrawnReason() *string {
+// GetWithdrawnReason returns MyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent.WithdrawnReason, and is useful for accessing the field via an interface.
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent) GetWithdrawnReason() *string {
 	return v.HostLaunchConsentFields.WithdrawnReason
 }
 
-func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent) UnmarshalJSON(b []byte) error {
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
 		return nil
 	}
 
 	var firstPass struct {
-		*MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent
+		*MyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent
 		graphql.NoUnmarshalJSON
 	}
-	firstPass.MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent = v
+	firstPass.MyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent = v
 
 	err := json.Unmarshal(b, &firstPass)
 	if err != nil {
@@ -93503,7 +93501,7 @@ func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageIt
 	return nil
 }
 
-type __premarshalMyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent struct {
+type __premarshalMyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent struct {
 	Id string `json:"id"`
 
 	AppId string `json:"appId"`
@@ -93519,7 +93517,7 @@ type __premarshalMyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConse
 	WithdrawnReason *string `json:"withdrawnReason"`
 }
 
-func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent) MarshalJSON() ([]byte, error) {
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent) MarshalJSON() ([]byte, error) {
 	premarshaled, err := v.__premarshalJSON()
 	if err != nil {
 		return nil, err
@@ -93527,8 +93525,8 @@ func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageIt
 	return json.Marshal(premarshaled)
 }
 
-func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent) __premarshalJSON() (*__premarshalMyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent, error) {
-	var retval __premarshalMyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPageItemsHostLaunchConsent
+func (v *MyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent) __premarshalJSON() (*__premarshalMyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent, error) {
+	var retval __premarshalMyHostLaunchConsentsPageMyHostLaunchConsentsPageItemsHostLaunchConsent
 
 	retval.Id = v.HostLaunchConsentFields.Id
 	retval.AppId = v.HostLaunchConsentFields.AppId
@@ -93546,11 +93544,13 @@ type MyHostLaunchConsentsPageResponse struct {
 	// gate (anyone not a person acting as themselves reads an empty page with total 0), the same rows in the same order, withdrawn ones
 	// included. `limit` defaults to 20 (`myHostLaunchConsents` defaults to 100), 0 returns the count only, a negative limit is 0 and a
 	// limit over 200 is served as 200 (`myHostLaunchConsents` allows 500, and 0 there returns none). `offset` below 0 is 0.
-	MyHostLaunchConsentsPage *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPage `json:"myHostLaunchConsentsPage"`
+	// Count and rows are two reads, not one snapshot: under a concurrent write to the caller's own rows, `total` and `items` can
+	// differ by one.
+	MyHostLaunchConsentsPage *MyHostLaunchConsentsPageMyHostLaunchConsentsPage `json:"myHostLaunchConsentsPage"`
 }
 
 // GetMyHostLaunchConsentsPage returns MyHostLaunchConsentsPageResponse.MyHostLaunchConsentsPage, and is useful for accessing the field via an interface.
-func (v *MyHostLaunchConsentsPageResponse) GetMyHostLaunchConsentsPage() *MyHostLaunchConsentsPageMyHostLaunchConsentsPageHostLaunchConsentPage {
+func (v *MyHostLaunchConsentsPageResponse) GetMyHostLaunchConsentsPage() *MyHostLaunchConsentsPageMyHostLaunchConsentsPage {
 	return v.MyHostLaunchConsentsPage
 }
 
@@ -93800,7 +93800,8 @@ type MyPasskeysPageResponse struct {
 	// for an impersonation session), judged before any passkey is read; the same rows in the same order (newest first, id
 	// last), and the real total, revoked passkeys included (hrn:node:hadronmemory.com:specs:cor:api:120:04).
 	// `limit` defaults to 20 (`myPasskeys` has no cut), 0 returns the count only, a negative limit is 0 and a limit over
-	// 200 is served as 200 (never refused). `offset` below 0 is 0. Present only while passkey registration is enabled.
+	// 200 is served as 200 (never refused). `offset` below 0 is 0. Count and rows are two reads, not one snapshot: under a concurrent
+	// write to the caller's own passkeys, `total` and `items` can differ by one. Present only while passkey registration is enabled.
 	MyPasskeysPage *MyPasskeysPageMyPasskeysPagePasskeyCredentialPage `json:"myPasskeysPage"`
 }
 
@@ -113289,6 +113290,8 @@ type ReleaseWorkerResponse struct {
 	// unconditionally sends undefined — present, and read as an assertion nobody
 	// made. That is a live hazard in this codebase, so a safety precondition does
 	// not lean on it.
+	// A person who force-releases a name and does not own its working memory is refused it by startSession
+	// (WORKER_RELEASED_BY_CALLER, hadron-internal#290) until another person has held it.
 	ReleaseWorker *ReleaseWorkerReleaseWorkerReleaseWorkerPayload `json:"releaseWorker"`
 }
 
@@ -127420,6 +127423,23 @@ func (v *SetAutomationTeamSnapshotGrantSetAutomationTeamSnapshotGrant) __premars
 	retval.RevokedBy = v.AutomationTeamSnapshotGrantFields.RevokedBy
 	return &retval, nil
 }
+
+// amalit-server#9407 — setHostResetContext's input: the App, the host, and whether the host carries out context resets.
+type SetHostResetContextInput struct {
+	AppRef string `json:"appRef"`
+	// true turns the opt-in on, false off.
+	Enabled bool   `json:"enabled"`
+	HostId  string `json:"hostId"`
+}
+
+// GetAppRef returns SetHostResetContextInput.AppRef, and is useful for accessing the field via an interface.
+func (v *SetHostResetContextInput) GetAppRef() string { return v.AppRef }
+
+// GetEnabled returns SetHostResetContextInput.Enabled, and is useful for accessing the field via an interface.
+func (v *SetHostResetContextInput) GetEnabled() bool { return v.Enabled }
+
+// GetHostId returns SetHostResetContextInput.HostId, and is useful for accessing the field via an interface.
+func (v *SetHostResetContextInput) GetHostId() string { return v.HostId }
 
 type SetHostWorkerAvailabilityInput struct {
 	AppRef string `json:"appRef"`
@@ -142215,6 +142235,84 @@ func (v *TeamHostImportRosterTeamRosterWorkersTeamRosterEntryWorkerAgentTaskPart
 // GetUrn returns TeamHostImportRosterTeamRosterWorkersTeamRosterEntryWorkerAgentTaskParty.Urn, and is useful for accessing the field via an interface.
 func (v *TeamHostImportRosterTeamRosterWorkersTeamRosterEntryWorkerAgentTaskParty) GetUrn() *string {
 	return v.Urn
+}
+
+// TeamHostResetOptInInstructedResponse is returned by TeamHostResetOptInInstructed on success.
+type TeamHostResetOptInInstructedResponse struct {
+	// amalit-server#9407 — turn a host's opt-in to context resets on or off
+	// (hrn:node:hadronmemory.com:specs:cor:agt:070:01, Proposed: off unless whoever manages the App turns it on; a host key never
+	// changes it). While it is off the host is issued no reset, whatever it declares, and its registration succeeds without the
+	// 'worker.reset-context' capability (HostRegistration.capabilitiesNotAccepted names it). Turning it off works at the next
+	// issue and the next registration refresh; a reset already issued settles as before. Whoever manages the App for the act
+	// that commands a host, as a person or through their held worker on an instruction: a platform ADMIN may on an
+	// organization's App, never on a person's own. Never an App key, a host key included. Records a 'host.updated' event with
+	// the old and new value, and none when the value does not change.
+	// Refused AGENT_TEAM_HOST_NOT_PERMITTED, BAD_AGENT_TEAM_HOST_ARGS, APP_NOT_FOUND and HOST_NOT_FOUND (not joined, removed, or
+	// never registered: a host with no registration counts as off, so there is nothing to set).
+	SetHostResetContext *TeamHostResetOptInInstructedSetHostResetContextHostResetContextSetting `json:"setHostResetContext"`
+}
+
+// GetSetHostResetContext returns TeamHostResetOptInInstructedResponse.SetHostResetContext, and is useful for accessing the field via an interface.
+func (v *TeamHostResetOptInInstructedResponse) GetSetHostResetContext() *TeamHostResetOptInInstructedSetHostResetContextHostResetContextSetting {
+	return v.SetHostResetContext
+}
+
+// TeamHostResetOptInInstructedSetHostResetContextHostResetContextSetting includes the requested fields of the GraphQL type HostResetContextSetting.
+// The GraphQL type's documentation follows.
+//
+// amalit-server#9407 — a host's reset opt-in after setHostResetContext: the host and the new value, nothing else.
+type TeamHostResetOptInInstructedSetHostResetContextHostResetContextSetting struct {
+	HostId  string `json:"hostId"`
+	Enabled bool   `json:"enabled"`
+}
+
+// GetHostId returns TeamHostResetOptInInstructedSetHostResetContextHostResetContextSetting.HostId, and is useful for accessing the field via an interface.
+func (v *TeamHostResetOptInInstructedSetHostResetContextHostResetContextSetting) GetHostId() string {
+	return v.HostId
+}
+
+// GetEnabled returns TeamHostResetOptInInstructedSetHostResetContextHostResetContextSetting.Enabled, and is useful for accessing the field via an interface.
+func (v *TeamHostResetOptInInstructedSetHostResetContextHostResetContextSetting) GetEnabled() bool {
+	return v.Enabled
+}
+
+// TeamHostResetOptInResponse is returned by TeamHostResetOptIn on success.
+type TeamHostResetOptInResponse struct {
+	// amalit-server#9407 — turn a host's opt-in to context resets on or off
+	// (hrn:node:hadronmemory.com:specs:cor:agt:070:01, Proposed: off unless whoever manages the App turns it on; a host key never
+	// changes it). While it is off the host is issued no reset, whatever it declares, and its registration succeeds without the
+	// 'worker.reset-context' capability (HostRegistration.capabilitiesNotAccepted names it). Turning it off works at the next
+	// issue and the next registration refresh; a reset already issued settles as before. Whoever manages the App for the act
+	// that commands a host, as a person or through their held worker on an instruction: a platform ADMIN may on an
+	// organization's App, never on a person's own. Never an App key, a host key included. Records a 'host.updated' event with
+	// the old and new value, and none when the value does not change.
+	// Refused AGENT_TEAM_HOST_NOT_PERMITTED, BAD_AGENT_TEAM_HOST_ARGS, APP_NOT_FOUND and HOST_NOT_FOUND (not joined, removed, or
+	// never registered: a host with no registration counts as off, so there is nothing to set).
+	SetHostResetContext *TeamHostResetOptInSetHostResetContextHostResetContextSetting `json:"setHostResetContext"`
+}
+
+// GetSetHostResetContext returns TeamHostResetOptInResponse.SetHostResetContext, and is useful for accessing the field via an interface.
+func (v *TeamHostResetOptInResponse) GetSetHostResetContext() *TeamHostResetOptInSetHostResetContextHostResetContextSetting {
+	return v.SetHostResetContext
+}
+
+// TeamHostResetOptInSetHostResetContextHostResetContextSetting includes the requested fields of the GraphQL type HostResetContextSetting.
+// The GraphQL type's documentation follows.
+//
+// amalit-server#9407 — a host's reset opt-in after setHostResetContext: the host and the new value, nothing else.
+type TeamHostResetOptInSetHostResetContextHostResetContextSetting struct {
+	HostId  string `json:"hostId"`
+	Enabled bool   `json:"enabled"`
+}
+
+// GetHostId returns TeamHostResetOptInSetHostResetContextHostResetContextSetting.HostId, and is useful for accessing the field via an interface.
+func (v *TeamHostResetOptInSetHostResetContextHostResetContextSetting) GetHostId() string {
+	return v.HostId
+}
+
+// GetEnabled returns TeamHostResetOptInSetHostResetContextHostResetContextSetting.Enabled, and is useful for accessing the field via an interface.
+func (v *TeamHostResetOptInSetHostResetContextHostResetContextSetting) GetEnabled() bool {
+	return v.Enabled
 }
 
 // TeamHostSetSourceInstructedResponse is returned by TeamHostSetSourceInstructed on success.
@@ -188054,6 +188152,28 @@ type __TeamHostImportRosterInput struct {
 
 // GetAppRef returns __TeamHostImportRosterInput.AppRef, and is useful for accessing the field via an interface.
 func (v *__TeamHostImportRosterInput) GetAppRef() string { return v.AppRef }
+
+// __TeamHostResetOptInInput is used internally by genqlient
+type __TeamHostResetOptInInput struct {
+	Input *SetHostResetContextInput `json:"input,omitempty"`
+}
+
+// GetInput returns __TeamHostResetOptInInput.Input, and is useful for accessing the field via an interface.
+func (v *__TeamHostResetOptInInput) GetInput() *SetHostResetContextInput { return v.Input }
+
+// __TeamHostResetOptInInstructedInput is used internally by genqlient
+type __TeamHostResetOptInInstructedInput struct {
+	Input       *SetHostResetContextInput `json:"input,omitempty"`
+	Instruction *ActInstructionInput      `json:"instruction,omitempty"`
+}
+
+// GetInput returns __TeamHostResetOptInInstructedInput.Input, and is useful for accessing the field via an interface.
+func (v *__TeamHostResetOptInInstructedInput) GetInput() *SetHostResetContextInput { return v.Input }
+
+// GetInstruction returns __TeamHostResetOptInInstructedInput.Instruction, and is useful for accessing the field via an interface.
+func (v *__TeamHostResetOptInInstructedInput) GetInstruction() *ActInstructionInput {
+	return v.Instruction
+}
 
 // __TeamHostSetSourceInput is used internally by genqlient
 type __TeamHostSetSourceInput struct {
@@ -246565,6 +246685,78 @@ func TeamHostImportRoster(
 	}
 
 	data_ = &TeamHostImportRosterResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by TeamHostResetOptIn.
+const TeamHostResetOptIn_Operation = `
+mutation TeamHostResetOptIn ($input: SetHostResetContextInput!) {
+	setHostResetContext(input: $input) {
+		hostId
+		enabled
+	}
+}
+`
+
+func TeamHostResetOptIn(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	input *SetHostResetContextInput,
+) (data_ *TeamHostResetOptInResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamHostResetOptIn",
+		Query:  TeamHostResetOptIn_Operation,
+		Variables: &__TeamHostResetOptInInput{
+			Input: input,
+		},
+	}
+
+	data_ = &TeamHostResetOptInResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by TeamHostResetOptInInstructed.
+const TeamHostResetOptInInstructed_Operation = `
+mutation TeamHostResetOptInInstructed ($input: SetHostResetContextInput!, $instruction: ActInstructionInput!) {
+	setHostResetContext(input: $input, instruction: $instruction) {
+		hostId
+		enabled
+	}
+}
+`
+
+func TeamHostResetOptInInstructed(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	input *SetHostResetContextInput,
+	instruction *ActInstructionInput,
+) (data_ *TeamHostResetOptInInstructedResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "TeamHostResetOptInInstructed",
+		Query:  TeamHostResetOptInInstructed_Operation,
+		Variables: &__TeamHostResetOptInInstructedInput{
+			Input:       input,
+			Instruction: instruction,
+		},
+	}
+
+	data_ = &TeamHostResetOptInInstructedResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

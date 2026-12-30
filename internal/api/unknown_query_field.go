@@ -28,7 +28,8 @@ func IsUnknownTypeField(err error, typeName, field string) bool {
 // field error, so the real shape of an older server is several errors. The caller names the operation's own variable
 // types (inputTypes); every error must be either the field rejection or an unknown-type rejection of one of those, and
 // the field rejection must be among them: an unknown type alone is not the door, and a type the caller did not name is
-// not accepted. The same envelope rules apply: no resolver path, a validation code or none, no data, nothing but 400.
+// not accepted (so an operation that gains another variable type must name it, or its older-server answer reads as a
+// real error: it fails safe). The same envelope rules apply: no resolver path, a validation code or none, no data, nothing but 400.
 func IsUnknownTypeFieldWithInputs(err error, typeName, field string, inputTypes ...string) bool {
 	list := graphQLErrors(err)
 	if len(list) == 0 {

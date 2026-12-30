@@ -71,6 +71,7 @@ func TestUnknownTypeFieldWithInputs4664(t *testing.T) {
 		{"the field error alone still counts", gqlerror.List{&field}, true},
 		{"an unknown type alone is not the door", gqlerror.List{&input}, false},
 		{"a type the caller did not name", gqlerror.List{&other, &field}, false},
+		{"a longer type name than the one named", gqlerror.List{{Message: `Unknown type "SetHostResetContextInputX".`, Extensions: ext}, &field}, false},
 		{"unknown type with another code", gqlerror.List{{Message: input.Message, Extensions: map[string]any{"code": "FORBIDDEN"}}, &field}, false},
 		{"prose in a plain error", errors.New(input.Message + " " + field.Message), false},
 		{"mixed with a real refusal", gqlerror.List{&input, &field, {Message: "denied", Extensions: map[string]any{"code": "FORBIDDEN"}}}, false},
