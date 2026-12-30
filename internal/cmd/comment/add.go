@@ -55,13 +55,15 @@ func addCmd(f *cmdutil.Factory, connect Connect) *cobra.Command {
 		Example: addExample,
 		Args:    cobra.ExactArgs(1),
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory to resolve a bare <loc> against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory to resolve a bare <loc> against; defaults to the active memory (memory set-active)")
 	cmd.Flags().StringVar(&body, "body", "", "comment text (Markdown), or - to read it from a pipe")
 	cmd.Flags().StringVar(&bodyFile, "body-file", "", "read the comment text (Markdown) from a file")
 	cmd.MarkFlagsMutuallyExclusive("body", "body-file")
 	cmd.Flags().StringVar(&quote, "quote", "", "the passage of the note the comment is about (plain text)")
 	cmd.Flags().IntVar(&anchor, "anchor-revision", 0, "attach to an earlier revision N of the node (default: its current revision)")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
+		// The saved active memory names a bare loc when -m is absent (cli#1236).
+		memory = cmdutil.MemoryOrActive(f, cmd, memory, args[0])
 		changed := cmd.Flags().Changed
 		if changed("anchor-revision") && anchor < 1 {
 			return exitcode.Newf(exitcode.Usage, "--anchor-revision must be positive")

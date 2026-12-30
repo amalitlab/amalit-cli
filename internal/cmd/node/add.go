@@ -99,6 +99,10 @@ Details:
 			if err != nil {
 				return err
 			}
+			// The saved active memory names the target when neither -m nor --install does (cli#1236).
+			if target == nil {
+				memory = cmdutil.MemoryOrActive(f, cmd, memory)
+			}
 			if target == nil && strings.TrimSpace(memory) == "" {
 				return exitcode.Newf(exitcode.Usage, "pass --memory or --install to name the target memory")
 			}
@@ -238,7 +242,7 @@ Details:
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (or --install)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (or --install); defaults to the active memory (memory set-active)")
 	cmd.Flags().StringVar(&install, "install", "", installFlagHelp)
 	cmd.Flags().StringVar(&loc, "loc", "", "node location within the memory (required)")
 	cmd.Flags().StringVar(&name, "name", "", "node name (required)")
@@ -261,7 +265,8 @@ Details:
 	cmd.Flags().StringArrayVar(&edges, "edge", nil, edgeFlagUsage)
 	cmd.Flags().IntVar(&seq, "seq", 0, "position among sibling nodes, lower first (0 is a real position; omit for the default); "+seqRefusalHelp)
 	cmd.Flags().StringVar(&id, "id", "", "create the node with this id instead of a minted one (importers and syncs)")
-	cmd.MarkFlagsOneRequired("memory", "install")
+	// The one-required rule is checked in RunE, after the saved active memory had its turn (cli#1236);
+	// it still refuses with the same words when nothing names a memory.
 	cmd.MarkFlagsMutuallyExclusive("memory", "install")
 	_ = cmd.MarkFlagRequired("loc")
 	_ = cmd.MarkFlagRequired("name")

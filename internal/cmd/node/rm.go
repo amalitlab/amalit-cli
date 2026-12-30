@@ -51,6 +51,7 @@ refused (that memory may not be yours). --cascade-cross-memory-edges, with
   amalit node rm hrn:node:acme.com:kb:findings --recursive --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			// The server reads it only on a hard delete, so without --hard it
 			// would be silently ignored.
 			if cascade && !hard {
@@ -67,7 +68,9 @@ refused (that memory may not be yours). --cascade-cross-memory-edges, with
 			// Name the subtree and the hard-delete blast radius in the prompt —
 			// a recursive hard delete is the most destructive form, and the
 			// default ConfirmDeletion line understates both.
-			what := "node " + args[0]
+			// The prompt names the memory the delete lands in, whether -m or the saved one gave it
+			// (cli#1236): the same resolved value the request uses.
+			what := cmdutil.InMemory("node "+args[0], memory, args[0])
 			if recursive {
 				what += " and its entire subtree (all descendant nodes)"
 			}
@@ -144,7 +147,7 @@ refused (that memory may not be yours). --cascade-cross-memory-edges, with
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against; defaults to the active memory (memory set-active)")
 	cmd.Flags().BoolVar(&yes, "yes", false, "skip the confirmation prompt")
 	cmd.Flags().BoolVar(&hard, "hard", false, "permanently remove the row (cascades edges + version history; irreversible)")
 	cmd.Flags().BoolVar(&cascade, "cascade-cross-memory-edges", false, "with --hard: also remove edges linking to nodes in other memories (otherwise refused)")

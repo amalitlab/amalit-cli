@@ -65,6 +65,7 @@ reports only the total; the server caps a page at 200.`,
   amalit node edge-removals hrn:node:us.amalit.ai:dev:start-here --offset 20`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			if limit < 0 {
 				return exitcode.Newf(exitcode.Usage, "limit must be non-negative")
 			}
@@ -120,7 +121,7 @@ reports only the total; the server caps a page at 200.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against; defaults to the active memory (memory set-active)")
 	cmd.Flags().IntVar(&limit, "limit", 0, "max entries to return (default 20; 0 reports only the total; the server caps a page at 200)")
 	cmd.Flags().IntVar(&offset, "offset", 0, "entries to skip (nonnegative), to reach the next page")
 	return cmd

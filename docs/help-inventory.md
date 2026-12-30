@@ -51,26 +51,26 @@ section between the markers.
 | `asset public-link` |  |  | y | #1051 | 330773d75343 |  | unread |  |
 | `asset restore` |  |  | y | #1051 | 1fe5135fe3fc |  | unread |  |
 | `asset rm` | delete |  | y | #1051 | babfe6b37fee |  | unread |  |
-| `asset upload` |  |  | y | #1051 | 6263cb3befd3 |  | unread |  |
+| `asset upload` |  |  | y | #1051 | 36caaefe7551 |  | unread |  |
 | `asset url` |  |  | y | #1051 | 8312e36b7f76 |  | unread |  |
 | `comment` |  |  | y | #1051 | ce80d741a958 |  | unread |  |
-| `comment add` |  |  | y | #1051 | b5e080534d56 |  | unread |  |
-| `comment create` |  |  | y | #1051 | 6fba9985219d |  | unread |  |
-| `comment delete` |  |  | y | #1051 | 69dac53fb3d8 |  | unread |  |
-| `comment edit` |  |  | y | #1051 | 282cc6a19ebc |  | unread |  |
-| `comment get` |  |  | y | #1051 | 0757b5e20943 |  | unread |  |
-| `comment list` | ls |  | y | #1051 | 3a6b6e188cdf |  | unread |  |
-| `comment reply` |  |  | y | #1051 | 4766fda5d9ce |  | unread |  |
-| `comment resolve` |  |  | y | #1051 | 4d48875c7122 |  | unread |  |
+| `comment add` |  |  | y | #1051 | 1156cdeedd0e |  | unread |  |
+| `comment create` |  |  | y | #1051 | 990efd35e915 |  | unread |  |
+| `comment delete` |  |  | y | #1051 | 3817948cac45 |  | unread |  |
+| `comment edit` |  |  | y | #1051 | 2d7b265b4919 |  | unread |  |
+| `comment get` |  |  | y | #1051 | 7574cd9f38bb |  | unread |  |
+| `comment list` | ls |  | y | #1051 | 1f59d186b575 |  | unread |  |
+| `comment reply` |  |  | y | #1051 | 5a0355d9d671 |  | unread |  |
+| `comment resolve` |  |  | y | #1051 | 4f818f40108c |  | unread |  |
 | `decision` |  |  | n | #1051 | 45a64b052074 |  | unread |  |
 | `edge` | edges |  | y | #1051 | 9cfa85288c76 |  | unread |  |
-| `edge create` | add |  | y | #1051 | 10842cd84dbf |  | unread |  |
+| `edge create` | add |  | y | #1051 | efb2bcb2f65d |  | unread |  |
 | `edge get` |  |  | y | #1051 | f09718954381 |  | unread |  |
-| `edge list` | ls |  | y | #1051 | 62636300a49a |  | unread |  |
+| `edge list` | ls |  | y | #1051 | 1b538eaff537 |  | unread |  |
 | `edge rm` | delete |  | y | #1051 | b80301317a92 |  | unread |  |
 | `edge update` |  |  | y | #1051 | 2418951fc2b1 |  | unread |  |
 | `find` |  |  | y | #1051 | bfa0c5c1d156 |  | unread |  |
-| `memory` | memories |  | y | #1051 | 556f1083a64a |  | unread |  |
+| `memory` | memories |  | y | #1051 | 932b937891a1 |  | unread |  |
 | `memory approve-all` |  |  | y | #1051 | a7100f5617d8 |  | unread |  |
 | `memory attach` |  |  | y | #1051 | 02bb889e2315 |  | unread |  |
 | `memory attachments` |  |  | y | #1051 | 345edc4fbc05 |  | unread |  |
@@ -105,8 +105,8 @@ section between the markers.
 | `memory merge` |  |  | y | #1051 | 6a0f6c5ad2d4 |  | unread |  |
 | `memory reembed-failed` |  |  | y | #1051 | 5701af9687c5 |  | unread |  |
 | `memory rm` | delete |  | y | #1051 | 45b955c75f6f |  | unread |  |
-| `memory set` | create, new, add |  | y | #1051 | 0bbb24a41526 |  | unread |  |
-| `memory set-active` | use |  | y | #1051 | 690c34c2b594 |  | unread |  |
+| `memory set` | create, new, add |  | y | #1051 | bda7605d3d9a |  | unread |  |
+| `memory set-active` | use |  | y | #1051 | 36056586a5ec |  | unread |  |
 | `memory share` | shares |  | y | #1051 | d67d957d3ffd |  | unread |  |
 | `memory share create` |  |  | y | #1051 | 37350940a55b |  | unread |  |
 | `memory share list` | ls |  | y | #1051 | aea1bfcbd2cb |  | unread |  |
@@ -126,51 +126,51 @@ section between the markers.
 | `memory validate` | audit, check |  | y | #1051 | 14a8ae9b4f93 |  | unread |  |
 | `memory verify` |  |  | y | #1051 | e04cbe367d3d |  | unread |  |
 | `node` | nodes |  | y | #1051 | 66d1c3c940a0 |  | unread |  |
-| `node approve` |  |  | y | #1051 | 98b8c827e551 |  | unread |  |
-| `node authoring-check` |  |  | y | #1051 | 78af12fb0142 |  | unread |  |
-| `node check-schema` |  |  | y | #1051 | 6e72d9fe2aa2 |  | unread |  |
-| `node clone` |  |  | y | #1051 | 7b0869ba7f32 |  | unread |  |
-| `node create` | add |  | y | #1051 | ba302faf0bd5 |  | unread |  |
-| `node delete` | rm |  | y | #1051 | 2e557a34eba1 |  | unread |  |
-| `node edge-removals` |  |  | y | #1051 | dc6ba5f3bbcf |  | unread |  |
-| `node export` |  |  | y | #1051 | 70ec8a68a25d |  | unread |  |
-| `node get` |  |  | y | #1051 | d718cfb8b3fb |  | unread |  |
+| `node approve` |  |  | y | #1051 | d17da8011535 |  | unread |  |
+| `node authoring-check` |  |  | y | #1051 | 1e9aa43cb59d |  | unread |  |
+| `node check-schema` |  |  | y | #1051 | b3e28ce80dfc |  | unread |  |
+| `node clone` |  |  | y | #1051 | 047ecf62604a |  | unread |  |
+| `node create` | add |  | y | #1051 | 723037df9259 |  | unread |  |
+| `node delete` | rm |  | y | #1051 | bc8bc8cf9ea6 |  | unread |  |
+| `node edge-removals` |  |  | y | #1051 | d666618124ff |  | unread |  |
+| `node export` |  |  | y | #1051 | b7ce3b147fb9 |  | unread |  |
+| `node get` |  |  | y | #1051 | a11b21e861bc |  | unread |  |
 | `node import` |  |  | y | #1051 | c2e13bd6c076 |  | unread |  |
-| `node list` | ls |  | y | #1051 | d1037dde5296 |  | unread |  |
-| `node match-paths` |  |  | y | #1051 | 31eea25fe48e |  | unread |  |
-| `node merge` |  |  | y | #1051 | 82e4d9cabb7e |  | unread |  |
-| `node move` | mv |  | y | #1051 | 7259bb07ff65 |  | unread |  |
-| `node next` |  |  | y | #1051 | 82c5dc492029 |  | unread |  |
-| `node open` |  |  | y | #1051 | 9ed8004af048 |  | unread |  |
-| `node provenance` |  |  | y | #1051 | 54d633aac57f |  | unread |  |
+| `node list` | ls |  | y | #1051 | 0d0edc75f962 |  | unread |  |
+| `node match-paths` |  |  | y | #1051 | 7b12bd057f43 |  | unread |  |
+| `node merge` |  |  | y | #1051 | 47271f26f006 |  | unread |  |
+| `node move` | mv |  | y | #1051 | 01f0086f1963 |  | unread |  |
+| `node next` |  |  | y | #1051 | bbacb0284957 |  | unread |  |
+| `node open` |  |  | y | #1051 | 90f0207ec949 |  | unread |  |
+| `node provenance` |  |  | y | #1051 | 5ae47b44b58f |  | unread |  |
 | `node recovery` |  |  | y | #1051 | f91f0dc29a59 |  | unread |  |
-| `node recovery get` |  |  | y | #1051 | aa7151124a91 |  | unread |  |
-| `node recovery graph` |  |  | y | #1051 | a8bd26f37ec6 |  | unread |  |
-| `node recovery list` | ls |  | y | #1051 | c1a024273097 |  | unread |  |
-| `node restore` |  |  | y | #1051 | 18dbe0bb6e8d |  | unread |  |
+| `node recovery get` |  |  | y | #1051 | e2cb4dfbbcbc |  | unread |  |
+| `node recovery graph` |  |  | y | #1051 | ed9f33d4af2a |  | unread |  |
+| `node recovery list` | ls |  | y | #1051 | e5e8e11ef8cc |  | unread |  |
+| `node restore` |  |  | y | #1051 | 62efb935ed83 |  | unread |  |
 | `node revision` | revisions, rev |  | y | #1051 | 8d1a1d5312f5 |  | unread |  |
-| `node revision clear` |  |  | y | #1051 | c8f8b3531ab6 |  | unread |  |
+| `node revision clear` |  |  | y | #1051 | 3aea32ef34d8 |  | unread |  |
 | `node revision delete` | rm |  | y | #1051 | b7dcc93732eb |  | unread |  |
 | `node revision get` | show |  | y | #1051 | be09adeb310d |  | unread |  |
 | `node revision label` |  |  | y | #1051 | faa7a11d15df |  | unread |  |
-| `node revision list` | ls |  | y | #1051 | 83bb6dec61ac |  | unread |  |
+| `node revision list` | ls |  | y | #1051 | 690ac889ef42 |  | unread |  |
 | `node revision restore` |  |  | y | #1051 | c4f45b362ed3 |  | unread |  |
-| `node set-properties` |  |  | y | #1051 | 93c927067012 |  | unread |  |
-| `node sign` |  |  | y | #1051 | d174c4ad91db |  | unread |  |
-| `node signatures` |  |  | y | #1051 | af511bfd803b |  | unread |  |
+| `node set-properties` |  |  | y | #1051 | e9151badf0c0 |  | unread |  |
+| `node sign` |  |  | y | #1051 | a15610f9ea44 |  | unread |  |
+| `node signatures` |  |  | y | #1051 | e72d3cce2fcd |  | unread |  |
 | `node signing-request` | signing-requests |  | n | #1051 | b84bac974be1 |  | unread |  |
 | `node signing-request get` |  |  | y | #1051 | 70e29c4a21a0 |  | unread |  |
-| `node signing-request list` | ls |  | y | #1051 | 0f3bec43139c |  | unread |  |
+| `node signing-request list` | ls |  | y | #1051 | ab445bb4fb9b |  | unread |  |
 | `node signing-request withdraw` |  |  | n | #1051 | 41f05ca3abdf |  | unread |  |
-| `node update` |  |  | y | #1051 | da3e58b3a3e1 |  | unread |  |
-| `node update-batch` |  |  | y | #1051 | 2ca0e4d86c59 |  | unread |  |
+| `node update` |  |  | y | #1051 | 737c56e57237 |  | unread |  |
+| `node update-batch` |  |  | y | #1051 | a81637305f8c |  | unread |  |
 | `node validation` |  |  | n | #1051 | 5212bb228d6b |  | unread |  |
-| `node validation record` |  |  | y | #1051 | 4897748297f2 |  | unread |  |
-| `node verify` |  |  | n | #1051 | 7c7437c3f649 |  | unread |  |
+| `node validation record` |  |  | y | #1051 | 72206fe9835b |  | unread |  |
+| `node verify` |  |  | n | #1051 | 21749fec1ddf |  | unread |  |
 | `object` | objects, obj |  | y | #1051 | 7ce61cbc8a1e |  | unread |  |
-| `object create` |  |  | y | #1051 | aeb05de39e5e |  | unread |  |
+| `object create` |  |  | y | #1051 | 4f93b0e3c232 |  | unread |  |
 | `object delete` | rm |  | y | #1051 | 7dc220b77ec5 |  | unread |  |
-| `object find` | list, ls |  | y | #1051 | 874044775797 |  | unread |  |
+| `object find` | list, ls |  | y | #1051 | 0e10c2711e33 |  | unread |  |
 | `object get` |  |  | y | #1051 | ffc6d7867961 |  | unread |  |
 | `object update` |  |  | y | #1051 | da69cbca8b5d |  | unread |  |
 | `question` |  |  | n | #1051 | ab686ba0788e |  | unread |  |
@@ -190,7 +190,7 @@ section between the markers.
 | `question withdraw` |  |  | y | #1051 | 712cc796a9da |  | unread |  |
 | `replace` |  |  | y | #1051 | 597adb28cf87 |  | unread |  |
 | `replace text` |  |  | y | #1051 | 0905591a4157 |  | unread |  |
-| `search` |  |  | y | #1051 | 1ec76159d633 |  | unread |  |
+| `search` |  |  | y | #1051 | ccba93da540e |  | unread |  |
 <!-- group:1051 end -->
 
 ## Group: identity and access commands (#1052)
@@ -821,7 +821,7 @@ section between the markers.
 <!-- group:1056 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `(root)` |  |  | n | #1056 | aee12935b4c7 |  | unread |  |
+| `(root)` |  |  | n | #1056 | 28431a890e6d |  | unread |  |
 | `agentic-usage` |  |  | y | #1056 | 0b81b433d0bf |  | unread |  |
 | `api` |  |  | y | #1056 | 9b211b6c649f |  | unread |  |
 | `completion` |  | generated | n | #1056 | e70ad06ae49a |  | unread |  |

@@ -58,7 +58,7 @@ The output shows the new URN, class and visibility:
   amalit memory set --org acme.com --name "Project KB"
 
 To work in it, pass that URN with -m (node create -m hrn:mem:acme.com:project-kb
-...). memory set-active saves it as the default for spec and coding commands.
+...). memory set-active saves it as the default for the commands that take -m to name a memory, so you can leave -m out.
 
 To change a memory, name it first; only the fields you pass change. --slug on
 a change renames the memory, so its URN and the URN of every node in it change,

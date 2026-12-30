@@ -121,6 +121,7 @@ conflict; without --run-id it may record a second report. Nothing is retried. Th
   amalit node validation record hrn:node:example.com:kb:instructions --outcome FAIL --task <task-id> --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			if outcome != "PASS" && outcome != "FAIL" && outcome != "ERROR" {
 				return exitcode.Newf(exitcode.Usage, "--outcome must be PASS, FAIL or ERROR")
 			}
@@ -207,7 +208,7 @@ conflict; without --run-id it may record a second report. Nothing is retried. Th
 				return err
 			})
 		}}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "Memory for a bare node loc")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "Memory for a bare node loc; defaults to the active memory (memory set-active)")
 	cmd.Flags().StringVar(&outcome, "outcome", "", "Result of the validation task: PASS, FAIL or ERROR (required)")
 	cmd.Flags().StringVar(&taskChoice, "task", "", "Choose an ID or listed URN from the effective task set")
 	cmd.Flags().StringVar(&runID, "run-id", "", "Server idempotency key; passed through without retry")

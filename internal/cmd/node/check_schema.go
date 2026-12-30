@@ -60,6 +60,7 @@ printed as the server sent it and never as conforming.`,
   amalit node check-schema hrn:node:acme.com:kb:specs:x --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			client, err := f.GraphQLClient()
 			if err != nil {
 				return err
@@ -99,7 +100,7 @@ printed as the server sent it and never as conforming.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against; defaults to the active memory (memory set-active)")
 	cmd.Flags().BoolVar(&failOnViolation, "fail-on-violation", false, "exit 5 when the node VIOLATES its schema (NOT_APPLICABLE and CONFORMS exit 0) — for CI gating")
 	return cmd
 }

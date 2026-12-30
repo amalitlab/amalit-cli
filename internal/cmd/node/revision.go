@@ -167,6 +167,7 @@ more exist, "more: --offset N"; --offset pages on. --limit 0 only counts.`,
   amalit node revision list start-here -m hrn:mem:us.amalit.ai:dev --limit 5 --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			if limit < 0 {
 				return exitcode.Newf(exitcode.Usage, "limit must be non-negative")
 			}
@@ -237,7 +238,7 @@ more exist, "more: --offset N"; --offset pages on. --limit 0 only counts.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against; defaults to the active memory (memory set-active)")
 	cmd.Flags().IntVar(&limit, "limit", 0, "max revisions to return (default 20; 0 counts only)")
 	cmd.Flags().IntVar(&offset, "offset", 0, "revisions to skip (nonnegative), to reach the next page")
 	return cmd
@@ -467,6 +468,7 @@ from bringing it back.`,
   amalit node revision clear 01a18a0625eb76aaab18f053afd47205 --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			client, err := f.GraphQLClient()
 			if err != nil {
 				return err
@@ -475,7 +477,7 @@ from bringing it back.`,
 			if err != nil {
 				return err
 			}
-			if err := cmdutil.ConfirmDeletion(f.IOStreams, yes, "all revision history for "+args[0]); err != nil {
+			if err := cmdutil.ConfirmDeletion(f.IOStreams, yes, cmdutil.InMemory("all revision history for "+args[0], memory, args[0])); err != nil {
 				return err
 			}
 			resp, err := gen.ClearNodeHistory(cmd.Context(), client, ref)
@@ -489,7 +491,7 @@ from bringing it back.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against; defaults to the active memory (memory set-active)")
 	cmd.Flags().BoolVar(&yes, "yes", false, "skip the confirmation prompt")
 	return cmd
 }

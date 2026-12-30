@@ -68,6 +68,7 @@ always the opposite of complete.`,
   amalit node move findings -m hrn:mem:acme.com:kb --to-memory hrn:mem:acme.com:archive --dry-run`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			if dryRun && wantsLintWarnings(cmd) {
 				return exitcode.Newf(exitcode.Usage, "--lint-warnings cannot be combined with --dry-run")
 			}
@@ -120,7 +121,7 @@ always the opposite of complete.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> source against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> source against; defaults to the active memory (memory set-active)")
 	cmd.Flags().StringVar(&toURN, "to-urn", "", "destination node URN hrn:node:<root>:<slug>:<loc> (new memory and/or loc)")
 	cmd.Flags().StringVar(&toMemory, "to-memory", "", "destination memory (hrn:mem:<root>:<slug>); keeps the current loc")
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "show the server's plan for the move without writing; a truncated plan exits 1")

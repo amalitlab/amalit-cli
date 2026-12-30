@@ -299,6 +299,7 @@ Follow it with ` + "`node signing-request get <id>`" + `.`,
   amalit node sign decisions:dk-001 -m hrn:mem:us.amalit.ai:dev --signer <user-id> --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			if cmd.Flags().Changed("revision") && revision < 1 {
 				return exitcode.Newf(exitcode.Usage, "--revision must be a positive node revision")
 			}
@@ -339,7 +340,7 @@ Follow it with ` + "`node signing-request get <id>`" + `.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory to resolve a bare node loc against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory to resolve a bare node loc against; defaults to the active memory (memory set-active)")
 	cmd.Flags().IntVar(&revision, "revision", 0, "request only if this previously read revision is still current")
 	cmd.Flags().StringVar(&signer, "signer", "", "the one user (id) who may sign; default any writer of the memory")
 	return cmd
@@ -372,6 +373,7 @@ or UNSUPPORTED_VERSION.`,
   amalit node signatures decisions:dk-001 -m hrn:mem:us.amalit.ai:dev --check --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			client, err := f.GraphQLClient()
 			if err != nil {
 				return err
@@ -444,7 +446,7 @@ or UNSUPPORTED_VERSION.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory to resolve a bare node loc against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory to resolve a bare node loc against; defaults to the active memory (memory set-active)")
 	cmd.Flags().BoolVar(&check, "check", false, checkFlagUsage+" Exits 5 unless a current signature exists and no record fails verification, or if a record is HASH_MISMATCH or UNSUPPORTED_VERSION.")
 	return cmd
 }
@@ -537,6 +539,7 @@ page) beside requests.`,
   amalit node signing-request list decisions:dk-001 -m hrn:mem:us.amalit.ai:dev --state open --after <next cursor from the previous page>`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			var statePtr *gen.SigningRequestState
 			if cmd.Flags().Changed("state") {
 				s, ok := parseSigningRequestState(state)
@@ -632,7 +635,7 @@ page) beside requests.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory to resolve a bare node loc against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory to resolve a bare node loc against; defaults to the active memory (memory set-active)")
 	cmd.Flags().StringVar(&state, "state", "", "only requests in this effective state (open, completed, declined, expired, stale, withdrawn)")
 	cmd.Flags().IntVar(&limit, "limit", 0, "requests per page (default 20; the server clamps to 100)")
 	cmd.Flags().StringVar(&after, "after", "", "continue after this cursor, exactly as a previous page printed it")

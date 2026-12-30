@@ -89,6 +89,7 @@ availability can change between them.`,
 		Example: "  amalit node provenance hrn:node:acme.com:iris-system:boot:compiled --revision 7 --json\n  amalit node provenance boot:compiled -m hrn:mem:acme.com:iris-system --revision 7 --all\n  amalit node provenance hrn:node:acme.com:iris-system:boot:compiled --revision 7 --limit 0",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			if revision < 1 || revision > math.MaxInt32 {
 				return exitcode.Newf(exitcode.Usage, "--revision must be between 1 and 2147483647")
 			}
@@ -179,7 +180,7 @@ availability can change between them.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory for a bare compiled-node loc")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory for a bare compiled-node loc; defaults to the active memory (memory set-active)")
 	cmd.Flags().IntVar(&revision, "revision", 0, "exact compiled node revision (required)")
 	cmd.Flags().IntVar(&limit, "limit", 20, "occurrences per page, 0 for counts only (0-100)")
 	cmd.Flags().IntVar(&offset, "offset", 0, "occurrences to skip (excludes --all)")

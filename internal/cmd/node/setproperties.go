@@ -61,6 +61,7 @@ version history. node update --properties replaces every field instead.`,
   amalit node set-properties competitors:acme -m hrn:mem:acme.com:research --patch-file patch.json --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			changed := cmd.Flags().Changed
 			if changed("patch") == changed("patch-file") {
 				return exitcode.Newf(exitcode.Usage, "pass exactly one of --patch or --patch-file. Nothing was sent")
@@ -119,7 +120,7 @@ version history. node update --properties replaces every field instead.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against; defaults to the active memory (memory set-active)")
 	cmd.Flags().StringVar(&patch, "patch", "", "the JSON object to merge into the properties")
 	cmd.Flags().StringVar(&patchFile, "patch-file", "", "read the JSON object to merge from a file")
 	cmd.Flags().StringVar(&reason, "reason", "", "why this change was made (recorded in version history)")

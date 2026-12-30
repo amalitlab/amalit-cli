@@ -52,6 +52,7 @@ ONE request. If the answer is lost, verify with 'amalit node recovery get' or
   amalit node restore findings:flaky-ci -m hrn:mem:acme.com:kb --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			ref, err := cmdutil.BatchNodeRef(memory, args[0])
 			if err != nil {
 				return err
@@ -87,7 +88,7 @@ ONE request. If the answer is lost, verify with 'amalit node recovery get' or
 			return nil
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "Memory, to name a bare <loc> (hrn:mem:<root>:<slug>)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "Memory, to name a bare <loc> (hrn:mem:<root>:<slug>); defaults to the active memory (memory set-active)")
 	enableLintWarnings(cmd)
 	return cmd
 }

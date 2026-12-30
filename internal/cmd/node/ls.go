@@ -563,7 +563,7 @@ Details:
 		},
 	}
 	cmd.Flags().StringVar(&install, "install", "", installFlagHelp)
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "scope to a memory (ID or URN)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "scope to a memory (ID or URN); the active memory (memory set-active) is not applied here, so a list is never narrowed silently")
 	cmd.Flags().StringVar(&prefix, "prefix", "", "filter by node loc prefix")
 	cmd.Flags().StringVar(&childrenOf, "children-of", "", "list only the direct children of this loc (grandchildren excluded); \"\" is the top level")
 	cmd.Flags().StringVar(&nodeType, "type", "", "filter by node type")
