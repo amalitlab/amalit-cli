@@ -1656,14 +1656,17 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   none) of `{code, text, edgeUrn}`, the shape of a real update's `--json`
   `warnings`. A dry run sends no write, so the server sends it no warning: these
   are the CLI's own advisories, coded in the CLI's own `cli.` namespace (no server
-  code starts with it), `edgeUrn` always `null`: `cli.node.template-tags-dropped`
-  (the new body drops template tags), `cli.node.guard-dropped` (a `spec`/`p<N>` tag
-  or `data.version`; the text says which), `cli.dry-run.expected-revision-unchecked`
-  (dry run only). For the first two, `text` is the line a real update prints on
-  stderr for the same input, without its `warning: ` prefix; a real update prints
-  no line for the third. A released code is not renamed without a major-version
-  note. A real update's `--json` is
-  unchanged: it prints these advisories on stderr only.
+  code starts with it), `edgeUrn` always `null`. The three codes:
+  - `cli.node.template-tags-dropped`: the new body drops template tags. `text` is
+    the line a real update prints on stderr, without its `warning: ` prefix.
+  - `cli.node.guard-dropped`: the new tags drop a `spec`/`p<N>` tag, or the new
+    data drops `data.version`; the text says which. `text` is the real update's
+    stderr line, without its `warning: ` prefix.
+  - `cli.dry-run.expected-revision-unchecked`: dry run only; a real update prints
+    no such line.
+  A released code is not renamed without a major-version note. A real update's
+  `--json` `warnings` never includes these advisories: it holds the server's
+  warnings only, and the advisories go to stderr.
   The dry run covers the client-side checks only; the server's validation
   (a schema-governed memory, the door's refusals) runs on the write.
   **`--content -` is for a PIPE and is REFUSED (exit 2) when stdin is an
