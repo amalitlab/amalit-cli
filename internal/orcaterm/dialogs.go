@@ -44,8 +44,8 @@ var loginOptions = []string{
 // The permission dialog: the tool's own rows (which vary by tool) above the question, then the numbered options from
 // "Yes" to "No" and the key hint. Only the question, the options and the hint are matched. Captured shapes only:
 //   - 2.1.346 (cli#3863, a Bash prompt): the hint directly under the last option.
-//   - 2.1.358 (cli#4686, a Bash prompt and a file-create prompt, testdata/dialogs-4686): exactly one blank row between the
-//     last option and the hint, and the create prompt's own question, "Do you want to create <file>?".
+//   - 2.1.358 (cli#4686, a Bash prompt and a file-create prompt, testdata/dialogs-4686, read with `orca terminal read
+//     --screen`): the same shape, and the create prompt's own question, "Do you want to create <file>?".
 //
 // A question or a shape that was not captured (another tool's wording, the edit of an existing file) is not added: it
 // reads menu_or_question, which fails safe.
@@ -141,12 +141,8 @@ func permissionDialog(rows []string) bool {
 	if n < 4 || rows[n-1] != permissionHint {
 		return false
 	}
-	// The options run up from the hint to the question: "1. Yes", any "k. Yes, and …", and "N. No". 2.1.358 draws one
-	// blank row between the last option and the hint; earlier versions drew none. Two blank rows are neither.
+	// The options run up from the hint to the question: "1. Yes", any "k. Yes, and …", and "N. No".
 	end := n - 1
-	if end > 0 && rows[end-1] == "" {
-		end--
-	}
 	q := end - 1
 	for q >= 0 && !permissionQuestionRow(rows[q]) {
 		q--

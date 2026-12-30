@@ -62,17 +62,16 @@ func TestTheCreateQuestionNeedsThePermissionOptionsAndHint4686(t *testing.T) {
 	for name, mutate := range map[string]func([]string) []string{
 		"another hint":         func(b []string) []string { b[n-1] = " enter to confirm · esc to cancel"; return b },
 		"no hint":              func(b []string) []string { return b[:n-1] },
-		"two blank rows":       func(b []string) []string { return slices.Insert(b, n-1, "") },
-		"options not numbered": func(b []string) []string { b[n-5] = strings.Replace(b[n-5], "1. Yes", "Yes", 1); return b },
+		"options not numbered": func(b []string) []string { b[n-4] = strings.Replace(b[n-4], "1. Yes", "Yes", 1); return b },
 		"a first option that is not Yes": func(b []string) []string {
-			b[n-5] = strings.Replace(b[n-5], "1. Yes", "1. Maybe", 1)
+			b[n-4] = strings.Replace(b[n-4], "1. Yes", "1. Maybe", 1)
 			return b
 		},
 		"a last option that is not No": func(b []string) []string {
-			b[n-3] = strings.Replace(b[n-3], "3. No", "3. Never", 1)
+			b[n-2] = strings.Replace(b[n-2], "3. No", "3. Never", 1)
 			return b
 		},
-		"a single option": func(b []string) []string { return slices.Delete(b, n-4, n-3) },
+		"a single option": func(b []string) []string { return slices.Delete(b, n-3, n-1) },
 	} {
 		status, reason := read4686(t, mutate(slices.Clone(base)))
 		if status == ts.Locked && reason == ts.PermissionPrompt {
@@ -109,21 +108,20 @@ func TestNoDialogReadsAsAnotherOne4686(t *testing.T) {
 	}
 }
 
-// 2.1.358 draws one blank row before the hint, 2.1.346 none: both are the dialog, and nothing in between but the options.
-func TestTheBlankRowBeforeTheHintIsExactlyOneOrNone4686(t *testing.T) {
+// `orca terminal read --screen` draws no blank row inside the dialog (both 2.1.358 captures have none), so a blank row
+// between the options and the hint is not the captured shape: it is not named (fail closed).
+func TestABlankRowBeforeTheHintIsNotTheCapturedDialog4686(t *testing.T) {
 	for _, f := range []string{bashPrompt4686, editPrompt4686} {
 		base := dialogCapture4604(t, f)
 		n := len(base)
-		if base[n-2] != "" {
-			t.Fatalf("%s: expected the captured blank row before the hint", f)
+		for _, r := range base {
+			if strings.TrimSpace(r) == "" {
+				t.Fatalf("%s: the capture holds a blank row", f)
+			}
 		}
-		none := slices.Delete(slices.Clone(base), n-2, n-1)
-		if _, reason := read4686(t, none); reason != ts.PermissionPrompt {
-			t.Errorf("%s with no blank row (the 2.1.346 shape) read %s", f, reason)
-		}
-		two := slices.Insert(slices.Clone(base), n-2, "")
-		if _, reason := read4686(t, two); reason == ts.PermissionPrompt {
-			t.Errorf("%s with two blank rows read permission_prompt", f)
+		with := slices.Insert(slices.Clone(base), n-1, "")
+		if _, reason := read4686(t, with); reason == ts.PermissionPrompt {
+			t.Errorf("%s with a blank row before the hint read permission_prompt", f)
 		}
 	}
 }
