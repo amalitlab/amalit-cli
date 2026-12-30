@@ -247,7 +247,7 @@ func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest
 	}
 	recovery := orca.TypeStep{
 		Handle: req.Handle, Worktree: req.Worktree, Incarnation: first.Incarnation, NeedTurn: true,
-		AfterClear: true, // the screen path: Claude Code's startup notices under its logo are chrome here (cli#4576)
+		AfterClear: true, // the screen path only (cli#4576): the narrow reader the hook path sets below never reads it, by design
 		Text:       func(string) (string, bool) { return clearTriggerText(), true },
 	}
 	if hookOn {

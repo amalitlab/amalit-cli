@@ -129,11 +129,12 @@ func TestNoSignalInAMinuteFallsBackToTheFullCheckNeverATimer4578(t *testing.T) {
 }
 
 func TestNoHookOrAHookThatNeverFiredIsTodaysFlow4578(t *testing.T) {
-	for name, fired := range map[string]bool{"hook not fired in this session": false} {
+	{
+		name := "hook not fired in this session"
 		t.Run(name, func(t *testing.T) {
 			steps := fakeTyping(t, sent("i"), sent("i"))
 			w := newWorld()
-			w.fired = fired
+			w.fired = false
 			got := w.run(t)
 			(*steps)[0].Text("claude")
 			if got.Signal != signalNone || got.Outcome != resetCleared || w.typedAt != nil {
@@ -243,4 +244,32 @@ func TestPromptFirstIsClearedOnlyWhenThePointerWasPrinted4578(t *testing.T) {
 			}
 		})
 	}
+}
+
+// The joins of cli#4576 (a lost reply) and cli#4578 (the hook): each path's record, so neither design hides the other.
+func TestLostReplyJoinedWithTheHookAndWithoutIt4578(t *testing.T) {
+	lost := orca.TypeResult{Outcome: orca.TypeUnconfirmed, Family: "claude", Incarnation: "i", OrcaCode: "unparsable", Reply: "killed"}
+	t.Run("lost clear reply, hook stamp arrives: the stamp proves it", func(t *testing.T) {
+		fakeTyping(t, lost, sent("i"))
+		got := newWorld().run(t)
+		if got.Outcome != resetCleared || got.Signal != signalHook {
+			t.Fatalf("%+v", got)
+		}
+	})
+	t.Run("lost clear reply, no hook: unconfirmed", func(t *testing.T) {
+		fakeTyping(t, lost, sent("i"))
+		w := newWorld()
+		w.fired = false
+		got := w.run(t)
+		if got.Outcome != resetClearUnconfirmed || got.Signal != signalNone {
+			t.Fatalf("%+v", got)
+		}
+	})
+	t.Run("lost reply to the recovery line in the hook path: trigger_unconfirmed, never retyped", func(t *testing.T) {
+		steps := fakeTyping(t, sent("i"), orca.TypeResult{Outcome: orca.TypeUnconfirmed, Incarnation: "i", Reply: "killed"})
+		got := newWorld().run(t)
+		if got.Outcome != resetTriggerUnconfirmed || len(*steps) != 2 {
+			t.Fatalf("%+v, %d typings", got, len(*steps))
+		}
+	})
 }
