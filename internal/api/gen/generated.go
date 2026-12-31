@@ -95017,6 +95017,63 @@ func (v *MySecretReadClientsResponse) GetMySecretReadClients() []*MySecretReadCl
 	return v.MySecretReadClients
 }
 
+// MySignInsMySignIns includes the requested fields of the GraphQL type MySignIns.
+type MySignInsMySignIns struct {
+	// The providers connected to the account.
+	SignIns []*MySignInsMySignInsSignInsMySignIn `json:"signIns"`
+	// The providers this server can connect now.
+	Connectable []SignInProvider `json:"connectable"`
+	// Whether an email address on the account is a way to sign in. The address is not returned here.
+	HasEmail bool `json:"hasEmail"`
+}
+
+// GetSignIns returns MySignInsMySignIns.SignIns, and is useful for accessing the field via an interface.
+func (v *MySignInsMySignIns) GetSignIns() []*MySignInsMySignInsSignInsMySignIn { return v.SignIns }
+
+// GetConnectable returns MySignInsMySignIns.Connectable, and is useful for accessing the field via an interface.
+func (v *MySignInsMySignIns) GetConnectable() []SignInProvider { return v.Connectable }
+
+// GetHasEmail returns MySignInsMySignIns.HasEmail, and is useful for accessing the field via an interface.
+func (v *MySignInsMySignIns) GetHasEmail() bool { return v.HasEmail }
+
+// MySignInsMySignInsSignInsMySignIn includes the requested fields of the GraphQL type MySignIn.
+// The GraphQL type's documentation follows.
+//
+// One provider sign-in connected to the caller's account.
+type MySignInsMySignInsSignInsMySignIn struct {
+	Provider SignInProvider `json:"provider"`
+	// When it was connected. Null: it was connected before dates were kept.
+	AddedAt *string `json:"addedAt"`
+	// Whether another way to sign in would remain without it.
+	CanDisconnect bool `json:"canDisconnect"`
+	// Why it cannot be removed, in plain words; null when it can.
+	DisconnectBlockedReason *string `json:"disconnectBlockedReason"`
+}
+
+// GetProvider returns MySignInsMySignInsSignInsMySignIn.Provider, and is useful for accessing the field via an interface.
+func (v *MySignInsMySignInsSignInsMySignIn) GetProvider() SignInProvider { return v.Provider }
+
+// GetAddedAt returns MySignInsMySignInsSignInsMySignIn.AddedAt, and is useful for accessing the field via an interface.
+func (v *MySignInsMySignInsSignInsMySignIn) GetAddedAt() *string { return v.AddedAt }
+
+// GetCanDisconnect returns MySignInsMySignInsSignInsMySignIn.CanDisconnect, and is useful for accessing the field via an interface.
+func (v *MySignInsMySignInsSignInsMySignIn) GetCanDisconnect() bool { return v.CanDisconnect }
+
+// GetDisconnectBlockedReason returns MySignInsMySignInsSignInsMySignIn.DisconnectBlockedReason, and is useful for accessing the field via an interface.
+func (v *MySignInsMySignInsSignInsMySignIn) GetDisconnectBlockedReason() *string {
+	return v.DisconnectBlockedReason
+}
+
+// MySignInsResponse is returned by MySignIns on success.
+type MySignInsResponse struct {
+	// The caller's own provider sign-ins (amalit-server#9061, hrn:node:hadronmemory.com:specs:cor:aut:030:01). Only the
+	// person signed in as themselves: an App key, a user API key, a worker session, a run and an impersonation are refused.
+	MySignIns *MySignInsMySignIns `json:"mySignIns"`
+}
+
+// GetMySignIns returns MySignInsResponse.MySignIns, and is useful for accessing the field via an interface.
+func (v *MySignInsResponse) GetMySignIns() *MySignInsMySignIns { return v.MySignIns }
+
 // MyUserApiKeysMyUserApiKeysPageUserApiKeyPage includes the requested fields of the GraphQL type UserApiKeyPage.
 // The GraphQL type's documentation follows.
 //
@@ -131458,6 +131515,21 @@ func (v *SetWorkerWakeSettingsSetWorkerWakeSettings) __premarshalJSON() (*__prem
 	retval.Dormant = v.WorkerWakeSettingsFields.Dormant
 	retval.OptOuts = v.WorkerWakeSettingsFields.OptOuts
 	return &retval, nil
+}
+
+// A social sign-in provider an account can hold one sign-in of.
+type SignInProvider string
+
+const (
+	SignInProviderApple  SignInProvider = "APPLE"
+	SignInProviderGithub SignInProvider = "GITHUB"
+	SignInProviderGoogle SignInProvider = "GOOGLE"
+)
+
+var AllSignInProvider = []SignInProvider{
+	SignInProviderApple,
+	SignInProviderGithub,
+	SignInProviderGoogle,
 }
 
 // #1632 (hrn:node:hadronmemory.com:specs:cor:dmo:130:04) — a signature's state, derived on every read. An invalid record is never a signature: it is counted in NodeSignatureStatus.integrityProblems instead.
@@ -231458,6 +231530,46 @@ func MySecretReadClients(
 	}
 
 	data_ = &MySecretReadClientsResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by MySignIns.
+const MySignIns_Operation = `
+query MySignIns {
+	mySignIns {
+		signIns {
+			provider
+			addedAt
+			canDisconnect
+			disconnectBlockedReason
+		}
+		connectable
+		hasEmail
+	}
+}
+`
+
+// cli#4616 (amalit-server#9061, cor:aut:030:01): the caller's own connected sign-in providers. Exactly the fields
+// `amalit auth sign-ins` prints, and nothing else: no email address is returned by the server (hasEmail only), and a
+// test pins that the document selects no field outside the command's DTO.
+func MySignIns(
+	ctx_ context.Context,
+	client_ graphql.Client,
+) (data_ *MySignInsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "MySignIns",
+		Query:  MySignIns_Operation,
+	}
+
+	data_ = &MySignInsResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
