@@ -26,7 +26,7 @@ const maxMemberPages = 10000
 
 // memberWho names the person or Worker a membership row is.
 type memberWho struct {
-	Kind        string  `json:"kind"` // "user" or "worker"
+	Kind        string  `json:"kind"` // "user", "worker", or "unknown" when the row names neither (cli#4755)
 	Handle      *string `json:"handle"`
 	ID          *string `json:"id"`
 	Name        *string `json:"name"`
@@ -71,6 +71,9 @@ func memberFrom(m gen.ChannelMemberCore) memberDTO {
 	case m.Worker != nil:
 		id := m.Worker.Id
 		d.Member = memberWho{Kind: "worker", ID: &id, Name: m.Worker.Name, DisplayName: m.Worker.DisplayName}
+	default:
+		// Neither a person nor a Worker: said, not left as an empty kind and a blank cell (cli#4755).
+		d.Member = memberWho{Kind: "unknown"}
 	}
 	return d
 }
@@ -108,13 +111,27 @@ func addressCell(a *string) string {
 	return output.SafeCell(*a)
 }
 
+// skippedNote says, on stderr, that rows the server answered were left out because they could not be shown (cli#4755): never a
+// silent drop. what names the rows, why the reason.
+func skippedNote(w io.Writer, n int, what, why string) {
+	if n > 0 {
+		fmt.Fprintf(w, "note: %d %s left out: %s\n", n, what, why)
+	}
+}
+
+// unknownChannel is the one exit-4 refusal for a Channel ref the server cannot resolve, in `membership` and `member list`
+// alike (cli#4755). The ref is not echoed.
+func unknownChannel() error {
+	return exitcode.Newf(exitcode.NotFound, "no Channel is readable here (the id or address given is not shown)")
+}
+
 // nextCursor refuses a page that claims more but gives no way forward, instead of looping or stopping short.
 func nextCursor(has bool, end, prev *string) (*string, bool, error) {
 	if !has {
 		return nil, false, nil
 	}
 	if end == nil || *end == "" || (prev != nil && *prev == *end) {
-		return nil, false, exitcode.Newf(exitcode.Error, "the server said more members follow but gave no new cursor; stopping rather than showing a partial list as the whole")
+		return nil, false, exitcode.Newf(exitcode.Error, "the server said more rows follow but gave no new cursor; stopping rather than showing a partial list as the whole")
 	}
 	return end, true, nil
 }
@@ -128,6 +145,10 @@ func newCmdMine(f *cmdutil.Factory) *cobra.Command {
 
 Narrow with --owner-app (an App id or URN). Paged to exhaustion. Membership
 never grants reading or writing; the host memory's gates still decide both.
+
+A Channel whose host memory is sealed is dropped by the server's filter, so it
+is not listed. A row the server answers without its Channel is left out and
+counted: a note on stderr, and "skipped" in --json.
 
 NOTIFY is your own setting. The server shows it only on your own row.`,
 		Example: `  amalit channel mine
@@ -144,6 +165,7 @@ NOTIFY is your own setting. The server shows it only on your own row.`,
 			}
 			first := memberPageSize
 			rows := []membershipDTO{}
+			skipped := 0
 			var after *string
 			for page := 0; ; page++ {
 				if page >= maxMemberPages {
@@ -158,6 +180,7 @@ NOTIFY is your own setting. The server shows it only on your own row.`,
 				}
 				for _, it := range resp.MyChannels.Items {
 					if it == nil || it.Channel == nil {
+						skipped++ // counted and noted below, never dropped silently (cli#4755)
 						continue
 					}
 					rows = append(rows, membershipDTO{memberDTO: memberFrom(it.ChannelMemberCore), Channel: channelRef(it.Channel.Id, it.Channel.Name, it.Channel.ChatRootUrn)})
@@ -171,9 +194,11 @@ NOTIFY is your own setting. The server shows it only on your own row.`,
 				}
 				after = next
 			}
+			skippedNote(f.IOStreams.ErrOut, skipped, "membership(s)", "the server answered no Channel for them")
 			out := struct {
 				Memberships []membershipDTO `json:"memberships"`
-			}{rows}
+				Skipped     int             `json:"skipped,omitempty"` // additive (cli#4755): present only when rows were left out
+			}{rows, skipped}
 			return output.Write(f.IOStreams, f.JSON, out, func(w io.Writer) error {
 				t := output.NewTable(w, "CHANNEL", "ADDRESS", "ACTIVE", "CAN POST", "NOTIFY")
 				for _, r := range rows {
@@ -197,8 +222,9 @@ and your notification setting.
 Not being a member is an answer, not an error: it exits 0 and --json prints
 {"member":false,"membership":null}, so a script can branch on it. The server
 does not say whether a null means "not a member" or "a Channel you cannot
-read", and neither does this command. Exit 4 is for a Channel ref the server
-cannot resolve at all.`,
+read", and neither does this command. A membership the server answers without
+its Channel is not "not a member": --json adds "unreadable": true and the text
+says so. Exit 4 is for a Channel ref the server cannot resolve at all.`,
 		Example: `  amalit channel membership hrn:node:acme.com:team-shared:chats:team
   amalit channel membership 01a0a702033c7099b23cbd358cd0c269 --json`,
 		Args: cobra.ExactArgs(1),
@@ -209,19 +235,32 @@ cannot resolve at all.`,
 			}
 			resp, err := gen.MyChannelMembership(cmd.Context(), client, args[0])
 			if err != nil {
-				return api.MapError(err)
+				mapped := api.MapError(err)
+				if exitcode.FromError(mapped) == exitcode.NotFound {
+					return api.WithServerCode(unknownChannel(), err)
+				}
+				return mapped
 			}
 			type answer struct {
 				Member     bool           `json:"member"`
 				Membership *membershipDTO `json:"membership"`
+				Unreadable bool           `json:"unreadable,omitempty"` // additive (cli#4755): a membership came back without its Channel
 			}
 			a := answer{}
-			if resp != nil && resp.MyChannelMembership != nil && resp.MyChannelMembership.Channel != nil {
-				m := resp.MyChannelMembership
-				a.Member = true
-				a.Membership = &membershipDTO{memberDTO: memberFrom(m.ChannelMemberCore), Channel: channelRef(m.Channel.Id, m.Channel.Name, m.Channel.ChatRootUrn)}
+			if resp != nil && resp.MyChannelMembership != nil {
+				if resp.MyChannelMembership.Channel != nil {
+					m := resp.MyChannelMembership
+					a.Member = true
+					a.Membership = &membershipDTO{memberDTO: memberFrom(m.ChannelMemberCore), Channel: channelRef(m.Channel.Id, m.Channel.Name, m.Channel.ChatRootUrn)}
+				} else {
+					a.Unreadable = true
+				}
 			}
 			return output.Write(f.IOStreams, f.JSON, a, func(w io.Writer) error {
+				if a.Unreadable {
+					_, err := fmt.Fprintln(w, "the server answered a membership without its Channel, so it is not shown: this is not the same as not being a member")
+					return err
+				}
 				if a.Membership == nil {
 					_, err := fmt.Fprintln(w, "not a member of this Channel (or it is not readable)")
 					return err
@@ -283,6 +322,7 @@ prints an empty list as if the Channel had no members.`,
 			}
 			first := memberPageSize
 			members := []memberDTO{}
+			skipped := 0
 			var ch channelRefDTO
 			var after *string
 			for page := 0; ; page++ {
@@ -294,7 +334,7 @@ prints an empty list as if the Channel had no members.`,
 					return api.MapError(err)
 				}
 				if resp == nil || resp.Channel == nil {
-					return exitcode.Newf(exitcode.NotFound, "no Channel is readable here (the id or address given is not shown)")
+					return unknownChannel()
 				}
 				if resp.Channel.Members == nil {
 					// A null with no error is not "no members": say so rather than print an empty list.
@@ -303,6 +343,7 @@ prints an empty list as if the Channel had no members.`,
 				ch = channelRef(resp.Channel.Id, resp.Channel.Name, resp.Channel.ChatRootUrn)
 				for _, it := range resp.Channel.Members.Items {
 					if it == nil {
+						skipped++ // counted and noted below, never dropped silently (cli#4755)
 						continue
 					}
 					members = append(members, memberFrom(it.ChannelMemberCore))
@@ -316,12 +357,14 @@ prints an empty list as if the Channel had no members.`,
 				}
 				after = next
 			}
+			skippedNote(f.IOStreams.ErrOut, skipped, "empty member row(s)", "the server answered null for them")
 			out := struct {
 				Channel channelRefDTO `json:"channel"`
 				Members []memberDTO   `json:"members"`
-			}{ch, members}
+				Skipped int           `json:"skipped,omitempty"` // additive (cli#4755): present only when rows were left out
+			}{ch, members, skipped}
 			return output.Write(f.IOStreams, f.JSON, out, func(w io.Writer) error {
-				t := output.NewTable(w, "MEMBER", "KIND", "ID", "ACTIVE", "CAN POST", "NOTIFY", "LAST SEEN")
+				t := output.NewTable(w, "MEMBER", "KIND", "MEMBERSHIP ID", "ACTIVE", "CAN POST", "NOTIFY", "LAST SEEN")
 				for _, m := range members {
 					seen := ""
 					if m.LastSeenSeq != nil {
