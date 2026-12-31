@@ -45,7 +45,7 @@ with an error (it needs a string), and `.warnings[] == "…"` is silently false 
 every entry, so a filter built on it matches nothing. `.warnings | length` is
 unchanged.
 
-**Not affected:** the dry run's text output; a real `node update`, whose `--json`
-`warnings` still holds only the server's warnings and which prints these
-advisories on stderr only; the other commands that print a `warnings` list of
-strings (`spec edit`, `spec link`, `team host`, `team host import`).
+**Not affected:** the dry run's text output; the other commands that print a `warnings` list of
+strings (`spec link`, `team host`, `team host import`). (A real `node update`'s `--json`
+`warnings` and `spec edit`'s were left out of this change; cli#4694 changes both, see
+`client-advisory-objects-4694.md`.)

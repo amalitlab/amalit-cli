@@ -162,7 +162,7 @@ section between the markers.
 | `node signing-request get` |  |  | y | #1051 | 70e29c4a21a0 |  | unread |  |
 | `node signing-request list` | ls |  | y | #1051 | ab445bb4fb9b |  | unread |  |
 | `node signing-request withdraw` |  |  | n | #1051 | 41f05ca3abdf |  | unread |  |
-| `node update` |  |  | y | #1051 | 3bed18f1bb39 |  | unread |  |
+| `node update` |  |  | y | #1051 | e3ba47d1ff33 |  | unread |  |
 | `node update-batch` |  |  | y | #1051 | a81637305f8c |  | unread |  |
 | `node validation` |  |  | n | #1051 | 5212bb228d6b |  | unread |  |
 | `node validation record` |  |  | y | #1051 | 72206fe9835b |  | unread |  |
@@ -792,7 +792,7 @@ section between the markers.
 | `spec citations` | check-citations |  | y | #1055 | c553975842fe |  | unread |  |
 | `spec describe` | desc |  | y | #1055 | 5ae96307840d |  | unread |  |
 | `spec document` |  |  | y | #1055 | 359622031f7b |  | unread |  |
-| `spec edit` |  |  | y | #1055 | 75123447b4fd |  | unread |  |
+| `spec edit` |  |  | y | #1055 | ffecd87ec5db |  | unread |  |
 | `spec extract` |  |  | y | #1055 | 356fb6f86ea3 |  | unread |  |
 | `spec find` |  |  | y | #1055 | 33a27a63afe9 |  | unread |  |
 | `spec get` |  |  | y | #1055 | c2c18b936926 |  | unread |  |
