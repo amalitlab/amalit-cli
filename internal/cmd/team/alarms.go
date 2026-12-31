@@ -122,6 +122,7 @@ Only the tasks of the statuses shown are read (the server filters them), so an
 App's finished tasks cost nothing. --timeout bounds the whole read (default
 ` + alarmsTimeoutDefault.String() + `, 0 for none): a stage that has not finished by
 then is named on a line "incomplete: the task read did not finish within <d>"
+(the task read gets three quarters of --timeout, the alarm read all of it)
 (or the alarm read; both when both), the alarms read so far are listed (one whose task was not read, by its ids), --json carries
 "incomplete" with the stage, and the exit is 7.`,
 		Example: `  amalit team alarms --team
@@ -185,6 +186,9 @@ then is named on a line "incomplete: the task read did not finish within <d>"
 			defer cancelRoster()
 			rosterResp, err := gen.TeamAlarmRoster(rosterCtx, client, scope.Ref)
 			if err != nil {
+				if deadlineHit(ctx, rosterCtx) {
+					return exitcode.Newf(exitcode.Unavailable, "the roster read did not finish within %s: nothing was read; try again, or raise --timeout", timeout)
+				}
 				return mapTaskError(err)
 			}
 			if rosterResp.TeamRoster == nil {
@@ -243,12 +247,15 @@ then is named on a line "incomplete: the task read did not finish within <d>"
 			if inTeam != nil && !tasksIncomplete {
 				// A team's tasks include every descendant of a selected task, so a live child of a finished parent needs the
 				// parent: the ancestors are read, as `team task list --team` does (cli#3664), and shown only if their status is.
-				tasks, err = readAncestors(taskCtx, client, rosterResp.TeamRoster.AppId, tasks)
-				if err != nil {
-					if !deadlineHit(ctx, taskCtx) {
-						return err
-					}
+				// A separate value: readAncestors returns none on an error, and the tasks already read must not be lost with it.
+				withAncestors, aerr := readAncestors(taskCtx, client, rosterResp.TeamRoster.AppId, tasks)
+				switch {
+				case aerr == nil:
+					tasks = withAncestors
+				case deadlineHit(ctx, taskCtx):
 					tasksIncomplete = true
+				default:
+					return aerr
 				}
 			}
 			var inScope map[string]string
@@ -292,7 +299,8 @@ then is named on a line "incomplete: the task read did not finish within <d>"
 				}
 				dto.Incomplete.Stage, dto.Incomplete.Stages = unfinished[0], unfinished
 				if tasksIncomplete {
-					dto.Incomplete.TasksRead = len(tasks)
+					n := len(tasks)
+					dto.Incomplete.TasksRead = &n
 				}
 			}
 			now := time.Now()
@@ -449,7 +457,7 @@ func incompleteLine(stages []string, timeout time.Duration, tasks, events int) s
 	line := "incomplete: " + incompleteClauses(stages, timeout)
 	for _, st := range stages {
 		if st == "tasks" {
-			line += fmt.Sprintf(" (%d tasks read; an alarm whose task was not read is listed by its ids, and the team and status filters could not be applied to it)", tasks)
+			line += fmt.Sprintf(" (%d tasks read; an alarm whose task was not read, or whose team could not be worked out from the part that was, is listed by its ids)", tasks)
 		} else {
 			line += fmt.Sprintf(" (%d alarm events read; more alarms may exist)", events)
 		}
@@ -462,7 +470,7 @@ func incompleteAdvice(stages []string) string {
 	var hints []string
 	for _, st := range stages {
 		if st == "tasks" {
-			hints = append(hints, "narrow the task read with --status or --team")
+			hints = append(hints, "narrow the task read with --status")
 		} else {
 			hints = append(hints, "narrow the alarm read with --type or --since")
 		}

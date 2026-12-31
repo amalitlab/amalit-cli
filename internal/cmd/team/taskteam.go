@@ -83,8 +83,10 @@ type alarmCountsDTO struct {
 	// Stage is set when the --timeout bound ended a `team alarms` read: "tasks" or "alarms" (cli#4743).
 	Stage string `json:"stage,omitempty"`
 	// Stages are every stage the bound ended, in reading order (tasks, then alarms); TasksRead is how many tasks the first had read.
+	// When only the task read was cut, the walk finished and lastEventId and pages describe nothing: they are the walk's, for a
+	// walk that stopped. TasksRead is a pointer so that none read (0) is reported, not omitted.
 	Stages    []string `json:"stages,omitempty"`
-	TasksRead int      `json:"tasksRead,omitempty"`
+	TasksRead *int     `json:"tasksRead,omitempty"`
 }
 
 type teamTaskQuery struct {

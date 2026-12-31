@@ -41,7 +41,9 @@ type alarmCfg4743 struct {
 	taskDelay     time.Duration
 	alarmDelay    time.Duration
 	rosterDelay   time.Duration
-	extra         map[string]string // other operations
+	extraDelay    map[string]time.Duration // a wait before answering one of the other operations
+	stallAfter    int                      // task-list requests after this many are held for 3 s (0: none)
+	extra         map[string]string        // other operations
 	ctx           context.Context
 }
 
@@ -100,6 +102,12 @@ func runAlarms4743(t *testing.T, cfg alarmCfg4743, args ...string) alarmRun4743 
 			resp = page1919(events, false, "")
 		case strings.HasPrefix(body.OperationName, "AgentTaskList"):
 			time.Sleep(cfg.taskDelay)
+			mu.Lock()
+			held := cfg.stallAfter > 0 && run.taskPages >= cfg.stallAfter
+			mu.Unlock()
+			if held {
+				time.Sleep(3 * time.Second)
+			}
 			st, named := body.Variables["status"].([]any)
 			mu.Lock()
 			run.taskPages++
@@ -118,6 +126,7 @@ func runAlarms4743(t *testing.T, cfg alarmCfg4743, args ...string) alarmRun4743 
 				resp = cfg.every.page(body.OperationName, body.Variables)
 			}
 		default:
+			time.Sleep(cfg.extraDelay[body.OperationName])
 			var ok bool
 			if resp, ok = cfg.extra[body.OperationName]; !ok {
 				resp = fmt.Sprintf(`{"errors":[{"message":"unstaged %s","extensions":{"code":"NOT_FOUND"}}]}`, body.OperationName)
@@ -242,7 +251,7 @@ func TestTeamAlarmsTeamViewReadsAncestorsOfWhatItShows4743(t *testing.T) {
 // read by its id, which is what an owner needs to run `team alarm ack`), the output says which stage did not finish, and the exit is
 // nonzero.
 func TestTeamAlarmsEndsAtItsBoundWhenTheTaskReadDoesNot4743(t *testing.T) {
-	// 300 tasks a page of two, 40 ms a page: 6 s unbounded, so the bound is what ends it.
+	// 600 tasks, two a page, 40 ms a page: 300 pages, about 12 s unbounded, so the bound is what ends it.
 	every := &taskServer4013{ids: doneTasks4743()}
 	for name, args := range map[string][]string{"text": {"--status", "FINISHED", "--timeout", "400ms"}, "json": {"--status", "FINISHED", "--timeout", "400ms", "--json"}} {
 		t.Run(name, func(t *testing.T) {
@@ -272,7 +281,7 @@ func TestTeamAlarmsEndsAtItsBoundWhenTheTaskReadDoesNot4743(t *testing.T) {
 			if d.Incomplete == nil || d.Incomplete["stage"] != "tasks" || d.Incomplete["reason"] != "deadline" || fmt.Sprint(d.Incomplete["stages"]) != "[tasks]" {
 				t.Fatalf("--json says nothing of the stop: %s", run.out)
 			}
-			if n, _ := d.Incomplete["tasksRead"].(float64); n < 2 || n >= 600 {
+			if n, ok := d.Incomplete["tasksRead"].(float64); !ok || n < 2 || n >= 600 {
 				t.Fatalf("tasksRead = %v, want some of the 600", d.Incomplete["tasksRead"])
 			}
 			if got := alarmTaskIDs4743(t, run.out); strings.Join(got, ",") != "done599" {
@@ -313,7 +322,7 @@ func TestTeamAlarmsNamesBothStagesWhenBothAreCut4743(t *testing.T) {
 		t.Fatalf("the walk's own fields stay in the marker: %s", run.out)
 	}
 	if !strings.Contains(run.err.Error(), "the task read did not finish") || !strings.Contains(run.err.Error(), "the alarm read did not finish") ||
-		!strings.Contains(run.err.Error(), "--status or --team") || !strings.Contains(run.err.Error(), "raise --timeout") {
+		!strings.Contains(run.err.Error(), "with --status,") || !strings.Contains(run.err.Error(), "raise --timeout") {
 		t.Fatalf("the error names both stages and what narrows each: %v", run.err)
 	}
 }
@@ -328,8 +337,8 @@ func TestTeamAlarmsKeepsAReadTaskTheCutReadCouldNotJudge4743(t *testing.T) {
 	for i := 0; i < 40; i++ {
 		rows = append(rows, task1044{id: fmt.Sprintf("later%d", i), status: "STARTED", owner: worker1044("Marco"), assignee: worker1044("Marco")})
 	}
-	run := runAlarms4743(t, alarmCfg4743{paged: &pagedTasks4743{rows: rows}, alarmed: []string{"eden1", "fin1"}, taskDelay: 50 * time.Millisecond},
-		"--json", "--team=worker:Marco", "--timeout", "400ms")
+	run := runAlarms4743(t, alarmCfg4743{paged: &pagedTasks4743{rows: rows}, alarmed: []string{"eden1", "fin1"}, stallAfter: 2},
+		"--json", "--team=worker:Marco", "--timeout", "600ms")
 	if exitCodeFor(run.err) != exitcode.Unavailable {
 		t.Fatalf("exit = %d (%v): the read was cut", exitCodeFor(run.err), run.err)
 	}
@@ -376,7 +385,29 @@ func TestTeamAlarmsCallerCancelIsNotAnIncompleteResult4743(t *testing.T) {
 // The clock starts before the roster read, which is inside the bound: a slow roster does not run past --timeout.
 func TestTeamAlarmsRosterReadIsInsideTheBound4743(t *testing.T) {
 	run := runAlarms4743(t, alarmCfg4743{active: &taskServer4013{ids: []string{"t1"}}, alarmed: []string{"t1"}, rosterDelay: 2 * time.Second}, "--timeout", "300ms")
-	if run.err == nil || run.elapsed > 1500*time.Millisecond {
-		t.Fatalf("err=%v after %v with a 300ms bound and a 2s roster", run.err, run.elapsed)
+	if exitCodeFor(run.err) != exitcode.Unavailable || run.elapsed > 1500*time.Millisecond || !strings.Contains(run.err.Error(), "the roster read did not finish within 300ms") {
+		t.Fatalf("err=%v (exit %d) after %v with a 300ms bound and a 2s roster", run.err, exitCodeFor(run.err), run.elapsed)
+	}
+}
+
+// The ancestor read of a team view hits the bound after the main read finished: the tasks already read are not lost with it, and
+// the alarms stay listed (by their ids, the team could not be worked out).
+func TestTeamAlarmsKeepsTheTasksReadWhenTheAncestorReadIsCut4743(t *testing.T) {
+	child := task1044{id: "c1", status: "STARTED", owner: worker1044("Marco"), assignee: worker1044("Marco"), parent: "p1"}
+	cfg := alarmCfg4743{paged: &pagedTasks4743{rows: []task1044{child}}, alarmed: []string{"c1"}, extraDelay: map[string]time.Duration{"AgentTaskByRefBatch": 3 * time.Second},
+		extra: map[string]string{"AgentTaskByRefBatch": `{"data":{"t0":null}}`}}
+	run := runAlarms4743(t, cfg, "--json", "--team=worker:Marco", "--timeout", "800ms")
+	if exitCodeFor(run.err) != exitcode.Unavailable {
+		t.Fatalf("exit = %d (%v)", exitCodeFor(run.err), run.err)
+	}
+	d := decodeAlarms1829(t, run.out)
+	if d.Incomplete == nil || d.Incomplete["stage"] != "tasks" {
+		t.Fatalf("the cut ancestor read is the task stage: %s", run.out)
+	}
+	if n, ok := d.Incomplete["tasksRead"].(float64); !ok || n != 1 {
+		t.Fatalf("tasksRead = %v, want the 1 task already read: %s", d.Incomplete["tasksRead"], run.out)
+	}
+	if got := alarmTaskIDs4743(t, run.out); strings.Join(got, ",") != "c1" {
+		t.Fatalf("rows for %v, want c1", got)
 	}
 }
