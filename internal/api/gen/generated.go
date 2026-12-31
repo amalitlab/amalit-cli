@@ -42267,8 +42267,12 @@ func (v *CancelWebPollResponse) GetCancelWebPoll() *CancelWebPollCancelWebPollCa
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type CastWorkerCastWorker struct {
 	WorkerFields `json:"-"`
@@ -42504,8 +42508,12 @@ func (v *CastWorkerCastWorker) __premarshalJSON() (*__premarshalCastWorkerCastWo
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type CastWorkerInstructedCastWorker struct {
 	WorkerFields `json:"-"`
@@ -42770,8 +42778,8 @@ type CastWorkerInstructedResponse struct {
 	//
 	// The name (cor:agt:020:02) is REQUIRED since #1050 — one attempt, and
 	// WORKER_NAME_TAKEN is the answer. There is no register to fall back to: a
-	// name stays bound to its worker within the App, so it is chosen and never
-	// derived, and a nameless cast refuses WORKER_NAME_REQUIRED rather than minting
+	// name is the worker's identity within the App while it is live, so it is
+	// chosen and never derived, and a nameless cast refuses WORKER_NAME_REQUIRED rather than minting
 	// an identifier nobody picked. The database's unique constraints ARE the
 	// arbiter. Names are unique per App among live workers, case-insensitively
 	// (two Apps may each have an Iris). #8884 (#6382 W10): a retired worker's
@@ -42826,7 +42834,7 @@ func (v *CastWorkerInstructedResponse) GetCastWorker() *CastWorkerInstructedCast
 // here are attribution-level facts the mint-gate audience already sees, so no
 // nested entity hands out its field resolvers.
 type CastWorkerPreviewCastWorkerPreview struct {
-	// The name the cast would take — the caller's, checked free against the App's FULL roster (retired names stay taken). Required since #1050; a nameless preview refuses exactly where the cast would.
+	// The name the cast would take — the caller's, checked free among the App's live Workers (a retired Worker's name is free again, #8884). Required since #1050; a nameless preview refuses exactly where the cast would.
 	Name string `json:"name"`
 	// The casting's role: the agent's personaRole (it cannot be overridden).
 	Role *string `json:"role"`
@@ -42879,7 +42887,7 @@ func (v *CastWorkerPreviewCastWorkerPreview) GetNameWarning() *string { return v
 // here are attribution-level facts the mint-gate audience already sees, so no
 // nested entity hands out its field resolvers.
 type CastWorkerPreviewInstructedCastWorkerPreview struct {
-	// The name the cast would take — the caller's, checked free against the App's FULL roster (retired names stay taken). Required since #1050; a nameless preview refuses exactly where the cast would.
+	// The name the cast would take — the caller's, checked free among the App's live Workers (a retired Worker's name is free again, #8884). Required since #1050; a nameless preview refuses exactly where the cast would.
 	Name string `json:"name"`
 	// The casting's role: the agent's personaRole (it cannot be overridden).
 	Role *string `json:"role"`
@@ -42996,8 +43004,8 @@ type CastWorkerResponse struct {
 	//
 	// The name (cor:agt:020:02) is REQUIRED since #1050 — one attempt, and
 	// WORKER_NAME_TAKEN is the answer. There is no register to fall back to: a
-	// name stays bound to its worker within the App, so it is chosen and never
-	// derived, and a nameless cast refuses WORKER_NAME_REQUIRED rather than minting
+	// name is the worker's identity within the App while it is live, so it is
+	// chosen and never derived, and a nameless cast refuses WORKER_NAME_REQUIRED rather than minting
 	// an identifier nobody picked. The database's unique constraints ARE the
 	// arbiter. Names are unique per App among live workers, case-insensitively
 	// (two Apps may each have an Iris). #8884 (#6382 W10): a retired worker's
@@ -43049,8 +43057,12 @@ func (v *CastWorkerResponse) GetCastWorker() *CastWorkerCastWorker { return v.Ca
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type ChangeWorkerAgentChangeWorkerAgentWorker struct {
 	WorkerFields `json:"-"`
@@ -43314,8 +43326,12 @@ func (v *ChangeWorkerAgentChangeWorkerAgentWorker) __premarshalJSON() (*__premar
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type ChangeWorkerAgentInstructedChangeWorkerAgentWorker struct {
 	WorkerFields `json:"-"`
@@ -49749,7 +49765,7 @@ func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThre
 // CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage includes the requested fields of the GraphQL type CommentRepliesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a comment thread's replies (CommentThread.repliesPage). 'total' equals replyCount; 'hasMore' is whether rows remain past this page.
+// One page of a comment thread's replies (CommentThread.repliesPage). 'total' equals replyCount; 'hasMore' is whether rows remain past this page.
 type CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage struct {
 	Total   int                                                                                                                   `json:"total"`
 	HasMore bool                                                                                                                  `json:"hasMore"`
@@ -50627,7 +50643,7 @@ func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThread) G
 // CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage includes the requested fields of the GraphQL type CommentRepliesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a comment thread's replies (CommentThread.repliesPage). 'total' equals replyCount; 'hasMore' is whether rows remain past this page.
+// One page of a comment thread's replies (CommentThread.repliesPage). 'total' equals replyCount; 'hasMore' is whether rows remain past this page.
 type CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage struct {
 	Total   int                                                                                                              `json:"total"`
 	HasMore bool                                                                                                             `json:"hasMore"`
@@ -59914,6 +59930,15 @@ type CreateMemoryShareResponse struct {
 	// whose class is not personal; private memories cannot be shared.
 	// - MemoryNotFoundForShareError — retained controller-level lifecycle
 	// refusal; the ordinary GraphQL principal precheck conceals absence.
+	// - EncryptedMemoryNotShareableError — #6909: the memory is encrypted, and
+	// an encrypted memory is not shared until the first kind of encrypted
+	// share is built (hrn:node:hadronmemory.com:specs:cor:sec:040:02). Judged
+	// after the principal check, so only the principal learns the memory is
+	// encrypted; nothing is written. Code convention (#9384): the share
+	// writes answer each refusal's error class name, as listed here, and this
+	// one follows them; the other #6909 refusals use SCREAMING_CASE codes
+	// (MEMORY_HAS_SHARES, MEMORY_HAS_GIT_MIRROR, PERSONAL_MEMORY_ENCRYPTED,
+	// and BAD_USER_INPUT with reason MEMORY_ENCRYPTED).
 	CreateMemoryShare *CreateMemoryShareCreateMemoryShareCreateMemorySharePayload `json:"createMemoryShare"`
 }
 
@@ -64495,7 +64520,7 @@ type DeleteTeamRoleResponse struct {
 	// no second write to compensate for.
 	//
 	// What that machinery protected is unchanged, and was never the register's
-	// doing: a name stays bound to its Worker per App (hrn:node:hadronmemory.com:specs:cor:agt:020:02,
+	// doing: a name is held by its live Worker per App (hrn:node:hadronmemory.com:specs:cor:agt:020:02,
 	// enforced by unique constraints irrespective of any role), so deleting a role can no
 	// more free a taken name than it could before. Superseding a role is now
 	// create-the-successor then delete-the-old; the names were never the thing
@@ -64989,8 +65014,12 @@ func (v *DeliveryBatchesDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchRang
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type DeliveryBatchesDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchWorker struct {
 	Id string `json:"id"`
@@ -65966,8 +65995,12 @@ func (v *DueTickWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTicker) Get
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type DueTickWakesDueWakesDueWakePageWakesDueWakeWorker struct {
 	Id string `json:"id"`
@@ -66059,8 +66092,12 @@ func (v *DueWakesDueWakesDueWakePageDormantDormantWithheld) GetWorker() *DueWake
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type DueWakesDueWakesDueWakePageDormantDormantWithheldWorker struct {
 	Id string `json:"id"`
@@ -66418,8 +66455,12 @@ func (v *DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTicker) GetCade
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type DueWakesDueWakesDueWakePageWakesDueWakeWorker struct {
 	Id string `json:"id"`
@@ -66480,8 +66521,12 @@ func (v *DueWakesNoAlarmDueWakesDueWakePageDormantDormantWithheld) GetWorker() *
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type DueWakesNoAlarmDueWakesDueWakePageDormantDormantWithheldWorker struct {
 	Id string `json:"id"`
@@ -66793,8 +66838,12 @@ func (v *DueWakesNoAlarmDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTicker) 
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type DueWakesNoAlarmDueWakesDueWakePageWakesDueWakeWorker struct {
 	Id string `json:"id"`
@@ -66877,8 +66926,12 @@ func (v *DueWakesPageFieldsDormantDormantWithheld) GetMentions() int { return v.
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type DueWakesPageFieldsDormantDormantWithheldWorker struct {
 	Id string `json:"id"`
@@ -67168,8 +67221,12 @@ func (v *DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTicker) GetName() string
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type DueWakesPageFieldsWakesDueWakeWorker struct {
 	Id string `json:"id"`
@@ -68459,7 +68516,16 @@ type EncryptMemoryResponse struct {
 	// derived; salt + params stored on the memory, the key itself never).
 	// First encryption requires the strict owner. The owning App key may only
 	// complete already-encrypted private memory using its existing dataKey and
-	// matching verifier; impersonation and sibling Apps grant no authority. Live and
+	// matching verifier; impersonation and sibling Apps grant no authority.
+	// A personal memory is encrypted only by its owner signed in as themselves
+	// (a sign-in or one of their own user keys, an OAuth-issued key included): an
+	// App key is refused even when it carries the owner's own session, and so are a
+	// run, a worker session and an impersonator (FORBIDDEN, nothing converted),
+	// because none of them is served the key it would set. Once a person
+	// encrypts the personal memory an App's Agent keeps for them, that App can no
+	// longer start a session for them: startAgentSession answers
+	// PERSONAL_MEMORY_ENCRYPTED, even with the right key
+	// (hrn:node:hadronmemory.com:specs:cor:sec:040:02). Live and
 	// historical node fields are converted in bounded locked passes. One-way
 	// without the key: the server cannot recover the content.
 	//
@@ -69853,8 +69919,12 @@ func (v *FilteredWorkerRoster953WorkersWorkersPage) GetItems() []*FilteredWorker
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type FilteredWorkerRoster953WorkersWorkersPageItemsWorker struct {
 	Id string `json:"id"`
@@ -69908,8 +69978,12 @@ func (v *FilteredWorkerTarget953Response) GetWorker() *FilteredWorkerTarget953Wo
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type FilteredWorkerTarget953Worker struct {
 	Id string `json:"id"`
@@ -75613,8 +75687,12 @@ func (v *GetWorkerAgentURNResponse) GetWorker() *GetWorkerAgentURNWorker { retur
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerAgentURNWorker struct {
 	// The role-agent behind the casting. DETAILS tier (#1149,
@@ -75678,8 +75756,12 @@ func (v *GetWorkerAvailabilityResponse) GetWorker() *GetWorkerAvailabilityWorker
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerAvailabilityWorker struct {
 	// #3865 — the worker's stored availability record: reason, who set it (setBy, setByParty) and when (setAt), the
@@ -75859,8 +75941,12 @@ func (v *GetWorkerBootPromptServeResponse) GetWorker() *GetWorkerBootPromptServe
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerBootPromptServeWorker struct {
 	// #2045 — the canonical URN of the compiled boot prompt this worker's pointer names now: its own, or (#8881) the App's
@@ -75928,8 +76014,12 @@ func (v *GetWorkerContinuityResponse) GetWorker() *GetWorkerContinuityWorker { r
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerContinuityWorker struct {
 	// #1029 — what a fresh binding of this worker inherits from the last one.
@@ -76078,8 +76168,12 @@ func (v *GetWorkerHandoffReadBackResponse) GetWorker() *GetWorkerHandoffReadBack
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerHandoffReadBackWorker struct {
 	// #1029 — what a fresh binding of this worker inherits from the last one.
@@ -76199,8 +76293,12 @@ func (v *GetWorkerIdInAppResponse) GetWorker() *GetWorkerIdInAppWorker { return 
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerIdInAppWorker struct {
 	Id string `json:"id"`
@@ -76246,8 +76344,12 @@ func (v *GetWorkerInAppResponse) GetWorker() *GetWorkerInAppWorker { return v.Wo
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerInAppWorker struct {
 	WorkerFields `json:"-"`
@@ -76513,8 +76615,12 @@ func (v *GetWorkerLeaveAloneResponse) GetWorker() *GetWorkerLeaveAloneWorker { r
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerLeaveAloneWorker struct {
 	Id string `json:"id"`
@@ -76580,8 +76686,12 @@ func (v *GetWorkerLifecycleResponse) GetWorker() *GetWorkerLifecycleWorker { ret
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerLifecycleWorker struct {
 	Id string `json:"id"`
@@ -76655,8 +76765,12 @@ func (v *GetWorkerModelGroupsResponse) GetWorker() *GetWorkerModelGroupsWorker {
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerModelGroupsWorker struct {
 	// Current matching model-group names, resolved live from the Team Agent and App overrides.
@@ -76705,8 +76819,12 @@ func (v *GetWorkerOpenTaskLimitResponse) GetWorker() *GetWorkerOpenTaskLimitWork
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerOpenTaskLimitWorker struct {
 	// #6114 (slice 2 of #6106; draft rule, Proposed): the worker's own open-task limit (setWorkerOpenTaskLimit), 1 to 100; null when it follows its Agent's. It can only lower the Agent's: the limit that applies is the lesser of the two. WORKING-STATE field (#1149), masked like lifecycleOverride.
@@ -76753,8 +76871,12 @@ func (v *GetWorkerProfileResponse) GetWorker() *GetWorkerProfileWorker { return 
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerProfileWorker struct {
 	// #1149 — the App's display name ('Team'), so a worker's profile page can say
@@ -76844,8 +76966,12 @@ func (v *GetWorkerPromptLintResponse) GetWorker() *GetWorkerPromptLintWorker { r
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerPromptLintWorker struct {
 	Id string `json:"id"`
@@ -76997,8 +77123,12 @@ func (v *GetWorkerRenderedResponse) GetWorker() *GetWorkerRenderedWorker { retur
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerRenderedWorker struct {
 	// #2969 (hrn:node:hadronmemory.com:specs:cor:agt:040:04): the worker's signature with the platform variables filled, as at
@@ -77084,8 +77214,12 @@ func (v *GetWorkerRetireAdvisoryResponse) GetWorker() *GetWorkerRetireAdvisoryWo
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerRetireAdvisoryWorker struct {
 	// #1029 — what a fresh binding of this worker inherits from the last one.
@@ -77184,8 +77318,12 @@ func (v *GetWorkerSignatureLintResponse) GetWorker() *GetWorkerSignatureLintWork
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerSignatureLintWorker struct {
 	Id string `json:"id"`
@@ -77313,8 +77451,12 @@ func (v *GetWorkerStateNoteResponse) GetWorker() *GetWorkerStateNoteWorker { ret
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerStateNoteWorker struct {
 	Id string `json:"id"`
@@ -77368,8 +77510,12 @@ func (v *GetWorkerTerminalResponse) GetWorker() *GetWorkerTerminalWorker { retur
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerTerminalWorker struct {
 	// #2771 (hrn:node:hadronmemory.com:specs:cor:agt:070:01) — the latest terminal report a host made for this worker. Stored; since #4933 a fresh report from a host that
@@ -77495,8 +77641,12 @@ func (v *GetWorkerTerminalWorkerTerminal) __premarshalJSON() (*__premarshalGetWo
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerWorker struct {
 	WorkerFields `json:"-"`
@@ -79109,8 +79259,12 @@ func (v *HealthSweepPauseWorkersWorkersPage) GetItems() []*HealthSweepPauseWorke
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HealthSweepPauseWorkersWorkersPageItemsWorker struct {
 	Id string `json:"id"`
@@ -80064,8 +80218,12 @@ func (v *HostOperationFields) GetFailureReason() *string { return v.FailureReaso
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostOperationFieldsWorker struct {
 	Id string `json:"id"`
@@ -80643,8 +80801,12 @@ func (v *HostPlanWorkerResponse) GetWorker() *HostPlanWorkerWorker { return v.Wo
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostPlanWorkerWorker struct {
 	Id    string `json:"id"`
@@ -80656,7 +80818,7 @@ type HostPlanWorkerWorker struct {
 	// the same read gate as hasLiveSession. A matching input, never an
 	// authorization input.
 	Family *string `json:"family"`
-	// Retirement instant — a retired worker stops authoring and takes no new sessions; the name stays reserved.
+	// Retirement instant — a retired worker stops authoring and takes no new sessions; its name is free for another Worker (#8884), and its slug and URN stay with it.
 	RetiredAt *string `json:"retiredAt"`
 }
 
@@ -80745,8 +80907,12 @@ func (v *HostRegistrationFieldsWorkersHostRegistrationWorker) GetWorktrees() []s
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostRegistrationFieldsWorkersHostRegistrationWorkerWorker struct {
 	Id string `json:"id"`
@@ -80855,8 +81021,12 @@ func (v *HostRegistrationsHostRegistrationsHostRegistrationWorkersHostRegistrati
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostRegistrationsHostRegistrationsHostRegistrationWorkersHostRegistrationWorkerWorker struct {
 	Id string `json:"id"`
@@ -81000,8 +81170,12 @@ func (v *HostRegistrationsPageHostRegistrationsPageHostRegistrationPageItemsHost
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostRegistrationsPageHostRegistrationsPageHostRegistrationPageItemsHostRegistrationWorkersHostRegistrationWorkerWorker struct {
 	Id string `json:"id"`
@@ -81652,8 +81826,12 @@ func (v *HostRunPlatformHostSetupAssignmentsHostWorkerAssignment) GetAccountProf
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostRunPlatformHostSetupAssignmentsHostWorkerAssignmentWorker struct {
 	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
@@ -81863,8 +82041,12 @@ func (v *HostSetupAssignmentFields) GetUpdatedAt() string { return v.UpdatedAt }
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostSetupAssignmentFieldsWorker struct {
 	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
@@ -82031,8 +82213,12 @@ func (v *HostStatusLeaveAloneResponse) GetWorker() *HostStatusLeaveAloneWorker {
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostStatusLeaveAloneWorker struct {
 	Id string `json:"id"`
@@ -82390,8 +82576,12 @@ func (v *HostUpWorkerRepairResponse) GetWorker() *HostUpWorkerRepairWorker { ret
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostUpWorkerRepairWorker struct {
 	Id string `json:"id"`
@@ -82498,8 +82688,12 @@ func (v *HostUpWorkerReposResponse) GetWorker() *HostUpWorkerReposWorker { retur
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostUpWorkerReposWorker struct {
 	Id string `json:"id"`
@@ -86101,6 +86295,13 @@ type LinkMemoryToUserResponse struct {
 	// organization root is kept and the promotion still succeeds. A plaintext
 	// promotion keeps the organization root
 	// (hrn:node:hadronmemory.com:specs:cor:urn:010:01).
+	//
+	// An encrypted promotion refuses APP_MEMBER_HOLDING_MIGRATION_REQUIRED while
+	// the user has an App-scoped personal or private holding, in any App, that the
+	// offline split has not marked (the question startChat asks); split first, then
+	// link. A split does not always unblock the link: for an unmarked holding in
+	// this App it yields a marked canonical holding here, and the link then answers
+	// APP_MEMBER_HOLDING_EXISTS. Nothing is written when it refuses (#8859).
 	//
 	// Accepts the entity's ID or URN.
 	LinkMemoryToUser *LinkMemoryToUserLinkMemoryToUserMemory `json:"linkMemoryToUser"`
@@ -92295,7 +92496,22 @@ type MergeUsersResponse struct {
 	// either account is named in the owner chain of an unacknowledged agent-task
 	// alarm, whose sealed chain cannot follow a merge yet. Acknowledge
 	// the alarms, then merge. A source account with an unrevoked passkey refuses
-	// MERGE_SOURCE_HAS_PASSKEYS; revoke those passkeys before merging.
+	// MERGE_SOURCE_HAS_PASSKEYS; revoke those passkeys before merging. A source
+	// account with a registry identity that is connected to another server, or
+	// was ever asked to connect to one, refuses MERGE_SOURCE_LINKED. So does one
+	// whose never having been connected this server cannot confirm: it holds no
+	// receipt for the account (or one from another server), or its registry
+	// settings are gone. The code and the moment it is returned are the same in
+	// every case.
+	//
+	// The chatbot's saved values about the merged account move to the
+	// survivor (hrn:node:hadronmemory.com:specs:cor:cht:010:02, #9545). The
+	// merge refuses, and nothing changes, with
+	// MERGE_CHATBOT_SHAPES_MIXED when one account holds a name in one
+	// place in more than one shape, MERGE_CHATBOT_LOG_ENCRYPTED when a log
+	// both accounts have in one place is encrypted on either side, and
+	// MERGE_CHATBOT_LOG_MALFORMED when such a log is malformed. Each carries
+	// extension valueCount and never a key, a value or a row id.
 	//
 	// Each approval is judged again, under the merge's locks, against its
 	// account as it is now (#9068): an account that gained a strong sign-in
@@ -94772,7 +94988,7 @@ func (v *NodeBatchEdgesTailNode) GetIncomingEdgesPage() *NodeBatchEdgesTailNodeI
 // NodeBatchEdgesTailNodeIncomingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+// One page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
 type NodeBatchEdgesTailNodeIncomingEdgesPageNodeEdgesPage struct {
 	HasMore bool                                                             `json:"hasMore"`
 	Items   []*NodeBatchEdgesTailNodeIncomingEdgesPageNodeEdgesPageItemsEdge `json:"items"`
@@ -94899,7 +95115,7 @@ func (v *NodeBatchEdgesTailNodeIncomingEdgesPageNodeEdgesPageItemsEdge) __premar
 // NodeBatchEdgesTailNodeOutgoingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+// One page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
 type NodeBatchEdgesTailNodeOutgoingEdgesPageNodeEdgesPage struct {
 	HasMore bool                                                             `json:"hasMore"`
 	Items   []*NodeBatchEdgesTailNodeOutgoingEdgesPageNodeEdgesPageItemsEdge `json:"items"`
@@ -95864,7 +96080,7 @@ func (v *NodeBatchPagedNodeBatchNodeBatchResultNodesNodeCreatedByWorkerActorRef)
 // NodeBatchPagedNodeBatchNodeBatchResultNodesNodeIncomingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+// One page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
 type NodeBatchPagedNodeBatchNodeBatchResultNodesNodeIncomingEdgesPageNodeEdgesPage struct {
 	HasMore bool                                                                                      `json:"hasMore"`
 	Items   []*NodeBatchPagedNodeBatchNodeBatchResultNodesNodeIncomingEdgesPageNodeEdgesPageItemsEdge `json:"items"`
@@ -96007,7 +96223,7 @@ func (v *NodeBatchPagedNodeBatchNodeBatchResultNodesNodeIndexTruncated) GetOmitt
 // NodeBatchPagedNodeBatchNodeBatchResultNodesNodeOutgoingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+// One page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
 type NodeBatchPagedNodeBatchNodeBatchResultNodesNodeOutgoingEdgesPageNodeEdgesPage struct {
 	HasMore bool                                                                                      `json:"hasMore"`
 	Items   []*NodeBatchPagedNodeBatchNodeBatchResultNodesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge `json:"items"`
@@ -97092,7 +97308,7 @@ func (v *NodeEdgesAttributedPagesNode) GetIncomingEdgesPage() *NodeEdgesAttribut
 // NodeEdgesAttributedPagesNodeIncomingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+// One page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
 type NodeEdgesAttributedPagesNodeIncomingEdgesPageNodeEdgesPage struct {
 	HasMore bool                                                                   `json:"hasMore"`
 	Items   []*NodeEdgesAttributedPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge `json:"items"`
@@ -97269,7 +97485,7 @@ func (v *NodeEdgesAttributedPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdgeSour
 // NodeEdgesAttributedPagesNodeOutgoingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+// One page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
 type NodeEdgesAttributedPagesNodeOutgoingEdgesPageNodeEdgesPage struct {
 	HasMore bool                                                                   `json:"hasMore"`
 	Items   []*NodeEdgesAttributedPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge `json:"items"`
@@ -97850,7 +98066,7 @@ func (v *NodeEdgesPagesNode) GetIncomingEdgesPage() *NodeEdgesPagesNodeIncomingE
 // NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+// One page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
 type NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPage struct {
 	Total   int                                                          `json:"total"`
 	HasMore bool                                                         `json:"hasMore"`
@@ -98018,7 +98234,7 @@ func (v *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdgeSourceNode) Ge
 // NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+// One page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
 type NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPage struct {
 	Total   int                                                          `json:"total"`
 	HasMore bool                                                         `json:"hasMore"`
@@ -103464,7 +103680,7 @@ func (v *PageFieldsProbeCommentThreadsCommentThreadPageItemsCommentThread) GetRe
 // PageFieldsProbeCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage includes the requested fields of the GraphQL type CommentRepliesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a comment thread's replies (CommentThread.repliesPage). 'total' equals replyCount; 'hasMore' is whether rows remain past this page.
+// One page of a comment thread's replies (CommentThread.repliesPage). 'total' equals replyCount; 'hasMore' is whether rows remain past this page.
 type PageFieldsProbeCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage struct {
 	Total int `json:"total"`
 }
@@ -103500,7 +103716,7 @@ func (v *PageFieldsProbeNode) GetIncomingEdgesPage() *PageFieldsProbeNodeIncomin
 // PageFieldsProbeNodeIncomingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+// One page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
 type PageFieldsProbeNodeIncomingEdgesPageNodeEdgesPage struct {
 	Total int `json:"total"`
 }
@@ -103511,7 +103727,7 @@ func (v *PageFieldsProbeNodeIncomingEdgesPageNodeEdgesPage) GetTotal() int { ret
 // PageFieldsProbeNodeOutgoingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+// One page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
 type PageFieldsProbeNodeOutgoingEdgesPageNodeEdgesPage struct {
 	Total int `json:"total"`
 }
@@ -111185,8 +111401,12 @@ func (v *RecoverWorkerResponse) GetWorker() *RecoverWorkerWorker { return v.Work
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type RecoverWorkerWorker struct {
 	Id string `json:"id"`
@@ -111843,8 +112063,12 @@ func (v *RedeemLaunchGrantRedeemLaunchGrantSession) __premarshalJSON() (*__prema
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type RedeemLaunchGrantRedeemLaunchGrantSessionBoundWorker struct {
 	// The worker's boot prompt: the approved revision of the compiled boot
@@ -113032,8 +113256,12 @@ func (v *ReleaseWorkerReleaseWorkerReleaseWorkerPayloadReleasedFromReleasedFromU
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type ReleaseWorkerReleaseWorkerReleaseWorkerPayloadWorker struct {
 	WorkerFields `json:"-"`
@@ -113329,8 +113557,8 @@ type ReleaseWorkerResponse struct {
 	// unreachable chat never blocks the release.
 	//
 	// Releasing does NOT retire the worker, free the name for a different
-	// casting, or touch its history — the name stays permanently allocated to
-	// this casting, and the handoff sequence and worklog travel with the worker
+	// casting, or touch its history — the name stays with this casting while it
+	// is live, and the handoff sequence and worklog travel with the worker
 	// to whoever holds it next. Idempotent: releasing an unheld worker returns
 	// it unchanged.
 	//
@@ -113845,8 +114073,12 @@ func (v *RemoveOrgMemberResponse) GetRemoveOrgMember() bool { return v.RemoveOrg
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type RenameWorkerInstructedRenameWorker struct {
 	WorkerFields `json:"-"`
@@ -114121,8 +114353,12 @@ func (v *RenameWorkerInstructedResponse) GetRenameWorker() *RenameWorkerInstruct
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type RenameWorkerRenameWorker struct {
 	WorkerFields `json:"-"`
@@ -117798,11 +118034,11 @@ func (v *RetireSpecRetireSpecRetireSpecResultSuccessorEdgeTargetNode) GetTags() 
 
 // RetireWorkerInstructedResponse is returned by RetireWorkerInstructed on success.
 type RetireWorkerInstructedResponse struct {
-	// #974 — retire a Worker (cor:agt:020:02): end the casting while reserving
-	// its name FOREVER. A retired worker stops authoring team chat at once (the
+	// #974 — retire a Worker (hrn:node:hadronmemory.com:specs:cor:agt:020:02): end the casting. Its name is free
+	// again for another Worker (#8884); the row, its slug and its URN survive. A
+	// retired worker stops authoring team chat at once (the
 	// worker-App pin checks retirement at post time), takes no new work records,
-	// and refuses new session bindings; the row and its name reservation
-	// survive. Idempotent — retiring an already-retired worker returns it
+	// and refuses new session bindings. Idempotent — retiring an already-retired worker returns it
 	// unchanged; an instructed no-op records its claim only. Same instruction/grant authorization as castWorker. workerRef is the worker's id
 	// or its URN (#991). Retiring clears the worker's own reportsTo (#1726);
 	// workers that report to it keep theirs and read reportsToRetired.
@@ -117821,8 +118057,12 @@ func (v *RetireWorkerInstructedResponse) GetRetireWorker() *RetireWorkerInstruct
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type RetireWorkerInstructedRetireWorker struct {
 	WorkerFields `json:"-"`
@@ -118065,11 +118305,11 @@ func (v *RetireWorkerInstructedRetireWorker) __premarshalJSON() (*__premarshalRe
 
 // RetireWorkerResponse is returned by RetireWorker on success.
 type RetireWorkerResponse struct {
-	// #974 — retire a Worker (cor:agt:020:02): end the casting while reserving
-	// its name FOREVER. A retired worker stops authoring team chat at once (the
+	// #974 — retire a Worker (hrn:node:hadronmemory.com:specs:cor:agt:020:02): end the casting. Its name is free
+	// again for another Worker (#8884); the row, its slug and its URN survive. A
+	// retired worker stops authoring team chat at once (the
 	// worker-App pin checks retirement at post time), takes no new work records,
-	// and refuses new session bindings; the row and its name reservation
-	// survive. Idempotent — retiring an already-retired worker returns it
+	// and refuses new session bindings. Idempotent — retiring an already-retired worker returns it
 	// unchanged; an instructed no-op records its claim only. Same instruction/grant authorization as castWorker. workerRef is the worker's id
 	// or its URN (#991). Retiring clears the worker's own reportsTo (#1726);
 	// workers that report to it keep theirs and read reportsToRetired.
@@ -118086,8 +118326,12 @@ func (v *RetireWorkerResponse) GetRetireWorker() *RetireWorkerRetireWorker { ret
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type RetireWorkerRetireWorker struct {
 	WorkerFields `json:"-"`
@@ -123936,8 +124180,12 @@ func (v *SessionBootPromptResponse) GetWorker() *SessionBootPromptWorker { retur
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type SessionBootPromptWorker struct {
 	Id string `json:"id"`
@@ -124120,8 +124368,12 @@ func (v *SessionInboxDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchRangesD
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type SessionInboxDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchWorker struct {
 	Id string `json:"id"`
@@ -127692,6 +127944,11 @@ func (v *SetHostWorkerTerminalsInput) GetReports() []*WorkerTerminalReportInput 
 type SetMemorySourceTokenResponse struct {
 	// Set encrypted source token for non-GitHub-App repos.
 	//
+	// #6909: a token is part of a Git mirror binding, which an encrypted personal
+	// memory never takes: on one the call is refused with BAD_USER_INPUT,
+	// extension reason MEMORY_ENCRYPTED, and nothing is written
+	// (hrn:node:hadronmemory.com:specs:cor:sec:040:02).
+	//
 	// Accepts the entity's ID or URN.
 	SetMemorySourceToken *SetMemorySourceTokenSetMemorySourceTokenMemory `json:"setMemorySourceToken"`
 }
@@ -128612,8 +128869,12 @@ func (v *SetWorkerBootPromptResponse) GetSetWorkerBootPrompt() *SetWorkerBootPro
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type SetWorkerBootPromptSetWorkerBootPromptWorker struct {
 	WorkerFields `json:"-"`
@@ -129159,8 +129420,12 @@ func (v *SetWorkerReportsToResponse) GetSetWorkerReportsTo() *SetWorkerReportsTo
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type SetWorkerReportsToSetWorkerReportsToWorker struct {
 	WorkerFields `json:"-"`
@@ -131824,6 +132089,11 @@ type StartAgentSessionResponse struct {
 	// creation; under DENY it says this App does not create users. The App Key,
 	// Agent and operation-key checks answer first, and a refused call writes nothing
 	// (hrn:node:hadronmemory.com:specs:cor:api:260:01).
+	// #6909: when the end user's memory in this App is a personal memory its owner
+	// has encrypted, the call is refused PERSONAL_MEMORY_ENCRYPTED (extension
+	// memoryId) and nothing is written: only its owner, signed in as themselves,
+	// opens it, never an App session, even one that sends the right key
+	// (hrn:node:hadronmemory.com:specs:cor:sec:040:02).
 	StartAgentSession *StartAgentSessionStartAgentSession `json:"startAgentSession"`
 }
 
@@ -132362,8 +132632,12 @@ func (v *StartTeamSessionStartSession) __premarshalJSON() (*__premarshalStartTea
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type StartTeamSessionStartSessionBoundWorker struct {
 	// The worker's boot prompt: the approved revision of the compiled boot
@@ -134197,8 +134471,12 @@ func (v *TeamAppGrantFieldsApp) GetId() string { return v.Id }
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type TeamAppGrantFieldsWorker struct {
 	Id string `json:"id"`
@@ -135025,8 +135303,12 @@ func (v *TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrantApp) GetId(
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrantWorker struct {
 	Id string `json:"id"`
@@ -141491,8 +141773,12 @@ func (v *TeamHeldWorkersHeldWorkersWorkersPage) GetTotal() int { return v.Total 
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type TeamHeldWorkersHeldWorkersWorkersPageItemsWorker struct {
 	Id string `json:"id"`
@@ -141527,7 +141813,7 @@ type TeamHeldWorkersHeldWorkersWorkersPageItemsWorker struct {
 	// (a live worker session) and to `TeamRoleName.taken` (a name allocated in
 	// the register). Three senses of one word across two types.
 	HeldAt *string `json:"heldAt"`
-	// Retirement instant — a retired worker stops authoring and takes no new sessions; the name stays reserved.
+	// Retirement instant — a retired worker stops authoring and takes no new sessions; its name is free for another Worker (#8884), and its slug and URN stay with it.
 	RetiredAt *string `json:"retiredAt"`
 	// hadron-cli#487 — whether anyone is DRIVING this name right now.
 	//
@@ -149157,8 +149443,12 @@ func (v *TeamSessionFields) GetLlmModel() *string { return v.LlmModel }
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type TeamSessionFieldsWorker struct {
 	Id string `json:"id"`
@@ -149223,8 +149513,12 @@ func (v *TeamSessionFieldsWorker) GetReportsToRetired() bool { return v.ReportsT
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type TeamSessionFieldsWorkerReportsToWorker struct {
 	WorkerReportingRefFields `json:"-"`
@@ -155855,8 +156149,12 @@ func (v *TickerSubscriptionFieldsCreatedByTickerActorRef) GetUrn() *string { ret
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type TickerSubscriptionFieldsWorker struct {
 	Id string `json:"id"`
@@ -162698,6 +162996,12 @@ type UpdateMemoryResponse struct {
 	// (c) Anyone with database access is therefore a potential viewer of the stored vectors and of whatever inversion recovers from them, even though the content column itself is encrypted.
 	// (d) The opt-in is revocable; revoking stops further indexing AND removes the memory's already-stored vectors.
 	// On a non-encrypted memory the flag is a no-op.
+	//
+	// #6909: an encrypted personal memory takes no Git mirror binding (the mirror
+	// would hold its content in plaintext): a non-null `source`, `readBranch` or
+	// `writeBranch` on one is refused with BAD_USER_INPUT, extension reason
+	// MEMORY_ENCRYPTED, and nothing in the call is applied
+	// (hrn:node:hadronmemory.com:specs:cor:sec:040:02).
 	UpdateMemory *UpdateMemoryUpdateMemory `json:"updateMemory"`
 }
 
@@ -162718,6 +163022,11 @@ type UpdateMemoryShareRoleResponse struct {
 	// on role. See hrn:node:hadronmemory.com:specs:cor:dmo:060:08.
 	//
 	// Caller-authority rule matches createMemoryShare.
+	//
+	// #6909: on an encrypted memory the change is refused with
+	// EncryptedMemoryNotShareableError (as createMemoryShare answers), so a share
+	// row left on one is never renewed or re-roled; nothing is written.
+	// deleteMemoryShare still removes such a row.
 	UpdateMemoryShareRole *UpdateMemoryShareRoleUpdateMemoryShareRoleUpdateMemoryShareRolePayload `json:"updateMemoryShareRole"`
 }
 
@@ -167909,8 +168218,12 @@ func (v *UpdateWorkerSigningInstructedResponse) GetUpdateWorker() *UpdateWorkerS
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type UpdateWorkerSigningInstructedUpdateWorker struct {
 	WorkerFields `json:"-"`
@@ -168202,8 +168515,12 @@ func (v *UpdateWorkerSigningResponse) GetUpdateWorker() *UpdateWorkerSigningUpda
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type UpdateWorkerSigningUpdateWorker struct {
 	WorkerFields `json:"-"`
@@ -171081,8 +171398,12 @@ func (v *WorkerBootPointerResponse) GetWorker() *WorkerBootPointerWorker { retur
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerBootPointerWorker struct {
 	// #2045 — the canonical URN of the compiled boot prompt this worker's pointer names now: its own, or (#8881) the App's
@@ -171143,8 +171464,12 @@ var AllWorkerContinuityStatus = []WorkerContinuityStatus{
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerFields struct {
 	Id string `json:"id"`
@@ -171291,7 +171616,7 @@ type WorkerFields struct {
 	// channel as expected, derived at read time. Masked to null on the same read
 	// gate as hasLiveSession.
 	CheckStatus *WorkerFieldsCheckStatusWorkerCheckStatus `json:"checkStatus"`
-	// Retirement instant — a retired worker stops authoring and takes no new sessions; the name stays reserved.
+	// Retirement instant — a retired worker stops authoring and takes no new sessions; its name is free for another Worker (#8884), and its slug and URN stay with it.
 	RetiredAt *string `json:"retiredAt"`
 	// Who retired this worker. WORKING-STATE field (#1149), masked like createdBy.
 	RetiredBy *string `json:"retiredBy"`
@@ -171480,8 +171805,12 @@ func (v *WorkerFieldsCheckStatusWorkerCheckStatus) __premarshalJSON() (*__premar
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerFieldsReportsToWorker struct {
 	WorkerReportingRefFields `json:"-"`
@@ -171607,7 +171936,7 @@ type WorkerLookupFields struct {
 	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
 	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
 	DisplayName string `json:"displayName"`
-	// Retirement instant — a retired worker stops authoring and takes no new sessions; the name stays reserved.
+	// Retirement instant — a retired worker stops authoring and takes no new sessions; its name is free for another Worker (#8884), and its slug and URN stay with it.
 	RetiredAt *string `json:"retiredAt"`
 }
 
@@ -171670,8 +171999,12 @@ var AllWorkerPendingReason = []WorkerPendingReason{
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerReportingRefFields struct {
 	Id string `json:"id"`
@@ -171732,8 +172065,12 @@ func (v *WorkerReportingResponse) GetWorker() *WorkerReportingWorker { return v.
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerReportingWorker struct {
 	Id string `json:"id"`
@@ -171787,8 +172124,12 @@ func (v *WorkerReportingWorker) GetReportsToRetired() bool { return v.ReportsToR
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerReportingWorkerReportsToWorker struct {
 	WorkerReportingRefFields `json:"-"`
@@ -171864,8 +172205,12 @@ func (v *WorkerReportingWorkerReportsToWorker) __premarshalJSON() (*__premarshal
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerRosterFields struct {
 	Id string `json:"id"`
@@ -171982,7 +172327,7 @@ type WorkerRosterFields struct {
 	// is derived from (#1114: that window DESCRIBES a session, it no longer ends
 	// one). Masked to null on deny, like heldByUserId.
 	LastActiveAt *string `json:"lastActiveAt"`
-	// Retirement instant — a retired worker stops authoring and takes no new sessions; the name stays reserved.
+	// Retirement instant — a retired worker stops authoring and takes no new sessions; its name is free for another Worker (#8884), and its slug and URN stay with it.
 	RetiredAt *string `json:"retiredAt"`
 	// #1707 — the model family of this worker's binding (hrn:node:hadronmemory.com:specs:cor:agt:060:04):
 	// its newest open session's family. It follows the binding, not activity: a
@@ -172092,8 +172437,12 @@ func (v *WorkerRosterFields) GetCreatedBy() *string { return v.CreatedBy }
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerRosterFieldsReportsToWorker struct {
 	WorkerReportingRefFields `json:"-"`
@@ -172197,8 +172546,12 @@ func (v *WorkerServedPromptLintResponse) GetWorker() *WorkerServedPromptLintWork
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerServedPromptLintWorker struct {
 	// #2047 / hrn:node:hadronmemory.com:specs:cor:agt:040:03: the boot prompt served to this worker's open session. Readable by whoever may read the worker's
@@ -172348,8 +172701,12 @@ func (v *WorkerServedPromptResponse) GetWorker() *WorkerServedPromptWorker { ret
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerServedPromptWorker struct {
 	// #2047 / hrn:node:hadronmemory.com:specs:cor:agt:040:03: the boot prompt served to this worker's open session. Readable by whoever may read the worker's
@@ -172837,8 +173194,12 @@ func (v *WorkerTickerExclusionFieldsTicker) GetId() string { return v.Id }
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerTickerExclusionFieldsWorker struct {
 	Id string `json:"id"`
@@ -173035,8 +173396,12 @@ func (v *WorkerWakeSettingsFieldsSubscriptionsTickerSubscriptionTicker) GetEnabl
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerWakeSettingsFieldsWorker struct {
 	Id string `json:"id"`
@@ -173227,8 +173592,12 @@ func (v *WorkersBootPointersWorkersWorkersPage) GetItems() []*WorkersBootPointer
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkersBootPointersWorkersWorkersPageItemsWorker struct {
 	Id string `json:"id"`
@@ -173241,7 +173610,7 @@ type WorkersBootPointersWorkersWorkersPageItemsWorker struct {
 	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
 	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
 	DisplayName string `json:"displayName"`
-	// Retirement instant — a retired worker stops authoring and takes no new sessions; the name stays reserved.
+	// Retirement instant — a retired worker stops authoring and takes no new sessions; its name is free for another Worker (#8884), and its slug and URN stay with it.
 	RetiredAt *string `json:"retiredAt"`
 	// #2045 — the canonical URN of the compiled boot prompt this worker's pointer names now: its own, or (#8881) the App's
 	// pointer an App-level compile wrote to it (see bootPromptSource). Null when no pointer is set OR when the caller may not
@@ -173323,8 +173692,12 @@ func (v *WorkersRosterWorkersWorkersPage) GetItems() []*WorkersRosterWorkersWork
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkersRosterWorkersWorkersPageItemsWorker struct {
 	WorkerRosterFields `json:"-"`
@@ -173590,8 +173963,12 @@ func (v *WorkersWorkersWorkersPage) GetItems() []*WorkersWorkersWorkersPageItems
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkersWorkersWorkersPageItemsWorker struct {
 	WorkerLookupFields `json:"-"`
