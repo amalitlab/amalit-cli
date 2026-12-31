@@ -27,7 +27,7 @@ type Result struct {
 //
 // It ignores exactly two kinds of change, and fires on everything else:
 //   - comment text: the doc comments genqlient copies from the server's descriptions;
-//   - a field ADDED to an input struct and optional (its tag says omitempty), with the getter,
+//   - a field ADDED to an input struct and optional (nullable, or tagged omitempty), with the getter,
 //     and the types only it reaches, that come with it: a server that grows an optional argument
 //     the CLI never sends cannot break a request the CLI makes.
 //
@@ -71,7 +71,11 @@ func Compare(oldSrc, newSrc []byte) (Result, error) {
 			}
 			extras[nd.name] = extra
 			for _, f := range extra {
-				r.Ignored = append(r.Ignored, "new optional input field the CLI does not send: "+nd.name+"."+f.name)
+				note := ""
+				if !f.omit {
+					note = " (no omitempty: once the snapshot is refreshed the client sends it as null unless the query adds @genqlient(for: \"" + nd.name + "." + f.name + "\", omitempty: true))"
+				}
+				r.Ignored = append(r.Ignored, "new optional input field the CLI does not send: "+nd.name+"."+f.name+note)
 			}
 		default:
 			r.Fires = append(r.Fires, "changed: "+k)
@@ -111,7 +115,8 @@ type field struct {
 	name   string
 	text   string
 	idents []string // type names the field's type mentions
-	opt    bool     // json tag has omitempty
+	opt    bool     // nullable (a pointer) or tagged omitempty: the server does not require it
+	omit   bool     // json tag has omitempty: unset, it is left off the request rather than sent as null
 }
 
 type decl struct {
@@ -201,7 +206,12 @@ func split(d ast.Decl) []*entry {
 				if st, ok := sp.Type.(*ast.StructType); ok {
 					e.fields = []field{}
 					for _, f := range st.Fields.List {
-						opt := f.Tag != nil && strings.Contains(f.Tag.Value, ",omitempty")
+						_, ptr := f.Type.(*ast.StarExpr)
+						omit := f.Tag != nil && strings.Contains(f.Tag.Value, ",omitempty")
+						// Optional means nullable: genqlient (optional: pointer) writes a nullable input field as a
+						// pointer and a required one as a plain value. omitempty is added by hand, per field, in the
+						// query files, so a new field arrives without it (#4737, QA on the first head).
+						opt := omit || ptr
 						var ids []string
 						ast.Inspect(f.Type, func(x ast.Node) bool {
 							if id, ok := x.(*ast.Ident); ok {
@@ -211,7 +221,7 @@ func split(d ast.Decl) []*entry {
 						})
 						text := exprText(f)
 						for _, nm := range f.Names {
-							e.fields = append(e.fields, field{name: nm.Name, text: text, idents: ids, opt: opt})
+							e.fields = append(e.fields, field{name: nm.Name, text: text, idents: ids, opt: opt, omit: omit})
 						}
 					}
 				}

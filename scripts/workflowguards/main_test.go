@@ -315,6 +315,25 @@ func TestRealMismatchFailsTheComparison2712(t *testing.T) {
 	if out, code := check(matching); code != 0 {
 		t.Fatalf("the committed SDL reported drift (exit %d):\n%s", code, out)
 	}
+	// QA on the first head of #4739: the real client writes a new nullable field with no omitempty, so the
+	// hand-tagged cases of the table were not enough. A new nullable input field is not drift; a new required one is.
+	optional := filepath.Join(tmp, "optional.graphql")
+	if !strings.Contains(string(sdl), "input CreateNodeInput {") {
+		t.Fatal("input CreateNodeInput is no longer in the snapshot; pick another input the CLI sends")
+	}
+	if err := os.WriteFile(optional, []byte(strings.Replace(string(sdl), "input CreateNodeInput {", "input CreateNodeInput {\n  qaOptional9999: String", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := check(optional); code != 0 {
+		t.Fatalf("a new nullable input field was reported as drift (exit %d):\n%s", code, out)
+	}
+	required := filepath.Join(tmp, "required.graphql")
+	if err := os.WriteFile(required, []byte(strings.Replace(string(sdl), "input CreateNodeInput {", "input CreateNodeInput {\n  qaRequired9999: String!", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := check(required); code == 0 {
+		t.Fatalf("a new required input field was not reported as drift:\n%s", out)
+	}
 	out, code := check(mismatch)
 	if code == 0 {
 		t.Fatalf("an SDL missing a selected field was not reported as drift:\n%s", out)

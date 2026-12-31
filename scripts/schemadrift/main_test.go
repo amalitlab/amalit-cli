@@ -74,8 +74,9 @@ func TestCompare(t *testing.T) {
 		{"a removed input field", swap(base, "\tNote  *string `json:\"note,omitempty\"`\n", ""), true},
 		{"a changed type", swap(base, "\tId string `json:\"id\"`", "\tId int `json:\"id\"`"), true},
 		{"an optional field made required", swap(base, "\tNote  *string `json:\"note,omitempty\"`", "\tNote  string `json:\"note\"`"), true},
-		// The one that looks optional but is not: with no omitempty the generated client sends an explicit null, which the server reads as "clear".
-		{"a new nullable input field with no omitempty (it would be sent as null)", swap(base, "\tNote  *string `json:\"note,omitempty\"`", "\tNote  *string `json:\"note,omitempty\"`\n\tLost *bool `json:\"lost\"`"), true},
+		// What genqlient writes for a field new on the server: a pointer with no omitempty (omitempty is added by hand, per field, in the query files).
+		{"a new nullable input field with no omitempty", swap(base, "\tNote  *string `json:\"note,omitempty\"`", "\tNote  *string `json:\"note,omitempty\"`\n\tLost *bool `json:\"lost\"`"), false},
+		{"a new nullable list with no omitempty is not told from a required one", swap(base, "\tNote  *string `json:\"note,omitempty\"`", "\tNote  *string `json:\"note,omitempty\"`\n\tMany []string `json:\"many\"`"), true},
 		{"an optional input field renamed to another optional one", swap(swap(base, "\tNote  *string `json:\"note,omitempty\"`", "\tOther *string `json:\"other,omitempty\"`"), "GetNote returns ThingInput.Note", "GetOther returns ThingInput.Other"), true},
 		{"a declaration nothing optional brings", base + "\nfunc Unrelated() int { return 1 }\n", true},
 		{"a new type nothing optional names", base + "\ntype Stray struct {\n\tA string `json:\"a\"`\n}\n", true},
@@ -105,6 +106,16 @@ func TestCompareNamesTheOperationsItCompared(t *testing.T) {
 	}
 	if len(r.Operations) != 1 || r.Operations[0] != "GetThing" {
 		t.Fatalf("operations = %q, want [GetThing]", r.Operations)
+	}
+}
+
+func TestAFieldWithNoOmitemptyIsReportedWithItsHazard(t *testing.T) {
+	r, err := Compare([]byte(base), []byte(swap(base, "\tNote  *string `json:\"note,omitempty\"`", "\tNote  *string `json:\"note,omitempty\"`\n\tLost *bool `json:\"lost\"`")))
+	if err != nil || len(r.Fires) != 0 {
+		t.Fatalf("err=%v fires=%q", err, r.Fires)
+	}
+	if !strings.Contains(strings.Join(r.Ignored, "\n"), "ThingInput.Lost (no omitempty") {
+		t.Fatalf("the ignored field must say that a refresh will send it as null: %q", r.Ignored)
 	}
 }
 

@@ -132,8 +132,10 @@ schema:
 # Ignores server-side changes the CLI doesn't touch (genqlient normalizes those
 # away), and, through scripts/schemadrift (#4737), the two that change the client
 # without being able to break it: description/doc-comment text, and a new OPTIONAL
-# input field the CLI does not send. Anything else that differs fires, including a
-# new nullable field with no omitempty, which the client would send as null.
+# input field the CLI does not send (a nullable one: genqlient writes it as a pointer, and
+# adds omitempty only where a query asks for it, so a new field has none; the report says
+# a refresh will then send it as null). Anything else that differs fires: a required field,
+# a rename, a type change.
 # The check prints the operations it compared. Restores
 # the working tree afterward via a temp backup, so it's safe to run on a dirty
 # tree too. The schema-drift workflow runs this nightly against a fresh server
