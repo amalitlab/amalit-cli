@@ -528,7 +528,7 @@ section between the markers.
 | `team` |  |  | n | #1054 | 9d9e486f3e2a |  | unread |  |
 | `team alarm` |  |  | y | #1054 | 82aec3f4bc25 |  | unread |  |
 | `team alarm ack` |  |  | y | #1054 | 907d9fcb08b3 |  | unread |  |
-| `team alarms` |  |  | y | #1054 | c9d82f2ed5a2 |  | unread |  |
+| `team alarms` |  |  | y | #1054 | 9f98b9d157dc |  | unread |  |
 | `team app` |  |  | n | #1054 | bc4b590e89e4 |  | unread |  |
 | `team app sweep-mode` |  |  | y | #1054 | 63dd85dfab0f |  | unread |  |
 | `team attention` |  |  | n | #1054 | ff68034ded38 |  | unread |  |
