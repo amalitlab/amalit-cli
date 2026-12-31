@@ -104,8 +104,8 @@ to on other sites load when the content is shown. Each memory has a class
 default (on only for a private memory with no App and no Agent; off for every
 other class) until someone sets it; an ownership transfer turns it off.
 
-  memory remote-images get <memory>
-  memory remote-images set <memory> <on|off|default>`,
+  memory remote-images get <memoryRef>
+  memory remote-images set <memoryRef> <on|off|default>`,
 		Example: `  amalit memory remote-images get hrn:mem:acme.com:kb
   amalit memory remote-images set hrn:mem:acme.com:kb off --dry-run`,
 	}
@@ -116,19 +116,19 @@ other class) until someone sets it; an ownership transfer turns it off.
 
 func newCmdRemoteImagesGet(f *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{
-		Use:   "get <memory>",
+		Use:   "get <memoryRef>",
 		Short: "Show a memory's remote-images switch",
 		Long: `Show the value in effect and whether anyone set it: "on (set)" or "off (class
 default)". A surface that cannot read the switch shows "unreadable" (--json:
 enabled and isSet null, unreadable true), never "off".
 
-Reading needs only what reading the memory needs. <memory> is an id, a URN
+Reading needs only what reading the memory needs. <memoryRef> is an id, a URN
 (hrn:mem:<root>:<slug>) or <org>:<slug>.`,
 		Example: `  amalit memory remote-images get hrn:mem:acme.com:kb --json`,
 		Args:    cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
-				return exitcode.Newf(exitcode.Usage, "memory remote-images get takes one argument, <memory>. Nothing was sent")
+				return exitcode.Newf(exitcode.Usage, "memory remote-images get takes one argument, <memoryRef>. Nothing was sent")
 			}
 			client, err := f.GraphQLClient()
 			if err != nil {
@@ -161,7 +161,7 @@ Reading needs only what reading the memory needs. <memory> is an id, a URN
 func newCmdRemoteImagesSet(f *cmdutil.Factory) *cobra.Command {
 	var dryRun bool
 	cmd := &cobra.Command{
-		Use:   "set <memory> <on|off|default>",
+		Use:   "set <memoryRef> <on|off|default>",
 		Short: "Turn a memory's authored remote images on or off, or put the class default back",
 		Long: `Set the memory's remote-images switch. The one word is required:
 
@@ -189,7 +189,7 @@ refused.`,
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 2 {
-				return exitcode.Newf(exitcode.Usage, "memory remote-images set takes <memory> and one word: on, off or default. Nothing was sent")
+				return exitcode.Newf(exitcode.Usage, "memory remote-images set takes <memoryRef> and one word: on, off or default. Nothing was sent")
 			}
 			word, err := parseRemoteImagesWord(args[1])
 			if err != nil {

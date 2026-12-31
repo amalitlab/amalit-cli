@@ -1272,7 +1272,7 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   unless the invocation supplies the passphrase with the global `--unlock`
   (see "Reading an encrypted memory" below); v1 unlocks passphrase-encrypted
   memories only, not `--data-key` ones.
-- `memory remote-images get <memory>` / `set <memory> <on|off|default> [--dry-run]` (cli#4618;
+- `memory remote-images get <memoryRef>` / `set <memoryRef> <on|off|default> [--dry-run]` (cli#4618;
   cor:dmo:060:01) read and change a memory's switch for authored remote images (whether the
   images its content links to on other sites load when it is shown). `get` prints `remote images:
   on (set)` or `off (class default)`, and `unreadable` when the server answers null (`--json`:

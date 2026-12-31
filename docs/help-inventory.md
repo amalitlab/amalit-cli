@@ -104,9 +104,9 @@ section between the markers.
 | `memory member set-role` |  |  | y | #1051 | 1e1696c56803 |  | unread |  |
 | `memory merge` |  |  | y | #1051 | 6a0f6c5ad2d4 |  | unread |  |
 | `memory reembed-failed` |  |  | y | #1051 | 5701af9687c5 |  | unread |  |
-| `memory remote-images` |  |  | y | #1051 | 073d42a59856 |  | unread |  |
-| `memory remote-images get` |  |  | y | #1051 | cd700749444b |  | unread |  |
-| `memory remote-images set` |  |  | y | #1051 | d6573bea0ed6 |  | unread |  |
+| `memory remote-images` |  |  | y | #1051 | d2356851c6a1 |  | unread |  |
+| `memory remote-images get` |  |  | y | #1051 | 2d21e922ef13 |  | unread |  |
+| `memory remote-images set` |  |  | y | #1051 | a18d4484c088 |  | unread |  |
 | `memory rm` | delete |  | y | #1051 | 45b955c75f6f |  | unread |  |
 | `memory set` | create, new, add |  | y | #1051 | bda7605d3d9a |  | unread |  |
 | `memory set-active` | use |  | y | #1051 | 43ee98944073 |  | unread |  |
