@@ -11,6 +11,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/config"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/hostid"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
@@ -89,6 +90,11 @@ to whoever manages the App; for another reason that needs the worker bound again
 			if err != nil {
 				return err
 			}
+			// The grant is the host's for the server it launched this agent against: a higher-ranked setting (a flag, a context)
+			// that names another server would send a single-use grant to one that did not issue it.
+			if launched := strings.TrimSpace(os.Getenv(config.EnvLaunchedServer)); launched != "" && normalizedServer(launched) != normalizedServer(server) {
+				return exitcode.Newf(exitcode.Usage, "this agent was launched against another server than the one selected (%s): the relaunch grant is that server's, so nothing was sent", urlsec.Redact(server))
+			}
 			// The grant is a credential: it rides only where a token would.
 			if err := api.RequireSecureURL(server, grant); err != nil {
 				return err
@@ -113,7 +119,7 @@ to whoever manages the App; for another reason that needs the worker bound again
 			if r.SessionWorker != nil {
 				appID = r.SessionWorker.AppId
 			}
-			kept, kerr := keepReissued(f, server, r.Id, workerID, appID, r.Credential, r.CredentialAccepted)
+			kept, kerr := keepCredential(f, server, r.Id, workerID, appID, r.Credential, r.CredentialAccepted, redeemRecoveryText)
 			if kerr != nil {
 				return kerr
 			}

@@ -262,8 +262,69 @@ func TestRedeemRelaunchThatCannotBeKeptFailsAndPrintsNothing4628(t *testing.T) {
 	if exitCodeFor(r.err) != exitcode.Error || !strings.Contains(r.err.Error(), "could not be kept") {
 		t.Fatalf("want exit 1 saying it could not be kept, got %d: %v", exitCodeFor(r.err), r.err)
 	}
+	// BLIND F1: the grant is spent, so the advice is the person's reissue, never "run the command again"
+	if !strings.Contains(r.err.Error(), "reissue-credential --as-person") || strings.Contains(r.err.Error(), "Run the command again") {
+		t.Errorf("the recovery of a spent grant is a person's reissue: %v", r.err)
+	}
 	if redeemCalls4628(calls()) != 1 {
 		t.Errorf("sent %d times", redeemCalls4628(calls()))
 	}
 	noLeak4628(t, "output", r.err.Error(), r.errOut, r.out)
+}
+
+// BLIND F1: a credential answered as accepted but absent also names the person's reissue, not a second redeem.
+func TestRedeemRelaunchAcceptedButNoCredentialNamesTheReissue4628(t *testing.T) {
+	relaunchEnv4628(t)
+	srv, calls := relaunchServer4628(t, map[string]string{"RedeemRelaunchGrant": relaunchAnswer4628("", true)}, "")
+	r := exec4537(t, srv.URL, "team", "session", "redeem-relaunch")
+	if exitCodeFor(r.err) != exitcode.Error || !strings.Contains(r.err.Error(), "reissue-credential --as-person") || strings.Contains(r.err.Error(), "Run the command again") {
+		t.Fatalf("exit %d: %v", exitCodeFor(r.err), r.err)
+	}
+	if redeemCalls4628(calls()) != 1 {
+		t.Errorf("sent %d times", redeemCalls4628(calls()))
+	}
+}
+
+// BLIND F2: a grant is the launched server's: a selected server that differs sends nothing.
+func TestRedeemRelaunchRefusesAServerThatIsNotTheLaunchedOne4628(t *testing.T) {
+	relaunchEnv4628(t)
+	srv, calls := relaunchServer4628(t, map[string]string{"RedeemRelaunchGrant": relaunchAnswer4628(newSecret4628, true)}, "")
+	t.Setenv("AMALIT_LAUNCHED_SERVER", "https://launched.example.com")
+	r := exec4537(t, srv.URL, "team", "session", "redeem-relaunch")
+	if exitCodeFor(r.err) != exitcode.Usage {
+		t.Fatalf("exit %d (%v), want 2", exitCodeFor(r.err), r.err)
+	}
+	if len(calls()) != 0 {
+		t.Fatalf("%d request(s) sent", len(calls()))
+	}
+	noLeak4628(t, "the refusal", r.err.Error(), r.errOut)
+}
+
+// LOCAL F1: an unmapped error whose message echoes the grant is redacted.
+func TestRedeemRelaunchGenericErrorRedactsTheGrant4628(t *testing.T) {
+	relaunchEnv4628(t)
+	echo := `{"data":null,"errors":[{"message":"boom ` + relaunchGrant4628 + `","path":["redeemRelaunchGrant"],"extensions":{"code":"SOMETHING_ELSE"}}]}`
+	srv, _ := relaunchServer4628(t, map[string]string{"RedeemRelaunchGrant": echo}, "")
+	r := exec4537(t, srv.URL, "team", "session", "redeem-relaunch")
+	if r.err == nil {
+		t.Fatal("an unmapped error must fail")
+	}
+	noLeak4628(t, "the error", r.err.Error(), r.errOut, r.out)
+}
+
+// An answer that carries no credential while the server accepts none keeps nothing, says so, and exits 0.
+func TestRedeemRelaunchWithCredentialsNotAcceptedKeepsNothing4628(t *testing.T) {
+	relaunchEnv4628(t)
+	srv, _ := relaunchServer4628(t, map[string]string{"RedeemRelaunchGrant": relaunchAnswer4628("", false)}, "")
+	r := exec4537(t, srv.URL, "team", "session", "redeem-relaunch", "--json")
+	if r.err != nil {
+		t.Fatalf("%v\n%s", r.err, r.errOut)
+	}
+	var d map[string]any
+	if err := json.Unmarshal([]byte(r.out), &d); err != nil || d["credentialKept"] != false {
+		t.Errorf("--json = %v (%v)", d, err)
+	}
+	if !strings.Contains(r.errOut, "does not accept session credentials") {
+		t.Errorf("stderr must say none was issued: %s", r.errOut)
+	}
 }

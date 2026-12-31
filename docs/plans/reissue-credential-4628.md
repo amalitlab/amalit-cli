@@ -31,3 +31,6 @@ The agent a host relaunches redeems the relaunch grant for its session's new cre
 - Credentials off (`LAUNCH_REDEEM_UNAVAILABLE`): exit 7, nothing redeemed, the grant unspent, no promise the session continues.
 - `hold-changed` / `holder-may-not-hold` point to whoever manages the App, never to binding again.
 - The credential is kept by the same writer as slice 1 (`keepReissued`).
+- The command unsets the grant only in its own process. Clearing it for the rest of the agent's session is the host's hand-over (slice 3); until then the grant is single-use, so it is spent after the redeem.
+- The grant is the launched server's: when `AMALIT_LAUNCHED_SERVER` is set and the selected server differs, the command refuses with exit 2 and sends nothing.
+- A credential answered but not kept after a redeem says the grant is spent and names the person's `reissue-credential --as-person`; it never says to run the redeem again.

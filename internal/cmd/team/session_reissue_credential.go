@@ -223,15 +223,26 @@ func requirePersonForCredential(cmd *cobra.Command, f *cmdutil.Factory, asPerson
 // nowhere else. Unlike a bind's keepSessionCredential it fails: a credential that was answered once and cannot be kept is lost
 // again, and the caller must say so. Nothing here puts the credential in an error or a line.
 func keepReissued(f *cmdutil.Factory, server, sessionID, workerID, appID string, credential *string, accepted bool) (kept bool, err error) {
+	return keepCredential(f, server, sessionID, workerID, appID, credential, accepted, reissueAgainText)
+}
+
+// reissueAgainText is the recovery for a person's reissue: asking again is safe, it rotates again.
+const reissueAgainText = "Run the command again (a second reissue is safe: it rotates again)"
+
+// redeemRecoveryText is the recovery for a redeemed relaunch grant: the grant is spent and never sent again, so the person reissues.
+const redeemRecoveryText = "The relaunch grant is spent and is not sent again: ask the person who holds the worker to run `amalit team session reissue-credential --as-person`"
+
+// keepCredential is keepReissued with the recovery sentence its caller can truthfully give.
+func keepCredential(f *cmdutil.Factory, server, sessionID, workerID, appID string, credential *string, accepted bool, recovery string) (kept bool, err error) {
 	if credential == nil || strings.TrimSpace(*credential) == "" {
 		if accepted {
-			return false, exitcode.Newf(exitcode.Error, "the server said it accepts session credentials but answered none, so the outcome is not known: the old credential may already be refused. Run the command again (a second reissue is safe: it rotates again)")
+			return false, exitcode.Newf(exitcode.Error, "the server said it accepts session credentials but answered none, so the outcome is not known: the old credential may already be refused. %s", recovery)
 		}
 		return false, nil // credentials are not accepted on this server: nothing to keep
 	}
 	secret := sessioncred.NewSecret(strings.TrimSpace(*credential))
 	if !secret.Valid() {
-		return false, exitcode.Newf(exitcode.Error, "the server answered a session credential in a form this CLI does not recognize, so it was not kept and is lost: the old credential no longer works. Run the command again (a second reissue is safe: it rotates again)")
+		return false, exitcode.Newf(exitcode.Error, "the server answered a session credential in a form this CLI does not recognize, so it was not kept and is lost: the old credential no longer works. %s", recovery)
 	}
 	st, err := openSessionStore(f)
 	if err == nil {
@@ -239,7 +250,7 @@ func keepReissued(f *cmdutil.Factory, server, sessionID, workerID, appID string,
 		err = st.Save(sessioncred.Record{SessionID: sessionID, WorkerID: workerID, AppID: appID, Server: server, Accepted: accepted, Credential: secret})
 	}
 	if err != nil {
-		return false, exitcode.Newf(exitcode.Error, "the new session credential could not be kept (%s) and is lost: the old credential no longer works. Run the command again (a second reissue is safe: it rotates again)", sessioncred.Redact(err.Error(), secret))
+		return false, exitcode.Newf(exitcode.Error, "the new session credential could not be kept (%s) and is lost: the old credential no longer works. %s", sessioncred.Redact(err.Error(), secret), recovery)
 	}
 	return true, nil
 }
