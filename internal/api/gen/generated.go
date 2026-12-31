@@ -113117,6 +113117,303 @@ func (v *ReinstallAppWithGrantReportResponse) GetReinstallAppWithGrantReport() *
 	return v.ReinstallAppWithGrantReport
 }
 
+// ReissueSessionCredentialReissueSessionCredentialSession includes the requested fields of the GraphQL type Session.
+// The GraphQL type's documentation follows.
+//
+// A unit of work recorded against a user or App: the general row, and what the
+// bare word "session" means throughout this schema (#1034). `type` says which
+// kind — DEVELOPER, CHATBOT, AUTOMATION, EDGE — and `workerId` is optional.
+//
+// A **worker session** is the subtype with `workerId` set: a Worker (named
+// casting) bound to a driver, which is what makes work attributable to a
+// teammate and what a merged PR traces back through. Binding is optional, so a
+// list of these is not a staff view and may hold no worker sessions at all —
+// read `workerId` per row rather than assuming either way.
+//
+// A **chat session** is NOT one of these and has no row here: it is the
+// conversation a human is in — the Claude Desktop window, the Claude Code
+// session, the IDE chat. The two are independent and **ending one does not end
+// the other**: a chat session that closes leaves its worker session open
+// until endSession. Since #1114 nothing ends it for inactivity — silence is not
+// evidence of abandonment — but it stops reading as LIVE once nobody has driven
+// it inside its idle window, so the stale session stops blocking another bind
+// without being ended or losing its unwritten handoff. That changes no HOLD: a
+// human-held name stays held until explicit release, so only its holder can bind
+// it again. Do not use "chat session" for a Chat (the agent conversation entity)
+// — that is an **agent chat**, a third concept.
+type ReissueSessionCredentialReissueSessionCredentialSession struct {
+	TeamSessionFields `json:"-"`
+	// #1880 — this session's credential, a bearer scoped to this one session (the draft rule
+	// hrn:node:hadronmemory.com:hadron-dev-team-shared:spec-drafts:aut:020:worker-session-credential, not yet cited).
+	// Returned ONCE: only on the answer of the startSession (or resumeSession STARTED) that bound a worker the caller
+	// holds, of the redeemLaunchGrant that bound one on its holder's behalf (amalit-server#8996), or (#8997) of the
+	// reissueSessionCredential, or resumeSession with credentialLost, that issued it again; null on every other read, and
+	// for a session with no worker, a session launched with the holder's own token, or a bind with no person behind it. The
+	// server keeps only its hash. Accepted only while the server accepts session credentials: see credentialAccepted.
+	Credential *string `json:"credential"`
+	// amalit-server#8996 — true when this answer carries a credential (see credential) and the server accepts session
+	// credentials (WORKER_SESSION_CREDENTIAL_ENABLED); false otherwise. A client keeps using its own token while it is false.
+	CredentialAccepted bool `json:"credentialAccepted"`
+	// #980 / cor:agt:020:02: the Worker behind workerId, nested — so a session
+	// list can render the app-qualified compound ('eng-team/Iris') without a
+	// per-row worker(ref:) + app(ref:) round trip (Worker carries name and app).
+	// Resolves for RETIRED workers too: retirement ends the casting, not the
+	// history, so past sessions stay attributable. Worker.app and Worker.agent
+	// run their OWN read gates and mask to null on deny (#552), so this nesting
+	// never widens what the session read admits.
+	SessionWorker *ReissueSessionCredentialReissueSessionCredentialSessionSessionWorker `json:"sessionWorker"`
+}
+
+// GetCredential returns ReissueSessionCredentialReissueSessionCredentialSession.Credential, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetCredential() *string {
+	return v.Credential
+}
+
+// GetCredentialAccepted returns ReissueSessionCredentialReissueSessionCredentialSession.CredentialAccepted, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetCredentialAccepted() bool {
+	return v.CredentialAccepted
+}
+
+// GetSessionWorker returns ReissueSessionCredentialReissueSessionCredentialSession.SessionWorker, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetSessionWorker() *ReissueSessionCredentialReissueSessionCredentialSessionSessionWorker {
+	return v.SessionWorker
+}
+
+// GetId returns ReissueSessionCredentialReissueSessionCredentialSession.Id, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetId() string {
+	return v.TeamSessionFields.Id
+}
+
+// GetAgentId returns ReissueSessionCredentialReissueSessionCredentialSession.AgentId, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetAgentId() *string {
+	return v.TeamSessionFields.AgentId
+}
+
+// GetWorkerId returns ReissueSessionCredentialReissueSessionCredentialSession.WorkerId, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetWorkerId() *string {
+	return v.TeamSessionFields.WorkerId
+}
+
+// GetRole returns ReissueSessionCredentialReissueSessionCredentialSession.Role, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetRole() *string {
+	return v.TeamSessionFields.Role
+}
+
+// GetWorker returns ReissueSessionCredentialReissueSessionCredentialSession.Worker, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetWorker() *TeamSessionFieldsWorker {
+	return v.TeamSessionFields.Worker
+}
+
+// GetUserId returns ReissueSessionCredentialReissueSessionCredentialSession.UserId, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetUserId() *string {
+	return v.TeamSessionFields.UserId
+}
+
+// GetType returns ReissueSessionCredentialReissueSessionCredentialSession.Type, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetType() string {
+	return v.TeamSessionFields.Type
+}
+
+// GetRepo returns ReissueSessionCredentialReissueSessionCredentialSession.Repo, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetRepo() *string {
+	return v.TeamSessionFields.Repo
+}
+
+// GetBranch returns ReissueSessionCredentialReissueSessionCredentialSession.Branch, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetBranch() *string {
+	return v.TeamSessionFields.Branch
+}
+
+// GetPrNumber returns ReissueSessionCredentialReissueSessionCredentialSession.PrNumber, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetPrNumber() *int {
+	return v.TeamSessionFields.PrNumber
+}
+
+// GetStartedAt returns ReissueSessionCredentialReissueSessionCredentialSession.StartedAt, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetStartedAt() string {
+	return v.TeamSessionFields.StartedAt
+}
+
+// GetEndedAt returns ReissueSessionCredentialReissueSessionCredentialSession.EndedAt, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetEndedAt() *string {
+	return v.TeamSessionFields.EndedAt
+}
+
+// GetAutoExpiredAt returns ReissueSessionCredentialReissueSessionCredentialSession.AutoExpiredAt, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetAutoExpiredAt() *string {
+	return v.TeamSessionFields.AutoExpiredAt
+}
+
+// GetHost returns ReissueSessionCredentialReissueSessionCredentialSession.Host, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetHost() *string {
+	return v.TeamSessionFields.Host
+}
+
+// GetTool returns ReissueSessionCredentialReissueSessionCredentialSession.Tool, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetTool() *string {
+	return v.TeamSessionFields.Tool
+}
+
+// GetTranscriptPath returns ReissueSessionCredentialReissueSessionCredentialSession.TranscriptPath, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetTranscriptPath() *string {
+	return v.TeamSessionFields.TranscriptPath
+}
+
+// GetLlmModel returns ReissueSessionCredentialReissueSessionCredentialSession.LlmModel, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetLlmModel() *string {
+	return v.TeamSessionFields.LlmModel
+}
+
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*ReissueSessionCredentialReissueSessionCredentialSession
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.ReissueSessionCredentialReissueSessionCredentialSession = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamSessionFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalReissueSessionCredentialReissueSessionCredentialSession struct {
+	Credential *string `json:"credential"`
+
+	CredentialAccepted bool `json:"credentialAccepted"`
+
+	SessionWorker *ReissueSessionCredentialReissueSessionCredentialSessionSessionWorker `json:"sessionWorker"`
+
+	Id string `json:"id"`
+
+	AgentId *string `json:"agentId"`
+
+	WorkerId *string `json:"workerId"`
+
+	Role *string `json:"role"`
+
+	Worker *TeamSessionFieldsWorker `json:"worker"`
+
+	UserId *string `json:"userId"`
+
+	Type string `json:"type"`
+
+	Repo *string `json:"repo"`
+
+	Branch *string `json:"branch"`
+
+	PrNumber *int `json:"prNumber"`
+
+	StartedAt string `json:"startedAt"`
+
+	EndedAt *string `json:"endedAt"`
+
+	AutoExpiredAt *string `json:"autoExpiredAt"`
+
+	Host *string `json:"host"`
+
+	Tool *string `json:"tool"`
+
+	TranscriptPath *string `json:"transcriptPath"`
+
+	LlmModel *string `json:"llmModel"`
+}
+
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) __premarshalJSON() (*__premarshalReissueSessionCredentialReissueSessionCredentialSession, error) {
+	var retval __premarshalReissueSessionCredentialReissueSessionCredentialSession
+
+	retval.Credential = v.Credential
+	retval.CredentialAccepted = v.CredentialAccepted
+	retval.SessionWorker = v.SessionWorker
+	retval.Id = v.TeamSessionFields.Id
+	retval.AgentId = v.TeamSessionFields.AgentId
+	retval.WorkerId = v.TeamSessionFields.WorkerId
+	retval.Role = v.TeamSessionFields.Role
+	retval.Worker = v.TeamSessionFields.Worker
+	retval.UserId = v.TeamSessionFields.UserId
+	retval.Type = v.TeamSessionFields.Type
+	retval.Repo = v.TeamSessionFields.Repo
+	retval.Branch = v.TeamSessionFields.Branch
+	retval.PrNumber = v.TeamSessionFields.PrNumber
+	retval.StartedAt = v.TeamSessionFields.StartedAt
+	retval.EndedAt = v.TeamSessionFields.EndedAt
+	retval.AutoExpiredAt = v.TeamSessionFields.AutoExpiredAt
+	retval.Host = v.TeamSessionFields.Host
+	retval.Tool = v.TeamSessionFields.Tool
+	retval.TranscriptPath = v.TeamSessionFields.TranscriptPath
+	retval.LlmModel = v.TeamSessionFields.LlmModel
+	return &retval, nil
+}
+
+// ReissueSessionCredentialReissueSessionCredentialSessionSessionWorker includes the requested fields of the GraphQL type Worker.
+// The GraphQL type's documentation follows.
+//
+// A Worker (#974, cor:dmo:050:11) — the named casting of an installed Agent
+// into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
+// The Agent carries the reusable persona dressing; the Worker is the local
+// named identity that does attributable work. Names are unique per App,
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
+// by its id or by the computed `urn` below (#991).
+type ReissueSessionCredentialReissueSessionCredentialSessionSessionWorker struct {
+	AppId string `json:"appId"`
+}
+
+// GetAppId returns ReissueSessionCredentialReissueSessionCredentialSessionSessionWorker.AppId, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSessionSessionWorker) GetAppId() string {
+	return v.AppId
+}
+
+// ReissueSessionCredentialResponse is returned by ReissueSessionCredential on success.
+type ReissueSessionCredentialResponse struct {
+	// #8997 (S6 of #1880; kept across restarts, and issued again only if it was lost): issue the credential of your
+	// own open worker session again, because it was lost (the startSession answer that carried it never arrived, or the
+	// process that kept it no longer has it). A rotation in one transaction: the old credential ends (rotated) and is
+	// refused from then on; the new one is answered once on Session.credential and descends from the login you ask with, so
+	// revoking that login ends it. The session goes on as it was.
+	//
+	// A person act (worker-credential.reissue): asked with your own login. A worker session credential (its own session's or
+	// another's), an impersonation, a run or an App key is refused FORBIDDEN: the old credential never earns a new one.
+	// Another person's session, and one that does not exist: SESSION_NOT_FOUND.
+	//
+	// Lost, not ended: CREDENTIAL_NOT_REISSUED with a reason when the credential ended for good, and the worker binds again:
+	// holder-may-not-hold (you lost the App, even if access came back, or it was uninstalled), hold-changed (the worker
+	// changed hands, even back to you), session-ended, session-expired, session-rebound, worker-retired, holder-deleted,
+	// issued-before-switch-on; session-dormant (never woken, hrn:node:hadronmemory.com:specs:cor:agt:020:13); host-launched (its relaunch grant asks, not
+	// your login); no-credential (nothing to issue again). A credential that ended only because the login it descended from
+	// was withdrawn is issued again to a login that is good.
+	ReissueSessionCredential *ReissueSessionCredentialReissueSessionCredentialSession `json:"reissueSessionCredential"`
+}
+
+// GetReissueSessionCredential returns ReissueSessionCredentialResponse.ReissueSessionCredential, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialResponse) GetReissueSessionCredential() *ReissueSessionCredentialReissueSessionCredentialSession {
+	return v.ReissueSessionCredential
+}
+
 // ReleaseEditorLockResponse is returned by ReleaseEditorLock on success.
 type ReleaseEditorLockResponse struct {
 	// Release the editor lock for an Agent's system memory. The lock is ADVISORY
@@ -117413,7 +117710,7 @@ type ResumeSessionInput struct {
 	// A person act, as reissueSessionCredential: a worker session credential, an impersonation or a run is refused FORBIDDEN
 	// before any claim is read or spent. A credential that ended for good refuses CREDENTIAL_NOT_REISSUED after the resume,
 	// which stands.
-	CredentialLost *bool `json:"credentialLost"`
+	CredentialLost *bool `json:"credentialLost,omitempty"`
 	// What the next session is about, when the redemption starts one (its plan).
 	Description *string `json:"description,omitempty"`
 	// #4291: recorded on a session the redemption starts, and refreshed on an open session it resumes. Omitted or null never clears.
@@ -185518,6 +185815,14 @@ type __ReinstallAppWithGrantReportInput struct {
 // GetRef returns __ReinstallAppWithGrantReportInput.Ref, and is useful for accessing the field via an interface.
 func (v *__ReinstallAppWithGrantReportInput) GetRef() string { return v.Ref }
 
+// __ReissueSessionCredentialInput is used internally by genqlient
+type __ReissueSessionCredentialInput struct {
+	SessionId string `json:"sessionId"`
+}
+
+// GetSessionId returns __ReissueSessionCredentialInput.SessionId, and is useful for accessing the field via an interface.
+func (v *__ReissueSessionCredentialInput) GetSessionId() string { return v.SessionId }
+
 // __ReleaseEditorLockInput is used internally by genqlient
 type __ReleaseEditorLockInput struct {
 	AgentRef string `json:"agentRef"`
@@ -235483,6 +235788,80 @@ func ReinstallAppWithGrantReport(
 	return data_, err_
 }
 
+// The mutation executed by ReissueSessionCredential.
+const ReissueSessionCredential_Operation = `
+mutation ReissueSessionCredential ($sessionId: ID!) {
+	reissueSessionCredential(sessionId: $sessionId) {
+		... TeamSessionFields
+		credential
+		credentialAccepted
+		sessionWorker: worker {
+			appId
+		}
+	}
+}
+fragment TeamSessionFields on Session {
+	id
+	agentId
+	workerId
+	role
+	worker {
+		id
+		displayName
+		role
+		hasLiveSession
+		reportsTo {
+			... WorkerReportingRefFields
+		}
+		reportsToRetired
+	}
+	userId
+	type
+	repo
+	branch
+	prNumber
+	startedAt
+	endedAt
+	autoExpiredAt
+	host
+	tool
+	transcriptPath
+	llmModel
+}
+fragment WorkerReportingRefFields on Worker {
+	id
+	displayName
+	urn
+}
+`
+
+// cli#4628 over amalit-server#8997: issue your own open worker session's lost credential again, by a rotation. A person act: the
+// caller sends the person's own login, never the session credential. The credential is answered once, on Session.credential.
+func ReissueSessionCredential(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	sessionId string,
+) (data_ *ReissueSessionCredentialResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "ReissueSessionCredential",
+		Query:  ReissueSessionCredential_Operation,
+		Variables: &__ReissueSessionCredentialInput{
+			SessionId: sessionId,
+		},
+	}
+
+	data_ = &ReissueSessionCredentialResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by ReleaseEditorLock.
 const ReleaseEditorLock_Operation = `
 mutation ReleaseEditorLock ($agentRef: ID!) {
@@ -237426,6 +237805,7 @@ fragment WorkerReportingRefFields on Worker {
 // cli#2206: a resume reports an effort only when --effort is given.
 // cli#4475: sent only on the retry after SESSION_DRIVEN_ELSEWHERE, so a server that has no `force` is never sent the key.
 // cli#4517: the driver shown by the refusal, sent only with the force retry (or --expected-driven-from); omitted when unset, never null.
+// cli#4628: sent (true) only with --credential-lost; omitted otherwise, which the server reads as a plain resume (never null).
 func ResumeTeamSession(
 	ctx_ context.Context,
 	client_ graphql.Client,
