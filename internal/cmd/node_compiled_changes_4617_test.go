@@ -246,6 +246,10 @@ func TestCompiledChangesTooLargePassesThrough4617(t *testing.T) {
 	if out != "" {
 		t.Fatalf("nothing else may be printed, got %q", out)
 	}
+	// review:map-new-server-error-codes: the suffix rule makes it a usage refusal (2), a list the caller can shorten.
+	if got := exitCodeFor(err); got != exitcode.Usage {
+		t.Fatalf("BOOT_PROMPT_CHANGES_LIST_TOO_LARGE must exit %d, got %d", exitcode.Usage, got)
+	}
 }
 
 // Condition 6: --json has [] never null, and ref and nodeId per result.

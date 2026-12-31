@@ -6637,7 +6637,7 @@ whether a compile run now would change each named compiled boot prompt. It
 compares each recorded source, include or replacing node with what that node is
 now. It is read-only: one query, no text returned, nothing written. Up to 50 refs
 (more is exit 2 with nothing sent; a repeated ref is asked once). The server's
-5000-recorded-part refusal (`BOOT_PROMPT_CHANGES_LIST_TOO_LARGE`) passes through
+5000-recorded-part refusal (`BOOT_PROMPT_CHANGES_LIST_TOO_LARGE`, exit 2) passes through
 with nothing else printed.
 
 JSON is `{results:[{ref,nodeId,revNo,change,parts:[{order,parent,kind,nodeId,revNo,change}]}],unanswered:[ref]}`;
