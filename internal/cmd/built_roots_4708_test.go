@@ -1,6 +1,8 @@
 package cmd
 
 import (
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -84,4 +86,24 @@ func TestHelpAndAgenticUsageShowNoAmalitAiRoot4708(t *testing.T) {
 	}
 	visit(root)
 	check("agentic-usage", agentic.Doc())
+}
+
+// The CI workflows build addresses too (their defaults for the memories they read): no amalit.ai root in them either.
+// Flips with the rest when the last server has moved.
+func TestWorkflowDefaultsBuildNoAmalitAiRoot4708(t *testing.T) {
+	files, err := filepath.Glob("../../.github/workflows/*.yml")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no workflows found: %v", err)
+	}
+	for _, p := range files {
+		raw, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, line := range strings.Split(string(raw), "\n") {
+			if amalitAiRoot4708.MatchString(line) {
+				t.Errorf("%s line %d builds an amalit.ai root: %s", filepath.Base(p), i+1, strings.TrimSpace(line))
+			}
+		}
+	}
 }
