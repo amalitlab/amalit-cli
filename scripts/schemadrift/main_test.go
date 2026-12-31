@@ -137,3 +137,29 @@ func TestUnparsableInputIsAnError(t *testing.T) {
 		t.Fatal("want an error for a client that does not parse, not a verdict")
 	}
 }
+
+// Xabat's ruling on #4739 F4: a new nullable field on an input a MUTATION takes is still not drift, but the
+// log names it under its own heading, since a refresh would send it as null (clear) without omitempty.
+func TestANewFieldOnAMutationInputIsNamedUnderItsOwnHeading(t *testing.T) {
+	withMutation := base + "\nconst Make_Operation = `mutation Make($input: ThingInput!) { make(input: $input) { id } }`\n\ntype __MakeInput struct {\n\tInput ThingInput `json:\"input\"`\n}\n"
+	withQuery := base + "\nconst Look_Operation = `query Look($input: ThingInput!) { look(input: $input) { id } }`\n\ntype __LookInput struct {\n\tInput ThingInput `json:\"input\"`\n}\n"
+	grown := func(src string) string {
+		return swap(src, "\tNote  *string `json:\"note,omitempty\"`", "\tNote  *string `json:\"note,omitempty\"`\n\tLost *bool `json:\"lost\"`")
+	}
+	r, err := Compare([]byte(withMutation), []byte(grown(withMutation)))
+	if err != nil || len(r.Fires) != 0 {
+		t.Fatalf("err=%v fires=%q", err, r.Fires)
+	}
+	if len(r.MutationFields) != 1 || !strings.HasPrefix(r.MutationFields[0], "ThingInput.Lost (no omitempty") || !strings.Contains(r.MutationFields[0], `for: "ThingInput.lost"`) {
+		t.Fatalf("mutation fields = %q", r.MutationFields)
+	}
+	var b strings.Builder
+	report(&b, r)
+	if !strings.Contains(b.String(), "mutation-input field: ThingInput.Lost") || !strings.Contains(b.String(), "reads as clear") {
+		t.Fatalf("the report does not name the field under its heading:\n%s", b.String())
+	}
+	q, err := Compare([]byte(withQuery), []byte(grown(withQuery)))
+	if err != nil || len(q.Fires) != 0 || len(q.MutationFields) != 0 {
+		t.Fatalf("a query input is not a mutation input: err=%v fires=%q mutation=%q", err, q.Fires, q.MutationFields)
+	}
+}

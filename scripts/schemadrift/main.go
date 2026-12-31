@@ -17,9 +17,12 @@ import (
 
 // Result is what Compare found.
 type Result struct {
-	Fires      []string // changes that can break an operation the CLI uses
-	Ignored    []string // changes that cannot: doc comments, an optional input field the CLI does not send
-	Operations []string // the operations compared
+	Fires   []string // changes that can break an operation the CLI uses
+	Ignored []string // changes that cannot: doc comments, an optional input field the CLI does not send
+	// MutationFields names each ignored new field of an input a mutation takes (#4737, Xabat's ruling on F4): a
+	// refresh would send it as null, which the server reads as "clear", unless a query adds omitempty for it.
+	MutationFields []string
+	Operations     []string // the operations compared
 }
 
 // Compare reads two generated clients and sorts every difference into one that can break an
@@ -45,6 +48,10 @@ func Compare(oldSrc, newSrc []byte) (Result, error) {
 	}
 	var r Result
 	r.Operations = o.operations
+	mutIn := n.mutationInputs()
+	for t := range o.mutationInputs() {
+		mutIn[t] = true
+	}
 	for _, k := range sortedKeys(o.decls) {
 		if _, ok := n.decls[k]; !ok {
 			r.Fires = append(r.Fires, "removed: "+k)
@@ -71,9 +78,10 @@ func Compare(oldSrc, newSrc []byte) (Result, error) {
 			}
 			extras[nd.name] = extra
 			for _, f := range extra {
-				note := ""
-				if !f.omit {
-					note = " (no omitempty: once the snapshot is refreshed the client sends it as null unless the query adds @genqlient(for: \"" + nd.name + "." + f.name + "\", omitempty: true))"
+				note := hazard(f, nd.name)
+				if mutIn[nd.name] {
+					r.MutationFields = append(r.MutationFields, nd.name+"."+f.name+hazard(f, nd.name))
+					continue
 				}
 				r.Ignored = append(r.Ignored, "new optional input field the CLI does not send: "+nd.name+"."+f.name+note)
 			}
@@ -111,6 +119,59 @@ func Compare(oldSrc, newSrc []byte) (Result, error) {
 	return r, nil
 }
 
+// graphqlName is the field's name on the wire (its json tag), which is what @genqlient(for: ...) takes.
+func graphqlName(f field) string {
+	if i := strings.Index(f.text, `json:"`); i >= 0 {
+		rest := f.text[i+len(`json:"`):]
+		if j := strings.IndexAny(rest, `,"`); j > 0 {
+			return rest[:j]
+		}
+	}
+	return f.name
+}
+
+func hazard(f field, typ string) string {
+	if f.omit {
+		return " (omitempty: left off the request when unset)"
+	}
+	return " (no omitempty: once the snapshot is refreshed the client sends it as null unless a query adds @genqlient(for: \"" + typ + "." + graphqlName(f) + "\", omitempty: true))"
+}
+
+// mutationInputs is the set of struct types a mutation's variables reach: the inputs a mutation takes.
+func (c *client) mutationInputs() map[string]bool {
+	out := map[string]bool{}
+	var walk func(string)
+	walk = func(t string) {
+		if out[t] {
+			return
+		}
+		d, ok := c.decls["type "+t]
+		if !ok || d.fields == nil {
+			return
+		}
+		out[t] = true
+		for _, f := range d.fields {
+			for _, id := range f.idents {
+				walk(id)
+			}
+		}
+	}
+	for _, op := range c.operations {
+		doc := c.decls["const "+op+"_Operation"]
+		if doc == nil || !strings.HasPrefix(strings.TrimSpace(strings.Trim(doc.val, "`\"")), "mutation") {
+			continue
+		}
+		if v, ok := c.decls["type __"+op+"Input"]; ok {
+			for _, f := range v.fields {
+				for _, id := range f.idents {
+					walk(id)
+				}
+			}
+		}
+	}
+	return out
+}
+
 type field struct {
 	name   string
 	text   string
@@ -126,7 +187,8 @@ type decl struct {
 	raw    string // printed with comments: only to say that a comment moved
 	fields []field
 	isType bool
-	owned  bool // set for an added decl that only an ignored optional field reaches
+	val    string // the value of a string constant: an operation document
+	owned  bool   // set for an added decl that only an ignored optional field reaches
 }
 
 type client struct {
@@ -239,7 +301,13 @@ func split(d ast.Decl) []*entry {
 					owner = strings.TrimPrefix(names[0], "All")
 				}
 				kind := d.Tok.String()
-				out = append(out, &entry{decl: &decl{key: kind + " " + strings.Join(names, ", "), name: owner}, node: whole})
+				val := ""
+				if len(sp.Values) == 1 {
+					if bl, ok := sp.Values[0].(*ast.BasicLit); ok && bl.Kind == token.STRING {
+						val = bl.Value
+					}
+				}
+				out = append(out, &entry{decl: &decl{key: kind + " " + strings.Join(names, ", "), name: owner, val: val}, node: whole})
 			}
 		}
 	}
@@ -360,6 +428,12 @@ func report(w io.Writer, r Result) {
 	}
 	for _, m := range r.Ignored {
 		fmt.Fprintln(w, "ignored (cannot break the CLI):", m)
+	}
+	if len(r.MutationFields) > 0 {
+		fmt.Fprintln(w, "new fields on an input a mutation takes (ignored, but a refresh sends each as null, which the server reads as clear, unless a query sets omitempty for it):")
+		for _, m := range r.MutationFields {
+			fmt.Fprintln(w, "  mutation-input field:", m)
+		}
 	}
 	for _, m := range r.Fires {
 		fmt.Fprintln(w, "DRIFT:", m)

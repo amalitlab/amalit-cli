@@ -326,6 +326,9 @@ func TestRealMismatchFailsTheComparison2712(t *testing.T) {
 	}
 	if out, code := check(optional); code != 0 {
 		t.Fatalf("a new nullable input field was reported as drift (exit %d):\n%s", code, out)
+	} else if !strings.Contains(out, "mutation-input field: CreateNodeInput.QaOptional9999") {
+		// Xabat's ruling on #4739 F4: a field on a mutation's input is named, since a refresh would send it as null.
+		t.Fatalf("a new field on a mutation input was not named under its heading:\n%s", out)
 	}
 	required := filepath.Join(tmp, "required.graphql")
 	if err := os.WriteFile(required, []byte(strings.Replace(string(sdl), "input CreateNodeInput {", "input CreateNodeInput {\n  qaRequired9999: String!", 1)), 0o644); err != nil {
