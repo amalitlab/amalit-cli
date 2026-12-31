@@ -70,7 +70,7 @@ section between the markers.
 | `edge rm` | delete |  | y | #1051 | b80301317a92 |  | unread |  |
 | `edge update` |  |  | y | #1051 | 2418951fc2b1 |  | unread |  |
 | `find` |  |  | y | #1051 | bfa0c5c1d156 |  | unread |  |
-| `memory` | memories |  | y | #1051 | 932b937891a1 |  | unread |  |
+| `memory` | memories |  | y | #1051 | f35f5a95ca60 |  | unread |  |
 | `memory approve-all` |  |  | y | #1051 | a7100f5617d8 |  | unread |  |
 | `memory attach` |  |  | y | #1051 | 02bb889e2315 |  | unread |  |
 | `memory attachments` |  |  | y | #1051 | 345edc4fbc05 |  | unread |  |
@@ -104,6 +104,9 @@ section between the markers.
 | `memory member set-role` |  |  | y | #1051 | 1e1696c56803 |  | unread |  |
 | `memory merge` |  |  | y | #1051 | 6a0f6c5ad2d4 |  | unread |  |
 | `memory reembed-failed` |  |  | y | #1051 | 5701af9687c5 |  | unread |  |
+| `memory remote-images` |  |  | y | #1051 | d2356851c6a1 |  | unread |  |
+| `memory remote-images get` |  |  | y | #1051 | 2d21e922ef13 |  | unread |  |
+| `memory remote-images set` |  |  | y | #1051 | 40eb45beda43 |  | unread |  |
 | `memory rm` | delete |  | y | #1051 | 45b955c75f6f |  | unread |  |
 | `memory set` | create, new, add |  | y | #1051 | bda7605d3d9a |  | unread |  |
 | `memory set-active` | use |  | y | #1051 | 43ee98944073 |  | unread |  |
@@ -525,7 +528,7 @@ section between the markers.
 | `team` |  |  | n | #1054 | 9d9e486f3e2a |  | unread |  |
 | `team alarm` |  |  | y | #1054 | 82aec3f4bc25 |  | unread |  |
 | `team alarm ack` |  |  | y | #1054 | 907d9fcb08b3 |  | unread |  |
-| `team alarms` |  |  | y | #1054 | c9d82f2ed5a2 |  | unread |  |
+| `team alarms` |  |  | y | #1054 | 9f98b9d157dc |  | unread |  |
 | `team app` |  |  | n | #1054 | bc4b590e89e4 |  | unread |  |
 | `team app sweep-mode` |  |  | y | #1054 | 63dd85dfab0f |  | unread |  |
 | `team attention` |  |  | n | #1054 | ff68034ded38 |  | unread |  |

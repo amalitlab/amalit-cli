@@ -91579,6 +91579,74 @@ type MemoryMembersResponse struct {
 // GetMemory returns MemoryMembersResponse.Memory, and is useful for accessing the field via an interface.
 func (v *MemoryMembersResponse) GetMemory() *MemoryMembersMemory { return v.Memory }
 
+// MemoryRemoteImagesReadMemory includes the requested fields of the GraphQL type Memory.
+// The GraphQL type's documentation follows.
+//
+// An Amalit memory (git repo + branch settings).
+type MemoryRemoteImagesReadMemory struct {
+	Id string `json:"id"`
+	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
+	// emitted by safeCanonicalUrn/emitEntityUrnV2 from the stored urn — so a v1
+	// double-colon chain, a legacy single-colon row and an already-v2 row all read
+	// back identically here. <slug...> is one atom for a migrated memory but still
+	// several for a compound pre-Stage-3 per-user one (<root>:<agent>:app-user:<id>).
+	//
+	// The STORED column is the bare form (<root>:<slug>, no scheme prefix — the
+	// chk_memory_urn_not_prefixed guardrail rejects writing a rendered one); this
+	// field is the rendered view of it. When emission throws, the stored value is
+	// served raw and logged, so a bare, unprefixed value is a possible read.
+	Urn string `json:"urn"`
+	// #9155 (hrn:node:hadronmemory.com:specs:cor:dmo:060:01): whether authored remote images in this memory's content are shown as images or as the text
+	// written. `enabled` is the value in effect; `isSet` is whether anyone set it (false means the class default is in
+	// effect: on only for a private memory with no App and no Agent, off for every other class). Readable wherever the
+	// memory's content is readable; carries no secret. A surface that cannot read it shows images as the text written.
+	AuthoredRemoteImages *MemoryRemoteImagesReadMemoryAuthoredRemoteImagesMemoryRemoteImages `json:"authoredRemoteImages"`
+}
+
+// GetId returns MemoryRemoteImagesReadMemory.Id, and is useful for accessing the field via an interface.
+func (v *MemoryRemoteImagesReadMemory) GetId() string { return v.Id }
+
+// GetUrn returns MemoryRemoteImagesReadMemory.Urn, and is useful for accessing the field via an interface.
+func (v *MemoryRemoteImagesReadMemory) GetUrn() string { return v.Urn }
+
+// GetAuthoredRemoteImages returns MemoryRemoteImagesReadMemory.AuthoredRemoteImages, and is useful for accessing the field via an interface.
+func (v *MemoryRemoteImagesReadMemory) GetAuthoredRemoteImages() *MemoryRemoteImagesReadMemoryAuthoredRemoteImagesMemoryRemoteImages {
+	return v.AuthoredRemoteImages
+}
+
+// MemoryRemoteImagesReadMemoryAuthoredRemoteImagesMemoryRemoteImages includes the requested fields of the GraphQL type MemoryRemoteImages.
+// The GraphQL type's documentation follows.
+//
+// #9155: a memory's switch for authored remote images: the value in effect, and whether anyone set it.
+type MemoryRemoteImagesReadMemoryAuthoredRemoteImagesMemoryRemoteImages struct {
+	Enabled bool `json:"enabled"`
+	IsSet   bool `json:"isSet"`
+}
+
+// GetEnabled returns MemoryRemoteImagesReadMemoryAuthoredRemoteImagesMemoryRemoteImages.Enabled, and is useful for accessing the field via an interface.
+func (v *MemoryRemoteImagesReadMemoryAuthoredRemoteImagesMemoryRemoteImages) GetEnabled() bool {
+	return v.Enabled
+}
+
+// GetIsSet returns MemoryRemoteImagesReadMemoryAuthoredRemoteImagesMemoryRemoteImages.IsSet, and is useful for accessing the field via an interface.
+func (v *MemoryRemoteImagesReadMemoryAuthoredRemoteImagesMemoryRemoteImages) GetIsSet() bool {
+	return v.IsSet
+}
+
+// MemoryRemoteImagesReadResponse is returned by MemoryRemoteImagesRead on success.
+type MemoryRemoteImagesReadResponse struct {
+	// Fetch a single Memory (org member, shared-read gate, or platform ADMIN).
+	// Missing and unreadable refs both return null without an error, so a caller
+	// cannot use this field to test whether a private memory exists. Malformed
+	// refs still fail as caller errors, and operational faults still propagate.
+	//
+	// 'ref' accepts the entity's ID or URN.
+	Memory *MemoryRemoteImagesReadMemory `json:"memory"`
+}
+
+// GetMemory returns MemoryRemoteImagesReadResponse.Memory, and is useful for accessing the field via an interface.
+func (v *MemoryRemoteImagesReadResponse) GetMemory() *MemoryRemoteImagesReadMemory { return v.Memory }
+
 // 023-app-shape US3: role on a MemoryShare row. Asymmetric grant
 // for personal-class memory.
 // - reader: read access only.
@@ -128241,6 +128309,78 @@ func (v *SetHostWorkerTerminalsInput) GetAppRef() string { return v.AppRef }
 
 // GetReports returns SetHostWorkerTerminalsInput.Reports, and is useful for accessing the field via an interface.
 func (v *SetHostWorkerTerminalsInput) GetReports() []*WorkerTerminalReportInput { return v.Reports }
+
+// SetMemoryAuthoredRemoteImagesResponse is returned by SetMemoryAuthoredRemoteImages on success.
+type SetMemoryAuthoredRemoteImagesResponse struct {
+	// #9155 (hrn:node:hadronmemory.com:specs:cor:dmo:060:01): set whether authored remote images in a memory's content are shown as images (true) or as the
+	// text written (false); an explicit null puts the class default back (leaving enabled out is refused, not a reset). Whoever manages the memory, as a person acting as themselves:
+	// a worker or agent session, an App key, a run and an impersonation are refused, and someone who cannot manage the
+	// memory is told it is not found. Writes one audit record (who, when, old, new) when the stored value changes.
+	SetMemoryAuthoredRemoteImages *SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemory `json:"setMemoryAuthoredRemoteImages"`
+}
+
+// GetSetMemoryAuthoredRemoteImages returns SetMemoryAuthoredRemoteImagesResponse.SetMemoryAuthoredRemoteImages, and is useful for accessing the field via an interface.
+func (v *SetMemoryAuthoredRemoteImagesResponse) GetSetMemoryAuthoredRemoteImages() *SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemory {
+	return v.SetMemoryAuthoredRemoteImages
+}
+
+// SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemory includes the requested fields of the GraphQL type Memory.
+// The GraphQL type's documentation follows.
+//
+// An Amalit memory (git repo + branch settings).
+type SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemory struct {
+	Id string `json:"id"`
+	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
+	// emitted by safeCanonicalUrn/emitEntityUrnV2 from the stored urn — so a v1
+	// double-colon chain, a legacy single-colon row and an already-v2 row all read
+	// back identically here. <slug...> is one atom for a migrated memory but still
+	// several for a compound pre-Stage-3 per-user one (<root>:<agent>:app-user:<id>).
+	//
+	// The STORED column is the bare form (<root>:<slug>, no scheme prefix — the
+	// chk_memory_urn_not_prefixed guardrail rejects writing a rendered one); this
+	// field is the rendered view of it. When emission throws, the stored value is
+	// served raw and logged, so a bare, unprefixed value is a possible read.
+	Urn string `json:"urn"`
+	// #9155 (hrn:node:hadronmemory.com:specs:cor:dmo:060:01): whether authored remote images in this memory's content are shown as images or as the text
+	// written. `enabled` is the value in effect; `isSet` is whether anyone set it (false means the class default is in
+	// effect: on only for a private memory with no App and no Agent, off for every other class). Readable wherever the
+	// memory's content is readable; carries no secret. A surface that cannot read it shows images as the text written.
+	AuthoredRemoteImages *SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemoryAuthoredRemoteImagesMemoryRemoteImages `json:"authoredRemoteImages"`
+}
+
+// GetId returns SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemory.Id, and is useful for accessing the field via an interface.
+func (v *SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemory) GetId() string {
+	return v.Id
+}
+
+// GetUrn returns SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemory.Urn, and is useful for accessing the field via an interface.
+func (v *SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemory) GetUrn() string {
+	return v.Urn
+}
+
+// GetAuthoredRemoteImages returns SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemory.AuthoredRemoteImages, and is useful for accessing the field via an interface.
+func (v *SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemory) GetAuthoredRemoteImages() *SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemoryAuthoredRemoteImagesMemoryRemoteImages {
+	return v.AuthoredRemoteImages
+}
+
+// SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemoryAuthoredRemoteImagesMemoryRemoteImages includes the requested fields of the GraphQL type MemoryRemoteImages.
+// The GraphQL type's documentation follows.
+//
+// #9155: a memory's switch for authored remote images: the value in effect, and whether anyone set it.
+type SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemoryAuthoredRemoteImagesMemoryRemoteImages struct {
+	Enabled bool `json:"enabled"`
+	IsSet   bool `json:"isSet"`
+}
+
+// GetEnabled returns SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemoryAuthoredRemoteImagesMemoryRemoteImages.Enabled, and is useful for accessing the field via an interface.
+func (v *SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemoryAuthoredRemoteImagesMemoryRemoteImages) GetEnabled() bool {
+	return v.Enabled
+}
+
+// GetIsSet returns SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemoryAuthoredRemoteImagesMemoryRemoteImages.IsSet, and is useful for accessing the field via an interface.
+func (v *SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemoryAuthoredRemoteImagesMemoryRemoteImages) GetIsSet() bool {
+	return v.IsSet
+}
 
 // SetMemorySourceTokenResponse is returned by SetMemorySourceToken on success.
 type SetMemorySourceTokenResponse struct {
@@ -184115,6 +184255,14 @@ type __MemoryMembersInput struct {
 // GetRef returns __MemoryMembersInput.Ref, and is useful for accessing the field via an interface.
 func (v *__MemoryMembersInput) GetRef() string { return v.Ref }
 
+// __MemoryRemoteImagesReadInput is used internally by genqlient
+type __MemoryRemoteImagesReadInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __MemoryRemoteImagesReadInput.Ref, and is useful for accessing the field via an interface.
+func (v *__MemoryRemoteImagesReadInput) GetRef() string { return v.Ref }
+
 // __MemorySharesInput is used internally by genqlient
 type __MemorySharesInput struct {
 	Ref string `json:"ref"`
@@ -187332,6 +187480,18 @@ type __SetHostWorkerAvailabilityInput struct {
 
 // GetInput returns __SetHostWorkerAvailabilityInput.Input, and is useful for accessing the field via an interface.
 func (v *__SetHostWorkerAvailabilityInput) GetInput() *SetHostWorkerAvailabilityInput { return v.Input }
+
+// __SetMemoryAuthoredRemoteImagesInput is used internally by genqlient
+type __SetMemoryAuthoredRemoteImagesInput struct {
+	Ref     string `json:"ref"`
+	Enabled *bool  `json:"enabled"`
+}
+
+// GetRef returns __SetMemoryAuthoredRemoteImagesInput.Ref, and is useful for accessing the field via an interface.
+func (v *__SetMemoryAuthoredRemoteImagesInput) GetRef() string { return v.Ref }
+
+// GetEnabled returns __SetMemoryAuthoredRemoteImagesInput.Enabled, and is useful for accessing the field via an interface.
+func (v *__SetMemoryAuthoredRemoteImagesInput) GetEnabled() *bool { return v.Enabled }
 
 // __SetMemorySourceTokenInput is used internally by genqlient
 type __SetMemorySourceTokenInput struct {
@@ -228721,6 +228881,50 @@ func MemoryMembers(
 	return data_, err_
 }
 
+// The query executed by MemoryRemoteImagesRead.
+const MemoryRemoteImagesRead_Operation = `
+query MemoryRemoteImagesRead ($ref: ID!) {
+	memory(ref: $ref) {
+		id
+		urn
+		authoredRemoteImages {
+			enabled
+			isSet
+		}
+	}
+}
+`
+
+// cli#4618: a memory's authored remote-images switch (cor:dmo:060:01, hadron-server#9155).
+//
+// MemoryRemoteImagesRead is the value in effect and whether anyone set it. A null
+// `authoredRemoteImages` is a surface that cannot read it: the command prints it as
+// unreadable, never as off.
+func MemoryRemoteImagesRead(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *MemoryRemoteImagesReadResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "MemoryRemoteImagesRead",
+		Query:  MemoryRemoteImagesRead_Operation,
+		Variables: &__MemoryRemoteImagesReadInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &MemoryRemoteImagesReadResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by MemoryShares.
 const MemoryShares_Operation = `
 query MemoryShares ($ref: ID!) {
@@ -241960,6 +242164,54 @@ func SetHostWorkerAvailability(
 	}
 
 	data_ = &SetHostWorkerAvailabilityResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by SetMemoryAuthoredRemoteImages.
+const SetMemoryAuthoredRemoteImages_Operation = `
+mutation SetMemoryAuthoredRemoteImages ($ref: ID!, $enabled: Boolean) {
+	setMemoryAuthoredRemoteImages(ref: $ref, enabled: $enabled) {
+		id
+		urn
+		authoredRemoteImages {
+			enabled
+			isSet
+		}
+	}
+}
+`
+
+// SetMemoryAuthoredRemoteImages: `enabled` MUST NOT carry `omitempty`, here or in any
+// regenerated client. The server reads an explicit null as "put the class default back"
+// (`memory remote-images set <memory> default`) and an OMITTED argument as a refusal
+// (BAD_USER_INPUT): the opposite of the usual rule in nodes.graphql, where omitted
+// preserves and null clears. A nil *bool must therefore go out as `"enabled": null`.
+// TestSetRemoteImagesVariables4618 pins all three words on the wire, so a client
+// refresh that adds omitempty turns it red.
+func SetMemoryAuthoredRemoteImages(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+	enabled *bool,
+) (data_ *SetMemoryAuthoredRemoteImagesResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "SetMemoryAuthoredRemoteImages",
+		Query:  SetMemoryAuthoredRemoteImages_Operation,
+		Variables: &__SetMemoryAuthoredRemoteImagesInput{
+			Ref:     ref,
+			Enabled: enabled,
+		},
+	}
+
+	data_ = &SetMemoryAuthoredRemoteImagesResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

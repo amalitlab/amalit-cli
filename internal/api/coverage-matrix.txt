@@ -654,7 +654,7 @@ setHostResetContext  command team host reset-opt-in
 setHostSetupSource  command team host setup
 setHostWorkerAvailability  command team host availability
 setHostWorkerTerminals  command team health sweep
-setMemoryAuthoredRemoteImages  gap #4618
+setMemoryAuthoredRemoteImages  command memory remote-images set
 setMemorySourceToken  command memory sync set-token
 setModelFamilyAvailability  command team availability set
 setOrgBootPromptSigning  command org signing on
