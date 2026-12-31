@@ -38129,7 +38129,7 @@ func (v *AskQuestionAskQuestion) __premarshalJSON() (*__premarshalAskQuestionAsk
 
 // #4426 — one question per node. Give options or yesno (or neither, for a free-text question), and then a recommendation or noRecommendation.
 type AskQuestionInput struct {
-	// Who the question is routed to: a user id or an hrn:user: URN (anything else is URN_NOT_QUALIFIED); must be one of its deciders (QUESTION_ASSIGNEE_NOT_DECIDER, which names no user).
+	// Who the question is routed to: a user id or an hrn:user: URN (anything else is URN_NOT_QUALIFIED). #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:05): a person who is a member of the App and can write the log's memory may be named whether or not the log's lists name them; they become the assignee and one of the deciders, beside the App's default deciders. Refused with no question made: QUESTION_ASSIGNEE_NOT_MEMBER (not a person who is a member of the App: a worker, an Agent, an App key or a person outside it), QUESTION_ASSIGNEE_CANNOT_WRITE (named only to a caller who manages the App; any other log writer gets QUESTION_ASSIGNEE_NOT_MEMBER for it, so a user id cannot be probed for membership), and QUESTION_AUTHORIZING_NOT_ADDRESSABLE (authorizes: true, for a member who is not a default decider). None names the user.
 	Assignee   *string             `json:"assignee,omitempty"`
 	Authorizes *bool               `json:"authorizes,omitempty"`
 	Background *string             `json:"background,omitempty"`
@@ -38144,7 +38144,9 @@ type AskQuestionInput struct {
 	NoRecommendation *QuestionNoRecommendationInput `json:"noRecommendation,omitempty"`
 	Options          []*QuestionOptionInput         `json:"options,omitempty"`
 	// Default NORMAL.
-	Priority        *QuestionPriority            `json:"priority,omitempty"`
+	Priority *QuestionPriority `json:"priority,omitempty"`
+	// #9642 (hrn:node:hadronmemory.com:specs:cor:dmo:140:05): ask the one member named as assignee privately. logRef is the App's shared log, and whoever may ask there may ask privately. The question goes into the log at questions in the member's personal memory in the App (made when missing); the member is its only decider; the asker (the worker that asked, in any of its sessions, and the person it works for; or the person who asked) reads that one question and its answer through the question operations, and nothing else in the memory. Refused, with nothing made: QUESTION_PRIVATE_ASKER_REFUSED (an App key, a run, an Agent session or a session of another App), QUESTION_FORBIDDEN (the asker, or the person its worker works for, is not a member of the App, or cannot ask in the shared log), QUESTION_INVALID (no assignee, deciders named, a taskRef, or a logRef that is itself a log of private questions, which takes no other ask), QUESTION_ASSIGNEE_NOT_MEMBER, QUESTION_AUTHORIZING_NOT_ADDRESSABLE, QUESTION_LOG_ENCRYPTED (the member's personal memory is encrypted) and QUESTION_PRIVATE_UNAVAILABLE.
+	Private         *bool                        `json:"private"`
 	Recommendation  *QuestionRecommendationInput `json:"recommendation,omitempty"`
 	Sources         []*QuestionRefInput          `json:"sources,omitempty"`
 	SpecsMustChange []*QuestionRefInput          `json:"specsMustChange,omitempty"`
@@ -38193,6 +38195,9 @@ func (v *AskQuestionInput) GetOptions() []*QuestionOptionInput { return v.Option
 
 // GetPriority returns AskQuestionInput.Priority, and is useful for accessing the field via an interface.
 func (v *AskQuestionInput) GetPriority() *QuestionPriority { return v.Priority }
+
+// GetPrivate returns AskQuestionInput.Private, and is useful for accessing the field via an interface.
+func (v *AskQuestionInput) GetPrivate() *bool { return v.Private }
 
 // GetRecommendation returns AskQuestionInput.Recommendation, and is useful for accessing the field via an interface.
 func (v *AskQuestionInput) GetRecommendation() *QuestionRecommendationInput { return v.Recommendation }
@@ -42267,8 +42272,12 @@ func (v *CancelWebPollResponse) GetCancelWebPoll() *CancelWebPollCancelWebPollCa
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type CastWorkerCastWorker struct {
 	WorkerFields `json:"-"`
@@ -42504,8 +42513,12 @@ func (v *CastWorkerCastWorker) __premarshalJSON() (*__premarshalCastWorkerCastWo
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type CastWorkerInstructedCastWorker struct {
 	WorkerFields `json:"-"`
@@ -42770,8 +42783,8 @@ type CastWorkerInstructedResponse struct {
 	//
 	// The name (cor:agt:020:02) is REQUIRED since #1050 — one attempt, and
 	// WORKER_NAME_TAKEN is the answer. There is no register to fall back to: a
-	// name stays bound to its worker within the App, so it is chosen and never
-	// derived, and a nameless cast refuses WORKER_NAME_REQUIRED rather than minting
+	// name is the worker's identity within the App while it is live, so it is
+	// chosen and never derived, and a nameless cast refuses WORKER_NAME_REQUIRED rather than minting
 	// an identifier nobody picked. The database's unique constraints ARE the
 	// arbiter. Names are unique per App among live workers, case-insensitively
 	// (two Apps may each have an Iris). #8884 (#6382 W10): a retired worker's
@@ -42826,7 +42839,7 @@ func (v *CastWorkerInstructedResponse) GetCastWorker() *CastWorkerInstructedCast
 // here are attribution-level facts the mint-gate audience already sees, so no
 // nested entity hands out its field resolvers.
 type CastWorkerPreviewCastWorkerPreview struct {
-	// The name the cast would take — the caller's, checked free against the App's FULL roster (retired names stay taken). Required since #1050; a nameless preview refuses exactly where the cast would.
+	// The name the cast would take — the caller's, checked free among the App's live Workers (a retired Worker's name is free again, #8884). Required since #1050; a nameless preview refuses exactly where the cast would.
 	Name string `json:"name"`
 	// The casting's role: the agent's personaRole (it cannot be overridden).
 	Role *string `json:"role"`
@@ -42879,7 +42892,7 @@ func (v *CastWorkerPreviewCastWorkerPreview) GetNameWarning() *string { return v
 // here are attribution-level facts the mint-gate audience already sees, so no
 // nested entity hands out its field resolvers.
 type CastWorkerPreviewInstructedCastWorkerPreview struct {
-	// The name the cast would take — the caller's, checked free against the App's FULL roster (retired names stay taken). Required since #1050; a nameless preview refuses exactly where the cast would.
+	// The name the cast would take — the caller's, checked free among the App's live Workers (a retired Worker's name is free again, #8884). Required since #1050; a nameless preview refuses exactly where the cast would.
 	Name string `json:"name"`
 	// The casting's role: the agent's personaRole (it cannot be overridden).
 	Role *string `json:"role"`
@@ -42996,8 +43009,8 @@ type CastWorkerResponse struct {
 	//
 	// The name (cor:agt:020:02) is REQUIRED since #1050 — one attempt, and
 	// WORKER_NAME_TAKEN is the answer. There is no register to fall back to: a
-	// name stays bound to its worker within the App, so it is chosen and never
-	// derived, and a nameless cast refuses WORKER_NAME_REQUIRED rather than minting
+	// name is the worker's identity within the App while it is live, so it is
+	// chosen and never derived, and a nameless cast refuses WORKER_NAME_REQUIRED rather than minting
 	// an identifier nobody picked. The database's unique constraints ARE the
 	// arbiter. Names are unique per App among live workers, case-insensitively
 	// (two Apps may each have an Iris). #8884 (#6382 W10): a retired worker's
@@ -43049,8 +43062,12 @@ func (v *CastWorkerResponse) GetCastWorker() *CastWorkerCastWorker { return v.Ca
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type ChangeWorkerAgentChangeWorkerAgentWorker struct {
 	WorkerFields `json:"-"`
@@ -43314,8 +43331,12 @@ func (v *ChangeWorkerAgentChangeWorkerAgentWorker) __premarshalJSON() (*__premar
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type ChangeWorkerAgentInstructedChangeWorkerAgentWorker struct {
 	WorkerFields `json:"-"`
@@ -43786,6 +43807,292 @@ var AllChannelKind = []ChannelKind{
 	ChannelKindAgentChat,
 	ChannelKindChat,
 }
+
+// ---- Channel membership reads (cli#4615 slice A; spec cor:dmo:090:00) ----
+//
+// One participant, a person or a Worker. `notify` and `lastSeenSeq` are the caller's OWN row's; the server
+// returns null on anyone else's (server#9213), so a null is "not yours to see", never "none".
+type ChannelMemberCore struct {
+	Id        string `json:"id"`
+	Active    bool   `json:"active"`
+	CanPost   bool   `json:"canPost"`
+	CreatedAt string `json:"createdAt"`
+	// The member's own notification setting; null on anyone else's row. A writer may still set another member's.
+	Notify *ChannelNotify `json:"notify"`
+	// The read mark: the highest seq this member has seen. The member's own only; null on anyone else's row.
+	LastSeenSeq *int `json:"lastSeenSeq"`
+	// Set for a person member; null for a Worker.
+	User *ChannelMemberCoreUserChannelMemberUser `json:"user"`
+	// Set for a Worker member; null for a person.
+	Worker *ChannelMemberCoreWorkerChannelMemberWorker `json:"worker"`
+}
+
+// GetId returns ChannelMemberCore.Id, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCore) GetId() string { return v.Id }
+
+// GetActive returns ChannelMemberCore.Active, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCore) GetActive() bool { return v.Active }
+
+// GetCanPost returns ChannelMemberCore.CanPost, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCore) GetCanPost() bool { return v.CanPost }
+
+// GetCreatedAt returns ChannelMemberCore.CreatedAt, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCore) GetCreatedAt() string { return v.CreatedAt }
+
+// GetNotify returns ChannelMemberCore.Notify, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCore) GetNotify() *ChannelNotify { return v.Notify }
+
+// GetLastSeenSeq returns ChannelMemberCore.LastSeenSeq, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCore) GetLastSeenSeq() *int { return v.LastSeenSeq }
+
+// GetUser returns ChannelMemberCore.User, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCore) GetUser() *ChannelMemberCoreUserChannelMemberUser { return v.User }
+
+// GetWorker returns ChannelMemberCore.Worker, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCore) GetWorker() *ChannelMemberCoreWorkerChannelMemberWorker { return v.Worker }
+
+// ChannelMemberCoreUserChannelMemberUser includes the requested fields of the GraphQL type ChannelMemberUser.
+// The GraphQL type's documentation follows.
+//
+// #8888 (#6382 C4): a person as a Channel member shows to the other members: the handle and the display name, and
+// nothing else (#552). A member may belong to another tenant.
+type ChannelMemberCoreUserChannelMemberUser struct {
+	Handle string `json:"handle"`
+	// The person's name, or the handle when there is none.
+	DisplayName string `json:"displayName"`
+}
+
+// GetHandle returns ChannelMemberCoreUserChannelMemberUser.Handle, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCoreUserChannelMemberUser) GetHandle() string { return v.Handle }
+
+// GetDisplayName returns ChannelMemberCoreUserChannelMemberUser.DisplayName, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCoreUserChannelMemberUser) GetDisplayName() string { return v.DisplayName }
+
+// ChannelMemberCoreWorkerChannelMemberWorker includes the requested fields of the GraphQL type ChannelMemberWorker.
+// The GraphQL type's documentation follows.
+//
+// #8888 (#6382 C4): a Worker as a Channel member. A projection, never the Worker type, whose fields hand out its
+// working state. `agent` is null unless you may read that Agent.
+type ChannelMemberCoreWorkerChannelMemberWorker struct {
+	Id          string       `json:"id"`
+	Name        *string      `json:"name"`
+	DisplayName string       `json:"displayName"`
+	RunBy       WorkerRunner `json:"runBy"`
+}
+
+// GetId returns ChannelMemberCoreWorkerChannelMemberWorker.Id, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCoreWorkerChannelMemberWorker) GetId() string { return v.Id }
+
+// GetName returns ChannelMemberCoreWorkerChannelMemberWorker.Name, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCoreWorkerChannelMemberWorker) GetName() *string { return v.Name }
+
+// GetDisplayName returns ChannelMemberCoreWorkerChannelMemberWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCoreWorkerChannelMemberWorker) GetDisplayName() string { return v.DisplayName }
+
+// GetRunBy returns ChannelMemberCoreWorkerChannelMemberWorker.RunBy, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCoreWorkerChannelMemberWorker) GetRunBy() WorkerRunner { return v.RunBy }
+
+// ChannelMembersChannel includes the requested fields of the GraphQL type Channel.
+// The GraphQL type's documentation follows.
+//
+// A CHANNEL (spec 049): a durable, ordered message stream
+// hosted in ONE memory at ONE reserved address, server-ordered and
+// server-attributed — a platform entity, created one-to-one with its chat root.
+// Creating it RESERVES and PROTECTS the address: generic node writes under it
+// are refused (LOC_PROTECTED); its own operations (createTeamChatMessage, which
+// the CLI reaches as amalit team chat post) are the only writers. The audience is the host
+// memory's (cor:acl:030:01) — a Channel has no access layer of its own.
+// `lastSeq` / `lastMessageAt` are the platform-maintained watermark.
+type ChannelMembersChannel struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+	// #1171 — the Channel's ADDRESS: its chat root's node URN
+	// (hrn:node:<org>:<memory>:<loc>). A channelRef takes TWO FORMS — an id, or a
+	// chat-root node ref — and the node ref is accepted in every spelling the
+	// node resolver takes (`urn:node:`, bare fully-qualified, canonical `::`);
+	// this field emits the one to copy. COPY it rather than composing one: a
+	// Channel a ref fails to name is indistinguishable from one you may not read.
+	//
+	// NULL when the server has no flat-v2 address it can safely advertise —
+	// commonly a pre-v2 compound host memory URN, which flattens into a node URN
+	// that cannot be split back. It does NOT mean the Channel is unaddressable in
+	// principle (a canonical `::` spelling can still resolve one); it means the
+	// server will not hand you a string it would itself reject. Use `id` there;
+	// it always works.
+	ChatRootUrn *string `json:"chatRootUrn"`
+	// #8888 (#6382 C4): who belongs to this Channel, oldest first. The gate is the host memory's read gate, the one that
+	// lets you read the Channel. Removed rows are left out, and so is a Worker whose Agent is not installed and licensed
+	// in its App. While an encrypted host memory is closed this refuses SESSION_EXPIRED, as every other read of the
+	// Channel does; the field is null with that error, so a list of Channels still answers. `after` is the
+	// `endCursor` of the page before; a page can be shorter than `first` when rows are left out.
+	Members *ChannelMembersChannelMembersChannelMemberConnection `json:"members"`
+}
+
+// GetId returns ChannelMembersChannel.Id, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannel) GetId() string { return v.Id }
+
+// GetName returns ChannelMembersChannel.Name, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannel) GetName() string { return v.Name }
+
+// GetChatRootUrn returns ChannelMembersChannel.ChatRootUrn, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannel) GetChatRootUrn() *string { return v.ChatRootUrn }
+
+// GetMembers returns ChannelMembersChannel.Members, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannel) GetMembers() *ChannelMembersChannelMembersChannelMemberConnection {
+	return v.Members
+}
+
+// ChannelMembersChannelMembersChannelMemberConnection includes the requested fields of the GraphQL type ChannelMemberConnection.
+type ChannelMembersChannelMembersChannelMemberConnection struct {
+	// Pass as `after` for the next page; null when there is none.
+	EndCursor   *string                                                                  `json:"endCursor"`
+	HasNextPage bool                                                                     `json:"hasNextPage"`
+	Items       []*ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember `json:"items"`
+}
+
+// GetEndCursor returns ChannelMembersChannelMembersChannelMemberConnection.EndCursor, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannelMembersChannelMemberConnection) GetEndCursor() *string {
+	return v.EndCursor
+}
+
+// GetHasNextPage returns ChannelMembersChannelMembersChannelMemberConnection.HasNextPage, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannelMembersChannelMemberConnection) GetHasNextPage() bool {
+	return v.HasNextPage
+}
+
+// GetItems returns ChannelMembersChannelMembersChannelMemberConnection.Items, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannelMembersChannelMemberConnection) GetItems() []*ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember {
+	return v.Items
+}
+
+// ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember includes the requested fields of the GraphQL type ChannelMember.
+// The GraphQL type's documentation follows.
+//
+// #8888 (#6382 C4): one participant of one Channel, a person or a Worker. Membership never grants reading or
+// writing: the host memory's gates still decide both. `canPost` is false for a person who could
+// only read the host memory when they joined or were added; a post needs an active membership AND the memory's
+// write gate. `active` false is a paused member.
+type ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember struct {
+	ChannelMemberCore `json:"-"`
+}
+
+// GetId returns ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember.Id, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember) GetId() string {
+	return v.ChannelMemberCore.Id
+}
+
+// GetActive returns ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember.Active, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember) GetActive() bool {
+	return v.ChannelMemberCore.Active
+}
+
+// GetCanPost returns ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember.CanPost, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember) GetCanPost() bool {
+	return v.ChannelMemberCore.CanPost
+}
+
+// GetCreatedAt returns ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember.CreatedAt, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember) GetCreatedAt() string {
+	return v.ChannelMemberCore.CreatedAt
+}
+
+// GetNotify returns ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember.Notify, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember) GetNotify() *ChannelNotify {
+	return v.ChannelMemberCore.Notify
+}
+
+// GetLastSeenSeq returns ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember.LastSeenSeq, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember) GetLastSeenSeq() *int {
+	return v.ChannelMemberCore.LastSeenSeq
+}
+
+// GetUser returns ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember.User, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember) GetUser() *ChannelMemberCoreUserChannelMemberUser {
+	return v.ChannelMemberCore.User
+}
+
+// GetWorker returns ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember.Worker, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember) GetWorker() *ChannelMemberCoreWorkerChannelMemberWorker {
+	return v.ChannelMemberCore.Worker
+}
+
+func (v *ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.ChannelMemberCore)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember struct {
+	Id string `json:"id"`
+
+	Active bool `json:"active"`
+
+	CanPost bool `json:"canPost"`
+
+	CreatedAt string `json:"createdAt"`
+
+	Notify *ChannelNotify `json:"notify"`
+
+	LastSeenSeq *int `json:"lastSeenSeq"`
+
+	User *ChannelMemberCoreUserChannelMemberUser `json:"user"`
+
+	Worker *ChannelMemberCoreWorkerChannelMemberWorker `json:"worker"`
+}
+
+func (v *ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember) __premarshalJSON() (*__premarshalChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember, error) {
+	var retval __premarshalChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember
+
+	retval.Id = v.ChannelMemberCore.Id
+	retval.Active = v.ChannelMemberCore.Active
+	retval.CanPost = v.ChannelMemberCore.CanPost
+	retval.CreatedAt = v.ChannelMemberCore.CreatedAt
+	retval.Notify = v.ChannelMemberCore.Notify
+	retval.LastSeenSeq = v.ChannelMemberCore.LastSeenSeq
+	retval.User = v.ChannelMemberCore.User
+	retval.Worker = v.ChannelMemberCore.Worker
+	return &retval, nil
+}
+
+// ChannelMembersResponse is returned by ChannelMembers on success.
+type ChannelMembersResponse struct {
+	// Spec 049 Phase 4 — the uniform single-Channel read. 'ref' is the Channel's
+	// id or its ADDRESS — the chat root's node URN, which is `Channel.chatRootUrn`
+	// and what `createChannel(memoryRef, loc)` composes to (#1171). Null when
+	// missing, when the ref names nothing, OR when you may not read its host
+	// memory — identically, so this is never an existence oracle.
+	Channel *ChannelMembersChannel `json:"channel"`
+}
+
+// GetChannel returns ChannelMembersResponse.Channel, and is useful for accessing the field via an interface.
+func (v *ChannelMembersResponse) GetChannel() *ChannelMembersChannel { return v.Channel }
 
 // The host memory, projected separately so a listing can name where a Channel
 // lives without a second read — two Channels named `team` at loc `chats:team`
@@ -44431,6 +44738,21 @@ type ChannelMessagesResponse struct {
 // GetChannelMessages returns ChannelMessagesResponse.ChannelMessages, and is useful for accessing the field via an interface.
 func (v *ChannelMessagesResponse) GetChannelMessages() *ChannelMessagesChannelMessagesTeamChatMessagesPage {
 	return v.ChannelMessages
+}
+
+// #8888: how much of a Channel's traffic wakes a member.
+type ChannelNotify string
+
+const (
+	ChannelNotifyAll      ChannelNotify = "ALL"
+	ChannelNotifyMentions ChannelNotify = "MENTIONS"
+	ChannelNotifyNone     ChannelNotify = "NONE"
+)
+
+var AllChannelNotify = []ChannelNotify{
+	ChannelNotifyAll,
+	ChannelNotifyMentions,
+	ChannelNotifyNone,
 }
 
 // ChannelReadStateChannelReadState includes the requested fields of the GraphQL type ChannelReadState.
@@ -49749,7 +50071,7 @@ func (v *CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThre
 // CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage includes the requested fields of the GraphQL type CommentRepliesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a comment thread's replies (CommentThread.repliesPage). 'total' equals replyCount; 'hasMore' is whether rows remain past this page.
+// One page of a comment thread's replies (CommentThread.repliesPage). 'total' equals replyCount; 'hasMore' is whether rows remain past this page.
 type CommentThreadRepliesPageCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage struct {
 	Total   int                                                                                                                   `json:"total"`
 	HasMore bool                                                                                                                  `json:"hasMore"`
@@ -50627,7 +50949,7 @@ func (v *CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThread) G
 // CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage includes the requested fields of the GraphQL type CommentRepliesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a comment thread's replies (CommentThread.repliesPage). 'total' equals replyCount; 'hasMore' is whether rows remain past this page.
+// One page of a comment thread's replies (CommentThread.repliesPage). 'total' equals replyCount; 'hasMore' is whether rows remain past this page.
 type CommentThreadsPagedCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage struct {
 	Total   int                                                                                                              `json:"total"`
 	HasMore bool                                                                                                             `json:"hasMore"`
@@ -51525,6 +51847,22 @@ type CompiledNodeRevisionResponse struct {
 // GetNode returns CompiledNodeRevisionResponse.Node, and is useful for accessing the field via an interface.
 func (v *CompiledNodeRevisionResponse) GetNode() *CompiledNodeRevisionNode { return v.Node }
 
+// Whether a compile run now would take another revision for a part than the last compile recorded.
+type CompiledPartChange string
+
+const (
+	CompiledPartChangeChanged   CompiledPartChange = "CHANGED"
+	CompiledPartChangeUnchanged CompiledPartChange = "UNCHANGED"
+	// The caller cannot read the part, or what its address names now cannot be checked. Never to be read as unchanged.
+	CompiledPartChangeUnknown CompiledPartChange = "UNKNOWN"
+)
+
+var AllCompiledPartChange = []CompiledPartChange{
+	CompiledPartChangeChanged,
+	CompiledPartChangeUnchanged,
+	CompiledPartChangeUnknown,
+}
+
 // CompiledPromptLintBatchNodeBatchNodeBatchResult includes the requested fields of the GraphQL type NodeBatchResult.
 // The GraphQL type's documentation follows.
 //
@@ -51650,6 +51988,94 @@ type CompiledPromptLintBatchResponse struct {
 // GetNodeBatch returns CompiledPromptLintBatchResponse.NodeBatch, and is useful for accessing the field via an interface.
 func (v *CompiledPromptLintBatchResponse) GetNodeBatch() *CompiledPromptLintBatchNodeBatchNodeBatchResult {
 	return v.NodeBatch
+}
+
+// CompiledPromptPartChangesCompiledPromptPartChanges includes the requested fields of the GraphQL type CompiledPromptPartChanges.
+// The GraphQL type's documentation follows.
+//
+// #9117: one compiled prompt's answer.
+type CompiledPromptPartChangesCompiledPromptPartChanges struct {
+	NodeId string `json:"nodeId"`
+	// The compiled revision compared; null when the node has no compile record.
+	RevNo *int `json:"revNo"`
+	// CHANGED if any part is; else UNKNOWN if any part is, or there is no usable compile record; else UNCHANGED.
+	Change CompiledPartChange                                                                `json:"change"`
+	Parts  []*CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState `json:"parts"`
+}
+
+// GetNodeId returns CompiledPromptPartChangesCompiledPromptPartChanges.NodeId, and is useful for accessing the field via an interface.
+func (v *CompiledPromptPartChangesCompiledPromptPartChanges) GetNodeId() string { return v.NodeId }
+
+// GetRevNo returns CompiledPromptPartChangesCompiledPromptPartChanges.RevNo, and is useful for accessing the field via an interface.
+func (v *CompiledPromptPartChangesCompiledPromptPartChanges) GetRevNo() *int { return v.RevNo }
+
+// GetChange returns CompiledPromptPartChangesCompiledPromptPartChanges.Change, and is useful for accessing the field via an interface.
+func (v *CompiledPromptPartChangesCompiledPromptPartChanges) GetChange() CompiledPartChange {
+	return v.Change
+}
+
+// GetParts returns CompiledPromptPartChangesCompiledPromptPartChanges.Parts, and is useful for accessing the field via an interface.
+func (v *CompiledPromptPartChangesCompiledPromptPartChanges) GetParts() []*CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState {
+	return v.Parts
+}
+
+// CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState includes the requested fields of the GraphQL type CompiledPromptPartState.
+// The GraphQL type's documentation follows.
+//
+// #9117: one recorded part of a compiled prompt: its source (order 0), an include or a replacing node.
+type CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState struct {
+	Order  int  `json:"order"`
+	Parent *int `json:"parent"`
+	// source, include or replacement.
+	Kind   string `json:"kind"`
+	NodeId string `json:"nodeId"`
+	// The revision the last compile recorded.
+	RevNo  int                `json:"revNo"`
+	Change CompiledPartChange `json:"change"`
+}
+
+// GetOrder returns CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState.Order, and is useful for accessing the field via an interface.
+func (v *CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState) GetOrder() int {
+	return v.Order
+}
+
+// GetParent returns CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState.Parent, and is useful for accessing the field via an interface.
+func (v *CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState) GetParent() *int {
+	return v.Parent
+}
+
+// GetKind returns CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState.Kind, and is useful for accessing the field via an interface.
+func (v *CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState) GetKind() string {
+	return v.Kind
+}
+
+// GetNodeId returns CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState.NodeId, and is useful for accessing the field via an interface.
+func (v *CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState) GetNodeId() string {
+	return v.NodeId
+}
+
+// GetRevNo returns CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState.RevNo, and is useful for accessing the field via an interface.
+func (v *CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState) GetRevNo() int {
+	return v.RevNo
+}
+
+// GetChange returns CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState.Change, and is useful for accessing the field via an interface.
+func (v *CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState) GetChange() CompiledPartChange {
+	return v.Change
+}
+
+// CompiledPromptPartChangesResponse is returned by CompiledPromptPartChanges on success.
+type CompiledPromptPartChangesResponse struct {
+	// #9117 (hrn:node:hadronmemory.com:specs:cor:agt:040:12): for each compiled boot prompt, which parts of its last compile a
+	// compile run now would change. nodeRefs name compiled prompts by node id or node URN; a ref the caller cannot read, or that
+	// names no compiled prompt, gets no entry. Answers in the order asked, repeats once. At most 50 refs holding at most 5000 recorded
+	// parts; more is refused with BOOT_PROMPT_CHANGES_LIST_TOO_LARGE and nothing is computed. Writes nothing and returns no text.
+	CompiledPromptPartChanges []*CompiledPromptPartChangesCompiledPromptPartChanges `json:"compiledPromptPartChanges"`
+}
+
+// GetCompiledPromptPartChanges returns CompiledPromptPartChangesResponse.CompiledPromptPartChanges, and is useful for accessing the field via an interface.
+func (v *CompiledPromptPartChangesResponse) GetCompiledPromptPartChanges() []*CompiledPromptPartChangesCompiledPromptPartChanges {
+	return v.CompiledPromptPartChanges
 }
 
 // CompiledPromptProvenanceCompiledPromptProvenanceCompiledPromptProvenancePage includes the requested fields of the GraphQL type CompiledPromptProvenancePage.
@@ -59914,6 +60340,15 @@ type CreateMemoryShareResponse struct {
 	// whose class is not personal; private memories cannot be shared.
 	// - MemoryNotFoundForShareError — retained controller-level lifecycle
 	// refusal; the ordinary GraphQL principal precheck conceals absence.
+	// - EncryptedMemoryNotShareableError — #6909: the memory is encrypted, and
+	// an encrypted memory is not shared until the first kind of encrypted
+	// share is built (hrn:node:hadronmemory.com:specs:cor:sec:040:02). Judged
+	// after the principal check, so only the principal learns the memory is
+	// encrypted; nothing is written. Code convention (#9384): the share
+	// writes answer each refusal's error class name, as listed here, and this
+	// one follows them; the other #6909 refusals use SCREAMING_CASE codes
+	// (MEMORY_HAS_SHARES, MEMORY_HAS_GIT_MIRROR, PERSONAL_MEMORY_ENCRYPTED,
+	// and BAD_USER_INPUT with reason MEMORY_ENCRYPTED).
 	CreateMemoryShare *CreateMemoryShareCreateMemoryShareCreateMemorySharePayload `json:"createMemoryShare"`
 }
 
@@ -64495,7 +64930,7 @@ type DeleteTeamRoleResponse struct {
 	// no second write to compensate for.
 	//
 	// What that machinery protected is unchanged, and was never the register's
-	// doing: a name stays bound to its Worker per App (hrn:node:hadronmemory.com:specs:cor:agt:020:02,
+	// doing: a name is held by its live Worker per App (hrn:node:hadronmemory.com:specs:cor:agt:020:02,
 	// enforced by unique constraints irrespective of any role), so deleting a role can no
 	// more free a taken name than it could before. Superseding a role is now
 	// create-the-successor then delete-the-old; the names were never the thing
@@ -64989,8 +65424,12 @@ func (v *DeliveryBatchesDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchRang
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type DeliveryBatchesDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchWorker struct {
 	Id string `json:"id"`
@@ -65966,8 +66405,12 @@ func (v *DueTickWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTicker) Get
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type DueTickWakesDueWakesDueWakePageWakesDueWakeWorker struct {
 	Id string `json:"id"`
@@ -66059,8 +66502,12 @@ func (v *DueWakesDueWakesDueWakePageDormantDormantWithheld) GetWorker() *DueWake
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type DueWakesDueWakesDueWakePageDormantDormantWithheldWorker struct {
 	Id string `json:"id"`
@@ -66418,8 +66865,12 @@ func (v *DueWakesDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTicker) GetCade
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type DueWakesDueWakesDueWakePageWakesDueWakeWorker struct {
 	Id string `json:"id"`
@@ -66480,8 +66931,12 @@ func (v *DueWakesNoAlarmDueWakesDueWakePageDormantDormantWithheld) GetWorker() *
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type DueWakesNoAlarmDueWakesDueWakePageDormantDormantWithheldWorker struct {
 	Id string `json:"id"`
@@ -66793,8 +67248,12 @@ func (v *DueWakesNoAlarmDueWakesDueWakePageWakesDueWakeReasonsWakeReasonTicker) 
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type DueWakesNoAlarmDueWakesDueWakePageWakesDueWakeWorker struct {
 	Id string `json:"id"`
@@ -66877,8 +67336,12 @@ func (v *DueWakesPageFieldsDormantDormantWithheld) GetMentions() int { return v.
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type DueWakesPageFieldsDormantDormantWithheldWorker struct {
 	Id string `json:"id"`
@@ -67168,8 +67631,12 @@ func (v *DueWakesPageFieldsWakesDueWakeReasonsWakeReasonTicker) GetName() string
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type DueWakesPageFieldsWakesDueWakeWorker struct {
 	Id string `json:"id"`
@@ -68459,7 +68926,16 @@ type EncryptMemoryResponse struct {
 	// derived; salt + params stored on the memory, the key itself never).
 	// First encryption requires the strict owner. The owning App key may only
 	// complete already-encrypted private memory using its existing dataKey and
-	// matching verifier; impersonation and sibling Apps grant no authority. Live and
+	// matching verifier; impersonation and sibling Apps grant no authority.
+	// A personal memory is encrypted only by its owner signed in as themselves
+	// (a sign-in or one of their own user keys, an OAuth-issued key included): an
+	// App key is refused even when it carries the owner's own session, and so are a
+	// run, a worker session and an impersonator (FORBIDDEN, nothing converted),
+	// because none of them is served the key it would set. Once a person
+	// encrypts the personal memory an App's Agent keeps for them, that App can no
+	// longer start a session for them: startAgentSession answers
+	// PERSONAL_MEMORY_ENCRYPTED, even with the right key
+	// (hrn:node:hadronmemory.com:specs:cor:sec:040:02). Live and
 	// historical node fields are converted in bounded locked passes. One-way
 	// without the key: the server cannot recover the content.
 	//
@@ -69853,8 +70329,12 @@ func (v *FilteredWorkerRoster953WorkersWorkersPage) GetItems() []*FilteredWorker
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type FilteredWorkerRoster953WorkersWorkersPageItemsWorker struct {
 	Id string `json:"id"`
@@ -69908,8 +70388,12 @@ func (v *FilteredWorkerTarget953Response) GetWorker() *FilteredWorkerTarget953Wo
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type FilteredWorkerTarget953Worker struct {
 	Id string `json:"id"`
@@ -75613,8 +76097,12 @@ func (v *GetWorkerAgentURNResponse) GetWorker() *GetWorkerAgentURNWorker { retur
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerAgentURNWorker struct {
 	// The role-agent behind the casting. DETAILS tier (#1149,
@@ -75678,8 +76166,12 @@ func (v *GetWorkerAvailabilityResponse) GetWorker() *GetWorkerAvailabilityWorker
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerAvailabilityWorker struct {
 	// #3865 — the worker's stored availability record: reason, who set it (setBy, setByParty) and when (setAt), the
@@ -75859,8 +76351,12 @@ func (v *GetWorkerBootPromptServeResponse) GetWorker() *GetWorkerBootPromptServe
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerBootPromptServeWorker struct {
 	// #2045 — the canonical URN of the compiled boot prompt this worker's pointer names now: its own, or (#8881) the App's
@@ -75928,8 +76424,12 @@ func (v *GetWorkerContinuityResponse) GetWorker() *GetWorkerContinuityWorker { r
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerContinuityWorker struct {
 	// #1029 — what a fresh binding of this worker inherits from the last one.
@@ -76078,8 +76578,12 @@ func (v *GetWorkerHandoffReadBackResponse) GetWorker() *GetWorkerHandoffReadBack
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerHandoffReadBackWorker struct {
 	// #1029 — what a fresh binding of this worker inherits from the last one.
@@ -76199,8 +76703,12 @@ func (v *GetWorkerIdInAppResponse) GetWorker() *GetWorkerIdInAppWorker { return 
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerIdInAppWorker struct {
 	Id string `json:"id"`
@@ -76246,8 +76754,12 @@ func (v *GetWorkerInAppResponse) GetWorker() *GetWorkerInAppWorker { return v.Wo
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerInAppWorker struct {
 	WorkerFields `json:"-"`
@@ -76513,8 +77025,12 @@ func (v *GetWorkerLeaveAloneResponse) GetWorker() *GetWorkerLeaveAloneWorker { r
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerLeaveAloneWorker struct {
 	Id string `json:"id"`
@@ -76580,8 +77096,12 @@ func (v *GetWorkerLifecycleResponse) GetWorker() *GetWorkerLifecycleWorker { ret
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerLifecycleWorker struct {
 	Id string `json:"id"`
@@ -76655,8 +77175,12 @@ func (v *GetWorkerModelGroupsResponse) GetWorker() *GetWorkerModelGroupsWorker {
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerModelGroupsWorker struct {
 	// Current matching model-group names, resolved live from the Team Agent and App overrides.
@@ -76705,8 +77229,12 @@ func (v *GetWorkerOpenTaskLimitResponse) GetWorker() *GetWorkerOpenTaskLimitWork
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerOpenTaskLimitWorker struct {
 	// #6114 (slice 2 of #6106; draft rule, Proposed): the worker's own open-task limit (setWorkerOpenTaskLimit), 1 to 100; null when it follows its Agent's. It can only lower the Agent's: the limit that applies is the lesser of the two. WORKING-STATE field (#1149), masked like lifecycleOverride.
@@ -76753,8 +77281,12 @@ func (v *GetWorkerProfileResponse) GetWorker() *GetWorkerProfileWorker { return 
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerProfileWorker struct {
 	// #1149 — the App's display name ('Team'), so a worker's profile page can say
@@ -76844,8 +77376,12 @@ func (v *GetWorkerPromptLintResponse) GetWorker() *GetWorkerPromptLintWorker { r
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerPromptLintWorker struct {
 	Id string `json:"id"`
@@ -76997,8 +77533,12 @@ func (v *GetWorkerRenderedResponse) GetWorker() *GetWorkerRenderedWorker { retur
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerRenderedWorker struct {
 	// #2969 (hrn:node:hadronmemory.com:specs:cor:agt:040:04): the worker's signature with the platform variables filled, as at
@@ -77084,8 +77624,12 @@ func (v *GetWorkerRetireAdvisoryResponse) GetWorker() *GetWorkerRetireAdvisoryWo
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerRetireAdvisoryWorker struct {
 	// #1029 — what a fresh binding of this worker inherits from the last one.
@@ -77184,8 +77728,12 @@ func (v *GetWorkerSignatureLintResponse) GetWorker() *GetWorkerSignatureLintWork
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerSignatureLintWorker struct {
 	Id string `json:"id"`
@@ -77313,8 +77861,12 @@ func (v *GetWorkerStateNoteResponse) GetWorker() *GetWorkerStateNoteWorker { ret
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerStateNoteWorker struct {
 	Id string `json:"id"`
@@ -77368,8 +77920,12 @@ func (v *GetWorkerTerminalResponse) GetWorker() *GetWorkerTerminalWorker { retur
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerTerminalWorker struct {
 	// #2771 (hrn:node:hadronmemory.com:specs:cor:agt:070:01) — the latest terminal report a host made for this worker. Stored; since #4933 a fresh report from a host that
@@ -77495,8 +78051,12 @@ func (v *GetWorkerTerminalWorkerTerminal) __premarshalJSON() (*__premarshalGetWo
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type GetWorkerWorker struct {
 	WorkerFields `json:"-"`
@@ -79109,8 +79669,12 @@ func (v *HealthSweepPauseWorkersWorkersPage) GetItems() []*HealthSweepPauseWorke
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HealthSweepPauseWorkersWorkersPageItemsWorker struct {
 	Id string `json:"id"`
@@ -80064,8 +80628,12 @@ func (v *HostOperationFields) GetFailureReason() *string { return v.FailureReaso
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostOperationFieldsWorker struct {
 	Id string `json:"id"`
@@ -80643,8 +81211,12 @@ func (v *HostPlanWorkerResponse) GetWorker() *HostPlanWorkerWorker { return v.Wo
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostPlanWorkerWorker struct {
 	Id    string `json:"id"`
@@ -80656,7 +81228,7 @@ type HostPlanWorkerWorker struct {
 	// the same read gate as hasLiveSession. A matching input, never an
 	// authorization input.
 	Family *string `json:"family"`
-	// Retirement instant — a retired worker stops authoring and takes no new sessions; the name stays reserved.
+	// Retirement instant — a retired worker stops authoring and takes no new sessions; its name is free for another Worker (#8884), and its slug and URN stay with it.
 	RetiredAt *string `json:"retiredAt"`
 }
 
@@ -80745,8 +81317,12 @@ func (v *HostRegistrationFieldsWorkersHostRegistrationWorker) GetWorktrees() []s
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostRegistrationFieldsWorkersHostRegistrationWorkerWorker struct {
 	Id string `json:"id"`
@@ -80855,8 +81431,12 @@ func (v *HostRegistrationsHostRegistrationsHostRegistrationWorkersHostRegistrati
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostRegistrationsHostRegistrationsHostRegistrationWorkersHostRegistrationWorkerWorker struct {
 	Id string `json:"id"`
@@ -81000,8 +81580,12 @@ func (v *HostRegistrationsPageHostRegistrationsPageHostRegistrationPageItemsHost
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostRegistrationsPageHostRegistrationsPageHostRegistrationPageItemsHostRegistrationWorkersHostRegistrationWorkerWorker struct {
 	Id string `json:"id"`
@@ -81652,8 +82236,12 @@ func (v *HostRunPlatformHostSetupAssignmentsHostWorkerAssignment) GetAccountProf
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostRunPlatformHostSetupAssignmentsHostWorkerAssignmentWorker struct {
 	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
@@ -81863,8 +82451,12 @@ func (v *HostSetupAssignmentFields) GetUpdatedAt() string { return v.UpdatedAt }
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostSetupAssignmentFieldsWorker struct {
 	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
@@ -82031,8 +82623,12 @@ func (v *HostStatusLeaveAloneResponse) GetWorker() *HostStatusLeaveAloneWorker {
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostStatusLeaveAloneWorker struct {
 	Id string `json:"id"`
@@ -82390,8 +82986,12 @@ func (v *HostUpWorkerRepairResponse) GetWorker() *HostUpWorkerRepairWorker { ret
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostUpWorkerRepairWorker struct {
 	Id string `json:"id"`
@@ -82498,8 +83098,12 @@ func (v *HostUpWorkerReposResponse) GetWorker() *HostUpWorkerReposWorker { retur
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type HostUpWorkerReposWorker struct {
 	Id string `json:"id"`
@@ -86101,6 +86705,13 @@ type LinkMemoryToUserResponse struct {
 	// organization root is kept and the promotion still succeeds. A plaintext
 	// promotion keeps the organization root
 	// (hrn:node:hadronmemory.com:specs:cor:urn:010:01).
+	//
+	// An encrypted promotion refuses APP_MEMBER_HOLDING_MIGRATION_REQUIRED while
+	// the user has an App-scoped personal or private holding, in any App, that the
+	// offline split has not marked (the question startChat asks); split first, then
+	// link. A split does not always unblock the link: for an unmarked holding in
+	// this App it yields a marked canonical holding here, and the link then answers
+	// APP_MEMBER_HOLDING_EXISTS. Nothing is written when it refuses (#8859).
 	//
 	// Accepts the entity's ID or URN.
 	LinkMemoryToUser *LinkMemoryToUserLinkMemoryToUserMemory `json:"linkMemoryToUser"`
@@ -91373,6 +91984,74 @@ type MemoryMembersResponse struct {
 // GetMemory returns MemoryMembersResponse.Memory, and is useful for accessing the field via an interface.
 func (v *MemoryMembersResponse) GetMemory() *MemoryMembersMemory { return v.Memory }
 
+// MemoryRemoteImagesReadMemory includes the requested fields of the GraphQL type Memory.
+// The GraphQL type's documentation follows.
+//
+// An Amalit memory (git repo + branch settings).
+type MemoryRemoteImagesReadMemory struct {
+	Id string `json:"id"`
+	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
+	// emitted by safeCanonicalUrn/emitEntityUrnV2 from the stored urn — so a v1
+	// double-colon chain, a legacy single-colon row and an already-v2 row all read
+	// back identically here. <slug...> is one atom for a migrated memory but still
+	// several for a compound pre-Stage-3 per-user one (<root>:<agent>:app-user:<id>).
+	//
+	// The STORED column is the bare form (<root>:<slug>, no scheme prefix — the
+	// chk_memory_urn_not_prefixed guardrail rejects writing a rendered one); this
+	// field is the rendered view of it. When emission throws, the stored value is
+	// served raw and logged, so a bare, unprefixed value is a possible read.
+	Urn string `json:"urn"`
+	// #9155 (hrn:node:hadronmemory.com:specs:cor:dmo:060:01): whether authored remote images in this memory's content are shown as images or as the text
+	// written. `enabled` is the value in effect; `isSet` is whether anyone set it (false means the class default is in
+	// effect: on only for a private memory with no App and no Agent, off for every other class). Readable wherever the
+	// memory's content is readable; carries no secret. A surface that cannot read it shows images as the text written.
+	AuthoredRemoteImages *MemoryRemoteImagesReadMemoryAuthoredRemoteImagesMemoryRemoteImages `json:"authoredRemoteImages"`
+}
+
+// GetId returns MemoryRemoteImagesReadMemory.Id, and is useful for accessing the field via an interface.
+func (v *MemoryRemoteImagesReadMemory) GetId() string { return v.Id }
+
+// GetUrn returns MemoryRemoteImagesReadMemory.Urn, and is useful for accessing the field via an interface.
+func (v *MemoryRemoteImagesReadMemory) GetUrn() string { return v.Urn }
+
+// GetAuthoredRemoteImages returns MemoryRemoteImagesReadMemory.AuthoredRemoteImages, and is useful for accessing the field via an interface.
+func (v *MemoryRemoteImagesReadMemory) GetAuthoredRemoteImages() *MemoryRemoteImagesReadMemoryAuthoredRemoteImagesMemoryRemoteImages {
+	return v.AuthoredRemoteImages
+}
+
+// MemoryRemoteImagesReadMemoryAuthoredRemoteImagesMemoryRemoteImages includes the requested fields of the GraphQL type MemoryRemoteImages.
+// The GraphQL type's documentation follows.
+//
+// #9155: a memory's switch for authored remote images: the value in effect, and whether anyone set it.
+type MemoryRemoteImagesReadMemoryAuthoredRemoteImagesMemoryRemoteImages struct {
+	Enabled bool `json:"enabled"`
+	IsSet   bool `json:"isSet"`
+}
+
+// GetEnabled returns MemoryRemoteImagesReadMemoryAuthoredRemoteImagesMemoryRemoteImages.Enabled, and is useful for accessing the field via an interface.
+func (v *MemoryRemoteImagesReadMemoryAuthoredRemoteImagesMemoryRemoteImages) GetEnabled() bool {
+	return v.Enabled
+}
+
+// GetIsSet returns MemoryRemoteImagesReadMemoryAuthoredRemoteImagesMemoryRemoteImages.IsSet, and is useful for accessing the field via an interface.
+func (v *MemoryRemoteImagesReadMemoryAuthoredRemoteImagesMemoryRemoteImages) GetIsSet() bool {
+	return v.IsSet
+}
+
+// MemoryRemoteImagesReadResponse is returned by MemoryRemoteImagesRead on success.
+type MemoryRemoteImagesReadResponse struct {
+	// Fetch a single Memory (org member, shared-read gate, or platform ADMIN).
+	// Missing and unreadable refs both return null without an error, so a caller
+	// cannot use this field to test whether a private memory exists. Malformed
+	// refs still fail as caller errors, and operational faults still propagate.
+	//
+	// 'ref' accepts the entity's ID or URN.
+	Memory *MemoryRemoteImagesReadMemory `json:"memory"`
+}
+
+// GetMemory returns MemoryRemoteImagesReadResponse.Memory, and is useful for accessing the field via an interface.
+func (v *MemoryRemoteImagesReadResponse) GetMemory() *MemoryRemoteImagesReadMemory { return v.Memory }
+
 // 023-app-shape US3: role on a MemoryShare row. Asymmetric grant
 // for personal-class memory.
 // - reader: read access only.
@@ -92295,7 +92974,22 @@ type MergeUsersResponse struct {
 	// either account is named in the owner chain of an unacknowledged agent-task
 	// alarm, whose sealed chain cannot follow a merge yet. Acknowledge
 	// the alarms, then merge. A source account with an unrevoked passkey refuses
-	// MERGE_SOURCE_HAS_PASSKEYS; revoke those passkeys before merging.
+	// MERGE_SOURCE_HAS_PASSKEYS; revoke those passkeys before merging. A source
+	// account with a registry identity refuses MERGE_SOURCE_LINKED when it is
+	// connected to another server or was ever asked to connect to one, and also
+	// when this server cannot confirm that it never was: the server holds no
+	// receipt for the account, or holds one from another server, or its registry
+	// settings are gone. The code and the moment it is returned are the same in
+	// every case.
+	//
+	// The chatbot's saved values about the merged account move to the
+	// survivor (hrn:node:hadronmemory.com:specs:cor:cht:010:02, #9545). The
+	// merge refuses, and nothing changes, with
+	// MERGE_CHATBOT_SHAPES_MIXED when one account holds a name in one
+	// place in more than one shape, MERGE_CHATBOT_LOG_ENCRYPTED when a log
+	// both accounts have in one place is encrypted on either side, and
+	// MERGE_CHATBOT_LOG_MALFORMED when such a log is malformed. Each carries
+	// extension valueCount and never a key, a value or a row id.
 	//
 	// Each approval is judged again, under the merge's locks, against its
 	// account as it is now (#9068): an account that gained a strong sign-in
@@ -92909,6 +93603,385 @@ type MyAppResponse struct {
 
 // GetMyApp returns MyAppResponse.MyApp, and is useful for accessing the field via an interface.
 func (v *MyAppResponse) GetMyApp() *MyAppMyApp { return v.MyApp }
+
+// MyChannelMembershipMyChannelMembershipChannelMember includes the requested fields of the GraphQL type ChannelMember.
+// The GraphQL type's documentation follows.
+//
+// #8888 (#6382 C4): one participant of one Channel, a person or a Worker. Membership never grants reading or
+// writing: the host memory's gates still decide both. `canPost` is false for a person who could
+// only read the host memory when they joined or were added; a post needs an active membership AND the memory's
+// write gate. `active` false is a paused member.
+type MyChannelMembershipMyChannelMembershipChannelMember struct {
+	ChannelMemberCore `json:"-"`
+	Channel           *MyChannelMembershipMyChannelMembershipChannelMemberChannel `json:"channel"`
+}
+
+// GetChannel returns MyChannelMembershipMyChannelMembershipChannelMember.Channel, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) GetChannel() *MyChannelMembershipMyChannelMembershipChannelMemberChannel {
+	return v.Channel
+}
+
+// GetId returns MyChannelMembershipMyChannelMembershipChannelMember.Id, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) GetId() string {
+	return v.ChannelMemberCore.Id
+}
+
+// GetActive returns MyChannelMembershipMyChannelMembershipChannelMember.Active, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) GetActive() bool {
+	return v.ChannelMemberCore.Active
+}
+
+// GetCanPost returns MyChannelMembershipMyChannelMembershipChannelMember.CanPost, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) GetCanPost() bool {
+	return v.ChannelMemberCore.CanPost
+}
+
+// GetCreatedAt returns MyChannelMembershipMyChannelMembershipChannelMember.CreatedAt, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) GetCreatedAt() string {
+	return v.ChannelMemberCore.CreatedAt
+}
+
+// GetNotify returns MyChannelMembershipMyChannelMembershipChannelMember.Notify, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) GetNotify() *ChannelNotify {
+	return v.ChannelMemberCore.Notify
+}
+
+// GetLastSeenSeq returns MyChannelMembershipMyChannelMembershipChannelMember.LastSeenSeq, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) GetLastSeenSeq() *int {
+	return v.ChannelMemberCore.LastSeenSeq
+}
+
+// GetUser returns MyChannelMembershipMyChannelMembershipChannelMember.User, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) GetUser() *ChannelMemberCoreUserChannelMemberUser {
+	return v.ChannelMemberCore.User
+}
+
+// GetWorker returns MyChannelMembershipMyChannelMembershipChannelMember.Worker, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) GetWorker() *ChannelMemberCoreWorkerChannelMemberWorker {
+	return v.ChannelMemberCore.Worker
+}
+
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*MyChannelMembershipMyChannelMembershipChannelMember
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.MyChannelMembershipMyChannelMembershipChannelMember = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.ChannelMemberCore)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalMyChannelMembershipMyChannelMembershipChannelMember struct {
+	Channel *MyChannelMembershipMyChannelMembershipChannelMemberChannel `json:"channel"`
+
+	Id string `json:"id"`
+
+	Active bool `json:"active"`
+
+	CanPost bool `json:"canPost"`
+
+	CreatedAt string `json:"createdAt"`
+
+	Notify *ChannelNotify `json:"notify"`
+
+	LastSeenSeq *int `json:"lastSeenSeq"`
+
+	User *ChannelMemberCoreUserChannelMemberUser `json:"user"`
+
+	Worker *ChannelMemberCoreWorkerChannelMemberWorker `json:"worker"`
+}
+
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) __premarshalJSON() (*__premarshalMyChannelMembershipMyChannelMembershipChannelMember, error) {
+	var retval __premarshalMyChannelMembershipMyChannelMembershipChannelMember
+
+	retval.Channel = v.Channel
+	retval.Id = v.ChannelMemberCore.Id
+	retval.Active = v.ChannelMemberCore.Active
+	retval.CanPost = v.ChannelMemberCore.CanPost
+	retval.CreatedAt = v.ChannelMemberCore.CreatedAt
+	retval.Notify = v.ChannelMemberCore.Notify
+	retval.LastSeenSeq = v.ChannelMemberCore.LastSeenSeq
+	retval.User = v.ChannelMemberCore.User
+	retval.Worker = v.ChannelMemberCore.Worker
+	return &retval, nil
+}
+
+// MyChannelMembershipMyChannelMembershipChannelMemberChannel includes the requested fields of the GraphQL type Channel.
+// The GraphQL type's documentation follows.
+//
+// A CHANNEL (spec 049): a durable, ordered message stream
+// hosted in ONE memory at ONE reserved address, server-ordered and
+// server-attributed — a platform entity, created one-to-one with its chat root.
+// Creating it RESERVES and PROTECTS the address: generic node writes under it
+// are refused (LOC_PROTECTED); its own operations (createTeamChatMessage, which
+// the CLI reaches as amalit team chat post) are the only writers. The audience is the host
+// memory's (cor:acl:030:01) — a Channel has no access layer of its own.
+// `lastSeq` / `lastMessageAt` are the platform-maintained watermark.
+type MyChannelMembershipMyChannelMembershipChannelMemberChannel struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+	// #1171 — the Channel's ADDRESS: its chat root's node URN
+	// (hrn:node:<org>:<memory>:<loc>). A channelRef takes TWO FORMS — an id, or a
+	// chat-root node ref — and the node ref is accepted in every spelling the
+	// node resolver takes (`urn:node:`, bare fully-qualified, canonical `::`);
+	// this field emits the one to copy. COPY it rather than composing one: a
+	// Channel a ref fails to name is indistinguishable from one you may not read.
+	//
+	// NULL when the server has no flat-v2 address it can safely advertise —
+	// commonly a pre-v2 compound host memory URN, which flattens into a node URN
+	// that cannot be split back. It does NOT mean the Channel is unaddressable in
+	// principle (a canonical `::` spelling can still resolve one); it means the
+	// server will not hand you a string it would itself reject. Use `id` there;
+	// it always works.
+	ChatRootUrn *string `json:"chatRootUrn"`
+}
+
+// GetId returns MyChannelMembershipMyChannelMembershipChannelMemberChannel.Id, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMemberChannel) GetId() string { return v.Id }
+
+// GetName returns MyChannelMembershipMyChannelMembershipChannelMemberChannel.Name, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMemberChannel) GetName() string { return v.Name }
+
+// GetChatRootUrn returns MyChannelMembershipMyChannelMembershipChannelMemberChannel.ChatRootUrn, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMemberChannel) GetChatRootUrn() *string {
+	return v.ChatRootUrn
+}
+
+// MyChannelMembershipResponse is returned by MyChannelMembership on success.
+type MyChannelMembershipResponse struct {
+	// #8888 (#6382 C4): your own member row in a Channel, or null when you are not a member. A Worker session answers
+	// with its Worker's row. A Channel you cannot read answers as a missing one.
+	MyChannelMembership *MyChannelMembershipMyChannelMembershipChannelMember `json:"myChannelMembership"`
+}
+
+// GetMyChannelMembership returns MyChannelMembershipResponse.MyChannelMembership, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipResponse) GetMyChannelMembership() *MyChannelMembershipMyChannelMembershipChannelMember {
+	return v.MyChannelMembership
+}
+
+// MyChannelsMyChannelsChannelMemberConnection includes the requested fields of the GraphQL type ChannelMemberConnection.
+type MyChannelsMyChannelsChannelMemberConnection struct {
+	// Pass as `after` for the next page; null when there is none.
+	EndCursor   *string                                                          `json:"endCursor"`
+	HasNextPage bool                                                             `json:"hasNextPage"`
+	Items       []*MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember `json:"items"`
+}
+
+// GetEndCursor returns MyChannelsMyChannelsChannelMemberConnection.EndCursor, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnection) GetEndCursor() *string { return v.EndCursor }
+
+// GetHasNextPage returns MyChannelsMyChannelsChannelMemberConnection.HasNextPage, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnection) GetHasNextPage() bool { return v.HasNextPage }
+
+// GetItems returns MyChannelsMyChannelsChannelMemberConnection.Items, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnection) GetItems() []*MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember {
+	return v.Items
+}
+
+// MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember includes the requested fields of the GraphQL type ChannelMember.
+// The GraphQL type's documentation follows.
+//
+// #8888 (#6382 C4): one participant of one Channel, a person or a Worker. Membership never grants reading or
+// writing: the host memory's gates still decide both. `canPost` is false for a person who could
+// only read the host memory when they joined or were added; a post needs an active membership AND the memory's
+// write gate. `active` false is a paused member.
+type MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember struct {
+	ChannelMemberCore `json:"-"`
+	Channel           *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMemberChannel `json:"channel"`
+}
+
+// GetChannel returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember.Channel, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) GetChannel() *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMemberChannel {
+	return v.Channel
+}
+
+// GetId returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember.Id, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) GetId() string {
+	return v.ChannelMemberCore.Id
+}
+
+// GetActive returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember.Active, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) GetActive() bool {
+	return v.ChannelMemberCore.Active
+}
+
+// GetCanPost returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember.CanPost, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) GetCanPost() bool {
+	return v.ChannelMemberCore.CanPost
+}
+
+// GetCreatedAt returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember.CreatedAt, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) GetCreatedAt() string {
+	return v.ChannelMemberCore.CreatedAt
+}
+
+// GetNotify returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember.Notify, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) GetNotify() *ChannelNotify {
+	return v.ChannelMemberCore.Notify
+}
+
+// GetLastSeenSeq returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember.LastSeenSeq, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) GetLastSeenSeq() *int {
+	return v.ChannelMemberCore.LastSeenSeq
+}
+
+// GetUser returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember.User, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) GetUser() *ChannelMemberCoreUserChannelMemberUser {
+	return v.ChannelMemberCore.User
+}
+
+// GetWorker returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember.Worker, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) GetWorker() *ChannelMemberCoreWorkerChannelMemberWorker {
+	return v.ChannelMemberCore.Worker
+}
+
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.ChannelMemberCore)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalMyChannelsMyChannelsChannelMemberConnectionItemsChannelMember struct {
+	Channel *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMemberChannel `json:"channel"`
+
+	Id string `json:"id"`
+
+	Active bool `json:"active"`
+
+	CanPost bool `json:"canPost"`
+
+	CreatedAt string `json:"createdAt"`
+
+	Notify *ChannelNotify `json:"notify"`
+
+	LastSeenSeq *int `json:"lastSeenSeq"`
+
+	User *ChannelMemberCoreUserChannelMemberUser `json:"user"`
+
+	Worker *ChannelMemberCoreWorkerChannelMemberWorker `json:"worker"`
+}
+
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) __premarshalJSON() (*__premarshalMyChannelsMyChannelsChannelMemberConnectionItemsChannelMember, error) {
+	var retval __premarshalMyChannelsMyChannelsChannelMemberConnectionItemsChannelMember
+
+	retval.Channel = v.Channel
+	retval.Id = v.ChannelMemberCore.Id
+	retval.Active = v.ChannelMemberCore.Active
+	retval.CanPost = v.ChannelMemberCore.CanPost
+	retval.CreatedAt = v.ChannelMemberCore.CreatedAt
+	retval.Notify = v.ChannelMemberCore.Notify
+	retval.LastSeenSeq = v.ChannelMemberCore.LastSeenSeq
+	retval.User = v.ChannelMemberCore.User
+	retval.Worker = v.ChannelMemberCore.Worker
+	return &retval, nil
+}
+
+// MyChannelsMyChannelsChannelMemberConnectionItemsChannelMemberChannel includes the requested fields of the GraphQL type Channel.
+// The GraphQL type's documentation follows.
+//
+// A CHANNEL (spec 049): a durable, ordered message stream
+// hosted in ONE memory at ONE reserved address, server-ordered and
+// server-attributed — a platform entity, created one-to-one with its chat root.
+// Creating it RESERVES and PROTECTS the address: generic node writes under it
+// are refused (LOC_PROTECTED); its own operations (createTeamChatMessage, which
+// the CLI reaches as amalit team chat post) are the only writers. The audience is the host
+// memory's (cor:acl:030:01) — a Channel has no access layer of its own.
+// `lastSeq` / `lastMessageAt` are the platform-maintained watermark.
+type MyChannelsMyChannelsChannelMemberConnectionItemsChannelMemberChannel struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+	// #1171 — the Channel's ADDRESS: its chat root's node URN
+	// (hrn:node:<org>:<memory>:<loc>). A channelRef takes TWO FORMS — an id, or a
+	// chat-root node ref — and the node ref is accepted in every spelling the
+	// node resolver takes (`urn:node:`, bare fully-qualified, canonical `::`);
+	// this field emits the one to copy. COPY it rather than composing one: a
+	// Channel a ref fails to name is indistinguishable from one you may not read.
+	//
+	// NULL when the server has no flat-v2 address it can safely advertise —
+	// commonly a pre-v2 compound host memory URN, which flattens into a node URN
+	// that cannot be split back. It does NOT mean the Channel is unaddressable in
+	// principle (a canonical `::` spelling can still resolve one); it means the
+	// server will not hand you a string it would itself reject. Use `id` there;
+	// it always works.
+	ChatRootUrn *string `json:"chatRootUrn"`
+}
+
+// GetId returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMemberChannel.Id, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMemberChannel) GetId() string {
+	return v.Id
+}
+
+// GetName returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMemberChannel.Name, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMemberChannel) GetName() string {
+	return v.Name
+}
+
+// GetChatRootUrn returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMemberChannel.ChatRootUrn, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMemberChannel) GetChatRootUrn() *string {
+	return v.ChatRootUrn
+}
+
+// MyChannelsResponse is returned by MyChannels on success.
+type MyChannelsResponse struct {
+	// #8888 (#6382 C4): your memberships, oldest first, in Channels you can still read. `appRef` narrows to Channels
+	// hosted in that App's memories. Channels in a closed encrypted memory are left out.
+	MyChannels *MyChannelsMyChannelsChannelMemberConnection `json:"myChannels"`
+}
+
+// GetMyChannels returns MyChannelsResponse.MyChannels, and is useful for accessing the field via an interface.
+func (v *MyChannelsResponse) GetMyChannels() *MyChannelsMyChannelsChannelMemberConnection {
+	return v.MyChannels
+}
 
 // MyConversationsPageMyChatsPageChatPage includes the requested fields of the GraphQL type ChatPage.
 // The GraphQL type's documentation follows.
@@ -94772,7 +95845,7 @@ func (v *NodeBatchEdgesTailNode) GetIncomingEdgesPage() *NodeBatchEdgesTailNodeI
 // NodeBatchEdgesTailNodeIncomingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+// One page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
 type NodeBatchEdgesTailNodeIncomingEdgesPageNodeEdgesPage struct {
 	HasMore bool                                                             `json:"hasMore"`
 	Items   []*NodeBatchEdgesTailNodeIncomingEdgesPageNodeEdgesPageItemsEdge `json:"items"`
@@ -94899,7 +95972,7 @@ func (v *NodeBatchEdgesTailNodeIncomingEdgesPageNodeEdgesPageItemsEdge) __premar
 // NodeBatchEdgesTailNodeOutgoingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+// One page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
 type NodeBatchEdgesTailNodeOutgoingEdgesPageNodeEdgesPage struct {
 	HasMore bool                                                             `json:"hasMore"`
 	Items   []*NodeBatchEdgesTailNodeOutgoingEdgesPageNodeEdgesPageItemsEdge `json:"items"`
@@ -95864,7 +96937,7 @@ func (v *NodeBatchPagedNodeBatchNodeBatchResultNodesNodeCreatedByWorkerActorRef)
 // NodeBatchPagedNodeBatchNodeBatchResultNodesNodeIncomingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+// One page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
 type NodeBatchPagedNodeBatchNodeBatchResultNodesNodeIncomingEdgesPageNodeEdgesPage struct {
 	HasMore bool                                                                                      `json:"hasMore"`
 	Items   []*NodeBatchPagedNodeBatchNodeBatchResultNodesNodeIncomingEdgesPageNodeEdgesPageItemsEdge `json:"items"`
@@ -96007,7 +97080,7 @@ func (v *NodeBatchPagedNodeBatchNodeBatchResultNodesNodeIndexTruncated) GetOmitt
 // NodeBatchPagedNodeBatchNodeBatchResultNodesNodeOutgoingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+// One page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
 type NodeBatchPagedNodeBatchNodeBatchResultNodesNodeOutgoingEdgesPageNodeEdgesPage struct {
 	HasMore bool                                                                                      `json:"hasMore"`
 	Items   []*NodeBatchPagedNodeBatchNodeBatchResultNodesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge `json:"items"`
@@ -97092,7 +98165,7 @@ func (v *NodeEdgesAttributedPagesNode) GetIncomingEdgesPage() *NodeEdgesAttribut
 // NodeEdgesAttributedPagesNodeIncomingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+// One page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
 type NodeEdgesAttributedPagesNodeIncomingEdgesPageNodeEdgesPage struct {
 	HasMore bool                                                                   `json:"hasMore"`
 	Items   []*NodeEdgesAttributedPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdge `json:"items"`
@@ -97269,7 +98342,7 @@ func (v *NodeEdgesAttributedPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdgeSour
 // NodeEdgesAttributedPagesNodeOutgoingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+// One page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
 type NodeEdgesAttributedPagesNodeOutgoingEdgesPageNodeEdgesPage struct {
 	HasMore bool                                                                   `json:"hasMore"`
 	Items   []*NodeEdgesAttributedPagesNodeOutgoingEdgesPageNodeEdgesPageItemsEdge `json:"items"`
@@ -97850,7 +98923,7 @@ func (v *NodeEdgesPagesNode) GetIncomingEdgesPage() *NodeEdgesPagesNodeIncomingE
 // NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+// One page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
 type NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPage struct {
 	Total   int                                                          `json:"total"`
 	HasMore bool                                                         `json:"hasMore"`
@@ -98018,7 +99091,7 @@ func (v *NodeEdgesPagesNodeIncomingEdgesPageNodeEdgesPageItemsEdgeSourceNode) Ge
 // NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+// One page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
 type NodeEdgesPagesNodeOutgoingEdgesPageNodeEdgesPage struct {
 	Total   int                                                          `json:"total"`
 	HasMore bool                                                         `json:"hasMore"`
@@ -103464,7 +104537,7 @@ func (v *PageFieldsProbeCommentThreadsCommentThreadPageItemsCommentThread) GetRe
 // PageFieldsProbeCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage includes the requested fields of the GraphQL type CommentRepliesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a comment thread's replies (CommentThread.repliesPage). 'total' equals replyCount; 'hasMore' is whether rows remain past this page.
+// One page of a comment thread's replies (CommentThread.repliesPage). 'total' equals replyCount; 'hasMore' is whether rows remain past this page.
 type PageFieldsProbeCommentThreadsCommentThreadPageItemsCommentThreadRepliesPageCommentRepliesPage struct {
 	Total int `json:"total"`
 }
@@ -103500,7 +104573,7 @@ func (v *PageFieldsProbeNode) GetIncomingEdgesPage() *PageFieldsProbeNodeIncomin
 // PageFieldsProbeNodeIncomingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+// One page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
 type PageFieldsProbeNodeIncomingEdgesPageNodeEdgesPage struct {
 	Total int `json:"total"`
 }
@@ -103511,7 +104584,7 @@ func (v *PageFieldsProbeNodeIncomingEdgesPageNodeEdgesPage) GetTotal() int { ret
 // PageFieldsProbeNodeOutgoingEdgesPageNodeEdgesPage includes the requested fields of the GraphQL type NodeEdgesPage.
 // The GraphQL type's documentation follows.
 //
-// #9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+// One page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
 type PageFieldsProbeNodeOutgoingEdgesPageNodeEdgesPage struct {
 	Total int `json:"total"`
 }
@@ -107909,7 +108982,7 @@ type QuestionLogFields struct {
 	// #4428 — the memory this log is in.
 	MemoryId          string   `json:"memoryId"`
 	DefaultDeciderIds []string `json:"defaultDeciderIds"`
-	// Who decides a question asked without naming deciders.
+	// Who decides a question asked without naming deciders: the App's list (#9576, appQuestionDeciders) when it has one, else this log's own.
 	DefaultDeciders    []*QuestionLogFieldsDefaultDecidersCommentActorRef `json:"defaultDeciders"`
 	EligibleDeciderIds []string                                           `json:"eligibleDeciderIds"`
 	// Who else a question may name as a decider. A question's deciders are narrowed from these, never widened.
@@ -111185,8 +112258,12 @@ func (v *RecoverWorkerResponse) GetWorker() *RecoverWorkerWorker { return v.Work
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type RecoverWorkerWorker struct {
 	Id string `json:"id"`
@@ -111843,8 +112920,12 @@ func (v *RedeemLaunchGrantRedeemLaunchGrantSession) __premarshalJSON() (*__prema
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type RedeemLaunchGrantRedeemLaunchGrantSessionBoundWorker struct {
 	// The worker's boot prompt: the approved revision of the compiled boot
@@ -111876,6 +112957,314 @@ type RedeemLaunchGrantResponse struct {
 // GetRedeemLaunchGrant returns RedeemLaunchGrantResponse.RedeemLaunchGrant, and is useful for accessing the field via an interface.
 func (v *RedeemLaunchGrantResponse) GetRedeemLaunchGrant() *RedeemLaunchGrantRedeemLaunchGrantSession {
 	return v.RedeemLaunchGrant
+}
+
+// amalit-server#8997 — redeemRelaunchGrant's input: the grant, the host that relaunches, and the session it is bound to.
+type RedeemRelaunchGrantInput struct {
+	HostId        string `json:"hostId"`
+	RelaunchGrant string `json:"relaunchGrant"`
+	SessionId     string `json:"sessionId"`
+}
+
+// GetHostId returns RedeemRelaunchGrantInput.HostId, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantInput) GetHostId() string { return v.HostId }
+
+// GetRelaunchGrant returns RedeemRelaunchGrantInput.RelaunchGrant, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantInput) GetRelaunchGrant() string { return v.RelaunchGrant }
+
+// GetSessionId returns RedeemRelaunchGrantInput.SessionId, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantInput) GetSessionId() string { return v.SessionId }
+
+// RedeemRelaunchGrantRedeemRelaunchGrantSession includes the requested fields of the GraphQL type Session.
+// The GraphQL type's documentation follows.
+//
+// A unit of work recorded against a user or App: the general row, and what the
+// bare word "session" means throughout this schema (#1034). `type` says which
+// kind — DEVELOPER, CHATBOT, AUTOMATION, EDGE — and `workerId` is optional.
+//
+// A **worker session** is the subtype with `workerId` set: a Worker (named
+// casting) bound to a driver, which is what makes work attributable to a
+// teammate and what a merged PR traces back through. Binding is optional, so a
+// list of these is not a staff view and may hold no worker sessions at all —
+// read `workerId` per row rather than assuming either way.
+//
+// A **chat session** is NOT one of these and has no row here: it is the
+// conversation a human is in — the Claude Desktop window, the Claude Code
+// session, the IDE chat. The two are independent and **ending one does not end
+// the other**: a chat session that closes leaves its worker session open
+// until endSession. Since #1114 nothing ends it for inactivity — silence is not
+// evidence of abandonment — but it stops reading as LIVE once nobody has driven
+// it inside its idle window, so the stale session stops blocking another bind
+// without being ended or losing its unwritten handoff. That changes no HOLD: a
+// human-held name stays held until explicit release, so only its holder can bind
+// it again. Do not use "chat session" for a Chat (the agent conversation entity)
+// — that is an **agent chat**, a third concept.
+type RedeemRelaunchGrantRedeemRelaunchGrantSession struct {
+	TeamSessionFields `json:"-"`
+	// #1880 — this session's credential, a bearer scoped to this one session (the draft rule
+	// hrn:node:hadronmemory.com:hadron-dev-team-shared:spec-drafts:aut:020:worker-session-credential, not yet cited).
+	// Returned ONCE: only on the answer of the startSession (or resumeSession STARTED) that bound a worker the caller
+	// holds, of the redeemLaunchGrant that bound one on its holder's behalf (amalit-server#8996), or (#8997) of the
+	// reissueSessionCredential, or resumeSession with credentialLost, that issued it again; null on every other read, and
+	// for a session with no worker, a session launched with the holder's own token, or a bind with no person behind it. The
+	// server keeps only its hash. Accepted only while the server accepts session credentials: see credentialAccepted.
+	Credential *string `json:"credential"`
+	// amalit-server#8996 — true when this answer carries a credential (see credential) and the server accepts session
+	// credentials (WORKER_SESSION_CREDENTIAL_ENABLED); false otherwise. A client keeps using its own token while it is false.
+	CredentialAccepted bool `json:"credentialAccepted"`
+	// #980 / cor:agt:020:02: the Worker behind workerId, nested — so a session
+	// list can render the app-qualified compound ('eng-team/Iris') without a
+	// per-row worker(ref:) + app(ref:) round trip (Worker carries name and app).
+	// Resolves for RETIRED workers too: retirement ends the casting, not the
+	// history, so past sessions stay attributable. Worker.app and Worker.agent
+	// run their OWN read gates and mask to null on deny (#552), so this nesting
+	// never widens what the session read admits.
+	SessionWorker *RedeemRelaunchGrantRedeemRelaunchGrantSessionSessionWorker `json:"sessionWorker"`
+}
+
+// GetCredential returns RedeemRelaunchGrantRedeemRelaunchGrantSession.Credential, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetCredential() *string { return v.Credential }
+
+// GetCredentialAccepted returns RedeemRelaunchGrantRedeemRelaunchGrantSession.CredentialAccepted, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetCredentialAccepted() bool {
+	return v.CredentialAccepted
+}
+
+// GetSessionWorker returns RedeemRelaunchGrantRedeemRelaunchGrantSession.SessionWorker, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetSessionWorker() *RedeemRelaunchGrantRedeemRelaunchGrantSessionSessionWorker {
+	return v.SessionWorker
+}
+
+// GetId returns RedeemRelaunchGrantRedeemRelaunchGrantSession.Id, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetId() string { return v.TeamSessionFields.Id }
+
+// GetAgentId returns RedeemRelaunchGrantRedeemRelaunchGrantSession.AgentId, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetAgentId() *string {
+	return v.TeamSessionFields.AgentId
+}
+
+// GetWorkerId returns RedeemRelaunchGrantRedeemRelaunchGrantSession.WorkerId, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetWorkerId() *string {
+	return v.TeamSessionFields.WorkerId
+}
+
+// GetRole returns RedeemRelaunchGrantRedeemRelaunchGrantSession.Role, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetRole() *string {
+	return v.TeamSessionFields.Role
+}
+
+// GetWorker returns RedeemRelaunchGrantRedeemRelaunchGrantSession.Worker, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetWorker() *TeamSessionFieldsWorker {
+	return v.TeamSessionFields.Worker
+}
+
+// GetUserId returns RedeemRelaunchGrantRedeemRelaunchGrantSession.UserId, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetUserId() *string {
+	return v.TeamSessionFields.UserId
+}
+
+// GetType returns RedeemRelaunchGrantRedeemRelaunchGrantSession.Type, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetType() string {
+	return v.TeamSessionFields.Type
+}
+
+// GetRepo returns RedeemRelaunchGrantRedeemRelaunchGrantSession.Repo, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetRepo() *string {
+	return v.TeamSessionFields.Repo
+}
+
+// GetBranch returns RedeemRelaunchGrantRedeemRelaunchGrantSession.Branch, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetBranch() *string {
+	return v.TeamSessionFields.Branch
+}
+
+// GetPrNumber returns RedeemRelaunchGrantRedeemRelaunchGrantSession.PrNumber, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetPrNumber() *int {
+	return v.TeamSessionFields.PrNumber
+}
+
+// GetStartedAt returns RedeemRelaunchGrantRedeemRelaunchGrantSession.StartedAt, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetStartedAt() string {
+	return v.TeamSessionFields.StartedAt
+}
+
+// GetEndedAt returns RedeemRelaunchGrantRedeemRelaunchGrantSession.EndedAt, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetEndedAt() *string {
+	return v.TeamSessionFields.EndedAt
+}
+
+// GetAutoExpiredAt returns RedeemRelaunchGrantRedeemRelaunchGrantSession.AutoExpiredAt, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetAutoExpiredAt() *string {
+	return v.TeamSessionFields.AutoExpiredAt
+}
+
+// GetHost returns RedeemRelaunchGrantRedeemRelaunchGrantSession.Host, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetHost() *string {
+	return v.TeamSessionFields.Host
+}
+
+// GetTool returns RedeemRelaunchGrantRedeemRelaunchGrantSession.Tool, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetTool() *string {
+	return v.TeamSessionFields.Tool
+}
+
+// GetTranscriptPath returns RedeemRelaunchGrantRedeemRelaunchGrantSession.TranscriptPath, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetTranscriptPath() *string {
+	return v.TeamSessionFields.TranscriptPath
+}
+
+// GetLlmModel returns RedeemRelaunchGrantRedeemRelaunchGrantSession.LlmModel, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetLlmModel() *string {
+	return v.TeamSessionFields.LlmModel
+}
+
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*RedeemRelaunchGrantRedeemRelaunchGrantSession
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.RedeemRelaunchGrantRedeemRelaunchGrantSession = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamSessionFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalRedeemRelaunchGrantRedeemRelaunchGrantSession struct {
+	Credential *string `json:"credential"`
+
+	CredentialAccepted bool `json:"credentialAccepted"`
+
+	SessionWorker *RedeemRelaunchGrantRedeemRelaunchGrantSessionSessionWorker `json:"sessionWorker"`
+
+	Id string `json:"id"`
+
+	AgentId *string `json:"agentId"`
+
+	WorkerId *string `json:"workerId"`
+
+	Role *string `json:"role"`
+
+	Worker *TeamSessionFieldsWorker `json:"worker"`
+
+	UserId *string `json:"userId"`
+
+	Type string `json:"type"`
+
+	Repo *string `json:"repo"`
+
+	Branch *string `json:"branch"`
+
+	PrNumber *int `json:"prNumber"`
+
+	StartedAt string `json:"startedAt"`
+
+	EndedAt *string `json:"endedAt"`
+
+	AutoExpiredAt *string `json:"autoExpiredAt"`
+
+	Host *string `json:"host"`
+
+	Tool *string `json:"tool"`
+
+	TranscriptPath *string `json:"transcriptPath"`
+
+	LlmModel *string `json:"llmModel"`
+}
+
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) __premarshalJSON() (*__premarshalRedeemRelaunchGrantRedeemRelaunchGrantSession, error) {
+	var retval __premarshalRedeemRelaunchGrantRedeemRelaunchGrantSession
+
+	retval.Credential = v.Credential
+	retval.CredentialAccepted = v.CredentialAccepted
+	retval.SessionWorker = v.SessionWorker
+	retval.Id = v.TeamSessionFields.Id
+	retval.AgentId = v.TeamSessionFields.AgentId
+	retval.WorkerId = v.TeamSessionFields.WorkerId
+	retval.Role = v.TeamSessionFields.Role
+	retval.Worker = v.TeamSessionFields.Worker
+	retval.UserId = v.TeamSessionFields.UserId
+	retval.Type = v.TeamSessionFields.Type
+	retval.Repo = v.TeamSessionFields.Repo
+	retval.Branch = v.TeamSessionFields.Branch
+	retval.PrNumber = v.TeamSessionFields.PrNumber
+	retval.StartedAt = v.TeamSessionFields.StartedAt
+	retval.EndedAt = v.TeamSessionFields.EndedAt
+	retval.AutoExpiredAt = v.TeamSessionFields.AutoExpiredAt
+	retval.Host = v.TeamSessionFields.Host
+	retval.Tool = v.TeamSessionFields.Tool
+	retval.TranscriptPath = v.TeamSessionFields.TranscriptPath
+	retval.LlmModel = v.TeamSessionFields.LlmModel
+	return &retval, nil
+}
+
+// RedeemRelaunchGrantRedeemRelaunchGrantSessionSessionWorker includes the requested fields of the GraphQL type Worker.
+// The GraphQL type's documentation follows.
+//
+// A Worker (#974, cor:dmo:050:11) — the named casting of an installed Agent
+// into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
+// The Agent carries the reusable persona dressing; the Worker is the local
+// named identity that does attributable work. Names are unique per App,
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
+// by its id or by the computed `urn` below (#991).
+type RedeemRelaunchGrantRedeemRelaunchGrantSessionSessionWorker struct {
+	AppId string `json:"appId"`
+}
+
+// GetAppId returns RedeemRelaunchGrantRedeemRelaunchGrantSessionSessionWorker.AppId, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSessionSessionWorker) GetAppId() string {
+	return v.AppId
+}
+
+// RedeemRelaunchGrantResponse is returned by RedeemRelaunchGrant on success.
+type RedeemRelaunchGrantResponse struct {
+	// amalit-server#8997 (S6 of #1880) — a host relaunches an open session it launched: the agent it starts again redeems the
+	// worker.relaunch operation's grant here, and is answered the session with a new credential (Session.credential, once).
+	// No bearer: the grant is the only credential (REDEEM_TAKES_NO_BEARER otherwise). LAUNCH_REDEEM_UNAVAILABLE while worker
+	// session credentials are off.
+	//
+	// The grant is single-use and bound to its session and its host: one that is unknown, used, revoked or expired, another
+	// host's, or another session's is LAUNCH_GRANT_INVALID, the same answer each time. The session's live credential ends
+	// (rotated) and the new one is issued as relaunch; it descends from the holder's live permission for this host, so
+	// withdrawing that permission ends it.
+	//
+	// RELAUNCH_REFUSED with a reason, which also fails the operation: host-permission-withdrawn (no live permission of the
+	// holder for this host, or the credential descends from an earlier one), not-host-launched, holder-may-not-hold (the
+	// holder lost the App, even if access came back, or it was installed again), hold-changed (the worker changed hands),
+	// session-ended, session-expired, session-rebound, session-deleted, worker-retired, holder-deleted,
+	// issued-before-switch-on (bind the worker again), session-dormant, no-credential.
+	RedeemRelaunchGrant *RedeemRelaunchGrantRedeemRelaunchGrantSession `json:"redeemRelaunchGrant"`
+}
+
+// GetRedeemRelaunchGrant returns RedeemRelaunchGrantResponse.RedeemRelaunchGrant, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantResponse) GetRedeemRelaunchGrant() *RedeemRelaunchGrantRedeemRelaunchGrantSession {
+	return v.RedeemRelaunchGrant
 }
 
 // RegenerateAppKeyRegenerateAppKeyAppKeyRegenerated includes the requested fields of the GraphQL type AppKeyRegenerated.
@@ -112888,6 +114277,303 @@ func (v *ReinstallAppWithGrantReportResponse) GetReinstallAppWithGrantReport() *
 	return v.ReinstallAppWithGrantReport
 }
 
+// ReissueSessionCredentialReissueSessionCredentialSession includes the requested fields of the GraphQL type Session.
+// The GraphQL type's documentation follows.
+//
+// A unit of work recorded against a user or App: the general row, and what the
+// bare word "session" means throughout this schema (#1034). `type` says which
+// kind — DEVELOPER, CHATBOT, AUTOMATION, EDGE — and `workerId` is optional.
+//
+// A **worker session** is the subtype with `workerId` set: a Worker (named
+// casting) bound to a driver, which is what makes work attributable to a
+// teammate and what a merged PR traces back through. Binding is optional, so a
+// list of these is not a staff view and may hold no worker sessions at all —
+// read `workerId` per row rather than assuming either way.
+//
+// A **chat session** is NOT one of these and has no row here: it is the
+// conversation a human is in — the Claude Desktop window, the Claude Code
+// session, the IDE chat. The two are independent and **ending one does not end
+// the other**: a chat session that closes leaves its worker session open
+// until endSession. Since #1114 nothing ends it for inactivity — silence is not
+// evidence of abandonment — but it stops reading as LIVE once nobody has driven
+// it inside its idle window, so the stale session stops blocking another bind
+// without being ended or losing its unwritten handoff. That changes no HOLD: a
+// human-held name stays held until explicit release, so only its holder can bind
+// it again. Do not use "chat session" for a Chat (the agent conversation entity)
+// — that is an **agent chat**, a third concept.
+type ReissueSessionCredentialReissueSessionCredentialSession struct {
+	TeamSessionFields `json:"-"`
+	// #1880 — this session's credential, a bearer scoped to this one session (the draft rule
+	// hrn:node:hadronmemory.com:hadron-dev-team-shared:spec-drafts:aut:020:worker-session-credential, not yet cited).
+	// Returned ONCE: only on the answer of the startSession (or resumeSession STARTED) that bound a worker the caller
+	// holds, of the redeemLaunchGrant that bound one on its holder's behalf (amalit-server#8996), or (#8997) of the
+	// reissueSessionCredential, or resumeSession with credentialLost, that issued it again; null on every other read, and
+	// for a session with no worker, a session launched with the holder's own token, or a bind with no person behind it. The
+	// server keeps only its hash. Accepted only while the server accepts session credentials: see credentialAccepted.
+	Credential *string `json:"credential"`
+	// amalit-server#8996 — true when this answer carries a credential (see credential) and the server accepts session
+	// credentials (WORKER_SESSION_CREDENTIAL_ENABLED); false otherwise. A client keeps using its own token while it is false.
+	CredentialAccepted bool `json:"credentialAccepted"`
+	// #980 / cor:agt:020:02: the Worker behind workerId, nested — so a session
+	// list can render the app-qualified compound ('eng-team/Iris') without a
+	// per-row worker(ref:) + app(ref:) round trip (Worker carries name and app).
+	// Resolves for RETIRED workers too: retirement ends the casting, not the
+	// history, so past sessions stay attributable. Worker.app and Worker.agent
+	// run their OWN read gates and mask to null on deny (#552), so this nesting
+	// never widens what the session read admits.
+	SessionWorker *ReissueSessionCredentialReissueSessionCredentialSessionSessionWorker `json:"sessionWorker"`
+}
+
+// GetCredential returns ReissueSessionCredentialReissueSessionCredentialSession.Credential, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetCredential() *string {
+	return v.Credential
+}
+
+// GetCredentialAccepted returns ReissueSessionCredentialReissueSessionCredentialSession.CredentialAccepted, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetCredentialAccepted() bool {
+	return v.CredentialAccepted
+}
+
+// GetSessionWorker returns ReissueSessionCredentialReissueSessionCredentialSession.SessionWorker, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetSessionWorker() *ReissueSessionCredentialReissueSessionCredentialSessionSessionWorker {
+	return v.SessionWorker
+}
+
+// GetId returns ReissueSessionCredentialReissueSessionCredentialSession.Id, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetId() string {
+	return v.TeamSessionFields.Id
+}
+
+// GetAgentId returns ReissueSessionCredentialReissueSessionCredentialSession.AgentId, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetAgentId() *string {
+	return v.TeamSessionFields.AgentId
+}
+
+// GetWorkerId returns ReissueSessionCredentialReissueSessionCredentialSession.WorkerId, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetWorkerId() *string {
+	return v.TeamSessionFields.WorkerId
+}
+
+// GetRole returns ReissueSessionCredentialReissueSessionCredentialSession.Role, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetRole() *string {
+	return v.TeamSessionFields.Role
+}
+
+// GetWorker returns ReissueSessionCredentialReissueSessionCredentialSession.Worker, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetWorker() *TeamSessionFieldsWorker {
+	return v.TeamSessionFields.Worker
+}
+
+// GetUserId returns ReissueSessionCredentialReissueSessionCredentialSession.UserId, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetUserId() *string {
+	return v.TeamSessionFields.UserId
+}
+
+// GetType returns ReissueSessionCredentialReissueSessionCredentialSession.Type, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetType() string {
+	return v.TeamSessionFields.Type
+}
+
+// GetRepo returns ReissueSessionCredentialReissueSessionCredentialSession.Repo, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetRepo() *string {
+	return v.TeamSessionFields.Repo
+}
+
+// GetBranch returns ReissueSessionCredentialReissueSessionCredentialSession.Branch, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetBranch() *string {
+	return v.TeamSessionFields.Branch
+}
+
+// GetPrNumber returns ReissueSessionCredentialReissueSessionCredentialSession.PrNumber, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetPrNumber() *int {
+	return v.TeamSessionFields.PrNumber
+}
+
+// GetStartedAt returns ReissueSessionCredentialReissueSessionCredentialSession.StartedAt, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetStartedAt() string {
+	return v.TeamSessionFields.StartedAt
+}
+
+// GetEndedAt returns ReissueSessionCredentialReissueSessionCredentialSession.EndedAt, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetEndedAt() *string {
+	return v.TeamSessionFields.EndedAt
+}
+
+// GetAutoExpiredAt returns ReissueSessionCredentialReissueSessionCredentialSession.AutoExpiredAt, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetAutoExpiredAt() *string {
+	return v.TeamSessionFields.AutoExpiredAt
+}
+
+// GetHost returns ReissueSessionCredentialReissueSessionCredentialSession.Host, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetHost() *string {
+	return v.TeamSessionFields.Host
+}
+
+// GetTool returns ReissueSessionCredentialReissueSessionCredentialSession.Tool, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetTool() *string {
+	return v.TeamSessionFields.Tool
+}
+
+// GetTranscriptPath returns ReissueSessionCredentialReissueSessionCredentialSession.TranscriptPath, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetTranscriptPath() *string {
+	return v.TeamSessionFields.TranscriptPath
+}
+
+// GetLlmModel returns ReissueSessionCredentialReissueSessionCredentialSession.LlmModel, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) GetLlmModel() *string {
+	return v.TeamSessionFields.LlmModel
+}
+
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*ReissueSessionCredentialReissueSessionCredentialSession
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.ReissueSessionCredentialReissueSessionCredentialSession = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamSessionFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalReissueSessionCredentialReissueSessionCredentialSession struct {
+	Credential *string `json:"credential"`
+
+	CredentialAccepted bool `json:"credentialAccepted"`
+
+	SessionWorker *ReissueSessionCredentialReissueSessionCredentialSessionSessionWorker `json:"sessionWorker"`
+
+	Id string `json:"id"`
+
+	AgentId *string `json:"agentId"`
+
+	WorkerId *string `json:"workerId"`
+
+	Role *string `json:"role"`
+
+	Worker *TeamSessionFieldsWorker `json:"worker"`
+
+	UserId *string `json:"userId"`
+
+	Type string `json:"type"`
+
+	Repo *string `json:"repo"`
+
+	Branch *string `json:"branch"`
+
+	PrNumber *int `json:"prNumber"`
+
+	StartedAt string `json:"startedAt"`
+
+	EndedAt *string `json:"endedAt"`
+
+	AutoExpiredAt *string `json:"autoExpiredAt"`
+
+	Host *string `json:"host"`
+
+	Tool *string `json:"tool"`
+
+	TranscriptPath *string `json:"transcriptPath"`
+
+	LlmModel *string `json:"llmModel"`
+}
+
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *ReissueSessionCredentialReissueSessionCredentialSession) __premarshalJSON() (*__premarshalReissueSessionCredentialReissueSessionCredentialSession, error) {
+	var retval __premarshalReissueSessionCredentialReissueSessionCredentialSession
+
+	retval.Credential = v.Credential
+	retval.CredentialAccepted = v.CredentialAccepted
+	retval.SessionWorker = v.SessionWorker
+	retval.Id = v.TeamSessionFields.Id
+	retval.AgentId = v.TeamSessionFields.AgentId
+	retval.WorkerId = v.TeamSessionFields.WorkerId
+	retval.Role = v.TeamSessionFields.Role
+	retval.Worker = v.TeamSessionFields.Worker
+	retval.UserId = v.TeamSessionFields.UserId
+	retval.Type = v.TeamSessionFields.Type
+	retval.Repo = v.TeamSessionFields.Repo
+	retval.Branch = v.TeamSessionFields.Branch
+	retval.PrNumber = v.TeamSessionFields.PrNumber
+	retval.StartedAt = v.TeamSessionFields.StartedAt
+	retval.EndedAt = v.TeamSessionFields.EndedAt
+	retval.AutoExpiredAt = v.TeamSessionFields.AutoExpiredAt
+	retval.Host = v.TeamSessionFields.Host
+	retval.Tool = v.TeamSessionFields.Tool
+	retval.TranscriptPath = v.TeamSessionFields.TranscriptPath
+	retval.LlmModel = v.TeamSessionFields.LlmModel
+	return &retval, nil
+}
+
+// ReissueSessionCredentialReissueSessionCredentialSessionSessionWorker includes the requested fields of the GraphQL type Worker.
+// The GraphQL type's documentation follows.
+//
+// A Worker (#974, cor:dmo:050:11) — the named casting of an installed Agent
+// into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
+// The Agent carries the reusable persona dressing; the Worker is the local
+// named identity that does attributable work. Names are unique per App,
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
+// by its id or by the computed `urn` below (#991).
+type ReissueSessionCredentialReissueSessionCredentialSessionSessionWorker struct {
+	AppId string `json:"appId"`
+}
+
+// GetAppId returns ReissueSessionCredentialReissueSessionCredentialSessionSessionWorker.AppId, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialReissueSessionCredentialSessionSessionWorker) GetAppId() string {
+	return v.AppId
+}
+
+// ReissueSessionCredentialResponse is returned by ReissueSessionCredential on success.
+type ReissueSessionCredentialResponse struct {
+	// #8997 (S6 of #1880; kept across restarts, and issued again only if it was lost): issue the credential of your
+	// own open worker session again, because it was lost (the startSession answer that carried it never arrived, or the
+	// process that kept it no longer has it). A rotation in one transaction: the old credential ends (rotated) and is
+	// refused from then on; the new one is answered once on Session.credential and descends from the login you ask with, so
+	// revoking that login ends it. The session goes on as it was.
+	//
+	// A person act (worker-credential.reissue): asked with your own login. A worker session credential (its own session's or
+	// another's), an impersonation, a run or an App key is refused FORBIDDEN: the old credential never earns a new one.
+	// Another person's session, and one that does not exist: SESSION_NOT_FOUND.
+	//
+	// Lost, not ended: CREDENTIAL_NOT_REISSUED with a reason when the credential ended for good, and the worker binds again:
+	// holder-may-not-hold (you lost the App, even if access came back, or it was uninstalled), hold-changed (the worker
+	// changed hands, even back to you), session-ended, session-expired, session-rebound, worker-retired, holder-deleted,
+	// issued-before-switch-on; session-dormant (never woken, hrn:node:hadronmemory.com:specs:cor:agt:020:13); host-launched (its relaunch grant asks, not
+	// your login); no-credential (nothing to issue again). A credential that ended only because the login it descended from
+	// was withdrawn is issued again to a login that is good.
+	ReissueSessionCredential *ReissueSessionCredentialReissueSessionCredentialSession `json:"reissueSessionCredential"`
+}
+
+// GetReissueSessionCredential returns ReissueSessionCredentialResponse.ReissueSessionCredential, and is useful for accessing the field via an interface.
+func (v *ReissueSessionCredentialResponse) GetReissueSessionCredential() *ReissueSessionCredentialReissueSessionCredentialSession {
+	return v.ReissueSessionCredential
+}
+
 // ReleaseEditorLockResponse is returned by ReleaseEditorLock on success.
 type ReleaseEditorLockResponse struct {
 	// Release the editor lock for an Agent's system memory. The lock is ADVISORY
@@ -113032,8 +114718,12 @@ func (v *ReleaseWorkerReleaseWorkerReleaseWorkerPayloadReleasedFromReleasedFromU
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type ReleaseWorkerReleaseWorkerReleaseWorkerPayloadWorker struct {
 	WorkerFields `json:"-"`
@@ -113329,8 +115019,8 @@ type ReleaseWorkerResponse struct {
 	// unreachable chat never blocks the release.
 	//
 	// Releasing does NOT retire the worker, free the name for a different
-	// casting, or touch its history — the name stays permanently allocated to
-	// this casting, and the handoff sequence and worklog travel with the worker
+	// casting, or touch its history — the name stays with this casting while it
+	// is live, and the handoff sequence and worklog travel with the worker
 	// to whoever holds it next. Idempotent: releasing an unheld worker returns
 	// it unchanged.
 	//
@@ -113845,8 +115535,12 @@ func (v *RemoveOrgMemberResponse) GetRemoveOrgMember() bool { return v.RemoveOrg
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type RenameWorkerInstructedRenameWorker struct {
 	WorkerFields `json:"-"`
@@ -114121,8 +115815,12 @@ func (v *RenameWorkerInstructedResponse) GetRenameWorker() *RenameWorkerInstruct
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type RenameWorkerRenameWorker struct {
 	WorkerFields `json:"-"`
@@ -117172,7 +118870,7 @@ type ResumeSessionInput struct {
 	// A person act, as reissueSessionCredential: a worker session credential, an impersonation or a run is refused FORBIDDEN
 	// before any claim is read or spent. A credential that ended for good refuses CREDENTIAL_NOT_REISSUED after the resume,
 	// which stands.
-	CredentialLost *bool `json:"credentialLost"`
+	CredentialLost *bool `json:"credentialLost,omitempty"`
 	// What the next session is about, when the redemption starts one (its plan).
 	Description *string `json:"description,omitempty"`
 	// #4291: recorded on a session the redemption starts, and refreshed on an open session it resumes. Omitted or null never clears.
@@ -117798,11 +119496,11 @@ func (v *RetireSpecRetireSpecRetireSpecResultSuccessorEdgeTargetNode) GetTags() 
 
 // RetireWorkerInstructedResponse is returned by RetireWorkerInstructed on success.
 type RetireWorkerInstructedResponse struct {
-	// #974 — retire a Worker (cor:agt:020:02): end the casting while reserving
-	// its name FOREVER. A retired worker stops authoring team chat at once (the
+	// #974 — retire a Worker (hrn:node:hadronmemory.com:specs:cor:agt:020:02): end the casting. Its name is free
+	// again for another Worker (#8884); the row, its slug and its URN survive. A
+	// retired worker stops authoring team chat at once (the
 	// worker-App pin checks retirement at post time), takes no new work records,
-	// and refuses new session bindings; the row and its name reservation
-	// survive. Idempotent — retiring an already-retired worker returns it
+	// and refuses new session bindings. Idempotent — retiring an already-retired worker returns it
 	// unchanged; an instructed no-op records its claim only. Same instruction/grant authorization as castWorker. workerRef is the worker's id
 	// or its URN (#991). Retiring clears the worker's own reportsTo (#1726);
 	// workers that report to it keep theirs and read reportsToRetired.
@@ -117821,8 +119519,12 @@ func (v *RetireWorkerInstructedResponse) GetRetireWorker() *RetireWorkerInstruct
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type RetireWorkerInstructedRetireWorker struct {
 	WorkerFields `json:"-"`
@@ -118065,11 +119767,11 @@ func (v *RetireWorkerInstructedRetireWorker) __premarshalJSON() (*__premarshalRe
 
 // RetireWorkerResponse is returned by RetireWorker on success.
 type RetireWorkerResponse struct {
-	// #974 — retire a Worker (cor:agt:020:02): end the casting while reserving
-	// its name FOREVER. A retired worker stops authoring team chat at once (the
+	// #974 — retire a Worker (hrn:node:hadronmemory.com:specs:cor:agt:020:02): end the casting. Its name is free
+	// again for another Worker (#8884); the row, its slug and its URN survive. A
+	// retired worker stops authoring team chat at once (the
 	// worker-App pin checks retirement at post time), takes no new work records,
-	// and refuses new session bindings; the row and its name reservation
-	// survive. Idempotent — retiring an already-retired worker returns it
+	// and refuses new session bindings. Idempotent — retiring an already-retired worker returns it
 	// unchanged; an instructed no-op records its claim only. Same instruction/grant authorization as castWorker. workerRef is the worker's id
 	// or its URN (#991). Retiring clears the worker's own reportsTo (#1726);
 	// workers that report to it keep theirs and read reportsToRetired.
@@ -118086,8 +119788,12 @@ func (v *RetireWorkerResponse) GetRetireWorker() *RetireWorkerRetireWorker { ret
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type RetireWorkerRetireWorker struct {
 	WorkerFields `json:"-"`
@@ -123936,8 +125642,12 @@ func (v *SessionBootPromptResponse) GetWorker() *SessionBootPromptWorker { retur
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type SessionBootPromptWorker struct {
 	Id string `json:"id"`
@@ -124120,8 +125830,12 @@ func (v *SessionInboxDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchRangesD
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type SessionInboxDeliveryBatchesDeliveryBatchPageBatchesDeliveryBatchWorker struct {
 	Id string `json:"id"`
@@ -127688,9 +129402,86 @@ func (v *SetHostWorkerTerminalsInput) GetAppRef() string { return v.AppRef }
 // GetReports returns SetHostWorkerTerminalsInput.Reports, and is useful for accessing the field via an interface.
 func (v *SetHostWorkerTerminalsInput) GetReports() []*WorkerTerminalReportInput { return v.Reports }
 
+// SetMemoryAuthoredRemoteImagesResponse is returned by SetMemoryAuthoredRemoteImages on success.
+type SetMemoryAuthoredRemoteImagesResponse struct {
+	// #9155 (hrn:node:hadronmemory.com:specs:cor:dmo:060:01): set whether authored remote images in a memory's content are shown as images (true) or as the
+	// text written (false); an explicit null puts the class default back (leaving enabled out is refused, not a reset). Whoever manages the memory, as a person acting as themselves:
+	// a worker or agent session, an App key, a run and an impersonation are refused, and someone who cannot manage the
+	// memory is told it is not found. Writes one audit record (who, when, old, new) when the stored value changes.
+	SetMemoryAuthoredRemoteImages *SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemory `json:"setMemoryAuthoredRemoteImages"`
+}
+
+// GetSetMemoryAuthoredRemoteImages returns SetMemoryAuthoredRemoteImagesResponse.SetMemoryAuthoredRemoteImages, and is useful for accessing the field via an interface.
+func (v *SetMemoryAuthoredRemoteImagesResponse) GetSetMemoryAuthoredRemoteImages() *SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemory {
+	return v.SetMemoryAuthoredRemoteImages
+}
+
+// SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemory includes the requested fields of the GraphQL type Memory.
+// The GraphQL type's documentation follows.
+//
+// An Amalit memory (git repo + branch settings).
+type SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemory struct {
+	Id string `json:"id"`
+	// The memory's URN, grammar v2 (cor:urn:010:01): hrn:mem:<root>:<slug...>,
+	// emitted by safeCanonicalUrn/emitEntityUrnV2 from the stored urn — so a v1
+	// double-colon chain, a legacy single-colon row and an already-v2 row all read
+	// back identically here. <slug...> is one atom for a migrated memory but still
+	// several for a compound pre-Stage-3 per-user one (<root>:<agent>:app-user:<id>).
+	//
+	// The STORED column is the bare form (<root>:<slug>, no scheme prefix — the
+	// chk_memory_urn_not_prefixed guardrail rejects writing a rendered one); this
+	// field is the rendered view of it. When emission throws, the stored value is
+	// served raw and logged, so a bare, unprefixed value is a possible read.
+	Urn string `json:"urn"`
+	// #9155 (hrn:node:hadronmemory.com:specs:cor:dmo:060:01): whether authored remote images in this memory's content are shown as images or as the text
+	// written. `enabled` is the value in effect; `isSet` is whether anyone set it (false means the class default is in
+	// effect: on only for a private memory with no App and no Agent, off for every other class). Readable wherever the
+	// memory's content is readable; carries no secret. A surface that cannot read it shows images as the text written.
+	AuthoredRemoteImages *SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemoryAuthoredRemoteImagesMemoryRemoteImages `json:"authoredRemoteImages"`
+}
+
+// GetId returns SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemory.Id, and is useful for accessing the field via an interface.
+func (v *SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemory) GetId() string {
+	return v.Id
+}
+
+// GetUrn returns SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemory.Urn, and is useful for accessing the field via an interface.
+func (v *SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemory) GetUrn() string {
+	return v.Urn
+}
+
+// GetAuthoredRemoteImages returns SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemory.AuthoredRemoteImages, and is useful for accessing the field via an interface.
+func (v *SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemory) GetAuthoredRemoteImages() *SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemoryAuthoredRemoteImagesMemoryRemoteImages {
+	return v.AuthoredRemoteImages
+}
+
+// SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemoryAuthoredRemoteImagesMemoryRemoteImages includes the requested fields of the GraphQL type MemoryRemoteImages.
+// The GraphQL type's documentation follows.
+//
+// #9155: a memory's switch for authored remote images: the value in effect, and whether anyone set it.
+type SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemoryAuthoredRemoteImagesMemoryRemoteImages struct {
+	Enabled bool `json:"enabled"`
+	IsSet   bool `json:"isSet"`
+}
+
+// GetEnabled returns SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemoryAuthoredRemoteImagesMemoryRemoteImages.Enabled, and is useful for accessing the field via an interface.
+func (v *SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemoryAuthoredRemoteImagesMemoryRemoteImages) GetEnabled() bool {
+	return v.Enabled
+}
+
+// GetIsSet returns SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemoryAuthoredRemoteImagesMemoryRemoteImages.IsSet, and is useful for accessing the field via an interface.
+func (v *SetMemoryAuthoredRemoteImagesSetMemoryAuthoredRemoteImagesMemoryAuthoredRemoteImagesMemoryRemoteImages) GetIsSet() bool {
+	return v.IsSet
+}
+
 // SetMemorySourceTokenResponse is returned by SetMemorySourceToken on success.
 type SetMemorySourceTokenResponse struct {
 	// Set encrypted source token for non-GitHub-App repos.
+	//
+	// #6909: a token is part of a Git mirror binding, which an encrypted personal
+	// memory never takes: on one the call is refused with BAD_USER_INPUT,
+	// extension reason MEMORY_ENCRYPTED, and nothing is written
+	// (hrn:node:hadronmemory.com:specs:cor:sec:040:02).
 	//
 	// Accepts the entity's ID or URN.
 	SetMemorySourceToken *SetMemorySourceTokenSetMemorySourceTokenMemory `json:"setMemorySourceToken"`
@@ -128612,8 +130403,12 @@ func (v *SetWorkerBootPromptResponse) GetSetWorkerBootPrompt() *SetWorkerBootPro
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type SetWorkerBootPromptSetWorkerBootPromptWorker struct {
 	WorkerFields `json:"-"`
@@ -129159,8 +130954,12 @@ func (v *SetWorkerReportsToResponse) GetSetWorkerReportsTo() *SetWorkerReportsTo
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type SetWorkerReportsToSetWorkerReportsToWorker struct {
 	WorkerFields `json:"-"`
@@ -131824,6 +133623,11 @@ type StartAgentSessionResponse struct {
 	// creation; under DENY it says this App does not create users. The App Key,
 	// Agent and operation-key checks answer first, and a refused call writes nothing
 	// (hrn:node:hadronmemory.com:specs:cor:api:260:01).
+	// #6909: when the end user's memory in this App is a personal memory its owner
+	// has encrypted, the call is refused PERSONAL_MEMORY_ENCRYPTED (extension
+	// memoryId) and nothing is written: only its owner, signed in as themselves,
+	// opens it, never an App session, even one that sends the right key
+	// (hrn:node:hadronmemory.com:specs:cor:sec:040:02).
 	StartAgentSession *StartAgentSessionStartAgentSession `json:"startAgentSession"`
 }
 
@@ -132362,8 +134166,12 @@ func (v *StartTeamSessionStartSession) __premarshalJSON() (*__premarshalStartTea
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type StartTeamSessionStartSessionBoundWorker struct {
 	// The worker's boot prompt: the approved revision of the compiled boot
@@ -134197,8 +136005,12 @@ func (v *TeamAppGrantFieldsApp) GetId() string { return v.Id }
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type TeamAppGrantFieldsWorker struct {
 	Id string `json:"id"`
@@ -135025,8 +136837,12 @@ func (v *TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrantApp) GetId(
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type TeamAppWorkerGrantsAppWorkerGrantsAppGrantsPageItemsAppGrantWorker struct {
 	Id string `json:"id"`
@@ -141491,8 +143307,12 @@ func (v *TeamHeldWorkersHeldWorkersWorkersPage) GetTotal() int { return v.Total 
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type TeamHeldWorkersHeldWorkersWorkersPageItemsWorker struct {
 	Id string `json:"id"`
@@ -141527,7 +143347,7 @@ type TeamHeldWorkersHeldWorkersWorkersPageItemsWorker struct {
 	// (a live worker session) and to `TeamRoleName.taken` (a name allocated in
 	// the register). Three senses of one word across two types.
 	HeldAt *string `json:"heldAt"`
-	// Retirement instant — a retired worker stops authoring and takes no new sessions; the name stays reserved.
+	// Retirement instant — a retired worker stops authoring and takes no new sessions; its name is free for another Worker (#8884), and its slug and URN stay with it.
 	RetiredAt *string `json:"retiredAt"`
 	// hadron-cli#487 — whether anyone is DRIVING this name right now.
 	//
@@ -149157,8 +150977,12 @@ func (v *TeamSessionFields) GetLlmModel() *string { return v.LlmModel }
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type TeamSessionFieldsWorker struct {
 	Id string `json:"id"`
@@ -149223,8 +151047,12 @@ func (v *TeamSessionFieldsWorker) GetReportsToRetired() bool { return v.ReportsT
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type TeamSessionFieldsWorkerReportsToWorker struct {
 	WorkerReportingRefFields `json:"-"`
@@ -155855,8 +157683,12 @@ func (v *TickerSubscriptionFieldsCreatedByTickerActorRef) GetUrn() *string { ret
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type TickerSubscriptionFieldsWorker struct {
 	Id string `json:"id"`
@@ -162698,6 +164530,12 @@ type UpdateMemoryResponse struct {
 	// (c) Anyone with database access is therefore a potential viewer of the stored vectors and of whatever inversion recovers from them, even though the content column itself is encrypted.
 	// (d) The opt-in is revocable; revoking stops further indexing AND removes the memory's already-stored vectors.
 	// On a non-encrypted memory the flag is a no-op.
+	//
+	// #6909: an encrypted personal memory takes no Git mirror binding (the mirror
+	// would hold its content in plaintext): a non-null `source`, `readBranch` or
+	// `writeBranch` on one is refused with BAD_USER_INPUT, extension reason
+	// MEMORY_ENCRYPTED, and nothing in the call is applied
+	// (hrn:node:hadronmemory.com:specs:cor:sec:040:02).
 	UpdateMemory *UpdateMemoryUpdateMemory `json:"updateMemory"`
 }
 
@@ -162718,6 +164556,11 @@ type UpdateMemoryShareRoleResponse struct {
 	// on role. See hrn:node:hadronmemory.com:specs:cor:dmo:060:08.
 	//
 	// Caller-authority rule matches createMemoryShare.
+	//
+	// #6909: on an encrypted memory the change is refused with
+	// EncryptedMemoryNotShareableError (as createMemoryShare answers), so a share
+	// row left on one is never renewed or re-roled; nothing is written.
+	// deleteMemoryShare still removes such a row.
 	UpdateMemoryShareRole *UpdateMemoryShareRoleUpdateMemoryShareRoleUpdateMemoryShareRolePayload `json:"updateMemoryShareRole"`
 }
 
@@ -167909,8 +169752,12 @@ func (v *UpdateWorkerSigningInstructedResponse) GetUpdateWorker() *UpdateWorkerS
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type UpdateWorkerSigningInstructedUpdateWorker struct {
 	WorkerFields `json:"-"`
@@ -168202,8 +170049,12 @@ func (v *UpdateWorkerSigningResponse) GetUpdateWorker() *UpdateWorkerSigningUpda
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type UpdateWorkerSigningUpdateWorker struct {
 	WorkerFields `json:"-"`
@@ -171081,8 +172932,12 @@ func (v *WorkerBootPointerResponse) GetWorker() *WorkerBootPointerWorker { retur
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerBootPointerWorker struct {
 	// #2045 — the canonical URN of the compiled boot prompt this worker's pointer names now: its own, or (#8881) the App's
@@ -171143,8 +172998,12 @@ var AllWorkerContinuityStatus = []WorkerContinuityStatus{
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerFields struct {
 	Id string `json:"id"`
@@ -171291,7 +173150,7 @@ type WorkerFields struct {
 	// channel as expected, derived at read time. Masked to null on the same read
 	// gate as hasLiveSession.
 	CheckStatus *WorkerFieldsCheckStatusWorkerCheckStatus `json:"checkStatus"`
-	// Retirement instant — a retired worker stops authoring and takes no new sessions; the name stays reserved.
+	// Retirement instant — a retired worker stops authoring and takes no new sessions; its name is free for another Worker (#8884), and its slug and URN stay with it.
 	RetiredAt *string `json:"retiredAt"`
 	// Who retired this worker. WORKING-STATE field (#1149), masked like createdBy.
 	RetiredBy *string `json:"retiredBy"`
@@ -171480,8 +173339,12 @@ func (v *WorkerFieldsCheckStatusWorkerCheckStatus) __premarshalJSON() (*__premar
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerFieldsReportsToWorker struct {
 	WorkerReportingRefFields `json:"-"`
@@ -171607,7 +173470,7 @@ type WorkerLookupFields struct {
 	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
 	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
 	DisplayName string `json:"displayName"`
-	// Retirement instant — a retired worker stops authoring and takes no new sessions; the name stays reserved.
+	// Retirement instant — a retired worker stops authoring and takes no new sessions; its name is free for another Worker (#8884), and its slug and URN stay with it.
 	RetiredAt *string `json:"retiredAt"`
 }
 
@@ -171670,8 +173533,12 @@ var AllWorkerPendingReason = []WorkerPendingReason{
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerReportingRefFields struct {
 	Id string `json:"id"`
@@ -171732,8 +173599,12 @@ func (v *WorkerReportingResponse) GetWorker() *WorkerReportingWorker { return v.
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerReportingWorker struct {
 	Id string `json:"id"`
@@ -171787,8 +173658,12 @@ func (v *WorkerReportingWorker) GetReportsToRetired() bool { return v.ReportsToR
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerReportingWorkerReportsToWorker struct {
 	WorkerReportingRefFields `json:"-"`
@@ -171864,8 +173739,12 @@ func (v *WorkerReportingWorkerReportsToWorker) __premarshalJSON() (*__premarshal
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerRosterFields struct {
 	Id string `json:"id"`
@@ -171982,7 +173861,7 @@ type WorkerRosterFields struct {
 	// is derived from (#1114: that window DESCRIBES a session, it no longer ends
 	// one). Masked to null on deny, like heldByUserId.
 	LastActiveAt *string `json:"lastActiveAt"`
-	// Retirement instant — a retired worker stops authoring and takes no new sessions; the name stays reserved.
+	// Retirement instant — a retired worker stops authoring and takes no new sessions; its name is free for another Worker (#8884), and its slug and URN stay with it.
 	RetiredAt *string `json:"retiredAt"`
 	// #1707 — the model family of this worker's binding (hrn:node:hadronmemory.com:specs:cor:agt:060:04):
 	// its newest open session's family. It follows the binding, not activity: a
@@ -172092,8 +173971,12 @@ func (v *WorkerRosterFields) GetCreatedBy() *string { return v.CreatedBy }
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerRosterFieldsReportsToWorker struct {
 	WorkerReportingRefFields `json:"-"`
@@ -172160,6 +174043,19 @@ func (v *WorkerRosterFieldsReportsToWorker) __premarshalJSON() (*__premarshalWor
 	return &retval, nil
 }
 
+// #8827 (#6382 W1): who runs a Worker. HOST: a person's harness. PLATFORM: the platform itself.
+type WorkerRunner string
+
+const (
+	WorkerRunnerHost     WorkerRunner = "HOST"
+	WorkerRunnerPlatform WorkerRunner = "PLATFORM"
+)
+
+var AllWorkerRunner = []WorkerRunner{
+	WorkerRunnerHost,
+	WorkerRunnerPlatform,
+}
+
 // WorkerServedPromptLintResponse is returned by WorkerServedPromptLint on success.
 type WorkerServedPromptLintResponse struct {
 	// One Worker by ref (#974) — its id, its URN (#991), or (with appRef) its
@@ -172197,8 +174093,12 @@ func (v *WorkerServedPromptLintResponse) GetWorker() *WorkerServedPromptLintWork
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerServedPromptLintWorker struct {
 	// #2047 / hrn:node:hadronmemory.com:specs:cor:agt:040:03: the boot prompt served to this worker's open session. Readable by whoever may read the worker's
@@ -172348,8 +174248,12 @@ func (v *WorkerServedPromptResponse) GetWorker() *WorkerServedPromptWorker { ret
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerServedPromptWorker struct {
 	// #2047 / hrn:node:hadronmemory.com:specs:cor:agt:040:03: the boot prompt served to this worker's open session. Readable by whoever may read the worker's
@@ -172837,8 +174741,12 @@ func (v *WorkerTickerExclusionFieldsTicker) GetId() string { return v.Id }
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerTickerExclusionFieldsWorker struct {
 	Id string `json:"id"`
@@ -173035,8 +174943,12 @@ func (v *WorkerWakeSettingsFieldsSubscriptionsTickerSubscriptionTicker) GetEnabl
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkerWakeSettingsFieldsWorker struct {
 	Id string `json:"id"`
@@ -173227,8 +175139,12 @@ func (v *WorkersBootPointersWorkersWorkersPage) GetItems() []*WorkersBootPointer
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkersBootPointersWorkersWorkersPageItemsWorker struct {
 	Id string `json:"id"`
@@ -173241,7 +175157,7 @@ type WorkersBootPointersWorkersWorkersPageItemsWorker struct {
 	// #8827 (#6382 W1): what to show for this Worker. Its name, or for a Worker with no name its URN
 	// (hrn:worker:<root>:<app-slug>:<slug>), or its slug when the App's URN cannot carry one. Never null. Ungated, as urn is.
 	DisplayName string `json:"displayName"`
-	// Retirement instant — a retired worker stops authoring and takes no new sessions; the name stays reserved.
+	// Retirement instant — a retired worker stops authoring and takes no new sessions; its name is free for another Worker (#8884), and its slug and URN stay with it.
 	RetiredAt *string `json:"retiredAt"`
 	// #2045 — the canonical URN of the compiled boot prompt this worker's pointer names now: its own, or (#8881) the App's
 	// pointer an App-level compile wrote to it (see bootPromptSource). Null when no pointer is set OR when the caller may not
@@ -173323,8 +175239,12 @@ func (v *WorkersRosterWorkersWorkersPage) GetItems() []*WorkersRosterWorkersWork
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkersRosterWorkersWorkersPageItemsWorker struct {
 	WorkerRosterFields `json:"-"`
@@ -173590,8 +175510,12 @@ func (v *WorkersWorkersWorkersPage) GetItems() []*WorkersWorkersWorkersPageItems
 // into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 // The Agent carries the reusable persona dressing; the Worker is the local
 // named identity that does attributable work. Names are unique per App,
-// case-insensitively, forever (retirement and uninstall never free them —
-// cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 // by its id or by the computed `urn` below (#991).
 type WorkersWorkersWorkersPageItemsWorker struct {
 	WorkerLookupFields `json:"-"`
@@ -177302,6 +179226,22 @@ func (v *__ChangeWorkerAgentInstructedInput) GetInstruction() *ActInstructionInp
 	return v.Instruction
 }
 
+// __ChannelMembersInput is used internally by genqlient
+type __ChannelMembersInput struct {
+	Ref   string  `json:"ref"`
+	After *string `json:"after,omitempty"`
+	First *int    `json:"first,omitempty"`
+}
+
+// GetRef returns __ChannelMembersInput.Ref, and is useful for accessing the field via an interface.
+func (v *__ChannelMembersInput) GetRef() string { return v.Ref }
+
+// GetAfter returns __ChannelMembersInput.After, and is useful for accessing the field via an interface.
+func (v *__ChannelMembersInput) GetAfter() *string { return v.After }
+
+// GetFirst returns __ChannelMembersInput.First, and is useful for accessing the field via an interface.
+func (v *__ChannelMembersInput) GetFirst() *int { return v.First }
+
 // __ChannelMessageSearchInput is used internally by genqlient
 type __ChannelMessageSearchInput struct {
 	ChannelRef string  `json:"channelRef"`
@@ -178017,6 +179957,14 @@ type __CompiledPromptLintBatchInput struct {
 
 // GetRefs returns __CompiledPromptLintBatchInput.Refs, and is useful for accessing the field via an interface.
 func (v *__CompiledPromptLintBatchInput) GetRefs() []string { return v.Refs }
+
+// __CompiledPromptPartChangesInput is used internally by genqlient
+type __CompiledPromptPartChangesInput struct {
+	NodeRefs []string `json:"nodeRefs"`
+}
+
+// GetNodeRefs returns __CompiledPromptPartChangesInput.NodeRefs, and is useful for accessing the field via an interface.
+func (v *__CompiledPromptPartChangesInput) GetNodeRefs() []string { return v.NodeRefs }
 
 // __CompiledPromptProvenanceInput is used internally by genqlient
 type __CompiledPromptProvenanceInput struct {
@@ -183436,6 +185384,14 @@ type __MemoryMembersInput struct {
 // GetRef returns __MemoryMembersInput.Ref, and is useful for accessing the field via an interface.
 func (v *__MemoryMembersInput) GetRef() string { return v.Ref }
 
+// __MemoryRemoteImagesReadInput is used internally by genqlient
+type __MemoryRemoteImagesReadInput struct {
+	Ref string `json:"ref"`
+}
+
+// GetRef returns __MemoryRemoteImagesReadInput.Ref, and is useful for accessing the field via an interface.
+func (v *__MemoryRemoteImagesReadInput) GetRef() string { return v.Ref }
+
 // __MemorySharesInput is used internally by genqlient
 type __MemorySharesInput struct {
 	Ref string `json:"ref"`
@@ -183585,6 +185541,30 @@ func (v *__MyAgentSubscriptionsPageInput) GetLimit() *int { return v.Limit }
 
 // GetOffset returns __MyAgentSubscriptionsPageInput.Offset, and is useful for accessing the field via an interface.
 func (v *__MyAgentSubscriptionsPageInput) GetOffset() *int { return v.Offset }
+
+// __MyChannelMembershipInput is used internally by genqlient
+type __MyChannelMembershipInput struct {
+	ChannelRef string `json:"channelRef"`
+}
+
+// GetChannelRef returns __MyChannelMembershipInput.ChannelRef, and is useful for accessing the field via an interface.
+func (v *__MyChannelMembershipInput) GetChannelRef() string { return v.ChannelRef }
+
+// __MyChannelsInput is used internally by genqlient
+type __MyChannelsInput struct {
+	After  *string `json:"after,omitempty"`
+	AppRef *string `json:"appRef,omitempty"`
+	First  *int    `json:"first,omitempty"`
+}
+
+// GetAfter returns __MyChannelsInput.After, and is useful for accessing the field via an interface.
+func (v *__MyChannelsInput) GetAfter() *string { return v.After }
+
+// GetAppRef returns __MyChannelsInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__MyChannelsInput) GetAppRef() *string { return v.AppRef }
+
+// GetFirst returns __MyChannelsInput.First, and is useful for accessing the field via an interface.
+func (v *__MyChannelsInput) GetFirst() *int { return v.First }
 
 // __MyConversationsPageInput is used internally by genqlient
 type __MyConversationsPageInput struct {
@@ -185056,6 +187036,14 @@ type __RedeemLaunchGrantInput struct {
 // GetInput returns __RedeemLaunchGrantInput.Input, and is useful for accessing the field via an interface.
 func (v *__RedeemLaunchGrantInput) GetInput() *RedeemLaunchGrantInput { return v.Input }
 
+// __RedeemRelaunchGrantInput is used internally by genqlient
+type __RedeemRelaunchGrantInput struct {
+	Input *RedeemRelaunchGrantInput `json:"input,omitempty"`
+}
+
+// GetInput returns __RedeemRelaunchGrantInput.Input, and is useful for accessing the field via an interface.
+func (v *__RedeemRelaunchGrantInput) GetInput() *RedeemRelaunchGrantInput { return v.Input }
+
 // __RegenerateAppKeyInput is used internally by genqlient
 type __RegenerateAppKeyInput struct {
 	AppRef string `json:"appRef"`
@@ -185135,6 +187123,14 @@ type __ReinstallAppWithGrantReportInput struct {
 
 // GetRef returns __ReinstallAppWithGrantReportInput.Ref, and is useful for accessing the field via an interface.
 func (v *__ReinstallAppWithGrantReportInput) GetRef() string { return v.Ref }
+
+// __ReissueSessionCredentialInput is used internally by genqlient
+type __ReissueSessionCredentialInput struct {
+	SessionId string `json:"sessionId"`
+}
+
+// GetSessionId returns __ReissueSessionCredentialInput.SessionId, and is useful for accessing the field via an interface.
+func (v *__ReissueSessionCredentialInput) GetSessionId() string { return v.SessionId }
 
 // __ReleaseEditorLockInput is used internally by genqlient
 type __ReleaseEditorLockInput struct {
@@ -186645,6 +188641,18 @@ type __SetHostWorkerAvailabilityInput struct {
 
 // GetInput returns __SetHostWorkerAvailabilityInput.Input, and is useful for accessing the field via an interface.
 func (v *__SetHostWorkerAvailabilityInput) GetInput() *SetHostWorkerAvailabilityInput { return v.Input }
+
+// __SetMemoryAuthoredRemoteImagesInput is used internally by genqlient
+type __SetMemoryAuthoredRemoteImagesInput struct {
+	Ref     string `json:"ref"`
+	Enabled *bool  `json:"enabled"`
+}
+
+// GetRef returns __SetMemoryAuthoredRemoteImagesInput.Ref, and is useful for accessing the field via an interface.
+func (v *__SetMemoryAuthoredRemoteImagesInput) GetRef() string { return v.Ref }
+
+// GetEnabled returns __SetMemoryAuthoredRemoteImagesInput.Enabled, and is useful for accessing the field via an interface.
+func (v *__SetMemoryAuthoredRemoteImagesInput) GetEnabled() *bool { return v.Enabled }
 
 // __SetMemorySourceTokenInput is used internally by genqlient
 type __SetMemorySourceTokenInput struct {
@@ -208446,6 +210454,74 @@ func ChangeWorkerAgentInstructed(
 	return data_, err_
 }
 
+// The query executed by ChannelMembers.
+const ChannelMembers_Operation = `
+query ChannelMembers ($ref: ID!, $after: String, $first: Int) {
+	channel(ref: $ref) {
+		id
+		name
+		chatRootUrn
+		members(after: $after, first: $first) {
+			endCursor
+			hasNextPage
+			items {
+				... ChannelMemberCore
+			}
+		}
+	}
+}
+fragment ChannelMemberCore on ChannelMember {
+	id
+	active
+	canPost
+	createdAt
+	notify
+	lastSeenSeq
+	user {
+		handle
+		displayName
+	}
+	worker {
+		id
+		name
+		displayName
+		runBy
+	}
+}
+`
+
+// Who belongs to a Channel, oldest first (server#8888; gate = the host memory's read gate). While an encrypted
+// host memory is closed, `members` is null WITH a SESSION_EXPIRED error: the command reports the error, it never
+// reads the null as an empty Channel.
+func ChannelMembers(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+	after *string,
+	first *int,
+) (data_ *ChannelMembersResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "ChannelMembers",
+		Query:  ChannelMembers_Operation,
+		Variables: &__ChannelMembersInput{
+			Ref:   ref,
+			After: after,
+			First: first,
+		},
+	}
+
+	data_ = &ChannelMembersResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by ChannelMessageSearch.
 const ChannelMessageSearch_Operation = `
 query ChannelMessageSearch ($channelRef: ID!, $query: String!, $limit: Int, $cursor: String) {
@@ -210903,6 +212979,56 @@ func CompiledPromptLintBatch(
 	}
 
 	data_ = &CompiledPromptLintBatchResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by CompiledPromptPartChanges.
+const CompiledPromptPartChanges_Operation = `
+query CompiledPromptPartChanges ($nodeRefs: [ID!]!) {
+	compiledPromptPartChanges(nodeRefs: $nodeRefs) {
+		nodeId
+		revNo
+		change
+		parts {
+			order
+			parent
+			kind
+			nodeId
+			revNo
+			change
+		}
+	}
+}
+`
+
+// cli#4617 (cor:agt:040:12, server #9117): for each compiled boot prompt, which
+// parts of its last compile a compile run now would change. READ-ONLY: this file
+// holds one query and must never hold a mutation (pinned by a test). The server
+// leaves out a ref the caller cannot read or that names no compiled prompt, so
+// the command maps answers back to refs by nodeId and reports the rest as
+// unanswered; it never reads an absent entry as "unchanged".
+func CompiledPromptPartChanges(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	nodeRefs []string,
+) (data_ *CompiledPromptPartChangesResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "CompiledPromptPartChanges",
+		Query:  CompiledPromptPartChanges_Operation,
+		Variables: &__CompiledPromptPartChangesInput{
+			NodeRefs: nodeRefs,
+		},
+	}
+
+	data_ = &CompiledPromptPartChangesResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -228034,6 +230160,50 @@ func MemoryMembers(
 	return data_, err_
 }
 
+// The query executed by MemoryRemoteImagesRead.
+const MemoryRemoteImagesRead_Operation = `
+query MemoryRemoteImagesRead ($ref: ID!) {
+	memory(ref: $ref) {
+		id
+		urn
+		authoredRemoteImages {
+			enabled
+			isSet
+		}
+	}
+}
+`
+
+// cli#4618: a memory's authored remote-images switch (cor:dmo:060:01, hadron-server#9155).
+//
+// MemoryRemoteImagesRead is the value in effect and whether anyone set it. A null
+// `authoredRemoteImages` is a surface that cannot read it: the command prints it as
+// unreadable, never as off.
+func MemoryRemoteImagesRead(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+) (data_ *MemoryRemoteImagesReadResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "MemoryRemoteImagesRead",
+		Query:  MemoryRemoteImagesRead_Operation,
+		Variables: &__MemoryRemoteImagesReadInput{
+			Ref: ref,
+		},
+	}
+
+	data_ = &MemoryRemoteImagesReadResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by MemoryShares.
 const MemoryShares_Operation = `
 query MemoryShares ($ref: ID!) {
@@ -228701,6 +230871,132 @@ func MyApp(
 	}
 
 	data_ = &MyAppResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by MyChannelMembership.
+const MyChannelMembership_Operation = `
+query MyChannelMembership ($channelRef: ID!) {
+	myChannelMembership(channelRef: $channelRef) {
+		... ChannelMemberCore
+		channel {
+			id
+			name
+			chatRootUrn
+		}
+	}
+}
+fragment ChannelMemberCore on ChannelMember {
+	id
+	active
+	canPost
+	createdAt
+	notify
+	lastSeenSeq
+	user {
+		handle
+		displayName
+	}
+	worker {
+		id
+		name
+		displayName
+		runBy
+	}
+}
+`
+
+// Your own row in one Channel. null = not a member, or a Channel you cannot read (the server does not say which).
+func MyChannelMembership(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	channelRef string,
+) (data_ *MyChannelMembershipResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "MyChannelMembership",
+		Query:  MyChannelMembership_Operation,
+		Variables: &__MyChannelMembershipInput{
+			ChannelRef: channelRef,
+		},
+	}
+
+	data_ = &MyChannelMembershipResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by MyChannels.
+const MyChannels_Operation = `
+query MyChannels ($after: String, $appRef: ID, $first: Int) {
+	myChannels(after: $after, appRef: $appRef, first: $first) {
+		endCursor
+		hasNextPage
+		items {
+			... ChannelMemberCore
+			channel {
+				id
+				name
+				chatRootUrn
+			}
+		}
+	}
+}
+fragment ChannelMemberCore on ChannelMember {
+	id
+	active
+	canPost
+	createdAt
+	notify
+	lastSeenSeq
+	user {
+		handle
+		displayName
+	}
+	worker {
+		id
+		name
+		displayName
+		runBy
+	}
+}
+`
+
+// Your memberships, oldest first, in Channels you can still read (server#8888). `after` is the endCursor of the
+// page before; a page can be shorter than `first` (rows are left out after paging), so paging stops only on
+// hasNextPage, never on a short page.
+func MyChannels(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	after *string,
+	appRef *string,
+	first *int,
+) (data_ *MyChannelsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "MyChannels",
+		Query:  MyChannels_Operation,
+		Variables: &__MyChannelsInput{
+			After:  after,
+			AppRef: appRef,
+			First:  first,
+		},
+	}
+
+	data_ = &MyChannelsResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -234687,6 +236983,81 @@ func RedeemLaunchGrant(
 	return data_, err_
 }
 
+// The mutation executed by RedeemRelaunchGrant.
+const RedeemRelaunchGrant_Operation = `
+mutation RedeemRelaunchGrant ($input: RedeemRelaunchGrantInput!) {
+	redeemRelaunchGrant(input: $input) {
+		... TeamSessionFields
+		credential
+		credentialAccepted
+		sessionWorker: worker {
+			appId
+		}
+	}
+}
+fragment TeamSessionFields on Session {
+	id
+	agentId
+	workerId
+	role
+	worker {
+		id
+		displayName
+		role
+		hasLiveSession
+		reportsTo {
+			... WorkerReportingRefFields
+		}
+		reportsToRetired
+	}
+	userId
+	type
+	repo
+	branch
+	prNumber
+	startedAt
+	endedAt
+	autoExpiredAt
+	host
+	tool
+	transcriptPath
+	llmModel
+}
+fragment WorkerReportingRefFields on Worker {
+	id
+	displayName
+	urn
+}
+`
+
+// cli#4628 slice 2 (amalit-server#8997): a host-relaunched agent redeems the relaunch grant for its session's new credential. No
+// bearer: the grant (from the environment only) is the only credential, so this runs only through a client built without a token,
+// over a secure URL. The App of the session's worker rides in the answer so the credential is kept without a second request.
+func RedeemRelaunchGrant(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	input *RedeemRelaunchGrantInput,
+) (data_ *RedeemRelaunchGrantResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "RedeemRelaunchGrant",
+		Query:  RedeemRelaunchGrant_Operation,
+		Variables: &__RedeemRelaunchGrantInput{
+			Input: input,
+		},
+	}
+
+	data_ = &RedeemRelaunchGrantResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by RegenerateAppKey.
 const RegenerateAppKey_Operation = `
 mutation RegenerateAppKey ($appRef: ID!) {
@@ -235090,6 +237461,80 @@ func ReinstallAppWithGrantReport(
 	}
 
 	data_ = &ReinstallAppWithGrantReportResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by ReissueSessionCredential.
+const ReissueSessionCredential_Operation = `
+mutation ReissueSessionCredential ($sessionId: ID!) {
+	reissueSessionCredential(sessionId: $sessionId) {
+		... TeamSessionFields
+		credential
+		credentialAccepted
+		sessionWorker: worker {
+			appId
+		}
+	}
+}
+fragment TeamSessionFields on Session {
+	id
+	agentId
+	workerId
+	role
+	worker {
+		id
+		displayName
+		role
+		hasLiveSession
+		reportsTo {
+			... WorkerReportingRefFields
+		}
+		reportsToRetired
+	}
+	userId
+	type
+	repo
+	branch
+	prNumber
+	startedAt
+	endedAt
+	autoExpiredAt
+	host
+	tool
+	transcriptPath
+	llmModel
+}
+fragment WorkerReportingRefFields on Worker {
+	id
+	displayName
+	urn
+}
+`
+
+// cli#4628 over amalit-server#8997: issue your own open worker session's lost credential again, by a rotation. A person act: the
+// caller sends the person's own login, never the session credential. The credential is answered once, on Session.credential.
+func ReissueSessionCredential(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	sessionId string,
+) (data_ *ReissueSessionCredentialResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "ReissueSessionCredential",
+		Query:  ReissueSessionCredential_Operation,
+		Variables: &__ReissueSessionCredentialInput{
+			SessionId: sessionId,
+		},
+	}
+
+	data_ = &ReissueSessionCredentialResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -237044,6 +239489,7 @@ fragment WorkerReportingRefFields on Worker {
 // cli#2206: a resume reports an effort only when --effort is given.
 // cli#4475: sent only on the retry after SESSION_DRIVEN_ELSEWHERE, so a server that has no `force` is never sent the key.
 // cli#4517: the driver shown by the refusal, sent only with the force retry (or --expected-driven-from); omitted when unset, never null.
+// cli#4628: sent (true) only with --credential-lost; omitted otherwise, which the server reads as a plain resume (never null).
 func ResumeTeamSession(
 	ctx_ context.Context,
 	client_ graphql.Client,
@@ -241198,6 +243644,54 @@ func SetHostWorkerAvailability(
 	}
 
 	data_ = &SetHostWorkerAvailabilityResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by SetMemoryAuthoredRemoteImages.
+const SetMemoryAuthoredRemoteImages_Operation = `
+mutation SetMemoryAuthoredRemoteImages ($ref: ID!, $enabled: Boolean) {
+	setMemoryAuthoredRemoteImages(ref: $ref, enabled: $enabled) {
+		id
+		urn
+		authoredRemoteImages {
+			enabled
+			isSet
+		}
+	}
+}
+`
+
+// SetMemoryAuthoredRemoteImages: `enabled` MUST NOT carry `omitempty`, here or in any
+// regenerated client. The server reads an explicit null as "put the class default back"
+// (`memory remote-images set <memory> default`) and an OMITTED argument as a refusal
+// (BAD_USER_INPUT): the opposite of the usual rule in nodes.graphql, where omitted
+// preserves and null clears. A nil *bool must therefore go out as `"enabled": null`.
+// TestSetRemoteImagesVariables4618 pins all three words on the wire, so a client
+// refresh that adds omitempty turns it red.
+func SetMemoryAuthoredRemoteImages(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+	enabled *bool,
+) (data_ *SetMemoryAuthoredRemoteImagesResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "SetMemoryAuthoredRemoteImages",
+		Query:  SetMemoryAuthoredRemoteImages_Operation,
+		Variables: &__SetMemoryAuthoredRemoteImagesInput{
+			Ref:     ref,
+			Enabled: enabled,
+		},
+	}
+
+	data_ = &SetMemoryAuthoredRemoteImagesResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

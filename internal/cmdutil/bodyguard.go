@@ -106,6 +106,19 @@ func DroppedTemplateTags(stored, proposed string) []string {
 // droppedTagsShown caps how many dropped tags a warning names.
 const droppedTagsShown = 8
 
+// The CLI's own advisories, as `--json` names them (cli#4608, cli#4694): coded in the `cli.` namespace, which no server
+// code uses, and a contract agents parse: a released code is never renamed without a major-version note. A dry run sends
+// no write, so these are the CLI's alone there; a real `node update` prints them beside the server's warnings.
+const (
+	// TemplateTagsDroppedCode: the new body drops template tags the stored body has (`node update`, `spec edit`).
+	TemplateTagsDroppedCode = "cli.node.template-tags-dropped"
+	// GuardDroppedCode: the new tags drop a "spec" or p<N> tag, or the new data drops data.version.
+	GuardDroppedCode = "cli.node.guard-dropped"
+)
+
+// ClientWarning is one CLI advisory in the shape a writer's --json `warnings` uses; it names no link, so edgeUrn is null.
+func ClientWarning(code, text string) WarningDTO { return WarningDTO{Code: code, Text: text} }
+
 // TemplateDropWarning is the warning for a proposed body that drops template
 // tags the stored body has, or "" when it drops none.
 func TemplateDropWarning(stored, proposed string) string {

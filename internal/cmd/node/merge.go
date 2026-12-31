@@ -27,7 +27,9 @@ func newCmdMerge(f *cmdutil.Factory) *cobra.Command {
 		Short: "Merge (fold) one node into another",
 		Long: `Fold a source node into a target node, returning the surviving target.
 Name each node by its fully-qualified URN (hrn:node:<root>:<slug>:<loc>) or by a
-bare <loc> with -m/--memory (which scopes BOTH the source and --into target).
+bare <loc> with -m/--memory (which scopes BOTH the source and --into target), or
+with the memory saved by memory set-active when -m is absent: a bare side takes it, a
+URN side keeps its own memory.
 
 By default every mergeable field folds in; restrict with repeated --field:
 
@@ -48,7 +50,6 @@ terminal and requires --yes non-interactively.`,
   amalit node merge hrn:node:acme.com:kb:findings:dup --into hrn:node:acme.com:kb:findings:canonical --delete-source --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			// Validate flags before any network/auth so a bad combo is a usage
 			// error, not an auth/transport failure.
 			if strings.TrimSpace(into) == "" {
@@ -58,6 +59,10 @@ terminal and requires --yes non-interactively.`,
 			if err != nil {
 				return err
 			}
+			// Last of the flag checks, so no refusal above announces a memory the command then does not use.
+			// Both endpoints are offered to the default: a bare --into takes the saved memory beside a qualified
+			// source, and a qualified --into keeps its own (cli#4690).
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args[0], into)
 
 			client, err := f.GraphQLClient()
 			if err != nil {

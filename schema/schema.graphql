@@ -525,9 +525,9 @@ type Agent {
   appAgents: [AppAgent!]!
 
   """
-  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of appAgents: exactly the rows it lists (the same
-  audience as apps), in its order (createdAt, then App id), with 'total' the length of that whole list, never a count of
-  Apps the caller may not read. limit defaults to 20 (0 counts only, over 200 is served as 200); offset defaults to 0. Never changes what appAgents answers.
+  One page of appAgents (its items are AppAgent installs): exactly the rows it lists (the same audience as apps), in
+  its order (createdAt, then App id), with 'total' the length of that whole list, never a count of Apps the caller may
+  not read. limit defaults to 20 (also when null); 0 counts only, and so does a negative limit; over 200 is served as 200. offset defaults to 0 (also when null); a negative offset is 0. Never changes what appAgents answers.
   """
   appAgentsPage(limit: Int, offset: Int): AgentAppAgentsPage!
 
@@ -626,13 +626,15 @@ type Agent {
   importedBy: [AgentImport!]!
 
   """
-  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of importedBy (only the rows it lists for this caller), in its order (position, then parent Agent id); 'total' is the length of the whole list. limit defaults to 20 (0 counts only, over 200 is served as 200); offset defaults to 0. Never changes what importedBy answers.
+  One page of importedBy (only the rows it lists for this caller), in its order (position, then parent Agent id);
+  'total' is the length of the whole list. limit defaults to 20 (also when null); 0 counts only, and so does a negative limit; over 200 is served as 200. offset defaults to 0 (also when null); a negative offset is 0. Never changes what importedBy answers.
   """
   importedByPage(limit: Int, offset: Int): AgentImportedByPage!
   imports: [AgentImport!]!
 
   """
-  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of imports, in its order (position); 'total' is the length of the whole list. limit defaults to 20 (0 counts only, over 200 is served as 200); offset defaults to 0. Never changes what imports answers.
+  One page of imports, in its order (position, which is unique per Agent, so the order is total); 'total' is the
+  length of the whole list. limit defaults to 20 (also when null); 0 counts only, and so does a negative limit; over 200 is served as 200. offset defaults to 0 (also when null); a negative offset is 0. Never changes what imports answers.
   """
   importsPage(limit: Int, offset: Int): AgentImportsPage!
 
@@ -658,9 +660,8 @@ type Agent {
   memoryItems: [AgentMemoryItem!]!
 
   """
-  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of memoryItems: exactly the items it lists (only those
-  this caller may read), in its order (createdAt, then id), with 'total' the length of that whole list. limit defaults to 20 (0 counts only, over 200 is served as 200); offset defaults to 0.
-  Never changes what memoryItems answers.
+  One page of memoryItems: exactly the items it lists (only those this caller may read), in its order (createdAt, then
+  id), with 'total' the length of that whole list. limit defaults to 20 (also when null); 0 counts only, and so does a negative limit; over 200 is served as 200. offset defaults to 0 (also when null); a negative offset is 0. Never changes what memoryItems answers.
   """
   memoryItemsPage(limit: Int, offset: Int): AgentMemoryItemsPage!
   name: String!
@@ -692,10 +693,9 @@ type Agent {
   orgGrants: [AgentOrgGrant!]!
 
   """
-  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of orgGrants, in its order (createdAt, then
-  organization id), with 'total' the length of that whole list. Only members of the Agent's owning organization get
-  rows; everyone else gets an empty page with total 0, as orgGrants is empty for them. limit defaults to 20 (0 counts only, over 200 is served as 200); offset defaults to 0. Never changes what
-  orgGrants answers.
+  One page of orgGrants, in its order (createdAt, then organization id), with 'total' the length of that whole list.
+  Only members of the Agent's owning organization get rows; everyone else gets an empty page with total 0, as
+  orgGrants is empty for them. limit defaults to 20 (also when null); 0 counts only, and so does a negative limit; over 200 is served as 200. offset defaults to 0 (also when null); a negative offset is 0. Never changes what orgGrants answers.
   """
   orgGrantsPage(limit: Int, offset: Int): AgentOrgGrantsPage!
   organizationId: String
@@ -807,7 +807,7 @@ type AgentAIConfig {
 }
 
 """
-#9342 — one page of Agent.appAgents. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+One page of Agent.appAgents. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
 """
 type AgentAppAgentsPage {
   hasMore: Boolean!
@@ -859,7 +859,7 @@ type AgentImport {
 }
 
 """
-#9342 — one page of Agent.importedBy. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+One page of Agent.importedBy. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
 """
 type AgentImportedByPage {
   hasMore: Boolean!
@@ -868,7 +868,7 @@ type AgentImportedByPage {
 }
 
 """
-#9342 — one page of Agent.imports. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+One page of Agent.imports. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
 """
 type AgentImportsPage {
   hasMore: Boolean!
@@ -1049,7 +1049,7 @@ type AgentMemoryItem {
 }
 
 """
-#9342 — one page of Agent.memoryItems. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+One page of Agent.memoryItems. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
 """
 type AgentMemoryItemsPage {
   hasMore: Boolean!
@@ -1126,7 +1126,7 @@ type AgentOrgGrant {
 }
 
 """
-#9342 — one page of Agent.orgGrants. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+One page of Agent.orgGrants. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
 """
 type AgentOrgGrantsPage {
   hasMore: Boolean!
@@ -3239,11 +3239,12 @@ type App {
   agents: [Agent!]
 
   """
-  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of agents: exactly the Agents it lists (only those this
-  caller may read), in its order, with 'total' the length of that whole list. null exactly where agents is null
-  (WITHHELD). limit defaults to 20 (0 counts only, over 200 is served as 200); offset defaults to 0. Never changes what agents answers.
+  One page of agents (its items are Agent rows, not installs): exactly the Agents it lists (only those this caller may
+  read), in its order (the install's createdAt, then Agent id; the Agent id alone for a caller who cannot read every
+  installed Agent; an Agent id is unique within an App), with 'total' the length of that whole list. null exactly where agents is null
+  (WITHHELD). limit defaults to 20 (also when null); 0 counts only, and so does a negative limit; over 200 is served as 200. offset defaults to 0 (also when null); a negative offset is 0. Never changes what agents answers.
   """
-  agentsPage(limit: Int, offset: Int): AppAgentsPage
+  agentsPage(limit: Int, offset: Int): AppInstalledAgentsPage
 
   """
   null can mean WITHHELD from this caller (#2089), not only that it is not configured.
@@ -3270,9 +3271,11 @@ type App {
   appAgents: [AppAgent!]
 
   """
-  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of appAgents: exactly its entries, in its order, with
-  'total' the length of that whole list (one entry per install). null exactly where appAgents is null (WITHHELD). limit defaults to 20 (0 counts only, over 200 is served as 200); offset defaults to 0.
-  Never changes what appAgents answers.
+  One page of appAgents (its items are AppAgent installs): exactly its entries, in its order (the install's
+  createdAt, then Agent id; the Agent id alone for a caller who cannot read every installed Agent; an Agent id is unique
+  within an App), with 'total' the length of that whole
+  list (one entry per install). null exactly where appAgents is null (WITHHELD). limit defaults to 20 (also when null); 0 counts only, and so does a negative limit; over 200 is served as 200. offset defaults to 0 (also when null); a negative offset is 0. Never changes what
+  appAgents answers.
   """
   appAgentsPage(limit: Int, offset: Int): AppAppAgentsPage
   appType: AppType!
@@ -3287,9 +3290,9 @@ type App {
   attachedMemories: [AppAttachedMemory!]
 
   """
-  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of attachedMemories: exactly its entries, in its order
-  (createdAt, memory id, attacher), with 'total' the length of that whole list. null exactly where attachedMemories is
-  null (withheld); an empty page with total 0 where it is empty. limit defaults to 20 (0 counts only, over 200 is served as 200); offset defaults to 0. Never changes what attachedMemories answers.
+  One page of attachedMemories: exactly its entries, in its order (createdAt, memory id, attacher), with 'total' the
+  length of that whole list. null exactly where attachedMemories is null (withheld); an empty page with total 0 where
+  it is empty. limit defaults to 20 (also when null); 0 counts only, and so does a negative limit; over 200 is served as 200. offset defaults to 0 (also when null); a negative offset is 0. Never changes what attachedMemories answers.
   """
   attachedMemoriesPage(limit: Int, offset: Int): AppAttachedMemoriesPage
 
@@ -3378,9 +3381,9 @@ type App {
   members: [AppMember!]
 
   """
-  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of members: exactly the rows members lists, in its
-  order (createdAt, then user id), with 'total' the length of that whole list. null exactly where members is null
-  (WITHHELD); an empty page with total 0 where it is empty. limit defaults to 20 (0 counts only, over 200 is served as 200); offset defaults to 0. Never changes what members answers.
+  One page of members: exactly the rows members lists, in its order (createdAt, then user id), with 'total' the length
+  of that whole list. null exactly where members is null (WITHHELD); an empty page with total 0 where it is empty.
+  limit defaults to 20 (also when null); 0 counts only, and so does a negative limit; over 200 is served as 200. offset defaults to 0 (also when null); a negative offset is 0. Never changes what members answers.
   """
   membersPage(limit: Int, offset: Int): AppMembersPage
   name: String!
@@ -3605,16 +3608,7 @@ type AppAgent {
 }
 
 """
-#9342 — one page of App.agents. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
-"""
-type AppAgentsPage {
-  hasMore: Boolean!
-  items: [Agent!]!
-  total: Int!
-}
-
-"""
-#9342 — one page of App.appAgents. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+One page of App.appAgents. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
 """
 type AppAppAgentsPage {
   hasMore: Boolean!
@@ -3623,7 +3617,7 @@ type AppAppAgentsPage {
 }
 
 """
-#9342 — one page of App.attachedMemories. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+One page of App.attachedMemories. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
 """
 type AppAttachedMemoriesPage {
   hasMore: Boolean!
@@ -3796,6 +3790,15 @@ type AppGrantsPage {
   total: Int!
 }
 
+"""
+One page of App.agents. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+"""
+type AppInstalledAgentsPage {
+  hasMore: Boolean!
+  items: [Agent!]!
+  total: Int!
+}
+
 type AppKey {
   appId: String!
   createdAt: DateTime!
@@ -3911,7 +3914,7 @@ type AppMember {
 }
 
 """
-#9342 — one page of App.members. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+One page of App.members. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
 """
 type AppMembersPage {
   hasMore: Boolean!
@@ -3966,6 +3969,15 @@ type AppPiiAccessList {
   Goes up by one with each replace. An access entry names the revision it matched under.
   """
   revision: Int!
+}
+
+"""
+#9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:01) — the App's one list of default question deciders: a setting of the App, not of a log.
+"""
+type AppQuestionDeciders {
+  appId: ID!
+  deciderIds: [ID!]!
+  deciders: [CommentActorRef!]!
 }
 
 """#4921 — one of an App's role lists after a set."""
@@ -4446,7 +4458,7 @@ type AppsPage {
 """
 input AskQuestionInput {
   """
-  Who the question is routed to: a user id or an hrn:user: URN (anything else is URN_NOT_QUALIFIED); must be one of its deciders (QUESTION_ASSIGNEE_NOT_DECIDER, which names no user).
+  Who the question is routed to: a user id or an hrn:user: URN (anything else is URN_NOT_QUALIFIED). #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:05): a person who is a member of the App and can write the log's memory may be named whether or not the log's lists name them; they become the assignee and one of the deciders, beside the App's default deciders. Refused with no question made: QUESTION_ASSIGNEE_NOT_MEMBER (not a person who is a member of the App: a worker, an Agent, an App key or a person outside it), QUESTION_ASSIGNEE_CANNOT_WRITE (named only to a caller who manages the App; any other log writer gets QUESTION_ASSIGNEE_NOT_MEMBER for it, so a user id cannot be probed for membership), and QUESTION_AUTHORIZING_NOT_ADDRESSABLE (authorizes: true, for a member who is not a default decider). None names the user.
   """
   assignee: ID
   authorizes: Boolean
@@ -4469,6 +4481,11 @@ input AskQuestionInput {
 
   """Default NORMAL."""
   priority: QuestionPriority
+
+  """
+  #9642 (hrn:node:hadronmemory.com:specs:cor:dmo:140:05): ask the one member named as assignee privately. logRef is the App's shared log, and whoever may ask there may ask privately. The question goes into the log at questions in the member's personal memory in the App (made when missing); the member is its only decider; the asker (the worker that asked, in any of its sessions, and the person it works for; or the person who asked) reads that one question and its answer through the question operations, and nothing else in the memory. Refused, with nothing made: QUESTION_PRIVATE_ASKER_REFUSED (an App key, a run, an Agent session or a session of another App), QUESTION_FORBIDDEN (the asker, or the person its worker works for, is not a member of the App, or cannot ask in the shared log), QUESTION_INVALID (no assignee, deciders named, a taskRef, or a logRef that is itself a log of private questions, which takes no other ask), QUESTION_ASSIGNEE_NOT_MEMBER, QUESTION_AUTHORIZING_NOT_ADDRESSABLE, QUESTION_LOG_ENCRYPTED (the member's personal memory is encrypted) and QUESTION_PRIVATE_UNAVAILABLE.
+  """
+  private: Boolean
   recommendation: QuestionRecommendationInput
   sources: [QuestionRefInput!]
   specsMustChange: [QuestionRefInput!]
@@ -5296,7 +5313,7 @@ type CastWorkerPreview {
   hasNamePlaceholder: Boolean @deprecated(reason: "Retired (#2049); always null.")
 
   """
-  The name the cast would take — the caller's, checked free against the App's FULL roster (retired names stay taken). Required since #1050; a nameless preview refuses exactly where the cast would.
+  The name the cast would take — the caller's, checked free among the App's live Workers (a retired Worker's name is free again, #8884). Required since #1050; a nameless preview refuses exactly where the cast would.
   """
   name: String!
 
@@ -6164,7 +6181,7 @@ enum CommentAuthorKind {
 }
 
 """
-#9342 — one page of a comment thread's replies (CommentThread.repliesPage). 'total' equals replyCount; 'hasMore' is whether rows remain past this page.
+One page of a comment thread's replies (CommentThread.repliesPage). 'total' equals replyCount; 'hasMore' is whether rows remain past this page.
 """
 type CommentRepliesPage {
   hasMore: Boolean!
@@ -10203,10 +10220,9 @@ type Memory {
   shares: [MemoryShare!]!
 
   """
-  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of shares: exactly the rows shares lists, in its order
-  (createdAt, then grantee id), with 'total' the length of that whole list. Only the strict owner gets rows; everyone
-  else gets an empty page with total 0, as shares is empty for them. limit defaults to 20 (0 counts only, over 200 is
-  served as 200); offset defaults to 0. Never changes what shares answers.
+  One page of shares: exactly the rows shares lists, in its order (createdAt, then grantee id), with 'total' the
+  length of that whole list. Only the strict owner gets rows; everyone else gets an empty page with total 0, as shares
+  is empty for them. limit defaults to 20 (also when null); 0 counts only, and so does a negative limit; over 200 is served as 200. offset defaults to 0 (also when null); a negative offset is 0. Never changes what shares answers.
   """
   sharesPage(limit: Int, offset: Int): MemorySharesPage!
   shortDescription: String
@@ -10214,9 +10230,8 @@ type Memory {
   subscriptions: [MemorySubscription!]!
 
   """
-  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of subscriptions: exactly the rows subscriptions
-  lists, in its order (createdAt, then id), with 'total' the length of that whole list. limit defaults to 20 (0 counts
-  only, over 200 is served as 200); offset defaults to 0. Never changes what subscriptions answers.
+  One page of subscriptions: exactly the rows subscriptions lists, in its order (createdAt, then id), with 'total' the
+  length of that whole list. limit defaults to 20 (also when null); 0 counts only, and so does a negative limit; over 200 is served as 200. offset defaults to 0 (also when null); a negative offset is 0. Never changes what subscriptions answers.
   """
   subscriptionsPage(limit: Int, offset: Int): MemorySubscriptionsPage!
   syncError: String
@@ -10806,7 +10821,7 @@ enum MemoryShareRole {
 }
 
 """
-#9342 — one page of Memory.shares. 'total' is the whole list shares answers; 'hasMore' is whether rows remain past this page.
+One page of Memory.shares. 'total' is the whole list shares answers; 'hasMore' is whether rows remain past this page.
 """
 type MemorySharesPage {
   hasMore: Boolean!
@@ -10829,7 +10844,7 @@ type MemorySubscription {
 }
 
 """
-#9342 — one page of Memory.subscriptions. 'total' is the whole list subscriptions answers; 'hasMore' is whether rows remain past this page.
+One page of Memory.subscriptions. 'total' is the whole list subscriptions answers; 'hasMore' is whether rows remain past this page.
 """
 type MemorySubscriptionsPage {
   hasMore: Boolean!
@@ -11068,7 +11083,7 @@ input MergeNodesInput {
 }
 
 """
-A refusal the merge would give if it ran now, e.g. MERGE_SOURCE_HAS_PASSKEYS, MERGE_USER_IN_OPEN_ALARMS, or MERGE_STRONG_SIGN_IN_REQUIRED (an approval no longer enough for its account; count 1, naming no side).
+A refusal the merge would give if it ran now, e.g. MERGE_SOURCE_HAS_PASSKEYS, MERGE_USER_IN_OPEN_ALARMS, MERGE_ACCOUNT_SUSPENDED (the registry suspended either account; count 1, naming no side), or MERGE_STRONG_SIGN_IN_REQUIRED (an approval no longer enough for its account; count 1, naming no side).
 """
 type MergePreviewBlocker {
   code: String!
@@ -11260,8 +11275,10 @@ type Mutation {
   #8888 (#6382 C4): add a person (`userRef`) or a Worker (`workerRef`), exactly one, to a Channel. You must be
   able to write the host memory. A person must be able to read it, and is added with `canPost` false if they can
   only read it. In a private memory only Workers, or the owner, may be added (CHANNEL_MEMBER_PRIVATE_MEMORY).
-  A person erased while the call waited answers USER_NOT_FOUND and no row is written. When a merge, a transfer or a delete of the
-  host memory holds it longer than a few seconds, the call is refused with CHANNEL_MEMBER_BUSY (extensions.retryable true);
+  Adding a member whose row was removed restores it. As with joinChannel, if the membership changes while it is being
+  restored, the call is refused with the retryable CHANNEL_MEMBER_RESTORE_RACE, and sending it again is safe.
+  A person erased while the call waited answers USER_NOT_FOUND and no row is written. When another change holds what this
+  call needs for more than a few seconds, the call is refused with CHANNEL_MEMBER_BUSY (extensions.retryable true);
   nothing was written, and calling again is safe.
   """
   addChannelMember(canPost: Boolean, channelRef: ID!, notify: ChannelNotify, userRef: ID, workerRef: ID): ChannelMember!
@@ -11661,8 +11678,8 @@ type Mutation {
   
   The name (cor:agt:020:02) is REQUIRED since #1050 — one attempt, and
   WORKER_NAME_TAKEN is the answer. There is no register to fall back to: a
-  name stays bound to its worker within the App, so it is chosen and never
-  derived, and a nameless cast refuses WORKER_NAME_REQUIRED rather than minting
+  name is the worker's identity within the App while it is live, so it is
+  chosen and never derived, and a nameless cast refuses WORKER_NAME_REQUIRED rather than minting
   an identifier nobody picked. The database's unique constraints ARE the
   arbiter. Names are unique per App among live workers, case-insensitively
   (two Apps may each have an Iris). #8884 (#6382 W10): a retired worker's
@@ -12623,6 +12640,15 @@ type Mutation {
       whose class is not personal; private memories cannot be shared.
     - MemoryNotFoundForShareError — retained controller-level lifecycle
       refusal; the ordinary GraphQL principal precheck conceals absence.
+    - EncryptedMemoryNotShareableError — #6909: the memory is encrypted, and
+      an encrypted memory is not shared until the first kind of encrypted
+      share is built (hrn:node:hadronmemory.com:specs:cor:sec:040:02). Judged
+      after the principal check, so only the principal learns the memory is
+      encrypted; nothing is written. Code convention (#9384): the share
+      writes answer each refusal's error class name, as listed here, and this
+      one follows them; the other #6909 refusals use SCREAMING_CASE codes
+      (MEMORY_HAS_SHARES, MEMORY_HAS_GIT_MIRROR, PERSONAL_MEMORY_ENCRYPTED,
+      and BAD_USER_INPUT with reason MEMORY_ENCRYPTED).
   """
   createMemoryShare(
     """
@@ -12713,7 +12739,17 @@ type Mutation {
   system memory (QUESTION_LOG_SYSTEM_MEMORY), an anonymous one (QUESTION_LOG_ANONYMOUS_MEMORY), at a loc occupied by a live or deleted node at or beneath it (QUESTION_LOG_EXISTS), or inside a question's subtree. Deciders are user ids, each able
   to write the memory (QUESTION_DECIDER_NOT_ELIGIBLE; hrn:node:hadronmemory.com:specs:cor:dmo:130:09).
   """
-  createQuestionLog(defaultDeciders: [ID!]!, eligibleDeciders: [ID!], loc: String!, memoryRef: ID!, name: String, prefix: String): QuestionLog!
+  createQuestionLog(
+    """
+    #9576: left out, the App's default deciders (setAppQuestionDeciders); refused when the App has none.
+    """
+    defaultDeciders: [ID!]
+    eligibleDeciders: [ID!]
+    loc: String!
+    memoryRef: ID!
+    name: String
+    prefix: String
+  ): QuestionLog!
 
   """
   Spec 049 Phase 5 — declare that an attendee takes part in a Channel. Owner:
@@ -13317,7 +13353,7 @@ type Mutation {
   no second write to compensate for.
   
   What that machinery protected is unchanged, and was never the register's
-  doing: a name stays bound to its Worker per App (hrn:node:hadronmemory.com:specs:cor:agt:020:02,
+  doing: a name is held by its live Worker per App (hrn:node:hadronmemory.com:specs:cor:agt:020:02,
   enforced by unique constraints irrespective of any role), so deleting a role can no
   more free a taken name than it could before. Superseding a role is now
   create-the-successor then delete-the-old; the names were never the thing
@@ -13483,7 +13519,16 @@ type Mutation {
   derived; salt + params stored on the memory, the key itself never).
   First encryption requires the strict owner. The owning App key may only
   complete already-encrypted private memory using its existing dataKey and
-  matching verifier; impersonation and sibling Apps grant no authority. Live and
+  matching verifier; impersonation and sibling Apps grant no authority.
+  A personal memory is encrypted only by its owner signed in as themselves
+  (a sign-in or one of their own user keys, an OAuth-issued key included): an
+  App key is refused even when it carries the owner's own session, and so are a
+  run, a worker session and an impersonator (FORBIDDEN, nothing converted),
+  because none of them is served the key it would set. Once a person
+  encrypts the personal memory an App's Agent keeps for them, that App can no
+  longer start a session for them: startAgentSession answers
+  PERSONAL_MEMORY_ENCRYPTED, even with the right key
+  (hrn:node:hadronmemory.com:specs:cor:sec:040:02). Live and
   historical node fields are converted in bounded locked passes. One-way
   without the key: the server cannot recover the content.
   
@@ -13935,7 +13980,7 @@ type Mutation {
   in a private memory only its owner may join (CHANNEL_MEMBER_PRIVATE_MEMORY); then only someone who may write the host
   memory joins, and one who can only read it is refused (CHANNEL_MEMBER_WRITE_REQUIRED). A Worker never joins by itself
   (CHANNEL_MEMBER_WORKER_CANNOT_JOIN).
-  When a merge, a transfer or a delete of the host memory holds it longer than a few seconds, the call is refused with
+  When another change holds what this call needs for more than a few seconds, the call is refused with
   CHANNEL_MEMBER_BUSY (extensions.retryable true); nothing was written, and calling again is safe.
   Joining again is a no-op that returns the row. After leaving, or after a removal by anyone, joining restores the row and
   keeps the read mark; a removal is no sanction, because blocking a person is not built. Whether a person who returns keeps
@@ -13975,7 +14020,7 @@ type Mutation {
   leaveApp(appRef: ID!, instruction: ActInstructionInput): LeaveAppPayload!
 
   """
-  #8888: leave a Channel. NOT_CHANNEL_MEMBER when you are not a member. The row keeps your read mark.
+  #8888: leave a Channel. NOT_CHANNEL_MEMBER when you are not a member. The row keeps your read mark. When another change holds what this call needs for more than a few seconds, the call is refused with CHANNEL_MEMBER_BUSY (extensions.retryable true); nothing was written, and calling again is safe.
   """
   leaveChannel(channelRef: ID!): Boolean!
 
@@ -14023,6 +14068,13 @@ type Mutation {
   organization root is kept and the promotion still succeeds. A plaintext
   promotion keeps the organization root
   (hrn:node:hadronmemory.com:specs:cor:urn:010:01).
+  
+  An encrypted promotion refuses APP_MEMBER_HOLDING_MIGRATION_REQUIRED while
+  the user has an App-scoped personal or private holding, in any App, that the
+  offline split has not marked (the question startChat asks); split first, then
+  link. A split does not always unblock the link: for an unmarked holding in
+  this App it yields a marked canonical holding here, and the link then answers
+  APP_MEMBER_HOLDING_EXISTS. Nothing is written when it refuses (#8859).
   
   Accepts the entity's ID or URN.
   """
@@ -14154,7 +14206,22 @@ type Mutation {
   either account is named in the owner chain of an unacknowledged agent-task
   alarm, whose sealed chain cannot follow a merge yet. Acknowledge
   the alarms, then merge. A source account with an unrevoked passkey refuses
-  MERGE_SOURCE_HAS_PASSKEYS; revoke those passkeys before merging.
+  MERGE_SOURCE_HAS_PASSKEYS; revoke those passkeys before merging. A source
+  account with a registry identity refuses MERGE_SOURCE_LINKED when it is
+  connected to another server or was ever asked to connect to one, and also
+  when this server cannot confirm that it never was: the server holds no
+  receipt for the account, or holds one from another server, or its registry
+  settings are gone. The code and the moment it is returned are the same in
+  every case.
+  
+  The chatbot's saved values about the merged account move to the
+  survivor (hrn:node:hadronmemory.com:specs:cor:cht:010:02, #9545). The
+  merge refuses, and nothing changes, with
+  MERGE_CHATBOT_SHAPES_MIXED when one account holds a name in one
+  place in more than one shape, MERGE_CHATBOT_LOG_ENCRYPTED when a log
+  both accounts have in one place is encrypted on either side, and
+  MERGE_CHATBOT_LOG_MALFORMED when such a log is malformed. Each carries
+  extension valueCount and never a key, a value or a row id.
   
   Each approval is judged again, under the merge's locks, against its
   account as it is now (#9068): an account that gained a strong sign-in
@@ -14634,8 +14701,8 @@ type Mutation {
   unreachable chat never blocks the release.
   
   Releasing does NOT retire the worker, free the name for a different
-  casting, or touch its history — the name stays permanently allocated to
-  this casting, and the handoff sequence and worklog travel with the worker
+  casting, or touch its history — the name stays with this casting while it
+  is live, and the handoff sequence and worklog travel with the worker
   to whoever holds it next. Idempotent: releasing an unheld worker returns
   it unchanged.
   
@@ -14740,7 +14807,7 @@ type Mutation {
   ): Boolean!
 
   """
-  #8888: remove a member row: your own, or anyone's if you can write the host memory. The row keeps its read mark.
+  #8888: remove a member row: your own, or anyone's if you can write the host memory. The row keeps its read mark. When another change holds what this call needs for more than a few seconds, the call is refused with CHANNEL_MEMBER_BUSY (extensions.retryable true); nothing was written, and calling again is safe.
   """
   removeChannelMember(memberId: ID!): Boolean!
 
@@ -14790,6 +14857,12 @@ type Mutation {
     """#764 — the user as an id / email / handle / hrn:user:<handle> URN."""
     userRef: ID!
   ): Boolean!
+
+  """
+  #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:01) — rename a question log as a revision of the log. Its loc, codes and
+  questions stay, so an old link and an old code still open the same question. Whoever may change a log's deciders; never under impersonation.
+  """
+  renameQuestionLog(expectedRevision: Int!, logRef: ID!, name: String!, reason: String!): QuestionLog!
 
   """
   #1077 (hrn:node:hadronmemory.com:specs:cor:agt:020:02): give a worker another name, to correct a badly chosen one. Always
@@ -15079,11 +15152,11 @@ type Mutation {
   retireSpec(input: RetireSpecInput!): RetireSpecResult!
 
   """
-  #974 — retire a Worker (cor:agt:020:02): end the casting while reserving
-  its name FOREVER. A retired worker stops authoring team chat at once (the
+  #974 — retire a Worker (hrn:node:hadronmemory.com:specs:cor:agt:020:02): end the casting. Its name is free
+  again for another Worker (#8884); the row, its slug and its URN survive. A
+  retired worker stops authoring team chat at once (the
   worker-App pin checks retirement at post time), takes no new work records,
-  and refuses new session bindings; the row and its name reservation
-  survive. Idempotent — retiring an already-retired worker returns it
+  and refuses new session bindings. Idempotent — retiring an already-retired worker returns it
   unchanged; an instructed no-op records its claim only. Same instruction/grant authorization as castWorker. workerRef is the worker's id
   or its URN (#991). Retiring clears the worker's own reportsTo (#1726);
   workers that report to it keep theirs and read reportsToRetired.
@@ -15511,6 +15584,13 @@ type Mutation {
   setAppProperties(appRef: String!, expectedRevision: Int, instruction: ActInstructionInput, properties: JSON): App!
 
   """
+  #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:01) — replace the App's ONE list of default question deciders: 1 to 20 live people, each once, as a recorded change
+  (who, before, after, why). Whoever manages the App; never under impersonation. Questions already asked keep their deciders.
+  Refusals: QUESTION_FORBIDDEN (also for an unknown App), QUESTION_INVALID, QUESTION_DECIDER_NOT_ELIGIBLE.
+  """
+  setAppQuestionDeciders(appRef: ID!, deciders: [ID!]!, reason: String!): AppQuestionDeciders!
+
+  """
   #4921 — set ONE of the App's role lists, the whole list at once. Whoever manages the App only (hrn:node:hadronmemory.com:specs:cor:dmo:050:12): a participant who does not manage it gets APP_MANAGER_REQUIRED, a caller who cannot see the App gets the missing App's answer. Names are trimmed and lower-cased and duplicates collapse; at most 32 names of 1 to 64 characters with no ':' or whitespace; an empty list clears it. DEFECT_LINK controls defect linking (empty: every lead); REVIEW_WITHDRAW controls withdrawal in addition to the recorder and App managers (empty: only the recorder and managers); REGISTER_PICK is stored but not read by the register pick yet (#5776).
   """
   setAppRoleList(appRef: ID!, instruction: ActInstructionInput, purpose: AppRolePurpose!, roles: [String!]!): AppRoleList!
@@ -15616,6 +15696,11 @@ type Mutation {
 
   """
   Set encrypted source token for non-GitHub-App repos.
+  
+  #6909: a token is part of a Git mirror binding, which an encrypted personal
+  memory never takes: on one the call is refused with BAD_USER_INPUT,
+  extension reason MEMORY_ENCRYPTED, and nothing is written
+  (hrn:node:hadronmemory.com:specs:cor:sec:040:02).
   
   Accepts the entity's ID or URN.
   """
@@ -15826,6 +15911,11 @@ type Mutation {
   creation; under DENY it says this App does not create users. The App Key,
   Agent and operation-key checks answer first, and a refused call writes nothing
   (hrn:node:hadronmemory.com:specs:cor:api:260:01).
+  #6909: when the end user's memory in this App is a personal memory its owner
+  has encrypted, the call is refused PERSONAL_MEMORY_ENCRYPTED (extension
+  memoryId) and nothing is written: only its owner, signed in as themselves,
+  opens it, never an App session, even one that sends the right key
+  (hrn:node:hadronmemory.com:specs:cor:sec:040:02).
   """
   startAgentSession(agentRef: ID!, externalUserId: String, sessionTimeoutSeconds: Int): Session!
 
@@ -16333,7 +16423,7 @@ type Mutation {
   memory may; a person who cannot write it cannot set their own `canPost` to true. #9212: `active` false pauses
   the member. A pause someone else made is ended (`active` true) only by another person who may write the host
   memory, never by the member (CHANNEL_MEMBER_PAUSED, and nothing in the call is written); a member who paused
-  themself may end that pause. Leaving and joining again keeps a pause.
+  themself may end that pause. Leaving and joining again keeps a pause. When another change holds what this call needs for more than a few seconds, the call is refused with CHANNEL_MEMBER_BUSY (extensions.retryable true); nothing was written, and calling again is safe.
   """
   updateChannelMember(active: Boolean, canPost: Boolean, memberId: ID!, notify: ChannelNotify): ChannelMember!
 
@@ -16408,6 +16498,12 @@ type Mutation {
   (c) Anyone with database access is therefore a potential viewer of the stored vectors and of whatever inversion recovers from them, even though the content column itself is encrypted.
   (d) The opt-in is revocable; revoking stops further indexing AND removes the memory's already-stored vectors.
   On a non-encrypted memory the flag is a no-op.
+  
+  #6909: an encrypted personal memory takes no Git mirror binding (the mirror
+  would hold its content in plaintext): a non-null `source`, `readBranch` or
+  `writeBranch` on one is refused with BAD_USER_INPUT, extension reason
+  MEMORY_ENCRYPTED, and nothing in the call is applied
+  (hrn:node:hadronmemory.com:specs:cor:sec:040:02).
   """
   updateMemory(acknowledgeVectorInversionRisk: Boolean, category0: String, category1: String, category2: String, chunkOverlap: Int, chunkTokens: Int, data: JSON, description: String, embeddingSource: EmbeddingSource, forceFixedSize: Boolean, heroUrl: String, homeUrl: String, iconUrl: String, license: String, listedOnMarketplace: Boolean, maxRevCount: Int, name: String, orgRef: ID, readBranch: String, ref: ID!, schema: JSON, shortDescription: String, source: String, tags: [String!], urn: String, vectorIndexEnabled: Boolean, visibility: MemoryVisibility, writeBranch: String): Memory!
 
@@ -16464,6 +16560,11 @@ type Mutation {
   on role. See hrn:node:hadronmemory.com:specs:cor:dmo:060:08.
   
   Caller-authority rule matches createMemoryShare.
+  
+  #6909: on an encrypted memory the change is refused with
+  EncryptedMemoryNotShareableError (as createMemoryShare answers), so a share
+  row left on one is never renewed or re-roled; nothing is written.
+  deleteMemoryShare still removes such a row.
   """
   updateMemoryShareRole(
     """
@@ -17643,7 +17744,7 @@ type NodeEdgeRemovalPage {
 }
 
 """
-#9342 — one page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
+One page of a node's edges (Node.outgoingEdgesPage, Node.incomingEdgesPage). 'total' is the whole list the old field answers; 'hasMore' is whether rows remain past this page.
 """
 type NodeEdgesPage {
   hasMore: Boolean!
@@ -18612,21 +18713,25 @@ type Organization {
   agentOrgGrants: [AgentOrgGrant!]!
 
   """
-  #9342: one page of agentOrgGrants, in its order (createdAt, then Agent id). Only an organization ADMIN or OWNER (or a platform one) gets rows; everyone else gets an empty page with total 0, as agentOrgGrants is empty for them. See agentsPage.
+  One page of agentOrgGrants, in its order (createdAt, then Agent id), with 'total' the length of that whole list.
+  Only an organization ADMIN or OWNER (or a platform one) gets rows; everyone else gets an empty page with total 0, as
+  agentOrgGrants is empty for them. limit defaults to 20 (also when null); 0 counts only, and so does a negative limit; over 200 is served as 200. offset defaults to 0 (also when null); a negative offset is 0. Never changes what agentOrgGrants answers.
   """
   agentOrgGrantsPage(limit: Int, offset: Int): OrganizationAgentOrgGrantsPage!
   agents: [Agent!]!
 
   """
-  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of agents: exactly the rows agents lists, in its order
-  (name, then id), with 'total' the length of that whole list. limit defaults to 20 (0 counts only, over 200 is served as 200); offset defaults to 0. An organization closed to the caller answers
-  an empty page with total 0. Never changes what agents answers.
+  One page of agents: exactly the rows agents lists, in its order (name, then id), with 'total' the length of that
+  whole list. limit defaults to 20 (also when null); 0 counts only, and so does a negative limit; over 200 is served as 200. offset defaults to 0 (also when null); a negative offset is 0. An organization closed to the caller answers an empty page with total 0. Never changes
+  what agents answers.
   """
   agentsPage(limit: Int, offset: Int): OrganizationAgentsPage!
   apps: [App!]!
 
   """
-  #9342: one page of apps (only the Apps this caller may read), in its order (name, then id); see agentsPage.
+  One page of apps (only the Apps this caller may read), in its order (name, then id), with 'total' the length of that
+  whole list. limit defaults to 20 (also when null); 0 counts only, and so does a negative limit; over 200 is served as 200. offset defaults to 0 (also when null); a negative offset is 0. An organization closed to the caller answers an empty page with total 0. Never changes what
+  apps answers.
   """
   appsPage(limit: Int, offset: Int): OrganizationAppsPage!
   createdAt: DateTime!
@@ -18647,18 +18752,16 @@ type Organization {
   members: [OrgMember!]!
 
   """
-  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of members: exactly the rows members lists, in its
-  order (createdAt, then id), with 'total' the length of that whole list. limit defaults to 20 (0 counts only, over 200 is
-  served as 200); offset defaults to 0. Where members is empty (an App key, a caller with no user id, an organization closed
-  to the caller) the page is empty with total 0. Never changes what members answers.
+  One page of members: exactly the rows members lists, in its order (createdAt, then id), with 'total' the length of
+  that whole list. limit defaults to 20 (also when null); 0 counts only, and so does a negative limit; over 200 is served as 200. offset defaults to 0 (also when null); a negative offset is 0. Where members is empty (an App key, a caller with no user id, an organization
+  closed to the caller) the page is empty with total 0. Never changes what members answers.
   """
   membersPage(limit: Int, offset: Int): OrganizationMembersPage!
   memories: [Memory!]!
 
   """
-  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): one page of memories: exactly the rows memories lists, in its
-  order (name, then id), with 'total' the length of that whole list. limit defaults to 20 (0 counts only, over 200 is
-  served as 200); offset defaults to 0. Never changes what memories answers.
+  One page of memories: exactly the rows memories lists, in its order (name, then id), with 'total' the length of that
+  whole list. limit defaults to 20 (also when null); 0 counts only, and so does a negative limit; over 200 is served as 200. offset defaults to 0 (also when null); a negative offset is 0. Never changes what memories answers.
   """
   memoriesPage(limit: Int, offset: Int): OrganizationMemoriesPage!
   name: String!
@@ -18667,10 +18770,16 @@ type Organization {
   Org-layer action-policy link (cor:acl:040:02, #510). Null = no restriction. Org-admin-authored via updateOrganization.
   """
   policy: JSON
+
+  """
+  Where this organization's URN can be renamed when it is not this server (amalit-server#8926). Null on an island, on the holder, and for anyone who may not rename it (not an organization admin).
+  """
+  renameServer: RenameServer
   subscriptions: [MemorySubscription!]!
 
   """
-  #9342: one page of subscriptions, in its order (createdAt, then id); see memoriesPage.
+  One page of subscriptions: exactly the rows subscriptions lists, in its order (createdAt, then id), with 'total' the
+  length of that whole list. limit defaults to 20 (also when null); 0 counts only, and so does a negative limit; over 200 is served as 200. offset defaults to 0 (also when null); a negative offset is 0. Never changes what subscriptions answers.
   """
   subscriptionsPage(limit: Int, offset: Int): OrganizationSubscriptionsPage!
   updatedAt: DateTime!
@@ -18678,7 +18787,7 @@ type Organization {
 }
 
 """
-#9342 — one page of Organization.agentOrgGrants. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+One page of Organization.agentOrgGrants. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
 """
 type OrganizationAgentOrgGrantsPage {
   hasMore: Boolean!
@@ -18687,7 +18796,7 @@ type OrganizationAgentOrgGrantsPage {
 }
 
 """
-#9342 — one page of Organization.agents. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+One page of Organization.agents. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
 """
 type OrganizationAgentsPage {
   hasMore: Boolean!
@@ -18696,7 +18805,7 @@ type OrganizationAgentsPage {
 }
 
 """
-#9342 — one page of Organization.apps. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+One page of Organization.apps. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
 """
 type OrganizationAppsPage {
   hasMore: Boolean!
@@ -18715,7 +18824,7 @@ input OrganizationFilter {
 }
 
 """
-#9342 — one page of Organization.members. 'total' is the whole list members answers; 'hasMore' is whether rows remain past this page.
+One page of Organization.members. 'total' is the whole list members answers; 'hasMore' is whether rows remain past this page.
 """
 type OrganizationMembersPage {
   hasMore: Boolean!
@@ -18724,7 +18833,7 @@ type OrganizationMembersPage {
 }
 
 """
-#9342 — one page of Organization.memories. 'total' is the whole list memories answers; 'hasMore' is whether rows remain past this page.
+One page of Organization.memories. 'total' is the whole list memories answers; 'hasMore' is whether rows remain past this page.
 """
 type OrganizationMemoriesPage {
   hasMore: Boolean!
@@ -18733,7 +18842,7 @@ type OrganizationMemoriesPage {
 }
 
 """
-#9342 — one page of Organization.subscriptions. 'total' is the whole list subscriptions answers; 'hasMore' is whether rows remain past this page.
+One page of Organization.subscriptions. 'total' is the whole list subscriptions answers; 'hasMore' is whether rows remain past this page.
 """
 type OrganizationSubscriptionsPage {
   hasMore: Boolean!
@@ -20175,6 +20284,11 @@ type Query {
   Anyone else gets APP_NOT_FOUND, the same as for a missing App.
   """
   appPiiAccessList(appRef: ID!): AppPiiAccessList!
+
+  """
+  #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:01) — the App's one list of default question deciders. null: an unknown or unreadable App, or one whose managers have not chosen a list yet (each log then keeps its own).
+  """
+  appQuestionDeciders(appRef: ID!): AppQuestionDeciders
 
   """
   #4921 — the App's role lists, one per purpose (link a defect, the register pick's role route, withdraw a negative review verdict). For whoever may read the App's roster, refused as the roster is (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
@@ -22164,6 +22278,11 @@ type Query {
     askedByWorkerRef: ID
 
     """
+    #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:09) — with awaitingMe: true, list the open questions the caller decides that are assigned to someone else, instead of the ones left in their list (QuestionPage.assignedToOthers counts them).
+    """
+    assignedToOthers: Boolean
+
+    """
     #4428 — the question's effective assignee is this user (an account merged into theirs matches). #5280: a user id or hrn:user:<handle>; one that names nothing matches no question. #5887: a bare handle or any other non-user ref is URN_NOT_QUALIFIED.
     """
     assigneeRef: ID
@@ -23245,6 +23364,10 @@ type Question {
   n: Int!
   neededBy: DateTime
   noRecommendationReason: String
+
+  """
+  The node behind the question, under its memory's read gate: null for the asker of a private question (#9642), who reads the question only.
+  """
   node: Node
   options: [QuestionOption!]!
 
@@ -23253,6 +23376,11 @@ type Question {
   """
   portalUrl: String
   priority: QuestionPriority!
+
+  """
+  #9642 (hrn:node:hadronmemory.com:specs:cor:dmo:140:05): asked privately of one member of the App, in their personal memory there. Only the member and the asker read it.
+  """
+  private: Boolean!
 
   """
   Null when the asker deliberately gave none (see noRecommendationReason), and for a free-text question. Never pre-selected.
@@ -23396,7 +23524,9 @@ type QuestionIdentityMerge {
 type QuestionLog {
   defaultDeciderIds: [ID!]!
 
-  """Who decides a question asked without naming deciders."""
+  """
+  Who decides a question asked without naming deciders: the App's list (#9576, appQuestionDeciders) when it has one, else this log's own.
+  """
   defaultDeciders: [CommentActorRef!]!
   eligibleDeciderIds: [ID!]!
 
@@ -23460,6 +23590,10 @@ input QuestionOptionInput {
 }
 
 type QuestionPage {
+  """
+  #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:09): with awaitingMe, how many open questions the caller decides are assigned to someone else. They are left out of items; assignedToOthers: true lists them. 0 otherwise.
+  """
+  assignedToOthers: Int!
   items: [Question!]!
 
   """Matching questions before paging."""
@@ -24156,6 +24290,33 @@ input RemoveAgentTeamHostInput {
 type RemoveMemoryMemberPayload {
   memoryId: ID!
   userId: ID!
+}
+
+"""
+The server that holds a name's registry receipt when it is not this one (amalit-server#8926): the only server that may rename the
+name. `state` is the server's state in the directory this server last stored; `UNKNOWN` when it does not list it, and
+`REVOKED` means the name cannot be renamed until it has been re-homed. The refusal `RENAME_ON_HOME_SERVER` carries the same server
+as `extensions.homeServer`, `homeServerUrl` and `homeServerState`; that `homeServerState` is lowercase on purpose (`joined`,
+`suspended`, `revoked`, `unknown`), a deployed wire value that is not remapped to this enum's words.
+"""
+type RenameServer {
+  id: String!
+  state: RenameServerState!
+
+  """
+  The server's address in the stored directory; null when the directory does not list it.
+  """
+  url: String
+}
+
+"""
+A server's state in the registry directory (amalit-server#9563). `UNKNOWN`: the stored directory does not list it.
+"""
+enum RenameServerState {
+  JOINED
+  REVOKED
+  SUSPENDED
+  UNKNOWN
 }
 
 input ReportAccountLoginExpiryInput {
@@ -25523,11 +25684,12 @@ type Session {
   events: [UsageEvent!]!
 
   """
-  #9342 (hrn:node:hadronmemory.com:specs:cor:api:120:04): every event of this session, a page at a time: the rows events
-  reads (the same session and memory filter, and the same limited fields for another person's events), newest first,
-  then by id, read to the last one instead of stopping at 50. 'total' counts every stored row that filter serves; read
-  events already folded away (see events) are not in it. The first 50 equal events. limit defaults to 20 (0 counts only, over 200 is served as 200); offset defaults to 0. A session the caller
-  may not read answers an empty page with total 0. Never changes what events answers.
+  Every event of this session, a page at a time: the rows events reads (the same session and memory filter, and the
+  same limited fields for another person's events), newest first, then by id, read to the last one instead of stopping
+  at 50. 'total' counts every stored row that filter serves; read events already folded away (see events) are not in
+  it. The first 50 equal events. limit defaults to 20 (also when null); 0 counts only, and so does a negative limit; over 200 is served as 200. offset defaults to 0 (also when null); a negative offset is 0. Its default limit is 20 where events returns 50: pass limit when
+  moving from events to this page. A session the caller may not read answers an empty page with total 0. Never changes
+  what events answers.
   """
   eventsPage(limit: Int, offset: Int): SessionEventsPage!
   expiresAt: DateTime
@@ -25671,7 +25833,7 @@ enum SessionEndReason {
 }
 
 """
-#9342 — one page of Session.events, read to the last event. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
+One page of Session.events, read to the last event. 'total' is the whole list the field answers; 'hasMore' is whether rows remain past this page.
 """
 type SessionEventsPage {
   hasMore: Boolean!
@@ -29092,6 +29254,11 @@ type User {
   policy: JSON
 
   """
+  Where this person's handle can be renamed when it is not this server (amalit-server#8926). Null on an island, on the holder, and for anyone but the person themselves.
+  """
+  renameServer: RenameServer
+
+  """
   Platform roles; an empty list is returned to viewers without personal-field access, and to a worker session's credential on its holder's own row (it acts with no platform role).
   """
   roles: [Role!]!
@@ -29338,8 +29505,12 @@ A Worker (#974, cor:dmo:050:11) — the named casting of an installed Agent
 into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
 The Agent carries the reusable persona dressing; the Worker is the local
 named identity that does attributable work. Names are unique per App,
-case-insensitively, forever (retirement and uninstall never free them —
-cor:agt:020:02); rows survive the agent's uninstall. A Worker is addressable
+case-insensitively, among the App's live Workers (#8884): a retired Worker's
+name, and a name given up in a rename, are free for another Worker. Renaming
+re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+and a reinstall revives them: one whose name a live Worker took meanwhile
+comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
 by its id or by the computed `urn` below (#991).
 """
 type Worker {
@@ -29680,7 +29851,7 @@ type Worker {
   repos: [String!]!
 
   """
-  Retirement instant — a retired worker stops authoring and takes no new sessions; the name stays reserved.
+  Retirement instant — a retired worker stops authoring and takes no new sessions; its name is free for another Worker (#8884), and its slug and URN stay with it.
   """
   retiredAt: DateTime
 

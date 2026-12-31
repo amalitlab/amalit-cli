@@ -97,6 +97,8 @@ holds nothing), so it has nothing to release.`,
 	}
 	cmd.AddCommand(newCmdSessionStart(f))
 	cmd.AddCommand(newCmdSessionRestart(f))
+	cmd.AddCommand(newCmdSessionReissueCredential(f))
+	cmd.AddCommand(newCmdSessionRedeemRelaunch(f))
 	cmd.AddCommand(newCmdSessionWhoami(f))
 	cmd.AddCommand(newCmdSessionRecover(f))
 	cmd.AddCommand(newCmdSessionBootPrompt(f))
@@ -815,7 +817,7 @@ func heldRefusal(workerID, holder string, heldAt *string) error {
 
 func newCmdSessionStart(f *cmdutil.Factory) *cobra.Command {
 	var as, repo, branch, transcript, host, tool, model, teamMemory, reportsTo, launchGrantFlag, pick, accountLabel, expectedDrivenFrom string
-	var force bool
+	var force, credentialLost, asPersonFlag bool
 	var extra sessionStartInputs
 	cmd := &cobra.Command{
 		Use:   "start [--as <worker> | --launch-grant <grant> | --session <id>] [--transcript <path>] [--tool <t>] [--force]",
@@ -1005,6 +1007,12 @@ credential; a record unused for 60 days is removed at the next bind that keeps o
 long runs its commands on your token, like one that never had a credential (a host-handed environment pair counts
 only while its record exists). A bind itself always runs as you.
 
+A LOST CREDENTIAL. The credential is answered once. If it was lost (the answer never arrived, or the process that
+kept it no longer has it), a person issues it again: ` + "`amalit team session reissue-credential`" + ` for a session that is
+still bound, or --credential-lost on the resume form of this command (no worker named, no grant). The old credential is
+refused from then on; the new one is kept and never shown. It is a person's own act, refused before anything is sent in a
+directory bound to a worker, or in a process that runs as one, unless --as-person says that you, the person, are acting.
+
 --reports-to optionally names the worker this worker reports to (name, URN or
 id). The server sets it at bind; omit the flag to preserve the existing relation.
 The relation lives on the worker and survives session changes.
@@ -1120,9 +1128,22 @@ ends the recovered session: run start again to pick it up.`,
 				}
 				expectDriver = &v
 			}
+			if credentialLost && (grant != "" || strings.TrimSpace(as) != "") {
+				return exitcode.Newf(exitcode.Usage, "--credential-lost applies to a resume (start with no worker named); it does not apply with --as or a launch grant")
+			}
+			if asPersonFlag && !credentialLost {
+				return exitcode.Newf(exitcode.Usage, "--as-person applies only with --credential-lost (a bind itself always runs as you)")
+			}
+			if credentialLost {
+				// cli#4628: a person's own act, refused before anything is sent in a worker's directory unless --as-person says so.
+				if err := requirePersonForCredential(cmd, f, asPersonFlag); err != nil {
+					return err
+				}
+			}
 			if grant == "" && strings.TrimSpace(as) == "" {
 				// hadron-cli#842: no worker named and no grant is a RESUME.
 				return runSessionResume(cmd, f, resumeFlags{
+					credentialLost:     credentialLost,
 					accountLabel:       acctLabel,
 					expectedDrivenFrom: expectDriver,
 					force:              force,
@@ -1637,6 +1658,8 @@ ends the recovered session: run start again to pick it up.`,
 	// repo's review:sweep-the-subject-not-the-removed-rule was written for.
 	cmd.Flags().BoolVar(&force, "force", false, "the informed override. With --as: take over a worker with a LIVE session (never a name HELD by someone else), replacing this worktree's binding and ending its session first (best-effort). With no worker named (a resume): take over a live session another host last drove, after showing who; ends nothing and replaces no binding")
 	cmd.Flags().StringVar(&expectedDrivenFrom, "expected-driven-from", "", "on a resume: the host a SESSION_DRIVEN_ELSEWHERE refusal showed (its drivenFrom); the resume is refused if another host drives the session now. --force sends the shown host by itself")
+	cmd.Flags().BoolVar(&credentialLost, "credential-lost", false, "on a resume: issue the session credential again, because it was lost (a person's own act: see A LOST CREDENTIAL below)")
+	cmd.Flags().BoolVar(&asPersonFlag, "as-person", false, "with --credential-lost, from a directory bound to a worker: say that you, the person, are acting (a statement, not a check)")
 	cmd.Flags().StringVar(&repo, "repo", "", "repository the session works on, e.g. owner/repo")
 	cmd.Flags().StringVar(&branch, "branch", "", "branch the session works on")
 	cmd.Flags().StringVar(&transcript, "transcript", "", "path of the driving tool's transcript on this host")

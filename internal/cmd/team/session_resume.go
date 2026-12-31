@@ -44,6 +44,7 @@ type resumeFlags struct {
 	accountLabel                        *string // amalit-cli#4387: sent when given; the server never overwrites or fills it on an open session
 	pick, tool, host, model, transcript string
 	transcriptGiven                     bool    // --transcript was passed (cli#3524)
+	credentialLost                      bool    // --credential-lost (cli#4628): issue the session credential again; a person's own act
 	force                               bool    // --force: the informed takeover of a live session last driven from another host (cli#4475)
 	expectedDrivenFrom                  *string // --expected-driven-from: the driver the caller was shown (cli#4517); nil when not given
 	description, family                 *string
@@ -140,9 +141,13 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 		// the general guard still decides.
 		if c, cerr := f.GraphQLClient(); cerr == nil {
 			if r, lerr := gen.GetBoundSessionLiveness(ctx, c, existing.SessionID); lerr == nil && r != nil && r.Session != nil && r.Session.IsLive {
+				lostHint := ""
+				if rf.credentialLost {
+					lostHint = ". To issue this session's lost credential again, run `amalit team session reissue-credential --as-person`"
+				}
 				return exitcode.Newf(exitcode.Conflict,
-					"this worktree is still bound to worker %s (session %s, live), so there is nothing to resume: the binding already carries the worker, and `amalit team session whoami` shows it. A resume claim is for a context with no binding; an unused one lapses on its own",
-					existing.WorkerName, existing.SessionID)
+					"this worktree is still bound to worker %s (session %s, live), so there is nothing to resume: the binding already carries the worker, and `amalit team session whoami` shows it. A resume claim is for a context with no binding; an unused one lapses on its own%s",
+					existing.WorkerName, existing.SessionID, lostHint)
 			}
 		}
 		lapsedBinding, err = checkExistingBinding(ctx, f, existing, "")
@@ -177,6 +182,10 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 		LlmModel:          optStr(rf.model),
 		TranscriptPath:    optStr(rf.transcript),
 		Effort:            rf.effort,
+	}
+	if rf.credentialLost {
+		yes := true
+		input.CredentialLost = &yes
 	}
 	resp, err := gen.ResumeTeamSession(ctx, withCredentialFieldFallback(f, client), input)
 	if input.ExpectedDrivenFrom != nil && rejectsExpectedDrivenFrom(err) {
@@ -310,8 +319,20 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 	}
 	// cli#4537: a resume that STARTED a session answers its credential once, as a start does; a RESUMED one answers none.
 	dropReplacedCredential(f, server, existing, s.Id, w.Id)
-	keepSessionCredential(f, server, s.Id, w.Id, w.AppId, r.Session.Credential, r.Session.CredentialAccepted)
-	return finishBind(cmd, f, client, s, w, path, lapsedBinding, existing, live, "", &outcome, tool)
+	if !rf.credentialLost {
+		keepSessionCredential(f, server, s.Id, w.Id, w.AppId, r.Session.Credential, r.Session.CredentialAccepted)
+		return finishBind(cmd, f, client, s, w, path, lapsedBinding, existing, live, "", &outcome, tool)
+	}
+	// cli#4628: the credential was asked for again, so one that cannot be kept is a failure, not a note: it is answered once.
+	// The session stays bound and open (never rolled back); the failure is reported after the briefing.
+	kept, kerr := keepReissued(f, server, s.Id, w.Id, w.AppId, r.Session.Credential, r.Session.CredentialAccepted)
+	if kerr == nil && !kept {
+		fmt.Fprintln(f.IOStreams.ErrOut, "note: the server does not accept session credentials, so none was issued; this session runs on your own token")
+	}
+	if ferr := finishBind(cmd, f, client, s, w, path, lapsedBinding, existing, live, "", &outcome, tool); ferr != nil {
+		return ferr
+	}
+	return kerr
 }
 
 // drivenElsewhereRefusal is the refusal of a resume without --force when the session is live and another host last drove

@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -519,8 +520,9 @@ func runShed(ctx context.Context, f *cmdutil.Factory, o shedOptions) shedOutcome
 	// never at the memory's root among every Worker's notes (cli#4532, W8). No answer for where its notes live is no write.
 	note, err := gen.GetWorkerStateNote(rctx, client, b.WorkerID)
 	if err != nil {
-		if strings.Contains(err.Error(), "stateNoteUrn") {
-			// A server that predates Worker.stateNoteUrn (amalit-server#8882) rejects the document before running it. The
+		if api.IsUnknownTypeField(err, "Worker", "stateNoteUrn") {
+			// A server that predates Worker.stateNoteUrn (amalit-server#8882) rejects the document before running it, with a
+			// validation error for that field on that type (cli#4691: matched by its shape, not by the word in its text). The
 			// checkpoint's place cannot be guessed (a main-Agent Worker shares its memory), so nothing is written, and
 			// the line says why instead of a generic lookup failure (cli#4532).
 			return failClear("this server does not serve Worker.stateNoteUrn (it predates amalit-server#8882), so the checkpoint's place is unknown; nothing was written, and the server needs upgrading before `team session shed` can hand over")
@@ -536,6 +538,22 @@ func runShed(ctx context.Context, f *cmdutil.Factory, o shedOptions) shedOutcome
 		return failClear(perr.Error())
 	}
 	if notePrefix != "" {
+		// A prefix means the notes live in a SHARED memory, named by the address. It must be the memory Worker.memoryId names:
+		// if the two fields disagree the CLI cannot tell which is right, so nothing is written (cli#4691 item 3).
+		named := workerNoteMemoryRef(stateNoteURN)
+		if named == "" {
+			return failClear("the worker's state note address names no memory this CLI can read; nothing was written")
+		}
+		nm, merr := gen.GetMemory(rctx, client, named)
+		if merr != nil {
+			return failClear("the memory the worker's state note address names could not be read (" + lookupFailureDetail(merr) + "); nothing was written")
+		}
+		if nm.Memory == nil {
+			return failClear("the memory the worker's state note address names (" + shedQuoted(strings.TrimPrefix(named, "hrn:mem:")) + ") could not be read; nothing was written")
+		}
+		if nm.Memory.Id != memoryID {
+			return failClear("the worker's state note address points into a memory other than the worker's own: the address names " + shedQuoted(strings.TrimPrefix(named, "hrn:mem:")) + " (" + shedQuoted(nm.Memory.Id) + ") but the worker's memory is " + shedQuoted(memoryID) + "; nothing was written")
+		}
 		loc = notePrefix + loc
 		if ck.loc != "" {
 			ck.loc = notePrefix + ck.loc
@@ -596,6 +614,20 @@ func runShed(ctx context.Context, f *cmdutil.Factory, o shedOptions) shedOutcome
 	out.recovery = prompt
 	out.dto.Prompt = &prompt
 	return out
+}
+
+// shedQuoted is a server-supplied id as it may stand in the shed's one stderr line: quoted, so a control character is
+// escaped, and bounded to 80 bytes cut on a rune boundary, so a multi-byte id never renders as half a character
+// (cli#4691 item 3, cli#4717).
+func shedQuoted(v string) string {
+	if len(v) > 80 {
+		cut := 80
+		for cut > 0 && !utf8.RuneStart(v[cut]) {
+			cut--
+		}
+		v = v[:cut] + "..."
+	}
+	return strconv.Quote(v)
 }
 
 // workerLookupReason names why the GetWorker read failed (hadron-cli#4064). It used to be one sentence about the

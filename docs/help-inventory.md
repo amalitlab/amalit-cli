@@ -70,7 +70,7 @@ section between the markers.
 | `edge rm` | delete |  | y | #1051 | b80301317a92 |  | unread |  |
 | `edge update` |  |  | y | #1051 | 2418951fc2b1 |  | unread |  |
 | `find` |  |  | y | #1051 | bfa0c5c1d156 |  | unread |  |
-| `memory` | memories |  | y | #1051 | 932b937891a1 |  | unread |  |
+| `memory` | memories |  | y | #1051 | f35f5a95ca60 |  | unread |  |
 | `memory approve-all` |  |  | y | #1051 | a7100f5617d8 |  | unread |  |
 | `memory attach` |  |  | y | #1051 | 02bb889e2315 |  | unread |  |
 | `memory attachments` |  |  | y | #1051 | 345edc4fbc05 |  | unread |  |
@@ -104,9 +104,12 @@ section between the markers.
 | `memory member set-role` |  |  | y | #1051 | 1e1696c56803 |  | unread |  |
 | `memory merge` |  |  | y | #1051 | 6a0f6c5ad2d4 |  | unread |  |
 | `memory reembed-failed` |  |  | y | #1051 | 64d18181c6b0 |  | unread |  |
+| `memory remote-images` |  |  | y | #1051 | d2356851c6a1 |  | unread |  |
+| `memory remote-images get` |  |  | y | #1051 | 2d21e922ef13 |  | unread |  |
+| `memory remote-images set` |  |  | y | #1051 | 40eb45beda43 |  | unread |  |
 | `memory rm` | delete |  | y | #1051 | 45b955c75f6f |  | unread |  |
 | `memory set` | create, new, add |  | y | #1051 | bda7605d3d9a |  | unread |  |
-| `memory set-active` | use |  | y | #1051 | e529e437e150 |  | unread |  |
+| `memory set-active` | use |  | y | #1051 | e7036a47f2f0 |  | unread |  |
 | `memory share` | shares |  | y | #1051 | d67d957d3ffd |  | unread |  |
 | `memory share create` |  |  | y | #1051 | 37350940a55b |  | unread |  |
 | `memory share list` | ls |  | y | #1051 | aea1bfcbd2cb |  | unread |  |
@@ -125,11 +128,12 @@ section between the markers.
 | `memory usage` |  |  | y | #1051 | 3eaed6595866 |  | unread |  |
 | `memory validate` | audit, check |  | y | #1051 | bdff7d33445d |  | unread |  |
 | `memory verify` |  |  | y | #1051 | e04cbe367d3d |  | unread |  |
-| `node` | nodes |  | y | #1051 | 66d1c3c940a0 |  | unread |  |
+| `node` | nodes |  | y | #1051 | 0fd09dd7f7a0 |  | unread |  |
 | `node approve` |  |  | y | #1051 | 4dfe2a868cd2 |  | unread |  |
 | `node authoring-check` |  |  | y | #1051 | 1e9aa43cb59d |  | unread |  |
 | `node check-schema` |  |  | y | #1051 | b3e28ce80dfc |  | unread |  |
 | `node clone` |  |  | y | #1051 | 047ecf62604a |  | unread |  |
+| `node compiled-changes` |  |  | y | #1051 | 85718eb3bb62 |  | unread |  |
 | `node create` | add |  | y | #1051 | 723037df9259 |  | unread |  |
 | `node delete` | rm |  | y | #1051 | bc8bc8cf9ea6 |  | unread |  |
 | `node edge-removals` |  |  | y | #1051 | 3c666c209b4c |  | unread |  |
@@ -138,7 +142,7 @@ section between the markers.
 | `node import` |  |  | y | #1051 | c2e13bd6c076 |  | unread |  |
 | `node list` | ls |  | y | #1051 | cf9295a1cf05 |  | unread |  |
 | `node match-paths` |  |  | y | #1051 | 7b12bd057f43 |  | unread |  |
-| `node merge` |  |  | y | #1051 | 47271f26f006 |  | unread |  |
+| `node merge` |  |  | y | #1051 | 8b61f4b52120 |  | unread |  |
 | `node move` | mv |  | y | #1051 | 01f0086f1963 |  | unread |  |
 | `node next` |  |  | y | #1051 | bbacb0284957 |  | unread |  |
 | `node open` |  |  | y | #1051 | 90f0207ec949 |  | unread |  |
@@ -162,7 +166,7 @@ section between the markers.
 | `node signing-request get` |  |  | y | #1051 | 70e29c4a21a0 |  | unread |  |
 | `node signing-request list` | ls |  | y | #1051 | 9397a2f3e9eb |  | unread |  |
 | `node signing-request withdraw` |  |  | n | #1051 | 41f05ca3abdf |  | unread |  |
-| `node update` |  |  | y | #1051 | 737c56e57237 |  | unread |  |
+| `node update` |  |  | y | #1051 | 5e2bd4202f19 |  | unread |  |
 | `node update-batch` |  |  | y | #1051 | a81637305f8c |  | unread |  |
 | `node validation` |  |  | n | #1051 | 5212bb228d6b |  | unread |  |
 | `node validation record` |  |  | y | #1051 | 72206fe9835b |  | unread |  |
@@ -189,7 +193,7 @@ section between the markers.
 | `question verify` |  |  | y | #1051 | d53b44c17491 |  | unread |  |
 | `question withdraw` |  |  | y | #1051 | 712cc796a9da |  | unread |  |
 | `replace` |  |  | y | #1051 | 597adb28cf87 |  | unread |  |
-| `replace text` |  |  | y | #1051 | 0905591a4157 |  | unread |  |
+| `replace text` |  |  | y | #1051 | ecd4e9156f4f |  | unread |  |
 | `search` |  |  | y | #1051 | ccba93da540e |  | unread |  |
 <!-- group:1051 end -->
 
@@ -290,7 +294,7 @@ section between the markers.
 | `ticket list` | ls |  | y | #1052 | 2cb256c71c4d |  | unread |  |
 | `ticket mint` |  |  | y | #1052 | bf24e023508a |  | unread |  |
 | `user` | users |  | y | #1052 | d6f9ac54c64f |  | unread |  |
-| `user delete` |  |  | y | #1052 | 5f4b1145ab50 |  | unread |  |
+| `user delete` |  |  | y | #1052 | 5836ced2d0d2 |  | unread |  |
 | `user get` |  |  | y | #1052 | 3a71f95cc050 |  | unread |  |
 | `user invite` |  |  | y | #1052 | b5654a2672a8 |  | unread |  |
 | `user merge` |  |  | y | #1052 | fe4a79664b16 |  | unread |  |
@@ -379,7 +383,7 @@ section between the markers.
 | `app agent list` | ls |  | y | #1053 | 85d123c8fd58 |  | unread |  |
 | `app agent remove` | rm, uninstall |  | y | #1053 | 65ce1dfad504 |  | unread |  |
 | `app agent set-boot-prompt` |  |  | y | #1053 | 2a25d4f49298 |  | unread |  |
-| `app agent set-main` |  |  | y | #1053 | 33ac8bdb77f6 |  | unread |  |
+| `app agent set-main` |  |  | y | #1053 | c12bc88aa4e5 |  | unread |  |
 | `app ai-config` |  |  | n | #1053 | e99208837f16 |  | unread |  |
 | `app ai-config clear` |  |  | y | #1053 | f450ca42d3bf |  | unread |  |
 | `app asset-upload` |  |  | n | #1053 | 8d979de36d60 |  | unread |  |
@@ -492,11 +496,15 @@ section between the markers.
 <!-- group:1054 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `channel` | channels |  | n | #1054 | 2a6a72bd4596 |  | unread |  |
+| `channel` | channels |  | n | #1054 | 0262700a0064 |  | unread |  |
 | `channel create` |  |  | y | #1054 | 758d3863abcc |  | unread |  |
 | `channel get` |  |  | y | #1054 | cc621a2e39c0 |  | unread |  |
 | `channel list` | ls |  | y | #1054 | e089154a16b9 |  | unread |  |
 | `channel mark-read` |  |  | y | #1054 | 5540e478a09d |  | unread |  |
+| `channel member` |  |  | n | #1054 | b25461c4ef59 |  | unread |  |
+| `channel member list` | ls |  | y | #1054 | 7f99cd8069e6 |  | unread |  |
+| `channel membership` |  |  | y | #1054 | 2aae6d11d91f |  | unread |  |
+| `channel mine` |  |  | y | #1054 | 4efc1b662691 |  | unread |  |
 | `channel post` |  |  | y | #1054 | 4e5ad12c1266 |  | unread |  |
 | `channel read` |  |  | y | #1054 | 335887337084 |  | unread |  |
 | `channel read-state` |  |  | y | #1054 | 8a54835cc790 |  | unread |  |
@@ -525,7 +533,7 @@ section between the markers.
 | `team` |  |  | n | #1054 | 9d9e486f3e2a |  | unread |  |
 | `team alarm` |  |  | y | #1054 | 82aec3f4bc25 |  | unread |  |
 | `team alarm ack` |  |  | y | #1054 | 907d9fcb08b3 |  | unread |  |
-| `team alarms` |  |  | y | #1054 | c9d82f2ed5a2 |  | unread |  |
+| `team alarms` |  |  | y | #1054 | 9f98b9d157dc |  | unread |  |
 | `team app` |  |  | n | #1054 | bc4b590e89e4 |  | unread |  |
 | `team app sweep-mode` |  |  | y | #1054 | 63dd85dfab0f |  | unread |  |
 | `team attention` |  |  | n | #1054 | ff68034ded38 |  | unread |  |
@@ -599,7 +607,7 @@ section between the markers.
 | `team host report-stops` |  |  | y | #1054 | 22f68d4ab02f |  | unread |  |
 | `team host reset-opt-in` |  |  | y | #1054 | 60a4a383727d |  | unread |  |
 | `team host reset-report` |  |  | y | #1054 | edf98c952aa0 |  | unread |  |
-| `team host run` |  |  | y | #1054 | f95ae2d1d77c |  | unread |  |
+| `team host run` |  |  | y | #1054 | c65044b1051d |  | unread |  |
 | `team host set` |  |  | y | #1054 | 78658397fb92 |  | unread |  |
 | `team host settings-check` |  |  | y | #1054 | 3944f5bf69a4 |  | unread |  |
 | `team host setup` |  |  | y | #1054 | 08ffc9403941 |  | unread |  |
@@ -640,7 +648,7 @@ section between the markers.
 | `team saturation-wake-roles` |  |  | n | #1054 | 9ca0593124f1 |  | unread |  |
 | `team saturation-wake-roles get` |  |  | n | #1054 | 7bc0630f7816 |  | unread |  |
 | `team saturation-wake-roles set` |  |  | y | #1054 | b90606a588ff |  | unread |  |
-| `team session` | sessions |  | n | #1054 | d68e846c688b |  | unread |  |
+| `team session` | sessions |  | n | #1054 | df9814ca5556 |  | unread |  |
 | `team session boot-prompt` |  |  | y | #1054 | 42442fcd9d2a |  | unread |  |
 | `team session end` |  |  | y | #1054 | 024ab35f9a6b |  | unread |  |
 | `team session hook` |  |  | y | #1054 | 5327dadc8830 |  | unread |  |
@@ -650,13 +658,15 @@ section between the markers.
 | `team session outcome` |  |  | y | #1054 | 11fda91b099c |  | unread |  |
 | `team session record-pii-access` |  |  | y | #1054 | ab7241ac24d6 |  | unread |  |
 | `team session recover` |  |  | y | #1054 | 80d66804a966 |  | unread |  |
+| `team session redeem-relaunch` |  |  | y | #1054 | 3a5a2983ad53 |  | unread |  |
+| `team session reissue-credential` |  |  | y | #1054 | f1d85701f71f |  | unread |  |
 | `team session reset-context` |  |  | y | #1054 | 60c9d5032649 |  | unread |  |
 | `team session restart` |  |  | y | #1054 | 8a06ebbf67a3 |  | unread |  |
 | `team session resume-claim` |  |  | y | #1054 | 1857342e0d7c |  | unread |  |
 | `team session served-prompts` |  |  | y | #1054 | fc07a255202a |  | unread |  |
 | `team session set-model` |  |  | y | #1054 | 41626ab3b906 |  | unread |  |
 | `team session shed` |  |  | y | #1054 | 748bd317758f |  | unread |  |
-| `team session start` |  |  | y | #1054 | 379ba7e4f404 |  | unread |  |
+| `team session start` |  |  | y | #1054 | e429691c7c9d |  | unread |  |
 | `team session sync-model` |  |  | y | #1054 | 2cbb93a1a8c4 |  | unread |  |
 | `team session take-checkpoint` |  |  | y | #1054 | b7d61783f5b7 |  | unread |  |
 | `team session whoami` |  |  | y | #1054 | c5ed09ffadf4 |  | unread |  |
@@ -740,7 +750,7 @@ section between the markers.
 | `team worker onboard` |  |  | y | #1054 | 3fab61f6ac0a |  | unread |  |
 | `team worker release` |  |  | y | #1054 | fdf2965c8a01 |  | unread |  |
 | `team worker rename` |  |  | y | #1054 | ee868a5a4de0 |  | unread |  |
-| `team worker retire` |  |  | y | #1054 | ca051ab27de0 |  | unread |  |
+| `team worker retire` |  |  | y | #1054 | 455922fdc9a0 |  | unread |  |
 | `team worker rm` | delete |  | y | #1054 | ebda5c43fc8f |  | unread |  |
 | `team worker served-prompt` |  |  | y | #1054 | cef4050f2b2d |  | unread |  |
 | `team worker set-boot-prompt` |  |  | y | #1054 | 2f8f3dadb332 |  | unread |  |
@@ -792,7 +802,7 @@ section between the markers.
 | `spec citations` | check-citations |  | y | #1055 | b42340cafc37 |  | unread |  |
 | `spec describe` | desc |  | y | #1055 | e6e23367de1d |  | unread |  |
 | `spec document` |  |  | y | #1055 | 359622031f7b |  | unread |  |
-| `spec edit` |  |  | y | #1055 | 75123447b4fd |  | unread |  |
+| `spec edit` |  |  | y | #1055 | ffecd87ec5db |  | unread |  |
 | `spec extract` |  |  | y | #1055 | 356fb6f86ea3 |  | unread |  |
 | `spec find` |  |  | y | #1055 | 33a27a63afe9 |  | unread |  |
 | `spec get` |  |  | y | #1055 | c2c18b936926 |  | unread |  |

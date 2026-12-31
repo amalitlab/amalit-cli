@@ -447,3 +447,87 @@ query ChannelTagsMulti(
     items { ...ChannelMessageFields }
   }
 }
+
+# ---- Channel membership reads (cli#4615 slice A; spec cor:dmo:090:00) ----
+#
+# One participant, a person or a Worker. `notify` and `lastSeenSeq` are the caller's OWN row's; the server
+# returns null on anyone else's (server#9213), so a null is "not yours to see", never "none".
+fragment ChannelMemberCore on ChannelMember {
+  id
+  active
+  canPost
+  createdAt
+  notify
+  lastSeenSeq
+  user {
+    handle
+    displayName
+  }
+  worker {
+    id
+    name
+    displayName
+    runBy
+  }
+}
+
+# Your memberships, oldest first, in Channels you can still read (server#8888). `after` is the endCursor of the
+# page before; a page can be shorter than `first` (rows are left out after paging), so paging stops only on
+# hasNextPage, never on a short page.
+query MyChannels(
+  # @genqlient(omitempty: true)
+  $after: String
+  # @genqlient(omitempty: true)
+  $appRef: ID
+  # @genqlient(omitempty: true)
+  $first: Int
+) {
+  myChannels(after: $after, appRef: $appRef, first: $first) {
+    endCursor
+    hasNextPage
+    items {
+      ...ChannelMemberCore
+      channel {
+        id
+        name
+        chatRootUrn
+      }
+    }
+  }
+}
+
+# Your own row in one Channel. null = not a member, or a Channel you cannot read (the server does not say which).
+query MyChannelMembership($channelRef: ID!) {
+  myChannelMembership(channelRef: $channelRef) {
+    ...ChannelMemberCore
+    channel {
+      id
+      name
+      chatRootUrn
+    }
+  }
+}
+
+# Who belongs to a Channel, oldest first (server#8888; gate = the host memory's read gate). While an encrypted
+# host memory is closed, `members` is null WITH a SESSION_EXPIRED error: the command reports the error, it never
+# reads the null as an empty Channel.
+query ChannelMembers(
+  $ref: ID!
+  # @genqlient(omitempty: true)
+  $after: String
+  # @genqlient(omitempty: true)
+  $first: Int
+) {
+  channel(ref: $ref) {
+    id
+    name
+    chatRootUrn
+    members(after: $after, first: $first) {
+      endCursor
+      hasNextPage
+      items {
+        ...ChannelMemberCore
+      }
+    }
+  }
+}
