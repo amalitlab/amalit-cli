@@ -286,9 +286,13 @@ func TestRealMismatchFailsTheComparison2712(t *testing.T) {
 	if err := os.WriteFile(matching, sdl, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	broken := strings.Replace(string(sdl), "nodeById(", "nodeByIdRenamed(", 1)
+	// The FIELD the CLI selects, by its definition line. The first "nodeById(" in the snapshot is inside a
+	// description, so renaming it changed only a doc comment, which the old byte-compare reported as drift and
+	// the check now (rightly) ignores (#4737): this test passed for the wrong reason.
+	const def = "\n  node(memoryRef: ID, raw: Boolean, ref: ID!): Node"
+	broken := strings.Replace(string(sdl), def, strings.Replace(def, "node(", "nodeRenamed(", 1), 1)
 	if broken == string(sdl) {
-		t.Fatal("the mismatch fixture changed nothing: nodeById is no longer in the snapshot; pick another field the CLI selects")
+		t.Fatal("the mismatch fixture changed nothing: the Query.node definition is no longer in the snapshot; pick another field the CLI selects")
 	}
 	if err := os.WriteFile(mismatch, []byte(broken), 0o644); err != nil {
 		t.Fatal(err)
@@ -296,8 +300,42 @@ func TestRealMismatchFailsTheComparison2712(t *testing.T) {
 	check := func(sdlFile string) (string, int) {
 		return run(t, repo, []string{"HADRON_SERVER_DIR=" + server, "GOFLAGS=-mod=mod"}, "make", "schema-check", "HADRON_SERVER_DIR="+server, "SDL_EXPORT=cat "+sdlFile)
 	}
+	// #4737: a server that only rewords descriptions is not drift, and the run says what it compared.
+	reworded := filepath.Join(tmp, "reworded.graphql")
+	words := strings.ReplaceAll(string(sdl), "The uniform single-node read", "The uniform single-node read, reworded")
+	if words == string(sdl) {
+		t.Fatal("the reworded fixture changed nothing: pick a description that is in the snapshot")
+	}
+	if err := os.WriteFile(reworded, []byte(words), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := check(reworded); code != 0 || !strings.Contains(out, "operations the CLI uses") {
+		t.Fatalf("a descriptions-only change was reported as drift, or the run did not say what it compared (exit %d):\n%s", code, out)
+	}
 	if out, code := check(matching); code != 0 {
 		t.Fatalf("the committed SDL reported drift (exit %d):\n%s", code, out)
+	}
+	// QA on the first head of #4739: the real client writes a new nullable field with no omitempty, so the
+	// hand-tagged cases of the table were not enough. A new nullable input field is not drift; a new required one is.
+	optional := filepath.Join(tmp, "optional.graphql")
+	if !strings.Contains(string(sdl), "input CreateNodeInput {") {
+		t.Fatal("input CreateNodeInput is no longer in the snapshot; pick another input the CLI sends")
+	}
+	if err := os.WriteFile(optional, []byte(strings.Replace(string(sdl), "input CreateNodeInput {", "input CreateNodeInput {\n  qaOptional9999: String", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := check(optional); code != 0 {
+		t.Fatalf("a new nullable input field was reported as drift (exit %d):\n%s", code, out)
+	} else if !strings.Contains(out, "mutation-input field: CreateNodeInput.QaOptional9999") {
+		// Xabat's ruling on #4739 F4: a field on a mutation's input is named, since a refresh would send it as null.
+		t.Fatalf("a new field on a mutation input was not named under its heading:\n%s", out)
+	}
+	required := filepath.Join(tmp, "required.graphql")
+	if err := os.WriteFile(required, []byte(strings.Replace(string(sdl), "input CreateNodeInput {", "input CreateNodeInput {\n  qaRequired9999: String!", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := check(required); code == 0 {
+		t.Fatalf("a new required input field was not reported as drift:\n%s", out)
 	}
 	out, code := check(mismatch)
 	if code == 0 {
