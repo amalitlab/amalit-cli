@@ -5,9 +5,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/vektah/gqlparser/v2/ast"
+	"github.com/vektah/gqlparser/v2/parser"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
@@ -31,8 +35,42 @@ type ccServer struct {
 	ops []string
 	// resolveErr, when set, answers ResolveUrn for the URN it names with this GraphQL error body.
 	resolveErr map[string]string
+	// kinds, when set, answers ResolveUrn for the URN it names with this kind instead of "node".
+	kinds map[string]string
 	// refs holds the nodeRefs variable of each CompiledPromptPartChanges call.
 	refs [][]string
+}
+
+// setResolveErr and setKind set the fake's answers under the lock the handler reads them under.
+func (s *ccServer) setResolveErr(urn, body string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.resolveErr == nil {
+		s.resolveErr = map[string]string{}
+	}
+	s.resolveErr[urn] = body
+}
+
+func (s *ccServer) setKind(urn, kind string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.kinds == nil {
+		s.kinds = map[string]string{}
+	}
+	s.kinds[urn] = kind
+}
+
+// opNames and sentRefs return copies read under the lock.
+func (s *ccServer) opNames() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string(nil), s.ops...)
+}
+
+func (s *ccServer) sentRefs() [][]string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([][]string(nil), s.refs...)
 }
 
 func (s *ccServer) count(op string) int {
@@ -73,12 +111,19 @@ func newCCServer(t *testing.T, urns map[string]string, changes string) *ccServer
 				Urn string `json:"urn"`
 			}
 			_ = json.Unmarshal(body.Variables, &v)
-			if e, ok := s.resolveErr[v.Urn]; ok {
+			s.mu.Lock()
+			e, isErr := s.resolveErr[v.Urn]
+			kind, isKind := s.kinds[v.Urn]
+			s.mu.Unlock()
+			if isErr {
 				_, _ = w.Write([]byte(e))
 				return
 			}
+			if !isKind {
+				kind = "node"
+			}
 			if id, ok := urns[v.Urn]; ok {
-				_, _ = w.Write([]byte(`{"data":{"resolveUrn":{"id":"` + id + `","kind":"node","memoryId":"m1"}}}`))
+				_, _ = w.Write([]byte(`{"data":{"resolveUrn":{"id":"` + id + `","kind":"` + kind + `","memoryId":"m1"}}}`))
 				return
 			}
 			_, _ = w.Write([]byte(`{"data":{"resolveUrn":null}}`))
@@ -115,7 +160,7 @@ func ccEntry(id string, rev string, change string, parts ...string) string {
 }
 
 func ccPart(order int, kind, id, change string) string {
-	return `{"order":` + string(rune('0'+order)) + `,"parent":null,"kind":"` + kind + `","nodeId":"` + id + `","revNo":3,"change":"` + change + `"}`
+	return `{"order":` + strconv.Itoa(order) + `,"parent":null,"kind":"` + kind + `","nodeId":"` + id + `","revNo":3,"change":"` + change + `"}`
 }
 
 func ccData(entries ...string) string {
@@ -128,15 +173,12 @@ func TestCompiledChangesOperationIsOneQuery4617(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var code []string
-	for _, l := range strings.Split(string(raw), "\n") {
-		if !strings.HasPrefix(strings.TrimSpace(l), "#") {
-			code = append(code, l)
-		}
+	doc, perr := parser.ParseQuery(&ast.Source{Name: "compiled_changes.graphql", Input: string(raw)})
+	if perr != nil {
+		t.Fatal(perr)
 	}
-	src := strings.Join(code, "\n")
-	if strings.Contains(strings.ToLower(src), "mutation") || strings.Count(src, "query ") != 1 {
-		t.Fatalf("the operation file must hold exactly one query and no mutation:\n%s", src)
+	if len(doc.Operations) != 1 || doc.Operations[0].Operation != ast.Query || len(doc.Fragments) != 0 {
+		t.Fatalf("the operation file must hold exactly one query operation and no mutation or subscription: %d operations", len(doc.Operations))
 	}
 }
 
@@ -183,7 +225,7 @@ func TestCompiledChangesUnknownNeverShownAsUnchanged4617(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, line := range strings.Split(out, "\n") {
-		if (strings.HasPrefix(line, ccID) || strings.HasPrefix(line, ccID2)) && (strings.Contains(line, "UNCHANGED") || !strings.Contains(line, "UNKNOWN")) {
+		if (strings.HasPrefix(line, ccURN+" ") || strings.HasPrefix(line, ccURN2+" ")) && (strings.Contains(line, "UNCHANGED") || !strings.Contains(line, "UNKNOWN")) {
 			t.Fatalf("an UNKNOWN node was shown as something else: %q", line)
 		}
 	}
@@ -225,8 +267,8 @@ func TestCompiledChangesRefLimitAndRepeats4617(t *testing.T) {
 	if exitCodeFor(err) != exitcode.Usage {
 		t.Fatalf("51 refs: want exit 2, got %v", err)
 	}
-	if len(s.ops) != 0 {
-		t.Fatalf("nothing may be sent for 51 refs: %v", s.ops)
+	if ops := s.opNames(); len(ops) != 0 {
+		t.Fatalf("nothing may be sent for 51 refs: %v", ops)
 	}
 	// 50 distinct refs, one of them given twice (51 arguments) is allowed.
 	s2 := newCCServer(t, map[string]string{ccURN: ccID}, ccData(ccEntry(ccID, "7", "UNCHANGED")))
@@ -234,8 +276,8 @@ func TestCompiledChangesRefLimitAndRepeats4617(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a repeated ref must not count twice: %v", err)
 	}
-	if s2.count("CompiledPromptPartChanges") != 1 || len(s2.refs[0]) != 1 || s2.refs[0][0] != ccID {
-		t.Fatalf("the repeated ref must be sent once, as its id: %v", s2.refs)
+	if sent := s2.sentRefs(); s2.count("CompiledPromptPartChanges") != 1 || len(sent[0]) != 1 || sent[0][0] != ccID {
+		t.Fatalf("the repeated ref must be sent once, as its id: %v", sent)
 	}
 	if strings.Count(out, ccID) != 1 {
 		t.Fatalf("answered once, got:\n%s", out)
@@ -290,11 +332,11 @@ func TestCompiledChangesExitCodes4617(t *testing.T) {
 		t.Fatalf("an id needs no lookup")
 	}
 	s2 := newCCServer(t, nil, ccNone)
-	if _, err := runCC(t, s2, "boot:compiled"); exitCodeFor(err) != exitcode.Usage || len(s2.ops) != 0 {
-		t.Fatalf("a bare loc without -m: want exit 2 and nothing sent, got %v %v", err, s2.ops)
+	if _, err := runCC(t, s2, "boot:compiled"); exitCodeFor(err) != exitcode.Usage || len(s2.opNames()) != 0 {
+		t.Fatalf("a bare loc without -m: want exit 2 and nothing sent, got %v %v", err, s2.opNames())
 	}
-	if _, err := runCC(t, s2); err == nil || len(s2.ops) != 0 {
-		t.Fatalf("no ref: want a usage refusal and nothing sent, got %v %v", err, s2.ops)
+	if _, err := runCC(t, s2); err == nil || len(s2.opNames()) != 0 {
+		t.Fatalf("no ref: want a usage refusal and nothing sent, got %v %v", err, s2.opNames())
 	}
 	s3 := newCCServer(t, nil, `{"errors":[{"message":"nope","extensions":{"code":"UNAUTHENTICATED"}}]}`)
 	if _, err := runCC(t, s3, ccID); exitCodeFor(err) != exitcode.AuthRequired {
@@ -308,8 +350,8 @@ func TestCompiledChangesTwoSpellingsOfOneNodeAskedOnce4617(t *testing.T) {
 	if _, err := runCC(t, s, ccURN, ccID); err != nil {
 		t.Fatal(err)
 	}
-	if len(s.refs) != 1 || len(s.refs[0]) != 1 {
-		t.Fatalf("one node, one id in the call: %v", s.refs)
+	if sent := s.sentRefs(); len(sent) != 1 || len(sent[0]) != 1 {
+		t.Fatalf("one node, one id in the call: %v", sent)
 	}
 }
 
@@ -322,8 +364,8 @@ func TestCompiledChangesCountsPartsByChange4617(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, line := range strings.Split(out, "\n") {
-		if strings.HasPrefix(line, ccID) {
-			if got := strings.Fields(line); len(got) != 6 || got[3] != "1" || got[4] != "1" || got[5] != "3" {
+		if strings.HasPrefix(line, ccURN) {
+			if got := strings.Fields(line); len(got) != 7 || got[4] != "1" || got[5] != "1" || got[6] != "3" {
 				t.Fatalf("want CHANGED=1 UNKNOWN=1 PARTS=3, got %q", line)
 			}
 			return
@@ -338,7 +380,7 @@ func TestCompiledChangesUnansweredKeepsInputOrder4617(t *testing.T) {
 	const a, b, c, d = "hrn:node:acme.com:s:a", "hrn:node:acme.com:s:b", "hrn:node:acme.com:s:c", "hrn:node:acme.com:s:d"
 	// a: resolves, server omits; b: names nothing; c: lookup refused; d: answered.
 	s := newCCServer(t, map[string]string{a: ccID, d: ccID2}, ccData(ccEntry(ccID2, "2", "UNCHANGED")))
-	s.resolveErr = map[string]string{c: `{"errors":[{"message":"no","extensions":{"code":"FORBIDDEN"}}]}`}
+	s.setResolveErr(c, `{"errors":[{"message":"no","extensions":{"code":"FORBIDDEN"}}]}`)
 	out, err := runCC(t, s, a, b, c, d, "--json")
 	if err != nil {
 		t.Fatal(err)
@@ -350,7 +392,10 @@ func TestCompiledChangesUnansweredKeepsInputOrder4617(t *testing.T) {
 	if strings.Join(dto.Unanswered, ",") != a+","+b+","+c {
 		t.Fatalf("unanswered must follow the order asked, got %v", dto.Unanswered)
 	}
-	text, _ := runCC(t, s, a, b, c, d)
+	text, terr := runCC(t, s, a, b, c, d)
+	if terr != nil {
+		t.Fatal(terr)
+	}
 	if strings.Index(text, a) >= strings.Index(text, b) || strings.Index(text, b) >= strings.Index(text, c) {
 		t.Fatalf("text order must follow the order asked:\n%s", text)
 	}
@@ -361,15 +406,117 @@ func TestCompiledChangesUnansweredKeepsInputOrder4617(t *testing.T) {
 func TestCompiledChangesRefusedLookupIsNoAnswer4617(t *testing.T) {
 	forbidden := `{"errors":[{"message":"no","extensions":{"code":"FORBIDDEN"}}]}`
 	s := newCCServer(t, nil, ccNone)
-	s.resolveErr = map[string]string{ccURN: forbidden}
+	s.setResolveErr(ccURN, forbidden)
 	got, errF := runCC(t, s, ccURN)
 	missing, errM := runCC(t, newCCServer(t, nil, ccNone), ccURN)
 	if exitCodeFor(errF) != exitcode.NotFound || exitCodeFor(errM) != exitcode.NotFound || got != missing {
 		t.Fatalf("a refused lookup must read like a missing node: %v %v\n%q\n%q", errF, errM, got, missing)
 	}
 	s2 := newCCServer(t, nil, ccNone)
-	s2.resolveErr = map[string]string{ccURN: `{"errors":[{"message":"sign in","extensions":{"code":"UNAUTHENTICATED"}}]}`}
+	s2.setResolveErr(ccURN, `{"errors":[{"message":"sign in","extensions":{"code":"UNAUTHENTICATED"}}]}`)
 	if _, err := runCC(t, s2, ccURN); exitCodeFor(err) != exitcode.AuthRequired {
 		t.Fatalf("unauthenticated must still fail the call with 3, got %v", err)
+	}
+}
+
+// #4751 item 2: the text table leads with the ref as typed, so a URN ref maps to its row;
+// --json is unchanged (ref stays the normalised ref, no extra key).
+func TestCompiledChangesTableShowsTypedRef4751(t *testing.T) {
+	s := newCCServer(t, map[string]string{ccURN: ccID}, ccData(ccEntry(ccID, "7", "UNCHANGED")))
+	out, err := runCC(t, s, "  "+ccURN+"  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(out, "\n")
+	if f := strings.Fields(lines[0]); len(f) < 3 || f[0] != "REF" {
+		t.Fatalf("the table must lead with a REF column: %q", lines[0])
+	}
+	if !strings.HasPrefix(lines[1], ccURN+" ") || !strings.Contains(lines[1], ccID) {
+		t.Fatalf("the row must show the typed ref, then the node id: %q", lines[1])
+	}
+	j, err := runCC(t, s, ccURN, "--json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var raw struct{ Results []map[string]json.RawMessage }
+	if err := json.Unmarshal([]byte(j), &raw); err != nil || len(raw.Results) != 1 {
+		t.Fatalf("%v %s", err, j)
+	}
+	if len(raw.Results[0]) != 5 {
+		t.Fatalf("--json keeps its five result keys (ref, nodeId, revNo, change, parts), got %s", j)
+	}
+}
+
+// #4751 item 1: a 32-digit id typed in capitals is asked as the lower-case id; an
+// answer for a node that was NOT asked is still the hard integrity error.
+func TestCompiledChangesCapitalIDAskedLowercase4751(t *testing.T) {
+	upper := strings.ToUpper(ccID)
+	s := newCCServer(t, nil, ccData(ccEntry(ccID, "7", "UNCHANGED")))
+	out, err := runCC(t, s, upper)
+	if err != nil {
+		t.Fatalf("a capital id must be read as the id: %v", err)
+	}
+	if sent := s.sentRefs(); len(sent) != 1 || len(sent[0]) != 1 || sent[0][0] != ccID {
+		t.Fatalf("the id must be asked in lower case: %v", sent)
+	}
+	if !strings.HasPrefix(strings.Split(out, "\n")[1], upper+" ") {
+		t.Fatalf("the REF column shows what was typed: %q", out)
+	}
+	// both spellings of one id are one node, asked once.
+	s2 := newCCServer(t, nil, ccData(ccEntry(ccID, "7", "UNCHANGED")))
+	if _, err := runCC(t, s2, upper, ccID); err != nil || len(s2.sentRefs()[0]) != 1 {
+		t.Fatalf("one node, asked once: %v %v", err, s2.sentRefs())
+	}
+	// an answer for another node is still refused.
+	s3 := newCCServer(t, nil, ccData(ccEntry(ccID2, "7", "UNCHANGED")))
+	if _, err := runCC(t, s3, upper); exitCodeFor(err) != exitcode.Error || !strings.Contains(err.Error(), "not asked") {
+		t.Fatalf("an answer for a node that was not asked must stay a hard error: %v", err)
+	}
+}
+
+// #4751 item 3 and the no-oracle rule: a URN that resolves to something that is not a
+// node reads as no answer, byte for byte like a missing node (the Usage arm).
+func TestCompiledChangesWrongKindURNIsNoAnswer4751(t *testing.T) {
+	wrong := newCCServer(t, map[string]string{ccURN: ccID}, ccNone)
+	wrong.setKind(ccURN, "memory")
+	got, errW := runCC(t, wrong, ccURN)
+	missing, errM := runCC(t, newCCServer(t, nil, ccNone), ccURN)
+	if exitCodeFor(errW) != exitcode.NotFound || exitCodeFor(errM) != exitcode.NotFound || got != missing {
+		t.Fatalf("a URN that is not a node must read like a missing one: %v %v\n%q\n%q", errW, errM, got, missing)
+	}
+	if wrong.count("CompiledPromptPartChanges") != 0 {
+		t.Fatalf("nothing resolved, so nothing is asked")
+	}
+}
+
+// #4751 item 4: --parts lists every part; a null revision is "-" in the table;
+// a partial answer keeps the answered row and names the rest; -m composes a bare loc.
+func TestCompiledChangesPartsPartialAndMemory4751(t *testing.T) {
+	const loc = "ama:node:acme.com:iris-system:boot:compiled" // what -m composes
+	s := newCCServer(t, map[string]string{loc: ccID, ccURN2: ccID2}, ccData(
+		ccEntry(ccID, "null", "UNKNOWN", ccPart(0, "source", "s1", "UNCHANGED"))))
+	out, err := runCC(t, s, "boot:compiled", ccURN2, "-m", "hrn:mem:acme.com:iris-system", "--parts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var row string
+	for _, l := range strings.Split(out, "\n") {
+		if strings.Contains(l, ccID) && strings.Contains(l, "UNKNOWN") {
+			row = l
+			break
+		}
+	}
+	// ref, node, revision "-", change UNKNOWN, 0 changed, 0 unknown, 1 part
+	if f := strings.Fields(row); len(f) != 7 || f[2] != "-" || f[3] != "UNKNOWN" {
+		t.Fatalf("a null revision must read '-': %q\n%s", row, out)
+	}
+	if !strings.Contains(out, "s1") {
+		t.Fatalf("--parts lists the UNCHANGED part too:\n%s", out)
+	}
+	if !strings.Contains(out, ccURN2+": "+ccPlain) {
+		t.Fatalf("the ref the server left out is named beside the answered one:\n%s", out)
+	}
+	if sent := s.sentRefs(); len(sent) != 1 || len(sent[0]) != 2 {
+		t.Fatalf("both ids in one call: %v", sent)
 	}
 }

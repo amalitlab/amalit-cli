@@ -133,7 +133,7 @@ section between the markers.
 | `node authoring-check` |  |  | y | #1051 | 1e9aa43cb59d |  | unread |  |
 | `node check-schema` |  |  | y | #1051 | b3e28ce80dfc |  | unread |  |
 | `node clone` |  |  | y | #1051 | 047ecf62604a |  | unread |  |
-| `node compiled-changes` |  |  | y | #1051 | f1ef08781181 |  | unread |  |
+| `node compiled-changes` |  |  | y | #1051 | 85718eb3bb62 |  | unread |  |
 | `node create` | add |  | y | #1051 | 723037df9259 |  | unread |  |
 | `node delete` | rm |  | y | #1051 | bc8bc8cf9ea6 |  | unread |  |
 | `node edge-removals` |  |  | y | #1051 | d666618124ff |  | unread |  |

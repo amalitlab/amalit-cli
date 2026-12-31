@@ -6655,7 +6655,10 @@ amalit node compiled-changes <compiled-node-ref>... [--parts] [-m <memory>]
 whether a compile run now would change each named compiled boot prompt. It
 compares each recorded source, include or replacing node with what that node is
 now. It is read-only: one query, no text returned, nothing written. Up to 50 refs
-(more is exit 2 with nothing sent; a repeated ref is asked once). The server's
+(more is exit 2 with nothing sent; a repeated ref is asked once, and a 32-digit id
+typed in capitals is read as the same id in lower case). Each URN ref costs one
+lookup before the query (an id costs none). The text table leads with a REF
+column, the ref as typed; `--json` is unchanged. The server's
 5000-recorded-part refusal (`BOOT_PROMPT_CHANGES_LIST_TOO_LARGE`, exit 2) passes through
 with nothing else printed.
 

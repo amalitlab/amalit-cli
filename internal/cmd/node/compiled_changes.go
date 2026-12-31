@@ -38,6 +38,9 @@ type compiledChangeResultDTO struct {
 	RevNo  *int                    `json:"revNo"`
 	Change string                  `json:"change"`
 	Parts  []compiledChangePartDTO `json:"parts"`
+	// typed is the ref as the person wrote it, for the text table's REF column
+	// only; --json keeps Ref (the normalised ref) and never carries it.
+	typed string
 }
 
 type compiledChangesDTO struct {
@@ -60,7 +63,10 @@ text. (amalit node provenance lists what one revision was built from; this
 says whether that is still current.)
 
 Name each compiled node by its id or URN (a bare loc needs -m), up to 50 refs
-(a ref given twice is asked once). Each answered node shows its revision, one
+(a ref given twice is asked once; a 32-digit id typed in capitals is read as
+the same id in lower case). Each URN ref costs one lookup before the single
+compile-state query, so a list of 50 URNs makes 50 small lookups (ids make
+none). Each answered node shows its revision, one
 overall CHANGE and how many parts changed:
   CHANGED    at least one part changed
   UNKNOWN    no part changed that could be checked, but at least one part
@@ -87,14 +93,14 @@ refused and nothing is computed.`,
 			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			// Normalise every ref locally first; a repeat is asked once.
 			var refs []string
-			seen := map[string]bool{}
+			typedOf := map[string]string{}
 			for _, a := range args {
-				ref, err := cmdutil.BatchNodeRef(memory, a)
+				ref, err := cmdutil.BatchNodeRef(memory, lowerBareID(a))
 				if err != nil {
 					return err
 				}
-				if !seen[ref] {
-					seen[ref] = true
+				if _, dup := typedOf[ref]; !dup {
+					typedOf[ref] = strings.TrimSpace(a)
 					refs = append(refs, ref)
 				}
 			}
@@ -148,12 +154,17 @@ refused and nothing is computed.`,
 			for _, ref := range refs {
 				// One pass in the order asked, so the order of "unanswered" says
 				// nothing about why a ref has no answer.
-				a := answers[idOf[ref]]
+				id, ok := idOf[ref]
+				if !ok {
+					dto.Unanswered = append(dto.Unanswered, ref)
+					continue
+				}
+				a := answers[id]
 				if a == nil {
 					dto.Unanswered = append(dto.Unanswered, ref)
 					continue
 				}
-				row := compiledChangeResultDTO{Ref: ref, NodeID: a.NodeId, RevNo: a.RevNo, Change: string(a.Change), Parts: []compiledChangePartDTO{}}
+				row := compiledChangeResultDTO{Ref: ref, NodeID: a.NodeId, RevNo: a.RevNo, Change: string(a.Change), Parts: []compiledChangePartDTO{}, typed: typedOf[ref]}
 				for _, p := range a.Parts {
 					if p == nil {
 						return exitcode.Newf(exitcode.Error, "server returned an invalid part")
@@ -176,10 +187,26 @@ refused and nothing is computed.`,
 	return cmd
 }
 
+// lowerBareID reads a 32-digit hex id typed in capitals as the id the server
+// holds (lower case). It touches nothing else: any other spelling goes on
+// unchanged, so a ref's meaning never depends on its case.
+func lowerBareID(ref string) string {
+	t := strings.TrimSpace(ref)
+	if len(t) != 32 {
+		return ref
+	}
+	for _, c := range t {
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') && (c < 'A' || c > 'F') {
+			return ref
+		}
+	}
+	return strings.ToLower(t)
+}
+
 func renderCompiledChanges(w io.Writer, dto compiledChangesDTO, showAll bool) error {
 	if len(dto.Results) > 0 {
 		t := output.NewTable(w)
-		t.Row("COMPILED NODE", "REVISION", "CHANGE", "CHANGED", "UNKNOWN", "PARTS")
+		t.Row("REF", "COMPILED NODE", "REVISION", "CHANGE", "CHANGED", "UNKNOWN", "PARTS")
 		for _, r := range dto.Results {
 			rev := "-"
 			if r.RevNo != nil {
@@ -195,7 +222,7 @@ func renderCompiledChanges(w io.Writer, dto compiledChangesDTO, showAll bool) er
 					unknown++
 				}
 			}
-			t.Row(output.SafeCell(r.NodeID), rev, output.SafeCell(r.Change), fmt.Sprint(changed), fmt.Sprint(unknown), fmt.Sprint(len(r.Parts)))
+			t.Row(output.SafeCell(r.typed), output.SafeCell(r.NodeID), rev, output.SafeCell(r.Change), fmt.Sprint(changed), fmt.Sprint(unknown), fmt.Sprint(len(r.Parts)))
 		}
 		if err := t.Flush(); err != nil {
 			return err
