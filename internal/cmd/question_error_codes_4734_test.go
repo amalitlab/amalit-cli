@@ -13,6 +13,8 @@ import (
 // of its own for a question code: it shows the server's sentence and maps the code to an exit. These pins say so, so a later
 // change that adds a per-code text or moves an exit has to say it did.
 
+// The three sentences below are stand-ins: the CLI shows whatever sentence the server sends, so the tests only need one that is
+// distinctive and the same for both assignee codes. They are not the server's own wording.
 const (
 	notMemberSentence = "That person is not someone this question can be addressed to."
 	forbiddenSetter   = "Changing the App's default deciders is done by a person acting as themselves: not a worker or agent session, an App key or a run."

@@ -7891,7 +7891,8 @@ only usage mistakes (exit 2) before any call.
   (the CLI adds none; cli#4734). `QUESTION_ASSIGNEE_NOT_MEMBER` and `QUESTION_ASSIGNEE_CANNOT_WRITE` (an `--assignee` who is not a
   member of the App, or who cannot write the log's memory; the server tells the second only to someone who manages the App, and
   gives both one sentence) have no exit of their own: exit 1, the same for both, and a code the CLI does not know reads the same way.
-  `QUESTION_FORBIDDEN` is also what a non-manager gets for a log with no deciders on an App with no default list, and what a worker
+  `QUESTION_FORBIDDEN` is also what a non-manager gets when creating a log (the server checks who may manage first, and a log with
+  no deciders on an App with no default list is refused with it, not `QUESTION_INVALID`), and what a worker
   or agent session, an App key or a run gets for changing an App's default deciders. `question list --awaiting-me` lists what the
   server returns; the CLI filters nothing out.
 - `state` is derived by the server on every read. Rely on a question as a ruling only while it is
