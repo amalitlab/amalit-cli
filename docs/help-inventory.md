@@ -500,7 +500,7 @@ section between the markers.
 | `channel create` |  |  | y | #1054 | 758d3863abcc |  | unread |  |
 | `channel get` |  |  | y | #1054 | cc621a2e39c0 |  | unread |  |
 | `channel join` |  |  | y | #1054 | 47c8a3eb4974 |  | unread |  |
-| `channel leave` |  |  | y | #1054 | 5320a9dd7c2b |  | unread |  |
+| `channel leave` |  |  | y | #1054 | 85b3e4d603a9 |  | unread |  |
 | `channel list` | ls |  | y | #1054 | e089154a16b9 |  | unread |  |
 | `channel mark-read` |  |  | y | #1054 | 5540e478a09d |  | unread |  |
 | `channel member` |  |  | n | #1054 | b25461c4ef59 |  | unread |  |

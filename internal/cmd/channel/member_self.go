@@ -39,7 +39,7 @@ func printDryRun(f *cmdutil.Factory, op string, vars map[string]any) error {
 		}
 		sort.Strings(keys)
 		for _, k := range keys {
-			if _, err := fmt.Fprintf(w, " %s=%v", k, vars[k]); err != nil {
+			if _, err := fmt.Fprintf(w, " %s=%s", k, output.SafeCell(fmt.Sprint(vars[k]))); err != nil {
 				return err
 			}
 		}
@@ -84,13 +84,20 @@ A busy or racing server answers CHANNEL_MEMBER_BUSY or CHANNEL_MEMBER_RESTORE_RA
 			if err != nil {
 				return api.MapError(err)
 			}
-			if resp == nil || resp.JoinChannel.Channel == nil {
+			if resp == nil || resp.JoinChannel == nil || resp.JoinChannel.Channel == nil {
 				return exitcode.Newf(exitcode.Error, "the server returned no membership for joinChannel; not reporting a join")
 			}
 			m := resp.JoinChannel
 			row := membershipDTO{memberDTO: memberFrom(m.ChannelMemberCore), Channel: channelRef(m.Channel.Id, m.Channel.Name, m.Channel.ChatRootUrn)}
 			return output.Write(f.IOStreams, f.JSON, row, func(w io.Writer) error {
-				_, err := fmt.Fprintf(w, "✓ joined channel %s (member id %s)\n", output.SafeCell(row.Channel.Name), output.SafeCell(row.ID))
+				note := ""
+				if !row.Active {
+					note += ", paused"
+				}
+				if !row.CanPost {
+					note += ", cannot post"
+				}
+				_, err := fmt.Fprintf(w, "✓ joined channel %s (member id %s%s)\n", output.SafeCell(row.Channel.Name), output.SafeCell(row.ID), note)
 				return err
 			})
 		},
@@ -107,8 +114,8 @@ func newCmdLeave(f *cmdutil.Factory) *cobra.Command {
 		Long: `Leave a Channel. Your row keeps its read mark, and "channel join" restores it.
 
 Leaving is reversible by joining, so it asks for confirmation on a terminal and
-needs --yes anywhere else (exit 2, nothing sent). A pause someone else put on
-your membership survives leaving and joining again.
+needs --yes anywhere else (exit 2, nothing sent). The server says leaving and
+joining again keeps a pause (updateChannelMember), so leaving does not end one.
 
 NOT_CHANNEL_MEMBER, and a server answer of false, are exit 4: you were not a
 member, so nothing was left. Neither is reported as success.
@@ -125,11 +132,12 @@ needs no --yes.`,
 			if dryRun {
 				return printDryRun(f, "leaveChannel", map[string]any{"channelRef": args[0]})
 			}
-			client, err := f.GraphQLClient()
-			if err != nil {
+			// Refuse (or ask) before building the client: the usage refusal must not depend on being signed in.
+			if err := cmdutil.Confirm(f.IOStreams, yes, fmt.Sprintf("Leave channel %s? Joining again restores your membership.", output.SafeCell(args[0]))); err != nil {
 				return err
 			}
-			if err := cmdutil.Confirm(f.IOStreams, yes, fmt.Sprintf("Leave channel %s? Joining again restores your membership.", args[0])); err != nil {
+			client, err := f.GraphQLClient()
+			if err != nil {
 				return err
 			}
 			resp, err := gen.LeaveChannel(cmd.Context(), client, args[0])
@@ -141,7 +149,7 @@ needs no --yes.`,
 			}
 			dto := map[string]string{"ref": args[0], "status": "left"}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
-				_, err := fmt.Fprintf(w, "✓ left channel %s\n", args[0])
+				_, err := fmt.Fprintf(w, "✓ left channel %s\n", output.SafeCell(args[0]))
 				return err
 			})
 		},
