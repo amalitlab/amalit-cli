@@ -331,3 +331,67 @@ func TestRemoteImagesHelp4618(t *testing.T) {
 		}
 	}
 }
+
+// A write answered with a null result (a server breaking its schema) must not panic after the write was sent: the
+// outcome is reported without the value in effect (cli#4618, BLIND P2).
+func TestSetRemoteImagesNullWriteResult4618(t *testing.T) {
+	out, _, captured, err := run4618(t, map[string]string{
+		readOp4618:  read4618(state4618(false, false)),
+		writeOp4618: `{"data":{"setMemoryAuthoredRemoteImages":null}}`,
+	}, "set", memID4618, "on")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, sent := captured[writeOp4618]; !sent {
+		t.Fatal("the write was not sent")
+	}
+	if !strings.Contains(out, "was not shown") || !strings.Contains(out, "other sites") {
+		t.Errorf("output = %q", out)
+	}
+}
+
+// A refused write is attempted once, and the refusal is not followed by another read or write under any identity.
+func TestSetRemoteImagesRefusalIsOneAttempt4618(t *testing.T) {
+	calls := map[string]int{}
+	gql, _ := captureGraphQLFunc(t, func(op string) string {
+		calls[op]++
+		if op == writeOp4618 {
+			return refusal4618("FORBIDDEN", "Only a person acting as themselves can change this setting.")
+		}
+		return read4618(state4618(false, false))
+	})
+	f, _, _ := testFactoryTTY(t, "")
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"memory", "remote-images", "set", memID4618, "on", "--server", gql.URL})
+	if err := root.Execute(); err == nil || exitCodeFor(err) != exitcode.Forbidden {
+		t.Fatalf("want exit 8, got %v", err)
+	}
+	if calls[writeOp4618] != 1 || calls[readOp4618] != 1 {
+		t.Errorf("calls = %v, want one read and one write", calls)
+	}
+}
+
+// A read that finds no memory is exit 4 and nothing is written.
+func TestRemoteImagesReadNotFound4618(t *testing.T) {
+	for _, args := range [][]string{{"get", memID4618}, {"set", memID4618, "on"}} {
+		_, _, captured, err := run4618(t, map[string]string{readOp4618: `{"data":{"memory":null}}`, writeOp4618: write4618(state4618(true, true))}, args...)
+		if err == nil || exitCodeFor(err) != exitcode.NotFound {
+			t.Errorf("%v: want exit 4, got %v", args, err)
+		}
+		if _, sent := captured[writeOp4618]; sent {
+			t.Errorf("%v: a memory that was not found was written", args)
+		}
+	}
+}
+
+// The dry run of `on` carries the same note as the write.
+func TestSetRemoteImagesDryRunOnCarriesTheNote4618(t *testing.T) {
+	out, _, _, err := run4618(t, map[string]string{readOp4618: read4618(state4618(false, false))}, "set", memID4618, "on", "--dry-run")
+	if err != nil || !strings.Contains(out, "other sites") {
+		t.Errorf("%v: %q", err, out)
+	}
+	out, _, _, _ = run4618(t, map[string]string{readOp4618: read4618(state4618(false, false))}, "set", memID4618, "off", "--dry-run")
+	if strings.Contains(out, "other sites") {
+		t.Errorf("the note belongs to on alone: %q", out)
+	}
+}

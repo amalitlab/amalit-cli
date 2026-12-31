@@ -48,8 +48,10 @@ func (w remoteImagesWord) enabled() *bool {
 	case remoteImagesOff:
 		v := false
 		return &v
+	case remoteImagesDefault:
+		return nil
 	}
-	return nil
+	panic("remote-images: a word that parseRemoteImagesWord did not accept")
 }
 
 // remoteImagesState is the switch as the server reports it: the value in effect, and whether anyone set it.
@@ -179,7 +181,9 @@ server refuses a worker or agent session, an App key, a run and an impersonation
 the memory. The CLI does not check this itself: it prints the server's refusal as
 sent and does not retry it. Changing the switch needs no confirmation: each word
 is one call from the others. A change writes one audit record (who, when, old,
-new); setting the value it already has writes nothing.
+new); setting the value that is already stored writes nothing. A switch nobody set is
+not a stored value: "off" on it stores an explicit off (a change), where "default" on it
+changes nothing.
 
 --dry-run reads the current value and prints what set would do, without sending
 the change. It does not check that you may write, so the real run can still be
@@ -211,11 +215,11 @@ refused.`,
 			if dryRun {
 				// The plan: on and off are known; default leaves enabled null (the class default is the server's to compute).
 				if want := word.enabled(); want != nil {
-					t := true
-					dto.Enabled, dto.IsSet = want, &t
+					stored := true
+					dto.Enabled, dto.IsSet = want, &stored
 				} else {
-					f := false
-					dto.IsSet = &f
+					unset := false
+					dto.IsSet = &unset
 				}
 				dto.Changed = changedRemoteImages(previous, word)
 				return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error { return writeRemoteImagesPlan(w, previous, word, dto.Changed) })
@@ -225,7 +229,7 @@ refused.`,
 				return api.MapError(err)
 			}
 			var after *remoteImagesState
-			if resp != nil && resp.SetMemoryAuthoredRemoteImages.AuthoredRemoteImages != nil {
+			if resp != nil && resp.SetMemoryAuthoredRemoteImages != nil && resp.SetMemoryAuthoredRemoteImages.AuthoredRemoteImages != nil {
 				a := resp.SetMemoryAuthoredRemoteImages.AuthoredRemoteImages
 				after = &remoteImagesState{Enabled: a.Enabled, IsSet: a.IsSet}
 				dto.Enabled, dto.IsSet = &after.Enabled, &after.IsSet

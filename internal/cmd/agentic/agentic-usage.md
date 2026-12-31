@@ -1289,7 +1289,8 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   null when the switch could not be read). `on` also prints a note that the content may then load
   images from other sites. `--dry-run` reads, prints what `set` would do and sends no mutation; it
   does not check your right to write (a `default` plan leaves `enabled` null: the class default is
-  the server's to compute). Setting the value it already has writes nothing.
+  the server's to compute). Setting the value that is already stored writes nothing; `off` on a
+  switch nobody set stores an explicit off (a change), while `default` on it changes nothing.
 - `memory config get <memoryRef>` shows a memory's CONFIG: its node-role rules
   (hadron-server#1325), one per role or dotted sub-role, role-ascending.
   `memory config rule add|update|rm <memoryRef> <role>` changes them. **Only the
