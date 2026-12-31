@@ -82,6 +82,9 @@ type alarmCountsDTO struct {
 	Pages        int    `json:"pages"`
 	// Stage is set when the --timeout bound ended a `team alarms` read: "tasks" or "alarms" (cli#4743).
 	Stage string `json:"stage,omitempty"`
+	// Stages are every stage the bound ended, in reading order (tasks, then alarms); TasksRead is how many tasks the first had read.
+	Stages    []string `json:"stages,omitempty"`
+	TasksRead int      `json:"tasksRead,omitempty"`
 }
 
 type teamTaskQuery struct {

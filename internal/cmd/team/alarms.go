@@ -79,7 +79,7 @@ func newCmdTeamAlarms(f *cmdutil.Factory) *cobra.Command {
 	var timeout time.Duration
 	var types, statuses []string
 	cmd := &cobra.Command{
-		Use:   "alarms [--team[=worker:<ref>]] [--all] [--type <t>,...] [--status <s>,...] [--since <time>]",
+		Use:   "alarms [--team[=worker:<ref>]] [--all] [--type <t>,...] [--status <s>,...] [--since <time>] [--timeout <d>]",
 		Short: "Alarms in effect on a team's tasks, with each task and its assignee's roster state",
 		Long: `List the task-stall alarms IN EFFECT, one row per alarm, each beside its task's
 handle, title and status, the assignee, and the assignee's roster state: the
@@ -121,8 +121,8 @@ cursor — it is known not to make progress.
 Only the tasks of the statuses shown are read (the server filters them), so an
 App's finished tasks cost nothing. --timeout bounds the whole read (default
 ` + alarmsTimeoutDefault.String() + `, 0 for none): a stage that has not finished by
-then is named on a line "incomplete: <stage> did not finish", the alarms read
-so far are listed (one whose task was not read, by its ids), --json carries
+then is named on a line "incomplete: the task read did not finish within <d>"
+(or the alarm read; both when both), the alarms read so far are listed (one whose task was not read, by its ids), --json carries
 "incomplete" with the stage, and the exit is 7.`,
 		Example: `  amalit team alarms --team
   amalit team alarms --team=worker:Eden --status STARTED
@@ -160,6 +160,11 @@ so far are listed (one whose task was not read, by its ids), --json carries
 					return exitcode.Newf(exitcode.Usage, "--since takes an RFC 3339 timestamp, e.g. 2026-10-12T00:00:00Z")
 				}
 			}
+			if timeout < 0 {
+				return exitcode.Newf(exitcode.Usage, "--timeout takes a duration such as 30s, or 0 for no bound; a negative one is not a bound")
+			}
+			// The clock starts here, so the roster read is inside the bound too (cli#4743).
+			start := time.Now()
 			b, err := readBindingOrNilWithApp(ctx, f)
 			if err != nil && !errors.Is(err, errNoWorktree) {
 				return err
@@ -176,7 +181,9 @@ so far are listed (one whose task was not read, by its ids), --json carries
 			if err != nil {
 				return err
 			}
-			rosterResp, err := gen.TeamAlarmRoster(ctx, client, scope.Ref)
+			rosterCtx, cancelRoster := boundedBy(ctx, start, timeout)
+			defer cancelRoster()
+			rosterResp, err := gen.TeamAlarmRoster(rosterCtx, client, scope.Ref)
 			if err != nil {
 				return mapTaskError(err)
 			}
@@ -223,7 +230,6 @@ so far are listed (one whose task was not read, by its ids), --json carries
 			}
 			// cli#4743: ask the server for the statuses shown, not for every task of the App (87,221 of them, in 437 serial
 			// pages, when the view kept 472). The two stages share one bound: the task read gets three quarters of it.
-			start := time.Now()
 			taskCtx, cancelTasks := boundedBy(ctx, start, timeout*3/4)
 			defer cancelTasks()
 			tasks, err := readTasksPartial(taskCtx, f, scope.Ref, nil, statusFilter(wanted))
@@ -234,14 +240,25 @@ so far are listed (one whose task was not read, by its ids), --json carries
 				}
 				tasksIncomplete = true
 			}
+			if inTeam != nil && !tasksIncomplete {
+				// A team's tasks include every descendant of a selected task, so a live child of a finished parent needs the
+				// parent: the ancestors are read, as `team task list --team` does (cli#3664), and shown only if their status is.
+				tasks, err = readAncestors(taskCtx, client, rosterResp.TeamRoster.AppId, tasks)
+				if err != nil {
+					if !deadlineHit(ctx, taskCtx) {
+						return err
+					}
+					tasksIncomplete = true
+				}
+			}
 			var inScope map[string]string
 			if inTeam != nil {
 				inScope = selectTeamTasks(tasks, inTeam)
 			}
 			byID := map[string]taskDTO{}
-			readIDs := map[string]bool{}
+			readStatus := map[string]string{}
 			for _, t := range tasks {
-				readIDs[t.ID] = true
+				readStatus[t.ID] = t.Status
 				if inScope != nil {
 					if _, ok := inScope[t.ID]; !ok {
 						continue
@@ -260,14 +277,22 @@ so far are listed (one whose task was not read, by its ids), --json carries
 			}
 			if stop != nil {
 				dto.Incomplete = &alarmCountsDTO{Complete: false, Reason: stop.Reason, LastEventID: stop.LastEventID, ResumeCursor: stop.ResumeCursor, Pages: stop.Pages}
-				if stop.Reason == alarmStopDeadline {
-					dto.Incomplete.Stage = "alarms"
-				}
 			}
+			// The stages the bound ended, in reading order: both can be, and each is named (the walk's own fields stay as they were).
+			var unfinished []string
 			if tasksIncomplete {
-				// The first stage that did not finish is the one named; a walk stop beside it stays in its own line.
-				if dto.Incomplete == nil || dto.Incomplete.Stage == "" {
-					dto.Incomplete = &alarmCountsDTO{Complete: false, Reason: alarmStopDeadline, Stage: "tasks", Pages: len(tasks)/teamEventPageCap + 1}
+				unfinished = append(unfinished, "tasks")
+			}
+			if stop != nil && stop.Reason == alarmStopDeadline {
+				unfinished = append(unfinished, "alarms")
+			}
+			if len(unfinished) > 0 {
+				if dto.Incomplete == nil {
+					dto.Incomplete = &alarmCountsDTO{Complete: false, Reason: alarmStopDeadline}
+				}
+				dto.Incomplete.Stage, dto.Incomplete.Stages = unfinished[0], unfinished
+				if tasksIncomplete {
+					dto.Incomplete.TasksRead = len(tasks)
 				}
 			}
 			now := time.Now()
@@ -283,34 +308,16 @@ so far are listed (one whose task was not read, by its ids), --json carries
 				}
 				t, ok := byID[*e.TaskId]
 				if !ok {
-					// A task read that did not finish cannot say whether this alarm's task is shown: the row is kept by its ids, so
-					// the event id an owner needs for `team alarm ack` is not lost with the task (cli#4743).
-					if tasksIncomplete && !readIDs[*e.TaskId] {
-						row := teamAlarmDTO{ID: e.Id, Type: e.Type, CreatedAt: e.CreatedAt, AcknowledgedAt: e.AcknowledgedAt,
-							AcknowledgedBy: partyDTO(e.AcknowledgedBy), EscalationEndedAt: e.EscalationEndedAt, Task: alarmTaskDTO{ID: *e.TaskId}}
-						if e.Severity != nil {
-							row.Severity = string(*e.Severity)
-						}
-						if at, perr := time.Parse(time.RFC3339Nano, e.CreatedAt); perr == nil {
-							row.AgeSeconds = int64(now.Sub(at) / time.Second)
-						}
-						dto.Alarms = append(dto.Alarms, row)
+					// A task read that did not finish cannot say whether this alarm's task is shown: unless the task was read and its
+					// status is not one asked for, the row is kept by its ids, so the event id an owner needs for `team alarm ack`
+					// is not lost with the task (cli#4743).
+					if st, read := readStatus[*e.TaskId]; tasksIncomplete && (!read || wanted[st]) {
+						dto.Alarms = append(dto.Alarms, idOnlyAlarmRow(e, now))
 					}
 					continue
 				}
-				row := teamAlarmDTO{
-					ID: e.Id, Type: e.Type, CreatedAt: e.CreatedAt,
-					AcknowledgedAt: e.AcknowledgedAt, AcknowledgedBy: partyDTO(e.AcknowledgedBy),
-					EscalationEndedAt: e.EscalationEndedAt,
-					Task:              alarmTaskDTO{ID: t.ID, Handle: t.Handle, Title: t.Title, Status: t.Status},
-					Assignee:          t.Assignee,
-				}
-				if e.Severity != nil {
-					row.Severity = string(*e.Severity)
-				}
-				if at, perr := time.Parse(time.RFC3339Nano, e.CreatedAt); perr == nil {
-					row.AgeSeconds = int64(now.Sub(at) / time.Second)
-				}
+				row := alarmRowBase(e, now)
+				row.Task, row.Assignee = alarmTaskDTO{ID: t.ID, Handle: t.Handle, Title: t.Title, Status: t.Status}, t.Assignee
 				if t.Assignee != nil && t.Assignee.Kind == string(gen.AgentTaskPartyKindWorker) {
 					row.AssigneeRoster = rosterByWorker[t.Assignee.ID]
 				}
@@ -334,8 +341,8 @@ so far are listed (one whose task was not read, by its ids), --json carries
 						return err
 					}
 				}
-				if dto.Incomplete != nil && dto.Incomplete.Stage != "" {
-					if _, err := fmt.Fprintf(w, "incomplete: the %s read did not finish within %s (%s)%s\n", stageNoun(dto.Incomplete.Stage), timeout, incompleteWhat(dto.Incomplete.Stage, len(tasks), len(events)), incompleteTail(dto.Incomplete.Stage)); err != nil {
+				if dto.Incomplete != nil && len(dto.Incomplete.Stages) > 0 {
+					if _, err := fmt.Fprintf(w, "%s\n", incompleteLine(dto.Incomplete.Stages, timeout, len(tasks), len(events))); err != nil {
 						return err
 					}
 				}
@@ -363,8 +370,8 @@ so far are listed (one whose task was not read, by its ids), --json carries
 			if werr != nil {
 				return werr
 			}
-			if dto.Incomplete != nil && dto.Incomplete.Stage != "" {
-				return exitcode.Newf(exitcode.Unavailable, "the %s read did not finish within %s: what was read is shown, and is incomplete; try again, or narrow it with --status, --type or --since", stageNoun(dto.Incomplete.Stage), timeout)
+			if dto.Incomplete != nil && len(dto.Incomplete.Stages) > 0 {
+				return exitcode.Newf(exitcode.Unavailable, "%s: what was read is shown, and is incomplete; %s", incompleteClauses(dto.Incomplete.Stages, timeout), incompleteAdvice(dto.Incomplete.Stages))
 			}
 			return nil
 		},
@@ -397,25 +404,70 @@ func deadlineHit(parent, bounded context.Context) bool {
 	return parent.Err() == nil && errors.Is(bounded.Err(), context.DeadlineExceeded)
 }
 
-func stageNoun(stage string) string {
-	if stage == "tasks" {
-		return "task"
+// alarmRowBase is the part of a row every alarm has, before its task is known.
+func alarmRowBase(e *gen.AgentTeamEventFields, now time.Time) teamAlarmDTO {
+	row := teamAlarmDTO{ID: e.Id, Type: e.Type, CreatedAt: e.CreatedAt, AcknowledgedAt: e.AcknowledgedAt,
+		AcknowledgedBy: partyDTO(e.AcknowledgedBy), EscalationEndedAt: e.EscalationEndedAt}
+	if e.Severity != nil {
+		row.Severity = string(*e.Severity)
 	}
-	return "alarm"
+	if at, perr := time.Parse(time.RFC3339Nano, e.CreatedAt); perr == nil {
+		row.AgeSeconds = int64(now.Sub(at) / time.Second)
+	}
+	return row
 }
 
-func incompleteWhat(stage string, tasks, events int) string {
-	if stage == "tasks" {
-		return fmt.Sprintf("%d tasks read", tasks)
-	}
-	return fmt.Sprintf("%d alarm events read", events)
+// idOnlyAlarmRow is an alarm whose task was not read: its ids, nothing about the task.
+func idOnlyAlarmRow(e *gen.AgentTeamEventFields, now time.Time) teamAlarmDTO {
+	row := alarmRowBase(e, now)
+	row.Task = alarmTaskDTO{ID: *e.TaskId}
+	return row
 }
 
-func incompleteTail(stage string) string {
+// stageBound is the part of --timeout a stage gets: the task read three quarters, the alarm read the whole (it starts later).
+func stageBound(stage string, timeout time.Duration) time.Duration {
 	if stage == "tasks" {
-		return "; an alarm whose task was not read is listed by its ids, and the team and status filters could not be applied to it"
+		return timeout * 3 / 4
 	}
-	return "; more alarms may exist"
+	return timeout
+}
+
+func incompleteClauses(stages []string, timeout time.Duration) string {
+	parts := make([]string, 0, len(stages))
+	for _, st := range stages {
+		noun := "alarm"
+		if st == "tasks" {
+			noun = "task"
+		}
+		parts = append(parts, fmt.Sprintf("the %s read did not finish within %s", noun, stageBound(st, timeout)))
+	}
+	return strings.Join(parts, "; ")
+}
+
+// incompleteLine is the stdout line a bounded stage leaves: "incomplete: <stage> did not finish", with what was read.
+func incompleteLine(stages []string, timeout time.Duration, tasks, events int) string {
+	line := "incomplete: " + incompleteClauses(stages, timeout)
+	for _, st := range stages {
+		if st == "tasks" {
+			line += fmt.Sprintf(" (%d tasks read; an alarm whose task was not read is listed by its ids, and the team and status filters could not be applied to it)", tasks)
+		} else {
+			line += fmt.Sprintf(" (%d alarm events read; more alarms may exist)", events)
+		}
+	}
+	return line
+}
+
+// incompleteAdvice names what narrows each stage: --type and --since filter the alarm read, never the task read.
+func incompleteAdvice(stages []string) string {
+	var hints []string
+	for _, st := range stages {
+		if st == "tasks" {
+			hints = append(hints, "narrow the task read with --status or --team")
+		} else {
+			hints = append(hints, "narrow the alarm read with --type or --since")
+		}
+	}
+	return strings.Join(hints, ", ") + ", or raise --timeout"
 }
 
 // walkAlarms reads the App's alarm events newest-first to the server's page
