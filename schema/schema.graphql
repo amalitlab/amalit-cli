@@ -3971,6 +3971,15 @@ type AppPiiAccessList {
   revision: Int!
 }
 
+"""
+#9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:01) — the App's one list of default question deciders: a setting of the App, not of a log.
+"""
+type AppQuestionDeciders {
+  appId: ID!
+  deciderIds: [ID!]!
+  deciders: [CommentActorRef!]!
+}
+
 """#4921 — one of an App's role lists after a set."""
 type AppRoleList {
   appId: ID!
@@ -4449,7 +4458,7 @@ type AppsPage {
 """
 input AskQuestionInput {
   """
-  Who the question is routed to: a user id or an hrn:user: URN (anything else is URN_NOT_QUALIFIED); must be one of its deciders (QUESTION_ASSIGNEE_NOT_DECIDER, which names no user).
+  Who the question is routed to: a user id or an hrn:user: URN (anything else is URN_NOT_QUALIFIED). #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:05): a person who is a member of the App and can write the log's memory may be named whether or not the log's lists name them; they become the assignee and one of the deciders, beside the App's default deciders. Refused with no question made: QUESTION_ASSIGNEE_NOT_MEMBER (not a person who is a member of the App: a worker, an Agent, an App key or a person outside it), QUESTION_ASSIGNEE_CANNOT_WRITE (named only to a caller who manages the App; any other log writer gets QUESTION_ASSIGNEE_NOT_MEMBER for it, so a user id cannot be probed for membership), and QUESTION_AUTHORIZING_NOT_ADDRESSABLE (authorizes: true, for a member who is not a default decider). None names the user.
   """
   assignee: ID
   authorizes: Boolean
@@ -4472,6 +4481,11 @@ input AskQuestionInput {
 
   """Default NORMAL."""
   priority: QuestionPriority
+
+  """
+  #9642 (hrn:node:hadronmemory.com:specs:cor:dmo:140:05): ask the one member named as assignee privately. logRef is the App's shared log, and whoever may ask there may ask privately. The question goes into the log at questions in the member's personal memory in the App (made when missing); the member is its only decider; the asker (the worker that asked, in any of its sessions, and the person it works for; or the person who asked) reads that one question and its answer through the question operations, and nothing else in the memory. Refused, with nothing made: QUESTION_PRIVATE_ASKER_REFUSED (an App key, a run, an Agent session or a session of another App), QUESTION_FORBIDDEN (the asker, or the person its worker works for, is not a member of the App, or cannot ask in the shared log), QUESTION_INVALID (no assignee, deciders named, a taskRef, or a logRef that is itself a log of private questions, which takes no other ask), QUESTION_ASSIGNEE_NOT_MEMBER, QUESTION_AUTHORIZING_NOT_ADDRESSABLE, QUESTION_LOG_ENCRYPTED (the member's personal memory is encrypted) and QUESTION_PRIVATE_UNAVAILABLE.
+  """
+  private: Boolean
   recommendation: QuestionRecommendationInput
   sources: [QuestionRefInput!]
   specsMustChange: [QuestionRefInput!]
@@ -11263,8 +11277,8 @@ type Mutation {
   only read it. In a private memory only Workers, or the owner, may be added (CHANNEL_MEMBER_PRIVATE_MEMORY).
   Adding a member whose row was removed restores it. As with joinChannel, if the membership changes while it is being
   restored, the call is refused with the retryable CHANNEL_MEMBER_RESTORE_RACE, and sending it again is safe.
-  A person erased while the call waited answers USER_NOT_FOUND and no row is written. When a merge, a transfer or a delete of the
-  host memory holds it longer than a few seconds, the call is refused with CHANNEL_MEMBER_BUSY (extensions.retryable true);
+  A person erased while the call waited answers USER_NOT_FOUND and no row is written. When another change holds what this
+  call needs for more than a few seconds, the call is refused with CHANNEL_MEMBER_BUSY (extensions.retryable true);
   nothing was written, and calling again is safe.
   """
   addChannelMember(canPost: Boolean, channelRef: ID!, notify: ChannelNotify, userRef: ID, workerRef: ID): ChannelMember!
@@ -12725,7 +12739,17 @@ type Mutation {
   system memory (QUESTION_LOG_SYSTEM_MEMORY), an anonymous one (QUESTION_LOG_ANONYMOUS_MEMORY), at a loc occupied by a live or deleted node at or beneath it (QUESTION_LOG_EXISTS), or inside a question's subtree. Deciders are user ids, each able
   to write the memory (QUESTION_DECIDER_NOT_ELIGIBLE; hrn:node:hadronmemory.com:specs:cor:dmo:130:09).
   """
-  createQuestionLog(defaultDeciders: [ID!]!, eligibleDeciders: [ID!], loc: String!, memoryRef: ID!, name: String, prefix: String): QuestionLog!
+  createQuestionLog(
+    """
+    #9576: left out, the App's default deciders (setAppQuestionDeciders); refused when the App has none.
+    """
+    defaultDeciders: [ID!]
+    eligibleDeciders: [ID!]
+    loc: String!
+    memoryRef: ID!
+    name: String
+    prefix: String
+  ): QuestionLog!
 
   """
   Spec 049 Phase 5 — declare that an attendee takes part in a Channel. Owner:
@@ -13956,7 +13980,7 @@ type Mutation {
   in a private memory only its owner may join (CHANNEL_MEMBER_PRIVATE_MEMORY); then only someone who may write the host
   memory joins, and one who can only read it is refused (CHANNEL_MEMBER_WRITE_REQUIRED). A Worker never joins by itself
   (CHANNEL_MEMBER_WORKER_CANNOT_JOIN).
-  When a merge, a transfer or a delete of the host memory holds it longer than a few seconds, the call is refused with
+  When another change holds what this call needs for more than a few seconds, the call is refused with
   CHANNEL_MEMBER_BUSY (extensions.retryable true); nothing was written, and calling again is safe.
   Joining again is a no-op that returns the row. After leaving, or after a removal by anyone, joining restores the row and
   keeps the read mark; a removal is no sanction, because blocking a person is not built. Whether a person who returns keeps
@@ -13996,7 +14020,7 @@ type Mutation {
   leaveApp(appRef: ID!, instruction: ActInstructionInput): LeaveAppPayload!
 
   """
-  #8888: leave a Channel. NOT_CHANNEL_MEMBER when you are not a member. The row keeps your read mark. When a lock it needs (a person's row an erasure holds, or the member row) is held longer than a few seconds, the call is refused with CHANNEL_MEMBER_BUSY (extensions.retryable true); nothing was written, and calling again is safe.
+  #8888: leave a Channel. NOT_CHANNEL_MEMBER when you are not a member. The row keeps your read mark. When another change holds what this call needs for more than a few seconds, the call is refused with CHANNEL_MEMBER_BUSY (extensions.retryable true); nothing was written, and calling again is safe.
   """
   leaveChannel(channelRef: ID!): Boolean!
 
@@ -14183,10 +14207,10 @@ type Mutation {
   alarm, whose sealed chain cannot follow a merge yet. Acknowledge
   the alarms, then merge. A source account with an unrevoked passkey refuses
   MERGE_SOURCE_HAS_PASSKEYS; revoke those passkeys before merging. A source
-  account with a registry identity that is connected to another server, or
-  was ever asked to connect to one, refuses MERGE_SOURCE_LINKED. So does one
-  whose never having been connected this server cannot confirm: it holds no
-  receipt for the account (or one from another server), or its registry
+  account with a registry identity refuses MERGE_SOURCE_LINKED when it is
+  connected to another server or was ever asked to connect to one, and also
+  when this server cannot confirm that it never was: the server holds no
+  receipt for the account, or holds one from another server, or its registry
   settings are gone. The code and the moment it is returned are the same in
   every case.
   
@@ -14783,7 +14807,7 @@ type Mutation {
   ): Boolean!
 
   """
-  #8888: remove a member row: your own, or anyone's if you can write the host memory. The row keeps its read mark. When a lock it needs (a person's row an erasure holds, or the member row) is held longer than a few seconds, the call is refused with CHANNEL_MEMBER_BUSY (extensions.retryable true); nothing was written, and calling again is safe.
+  #8888: remove a member row: your own, or anyone's if you can write the host memory. The row keeps its read mark. When another change holds what this call needs for more than a few seconds, the call is refused with CHANNEL_MEMBER_BUSY (extensions.retryable true); nothing was written, and calling again is safe.
   """
   removeChannelMember(memberId: ID!): Boolean!
 
@@ -14833,6 +14857,12 @@ type Mutation {
     """#764 — the user as an id / email / handle / hrn:user:<handle> URN."""
     userRef: ID!
   ): Boolean!
+
+  """
+  #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:01) — rename a question log as a revision of the log. Its loc, codes and
+  questions stay, so an old link and an old code still open the same question. Whoever may change a log's deciders; never under impersonation.
+  """
+  renameQuestionLog(expectedRevision: Int!, logRef: ID!, name: String!, reason: String!): QuestionLog!
 
   """
   #1077 (hrn:node:hadronmemory.com:specs:cor:agt:020:02): give a worker another name, to correct a badly chosen one. Always
@@ -15552,6 +15582,13 @@ type Mutation {
   #3323: the App-manager arm also admits the manager's held worker on an instruction (hrn:node:hadronmemory.com:specs:cor:dmo:050:12), recorded as one app.manager-act event, ids only.
   """
   setAppProperties(appRef: String!, expectedRevision: Int, instruction: ActInstructionInput, properties: JSON): App!
+
+  """
+  #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:01) — replace the App's ONE list of default question deciders: 1 to 20 live people, each once, as a recorded change
+  (who, before, after, why). Whoever manages the App; never under impersonation. Questions already asked keep their deciders.
+  Refusals: QUESTION_FORBIDDEN (also for an unknown App), QUESTION_INVALID, QUESTION_DECIDER_NOT_ELIGIBLE.
+  """
+  setAppQuestionDeciders(appRef: ID!, deciders: [ID!]!, reason: String!): AppQuestionDeciders!
 
   """
   #4921 — set ONE of the App's role lists, the whole list at once. Whoever manages the App only (hrn:node:hadronmemory.com:specs:cor:dmo:050:12): a participant who does not manage it gets APP_MANAGER_REQUIRED, a caller who cannot see the App gets the missing App's answer. Names are trimmed and lower-cased and duplicates collapse; at most 32 names of 1 to 64 characters with no ':' or whitespace; an empty list clears it. DEFECT_LINK controls defect linking (empty: every lead); REVIEW_WITHDRAW controls withdrawal in addition to the recorder and App managers (empty: only the recorder and managers); REGISTER_PICK is stored but not read by the register pick yet (#5776).
@@ -16386,7 +16423,7 @@ type Mutation {
   memory may; a person who cannot write it cannot set their own `canPost` to true. #9212: `active` false pauses
   the member. A pause someone else made is ended (`active` true) only by another person who may write the host
   memory, never by the member (CHANNEL_MEMBER_PAUSED, and nothing in the call is written); a member who paused
-  themself may end that pause. Leaving and joining again keeps a pause. When a lock it needs (a person's row an erasure holds, or the member row) is held longer than a few seconds, the call is refused with CHANNEL_MEMBER_BUSY (extensions.retryable true); nothing was written, and calling again is safe.
+  themself may end that pause. Leaving and joining again keeps a pause. When another change holds what this call needs for more than a few seconds, the call is refused with CHANNEL_MEMBER_BUSY (extensions.retryable true); nothing was written, and calling again is safe.
   """
   updateChannelMember(active: Boolean, canPost: Boolean, memberId: ID!, notify: ChannelNotify): ChannelMember!
 
@@ -20249,6 +20286,11 @@ type Query {
   appPiiAccessList(appRef: ID!): AppPiiAccessList!
 
   """
+  #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:01) — the App's one list of default question deciders. null: an unknown or unreadable App, or one whose managers have not chosen a list yet (each log then keeps its own).
+  """
+  appQuestionDeciders(appRef: ID!): AppQuestionDeciders
+
+  """
   #4921 — the App's role lists, one per purpose (link a defect, the register pick's role route, withdraw a negative review verdict). For whoever may read the App's roster, refused as the roster is (hrn:node:hadronmemory.com:specs:cor:agt:050:21).
   """
   appRoleLists(appRef: ID!): AppRoleLists!
@@ -22236,6 +22278,11 @@ type Query {
     askedByWorkerRef: ID
 
     """
+    #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:09) — with awaitingMe: true, list the open questions the caller decides that are assigned to someone else, instead of the ones left in their list (QuestionPage.assignedToOthers counts them).
+    """
+    assignedToOthers: Boolean
+
+    """
     #4428 — the question's effective assignee is this user (an account merged into theirs matches). #5280: a user id or hrn:user:<handle>; one that names nothing matches no question. #5887: a bare handle or any other non-user ref is URN_NOT_QUALIFIED.
     """
     assigneeRef: ID
@@ -23317,6 +23364,10 @@ type Question {
   n: Int!
   neededBy: DateTime
   noRecommendationReason: String
+
+  """
+  The node behind the question, under its memory's read gate: null for the asker of a private question (#9642), who reads the question only.
+  """
   node: Node
   options: [QuestionOption!]!
 
@@ -23325,6 +23376,11 @@ type Question {
   """
   portalUrl: String
   priority: QuestionPriority!
+
+  """
+  #9642 (hrn:node:hadronmemory.com:specs:cor:dmo:140:05): asked privately of one member of the App, in their personal memory there. Only the member and the asker read it.
+  """
+  private: Boolean!
 
   """
   Null when the asker deliberately gave none (see noRecommendationReason), and for a free-text question. Never pre-selected.
@@ -23468,7 +23524,9 @@ type QuestionIdentityMerge {
 type QuestionLog {
   defaultDeciderIds: [ID!]!
 
-  """Who decides a question asked without naming deciders."""
+  """
+  Who decides a question asked without naming deciders: the App's list (#9576, appQuestionDeciders) when it has one, else this log's own.
+  """
   defaultDeciders: [CommentActorRef!]!
   eligibleDeciderIds: [ID!]!
 
@@ -23532,6 +23590,10 @@ input QuestionOptionInput {
 }
 
 type QuestionPage {
+  """
+  #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:09): with awaitingMe, how many open questions the caller decides are assigned to someone else. They are left out of items; assignedToOthers: true lists them. 0 otherwise.
+  """
+  assignedToOthers: Int!
   items: [Question!]!
 
   """Matching questions before paging."""
@@ -24233,7 +24295,9 @@ type RemoveMemoryMemberPayload {
 """
 The server that holds a name's registry receipt when it is not this one (amalit-server#8926): the only server that may rename the
 name. `state` is the server's state in the directory this server last stored; `UNKNOWN` when it does not list it, and
-`REVOKED` means the name cannot be renamed until it has been re-homed.
+`REVOKED` means the name cannot be renamed until it has been re-homed. The refusal `RENAME_ON_HOME_SERVER` carries the same server
+as `extensions.homeServer`, `homeServerUrl` and `homeServerState`; that `homeServerState` is lowercase on purpose (`joined`,
+`suspended`, `revoked`, `unknown`), a deployed wire value that is not remapped to this enum's words.
 """
 type RenameServer {
   id: String!
