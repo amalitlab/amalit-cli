@@ -74,6 +74,8 @@ func TestCompare(t *testing.T) {
 		{"a removed input field", swap(base, "\tNote  *string `json:\"note,omitempty\"`\n", ""), true},
 		{"a changed type", swap(base, "\tId string `json:\"id\"`", "\tId int `json:\"id\"`"), true},
 		{"an optional field made required", swap(base, "\tNote  *string `json:\"note,omitempty\"`", "\tNote  string `json:\"note\"`"), true},
+		// The one that looks optional but is not: with no omitempty the generated client sends an explicit null, which the server reads as "clear".
+		{"a new nullable input field with no omitempty (it would be sent as null)", swap(base, "\tNote  *string `json:\"note,omitempty\"`", "\tNote  *string `json:\"note,omitempty\"`\n\tLost *bool `json:\"lost\"`"), true},
 		{"a new required input field", swap(base, "\tNote  *string `json:\"note,omitempty\"`", "\tNote  *string `json:\"note,omitempty\"`\n\tMust string `json:\"must\"`"), true},
 		{"an operation removed", swap(base, "const GetThing_Operation = `query GetThing($id: ID!) { thing(id: $id) { id name } }`", ""), true},
 		{"an operation document changed", swap(base, "{ id name } }", "{ id } }"), true},

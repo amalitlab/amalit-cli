@@ -126,10 +126,15 @@ schema:
 	$(MAKE) generate
 
 # Drift detector: rebuild the SDL from the server checkout and fail if the
-# generated genqlient client would change — i.e. the committed snapshot is stale
-# for an operation the CLI actually uses (an appId->appRef-style server rename,
-# or a shape change to a type we select). Ignores server-side changes the CLI
-# doesn't touch (genqlient normalizes those away), so it's low-noise. Restores
+# generated genqlient client would change in a way that can break the CLI — i.e. the
+# committed snapshot is stale for an operation the CLI actually uses (an
+# appId->appRef-style server rename, or a shape change to a type we select).
+# Ignores server-side changes the CLI doesn't touch (genqlient normalizes those
+# away), and, through scripts/schemadrift (#4737), the two that change the client
+# without being able to break it: description/doc-comment text, and a new OPTIONAL
+# input field the CLI does not send. Anything else that differs fires, including a
+# new nullable field with no omitempty, which the client would send as null.
+# The check prints the operations it compared. Restores
 # the working tree afterward via a temp backup, so it's safe to run on a dirty
 # tree too. The schema-drift workflow runs this nightly against a fresh server
 # checkout.
@@ -158,12 +163,11 @@ schema-check:
 	  echo "✗ schema drift: CLI operations no longer typecheck against the server SDL — run 'make schema' and reconcile."; \
 	  exit 1; \
 	fi; \
-	if ! diff -q $$bak/generated.go internal/api/gen/generated.go >/dev/null 2>&1; then \
+	if ! go run ./scripts/schemadrift $$bak/generated.go internal/api/gen/generated.go; then \
 	  echo "✗ schema drift: the generated client is stale for an operation the CLI uses — run 'make schema' and commit."; \
-	  echo "  internal/api/gen/generated.go: $$(diff $$bak/generated.go internal/api/gen/generated.go | grep -c '^<' || true) line(s) removed, $$(diff $$bak/generated.go internal/api/gen/generated.go | grep -c '^>' || true) added"; \
 	  exit 1; \
 	fi; \
-	echo "✓ generated client in sync with $(HADRON_SERVER_DIR)"
+	echo "✓ no drift that can break the CLI against $(HADRON_SERVER_DIR)"
 
 # Refresh the registered-tool manifest (internal/cmd/spec/mcp-tools.txt) from the
 # hadron-server checkout — the union of the MCP + runner tool registries that

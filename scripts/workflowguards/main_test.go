@@ -286,15 +286,31 @@ func TestRealMismatchFailsTheComparison2712(t *testing.T) {
 	if err := os.WriteFile(matching, sdl, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	broken := strings.Replace(string(sdl), "nodeById(", "nodeByIdRenamed(", 1)
+	// The FIELD the CLI selects, by its definition line. The first "nodeById(" in the snapshot is inside a
+	// description, so renaming it changed only a doc comment, which the old byte-compare reported as drift and
+	// the check now (rightly) ignores (#4737): this test passed for the wrong reason.
+	const def = "\n  node(memoryRef: ID, raw: Boolean, ref: ID!): Node"
+	broken := strings.Replace(string(sdl), def, strings.Replace(def, "node(", "nodeRenamed(", 1), 1)
 	if broken == string(sdl) {
-		t.Fatal("the mismatch fixture changed nothing: nodeById is no longer in the snapshot; pick another field the CLI selects")
+		t.Fatal("the mismatch fixture changed nothing: the Query.node definition is no longer in the snapshot; pick another field the CLI selects")
 	}
 	if err := os.WriteFile(mismatch, []byte(broken), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	check := func(sdlFile string) (string, int) {
 		return run(t, repo, []string{"HADRON_SERVER_DIR=" + server, "GOFLAGS=-mod=mod"}, "make", "schema-check", "HADRON_SERVER_DIR="+server, "SDL_EXPORT=cat "+sdlFile)
+	}
+	// #4737: a server that only rewords descriptions is not drift, and the run says what it compared.
+	reworded := filepath.Join(tmp, "reworded.graphql")
+	words := strings.ReplaceAll(string(sdl), "The uniform single-node read", "The uniform single-node read, reworded")
+	if words == string(sdl) {
+		t.Fatal("the reworded fixture changed nothing: pick a description that is in the snapshot")
+	}
+	if err := os.WriteFile(reworded, []byte(words), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if out, code := check(reworded); code != 0 || !strings.Contains(out, "operations the CLI uses") {
+		t.Fatalf("a descriptions-only change was reported as drift, or the run did not say what it compared (exit %d):\n%s", code, out)
 	}
 	if out, code := check(matching); code != 0 {
 		t.Fatalf("the committed SDL reported drift (exit %d):\n%s", code, out)

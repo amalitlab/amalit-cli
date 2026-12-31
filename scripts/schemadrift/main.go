@@ -3,8 +3,16 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/printer"
+	"go/token"
+	"io"
 	"os"
+	"sort"
+	"strings"
 )
 
 // Result is what Compare found.
@@ -14,13 +22,289 @@ type Result struct {
 	Operations []string // the operations compared
 }
 
-// Compare is the old check: any byte difference fires.
+// Compare reads two generated clients and sorts every difference into one that can break an
+// operation the CLI uses (Fires) and one that cannot (Ignored).
+//
+// It ignores exactly two kinds of change, and fires on everything else:
+//   - comment text: the doc comments genqlient copies from the server's descriptions;
+//   - a field ADDED to an input struct and optional (its tag says omitempty), with the getter,
+//     and the types only it reaches, that come with it: a server that grows an optional argument
+//     the CLI never sends cannot break a request the CLI makes.
+//
+// Everything else is a break or may be one: a renamed or removed field, a changed type, an
+// optional field made required, a new required field, a changed or removed operation, a changed
+// enum. Unknown differences fire; the check errs toward the heads-up it always was.
 func Compare(oldSrc, newSrc []byte) (Result, error) {
+	o, err := load(oldSrc)
+	if err != nil {
+		return Result{}, fmt.Errorf("committed client: %w", err)
+	}
+	n, err := load(newSrc)
+	if err != nil {
+		return Result{}, fmt.Errorf("regenerated client: %w", err)
+	}
 	var r Result
-	if string(oldSrc) != string(newSrc) {
-		r.Fires = append(r.Fires, "generated client differs")
+	r.Operations = o.operations
+	for _, k := range sortedKeys(o.decls) {
+		if _, ok := n.decls[k]; !ok {
+			r.Fires = append(r.Fires, "removed: "+k)
+		}
+	}
+	added := map[string]*decl{}
+	extras := map[string][]field{} // type name -> the optional fields it gained
+	commentOnly := 0
+	for _, k := range sortedKeys(n.decls) {
+		od, ok := o.decls[k]
+		nd := n.decls[k]
+		switch {
+		case !ok:
+			added[k] = nd
+		case od.text == nd.text:
+			if od.raw != nd.raw {
+				commentOnly++
+			}
+		case od.fields != nil && nd.fields != nil:
+			extra, ok := optionalAdditions(od, nd)
+			if !ok {
+				r.Fires = append(r.Fires, "changed: "+k)
+				continue
+			}
+			extras[nd.name] = extra
+			for _, f := range extra {
+				r.Ignored = append(r.Ignored, "new optional input field the CLI does not send: "+nd.name+"."+f.name)
+			}
+		default:
+			r.Fires = append(r.Fires, "changed: "+k)
+		}
+	}
+	if commentOnly > 0 {
+		r.Ignored = append(r.Ignored, fmt.Sprintf("comment text changed in %d declarations", commentOnly))
+	}
+	// What only an ignored field brings with it: its getter, a new type it names (and that type's
+	// fields' types, methods, constants and list).
+	for typ, fs := range extras {
+		for _, f := range fs {
+			if d, ok := added["func ("+typ+") Get"+f.name]; ok {
+				d.owned = true
+			}
+			for _, id := range f.idents {
+				markOwned(added, id)
+			}
+		}
+	}
+	for _, d := range added {
+		if t, ok := added["type "+d.name]; ok && t.owned && d.name != "" {
+			d.owned = true
+		}
+	}
+	for _, k := range sortedKeys(added) {
+		if added[k].owned {
+			r.Ignored = append(r.Ignored, "added only for an optional input field: "+k)
+		} else {
+			r.Fires = append(r.Fires, "added: "+k)
+		}
 	}
 	return r, nil
+}
+
+type field struct {
+	name   string
+	text   string
+	idents []string // type names the field's type mentions
+	opt    bool     // json tag has omitempty
+}
+
+type decl struct {
+	key    string
+	name   string // the type name, the receiver's type name, or the value's declared type
+	text   string // printed without comments: what is compared
+	raw    string // printed with comments: only to say that a comment moved
+	fields []field
+	isType bool
+	owned  bool // set for an added decl that only an ignored optional field reaches
+}
+
+type client struct {
+	decls      map[string]*decl
+	operations []string
+}
+
+func load(src []byte) (*client, error) {
+	fset := token.NewFileSet()
+	plain, err := parser.ParseFile(fset, "", src, 0)
+	if err != nil {
+		return nil, err
+	}
+	withComments, err := parser.ParseFile(token.NewFileSet(), "", src, parser.ParseComments)
+	if err != nil {
+		return nil, err
+	}
+	c := &client{decls: map[string]*decl{}}
+	rawOf := map[string]string{}
+	for _, d := range withComments.Decls {
+		for _, e := range split(d) {
+			rawOf[e.key] = strings.Join(strings.Fields(e.print(token.NewFileSet())), " ")
+		}
+	}
+	for _, d := range plain.Decls {
+		for _, e := range split(d) {
+			e.text = strings.Join(strings.Fields(e.print(fset)), " ")
+			e.raw = rawOf[e.key]
+			if _, dup := c.decls[e.key]; dup {
+				return nil, fmt.Errorf("two declarations of %s", e.key)
+			}
+			c.decls[e.key] = e.decl
+			if strings.HasPrefix(e.key, "const ") && strings.HasSuffix(e.key, "_Operation") {
+				c.operations = append(c.operations, strings.TrimSuffix(strings.TrimPrefix(e.key, "const "), "_Operation"))
+			}
+		}
+	}
+	sort.Strings(c.operations)
+	return c, nil
+}
+
+// entry is one declaration, with the node to print.
+type entry struct {
+	*decl
+	node any
+}
+
+func (e *entry) print(fset *token.FileSet) string {
+	var b bytes.Buffer
+	cfg := printer.Config{Mode: printer.UseSpaces | printer.TabIndent, Tabwidth: 8}
+	if err := cfg.Fprint(&b, fset, e.node); err != nil {
+		return ""
+	}
+	return b.String()
+}
+
+// split breaks a declaration into the units that are compared one by one: a type, a const or var
+// spec, a function.
+func split(d ast.Decl) []*entry {
+	var out []*entry
+	switch d := d.(type) {
+	case *ast.FuncDecl:
+		recv := ""
+		if d.Recv != nil && len(d.Recv.List) == 1 {
+			recv = typeName(d.Recv.List[0].Type)
+		}
+		out = append(out, &entry{decl: &decl{key: "func (" + recv + ") " + d.Name.Name, name: recv}, node: d})
+	case *ast.GenDecl:
+		for _, sp := range d.Specs {
+			var whole any = sp
+			if len(d.Specs) == 1 {
+				whole = d // the doc comment hangs on the declaration, not the spec
+			}
+			switch sp := sp.(type) {
+			case *ast.TypeSpec:
+				e := &entry{decl: &decl{key: "type " + sp.Name.Name, name: sp.Name.Name, isType: true}, node: whole}
+				if st, ok := sp.Type.(*ast.StructType); ok {
+					e.fields = []field{}
+					for _, f := range st.Fields.List {
+						opt := f.Tag != nil && strings.Contains(f.Tag.Value, ",omitempty")
+						var ids []string
+						ast.Inspect(f.Type, func(x ast.Node) bool {
+							if id, ok := x.(*ast.Ident); ok {
+								ids = append(ids, id.Name)
+							}
+							return true
+						})
+						text := exprText(f)
+						for _, nm := range f.Names {
+							e.fields = append(e.fields, field{name: nm.Name, text: text, idents: ids, opt: opt})
+						}
+					}
+				}
+				out = append(out, e)
+			case *ast.ValueSpec:
+				names := make([]string, 0, len(sp.Names))
+				for _, nm := range sp.Names {
+					names = append(names, nm.Name)
+				}
+				owner := ""
+				if sp.Type != nil {
+					owner = typeName(sp.Type)
+				}
+				if owner == "" && len(names) == 1 && strings.HasPrefix(names[0], "All") {
+					owner = strings.TrimPrefix(names[0], "All")
+				}
+				kind := d.Tok.String()
+				out = append(out, &entry{decl: &decl{key: kind + " " + strings.Join(names, ", "), name: owner}, node: whole})
+			}
+		}
+	}
+	return out
+}
+
+func exprText(f *ast.Field) string {
+	var b bytes.Buffer
+	_ = printer.Fprint(&b, token.NewFileSet(), f.Type)
+	tag := ""
+	if f.Tag != nil {
+		tag = f.Tag.Value
+	}
+	return b.String() + " " + tag
+}
+
+func typeName(e ast.Expr) string {
+	switch e := e.(type) {
+	case *ast.Ident:
+		return e.Name
+	case *ast.StarExpr:
+		return typeName(e.X)
+	}
+	return ""
+}
+
+// optionalAdditions reports the fields nd has beyond od, and whether the difference is only that:
+// every od field is present and unchanged, every extra one optional.
+func optionalAdditions(od, nd *decl) ([]field, bool) {
+	oldBy := map[string]field{}
+	for _, f := range od.fields {
+		oldBy[f.name] = f
+	}
+	var extra []field
+	seen := 0
+	for _, f := range nd.fields {
+		if of, ok := oldBy[f.name]; ok {
+			if of.text != f.text {
+				return nil, false
+			}
+			seen++
+			continue
+		}
+		if !f.opt {
+			return nil, false
+		}
+		extra = append(extra, f)
+	}
+	if seen != len(od.fields) || len(extra) == 0 {
+		return nil, false
+	}
+	return extra, true
+}
+
+// markOwned marks the added type id, and the types its fields name, as brought by an ignored field.
+func markOwned(added map[string]*decl, id string) {
+	d, ok := added["type "+id]
+	if !ok || d.owned {
+		return
+	}
+	d.owned = true
+	for _, f := range d.fields {
+		for _, sub := range f.idents {
+			markOwned(added, sub)
+		}
+	}
+}
+
+func sortedKeys[V any](m map[string]V) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
 }
 
 func main() {
@@ -43,7 +327,31 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
+	report(os.Stdout, r)
 	if len(r.Fires) > 0 {
 		os.Exit(1)
+	}
+}
+
+// report says what was compared and what was found, so a run's log shows which operations the
+// verdict covers (a green run that compared nothing would read the same as one that compared all).
+func report(w io.Writer, r Result) {
+	fmt.Fprintf(w, "compared %d operations the CLI uses:\n", len(r.Operations))
+	line := " "
+	for _, op := range r.Operations {
+		if len(line)+len(op)+1 > 110 {
+			fmt.Fprintln(w, line)
+			line = " "
+		}
+		line += " " + op
+	}
+	if line != " " {
+		fmt.Fprintln(w, line)
+	}
+	for _, m := range r.Ignored {
+		fmt.Fprintln(w, "ignored (cannot break the CLI):", m)
+	}
+	for _, m := range r.Fires {
+		fmt.Fprintln(w, "DRIFT:", m)
 	}
 }
