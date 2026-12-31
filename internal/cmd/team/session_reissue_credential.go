@@ -123,6 +123,22 @@ A credential that cannot be reissued because it ended for good says why. If the 
 			}
 			resp, err := gen.ReissueSessionCredential(ctx, client, target)
 			if err != nil {
+				// A partial answer (data with errors) can carry the rotated credential: keeping it is the only chance, so it
+				// is kept before the error is reported, and a credential that is not kept says to run the command again.
+				if resp != nil && resp.ReissueSessionCredential != nil && resp.ReissueSessionCredential.Credential != nil {
+					r := resp.ReissueSessionCredential
+					wid, aid := "", ""
+					if r.WorkerId != nil {
+						wid = *r.WorkerId
+					}
+					if r.SessionWorker != nil {
+						aid = r.SessionWorker.AppId
+					}
+					if _, kerr := keepReissued(f, server, r.Id, wid, aid, r.Credential, r.CredentialAccepted); kerr != nil {
+						return kerr
+					}
+					return exitcode.Newf(exitcode.Error, "the server answered with an error after rotating the credential; the new one was kept for session %s and the old one no longer works", output.SafeLine(r.Id, 128))
+				}
 				return reissueRefusal(err)
 			}
 			if resp == nil || resp.ReissueSessionCredential == nil {

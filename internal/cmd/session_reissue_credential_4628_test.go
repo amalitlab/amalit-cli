@@ -2,7 +2,9 @@ package cmd
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -11,7 +13,10 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
+	authpkg "github.com/amalitlab/amalit-cli/v2/internal/auth"
+	"github.com/amalitlab/amalit-cli/v2/internal/auth/store"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/sessioncred"
 )
@@ -53,12 +58,29 @@ func noSecrets4628(t *testing.T, what string, texts ...string) {
 	}
 }
 
-// reissueEnv4628 binds a worker (a bound worktree with a kept credential), then returns a server that answers the reissue.
+// reissueEnv4628 binds a worker on ONE server and returns that same server, so the kept credential is the one a reissue would
+// otherwise send: a bind and a reissue on different servers would never let the selector see the kept record (cli#4628 F1).
 func reissueEnv4628(t *testing.T, answer string) (bound4537, *httptest.Server, func() []seen4537) {
 	t.Helper()
-	b := bind4537(t, true)
-	srv, calls := recorder4537(t, bindFixtures4537(map[string]string{"ReissueSessionCredential": answer}))
-	return b, srv, calls
+	isolate4537(t)
+	t.Setenv("AMALIT_TOKEN", person4537)
+	dir := teamGitDir(t)
+	srv, calls := recorder4537(t, bindFixtures4537(map[string]string{
+		"StartTeamSession":         `{"data":{"startSession":` + sessionBody + `,"credential":"` + secret4537 + `","credentialAccepted":true}}}`,
+		"ReissueSessionCredential": answer,
+	}))
+	r := exec4537(t, srv.URL, "team", "session", "start", "--as", "Iris", "--tool", "claude-code", "-m", "acme.com::eng-team")
+	if r.err != nil {
+		t.Fatalf("bind: %v\n%s", r.err, r.errOut)
+	}
+	if cred, found := storedCredential4628(t, srv.URL, "s-new"); !found || cred != secret4537 {
+		t.Fatalf("the bind kept no credential for this server (found=%v): the pins below would be vacuous", found)
+	}
+	// a command in the bound worktree sends the kept credential, so only --as-person can make a request carry the login
+	if r := exec4537(t, srv.URL, "memory", "ls", "--json"); r.err != nil || lastAuth4537(calls(), "Memories") != "Bearer "+secret4537 {
+		t.Fatalf("the bound worktree must send the kept credential for other commands: %v", r.err)
+	}
+	return bound4537{run: r, server: srv.URL, calls: calls, dir: dir}, srv, calls
 }
 
 func storedCredential4628(t *testing.T, server, sessionID string) (string, bool) {
@@ -96,7 +118,10 @@ func TestReissueIsRefusedInAWorkersDirectoryWithoutAsPerson4628(t *testing.T) {
 			if exitCodeFor(r.err) != exitcode.Usage || !strings.Contains(r.err.Error(), "--as-person") {
 				t.Fatalf("want exit 2 naming --as-person, got %d: %v", exitCodeFor(r.err), r.err)
 			}
-			if got := len(calls()) - before; got != 0 {
+			for _, c := range calls()[before:] {
+				t.Logf("request after the refusal: %s", c.Op)
+			}
+			if got := reissueCalls4628(calls()[before:]); got != 0 {
 				t.Fatalf("a refused act sent %d request(s)", got)
 			}
 		})
@@ -252,7 +277,7 @@ func TestReissueDryRunAndConfirmationSendNothing4628(t *testing.T) {
 	if exitCodeFor(r.err) != exitcode.Usage {
 		t.Fatalf("no --yes without a terminal: exit %d (%v), want 2", exitCodeFor(r.err), r.err)
 	}
-	if got := len(calls()) - before; got != 0 {
+	if got := reissueCalls4628(calls()[before:]); got != 0 {
 		t.Fatalf("%d request(s) sent", got)
 	}
 }
@@ -409,5 +434,70 @@ func TestResumeCredentialLostKeepsTheAnsweredCredential4628(t *testing.T) {
 	id = s.ID
 	if cred, found := storedCredential4628(t, srv.URL, id); !found || cred != newSecret4628 {
 		t.Fatalf("the credential is not in the store (found=%v)", found)
+	}
+}
+
+// F4: credentials accepted but none answered is a failure that says to run it again, never a silent success.
+func TestReissueAcceptedButNoCredentialFails4628(t *testing.T) {
+	_, srv, _ := reissueEnv4628(t, reissueAnswer4628("", true))
+	r := exec4537(t, srv.URL, "team", "session", "reissue-credential", "--as-person", "--yes")
+	if exitCodeFor(r.err) != exitcode.Error || !strings.Contains(r.err.Error(), "Run the command again") {
+		t.Fatalf("want exit 1 saying to run it again, got %d: %v", exitCodeFor(r.err), r.err)
+	}
+}
+
+// F4: a partial answer (data with errors) that carries the rotated credential keeps it, and still fails.
+func TestReissuePartialAnswerKeepsTheRotatedCredential4628(t *testing.T) {
+	partial := strings.TrimSuffix(reissueAnswer4628(newSecret4628, true), "}")
+	partial += `,"errors":[{"message":"late failure","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`
+	_, srv, _ := reissueEnv4628(t, partial)
+	r := exec4537(t, srv.URL, "team", "session", "reissue-credential", "--as-person", "--yes")
+	if r.err == nil {
+		t.Fatal("a partial answer with an error must fail")
+	}
+	if cred, _ := storedCredential4628(t, srv.URL, "s-new"); cred != newSecret4628 {
+		t.Error("the rotated credential of a partial answer was dropped")
+	}
+	noSecrets4628(t, "the error", r.err.Error(), r.errOut, r.out)
+}
+
+// F3: a resume with --credential-lost whose credential cannot be kept fails, and prints nothing.
+func TestResumeCredentialLostThatCannotBeKeptFails4628(t *testing.T) {
+	isolate4537(t)
+	t.Setenv("AMALIT_TOKEN", person4537)
+	teamGitDir(t)
+	answered := strings.TrimSuffix(startedSessionJSON, "}") + `,"credential":"` + newSecret4628 + `","credentialAccepted":true}`
+	stubs := resumeStubs("STARTED")
+	stubs["ResumeTeamSession"] = `{"data":{"resumeSession":{"outcome":"STARTED","session":` + answered + `,"candidates":[]}}}`
+	srv, _ := recorder4537(t, stubs)
+	blocked := filepath.Join(t.TempDir(), "file")
+	if err := os.WriteFile(blocked, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("XDG_STATE_HOME", filepath.Join(blocked, "under"))
+	r := exec4537(t, srv.URL, "team", "session", "start", "--credential-lost")
+	if r.err == nil || !strings.Contains(r.err.Error(), "could not be kept") {
+		t.Fatalf("want a failure saying it could not be kept, got %v", r.err)
+	}
+	noSecrets4628(t, "output", r.err.Error(), r.errOut, r.out)
+}
+
+// F2: an impersonation is refused before anything is sent, even with --as-person.
+func TestReissueRefusesAnImpersonationBeforeSending4628(t *testing.T) {
+	b, _, calls := reissueEnv4628(t, reissueAnswer4628(newSecret4628, true))
+	before := len(calls())
+	payload := base64.RawURLEncoding.EncodeToString([]byte(fmt.Sprintf(`{"exp":%d,"imp":{"sid":"x","act":"a","org":"o"}}`, time.Now().Add(time.Hour).Unix())))
+	imp := "e30." + payload + ".sig"
+	f, _ := testFactory(t)
+	t.Setenv("AMALIT_TOKEN", "")
+	f.TokenStoreFn = func() store.Store { return memStore{authpkg.ImpersonationKey(b.server): imp} }
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"team", "session", "reissue-credential", "--as-person", "--yes", "--server", b.server})
+	err := root.Execute()
+	if exitCodeFor(err) != exitcode.Forbidden {
+		t.Fatalf("exit = %d (%v), want %d", exitCodeFor(err), err, exitcode.Forbidden)
+	}
+	if n := reissueCalls4628(calls()[before:]); n != 0 {
+		t.Fatalf("%d request(s) sent", n)
 	}
 }
