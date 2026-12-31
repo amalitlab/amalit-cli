@@ -115,8 +115,11 @@ refused and nothing is computed.`,
 			for _, ref := range refs {
 				id, err := cmdutil.ResolveNodeURN(cmd, client, ref)
 				if err != nil {
-					if exitcode.FromError(err) == exitcode.NotFound {
-						dto.Unanswered = append(dto.Unanswered, ref)
+					// A ref that names nothing, that the caller may not see or that is
+					// not a node is a ref with no answer, like one the server leaves
+					// out; anything else (sign-in, transport, a server fault) fails the call.
+					switch exitcode.FromError(err) {
+					case exitcode.NotFound, exitcode.Forbidden, exitcode.Usage:
 						continue
 					}
 					return err
@@ -143,11 +146,9 @@ refused and nothing is computed.`,
 				}
 			}
 			for _, ref := range refs {
-				id, ok := idOf[ref]
-				if !ok {
-					continue // already in Unanswered
-				}
-				a := answers[id]
+				// One pass in the order asked, so the order of "unanswered" says
+				// nothing about why a ref has no answer.
+				a := answers[idOf[ref]]
 				if a == nil {
 					dto.Unanswered = append(dto.Unanswered, ref)
 					continue

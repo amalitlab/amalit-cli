@@ -29,6 +29,8 @@ type ccServer struct {
 	URL string
 	mu  sync.Mutex
 	ops []string
+	// resolveErr, when set, answers ResolveUrn for the URN it names with this GraphQL error body.
+	resolveErr map[string]string
 	// refs holds the nodeRefs variable of each CompiledPromptPartChanges call.
 	refs [][]string
 }
@@ -71,6 +73,10 @@ func newCCServer(t *testing.T, urns map[string]string, changes string) *ccServer
 				Urn string `json:"urn"`
 			}
 			_ = json.Unmarshal(body.Variables, &v)
+			if e, ok := s.resolveErr[v.Urn]; ok {
+				_, _ = w.Write([]byte(e))
+				return
+			}
 			if id, ok := urns[v.Urn]; ok {
 				_, _ = w.Write([]byte(`{"data":{"resolveUrn":{"id":"` + id + `","kind":"node","memoryId":"m1"}}}`))
 				return
@@ -324,4 +330,46 @@ func TestCompiledChangesCountsPartsByChange4617(t *testing.T) {
 		}
 	}
 	t.Fatalf("no row for the node:\n%s", out)
+}
+
+// BLIND P2-1: "unanswered" keeps the order the refs were asked in, whatever the cause
+// of each missing answer (unresolved, left out by the server, refused on lookup).
+func TestCompiledChangesUnansweredKeepsInputOrder4617(t *testing.T) {
+	const a, b, c, d = "hrn:node:acme.com:s:a", "hrn:node:acme.com:s:b", "hrn:node:acme.com:s:c", "hrn:node:acme.com:s:d"
+	// a: resolves, server omits; b: names nothing; c: lookup refused; d: answered.
+	s := newCCServer(t, map[string]string{a: ccID, d: ccID2}, ccData(ccEntry(ccID2, "2", "UNCHANGED")))
+	s.resolveErr = map[string]string{c: `{"errors":[{"message":"no","extensions":{"code":"FORBIDDEN"}}]}`}
+	out, err := runCC(t, s, a, b, c, d, "--json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var dto struct{ Unanswered []string }
+	if err := json.Unmarshal([]byte(out), &dto); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(dto.Unanswered, ",") != a+","+b+","+c {
+		t.Fatalf("unanswered must follow the order asked, got %v", dto.Unanswered)
+	}
+	text, _ := runCC(t, s, a, b, c, d)
+	if !(strings.Index(text, a) < strings.Index(text, b) && strings.Index(text, b) < strings.Index(text, c)) {
+		t.Fatalf("text order must follow the order asked:\n%s", text)
+	}
+}
+
+// BLIND P2-2: a refused lookup is a ref with no answer, not a different error; a
+// sign-in failure still fails the call.
+func TestCompiledChangesRefusedLookupIsNoAnswer4617(t *testing.T) {
+	forbidden := `{"errors":[{"message":"no","extensions":{"code":"FORBIDDEN"}}]}`
+	s := newCCServer(t, nil, ccNone)
+	s.resolveErr = map[string]string{ccURN: forbidden}
+	got, errF := runCC(t, s, ccURN)
+	missing, errM := runCC(t, newCCServer(t, nil, ccNone), ccURN)
+	if exitCodeFor(errF) != exitcode.NotFound || exitCodeFor(errM) != exitcode.NotFound || got != missing {
+		t.Fatalf("a refused lookup must read like a missing node: %v %v\n%q\n%q", errF, errM, got, missing)
+	}
+	s2 := newCCServer(t, nil, ccNone)
+	s2.resolveErr = map[string]string{ccURN: `{"errors":[{"message":"sign in","extensions":{"code":"UNAUTHENTICATED"}}]}`}
+	if _, err := runCC(t, s2, ccURN); exitCodeFor(err) != exitcode.AuthRequired {
+		t.Fatalf("unauthenticated must still fail the call with 3, got %v", err)
+	}
 }
