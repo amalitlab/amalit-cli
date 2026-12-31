@@ -15,6 +15,10 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
+// codePasskeyStateChanged is the server's answer (amalit-server#9754) when the account's passkeys changed while a
+// confirmable act was running: nothing is deleted or staged, and the same call sent again is judged afresh.
+const codePasskeyStateChanged = "PASSKEY_STATE_CHANGED"
+
 // userDeleteDTO is the stable --json shape for `user delete`. user is the
 // ref the caller named, or null for the caller's own account.
 type userDeleteDTO struct {
@@ -74,7 +78,13 @@ act carries serverCode, requestId and ceremonyUrl;
 PASSKEY_CONFIRMATION_UNAVAILABLE carries serverCode and, if sent, reason.
 A confirmation-required refusal with no request id exits 2 (an older
 server answers a caller who can never confirm this way). PASSKEY_COOLING_OFF
-exits 8 and ACT_CONFIRMATION_LIMIT exits 5; nothing is staged for either.`,
+exits 8 and ACT_CONFIRMATION_LIMIT exits 5; nothing is staged for either.
+
+PASSKEY_STATE_CHANGED means your passkeys changed while the request was running
+and nothing was deleted or staged: for your own account the command says so on
+stderr and sends the same request once more, without asking again, and treats
+the answer as a first call's. A second PASSKEY_STATE_CHANGED is reported (exit 1,
+serverCode in --json) and nothing more is sent. With --user it is never retried.`,
 		Example: `  amalit user delete --yes                                   # your own account
   amalit user delete --user @old-handle --reason "GDPR erasure request" --yes`,
 		Args: cobra.NoArgs,
@@ -107,6 +117,18 @@ exits 8 and ACT_CONFIRMATION_LIMIT exits 5; nothing is staged for either.`,
 				return err
 			}
 			resp, err := gen.DeleteUser(cmd.Context(), client, reasonArg, refArg)
+			// cli#4746 (amalit-server#9754): PASSKEY_STATE_CHANGED says the account's passkeys changed while the request was
+			// running and that nothing was deleted or staged; the same request sent again is judged afresh. So it is sent
+			// once more, for the caller's own account only (the server answers the code only for that), keyed on the code
+			// alone at the root of the answer. The person is not asked again; the answer of the second call goes through the
+			// path below exactly as a first call's would (a pending passkey act, FRESH_SIGN_IN_REQUIRED, PASSKEY_COOLING_OFF).
+			if err != nil && !named && api.OnlyErrorCodesAtRoot(err, codePasskeyStateChanged) {
+				fmt.Fprintln(f.IOStreams.ErrOut, "your passkeys changed while the request was running; nothing was deleted; sending the same request once more.")
+				resp, err = gen.DeleteUser(cmd.Context(), client, reasonArg, refArg)
+				if err != nil && api.OnlyErrorCodesAtRoot(err, codePasskeyStateChanged) {
+					return api.WithServerCode(exitcode.Newf(exitcode.Error, "your passkeys changed again while the request was running; nothing was deleted and nothing more was sent: run the command again"), err)
+				}
+			}
 			if err != nil {
 				if api.OnlyErrorCodesAtRoot(err, "FRESH_SIGN_IN_REQUIRED") {
 					return freshSignInPointer(err, named)
