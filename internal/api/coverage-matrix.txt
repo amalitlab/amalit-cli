@@ -28,7 +28,7 @@
 # reached list query's filter input. A gap here is not a claim of full parity: while any line
 # says gap, the CLI does not cover the platform.
 
-[Query] 298: 259 command, 10 gap, 29 excluded
+[Query] 298: 261 command, 8 gap, 29 excluded
 accountLogins  command team usage login list
 accountUsageAccounts  command team usage accounts
 accountUsageProjection  command team usage project
@@ -209,8 +209,8 @@ mergeUsersPreview  gap #1304
 myAgentSubscriptions  excluded not-a-capability: legacy unpaged spelling; myAgentSubscriptionsPage (command agent subscription list) is the same capability (server retirement #2213); Proposed class unruled under #1334 (33-row review)
 myAgentSubscriptionsPage  command agent subscription list
 myApp  command app whoami
-myChannelMembership  gap #4615
-myChannels  gap #4615
+myChannelMembership  command channel membership
+myChannels  command channel mine
 myChats  gap #64
 myChatsPage  command conversation list
 myGrants  command auth grants

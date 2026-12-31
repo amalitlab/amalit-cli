@@ -43808,6 +43808,292 @@ var AllChannelKind = []ChannelKind{
 	ChannelKindChat,
 }
 
+// ---- Channel membership reads (cli#4615 slice A; spec cor:dmo:090:00) ----
+//
+// One participant, a person or a Worker. `notify` and `lastSeenSeq` are the caller's OWN row's; the server
+// returns null on anyone else's (server#9213), so a null is "not yours to see", never "none".
+type ChannelMemberCore struct {
+	Id        string `json:"id"`
+	Active    bool   `json:"active"`
+	CanPost   bool   `json:"canPost"`
+	CreatedAt string `json:"createdAt"`
+	// The member's own notification setting; null on anyone else's row. A writer may still set another member's.
+	Notify *ChannelNotify `json:"notify"`
+	// The read mark: the highest seq this member has seen. The member's own only; null on anyone else's row.
+	LastSeenSeq *int `json:"lastSeenSeq"`
+	// Set for a person member; null for a Worker.
+	User *ChannelMemberCoreUserChannelMemberUser `json:"user"`
+	// Set for a Worker member; null for a person.
+	Worker *ChannelMemberCoreWorkerChannelMemberWorker `json:"worker"`
+}
+
+// GetId returns ChannelMemberCore.Id, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCore) GetId() string { return v.Id }
+
+// GetActive returns ChannelMemberCore.Active, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCore) GetActive() bool { return v.Active }
+
+// GetCanPost returns ChannelMemberCore.CanPost, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCore) GetCanPost() bool { return v.CanPost }
+
+// GetCreatedAt returns ChannelMemberCore.CreatedAt, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCore) GetCreatedAt() string { return v.CreatedAt }
+
+// GetNotify returns ChannelMemberCore.Notify, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCore) GetNotify() *ChannelNotify { return v.Notify }
+
+// GetLastSeenSeq returns ChannelMemberCore.LastSeenSeq, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCore) GetLastSeenSeq() *int { return v.LastSeenSeq }
+
+// GetUser returns ChannelMemberCore.User, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCore) GetUser() *ChannelMemberCoreUserChannelMemberUser { return v.User }
+
+// GetWorker returns ChannelMemberCore.Worker, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCore) GetWorker() *ChannelMemberCoreWorkerChannelMemberWorker { return v.Worker }
+
+// ChannelMemberCoreUserChannelMemberUser includes the requested fields of the GraphQL type ChannelMemberUser.
+// The GraphQL type's documentation follows.
+//
+// #8888 (#6382 C4): a person as a Channel member shows to the other members: the handle and the display name, and
+// nothing else (#552). A member may belong to another tenant.
+type ChannelMemberCoreUserChannelMemberUser struct {
+	Handle string `json:"handle"`
+	// The person's name, or the handle when there is none.
+	DisplayName string `json:"displayName"`
+}
+
+// GetHandle returns ChannelMemberCoreUserChannelMemberUser.Handle, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCoreUserChannelMemberUser) GetHandle() string { return v.Handle }
+
+// GetDisplayName returns ChannelMemberCoreUserChannelMemberUser.DisplayName, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCoreUserChannelMemberUser) GetDisplayName() string { return v.DisplayName }
+
+// ChannelMemberCoreWorkerChannelMemberWorker includes the requested fields of the GraphQL type ChannelMemberWorker.
+// The GraphQL type's documentation follows.
+//
+// #8888 (#6382 C4): a Worker as a Channel member. A projection, never the Worker type, whose fields hand out its
+// working state. `agent` is null unless you may read that Agent.
+type ChannelMemberCoreWorkerChannelMemberWorker struct {
+	Id          string       `json:"id"`
+	Name        *string      `json:"name"`
+	DisplayName string       `json:"displayName"`
+	RunBy       WorkerRunner `json:"runBy"`
+}
+
+// GetId returns ChannelMemberCoreWorkerChannelMemberWorker.Id, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCoreWorkerChannelMemberWorker) GetId() string { return v.Id }
+
+// GetName returns ChannelMemberCoreWorkerChannelMemberWorker.Name, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCoreWorkerChannelMemberWorker) GetName() *string { return v.Name }
+
+// GetDisplayName returns ChannelMemberCoreWorkerChannelMemberWorker.DisplayName, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCoreWorkerChannelMemberWorker) GetDisplayName() string { return v.DisplayName }
+
+// GetRunBy returns ChannelMemberCoreWorkerChannelMemberWorker.RunBy, and is useful for accessing the field via an interface.
+func (v *ChannelMemberCoreWorkerChannelMemberWorker) GetRunBy() WorkerRunner { return v.RunBy }
+
+// ChannelMembersChannel includes the requested fields of the GraphQL type Channel.
+// The GraphQL type's documentation follows.
+//
+// A CHANNEL (spec 049): a durable, ordered message stream
+// hosted in ONE memory at ONE reserved address, server-ordered and
+// server-attributed — a platform entity, created one-to-one with its chat root.
+// Creating it RESERVES and PROTECTS the address: generic node writes under it
+// are refused (LOC_PROTECTED); its own operations (createTeamChatMessage, which
+// the CLI reaches as amalit team chat post) are the only writers. The audience is the host
+// memory's (cor:acl:030:01) — a Channel has no access layer of its own.
+// `lastSeq` / `lastMessageAt` are the platform-maintained watermark.
+type ChannelMembersChannel struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+	// #1171 — the Channel's ADDRESS: its chat root's node URN
+	// (hrn:node:<org>:<memory>:<loc>). A channelRef takes TWO FORMS — an id, or a
+	// chat-root node ref — and the node ref is accepted in every spelling the
+	// node resolver takes (`urn:node:`, bare fully-qualified, canonical `::`);
+	// this field emits the one to copy. COPY it rather than composing one: a
+	// Channel a ref fails to name is indistinguishable from one you may not read.
+	//
+	// NULL when the server has no flat-v2 address it can safely advertise —
+	// commonly a pre-v2 compound host memory URN, which flattens into a node URN
+	// that cannot be split back. It does NOT mean the Channel is unaddressable in
+	// principle (a canonical `::` spelling can still resolve one); it means the
+	// server will not hand you a string it would itself reject. Use `id` there;
+	// it always works.
+	ChatRootUrn *string `json:"chatRootUrn"`
+	// #8888 (#6382 C4): who belongs to this Channel, oldest first. The gate is the host memory's read gate, the one that
+	// lets you read the Channel. Removed rows are left out, and so is a Worker whose Agent is not installed and licensed
+	// in its App. While an encrypted host memory is closed this refuses SESSION_EXPIRED, as every other read of the
+	// Channel does; the field is null with that error, so a list of Channels still answers. `after` is the
+	// `endCursor` of the page before; a page can be shorter than `first` when rows are left out.
+	Members *ChannelMembersChannelMembersChannelMemberConnection `json:"members"`
+}
+
+// GetId returns ChannelMembersChannel.Id, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannel) GetId() string { return v.Id }
+
+// GetName returns ChannelMembersChannel.Name, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannel) GetName() string { return v.Name }
+
+// GetChatRootUrn returns ChannelMembersChannel.ChatRootUrn, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannel) GetChatRootUrn() *string { return v.ChatRootUrn }
+
+// GetMembers returns ChannelMembersChannel.Members, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannel) GetMembers() *ChannelMembersChannelMembersChannelMemberConnection {
+	return v.Members
+}
+
+// ChannelMembersChannelMembersChannelMemberConnection includes the requested fields of the GraphQL type ChannelMemberConnection.
+type ChannelMembersChannelMembersChannelMemberConnection struct {
+	// Pass as `after` for the next page; null when there is none.
+	EndCursor   *string                                                                  `json:"endCursor"`
+	HasNextPage bool                                                                     `json:"hasNextPage"`
+	Items       []*ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember `json:"items"`
+}
+
+// GetEndCursor returns ChannelMembersChannelMembersChannelMemberConnection.EndCursor, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannelMembersChannelMemberConnection) GetEndCursor() *string {
+	return v.EndCursor
+}
+
+// GetHasNextPage returns ChannelMembersChannelMembersChannelMemberConnection.HasNextPage, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannelMembersChannelMemberConnection) GetHasNextPage() bool {
+	return v.HasNextPage
+}
+
+// GetItems returns ChannelMembersChannelMembersChannelMemberConnection.Items, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannelMembersChannelMemberConnection) GetItems() []*ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember {
+	return v.Items
+}
+
+// ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember includes the requested fields of the GraphQL type ChannelMember.
+// The GraphQL type's documentation follows.
+//
+// #8888 (#6382 C4): one participant of one Channel, a person or a Worker. Membership never grants reading or
+// writing: the host memory's gates still decide both. `canPost` is false for a person who could
+// only read the host memory when they joined or were added; a post needs an active membership AND the memory's
+// write gate. `active` false is a paused member.
+type ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember struct {
+	ChannelMemberCore `json:"-"`
+}
+
+// GetId returns ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember.Id, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember) GetId() string {
+	return v.ChannelMemberCore.Id
+}
+
+// GetActive returns ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember.Active, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember) GetActive() bool {
+	return v.ChannelMemberCore.Active
+}
+
+// GetCanPost returns ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember.CanPost, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember) GetCanPost() bool {
+	return v.ChannelMemberCore.CanPost
+}
+
+// GetCreatedAt returns ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember.CreatedAt, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember) GetCreatedAt() string {
+	return v.ChannelMemberCore.CreatedAt
+}
+
+// GetNotify returns ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember.Notify, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember) GetNotify() *ChannelNotify {
+	return v.ChannelMemberCore.Notify
+}
+
+// GetLastSeenSeq returns ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember.LastSeenSeq, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember) GetLastSeenSeq() *int {
+	return v.ChannelMemberCore.LastSeenSeq
+}
+
+// GetUser returns ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember.User, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember) GetUser() *ChannelMemberCoreUserChannelMemberUser {
+	return v.ChannelMemberCore.User
+}
+
+// GetWorker returns ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember.Worker, and is useful for accessing the field via an interface.
+func (v *ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember) GetWorker() *ChannelMemberCoreWorkerChannelMemberWorker {
+	return v.ChannelMemberCore.Worker
+}
+
+func (v *ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.ChannelMemberCore)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember struct {
+	Id string `json:"id"`
+
+	Active bool `json:"active"`
+
+	CanPost bool `json:"canPost"`
+
+	CreatedAt string `json:"createdAt"`
+
+	Notify *ChannelNotify `json:"notify"`
+
+	LastSeenSeq *int `json:"lastSeenSeq"`
+
+	User *ChannelMemberCoreUserChannelMemberUser `json:"user"`
+
+	Worker *ChannelMemberCoreWorkerChannelMemberWorker `json:"worker"`
+}
+
+func (v *ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *ChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember) __premarshalJSON() (*__premarshalChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember, error) {
+	var retval __premarshalChannelMembersChannelMembersChannelMemberConnectionItemsChannelMember
+
+	retval.Id = v.ChannelMemberCore.Id
+	retval.Active = v.ChannelMemberCore.Active
+	retval.CanPost = v.ChannelMemberCore.CanPost
+	retval.CreatedAt = v.ChannelMemberCore.CreatedAt
+	retval.Notify = v.ChannelMemberCore.Notify
+	retval.LastSeenSeq = v.ChannelMemberCore.LastSeenSeq
+	retval.User = v.ChannelMemberCore.User
+	retval.Worker = v.ChannelMemberCore.Worker
+	return &retval, nil
+}
+
+// ChannelMembersResponse is returned by ChannelMembers on success.
+type ChannelMembersResponse struct {
+	// Spec 049 Phase 4 — the uniform single-Channel read. 'ref' is the Channel's
+	// id or its ADDRESS — the chat root's node URN, which is `Channel.chatRootUrn`
+	// and what `createChannel(memoryRef, loc)` composes to (#1171). Null when
+	// missing, when the ref names nothing, OR when you may not read its host
+	// memory — identically, so this is never an existence oracle.
+	Channel *ChannelMembersChannel `json:"channel"`
+}
+
+// GetChannel returns ChannelMembersResponse.Channel, and is useful for accessing the field via an interface.
+func (v *ChannelMembersResponse) GetChannel() *ChannelMembersChannel { return v.Channel }
+
 // The host memory, projected separately so a listing can name where a Channel
 // lives without a second read — two Channels named `team` at loc `chats:team`
 // are distinguishable only by this when the memory metadata is readable.
@@ -44452,6 +44738,21 @@ type ChannelMessagesResponse struct {
 // GetChannelMessages returns ChannelMessagesResponse.ChannelMessages, and is useful for accessing the field via an interface.
 func (v *ChannelMessagesResponse) GetChannelMessages() *ChannelMessagesChannelMessagesTeamChatMessagesPage {
 	return v.ChannelMessages
+}
+
+// #8888: how much of a Channel's traffic wakes a member.
+type ChannelNotify string
+
+const (
+	ChannelNotifyAll      ChannelNotify = "ALL"
+	ChannelNotifyMentions ChannelNotify = "MENTIONS"
+	ChannelNotifyNone     ChannelNotify = "NONE"
+)
+
+var AllChannelNotify = []ChannelNotify{
+	ChannelNotifyAll,
+	ChannelNotifyMentions,
+	ChannelNotifyNone,
 }
 
 // ChannelReadStateChannelReadState includes the requested fields of the GraphQL type ChannelReadState.
@@ -93302,6 +93603,385 @@ type MyAppResponse struct {
 
 // GetMyApp returns MyAppResponse.MyApp, and is useful for accessing the field via an interface.
 func (v *MyAppResponse) GetMyApp() *MyAppMyApp { return v.MyApp }
+
+// MyChannelMembershipMyChannelMembershipChannelMember includes the requested fields of the GraphQL type ChannelMember.
+// The GraphQL type's documentation follows.
+//
+// #8888 (#6382 C4): one participant of one Channel, a person or a Worker. Membership never grants reading or
+// writing: the host memory's gates still decide both. `canPost` is false for a person who could
+// only read the host memory when they joined or were added; a post needs an active membership AND the memory's
+// write gate. `active` false is a paused member.
+type MyChannelMembershipMyChannelMembershipChannelMember struct {
+	ChannelMemberCore `json:"-"`
+	Channel           *MyChannelMembershipMyChannelMembershipChannelMemberChannel `json:"channel"`
+}
+
+// GetChannel returns MyChannelMembershipMyChannelMembershipChannelMember.Channel, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) GetChannel() *MyChannelMembershipMyChannelMembershipChannelMemberChannel {
+	return v.Channel
+}
+
+// GetId returns MyChannelMembershipMyChannelMembershipChannelMember.Id, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) GetId() string {
+	return v.ChannelMemberCore.Id
+}
+
+// GetActive returns MyChannelMembershipMyChannelMembershipChannelMember.Active, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) GetActive() bool {
+	return v.ChannelMemberCore.Active
+}
+
+// GetCanPost returns MyChannelMembershipMyChannelMembershipChannelMember.CanPost, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) GetCanPost() bool {
+	return v.ChannelMemberCore.CanPost
+}
+
+// GetCreatedAt returns MyChannelMembershipMyChannelMembershipChannelMember.CreatedAt, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) GetCreatedAt() string {
+	return v.ChannelMemberCore.CreatedAt
+}
+
+// GetNotify returns MyChannelMembershipMyChannelMembershipChannelMember.Notify, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) GetNotify() *ChannelNotify {
+	return v.ChannelMemberCore.Notify
+}
+
+// GetLastSeenSeq returns MyChannelMembershipMyChannelMembershipChannelMember.LastSeenSeq, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) GetLastSeenSeq() *int {
+	return v.ChannelMemberCore.LastSeenSeq
+}
+
+// GetUser returns MyChannelMembershipMyChannelMembershipChannelMember.User, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) GetUser() *ChannelMemberCoreUserChannelMemberUser {
+	return v.ChannelMemberCore.User
+}
+
+// GetWorker returns MyChannelMembershipMyChannelMembershipChannelMember.Worker, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) GetWorker() *ChannelMemberCoreWorkerChannelMemberWorker {
+	return v.ChannelMemberCore.Worker
+}
+
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*MyChannelMembershipMyChannelMembershipChannelMember
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.MyChannelMembershipMyChannelMembershipChannelMember = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.ChannelMemberCore)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalMyChannelMembershipMyChannelMembershipChannelMember struct {
+	Channel *MyChannelMembershipMyChannelMembershipChannelMemberChannel `json:"channel"`
+
+	Id string `json:"id"`
+
+	Active bool `json:"active"`
+
+	CanPost bool `json:"canPost"`
+
+	CreatedAt string `json:"createdAt"`
+
+	Notify *ChannelNotify `json:"notify"`
+
+	LastSeenSeq *int `json:"lastSeenSeq"`
+
+	User *ChannelMemberCoreUserChannelMemberUser `json:"user"`
+
+	Worker *ChannelMemberCoreWorkerChannelMemberWorker `json:"worker"`
+}
+
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *MyChannelMembershipMyChannelMembershipChannelMember) __premarshalJSON() (*__premarshalMyChannelMembershipMyChannelMembershipChannelMember, error) {
+	var retval __premarshalMyChannelMembershipMyChannelMembershipChannelMember
+
+	retval.Channel = v.Channel
+	retval.Id = v.ChannelMemberCore.Id
+	retval.Active = v.ChannelMemberCore.Active
+	retval.CanPost = v.ChannelMemberCore.CanPost
+	retval.CreatedAt = v.ChannelMemberCore.CreatedAt
+	retval.Notify = v.ChannelMemberCore.Notify
+	retval.LastSeenSeq = v.ChannelMemberCore.LastSeenSeq
+	retval.User = v.ChannelMemberCore.User
+	retval.Worker = v.ChannelMemberCore.Worker
+	return &retval, nil
+}
+
+// MyChannelMembershipMyChannelMembershipChannelMemberChannel includes the requested fields of the GraphQL type Channel.
+// The GraphQL type's documentation follows.
+//
+// A CHANNEL (spec 049): a durable, ordered message stream
+// hosted in ONE memory at ONE reserved address, server-ordered and
+// server-attributed — a platform entity, created one-to-one with its chat root.
+// Creating it RESERVES and PROTECTS the address: generic node writes under it
+// are refused (LOC_PROTECTED); its own operations (createTeamChatMessage, which
+// the CLI reaches as amalit team chat post) are the only writers. The audience is the host
+// memory's (cor:acl:030:01) — a Channel has no access layer of its own.
+// `lastSeq` / `lastMessageAt` are the platform-maintained watermark.
+type MyChannelMembershipMyChannelMembershipChannelMemberChannel struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+	// #1171 — the Channel's ADDRESS: its chat root's node URN
+	// (hrn:node:<org>:<memory>:<loc>). A channelRef takes TWO FORMS — an id, or a
+	// chat-root node ref — and the node ref is accepted in every spelling the
+	// node resolver takes (`urn:node:`, bare fully-qualified, canonical `::`);
+	// this field emits the one to copy. COPY it rather than composing one: a
+	// Channel a ref fails to name is indistinguishable from one you may not read.
+	//
+	// NULL when the server has no flat-v2 address it can safely advertise —
+	// commonly a pre-v2 compound host memory URN, which flattens into a node URN
+	// that cannot be split back. It does NOT mean the Channel is unaddressable in
+	// principle (a canonical `::` spelling can still resolve one); it means the
+	// server will not hand you a string it would itself reject. Use `id` there;
+	// it always works.
+	ChatRootUrn *string `json:"chatRootUrn"`
+}
+
+// GetId returns MyChannelMembershipMyChannelMembershipChannelMemberChannel.Id, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMemberChannel) GetId() string { return v.Id }
+
+// GetName returns MyChannelMembershipMyChannelMembershipChannelMemberChannel.Name, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMemberChannel) GetName() string { return v.Name }
+
+// GetChatRootUrn returns MyChannelMembershipMyChannelMembershipChannelMemberChannel.ChatRootUrn, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipMyChannelMembershipChannelMemberChannel) GetChatRootUrn() *string {
+	return v.ChatRootUrn
+}
+
+// MyChannelMembershipResponse is returned by MyChannelMembership on success.
+type MyChannelMembershipResponse struct {
+	// #8888 (#6382 C4): your own member row in a Channel, or null when you are not a member. A Worker session answers
+	// with its Worker's row. A Channel you cannot read answers as a missing one.
+	MyChannelMembership *MyChannelMembershipMyChannelMembershipChannelMember `json:"myChannelMembership"`
+}
+
+// GetMyChannelMembership returns MyChannelMembershipResponse.MyChannelMembership, and is useful for accessing the field via an interface.
+func (v *MyChannelMembershipResponse) GetMyChannelMembership() *MyChannelMembershipMyChannelMembershipChannelMember {
+	return v.MyChannelMembership
+}
+
+// MyChannelsMyChannelsChannelMemberConnection includes the requested fields of the GraphQL type ChannelMemberConnection.
+type MyChannelsMyChannelsChannelMemberConnection struct {
+	// Pass as `after` for the next page; null when there is none.
+	EndCursor   *string                                                          `json:"endCursor"`
+	HasNextPage bool                                                             `json:"hasNextPage"`
+	Items       []*MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember `json:"items"`
+}
+
+// GetEndCursor returns MyChannelsMyChannelsChannelMemberConnection.EndCursor, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnection) GetEndCursor() *string { return v.EndCursor }
+
+// GetHasNextPage returns MyChannelsMyChannelsChannelMemberConnection.HasNextPage, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnection) GetHasNextPage() bool { return v.HasNextPage }
+
+// GetItems returns MyChannelsMyChannelsChannelMemberConnection.Items, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnection) GetItems() []*MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember {
+	return v.Items
+}
+
+// MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember includes the requested fields of the GraphQL type ChannelMember.
+// The GraphQL type's documentation follows.
+//
+// #8888 (#6382 C4): one participant of one Channel, a person or a Worker. Membership never grants reading or
+// writing: the host memory's gates still decide both. `canPost` is false for a person who could
+// only read the host memory when they joined or were added; a post needs an active membership AND the memory's
+// write gate. `active` false is a paused member.
+type MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember struct {
+	ChannelMemberCore `json:"-"`
+	Channel           *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMemberChannel `json:"channel"`
+}
+
+// GetChannel returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember.Channel, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) GetChannel() *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMemberChannel {
+	return v.Channel
+}
+
+// GetId returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember.Id, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) GetId() string {
+	return v.ChannelMemberCore.Id
+}
+
+// GetActive returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember.Active, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) GetActive() bool {
+	return v.ChannelMemberCore.Active
+}
+
+// GetCanPost returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember.CanPost, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) GetCanPost() bool {
+	return v.ChannelMemberCore.CanPost
+}
+
+// GetCreatedAt returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember.CreatedAt, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) GetCreatedAt() string {
+	return v.ChannelMemberCore.CreatedAt
+}
+
+// GetNotify returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember.Notify, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) GetNotify() *ChannelNotify {
+	return v.ChannelMemberCore.Notify
+}
+
+// GetLastSeenSeq returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember.LastSeenSeq, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) GetLastSeenSeq() *int {
+	return v.ChannelMemberCore.LastSeenSeq
+}
+
+// GetUser returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember.User, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) GetUser() *ChannelMemberCoreUserChannelMemberUser {
+	return v.ChannelMemberCore.User
+}
+
+// GetWorker returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember.Worker, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) GetWorker() *ChannelMemberCoreWorkerChannelMemberWorker {
+	return v.ChannelMemberCore.Worker
+}
+
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.ChannelMemberCore)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalMyChannelsMyChannelsChannelMemberConnectionItemsChannelMember struct {
+	Channel *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMemberChannel `json:"channel"`
+
+	Id string `json:"id"`
+
+	Active bool `json:"active"`
+
+	CanPost bool `json:"canPost"`
+
+	CreatedAt string `json:"createdAt"`
+
+	Notify *ChannelNotify `json:"notify"`
+
+	LastSeenSeq *int `json:"lastSeenSeq"`
+
+	User *ChannelMemberCoreUserChannelMemberUser `json:"user"`
+
+	Worker *ChannelMemberCoreWorkerChannelMemberWorker `json:"worker"`
+}
+
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMember) __premarshalJSON() (*__premarshalMyChannelsMyChannelsChannelMemberConnectionItemsChannelMember, error) {
+	var retval __premarshalMyChannelsMyChannelsChannelMemberConnectionItemsChannelMember
+
+	retval.Channel = v.Channel
+	retval.Id = v.ChannelMemberCore.Id
+	retval.Active = v.ChannelMemberCore.Active
+	retval.CanPost = v.ChannelMemberCore.CanPost
+	retval.CreatedAt = v.ChannelMemberCore.CreatedAt
+	retval.Notify = v.ChannelMemberCore.Notify
+	retval.LastSeenSeq = v.ChannelMemberCore.LastSeenSeq
+	retval.User = v.ChannelMemberCore.User
+	retval.Worker = v.ChannelMemberCore.Worker
+	return &retval, nil
+}
+
+// MyChannelsMyChannelsChannelMemberConnectionItemsChannelMemberChannel includes the requested fields of the GraphQL type Channel.
+// The GraphQL type's documentation follows.
+//
+// A CHANNEL (spec 049): a durable, ordered message stream
+// hosted in ONE memory at ONE reserved address, server-ordered and
+// server-attributed — a platform entity, created one-to-one with its chat root.
+// Creating it RESERVES and PROTECTS the address: generic node writes under it
+// are refused (LOC_PROTECTED); its own operations (createTeamChatMessage, which
+// the CLI reaches as amalit team chat post) are the only writers. The audience is the host
+// memory's (cor:acl:030:01) — a Channel has no access layer of its own.
+// `lastSeq` / `lastMessageAt` are the platform-maintained watermark.
+type MyChannelsMyChannelsChannelMemberConnectionItemsChannelMemberChannel struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+	// #1171 — the Channel's ADDRESS: its chat root's node URN
+	// (hrn:node:<org>:<memory>:<loc>). A channelRef takes TWO FORMS — an id, or a
+	// chat-root node ref — and the node ref is accepted in every spelling the
+	// node resolver takes (`urn:node:`, bare fully-qualified, canonical `::`);
+	// this field emits the one to copy. COPY it rather than composing one: a
+	// Channel a ref fails to name is indistinguishable from one you may not read.
+	//
+	// NULL when the server has no flat-v2 address it can safely advertise —
+	// commonly a pre-v2 compound host memory URN, which flattens into a node URN
+	// that cannot be split back. It does NOT mean the Channel is unaddressable in
+	// principle (a canonical `::` spelling can still resolve one); it means the
+	// server will not hand you a string it would itself reject. Use `id` there;
+	// it always works.
+	ChatRootUrn *string `json:"chatRootUrn"`
+}
+
+// GetId returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMemberChannel.Id, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMemberChannel) GetId() string {
+	return v.Id
+}
+
+// GetName returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMemberChannel.Name, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMemberChannel) GetName() string {
+	return v.Name
+}
+
+// GetChatRootUrn returns MyChannelsMyChannelsChannelMemberConnectionItemsChannelMemberChannel.ChatRootUrn, and is useful for accessing the field via an interface.
+func (v *MyChannelsMyChannelsChannelMemberConnectionItemsChannelMemberChannel) GetChatRootUrn() *string {
+	return v.ChatRootUrn
+}
+
+// MyChannelsResponse is returned by MyChannels on success.
+type MyChannelsResponse struct {
+	// #8888 (#6382 C4): your memberships, oldest first, in Channels you can still read. `appRef` narrows to Channels
+	// hosted in that App's memories. Channels in a closed encrypted memory are left out.
+	MyChannels *MyChannelsMyChannelsChannelMemberConnection `json:"myChannels"`
+}
+
+// GetMyChannels returns MyChannelsResponse.MyChannels, and is useful for accessing the field via an interface.
+func (v *MyChannelsResponse) GetMyChannels() *MyChannelsMyChannelsChannelMemberConnection {
+	return v.MyChannels
+}
 
 // MyConversationsPageMyChatsPageChatPage includes the requested fields of the GraphQL type ChatPage.
 // The GraphQL type's documentation follows.
@@ -173363,6 +174043,19 @@ func (v *WorkerRosterFieldsReportsToWorker) __premarshalJSON() (*__premarshalWor
 	return &retval, nil
 }
 
+// #8827 (#6382 W1): who runs a Worker. HOST: a person's harness. PLATFORM: the platform itself.
+type WorkerRunner string
+
+const (
+	WorkerRunnerHost     WorkerRunner = "HOST"
+	WorkerRunnerPlatform WorkerRunner = "PLATFORM"
+)
+
+var AllWorkerRunner = []WorkerRunner{
+	WorkerRunnerHost,
+	WorkerRunnerPlatform,
+}
+
 // WorkerServedPromptLintResponse is returned by WorkerServedPromptLint on success.
 type WorkerServedPromptLintResponse struct {
 	// One Worker by ref (#974) — its id, its URN (#991), or (with appRef) its
@@ -178532,6 +179225,22 @@ func (v *__ChangeWorkerAgentInstructedInput) GetAgentRef() string { return v.Age
 func (v *__ChangeWorkerAgentInstructedInput) GetInstruction() *ActInstructionInput {
 	return v.Instruction
 }
+
+// __ChannelMembersInput is used internally by genqlient
+type __ChannelMembersInput struct {
+	Ref   string  `json:"ref"`
+	After *string `json:"after,omitempty"`
+	First *int    `json:"first,omitempty"`
+}
+
+// GetRef returns __ChannelMembersInput.Ref, and is useful for accessing the field via an interface.
+func (v *__ChannelMembersInput) GetRef() string { return v.Ref }
+
+// GetAfter returns __ChannelMembersInput.After, and is useful for accessing the field via an interface.
+func (v *__ChannelMembersInput) GetAfter() *string { return v.After }
+
+// GetFirst returns __ChannelMembersInput.First, and is useful for accessing the field via an interface.
+func (v *__ChannelMembersInput) GetFirst() *int { return v.First }
 
 // __ChannelMessageSearchInput is used internally by genqlient
 type __ChannelMessageSearchInput struct {
@@ -184832,6 +185541,30 @@ func (v *__MyAgentSubscriptionsPageInput) GetLimit() *int { return v.Limit }
 
 // GetOffset returns __MyAgentSubscriptionsPageInput.Offset, and is useful for accessing the field via an interface.
 func (v *__MyAgentSubscriptionsPageInput) GetOffset() *int { return v.Offset }
+
+// __MyChannelMembershipInput is used internally by genqlient
+type __MyChannelMembershipInput struct {
+	ChannelRef string `json:"channelRef"`
+}
+
+// GetChannelRef returns __MyChannelMembershipInput.ChannelRef, and is useful for accessing the field via an interface.
+func (v *__MyChannelMembershipInput) GetChannelRef() string { return v.ChannelRef }
+
+// __MyChannelsInput is used internally by genqlient
+type __MyChannelsInput struct {
+	After  *string `json:"after,omitempty"`
+	AppRef *string `json:"appRef,omitempty"`
+	First  *int    `json:"first,omitempty"`
+}
+
+// GetAfter returns __MyChannelsInput.After, and is useful for accessing the field via an interface.
+func (v *__MyChannelsInput) GetAfter() *string { return v.After }
+
+// GetAppRef returns __MyChannelsInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__MyChannelsInput) GetAppRef() *string { return v.AppRef }
+
+// GetFirst returns __MyChannelsInput.First, and is useful for accessing the field via an interface.
+func (v *__MyChannelsInput) GetFirst() *int { return v.First }
 
 // __MyConversationsPageInput is used internally by genqlient
 type __MyConversationsPageInput struct {
@@ -209721,6 +210454,74 @@ func ChangeWorkerAgentInstructed(
 	return data_, err_
 }
 
+// The query executed by ChannelMembers.
+const ChannelMembers_Operation = `
+query ChannelMembers ($ref: ID!, $after: String, $first: Int) {
+	channel(ref: $ref) {
+		id
+		name
+		chatRootUrn
+		members(after: $after, first: $first) {
+			endCursor
+			hasNextPage
+			items {
+				... ChannelMemberCore
+			}
+		}
+	}
+}
+fragment ChannelMemberCore on ChannelMember {
+	id
+	active
+	canPost
+	createdAt
+	notify
+	lastSeenSeq
+	user {
+		handle
+		displayName
+	}
+	worker {
+		id
+		name
+		displayName
+		runBy
+	}
+}
+`
+
+// Who belongs to a Channel, oldest first (server#8888; gate = the host memory's read gate). While an encrypted
+// host memory is closed, `members` is null WITH a SESSION_EXPIRED error: the command reports the error, it never
+// reads the null as an empty Channel.
+func ChannelMembers(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	ref string,
+	after *string,
+	first *int,
+) (data_ *ChannelMembersResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "ChannelMembers",
+		Query:  ChannelMembers_Operation,
+		Variables: &__ChannelMembersInput{
+			Ref:   ref,
+			After: after,
+			First: first,
+		},
+	}
+
+	data_ = &ChannelMembersResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by ChannelMessageSearch.
 const ChannelMessageSearch_Operation = `
 query ChannelMessageSearch ($channelRef: ID!, $query: String!, $limit: Int, $cursor: String) {
@@ -230070,6 +230871,132 @@ func MyApp(
 	}
 
 	data_ = &MyAppResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by MyChannelMembership.
+const MyChannelMembership_Operation = `
+query MyChannelMembership ($channelRef: ID!) {
+	myChannelMembership(channelRef: $channelRef) {
+		... ChannelMemberCore
+		channel {
+			id
+			name
+			chatRootUrn
+		}
+	}
+}
+fragment ChannelMemberCore on ChannelMember {
+	id
+	active
+	canPost
+	createdAt
+	notify
+	lastSeenSeq
+	user {
+		handle
+		displayName
+	}
+	worker {
+		id
+		name
+		displayName
+		runBy
+	}
+}
+`
+
+// Your own row in one Channel. null = not a member, or a Channel you cannot read (the server does not say which).
+func MyChannelMembership(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	channelRef string,
+) (data_ *MyChannelMembershipResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "MyChannelMembership",
+		Query:  MyChannelMembership_Operation,
+		Variables: &__MyChannelMembershipInput{
+			ChannelRef: channelRef,
+		},
+	}
+
+	data_ = &MyChannelMembershipResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by MyChannels.
+const MyChannels_Operation = `
+query MyChannels ($after: String, $appRef: ID, $first: Int) {
+	myChannels(after: $after, appRef: $appRef, first: $first) {
+		endCursor
+		hasNextPage
+		items {
+			... ChannelMemberCore
+			channel {
+				id
+				name
+				chatRootUrn
+			}
+		}
+	}
+}
+fragment ChannelMemberCore on ChannelMember {
+	id
+	active
+	canPost
+	createdAt
+	notify
+	lastSeenSeq
+	user {
+		handle
+		displayName
+	}
+	worker {
+		id
+		name
+		displayName
+		runBy
+	}
+}
+`
+
+// Your memberships, oldest first, in Channels you can still read (server#8888). `after` is the endCursor of the
+// page before; a page can be shorter than `first` (rows are left out after paging), so paging stops only on
+// hasNextPage, never on a short page.
+func MyChannels(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	after *string,
+	appRef *string,
+	first *int,
+) (data_ *MyChannelsResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "MyChannels",
+		Query:  MyChannels_Operation,
+		Variables: &__MyChannelsInput{
+			After:  after,
+			AppRef: appRef,
+			First:  first,
+		},
+	}
+
+	data_ = &MyChannelsResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

@@ -1,0 +1,337 @@
+package channel
+
+import (
+	"fmt"
+	"io"
+	"strings"
+
+	"github.com/spf13/cobra"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
+)
+
+// Channel membership reads (cli#4615 slice A; spec cor:dmo:090:00). The CLI decides nothing about who may see
+// what: the server's gates answer, and its refusals go through api.MapError.
+
+// memberPageSize is the page asked for; paging stops on hasNextPage, never on a short page (the server leaves
+// rows out after paging, so a page can be shorter than asked).
+const memberPageSize = 50
+
+// maxMemberPages bounds a server that keeps answering hasNextPage with a cursor that does not advance.
+const maxMemberPages = 10000
+
+// memberWho names the person or Worker a membership row is.
+type memberWho struct {
+	Kind        string  `json:"kind"` // "user" or "worker"
+	Handle      *string `json:"handle"`
+	ID          *string `json:"id"`
+	Name        *string `json:"name"`
+	DisplayName string  `json:"displayName"`
+}
+
+// channelRefDTO names the Channel a row belongs to.
+type channelRefDTO struct {
+	ID      string  `json:"id"`
+	Address *string `json:"address"`
+	Name    string  `json:"name"`
+}
+
+// memberDTO is the stable --json shape of one membership. notify and lastSeenSeq are null on anyone else's row
+// (server#9213): null means "not yours to see", and the text table leaves the cell blank, never "none".
+type memberDTO struct {
+	ID          string    `json:"id"`
+	Active      bool      `json:"active"`
+	CanPost     bool      `json:"canPost"`
+	CreatedAt   string    `json:"createdAt"`
+	Member      memberWho `json:"member"`
+	Notify      *string   `json:"notify"`
+	LastSeenSeq *int      `json:"lastSeenSeq"`
+}
+
+// membershipDTO is a membership with the Channel it is in (mine, membership).
+type membershipDTO struct {
+	memberDTO
+	Channel channelRefDTO `json:"channel"`
+}
+
+func memberFrom(m gen.ChannelMemberCore) memberDTO {
+	d := memberDTO{ID: m.Id, Active: m.Active, CanPost: m.CanPost, CreatedAt: m.CreatedAt, LastSeenSeq: m.LastSeenSeq}
+	if m.Notify != nil {
+		s := string(*m.Notify)
+		d.Notify = &s
+	}
+	switch {
+	case m.User != nil:
+		h := m.User.Handle
+		d.Member = memberWho{Kind: "user", Handle: &h, DisplayName: m.User.DisplayName}
+	case m.Worker != nil:
+		id := m.Worker.Id
+		d.Member = memberWho{Kind: "worker", ID: &id, Name: m.Worker.Name, DisplayName: m.Worker.DisplayName}
+	}
+	return d
+}
+
+func channelRef(id, name string, address *string) channelRefDTO {
+	return channelRefDTO{ID: id, Name: name, Address: address}
+}
+
+func (m memberWho) cell() string {
+	label := m.DisplayName
+	if m.Kind == "user" && m.Handle != nil && *m.Handle != "" && *m.Handle != m.DisplayName {
+		label = m.DisplayName + " (@" + *m.Handle + ")"
+	}
+	return output.SafeCell(label)
+}
+
+func blankIfNil(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return output.SafeCell(strings.ToLower(*s))
+}
+
+func yesNo(b bool) string {
+	if b {
+		return "yes"
+	}
+	return "no"
+}
+
+func addressCell(a *string) string {
+	if a == nil || *a == "" {
+		return "—"
+	}
+	return output.SafeCell(*a)
+}
+
+// nextCursor refuses a page that claims more but gives no way forward, instead of looping or stopping short.
+func nextCursor(has bool, end, prev *string) (*string, bool, error) {
+	if !has {
+		return nil, false, nil
+	}
+	if end == nil || *end == "" || (prev != nil && *prev == *end) {
+		return nil, false, exitcode.Newf(exitcode.Error, "the server said more members follow but gave no new cursor; stopping rather than showing a partial list as the whole")
+	}
+	return end, true, nil
+}
+
+func newCmdMine(f *cmdutil.Factory) *cobra.Command {
+	var ownerApp string
+	cmd := &cobra.Command{
+		Use:   "mine",
+		Short: "List the Channels you are a member of",
+		Long: `List your own Channel memberships, oldest first, in Channels you can still read.
+
+Narrow with --owner-app (an App id or URN). Paged to exhaustion. Membership
+never grants reading or writing; the host memory's gates still decide both.
+
+NOTIFY is your own setting. The server shows it only on your own row.`,
+		Example: `  amalit channel mine
+  amalit channel mine --owner-app hrn:app:acme.com:support --json`,
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, err := f.GraphQLClient()
+			if err != nil {
+				return err
+			}
+			var appRef *string
+			if ownerApp != "" {
+				appRef = &ownerApp
+			}
+			first := memberPageSize
+			rows := []membershipDTO{}
+			var after *string
+			for page := 0; ; page++ {
+				if page >= maxMemberPages {
+					return exitcode.Newf(exitcode.Error, "too many pages of memberships; stopping")
+				}
+				resp, err := gen.MyChannels(cmd.Context(), client, after, appRef, &first)
+				if err != nil {
+					return api.MapError(err)
+				}
+				if resp == nil {
+					return exitcode.Newf(exitcode.Error, "the server returned no answer for myChannels")
+				}
+				for _, it := range resp.MyChannels.Items {
+					if it == nil || it.Channel == nil {
+						continue
+					}
+					rows = append(rows, membershipDTO{memberDTO: memberFrom(it.ChannelMemberCore), Channel: channelRef(it.Channel.Id, it.Channel.Name, it.Channel.ChatRootUrn)})
+				}
+				next, more, err := nextCursor(resp.MyChannels.HasNextPage, resp.MyChannels.EndCursor, after)
+				if err != nil {
+					return err
+				}
+				if !more {
+					break
+				}
+				after = next
+			}
+			out := struct {
+				Memberships []membershipDTO `json:"memberships"`
+			}{rows}
+			return output.Write(f.IOStreams, f.JSON, out, func(w io.Writer) error {
+				t := output.NewTable(w, "CHANNEL", "ADDRESS", "ACTIVE", "CAN POST", "NOTIFY")
+				for _, r := range rows {
+					t.Row(output.SafeCell(r.Channel.Name), addressCell(r.Channel.Address), yesNo(r.Active), yesNo(r.CanPost), blankIfNil(r.Notify))
+				}
+				return t.Flush()
+			})
+		},
+	}
+	cmd.Flags().StringVar(&ownerApp, "owner-app", "", "only Channels of this App (ID or URN)")
+	return cmd
+}
+
+func newCmdMembership(f *cmdutil.Factory) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "membership <id|address>",
+		Short: "Show your own membership in a Channel",
+		Long: `Show your own row in one Channel: whether it is active, whether you can post,
+and your notification setting.
+
+Not being a member is an answer, not an error: it exits 0 and --json prints
+{"member":false,"membership":null}, so a script can branch on it. The server
+does not say whether a null means "not a member" or "a Channel you cannot
+read", and neither does this command. Exit 4 is for a Channel ref the server
+cannot resolve at all.`,
+		Example: `  amalit channel membership hrn:node:acme.com:team-shared:chats:team
+  amalit channel membership 01a0a702033c7099b23cbd358cd0c269 --json`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, err := f.GraphQLClient()
+			if err != nil {
+				return err
+			}
+			resp, err := gen.MyChannelMembership(cmd.Context(), client, args[0])
+			if err != nil {
+				return api.MapError(err)
+			}
+			type answer struct {
+				Member     bool           `json:"member"`
+				Membership *membershipDTO `json:"membership"`
+			}
+			a := answer{}
+			if resp != nil && resp.MyChannelMembership != nil && resp.MyChannelMembership.Channel != nil {
+				m := resp.MyChannelMembership
+				a.Member = true
+				a.Membership = &membershipDTO{memberDTO: memberFrom(m.ChannelMemberCore), Channel: channelRef(m.Channel.Id, m.Channel.Name, m.Channel.ChatRootUrn)}
+			}
+			return output.Write(f.IOStreams, f.JSON, a, func(w io.Writer) error {
+				if a.Membership == nil {
+					_, err := fmt.Fprintln(w, "not a member of this Channel (or it is not readable)")
+					return err
+				}
+				m := a.Membership
+				t := output.NewTable(w, "FIELD", "VALUE")
+				t.Row("channel", output.SafeCell(m.Channel.Name))
+				t.Row("address", addressCell(m.Channel.Address))
+				t.Row("member id", output.SafeCell(m.ID))
+				t.Row("active", yesNo(m.Active))
+				t.Row("can post", yesNo(m.CanPost))
+				t.Row("notify", blankIfNil(m.Notify))
+				return t.Flush()
+			})
+		},
+	}
+	return cmd
+}
+
+func newCmdMember(f *cmdutil.Factory) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "member <command>",
+		Short: "Work with a Channel's members",
+		Long: `Work with the members of a Channel.
+
+"member list" shows who belongs to a Channel. A person shows as a handle and a
+display name; a Worker as its name. Membership never grants reading or writing.`,
+	}
+	cmd.AddCommand(newCmdMemberList(f))
+	return cmd
+}
+
+func newCmdMemberList(f *cmdutil.Factory) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:     "list <id|address>",
+		Aliases: []string{"ls"},
+		Short:   "List the members of a Channel",
+		Long: `List who belongs to a Channel, oldest first, paged to exhaustion.
+
+The server's gate is the host memory's read gate, the one that lets you read
+the Channel. Removed members are left out, and so is a Worker whose Agent is
+not installed and licensed in its App; a page can be shorter than asked, and
+this command keeps going until the server says there is no next page.
+
+NOTIFY and LAST SEEN are each member's own; the server shows them only on your
+own row, so they are blank on everyone else's (blank means not yours to see,
+not "none").
+
+While the Channel's host memory is encrypted and closed, the server refuses
+(SESSION_EXPIRED) and this command exits non-zero with that error. It never
+prints an empty list as if the Channel had no members.`,
+		Example: `  amalit channel member list hrn:node:acme.com:team-shared:chats:team
+  amalit channel member list 01a0a702033c7099b23cbd358cd0c269 --json`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, err := f.GraphQLClient()
+			if err != nil {
+				return err
+			}
+			first := memberPageSize
+			members := []memberDTO{}
+			var ch channelRefDTO
+			var after *string
+			for page := 0; ; page++ {
+				if page >= maxMemberPages {
+					return exitcode.Newf(exitcode.Error, "too many pages of members; stopping")
+				}
+				resp, err := gen.ChannelMembers(cmd.Context(), client, args[0], after, &first)
+				if err != nil {
+					return api.MapError(err)
+				}
+				if resp == nil || resp.Channel == nil {
+					return exitcode.Newf(exitcode.NotFound, "no Channel is readable here (the id or address given is not shown)")
+				}
+				if resp.Channel.Members == nil {
+					// A null with no error is not "no members": say so rather than print an empty list.
+					return exitcode.Newf(exitcode.Error, "the server returned no member list for this Channel (no error was given); not showing an empty list")
+				}
+				ch = channelRef(resp.Channel.Id, resp.Channel.Name, resp.Channel.ChatRootUrn)
+				for _, it := range resp.Channel.Members.Items {
+					if it == nil {
+						continue
+					}
+					members = append(members, memberFrom(it.ChannelMemberCore))
+				}
+				next, more, err := nextCursor(resp.Channel.Members.HasNextPage, resp.Channel.Members.EndCursor, after)
+				if err != nil {
+					return err
+				}
+				if !more {
+					break
+				}
+				after = next
+			}
+			out := struct {
+				Channel channelRefDTO `json:"channel"`
+				Members []memberDTO   `json:"members"`
+			}{ch, members}
+			return output.Write(f.IOStreams, f.JSON, out, func(w io.Writer) error {
+				t := output.NewTable(w, "MEMBER", "KIND", "ID", "ACTIVE", "CAN POST", "NOTIFY", "LAST SEEN")
+				for _, m := range members {
+					seen := ""
+					if m.LastSeenSeq != nil {
+						seen = fmt.Sprint(*m.LastSeenSeq)
+					}
+					t.Row(m.Member.cell(), m.Member.Kind, output.SafeCell(m.ID), yesNo(m.Active), yesNo(m.CanPost), blankIfNil(m.Notify), seen)
+				}
+				return t.Flush()
+			})
+		},
+	}
+	return cmd
+}

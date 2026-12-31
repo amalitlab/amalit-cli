@@ -496,11 +496,15 @@ section between the markers.
 <!-- group:1054 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `channel` | channels |  | n | #1054 | 2a6a72bd4596 |  | unread |  |
+| `channel` | channels |  | n | #1054 | 0262700a0064 |  | unread |  |
 | `channel create` |  |  | y | #1054 | 758d3863abcc |  | unread |  |
 | `channel get` |  |  | y | #1054 | cc621a2e39c0 |  | unread |  |
 | `channel list` | ls |  | y | #1054 | e089154a16b9 |  | unread |  |
 | `channel mark-read` |  |  | y | #1054 | 5540e478a09d |  | unread |  |
+| `channel member` |  |  | n | #1054 | b25461c4ef59 |  | unread |  |
+| `channel member list` | ls |  | y | #1054 | 7f99cd8069e6 |  | unread |  |
+| `channel membership` |  |  | y | #1054 | 2aae6d11d91f |  | unread |  |
+| `channel mine` |  |  | y | #1054 | 4efc1b662691 |  | unread |  |
 | `channel post` |  |  | y | #1054 | 4e5ad12c1266 |  | unread |  |
 | `channel read` |  |  | y | #1054 | 335887337084 |  | unread |  |
 | `channel read-state` |  |  | y | #1054 | 8a54835cc790 |  | unread |  |
