@@ -1,0 +1,21 @@
+# cli#4617 (cor:agt:040:12, server #9117): for each compiled boot prompt, which
+# parts of its last compile a compile run now would change. READ-ONLY: this file
+# holds one query and must never hold a mutation (pinned by a test). The server
+# leaves out a ref the caller cannot read or that names no compiled prompt, so
+# the command maps answers back to refs by nodeId and reports the rest as
+# unanswered; it never reads an absent entry as "unchanged".
+query CompiledPromptPartChanges($nodeRefs: [ID!]!) {
+  compiledPromptPartChanges(nodeRefs: $nodeRefs) {
+    nodeId
+    revNo
+    change
+    parts {
+      order
+      parent
+      kind
+      nodeId
+      revNo
+      change
+    }
+  }
+}

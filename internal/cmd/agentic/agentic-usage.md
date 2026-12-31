@@ -6626,6 +6626,33 @@ integrity failures retain normal API errors, never become an empty result.
 No write, export, approval, activation or automatic compile is added. Requires
 a provider with merged server#2685; older servers refuse the new read.
 
+## Compiled prompt changes (cli#4617)
+
+```text
+amalit node compiled-changes <compiled-node-ref>... [--parts] [-m <memory>]
+```
+
+`node compiled-changes` asks, through `compiledPromptPartChanges` (cor:agt:040:12),
+whether a compile run now would change each named compiled boot prompt. It
+compares each recorded source, include or replacing node with what that node is
+now. It is read-only: one query, no text returned, nothing written. Up to 50 refs
+(more is exit 2 with nothing sent; a repeated ref is asked once). The server's
+5000-recorded-part refusal (`BOOT_PROMPT_CHANGES_LIST_TOO_LARGE`) passes through
+with nothing else printed.
+
+JSON is `{results:[{ref,nodeId,revNo,change,parts:[{order,parent,kind,nodeId,revNo,change}]}],unanswered:[ref]}`;
+`change` is the server's word: `CHANGED`, `UNCHANGED` or `UNKNOWN` (a part you
+cannot read or cannot check, or no usable compile record; `revNo` is null then).
+`UNKNOWN` is never `UNCHANGED`. Slices are `[]`, never null. Text lists only the
+parts that are not `UNCHANGED` (`--parts` lists all).
+
+A ref with no answer (a node you cannot read, a ref that names no node, a node
+that is not a compiled prompt) prints one line, `no answer (not readable, or not
+a compiled prompt)`, and sits in `unanswered`; the three are not told apart.
+Exit 0 on any successful read whatever `change` says (read `change` yourself;
+there is no `--fail-on` mode), 2 usage, 4 when no ref was answered, 3/8 and the
+rest as for any read.
+
 ## App install memory (916 C7)
 
 `amalit app agent customize <app> <agent>` only reads the install-memory

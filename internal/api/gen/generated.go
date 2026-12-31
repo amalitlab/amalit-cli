@@ -51546,6 +51546,22 @@ type CompiledNodeRevisionResponse struct {
 // GetNode returns CompiledNodeRevisionResponse.Node, and is useful for accessing the field via an interface.
 func (v *CompiledNodeRevisionResponse) GetNode() *CompiledNodeRevisionNode { return v.Node }
 
+// Whether a compile run now would take another revision for a part than the last compile recorded.
+type CompiledPartChange string
+
+const (
+	CompiledPartChangeChanged   CompiledPartChange = "CHANGED"
+	CompiledPartChangeUnchanged CompiledPartChange = "UNCHANGED"
+	// The caller cannot read the part, or what its address names now cannot be checked. Never to be read as unchanged.
+	CompiledPartChangeUnknown CompiledPartChange = "UNKNOWN"
+)
+
+var AllCompiledPartChange = []CompiledPartChange{
+	CompiledPartChangeChanged,
+	CompiledPartChangeUnchanged,
+	CompiledPartChangeUnknown,
+}
+
 // CompiledPromptLintBatchNodeBatchNodeBatchResult includes the requested fields of the GraphQL type NodeBatchResult.
 // The GraphQL type's documentation follows.
 //
@@ -51671,6 +51687,94 @@ type CompiledPromptLintBatchResponse struct {
 // GetNodeBatch returns CompiledPromptLintBatchResponse.NodeBatch, and is useful for accessing the field via an interface.
 func (v *CompiledPromptLintBatchResponse) GetNodeBatch() *CompiledPromptLintBatchNodeBatchNodeBatchResult {
 	return v.NodeBatch
+}
+
+// CompiledPromptPartChangesCompiledPromptPartChanges includes the requested fields of the GraphQL type CompiledPromptPartChanges.
+// The GraphQL type's documentation follows.
+//
+// #9117: one compiled prompt's answer.
+type CompiledPromptPartChangesCompiledPromptPartChanges struct {
+	NodeId string `json:"nodeId"`
+	// The compiled revision compared; null when the node has no compile record.
+	RevNo *int `json:"revNo"`
+	// CHANGED if any part is; else UNKNOWN if any part is, or there is no usable compile record; else UNCHANGED.
+	Change CompiledPartChange                                                                `json:"change"`
+	Parts  []*CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState `json:"parts"`
+}
+
+// GetNodeId returns CompiledPromptPartChangesCompiledPromptPartChanges.NodeId, and is useful for accessing the field via an interface.
+func (v *CompiledPromptPartChangesCompiledPromptPartChanges) GetNodeId() string { return v.NodeId }
+
+// GetRevNo returns CompiledPromptPartChangesCompiledPromptPartChanges.RevNo, and is useful for accessing the field via an interface.
+func (v *CompiledPromptPartChangesCompiledPromptPartChanges) GetRevNo() *int { return v.RevNo }
+
+// GetChange returns CompiledPromptPartChangesCompiledPromptPartChanges.Change, and is useful for accessing the field via an interface.
+func (v *CompiledPromptPartChangesCompiledPromptPartChanges) GetChange() CompiledPartChange {
+	return v.Change
+}
+
+// GetParts returns CompiledPromptPartChangesCompiledPromptPartChanges.Parts, and is useful for accessing the field via an interface.
+func (v *CompiledPromptPartChangesCompiledPromptPartChanges) GetParts() []*CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState {
+	return v.Parts
+}
+
+// CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState includes the requested fields of the GraphQL type CompiledPromptPartState.
+// The GraphQL type's documentation follows.
+//
+// #9117: one recorded part of a compiled prompt: its source (order 0), an include or a replacing node.
+type CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState struct {
+	Order  int  `json:"order"`
+	Parent *int `json:"parent"`
+	// source, include or replacement.
+	Kind   string `json:"kind"`
+	NodeId string `json:"nodeId"`
+	// The revision the last compile recorded.
+	RevNo  int                `json:"revNo"`
+	Change CompiledPartChange `json:"change"`
+}
+
+// GetOrder returns CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState.Order, and is useful for accessing the field via an interface.
+func (v *CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState) GetOrder() int {
+	return v.Order
+}
+
+// GetParent returns CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState.Parent, and is useful for accessing the field via an interface.
+func (v *CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState) GetParent() *int {
+	return v.Parent
+}
+
+// GetKind returns CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState.Kind, and is useful for accessing the field via an interface.
+func (v *CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState) GetKind() string {
+	return v.Kind
+}
+
+// GetNodeId returns CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState.NodeId, and is useful for accessing the field via an interface.
+func (v *CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState) GetNodeId() string {
+	return v.NodeId
+}
+
+// GetRevNo returns CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState.RevNo, and is useful for accessing the field via an interface.
+func (v *CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState) GetRevNo() int {
+	return v.RevNo
+}
+
+// GetChange returns CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState.Change, and is useful for accessing the field via an interface.
+func (v *CompiledPromptPartChangesCompiledPromptPartChangesPartsCompiledPromptPartState) GetChange() CompiledPartChange {
+	return v.Change
+}
+
+// CompiledPromptPartChangesResponse is returned by CompiledPromptPartChanges on success.
+type CompiledPromptPartChangesResponse struct {
+	// #9117 (hrn:node:hadronmemory.com:specs:cor:agt:040:12): for each compiled boot prompt, which parts of its last compile a
+	// compile run now would change. nodeRefs name compiled prompts by node id or node URN; a ref the caller cannot read, or that
+	// names no compiled prompt, gets no entry. Answers in the order asked, repeats once. At most 50 refs holding at most 5000 recorded
+	// parts; more is refused with BOOT_PROMPT_CHANGES_LIST_TOO_LARGE and nothing is computed. Writes nothing and returns no text.
+	CompiledPromptPartChanges []*CompiledPromptPartChangesCompiledPromptPartChanges `json:"compiledPromptPartChanges"`
+}
+
+// GetCompiledPromptPartChanges returns CompiledPromptPartChangesResponse.CompiledPromptPartChanges, and is useful for accessing the field via an interface.
+func (v *CompiledPromptPartChangesResponse) GetCompiledPromptPartChanges() []*CompiledPromptPartChangesCompiledPromptPartChanges {
+	return v.CompiledPromptPartChanges
 }
 
 // CompiledPromptProvenanceCompiledPromptProvenanceCompiledPromptProvenancePage includes the requested fields of the GraphQL type CompiledPromptProvenancePage.
@@ -178400,6 +178504,14 @@ type __CompiledPromptLintBatchInput struct {
 // GetRefs returns __CompiledPromptLintBatchInput.Refs, and is useful for accessing the field via an interface.
 func (v *__CompiledPromptLintBatchInput) GetRefs() []string { return v.Refs }
 
+// __CompiledPromptPartChangesInput is used internally by genqlient
+type __CompiledPromptPartChangesInput struct {
+	NodeRefs []string `json:"nodeRefs"`
+}
+
+// GetNodeRefs returns __CompiledPromptPartChangesInput.NodeRefs, and is useful for accessing the field via an interface.
+func (v *__CompiledPromptPartChangesInput) GetNodeRefs() []string { return v.NodeRefs }
+
 // __CompiledPromptProvenanceInput is used internally by genqlient
 type __CompiledPromptProvenanceInput struct {
 	NodeRef string `json:"nodeRef"`
@@ -211285,6 +211397,56 @@ func CompiledPromptLintBatch(
 	}
 
 	data_ = &CompiledPromptLintBatchResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by CompiledPromptPartChanges.
+const CompiledPromptPartChanges_Operation = `
+query CompiledPromptPartChanges ($nodeRefs: [ID!]!) {
+	compiledPromptPartChanges(nodeRefs: $nodeRefs) {
+		nodeId
+		revNo
+		change
+		parts {
+			order
+			parent
+			kind
+			nodeId
+			revNo
+			change
+		}
+	}
+}
+`
+
+// cli#4617 (cor:agt:040:12, server #9117): for each compiled boot prompt, which
+// parts of its last compile a compile run now would change. READ-ONLY: this file
+// holds one query and must never hold a mutation (pinned by a test). The server
+// leaves out a ref the caller cannot read or that names no compiled prompt, so
+// the command maps answers back to refs by nodeId and reports the rest as
+// unanswered; it never reads an absent entry as "unchanged".
+func CompiledPromptPartChanges(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	nodeRefs []string,
+) (data_ *CompiledPromptPartChangesResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "CompiledPromptPartChanges",
+		Query:  CompiledPromptPartChanges_Operation,
+		Variables: &__CompiledPromptPartChangesInput{
+			NodeRefs: nodeRefs,
+		},
+	}
+
+	data_ = &CompiledPromptPartChangesResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
