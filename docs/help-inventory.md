@@ -70,7 +70,7 @@ section between the markers.
 | `edge rm` | delete |  | y | #1051 | b80301317a92 |  | unread |  |
 | `edge update` |  |  | y | #1051 | 2418951fc2b1 |  | unread |  |
 | `find` |  |  | y | #1051 | bfa0c5c1d156 |  | unread |  |
-| `memory` | memories |  | y | #1051 | 932b937891a1 |  | unread |  |
+| `memory` | memories |  | y | #1051 | f35f5a95ca60 |  | unread |  |
 | `memory approve-all` |  |  | y | #1051 | a7100f5617d8 |  | unread |  |
 | `memory attach` |  |  | y | #1051 | 02bb889e2315 |  | unread |  |
 | `memory attachments` |  |  | y | #1051 | 345edc4fbc05 |  | unread |  |
@@ -104,6 +104,9 @@ section between the markers.
 | `memory member set-role` |  |  | y | #1051 | 1e1696c56803 |  | unread |  |
 | `memory merge` |  |  | y | #1051 | 6a0f6c5ad2d4 |  | unread |  |
 | `memory reembed-failed` |  |  | y | #1051 | 5701af9687c5 |  | unread |  |
+| `memory remote-images` |  |  | y | #1051 | 073d42a59856 |  | unread |  |
+| `memory remote-images get` |  |  | y | #1051 | cd700749444b |  | unread |  |
+| `memory remote-images set` |  |  | y | #1051 | d6573bea0ed6 |  | unread |  |
 | `memory rm` | delete |  | y | #1051 | 45b955c75f6f |  | unread |  |
 | `memory set` | create, new, add |  | y | #1051 | bda7605d3d9a |  | unread |  |
 | `memory set-active` | use |  | y | #1051 | 43ee98944073 |  | unread |  |

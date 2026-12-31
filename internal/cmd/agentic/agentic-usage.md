@@ -1272,6 +1272,24 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   unless the invocation supplies the passphrase with the global `--unlock`
   (see "Reading an encrypted memory" below); v1 unlocks passphrase-encrypted
   memories only, not `--data-key` ones.
+- `memory remote-images get <memory>` / `set <memory> <on|off|default> [--dry-run]` (cli#4618;
+  cor:dmo:060:01) read and change a memory's switch for authored remote images (whether the
+  images its content links to on other sites load when it is shown). `get` prints `remote images:
+  on (set)` or `off (class default)`, and `unreadable` when the server answers null (`--json`:
+  `{memory, enabled, isSet, unreadable}`, enabled and isSet null when unreadable). `set` takes ONE
+  required word: `on` sends `true`, `off` sends `false`, `default` sends an explicit `null` (the
+  class default back); any other word, a missing word or an extra argument is exit 2 and nothing is
+  sent (the word is never echoed). The variable carries no `omitempty`: the server refuses an
+  omitted argument, so a nil must go out as `null`. Only the memory's manager as a person acting as
+  themselves may change it: the server refuses a worker or agent session, an App key, a run or an
+  impersonation (FORBIDDEN, exit 8) and answers not found (exit 4) to a non-manager; the CLI prints
+  the refusal as sent, never retries it under another identity, and asks for no confirmation. `set
+  --json` is `{memory, enabled, isSet, previous: {enabled, isSet} | null, changed, dryRun}`
+  (`previous` comes from a read just before the write, so `changed` is advisory under a race, and
+  null when the switch could not be read). `on` also prints a note that the content may then load
+  images from other sites. `--dry-run` reads, prints what `set` would do and sends no mutation; it
+  does not check your right to write (a `default` plan leaves `enabled` null: the class default is
+  the server's to compute). Setting the value it already has writes nothing.
 - `memory config get <memoryRef>` shows a memory's CONFIG: its node-role rules
   (hadron-server#1325), one per role or dotted sub-role, role-ascending.
   `memory config rule add|update|rm <memoryRef> <role>` changes them. **Only the
