@@ -128,11 +128,12 @@ section between the markers.
 | `memory usage` |  |  | y | #1051 | 3eaed6595866 |  | unread |  |
 | `memory validate` | audit, check |  | y | #1051 | 14a8ae9b4f93 |  | unread |  |
 | `memory verify` |  |  | y | #1051 | e04cbe367d3d |  | unread |  |
-| `node` | nodes |  | y | #1051 | 66d1c3c940a0 |  | unread |  |
+| `node` | nodes |  | y | #1051 | 0fd09dd7f7a0 |  | unread |  |
 | `node approve` |  |  | y | #1051 | d17da8011535 |  | unread |  |
 | `node authoring-check` |  |  | y | #1051 | 1e9aa43cb59d |  | unread |  |
 | `node check-schema` |  |  | y | #1051 | b3e28ce80dfc |  | unread |  |
 | `node clone` |  |  | y | #1051 | 047ecf62604a |  | unread |  |
+| `node compiled-changes` |  |  | y | #1051 | f1ef08781181 |  | unread |  |
 | `node create` | add |  | y | #1051 | 723037df9259 |  | unread |  |
 | `node delete` | rm |  | y | #1051 | bc8bc8cf9ea6 |  | unread |  |
 | `node edge-removals` |  |  | y | #1051 | d666618124ff |  | unread |  |
