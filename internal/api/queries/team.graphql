@@ -941,6 +941,8 @@ mutation CreateResumeClaim($sessionId: ID!) {
 # @genqlient(for: "ResumeSessionInput.force", omitempty: true)
 # cli#4517: the driver shown by the refusal, sent only with the force retry (or --expected-driven-from); omitted when unset, never null.
 # @genqlient(for: "ResumeSessionInput.expectedDrivenFrom", omitempty: true)
+# cli#4628: sent (true) only with --credential-lost; omitted otherwise, which the server reads as a plain resume (never null).
+# @genqlient(for: "ResumeSessionInput.credentialLost", omitempty: true)
 mutation ResumeTeamSession(
   $input: ResumeSessionInput!
 ) {
@@ -959,6 +961,21 @@ mutation ResumeTeamSession(
       description
       source
       expiresAt
+    }
+  }
+}
+
+# cli#4628 over amalit-server#8997: issue your own open worker session's lost credential again, by a rotation. A person act: the
+# caller sends the person's own login, never the session credential. The credential is answered once, on Session.credential.
+mutation ReissueSessionCredential($sessionId: ID!) {
+  reissueSessionCredential(sessionId: $sessionId) {
+    ...TeamSessionFields
+    credential
+    credentialAccepted
+    # The App of the session's worker, in the same answer: the credential store keys a record by it, and the credential is
+    # answered once, so it is read here and not by a second request that could fail after the rotation.
+    sessionWorker: worker {
+      appId
     }
   }
 }
