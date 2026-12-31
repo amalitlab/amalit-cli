@@ -106,7 +106,7 @@ section between the markers.
 | `memory reembed-failed` |  |  | y | #1051 | 5701af9687c5 |  | unread |  |
 | `memory remote-images` |  |  | y | #1051 | d2356851c6a1 |  | unread |  |
 | `memory remote-images get` |  |  | y | #1051 | 2d21e922ef13 |  | unread |  |
-| `memory remote-images set` |  |  | y | #1051 | a18d4484c088 |  | unread |  |
+| `memory remote-images set` |  |  | y | #1051 | 40eb45beda43 |  | unread |  |
 | `memory rm` | delete |  | y | #1051 | 45b955c75f6f |  | unread |  |
 | `memory set` | create, new, add |  | y | #1051 | bda7605d3d9a |  | unread |  |
 | `memory set-active` | use |  | y | #1051 | 43ee98944073 |  | unread |  |
