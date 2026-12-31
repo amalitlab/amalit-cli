@@ -351,7 +351,7 @@ func TestCompiledChangesUnansweredKeepsInputOrder4617(t *testing.T) {
 		t.Fatalf("unanswered must follow the order asked, got %v", dto.Unanswered)
 	}
 	text, _ := runCC(t, s, a, b, c, d)
-	if !(strings.Index(text, a) < strings.Index(text, b) && strings.Index(text, b) < strings.Index(text, c)) {
+	if strings.Index(text, a) >= strings.Index(text, b) || strings.Index(text, b) >= strings.Index(text, c) {
 		t.Fatalf("text order must follow the order asked:\n%s", text)
 	}
 }
