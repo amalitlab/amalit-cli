@@ -11,7 +11,7 @@ printed since cli#4608.
 
 Before, `warnings` held only the server's reverse-link warnings (`edge.create.reverse-exists`), and the
 CLI's advisories went to stderr alone. Now `warnings` also lists them, **first**, then the
-server's, so a dry run and the write it previews list the same set:
+server's, so a dry run and the write it previews list the same `cli.node.*` advisories (the dry run alone adds `cli.dry-run.expected-revision-unchecked`):
 
 ```json
 "warnings": [

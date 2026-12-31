@@ -90,7 +90,9 @@ cli.dry-run.expected-revision-unchecked.
 A real update's --json warnings are the same objects: the CLI's own advisories
 above (cli.node.template-tags-dropped, cli.node.guard-dropped), each text equal
 to its stderr line without "warning: ", then the server's edge.create.reverse-exists
-warnings. The key is left out when there is nothing to report.
+warnings. So a preview and its write list the same cli.node.* advisories; the dry
+run alone adds cli.dry-run.expected-revision-unchecked. The key is left out when
+there is nothing to report.
 
 --expected-revision <n> writes only if the node is still at revision n (see
 node get --json); if someone or something changed it since, the write is
@@ -636,7 +638,7 @@ const (
 )
 
 // realUpdateWarnings is a real update's --json `warnings` (cli#4694): the CLI's own advisories first, then the server's
-// reverse-link warnings, so a preview and its write list the same set. nil when there is nothing, so the key stays out.
+// reverse-link warnings, so a preview and its write list the same cli.node.* advisories. nil when there is nothing, so the key stays out.
 func realUpdateWarnings(client, server []cmdutil.WarningDTO) []cmdutil.WarningDTO {
 	if len(client)+len(server) == 0 {
 		return nil
@@ -651,8 +653,8 @@ func clientWarning(code, text string) cmdutil.WarningDTO { return cmdutil.Client
 // updatePreviewDTO is `node update --dry-run --json` (#873). content is null
 // unless the body changes; warnings is always a list (never null; [] when
 // none) of objects shaped like a real update's (cli#4608): before #4608 its
-// elements were the text alone. A real update still prints these advisories
-// on stderr only, its --json `warnings` holding the server's.
+// elements were the text alone. A real update's --json `warnings` holds the
+// CLI's own advisories and the server's, the CLI's first (cli#4694).
 type updatePreviewDTO struct {
 	DryRun           bool                 `json:"dryRun"`
 	ID               string               `json:"id"`

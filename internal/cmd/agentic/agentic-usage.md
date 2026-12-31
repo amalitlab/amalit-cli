@@ -1675,10 +1675,10 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   A released code is not renamed without a major-version note. A real update's
   `--json` `warnings` lists the first two of these advisories too (cli#4694,
   BREAKING: before it held the server's reverse-link warnings alone), the
-  CLI's first, then the server's, so a preview and its write list the same set;
-  `text` is the stderr line without its `warning: ` prefix. `cli.dry-run.
-  expected-revision-unchecked` never appears in a real update's. The key is left
-  out when there is nothing to advise.
+  CLI's first, then the server's, so a preview and its write list the same
+  `cli.node.*` advisories; `text` is the stderr line without its `warning: `
+  prefix. The dry run alone adds `cli.dry-run.expected-revision-unchecked`; a
+  real update never lists it. The key is left out when there is nothing to advise.
   The dry run covers the client-side checks only; the server's validation
   (a schema-governed memory, the door's refusals) runs on the write.
   **`--content -` is for a PIPE and is REFUSED (exit 2) when stdin is an
