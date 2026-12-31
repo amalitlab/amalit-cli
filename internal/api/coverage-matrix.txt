@@ -328,7 +328,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 420: 386 command, 17 gap, 17 excluded
+[Mutation] 420: 387 command, 16 gap, 17 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -551,7 +551,7 @@ recordSessionOutcome  command team session outcome
 recordTeamWork  command team session log
 recordUsage  command usage record
 redeemLaunchGrant  command team session start
-redeemRelaunchGrant  gap #4628
+redeemRelaunchGrant  command team session redeem-relaunch
 regenerateAppKey  command app key rotate
 registerContextResetRecovery  excluded host-protocol: the host-side reset-recovery handler that called it was removed (cli#3017); a reset now registers its checkpoint with registerSessionCheckpoint (`team session shed`/`reset-context`) and the worker takes it with takeSessionCheckpoint (cli#3341)
 registerHost  command team host run

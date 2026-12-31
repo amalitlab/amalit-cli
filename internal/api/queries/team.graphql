@@ -965,6 +965,20 @@ mutation ResumeTeamSession(
   }
 }
 
+# cli#4628 slice 2 (amalit-server#8997): a host-relaunched agent redeems the relaunch grant for its session's new credential. No
+# bearer: the grant (from the environment only) is the only credential, so this runs only through a client built without a token,
+# over a secure URL. The App of the session's worker rides in the answer so the credential is kept without a second request.
+mutation RedeemRelaunchGrant($input: RedeemRelaunchGrantInput!) {
+  redeemRelaunchGrant(input: $input) {
+    ...TeamSessionFields
+    credential
+    credentialAccepted
+    sessionWorker: worker {
+      appId
+    }
+  }
+}
+
 # cli#4628 over amalit-server#8997: issue your own open worker session's lost credential again, by a rotation. A person act: the
 # caller sends the person's own login, never the session credential. The credential is answered once, on Session.credential.
 mutation ReissueSessionCredential($sessionId: ID!) {

@@ -620,7 +620,7 @@ It is read only from key_file, which must be mode 0600 or tighter, or with no
 key_file from the host credential store (0600) — never from AMALIT_TOKEN, the
 token store, or any environment variable. The agent
 gets the parent environment minus AMALIT_TOKEN, AMALIT_HOST_KEY,
-AMALIT_LAUNCH_GRANT and any variable carrying the key, plus its own grant,
+AMALIT_LAUNCH_GRANT, AMALIT_RELAUNCH_GRANT and any variable carrying the key, plus its own grant,
 and binds on its holder's own stored token. An agent running as the SAME OS
 user as the poller can still read key_file itself: run the poller as its own
 user, with key_file (or the credential store) readable by that user only, to
