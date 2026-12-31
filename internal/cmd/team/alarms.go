@@ -76,6 +76,7 @@ type teamAlarmsDTO struct {
 func newCmdTeamAlarms(f *cmdutil.Factory) *cobra.Command {
 	var team, since string
 	var all bool
+	var timeout time.Duration
 	var types, statuses []string
 	cmd := &cobra.Command{
 		Use:   "alarms [--team[=worker:<ref>]] [--all] [--type <t>,...] [--status <s>,...] [--since <time>]",
@@ -115,7 +116,14 @@ finish, the output says it is incomplete and --json carries "incomplete": the
 marker names the last event read (or that none was) and, on a page-limit stop,
 the cursor to resume from (lastEventId/resumeCursor). A cursor the walk has
 already used, repeated immediately or cycling, stops as a stall and offers no
-cursor — it is known not to make progress.`,
+cursor — it is known not to make progress.
+
+Only the tasks of the statuses shown are read (the server filters them), so an
+App's finished tasks cost nothing. --timeout bounds the whole read (default
+` + alarmsTimeoutDefault.String() + `, 0 for none): a stage that has not finished by
+then is named on a line "incomplete: <stage> did not finish", the alarms read
+so far are listed (one whose task was not read, by its ids), --json carries
+"incomplete" with the stage, and the exit is 7.`,
 		Example: `  amalit team alarms --team
   amalit team alarms --team=worker:Eden --status STARTED
   amalit team alarms --team --all --type stall.no-progress,stall.owner-unreactive --json`,
@@ -213,16 +221,27 @@ cursor — it is known not to make progress.`,
 				}
 				dto.Scope, dto.Coordinator, dto.CoordinatorSource = "team", &coordinator, source
 			}
-			tasks, err := readAllTasks(ctx, f, scope.Ref, nil, nil)
+			// cli#4743: ask the server for the statuses shown, not for every task of the App (87,221 of them, in 437 serial
+			// pages, when the view kept 472). The two stages share one bound: the task read gets three quarters of it.
+			start := time.Now()
+			taskCtx, cancelTasks := boundedBy(ctx, start, timeout*3/4)
+			defer cancelTasks()
+			tasks, err := readTasksPartial(taskCtx, f, scope.Ref, nil, statusFilter(wanted))
+			tasksIncomplete := false
 			if err != nil {
-				return err
+				if !deadlineHit(ctx, taskCtx) {
+					return err
+				}
+				tasksIncomplete = true
 			}
 			var inScope map[string]string
 			if inTeam != nil {
 				inScope = selectTeamTasks(tasks, inTeam)
 			}
 			byID := map[string]taskDTO{}
+			readIDs := map[string]bool{}
 			for _, t := range tasks {
+				readIDs[t.ID] = true
 				if inScope != nil {
 					if _, ok := inScope[t.ID]; !ok {
 						continue
@@ -233,12 +252,23 @@ cursor — it is known not to make progress.`,
 				}
 			}
 
-			events, stop, err := walkAlarms(ctx, client, f.IOStreams.ErrOut, rosterResp.TeamRoster.AppId, !all, since, types)
+			walkCtx, cancelWalk := boundedBy(ctx, start, timeout)
+			defer cancelWalk()
+			events, stop, err := walkAlarms(walkCtx, client, f.IOStreams.ErrOut, rosterResp.TeamRoster.AppId, !all, since, types)
 			if err != nil {
 				return err
 			}
 			if stop != nil {
 				dto.Incomplete = &alarmCountsDTO{Complete: false, Reason: stop.Reason, LastEventID: stop.LastEventID, ResumeCursor: stop.ResumeCursor, Pages: stop.Pages}
+				if stop.Reason == alarmStopDeadline {
+					dto.Incomplete.Stage = "alarms"
+				}
+			}
+			if tasksIncomplete {
+				// The first stage that did not finish is the one named; a walk stop beside it stays in its own line.
+				if dto.Incomplete == nil || dto.Incomplete.Stage == "" {
+					dto.Incomplete = &alarmCountsDTO{Complete: false, Reason: alarmStopDeadline, Stage: "tasks", Pages: len(tasks)/teamEventPageCap + 1}
+				}
 			}
 			now := time.Now()
 			ackedByTask := map[string]int{}
@@ -253,6 +283,19 @@ cursor — it is known not to make progress.`,
 				}
 				t, ok := byID[*e.TaskId]
 				if !ok {
+					// A task read that did not finish cannot say whether this alarm's task is shown: the row is kept by its ids, so
+					// the event id an owner needs for `team alarm ack` is not lost with the task (cli#4743).
+					if tasksIncomplete && !readIDs[*e.TaskId] {
+						row := teamAlarmDTO{ID: e.Id, Type: e.Type, CreatedAt: e.CreatedAt, AcknowledgedAt: e.AcknowledgedAt,
+							AcknowledgedBy: partyDTO(e.AcknowledgedBy), EscalationEndedAt: e.EscalationEndedAt, Task: alarmTaskDTO{ID: *e.TaskId}}
+						if e.Severity != nil {
+							row.Severity = string(*e.Severity)
+						}
+						if at, perr := time.Parse(time.RFC3339Nano, e.CreatedAt); perr == nil {
+							row.AgeSeconds = int64(now.Sub(at) / time.Second)
+						}
+						dto.Alarms = append(dto.Alarms, row)
+					}
 					continue
 				}
 				row := teamAlarmDTO{
@@ -282,7 +325,7 @@ cursor — it is known not to make progress.`,
 				dto.Alarms = append(dto.Alarms, row)
 			}
 
-			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
+			werr := output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				if _, err := fmt.Fprintf(w, "app: %s\n", appLabel()); err != nil {
 					return err
 				}
@@ -291,7 +334,12 @@ cursor — it is known not to make progress.`,
 						return err
 					}
 				}
-				if stop != nil {
+				if dto.Incomplete != nil && dto.Incomplete.Stage != "" {
+					if _, err := fmt.Fprintf(w, "incomplete: the %s read did not finish within %s (%s)%s\n", stageNoun(dto.Incomplete.Stage), timeout, incompleteWhat(dto.Incomplete.Stage, len(tasks), len(events)), incompleteTail(dto.Incomplete.Stage)); err != nil {
+						return err
+					}
+				}
+				if stop != nil && stop.Reason != alarmStopDeadline {
 					if _, err := fmt.Fprintf(w, "alarms: the list is INCOMPLETE (paging stopped: %s %s after %d pages); more alarms may exist\n", stop.Reason, stop.stopPoint(), stop.Pages); err != nil {
 						return err
 					}
@@ -312,6 +360,13 @@ cursor — it is known not to make progress.`,
 				}
 				return renderTeamAlarms(w, dto, all)
 			})
+			if werr != nil {
+				return werr
+			}
+			if dto.Incomplete != nil && dto.Incomplete.Stage != "" {
+				return exitcode.Newf(exitcode.Unavailable, "the %s read did not finish within %s: what was read is shown, and is incomplete; try again, or narrow it with --status, --type or --since", stageNoun(dto.Incomplete.Stage), timeout)
+			}
+			return nil
 		},
 	}
 	cmd.Flags().StringVar(&team, "team", "", "a coordinator's team: bare for the bound worker, or --team=worker:<ref> (default: every task of the App)")
@@ -320,7 +375,47 @@ cursor — it is known not to make progress.`,
 	cmd.Flags().StringSliceVar(&types, "type", nil, "alarm type filter, repeatable or comma separated (e.g. stall.not-started)")
 	cmd.Flags().StringSliceVar(&statuses, "status", nil, "task status filter, repeatable ("+taskStatusDoc+"; default PENDING and STARTED)")
 	cmd.Flags().StringVar(&since, "since", "", "RFC 3339 time; alarms strictly after it")
+	cmd.Flags().DurationVar(&timeout, "timeout", alarmsTimeoutDefault, "bound for the whole read, e.g. 30s; 0 for none (a stage not finished by then is named, and the exit is 7)")
 	return cmd
+}
+
+const alarmsTimeoutDefault = 24 * time.Second
+
+// alarmStopDeadline is a walk or task read the --timeout bound ended (cli#4743).
+const alarmStopDeadline = "deadline"
+
+// boundedBy is ctx limited to d after start; d of 0 or less is no bound.
+func boundedBy(ctx context.Context, start time.Time, d time.Duration) (context.Context, context.CancelFunc) {
+	if d <= 0 {
+		return ctx, func() {}
+	}
+	return context.WithDeadline(ctx, start.Add(d))
+}
+
+// deadlineHit is true when the bound, not the caller, ended the read.
+func deadlineHit(parent, bounded context.Context) bool {
+	return parent.Err() == nil && errors.Is(bounded.Err(), context.DeadlineExceeded)
+}
+
+func stageNoun(stage string) string {
+	if stage == "tasks" {
+		return "task"
+	}
+	return "alarm"
+}
+
+func incompleteWhat(stage string, tasks, events int) string {
+	if stage == "tasks" {
+		return fmt.Sprintf("%d tasks read", tasks)
+	}
+	return fmt.Sprintf("%d alarm events read", events)
+}
+
+func incompleteTail(stage string) string {
+	if stage == "tasks" {
+		return "; an alarm whose task was not read is listed by its ids, and the team and status filters could not be applied to it"
+	}
+	return "; more alarms may exist"
 }
 
 // walkAlarms reads the App's alarm events newest-first to the server's page
@@ -347,6 +442,10 @@ func walkAlarms(ctx context.Context, client graphql.Client, errOut io.Writer, ap
 	for pages := 1; ; pages++ {
 		resp, err := gen.AgentTeamEventsPage(ctx, client, appID, nil, before, boolPtr(true), nil, boolPtr(true), boolPtr(inEffect), &pageSize, optStr(since), nil, types)
 		if err != nil {
+			// The bound ran out inside this request: what the earlier pages read is returned, marked incomplete (cli#4743).
+			if ctx.Err() != nil && errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				return stop(alarmStopDeadline, last, "", pages-1)
+			}
 			return nil, nil, api.MapError(err)
 		}
 		page := resp.AgentTeamEventsPage

@@ -80,6 +80,8 @@ type alarmCountsDTO struct {
 	// when the walk read none, never a cursor (cli#2349).
 	ResumeCursor string `json:"resumeCursor,omitempty"`
 	Pages        int    `json:"pages"`
+	// Stage is set when the --timeout bound ended a `team alarms` read: "tasks" or "alarms" (cli#4743).
+	Stage string `json:"stage,omitempty"`
 }
 
 type teamTaskQuery struct {
@@ -172,6 +174,16 @@ func resolveTeam(workers []rosterWorker, coordinatorRef string) (taskPartyDTO, [
 //
 // status, when set, is the server's status filter (cli#3664).
 func readAllTasks(ctx context.Context, f *cmdutil.Factory, appRef string, text *string, status []gen.AgentTaskStatus) ([]taskDTO, error) {
+	tasks, err := readTasksPartial(ctx, f, appRef, text, status)
+	if err != nil {
+		return nil, err
+	}
+	return tasks, nil
+}
+
+// readTasksPartial is readAllTasks that hands back the tasks it had read when a page read fails (cli#4743): a caller with a
+// time bound says what it has and that it is incomplete. A refusal that is not a failed page read still returns none.
+func readTasksPartial(ctx context.Context, f *cmdutil.Factory, appRef string, text *string, status []gen.AgentTaskStatus) ([]taskDTO, error) {
 	client, err := f.GraphQLClient()
 	if err != nil {
 		return nil, err
@@ -191,7 +203,7 @@ func readAllTasks(ctx context.Context, f *cmdutil.Factory, appRef string, text *
 		}
 		rows, info, err := taskListPage(ctx, client, appRef, taskListQuery{limit: limit, offset: offset, after: after, cursor: useCursor, text: text, status: status})
 		if err != nil {
-			return nil, err
+			return tasks, err
 		}
 		added := 0
 		for _, t := range rows {
