@@ -185,3 +185,50 @@ func TestChannelJoinLeaveTakeExactlyOneRef4615(t *testing.T) {
 		}
 	}
 }
+
+// Delta pins (BLIND F1, LOCAL F1, BLIND P3s).
+
+func TestChannelJoinNullAnswerIsAnErrorNotAPanic4615(t *testing.T) {
+	_, _, err := run4615(t, func(string, int) string { return `{"data":{"joinChannel":null}}` }, "join", "room")
+	if err == nil {
+		t.Error("a null joinChannel must not print as a join")
+	}
+}
+
+func TestChannelJoinTextSaysWhenTheRowCannotPostOrIsPaused4615(t *testing.T) {
+	paused := strings.Replace(strings.Replace(mine4615, `"active":true`, `"active":false`, 1), `"canPost":true`, `"canPost":false`, 1)
+	text, _, err := run4615(t, func(string, int) string {
+		return `{"data":{"joinChannel":` + paused + `,"channel":` + chRef4615 + `}}}`
+	}, "join", "room")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(text, "paused") || !strings.Contains(text, "cannot post") {
+		t.Errorf("a restored paused or muted row must not read as a plain join: %q", text)
+	}
+}
+
+func TestChannelLeaveRefusesBeforeBuildingAClient4615(t *testing.T) {
+	// Not signed in: the usage refusal (no --yes, no terminal) must not depend on credentials.
+	f, _ := testFactory(t)
+	t.Setenv("AMALIT_TOKEN", "")
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"channel", "leave", "room"})
+	if err := root.Execute(); err == nil || exitCodeFor(err) != exitcode.Usage {
+		t.Errorf("exit %v, err %v: want usage (2)", exitCodeFor(err), err)
+	}
+}
+
+func TestChannelLeaveInteractiveAnswer4615(t *testing.T) {
+	for answer, wantSent := range map[string]bool{"n\n": false, "y\n": true} {
+		counts := map[string]int{}
+		gql, _ := captureGraphQLFunc(t, func(op string) string { counts[op]++; return `{"data":{"leaveChannel":true}}` })
+		f, _, _ := testFactoryTTY(t, answer)
+		root := NewRootCmd(f)
+		root.SetArgs([]string{"channel", "leave", "room", "--server", gql.URL})
+		err := root.Execute()
+		if sent := counts["LeaveChannel"] == 1; sent != wantSent {
+			t.Errorf("answer %q: sent=%v want %v (err %v)", answer, sent, wantSent, err)
+		}
+	}
+}
