@@ -62,6 +62,8 @@ that suits you (not in a tight loop).`,
 	cmd.AddCommand(newCmdMine(f))
 	cmd.AddCommand(newCmdMembership(f))
 	cmd.AddCommand(newCmdMember(f))
+	cmd.AddCommand(newCmdJoin(f))
+	cmd.AddCommand(newCmdLeave(f))
 	return cmd
 }
 

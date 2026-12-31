@@ -86143,6 +86143,185 @@ type JoinAppResponse struct {
 // GetJoinApp returns JoinAppResponse.JoinApp, and is useful for accessing the field via an interface.
 func (v *JoinAppResponse) GetJoinApp() *JoinAppJoinAppJoinAppPayload { return v.JoinApp }
 
+// JoinChannelJoinChannelChannelMember includes the requested fields of the GraphQL type ChannelMember.
+// The GraphQL type's documentation follows.
+//
+// #8888 (#6382 C4): one participant of one Channel, a person or a Worker. Membership never grants reading or
+// writing: the host memory's gates still decide both. `canPost` is false for a person who could
+// only read the host memory when they joined or were added; a post needs an active membership AND the memory's
+// write gate. `active` false is a paused member.
+type JoinChannelJoinChannelChannelMember struct {
+	ChannelMemberCore `json:"-"`
+	Channel           *JoinChannelJoinChannelChannelMemberChannel `json:"channel"`
+}
+
+// GetChannel returns JoinChannelJoinChannelChannelMember.Channel, and is useful for accessing the field via an interface.
+func (v *JoinChannelJoinChannelChannelMember) GetChannel() *JoinChannelJoinChannelChannelMemberChannel {
+	return v.Channel
+}
+
+// GetId returns JoinChannelJoinChannelChannelMember.Id, and is useful for accessing the field via an interface.
+func (v *JoinChannelJoinChannelChannelMember) GetId() string { return v.ChannelMemberCore.Id }
+
+// GetActive returns JoinChannelJoinChannelChannelMember.Active, and is useful for accessing the field via an interface.
+func (v *JoinChannelJoinChannelChannelMember) GetActive() bool { return v.ChannelMemberCore.Active }
+
+// GetCanPost returns JoinChannelJoinChannelChannelMember.CanPost, and is useful for accessing the field via an interface.
+func (v *JoinChannelJoinChannelChannelMember) GetCanPost() bool { return v.ChannelMemberCore.CanPost }
+
+// GetCreatedAt returns JoinChannelJoinChannelChannelMember.CreatedAt, and is useful for accessing the field via an interface.
+func (v *JoinChannelJoinChannelChannelMember) GetCreatedAt() string {
+	return v.ChannelMemberCore.CreatedAt
+}
+
+// GetNotify returns JoinChannelJoinChannelChannelMember.Notify, and is useful for accessing the field via an interface.
+func (v *JoinChannelJoinChannelChannelMember) GetNotify() *ChannelNotify {
+	return v.ChannelMemberCore.Notify
+}
+
+// GetLastSeenSeq returns JoinChannelJoinChannelChannelMember.LastSeenSeq, and is useful for accessing the field via an interface.
+func (v *JoinChannelJoinChannelChannelMember) GetLastSeenSeq() *int {
+	return v.ChannelMemberCore.LastSeenSeq
+}
+
+// GetUser returns JoinChannelJoinChannelChannelMember.User, and is useful for accessing the field via an interface.
+func (v *JoinChannelJoinChannelChannelMember) GetUser() *ChannelMemberCoreUserChannelMemberUser {
+	return v.ChannelMemberCore.User
+}
+
+// GetWorker returns JoinChannelJoinChannelChannelMember.Worker, and is useful for accessing the field via an interface.
+func (v *JoinChannelJoinChannelChannelMember) GetWorker() *ChannelMemberCoreWorkerChannelMemberWorker {
+	return v.ChannelMemberCore.Worker
+}
+
+func (v *JoinChannelJoinChannelChannelMember) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*JoinChannelJoinChannelChannelMember
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.JoinChannelJoinChannelChannelMember = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.ChannelMemberCore)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalJoinChannelJoinChannelChannelMember struct {
+	Channel *JoinChannelJoinChannelChannelMemberChannel `json:"channel"`
+
+	Id string `json:"id"`
+
+	Active bool `json:"active"`
+
+	CanPost bool `json:"canPost"`
+
+	CreatedAt string `json:"createdAt"`
+
+	Notify *ChannelNotify `json:"notify"`
+
+	LastSeenSeq *int `json:"lastSeenSeq"`
+
+	User *ChannelMemberCoreUserChannelMemberUser `json:"user"`
+
+	Worker *ChannelMemberCoreWorkerChannelMemberWorker `json:"worker"`
+}
+
+func (v *JoinChannelJoinChannelChannelMember) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *JoinChannelJoinChannelChannelMember) __premarshalJSON() (*__premarshalJoinChannelJoinChannelChannelMember, error) {
+	var retval __premarshalJoinChannelJoinChannelChannelMember
+
+	retval.Channel = v.Channel
+	retval.Id = v.ChannelMemberCore.Id
+	retval.Active = v.ChannelMemberCore.Active
+	retval.CanPost = v.ChannelMemberCore.CanPost
+	retval.CreatedAt = v.ChannelMemberCore.CreatedAt
+	retval.Notify = v.ChannelMemberCore.Notify
+	retval.LastSeenSeq = v.ChannelMemberCore.LastSeenSeq
+	retval.User = v.ChannelMemberCore.User
+	retval.Worker = v.ChannelMemberCore.Worker
+	return &retval, nil
+}
+
+// JoinChannelJoinChannelChannelMemberChannel includes the requested fields of the GraphQL type Channel.
+// The GraphQL type's documentation follows.
+//
+// A CHANNEL (spec 049): a durable, ordered message stream
+// hosted in ONE memory at ONE reserved address, server-ordered and
+// server-attributed — a platform entity, created one-to-one with its chat root.
+// Creating it RESERVES and PROTECTS the address: generic node writes under it
+// are refused (LOC_PROTECTED); its own operations (createTeamChatMessage, which
+// the CLI reaches as amalit team chat post) are the only writers. The audience is the host
+// memory's (cor:acl:030:01) — a Channel has no access layer of its own.
+// `lastSeq` / `lastMessageAt` are the platform-maintained watermark.
+type JoinChannelJoinChannelChannelMemberChannel struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+	// #1171 — the Channel's ADDRESS: its chat root's node URN
+	// (hrn:node:<org>:<memory>:<loc>). A channelRef takes TWO FORMS — an id, or a
+	// chat-root node ref — and the node ref is accepted in every spelling the
+	// node resolver takes (`urn:node:`, bare fully-qualified, canonical `::`);
+	// this field emits the one to copy. COPY it rather than composing one: a
+	// Channel a ref fails to name is indistinguishable from one you may not read.
+	//
+	// NULL when the server has no flat-v2 address it can safely advertise —
+	// commonly a pre-v2 compound host memory URN, which flattens into a node URN
+	// that cannot be split back. It does NOT mean the Channel is unaddressable in
+	// principle (a canonical `::` spelling can still resolve one); it means the
+	// server will not hand you a string it would itself reject. Use `id` there;
+	// it always works.
+	ChatRootUrn *string `json:"chatRootUrn"`
+}
+
+// GetId returns JoinChannelJoinChannelChannelMemberChannel.Id, and is useful for accessing the field via an interface.
+func (v *JoinChannelJoinChannelChannelMemberChannel) GetId() string { return v.Id }
+
+// GetName returns JoinChannelJoinChannelChannelMemberChannel.Name, and is useful for accessing the field via an interface.
+func (v *JoinChannelJoinChannelChannelMemberChannel) GetName() string { return v.Name }
+
+// GetChatRootUrn returns JoinChannelJoinChannelChannelMemberChannel.ChatRootUrn, and is useful for accessing the field via an interface.
+func (v *JoinChannelJoinChannelChannelMemberChannel) GetChatRootUrn() *string { return v.ChatRootUrn }
+
+// JoinChannelResponse is returned by JoinChannel on success.
+type JoinChannelResponse struct {
+	// Join a Channel yourself. The checks run in this order: a caller who cannot read the host memory gets CHANNEL_NOT_FOUND;
+	// in a private memory only its owner may join (CHANNEL_MEMBER_PRIVATE_MEMORY); then only someone who may write the host
+	// memory joins, and one who can only read it is refused (CHANNEL_MEMBER_WRITE_REQUIRED). A Worker never joins by itself
+	// (CHANNEL_MEMBER_WORKER_CANNOT_JOIN).
+	// When another change holds what this call needs for more than a few seconds, the call is refused with
+	// CHANNEL_MEMBER_BUSY (extensions.retryable true); nothing was written, and calling again is safe.
+	// Joining again is a no-op that returns the row. After leaving, or after a removal by anyone, joining restores the row and
+	// keeps the read mark; a removal is no sanction, because blocking a person is not built. Whether a person who returns keeps
+	// a muted state (canPost false) they had before is not decided yet. The answer is always the row as it stands: if the
+	// membership changes while it is being restored, the call is refused with the retryable CHANNEL_MEMBER_RESTORE_RACE, and
+	// sending it again is safe.
+	JoinChannel *JoinChannelJoinChannelChannelMember `json:"joinChannel"`
+}
+
+// GetJoinChannel returns JoinChannelResponse.JoinChannel, and is useful for accessing the field via an interface.
+func (v *JoinChannelResponse) GetJoinChannel() *JoinChannelJoinChannelChannelMember {
+	return v.JoinChannel
+}
+
 // JudgeChatReplyJudgeChatReplyChatJudgeResult includes the requested fields of the GraphQL type ChatJudgeResult.
 // The GraphQL type's documentation follows.
 //
@@ -86511,6 +86690,15 @@ type LeaveAppResponse struct {
 
 // GetLeaveApp returns LeaveAppResponse.LeaveApp, and is useful for accessing the field via an interface.
 func (v *LeaveAppResponse) GetLeaveApp() *LeaveAppLeaveAppLeaveAppPayload { return v.LeaveApp }
+
+// LeaveChannelResponse is returned by LeaveChannel on success.
+type LeaveChannelResponse struct {
+	// #8888: leave a Channel. NOT_CHANNEL_MEMBER when you are not a member. The row keeps your read mark. When another change holds what this call needs for more than a few seconds, the call is refused with CHANNEL_MEMBER_BUSY (extensions.retryable true); nothing was written, and calling again is safe.
+	LeaveChannel bool `json:"leaveChannel"`
+}
+
+// GetLeaveChannel returns LeaveChannelResponse.LeaveChannel, and is useful for accessing the field via an interface.
+func (v *LeaveChannelResponse) GetLeaveChannel() bool { return v.LeaveChannel }
 
 // LinkGithubAppLinkGithubAppOrganization includes the requested fields of the GraphQL type Organization.
 // The GraphQL type's documentation follows.
@@ -184836,6 +185024,14 @@ type __JoinAppInput struct {
 // GetAppRef returns __JoinAppInput.AppRef, and is useful for accessing the field via an interface.
 func (v *__JoinAppInput) GetAppRef() string { return v.AppRef }
 
+// __JoinChannelInput is used internally by genqlient
+type __JoinChannelInput struct {
+	ChannelRef string `json:"channelRef"`
+}
+
+// GetChannelRef returns __JoinChannelInput.ChannelRef, and is useful for accessing the field via an interface.
+func (v *__JoinChannelInput) GetChannelRef() string { return v.ChannelRef }
+
 // __JudgeChatReplyInput is used internally by genqlient
 type __JudgeChatReplyInput struct {
 	ChatId    string `json:"chatId"`
@@ -184887,6 +185083,14 @@ func (v *__LeaveAppInstructedInput) GetAppRef() string { return v.AppRef }
 
 // GetInstruction returns __LeaveAppInstructedInput.Instruction, and is useful for accessing the field via an interface.
 func (v *__LeaveAppInstructedInput) GetInstruction() *ActInstructionInput { return v.Instruction }
+
+// __LeaveChannelInput is used internally by genqlient
+type __LeaveChannelInput struct {
+	ChannelRef string `json:"channelRef"`
+}
+
+// GetChannelRef returns __LeaveChannelInput.ChannelRef, and is useful for accessing the field via an interface.
+func (v *__LeaveChannelInput) GetChannelRef() string { return v.ChannelRef }
 
 // __LinkGithubAppInput is used internally by genqlient
 type __LinkGithubAppInput struct {
@@ -228077,6 +228281,64 @@ func JoinApp(
 	return data_, err_
 }
 
+// The mutation executed by JoinChannel.
+const JoinChannel_Operation = `
+mutation JoinChannel ($channelRef: ID!) {
+	joinChannel(channelRef: $channelRef) {
+		... ChannelMemberCore
+		channel {
+			id
+			name
+			chatRootUrn
+		}
+	}
+}
+fragment ChannelMemberCore on ChannelMember {
+	id
+	active
+	canPost
+	createdAt
+	notify
+	lastSeenSeq
+	user {
+		handle
+		displayName
+	}
+	worker {
+		id
+		name
+		displayName
+		runBy
+	}
+}
+`
+
+// Join a Channel yourself (server#8888). The answer is the row as it stands; a join again is a no-op that returns it.
+func JoinChannel(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	channelRef string,
+) (data_ *JoinChannelResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "JoinChannel",
+		Query:  JoinChannel_Operation,
+		Variables: &__JoinChannelInput{
+			ChannelRef: channelRef,
+		},
+	}
+
+	data_ = &JoinChannelResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The mutation executed by JudgeChatReply.
 const JudgeChatReply_Operation = `
 mutation JudgeChatReply ($chatId: String!, $messageId: ID!, $criterion: String!, $clientKey: String!) {
@@ -228259,6 +228521,39 @@ func LeaveAppInstructed(
 	}
 
 	data_ = &LeaveAppInstructedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by LeaveChannel.
+const LeaveChannel_Operation = `
+mutation LeaveChannel ($channelRef: ID!) {
+	leaveChannel(channelRef: $channelRef)
+}
+`
+
+// Leave a Channel. false is not a success (NOT_CHANNEL_MEMBER is the server's own refusal of a non-member).
+func LeaveChannel(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	channelRef string,
+) (data_ *LeaveChannelResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "LeaveChannel",
+		Query:  LeaveChannel_Operation,
+		Variables: &__LeaveChannelInput{
+			ChannelRef: channelRef,
+		},
+	}
+
+	data_ = &LeaveChannelResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
