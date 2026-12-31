@@ -38129,7 +38129,7 @@ func (v *AskQuestionAskQuestion) __premarshalJSON() (*__premarshalAskQuestionAsk
 
 // #4426 — one question per node. Give options or yesno (or neither, for a free-text question), and then a recommendation or noRecommendation.
 type AskQuestionInput struct {
-	// Who the question is routed to: a user id or an hrn:user: URN (anything else is URN_NOT_QUALIFIED); must be one of its deciders (QUESTION_ASSIGNEE_NOT_DECIDER, which names no user).
+	// Who the question is routed to: a user id or an hrn:user: URN (anything else is URN_NOT_QUALIFIED). #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:05): a person who is a member of the App and can write the log's memory may be named whether or not the log's lists name them; they become the assignee and one of the deciders, beside the App's default deciders. Refused with no question made: QUESTION_ASSIGNEE_NOT_MEMBER (not a person who is a member of the App: a worker, an Agent, an App key or a person outside it), QUESTION_ASSIGNEE_CANNOT_WRITE (named only to a caller who manages the App; any other log writer gets QUESTION_ASSIGNEE_NOT_MEMBER for it, so a user id cannot be probed for membership), and QUESTION_AUTHORIZING_NOT_ADDRESSABLE (authorizes: true, for a member who is not a default decider). None names the user.
 	Assignee   *string             `json:"assignee,omitempty"`
 	Authorizes *bool               `json:"authorizes,omitempty"`
 	Background *string             `json:"background,omitempty"`
@@ -38144,7 +38144,9 @@ type AskQuestionInput struct {
 	NoRecommendation *QuestionNoRecommendationInput `json:"noRecommendation,omitempty"`
 	Options          []*QuestionOptionInput         `json:"options,omitempty"`
 	// Default NORMAL.
-	Priority        *QuestionPriority            `json:"priority,omitempty"`
+	Priority *QuestionPriority `json:"priority,omitempty"`
+	// #9642 (hrn:node:hadronmemory.com:specs:cor:dmo:140:05): ask the one member named as assignee privately. logRef is the App's shared log, and whoever may ask there may ask privately. The question goes into the log at questions in the member's personal memory in the App (made when missing); the member is its only decider; the asker (the worker that asked, in any of its sessions, and the person it works for; or the person who asked) reads that one question and its answer through the question operations, and nothing else in the memory. Refused, with nothing made: QUESTION_PRIVATE_ASKER_REFUSED (an App key, a run, an Agent session or a session of another App), QUESTION_FORBIDDEN (the asker, or the person its worker works for, is not a member of the App, or cannot ask in the shared log), QUESTION_INVALID (no assignee, deciders named, a taskRef, or a logRef that is itself a log of private questions, which takes no other ask), QUESTION_ASSIGNEE_NOT_MEMBER, QUESTION_AUTHORIZING_NOT_ADDRESSABLE, QUESTION_LOG_ENCRYPTED (the member's personal memory is encrypted) and QUESTION_PRIVATE_UNAVAILABLE.
+	Private         *bool                        `json:"private"`
 	Recommendation  *QuestionRecommendationInput `json:"recommendation,omitempty"`
 	Sources         []*QuestionRefInput          `json:"sources,omitempty"`
 	SpecsMustChange []*QuestionRefInput          `json:"specsMustChange,omitempty"`
@@ -38193,6 +38195,9 @@ func (v *AskQuestionInput) GetOptions() []*QuestionOptionInput { return v.Option
 
 // GetPriority returns AskQuestionInput.Priority, and is useful for accessing the field via an interface.
 func (v *AskQuestionInput) GetPriority() *QuestionPriority { return v.Priority }
+
+// GetPrivate returns AskQuestionInput.Private, and is useful for accessing the field via an interface.
+func (v *AskQuestionInput) GetPrivate() *bool { return v.Private }
 
 // GetRecommendation returns AskQuestionInput.Recommendation, and is useful for accessing the field via an interface.
 func (v *AskQuestionInput) GetRecommendation() *QuestionRecommendationInput { return v.Recommendation }
@@ -92497,10 +92502,10 @@ type MergeUsersResponse struct {
 	// alarm, whose sealed chain cannot follow a merge yet. Acknowledge
 	// the alarms, then merge. A source account with an unrevoked passkey refuses
 	// MERGE_SOURCE_HAS_PASSKEYS; revoke those passkeys before merging. A source
-	// account with a registry identity that is connected to another server, or
-	// was ever asked to connect to one, refuses MERGE_SOURCE_LINKED. So does one
-	// whose never having been connected this server cannot confirm: it holds no
-	// receipt for the account (or one from another server), or its registry
+	// account with a registry identity refuses MERGE_SOURCE_LINKED when it is
+	// connected to another server or was ever asked to connect to one, and also
+	// when this server cannot confirm that it never was: the server holds no
+	// receipt for the account, or holds one from another server, or its registry
 	// settings are gone. The code and the moment it is returned are the same in
 	// every case.
 	//
@@ -108125,7 +108130,7 @@ type QuestionLogFields struct {
 	// #4428 — the memory this log is in.
 	MemoryId          string   `json:"memoryId"`
 	DefaultDeciderIds []string `json:"defaultDeciderIds"`
-	// Who decides a question asked without naming deciders.
+	// Who decides a question asked without naming deciders: the App's list (#9576, appQuestionDeciders) when it has one, else this log's own.
 	DefaultDeciders    []*QuestionLogFieldsDefaultDecidersCommentActorRef `json:"defaultDeciders"`
 	EligibleDeciderIds []string                                           `json:"eligibleDeciderIds"`
 	// Who else a question may name as a decider. A question's deciders are narrowed from these, never widened.
