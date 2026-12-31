@@ -69,6 +69,24 @@ func TestRealUpdateJSONCarriesTheClientAdvisories4694(t *testing.T) {
 			if strings.Contains(out, "cli.dry-run.expected-revision-unchecked") {
 				t.Fatalf("the dry run's advisory reached a real update: %s", out)
 			}
+			// On the wire, not through the struct: a client advisory's edgeUrn is the key with a null value (cli#4741), and a
+			// real update prints no dry-run plan.
+			var top map[string]json.RawMessage
+			if err := json.Unmarshal([]byte(out), &top); err != nil {
+				t.Fatal(err)
+			}
+			if _, ok := top["dryRun"]; ok {
+				t.Fatalf("a real update printed a dry-run plan: %s", out)
+			}
+			var raws []map[string]json.RawMessage
+			if err := json.Unmarshal(top["warnings"], &raws); err != nil {
+				t.Fatal(err)
+			}
+			for i, r := range raws[:3] {
+				if v, ok := r["edgeUrn"]; !ok || string(v) != "null" {
+					t.Errorf("client advisory %d: edgeUrn on the wire = %s (present %v), want null", i, v, ok)
+				}
+			}
 			var lines []string
 			for _, l := range warnLines38(stderr) {
 				if !strings.Contains(l, reverseText3927) {
