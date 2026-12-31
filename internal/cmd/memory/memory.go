@@ -135,6 +135,7 @@ Encryption and Apps
 	cmd.AddCommand(newCmdShare(f))
 	cmd.AddCommand(newCmdSubscription(f))
 	cmd.AddCommand(newCmdEncrypt(f))
+	cmd.AddCommand(newCmdRemoteImages(f))
 	cmd.AddCommand(newCmdLinkUser(f))
 	cmd.AddCommand(newCmdValidate(f))
 	cmd.AddCommand(newCmdVerify(f))

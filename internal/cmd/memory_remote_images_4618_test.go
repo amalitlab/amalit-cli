@@ -159,7 +159,7 @@ func TestSetRemoteImagesDryRunJSON4618(t *testing.T) {
 	if d.Memory != memURN4618 || !d.DryRun || d.Changed == nil || !*d.Changed || d.Enabled == nil || !*d.Enabled || d.IsSet == nil || !*d.IsSet {
 		t.Errorf("dto = %+v: %s", d, out)
 	}
-	if !strings.Contains(strings.ReplaceAll(string(d.Previous), " ", ""), `{"enabled":false,"isSet":false}`) {
+	if !strings.Contains(strings.Join(strings.Fields(string(d.Previous)), ""), `{"enabled":false,"isSet":false}`) {
 		t.Errorf("previous = %s", d.Previous)
 	}
 }
