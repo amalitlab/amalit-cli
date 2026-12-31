@@ -501,3 +501,18 @@ func TestReissueRefusesAnImpersonationBeforeSending4628(t *testing.T) {
 		t.Fatalf("%d request(s) sent", n)
 	}
 }
+
+// BLIND F1: a --credential-lost resume whose answer carries no credential says so, as reissue-credential does.
+func TestResumeCredentialLostWithNoCredentialSaysSo4628(t *testing.T) {
+	isolate4537(t)
+	t.Setenv("AMALIT_TOKEN", person4537)
+	teamGitDir(t)
+	srv, _ := recorder4537(t, resumeStubs("STARTED"))
+	r := exec4537(t, srv.URL, "team", "session", "start", "--credential-lost")
+	if r.err != nil {
+		t.Fatalf("%v\n%s", r.err, r.errOut)
+	}
+	if !strings.Contains(r.errOut, "does not accept session credentials") {
+		t.Errorf("stderr must say none was issued: %s", r.errOut)
+	}
+}
