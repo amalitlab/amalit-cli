@@ -117,10 +117,12 @@ func TestSignInsJSONShape4616(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &got); err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
-	_ = json.Unmarshal([]byte(`{"signIns":[
+	if err := json.Unmarshal([]byte(`{"signIns":[
 		{"provider":"google","addedAt":"2026-11-02T10:00:00Z","canDisconnect":true,"disconnectBlockedReason":null},
 		{"provider":"apple","addedAt":null,"canDisconnect":false,"disconnectBlockedReason":"It is your only way to sign in."}],
-		"connectable":["github"],"hasEmail":false}`), &want)
+		"connectable":["github"],"hasEmail":false}`), &want); err != nil {
+		t.Fatal(err)
+	}
 	g, _ := json.Marshal(got)
 	w, _ := json.Marshal(want)
 	if string(g) != string(w) {
@@ -144,8 +146,15 @@ func TestSignInsTextShowsRowsReasonAndTheRest4616(t *testing.T) {
 func TestSignInsEmptyIsAnEmptyListAndSaysNoneConnected4616(t *testing.T) {
 	srv := signInsServer4616(t, 200, `{"data":{"mySignIns":{"signIns":[],"connectable":[],"hasEmail":true}}}`)
 	out, _, _ := runSignIns4616(t, srv.URL, true)
-	if !strings.Contains(out, `"signIns": []`) || !strings.Contains(out, `"connectable": []`) {
-		t.Errorf("empty slices render as []: %s", out)
+	var empty map[string]any
+	if err := json.Unmarshal([]byte(out), &empty); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	if v, ok := empty["signIns"].([]any); !ok || len(v) != 0 {
+		t.Errorf("an empty signIns renders as [], not null: %v", empty["signIns"])
+	}
+	if v, ok := empty["connectable"].([]any); !ok || len(v) != 0 {
+		t.Errorf("an empty connectable renders as [], not null: %v", empty["connectable"])
 	}
 	text, _, _ := runSignIns4616(t, srv.URL, false)
 	if !strings.Contains(text, "No provider sign-ins connected.") || !strings.Contains(text, "Can still connect: none") || !strings.Contains(text, "Email sign-in: yes") {
@@ -153,20 +162,26 @@ func TestSignInsEmptyIsAnEmptyListAndSaysNoneConnected4616(t *testing.T) {
 	}
 }
 
-// Server text is printed terminal-safe: an escape sequence in the reason reaches the screen as no control character.
-func TestSignInsReasonIsPrintedTerminalSafe4616(t *testing.T) {
-	srv := signInsServer4616(t, 200, `{"data":{"mySignIns":{"signIns":[{"provider":"GITHUB","addedAt":null,"canDisconnect":false,"disconnectBlockedReason":"only\u001b[31m way\u0007 in\r\nsecond line"}],"connectable":[],"hasEmail":false}}}`)
+// Server text is printed terminal-safe: an escape sequence, a bell, DEL, a C1 control (U+009B is a one-character CSI)
+// and a tab in any server string reaches the screen as no control character, and stays on its own line.
+func TestSignInsServerTextIsPrintedTerminalSafe4616(t *testing.T) {
+	evil := "x\x1b[31my\x07z\x7fw\u009bv\tu\r\nnext"
+	raw, _ := json.Marshal(map[string]any{"data": map[string]any{"mySignIns": map[string]any{
+		"signIns":     []any{map[string]any{"provider": "GIT\x1bHUB", "addedAt": evil, "canDisconnect": false, "disconnectBlockedReason": evil}},
+		"connectable": []string{"AP\u009bPLE", "GOO\x7fGLE"}, "hasEmail": false}}})
+	srv := signInsServer4616(t, 200, string(raw))
 	text, _, _ := runSignIns4616(t, srv.URL, false)
 	for _, r := range text {
-		if r < 0x20 && r != '\n' {
+		if r != '\n' && (r < 0x20 || r == 0x7f || (r >= 0x80 && r <= 0x9f)) {
 			t.Errorf("control character %q in the text output: %q", r, text)
 		}
 	}
+	// header, one row, the reason, email, connect: the evil CR/LF in a cell or the reason adds no line
 	if strings.Count(text, "\n") != 5 {
-		t.Errorf("the reason must stay on its own single line (a header, a row, the reason, email, connect = 5 lines+): %q", text)
+		t.Errorf("want exactly five lines: %q", text)
 	}
 	js, _, _ := runSignIns4616(t, srv.URL, true)
-	if strings.ContainsAny(js, "\x1b\x07\r") {
+	if strings.ContainsAny(js, "\x1b\x07\r\x7f\u009b") {
 		t.Errorf("--json carries a raw control character: %q", js)
 	}
 }
@@ -182,7 +197,7 @@ func TestSignInsRefusalsSayWhoseSignInItNeeds4616(t *testing.T) {
 	}{
 		"forbidden":                {200, "FORBIDDEN", 8},
 		"unauthenticated":          {200, "UNAUTHENTICATED", 3},
-		"impersonation read only":  {200, "IMPERSONATION_READ_ONLY", 1},
+		"impersonation read only":  {200, "IMPERSONATION_READ_ONLY", 8},
 		"forbidden on a 403":       {403, "FORBIDDEN", 8},
 		"unauthenticated on a 401": {401, "UNAUTHENTICATED", 3},
 	} {
@@ -196,17 +211,80 @@ func TestSignInsRefusalsSayWhoseSignInItNeeds4616(t *testing.T) {
 				t.Errorf("the refusal does not say whose sign-in it needs: %q", errOut)
 			}
 			if out != "" {
-				t.Errorf("a refusal prints nothing on stdout: %q", out)
+				t.Errorf("a refusal prints nothing on stdout in text mode: %q", out)
 			}
 		})
 	}
 }
 
-// Other failures keep their own mapping and do not claim a sign-in problem.
+// Other failures keep their own mapping and do not claim a sign-in problem: a 502, and a 403 with no GraphQL code (a
+// proxy or a firewall, not the server's refusal of the principal).
 func TestSignInsOtherFailuresAreNotBlamedOnTheSignIn4616(t *testing.T) {
-	srv := signInsServer4616(t, 502, "bad gateway")
-	_, errOut, code := runSignIns4616(t, srv.URL, false)
-	if code == 0 || code == 3 || code == 8 || strings.Contains(errOut, "needs your own sign-in") {
-		t.Errorf("exit %d %q", code, errOut)
+	for name, c := range map[string]struct {
+		status int
+		body   string
+		want   int
+	}{
+		"bad gateway":        {502, "bad gateway", 7},
+		"a proxy's 403":      {403, "<html>blocked by the firewall</html>", 1},
+		"a coded other code": {200, `{"errors":[{"message":"boom","extensions":{"code":"INTERNAL_SERVER_ERROR"}}],"data":null}`, 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			srv := signInsServer4616(t, c.status, c.body)
+			_, errOut, code := runSignIns4616(t, srv.URL, false)
+			if code != c.want || strings.Contains(errOut, "needs your own sign-in") {
+				t.Errorf("exit %d (want %d): %q", code, c.want, errOut)
+			}
+		})
+	}
+}
+
+// No sign-in data at all is an error, never an empty list: an empty one would claim the account has no way in.
+func TestSignInsAMissingAnswerIsAnErrorNotAnEmptyList4616(t *testing.T) {
+	for name, body := range map[string]string{
+		"null":         `{"data":{"mySignIns":null}}`,
+		"no data":      `{"data":null}`,
+		"a null entry": `{"data":{"mySignIns":{"signIns":[null],"connectable":[],"hasEmail":true}}}`,
+		"no mySignIns": `{"data":{}}`,
+	} {
+		for _, js := range []bool{false, true} {
+			t.Run(name, func(t *testing.T) {
+				srv := signInsServer4616(t, 200, body)
+				out, errOut, code := runSignIns4616(t, srv.URL, js)
+				if code != 1 {
+					t.Fatalf("json=%v exit %d, stdout %q, stderr %q: want exit 1", js, code, out, errOut)
+				}
+				if js && !strings.Contains(out, `"error"`) || !js && out != "" {
+					t.Fatalf("json=%v: want only the error, got stdout %q", js, out)
+				}
+				if strings.Contains(out, "signIns") || strings.Contains(out, "hasEmail") {
+					t.Errorf("an answer shape reached the output: %q", out)
+				}
+				if strings.Contains(errOut+out, "No provider sign-ins") || strings.Contains(errOut+out, "Email sign-in") {
+					t.Errorf("a claim about the account reached the output: %q", errOut+out)
+				}
+			})
+		}
+	}
+}
+
+// An argument is refused before any request; several connectable providers are joined with a comma; --json on a refusal
+// writes no stdout.
+func TestSignInsArgumentsAndJoinAndJSONRefusal4616(t *testing.T) {
+	srv := signInsServer4616(t, 200, `{"data":{"mySignIns":{"signIns":[],"connectable":["APPLE","GITHUB","GOOGLE"],"hasEmail":true}}}`)
+	f, _ := testFactory(t)
+	root := NewRootCmd(f)
+	root.SetArgs([]string{"auth", "sign-ins", "extra", "--server", srv.URL})
+	if err := root.Execute(); err == nil {
+		t.Error("an argument must be refused")
+	}
+	text, _, _ := runSignIns4616(t, srv.URL, false)
+	if !strings.Contains(text, "Can still connect: apple, github, google") {
+		t.Errorf("connectable not joined: %q", text)
+	}
+	ref := signInsServer4616(t, 200, `{"errors":[{"message":"Forbidden","extensions":{"code":"FORBIDDEN"}}],"data":null}`)
+	out, _, code := runSignIns4616(t, ref.URL, true)
+	if code != 8 || !strings.Contains(out, `"error"`) || strings.Contains(out, "signIns") {
+		t.Errorf("--json on a refusal: exit %d, stdout %q (only the error object)", code, out)
 	}
 }

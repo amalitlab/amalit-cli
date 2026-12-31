@@ -35,7 +35,7 @@ type signInsDTO struct {
 }
 
 // signInsOwnLoginLine is said with a refusal: the server answers only a person signed in as themselves.
-const signInsOwnLoginLine = "this needs your own sign-in: an App key, a user API key, a worker session or an impersonation cannot read it; run `amalit auth login`"
+const signInsOwnLoginLine = "this needs your own sign-in: an App key, a user API key, a worker session or an impersonation cannot read it; run `amalit auth login` (and unset AMALIT_TOKEN, which overrides a stored login)"
 
 func newCmdSignIns(f *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{
@@ -75,7 +75,10 @@ func runSignIns(ctx context.Context, f *cmdutil.Factory) error {
 	if err != nil {
 		return signInsRefusal(err)
 	}
-	dto := toSignInsDTO(resp)
+	dto, err := toSignInsDTO(resp)
+	if err != nil {
+		return err
+	}
 	return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 		if len(dto.SignIns) == 0 {
 			if _, err := fmt.Fprintln(w, "No provider sign-ins connected."); err != nil {
@@ -117,35 +120,56 @@ func yesNo(b bool) string {
 	return "no"
 }
 
-// toSignInsDTO copies exactly the DTO's fields, with the slices as [] and the provider names in lower case.
-func toSignInsDTO(r *gen.MySignInsResponse) signInsDTO {
-	d := signInsDTO{SignIns: []signInDTO{}, Connectable: []string{}}
+// toSignInsDTO copies exactly the DTO's fields, with the slices as [] and the provider names in lower case. A missing
+// answer, or a missing entry inside one, is an error and never an empty list: an empty one would say the account has no
+// sign-in and no email way in, which the server never said.
+func toSignInsDTO(r *gen.MySignInsResponse) (signInsDTO, error) {
 	if r == nil || r.MySignIns == nil {
-		return d
+		return signInsDTO{}, exitcode.Newf(exitcode.Error, "the server returned no sign-in data; nothing is shown (it is not an empty list)")
 	}
-	d.HasEmail = r.MySignIns.HasEmail
+	d := signInsDTO{SignIns: []signInDTO{}, Connectable: []string{}, HasEmail: r.MySignIns.HasEmail}
 	for _, s := range r.MySignIns.SignIns {
 		if s == nil {
-			continue
+			return signInsDTO{}, exitcode.Newf(exitcode.Error, "the server returned a sign-in entry with no content; the list is not shown, since it would be short")
 		}
 		d.SignIns = append(d.SignIns, signInDTO{
-			Provider: strings.ToLower(string(s.Provider)), AddedAt: s.AddedAt,
-			CanDisconnect: s.CanDisconnect, DisconnectBlockedReason: s.DisconnectBlockedReason,
+			Provider: strings.ToLower(output.SanitizeLine(string(s.Provider))), AddedAt: cleanPtr(s.AddedAt),
+			CanDisconnect: s.CanDisconnect, DisconnectBlockedReason: cleanPtr(s.DisconnectBlockedReason),
 		})
 	}
 	for _, c := range r.MySignIns.Connectable {
-		d.Connectable = append(d.Connectable, strings.ToLower(string(c)))
+		d.Connectable = append(d.Connectable, strings.ToLower(output.SanitizeLine(string(c))))
 	}
-	return d
+	return d, nil
 }
 
-// signInsRefusal maps the read's failure by the usual exit codes, and adds the one line that says whose sign-in it
-// needs to a refusal of the caller (exit 3 or 8, whatever code the server gave it).
+// cleanPtr flattens a server string to one line with no control character (DEL and C1 included, which JSON does not
+// escape), so --json is as safe to print on a terminal as the text.
+func cleanPtr(p *string) *string {
+	if p == nil {
+		return nil
+	}
+	c := output.SanitizeLine(*p)
+	return &c
+}
+
+// signInsRefusal maps the read's failure by the usual exit codes. A refusal of the caller the server itself coded
+// (FORBIDDEN, UNAUTHENTICATED, or IMPERSONATION_READ_ONLY, which is exit 8 here) also says whose sign-in it needs; a
+// 403 with no GraphQL code (a proxy, a firewall) is not that, and gets no such line. The error chain is kept.
 func signInsRefusal(err error) error {
 	mapped := api.MapErrorKeepingCode(err)
-	code := exitcode.FromError(mapped)
-	if code == exitcode.Forbidden || code == exitcode.AuthRequired || api.HasErrorCode(err, "IMPERSONATION_READ_ONLY") {
-		return api.WithServerCode(exitcode.New(code, fmt.Errorf("%s; %s", mapped.Error(), signInsOwnLoginLine)), err)
+	coded := api.HasErrorCode(err, "FORBIDDEN") || api.HasErrorCode(err, "UNAUTHENTICATED") || api.HasErrorCode(err, "IMPERSONATION_READ_ONLY")
+	if !coded {
+		return mapped
 	}
-	return mapped
+	code := exitcode.FromError(mapped)
+	if api.HasErrorCode(err, "IMPERSONATION_READ_ONLY") {
+		code = exitcode.Forbidden
+	}
+	return api.WithServerCode(exitcode.New(code, &signInsRefused{mapped: mapped}), err)
 }
+
+type signInsRefused struct{ mapped error }
+
+func (e *signInsRefused) Error() string { return e.mapped.Error() + "; " + signInsOwnLoginLine }
+func (e *signInsRefused) Unwrap() error { return e.mapped }
