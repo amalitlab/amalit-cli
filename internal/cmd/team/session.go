@@ -98,6 +98,7 @@ holds nothing), so it has nothing to release.`,
 	cmd.AddCommand(newCmdSessionStart(f))
 	cmd.AddCommand(newCmdSessionRestart(f))
 	cmd.AddCommand(newCmdSessionReissueCredential(f))
+	cmd.AddCommand(newCmdSessionRedeemRelaunch(f))
 	cmd.AddCommand(newCmdSessionWhoami(f))
 	cmd.AddCommand(newCmdSessionRecover(f))
 	cmd.AddCommand(newCmdSessionBootPrompt(f))

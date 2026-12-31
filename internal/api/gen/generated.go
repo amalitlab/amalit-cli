@@ -112279,6 +112279,314 @@ func (v *RedeemLaunchGrantResponse) GetRedeemLaunchGrant() *RedeemLaunchGrantRed
 	return v.RedeemLaunchGrant
 }
 
+// amalit-server#8997 — redeemRelaunchGrant's input: the grant, the host that relaunches, and the session it is bound to.
+type RedeemRelaunchGrantInput struct {
+	HostId        string `json:"hostId"`
+	RelaunchGrant string `json:"relaunchGrant"`
+	SessionId     string `json:"sessionId"`
+}
+
+// GetHostId returns RedeemRelaunchGrantInput.HostId, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantInput) GetHostId() string { return v.HostId }
+
+// GetRelaunchGrant returns RedeemRelaunchGrantInput.RelaunchGrant, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantInput) GetRelaunchGrant() string { return v.RelaunchGrant }
+
+// GetSessionId returns RedeemRelaunchGrantInput.SessionId, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantInput) GetSessionId() string { return v.SessionId }
+
+// RedeemRelaunchGrantRedeemRelaunchGrantSession includes the requested fields of the GraphQL type Session.
+// The GraphQL type's documentation follows.
+//
+// A unit of work recorded against a user or App: the general row, and what the
+// bare word "session" means throughout this schema (#1034). `type` says which
+// kind — DEVELOPER, CHATBOT, AUTOMATION, EDGE — and `workerId` is optional.
+//
+// A **worker session** is the subtype with `workerId` set: a Worker (named
+// casting) bound to a driver, which is what makes work attributable to a
+// teammate and what a merged PR traces back through. Binding is optional, so a
+// list of these is not a staff view and may hold no worker sessions at all —
+// read `workerId` per row rather than assuming either way.
+//
+// A **chat session** is NOT one of these and has no row here: it is the
+// conversation a human is in — the Claude Desktop window, the Claude Code
+// session, the IDE chat. The two are independent and **ending one does not end
+// the other**: a chat session that closes leaves its worker session open
+// until endSession. Since #1114 nothing ends it for inactivity — silence is not
+// evidence of abandonment — but it stops reading as LIVE once nobody has driven
+// it inside its idle window, so the stale session stops blocking another bind
+// without being ended or losing its unwritten handoff. That changes no HOLD: a
+// human-held name stays held until explicit release, so only its holder can bind
+// it again. Do not use "chat session" for a Chat (the agent conversation entity)
+// — that is an **agent chat**, a third concept.
+type RedeemRelaunchGrantRedeemRelaunchGrantSession struct {
+	TeamSessionFields `json:"-"`
+	// #1880 — this session's credential, a bearer scoped to this one session (the draft rule
+	// hrn:node:hadronmemory.com:hadron-dev-team-shared:spec-drafts:aut:020:worker-session-credential, not yet cited).
+	// Returned ONCE: only on the answer of the startSession (or resumeSession STARTED) that bound a worker the caller
+	// holds, of the redeemLaunchGrant that bound one on its holder's behalf (amalit-server#8996), or (#8997) of the
+	// reissueSessionCredential, or resumeSession with credentialLost, that issued it again; null on every other read, and
+	// for a session with no worker, a session launched with the holder's own token, or a bind with no person behind it. The
+	// server keeps only its hash. Accepted only while the server accepts session credentials: see credentialAccepted.
+	Credential *string `json:"credential"`
+	// amalit-server#8996 — true when this answer carries a credential (see credential) and the server accepts session
+	// credentials (WORKER_SESSION_CREDENTIAL_ENABLED); false otherwise. A client keeps using its own token while it is false.
+	CredentialAccepted bool `json:"credentialAccepted"`
+	// #980 / cor:agt:020:02: the Worker behind workerId, nested — so a session
+	// list can render the app-qualified compound ('eng-team/Iris') without a
+	// per-row worker(ref:) + app(ref:) round trip (Worker carries name and app).
+	// Resolves for RETIRED workers too: retirement ends the casting, not the
+	// history, so past sessions stay attributable. Worker.app and Worker.agent
+	// run their OWN read gates and mask to null on deny (#552), so this nesting
+	// never widens what the session read admits.
+	SessionWorker *RedeemRelaunchGrantRedeemRelaunchGrantSessionSessionWorker `json:"sessionWorker"`
+}
+
+// GetCredential returns RedeemRelaunchGrantRedeemRelaunchGrantSession.Credential, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetCredential() *string { return v.Credential }
+
+// GetCredentialAccepted returns RedeemRelaunchGrantRedeemRelaunchGrantSession.CredentialAccepted, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetCredentialAccepted() bool {
+	return v.CredentialAccepted
+}
+
+// GetSessionWorker returns RedeemRelaunchGrantRedeemRelaunchGrantSession.SessionWorker, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetSessionWorker() *RedeemRelaunchGrantRedeemRelaunchGrantSessionSessionWorker {
+	return v.SessionWorker
+}
+
+// GetId returns RedeemRelaunchGrantRedeemRelaunchGrantSession.Id, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetId() string { return v.TeamSessionFields.Id }
+
+// GetAgentId returns RedeemRelaunchGrantRedeemRelaunchGrantSession.AgentId, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetAgentId() *string {
+	return v.TeamSessionFields.AgentId
+}
+
+// GetWorkerId returns RedeemRelaunchGrantRedeemRelaunchGrantSession.WorkerId, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetWorkerId() *string {
+	return v.TeamSessionFields.WorkerId
+}
+
+// GetRole returns RedeemRelaunchGrantRedeemRelaunchGrantSession.Role, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetRole() *string {
+	return v.TeamSessionFields.Role
+}
+
+// GetWorker returns RedeemRelaunchGrantRedeemRelaunchGrantSession.Worker, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetWorker() *TeamSessionFieldsWorker {
+	return v.TeamSessionFields.Worker
+}
+
+// GetUserId returns RedeemRelaunchGrantRedeemRelaunchGrantSession.UserId, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetUserId() *string {
+	return v.TeamSessionFields.UserId
+}
+
+// GetType returns RedeemRelaunchGrantRedeemRelaunchGrantSession.Type, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetType() string {
+	return v.TeamSessionFields.Type
+}
+
+// GetRepo returns RedeemRelaunchGrantRedeemRelaunchGrantSession.Repo, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetRepo() *string {
+	return v.TeamSessionFields.Repo
+}
+
+// GetBranch returns RedeemRelaunchGrantRedeemRelaunchGrantSession.Branch, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetBranch() *string {
+	return v.TeamSessionFields.Branch
+}
+
+// GetPrNumber returns RedeemRelaunchGrantRedeemRelaunchGrantSession.PrNumber, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetPrNumber() *int {
+	return v.TeamSessionFields.PrNumber
+}
+
+// GetStartedAt returns RedeemRelaunchGrantRedeemRelaunchGrantSession.StartedAt, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetStartedAt() string {
+	return v.TeamSessionFields.StartedAt
+}
+
+// GetEndedAt returns RedeemRelaunchGrantRedeemRelaunchGrantSession.EndedAt, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetEndedAt() *string {
+	return v.TeamSessionFields.EndedAt
+}
+
+// GetAutoExpiredAt returns RedeemRelaunchGrantRedeemRelaunchGrantSession.AutoExpiredAt, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetAutoExpiredAt() *string {
+	return v.TeamSessionFields.AutoExpiredAt
+}
+
+// GetHost returns RedeemRelaunchGrantRedeemRelaunchGrantSession.Host, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetHost() *string {
+	return v.TeamSessionFields.Host
+}
+
+// GetTool returns RedeemRelaunchGrantRedeemRelaunchGrantSession.Tool, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetTool() *string {
+	return v.TeamSessionFields.Tool
+}
+
+// GetTranscriptPath returns RedeemRelaunchGrantRedeemRelaunchGrantSession.TranscriptPath, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetTranscriptPath() *string {
+	return v.TeamSessionFields.TranscriptPath
+}
+
+// GetLlmModel returns RedeemRelaunchGrantRedeemRelaunchGrantSession.LlmModel, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) GetLlmModel() *string {
+	return v.TeamSessionFields.LlmModel
+}
+
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*RedeemRelaunchGrantRedeemRelaunchGrantSession
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.RedeemRelaunchGrantRedeemRelaunchGrantSession = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.TeamSessionFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalRedeemRelaunchGrantRedeemRelaunchGrantSession struct {
+	Credential *string `json:"credential"`
+
+	CredentialAccepted bool `json:"credentialAccepted"`
+
+	SessionWorker *RedeemRelaunchGrantRedeemRelaunchGrantSessionSessionWorker `json:"sessionWorker"`
+
+	Id string `json:"id"`
+
+	AgentId *string `json:"agentId"`
+
+	WorkerId *string `json:"workerId"`
+
+	Role *string `json:"role"`
+
+	Worker *TeamSessionFieldsWorker `json:"worker"`
+
+	UserId *string `json:"userId"`
+
+	Type string `json:"type"`
+
+	Repo *string `json:"repo"`
+
+	Branch *string `json:"branch"`
+
+	PrNumber *int `json:"prNumber"`
+
+	StartedAt string `json:"startedAt"`
+
+	EndedAt *string `json:"endedAt"`
+
+	AutoExpiredAt *string `json:"autoExpiredAt"`
+
+	Host *string `json:"host"`
+
+	Tool *string `json:"tool"`
+
+	TranscriptPath *string `json:"transcriptPath"`
+
+	LlmModel *string `json:"llmModel"`
+}
+
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSession) __premarshalJSON() (*__premarshalRedeemRelaunchGrantRedeemRelaunchGrantSession, error) {
+	var retval __premarshalRedeemRelaunchGrantRedeemRelaunchGrantSession
+
+	retval.Credential = v.Credential
+	retval.CredentialAccepted = v.CredentialAccepted
+	retval.SessionWorker = v.SessionWorker
+	retval.Id = v.TeamSessionFields.Id
+	retval.AgentId = v.TeamSessionFields.AgentId
+	retval.WorkerId = v.TeamSessionFields.WorkerId
+	retval.Role = v.TeamSessionFields.Role
+	retval.Worker = v.TeamSessionFields.Worker
+	retval.UserId = v.TeamSessionFields.UserId
+	retval.Type = v.TeamSessionFields.Type
+	retval.Repo = v.TeamSessionFields.Repo
+	retval.Branch = v.TeamSessionFields.Branch
+	retval.PrNumber = v.TeamSessionFields.PrNumber
+	retval.StartedAt = v.TeamSessionFields.StartedAt
+	retval.EndedAt = v.TeamSessionFields.EndedAt
+	retval.AutoExpiredAt = v.TeamSessionFields.AutoExpiredAt
+	retval.Host = v.TeamSessionFields.Host
+	retval.Tool = v.TeamSessionFields.Tool
+	retval.TranscriptPath = v.TeamSessionFields.TranscriptPath
+	retval.LlmModel = v.TeamSessionFields.LlmModel
+	return &retval, nil
+}
+
+// RedeemRelaunchGrantRedeemRelaunchGrantSessionSessionWorker includes the requested fields of the GraphQL type Worker.
+// The GraphQL type's documentation follows.
+//
+// A Worker (#974, cor:dmo:050:11) — the named casting of an installed Agent
+// into an App: 'Iris', the backend-engineer agent cast into the eng-team App.
+// The Agent carries the reusable persona dressing; the Worker is the local
+// named identity that does attributable work. Names are unique per App,
+// case-insensitively, among the App's live Workers (#8884): a retired Worker's
+// name, and a name given up in a rename, are free for another Worker. Renaming
+// re-mints the slug and the URN, and the old URN resolves to nothing (no alias);
+// a retired Worker keeps its slug and URN. Rows survive the agent's uninstall,
+// and a reinstall revives them: one whose name a live Worker took meanwhile
+// comes back nameless (hrn:node:hadronmemory.com:specs:cor:agt:020:02). A Worker is addressable
+// by its id or by the computed `urn` below (#991).
+type RedeemRelaunchGrantRedeemRelaunchGrantSessionSessionWorker struct {
+	AppId string `json:"appId"`
+}
+
+// GetAppId returns RedeemRelaunchGrantRedeemRelaunchGrantSessionSessionWorker.AppId, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantRedeemRelaunchGrantSessionSessionWorker) GetAppId() string {
+	return v.AppId
+}
+
+// RedeemRelaunchGrantResponse is returned by RedeemRelaunchGrant on success.
+type RedeemRelaunchGrantResponse struct {
+	// amalit-server#8997 (S6 of #1880) — a host relaunches an open session it launched: the agent it starts again redeems the
+	// worker.relaunch operation's grant here, and is answered the session with a new credential (Session.credential, once).
+	// No bearer: the grant is the only credential (REDEEM_TAKES_NO_BEARER otherwise). LAUNCH_REDEEM_UNAVAILABLE while worker
+	// session credentials are off.
+	//
+	// The grant is single-use and bound to its session and its host: one that is unknown, used, revoked or expired, another
+	// host's, or another session's is LAUNCH_GRANT_INVALID, the same answer each time. The session's live credential ends
+	// (rotated) and the new one is issued as relaunch; it descends from the holder's live permission for this host, so
+	// withdrawing that permission ends it.
+	//
+	// RELAUNCH_REFUSED with a reason, which also fails the operation: host-permission-withdrawn (no live permission of the
+	// holder for this host, or the credential descends from an earlier one), not-host-launched, holder-may-not-hold (the
+	// holder lost the App, even if access came back, or it was installed again), hold-changed (the worker changed hands),
+	// session-ended, session-expired, session-rebound, session-deleted, worker-retired, holder-deleted,
+	// issued-before-switch-on (bind the worker again), session-dormant, no-credential.
+	RedeemRelaunchGrant *RedeemRelaunchGrantRedeemRelaunchGrantSession `json:"redeemRelaunchGrant"`
+}
+
+// GetRedeemRelaunchGrant returns RedeemRelaunchGrantResponse.RedeemRelaunchGrant, and is useful for accessing the field via an interface.
+func (v *RedeemRelaunchGrantResponse) GetRedeemRelaunchGrant() *RedeemRelaunchGrantRedeemRelaunchGrantSession {
+	return v.RedeemRelaunchGrant
+}
+
 // RegenerateAppKeyRegenerateAppKeyAppKeyRegenerated includes the requested fields of the GraphQL type AppKeyRegenerated.
 // The GraphQL type's documentation follows.
 //
@@ -185995,6 +186303,14 @@ type __RedeemLaunchGrantInput struct {
 // GetInput returns __RedeemLaunchGrantInput.Input, and is useful for accessing the field via an interface.
 func (v *__RedeemLaunchGrantInput) GetInput() *RedeemLaunchGrantInput { return v.Input }
 
+// __RedeemRelaunchGrantInput is used internally by genqlient
+type __RedeemRelaunchGrantInput struct {
+	Input *RedeemRelaunchGrantInput `json:"input,omitempty"`
+}
+
+// GetInput returns __RedeemRelaunchGrantInput.Input, and is useful for accessing the field via an interface.
+func (v *__RedeemRelaunchGrantInput) GetInput() *RedeemRelaunchGrantInput { return v.Input }
+
 // __RegenerateAppKeyInput is used internally by genqlient
 type __RegenerateAppKeyInput struct {
 	AppRef string `json:"appRef"`
@@ -235729,6 +236045,81 @@ func RedeemLaunchGrant(
 	}
 
 	data_ = &RedeemLaunchGrantResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by RedeemRelaunchGrant.
+const RedeemRelaunchGrant_Operation = `
+mutation RedeemRelaunchGrant ($input: RedeemRelaunchGrantInput!) {
+	redeemRelaunchGrant(input: $input) {
+		... TeamSessionFields
+		credential
+		credentialAccepted
+		sessionWorker: worker {
+			appId
+		}
+	}
+}
+fragment TeamSessionFields on Session {
+	id
+	agentId
+	workerId
+	role
+	worker {
+		id
+		displayName
+		role
+		hasLiveSession
+		reportsTo {
+			... WorkerReportingRefFields
+		}
+		reportsToRetired
+	}
+	userId
+	type
+	repo
+	branch
+	prNumber
+	startedAt
+	endedAt
+	autoExpiredAt
+	host
+	tool
+	transcriptPath
+	llmModel
+}
+fragment WorkerReportingRefFields on Worker {
+	id
+	displayName
+	urn
+}
+`
+
+// cli#4628 slice 2 (amalit-server#8997): a host-relaunched agent redeems the relaunch grant for its session's new credential. No
+// bearer: the grant (from the environment only) is the only credential, so this runs only through a client built without a token,
+// over a secure URL. The App of the session's worker rides in the answer so the credential is kept without a second request.
+func RedeemRelaunchGrant(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	input *RedeemRelaunchGrantInput,
+) (data_ *RedeemRelaunchGrantResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "RedeemRelaunchGrant",
+		Query:  RedeemRelaunchGrant_Operation,
+		Variables: &__RedeemRelaunchGrantInput{
+			Input: input,
+		},
+	}
+
+	data_ = &RedeemRelaunchGrantResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

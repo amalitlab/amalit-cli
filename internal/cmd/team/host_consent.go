@@ -134,7 +134,7 @@ func requirePerson(cmd *cobra.Command, f *cmdutil.Factory, asPerson bool) error 
 // `host run` sets for the agent's whole process tree), and the session and worker ids the poller puts in an agent's
 // environment. Exported so the test helpers that must clear them read this list instead of copying it (#4599).
 func AgentEnvMarks() []string {
-	return []string{"AMALIT_LAUNCH_GRANT", "AMALIT_LAUNCHED_WORKER", "AMALIT_LAUNCHED_SERVER", "AMALIT_SESSION_ID", "AMALIT_WORKER_ID"}
+	return []string{"AMALIT_LAUNCH_GRANT", "AMALIT_RELAUNCH_GRANT", "AMALIT_LAUNCHED_WORKER", "AMALIT_LAUNCHED_SERVER", "AMALIT_SESSION_ID", "AMALIT_WORKER_ID"}
 }
 
 // consentRefusal maps a failed call to its exit code and fixed text.

@@ -603,7 +603,7 @@ section between the markers.
 | `team host report-stops` |  |  | y | #1054 | 22f68d4ab02f |  | unread |  |
 | `team host reset-opt-in` |  |  | y | #1054 | 60a4a383727d |  | unread |  |
 | `team host reset-report` |  |  | y | #1054 | edf98c952aa0 |  | unread |  |
-| `team host run` |  |  | y | #1054 | f95ae2d1d77c |  | unread |  |
+| `team host run` |  |  | y | #1054 | c65044b1051d |  | unread |  |
 | `team host set` |  |  | y | #1054 | 78658397fb92 |  | unread |  |
 | `team host settings-check` |  |  | y | #1054 | 3944f5bf69a4 |  | unread |  |
 | `team host setup` |  |  | y | #1054 | 08ffc9403941 |  | unread |  |
@@ -644,7 +644,7 @@ section between the markers.
 | `team saturation-wake-roles` |  |  | n | #1054 | 9ca0593124f1 |  | unread |  |
 | `team saturation-wake-roles get` |  |  | n | #1054 | 7bc0630f7816 |  | unread |  |
 | `team saturation-wake-roles set` |  |  | y | #1054 | b90606a588ff |  | unread |  |
-| `team session` | sessions |  | n | #1054 | 1c5a2a4b797d |  | unread |  |
+| `team session` | sessions |  | n | #1054 | df9814ca5556 |  | unread |  |
 | `team session boot-prompt` |  |  | y | #1054 | 42442fcd9d2a |  | unread |  |
 | `team session end` |  |  | y | #1054 | 024ab35f9a6b |  | unread |  |
 | `team session hook` |  |  | y | #1054 | 5327dadc8830 |  | unread |  |
@@ -654,6 +654,7 @@ section between the markers.
 | `team session outcome` |  |  | y | #1054 | 11fda91b099c |  | unread |  |
 | `team session record-pii-access` |  |  | y | #1054 | ab7241ac24d6 |  | unread |  |
 | `team session recover` |  |  | y | #1054 | 80d66804a966 |  | unread |  |
+| `team session redeem-relaunch` |  |  | y | #1054 | 3a5a2983ad53 |  | unread |  |
 | `team session reissue-credential` |  |  | y | #1054 | f1d85701f71f |  | unread |  |
 | `team session reset-context` |  |  | y | #1054 | 60c9d5032649 |  | unread |  |
 | `team session restart` |  |  | y | #1054 | 8a06ebbf67a3 |  | unread |  |
