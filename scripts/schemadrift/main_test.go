@@ -76,6 +76,9 @@ func TestCompare(t *testing.T) {
 		{"an optional field made required", swap(base, "\tNote  *string `json:\"note,omitempty\"`", "\tNote  string `json:\"note\"`"), true},
 		// The one that looks optional but is not: with no omitempty the generated client sends an explicit null, which the server reads as "clear".
 		{"a new nullable input field with no omitempty (it would be sent as null)", swap(base, "\tNote  *string `json:\"note,omitempty\"`", "\tNote  *string `json:\"note,omitempty\"`\n\tLost *bool `json:\"lost\"`"), true},
+		{"an optional input field renamed to another optional one", swap(swap(base, "\tNote  *string `json:\"note,omitempty\"`", "\tOther *string `json:\"other,omitempty\"`"), "GetNote returns ThingInput.Note", "GetOther returns ThingInput.Other"), true},
+		{"a declaration nothing optional brings", base + "\nfunc Unrelated() int { return 1 }\n", true},
+		{"a new type nothing optional names", base + "\ntype Stray struct {\n\tA string `json:\"a\"`\n}\n", true},
 		{"a new required input field", swap(base, "\tNote  *string `json:\"note,omitempty\"`", "\tNote  *string `json:\"note,omitempty\"`\n\tMust string `json:\"must\"`"), true},
 		{"an operation removed", swap(base, "const GetThing_Operation = `query GetThing($id: ID!) { thing(id: $id) { id name } }`", ""), true},
 		{"an operation document changed", swap(base, "{ id name } }", "{ id } }"), true},

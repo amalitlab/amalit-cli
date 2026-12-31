@@ -163,7 +163,12 @@ schema-check:
 	  echo "✗ schema drift: CLI operations no longer typecheck against the server SDL — run 'make schema' and reconcile."; \
 	  exit 1; \
 	fi; \
-	if ! go run ./scripts/schemadrift $$bak/generated.go internal/api/gen/generated.go; then \
+	go build -o $$bak/schemadrift ./scripts/schemadrift; \
+	rc=0; $$bak/schemadrift $$bak/generated.go internal/api/gen/generated.go || rc=$$?; \
+	if [ $$rc -eq 2 ]; then \
+	  echo "✗ schema-check could not compare the generated clients (see the error above); that is a fault in the check, not a drift verdict."; \
+	  exit 2; \
+	elif [ $$rc -ne 0 ]; then \
 	  echo "✗ schema drift: the generated client is stale for an operation the CLI uses — run 'make schema' and commit."; \
 	  exit 1; \
 	fi; \
