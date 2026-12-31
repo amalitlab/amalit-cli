@@ -87,6 +87,11 @@ With --json its warnings are objects like a real update's, {code, text,
 edgeUrn}, coded cli.node.template-tags-dropped, cli.node.guard-dropped or
 cli.dry-run.expected-revision-unchecked.
 
+A real update's --json warnings are the same objects: the CLI's own advisories
+above (cli.node.template-tags-dropped, cli.node.guard-dropped), each text equal
+to its stderr line without "warning: ", then the server's edge.create.reverse-exists
+warnings. The key is left out when there is nothing to report.
+
 --expected-revision <n> writes only if the node is still at revision n (see
 node get --json); if someone or something changed it since, the write is
 refused with exit 5 and your changes are not applied. Re-read and decide. The
@@ -312,6 +317,8 @@ combined with --expected-revision, --dry-run, --install or a --role clear. Use
 			}
 
 			var dto nodeDTO
+			// The CLI's own advisories (cli#4694): on stderr, and in a real update's --json `warnings` before the server's.
+			clientWarnings := []cmdutil.WarningDTO{}
 			if anyField {
 				// The node's CURRENT kind, read once to choose
 				// the door for the write (the gate reads the kind the node is
@@ -374,7 +381,7 @@ combined with --expected-revision, --dry-run, --install or a --role clear. Use
 				if changed("name") {
 					input.Name = &name
 				}
-				warnings := []cmdutil.WarningDTO{}
+				warnings := clientWarnings
 				if contentChanged {
 					input.Content = &body
 					if stored != nil {
@@ -475,6 +482,7 @@ combined with --expected-revision, --dry-run, --install or a --role clear. Use
 				for _, w := range warnings {
 					fmt.Fprintf(f.IOStreams.ErrOut, "warning: %s\n", w.Text)
 				}
+				clientWarnings = warnings
 
 				// The gate reads the kind the node is now AND the kind it will
 				// be (before ∪ after, cli#714), and an omitted field preserves
@@ -516,7 +524,7 @@ combined with --expected-revision, --dry-run, --install or a --role clear. Use
 			}
 
 			dto.LintWarnings = loadLintWarnings(cmd, client, dto.ID)
-			written := writtenNodeDTO{nodeDTO: dto, Warnings: cmdutil.CollectedReverseLinkWarnings(cmd.Context())}
+			written := writtenNodeDTO{nodeDTO: dto, Warnings: realUpdateWarnings(clientWarnings, cmdutil.CollectedReverseLinkWarnings(cmd.Context()))}
 			return writeWithLint(f, written, dto.LintWarnings, func(w io.Writer) error {
 				t := output.NewTable(w)
 				t.Row("✓ updated", output.SafeCell(dto.Loc), output.SafeCell(dto.Name))
@@ -619,19 +627,26 @@ var updateFields = []struct {
 // a released code is never renamed without a major-version note.
 const (
 	// templateTagsDroppedCode: the new body drops template tags the stored body has.
-	templateTagsDroppedCode = "cli.node.template-tags-dropped"
+	templateTagsDroppedCode = cmdutil.TemplateTagsDroppedCode
 	// guardDroppedCode: the new tags drop a "spec" or p<N> tag, or the new data
 	// drops data.version (the text says which).
-	guardDroppedCode = "cli.node.guard-dropped"
+	guardDroppedCode = cmdutil.GuardDroppedCode
 	// expectedRevisionUncheckedCode: --expected-revision is not checked in a dry run.
 	expectedRevisionUncheckedCode = "cli.dry-run.expected-revision-unchecked"
 )
 
+// realUpdateWarnings is a real update's --json `warnings` (cli#4694): the CLI's own advisories first, then the server's
+// reverse-link warnings, so a preview and its write list the same set. nil when there is nothing, so the key stays out.
+func realUpdateWarnings(client, server []cmdutil.WarningDTO) []cmdutil.WarningDTO {
+	if len(client)+len(server) == 0 {
+		return nil
+	}
+	return append(slices.Clone(client), server...)
+}
+
 // clientWarning is one CLI advisory in the shape a real update's --json
 // `warnings` uses; it names no link, so edgeUrn is null.
-func clientWarning(code, text string) cmdutil.WarningDTO {
-	return cmdutil.WarningDTO{Code: code, Text: text}
-}
+func clientWarning(code, text string) cmdutil.WarningDTO { return cmdutil.ClientWarning(code, text) }
 
 // updatePreviewDTO is `node update --dry-run --json` (#873). content is null
 // unless the body changes; warnings is always a list (never null; [] when

@@ -1653,7 +1653,9 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   written; the message names `--body-only`) unless `--force`; a body that
   drops a `{{…}}` tag the stored body has (a placeholder, or a `{{=…=}}`
   delimiter change) is written with a `warning:` on stderr, and `spec edit
-  --json` lists it under `warnings`. `node update` warns the same way (cli#38; written, exit 0, one line per tag) when `--tag` leaves out a `spec` or `p<N>` tag the node has, or `--data` leaves out `data.version`. `node update --dry-run` writes nothing:
+  --json` lists it under `warnings` (dry run and save) as a `{code, text, edgeUrn}`
+  object, `code` `cli.node.template-tags-dropped`, `edgeUrn` `null` (cli#4694,
+  BREAKING: strings before); always a list, `[]` when none. `node update` warns the same way (cli#38; written, exit 0, one line per tag) when `--tag` leaves out a `spec` or `p<N>` tag the node has, or `--data` leaves out `data.version`. `node update --dry-run` writes nothing:
   it reads the node, runs every client-side check a write would, and prints the fields
   that would change with a unified diff of the stored body against the new
   one (`--json`: `{dryRun, id, urn, loc, fields[], content: {before, after,
@@ -1671,8 +1673,12 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   - `cli.dry-run.expected-revision-unchecked`: dry run only; a real update prints
     no such line.
   A released code is not renamed without a major-version note. A real update's
-  `--json` `warnings` never includes these advisories: it holds the server's
-  warnings only, and the advisories go to stderr.
+  `--json` `warnings` lists the first two of these advisories too (cli#4694,
+  BREAKING: before it held the server's reverse-link warnings alone), the
+  CLI's first, then the server's, so a preview and its write list the same set;
+  `text` is the stderr line without its `warning: ` prefix. `cli.dry-run.
+  expected-revision-unchecked` never appears in a real update's. The key is left
+  out when there is nothing to advise.
   The dry run covers the client-side checks only; the server's validation
   (a schema-governed memory, the door's refusals) runs on the write.
   **`--content -` is for a PIPE and is REFUSED (exit 2) when stdin is an

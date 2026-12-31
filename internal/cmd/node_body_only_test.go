@@ -336,26 +336,8 @@ func TestSpecEditRefusesAGetHeaderPrefix(t *testing.T) {
 	}
 }
 
-func TestSpecEditWarnsOnDroppedTemplateTags(t *testing.T) {
-	proposed := strings.Replace(placeholderBody, "{{role}}", "role", 1)
-	out, stderr, _, err := runNode(t, previewMocks(), "",
-		"spec", "edit", "msg:010:02", "-m", specMem, "--content-file", writeTemp(t, "b.md", proposed), "--dry-run", "--json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var dto struct {
-		Warnings []string `json:"warnings"`
-	}
-	if err := json.Unmarshal([]byte(out), &dto); err != nil {
-		t.Fatal(err)
-	}
-	if len(dto.Warnings) != 1 || !strings.Contains(dto.Warnings[0], "{{role}}") {
-		t.Errorf("warnings = %q", dto.Warnings)
-	}
-	if !strings.Contains(stderr, "{{role}}") {
-		t.Errorf("stderr must carry the warning too, got %q", stderr)
-	}
-}
+// spec edit's --json warnings were strings until cli#4694; they are cli.node.template-tags-dropped objects now, pinned in
+// TestSpecEditJSONWarningsAreObjects4694 (dry run and save, text equal to the stderr line).
 
 // The guard is pinned to what the renderers REALLY print, not to a fixture
 // written from memory of it: a spec get header once printed a line the

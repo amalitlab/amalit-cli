@@ -21,6 +21,8 @@ import (
 //   - One filter. stderr gets one line per distinct warning of the command's own mutation
 //     fields, any code. --json's `warnings` holds the reverse-link warnings of those same fields
 //     (ReverseLinkWarnings), and `edge add`'s always-present array holds every code of its one.
+//     A real `node update`'s `warnings` also lists the CLI's own advisories first (cli#4694, which supersedes
+//     this rule for them only): they are not the server's, so this filter does not touch them.
 //   - Every line that carries an edgeUrn ends with (existing link: <urn>), whatever the code:
 //     the server's edgeUrn field IS the link the warning is about.
 //
