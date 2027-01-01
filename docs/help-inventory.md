@@ -666,7 +666,7 @@ section between the markers.
 | `team session recover` |  |  | y | #1054 | 80d66804a966 |  | unread |  |
 | `team session redeem-relaunch` |  |  | y | #1054 | 3a5a2983ad53 |  | unread |  |
 | `team session reissue-credential` |  |  | y | #1054 | f1d85701f71f |  | unread |  |
-| `team session reset-context` |  |  | y | #1054 | 60c9d5032649 |  | unread |  |
+| `team session reset-context` |  |  | y | #1054 | 9aa9817f2fdc |  | unread |  |
 | `team session restart` |  |  | y | #1054 | 8a06ebbf67a3 |  | unread |  |
 | `team session resume-claim` |  |  | y | #1054 | 1857342e0d7c |  | unread |  |
 | `team session served-prompts` |  |  | y | #1054 | fc07a255202a |  | unread |  |

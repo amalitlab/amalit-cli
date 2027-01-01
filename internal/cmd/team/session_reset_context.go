@@ -145,7 +145,9 @@ line in hadron-team-reset-log.jsonl beside the session binding (mode 0600; the
 newest 200 within 90 days): the step it reached, its outcome and reason, how
 each Orca send ended, the agent and CLI versions. It holds no screen or prompt
 text. A screen line the check could not match is kept apart, in
-hadron-team-reset-unmatched.jsonl (0600, the newest 20); it is never printed.
+hadron-team-reset-unmatched.jsonl (0600, the newest 20); its text is never printed. The
+refusal for an unreadable screen says where that line is (a code, its row from the bottom
+and its length), so a footer the check does not know can be told from a menu.
 ` + "`amalit team host reset-report`" + ` counts the logs of this host's worktrees.`,
 		Example: `  # reset with your own narrative carried into the checkpoint
   amalit team session reset-context --note-file reset-notes.md --json`,
@@ -189,12 +191,12 @@ hadron-team-reset-unmatched.jsonl (0600, the newest 20); it is never printed.
 			// The reset is the agent's own clear, typed into its own Orca terminal (cor:agt:050:27 part 3): it needs a
 			// terminal to type into and no proof of how the agent was launched. When none can be found it refuses
 			// HERE, before a checkpoint or a claim is written (hadron-cli#4418).
-			handle, reason, unmatched := clearTerminal(cmd.Context(), f, noTerminalCheck)
+			handle, reason, unmatched, where := clearTerminal(cmd.Context(), f, noTerminalCheck)
 			if reason != "" {
 				// cli#4578: a refusal waiting cannot cure is said once to whoever this worker reports to.
 				noteUncurableRefusal(cmd.Context(), f, reason)
 				logRefusal(cmd.Context(), reason, unmatched, time.Now())
-				return refuseResetContext(reason)
+				return refuseResetContextAt(reason, where)
 			}
 			o.clearHandle = handle
 			return runResetContext(cmd.Context(), f, *o, commandPrefix(cmd))
