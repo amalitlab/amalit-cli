@@ -28,7 +28,8 @@
 # reached list query's filter input. A gap here is not a claim of full parity: while any line
 # says gap, the CLI does not cover the platform.
 
-[Query] 298: 263 command, 6 gap, 29 excluded
+[Query] 301: 263 command, 9 gap, 29 excluded
+accountLinkOptions  gap #4829
 accountLogins  command team usage login list
 accountUsageAccounts  command team usage accounts
 accountUsageProjection  command team usage project
@@ -220,6 +221,7 @@ myPasskeys  command auth passkey list
 myPasskeysPage  command auth passkey list
 mySecretReadClients  command secret client list
 mySecretReadClientsPage  gap #4632: secret client list pages with its own --limit/--offset/--all flags on the old field; the page sibling is not wired
+mySignInRemovals  gap #4829
 mySignIns  command auth sign-ins
 myUserApiKeys  excluded not-a-capability: legacy unpaged spelling; myUserApiKeysPage carries the same inventory capability (server retirement #2213); Proposed class unruled under #1334 (33-row review)
 myUserApiKeysPage  command auth token list
@@ -316,6 +318,7 @@ usageActivity  command usage activity
 usageEvents  excluded not-a-capability: superseded by its usageEventsPage twin, which the same command reads (cli#1339); the twin takes no `sort` yet, so sorting these waits on hadron-server#7322 and is tracked in cli#4126; Proposed class unruled under #1334 (33-row review)
 usageEventsPage  command usage events
 user  command team worker get
+userAccessEndRecords  gap #4745
 users  command user search
 validateMemory  command memory validate
 verifyMemoryNodes  command memory verify
@@ -328,7 +331,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 420: 394 command, 9 gap, 17 excluded
+[Mutation] 428: 394 command, 17 gap, 17 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -493,6 +496,7 @@ encryptMemory  command memory encrypt
 endAgentSession  command agent session end
 endAgentlessSession  command team host run
 endSession  command team session end
+endUserAccess  gap #4745
 ensureAppMember  command app member add
 exchangeMoveMessage  command email move
 exchangeReply  command email reply
@@ -508,6 +512,7 @@ handBackAgentTask  command team task hand-back
 importNode  command node import
 installAgentIntoApp  command app agent add
 inviteUser  command user invite
+issueAccountLink  gap #4829
 issueHostOperation  command team host issue
 issueSecretReadClient  command secret client issue
 joinAgentTeamHost  command team host join
@@ -518,6 +523,7 @@ judgeChatReply  command chat judge
 leaveApp  command app leave
 leaveChannel  command channel leave
 liftTeamStopSignal  command team stop lift
+liftUserSuspensionHere  gap #4829
 linkDefectToPullRequest  command team task link-defect
 linkGithubApp  command org github link
 linkMemoryToUser  command memory link-user
@@ -593,6 +599,7 @@ reportHostSessionModel  command team host sweep
 requestGrantSelectionSignature  command team grant request-selection-signature
 requestGrantSignature  command team grant request-signature
 requestNodeSignature  command node sign
+requestSignInRemoval  gap #4829
 reserveSpecCitation  command spec reserve
 resolveCommentThread  command comment resolve
 restartWorkerSession  command team session restart
@@ -683,7 +690,10 @@ startConnection  command connection connect
 startImpersonation  command auth impersonate
 startSession  command team session start
 stopImpersonation  command auth impersonate
+stopSignInRemoval  gap #4829
 subscribeWorker  command ticker subscribe
+suspendIdentity  gap #4829
+suspendUserHere  gap #4829
 syncMemory  command memory sync pull
 takeSessionCheckpoint  command team session take-checkpoint
 testAiServiceConfig  command ai-config test
@@ -696,6 +706,7 @@ uninstallApp  command app uninstall
 unlinkGithubApp  command org github unlink
 unlockNodeRoleRule  command memory config rule unlock
 unsubscribeWorker  command ticker unsubscribe
+unsuspendIdentity  gap #4829
 updateAgent  command agent update
 updateAgentMemoryRole  command agent memory set-role
 updateAgentSchedule  command schedule update

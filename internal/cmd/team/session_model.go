@@ -39,6 +39,8 @@ type modelReportDTO struct {
 	Family    *string `json:"family,omitempty"`
 	Effort    *string `json:"effort,omitempty"`
 	Reported  bool    `json:"reported"`
+	// FamilyNote (cli#4827): the server's note when the family is not a known one; omitted when there is none.
+	FamilyNote *string `json:"familyNote,omitempty"`
 }
 
 func newCmdSessionSyncModel(f *cmdutil.Factory) *cobra.Command {
@@ -217,13 +219,19 @@ func reportModel(ctx context.Context, f *cmdutil.Factory, _ *cobra.Command, clie
 // of model and family is sent only when non-nil: an omitted field preserves
 // the stored value, and nothing here ever sends an explicit null.
 func reportSessionModel(ctx context.Context, f *cmdutil.Factory, client graphql.Client, sessionID string, model, family *string, effort *gen.EffortLevel, quiet bool) error {
-	if _, err := gen.UpdateTeamSession(ctx, client, sessionID, nil, nil, model, family, effort); err != nil {
+	resp, err := gen.UpdateTeamSession(ctx, withFamilyNoteFallback(client), sessionID, nil, nil, model, family, effort)
+	if err != nil {
 		return api.MapError(err)
 	}
 	if quiet {
 		return nil
 	}
-	return output.Write(f.IOStreams, f.JSON, modelReportDTO{SessionID: sessionID, Model: model, Family: family, Effort: effortString(effort), Reported: true}, func(w io.Writer) error {
+	var note *string
+	if resp != nil && resp.UpdateSession != nil {
+		note = resp.UpdateSession.FamilyNote
+	}
+	defer printFamilyNote(f.IOStreams.ErrOut, f.JSON, note)
+	return output.Write(f.IOStreams, f.JSON, modelReportDTO{SessionID: sessionID, Model: model, Family: family, Effort: effortString(effort), Reported: true, FamilyNote: note}, func(w io.Writer) error {
 		var parts []string
 		if model != nil {
 			parts = append(parts, "model: "+*model)

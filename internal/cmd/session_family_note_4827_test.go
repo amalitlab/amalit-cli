@@ -17,8 +17,9 @@ import (
 
 const familyNote4827 = "family \"gibberish\" is not one the matcher knows (known: claude, codex, glm, kimi)"
 
-// withNote4827 puts a familyNote (a JSON literal) on a session answer.
-func withNote4827(session, note string) string {
+// withNote4827 puts a familyNote (a JSON literal) on the started-session answer.
+func withNote4827(note string) string {
+	session := startedSessionJSON
 	out := strings.Replace(session, `"llmModel":`, `"familyNote":`+note+`,"llmModel":`, 1)
 	if out == session {
 		panic("withNote4827 matched nothing: the session fixture changed")
@@ -36,7 +37,7 @@ func startWith4827(t *testing.T, session string, args ...string) run4537 {
 }
 
 func TestStartPrintsTheFamilyNoteOnStderr4827(t *testing.T) {
-	r := startWith4827(t, withNote4827(startedSessionJSON, strconvQuote4827(familyNote4827)))
+	r := startWith4827(t, withNote4827(strconvQuote4827(familyNote4827)))
 	if r.err != nil || r.code != 0 {
 		t.Fatalf("a note never fails the start: %v (exit %d)\n%s", r.err, r.code, r.errOut)
 	}
@@ -49,7 +50,7 @@ func TestStartPrintsTheFamilyNoteOnStderr4827(t *testing.T) {
 }
 
 func TestStartJSONCarriesTheFamilyNoteAndPrintsNothingExtra4827(t *testing.T) {
-	r := startWith4827(t, withNote4827(startedSessionJSON, strconvQuote4827(familyNote4827)), "--json")
+	r := startWith4827(t, withNote4827(strconvQuote4827(familyNote4827)), "--json")
 	if r.err != nil {
 		t.Fatalf("start: %v\n%s", r.err, r.errOut)
 	}
@@ -68,7 +69,7 @@ func TestStartJSONCarriesTheFamilyNoteAndPrintsNothingExtra4827(t *testing.T) {
 func TestStartWithoutANoteSaysNothingAndJSONIsNull4827(t *testing.T) {
 	for name, session := range map[string]string{
 		"field absent (an older answer)": startedSessionJSON,
-		"null":                           withNote4827(startedSessionJSON, "null"),
+		"null":                           withNote4827("null"),
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := startWith4827(t, session)
@@ -90,7 +91,7 @@ func TestStartWithoutANoteSaysNothingAndJSONIsNull4827(t *testing.T) {
 // The note comes from a server: it is text, never terminal control.
 func TestTheFamilyNoteIsPrintedWithControlCharactersStripped4827(t *testing.T) {
 	hostile := "bad \x1b[31mred\x1b[0m \r\nforged: line \u202eevil\x07"
-	r := startWith4827(t, withNote4827(startedSessionJSON, strconvQuote4827(hostile)))
+	r := startWith4827(t, withNote4827(strconvQuote4827(hostile)))
 	if r.err != nil {
 		t.Fatal(r.err)
 	}
@@ -235,4 +236,28 @@ func TestAnOlderServerWithoutFamilyNoteWorksUnchanged4827(t *testing.T) {
 func strconvQuote4827(s string) string {
 	b, _ := json.Marshal(s)
 	return string(b)
+}
+
+// Only the validation refusal of the field is retried: any other refusal of the write reaches the caller once, as it came.
+func TestAnotherRefusalOfSetModelIsNotRetried4827(t *testing.T) {
+	setupSync(t, "")
+	var mu sync.Mutex
+	n := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		if strings.Contains(string(body), "UpdateTeamSession") {
+			mu.Lock()
+			n++
+			mu.Unlock()
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"errors":[{"message":"session is not yours","extensions":{"code":"FORBIDDEN"}}],"data":null}`))
+	}))
+	t.Cleanup(srv.Close)
+	_, _, err := runSyncOut(t, "", srv.URL, "set-model", "--family", "codex")
+	mu.Lock()
+	defer mu.Unlock()
+	if err == nil || n != 1 {
+		t.Errorf("want the refusal once, not retried: err=%v requests=%d", err, n)
+	}
 }

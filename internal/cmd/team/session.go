@@ -1512,7 +1512,7 @@ ends the recovered session: run start again to pick it up.`,
 				client = sc
 			}
 			if err == nil && resp == nil {
-				resp, err = gen.StartTeamSession(ctx, withCredentialFieldFallback(f, client), input)
+				resp, err = gen.StartTeamSession(ctx, withFamilyNoteFallback(withCredentialFieldFallback(f, client)), input)
 			} else if err != nil {
 				return err
 			}
@@ -1664,7 +1664,7 @@ ends the recovered session: run start again to pick it up.`,
 			// cli#4537: the bind answered the session credential once; keep it, say the mode, drop the one this bind replaced.
 			dropReplacedCredential(f, server, existing, s.Id, w.Id)
 			keepSessionCredential(f, server, s.Id, w.Id, w.AppId, resp.StartSession.Credential, resp.StartSession.CredentialAccepted)
-			return finishBind(cmd, f, client, s, w, path, lapsedBinding, existing, live, repo, nil, tool)
+			return finishBind(cmd, f, client, s, w, path, lapsedBinding, existing, live, repo, nil, tool, resp.StartSession.FamilyNote)
 		},
 	}
 	extra.flags(cmd)
@@ -1697,7 +1697,7 @@ ends the recovered session: run start again to pick it up.`,
 // resume (hadron-cli#842) all end here, so a recovered worker is briefed
 // exactly as a bound one is. resumeOutcome is nil except on a resume.
 func finishBind(cmd *cobra.Command, f *cmdutil.Factory, client graphql.Client, s gen.TeamSessionFields, w gen.WorkerFields,
-	path string, lapsedBinding bool, existing *binding, live liveness, repo string, resumeOutcome *string, tool string) error {
+	path string, lapsedBinding bool, existing *binding, live liveness, repo string, resumeOutcome *string, tool string, familyNote *string) error {
 	ctx := cmd.Context()
 	// cli#4578: the reset's session hook goes in beside the bind, for Claude Code. Best effort: the reset works without it.
 	installSessionHookAtStart(ctx, f, tool)
@@ -1762,7 +1762,11 @@ func finishBind(cmd *cobra.Command, f *cmdutil.Factory, client graphql.Client, s
 		// redeemed a resume claim or the caller's one live session (start
 		// with no worker named), null on an ordinary or launched bind.
 		ResumeOutcome *string `json:"resumeOutcome"`
-	}{sessionDTOFromFields(s, &w.DisplayName), sessionStartWorkerDTO(w), path, continuity, tookOver(live), resumeOutcome}
+		// FamilyNote (cli#4827, amalit-server#10032): the server's note when the session's model family is not a known one;
+		// null for a known family, none, a resume, or a server that does not send it. The human output prints it as a warning.
+		FamilyNote *string `json:"familyNote"`
+	}{sessionDTOFromFields(s, &w.DisplayName), sessionStartWorkerDTO(w), path, continuity, tookOver(live), resumeOutcome, familyNote}
+	printFamilyNote(f.IOStreams.ErrOut, f.JSON, familyNote)
 	if err := output.Write(f.IOStreams, f.JSON, result, func(out io.Writer) error {
 		verb := "started session"
 		switch {
