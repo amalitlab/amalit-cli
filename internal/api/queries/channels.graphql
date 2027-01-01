@@ -549,3 +549,54 @@ mutation JoinChannel($channelRef: ID!) {
 mutation LeaveChannel($channelRef: ID!) {
   leaveChannel(channelRef: $channelRef)
 }
+
+# Add a person or a Worker to a Channel (server#8888, cor:dmo:090:00). Exactly one of userRef/workerRef; the CLI
+# refuses anything else before a request. canPost and notify are omitted when the flag is not given (omitted = the
+# server's default, null would be a different thing), so both carry omitempty.
+mutation AddChannelMember(
+  $channelRef: ID!
+  # @genqlient(omitempty: true)
+  $userRef: ID
+  # @genqlient(omitempty: true)
+  $workerRef: ID
+  # @genqlient(omitempty: true)
+  $canPost: Boolean
+  # @genqlient(omitempty: true)
+  $notify: ChannelNotify
+) {
+  addChannelMember(channelRef: $channelRef, userRef: $userRef, workerRef: $workerRef, canPost: $canPost, notify: $notify) {
+    ...ChannelMemberCore
+    channel {
+      id
+      name
+      chatRootUrn
+    }
+  }
+}
+
+# Remove a member row by its id. false is not a success. The id alone selects the row, in whichever Channel it
+# belongs to (the request names no Channel); the server refuses an unknown id or a row the caller may not change.
+mutation RemoveChannelMember($memberId: ID!) {
+  removeChannelMember(memberId: $memberId)
+}
+
+# Change a member row. Every field is omitempty: omitted = preserved, and `active: false` must still be sent
+# (omitempty on a *bool omits only nil, so a pointer to false goes out).
+mutation UpdateChannelMember(
+  $memberId: ID!
+  # @genqlient(omitempty: true)
+  $active: Boolean
+  # @genqlient(omitempty: true)
+  $canPost: Boolean
+  # @genqlient(omitempty: true)
+  $notify: ChannelNotify
+) {
+  updateChannelMember(memberId: $memberId, active: $active, canPost: $canPost, notify: $notify) {
+    ...ChannelMemberCore
+    channel {
+      id
+      name
+      chatRootUrn
+    }
+  }
+}

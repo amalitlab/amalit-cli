@@ -504,8 +504,11 @@ section between the markers.
 | `channel leave` |  |  | y | #1054 | 85b3e4d603a9 |  | unread |  |
 | `channel list` | ls |  | y | #1054 | e089154a16b9 |  | unread |  |
 | `channel mark-read` |  |  | y | #1054 | 5540e478a09d |  | unread |  |
-| `channel member` |  |  | n | #1054 | b25461c4ef59 |  | unread |  |
+| `channel member` |  |  | n | #1054 | b6304c2aeaf4 |  | unread |  |
+| `channel member add` |  |  | y | #1054 | cb57ee9bb439 |  | unread |  |
 | `channel member list` | ls |  | y | #1054 | 0225fa01568d |  | unread |  |
+| `channel member rm` |  |  | y | #1054 | d2e985a7720f |  | unread |  |
+| `channel member update` |  |  | y | #1054 | 92f8fadbd07c |  | unread |  |
 | `channel membership` |  |  | y | #1054 | cbdde6368cf7 |  | unread |  |
 | `channel mine` |  |  | y | #1054 | 08fa52e52259 |  | unread |  |
 | `channel post` |  |  | y | #1054 | 4e5ad12c1266 |  | unread |  |
