@@ -93,3 +93,23 @@ func TestDuplicateTabSweepSkipsAnUntrustedBinding4771(t *testing.T) {
 		t.Fatal("the sweep waited on a FIFO binding")
 	}
 }
+
+// End to end through the real read: an unreadable .git pointer or a non-JSON binding is not a free move target.
+func TestHostMoveDoesNotTakeAnUnreadableBindingLocationAsFree4771(t *testing.T) {
+	fifo := t.TempDir()
+	if err := syscall.Mkfifo(filepath.Join(fifo, ".git"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	junk := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(junk, ".git"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(junk, ".git", "hadron-team-session.json"), []byte("not json"), 0o600); err != nil { // #nosec G306 -- a fixture
+		t.Fatal(err)
+	}
+	for name, dir := range map[string]string{"FIFO pointer": fifo, "non-JSON binding": junk} {
+		if err := untrustedMoveBinding("target", dir, delivery.WorktreeBindingIdentity(dir)); err == nil {
+			t.Errorf("%s: a target whose binding cannot be read must not be free", name)
+		}
+	}
+}

@@ -27,6 +27,10 @@ func WorktreeBindingIdentity(worktree string) LaunchBindingIdentity {
 	case bindingDirPlain:
 		dir = filepath.Join(worktree, plainCacheName)
 	case bindingDirGit:
+	case bindingDirUnusable:
+		// A .git pointer that cannot be read (a FIFO, oversize, unreadable) is found and not believed: never no binding, so a
+		// move does not take the directory as free (cli#4771).
+		return LaunchBindingIdentity{NotTrusted: filepath.Join(worktree, ".git") + " cannot be read as a binding location (not a regular, readable, bounded file or directory)"}
 	default:
 		return LaunchBindingIdentity{}
 	}
@@ -45,7 +49,7 @@ func WorktreeBindingIdentity(worktree string) LaunchBindingIdentity {
 	}
 	var b LaunchBindingIdentity
 	if json.Unmarshal(raw, &b) != nil {
-		return LaunchBindingIdentity{}
+		return LaunchBindingIdentity{NotTrusted: filepath.Join(dir, bindingFileName) + " is not a readable binding (not valid JSON)"}
 	}
 	b.Usable = b.WorkerID != "" && b.SessionID != "" && b.AppID != "" && b.Server != ""
 	return b

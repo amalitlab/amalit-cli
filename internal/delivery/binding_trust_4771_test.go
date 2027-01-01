@@ -303,3 +303,39 @@ func TestAnotherWorkersRefusedTerminalRecordStillHolds4771(t *testing.T) {
 		})
 	}
 }
+
+// A .git pointer that cannot be read, and a binding that is not JSON, are found and not believed: an identity that says so, never
+// the empty identity a free target has (`team host move` takes that as free).
+func TestUnreadableBindingLocationIsNotAFreeIdentity4771(t *testing.T) {
+	t.Run("a FIFO .git pointer", func(t *testing.T) {
+		dir := t.TempDir()
+		if err := syscall.Mkfifo(filepath.Join(dir, ".git"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		withinTimeout4771(t, func() {
+			if id := WorktreeBindingIdentity(dir); id.NotTrusted == "" || id.Usable || id.WorkerID != "" {
+				t.Errorf("must refuse with a reason: %+v", id)
+			}
+		})
+	})
+	t.Run("an oversize .git pointer", func(t *testing.T) {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, ".git"), []byte(strings.Repeat("x", maxTerminalRecord+10)), 0o600); err != nil { // #nosec G306 -- a fixture
+			t.Fatal(err)
+		}
+		if id := WorktreeBindingIdentity(dir); id.NotTrusted == "" {
+			t.Errorf("must refuse with a reason: %+v", id)
+		}
+	})
+	for name, dir := range map[string]string{
+		"a non-JSON git-dir binding": gitWith4771(t, "not json", 0o600),
+		"a non-JSON plain binding":   plainWith4771(t, bindingFileName, "not json", 0o700, 0o600),
+	} {
+		if id := WorktreeBindingIdentity(dir); id.NotTrusted == "" || id.Usable {
+			t.Errorf("%s must refuse with a reason: %+v", name, id)
+		}
+	}
+	if id := WorktreeBindingIdentity(t.TempDir()); id.NotTrusted != "" {
+		t.Errorf("a directory with no binding location is still free: %+v", id)
+	}
+}
