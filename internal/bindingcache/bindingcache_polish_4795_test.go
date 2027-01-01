@@ -9,6 +9,7 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 
@@ -154,25 +155,12 @@ func TestGitDirReadersAnswerAPathErrorAroundTheErrno4795(t *testing.T) {
 // declared anywhere in it, not only in bindingcache.go, that is neither fails this test.
 func TestEveryKindIsWordedOrNamedNotOpenPath4801(t *testing.T) {
 	notOpenPath := map[Kind]bool{KindForeignOwner: true, KindLooseMode: true, KindOversize: true}
-	files, err := filepath.Glob("*.go")
+	kinds, read, err := kindConstsInDir(".")
 	if err != nil {
 		t.Fatal(err)
 	}
-	var kinds []string
-	read := 0
-	for _, name := range files {
-		if strings.HasSuffix(name, "_test.go") {
-			continue
-		}
-		read++
-		f, err := parser.ParseFile(token.NewFileSet(), name, nil, 0)
-		if err != nil {
-			t.Fatal(err)
-		}
-		kinds = append(kinds, kindConstsOf4806(f)...)
-	}
 	if read < 2 {
-		t.Fatalf("read %d source files; the test must read every file of the package", read)
+		t.Fatalf("read %d source files; expected the package's several files", read)
 	}
 	if len(kinds) < 6 {
 		t.Fatalf("read only %d Kind constants from %d files: %v", len(kinds), read, kinds)
@@ -196,7 +184,27 @@ func TestEveryKindIsWordedOrNamedNotOpenPath4801(t *testing.T) {
 	}
 }
 
-// kindConstsOf4806 is the string value of every constant of type Kind the file declares.
+// kindConstsInDir is the string value of every Kind constant declared in the non-test .go files of dir, and how many files it read.
+func kindConstsInDir(dir string) (kinds []string, read int, err error) {
+	files, err := filepath.Glob(filepath.Join(dir, "*.go"))
+	if err != nil {
+		return nil, 0, err
+	}
+	for _, name := range files {
+		if strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		read++
+		f, err := parser.ParseFile(token.NewFileSet(), name, nil, 0)
+		if err != nil {
+			return nil, read, err
+		}
+		kinds = append(kinds, kindConstsOf4806(f)...)
+	}
+	return kinds, read, nil
+}
+
+// kindConstsOf4806 is the string value of every constant of type Kind the file declares, written `X Kind = "v"` or `X = Kind("v")`.
 func kindConstsOf4806(f *ast.File) []string {
 	var kinds []string
 	for _, d := range f.Decls {
@@ -206,11 +214,22 @@ func kindConstsOf4806(f *ast.File) []string {
 		}
 		for _, sp := range gd.Specs {
 			vs := sp.(*ast.ValueSpec)
+			declared := false
 			if id, ok := vs.Type.(*ast.Ident); ok && id.Name == "Kind" {
-				for i := range vs.Names {
-					if lit, ok := vs.Values[i].(*ast.BasicLit); ok {
-						kinds = append(kinds, strings.Trim(lit.Value, `"`))
+				declared = true
+			}
+			for i := range vs.Names {
+				if i >= len(vs.Values) {
+					break
+				}
+				val, isKind := vs.Values[i], declared
+				if call, ok := val.(*ast.CallExpr); ok && len(call.Args) == 1 {
+					if fn, ok := call.Fun.(*ast.Ident); ok && fn.Name == "Kind" {
+						val, isKind = call.Args[0], true
 					}
+				}
+				if lit, ok := val.(*ast.BasicLit); ok && isKind {
+					kinds = append(kinds, strings.Trim(lit.Value, `"`))
 				}
 			}
 		}
@@ -218,14 +237,26 @@ func kindConstsOf4806(f *ast.File) []string {
 	return kinds
 }
 
-// cli#4806 item 5: a Kind declared in a second source file is found by the reader above, so the test reaches what it claims.
+// cli#4806 item 5: the glob, filter and parse loop reads a Kind declared in any non-test file of a directory, in either spelling, and
+// skips test files.
 func TestKindReaderSeesAKindInAnyFile4806(t *testing.T) {
-	f, err := parser.ParseFile(token.NewFileSet(), "other.go", "package bindingcache\nconst KindNew Kind = \"brand_new\"\n", 0)
+	dir := t.TempDir()
+	for name, src := range map[string]string{
+		"a.go":      "package p\nconst KindA Kind = \"from_a\"\n",
+		"b.go":      "package p\nconst KindB = Kind(\"from_b\")\nconst other = \"not_a_kind\"\n",
+		"c_test.go": "package p\nconst KindC Kind = \"from_test\"\n",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(src), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, read, err := kindConstsInDir(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := kindConstsOf4806(f); len(got) != 1 || got[0] != "brand_new" {
-		t.Errorf("kindConstsOf = %v, want [brand_new]", got)
+	sort.Strings(got)
+	if read != 2 || strings.Join(got, ",") != "from_a,from_b" {
+		t.Errorf("read %d files, kinds %v; want 2 files and [from_a from_b]", read, got)
 	}
 }
 
@@ -258,17 +289,19 @@ func TestOpenUntrustedWordsMatchTheKindAnswered4801(t *testing.T) {
 		{"the look fails on a bad descriptor", -1, "file", unix.ENOTDIR, KindLookFailed},
 	}
 	for _, r := range rows {
-		err := openUntrusted(r.dirfd, r.entry, "/p/"+r.entry, r.errno)
-		u, ok := IsUntrusted(err)
-		if !ok {
-			t.Fatalf("%s: not an Untrusted: %v", r.name, err)
-		}
-		if u.Kind != r.kind {
-			t.Errorf("%s: kind %q, want %q", r.name, u.Kind, r.kind)
-		}
-		if want := openWords[r.kind]; u.Why != want {
-			t.Errorf("%s: words %q, want %q", r.name, u.Why, want)
-		}
+		t.Run(r.name, func(t *testing.T) {
+			err := openUntrusted(r.dirfd, r.entry, "/p/"+r.entry, r.errno)
+			u, ok := IsUntrusted(err)
+			if !ok {
+				t.Fatalf("not an Untrusted: %v", err)
+			}
+			if u.Kind != r.kind {
+				t.Errorf("kind %q, want %q", u.Kind, r.kind)
+			}
+			if want := openWords[r.kind]; u.Why != want {
+				t.Errorf("words %q, want %q", u.Why, want)
+			}
+		})
 	}
 	for _, en := range []unix.Errno{unix.ELOOP, unix.ENOTDIR, unix.EACCES, unix.EIO, unix.EMFILE, unix.ENAMETOOLONG, unix.ENOMEM} {
 		err := openUntrusted(-1, "x", "/p/x", en)

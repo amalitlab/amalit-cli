@@ -183,17 +183,15 @@ func pinGroup(ctrl LinuxProcessControl, pgid int, root string, skip map[int]bool
 // never signalled. When the agent's group is not the worker's alone, only
 // the agent process itself is signalled and the detail says so.
 func stopAgentGroup(a WorktreeAgent, root string, grace time.Duration, authorize Authorize) AgentStop {
-	return stopAgentGroupWith(a, root, grace, authorize, LinuxProcessControl{}.Observe)
+	return stopAgentGroupWith(a, root, grace, authorize, LinuxProcessControl{}.Observe, LinuxProcessControl{}.Now)
 }
 
-// stopBootClock is the reading a stop's signal lease is measured from. A variable only so a test can make the clock fail (cli#4806).
-var stopBootClock = LinuxProcessControl{}.Now
-
-// stopAgentGroupWith is stopAgentGroup with the process pin injectable.
-func stopAgentGroupWith(a WorktreeAgent, root string, grace time.Duration, authorize Authorize, observe func(int) (ProcessHandle, error)) AgentStop {
+// stopAgentGroupWith is stopAgentGroup with the process pin and the first boot-clock reading (the one the stop's signal lease starts
+// from; later readings still come from the process control) injectable.
+func stopAgentGroupWith(a WorktreeAgent, root string, grace time.Duration, authorize Authorize, observe func(int) (ProcessHandle, error), bootClock func() (time.Duration, error)) AgentStop {
 	name := fmt.Sprintf("pid %d (%s)", a.PID, a.Display)
 	ctrl := LinuxProcessControl{}
-	t0, err := stopBootClock()
+	t0, err := bootClock()
 	if err != nil {
 		return AgentStop{PID: a.PID, Detail: fmt.Sprintf("%s was not touched: %s", name, errText(err))}
 	}

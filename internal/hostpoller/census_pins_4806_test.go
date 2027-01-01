@@ -67,7 +67,7 @@ func TestAgentlessSweepEventDetailIsPathFree4806(t *testing.T) {
 				t.Fatalf("event = %s/%s, want %s/%s", e.Outcome, e.Reason, w.outcome, w.reason)
 			}
 			if !strings.Contains(e.Detail, "census") {
-				t.Errorf("the census result is in the detail: %q", e.Detail)
+				t.Errorf("detail %q does not mention the census result", e.Detail)
 			}
 			if len(f.census.asked) == 0 {
 				t.Fatal("the census was never asked, so the leak check below checks nothing")
@@ -78,22 +78,6 @@ func TestAgentlessSweepEventDetailIsPathFree4806(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-// Item 3: the agentless end's event carries proof.Detail, the path-free text, and not the host-only text. It keeps no directory
-// locally either: the host's own log line for an agentless end is the same event, so the directory appears only on the worker.end
-// path's agent-absent log (pinned below). This test pins the decision.
-func TestAgentlessEndEventKeepsNoDirectoryEither4806(t *testing.T) {
-	f := newAgentlessFixture(t, stoppedRow("still-open"))
-	events := eventsOf2816(f.loopFixture2060, "agentless-end")
-	f.sweep(t)
-	if len(*events) != 1 {
-		t.Fatalf("events = %+v", *events)
-	}
-	proof := f.p.proveAgentAbsent(t.Context(), f.census.probe, []string{f.census.asked[0]})
-	if (*events)[0].Detail == proof.local() || strings.Contains((*events)[0].Detail, f.census.asked[0]) {
-		t.Errorf("the event carries %q; it must be the path-free detail, never the local text %q", (*events)[0].Detail, proof.local())
 	}
 }
 
@@ -110,13 +94,13 @@ func TestLocalTextOverTheCensusOutcomes4806(t *testing.T) {
 			if c.code != "" && !strings.Contains(proof.Detail, "("+c.code) {
 				t.Errorf("detail %q names no typed code %q", proof.Detail, c.code)
 			}
+			if len(census.asked) == 0 {
+				t.Fatal("the census was never asked, so the leak check below checks nothing")
+			}
 			for _, leak := range leaksOf4806(census.asked, c.err) {
 				if strings.Contains(proof.Detail, leak) {
 					t.Errorf("detail %q must not carry %q", proof.Detail, leak)
 				}
-			}
-			if len(census.asked) == 0 {
-				t.Fatal("the census was never asked")
 			}
 			if !strings.Contains(proof.local(), census.asked[len(census.asked)-1]) {
 				t.Errorf("local %q must keep the directory the census was asked about (%q)", proof.local(), census.asked[len(census.asked)-1])
@@ -135,7 +119,8 @@ func TestLocalTextOverTheCensusOutcomes4806(t *testing.T) {
 func TestWorkerEndLogsLocalAndReportsDetail4806(t *testing.T) {
 	for _, c := range censusOutcomes4806 {
 		t.Run(c.name, func(t *testing.T) {
-			p, srv, _ := agentlessEndPoller(t, c.census())
+			census := c.census()
+			p, srv, _ := agentlessEndPoller(t, census)
 			var logged []Event
 			p.emit = func(e Event) { logged = append(logged, e) }
 			step(t, p)
@@ -157,8 +142,16 @@ func TestWorkerEndLogsLocalAndReportsDetail4806(t *testing.T) {
 			if !strings.Contains(seen.Detail, dir) {
 				t.Errorf("the host's own %q line %q keeps the directory %q", kind, seen.Detail, dir)
 			}
-			if strings.Contains(r.reason, dir) {
-				t.Errorf("the reported reason %q carries the directory", r.reason)
+			if len(census.asked) == 0 {
+				t.Fatal("the census was never asked, so the leak check below checks nothing")
+			}
+			for _, leak := range append(leaksOf4806(census.asked, c.err), dir) {
+				if strings.Contains(r.reason, leak) {
+					t.Errorf("the reported reason %q must not carry %q", r.reason, leak)
+				}
+			}
+			if c.code != "" && !strings.Contains(r.reason, "("+c.code) {
+				t.Errorf("the reported reason %q names no typed code %q", r.reason, c.code)
 			}
 		})
 	}
@@ -188,24 +181,21 @@ func TestStopAgentGroupErrorsAreErrnoWordsNeverAPath4806(t *testing.T) {
 	a := WorktreeAgent{PID: c.Process.Pid, Display: "claude", StartTicks: startTicksOf4806(t, c.Process.Pid)}
 
 	t.Run("the boot clock cannot be read", func(t *testing.T) {
-		orig := stopBootClock
-		t.Cleanup(func() { stopBootClock = orig })
-		stopBootClock = func() (time.Duration, error) { return 0, pathErr(syscall.EIO) }
-		check(t, stopAgentGroupWith(a, root, time.Second, nil, func(int) (ProcessHandle, error) { return nil, syscall.ESRCH }), "was not touched", syscall.EIO.Error())
-		stopBootClock = func() (time.Duration, error) { return 0, errors.New("clock at /srv/secret/tree/x") }
-		check(t, stopAgentGroupWith(a, root, time.Second, nil, func(int) (ProcessHandle, error) { return nil, syscall.ESRCH }), "was not touched", "an error")
+		gone := func(int) (ProcessHandle, error) { return nil, syscall.ESRCH }
+		check(t, stopAgentGroupWith(a, root, time.Second, nil, gone, func() (time.Duration, error) { return 0, pathErr(syscall.EIO) }), "was not touched", syscall.EIO.Error())
+		check(t, stopAgentGroupWith(a, root, time.Second, nil, gone, func() (time.Duration, error) { return 0, errors.New("clock at /srv/secret/tree/x") }), "was not touched", "an error")
 	})
 	t.Run("the process cannot be pinned", func(t *testing.T) {
 		deny := func(int) (ProcessHandle, error) { return nil, pathErr(syscall.EPERM) }
-		check(t, stopAgentGroupWith(a, root, time.Second, nil, deny), "could not be pinned", syscall.EPERM.Error())
+		check(t, stopAgentGroupWith(a, root, time.Second, nil, deny, LinuxProcessControl{}.Now), "could not be pinned", syscall.EPERM.Error())
 	})
 	t.Run("SIGTERM fails", func(t *testing.T) {
 		h := sigHandle4806{id: ProcessIdentity{PID: a.PID, StartTime: itoa4806(a.StartTicks)}, term: pathErr(syscall.EPERM)}
-		check(t, stopAgentGroupWith(a, root, 50*time.Millisecond, nil, func(int) (ProcessHandle, error) { return h, nil }), "could not be stopped", syscall.EPERM.Error())
+		check(t, stopAgentGroupWith(a, root, 50*time.Millisecond, nil, func(int) (ProcessHandle, error) { return h, nil }, LinuxProcessControl{}.Now), "could not be stopped", syscall.EPERM.Error())
 	})
 	t.Run("SIGKILL fails", func(t *testing.T) {
 		h := sigHandle4806{id: ProcessIdentity{PID: a.PID, StartTime: itoa4806(a.StartTicks)}, kill: pathErr(syscall.EPERM)}
-		check(t, stopAgentGroupWith(a, root, 50*time.Millisecond, nil, func(int) (ProcessHandle, error) { return h, nil }), "SIGKILL failed", syscall.EPERM.Error())
+		check(t, stopAgentGroupWith(a, root, 50*time.Millisecond, nil, func(int) (ProcessHandle, error) { return h, nil }, LinuxProcessControl{}.Now), "SIGKILL failed", syscall.EPERM.Error())
 	})
 }
 
