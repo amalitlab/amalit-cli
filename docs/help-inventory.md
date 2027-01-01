@@ -210,7 +210,7 @@ section between the markers.
 | `admin impersonation get` |  |  | y | #1052 | b3307ad1fdc7 |  | unread |  |
 | `admin impersonation list` | ls |  | y | #1052 | 60ce8c1f41cd |  | unread |  |
 | `admin purge-tombstones` |  |  | y | #1052 | b0fca5bf0dfd |  | unread |  |
-| `auth` |  |  | n | #1052 | 3f8c5a767cce |  | unread |  |
+| `auth` |  |  | n | #1052 | 87c77504f5b6 |  | unread |  |
 | `auth grants` |  |  | y | #1052 | 9ba9f9fd5ae6 |  | unread |  |
 | `auth impersonate` |  |  | y | #1052 | a4ab35381a31 |  | unread |  |
 | `auth login` |  |  | y | #1052 | c7076d2937b0 |  | unread |  |
@@ -218,6 +218,7 @@ section between the markers.
 | `auth passkey` |  |  | n | #1052 | 5e226cd66486 |  | unread |  |
 | `auth passkey list` | ls |  | y | #1052 | 75417227d78f |  | unread |  |
 | `auth passkey revoke-page` |  |  | y | #1052 | 28bde2e20cc2 |  | unread |  |
+| `auth sign-ins` |  |  | y | #1052 | c266d3d4466d |  | unread |  |
 | `auth status` |  |  | y | #1052 | d8755153cbc3 |  | unread |  |
 | `auth token` |  |  | n | #1052 | e4c2fbef52a3 |  | unread |  |
 | `auth token create` |  |  | y | #1052 | 6eb583a56f95 |  | unread |  |
@@ -505,8 +506,8 @@ section between the markers.
 | `channel mark-read` |  |  | y | #1054 | 5540e478a09d |  | unread |  |
 | `channel member` |  |  | n | #1054 | b25461c4ef59 |  | unread |  |
 | `channel member list` | ls |  | y | #1054 | 7f99cd8069e6 |  | unread |  |
-| `channel membership` |  |  | y | #1054 | 2aae6d11d91f |  | unread |  |
-| `channel mine` |  |  | y | #1054 | 4efc1b662691 |  | unread |  |
+| `channel membership` |  |  | y | #1054 | fd74320d6e84 |  | unread |  |
+| `channel mine` |  |  | y | #1054 | ff8e63e3cc31 |  | unread |  |
 | `channel post` |  |  | y | #1054 | 4e5ad12c1266 |  | unread |  |
 | `channel read` |  |  | y | #1054 | 335887337084 |  | unread |  |
 | `channel read-state` |  |  | y | #1054 | 8a54835cc790 |  | unread |  |
