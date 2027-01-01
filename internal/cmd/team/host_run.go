@@ -463,7 +463,9 @@ reports every outcome. One poller per host or container.
                    with no reset. Nothing is created or removed. The host
                    log's "reset" event names the worktree, its branch, the
                    commit it left and the one it moved to, or says that
-                   nothing changed.
+                   nothing changed. The setting stays off on every host
+                   until a live run of this reset on a disposable host has
+                   been recorded by the change managers.
                    Every worker launches this way (launch_via: orca, or left
                    empty; Linux): from the worker's launcher_profile and
                    fixed per-family templates, always fresh (never --resume),
