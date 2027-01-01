@@ -27,6 +27,9 @@ const (
 	OpWorkerDeliver  = "worker.deliver"
 	OpWorkerEnd      = "worker.end"
 	OpWorktreeRemove = "worktree.remove"
+	// OpWorkerRelaunch relaunches the agent of a session this host launched, under a fresh relaunch grant
+	// (amalit-cli#4628 slice 3; cor:agt:070:03). A host carries it out only when it declares the capability.
+	OpWorkerRelaunch = "worker.relaunch"
 )
 
 // Outcomes a host reports.
@@ -51,8 +54,15 @@ type Operation struct {
 	Status        string
 	Result        map[string]any
 	FailureReason string
-	// LaunchGrant is set only on a collected worker.start.
+	// LaunchGrant is set only on a collected worker.start, or a collected worker.relaunch (its relaunch grant,
+	// amalit-server#8997). A credential: it is never logged, reported or stored.
 	LaunchGrant string
+	// AppID is the App the server says the operation belongs to ("" when it did not say).
+	AppID string
+	// CollectAsked is this host's clock at the moment it sent the collect that delivered the operation: never later
+	// than the server minting a grant in that collect, so a wait measured from it never outlives the grant
+	// (amalit-cli#4628 slice 3, gate condition (c)). Zero when the collect was not this poller's.
+	CollectAsked time.Time
 	// IssuedBy is who issued it, as the server names it: PLATFORM, USER or
 	// WORKER ("" when the server did not say).
 	IssuedBy string
@@ -243,6 +253,11 @@ type Poller struct {
 	// moveLockHeld reports whether a `team host move` holds a worktree's
 	// host-move lock, without keeping it (hadron-cli#3809).
 	moveLockHeld func(path string) (bool, error)
+	// relaunchBinding reads a worktree's session binding the way the C5 sweep does (worktreeRelaunchBinding): an
+	// untrusted one is an error, never "no binding". worker.relaunch's target is the one tree whose binding matches.
+	relaunchBinding func(worktree string) (hostrelaunch.Binding, error)
+	// serverURL is the server this host checks in with (SetServer); a worker.relaunch acts only on a binding to it.
+	serverURL string
 	// agentCensus is the strict process census of one worktree (the one C5
 	// proves absence with, cli#2060); the agentless end (cli#2201) asks it
 	// before it says no agent runs. A seam so a test can answer it.
@@ -357,19 +372,20 @@ type Poller struct {
 func New(cfg *Config, server Server, host Host, state *State, key string, emit func(Event)) *Poller {
 	return &Poller{
 		startCfg: cfg, server: server, host: host, state: state, key: key, emit: emit,
-		now:          time.Now,
-		sleep:        sleepCtx,
-		bound:        delivery.WorktreeBinding,
-		lockBinding:  delivery.LockBinding,
-		moveLockHeld: delivery.MoveLockHeld,
-		agentCensus:  probeRelaunchWorktree,
-		BindPoll:     5 * time.Second,
-		inFlight:     map[string]bool{},
-		tails:        map[string]chan struct{}{},
-		workerRefs:   map[string]string{},
-		agents:       map[string]Agent{},
-		agentTrees:   map[string]string{},
-		agentIDs:     map[string]ProcessIdentity{},
+		now:             time.Now,
+		sleep:           sleepCtx,
+		bound:           delivery.WorktreeBinding,
+		lockBinding:     delivery.LockBinding,
+		moveLockHeld:    delivery.MoveLockHeld,
+		relaunchBinding: worktreeRelaunchBinding,
+		agentCensus:     probeRelaunchWorktree,
+		BindPoll:        5 * time.Second,
+		inFlight:        map[string]bool{},
+		tails:           map[string]chan struct{}{},
+		workerRefs:      map[string]string{},
+		agents:          map[string]Agent{},
+		agentTrees:      map[string]string{},
+		agentIDs:        map[string]ProcessIdentity{},
 
 		agentSessions:     map[string]string{},
 		agentIncarnations: map[string]string{},
@@ -536,11 +552,13 @@ func (p *Poller) Step(ctx context.Context) error {
 	if err := p.register(ctx); err != nil {
 		return fmt.Errorf("registering: %w", err)
 	}
+	asked := p.now()
 	ops, err := p.server.Collect(ctx)
 	if err != nil {
 		return fmt.Errorf("collecting: %w", err)
 	}
 	for _, op := range ops {
+		op.CollectAsked = asked
 		p.dispatch(ctx, op)
 	}
 	p.deliverStep(ctx)
@@ -763,6 +781,8 @@ func (p *Poller) carryOut(ctx context.Context, op Operation) {
 			return
 		}
 		p.workerEnd(ctx, op)
+	case OpWorkerRelaunch:
+		p.workerRelaunch(ctx, op)
 	case OpWorkerResetContext:
 		// The reset-context host handler was removed (hadron-cli#3017): no
 		// host declares the capability, so the server issues this to no host.

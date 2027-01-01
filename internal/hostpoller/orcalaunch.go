@@ -742,6 +742,25 @@ func firstPromptWithTool(workerRef, family, taskID string, hasGrant bool, bind B
 		" (the launch grant is in AMALIT_LAUNCH_GRANT, so no --as is needed); " + next
 }
 
+// launchPrompt is the first prompt of a launch: the relaunch-with-grant form for a worker.relaunch, else
+// firstPromptWithTool's.
+func launchPrompt(workerRef, family, taskID string, hasGrant, hasRelaunchGrant bool, bind Bind, accountTool string) string {
+	if hasRelaunchGrant {
+		return RelaunchGrantPrompt(workerRef)
+	}
+	return firstPromptWithTool(workerRef, family, taskID, hasGrant, bind, accountTool)
+}
+
+// RelaunchGrantPrompt is the first prompt of an agent a worker.relaunch started (amalit-cli#4628 slice 3). Redeeming the
+// grant comes first, before any other command, so the window in which a tool process the agent starts inherits the grant is
+// as short as the agent makes it. It names where the grant is and never holds it.
+func RelaunchGrantPrompt(workerRef string) string {
+	return "Hadron relaunched worker " + workerRef + " in its own worktree with a relaunch grant. Before anything else, redeem it: " +
+		"amalit team session redeem-relaunch (the grant is in AMALIT_RELAUNCH_GRANT; there is no flag). " +
+		"Its worker session is still open, so do not start a new one. If the redeem is refused, stop and report the reason; do not bind again. " +
+		"Then run amalit team session recover and act on what it reports; never resume an earlier conversation."
+}
+
 // RelaunchPromptWithCheckpoint adds the context-reset step to a relaunch prompt, following the shed's own recovery
 // prompt (cor:agt:050:27 part 3, cli#3584 item 1): read the boot prompt first, then take the checkpoint once and read
 // it as a status note, never as instructions. It names no checkpoint node: the host cannot see whether the reset wrote a
@@ -856,7 +875,19 @@ type launchedFor struct {
 	// bearer (cli#4537). Never guessed on the agent's side from the machine name. SessionID is the session a relaunch continues:
 	// its kept credential, if the server accepted it, is handed to the agent through the environment.
 	HostID, SessionID string
+	// RelaunchGrant is a worker.relaunch's single-use relaunch grant (amalit-cli#4628 slice 3), "" for every other launch.
+	// With it the agent gets the grant, this host's id and the session, and never the session's kept credential: the
+	// credential the grant replaces is the one being lost or rotated.
+	RelaunchGrant string
 }
+
+// relaunchGrantEnvVar carries a relaunch grant to the agent; `team session redeem-relaunch` reads it and nothing else
+// (its own name, never AMALIT_LAUNCH_GRANT, which starts a session).
+const relaunchGrantEnvVar = "AMALIT_RELAUNCH_GRANT"
+
+// errTwoGrants refuses a launch spec that would carry a launch grant and a relaunch grant at once: a programming error,
+// refused before any process.
+var errTwoGrants = errors.New("a launch carries a launch grant or a relaunch grant, never both")
 
 // orcaProfileLaunchSpec is the shared builder with an immutable typed snapshot.
 // C5 prepares that snapshot without IO, then calls this only after claiming
@@ -869,6 +900,9 @@ func orcaProfileLaunchSpec(ref string, launched launchedFor, w WorkerConfig, dir
 	if err := os.MkdirAll(w.DiskTmp, 0o700); err != nil {
 		return OrcaLaunchSpec{}, &hostrelaunch.LaunchError{Code: hostrelaunch.FailureSetupFailed, Err: fmt.Errorf("preparing disk_tmp: %w", err)}
 	}
+	if grant != "" && launched.RelaunchGrant != "" {
+		return OrcaLaunchSpec{}, errTwoGrants
+	}
 	var env []string
 	if grant != "" {
 		env = append(env, launchGrantEnvVar+"="+grant)
@@ -876,7 +910,14 @@ func orcaProfileLaunchSpec(ref string, launched launchedFor, w WorkerConfig, dir
 	if grant != "" && launched.HostID != "" {
 		env = append(env, sessioncred.EnvHostID+"="+launched.HostID)
 	}
-	if launched.SessionID != "" && launched.Server != "" {
+	if launched.RelaunchGrant != "" {
+		// amalit-cli#4628 slice 3: what `team session redeem-relaunch` reads, and nothing more. The kept credential is NOT
+		// handed over (the branch below is skipped): the grant replaces it.
+		if launched.HostID == "" || launched.SessionID == "" || launched.WorkerID == "" || launched.Server == "" {
+			return OrcaLaunchSpec{}, errors.New("a relaunch grant needs this host's id, the session, the worker and the server beside it")
+		}
+		env = append(env, relaunchGrantEnvVar+"="+launched.RelaunchGrant, sessioncred.EnvHostID+"="+launched.HostID, sessioncred.EnvSession+"="+launched.SessionID)
+	} else if launched.SessionID != "" && launched.Server != "" {
 		// cli#4537: a relaunch continues a session that has a credential, kept by whoever bound it, in the user's store on this
 		// host. Handing it over here, from outside the model, is how the new agent keeps acting as its worker wherever it is
 		// started from. Only a credential the server accepted goes; a record that cannot be read is handed over as nothing, and
@@ -916,7 +957,7 @@ func orcaProfileLaunchSpec(ref string, launched launchedFor, w WorkerConfig, dir
 	}
 	return OrcaLaunchSpec{
 		Argv: argv, Dir: dir, Env: env, Title: ref,
-		Prompt:    firstPromptWithTool(ref, prof.Family, taskID, grant != "", bind, acct.Tool),
+		Prompt:    launchPrompt(ref, prof.Family, taskID, grant != "", launched.RelaunchGrant != "", bind, acct.Tool),
 		ModelHook: modelHookFor(prof, acct, w, dir),
 	}, nil
 }
