@@ -59,6 +59,11 @@ that suits you (not in a tight loop).`,
 	cmd.AddCommand(newCmdReadState(f))
 	cmd.AddCommand(newCmdSearch(f))
 	cmd.AddCommand(newCmdRegister(f))
+	cmd.AddCommand(newCmdMine(f))
+	cmd.AddCommand(newCmdMembership(f))
+	cmd.AddCommand(newCmdMember(f))
+	cmd.AddCommand(newCmdJoin(f))
+	cmd.AddCommand(newCmdLeave(f))
 	return cmd
 }
 

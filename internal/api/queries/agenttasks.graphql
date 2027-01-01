@@ -1678,3 +1678,23 @@ query AgentTaskMatchPreview(
     }
   }
 }
+
+# cli#4658 (amalit-server#9338, cor:agt:060:06): the same read and write plus escalationWaitMinutes, the newest rung
+# of the stall-schedule ladder; the three rungs above stay for a server without it.
+query TeamStallScheduleEscalation($appRef: ID!) {
+  agentTaskStallSchedule(appRef: $appRef) {
+    ...AgentTaskStallScheduleFields
+    relaunchAlarmMinutes
+    waitingMaxMinutes
+    escalationWaitMinutes
+  }
+}
+
+mutation TeamStallScheduleSetEscalation($appRef: ID!, $input: AgentTaskStallScheduleInput!) {
+  setAgentTaskStallSchedule(appRef: $appRef, input: $input) {
+    ...AgentTaskStallScheduleFields
+    relaunchAlarmMinutes
+    waitingMaxMinutes
+    escalationWaitMinutes
+  }
+}

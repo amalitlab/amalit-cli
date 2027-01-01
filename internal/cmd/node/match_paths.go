@@ -75,7 +75,7 @@ inheritedFrom?}], skipped: [{urn, loc, reason}]}.`,
 		Example: `  amalit node match-paths -m hrn:mem:acme.com:kb lib/a/b.dart
   git diff --name-only | amalit node match-paths -m acme.com:kb --parent review -`,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			memory = strings.TrimSpace(memory)
+			memory = strings.TrimSpace(cmdutil.MemoryOrActive(f, cmd, memory))
 			if memory == "" {
 				return exitcode.Newf(exitcode.Usage, "-m/--memory is required")
 			}
@@ -127,7 +127,7 @@ inheritedFrom?}], skipped: [{urn, loc, reason}]}.`,
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error { return renderMatchPaths(w, dto) })
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "the memory to search: an id or a fully qualified memory URN (required)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "the memory to search: an id or a fully qualified memory URN; defaults to the active memory (memory set-active)")
 	cmd.Flags().StringVar(&parent, "parent", "", "search only this node and its subtree: a loc or a node URN of the same memory")
 	return cmd
 }

@@ -11,6 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/bindingcache"
 	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
@@ -52,6 +53,9 @@ type Recipient struct {
 
 	// resolvedBy is set by Deliver once the terminal is found (Event).
 	resolvedBy string
+	// claimCause is set when check (b)'s claims could not be judged because another registered worker's terminal record was
+	// found and not believed: that worker's name and a fixed code, never a path or content (cli#4780). Read by emit.
+	claimCause string
 	// mismatchedFamily is the terminal's family when it is not TUI, set just
 	// before the family-mismatch hold that reports it (cli#4017).
 	mismatchedFamily string
@@ -166,6 +170,10 @@ type Event struct {
 	// Code: the server's error code behind a failed ack, a KnownCode or
 	// empty; never message text (cli#3300).
 	Code string
+	// Cause is set on a terminal-claimed hold whose claims could not be judged because another worker's terminal record was
+	// found and not believed: that worker's name and a fixed code (foreign_owner, loose_mode, link, not_regular, oversize, open_failed),
+	// never a path or file content (cli#4780).
+	Cause string
 	// TerminalFamily and ConfigFamily are set on a family-mismatch hold only
 	// (cli#4017): what the terminal runs, and what the config's tui says.
 	// LaunchedFamily is the poller's last launch tool when that, not the
@@ -325,7 +333,7 @@ func New(server Server, orca Terminals, stateDir string) *Deliverer {
 
 func (d *Deliverer) emit(b Batch, r Recipient, o Outcome) Outcome {
 	if d.Emit != nil {
-		d.Emit(Event{Time: d.Now().UTC(), Worker: r.Name, WorkerID: r.WorkerID, Span: b.Span(), Kind: o.Kind, Reason: o.Reason, Terminal: o.Terminal, ResolvedBy: r.resolvedBy, Unreported: o.Unreported, Code: o.Code, TerminalFamily: r.terminalFamily(o), ConfigFamily: r.configFamily(o), LaunchedFamily: r.launchedFamily(o)})
+		d.Emit(Event{Time: d.Now().UTC(), Worker: r.Name, WorkerID: r.WorkerID, Span: b.Span(), Kind: o.Kind, Reason: o.Reason, Terminal: o.Terminal, ResolvedBy: r.resolvedBy, Unreported: o.Unreported, Code: o.Code, Cause: r.causeFor(o), TerminalFamily: r.terminalFamily(o), ConfigFamily: r.configFamily(o), LaunchedFamily: r.launchedFamily(o)})
 	}
 	return o
 }
@@ -335,6 +343,14 @@ func batchKey(b Batch) string {
 		return b.BatchKey
 	}
 	return recordName(b.Ranges)
+}
+
+// causeFor is the claim cause of a terminal-claimed hold, and "" for every other outcome.
+func (r Recipient) causeFor(o Outcome) string {
+	if o.Reason == HoldTerminalClaimed && o.Kind == Held {
+		return r.claimCause
+	}
+	return ""
 }
 
 // hold reports a hold once per (batch, reason) change. A server without the
@@ -858,8 +874,9 @@ func (d *Deliverer) recipientTerminal(ctx context.Context, l line, r *Recipient,
 		}
 	}
 	if len(plains) > 0 {
-		c, ok := d.claims(*r)
+		c, cause, ok := d.claims(*r)
 		if !ok {
+			r.claimCause = cause
 			// No view of the other workers: neither (b) nor (c) can be
 			// judged, so nothing is typed.
 			return none, nil, "", l.hold(HoldTerminalClaimed, ""), false
@@ -984,7 +1001,7 @@ func canonical(p string) string {
 
 // bindingFileName is the worktree session binding `amalit team session
 // start` writes into the worktree's git directory.
-const bindingFileName = "hadron-team-session.json"
+const bindingFileName = bindingcache.FileName
 
 // BoundWorker is the worker id a worktree's session binding names, "" when
 // it has none (the file does not exist), or unusableBinding when it has one
@@ -1003,27 +1020,41 @@ type Binding struct {
 	// Unusable is a binding file that exists but cannot be trusted
 	// (unreadable, not JSON, naming no worker): never the same as none.
 	Unusable bool
+	// NotTrusted is why, for an Unusable binding: the file or directory that failed, and the uids of an owner mismatch.
+	NotTrusted string
+	// Code is the fixed code of the refusal (a bindingcache code, not_a_binding or unreadable), with no path and no errno: what a
+	// report that leaves the host may say instead of NotTrusted (cli#4789). "" unless Unusable.
+	Code string
 }
 
 // WorktreeBinding reads the worker and session a worktree's session binding
 // names, by the same rules as BoundWorker.
 func WorktreeBinding(worktree string) Binding {
-	worker, session := boundIDs(worktree)
+	worker, session, why, code := boundState(worktree)
 	if worker == unusableBinding {
-		return Binding{Unusable: true}
+		return Binding{Unusable: true, NotTrusted: why, Code: code}
 	}
 	return Binding{WorkerID: worker, SessionID: session}
 }
 
+// boundIDs is the worker and session a worktree's binding names: "" for none, unusableBinding for one that exists and cannot be
+// trusted.
 func boundIDs(worktree string) (worker, session string) {
+	worker, session, _, _ = boundState(worktree)
+	return worker, session
+}
+
+// boundState is boundIDs plus, for an unusable binding, why (and its fixed code, cli#4789): the refusal the consumers name (the deliverer's hold, the poller's
+// skip, the relaunch refusal), never "no binding" (cli#4771).
+func boundState(worktree string) (worker, session, why, code string) {
 	dir, state := bindingDir(worktree)
 	switch state {
 	case bindingDirPlain:
-		return plainBoundIDs(worktree)
+		return plainBoundState(worktree)
 	case bindingDirNone:
-		return "", ""
+		return "", "", "", ""
 	case bindingDirUnusable:
-		return unusableBinding, ""
+		return unusableBinding, "", "the worktree's .git pointer cannot be read", codeUnreadable
 	}
 	return readBindingIDs(filepath.Join(dir, bindingFileName))
 }
@@ -1050,7 +1081,8 @@ func bindingDir(worktree string) (string, bindingDirState) {
 		return "", bindingDirNone
 	}
 	if !info.IsDir() {
-		b, err := os.ReadFile(gitDir)
+		// A `.git` pointer file: bounded and never waited on (a FIFO there is refused).
+		b, err := bindingcache.ReadRegular(gitDir, maxTerminalRecord, false)
 		if err != nil {
 			return "", bindingDirUnusable
 		}

@@ -32,6 +32,7 @@ type fakeOrca struct {
 	down     bool
 	terms    []map[string]any
 	screens  map[string][]string
+	drafts   map[string]string // a read's `draft` by terminal handle (cli#4578)
 	sources  map[string]string // a read's `source`, "screen" unless named here (cli#2677)
 	commands []string
 	// cli#1390 (context reset): what a SECOND list or read answers, to change
@@ -94,7 +95,11 @@ func (o *fakeOrca) run(_ context.Context, argv []string) orcaterm.Result {
 		if v, named := o.sources[argv[3]]; named {
 			source = v
 		}
-		b, _ := json.Marshal(map[string]any{"ok": true, "result": map[string]any{"terminal": map[string]any{"source": source, "tail": tail}}})
+		tm := map[string]any{"source": source, "tail": tail}
+		if d := o.drafts[argv[3]]; d != "" {
+			tm["draft"] = d
+		}
+		b, _ := json.Marshal(map[string]any{"ok": true, "result": map[string]any{"terminal": tm}})
 		return orcaterm.Result{Stdout: string(b)}
 	}
 	return orcaterm.Result{Code: 1}

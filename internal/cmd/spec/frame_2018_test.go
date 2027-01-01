@@ -101,7 +101,7 @@ func TestFrameReadsRawTemplatesAndLinkLabels2018(t *testing.T) {
 		calls = append(calls, v.Ref)
 		n := &gen.GetSpecNodeRawNode{}
 		switch v.Ref {
-		case "ama:node:us.amalit.ai:specs-engineer-system:authoring:rule:template":
+		case "ama:node:hadronmemory.com:specs-engineer-system:authoring:rule:template":
 			n.Content = &source
 		case "ama:node:us.amalit.ai:specs:cor:acl:140:05":
 			n.Name = "Rule: Other [cor:acl:140:05]"

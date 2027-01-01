@@ -73,8 +73,11 @@ type editResultDTO struct {
 	// in the preview, including which fields are written and their text.
 	ProposalHash string `json:"proposalHash"`
 	// Warnings are the write guard's advisories on the proposal (#873): a
-	// new body that drops a {{…}} tag the stored one has. Always a list.
-	Warnings []string `json:"warnings"`
+	// new body that drops a {{…}} tag the stored one has. Always a list, of
+	// objects {code, text, edgeUrn} (cli#4694; before it, strings): the code is
+	// cli.node.template-tags-dropped, edgeUrn is null, and each text is its
+	// stderr line.
+	Warnings []cmdutil.WarningDTO `json:"warnings"`
 }
 
 // fieldChangeDTO is one field of a proposed edit: the text as stored (read
@@ -307,7 +310,9 @@ would store the header in the body. Read the body to edit with
 ` + "`spec get <citation> --body-only`" + `, the stored body byte for byte. A body
 that drops a {{…}} tag the stored one has (a placeholder, or a {{=…=}}
 delimiter change) is saved with a warning on stderr, also listed under
-"warnings" in --json.
+"warnings" in --json (dry run and save) as an object {code, text, edgeUrn}: the
+code is cli.node.template-tags-dropped, edgeUrn is null, text is the stderr line
+without "warning: ". "warnings" is always a list, [] when there is none.
 
 --dry-run writes nothing and shows the change itself: a unified diff per field
 (--json: "changes", each with the stored text, the proposed text and the diff).
@@ -562,7 +567,7 @@ replacement over the cap is rejected.`,
 			}
 			// cli#873: a body that starts with the header a text-mode get
 			// prints is refused, a dry run included, unless --force.
-			warnings := []string{}
+			warnings := []cmdutil.WarningDTO{}
 			if proposal.bodyChanged() {
 				if !force {
 					if err := cmdutil.RefuseGetHeaderPrefix(newBody, "--force"); err != nil {
@@ -570,7 +575,7 @@ replacement over the cap is rejected.`,
 					}
 				}
 				if w := cmdutil.TemplateDropWarning(curBody, newBody); w != "" {
-					warnings = append(warnings, w)
+					warnings = append(warnings, cmdutil.ClientWarning(cmdutil.TemplateTagsDroppedCode, w))
 				}
 			}
 			if proposal.abstractChanged() && abstractLength(&newAbstract) > abstractHardMax {
@@ -606,7 +611,7 @@ replacement over the cap is rejected.`,
 				result.AuthoringCheck = "write-only: authoring check runs only at write time (hadron-server#4168)"
 			}
 			for _, w := range warnings {
-				fmt.Fprintf(f.IOStreams.ErrOut, "warning: %s\n", w)
+				fmt.Fprintf(f.IOStreams.ErrOut, "warning: %s\n", w.Text)
 			}
 			// A legacy abstract PAST the server's cap cannot be re-sent
 			// (@codex on #613). Omitting it preserves it — which is exactly why

@@ -67,6 +67,12 @@ fields. Older servers without these fields return the prior output.`,
     --sort '{"fundingUsd":"desc"}' --json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			// -m is required unless a memory was saved with `memory set-active` (cli#1236); the refusal
+			// keeps cobra's wording.
+			memory, err := cmdutil.RequiredMemory(f, cmd, memory)
+			if err != nil {
+				return err
+			}
 			if objectType == "" {
 				return exitcode.Newf(exitcode.Usage, "--type is required")
 			}
@@ -154,13 +160,12 @@ fields. Older servers without these fields return the prior output.`,
 			return err
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (required)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN; defaults to the active memory (memory set-active)")
 	cmd.Flags().StringVar(&objectType, "type", "", "collection / object type (required)")
 	cmd.Flags().StringVar(&match, "match", "", "equality shorthand: JSON object { field: value } ANDed into eq predicates")
 	cmd.Flags().StringVar(&where, "where", "", "full structured predicate as JSON (same grammar as 'search --where')")
 	cmd.Flags().StringVar(&sort, "sort", "", `single-field sort: {"<field>":"asc"|"desc"}`)
 	cmd.Flags().IntVar(&limit, "limit", 0, "maximum number of records (default 20, at most 200)")
 	cmd.Flags().IntVar(&offset, "offset", 0, "skip this many records (for the next page)")
-	_ = cmd.MarkFlagRequired("memory")
 	return cmd
 }

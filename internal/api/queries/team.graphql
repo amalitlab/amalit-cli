@@ -323,6 +323,17 @@ query GetWorker($ref: ID!) {
   }
 }
 
+# cli#4532 (amalit-server#8882, W8): where the worker's state note is, so `team session shed` writes its checkpoint under
+# the right prefix. Deliberately a separate operation from GetWorker, like GetWorkerProfile and GetWorkerContinuity: a
+# server that predates Worker.stateNoteUrn rejects a document selecting it before execution, and the ordinary lookup
+# (used by about ten commands) must still bind there. Null: no working memory yet, or the caller may not read it.
+query GetWorkerStateNote($ref: ID!) {
+  worker(ref: $ref) {
+    id
+    stateNoteUrn
+  }
+}
+
 # cli#2062: `team session recover` needs only the worker's identity, and
 # WorkerFields carries the whole served boot prompt (thousands of words) that a
 # recovery read must not pull on every call.
@@ -335,6 +346,10 @@ query RecoverWorker($ref: ID!) {
     appId
     # The worker's working memory (null until provisioned, or withheld).
     memoryId
+    # cli#4532 (amalit-server#8882, W8): where the state note is, whether or not it exists yet. A Worker of the App's main
+    # Agent works in the App's shared memory, so the note is NOT at `state` in memoryId: read it here. Null when there is
+    # no working memory yet or the caller may not read it (the same gate as memoryId).
+    stateNoteUrn
     # cli#3584: the platform's one derivation of the worker's last activity (null: never bound, or masked).
     lastActiveAt
   }
@@ -926,6 +941,8 @@ mutation CreateResumeClaim($sessionId: ID!) {
 # @genqlient(for: "ResumeSessionInput.force", omitempty: true)
 # cli#4517: the driver shown by the refusal, sent only with the force retry (or --expected-driven-from); omitted when unset, never null.
 # @genqlient(for: "ResumeSessionInput.expectedDrivenFrom", omitempty: true)
+# cli#4628: sent (true) only with --credential-lost; omitted otherwise, which the server reads as a plain resume (never null).
+# @genqlient(for: "ResumeSessionInput.credentialLost", omitempty: true)
 mutation ResumeTeamSession(
   $input: ResumeSessionInput!
 ) {
@@ -944,6 +961,35 @@ mutation ResumeTeamSession(
       description
       source
       expiresAt
+    }
+  }
+}
+
+# cli#4628 slice 2 (amalit-server#8997): a host-relaunched agent redeems the relaunch grant for its session's new credential. No
+# bearer: the grant (from the environment only) is the only credential, so this runs only through a client built without a token,
+# over a secure URL. The App of the session's worker rides in the answer so the credential is kept without a second request.
+mutation RedeemRelaunchGrant($input: RedeemRelaunchGrantInput!) {
+  redeemRelaunchGrant(input: $input) {
+    ...TeamSessionFields
+    credential
+    credentialAccepted
+    sessionWorker: worker {
+      appId
+    }
+  }
+}
+
+# cli#4628 over amalit-server#8997: issue your own open worker session's lost credential again, by a rotation. A person act: the
+# caller sends the person's own login, never the session credential. The credential is answered once, on Session.credential.
+mutation ReissueSessionCredential($sessionId: ID!) {
+  reissueSessionCredential(sessionId: $sessionId) {
+    ...TeamSessionFields
+    credential
+    credentialAccepted
+    # The App of the session's worker, in the same answer: the credential store keys a record by it, and the credential is
+    # answered once, so it is read here and not by a second request that could fail after the rotation.
+    sessionWorker: worker {
+      appId
     }
   }
 }

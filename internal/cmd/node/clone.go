@@ -38,6 +38,7 @@ already occupies the destination loc.`,
   amalit node clone templates:base -m hrn:mem:acme.com:kb --to-memory hrn:mem:acme.com:sandbox`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			// Validate the destination flags before touching the network, so a
 			// bad flag combo is a usage error even when unauthenticated.
 			targetUrn, targetMemoryRef, err := relocationDestination(toURN, toMemory)
@@ -65,7 +66,7 @@ already occupies the destination loc.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> source against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> source against; defaults to the active memory (memory set-active)")
 	cmd.Flags().StringVar(&toURN, "to-urn", "", "destination node URN hrn:node:<root>:<slug>:<loc> (new memory and/or loc)")
 	cmd.Flags().StringVar(&toMemory, "to-memory", "", "destination memory (hrn:mem:<root>:<slug>); keeps the source's loc")
 	enableLintWarnings(cmd)

@@ -27,7 +27,9 @@ func newCmdMerge(f *cmdutil.Factory) *cobra.Command {
 		Short: "Merge (fold) one node into another",
 		Long: `Fold a source node into a target node, returning the surviving target.
 Name each node by its fully-qualified URN (hrn:node:<root>:<slug>:<loc>) or by a
-bare <loc> with -m/--memory (which scopes BOTH the source and --into target).
+bare <loc> with -m/--memory (which scopes BOTH the source and --into target), or
+with the memory saved by memory set-active when -m is absent: a bare side takes it, a
+URN side keeps its own memory.
 
 By default every mergeable field folds in; restrict with repeated --field:
 
@@ -57,6 +59,10 @@ terminal and requires --yes non-interactively.`,
 			if err != nil {
 				return err
 			}
+			// Last of the flag checks, so no refusal above announces a memory the command then does not use.
+			// Both endpoints are offered to the default: a bare --into takes the saved memory beside a qualified
+			// source, and a qualified --into keeps its own (cli#4690).
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args[0], into)
 
 			client, err := f.GraphQLClient()
 			if err != nil {
@@ -76,11 +82,15 @@ terminal and requires --yes non-interactively.`,
 
 			// Merging mutates the target and can delete the source — gate it like
 			// the other destructive/bulk-write commands.
-			prompt := fmt.Sprintf("About to merge %s into %s.", args[0], into)
+			// A bare loc composes with the memory (-m or the saved one): say which (cli#1236).
+			// Each side names the memory only when it composes with one: a bare source with a
+			// qualified --into must not read as if the target were in the saved memory.
+			src, dst := cmdutil.InMemory(args[0], memory, args[0]), cmdutil.InMemory(into, memory, into)
+			prompt := fmt.Sprintf("About to merge %s into %s.", src, dst)
 			if deleteSource {
 				// --delete-source hard-removes the source — call out that it's
 				// irreversible, matching the deletion prompts' wording.
-				prompt = fmt.Sprintf("About to merge %s into %s and hard-delete the source. This cannot be undone.", args[0], into)
+				prompt = fmt.Sprintf("About to merge %s into %s and hard-delete the source. This cannot be undone.", src, dst)
 			}
 			if err := cmdutil.Confirm(f.IOStreams, yes, prompt); err != nil {
 				return err
@@ -115,7 +125,7 @@ terminal and requires --yes non-interactively.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve bare <loc> source/target against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve bare <loc> source/target against; defaults to the active memory (memory set-active)")
 	cmd.Flags().StringVar(&into, "into", "", "the surviving target node (URN, or <loc> with -m)")
 	cmd.Flags().StringArrayVar(&fields, "field", nil, "field to fold in (repeatable): CONTENT|ABSTRACT|DESCRIPTION|TAGS|DATA|PROPERTIES|EDGES (default: all)")
 	cmd.Flags().BoolVar(&deleteSource, "delete-source", false, "hard-delete the source node after a successful merge")

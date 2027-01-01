@@ -71,16 +71,18 @@ type hostLeaveDTO struct {
 }
 
 // agentTeamHostDTO is one of the platform's AgentTeamHost rows. A null
-// pollIntervalSeconds or deliveryEnabled is the default (the host's own
-// interval; delivery on).
+// pollIntervalSeconds, deliveryEnabled or resetWorktreeOnStart is the default
+// (the host's own interval; delivery on; worktree reset off).
 type agentTeamHostDTO struct {
 	ID                  string `json:"id"`
 	HostID              string `json:"hostId"`
 	Label               string `json:"label"`
 	PollIntervalSeconds *int   `json:"pollIntervalSeconds"`
 	DeliveryEnabled     *bool  `json:"deliveryEnabled"`
-	CreatedAt           string `json:"createdAt"`
-	UpdatedAt           string `json:"updatedAt"`
+	// ResetWorktreeOnStart (cli#4657): null is the default, off; also null when the server has no such setting.
+	ResetWorktreeOnStart *bool  `json:"resetWorktreeOnStart"`
+	CreatedAt            string `json:"createdAt"`
+	UpdatedAt            string `json:"updatedAt"`
 }
 
 func agentTeamHostFrom(h gen.AgentTeamHostFields) agentTeamHostDTO {
@@ -555,9 +557,10 @@ func newCmdTeamHostSet(f *cmdutil.Factory) *cobra.Command {
 	var label, instructionRaw string
 	var poll int
 	var defaultPoll, delivery, noDelivery, defaultDelivery bool
+	var resetWT, noResetWT, defaultResetWT bool
 	cmd := &cobra.Command{
-		Use:   "set <host> [--label <label>] [--poll-interval <s> | --default-poll-interval] [--delivery | --no-delivery | --default-delivery] [--instruction <kind>:<ref>]",
-		Short: "Change a team App host's label, check-in interval or wake delivery",
+		Use:   "set <host> [--label <label>] [--poll-interval <s> | --default-poll-interval] [--delivery | --no-delivery | --default-delivery] [--reset-worktree-on-start | --no-reset-worktree-on-start | --default-reset-worktree-on-start] [--instruction <kind>:<ref>]",
+		Short: "Change a team App host's label, check-in interval, wake delivery or worktree reset",
 		Long: `Change the platform's settings for one of the App's hosts. A flag left out
 keeps the setting. --poll-interval sets the seconds between the host's
 check-ins (1 to 86400) and --default-poll-interval clears it to the host's
@@ -565,9 +568,19 @@ own default; --delivery and --no-delivery turn the host's wake delivery on
 or off and --default-delivery clears it to the default (on). Contradicting
 flags exit 2 before any request. --json prints the host as ` + "`show`" + ` does.
 
+--reset-worktree-on-start turns on a clean worktree at every start of a
+worker on this host: the worker's existing worktree is brought back to a clean
+base each time it starts. A start with uncommitted changes, or with a HEAD on
+no remote branch, is still refused. --no-reset-worktree-on-start turns it off
+and --default-reset-worktree-on-start clears it to the default (off). It is
+read only by a host whose amalit CLI is recent enough to apply it; a host on
+an older CLI ignores the setting. Only whoever manages the App may set it, never a host key
+(the server refuses it). Not the context reset: that is a different setting.
+
 ` + hostSetupWriteHelp,
 		Example: `  amalit team host set orca1 --poll-interval 30
-  amalit team host set orca1 --no-delivery --label "orca1 (paused)"`,
+  amalit team host set orca1 --no-delivery --label "orca1 (paused)"
+  amalit team host set orca1 --reset-worktree-on-start`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			hostID := strings.TrimSpace(args[0])
@@ -609,8 +622,24 @@ flags exit 2 before any request. --json prints the host as ` + "`show`" + ` does
 			case defaultDelivery:
 				input.ClearDelivery = true
 			}
-			if input.Label == nil && input.PollIntervalSeconds == nil && !input.ClearPollInterval && input.DeliveryEnabled == nil && !input.ClearDelivery {
-				return exitcode.Newf(exitcode.Usage, "nothing to change: give --label, a poll-interval flag or a delivery flag")
+			resetFlags := 0
+			for _, b := range []bool{resetWT, noResetWT, defaultResetWT} {
+				if b {
+					resetFlags++
+				}
+			}
+			switch {
+			case resetFlags > 1:
+				return exitcode.Newf(exitcode.Usage, "--reset-worktree-on-start, --no-reset-worktree-on-start and --default-reset-worktree-on-start contradict each other: give one")
+			case resetWT || noResetWT:
+				on := resetWT
+				input.ResetWorktreeOnStart = &on
+			case defaultResetWT:
+				input.ClearResetWorktreeOnStart = true
+			}
+			if input.Label == nil && input.PollIntervalSeconds == nil && !input.ClearPollInterval && input.DeliveryEnabled == nil && !input.ClearDelivery &&
+				input.ResetWorktreeOnStart == nil && !input.ClearResetWorktreeOnStart {
+				return exitcode.Newf(exitcode.Usage, "nothing to change: give --label, a poll-interval flag, a delivery flag or a worktree-reset flag (--reset-worktree-on-start, --no-reset-worktree-on-start, --default-reset-worktree-on-start)")
 			}
 			claim, instructed, err := staffingInstruction(cmd, f, instructionRaw)
 			if err != nil {
@@ -646,7 +675,11 @@ flags exit 2 before any request. --json prints the host as ` + "`show`" + ` does
 			if host == nil {
 				return exitcode.Newf(exitcode.Error, "server returned no host; outcome unknown, run `amalit team host show <host>` before retrying (the host given is not shown)")
 			}
-			return writeAgentTeamHost(f, lazyAppLabel(cmd.Context(), f, scope), agentTeamHostFrom(*host))
+			dto := agentTeamHostFrom(*host)
+			if err := fillResetWorktree(cmd.Context(), client, scope.Ref, &dto, true, f); err != nil {
+				return err
+			}
+			return writeAgentTeamHost(f, lazyAppLabel(cmd.Context(), f, scope), dto)
 		},
 	}
 	cmd.Flags().StringVar(&label, "label", "", "the host's label for people, 1 to 128 characters")
@@ -655,14 +688,40 @@ flags exit 2 before any request. --json prints the host as ` + "`show`" + ` does
 	cmd.Flags().BoolVar(&delivery, "delivery", false, "turn the host's wake delivery on")
 	cmd.Flags().BoolVar(&noDelivery, "no-delivery", false, "turn the host's wake delivery off")
 	cmd.Flags().BoolVar(&defaultDelivery, "default-delivery", false, "clear wake delivery to the default (on)")
+	cmd.Flags().BoolVar(&resetWT, "reset-worktree-on-start", false, "turn the worktree reset on: each start brings the worker's worktree back to a clean base")
+	cmd.Flags().BoolVar(&noResetWT, "no-reset-worktree-on-start", false, "turn the worktree reset off")
+	cmd.Flags().BoolVar(&defaultResetWT, "default-reset-worktree-on-start", false, "clear the worktree reset to the default (off)")
 	cmd.Flags().StringVar(&instructionRaw, "instruction", "", instructionFlagUsage)
 	return cmd
 }
 
+// fillResetWorktree sets dto's worktree-reset setting from a read APART from the shared host fragment (cli#4657): a
+// server without amalit-server#9345 refuses only that one field, which means it has no such setting, so the row keeps
+// null (off). After a write (wrote: `set`, whatever it changed) the update already went through, so a failed read-back
+// is said on stderr and the command still succeeds; a read (show) fails with the read's refusal. The setting is
+// deliberately a second request: a shared fragment naming it would break every host command on a server without
+// amalit-server#9345.
+func fillResetWorktree(ctx context.Context, client graphql.Client, appRef string, dto *agentTeamHostDTO, wrote bool, f *cmdutil.Factory) error {
+	resp, err := gen.AgentTeamHostResetWorktree(personCtx(ctx), client, appRef, dto.HostID)
+	switch {
+	case err == nil:
+		if resp != nil && resp.AgentTeamHost != nil {
+			dto.ResetWorktreeOnStart = resp.AgentTeamHost.ResetWorktreeOnStart
+		}
+		return nil
+	case api.IsFrameworkValidationOnlyFor(err, "resetWorktreeOnStart"):
+		return nil
+	case wrote:
+		_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "the change was made; the worktree-reset setting could not be read back (%s)\n", failureClassHost(exitcode.FromError(api.MapError(err))))
+		return nil
+	}
+	return hostRefusal(err, "agentTeamHost")
+}
+
 func writeAgentTeamHost(f *cmdutil.Factory, appLabel func() string, d agentTeamHostDTO) error {
 	return output.Write(f.IOStreams, f.JSON, d, func(w io.Writer) error {
-		_, err := fmt.Fprintf(w, "app: %s\nhost: %s\nlabel: %s\npoll interval: %s\ndelivery: %s\ncreated: %s\nupdated: %s\n",
-			appLabel(), output.SafeCell(d.HostID), output.SafeCell(d.Label), pollText(d.PollIntervalSeconds), deliveryText(d.DeliveryEnabled),
+		_, err := fmt.Fprintf(w, "app: %s\nhost: %s\nlabel: %s\npoll interval: %s\ndelivery: %s\nreset worktree on start: %s\ncreated: %s\nupdated: %s\n",
+			appLabel(), output.SafeCell(d.HostID), output.SafeCell(d.Label), pollText(d.PollIntervalSeconds), deliveryText(d.DeliveryEnabled), resetWorktreeText(d.ResetWorktreeOnStart),
 			output.SafeCell(d.CreatedAt), output.SafeCell(d.UpdatedAt))
 		return err
 	})
@@ -685,19 +744,31 @@ func deliveryText(b *bool) string {
 	return "off"
 }
 
+func resetWorktreeText(b *bool) string {
+	switch {
+	case b == nil:
+		return "default (off)"
+	case *b:
+		return "on"
+	}
+	return "off"
+}
+
 func newCmdTeamHostHosts(f *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{
 		Use:   "hosts [--app <ref>]",
 		Short: "List the hosts the platform records for a team App (made by join), with their settings",
 		Long: `List the App's hosts as the platform records them (made by ` + "`join`" + `): each
-host's id, label, check-in interval and wake delivery, by host id. A removed
+host's id, label, check-in interval, wake delivery and worktree reset, by host id (the
+worktree reset is a second request: if it fails, so does the command, rather
+than show a host as off that may be on). A removed
 host is left out. This is the platform's record, not the hosts'
 registrations: ` + "`list`" + ` shows those (which workers each host can run, and
 whether it is live). Whoever reads the App's tasks and events may; the
 request carries the signed-in person's credential and no worker session.
 --json prints an array of {id, hostId, label, pollIntervalSeconds,
-deliveryEnabled, createdAt, updatedAt} ([] when there are none; a null
-setting is the default).`,
+deliveryEnabled, resetWorktreeOnStart, createdAt, updatedAt} ([] when there
+are none; a null setting is the default).`,
 		Example: "  amalit team host hosts --app acme.com:eng-team --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -717,6 +788,11 @@ setting is the default).`,
 					}
 				}
 			}
+			if len(rows) > 0 {
+				if err := fillResetWorktrees(cmd.Context(), client, scope.Ref, rows); err != nil {
+					return err
+				}
+			}
 			label := lazyAppLabel(cmd.Context(), f, scope)
 			return output.Write(f.IOStreams, f.JSON, rows, func(w io.Writer) error {
 				if _, err := fmt.Fprintf(w, "app: %s\n", label()); err != nil {
@@ -726,9 +802,9 @@ setting is the default).`,
 					_, err := fmt.Fprintln(w, "no hosts (`amalit team host join` makes this machine one)")
 					return err
 				}
-				t := output.NewTable(w, "HOST", "LABEL", "POLL", "DELIVERY", "UPDATED")
+				t := output.NewTable(w, "HOST", "LABEL", "POLL", "DELIVERY", "WORKTREE RESET", "UPDATED")
 				for _, r := range rows {
-					t.Row(output.SafeCell(r.HostID), output.SafeCell(r.Label), pollText(r.PollIntervalSeconds), deliveryText(r.DeliveryEnabled), output.SafeCell(r.UpdatedAt))
+					t.Row(output.SafeCell(r.HostID), output.SafeCell(r.Label), pollText(r.PollIntervalSeconds), deliveryText(r.DeliveryEnabled), resetWorktreeText(r.ResetWorktreeOnStart), output.SafeCell(r.UpdatedAt))
 				}
 				return t.Flush()
 			})
@@ -736,16 +812,45 @@ setting is the default).`,
 	}
 }
 
+// fillResetWorktrees is fillResetWorktree for the App's rows, by host id (one read, the unpaged agentTeamHosts that
+// returns every live host; the rows come from the paged list of the same App, so the two cover the same hosts, and
+// a host that is in only one of them, added or removed between the reads, reads as the default).
+func fillResetWorktrees(ctx context.Context, client graphql.Client, appRef string, rows []agentTeamHostDTO) error {
+	resp, err := gen.AgentTeamHostsResetWorktree(personCtx(ctx), client, appRef)
+	switch {
+	case err == nil:
+	case api.IsFrameworkValidationOnlyFor(err, "resetWorktreeOnStart"):
+		return nil
+	default:
+		return hostRefusal(err, "agentTeamHosts")
+	}
+	if resp == nil {
+		return nil
+	}
+	by := map[string]*bool{}
+	for _, h := range resp.AgentTeamHosts {
+		if h != nil {
+			by[h.HostId] = h.ResetWorktreeOnStart
+		}
+	}
+	for i := range rows {
+		rows[i].ResetWorktreeOnStart = by[rows[i].HostID]
+	}
+	return nil
+}
+
 func newCmdTeamHostShow(f *cmdutil.Factory) *cobra.Command {
 	return &cobra.Command{
 		Use:   "show <host> [--app <ref>]",
 		Short: "Show one of a team App's hosts and its settings",
 		Long: `Show the platform's record of one of the App's hosts: its id, label,
-check-in interval and wake delivery. A host the App does not have, or has
+check-in interval, wake delivery and worktree reset (the worktree reset is a
+second request: if it fails, so does the command, rather than show a host as
+off that may be on). A host the App does not have, or has
 removed, exits 4. Whoever reads the App's tasks and events may; the request
 carries the signed-in person's credential and no worker session. --json
-prints {id, hostId, label, pollIntervalSeconds, deliveryEnabled, createdAt,
-updatedAt} (a null setting is the default).`,
+prints {id, hostId, label, pollIntervalSeconds, deliveryEnabled,
+resetWorktreeOnStart, createdAt, updatedAt} (a null setting is the default).`,
 		Example: "  amalit team host show orca1 --app acme.com:eng-team",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -764,7 +869,11 @@ updatedAt} (a null setting is the default).`,
 			if resp == nil || resp.AgentTeamHost == nil {
 				return exitcode.Newf(exitcode.NotFound, "host not found")
 			}
-			return writeAgentTeamHost(f, lazyAppLabel(cmd.Context(), f, scope), agentTeamHostFrom(resp.AgentTeamHost.AgentTeamHostFields))
+			dto := agentTeamHostFrom(resp.AgentTeamHost.AgentTeamHostFields)
+			if err := fillResetWorktree(cmd.Context(), client, scope.Ref, &dto, false, f); err != nil {
+				return err
+			}
+			return writeAgentTeamHost(f, lazyAppLabel(cmd.Context(), f, scope), dto)
 		},
 	}
 }

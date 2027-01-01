@@ -85,6 +85,7 @@ missing node.`,
 		Example: "  amalit node authoring-check specs:x -m hrn:mem:acme.com:kb --role spec\n  amalit node authoring-check hrn:node:acme.com:kb:specs:x --authored-with hrn:node:acme.com:kb:tasks:author-spec --authored-revision 7 --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			in, fromTaskUse, err := authoringCheckInput(f, cmd, args[0], memory, role, runnable, noContentChange)
 			if err != nil {
 				return err
@@ -109,7 +110,7 @@ missing node.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against; defaults to the active memory (memory set-active)")
 	cmd.Flags().StringVar(&role, "role", "", `the role the write would leave the node with ("" clears it; omit to keep the node's own)`)
 	cmd.Flags().BoolVar(&runnable, "runnable", false, "the write would leave the node runnable (--runnable=false: not runnable; omit to keep the node's own)")
 	cmd.Flags().BoolVar(&noContentChange, "no-content-change", false, "the write changes no authored content, so it needs no claim (default: it does)")

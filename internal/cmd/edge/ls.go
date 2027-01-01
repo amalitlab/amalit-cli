@@ -198,13 +198,13 @@ A memory, node or organization you cannot read, or that does not exist, gives
 an empty list rather than "not found". Every edge is
 listed unless --limit or --offset asks for one page; --json prints
 {total, edges}. --direction, --name, --to and --from need a node.`,
-		Example: `  amalit edge list hrn:node:us.amalit.ai:dev:start-here
-  amalit edge list start-here -m hrn:mem:us.amalit.ai:dev
+		Example: `  amalit edge list hrn:node:hadronmemory.com:dev:start-here
+  amalit edge list start-here -m hrn:mem:hadronmemory.com:dev
   amalit edge list review -m hrn:mem:micromentor.org:mmdata --direction incoming
-  amalit edge list preflight -m hrn:mem:us.amalit.ai:dev --name routes-to
-  amalit edge list preflight -m hrn:mem:us.amalit.ai:dev --to findings:prisma-upsert-not-race-safe
-  amalit edge list -m hrn:mem:us.amalit.ai:dev --json
-  amalit edge list --target hrn:node:us.amalit.ai:dev:preflight`,
+  amalit edge list preflight -m hrn:mem:hadronmemory.com:dev --name routes-to
+  amalit edge list preflight -m hrn:mem:hadronmemory.com:dev --to findings:prisma-upsert-not-race-safe
+  amalit edge list -m hrn:mem:hadronmemory.com:dev --json
+  amalit edge list --target hrn:node:hadronmemory.com:dev:preflight`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			wrong, form := nodeOnly, "need a node: name one, or drop them to list every edge"
@@ -230,6 +230,9 @@ listed unless --limit or --offset asks for one page; --json prints
 			if err != nil {
 				return err
 			}
+			// Naming a node, -m only composes a bare loc, so the saved memory may fill it in (cli#1236).
+			// Listing without a node keeps -m a filter, which the default never narrows.
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args[0])
 			id, err := cmdutil.ResolveNodeRef(cmd, client, memory, args[0])
 			if err != nil {
 				return err
@@ -294,7 +297,7 @@ listed unless --limit or --offset asks for one page; --json prints
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "a memory ID or URN (hrn:mem:<root>:<slug>) to resolve a bare <loc> against; without a node, only that memory's edges")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "a memory ID or URN (hrn:mem:<root>:<slug>) to resolve a bare <loc> against (defaults to the active memory; with no node it only narrows the list and no default applies); without a node, only that memory's edges")
 	cmd.Flags().StringVar(&u.source, "source", "", "without a node: only edges leaving this node (id or URN)")
 	cmd.Flags().StringVar(&u.target, "target", "", "without a node: only edges arriving at this node (id or URN)")
 	cmd.Flags().BoolVar(&u.runnable, "runnable", false, "without a node: only edges marked runnable (--runnable=false: only those explicitly marked not runnable)")

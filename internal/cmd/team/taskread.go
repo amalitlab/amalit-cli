@@ -43,16 +43,14 @@ var taskStatuses = map[string]bool{
 	"CANCELLED": true,
 }
 
-// partyCell renders a party for a table cell: the name when there is one,
-// else the id. Never empty enough to look like a bug.
+// partyCell renders a party for a table cell: the name when there is one, else the URN, else the id. A Worker may
+// have no name (amalit-server#8876), and the platform then shows its URN as what to call it (Worker.displayName), so a
+// party read the same way. Never empty enough to look like a bug.
 func partyCell(p *taskPartyDTO) string {
 	if p == nil {
 		return "—"
 	}
-	if p.Name != nil && *p.Name != "" {
-		return output.SafeCell(*p.Name)
-	}
-	return output.SafeCell(p.ID)
+	return partyLabel(*p)
 }
 
 // reservedNoProjectParent reports whether a parented task's parent is the

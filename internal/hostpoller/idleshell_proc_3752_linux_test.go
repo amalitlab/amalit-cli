@@ -195,16 +195,85 @@ func TestStartScanIgnoresOnlyAnIdleOrcaShell3752(t *testing.T) {
 			t.Errorf("a shell with no terminal is not an idle terminal shell and must refuse, got %q", got)
 		}
 	})
-	t.Run("an agent process refuses", func(t *testing.T) {
+	agentRefuses := func(t *testing.T, wantCut bool) {
 		requireProc(t, procRoot)
 		tree := workTree(t)
 		c, bin := startAgentFixture3810(t, tree)
 		var got string
 		waitFor(t, "the agent", func() bool { got, _ = occupiedForStart(tree); return got != "" })
-		if !strings.Contains(got, fmt.Sprintf("pid %d, %s", c.Process.Pid, bin)) {
+		if !namesOccupant4712(got, c.Process.Pid, bin) {
 			t.Errorf("an agent process must refuse the start, got %q", got)
 		}
+		// The long case is only a pin if the command line really was cut: the line ends in the ellipsis.
+		if wantCut && !strings.HasSuffix(got, "…") {
+			t.Errorf("the long temp folder did not cut the command line (TMPDIR not in effect?), got %q", got)
+		}
+	}
+	t.Run("an agent process refuses", func(t *testing.T) { agentRefuses(t, false) })
+	// cli#4712: the occupant's command line is a bounded rendering (argvDisplayLimit), so a long temp folder cuts the
+	// binary's path. The refusal must hold, and be judged, whatever TMPDIR is.
+	t.Run("an agent process refuses under a long temp folder", func(t *testing.T) {
+		// Not t.TempDir(): a test's temp root is fixed by its first call, and the fixture's folder must come
+		// from the long TMPDIR set here.
+		root, err := os.MkdirTemp("", "long4712")
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.RemoveAll(root) })
+		long := filepath.Join(root, strings.Repeat("d", 120), strings.Repeat("e", 60))
+		if err := os.MkdirAll(long, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("TMPDIR", long)
+		agentRefuses(t, true)
 	})
+}
+
+// namesOccupant4712 reports that a refusal line names the process pid running bin. The line is "pid N, <command line>"
+// with the command line cut at argvDisplayLimit (backed off to a rune start, at most 3 bytes) and an ellipsis added.
+// So either the line begins with the whole of bin, ending there or at an argument boundary (a sibling such as
+// bin+"-evil" is not it), or bin is longer than the limit and the line is its cut: a start of bin of about
+// argvDisplayLimit bytes, which is all production ever keeps of it.
+func namesOccupant4712(line string, pid int, bin string) bool {
+	rest, ok := strings.CutPrefix(line, fmt.Sprintf("pid %d, ", pid))
+	if !ok {
+		return false
+	}
+	if tail, ok := strings.CutPrefix(rest, bin); ok {
+		return tail == "" || tail[0] == ' ' || strings.HasPrefix(tail, "…")
+	}
+	cut, ok := strings.CutSuffix(rest, "…")
+	return ok && len(bin) > argvDisplayLimit && len(cut) >= argvDisplayLimit-3 && len(cut) <= argvDisplayLimit && strings.HasPrefix(bin, cut)
+}
+
+// The matcher itself: whole, cut, another pid, another binary, nothing.
+func TestNamesOccupant4712(t *testing.T) {
+	bin := "/tmp/" + strings.Repeat("x", 300) + "/claude"
+	cut := "pid 7, " + bin[:argvDisplayLimit] + "…"
+	for name, c := range map[string]struct {
+		line string
+		pid  int
+		bin  string
+		want bool
+	}{
+		"whole":          {"pid 7, /tmp/a/claude -test.run=x", 7, "/tmp/a/claude", true},
+		"cut":            {cut, 7, bin, true},
+		"another pid":    {"pid 8, /tmp/a/claude", 7, "/tmp/a/claude", false},
+		"another binary": {"pid 7, /tmp/b/claude", 7, "/tmp/a/claude", false},
+		"cut elsewhere":  {"pid 7, /usr/bin/" + strings.Repeat("y", 200) + "…", 7, bin, false},
+		"nothing":        {"", 7, bin, false},
+		"a sibling":      {"pid 7, /tmp/a/claude-evil -x", 7, "/tmp/a/claude", false},
+		"cut too short":  {"pid 7, /tmp/…", 7, bin, false},
+		"short bin cut":  {"pid 7, /tmp/a/cl…", 7, "/tmp/a/claude", false},
+		"another cut":    {"pid 7, /usr/" + strings.Repeat("x", argvDisplayLimit-5) + "…", 7, bin, false},
+		"rune back-off":  {"pid 7, " + bin[:argvDisplayLimit-3] + "…", 7, bin, true},
+		"cut too long":   {"pid 7, " + bin[:argvDisplayLimit+5] + "…", 7, bin, false},
+		"bare ellipsis":  {"pid 7, …", 7, bin, false},
+	} {
+		if got := namesOccupant4712(c.line, c.pid, c.bin); got != c.want {
+			t.Errorf("%s: got %v, want %v", name, got, c.want)
+		}
+	}
 }
 
 const agentFixtureEnv3810 = "HOSTPOLLER_AGENT_FIXTURE_3810"

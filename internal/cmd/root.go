@@ -114,11 +114,17 @@ Which server, App and memory a command uses: by default the hosted server
 (https://api-us.amalit.ai) and no App. A setting saved with
 'amalit config set' (or 'app set-active', 'memory set-active', 'org use',
 'scope use') applies to every later command until you change it, including
-the saved org and search scope; 'amalit config list' shows them. The
---server and --app flags override the saved setting for one command; the
-AMALIT_SERVER environment variable overrides the saved server too. To work
-with several servers, save one 'amalit context' per server and pick it with
---context, AMALIT_CONTEXT or 'amalit context use'.
+the saved org and search scope; 'amalit config list' shows them. The --server
+and --app flags override the saved setting for one command; the AMALIT_SERVER
+environment variable overrides the saved server too. To work with several
+servers, save one 'amalit context' per server and pick it with --context,
+AMALIT_CONTEXT or 'amalit context use'.
+
+The saved memory ('memory set-active') fills in -m for the node, edge,
+comment, object and asset upload commands that take -m to name the memory of
+a bare loc (a node's path inside its memory) or of a write. spec and coding
+commands use it too, after their own settings ('spec use', the repository's
+coding config). List commands, search and the rest ignore it.
 
 --json prints machine-readable JSON instead of text on commands that have a
 JSON form (most do); 'amalit agentic-usage' documents every shape. -v and
@@ -861,13 +867,14 @@ func withStoredCredentialHint(f *cmdutil.Factory, code int, err error) error {
 // session's, like the stored-login hint.
 func withSessionCredentialHint(f *cmdutil.Factory, code int, err error) error {
 	if (code != exitcode.AuthRequired && code != exitcode.Forbidden) || errors.Is(err, exitcode.ErrSilent) ||
-		strings.Contains(err.Error(), "--as-me") || !f.Credentials().Only(api.CredentialSession) {
+		strings.Contains(err.Error(), "--as-me") || strings.Contains(err.Error(), cmdutil.SessionCredentialHintPrefix) || !f.Credentials().Only(api.CredentialSession) {
 		return err
 	}
-	if api.OutputCarriesGuarded(err, err.Error()+" — "+cmdutil.SessionCredentialHint) {
+	hint := cmdutil.SessionCredentialHintFor(err.Error())
+	if api.OutputCarriesGuarded(err, err.Error()+" — "+hint) {
 		return err
 	}
-	return fmt.Errorf("%w — %s", err, cmdutil.SessionCredentialHint)
+	return fmt.Errorf("%w — %s", err, hint)
 }
 
 // exitCodeFor is THE mapping from a command error to the process exit code, and

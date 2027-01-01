@@ -15,6 +15,10 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
+// codePasskeyStateChanged is the server's answer (amalit-server#9754) when the account's passkeys changed while a
+// confirmable act was running: nothing is deleted or staged, and the same call sent again is judged afresh.
+const codePasskeyStateChanged = "PASSKEY_STATE_CHANGED"
+
 // userDeleteDTO is the stable --json shape for `user delete`. user is the
 // ref the caller named, or null for the caller's own account.
 type userDeleteDTO struct {
@@ -40,7 +44,9 @@ after signing in again. It exits 8 with the server code FRESH_SIGN_IN_REQUIRED
 in --json's serverCode. Naming a user with --user needs the same fresh portal
 sign-in by the admin: delete another account on the admin user page in the
 portal, /app/user/<id>; your own stays on the account page, /app/account. A
-server older than 0.132.0 still deletes as described below.
+person with no passkey is not asked to register one to delete their own
+account: the recent sign-in is enough, and a person with a passkey still
+confirms with it. A server older than 0.132.0 still deletes as described below.
 
 Delete a user account for good. With no --user it deletes YOUR OWN account,
 which needs no role. A platform admin may name another account with --user
@@ -66,15 +72,22 @@ amalit auth logout to clear it. --json prints {"deleted": true, "user": <the
 Where the server's passkey confirmation is on, nothing is deleted in the call:
 the command prints a link and says it is pending, reports no deletion and
 exits 5. Open the link and approve with your passkey; amalit never completes
-it. With no passkey registered it says to register one first (exit 8); a
-worker session, an App key, a run or an impersonation cannot confirm: the
+it. With no passkey registered it says to register one first (exit 8) when you
+name another user with --user; deleting your own account asks no passkey of a
+person who has none. A worker session, an App key, a run or an impersonation cannot confirm: the
 server refuses with PASSKEY_CONFIRMATION_UNAVAILABLE and its reason, nothing
 is staged and no link is offered (exit 8). A pending
 act carries serverCode, requestId and ceremonyUrl;
 PASSKEY_CONFIRMATION_UNAVAILABLE carries serverCode and, if sent, reason.
 A confirmation-required refusal with no request id exits 2 (an older
 server answers a caller who can never confirm this way). PASSKEY_COOLING_OFF
-exits 8 and ACT_CONFIRMATION_LIMIT exits 5; nothing is staged for either.`,
+exits 8 and ACT_CONFIRMATION_LIMIT exits 5; nothing is staged for either.
+
+PASSKEY_STATE_CHANGED means your passkeys changed while the request was running
+and nothing was deleted or staged: for your own account the command says so on
+stderr and sends the same request once more, without asking again, and treats
+the answer as a first call's. A second PASSKEY_STATE_CHANGED is reported (exit 1,
+serverCode in --json) and nothing more is sent. With --user it is never retried.`,
 		Example: `  amalit user delete --yes                                   # your own account
   amalit user delete --user @old-handle --reason "GDPR erasure request" --yes`,
 		Args: cobra.NoArgs,
@@ -107,6 +120,18 @@ exits 8 and ACT_CONFIRMATION_LIMIT exits 5; nothing is staged for either.`,
 				return err
 			}
 			resp, err := gen.DeleteUser(cmd.Context(), client, reasonArg, refArg)
+			// cli#4746 (amalit-server#9754): PASSKEY_STATE_CHANGED says the account's passkeys changed while the request was
+			// running and that nothing was deleted or staged; the same request sent again is judged afresh. So it is sent
+			// once more, for the caller's own account only (the server answers the code only for that), keyed on the code
+			// alone at the root of the answer. The person is not asked again; the answer of the second call goes through the
+			// path below exactly as a first call's would (a pending passkey act, FRESH_SIGN_IN_REQUIRED, PASSKEY_COOLING_OFF).
+			if err != nil && !named && api.OnlyErrorCodesAtRoot(err, codePasskeyStateChanged) {
+				fmt.Fprintln(f.IOStreams.ErrOut, "your passkeys changed while the request was running; nothing was deleted; sending the same request once more.")
+				resp, err = gen.DeleteUser(cmd.Context(), client, reasonArg, refArg)
+				if err != nil && api.OnlyErrorCodesAtRoot(err, codePasskeyStateChanged) {
+					return api.WithServerCode(exitcode.Newf(exitcode.Error, "your passkeys changed again while the request was running; nothing was deleted and nothing more was sent: run the command again"), err)
+				}
+			}
 			if err != nil {
 				if api.OnlyErrorCodesAtRoot(err, "FRESH_SIGN_IN_REQUIRED") {
 					return freshSignInPointer(err, named)

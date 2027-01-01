@@ -155,6 +155,9 @@ func TestMapError(t *testing.T) {
 		{"QUESTION_RECOMMENDATION_MISSING", gqlErr("QUESTION_RECOMMENDATION_MISSING"), exitcode.Usage},
 		{"QUESTION_UNKNOWN_OPTION", gqlErr("QUESTION_UNKNOWN_OPTION"), exitcode.Usage},
 		{"QUESTION_ASSIGNEE_NOT_DECIDER", gqlErr("QUESTION_ASSIGNEE_NOT_DECIDER"), exitcode.Usage},
+		// cli#4734: the pair of assignee codes has no mapping of its own, so both keep the default exit.
+		{"QUESTION_ASSIGNEE_NOT_MEMBER", gqlErr("QUESTION_ASSIGNEE_NOT_MEMBER"), exitcode.Error},
+		{"QUESTION_ASSIGNEE_CANNOT_WRITE", gqlErr("QUESTION_ASSIGNEE_CANNOT_WRITE"), exitcode.Error},
 		{"QUESTION_LOG_ENCRYPTED", gqlErr("QUESTION_LOG_ENCRYPTED"), exitcode.Usage},
 		{"QUESTION_LOG_MIRRORED", gqlErr("QUESTION_LOG_MIRRORED"), exitcode.Usage},
 		{"QUESTION_LOG_SYSTEM_MEMORY", gqlErr("QUESTION_LOG_SYSTEM_MEMORY"), exitcode.Usage},

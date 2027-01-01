@@ -250,6 +250,9 @@ func readHookConfig(root *os.Root, rel string) (b []byte, mode fs.FileMode, exis
 type toolHook struct {
 	event, command string
 	timeout        int
+	// replaces, when set, names the commands of THIS hook's own earlier forms (the same hook baked with another binary
+	// path): merging h removes them, so a changed command is never a second hook beside the old one (cli#4601).
+	replaces func(command string) bool
 }
 
 // entry is h as a tool's config holds it.
@@ -297,10 +300,26 @@ func mergeToolHook(old []byte, h toolHook) ([]byte, bool, error) {
 		}
 	}
 	groups, _ := hooks[h.event].([]any)
-	if has, err := hasToolHook(groups, h); err != nil || has {
+	removed := false
+	if h.replaces != nil {
+		// Only the hooks that set replaces (the session hooks) are deduplicated; the PreToolUse hooks refuse a second
+		// copy in hasToolHook instead.
+		groups, removed = dropToolHooks(groups, func(c string) bool { return c != h.command && h.replaces(c) })
+		var dup bool
+		groups, dup = dropDuplicateToolHooks(groups, h)
+		removed = removed || dup
+	}
+	has, err := hasToolHook(groups, h)
+	if err != nil {
 		return nil, false, err
 	}
-	hooks[h.event] = append(groups, map[string]any{"hooks": []any{h.entry()}})
+	if has && !removed {
+		return nil, false, nil
+	}
+	if !has {
+		groups = append(groups, map[string]any{"hooks": []any{h.entry()}})
+	}
+	hooks[h.event] = groups
 	cfg["hooks"] = hooks
 	var out bytes.Buffer
 	enc := json.NewEncoder(&out)
@@ -310,6 +329,94 @@ func mergeToolHook(old []byte, h toolHook) ([]byte, bool, error) {
 		return nil, false, err
 	}
 	return out.Bytes(), true, nil
+}
+
+// dropDuplicateToolHooks removes every later copy of h from groups, keeping the first (cli#4706): two identical hooks run
+// the hook twice per event. The first copy of each shape stays (the same matcher and other keys make one shape), so a copy scoped to other events or sources is never dropped in favour of one that
+// is not. A group left with no hook goes with it; everything else is returned as it was.
+func dropDuplicateToolHooks(groups []any, h toolHook) (out []any, removed bool) {
+	shape := func(group map[string]any) string {
+		rest := map[string]any{}
+		for k, v := range group {
+			if k != "hooks" {
+				rest[k] = v
+			}
+		}
+		b, _ := json.Marshal(rest)
+		return string(b)
+	}
+	seen := map[string]bool{} // the shapes whose first copy has been kept
+	out = make([]any, 0, len(groups))
+	for _, g := range groups {
+		group, ok := g.(map[string]any)
+		list, lok := group["hooks"].([]any)
+		if !ok || !lok {
+			out = append(out, g)
+			continue
+		}
+		kept := make([]any, 0, len(list))
+		for _, v := range list {
+			hook, _ := v.(map[string]any)
+			if c, _ := hook["command"].(string); c == h.command {
+				if sh := shape(group); seen[sh] {
+					removed = true
+					continue
+				} else {
+					seen[sh] = true
+				}
+			}
+			kept = append(kept, v)
+		}
+		switch {
+		case len(kept) == len(list):
+			out = append(out, g)
+		case len(kept) > 0:
+			ng := map[string]any{}
+			for k, v := range group {
+				ng[k] = v
+			}
+			ng["hooks"] = kept
+			out = append(out, ng)
+		}
+	}
+	return out, removed
+}
+
+// dropToolHooks removes every hook whose command drop accepts from groups, and a group left with no hook. Every other
+// group, and every other hook in a group, is returned as it was.
+func dropToolHooks(groups []any, drop func(command string) bool) (out []any, removed bool) {
+	out = make([]any, 0, len(groups))
+	for _, g := range groups {
+		group, ok := g.(map[string]any)
+		list, lok := group["hooks"].([]any)
+		if !ok || !lok {
+			out = append(out, g)
+			continue
+		}
+		kept := make([]any, 0, len(list))
+		for _, v := range list {
+			hook, _ := v.(map[string]any)
+			if c, _ := hook["command"].(string); c != "" && drop(c) {
+				removed = true
+				continue
+			}
+			kept = append(kept, v)
+		}
+		if len(kept) == len(list) {
+			out = append(out, g)
+			continue
+		}
+		if len(kept) == 0 {
+			continue
+		}
+		ng := map[string]any{}
+		for k, v := range group {
+			ng[k] = v
+		}
+		ng["hooks"] = kept
+		out = append(out, ng)
+	}
+	return out, removed
 }
 
 // hasToolHook reports whether a group already runs h. A matcher limits a

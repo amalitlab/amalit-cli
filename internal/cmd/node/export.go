@@ -76,6 +76,7 @@ Writes to stdout by default (so it composes in a pipe with node import);
   amalit node export hrn:node:acme.com:kb:x | amalit node import -m hrn:mem:acme.com:kb2 -`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			// Export-only: resolveDocFormat is shared with `node import`, where
 			// "HTML export is reserved" would be the wrong message.
 			if strings.EqualFold(format, "html") {
@@ -206,7 +207,7 @@ Writes to stdout by default (so it composes in a pipe with node import);
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory (hrn:mem:<root>:<slug>) to resolve a bare <loc> against; defaults to the active memory (memory set-active)")
 	cmd.Flags().StringVarP(&outFile, "out", "o", "", `output file ("-" or unset writes to stdout)`)
 	cmd.Flags().StringVar(&format, "format", "md", "output format: md, json, or pdf (pdf requires -o)")
 	cmd.Flags().StringArrayVar(&sections, "section", nil, "render only these parts, not round-trippable (repeatable): abstract, content, data, edges, metadata, properties; on --format pdf they are added after the content (needs a server from 2026-11-24 or later)")

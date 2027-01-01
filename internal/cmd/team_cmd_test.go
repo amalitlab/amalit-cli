@@ -21,7 +21,7 @@ import (
 
 const irisWorkerJSON = `{"id":"wkr1","urn":"ama:worker:acme.com:eng-team:iris","slug":"iris",
 	"appId":"capp100000000000000000000","agentId":"agt1","name":"Iris","displayName":"Iris","role":"backend-engineer",
-	"prompt":"You are Iris.","promptOverride":null,"memoryId":"mw1","retiredAt":null,"retiredBy":null,
+	"prompt":"You are Iris.","promptOverride":null,"memoryId":"mw1","stateNoteUrn":"ama:node:acme.com:iris-work:state","retiredAt":null,"retiredBy":null,
 	"createdAt":"2026-08-14T00:00:00Z","createdBy":"u-holger"}`
 
 // withLiveness stamps DERIVED LIVENESS onto a worker fixture — the fact

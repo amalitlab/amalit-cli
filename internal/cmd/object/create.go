@@ -41,6 +41,12 @@ collection, a missing required field or a value of the wrong type is refused
   amalit object create -m hrn:mem:acme.com:market --type competitor --fields-file zep.json`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			// -m is required unless a memory was saved with `memory set-active` (cli#1236); the refusal
+			// keeps cobra's wording.
+			memory, err := cmdutil.RequiredMemory(f, cmd, memory)
+			if err != nil {
+				return err
+			}
 			if objectType == "" {
 				return exitcode.Newf(exitcode.Usage, "--type is required")
 			}
@@ -78,12 +84,11 @@ collection, a missing required field or a value of the wrong type is refused
 			return writeObject(f, resp.CreateObject)
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (required)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN; defaults to the active memory (memory set-active)")
 	cmd.Flags().StringVar(&objectType, "type", "", "collection / object type (required)")
 	cmd.Flags().StringVar(&fields, "fields", "", "the object's fields as a JSON object")
 	cmd.Flags().StringVar(&fieldsFile, "fields-file", "", "read the fields JSON object from a file")
 	cmd.Flags().StringVar(&key, "key", "", "natural id — a single loc segment, no ':' (omit for a generated id)")
 	cmd.Flags().StringVar(&name, "name", "", "override the auto-derived node name")
-	_ = cmd.MarkFlagRequired("memory")
 	return cmd
 }

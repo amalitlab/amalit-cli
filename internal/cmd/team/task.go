@@ -210,8 +210,8 @@ func writeTaskReceipt(w io.Writer, verb string, task taskDTO) error {
 	if _, err := fmt.Fprintf(w, "✓ %s task %s (%s)\n", verb, taskRef(task.Handle, task.ID), task.Status); err != nil {
 		return err
 	}
-	if task.Assignee != nil && task.Assignee.Name != nil {
-		_, err := fmt.Fprintf(w, "  assignee: %s\n", *task.Assignee.Name)
+	if task.Assignee != nil {
+		_, err := fmt.Fprintf(w, "  assignee: %s\n", partyLabel(*task.Assignee))
 		return err
 	}
 	return nil

@@ -2,6 +2,8 @@ package team
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -44,15 +46,20 @@ const (
 
 // Status record outcomes (a local, versioned contract).
 const (
-	resetCleared           = "cleared"
+	resetCleared = "cleared"
+	// resetClearUnconfirmed: the recovery line was typed, but nothing proved the clear took effect: its reply was lost
+	// (cli#4576), or the session hook had fired and sent no stamp (cli#4578).
+	resetClearUnconfirmed  = "clear_unconfirmed"
 	resetBlockedDialog     = "blocked_dialog"
 	resetClearNotStarted   = "clear_not_started"
 	resetTriggerNotStarted = "trigger_not_started"
+	// reasonNoPointer is the receipt's reason for a prompt-first trigger_not_started: a prompt reached the fresh
+	// conversation first and the hook printed no pointer into it (cli#4601).
+	reasonNoPointer = "pointer_not_printed"
 	// resetTriggerUnconfirmed: the reply to the recovery line was lost, so it may have been typed. It is never retyped
 	// (a second send could double it), and the record does not say it was not started (cli#4576).
 	resetTriggerUnconfirmed = "trigger_unconfirmed"
 	resetTerminalMismatch   = "terminal_mismatch"
-	resetClearUnconfirmed   = "clear_unconfirmed"
 	resetTimeout            = "timeout"
 	resetDraft              = "draft"
 	resetHelperNotStarted   = "helper_not_started"
@@ -69,11 +76,21 @@ type clearRequest struct {
 	Handle     string    `json:"handle"`
 	Worktree   string    `json:"worktree"`
 	StartedAt  time.Time `json:"startedAt"`
+	// ResetID names this reset for the session hook's stamps (cli#4578): the hook stamps a reset by this id and only
+	// while it is pending. Empty on a request an older release wrote, which the hook then leaves alone.
+	ResetID string `json:"resetId,omitempty"`
+	// ClearTypedAt is when the helper was about to type /clear, written before it sends (cli#4578): a SessionStart
+	// "clear" older than it is not this reset's, and a Stop after it is not the turn that asked for the reset.
+	ClearTypedAt *time.Time `json:"clearTypedAt,omitempty"`
 	// HelperPid and HelperStart name the helper process (#4173): the pid, and a start token a reused pid cannot
 	// share. Both are zero while the request is being written and when the token cannot be read; the age rule then
 	// stands in.
 	HelperPid   int    `json:"helperPid,omitempty"`
 	HelperStart string `json:"helperStart,omitempty"`
+	// For the log (cli#4577): the worker's name and the agent tool and version the parent ran under (the reset's ID is
+	// ResetID above). Codes and names only.
+	WorkerName string     `json:"workerName,omitempty"`
+	Agent      resetAgent `json:"agent,omitempty"`
 }
 
 // resetStatus is the helper's record: what became of the clear. It holds no screen text, no prompt text and no
@@ -86,11 +103,27 @@ type resetStatus struct {
 	FinishedAt time.Time `json:"finishedAt"`
 	Outcome    string    `json:"outcome"`
 	OrcaCode   string    `json:"orcaCode,omitempty"`
+	// ResetID, Signal and the fields after it say HOW the clear was judged finished (cli#4578), for the record.
+	ResetID string `json:"resetId,omitempty"`
+	// Signal: "hook" (the tool's SessionStart stamped the clear finished), "clear_unconfirmed" (the hook had fired in
+	// this session but no stamp came in time, so the full screen check judged), "none" (no hook, or one that had not
+	// fired: the screen check, as before the hook existed).
+	Signal string `json:"signal,omitempty"`
+	// SignalAt is the hook's stamp for the clear.
+	SignalAt *time.Time `json:"signalAt,omitempty"`
+	// RecoveryLine: "typed", "not_typed_prompt_first" (a prompt had gone into the fresh conversation, which already
+	// holds the pointer) or "not_typed_refused" (the narrow check refused; Reason says why).
+	RecoveryLine string `json:"recoveryLine,omitempty"`
+	// Reason is the narrow check's refusal when RecoveryLine is "not_typed_refused", or "pointer_not_printed" for a
+	// prompt-first trigger_not_started (no pointer reached the fresh conversation).
+	Reason string `json:"reason,omitempty"`
 	// How the call that typed the clear ended (cli#4576): the class (accepted, refused, killed, exec_failed, malformed), Orca's
 	// stages and the call's duration. Codes and numbers only; no screen or prompt text.
 	ClearReply  string   `json:"clearReply,omitempty"`
 	ClearStages []string `json:"clearStages,omitempty"`
 	ClearMs     int64    `json:"clearMs,omitempty"`
+	// Step is the last step the attempt reached (cli#4577): turn_end, clear, recovery_line or recovery.
+	Step string `json:"step,omitempty"`
 }
 
 // clearTriggerText is the one line typed after the clear: it boots the cleared context from the boot prompt, then
@@ -117,69 +150,220 @@ type clearHelperDeps struct {
 	client *orcaterm.Client
 	clock  orca.TypeClock
 	record func(resetStatus) error
-	now    func() time.Time
+	// The session hook's seams (cli#4578). hookFired says the hook has run in this session (until it has, the reset
+	// treats it as absent); markTyped stamps the request with the moment /clear is about to be typed; signal reads the
+	// hook's stamps for this reset. All nil in a test that stands for "no hook".
+	hookFired  func() bool
+	markTyped  func(time.Time) error
+	signal     func() (resetSignal, bool)
+	signalWait time.Duration // how long to wait for the clear's stamp; 0 is clearSignalWait
+	// log appends the attempt's entry and keeps an unmatched screen line apart (cli#4577); nil writes no log.
+	log func(resetLogEntry, string) error
+	now func() time.Time
 }
 
-// runClearHelperWith is the helper's whole job for one request: type the clear, then the trigger, each only at an
-// idle empty prompt of the terminal the parent named, and record what became of it. It never pins, signals or ends
-// an agent: a clear that did not start sends no trigger, and nothing is retried.
+const (
+	// clearSignalWait is how long the helper waits for the hook's "the clear finished" stamp (cli#4578 part 2).
+	clearSignalWait = 60 * time.Second
+	// clearSignalPoll is how often it looks for it.
+	clearSignalPoll = 500 * time.Millisecond
+	// resetRefusedAfterClear: the clear finished and the narrow check refused the recovery line (see Reason).
+	resetRefusedAfterClear = "refused_after_clear"
+
+	signalHook        = "hook"
+	signalUnconfirmed = "clear_unconfirmed"
+	signalNone        = "none"
+	recoveryTyped     = "typed"
+	recoveryPrompt    = "not_typed_prompt_first"
+	recoveryRefused   = "not_typed_refused"
+)
+
+// runClearHelperWith is the helper's whole job for one request: type the clear, then the recovery line, and record what
+// became of it. It never pins, signals or ends an agent: a clear that did not start sends no recovery line, and nothing
+// is retried.
+//
+// How it knows the clear has finished (cli#4578): when the session hook has fired in this session, the tool's own
+// SessionStart "clear" stamp, never a timer. The recovery line is then typed after the narrow check of the prompt box
+// (no idle proof: a fresh conversation has no turn running), unless a prompt went into it first (it already holds the
+// pointer) or the box holds a draft or a dialog. With no stamp in a minute it records clear_unconfirmed and falls back to
+// the full screen check, as it does when there is no hook at all. It never types the recovery line on a timer alone.
 func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest) resetStatus {
-	st := resetStatus{Version: 1, SessionID: req.SessionID, Checkpoint: req.Checkpoint, StartedAt: req.StartedAt}
-	finish := func(outcome, code string) resetStatus {
-		st.Outcome, st.OrcaCode, st.FinishedAt = outcome, code, d.now()
+	st := resetStatus{Version: 1, SessionID: req.SessionID, Checkpoint: req.Checkpoint, StartedAt: req.StartedAt, ResetID: req.ResetID, Signal: signalNone}
+	entry := newResetLogEntry(req.StartedAt, req.WorkerName, req.SessionID, req.Checkpoint, req.ResetID, req.Agent)
+	unmatched := ""
+	waitedOn := recoveryWaitedOnScreen // what the recovery line waited on, for the log (cli#4577)
+	// finish records the outcome and the step it reached; the log entry says the same, except that a clear whose
+	// recovery line never went through is not_recovered there, with the helper's outcome as the reason (cli#4577).
+	finish := func(outcome, code, step string) resetStatus {
+		// Orca's code is vetted here, once, so the status file, the log and the answer carry the same checked value (cli#4675).
+		code = optionalCode(code)
+		st.Outcome, st.OrcaCode, st.Step, st.FinishedAt = outcome, code, step, d.now()
 		if d.record != nil {
 			_ = d.record(st) // a record that cannot be written leaves the request in place: --status says pending
 		}
+		if d.log != nil {
+			entry.Step, entry.Outcome, entry.OrcaCode, entry.FinishedAt = step, outcome, code, st.FinishedAt
+			if step == stepRecoveryLine && outcome != resetTriggerUnconfirmed {
+				entry.Outcome, entry.Reason = logNotRecovered, outcome
+			}
+			if step == stepRecoveryLine || step == stepRecovery {
+				entry.Recovery = &resetRecovery{WaitedOn: waitedOn, Events: []string{}}
+			}
+			_ = d.log(entry, unmatched) // the log is a record, not the reset: a failed write changes nothing here
+		}
 		return st
 	}
-	stop := func(r orca.TypeResult, notStarted string) resetStatus {
+	// stop ends at a step that did not go through: a refusal of the send itself is at that send's step, anything that
+	// held the screen back is at the wait before it.
+	stop := func(r orca.TypeResult, notStarted, sendStep, waitStep string) resetStatus {
+		if r.Unmatched != "" {
+			unmatched = r.Unmatched
+		}
 		switch r.Outcome {
 		case orca.TypeBlockedDialog:
-			return finish(resetBlockedDialog, "")
+			return finish(resetBlockedDialog, "", waitStep)
 		case orca.TypeDraft:
-			return finish(resetDraft, "")
+			return finish(resetDraft, "", waitStep)
 		case orca.TypeMismatch:
-			return finish(resetTerminalMismatch, "")
+			return finish(resetTerminalMismatch, "", waitStep)
 		case orca.TypeNotStarted:
-			return finish(notStarted, r.OrcaCode)
+			return finish(notStarted, r.OrcaCode, sendStep)
+		case orca.TypeRefused:
+			st.RecoveryLine, st.Reason = recoveryRefused, r.Reason
+			switch r.Reason {
+			case "draft":
+				return finish(resetDraft, "", waitStep)
+			case "menu_or_question":
+				return finish(resetBlockedDialog, "", waitStep)
+			}
+			return finish(resetRefusedAfterClear, "", waitStep)
 		case orca.TypeUnconfirmed:
-			return finish(resetTriggerUnconfirmed, "")
+			return finish(resetTriggerUnconfirmed, "", sendStep)
 		}
-		return finish(resetTimeout, "")
+		return finish(resetTimeout, "", waitStep)
+	}
+	hookOn := d.hookFired != nil && d.signal != nil && req.ResetID != "" && d.hookFired()
+	entry.SessionHook = hookOn
+	// Before the clear, "the turn has ended" is the hook's Stop stamp when the hook is on, the screen's own idle proof
+	// otherwise. The box is judged the narrow way either way: with no stamp the full proof ALSO has to pass, so a hook
+	// that is absent changes nothing.
+	turnEnded := func() (bool, bool) {
+		if !hookOn {
+			return false, false
+		}
+		// The hook settles it only when it has a stamp. With none the screen's own full idle proof judges the turn, as
+		// without a hook: a hook that stopped working after it was seen (a stale path, a removed entry) must never hold a
+		// reset for the helper's whole deadline.
+		if sg, ok := d.signal(); ok && sg.TurnStoppedAt != nil {
+			return true, true
+		}
+		return false, false
 	}
 	// The clear needs only Orca's acceptance, as `orca terminal context reset` does: whether Orca reports a started
-	// turn for a slash command is unobserved, and the trigger below (an ordinary prompt) is the line seen to start one.
-	first := typeStep(ctx, d.client, orca.TypeStep{Handle: req.Handle, Worktree: req.Worktree, Text: orca.ClearCommandFor}, d.clock)
+	// turn for a slash command is unobserved, and the recovery line (an ordinary prompt) is the one seen to start one.
+	first := typeStep(ctx, d.client, orca.TypeStep{
+		Handle: req.Handle, Worktree: req.Worktree, Narrow: true, TurnEnded: turnEnded,
+		Text: func(family string) (string, bool) {
+			text, ok := orca.ClearCommandFor(family)
+			if ok && hookOn && d.markTyped != nil {
+				// Before the send, so the hook can tell this clear from one a person typed on their own. If it cannot
+				// be written no stamp will come, and the helper falls back to the screen check after a minute.
+				_ = d.markTyped(d.now())
+			}
+			return text, ok
+		},
+	}, d.clock)
 	st.ClearReply, st.ClearStages, st.ClearMs = first.Reply, safeStages(first.Stages), first.Elapsed.Milliseconds()
+	if c, ok := logCall(stepClear, first); ok {
+		entry.Calls = append(entry.Calls, c)
+	}
 	// A lost reply (killed at the bound, or unreadable) says nothing about whether the clear was typed: the helper goes on to
 	// the second step under its ordinary screen check and records clear_unconfirmed, never cleared. Only an explicit
 	// refusal stops it (cli#4576). Known limit: if the clear never ran, the recovery line reaches the old conversation,
 	// which re-reads its boot prompt with its context intact: the lesser harm, and never recorded as cleared.
 	unconfirmed := first.Outcome == orca.TypeUnconfirmed
 	if first.Outcome != orca.TypeSent && !unconfirmed {
-		return stop(first, resetClearNotStarted)
+		return stop(first, resetClearNotStarted, stepClear, stepTurnEnd)
 	}
-	// Let the agent finish clearing: its screen can still show the old idle prompt for a moment after the command
-	// was accepted, and the trigger belongs in the fresh context, not the old one.
+	recovery := orca.TypeStep{
+		Handle: req.Handle, Worktree: req.Worktree, Incarnation: first.Incarnation, NeedTurn: true,
+		AfterClear: true, // the screen path only (cli#4576): the narrow reader the hook path sets below never reads it, by design
+		Text:       func(string) (string, bool) { return clearTriggerText(), true },
+	}
+	if hookOn {
+		if sg, ok := d.awaitClearFinished(ctx); ok {
+			waitedOn = recoveryWaitedOnHook
+			st.Signal, st.SignalAt = signalHook, sg.ClearFinishedAt
+			if sg.PromptSubmittedAt != nil {
+				// A prompt is in the fresh conversation; typing the line now would be typed into that turn. When the hook
+				// printed the pointer at SessionStart the conversation already holds the way back. When it did not (no
+				// recover file: cli#4576 not landed, or the file was not there), nothing recovered it: the line is not
+				// typed, and the outcome says so instead of cleared.
+				st.RecoveryLine = recoveryPrompt
+				if sg.PointerPrintedAt == nil {
+					st.Reason = reasonNoPointer
+					return finish(resetTriggerNotStarted, "", stepRecoveryLine)
+				}
+				return finish(resetCleared, "", stepRecovery)
+			}
+			recovery.Narrow, recovery.SkipTurn, recovery.NoWait = true, true, true
+			second := typeStep(ctx, d.client, recovery, d.clock)
+			if c, ok := logCall(stepRecoveryLine, second); ok {
+				entry.Calls = append(entry.Calls, c)
+			}
+			if second.Outcome != orca.TypeSent {
+				return stop(second, resetTriggerNotStarted, stepRecoveryLine, stepRecoveryLine)
+			}
+			st.RecoveryLine = recoveryTyped
+			return finish(resetCleared, "", stepRecovery)
+		}
+		st.Signal = signalUnconfirmed
+	}
+	// No hook, or no stamp in time: today's path. Let the agent finish clearing: its screen can still show the old idle
+	// prompt for a moment after the command was accepted, and the line belongs in the fresh context, not the old one.
 	if d.clock.Sleep != nil {
 		_ = d.clock.Sleep(ctx, d.clock.Poll)
 	}
-	second := typeStep(ctx, d.client, orca.TypeStep{
-		Handle: req.Handle, Worktree: req.Worktree, Incarnation: first.Incarnation, NeedTurn: true,
-		AfterClear: true, // Claude Code's startup notices under its logo are chrome here, and in no other reader (cli#4576)
-		Text:       func(string) (string, bool) { return clearTriggerText(), true },
-	}, d.clock)
+	second := typeStep(ctx, d.client, recovery, d.clock)
+	if c, ok := logCall(stepRecoveryLine, second); ok {
+		entry.Calls = append(entry.Calls, c)
+	}
 	if second.Outcome != orca.TypeSent {
-		return stop(second, resetTriggerNotStarted)
+		return stop(second, resetTriggerNotStarted, stepRecoveryLine, stepRecoveryLine)
 	}
-	if unconfirmed {
-		return finish(resetClearUnconfirmed, "") // clearReply says why; orcaCode stays Orca's own refusal code
+	st.RecoveryLine = recoveryTyped
+	// The hook had fired in this session but sent no stamp: nothing proves the clear took effect, whatever the screen
+	// showed, so it is never recorded as cleared. With no hook at all the record is what it was before the hook existed
+	// (cli#4576): cleared for an accepted clear, clear_unconfirmed when the clear's reply was lost.
+	if unconfirmed || st.Signal == signalUnconfirmed {
+		return finish(resetClearUnconfirmed, "", stepRecovery) // clearReply says why; orcaCode stays Orca's own refusal code
 	}
-	return finish(resetCleared, "")
+	return finish(resetCleared, "", stepRecovery)
+}
+
+// awaitClearFinished waits for the hook's stamp that this reset's clear has finished, up to clearSignalWait. It reads the
+// stamp and nothing else: a screen that looks cleared is not the signal.
+func (d clearHelperDeps) awaitClearFinished(ctx context.Context) (resetSignal, bool) {
+	wait := d.signalWait
+	if wait <= 0 {
+		wait = clearSignalWait
+	}
+	until := d.clock.Now().Add(wait)
+	for {
+		if sg, ok := d.signal(); ok && sg.ClearFinishedAt != nil {
+			return sg, true
+		}
+		if ctx.Err() != nil || !d.clock.Now().Before(until) || d.clock.Sleep == nil {
+			return resetSignal{}, false
+		}
+		if err := d.clock.Sleep(ctx, clearSignalPoll); err != nil {
+			return resetSignal{}, false
+		}
+	}
 }
 
 // clearHelperDepsFor is the helper's real seams: Orca, the clock, and the record written under the binding's lock.
-func clearHelperDepsFor(f *cmdutil.Factory, loc bindingLoc) clearHelperDeps {
+func clearHelperDepsFor(f *cmdutil.Factory, loc bindingLoc, req clearRequest) clearHelperDeps {
 	now := time.Now
 	return clearHelperDeps{
 		client: orca.NewTypingClient(f),
@@ -194,8 +378,41 @@ func clearHelperDepsFor(f *cmdutil.Factory, loc bindingLoc) clearHelperDeps {
 				}
 			},
 		},
-		record: recordClearResult(loc),
-		now:    now,
+		record:    recordClearResult(loc),
+		log:       resetLogWriter(loc),
+		now:       now,
+		hookFired: func() bool { return hookFiredIn(loc, req.SessionID) },
+		markTyped: markClearTyped(loc, req.ResetID),
+		signal: func() (resetSignal, bool) {
+			sg, ok := readResetSignalAt(loc)
+			return sg, ok && signalIsFor(sg, req)
+		},
+	}
+}
+
+// signalIsFor says the hook's stamps are THIS reset's: its id and its session. A stale file of an earlier reset, or of
+// another session, never ends the wait.
+func signalIsFor(sg resetSignal, req clearRequest) bool {
+	return req.ResetID != "" && sg.ResetID == req.ResetID && sg.SessionID == req.SessionID
+}
+
+// markClearTyped stamps the pending request with the moment /clear is about to be typed (cli#4578), so the hook can tell
+// this reset's clear from one a person typed on their own. It writes nothing over a request that is no longer this
+// reset's.
+func markClearTyped(loc bindingLoc, resetID string) func(time.Time) error {
+	return func(at time.Time) error {
+		return withBindingLockAt(loc, func(h cacheHandle) error {
+			req, ok, err := h.readClearRequest()
+			if err != nil {
+				return err
+			}
+			if !ok || req.ResetID != resetID {
+				return errors.New("the pending clear is not this reset's")
+			}
+			t := at.UTC()
+			req.ClearTypedAt = &t
+			return writeHandleJSON(h, resetRequestFile, req)
+		})
 	}
 }
 
@@ -261,7 +478,7 @@ func runClearHelper(ctx context.Context, f *cmdutil.Factory) error {
 		_ = removeClearRequest(loc)
 		return exitcode.Newf(exitcode.Usage, "the pending clear belongs to another session")
 	}
-	runClearHelperWith(ctx, clearHelperDepsFor(f, loc), req)
+	runClearHelperWith(ctx, clearHelperDepsFor(f, loc, req), req)
 	return nil
 }
 
@@ -346,6 +563,9 @@ func readResetStatus(loc bindingLoc) (resetStatus, error) {
 	if err := json.Unmarshal(raw, &st); err != nil {
 		return resetStatus{}, fmt.Errorf("the reset record is not readable: %w", err)
 	}
+	// A record an older CLI wrote can hold a value that is not a code; it is checked again on the way out, so
+	// --status (text and --json) never prints it (cli#4675).
+	st.OrcaCode = optionalCode(st.OrcaCode)
 	return st, nil
 }
 
@@ -406,12 +626,16 @@ func startClear(ctx context.Context, f *cmdutil.Factory, o shedOptions, d resetC
 	if err != nil || berr != nil || b == nil || b.SessionID == "" || werr != nil || d.Node == nil {
 		if err == nil && d.Node != nil {
 			// --status must not keep answering for the previous reset.
-			_ = writeResetStatus(loc, resetStatus{Version: 1, Checkpoint: *d.Node, StartedAt: o.now().UTC(), FinishedAt: o.now().UTC(), Outcome: resetHelperNotStarted})
+			_ = writeResetStatus(loc, resetStatus{Version: 1, Checkpoint: *d.Node, StartedAt: o.now().UTC(), FinishedAt: o.now().UTC(), Outcome: resetHelperNotStarted, Step: stepTurnEnd})
+			e := newResetLogEntry(o.now().UTC(), "", "", *d.Node, "", thisAgent())
+			e.Step, e.Outcome, e.FinishedAt = stepTurnEnd, resetHelperNotStarted, o.now().UTC()
+			_ = appendResetLog(loc, e, "", o.now())
 		}
 		fail("the clear helper could not be started (no readable binding or worktree)")
 		return
 	}
-	req := clearRequest{Version: 1, SessionID: b.SessionID, WorkerID: b.WorkerID, Checkpoint: *d.Node, Handle: o.clearHandle, Worktree: worktree, StartedAt: o.now().UTC()}
+	req := clearRequest{Version: 1, SessionID: b.SessionID, WorkerID: b.WorkerID, Checkpoint: *d.Node, Handle: o.clearHandle, Worktree: worktree, StartedAt: o.now().UTC(), ResetID: newResetID(),
+		WorkerName: b.WorkerName, Agent: thisAgent()}
 	reportClearLaunch(f.IOStreams.ErrOut, launchClear(ctx, loc, req, o.now), fail)
 }
 
@@ -463,7 +687,10 @@ func launchClear(ctx context.Context, loc bindingLoc, req clearRequest, now func
 		pid, err := startClearHelper(ctx, req)
 		if err != nil {
 			_ = h.remove(resetRequestFile)
-			_ = writeHandleJSON(h, resetStatusFile, resetStatus{Version: 1, SessionID: req.SessionID, Checkpoint: req.Checkpoint, StartedAt: req.StartedAt, FinishedAt: now().UTC(), Outcome: resetHelperNotStarted})
+			_ = writeHandleJSON(h, resetStatusFile, resetStatus{Version: 1, SessionID: req.SessionID, Checkpoint: req.Checkpoint, StartedAt: req.StartedAt, FinishedAt: now().UTC(), Outcome: resetHelperNotStarted, Step: stepTurnEnd})
+			e := newResetLogEntry(req.StartedAt, req.WorkerName, req.SessionID, req.Checkpoint, req.ResetID, req.Agent)
+			e.Step, e.Outcome, e.FinishedAt = stepTurnEnd, resetHelperNotStarted, now().UTC()
+			_ = appendResetLogHeld(h, e, "", now()) // the lock is held: this append must not take it again
 			result = clearHelperNotStarted
 			return nil
 		}
@@ -533,10 +760,32 @@ func helperStands(req clearRequest, now time.Time) bool {
 	return helperLivenessOf(req) != helperDead
 }
 
+// newResetID names one reset for the hook's stamps and the record: 64 random bits, hex.
+func newResetID() string {
+	var b [8]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return ""
+	}
+	return hex.EncodeToString(b[:])
+}
+
 // clearWorktree is this worktree's root with symlinks resolved, the path Orca must report for the terminal.
+//
+// In a directory that is not a git checkout (cli#1391) there is no top level to ask git for: the directory itself, with symlinks
+// resolved, is the worktree, the same directory the binding cache lives in (cli#4763). Only git's own "not a git repository" (or
+// no git binary) makes a directory plain; any other git failure stays the error it was.
 func clearWorktree(ctx context.Context) (string, error) {
 	out, err := exec.CommandContext(ctx, "git", "rev-parse", "--show-toplevel").Output()
 	if err != nil {
+		if os.Getenv(GitDirEnv) == "" {
+			if _, plain, _ := gitDirOrPlain(ctx); plain {
+				cwd, werr := workingDir()
+				if werr != nil {
+					return "", werr
+				}
+				return filepath.EvalSymlinks(cwd)
+			}
+		}
 		return "", err
 	}
 	return filepath.EvalSymlinks(strings.TrimSpace(string(out)))
@@ -550,10 +799,21 @@ type resetStatusDTO struct {
 	StartedAt  *string `json:"startedAt"`
 	FinishedAt *string `json:"finishedAt"`
 	OrcaCode   *string `json:"orcaCode"`
+	// cli#4578: how the clear was judged finished and what became of the recovery line. Null on a record an older
+	// release wrote and while the reset is pending.
+	ResetID      *string `json:"resetId"`
+	Signal       *string `json:"signal"`
+	SignalAt     *string `json:"signalAt"`
+	RecoveryLine *string `json:"recoveryLine"`
+	Reason       *string `json:"reason"`
 	// ClearReply, ClearStages and ClearMs: how the clear's call ended (cli#4576); null, [] and null when no call was made.
 	ClearReply  *string  `json:"clearReply"`
 	ClearStages []string `json:"clearStages"`
 	ClearMs     *int64   `json:"clearMs"`
+	// Step is the last step the reset reached, null when the record has none (pending, none, or older than cli#4577);
+	// LogFile is the reset log's path, where every attempt and refusal is kept (cli#4577).
+	Step    *string `json:"step"`
+	LogFile string  `json:"logFile"`
 }
 
 func printResetStatus(ctx context.Context, f *cmdutil.Factory) error {
@@ -578,8 +838,14 @@ func printResetStatus(ctx context.Context, f *cmdutil.Factory) error {
 		s := t.UTC().Format(time.RFC3339)
 		return &s
 	}
+	var signalAt *string
+	if st.SignalAt != nil {
+		signalAt = ts(*st.SignalAt)
+	}
 	d := resetStatusDTO{Outcome: st.Outcome, SessionID: str(st.SessionID), Checkpoint: str(st.Checkpoint), StartedAt: ts(st.StartedAt), FinishedAt: ts(st.FinishedAt), OrcaCode: str(st.OrcaCode),
-		ClearReply: str(st.ClearReply), ClearStages: append([]string{}, st.ClearStages...)}
+		ResetID: str(st.ResetID), Signal: str(st.Signal), SignalAt: signalAt, RecoveryLine: str(st.RecoveryLine), Reason: str(st.Reason),
+		ClearReply: str(st.ClearReply), ClearStages: append([]string{}, st.ClearStages...),
+		Step: str(st.Step), LogFile: filepath.Join(loc.dir, resetLogFile)}
 	if st.ClearReply != "" {
 		d.ClearMs = &st.ClearMs
 	}
@@ -591,9 +857,16 @@ func printResetStatus(ctx context.Context, f *cmdutil.Factory) error {
 		if d.OrcaCode != nil {
 			line += " [orca: " + *d.OrcaCode + "]"
 		}
+		if d.Signal != nil && d.RecoveryLine != nil {
+			line += " (clear finished by: " + *d.Signal + "; recovery line: " + *d.RecoveryLine + ")"
+		}
 		if d.ClearReply != nil {
 			line += fmt.Sprintf(" [clear call: %s, %d ms]", *d.ClearReply, st.ClearMs)
 		}
+		if d.Step != nil {
+			line += "\nstep: " + *d.Step
+		}
+		line += "\nlog: " + d.LogFile
 		_, e := fmt.Fprintln(w, line)
 		return e
 	})

@@ -274,7 +274,7 @@ func BatchNodeRef(memory, ref string) (string, error) {
 	// already returned above, before -m composition.)
 	if strings.Count(ref, "::") < 2 || urnlib.AssertFullyQualifiedUrn(ref, "node") != nil {
 		return "", exitcode.Newf(exitcode.Usage,
-			"the node reference is not a fully-qualified node URN (the value given is not shown) — expected ama:node:<root>:<slug>:<loc> (e.g. ama:node:us.amalit.ai:dev:start-here), or pass -m ama:mem:<root>:<slug> with a bare loc")
+			"the node reference is not a fully-qualified node URN (the value given is not shown) — expected ama:node:<root>:<slug>:<loc> (e.g. ama:node:hadronmemory.com:dev:start-here), or pass -m ama:mem:<root>:<slug> with a bare loc")
 	}
 	return NodeURNPrefix + ref, nil
 }
@@ -324,7 +324,7 @@ func ResolveNodeURN(cmd *cobra.Command, client graphql.Client, ref string) (stri
 		// be rejected as the ambiguous form it is, not passed to the server.
 		if strings.Count(urn, "::") < 2 || urnlib.AssertFullyQualifiedUrn(urn, "node") != nil {
 			return "", exitcode.Newf(exitcode.Usage,
-				"the node reference is not a fully-qualified node URN (the value given is not shown) — expected ama:node:<root>:<slug>:<loc> (e.g. ama:node:us.amalit.ai:dev:start-here), or pass -m ama:mem:<root>:<slug> with a bare loc")
+				"the node reference is not a fully-qualified node URN (the value given is not shown) — expected ama:node:<root>:<slug>:<loc> (e.g. ama:node:hadronmemory.com:dev:start-here), or pass -m ama:mem:<root>:<slug> with a bare loc")
 		}
 		urn = NodeURNPrefix + urn
 	}

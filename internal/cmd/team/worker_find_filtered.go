@@ -35,6 +35,9 @@ type filteredWorkerDTO struct {
 	Classification string `json:"classification"`
 	AgentTree      string `json:"agent_tree"`
 	Note           string `json:"note"`
+	// UntrustedSeen is additive: present (true) only on a named worker's no_terminal row when a terminal with an untrusted binding
+	// was seen; every other row's JSON is unchanged.
+	UntrustedSeen bool `json:"untrusted_binding_seen,omitempty"`
 }
 
 type filterSources struct {
@@ -118,6 +121,12 @@ objects, including an empty array when there are no local workers.`,
 					return exitcode.Newf(exitcode.Error, "worktree_unreadable")
 				}
 				b, e := filterreport.ReadNearestBinding(cwd)
+				if errors.Is(e, filterreport.ErrBindingNotTrusted) {
+					return exitcode.Newf(exitcode.Usage, "the worktree's session binding is not trusted (owned by another user, writable by others, or not a regular file); pass --app or fix the binding")
+				}
+				if errors.Is(e, filterreport.ErrParentPlainBoundary) {
+					return exitcode.Newf(exitcode.Usage, "the nearest session binding is an enclosing directory's cache, which is not read; run this from the worker's own directory or pass --app")
+				}
 				if e != nil || b.AppID == "" {
 					return exitcode.Newf(exitcode.Usage, "no team App; pass --app or run from a bound worktree")
 				}
@@ -145,20 +154,18 @@ objects, including an empty array when there are no local workers.`,
 			if err != nil {
 				return exitcode.Newf(exitcode.Error, "filter_scan_failed")
 			}
-			if len(args) > 0 && len(rows) == 0 {
-				// No terminal was scanned, so no tree state is claimed
-				// (cli#2483 F9).
-				rows = append(rows, filterreport.Row{Worker: output.SafeLine(targets[0].Name, 256), Classification: "UNREADABLE", Note: "no_terminal"})
+			if len(args) > 0 {
+				rows = withNamedWorkerRow(rows, targets[0].Name)
 			}
 			dto := []filteredWorkerDTO{}
 			for _, r := range rows {
-				dto = append(dto, filteredWorkerDTO{r.Worker, r.Worktree, r.Terminal, r.Classification, r.AgentTree, r.Note})
+				dto = append(dto, filteredDTO(r))
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				table := output.NewTable(w, "WORKER", "WORKTREE", "TERMINAL", "CLASSIFICATION", "AGENT TREE", "NOTE")
 				blocked := false
 				for _, r := range rows {
-					table.Row(r.Worker, r.Worktree, r.Terminal, r.Classification, r.AgentTree, r.Note)
+					table.Row(r.Worker, r.Worktree, r.Terminal, r.Classification, r.AgentTree, filteredNoteText(r))
 					blocked = blocked || r.Classification == "BLOCKED"
 				}
 				if err := table.Flush(); err != nil {
@@ -284,4 +291,39 @@ func findFilteredTargets(ctx context.Context, f *cmdutil.Factory, app string, ar
 			return nil, exitcode.Newf(exitcode.Error, "team_roster_unreadable")
 		}
 	}
+}
+
+// withNamedWorkerRow makes sure the answer about the named worker is there: when no row carries its name, the row says no terminal
+// was scanned for it, so no tree state is claimed (cli#2483 F9). A row that names no worker (a terminal whose binding was found and
+// not believed) is about some other terminal and does not answer for the worker (cli#4771).
+func withNamedWorkerRow(rows []filterreport.Row, name string) []filterreport.Row {
+	safe := output.SafeLine(name, 256)
+	for _, r := range rows {
+		if r.Worker == safe {
+			return rows
+		}
+	}
+	row := filterreport.Row{Worker: safe, Classification: "UNREADABLE", Note: "no_terminal"}
+	for _, r := range rows {
+		if r.Worker == "" && r.Note == filterreport.NoteBindingNotTrusted {
+			// Whose terminal it is cannot be known (its binding was not believed): only that one was seen, as a flag.
+			row.UntrustedSeen = true
+			break
+		}
+	}
+	return append(rows, row)
+}
+
+// filteredDTO is one report row as its JSON shape; the command and its tests share it.
+func filteredDTO(r filterreport.Row) filteredWorkerDTO {
+	return filteredWorkerDTO{r.Worker, r.Worktree, r.Terminal, r.Classification, r.AgentTree, r.Note, r.UntrustedSeen}
+}
+
+// filteredNoteText is a row's note as the text view shows it: the note code, and on a flagged row that a terminal with an
+// untrusted binding was seen, which is not necessarily this worker's (its worker is unknown).
+func filteredNoteText(r filterreport.Row) string {
+	if r.UntrustedSeen {
+		return r.Note + " (a terminal with an untrusted binding was seen, not necessarily this worker's)"
+	}
+	return r.Note
 }

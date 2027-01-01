@@ -28,7 +28,7 @@
 # reached list query's filter input. A gap here is not a claim of full parity: while any line
 # says gap, the CLI does not cover the platform.
 
-[Query] 297: 258 command, 10 gap, 29 excluded
+[Query] 298: 262 command, 7 gap, 29 excluded
 accountLogins  command team usage login list
 accountUsageAccounts  command team usage accounts
 accountUsageProjection  command team usage project
@@ -84,6 +84,7 @@ appMemoryScope  command app memories
 appNodes  excluded not-a-capability: appNodesPage returns the same rows under the same admission, filters and refusals, paged (SDL); cor:api:120:04; equivalent-form precedent cor:api:240:02; Proposed class unruled under #1334 (33-row review)
 appNodesPage  command app nodes
 appPiiAccessList  command team session record-pii-access
+appQuestionDeciders  gap #4727: new in the server snapshot cli#4736 refreshed to, no command yet
 appRoleLists  command team role-lists get
 appRun  command run get
 appRuns  command run list
@@ -124,7 +125,7 @@ chatTurnLimitMaximums  command agent get
 checkNodeSchema  command node check-schema
 comment  command comment get
 commentThreads  command comment list
-compiledPromptPartChanges  gap #4617
+compiledPromptPartChanges  command node compiled-changes
 compiledPromptProvenance  command node provenance
 connectionFlow  command connection flow
 connectionGrant  command connection grant get
@@ -208,8 +209,8 @@ mergeUsersPreview  gap #1304
 myAgentSubscriptions  excluded not-a-capability: legacy unpaged spelling; myAgentSubscriptionsPage (command agent subscription list) is the same capability (server retirement #2213); Proposed class unruled under #1334 (33-row review)
 myAgentSubscriptionsPage  command agent subscription list
 myApp  command app whoami
-myChannelMembership  gap #4615
-myChannels  gap #4615
+myChannelMembership  command channel membership
+myChannels  command channel mine
 myChats  gap #64
 myChatsPage  command conversation list
 myGrants  command auth grants
@@ -219,7 +220,7 @@ myPasskeys  command auth passkey list
 myPasskeysPage  command auth passkey list
 mySecretReadClients  command secret client list
 mySecretReadClientsPage  gap #4632: secret client list pages with its own --limit/--offset/--all flags on the old field; the page sibling is not wired
-mySignIns  gap #4616
+mySignIns  command auth sign-ins
 myUserApiKeys  excluded not-a-capability: legacy unpaged spelling; myUserApiKeysPage carries the same inventory capability (server retirement #2213); Proposed class unruled under #1334 (33-row review)
 myUserApiKeysPage  command auth token list
 nextNode  command node next
@@ -327,7 +328,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 416: 383 command, 17 gap, 16 excluded
+[Mutation] 420: 392 command, 11 gap, 17 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -337,7 +338,7 @@ addAgentTaskBlocker  command team task add-blocker
 addAgentTickerSubscription  command agent ticker-subscriptions add
 addAgentToApp  excluded deprecated: @deprecated: Use installAgentIntoApp (spec 023-app-shape US1). Returns Payload type with the AppAgent row.
 addAgentToAppWithGrantReport  excluded deprecated: the successor of the deprecated addAgentToApp; `app agent add` reaches installAgentIntoApp, which already returns the grant-request report (cli#3377)
-addChannelMember  gap #4615
+addChannelMember  command channel member add
 addMemoryMember  command memory member add
 addMemoryToAgent  command agent memory add
 addOrgMember  command org member add
@@ -511,11 +512,11 @@ issueHostOperation  command team host issue
 issueSecretReadClient  command secret client issue
 joinAgentTeamHost  command team host join
 joinApp  command app join
-joinChannel  gap #4615
+joinChannel  command channel join
 joinWaitingList  excluded not-a-capability: a public website form (waiting list, contact), not a platform capability
 judgeChatReply  command chat judge
 leaveApp  command app leave
-leaveChannel  gap #4615
+leaveChannel  command channel leave
 liftTeamStopSignal  command team stop lift
 linkDefectToPullRequest  command team task link-defect
 linkGithubApp  command org github link
@@ -550,14 +551,14 @@ recordSessionOutcome  command team session outcome
 recordTeamWork  command team session log
 recordUsage  command usage record
 redeemLaunchGrant  command team session start
-redeemRelaunchGrant  gap #4628
+redeemRelaunchGrant  command team session redeem-relaunch
 regenerateAppKey  command app key rotate
 registerContextResetRecovery  excluded host-protocol: the host-side reset-recovery handler that called it was removed (cli#3017); a reset now registers its checkpoint with registerSessionCheckpoint (`team session shed`/`reset-context`) and the worker takes it with takeSessionCheckpoint (cli#3341)
 registerHost  command team host run
 registerSessionCheckpoint  command team session shed
 reinstallApp  command app reinstall
 reinstallAppWithGrantReport  command app reinstall
-reissueSessionCredential  gap #4628
+reissueSessionCredential  command team session reissue-credential
 rejectAgentTask  command team task reject
 releaseAgentTaskExternalId  command team task release
 releaseEditorLock  command agent lock release
@@ -569,11 +570,12 @@ removeAgentTaskBlocker  command team task add-blocker
 removeAgentTeamHost  command team host leave
 removeAgentTickerSubscription  command agent ticker-subscriptions remove
 removeAppMember  command app member remove
-removeChannelMember  gap #4615
+removeChannelMember  command channel member rm
 removeEdge  command edge rm
 removeMemoryFromAgent  command agent memory rm
 removeMemoryMember  command memory member rm
 removeOrgMember  command org member rm
+renameQuestionLog  gap #4727: new in the server snapshot cli#4736 refreshed to, no command yet
 renameWorker  command team worker rename
 renumberSpec  command spec renumber
 reopenCommentThread  command comment resolve
@@ -582,6 +584,7 @@ replaceSubtree  excluded deprecated: @deprecated: Retired (#454): every authoriz
 replyToComment  command comment reply
 reportAccountLoginExpiry  command team usage collect
 reportContextResetAgentStopped  excluded host-protocol: agent-stop reporting went with the removed host-side handler (cli#3017); a reset op is answered FAILED, so no stop is reported
+reportContextResetCleared  excluded host-protocol: a host's report of the context-reset step to the platform, not a person's command; the sibling reportContextReset* rows are excluded as host-protocol too (their handler was removed, cli#3017); a command for the reset itself is #4654
 reportContextResetRelaunchFailed  excluded host-protocol: relaunch-failure reporting went with the removed host-side handler (cli#3017); a reset op is answered FAILED, so no relaunch failure is reported
 reportContextResetRelaunched  excluded host-protocol: relaunch reporting went with the removed host-side handler (cli#3017); a reset op is answered FAILED, so no relaunch is reported
 reportExternalTasks  command team external-tasks report
@@ -639,6 +642,7 @@ setAppMainAgent  command app agent set-main
 setAppModelGroup  command app model-group set
 setAppPiiAccessList  command app pii set
 setAppProperties  command app properties set
+setAppQuestionDeciders  gap #4727: new in the server snapshot cli#4736 refreshed to, no command yet
 setAppRoleList  command team role-lists set
 setAppSecurityReviewers  command app pii reviewers set
 setAppSweepMode  command team app sweep-mode
@@ -646,10 +650,11 @@ setAppTickerSettings  command team ticker settings set
 setAssetPublicLink  command asset public-link
 setAutomationTeamSnapshotGrant  command automation team-snapshot-grant set
 setDashboardWidgets  excluded graphical: places portal dashboard widgets on a 12-column grid (position, span, rowSpan)
+setHostResetContext  command team host reset-opt-in
 setHostSetupSource  command team host setup
 setHostWorkerAvailability  command team host availability
 setHostWorkerTerminals  command team health sweep
-setMemoryAuthoredRemoteImages  gap #4618
+setMemoryAuthoredRemoteImages  command memory remote-images set
 setMemorySourceToken  command memory sync set-token
 setModelFamilyAvailability  command team availability set
 setOrgBootPromptSigning  command org signing on
@@ -700,7 +705,7 @@ updateAgentTickerTemplate  command agent ticker-templates update
 updateAiServiceConfig  command ai-config update
 updateApp  command app update
 updateChannel  command channel update
-updateChannelMember  gap #4615
+updateChannelMember  command channel member update
 updateChatTitle  gap #64
 updateDashboardWidgetPreset  excluded graphical: saved display settings for a portal dashboard widget type
 updateEdge  command edge update
@@ -745,7 +750,7 @@ withdrawReviewVerdict  command coding pr withdraw
 withdrawSecretChangeRequest  command secret change withdraw
 withdrawSigningRequest  command node signing-request withdraw
 
-[Arguments] 25: 6 gap, 19 excluded
+[Arguments] 24: 5 gap, 19 excluded
 Mutation.createApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiProvider)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
@@ -758,9 +763,7 @@ Mutation.createTicker(input.eventOwnTasksOnly)  gap #4632: new server field (ama
 Mutation.mergeUsers(input.consentProof)  gap #1304
 Mutation.reportExternalTasks(instruction)  gap #3039: no --instruction flag; the gate scopes the command to a thin client with no holder claim
 Mutation.reportHostSessionModel(input.family)  excluded not-a-capability: the server works the family out from the model when it is not given, and the sweep leaves it unset on purpose (cli#4634)
-Mutation.resumeSession(input.credentialLost)  gap #4628
 Mutation.setWorkerOpenTaskLimit(input.appRef)  excluded not-a-capability: another spelling of naming the worker; `team worker limit` resolves the worker (a name within --app, or an id or URN) and sends its id (cli#4407)
-Mutation.updateAgentTeamHost(input.resetWorktreeOnStart)  gap #4657: the host reads it since #4631; no `team host set` flag yet
 Mutation.updateApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.updateApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.updateApp(aiProvider)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
@@ -770,6 +773,7 @@ Query.appKeysPage(offset)  excluded not-a-capability: offset is the server's exc
 Query.exchangeMessages(filter)  excluded deprecated: the server says raw provider filters are gone and only unreadOnly translates; `email messages --unread` reaches that; Proposed class unruled under #1334 (33-row review)
 Query.myUserApiKeysPage(offset)  excluded not-a-capability: offset is the server's exclusive alternative to the after cursor (never combined with it); the CLI pages by the opaque cursor only (cli#3985); Proposed class unruled under #1334 (33-row review)
 Query.node(memoryRef)  excluded not-a-capability: the CLI composes -m and a bare loc into the full node URN, which the SDL documents as the equivalent address (the one case memoryRef adds, forcing loc reading of an unprefixed 3+-segment ref, the hrn:node: form already removes); Proposed class unruled under #1334 (33-row review)
+Query.questions(assignedToOthers)  gap #4727: new in the server snapshot cli#4736 refreshed to, no command yet
 Query.webPollsPage(offset)  excluded not-a-capability: offset is the server's exclusive alternative to the after cursor (never combined with it); the CLI pages by the opaque cursor only (cli#2032); Proposed class unruled under #1334 (33-row review)
 
 [Filters] 80: 72 flag, 8 excluded
