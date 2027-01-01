@@ -41,6 +41,20 @@ func TestWorktreeBindingNamesARefusedBindingByACode4789(t *testing.T) {
 			}
 			return d
 		}, "not_a_binding"},
+		// readBindingIDs (a git dir): the refusal is an *Untrusted from the reader, so its bindingcache code comes through.
+		"git: loose mode": {func(t *testing.T) string {
+			d := t.TempDir()
+			if err := os.Mkdir(filepath.Join(d, ".git"), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(d, ".git", bindingFileName), []byte(goodBinding4771), 0o600); err != nil { // #nosec G306 -- a fixture
+				t.Fatal(err)
+			}
+			if err := os.Chmod(filepath.Join(d, ".git", bindingFileName), 0o666); err != nil {
+				t.Fatal(err)
+			}
+			return d
+		}, "loose_mode"},
 		"git: a .git pointer that cannot be read": {func(t *testing.T) string {
 			d := t.TempDir()
 			if err := os.WriteFile(filepath.Join(d, ".git"), []byte("gitdir: x"), 0o000); err != nil { // #nosec G306 -- a fixture

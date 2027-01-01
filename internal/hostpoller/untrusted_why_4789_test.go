@@ -41,3 +41,29 @@ func TestUntrustedWhyIsTheCodeOnlyAndEmptyWhenTrusted4789(t *testing.T) {
 		t.Errorf("no code must not fall back to the path: %q", got)
 	}
 }
+
+// cli#4789 (LOCAL P2): the stop path builds its reason with untrustedWhy too, and that reason is reported to the server, so it
+// is pinned on its own: the code is there, the path and the errno are not.
+func TestStopReasonNamesTheCodeNotThePathOrErrno4789(t *testing.T) {
+	const path, errno = "/home/worker/work/iris/.git/hadron-team-session.json", "permission denied"
+	p, srv, host := testPoller(t)
+	withStop(p, StopOnEndAlways)
+	p.bound = func(string) delivery.Binding {
+		return delivery.Binding{Unusable: true, NotTrusted: path + " is a symbolic link or cannot be opened: " + errno, Code: "open_failed"}
+	}
+	srv.batches = [][]Operation{{stopOp(IssuedByUser)}}
+	step(t, p)
+	if len(host.stopped) != 0 {
+		t.Fatal("an unusable binding touches nothing")
+	}
+	r := only(t, srv)
+	// (The reason carries other text of its own, such as the test's tree path from the census; only the binding's is in question.)
+	for _, leak := range []string{path, errno} {
+		if strings.Contains(r.reason, leak) {
+			t.Errorf("the reported stop reason %q must not carry %q", r.reason, leak)
+		}
+	}
+	if !strings.Contains(r.reason, "open_failed") {
+		t.Errorf("the reported stop reason %q names the code", r.reason)
+	}
+}
