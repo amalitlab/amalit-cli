@@ -490,3 +490,30 @@ func TestTheAmalitKeyFileIsReadByTheAgentsShellAndNeverByTheDriver(t *testing.T)
 		}
 	}
 }
+
+func TestTheKeysValueNeverReachesACallAnErrorOrTheDigestFile(t *testing.T) {
+	d, f, env := newDriver(t)
+	key := filepath.Join(t.TempDir(), "amalit.key")
+	const secret = "SENTINEL-KEY-VALUE-do-not-log"
+	if err := os.WriteFile(key, []byte(secret), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	env["RESET_E2E_AMALIT_KEY_FILE"] = key
+	env["RESET_E2E_KEY_FILE"] = key
+	f.status = []string{`{"outcome":"none"}`}
+	d.Wait = 20 * time.Millisecond
+	if err := d.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	_, err := d.Reset(context.Background())
+	if err == nil {
+		t.Fatal("expected the timeout")
+	}
+	all := strings.Join(f.calls, "\n") + "\n" + err.Error()
+	p := err.Error()[strings.LastIndex(err.Error(), " ")+1:]
+	b, _ := os.ReadFile(p)
+	all += "\n" + string(b)
+	if strings.Contains(all, secret) {
+		t.Fatal("the key's value reached a call, an error or the digest file")
+	}
+}
