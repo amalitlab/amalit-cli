@@ -507,8 +507,8 @@ section between the markers.
 | `channel member` |  |  | n | #1054 | b6304c2aeaf4 |  | unread |  |
 | `channel member add` |  |  | y | #1054 | cb57ee9bb439 |  | unread |  |
 | `channel member list` | ls |  | y | #1054 | 0225fa01568d |  | unread |  |
-| `channel member rm` |  |  | y | #1054 | ee624c778ae8 |  | unread |  |
-| `channel member update` |  |  | y | #1054 | 1659ed380562 |  | unread |  |
+| `channel member rm` |  |  | y | #1054 | d74386eae895 |  | unread |  |
+| `channel member update` |  |  | y | #1054 | 5b423aa8ce42 |  | unread |  |
 | `channel membership` |  |  | y | #1054 | cbdde6368cf7 |  | unread |  |
 | `channel mine` |  |  | y | #1054 | 08fa52e52259 |  | unread |  |
 | `channel post` |  |  | y | #1054 | 4e5ad12c1266 |  | unread |  |
