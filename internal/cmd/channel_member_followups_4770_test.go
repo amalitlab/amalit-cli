@@ -59,12 +59,15 @@ func TestChannelMemberUpdateDryRunCarriesCanPost4770(t *testing.T) {
 // Item 4: an escape sequence in the Channel name and in createdAt is not printed raw; dropping SafeCell on either cell is red.
 func TestChannelMemberWriteTextScrubsChannelNameAndCreatedAt4770(t *testing.T) {
 	esc := `\u001b[31m`
+	dirty := strings.Replace(mine4615, `"2026-12-01T00:00:00Z"`, `"2026-12-01`+esc+`"`, 1)
+	if dirty == mine4615 {
+		t.Fatal("the createdAt fixture was not changed: the test would pin nothing (cli#4774 item 7)")
+	}
 	for _, tc := range []struct {
-		what string
-		resp string
+		what, resp, visible string
 	}{
-		{"the Channel name", `{"data":{"addChannelMember":` + mine4615 + `,"channel":{"id":"c1","name":"te` + esc + `am","chatRootUrn":null}}}}`},
-		{"createdAt", `{"data":{"addChannelMember":` + strings.Replace(mine4615, `"2026-12-01T00:00:00Z"`, `"2026-12-01`+esc+`"`, 1) + `,"channel":` + chRef4615 + `}}}`},
+		{"the Channel name", `{"data":{"addChannelMember":` + mine4615 + `,"channel":{"id":"c1","name":"te` + esc + `am","chatRootUrn":null}}}}`, "te"},
+		{"createdAt", `{"data":{"addChannelMember":` + dirty + `,"channel":` + chRef4615 + `}}}`, "2026-12-01"},
 	} {
 		text, _, err := run4615(t, func(string, int) string { return tc.resp }, "member", "add", "room", "--user", "holger")
 		if err != nil {
@@ -72,6 +75,9 @@ func TestChannelMemberWriteTextScrubsChannelNameAndCreatedAt4770(t *testing.T) {
 		}
 		if strings.ContainsRune(text, 0x1b) {
 			t.Errorf("%s: a raw escape reached the terminal: %q", tc.what, text)
+		}
+		if !strings.Contains(text, tc.visible) {
+			t.Errorf("%s: the visible part is not printed: %q", tc.what, text)
 		}
 	}
 }
