@@ -3,9 +3,11 @@ package cmd
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
@@ -184,5 +186,87 @@ func TestQuestionNeverShowsANode4732(t *testing.T) {
 		if !strings.Contains(out, "Private: yes") && !strings.Contains(out, `"private": true`) {
 			t.Errorf("get shows private (%v): %q", extra, out)
 		}
+	}
+}
+
+// questionFieldsTopLevel returns the field names the QuestionFields fragment selects directly on Question (not inside a
+// nested selection), read from an operation's text.
+func questionFieldsTopLevel(t *testing.T, op string) []string {
+	t.Helper()
+	const head = "fragment QuestionFields on Question {"
+	i := strings.Index(op, head)
+	if i < 0 {
+		t.Fatalf("operation has no QuestionFields fragment: %.80q", op)
+	}
+	var fields []string
+	depth, tok := 1, strings.Builder{}
+	flush := func() {
+		if tok.Len() > 0 && depth == 1 {
+			fields = append(fields, tok.String())
+		}
+		tok.Reset()
+	}
+	for _, r := range op[i+len(head):] {
+		switch r {
+		case '{':
+			flush()
+			depth++
+		case '}':
+			flush()
+			depth--
+		case ' ', '\n', '\t', '\r', ',':
+			flush()
+		default:
+			tok.WriteRune(r)
+		}
+		if depth == 0 {
+			return fields
+		}
+	}
+	t.Fatal("QuestionFields fragment is not closed")
+	return nil
+}
+
+// The decode in TestQuestionNeverShowsANode4732 drops a `node` the response carries, so it cannot fail on the property: the
+// property is that the request never asks for Question.node. Read it off the operation text every ask/get/list sends.
+func TestQuestionFieldsFragmentNeverSelectsNode4818(t *testing.T) {
+	ops := map[string]string{
+		"AskQuestion": gen.AskQuestion_Operation, "Question": gen.Question_Operation, "Questions": gen.Questions_Operation,
+		"AmendQuestion": gen.AmendQuestion_Operation, "AnswerQuestion": gen.AnswerQuestion_Operation,
+		"RetractQuestionAnswer": gen.RetractQuestionAnswer_Operation, "WithdrawQuestion": gen.WithdrawQuestion_Operation,
+		"QuestionsSearch": gen.QuestionsSearch_Operation,
+	}
+	for name, op := range ops {
+		fields := questionFieldsTopLevel(t, op)
+		if len(fields) < 10 || !slices.Contains(fields, "private") {
+			t.Errorf("%s: the scan read too little of the fragment to vouch for it: %v", name, fields)
+		}
+		if slices.Contains(fields, "node") {
+			t.Errorf("%s: QuestionFields selects Question.node, which a private question must never show (cli#4732)", name)
+		}
+	}
+}
+
+// checkPrivateAsk judges only a true private: an explicit --private=false (or "private": false in the file) is a public ask,
+// so deciders are legal beside it and nothing is refused.
+func TestAskExplicitPrivateFalseWithDecidersIsNotRefused4818(t *testing.T) {
+	for name, args := range map[string][]string{
+		"flag": {"--private=false"},
+		"file": nil,
+	} {
+		t.Run(name, func(t *testing.T) {
+			body := `{"title":"t","deciders":["u1"]}`
+			if name == "file" {
+				body = `{"title":"t","private":false,"deciders":["u1"]}`
+			}
+			c, _, err := runQuestion(t, map[string]string{"AskQuestion": askOK4731}, append([]string{"ask", "LOG", "--input-file", askFileWith4732(t, body)}, args...)...)
+			if err != nil {
+				t.Fatalf("private=false with deciders must not be refused: %v", err)
+			}
+			in := questionOnlyOp(t, c, "AskQuestion")["input"].(map[string]any)
+			if in["private"] != false || in["deciders"] == nil {
+				t.Errorf("input must carry private=false and the deciders: %v", in)
+			}
+		})
 	}
 }
