@@ -59,7 +59,7 @@ func (e *Untrusted) Error() string {
 }
 
 // Code is why the file was not believed, as a fixed code that names neither a path nor any content, for the places that may
-// say a reason and nothing else: foreign_owner, loose_mode, link, not_regular, oversize, open_failed, or untrusted (no kind:
+// say a reason and nothing else: foreign_owner, loose_mode, link, look_failed, not_regular, oversize, open_failed, or untrusted (no kind:
 // anything else, such as an owner that could not be read). It reads the Kind set where the error was built, never the words of
 // Why, so rewording a reason cannot change a code (cli#4783).
 func (e *Untrusted) Code() string {
