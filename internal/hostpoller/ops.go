@@ -704,10 +704,10 @@ func (p *Poller) workerEnd(ctx context.Context, op Operation) {
 		if proof.Absent {
 			absent = true
 			reason = AgentAbsent + ": " + proof.Detail + "; " + reason
-			p.log("agent-absent", op.ID, op.Type, "", proof.Detail)
+			p.log("agent-absent", op.ID, op.Type, "", proof.local())
 		} else {
 			reason += "; " + proof.Detail
-			p.log("agent-absent-unproven", op.ID, op.Type, "", proof.Detail)
+			p.log("agent-absent-unproven", op.ID, op.Type, "", proof.local())
 		}
 	}
 	if stop && !absent {

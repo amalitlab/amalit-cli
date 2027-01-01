@@ -67,12 +67,16 @@ func TestStopReasonNamesTheCodeNotThePathOrErrno4789(t *testing.T) {
 	}
 	r := only(t, srv)
 	// Equality against the fixed sentence ops.go builds (the tree's name, not its directory, and untrustedWhy's answer). The reason
-	// also opens with the census's own sentence, which names the worktree's directory (not the binding's text, and not changed
-	// by cli#4795): only the binding's part is in question, so the leak check reads that part.
+	// also opens with the census's own sentence; cli#4801 makes that path-free too (TestReportedCensusReasonIsPathFree4801), but
+	// this test reads only the binding's part.
 	want := "worktree repo/iris has a session binding that cannot be read or is not trusted" + untrustedWhy(b) + ", so its processes were not touched"
 	i := strings.Index(r.reason, "worktree repo/iris has a session binding")
 	if i < 0 || r.reason[i:] != want {
 		t.Fatalf("the binding's part of the reported stop reason is %q, want exactly %q", r.reason[max(i, 0):], want)
+	}
+	// The literal suffix, as the end-path test asserts it, so a change to untrustedWhy cannot move both sides (cli#4801 item 4).
+	if !strings.HasSuffix(r.reason, "is not trusted: open_failed, so its processes were not touched") {
+		t.Errorf("the reported stop reason %q must end in the literal %q", r.reason, ": open_failed, so its processes were not touched")
 	}
 	for _, leak := range leaks4795(path, errno, dir) {
 		if strings.Contains(r.reason[i:], leak) {

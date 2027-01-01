@@ -107,6 +107,10 @@ func TestAFailedLookAfterENOTDIRKeepsTheLinkLabel4795(t *testing.T) {
 	if u.Kind != KindLink || u.Code() != "link" {
 		t.Errorf("kind %q code %q, want link when the look fails", u.Kind, u.Code())
 	}
+	// cli#4801 item 2: nothing confirmed a link, so the words do not say one; the exact phrase, from the same table.
+	if want := "could not be read as a directory"; u.Why != want || strings.Contains(u.Why, "symbolic") {
+		t.Errorf("a failed look says %q, want exactly %q", u.Why, want)
+	}
 	// With a working look the same file is what it is.
 	fstatat = orig
 	_, err = Reader{}.ReadPlain(cache, FileName, true, 64)
@@ -139,5 +143,20 @@ func TestGitDirReadersAnswerAPathErrorAroundTheErrno4795(t *testing.T) {
 				t.Errorf("the wrapped error is %T %v, want the bare unix.ENAMETOOLONG", pe.Err, pe.Err)
 			}
 		})
+	}
+}
+
+// cli#4801 item 1: every kind the open path can answer has words, and no phrase is empty. A new Kind that the open path answers
+// must be added to the list here and to openWords, or this fails.
+func TestEveryOpenKindHasWords4801(t *testing.T) {
+	for _, c := range []openCase{{KindLink, false}, {KindLink, true}, {KindNotRegular, false}, {KindOpenFailed, false}} {
+		if openWords[c] == "" {
+			t.Errorf("open case %+v has no words", c)
+		}
+	}
+	for c, w := range openWords {
+		if strings.TrimSpace(w) == "" {
+			t.Errorf("open case %+v has an empty phrase", c)
+		}
 	}
 }
