@@ -315,3 +315,36 @@ func TestFindFilteredCommandFlagsTheNamedWorkerRow4785(t *testing.T) {
 		t.Errorf("no refused terminal, no flag: %s", j)
 	}
 }
+
+// cli#4783: the worker-name class of safeCause is pinned. A cause is printed only as "<name> record <code>", where the name is
+// up to 80 of letters, digits, underscore, dot, space and hyphen: a path, a long name, a control character or a quote in the
+// name withholds the whole cause (loosening the class to any non-space run would let a path through).
+func TestClaimCauseWorkerNameClassIsPinned4783(t *testing.T) {
+	detail := func(cause string) string {
+		return deliveryEvent(delivery.Event{Worker: "Joshua", Span: "1-2", Kind: delivery.Held, Reason: delivery.HoldTerminalClaimed, Cause: cause}).Detail
+	}
+	for _, ok := range []string{
+		"Ruin record loose_mode", "Iris-2.x record link", "Mary Ann record not_regular", "a record oversize",
+		"Ruin record foreign_owner", "Ruin record untrusted", "Ruin record open_failed", strings.Repeat("n", 80) + " record link",
+	} {
+		if d := detail(ok); !strings.Contains(d, ok) {
+			t.Errorf("a shaped cause is printed: %q -> %q", ok, d)
+		}
+	}
+	for _, bad := range []string{
+		"/home/secret/ruin record loose_mode",
+		"../ruin record link",
+		"ruin/x record link",
+		strings.Repeat("n", 81) + " record link",
+		"Ruin\nX record link",
+		"Ruin\tX record link",
+		"Ru'in record link",
+		"Ruin record link extra",
+		"Ruin record /etc/passwd",
+		" record link",
+	} {
+		if d := detail(bad); !strings.Contains(d, "withheld") || strings.Contains(d, "secret") || strings.Contains(d, "passwd") {
+			t.Errorf("a cause outside the class is withheld: %q -> %q", bad, d)
+		}
+	}
+}

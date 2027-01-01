@@ -3,6 +3,7 @@
 package bindingcache
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -36,23 +37,23 @@ func (r Reader) CheckPlain(cacheDir string, strict bool) error {
 			return fmt.Errorf("the session binding cache %s cannot be checked: %w", p.path, err)
 		}
 		if st.Mode()&os.ModeSymlink != 0 {
-			return untrusted(p.path, "is a symbolic link")
+			return untrusted(p.path, KindLink, "is a symbolic link")
 		}
 		if p.dir && !st.IsDir() {
-			return untrusted(p.path, "is not a directory")
+			return untrusted(p.path, KindNotRegular, "is not a directory")
 		}
 		if !p.dir && !st.Mode().IsRegular() {
-			return untrusted(p.path, "is not a regular file")
+			return untrusted(p.path, KindNotRegular, "is not a regular file")
 		}
 		sys, ok := st.Sys().(*syscall.Stat_t)
 		if !ok {
-			return untrusted(p.path, "owner cannot be read, so it is not trusted") // fails closed, never open
+			return untrusted(p.path, "", "owner cannot be read, so it is not trusted") // fails closed, never open
 		}
 		if sys.Uid != euid {
 			return &Untrusted{Path: p.path, FileUID: int(sys.Uid), ReaderUID: int(euid)}
 		}
 		if strict && st.Mode().Perm()&0o022 != 0 {
-			return untrusted(p.path, "can be written by group or others")
+			return untrusted(p.path, KindLooseMode, "can be written by group or others")
 		}
 	}
 	return nil
@@ -82,13 +83,13 @@ func (r Reader) ReadPlain(cacheDir, name string, strict bool, limit int64) ([]by
 		}
 		isDir := st.Mode&unix.S_IFMT == unix.S_IFDIR
 		if isDir != wantDir || (!wantDir && st.Mode&unix.S_IFMT != unix.S_IFREG) {
-			return untrusted(what, "is not a "+map[bool]string{true: "directory", false: "regular file"}[wantDir])
+			return untrusted(what, KindNotRegular, "is not a "+map[bool]string{true: "directory", false: "regular file"}[wantDir])
 		}
 		if st.Uid != euid {
 			return &Untrusted{Path: what, FileUID: int(st.Uid), ReaderUID: int(euid)}
 		}
 		if strict && st.Mode&0o022 != 0 {
-			return untrusted(what, "can be written by group or others")
+			return untrusted(what, KindLooseMode, "can be written by group or others")
 		}
 		return nil
 	}
@@ -97,7 +98,7 @@ func (r Reader) ReadPlain(cacheDir, name string, strict bool, limit int64) ([]by
 		if err == unix.ENOENT { //nolint:errorlint // unix.Openat returns the bare Errno
 			return nil, os.ErrNotExist
 		}
-		return nil, untrusted(cacheDir, "is a symbolic link or cannot be opened: "+err.Error())
+		return nil, openUntrusted(cacheDir, err)
 	}
 	defer func() { _ = unix.Close(dfd) }()
 	if err := judge(dfd, cacheDir, true); err != nil {
@@ -109,7 +110,7 @@ func (r Reader) ReadPlain(cacheDir, name string, strict bool, limit int64) ([]by
 		if err == unix.ENOENT { //nolint:errorlint // unix.Openat returns the bare Errno
 			return nil, os.ErrNotExist
 		}
-		return nil, untrusted(path, "is a symbolic link or cannot be opened: "+err.Error())
+		return nil, openUntrusted(path, err)
 	}
 	f := os.NewFile(uintptr(ffd), path) // #nosec G115 — a descriptor openat just returned
 	defer func() { _ = f.Close() }()
@@ -133,7 +134,7 @@ func ReadRegular(path string, limit int64, noFollow bool) ([]byte, error) {
 			return nil, os.ErrNotExist
 		}
 		if noFollow && err == unix.ELOOP { //nolint:errorlint // the bare Errno
-			return nil, untrusted(path, "is a symbolic link")
+			return nil, untrusted(path, KindLink, "is a symbolic link")
 		}
 		return nil, &os.PathError{Op: "open", Path: path, Err: err}
 	}
@@ -144,7 +145,7 @@ func ReadRegular(path string, limit int64, noFollow bool) ([]byte, error) {
 		return nil, err
 	}
 	if st.Mode&unix.S_IFMT != unix.S_IFREG {
-		return nil, untrusted(path, "is not a regular file")
+		return nil, untrusted(path, KindNotRegular, "is not a regular file")
 	}
 	return readBounded(f, path, limit)
 }
@@ -161,7 +162,7 @@ func (r Reader) ReadGitFile(path string, limit int64) ([]byte, error) {
 			return nil, os.ErrNotExist
 		}
 		if err == unix.ELOOP { //nolint:errorlint // the bare Errno
-			return nil, untrusted(path, "is a symbolic link")
+			return nil, untrusted(path, KindLink, "is a symbolic link")
 		}
 		return nil, &os.PathError{Op: "open", Path: path, Err: err}
 	}
@@ -173,11 +174,11 @@ func (r Reader) ReadGitFile(path string, limit int64) ([]byte, error) {
 	}
 	switch {
 	case st.Mode&unix.S_IFMT != unix.S_IFREG:
-		return nil, untrusted(path, "is not a regular file")
+		return nil, untrusted(path, KindNotRegular, "is not a regular file")
 	case st.Uid != euid:
 		return nil, &Untrusted{Path: path, FileUID: int(st.Uid), ReaderUID: int(euid)}
 	case st.Mode&0o022 != 0:
-		return nil, untrusted(path, "can be written by group or others")
+		return nil, untrusted(path, KindLooseMode, "can be written by group or others")
 	}
 	return readBounded(f, path, limit)
 }
@@ -188,7 +189,18 @@ func readBounded(f *os.File, path string, limit int64) ([]byte, error) {
 		return nil, err
 	}
 	if int64(len(b)) > limit {
-		return nil, untrusted(path, fmt.Sprintf("is larger than %d bytes", limit))
+		return nil, untrusted(path, KindOversize, fmt.Sprintf("is larger than %d bytes", limit))
 	}
 	return b, nil
+}
+
+// openUntrusted is the refusal of an openat that failed for a reason other than "not there". The words are the ones it has
+// always had; the kind is the errno's class: ELOOP and ENOTDIR are what O_NOFOLLOW (with O_DIRECTORY) answers for a link, so
+// they stay "link"; any other errno (EACCES, EMFILE, EIO, ...) is "open_failed", which says nothing about a link (cli#4783).
+func openUntrusted(path string, err error) error {
+	kind := KindOpenFailed
+	if errors.Is(err, unix.ELOOP) || errors.Is(err, unix.ENOTDIR) {
+		kind = KindLink
+	}
+	return untrusted(path, kind, "is a symbolic link or cannot be opened: "+err.Error())
 }

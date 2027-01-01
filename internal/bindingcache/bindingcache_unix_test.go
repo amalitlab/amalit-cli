@@ -247,11 +247,11 @@ func TestUntrustedCodeIsFixedAndPathFree4780(t *testing.T) {
 		code string
 	}{
 		{&Untrusted{Path: "/secret/a", FileUID: 1001, ReaderUID: 1000}, "foreign_owner"},
-		{&Untrusted{Path: "/secret/a", Why: "can be written by group or others", FileUID: -1}, "loose_mode"},
-		{&Untrusted{Path: "/secret/a", Why: "is a symbolic link", FileUID: -1}, "link"},
-		{&Untrusted{Path: "/secret/a", Why: "is not a regular file", FileUID: -1}, "not_regular"},
-		{&Untrusted{Path: "/secret/a", Why: "is not a directory", FileUID: -1}, "not_regular"},
-		{&Untrusted{Path: "/secret/a", Why: "is larger than 5 bytes", FileUID: -1}, "oversize"},
+		{&Untrusted{Path: "/secret/a", Kind: KindLooseMode, Why: "can be written by group or others", FileUID: -1}, "loose_mode"},
+		{&Untrusted{Path: "/secret/a", Kind: KindLink, Why: "is a symbolic link", FileUID: -1}, "link"},
+		{&Untrusted{Path: "/secret/a", Kind: KindNotRegular, Why: "is not a regular file", FileUID: -1}, "not_regular"},
+		{&Untrusted{Path: "/secret/a", Kind: KindOversize, Why: "is larger than 5 bytes", FileUID: -1}, "oversize"},
+		{&Untrusted{Path: "/secret/a", Kind: KindOpenFailed, Why: "is a symbolic link or cannot be opened: permission denied", FileUID: -1}, "open_failed"},
 		{&Untrusted{Path: "/secret/a", Why: "owner cannot be read, so it is not trusted", FileUID: -1}, "untrusted"},
 	} {
 		if got := c.u.Code(); got != c.code || strings.Contains(got, "/") {
