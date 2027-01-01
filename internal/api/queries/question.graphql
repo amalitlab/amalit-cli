@@ -54,6 +54,7 @@ fragment QuestionFields on Question {
   tier
   priority
   answered
+  private
   authorizes
   revSeq
   portalUrl
@@ -350,6 +351,7 @@ mutation SetQuestionLogDeciders(
 # @genqlient(for: "AskQuestionInput.noRecommendation", omitempty: true)
 # @genqlient(for: "AskQuestionInput.options", omitempty: true)
 # @genqlient(for: "AskQuestionInput.priority", omitempty: true)
+# @genqlient(for: "AskQuestionInput.private", omitempty: true)
 # @genqlient(for: "AskQuestionInput.recommendation", omitempty: true)
 # @genqlient(for: "AskQuestionInput.sources", omitempty: true)
 # @genqlient(for: "AskQuestionInput.specsMustChange", omitempty: true)

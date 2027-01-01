@@ -32776,6 +32776,9 @@ func (v *AmendQuestionAmendQuestion) GetPriority() QuestionPriority { return v.Q
 // GetAnswered returns AmendQuestionAmendQuestion.Answered, and is useful for accessing the field via an interface.
 func (v *AmendQuestionAmendQuestion) GetAnswered() bool { return v.QuestionFields.Answered }
 
+// GetPrivate returns AmendQuestionAmendQuestion.Private, and is useful for accessing the field via an interface.
+func (v *AmendQuestionAmendQuestion) GetPrivate() bool { return v.QuestionFields.Private }
+
 // GetAuthorizes returns AmendQuestionAmendQuestion.Authorizes, and is useful for accessing the field via an interface.
 func (v *AmendQuestionAmendQuestion) GetAuthorizes() bool { return v.QuestionFields.Authorizes }
 
@@ -32953,6 +32956,8 @@ type __premarshalAmendQuestionAmendQuestion struct {
 
 	Answered bool `json:"answered"`
 
+	Private bool `json:"private"`
+
 	Authorizes bool `json:"authorizes"`
 
 	RevSeq int `json:"revSeq"`
@@ -33035,6 +33040,7 @@ func (v *AmendQuestionAmendQuestion) __premarshalJSON() (*__premarshalAmendQuest
 	retval.Tier = v.QuestionFields.Tier
 	retval.Priority = v.QuestionFields.Priority
 	retval.Answered = v.QuestionFields.Answered
+	retval.Private = v.QuestionFields.Private
 	retval.Authorizes = v.QuestionFields.Authorizes
 	retval.RevSeq = v.QuestionFields.RevSeq
 	retval.PortalUrl = v.QuestionFields.PortalUrl
@@ -33200,6 +33206,9 @@ func (v *AnswerQuestionAnswerQuestion) GetPriority() QuestionPriority {
 
 // GetAnswered returns AnswerQuestionAnswerQuestion.Answered, and is useful for accessing the field via an interface.
 func (v *AnswerQuestionAnswerQuestion) GetAnswered() bool { return v.QuestionFields.Answered }
+
+// GetPrivate returns AnswerQuestionAnswerQuestion.Private, and is useful for accessing the field via an interface.
+func (v *AnswerQuestionAnswerQuestion) GetPrivate() bool { return v.QuestionFields.Private }
 
 // GetAuthorizes returns AnswerQuestionAnswerQuestion.Authorizes, and is useful for accessing the field via an interface.
 func (v *AnswerQuestionAnswerQuestion) GetAuthorizes() bool { return v.QuestionFields.Authorizes }
@@ -33378,6 +33387,8 @@ type __premarshalAnswerQuestionAnswerQuestion struct {
 
 	Answered bool `json:"answered"`
 
+	Private bool `json:"private"`
+
 	Authorizes bool `json:"authorizes"`
 
 	RevSeq int `json:"revSeq"`
@@ -33460,6 +33471,7 @@ func (v *AnswerQuestionAnswerQuestion) __premarshalJSON() (*__premarshalAnswerQu
 	retval.Tier = v.QuestionFields.Tier
 	retval.Priority = v.QuestionFields.Priority
 	retval.Answered = v.QuestionFields.Answered
+	retval.Private = v.QuestionFields.Private
 	retval.Authorizes = v.QuestionFields.Authorizes
 	retval.RevSeq = v.QuestionFields.RevSeq
 	retval.PortalUrl = v.QuestionFields.PortalUrl
@@ -38131,6 +38143,9 @@ func (v *AskQuestionAskQuestion) GetPriority() QuestionPriority { return v.Quest
 // GetAnswered returns AskQuestionAskQuestion.Answered, and is useful for accessing the field via an interface.
 func (v *AskQuestionAskQuestion) GetAnswered() bool { return v.QuestionFields.Answered }
 
+// GetPrivate returns AskQuestionAskQuestion.Private, and is useful for accessing the field via an interface.
+func (v *AskQuestionAskQuestion) GetPrivate() bool { return v.QuestionFields.Private }
+
 // GetAuthorizes returns AskQuestionAskQuestion.Authorizes, and is useful for accessing the field via an interface.
 func (v *AskQuestionAskQuestion) GetAuthorizes() bool { return v.QuestionFields.Authorizes }
 
@@ -38302,6 +38317,8 @@ type __premarshalAskQuestionAskQuestion struct {
 
 	Answered bool `json:"answered"`
 
+	Private bool `json:"private"`
+
 	Authorizes bool `json:"authorizes"`
 
 	RevSeq int `json:"revSeq"`
@@ -38384,6 +38401,7 @@ func (v *AskQuestionAskQuestion) __premarshalJSON() (*__premarshalAskQuestionAsk
 	retval.Tier = v.QuestionFields.Tier
 	retval.Priority = v.QuestionFields.Priority
 	retval.Answered = v.QuestionFields.Answered
+	retval.Private = v.QuestionFields.Private
 	retval.Authorizes = v.QuestionFields.Authorizes
 	retval.RevSeq = v.QuestionFields.RevSeq
 	retval.PortalUrl = v.QuestionFields.PortalUrl
@@ -38435,7 +38453,7 @@ type AskQuestionInput struct {
 	// Default NORMAL.
 	Priority *QuestionPriority `json:"priority,omitempty"`
 	// #9642 (hrn:node:hadronmemory.com:specs:cor:dmo:140:05): ask the one member named as assignee privately. logRef is the App's shared log, and whoever may ask there may ask privately. The question goes into the log at questions in the member's personal memory in the App (made when missing); the member is its only decider; the asker (the worker that asked, in any of its sessions, and the person it works for; or the person who asked) reads that one question and its answer through the question operations, and nothing else in the memory. Refused, with nothing made: QUESTION_PRIVATE_ASKER_REFUSED (an App key, a run, an Agent session or a session of another App), QUESTION_FORBIDDEN (the asker, or the person its worker works for, is not a member of the App, or cannot ask in the shared log), QUESTION_INVALID (no assignee, deciders named, a taskRef, or a logRef that is itself a log of private questions, which takes no other ask), QUESTION_ASSIGNEE_NOT_MEMBER, QUESTION_AUTHORIZING_NOT_ADDRESSABLE, QUESTION_LOG_ENCRYPTED (the member's personal memory is encrypted) and QUESTION_PRIVATE_UNAVAILABLE.
-	Private         *bool                        `json:"private"`
+	Private         *bool                        `json:"private,omitempty"`
 	Recommendation  *QuestionRecommendationInput `json:"recommendation,omitempty"`
 	Sources         []*QuestionRefInput          `json:"sources,omitempty"`
 	SpecsMustChange []*QuestionRefInput          `json:"specsMustChange,omitempty"`
@@ -107828,7 +107846,9 @@ type QuestionFields struct {
 	Tier     QuestionTier     `json:"tier"`
 	Priority QuestionPriority `json:"priority"`
 	// True while an answer stands (the last entry is an answer). Derived on every read.
-	Answered   bool `json:"answered"`
+	Answered bool `json:"answered"`
+	// #9642 (hrn:node:hadronmemory.com:specs:cor:dmo:140:05): asked privately of one member of the App, in their personal memory there. Only the member and the asker read it.
+	Private    bool `json:"private"`
 	Authorizes bool `json:"authorizes"`
 	// The node's current revision: the expectedRevision of the next change.
 	RevSeq int `json:"revSeq"`
@@ -107919,6 +107939,9 @@ func (v *QuestionFields) GetPriority() QuestionPriority { return v.Priority }
 
 // GetAnswered returns QuestionFields.Answered, and is useful for accessing the field via an interface.
 func (v *QuestionFields) GetAnswered() bool { return v.Answered }
+
+// GetPrivate returns QuestionFields.Private, and is useful for accessing the field via an interface.
+func (v *QuestionFields) GetPrivate() bool { return v.Private }
 
 // GetAuthorizes returns QuestionFields.Authorizes, and is useful for accessing the field via an interface.
 func (v *QuestionFields) GetAuthorizes() bool { return v.Authorizes }
@@ -110578,6 +110601,9 @@ func (v *QuestionQuestion) GetPriority() QuestionPriority { return v.QuestionFie
 // GetAnswered returns QuestionQuestion.Answered, and is useful for accessing the field via an interface.
 func (v *QuestionQuestion) GetAnswered() bool { return v.QuestionFields.Answered }
 
+// GetPrivate returns QuestionQuestion.Private, and is useful for accessing the field via an interface.
+func (v *QuestionQuestion) GetPrivate() bool { return v.QuestionFields.Private }
+
 // GetAuthorizes returns QuestionQuestion.Authorizes, and is useful for accessing the field via an interface.
 func (v *QuestionQuestion) GetAuthorizes() bool { return v.QuestionFields.Authorizes }
 
@@ -110749,6 +110775,8 @@ type __premarshalQuestionQuestion struct {
 
 	Answered bool `json:"answered"`
 
+	Private bool `json:"private"`
+
 	Authorizes bool `json:"authorizes"`
 
 	RevSeq int `json:"revSeq"`
@@ -110831,6 +110859,7 @@ func (v *QuestionQuestion) __premarshalJSON() (*__premarshalQuestionQuestion, er
 	retval.Tier = v.QuestionFields.Tier
 	retval.Priority = v.QuestionFields.Priority
 	retval.Answered = v.QuestionFields.Answered
+	retval.Private = v.QuestionFields.Private
 	retval.Authorizes = v.QuestionFields.Authorizes
 	retval.RevSeq = v.QuestionFields.RevSeq
 	retval.PortalUrl = v.QuestionFields.PortalUrl
@@ -111068,6 +111097,11 @@ func (v *QuestionsQuestionsQuestionPageItemsQuestion) GetAnswered() bool {
 	return v.QuestionFields.Answered
 }
 
+// GetPrivate returns QuestionsQuestionsQuestionPageItemsQuestion.Private, and is useful for accessing the field via an interface.
+func (v *QuestionsQuestionsQuestionPageItemsQuestion) GetPrivate() bool {
+	return v.QuestionFields.Private
+}
+
 // GetAuthorizes returns QuestionsQuestionsQuestionPageItemsQuestion.Authorizes, and is useful for accessing the field via an interface.
 func (v *QuestionsQuestionsQuestionPageItemsQuestion) GetAuthorizes() bool {
 	return v.QuestionFields.Authorizes
@@ -111261,6 +111295,8 @@ type __premarshalQuestionsQuestionsQuestionPageItemsQuestion struct {
 
 	Answered bool `json:"answered"`
 
+	Private bool `json:"private"`
+
 	Authorizes bool `json:"authorizes"`
 
 	RevSeq int `json:"revSeq"`
@@ -111343,6 +111379,7 @@ func (v *QuestionsQuestionsQuestionPageItemsQuestion) __premarshalJSON() (*__pre
 	retval.Tier = v.QuestionFields.Tier
 	retval.Priority = v.QuestionFields.Priority
 	retval.Answered = v.QuestionFields.Answered
+	retval.Private = v.QuestionFields.Private
 	retval.Authorizes = v.QuestionFields.Authorizes
 	retval.RevSeq = v.QuestionFields.RevSeq
 	retval.PortalUrl = v.QuestionFields.PortalUrl
@@ -111472,6 +111509,11 @@ func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetPriority() Questi
 // GetAnswered returns QuestionsSearchQuestionsQuestionPageItemsQuestion.Answered, and is useful for accessing the field via an interface.
 func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetAnswered() bool {
 	return v.QuestionFields.Answered
+}
+
+// GetPrivate returns QuestionsSearchQuestionsQuestionPageItemsQuestion.Private, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) GetPrivate() bool {
+	return v.QuestionFields.Private
 }
 
 // GetAuthorizes returns QuestionsSearchQuestionsQuestionPageItemsQuestion.Authorizes, and is useful for accessing the field via an interface.
@@ -111669,6 +111711,8 @@ type __premarshalQuestionsSearchQuestionsQuestionPageItemsQuestion struct {
 
 	Answered bool `json:"answered"`
 
+	Private bool `json:"private"`
+
 	Authorizes bool `json:"authorizes"`
 
 	RevSeq int `json:"revSeq"`
@@ -111751,6 +111795,7 @@ func (v *QuestionsSearchQuestionsQuestionPageItemsQuestion) __premarshalJSON() (
 	retval.Tier = v.QuestionFields.Tier
 	retval.Priority = v.QuestionFields.Priority
 	retval.Answered = v.QuestionFields.Answered
+	retval.Private = v.QuestionFields.Private
 	retval.Authorizes = v.QuestionFields.Authorizes
 	retval.RevSeq = v.QuestionFields.RevSeq
 	retval.PortalUrl = v.QuestionFields.PortalUrl
@@ -120834,6 +120879,11 @@ func (v *RetractQuestionAnswerRetractQuestionAnswerQuestion) GetAnswered() bool 
 	return v.QuestionFields.Answered
 }
 
+// GetPrivate returns RetractQuestionAnswerRetractQuestionAnswerQuestion.Private, and is useful for accessing the field via an interface.
+func (v *RetractQuestionAnswerRetractQuestionAnswerQuestion) GetPrivate() bool {
+	return v.QuestionFields.Private
+}
+
 // GetAuthorizes returns RetractQuestionAnswerRetractQuestionAnswerQuestion.Authorizes, and is useful for accessing the field via an interface.
 func (v *RetractQuestionAnswerRetractQuestionAnswerQuestion) GetAuthorizes() bool {
 	return v.QuestionFields.Authorizes
@@ -121029,6 +121079,8 @@ type __premarshalRetractQuestionAnswerRetractQuestionAnswerQuestion struct {
 
 	Answered bool `json:"answered"`
 
+	Private bool `json:"private"`
+
 	Authorizes bool `json:"authorizes"`
 
 	RevSeq int `json:"revSeq"`
@@ -121111,6 +121163,7 @@ func (v *RetractQuestionAnswerRetractQuestionAnswerQuestion) __premarshalJSON() 
 	retval.Tier = v.QuestionFields.Tier
 	retval.Priority = v.QuestionFields.Priority
 	retval.Answered = v.QuestionFields.Answered
+	retval.Private = v.QuestionFields.Private
 	retval.Authorizes = v.QuestionFields.Authorizes
 	retval.RevSeq = v.QuestionFields.RevSeq
 	retval.PortalUrl = v.QuestionFields.PortalUrl
@@ -172976,6 +173029,9 @@ func (v *WithdrawQuestionWithdrawQuestion) GetPriority() QuestionPriority {
 // GetAnswered returns WithdrawQuestionWithdrawQuestion.Answered, and is useful for accessing the field via an interface.
 func (v *WithdrawQuestionWithdrawQuestion) GetAnswered() bool { return v.QuestionFields.Answered }
 
+// GetPrivate returns WithdrawQuestionWithdrawQuestion.Private, and is useful for accessing the field via an interface.
+func (v *WithdrawQuestionWithdrawQuestion) GetPrivate() bool { return v.QuestionFields.Private }
+
 // GetAuthorizes returns WithdrawQuestionWithdrawQuestion.Authorizes, and is useful for accessing the field via an interface.
 func (v *WithdrawQuestionWithdrawQuestion) GetAuthorizes() bool { return v.QuestionFields.Authorizes }
 
@@ -173159,6 +173215,8 @@ type __premarshalWithdrawQuestionWithdrawQuestion struct {
 
 	Answered bool `json:"answered"`
 
+	Private bool `json:"private"`
+
 	Authorizes bool `json:"authorizes"`
 
 	RevSeq int `json:"revSeq"`
@@ -173241,6 +173299,7 @@ func (v *WithdrawQuestionWithdrawQuestion) __premarshalJSON() (*__premarshalWith
 	retval.Tier = v.QuestionFields.Tier
 	retval.Priority = v.QuestionFields.Priority
 	retval.Answered = v.QuestionFields.Answered
+	retval.Private = v.QuestionFields.Private
 	retval.Authorizes = v.QuestionFields.Authorizes
 	retval.RevSeq = v.QuestionFields.RevSeq
 	retval.PortalUrl = v.QuestionFields.PortalUrl
@@ -207487,6 +207546,7 @@ fragment QuestionFields on Question {
 	tier
 	priority
 	answered
+	private
 	authorizes
 	revSeq
 	portalUrl
@@ -207677,6 +207737,7 @@ fragment QuestionFields on Question {
 	tier
 	priority
 	answered
+	private
 	authorizes
 	revSeq
 	portalUrl
@@ -209670,6 +209731,7 @@ fragment QuestionFields on Question {
 	tier
 	priority
 	answered
+	private
 	authorizes
 	revSeq
 	portalUrl
@@ -236730,6 +236792,7 @@ fragment QuestionFields on Question {
 	tier
 	priority
 	answered
+	private
 	authorizes
 	revSeq
 	portalUrl
@@ -237179,6 +237242,7 @@ fragment QuestionFields on Question {
 	tier
 	priority
 	answered
+	private
 	authorizes
 	revSeq
 	portalUrl
@@ -237396,6 +237460,7 @@ fragment QuestionFields on Question {
 	tier
 	priority
 	answered
+	private
 	authorizes
 	revSeq
 	portalUrl
@@ -241295,6 +241360,7 @@ fragment QuestionFields on Question {
 	tier
 	priority
 	answered
+	private
 	authorizes
 	revSeq
 	portalUrl
@@ -260816,6 +260882,7 @@ fragment QuestionFields on Question {
 	tier
 	priority
 	answered
+	private
 	authorizes
 	revSeq
 	portalUrl

@@ -105,6 +105,7 @@ type questionDTO struct {
 	Tier                   string             `json:"tier"`
 	Priority               string             `json:"priority"`
 	Answered               bool               `json:"answered"`
+	Private                bool               `json:"private"`
 	NeededBy               *string            `json:"neededBy"`
 	DefaultAction          *string            `json:"defaultAction"`
 	Authorizes             bool               `json:"authorizes"`
@@ -282,7 +283,7 @@ func questionFrom(q *gen.QuestionFields) questionDTO {
 	out := questionDTO{
 		ID: q.Id, URN: q.Urn, Code: q.Code, N: q.N, LogID: q.LogId, Title: q.Title,
 		Background: q.Background, WhyNow: q.WhyNow,
-		State: string(q.State), Tier: string(q.Tier), Priority: string(q.Priority), Answered: q.Answered,
+		State: string(q.State), Tier: string(q.Tier), Priority: string(q.Priority), Answered: q.Answered, Private: q.Private,
 		NeededBy: q.NeededBy, DefaultAction: q.DefaultAction,
 		Authorizes: q.Authorizes, Revision: q.RevSeq, PortalURL: q.PortalUrl,
 		ViewerIsDecider: q.ViewerIsDecider, ViewerMayAnswer: q.ViewerMayAnswer, TaskID: q.TaskId,

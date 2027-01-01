@@ -87,7 +87,7 @@ func TestAskPrivateRefusalsShowHints4732(t *testing.T) {
 		exit                int
 	}{
 		"asker refused": {"QUESTION_PRIVATE_ASKER_REFUSED", "A private question cannot be asked by an App key.", "without --private", exitcode.Forbidden},
-		"unavailable":   {"QUESTION_PRIVATE_UNAVAILABLE", "The member's memory cannot take it.", "ask it without --private", exitcode.Conflict},
+		"unavailable":   {"QUESTION_PRIVATE_UNAVAILABLE", "The member's memory cannot take it.", "ask without --private", exitcode.Conflict},
 	} {
 		t.Run(name, func(t *testing.T) {
 			body := `{"data":{"askQuestion":null},"errors":[{"message":` + jsonStr1525(c.message) + `,"path":["askQuestion"],"extensions":{"code":"` + c.code + `"}}]}`
@@ -125,5 +125,16 @@ func TestQuestionShowsPrivate4732(t *testing.T) {
 	}
 	if strings.Contains(js, `"node"`) {
 		t.Errorf("the CLI never prints a node for a question: %q", js)
+	}
+}
+
+func TestQuestionListMarksPrivate4732(t *testing.T) {
+	priv := strings.Replace(questionJSON, `"code":"QA",`, `"code":"QA","private":true,`, 1)
+	_, out, err := runQuestion(t, map[string]string{"Questions": `{"data":{"questions":{"total":1,"items":[` + priv + `]}}}`}, "list", "--app", "A")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "QA (private)") {
+		t.Errorf("list marks a private question: %q", out)
 	}
 }
