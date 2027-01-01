@@ -2,6 +2,7 @@ package filterreport
 
 import (
 	"context"
+	"errors"
 	"net/url"
 	"sort"
 	"strings"
@@ -32,11 +33,18 @@ func Scan(ctx context.Context, c *orcaterm.Client, terms []orcaterm.Terminal, ta
 		return nil, err
 	}
 	candidates := map[string][]orcaterm.Terminal{}
+	untrusted := []Row{}
 	for _, t := range terms {
 		if t.WorktreePath == "" {
 			continue
 		}
 		b, e := ReadBinding(t.WorktreePath)
+		if errors.Is(e, ErrBindingNotTrusted) {
+			// Found and not believed: which worker it names is unknown, so the terminal is reported as it is, never as no binding
+			// and never attributed to a worker (cli#4771).
+			untrusted = append(untrusted, Row{Worktree: output.SafeLine(t.WorktreePath, 4096), Terminal: output.SafeLine(t.Handle, 256), Classification: "UNREADABLE", Note: "binding_not_trusted"})
+			continue
+		}
 		if e != nil || !serverOriginEqual(b.Server, server) {
 			continue
 		}
@@ -77,7 +85,9 @@ func Scan(ctx context.Context, c *orcaterm.Client, terms []orcaterm.Terminal, ta
 		}
 		rows = append(rows, row)
 	}
-	sort.Slice(rows, func(i, j int) bool { return rows[i].Worker < rows[j].Worker })
+	sort.Slice(untrusted, func(i, j int) bool { return untrusted[i].Terminal < untrusted[j].Terminal })
+	rows = append(rows, untrusted...)
+	sort.SliceStable(rows, func(i, j int) bool { return rows[i].Worker < rows[j].Worker })
 	return rows, nil
 }
 

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -14,7 +15,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/bindingcache"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 type hostBinding struct {
@@ -217,8 +220,12 @@ func discoverHostInventory(ctx context.Context, rows []hostPlanWorker, run hostR
 			return badGit()
 		}
 		tree := hostTree{Path: path, Common: common}
-		data, err := readHostFile(filepath.Join(gitdir, bindingFileName), 64<<10)
-		if err != nil && !os.IsNotExist(err) {
+		data, err := cacheReader.ReadGitFile(filepath.Join(gitdir, bindingFileName), 64<<10)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			if u, refused := bindingcache.IsUntrusted(err); refused {
+				// Found and not believed: named, never a worktree with no binding (cli#4771).
+				return inv, &hostInventoryError{"binding_not_trusted", exitcode.Newf(exitcode.Error, "a worktree's session binding is not trusted, so the plan is incomplete: %s", output.SafeLine(u.Error(), 512))}
+			}
 			return badGit()
 		}
 		if err == nil {

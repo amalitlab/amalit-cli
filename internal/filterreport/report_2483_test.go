@@ -216,9 +216,9 @@ func TestForeignUIDUnreadableCmdline2483(t *testing.T) {
 // silent addition.
 func TestImportAllowlistPerFile2483(t *testing.T) {
 	allow := map[string]map[string]bool{
-		"binding.go":      set("encoding/json", "errors", "io", "os", "path/filepath", "strings"),
+		"binding.go":      set("encoding/json", "errors", "io", "os", "path/filepath", "strings", "github.com/amalitlab/amalit-cli/v2/internal/bindingcache"),
 		"process.go":      set("errors", "os", "path/filepath", "sort", "strconv", "strings"),
-		"scan.go":         set("context", "net/url", "sort", "strings", "github.com/amalitlab/amalit-cli/v2/internal/orcaterm", "github.com/amalitlab/amalit-cli/v2/internal/output"),
+		"scan.go":         set("context", "errors", "net/url", "sort", "strings", "github.com/amalitlab/amalit-cli/v2/internal/orcaterm", "github.com/amalitlab/amalit-cli/v2/internal/output"),
 		"open_unix.go":    set("golang.org/x/sys/unix", "os"),
 		"open_windows.go": set("os"),
 	}
