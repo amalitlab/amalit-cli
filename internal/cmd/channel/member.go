@@ -166,7 +166,9 @@ never grants reading or writing; the host memory's gates still decide both.
 
 A Channel whose host memory is sealed is dropped by the server's filter, so it
 is not listed. A row the server answers without its Channel is left out and
-counted: a note on stderr, and "skipped" in --json.
+counted: a note on stderr, and "skipped" in --json. A row whose member is
+neither a person nor a Worker is shown with kind "unknown" and counted too: a
+note on stderr, and "unknownKind" in --json (present only when there is one).
 
 NOTIFY is your own setting. The server shows it only on your own row.`,
 		Example: `  amalit channel mine
@@ -249,6 +251,10 @@ Not being a member is an answer, not an error: it exits 0 and --json prints
 means you are not a member of a Channel you can read. A Channel that does not
 exist, or that you cannot read, is not that answer: the server refuses it as
 not found, and this command exits 4.
+A third answer is a Channel you can read whose host memory is encrypted and
+closed: the server refuses with SESSION_EXPIRED, which is neither the null nor
+not found, and this command exits 3 with that error (open the memory's
+encryption session and run it again).
 A membership the server answers without its Channel is not "not a member"
 either: --json adds "unreadable": true and the text says so, so a script checks
 "unreadable" before it reads "member".`,
@@ -335,6 +341,10 @@ this command keeps going until the server says there is no next page.
 NOTIFY and LAST SEEN are each member's own; the server shows them only on your
 own row, so they are blank on everyone else's (blank means not yours to see,
 not "none").
+
+A row naming neither a person nor a Worker is shown with kind "unknown" and
+counted: a note on stderr, and "unknownKind" in --json (present only when there
+is one).
 
 While the Channel's host memory is encrypted and closed, the server refuses
 (SESSION_EXPIRED) and this command exits non-zero with that error. It never
