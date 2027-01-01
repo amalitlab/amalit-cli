@@ -166,10 +166,10 @@ func TestQuestionLogCreateSendsArgsVerbatimAndOmitsUnset(t *testing.T) {
 	questionAbsent(t, v, "name", "prefix", "eligibleDeciders")
 }
 
-func TestQuestionLogCreateRequiresLocAndDecider(t *testing.T) {
+// cli#4727: --decider is no longer required (left out, the server takes the App's default deciders), so only --loc is.
+func TestQuestionLogCreateRequiresLoc(t *testing.T) {
 	for _, args := range [][]string{
 		{"log", "create", "m1", "--decider", "u2"},
-		{"log", "create", "m1", "--loc", "d"},
 	} {
 		c, _, err := runQuestion(t, nil, args...)
 		if exitCodeFor(err) != exitcode.Usage || len(c.ops) != 0 {

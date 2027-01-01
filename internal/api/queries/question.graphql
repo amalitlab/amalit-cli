@@ -158,6 +158,8 @@ query Questions(
   # @genqlient(omitempty: true)
   $awaitingMe: Boolean,
   # @genqlient(omitempty: true)
+  $assignedToOthers: Boolean,
+  # @genqlient(omitempty: true)
   $authorizes: Boolean,
   # @genqlient(omitempty: true)
   $answered: Boolean,
@@ -190,6 +192,7 @@ query Questions(
     appRef: $appRef
     logRef: $logRef
     awaitingMe: $awaitingMe
+    assignedToOthers: $assignedToOthers
     authorizes: $authorizes
     answered: $answered
     answeredSince: $answeredSince
@@ -206,6 +209,7 @@ query Questions(
     offset: $offset
   ) {
     total
+    assignedToOthers
     items { ...QuestionFields }
   }
 }
@@ -222,6 +226,8 @@ query QuestionsSearch(
   $logRef: ID,
   # @genqlient(omitempty: true)
   $awaitingMe: Boolean,
+  # @genqlient(omitempty: true)
+  $assignedToOthers: Boolean,
   # @genqlient(omitempty: true)
   $authorizes: Boolean,
   # @genqlient(omitempty: true)
@@ -256,6 +262,7 @@ query QuestionsSearch(
     appRef: $appRef
     logRef: $logRef
     awaitingMe: $awaitingMe
+    assignedToOthers: $assignedToOthers
     authorizes: $authorizes
     answered: $answered
     answeredSince: $answeredSince
@@ -272,6 +279,7 @@ query QuestionsSearch(
     offset: $offset
   ) {
     total
+    assignedToOthers
     items { ...QuestionFields }
   }
 }
@@ -296,7 +304,9 @@ mutation CreateQuestionLog(
   $name: String,
   # @genqlient(omitempty: true)
   $prefix: String,
-  $defaultDeciders: [ID!]!,
+  # Omitted, the server takes the App's default deciders (#9576); sent as [] it would be a list of none.
+  # @genqlient(omitempty: true)
+  $defaultDeciders: [ID!],
   # @genqlient(omitempty: true)
   $eligibleDeciders: [ID!]
 ) {
@@ -436,4 +446,31 @@ mutation PurgeUnansweredQuestion($ref: ID!, $reason: String!) {
   # server said no): the two are told apart in the purge command (cli#2854).
   # @genqlient(pointer: true)
   purgeUnansweredQuestion(ref: $ref, reason: $reason)
+}
+
+# Rename a log as a revision of the log; its loc, codes and questions stay (hadron-server#9576, cli#4727).
+mutation RenameQuestionLog(
+  $logRef: ID!,
+  $name: String!,
+  $expectedRevision: Int!,
+  $reason: String!
+) {
+  renameQuestionLog(logRef: $logRef, name: $name, expectedRevision: $expectedRevision, reason: $reason) { ...QuestionLogFields }
+}
+
+# The App's one list of default deciders (hadron-server#9576, cli#4727). null: no list chosen yet, or an App the caller cannot read.
+query AppQuestionDeciders($appRef: ID!) {
+  appQuestionDeciders(appRef: $appRef) {
+    appId
+    deciderIds
+    deciders { ...QuestionActorRefFields }
+  }
+}
+
+mutation SetAppQuestionDeciders($appRef: ID!, $deciders: [ID!]!, $reason: String!) {
+  setAppQuestionDeciders(appRef: $appRef, deciders: $deciders, reason: $reason) {
+    appId
+    deciderIds
+    deciders { ...QuestionActorRefFields }
+  }
 }
