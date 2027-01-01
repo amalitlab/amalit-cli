@@ -27,10 +27,24 @@ const (
 	PlainDirName = ".hadron-team"
 )
 
+// Kind is why a file was not believed, set where the *Untrusted is built (cli#4783). The zero Kind is "untrusted".
+type Kind string
+
+// The kinds, which are also the fixed codes Code() returns.
+const (
+	KindForeignOwner Kind = "foreign_owner"
+	KindLooseMode    Kind = "loose_mode"
+	KindLink         Kind = "link"
+	KindNotRegular   Kind = "not_regular"
+	KindOversize     Kind = "oversize"
+	KindOpenFailed   Kind = "open_failed"
+)
+
 // Untrusted is a file, or the directory it is in, that was found and is not believed. Why names the check that failed, in the
 // words the callers' tests and help use; FileUID and ReaderUID are set for an owner mismatch and -1 otherwise.
 type Untrusted struct {
 	Path      string
+	Kind      Kind
 	Why       string
 	FileUID   int
 	ReaderUID int
