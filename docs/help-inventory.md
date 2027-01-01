@@ -505,9 +505,9 @@ section between the markers.
 | `channel list` | ls |  | y | #1054 | e089154a16b9 |  | unread |  |
 | `channel mark-read` |  |  | y | #1054 | 5540e478a09d |  | unread |  |
 | `channel member` |  |  | n | #1054 | b25461c4ef59 |  | unread |  |
-| `channel member list` | ls |  | y | #1054 | 7f99cd8069e6 |  | unread |  |
-| `channel membership` |  |  | y | #1054 | 47b454f0cb3e |  | unread |  |
-| `channel mine` |  |  | y | #1054 | ff8e63e3cc31 |  | unread |  |
+| `channel member list` | ls |  | y | #1054 | 0225fa01568d |  | unread |  |
+| `channel membership` |  |  | y | #1054 | cbdde6368cf7 |  | unread |  |
+| `channel mine` |  |  | y | #1054 | 08fa52e52259 |  | unread |  |
 | `channel post` |  |  | y | #1054 | 4e5ad12c1266 |  | unread |  |
 | `channel read` |  |  | y | #1054 | 335887337084 |  | unread |  |
 | `channel read-state` |  |  | y | #1054 | 8a54835cc790 |  | unread |  |

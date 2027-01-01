@@ -7,7 +7,8 @@ import (
 )
 
 // cli#4759: rows of kind "unknown" are counted and noted like the rows left out (#4755). Additive in --json: "unknownKind" is
-// present only when some row is unknown, so every output produced before is byte-for-byte the same.
+// present only when some row is unknown, so an answer with no unknown row prints no new field and no new note. (A row of kind
+// "unknown" and the changed wording of the null, "not a member of this Channel", are the differences from before #4759.)
 
 func TestChannelMemberListCountsAndNotesUnknownKindRows4759(t *testing.T) {
 	r := run4755(t, func(string, int) string {
@@ -22,6 +23,11 @@ func TestChannelMemberListCountsAndNotesUnknownKindRows4759(t *testing.T) {
 	}
 	if e := json.Unmarshal([]byte(r.out), &got); e != nil || len(got.Members) != 3 || got.UnknownKind != 2 {
 		t.Fatalf("want all 3 rows shown and unknownKind 2: %v %s", e, r.out)
+	}
+	for _, m := range got.Members[1:] {
+		if k, _ := m["member"].(map[string]any)["kind"].(string); k != "unknown" {
+			t.Errorf("the rows that name neither are kind unknown, got %q: %s", k, r.out)
+		}
 	}
 	if !strings.Contains(r.errOut, `2 row(s) name neither a person nor a Worker`) {
 		t.Errorf("the note must name the count: %q", r.errOut)
@@ -45,8 +51,17 @@ func TestChannelMineCountsAndNotesUnknownKindRows4759(t *testing.T) {
 	if e := json.Unmarshal([]byte(r.out), &got); e != nil || len(got.Memberships) != 1 || got.UnknownKind != 1 {
 		t.Fatalf("want the row shown and unknownKind 1: %v %s", e, r.out)
 	}
+	if k, _ := got.Memberships[0]["member"].(map[string]any)["kind"].(string); k != "unknown" {
+		t.Errorf("the row that names neither is kind unknown, got %q: %s", k, r.out)
+	}
 	if !strings.Contains(r.errOut, `1 row(s) name neither a person nor a Worker`) {
 		t.Errorf("the note must name the count: %q", r.errOut)
+	}
+	// A clean answer adds nothing. Red against removing omitempty from mine's unknownKind: the key would print as 0.
+	good := mine4615 + `,"channel":` + chRef4615 + `}`
+	clean := run4755(t, func(string, int) string { return `{"data":{"myChannels":` + page4615(good, "", false) + `}}` }, "mine", "--json")
+	if clean.err != nil || strings.Contains(clean.out, "unknownKind") || clean.errOut != "" {
+		t.Errorf("no unknown row, so nothing is added: err=%v out=%s err=%q", clean.err, clean.out, clean.errOut)
 	}
 }
 
