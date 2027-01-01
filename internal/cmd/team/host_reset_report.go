@@ -114,7 +114,7 @@ func worktreeBindingDir(worktree string) (string, bool) {
 	info, err := os.Stat(gitDir)
 	if err != nil {
 		plain := filepath.Join(worktree, plainDirCacheName)
-		if st, perr := os.Stat(plain); perr == nil && st.IsDir() {
+		if st, perr := os.Stat(plain); perr == nil && st.IsDir() && checkPlainCacheTrust(plain, true) == nil {
 			return plain, true
 		}
 		return "", false
