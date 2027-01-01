@@ -825,10 +825,14 @@ func newCmdSessionStart(f *cmdutil.Factory) *cobra.Command {
 		Long: `Start a worker session: bind this worktree to a worker and print its briefing.
 
 BEFORE YOU START:
-  1. Sign in (` + "`amalit auth login`" + `, or AMALIT_TOKEN) and work in a git worktree of
-     your own — one worktree per worker (below). A worker that writes no code
-     may use a plain directory of its own instead: the binding is cached in
-     its .hadron-team/, and another worker's start there is refused.
+  1. Sign in (` + "`amalit auth login`" + `, or AMALIT_TOKEN) and work in a directory of
+     your own — one directory per worker. A worker that writes no code needs
+     no git: a plain directory works, and the binding is cached in its
+     .hadron-team/ (yours alone: where the system has file owners and modes, a
+     cache another user owns or can write is not read), where another
+     worker's start is refused. A worker that writes
+     code works in a git worktree of its own instead (below); there the
+     binding is kept in the worktree's git dir.
   2. Ask the server whether this worktree is already bound:
      ` + "`amalit team session whoami --check`" + `.
        server: still open   you are already that worker, even after a
@@ -872,7 +876,7 @@ when redemption starts a new session, never replaces an open session's plan.
 
 The session is recorded server-side
 (with the provenance fields: repo, branch, host, tool, transcript path,
-model) and the binding is written under this worktree's git dir so
+model) and the binding is written under this worktree's git dir (or, in a plain directory, its .hadron-team/) so
 ` + "`whoami`" + ` can recover it. The session binds the WORKER;
 the server stamps the role-agent and the worker's App itself, so every
 worker session is App-bound. On success the worker's resolved boot

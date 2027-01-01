@@ -154,6 +154,10 @@ func gitDirOrPlain(ctx context.Context) (dir string, plain bool, err error) {
 		// a real checkout, which must stay the hard error (Rico's §10 P3,
 		// #1968). The C locale in runGitDir keeps this wording stable.
 		plain = errors.Is(err, exec.ErrNotFound) || strings.Contains(strings.ToLower(detail), "not a git repository (or any of the parent directories)")
+		if plain {
+			// A plain directory is not an error of git's: the worker needs to bind a session here, not to find a worktree.
+			return "", plain, exitcode.Newf(exitcode.Usage, "%w; run `amalit team session start` here to bind one", noBindingHere{})
+		}
 		return "", plain, exitcode.Newf(exitcode.Usage, "%w — a team session binds to one (%s)", errNoWorktree, detail)
 	}
 	d, err := filepath.Abs(strings.TrimSpace(string(out)))
@@ -273,6 +277,15 @@ func locateBinding(ctx context.Context, writable bool) (bindingLoc, error) {
 		return bindingLoc{}, werr
 	}
 	loc := bindingLoc{dir: filepath.Join(cwd, plainDirCacheName), plain: true}
+	// The working directory itself is the anchor and is not judged here: a bind or read in a directory someone else can write can
+	// only be made to REFUSE (a replacement .hadron-team is a link or another user's), never to supply an identity, and an existing
+	// binding file's mode is not judged on a bind (the write replaces it at 0600) (cli#4763).
+	// A cache another user owns or can write, or one that is a link, is never believed for an identity (cli#4763). It reads as
+	// no binding here (errNoWorktree, so a reader's own fallbacks and the unbound-write refusal apply, never the planted
+	// worker), and says why. A bind only refuses what it cannot repair itself: the mode, which secureCacheDir tightens.
+	if terr := checkPlainCacheTrust(loc.dir, !writable); terr != nil {
+		return bindingLoc{}, untrustedCacheError(terr)
+	}
 	if writable {
 		return loc, nil
 	}
@@ -281,6 +294,21 @@ func locateBinding(ctx context.Context, writable bool) (bindingLoc, error) {
 	}
 	return loc, nil
 }
+
+// untrustedCacheError is the refusal of a plain directory's cache that is not trusted: it reads as no binding (errNoWorktree for
+// errors.Is, so a reader's own fallbacks apply), and says why and what to do (cli#4763).
+func untrustedCacheError(reason error) error {
+	return exitcode.Newf(exitcode.Usage, "%w: this directory's session binding cache %s is not trusted and is not read (%v). If it is yours, make it yours alone (chmod go-w, or remove it) and bind again with `amalit team session start`; otherwise use a directory of your own", noBindingHere{}, plainDirCacheName, reason)
+}
+
+// noBindingHere is errNoWorktree for a PLAIN directory, worded for the worker in it: there is no git checkout to point at and no
+// git to install, just a session to bind (cli#4763, gate condition 3). errors.Is(err, errNoWorktree) still holds.
+type noBindingHere struct{}
+
+func (noBindingHere) Error() string {
+	return "no worker session is bound in this directory (it is not a git checkout)"
+}
+func (noBindingHere) Is(target error) bool { return target == errNoWorktree }
 
 // getwd is os.Getwd. Tests replace it to model macOS, where it does not fail
 // for a deleted working directory (hadron-cli#3860).
@@ -353,9 +381,19 @@ func readBinding(ctx context.Context) (*binding, string, error) {
 // it without consuming it, such as AuthoredWriteContext's per-request look,
 // which checks only when it actually attaches the session.
 func readBindingFile(ctx context.Context) (*binding, string, error) {
-	path, err := bindingPath(ctx)
+	loc, err := locateBinding(ctx, false)
 	if err != nil {
 		return nil, "", err
+	}
+	path := filepath.Join(loc.dir, bindingFileName)
+	if loc.plain {
+		// A plain directory's cache is judged on the descriptors it is read from, not on the path looked at a moment before.
+		data, rerr := readTrustedPlainBinding(loc.dir)
+		if rerr != nil && !errors.Is(rerr, os.ErrNotExist) {
+			return nil, path, untrustedCacheError(rerr)
+		}
+		b, derr := decodeBinding(path, data, rerr)
+		return b, path, derr
 	}
 	b, err := readBindingAt(path)
 	return b, path, err
