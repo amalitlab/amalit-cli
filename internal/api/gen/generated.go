@@ -230914,7 +230914,8 @@ fragment ChannelMemberCore on ChannelMember {
 }
 `
 
-// Your own row in one Channel. null = not a member, or a Channel you cannot read (the server does not say which).
+// Your own row in one Channel. null = not a member of a Channel you can read; a Channel that does not exist or that you cannot read is the
+// CHANNEL_NOT_FOUND error, not the null (checked on a disposable stack, cli#4759).
 func MyChannelMembership(
 	ctx_ context.Context,
 	client_ graphql.Client,

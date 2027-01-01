@@ -119,6 +119,24 @@ func skippedNote(w io.Writer, n int, what, why string) {
 	}
 }
 
+// unknownKindNote says, on stderr, that rows were shown with kind "unknown" (neither a person nor a Worker), like the rows left
+// out are counted (cli#4759). The rows stay in the output.
+func unknownKindNote(w io.Writer, n int) {
+	if n > 0 {
+		fmt.Fprintf(w, "note: %d row(s) name neither a person nor a Worker and are shown with kind \"unknown\"\n", n)
+	}
+}
+
+func countUnknown(kinds ...string) int {
+	n := 0
+	for _, k := range kinds {
+		if k == "unknown" {
+			n++
+		}
+	}
+	return n
+}
+
 // unknownChannel is the one exit-4 refusal for a Channel ref the server cannot resolve, in `membership` and `member list`
 // alike (cli#4755). The ref is not echoed.
 func unknownChannel() error {
@@ -195,10 +213,17 @@ NOTIFY is your own setting. The server shows it only on your own row.`,
 				after = next
 			}
 			skippedNote(f.IOStreams.ErrOut, skipped, "membership(s)", "the server answered no Channel for them")
+			kinds := make([]string, 0, len(rows))
+			for _, r := range rows {
+				kinds = append(kinds, r.Member.Kind)
+			}
+			unknown := countUnknown(kinds...)
+			unknownKindNote(f.IOStreams.ErrOut, unknown)
 			out := struct {
 				Memberships []membershipDTO `json:"memberships"`
-				Skipped     int             `json:"skipped,omitempty"` // additive (cli#4755): present only when rows were left out
-			}{rows, skipped}
+				Skipped     int             `json:"skipped,omitempty"`     // additive (cli#4755): present only when rows were left out
+				UnknownKind int             `json:"unknownKind,omitempty"` // additive (cli#4759): rows shown with kind "unknown"
+			}{rows, skipped, unknown}
 			return output.Write(f.IOStreams, f.JSON, out, func(w io.Writer) error {
 				t := output.NewTable(w, "CHANNEL", "ADDRESS", "ACTIVE", "CAN POST", "NOTIFY")
 				for _, r := range rows {
@@ -220,11 +245,13 @@ func newCmdMembership(f *cmdutil.Factory) *cobra.Command {
 and your notification setting.
 
 Not being a member is an answer, not an error: it exits 0 and --json prints
-{"member":false,"membership":null}, so a script can branch on it. The server
-does not say whether a null means "not a member" or "a Channel you cannot
-read", and neither does this command. A membership the server answers without
-its Channel is not "not a member": --json adds "unreadable": true and the text
-says so. Exit 4 is for a Channel ref the server cannot resolve at all.`,
+{"member":false,"membership":null}, so a script can branch on it. That null
+means you are not a member of a Channel you can read. A Channel that does not
+exist, or that you cannot read, is not that answer: the server refuses it as
+not found, and this command exits 4.
+A membership the server answers without its Channel is not "not a member"
+either: --json adds "unreadable": true and the text says so, so a script checks
+"unreadable" before it reads "member".`,
 		Example: `  amalit channel membership hrn:node:acme.com:team-shared:chats:team
   amalit channel membership 01a0a702033c7099b23cbd358cd0c269 --json`,
 		Args: cobra.ExactArgs(1),
@@ -262,7 +289,7 @@ says so. Exit 4 is for a Channel ref the server cannot resolve at all.`,
 					return err
 				}
 				if a.Membership == nil {
-					_, err := fmt.Fprintln(w, "not a member of this Channel (or it is not readable)")
+					_, err := fmt.Fprintln(w, "not a member of this Channel")
 					return err
 				}
 				m := a.Membership
@@ -358,11 +385,18 @@ prints an empty list as if the Channel had no members.`,
 				after = next
 			}
 			skippedNote(f.IOStreams.ErrOut, skipped, "empty member row(s)", "the server answered null for them")
+			kinds := make([]string, 0, len(members))
+			for _, m := range members {
+				kinds = append(kinds, m.Member.Kind)
+			}
+			unknown := countUnknown(kinds...)
+			unknownKindNote(f.IOStreams.ErrOut, unknown)
 			out := struct {
-				Channel channelRefDTO `json:"channel"`
-				Members []memberDTO   `json:"members"`
-				Skipped int           `json:"skipped,omitempty"` // additive (cli#4755): present only when rows were left out
-			}{ch, members, skipped}
+				Channel     channelRefDTO `json:"channel"`
+				Members     []memberDTO   `json:"members"`
+				Skipped     int           `json:"skipped,omitempty"`     // additive (cli#4755): present only when rows were left out
+				UnknownKind int           `json:"unknownKind,omitempty"` // additive (cli#4759): rows shown with kind "unknown"
+			}{ch, members, skipped, unknown}
 			return output.Write(f.IOStreams, f.JSON, out, func(w io.Writer) error {
 				t := output.NewTable(w, "MEMBER", "KIND", "MEMBERSHIP ID", "ACTIVE", "CAN POST", "NOTIFY", "LAST SEEN")
 				for _, m := range members {
