@@ -133,7 +133,7 @@ func handleHookEvent(ctx context.Context, raw []byte) string {
 	if err != nil {
 		return ""
 	}
-	b, err := readBindingAt(filepath.Join(loc.dir, bindingFileName))
+	b, err := readBindingIn(loc, true)
 	if err != nil || b == nil || b.SessionID == "" {
 		return ""
 	}

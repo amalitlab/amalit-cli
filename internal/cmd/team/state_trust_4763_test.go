@@ -100,7 +100,7 @@ func TestPlainCacheThatIsNotTrustedIsNeverRead4763(t *testing.T) {
 		}, "is a symbolic link"},
 		"owned by another user": {func(t *testing.T, dir string) {
 			plantCache4763(t, dir, 0o700, 0o600)
-			t.Cleanup(SetCacheEuid(func() int { return os.Geteuid() + 1 }))
+			setEuid4765(t, os.Geteuid()+1)
 		}, "is owned by another user"},
 	}
 	for name, c := range cases {
@@ -143,7 +143,7 @@ func TestPlainCacheBindRepairsAModeButRefusesALinkOrAnotherOwner4763(t *testing.
 	}
 	dir2 := plainDir1391(t)
 	plantCache4763(t, dir2, 0o700, 0o600)
-	t.Cleanup(SetCacheEuid(func() int { return os.Geteuid() + 1 }))
+	setEuid4765(t, os.Geteuid()+1)
 	if _, err := locateBinding(context.Background(), true); err == nil || !strings.Contains(err.Error(), "owned by another user") {
 		t.Errorf("a bind must refuse a cache another user owns: %v", err)
 	}
@@ -211,14 +211,14 @@ func TestReadTrustedPlainBindingJudgesWhatItOpened4763(t *testing.T) {
 		}, "symbolic link"},
 		"another owner": {func(t *testing.T, dir string) {
 			plantCache4763(t, dir, 0o700, 0o600)
-			t.Cleanup(SetCacheEuid(func() int { return os.Geteuid() + 1 }))
+			setEuid4765(t, os.Geteuid()+1)
 		}, "owned by another user"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
 			c.plant(t, dir)
-			data, err := readTrustedPlainBinding(filepath.Join(dir, PlainDirCacheName))
+			data, err := readTrustedPlainBinding(filepath.Join(dir, PlainDirCacheName), true)
 			if c.want == "" {
 				if err != nil || !strings.Contains(string(data), "sess-planted") {
 					t.Fatalf("a trusted cache is read: %v", err)
@@ -230,7 +230,7 @@ func TestReadTrustedPlainBindingJudgesWhatItOpened4763(t *testing.T) {
 			}
 		})
 	}
-	if _, err := readTrustedPlainBinding(filepath.Join(t.TempDir(), PlainDirCacheName)); !errors.Is(err, os.ErrNotExist) {
+	if _, err := readTrustedPlainBinding(filepath.Join(t.TempDir(), PlainDirCacheName), true); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("no cache is os.ErrNotExist, got %v", err)
 	}
 }
