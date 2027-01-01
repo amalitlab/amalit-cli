@@ -339,3 +339,57 @@ func TestUnreadableBindingLocationIsNotAFreeIdentity4771(t *testing.T) {
 		t.Errorf("a directory with no binding location is still free: %+v", id)
 	}
 }
+
+// cli#4780: the terminal-claimed hold on another worker's refused record carries that worker's name and a fixed code, never a
+// directory path or file content; the hold still covers the same recipients (the same setup holds, as at the merge base).
+func TestClaimedHoldCarriesTheWorkerAndACodeNotAPath4780(t *testing.T) {
+	cases := map[string]struct {
+		code  string
+		plant func(t *testing.T, file string)
+		uid   bool
+	}{
+		"loose mode":  {"loose_mode", func(t *testing.T, f string) { _ = os.Chmod(f, 0o666) }, false},
+		"link":        {"link", func(t *testing.T, f string) { _ = os.Remove(f); _ = os.Symlink("/etc/hostname", f) }, false},
+		"not regular": {"not_regular", func(t *testing.T, f string) { _ = os.Remove(f); _ = syscall.Mkfifo(f, 0o600) }, false},
+		"oversize": {"oversize", func(t *testing.T, f string) {
+			_ = os.WriteFile(f, []byte(strings.Repeat("x", maxTerminalRecord+10)), 0o600) // #nosec G306 -- a fixture
+		}, false},
+		"foreign owner": {"foreign_owner", func(t *testing.T, f string) {}, true},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			p := newPlainHarness(t)
+			other := filepath.Join(t.TempDir(), "ruin-plain-secretpath")
+			if err := os.MkdirAll(other, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			writeRecord(t, other, "term_p")
+			c.plant(t, filepath.Join(other, plainCacheName, terminalRecordName))
+			var events []Event
+			p.d.Emit = func(e Event) { events = append(events, e) }
+			p.d.Registered = func() Registered { return Registered{"Joshua": {p.plain}, "Ruin": {other}} }
+			if c.uid {
+				// the recipient's own cache must still read: only the other worker's record is foreign
+				asUID4771(t, os.Geteuid()+1)
+			}
+			p.wantHold(p.deliver(p.batch()), HoldTerminalClaimed)
+			p.wantNoSend()
+			var cause string
+			for _, e := range events {
+				if e.Reason == HoldTerminalClaimed {
+					cause = e.Cause
+				}
+			}
+			if cause != "Ruin record "+c.code {
+				t.Fatalf("the cause is the worker and the code: %q", cause)
+			}
+			if strings.Contains(cause, other) || strings.Contains(cause, "secretpath") || strings.Contains(cause, "/") {
+				t.Errorf("a path leaked into the cause: %q", cause)
+			}
+		})
+	}
+	// no hold, no cause: every other outcome carries none
+	if (Recipient{claimCause: "x"}).causeFor(Outcome{Kind: Held, Reason: HoldTerminalStale}) != "" {
+		t.Error("only a terminal-claimed hold has a cause")
+	}
+}

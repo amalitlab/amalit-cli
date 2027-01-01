@@ -1401,18 +1401,7 @@ func (m *hostMover) targetDeps() hostmove.TargetDeps {
 			return nil
 		},
 		AwaitBinding: func(ctx context.Context, dir, sessionID string) error {
-			ctx, cancel := context.WithTimeout(ctx, m.o.bindTimeout)
-			defer cancel()
-			for {
-				if b := delivery.WorktreeBindingIdentity(dir); b.SessionID == sessionID && b.WorkerID == m.row.Id {
-					return nil
-				}
-				select {
-				case <-ctx.Done():
-					return exitcode.New(exitcode.Conflict, errors.New(hostMoveBindTimeoutMessage(sessionID, m.o.bindTimeout)))
-				case <-time.After(hostMovePoll):
-				}
-			}
+			return awaitMoveBinding(ctx, dir, sessionID, m.row.Id, m.o.bindTimeout, hostMovePoll, delivery.WorktreeBindingIdentity)
 		},
 	}
 	m.takeOverDeps(&d)
@@ -1435,6 +1424,31 @@ func (m *hostMover) targetTree(ctx context.Context) (string, error) {
 		m.cfg, m.facts = cfg, facts
 	}
 	return platformTree(m.cfg, m.assignment.workdir)
+}
+
+// awaitMoveBinding waits for dir's binding to name the worker and the resumed session. A binding that is found and not believed
+// (it was trusted, or absent, when the move began and turned loose, foreign or a link while it waited) ends the wait at once with
+// the same typed refusal the move gives at its start, naming the reason; the bind timeout message is for a binding that never
+// appears or never names the session (cli#4780).
+func awaitMoveBinding(ctx context.Context, dir, sessionID, workerID string, timeout, poll time.Duration, read func(string) delivery.LaunchBindingIdentity) error {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	for {
+		b := read(dir)
+		if b.NotTrusted != "" {
+			// Same refusal type as the start of the move (Conflict); the agent is already launched, so the wording says what the
+			// move can no longer confirm rather than that nothing was moved.
+			return exitcode.Newf(exitcode.Conflict, "the launched agent's worktree %s has a session binding that is not trusted, so the move cannot confirm session %s resumed: %s; read its terminal", dir, sessionID, b.NotTrusted)
+		}
+		if b.SessionID == sessionID && b.WorkerID == workerID {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return exitcode.New(exitcode.Conflict, errors.New(hostMoveBindTimeoutMessage(sessionID, timeout)))
+		case <-time.After(poll):
+		}
+	}
 }
 
 // hostMoveBindTimeoutMessage is what the move says when the launched agent did not resume the session in time. Two
