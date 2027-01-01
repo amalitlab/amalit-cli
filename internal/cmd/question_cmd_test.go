@@ -1005,7 +1005,7 @@ func TestQuestionGetJSONMapsPopulatedValues(t *testing.T) {
 		t.Fatalf("json: %v\n%s", err, out)
 	}
 	const want = `{"id":"q9","urn":"hrn:node:acme.com:kb:questions:DB","code":"DB","n":2,"logId":"l1",
-"title":"T","background":"bg","whyNow":"wn","state":"DECIDED","tier":"APPROVED","priority":"URGENT","answered":true,
+"title":"T","background":"bg","whyNow":"wn","state":"DECIDED","tier":"APPROVED","priority":"URGENT","answered":true,"private":false,
 "authorizes":true,"revision":7,"portalUrl":"https://example.test/q/DB","viewerIsDecider":false,"viewerMayAnswer":false,
 "askedAt":"2026-11-01T00:00:00Z","answeredAt":"2026-11-02T00:00:00Z","neededBy":"2026-12-01T00:00:00Z","defaultAction":"ship pg","taskId":"t9",
 "askedBy":{"userId":null,"user":null,"workerId":"w1","worker":{"id":"w1","name":"Ada","handle":null,"urn":"hrn:worker:acme.com:t:ada"},"appId":"a1","app":{"id":"a1","name":"Team","handle":null,"urn":"hrn:app:acme.com:t"}},
