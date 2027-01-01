@@ -22,7 +22,7 @@ func askFileWith4732(t *testing.T, body string) string {
 }
 
 func TestAskPrivateSendsPrivateAndAssignee4732(t *testing.T) {
-	c, _, err := runQuestion(t, map[string]string{"AskQuestion": askOK4731}, "ask", "--app", "A", "--input-file", askFile4731(t), "--private", "--assignee", "u2")
+	c, _, err := runQuestion(t, map[string]string{"AskQuestion": askOK4731}, "ask", "LOG", "--input-file", askFile4731(t), "--private", "--assignee", "u2")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +34,7 @@ func TestAskPrivateSendsPrivateAndAssignee4732(t *testing.T) {
 
 func TestAskPrivateFromFileKeyIsChecked4732(t *testing.T) {
 	file := askFileWith4732(t, `{"title":"t","private":true}`)
-	c, _, err := runQuestion(t, map[string]string{"AskQuestion": askOK4731}, "ask", "--app", "A", "--input-file", file)
+	c, _, err := runQuestion(t, map[string]string{"AskQuestion": askOK4731}, "ask", "LOG", "--input-file", file)
 	if exitCodeFor(err) != exitcode.Usage || len(c.ops) != 0 {
 		t.Fatalf("a private key with no assignee must be refused before any call: %v %v", err, c.ops)
 	}
@@ -46,16 +46,17 @@ func TestAskPrivateRefusedBeforeAnyCall4732(t *testing.T) {
 		args []string
 		want string
 	}{
-		"no assignee":        {`{"title":"t"}`, []string{"--private"}, "--assignee"},
-		"blank assignee":     {`{"title":"t"}`, []string{"--private", "--assignee", " "}, "--assignee"},
-		"two assignees":      {`{"title":"t"}`, []string{"--private", "--assignee", "u1,u2"}, "one"},
-		"two spaced":         {`{"title":"t"}`, []string{"--private", "--assignee", "u1 u2"}, "one"},
-		"deciders in file":   {`{"title":"t","deciders":["u1"]}`, []string{"--private", "--assignee", "u2"}, "deciders"},
-		"empty deciders":     {`{"title":"t","deciders":[]}`, []string{"--private", "--assignee", "u2"}, "deciders"},
-		"file private no as": {`{"title":"t","private":true,"assignee":"u1,u2"}`, nil, "one"},
+		"no assignee":         {`{"title":"t"}`, []string{"--private"}, "--assignee"},
+		"blank assignee":      {`{"title":"t"}`, []string{"--private", "--assignee", " "}, "--assignee"},
+		"two assignees":       {`{"title":"t"}`, []string{"--private", "--assignee", "u1,u2"}, "one"},
+		"two spaced":          {`{"title":"t"}`, []string{"--private", "--assignee", "u1 u2"}, "one"},
+		"deciders in file":    {`{"title":"t","deciders":["u1"]}`, []string{"--private", "--assignee", "u2"}, "deciders"},
+		"empty deciders":      {`{"title":"t","deciders":[]}`, []string{"--private", "--assignee", "u2"}, "deciders"},
+		"file private no as":  {`{"title":"t","private":true,"assignee":"u1,u2"}`, nil, "one"},
+		"file blank assignee": {`{"title":"t","private":true,"assignee":" "}`, nil, "--assignee"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			c, _, err := runQuestion(t, map[string]string{"AskQuestion": askOK4731}, append([]string{"ask", "--app", "A", "--input-file", askFileWith4732(t, tc.file)}, tc.args...)...)
+			c, _, err := runQuestion(t, map[string]string{"AskQuestion": askOK4731}, append([]string{"ask", "LOG", "--input-file", askFileWith4732(t, tc.file)}, tc.args...)...)
 			if err == nil || exitCodeFor(err) != exitcode.Usage {
 				t.Fatalf("err = %v, want a usage refusal", err)
 			}
@@ -91,7 +92,7 @@ func TestAskPrivateRefusalsShowHints4732(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			body := `{"data":{"askQuestion":null},"errors":[{"message":` + jsonStr1525(c.message) + `,"path":["askQuestion"],"extensions":{"code":"` + c.code + `"}}]}`
-			errOut, err := runQuestionErr(t, map[string]string{"AskQuestion": body}, "ask", "--app", "A", "--input-file", askFile4731(t), "--private", "--assignee", "u2")
+			errOut, err := runQuestionErr(t, map[string]string{"AskQuestion": body}, "ask", "LOG", "--input-file", askFile4731(t), "--private", "--assignee", "u2")
 			if err == nil {
 				t.Fatal("no error")
 			}
@@ -123,9 +124,6 @@ func TestQuestionShowsPrivate4732(t *testing.T) {
 	if err != nil || !strings.Contains(js, `"private": true`) && !strings.Contains(js, `"private":true`) {
 		t.Errorf("--json carries private: %v %q", err, js)
 	}
-	if strings.Contains(js, `"node"`) {
-		t.Errorf("the CLI never prints a node for a question: %q", js)
-	}
 }
 
 func TestQuestionListMarksPrivate4732(t *testing.T) {
@@ -136,5 +134,55 @@ func TestQuestionListMarksPrivate4732(t *testing.T) {
 	}
 	if !strings.Contains(out, "QA (private)") {
 		t.Errorf("list marks a private question: %q", out)
+	}
+}
+
+// The served server refuses a private ask that names the App (QUESTION_INVALID at /private: it names the App's shared log with
+// logRef), so the CLI refuses the pair before any call, whether --private comes from the flag or the file (QA, cli#4811).
+func TestAskPrivateWithAppRefusedBeforeAnyCall4732(t *testing.T) {
+	for name, tc := range map[string]struct {
+		file string
+		args []string
+	}{
+		"flag": {`{"title":"t"}`, []string{"--private", "--assignee", "u2"}},
+		"file": {`{"title":"t","private":true,"assignee":"u2"}`, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c, _, err := runQuestion(t, map[string]string{"AskQuestion": askOK4731}, append([]string{"ask", "--app", "A", "--input-file", askFileWith4732(t, tc.file)}, tc.args...)...)
+			if err == nil || exitCodeFor(err) != exitcode.Usage || len(c.ops) != 0 {
+				t.Fatalf("want a usage refusal and no call: %v %v", err, c.ops)
+			}
+			if !strings.Contains(err.Error(), "--app") || !strings.Contains(err.Error(), "<log>") {
+				t.Errorf("the refusal names --app and the log to give instead: %v", err)
+			}
+		})
+	}
+}
+
+// The flag wins over the file, as for every other field: --private=false sends false and is not judged as a private ask.
+func TestAskPrivateFlagOverridesFile4732(t *testing.T) {
+	c, _, err := runQuestion(t, map[string]string{"AskQuestion": askOK4731}, "ask", "--app", "A", "--input-file", askFileWith4732(t, `{"title":"t","private":true}`), "--private=false")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if in := questionOnlyOp(t, c, "AskQuestion")["input"].(map[string]any); in["private"] != false {
+		t.Errorf("private = %v, want false", in["private"])
+	}
+}
+
+// A node the server might hand back is never shown: the fixture carries one, and neither form prints it.
+func TestQuestionNeverShowsANode4732(t *testing.T) {
+	priv := strings.Replace(questionJSON, `"code":"QA",`, `"code":"QA","private":true,"node":{"id":"SECRET-NODE-ID","urn":"hrn:node:SECRET-NODE-URN"},`, 1)
+	for _, extra := range [][]string{nil, {"--json"}} {
+		_, out, err := runQuestion(t, map[string]string{"Question": `{"data":{"question":` + priv + `}}`}, append(extra, "get", "QA", "--log", "LOG")...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(out, "SECRET-NODE") {
+			t.Errorf("a node was printed (%v): %q", extra, out)
+		}
+		if !strings.Contains(out, "Private: yes") && !strings.Contains(out, `"private": true`) {
+			t.Errorf("get shows private (%v): %q", extra, out)
+		}
 	}
 }
