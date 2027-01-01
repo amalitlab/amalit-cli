@@ -66,12 +66,19 @@ func TestChannelMemberWriteTextScrubsChannelNameAndCreatedAt4770(t *testing.T) {
 		{"the Channel name", `{"data":{"addChannelMember":` + mine4615 + `,"channel":{"id":"c1","name":"te` + esc + `am","chatRootUrn":null}}}}`},
 		{"createdAt", `{"data":{"addChannelMember":` + strings.Replace(mine4615, `"2026-12-01T00:00:00Z"`, `"2026-12-01`+esc+`"`, 1) + `,"channel":` + chRef4615 + `}}}`},
 	} {
+		if !strings.Contains(tc.resp, esc) {
+			t.Fatalf("%s: the fixture did not take the escape, the test would pass vacuously", tc.what)
+		}
 		text, _, err := run4615(t, func(string, int) string { return tc.resp }, "member", "add", "room", "--user", "holger")
 		if err != nil {
 			t.Fatalf("%s: %v", tc.what, err)
 		}
 		if strings.ContainsRune(text, 0x1b) {
 			t.Errorf("%s: a raw escape reached the terminal: %q", tc.what, text)
+		}
+		// The visible part is printed, not dropped.
+		if want := map[string]string{"the Channel name": "te", "createdAt": "2026-12-01"}[tc.what]; !strings.Contains(text, want) {
+			t.Errorf("%s: the visible part %q is missing: %q", tc.what, want, text)
 		}
 	}
 }
