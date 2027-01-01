@@ -97,7 +97,7 @@ func TestByHandStartReportsTheLaunchingToolsModel4804(t *testing.T) {
 	}
 }
 
-// --family states the family outright and is sent as typed; the launching tool's model is still reported beside it.
+// --family states the family outright and is sent as typed; it overrides the tool's report, which is not read, so no model rides.
 func TestByHandStartFamilyFlagIsSentAsTyped4804(t *testing.T) {
 	claudeTool4804(t)
 	got := byHandStart4804(t, nil, "--tool", "claude-code", "--family", "glm")
@@ -173,8 +173,9 @@ func TestByHandStartNeverGuessesFromNameOrHost4804(t *testing.T) {
 	}
 }
 
-// Condition 2: one validator with set-model. A value set-model refuses is refused here, before anything is sent; a token the
-// server refuses (it owns which families exist) comes back with the server's own list, creates no session and writes no binding.
+// Condition 2, as ruled (a): one format check with set-model, and no client list. A value set-model refuses is refused here, before
+// anything is sent. The server does not refuse an unknown token today (amalit-server#10032), so the refusal below is a FAKE server's:
+// it pins only that whatever refusal the server gives comes back whole and leaves no session and no binding.
 func TestByHandStartRefusesABadFamily4804(t *testing.T) {
 	noTool4804(t)
 	for _, bad := range []string{" claude", "claude ", "a\nb", strings.Repeat("x", 129)} {
@@ -193,42 +194,65 @@ func TestByHandStartRefusesABadFamily4804(t *testing.T) {
 	}
 }
 
-// Condition 3: the start writes the session it creates and no other. The only operation that can carry a family is the
-// StartTeamSession, and no UpdateTeamSession (the set-model door, addressed by session id) is sent by the start.
+// Condition 3: the start writes the session it creates and no other. The only operation that can carry a family or a model is the
+// StartTeamSession, and no UpdateTeamSession (the set-model door, addressed by session id) is sent by the start. Both ways of
+// recording a family are run: --family, and the launching tool's report (no flag).
 func TestByHandStartWritesOnlyItsOwnSession4804(t *testing.T) {
-	claudeTool4804(t)
-	isolate4537(t)
-	t.Setenv("AMALIT_TOKEN", person4537)
-	teamGitDir(t)
-	gql, captured := captureGraphQL(t, bindFixtures4537(map[string]string{
-		"StartTeamSession":  `{"data":{"startSession":` + startedSessionJSON + `}}`,
-		"UpdateTeamSession": `{"data":{"updateSession":` + startedSessionJSON + `}}`,
-	}))
-	r := exec4537(t, gql.URL, "team", "session", "start", "--as", "Iris", "--tool", "claude-code", "--family", "claude", "-m", "acme.com::eng-team")
-	if r.err != nil {
-		t.Fatalf("start: %v\n%s", r.err, r.errOut)
-	}
-	if _, wrote := captured["UpdateTeamSession"]; wrote {
-		t.Errorf("the start wrote a session by id: a second door for the family")
-	}
-	var v struct {
-		Input map[string]any `json:"input"`
-	}
-	_ = json.Unmarshal(captured["StartTeamSession"], &v)
-	if v.Input["id"] == nil || v.Input["family"] != "claude" {
-		t.Errorf("the family rides the new session's own start: %v", v.Input)
+	for name, tc := range map[string]struct {
+		args  []string
+		field string
+		want  string
+	}{
+		"--family":          {[]string{"--tool", "claude-code", "--family", "claude"}, "family", "claude"},
+		"the tool's report": {[]string{"--tool", "claude-code"}, "llmModel", model4804},
+	} {
+		t.Run(name, func(t *testing.T) {
+			claudeTool4804(t)
+			isolate4537(t)
+			t.Setenv("AMALIT_TOKEN", person4537)
+			teamGitDir(t)
+			gql, captured := captureGraphQL(t, bindFixtures4537(map[string]string{
+				"StartTeamSession":  `{"data":{"startSession":` + startedSessionJSON + `}}`,
+				"UpdateTeamSession": `{"data":{"updateSession":` + startedSessionJSON + `}}`,
+			}))
+			r := exec4537(t, gql.URL, append([]string{"team", "session", "start", "--as", "Iris", "-m", "acme.com::eng-team"}, tc.args...)...)
+			if r.err != nil {
+				t.Fatalf("start: %v\n%s", r.err, r.errOut)
+			}
+			if _, wrote := captured["UpdateTeamSession"]; wrote {
+				t.Errorf("the start wrote a session by id: a second door for the family")
+			}
+			var v struct {
+				Input map[string]any `json:"input"`
+			}
+			_ = json.Unmarshal(captured["StartTeamSession"], &v)
+			if v.Input["id"] == nil || v.Input[tc.field] != tc.want {
+				t.Errorf("the %s rides the new session's own start: %v", tc.field, v.Input)
+			}
+		})
 	}
 }
 
 // --json stays one document on stdout: the not-recorded note goes to stderr only.
 func TestByHandStartNoteNeverTouchesJSONStdout4804(t *testing.T) {
 	noTool4804(t)
-	got := byHandStart4804(t, nil, "--json")
-	if got.err != nil {
-		t.Fatalf("start: %v\n%s", got.err, got.errOut)
+	isolate4537(t)
+	t.Setenv("AMALIT_TOKEN", person4537)
+	teamGitDir(t)
+	gql, _ := captureGraphQL(t, bindFixtures4537(map[string]string{"StartTeamSession": `{"data":{"startSession":` + startedSessionJSON + `}}`}))
+	r := exec4537(t, gql.URL, "team", "session", "start", "--as", "Iris", "-m", "acme.com::eng-team", "--json")
+	if r.err != nil {
+		t.Fatalf("start: %v\n%s", r.err, r.errOut)
 	}
-	if !strings.Contains(got.errOut, "family not recorded") {
-		t.Errorf("no note on stderr:\n%s", got.errOut)
+	if !strings.Contains(r.errOut, "family not recorded") {
+		t.Errorf("no note on stderr:\n%s", r.errOut)
+	}
+	if strings.Contains(r.out, "family not recorded") {
+		t.Errorf("the note reached stdout:\n%s", r.out)
+	}
+	var doc map[string]any
+	if err := json.Unmarshal([]byte(r.out), &doc); err != nil {
+		t.Errorf("stdout is not one JSON document: %v\n%s", err, r.out)
 	}
 }
 

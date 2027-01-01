@@ -11,8 +11,9 @@ import (
 )
 
 // validFamilyFlag is the one check a --family value passes, for `session set-model` and `session start` alike (cli#4804): the
-// two cannot disagree about what a family token looks like. Which families exist is the server's to say, so a well-formed
-// token it does not know is refused by the server with its own list, on either command; the CLI keeps no list of its own.
+// two cannot disagree about what a family token looks like. Which families exist is the server's to say: the CLI checks the format only and keeps
+// no list, so a well-formed token goes to the server as typed on either command (the server does not refuse an unknown one
+// today: amalit-server#10032).
 func validFamilyFlag(family string) error {
 	if !modelreport.ValidModel(family) {
 		return exitcode.Newf(exitcode.Usage, "--family must be 1–128 printable characters with no surrounding space (an empty value does not clear it)")

@@ -47,7 +47,8 @@ func TestNoteFamilyNotRecordedIsFixedWords4804(t *testing.T) {
 				t.Errorf("tool %q: note lacks %q: %s", tool, want, n)
 			}
 		}
-		if strings.Contains(n, "/") && !strings.Contains(n, "`amalit team session set-model") {
+		// the only text that is not fixed words is the --tool value, quoted; a path-like tool value must not turn into a path read
+		if rest := strings.ReplaceAll(n, "`amalit team session set-model <model> --family <family>`", ""); strings.Contains(rest, "/") || strings.Contains(rest, "home") {
 			t.Errorf("tool %q: a path-like text in %s", tool, n)
 		}
 	}

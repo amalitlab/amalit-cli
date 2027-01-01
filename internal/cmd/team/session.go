@@ -867,8 +867,8 @@ BEFORE YOU START:
      from the model the bind reports, so a start with --tool claude-code (or
      codex), run from inside that tool, reports the model the tool's own
      transcript records. --family <token> states it outright and is sent as
-     typed (the server owns which families exist and refuses another with its
-     list); it overrides the tool's report. With neither, the start says so on
+     typed and checked for format only (the server owns which families exist);
+     it overrides the tool's report. With neither, the start says so on
      stderr and records nothing: it never guesses from the worker's name, the
      host or the tool's name. Repair a bound session with
      ` + "`amalit team session set-model <model> --family <family>`" + `.
