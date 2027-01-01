@@ -13,6 +13,7 @@ import (
 
 	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/filterreport"
 	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
 )
 
@@ -111,6 +112,22 @@ func TestHostMoveDoesNotTakeAnUnreadableBindingLocationAsFree4771(t *testing.T) 
 		if err := untrustedMoveBinding("target", dir, delivery.WorktreeBindingIdentity(dir)); err == nil {
 			t.Errorf("%s: a target whose binding cannot be read must not be free", name)
 		}
+	}
+}
+
+// A worker-less row (a terminal whose binding was refused) never stands in for the named worker's own answer.
+func TestNamedWorkerStillGetsItsRowBesideAnUntrustedOne4771(t *testing.T) {
+	untrusted := filterreport.Row{Worktree: "/w", Terminal: "t1", Classification: "UNREADABLE", Note: "binding_not_trusted"}
+	rows := withNamedWorkerRow([]filterreport.Row{untrusted}, "Joost")
+	if len(rows) != 2 || rows[1].Worker != "Joost" || rows[1].Note != "no_terminal" {
+		t.Fatalf("the named worker's no_terminal row is added beside the refused row: %+v", rows)
+	}
+	own := []filterreport.Row{{Worker: "Joost", Classification: "OK"}, untrusted}
+	if got := withNamedWorkerRow(own, "Joost"); len(got) != 2 {
+		t.Errorf("a worker with its own row gets no extra one: %+v", got)
+	}
+	if got := withNamedWorkerRow(nil, "Joost"); len(got) != 1 || got[0].Note != "no_terminal" {
+		t.Errorf("no rows at all still says no_terminal: %+v", got)
 	}
 }
 

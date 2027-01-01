@@ -118,6 +118,12 @@ objects, including an empty array when there are no local workers.`,
 					return exitcode.Newf(exitcode.Error, "worktree_unreadable")
 				}
 				b, e := filterreport.ReadNearestBinding(cwd)
+				if errors.Is(e, filterreport.ErrBindingNotTrusted) {
+					return exitcode.Newf(exitcode.Usage, "the worktree's session binding is not trusted (owned by another user, writable by others, or not a regular file); pass --app or fix the binding")
+				}
+				if errors.Is(e, filterreport.ErrParentPlainBoundary) {
+					return exitcode.Newf(exitcode.Usage, "the nearest session binding is an enclosing directory's cache, which is not read; run this from the worker's own directory or pass --app")
+				}
 				if e != nil || b.AppID == "" {
 					return exitcode.Newf(exitcode.Usage, "no team App; pass --app or run from a bound worktree")
 				}
@@ -145,10 +151,8 @@ objects, including an empty array when there are no local workers.`,
 			if err != nil {
 				return exitcode.Newf(exitcode.Error, "filter_scan_failed")
 			}
-			if len(args) > 0 && len(rows) == 0 {
-				// No terminal was scanned, so no tree state is claimed
-				// (cli#2483 F9).
-				rows = append(rows, filterreport.Row{Worker: output.SafeLine(targets[0].Name, 256), Classification: "UNREADABLE", Note: "no_terminal"})
+			if len(args) > 0 {
+				rows = withNamedWorkerRow(rows, targets[0].Name)
 			}
 			dto := []filteredWorkerDTO{}
 			for _, r := range rows {
@@ -284,4 +288,17 @@ func findFilteredTargets(ctx context.Context, f *cmdutil.Factory, app string, ar
 			return nil, exitcode.Newf(exitcode.Error, "team_roster_unreadable")
 		}
 	}
+}
+
+// withNamedWorkerRow makes sure the answer about the named worker is there: when no row carries its name, the row says no terminal
+// was scanned for it, so no tree state is claimed (cli#2483 F9). A row that names no worker (a terminal whose binding was found and
+// not believed) is about some other terminal and does not answer for the worker (cli#4771).
+func withNamedWorkerRow(rows []filterreport.Row, name string) []filterreport.Row {
+	safe := output.SafeLine(name, 256)
+	for _, r := range rows {
+		if r.Worker == safe {
+			return rows
+		}
+	}
+	return append(rows, filterreport.Row{Worker: safe, Classification: "UNREADABLE", Note: "no_terminal"})
 }

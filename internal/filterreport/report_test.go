@@ -285,7 +285,8 @@ func TestOutsideChildIsNotHiddenByInsideChild953(t *testing.T) {
 
 func TestAmbientBindingStopsAtFirstBoundary953(t *testing.T) {
 	root := t.TempDir()
-	write(t, filepath.Join(root, ".hadron-team", "hadron-team-session.json"), `{"workerId":"outer","appId":"app1"}`)
+	// A git directory's binding is the ambient binding of every directory under it.
+	write(t, filepath.Join(root, ".git", "hadron-team-session.json"), `{"workerId":"outer","appId":"app1"}`)
 	child := filepath.Join(root, "child", "nested")
 	if err := os.MkdirAll(child, 0700); err != nil {
 		t.Fatal(err)
