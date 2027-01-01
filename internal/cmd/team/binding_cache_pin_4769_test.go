@@ -21,42 +21,48 @@ import (
 // BindingFileName and PlainDirCacheName stay exported: the command package's tests name the file and directory this package owns
 // rather than a second spelling (cli#1969 F10), and are inside the pin like the unexported ones.
 var bindingCacheUsers4769 = map[string]string{
-	"cmd/orca/host_inventory.go|discoverHostInventory":        "a HOST-SIDE reader of another worker's binding by its own spelling, not through the trusted reader: listed so it is seen (follow-up issue)",
-	"cmd/orca/status.go|<package>":                            "a HOST-SIDE reader of another worker's binding by its own spelling, not through the trusted reader: listed so it is seen (follow-up issue)",
-	"cmd/orca/status.go|BoundAt":                              "a HOST-SIDE reader of another worker's binding by its own spelling, not through the trusted reader: listed so it is seen (follow-up issue)",
-	"cmd/team/host_reset_report.go|bindingWorkerName":         "the reset report labels a worktree by its cache, through readBindingIn and the trust check",
-	"cmd/team/host_reset_report.go|worktreeBindingDir":        "the reset report labels a worktree by its cache, through readBindingIn and the trust check",
-	"cmd/team/state.go|<package>":                             "the binding cache itself: its locator, reader, writer and trust checks (package team)",
-	"cmd/team/state.go|bindingPath":                           "the binding cache itself: its locator, reader, writer and trust checks (package team)",
-	"cmd/team/state.go|cacheHandle.readBinding":               "the binding cache itself: its locator, reader, writer and trust checks (package team)",
-	"cmd/team/state.go|clearBinding":                          "the binding cache itself: its locator, reader, writer and trust checks (package team)",
-	"cmd/team/state.go|heldCachePath":                         "the binding cache itself: its locator, reader, writer and trust checks (package team)",
-	"cmd/team/state.go|locateBinding":                         "the binding cache itself: its locator, reader, writer and trust checks (package team)",
-	"cmd/team/state.go|readBindingAt":                         "the binding cache itself: its locator, reader, writer and trust checks (package team)",
-	"cmd/team/state.go|readBindingFile":                       "the binding cache itself: its locator, reader, writer and trust checks (package team)",
-	"cmd/team/state.go|readBindingIn":                         "the binding cache itself: its locator, reader, writer and trust checks (package team)",
-	"cmd/team/state.go|untrustedCacheError":                   "the binding cache itself: its locator, reader, writer and trust checks (package team)",
-	"cmd/team/state.go|updateBinding":                         "the binding cache itself: its locator, reader, writer and trust checks (package team)",
-	"cmd/team/state.go|withBindingLockAt":                     "the binding cache itself: its locator, reader, writer and trust checks (package team)",
-	"cmd/team/state.go|writeBinding":                          "the binding cache itself: its locator, reader, writer and trust checks (package team)",
-	"cmd/team/state_trust_unix.go|checkPlainCacheTrust":       "the binding cache itself: its locator, reader, writer and trust checks (package team)",
-	"cmd/team/state_trust_unix.go|readTrustedPlainBinding":    "the binding cache itself: its locator, reader, writer and trust checks (package team)",
-	"cmd/team/state_trust_windows.go|checkPlainCacheTrust":    "the binding cache itself: its locator, reader, writer and trust checks (package team)",
-	"cmd/team/state_trust_windows.go|readTrustedPlainBinding": "the binding cache itself: its locator, reader, writer and trust checks (package team)",
-	"delivery/bindinglock.go|BindingPath":                     "a HOST-SIDE reader of another worker's binding by its own spelling, not through the trusted reader: listed so it is seen (follow-up issue)",
-	"delivery/deliver.go|<package>":                           "a HOST-SIDE reader of another worker's binding by its own spelling, not through the trusted reader: listed so it is seen (follow-up issue)",
-	"delivery/deliver.go|boundIDs":                            "a HOST-SIDE reader of another worker's binding by its own spelling, not through the trusted reader: listed so it is seen (follow-up issue)",
-	"delivery/plaindir.go|<package>":                          "a HOST-SIDE reader of another worker's binding by its own spelling, not through the trusted reader: listed so it is seen (follow-up issue)",
-	"delivery/plaindir.go|plainBoundIDs":                      "a HOST-SIDE reader of another worker's binding by its own spelling, not through the trusted reader: listed so it is seen (follow-up issue)",
-	"delivery/relaunch_binding.go|WorktreeBindingIdentity":    "a HOST-SIDE reader of another worker's binding by its own spelling, not through the trusted reader: listed so it is seen (follow-up issue)",
-	"filterreport/binding.go|ReadBinding":                     "a HOST-SIDE reader of another worker's binding by its own spelling, not through the trusted reader: listed so it is seen (follow-up issue)",
-	"filterreport/binding.go|ReadNearestBinding":              "a HOST-SIDE reader of another worker's binding by its own spelling, not through the trusted reader: listed so it is seen (follow-up issue)",
+	"cmd/orca/host_inventory.go|discoverHostInventory":     "a HOST-SIDE reader of another worker's binding by its own spelling, not through the trusted reader: slice B of cli#4771",
+	"cmd/orca/status.go|<package>":                         "reads through internal/bindingcache (cli#4771 slice A): the trusted reader; the constant aliases its name",
+	"cmd/orca/status.go|BoundAt":                           "reads through internal/bindingcache (cli#4771 slice A): the trusted reader; the constant aliases its name",
+	"cmd/team/host_reset_report.go|bindingWorkerName":      "the reset report labels a worktree by its cache, through readBindingIn and the trust check",
+	"cmd/team/host_reset_report.go|worktreeBindingDir":     "the reset report labels a worktree by its cache, through readBindingIn and the trust check",
+	"cmd/team/state.go|<package>":                          "the binding cache itself: its locator, reader, writer and trust checks (package team)",
+	"cmd/team/state.go|bindingPath":                        "the binding cache itself: its locator, reader, writer and trust checks (package team)",
+	"cmd/team/state.go|cacheHandle.readBinding":            "the binding cache itself: its locator, reader, writer and trust checks (package team)",
+	"cmd/team/state.go|clearBinding":                       "the binding cache itself: its locator, reader, writer and trust checks (package team)",
+	"cmd/team/state.go|heldCachePath":                      "the binding cache itself: its locator, reader, writer and trust checks (package team)",
+	"cmd/team/state.go|locateBinding":                      "the binding cache itself: its locator, reader, writer and trust checks (package team)",
+	"cmd/team/state.go|readBindingAt":                      "the binding cache itself: its locator, reader, writer and trust checks (package team)",
+	"cmd/team/state.go|readBindingFile":                    "the binding cache itself: its locator, reader, writer and trust checks (package team)",
+	"cmd/team/state.go|readBindingIn":                      "the binding cache itself: its locator, reader, writer and trust checks (package team)",
+	"cmd/team/state.go|untrustedCacheError":                "the binding cache itself: its locator, reader, writer and trust checks (package team)",
+	"cmd/team/state.go|updateBinding":                      "the binding cache itself: its locator, reader, writer and trust checks (package team)",
+	"cmd/team/state.go|withBindingLockAt":                  "the binding cache itself: its locator, reader, writer and trust checks (package team)",
+	"cmd/team/state.go|writeBinding":                       "the binding cache itself: its locator, reader, writer and trust checks (package team)",
+	"cmd/team/state_trust.go|checkPlainCacheTrust":         "the binding cache itself: its locator, reader, writer and trust checks (package team)",
+	"cmd/team/state_trust.go|readBindingRegular":           "the binding cache itself: its locator, reader, writer and trust checks (package team)",
+	"cmd/team/state_trust.go|readTrustedPlainBinding":      "the binding cache itself: its locator, reader, writer and trust checks (package team)",
+	"delivery/binding.go|readBindingIDs":                   "reads through internal/bindingcache (cli#4771 slice A): owner, type and mode judged from the opened descriptors; the constants alias its names",
+	"delivery/bindinglock.go|BindingPath":                  "the path RemoveBinding deletes through (names the file, reads nothing)",
+	"delivery/deliver.go|<package>":                        "reads through internal/bindingcache (cli#4771 slice A): owner, type and mode judged from the opened descriptors; the constants alias its names",
+	"delivery/deliver.go|bindingDir":                       "reads through internal/bindingcache (cli#4771 slice A): owner, type and mode judged from the opened descriptors; the constants alias its names",
+	"delivery/deliver.go|boundState":                       "reads through internal/bindingcache (cli#4771 slice A): owner, type and mode judged from the opened descriptors; the constants alias its names",
+	"delivery/plaindir.go|<package>":                       "reads through internal/bindingcache (cli#4771 slice A): owner, type and mode judged from the opened descriptors; the constants alias its names",
+	"delivery/plaindir.go|plainBoundState":                 "reads through internal/bindingcache (cli#4771 slice A): owner, type and mode judged from the opened descriptors; the constants alias its names",
+	"delivery/plaindir.go|readTerminalRecord":              "reads through internal/bindingcache (cli#4771 slice A): owner, type and mode judged from the opened descriptors; the constants alias its names",
+	"delivery/relaunch_binding.go|WorktreeBindingIdentity": "reads through internal/bindingcache (cli#4771 slice A): owner, type and mode judged from the opened descriptors; the constants alias its names",
+	"filterreport/binding.go|ReadBinding":                  "a HOST-SIDE reader of another worker's binding by its own spelling, not through the trusted reader: slice B of cli#4771",
+	"filterreport/binding.go|ReadNearestBinding":           "a HOST-SIDE reader of another worker's binding by its own spelling, not through the trusted reader: slice B of cli#4771",
 }
 
 var bindingCacheNames4769 = map[string]bool{
 	"BindingFileName": true, "bindingFileName": true, "PlainDirCacheName": true, "plainDirCacheName": true,
 	"readBindingAt": true, "readTrustedPlainBinding": true, "readBindingRegular": true, "plainBindingReader": true,
 }
+
+// bindingCacheAPI4771 is the trusted reader's own API (internal/bindingcache): every caller of it is listed too, so a new reader of
+// a binding cache is a deliberate entry here, whichever way it reads (cli#4771).
+var bindingCacheAPI4771 = map[string]bool{"FileName": true, "PlainDirName": true, "ReadPlain": true, "ReadRegular": true, "ReadGitFile": true, "CheckPlain": true}
 
 var bindingCacheLiterals4769 = map[string]bool{"hadron-team-session.json": true, ".hadron-team": true}
 
@@ -76,7 +82,7 @@ func bindingCacheUses4769(t *testing.T) map[string][]string {
 			if d.IsDir() && (rel == "internal/api/gen" || d.Name() == "testdata") {
 				return filepath.SkipDir
 			}
-			if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") || strings.HasPrefix(rel, "internal/bindingcache/") {
 				return nil
 			}
 			file, perr := parser.ParseFile(fset, path, nil, 0)
@@ -118,6 +124,15 @@ func bindingCacheUses4769(t *testing.T) map[string][]string {
 					case *ast.Ident:
 						if bindingCacheNames4769[x.Name] && !declared[x] {
 							note(fnName, x.Name)
+						}
+					case *ast.SelectorExpr:
+						if pkg, ok := x.X.(*ast.Ident); ok && pkg.Name == "bindingcache" && bindingCacheAPI4771[x.Sel.Name] {
+							note(fnName, "bindingcache."+x.Sel.Name)
+						}
+					case *ast.CallExpr:
+						// a method of a Reader: r.ReadPlain(...), cacheReader.ReadGitFile(...)
+						if sel, ok := x.Fun.(*ast.SelectorExpr); ok && (sel.Sel.Name == "ReadPlain" || sel.Sel.Name == "ReadGitFile" || sel.Sel.Name == "CheckPlain") {
+							note(fnName, "."+sel.Sel.Name)
 						}
 					case *ast.BasicLit:
 						if x.Kind == token.STRING {

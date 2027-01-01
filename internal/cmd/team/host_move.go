@@ -699,6 +699,9 @@ func (m *hostMover) sourceDeps() hostmove.SourceDeps {
 				}
 			}
 			b := delivery.WorktreeBindingIdentity(dir)
+			if err := untrustedMoveBinding("source", dir, b); err != nil {
+				return hostmove.Binding{}, err
+			}
 			return hostmove.Binding{Dir: dir, WorkerID: b.WorkerID, SessionID: b.SessionID}, nil
 		},
 		Session:        m.session,
@@ -1373,6 +1376,9 @@ func (m *hostMover) targetDeps() hostmove.TargetDeps {
 				return "", nil, exitcode.Newf(exitcode.NotFound, "the target worktree %s is not on this machine; %s. If this is not the --to host, run this there with its own --config. If it is, the worktree is missing: after this host's next check-in run the source step again with --repo <owner/name>, which creates it, and then this step with the new receipt", tree, left)
 			}
 			b := delivery.WorktreeBindingIdentity(dir)
+			if err := untrustedMoveBinding("target", dir, b); err != nil {
+				return "", nil, err
+			}
 			if b.WorkerID == "" && b.SessionID == "" {
 				return dir, nil, nil
 			}
@@ -1450,4 +1456,14 @@ func defaultWorktreeBranch(displayName, label string) (string, bool) {
 		return "", false
 	}
 	return name + "/" + label, true
+}
+
+// untrustedMoveBinding is the refusal of a `team host move` side whose binding was found and not believed (a link, a FIFO,
+// another owner with both uids, a loose mode): a move never reads it as no binding or as a free target (cli#4771). nil when the
+// binding is trusted or absent.
+func untrustedMoveBinding(side, dir string, b delivery.LaunchBindingIdentity) error {
+	if b.NotTrusted == "" {
+		return nil
+	}
+	return exitcode.Newf(exitcode.Conflict, "the %s worktree %s has a session binding that is not trusted, so nothing was moved or treated as free: %s", side, dir, b.NotTrusted)
 }

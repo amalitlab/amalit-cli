@@ -773,7 +773,7 @@ func (p *Poller) stopWorkerProcess(ctx context.Context, op Operation, ref string
 		b := p.bound(dir)
 		switch {
 		case b.Unusable:
-			return false, fmt.Sprintf("worktree %s has a session binding that cannot be read, so its processes were not touched", t)
+			return false, fmt.Sprintf("worktree %s has a session binding that cannot be read or is not trusted%s, so its processes were not touched", t, untrustedWhy(b))
 		case b.WorkerID != "" && b.WorkerID != op.WorkerID:
 			return false, fmt.Sprintf("worktree %s is bound to another worker, so its processes were not touched", t)
 		case b.WorkerID != "" && b.SessionID != "" && b.SessionID != session:

@@ -2,6 +2,8 @@ package delivery
 
 import (
 	"encoding/json"
+	"errors"
+	"io/fs"
 	"path/filepath"
 )
 
@@ -14,6 +16,9 @@ type LaunchBindingIdentity struct {
 	AppID     string `json:"appId"`
 	Server    string `json:"server"`
 	Usable    bool   `json:"-"`
+	// NotTrusted is why the binding was found and not believed (a link, a FIFO, another owner with both uids, a loose mode): a
+	// relaunch refuses with it, never reads it as no binding (cli#4771).
+	NotTrusted string `json:"-"`
 }
 
 func WorktreeBindingIdentity(worktree string) LaunchBindingIdentity {
@@ -25,9 +30,18 @@ func WorktreeBindingIdentity(worktree string) LaunchBindingIdentity {
 	default:
 		return LaunchBindingIdentity{}
 	}
-	raw, ok := readSmallRegular(filepath.Join(dir, bindingFileName))
-	if !ok {
-		return LaunchBindingIdentity{}
+	var raw []byte
+	var err error
+	if state == bindingDirPlain {
+		raw, err = cacheReader.ReadPlain(dir, bindingFileName, true, maxTerminalRecord)
+	} else {
+		raw, err = cacheReader.ReadGitFile(filepath.Join(dir, bindingFileName), maxTerminalRecord)
+	}
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return LaunchBindingIdentity{}
+		}
+		return LaunchBindingIdentity{NotTrusted: err.Error()}
 	}
 	var b LaunchBindingIdentity
 	if json.Unmarshal(raw, &b) != nil {
