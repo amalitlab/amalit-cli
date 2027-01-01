@@ -282,7 +282,7 @@ func (s *hostServer) Report(ctx context.Context, id, outcome, worktree, reason s
 }
 
 func operationFrom(o *gen.HostOperationFields) hostpoller.Operation {
-	op := hostpoller.Operation{ID: o.Id, Type: o.Type, WorkerID: o.WorkerId, Status: string(o.Status), IssuedBy: string(o.IssuedBy), Args: map[string]any{}}
+	op := hostpoller.Operation{ID: o.Id, Type: o.Type, WorkerID: o.WorkerId, AppID: o.AppId, Status: string(o.Status), IssuedBy: string(o.IssuedBy), Args: map[string]any{}}
 	if len(o.Args) > 0 {
 		_ = json.Unmarshal(o.Args, &op.Args)
 	}
@@ -293,6 +293,21 @@ func operationFrom(o *gen.HostOperationFields) hostpoller.Operation {
 		op.FailureReason = *o.FailureReason
 	}
 	return op
+}
+
+// writeHostCapabilities says, when `host run` starts, whether worker.relaunch is on (amalit-cli#4628 slice 3), and
+// warns about each other declared capability: no handler carries it out. Advice (cli#3045): a stderr that cannot be
+// written must not stop the check-ins.
+func writeHostCapabilities(w io.Writer, cfg *hostpoller.Config) {
+	if cfg.DeclaresRelaunch() {
+		_, _ = fmt.Fprintf(w, "capability %s: on\n", hostpoller.CapabilityRelaunch)
+	}
+	for _, capability := range cfg.Capabilities {
+		if capability == hostpoller.CapabilityRelaunch {
+			continue
+		}
+		_, _ = fmt.Fprintf(w, "warning: declared capability %q has no handler in this poller; collected operations of this type will be reported FAILED. Remove it from capabilities when using this runner.\n", capability)
+	}
 }
 
 // writeHostConfigWarnings says each load warning once, on stderr, when `host run` starts. The sweep
@@ -347,6 +362,8 @@ func sweepHostState(cfg *hostpoller.Config) {
 func newConfigPoller(cfg *hostpoller.Config, srv *hostServer, state *hostpoller.State, key hostkey.Key, emit func(hostpoller.Event)) *hostpoller.Poller {
 	p := hostpoller.New(cfg, srv, hostpoller.ExecHost{}, state, key.Value, emit)
 	p.SetScrubKeys(key.Scrub)
+	// worker.relaunch acts only on a worktree binding to the server this host checks in with (amalit-cli#4628 slice 3).
+	p.SetServer(key.Server)
 	sweepHostState(cfg)
 	return p
 }
@@ -654,6 +671,38 @@ so a registration can never declare it.
 Installing this CLI grants no live-host activation. Unknown declarations
 still warn on stderr before registration and add no handler.
 
+worker.relaunch (capabilities: [worker.relaunch]; off unless listed, and
+` + "`host run`" + ` then says "capability worker.relaunch: on" when it starts):
+whoever manages the App relaunches the agent of an open session this host
+launched, and the new agent gets a new credential for it. Declare it only
+against a server that accepts session credentials: on one that does not, the
+agent cannot redeem its grant, and the host stops it after ten minutes every
+time. The host acts on the one worktree of the worker whose trusted binding
+names that session, App and server; it resets nothing, and the new agent does
+not get the session's old credential. It gets a single-use relaunch grant in
+AMALIT_RELAUNCH_GRANT (through the launch file, never on its command line or
+in any output), and its first prompt tells it to redeem it before anything
+else with ` + "`amalit team session redeem-relaunch`" + `. A process the agent
+starts before it redeems inherits the grant, as with a start's launch grant;
+the grant works once, only for this host and session, for ten minutes at most,
+and never with a bearer. The host waits up to ten minutes for the redeem, then
+stops the agent it launched.
+A relaunch never ends a running agent: one still working in the worktree
+refuses it (RELAUNCH_AGENT_LIVE). To replace a running agent, first stop the
+automatic restart for that worker (` + "`amalit team worker leave-alone <worker> --on`" + `),
+so the host does not start it again with the old credential; end the agent;
+issue the relaunch; then turn the automatic restart back on with
+` + "`amalit team worker leave-alone <worker> --off`" + `.
+A refused relaunch is reported FAILED with one of these codes and a fixed
+sentence (the detail goes only to this host's log): RELAUNCH_NOT_DECLARED,
+HOST_DELIVERY_ONLY:, RELAUNCH_WORKER_NOT_HERE, RELAUNCH_SESSION_MISMATCH,
+RELAUNCH_WORKTREE_GONE, RELAUNCH_MOVE_IN_PROGRESS,
+RELAUNCH_MOVE_LOCK_UNREADABLE, RELAUNCH_LAUNCH_BUSY, RELAUNCH_AGENT_LIVE,
+RELAUNCH_OCCUPANCY_UNKNOWN, RELAUNCH_NO_GRANT, RELAUNCH_NO_LAUNCHER_PROFILE,
+RELAUNCH_LAUNCH_FAILED: <code> (SETUP_FAILED, VERIFY_FAILED, TIMEOUT,
+TERMINAL_CREATE_REFUSED, LAUNCH_EXIT_NONZERO or UNCLASSIFIED) and
+RELAUNCH_NOT_REDEEMED.
+
 The configuration (YAML):
 
   app: ama:app:<root>:<slug>
@@ -815,10 +864,7 @@ per line; --json prints each as a JSON object.`,
 			writeHostConfigWarnings(f.IOStreams.ErrOut, cfg)
 			// Only implemented declarations avoid the unsupported warning
 			// (worker.reset-context never gets this far: config load refuses it).
-			for _, capability := range cfg.Capabilities {
-				// Advice too (cli#3045): a stderr that cannot be written must not stop the check-ins.
-				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "warning: declared capability %q has no handler in this poller; collected operations of this type will be reported FAILED. Remove it from capabilities when using this runner.\n", capability)
-			}
+			writeHostCapabilities(f.IOStreams.ErrOut, cfg)
 			state, err := hostpoller.LoadState(cfg.StateFile)
 			if err != nil {
 				return exitcode.Newf(exitcode.Error, "reading host state %s: %v", cfg.StateFile, err)

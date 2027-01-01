@@ -544,6 +544,10 @@ func (r Runner) earlyProfileNotice(ctx context.Context, t Target, out *Result) {
 	r.notifyResult(ctx, t, out, &rec, "REFUSED:"+NoProfile+":"+t.SessionID)
 }
 
+// ObservedFailureReason is the closed launch-failure code an error carries, "" when it carries none: the same
+// classification a sweep records, for worker.relaunch's report (amalit-cli#4628 slice 3).
+func ObservedFailureReason(err error) string { return observedFailureReason(err) }
+
 func observedFailureReason(err error) string {
 	if errors.Is(err, context.DeadlineExceeded) {
 		return FailureTimeout
