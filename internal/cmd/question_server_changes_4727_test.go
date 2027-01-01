@@ -129,7 +129,7 @@ func TestListJSONCarriesAssignedToOthers4727(t *testing.T) {
 
 func TestAwaitingMeHelpSaysTheCountShrank4727(t *testing.T) {
 	out, _ := runQuestionRoot4727(t, "question", "list", "--help")
-	for _, want := range []string{"assigned to someone else", "--assigned-to-others", "shrank"} {
+	for _, want := range []string{"assigned to someone else", "--assigned-to-others", "plus assignedToOthers"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("list --help lacks %q:\n%s", want, out)
 		}
@@ -318,5 +318,29 @@ func TestLogRenameRefusesMissingPartsBeforeAnyCall4727(t *testing.T) {
 		if err == nil || exitCodeFor(err) != exitcode.Usage || len(c.ops) != 0 {
 			t.Errorf("%v: want usage and no call, got %v %v", args, err, c.ops)
 		}
+	}
+}
+
+// UX F3 (cli#4727): with no scope at all the refusal names the real cause, not the missing scope.
+func TestAssignedToOthersAloneSaysItNeedsAwaitingMe4727(t *testing.T) {
+	_, _, _, err := runQuestionBoth4727(t, nil, "list", "--assigned-to-others")
+	if err == nil || !strings.Contains(err.Error(), "--awaiting-me") || !strings.Contains(err.Error(), "--assigned-to-others") {
+		t.Errorf("the refusal names the flag and what it needs: %v", err)
+	}
+}
+
+// BLIND P3: the search document's returned count is shown too, and an empty --decider is a usage error, not an omitted list.
+func TestSearchListShowsTheAssignedToOthersCount4727(t *testing.T) {
+	page := `{"data":{"questions":{"total":0,"assignedToOthers":2,"items":[]}}}`
+	_, _, errOut, err := runQuestionBoth4727(t, map[string]string{"QuestionsSearch": page}, "list", "--awaiting-me", "--search", "db")
+	if err != nil || !strings.Contains(errOut, "2 assigned to others") {
+		t.Errorf("the search page's count is shown: %v %q", err, errOut)
+	}
+}
+
+func TestLogCreateEmptyDeciderIsRefused4727(t *testing.T) {
+	c, _, _, err := runQuestionBoth4727(t, nil, "log", "create", "M", "--loc", "q", "--decider", "")
+	if err == nil || exitCodeFor(err) != exitcode.Usage || len(c.ops) != 0 {
+		t.Errorf("want usage and no call, got %v %v", err, c.ops)
 	}
 }

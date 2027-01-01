@@ -117,18 +117,22 @@ func newCmdLogCreate(f *cmdutil.Factory) *cobra.Command {
 		Short: "Create a question log in a Memory",
 		Long: `Create a question log at --loc in a Memory. --decider names the default
 deciders by user ID (amalit user search lists them; repeat it or separate with
-commas); each must be a user who can write the Memory. Left out, the log takes
-the App's default deciders (amalit question deciders get shows them), and the
-server refuses if the App has none, in its own words; naming a list that differs from the App's is refused
-(QUESTION_DECIDERS_ARE_APP_WIDE). --eligible names who else a question may name as a
+commas); each must be a user who can write the Memory. Left out, the log takes the
+default deciders of the App this Memory belongs to (amalit question deciders get
+shows them). If that App has none chosen the server refuses: pass --decider, or
+set the App's list first with amalit question deciders set (the second example is
+for an App with no list yet). If the App has a list,
+a --decider that differs from it is refused (QUESTION_DECIDERS_ARE_APP_WIDE): leave
+--decider out. --eligible names who else a question may name as a
 decider; omitted, only the default deciders are eligible. --prefix sets the code prefix (Q gives QA, QB, …);
 omitted, the server uses Q.
 
 The server decides who may create a log (management rights on the Memory, or
 the owner role in its App) and refuses encrypted, git-mirrored, system and
 anonymous Memories.`,
-		Example: `  amalit question log create hrn:mem:acme.com:eng --loc questions --decider u_123 --prefix R`,
-		Args:    cobra.ExactArgs(1),
+		Example: `  amalit question log create hrn:mem:acme.com:eng --loc questions --prefix R
+  amalit question log create hrn:mem:acme.com:eng --loc questions --decider <user-id>`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			memoryRef, err := refArg("memory", args[0])
 			if err != nil {
@@ -277,7 +281,7 @@ nothing changes.
 
 Once the App has one list of default deciders, a log cannot name defaults of its
 own: a list that differs from the App's is refused (QUESTION_DECIDERS_ARE_APP_WIDE,
-as the server words it), and naming the same people is no change. Change the
+as the server words it), while naming the same people is not refused. Change the
 App's list with amalit question deciders set.`,
 		Example: `  amalit question log set-deciders hrn:node:acme.com:eng:questions --decider u_123 --expected-revision 4 --reason "Ada took over"`,
 		Args:    cobra.ExactArgs(1),
@@ -326,11 +330,14 @@ func newCmdLogRename(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "rename <log> --name <name> --expected-revision <n> --reason <text>",
 		Short: "Rename a question log",
-		Long: `Rename a question log as an audited revision of the log. Its loc, its codes and
-its questions stay, so an old link and an old code still open the same question.
---expected-revision is the revision you read (question log get shows it); a
-different current revision is refused and nothing changes. The server decides who
-may: whoever may change the log's deciders, never under impersonation.`,
+		Long: `Rename a question log; the change is recorded as a new revision of the log with
+your reason. Its loc, its codes and its questions stay, so an old link and an old
+code still open the same question. --expected-revision is the revision you read
+(question log get shows it); a different current revision is refused and nothing
+changes. The server decides who may: the people who may run question log
+set-deciders on it, as themselves. A worker or agent session is refused: in a
+worktree bound to a worker session add --as-me. On success it prints "✓ renamed"
+and the log as question log get shows it (--json: the log).`,
 		Example: `  amalit question log rename hrn:node:acme.com:eng:questions --name "Questions for Holger" --expected-revision 4 --reason "one log for the team"`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -413,7 +420,9 @@ func newCmdDecidersGet(f *cmdutil.Factory) *cobra.Command {
 		Short: "Show an App's default question deciders",
 		Long: `Show the App's one list of default question deciders. "chosen" is false, with
 empty lists, when its managers have not chosen a list yet (each log then keeps its
-own) and also for an App you cannot read: the server answers both the same way.`,
+own) and also for an App you cannot read: the server answers both the same way.
+<app> is the argument here: the global --app is not used. It prints the names, or
+says none is chosen; --json prints {appRef, appId, chosen, deciderIds, deciders}.`,
 		Example: `  amalit question deciders get hrn:app:acme.com:ops`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -451,14 +460,17 @@ func newCmdDecidersSet(f *cmdutil.Factory) *cobra.Command {
 		Use:   "set <app> --decider <user-id>... --reason <text>",
 		Short: "Replace an App's default question deciders",
 		Long: `Replace the App's one list of default question deciders, by user ID (amalit user
-search lists them): 1 to 20 live people, each once, recorded with who changed it, the
+search lists them): 1 to 20 people, each once, recorded with who changed it, the
 list before and after, and your reason. This decides who may answer the App's
 questions from now on, so the whole list is given every time, not a change to it.
 Questions already asked keep their deciders. The server lets whoever manages the
 App do this, as themselves: a worker or agent session, an App key or a run is
-refused (QUESTION_FORBIDDEN), and so is a decider who cannot be one
-(QUESTION_DECIDER_NOT_ELIGIBLE).`,
-		Example: `  amalit question deciders set hrn:app:acme.com:ops --decider u_123,u_456 --reason "Ada took over"`,
+refused (QUESTION_FORBIDDEN). In a worktree bound to a worker session add --as-me,
+so the call is made with your own token. A decider who cannot be one is refused
+(QUESTION_DECIDER_NOT_ELIGIBLE). It prints "✓ set default deciders of <app>:
+<names>"; --json prints {appRef, appId, chosen, deciderIds, deciders}. <app> is the
+argument here: the global --app is not used.`,
+		Example: `  amalit question deciders set hrn:app:acme.com:ops --decider <user-id>,<user-id> --reason "Ada took over"`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			appRef, err := refArg("app", args[0])
@@ -558,10 +570,11 @@ AskQuestionInput, passed through unchanged:
                     member of the App (QUESTION_ASSIGNEE_NOT_MEMBER, which is also
                     what a worker, an Agent, an App key or an outsider gets),
                     cannot write the log (QUESTION_ASSIGNEE_CANNOT_WRITE, told only
-                    to someone who manages the App), or the question authorizes
-                    and the member is not a default decider
-                    (QUESTION_AUTHORIZING_NOT_ADDRESSABLE). The text is the
-                    server's sentence, as worded
+                    to someone who manages the App; anyone else is told
+                    QUESTION_ASSIGNEE_NOT_MEMBER, so a user id cannot be probed),
+                    or the question authorizes and the member is not a default
+                    decider (QUESTION_AUTHORIZING_NOT_ADDRESSABLE). The text is the
+                    server's sentence, as worded, and each refusal exits 1
   tier              ANSWERED (the default: a decider's answer alone settles
                     it), APPROVED (it counts once a decider has approved the
                     answered question) or SIGNED (a decider's passkey signature;
@@ -708,7 +721,7 @@ never opened is "could not reach the server" (also exit 7) with no claim about
 the amend.`,
 		Example: `  amalit question amend hrn:node:acme.com:eng:questions:QA --expected-revision 3 --reason "clarify" --title "Pick a primary database"
   cat > amend.json <<'EOF'
-{"assignee":null,"specsTouched":[{"spec":"<a spec citation>"}]}
+{"assignee":null,"whyNow":"the release is Friday"}
 EOF
   amalit question amend hrn:node:acme.com:eng:questions:QA --expected-revision 3 --reason "reroute" --input-file amend.json`,
 		Args: cobra.ExactArgs(1),
@@ -1077,11 +1090,13 @@ filtering; a list above 5000 candidates refuses a filter
 (QUESTION_LOG_TOO_LARGE_FOR_FILTER). --search is a filter too, so it does not
 get around that limit: a scope over 5000 questions is refused however few match.
 
---awaiting-me leaves out a question whose effective assignee is someone else, so its
-list and total are shorter than they were before the server's change (the count of
-what awaits you shrank). The page says how many were left out ("N assigned to
-others" on stderr; assignedToOthers in --json), and --awaiting-me --assigned-to-others
-lists those instead. --assigned-to-others is refused without --awaiting-me.
+--awaiting-me lists the open questions you decide that are not routed to someone
+else (a question is routed by its assignee, or else the holder of the worker that
+asked: see ASSIGNEE below). The ones routed to someone else are left out of the
+items and the total, and the page counts them: "N assigned to others" on stderr,
+assignedToOthers in --json. --awaiting-me --assigned-to-others lists those instead.
+The whole count of what you decide is total plus assignedToOthers. --assigned-to-others
+is refused without --awaiting-me, and --awaiting-me may sit beside --app or --log.
 
 --app, --log and --awaiting-me are the SCOPE; everything below is a filter on it.
 Every filter is sent only when its flag was given:
@@ -1117,16 +1132,16 @@ asked (so it can be inferred, not named by the asker), else a dash.`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			fl := cmd.Flags()
+			if fl.Changed("assigned-to-others") && (!fl.Changed("awaiting-me") || !awaitingMe) {
+				// The server reads assignedToOthers only beside awaitingMe: true; without it the flag would do nothing, in silence.
+				return exitcode.Newf(exitcode.Usage, "--assigned-to-others lists what --awaiting-me leaves out: give --awaiting-me with it")
+			}
 			switch {
 			case fl.Changed("app") && fl.Changed("log"):
 				return exitcode.Newf(exitcode.Usage, "give --app or --log, not both")
 			case !fl.Changed("app") && !fl.Changed("log") && (!fl.Changed("awaiting-me") || !awaitingMe):
 				// --awaiting-me=false names no scope: it would send a request with none.
 				return exitcode.Newf(exitcode.Usage, "give --app <app>, --log <log> or --awaiting-me (--awaiting-me=false is no scope)")
-			}
-			if fl.Changed("assigned-to-others") && (!fl.Changed("awaiting-me") || !awaitingMe) {
-				// The server reads assignedToOthers only beside awaitingMe: true; without it the flag would do nothing, in silence.
-				return exitcode.Newf(exitcode.Usage, "--assigned-to-others lists what --awaiting-me leaves out: give --awaiting-me with it")
 			}
 			for _, s := range []struct{ name, val string }{{"app", app}, {"log", logRef}} {
 				if fl.Changed(s.name) {
