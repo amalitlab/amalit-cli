@@ -66,7 +66,7 @@ section between the markers.
 | `edge` | edges |  | y | #1051 | 9cfa85288c76 |  | unread |  |
 | `edge create` | add |  | y | #1051 | efb2bcb2f65d |  | unread |  |
 | `edge get` |  |  | y | #1051 | f09718954381 |  | unread |  |
-| `edge list` | ls |  | y | #1051 | 1b538eaff537 |  | unread |  |
+| `edge list` | ls |  | y | #1051 | a4b93298a70b |  | unread |  |
 | `edge rm` | delete |  | y | #1051 | b80301317a92 |  | unread |  |
 | `edge update` |  |  | y | #1051 | 2418951fc2b1 |  | unread |  |
 | `find` |  |  | y | #1051 | bfa0c5c1d156 |  | unread |  |
@@ -103,13 +103,13 @@ section between the markers.
 | `memory member rm` | remove |  | y | #1051 | c9a9eedd4857 |  | unread |  |
 | `memory member set-role` |  |  | y | #1051 | 1e1696c56803 |  | unread |  |
 | `memory merge` |  |  | y | #1051 | 6a0f6c5ad2d4 |  | unread |  |
-| `memory reembed-failed` |  |  | y | #1051 | 5701af9687c5 |  | unread |  |
+| `memory reembed-failed` |  |  | y | #1051 | 64d18181c6b0 |  | unread |  |
 | `memory remote-images` |  |  | y | #1051 | d2356851c6a1 |  | unread |  |
 | `memory remote-images get` |  |  | y | #1051 | 2d21e922ef13 |  | unread |  |
 | `memory remote-images set` |  |  | y | #1051 | 40eb45beda43 |  | unread |  |
 | `memory rm` | delete |  | y | #1051 | 45b955c75f6f |  | unread |  |
 | `memory set` | create, new, add |  | y | #1051 | bda7605d3d9a |  | unread |  |
-| `memory set-active` | use |  | y | #1051 | 43ee98944073 |  | unread |  |
+| `memory set-active` | use |  | y | #1051 | e7036a47f2f0 |  | unread |  |
 | `memory share` | shares |  | y | #1051 | d67d957d3ffd |  | unread |  |
 | `memory share create` |  |  | y | #1051 | 37350940a55b |  | unread |  |
 | `memory share list` | ls |  | y | #1051 | aea1bfcbd2cb |  | unread |  |
@@ -126,21 +126,21 @@ section between the markers.
 | `memory sync set-token` |  |  | y | #1051 | a9e945d9f6d4 |  | unread |  |
 | `memory transfer` |  |  | y | #1051 | 661611025fae |  | unread |  |
 | `memory usage` |  |  | y | #1051 | 3eaed6595866 |  | unread |  |
-| `memory validate` | audit, check |  | y | #1051 | 14a8ae9b4f93 |  | unread |  |
+| `memory validate` | audit, check |  | y | #1051 | bdff7d33445d |  | unread |  |
 | `memory verify` |  |  | y | #1051 | e04cbe367d3d |  | unread |  |
 | `node` | nodes |  | y | #1051 | 0fd09dd7f7a0 |  | unread |  |
-| `node approve` |  |  | y | #1051 | d17da8011535 |  | unread |  |
+| `node approve` |  |  | y | #1051 | 4dfe2a868cd2 |  | unread |  |
 | `node authoring-check` |  |  | y | #1051 | 1e9aa43cb59d |  | unread |  |
 | `node check-schema` |  |  | y | #1051 | b3e28ce80dfc |  | unread |  |
 | `node clone` |  |  | y | #1051 | 047ecf62604a |  | unread |  |
 | `node compiled-changes` |  |  | y | #1051 | 85718eb3bb62 |  | unread |  |
 | `node create` | add |  | y | #1051 | 723037df9259 |  | unread |  |
 | `node delete` | rm |  | y | #1051 | bc8bc8cf9ea6 |  | unread |  |
-| `node edge-removals` |  |  | y | #1051 | d666618124ff |  | unread |  |
+| `node edge-removals` |  |  | y | #1051 | 3c666c209b4c |  | unread |  |
 | `node export` |  |  | y | #1051 | b7ce3b147fb9 |  | unread |  |
-| `node get` |  |  | y | #1051 | a11b21e861bc |  | unread |  |
+| `node get` |  |  | y | #1051 | 189ec5399c1f |  | unread |  |
 | `node import` |  |  | y | #1051 | c2e13bd6c076 |  | unread |  |
-| `node list` | ls |  | y | #1051 | 0d0edc75f962 |  | unread |  |
+| `node list` | ls |  | y | #1051 | cf9295a1cf05 |  | unread |  |
 | `node match-paths` |  |  | y | #1051 | 7b12bd057f43 |  | unread |  |
 | `node merge` |  |  | y | #1051 | 8b61f4b52120 |  | unread |  |
 | `node move` | mv |  | y | #1051 | 01f0086f1963 |  | unread |  |
@@ -157,14 +157,14 @@ section between the markers.
 | `node revision delete` | rm |  | y | #1051 | b7dcc93732eb |  | unread |  |
 | `node revision get` | show |  | y | #1051 | be09adeb310d |  | unread |  |
 | `node revision label` |  |  | y | #1051 | faa7a11d15df |  | unread |  |
-| `node revision list` | ls |  | y | #1051 | 690ac889ef42 |  | unread |  |
+| `node revision list` | ls |  | y | #1051 | dffc8e10b6f4 |  | unread |  |
 | `node revision restore` |  |  | y | #1051 | c4f45b362ed3 |  | unread |  |
 | `node set-properties` |  |  | y | #1051 | e9151badf0c0 |  | unread |  |
-| `node sign` |  |  | y | #1051 | a15610f9ea44 |  | unread |  |
-| `node signatures` |  |  | y | #1051 | e72d3cce2fcd |  | unread |  |
+| `node sign` |  |  | y | #1051 | 6133feca8365 |  | unread |  |
+| `node signatures` |  |  | y | #1051 | e8ae0b83b7cb |  | unread |  |
 | `node signing-request` | signing-requests |  | n | #1051 | b84bac974be1 |  | unread |  |
 | `node signing-request get` |  |  | y | #1051 | 70e29c4a21a0 |  | unread |  |
-| `node signing-request list` | ls |  | y | #1051 | ab445bb4fb9b |  | unread |  |
+| `node signing-request list` | ls |  | y | #1051 | 9397a2f3e9eb |  | unread |  |
 | `node signing-request withdraw` |  |  | n | #1051 | 41f05ca3abdf |  | unread |  |
 | `node update` |  |  | y | #1051 | 5e2bd4202f19 |  | unread |  |
 | `node update-batch` |  |  | y | #1051 | a81637305f8c |  | unread |  |
@@ -348,7 +348,7 @@ section between the markers.
 | `agent set-base` |  |  | n | #1053 | 7f452fc4da0c |  | unread |  |
 | `agent set-boot-prompt` |  |  | y | #1053 | bb0e98219f0e |  | unread |  |
 | `agent subscription` |  |  | n | #1053 | 633e5ae475d9 |  | unread |  |
-| `agent subscription add` |  |  | y | #1053 | 8b4c14db1fed |  | unread |  |
+| `agent subscription add` |  |  | y | #1053 | b3f32ce993e3 |  | unread |  |
 | `agent subscription list` | ls |  | y | #1053 | aea5a4b2cba1 |  | unread |  |
 | `agent subscription revoke` |  |  | y | #1053 | 913f68fef9db |  | unread |  |
 | `agent tasks` |  |  | n | #1053 | f5f1a25b0881 |  | unread |  |
@@ -506,7 +506,7 @@ section between the markers.
 | `channel mark-read` |  |  | y | #1054 | 5540e478a09d |  | unread |  |
 | `channel member` |  |  | n | #1054 | b25461c4ef59 |  | unread |  |
 | `channel member list` | ls |  | y | #1054 | 7f99cd8069e6 |  | unread |  |
-| `channel membership` |  |  | y | #1054 | fd74320d6e84 |  | unread |  |
+| `channel membership` |  |  | y | #1054 | 47b454f0cb3e |  | unread |  |
 | `channel mine` |  |  | y | #1054 | ff8e63e3cc31 |  | unread |  |
 | `channel post` |  |  | y | #1054 | 4e5ad12c1266 |  | unread |  |
 | `channel read` |  |  | y | #1054 | 335887337084 |  | unread |  |
@@ -599,7 +599,7 @@ section between the markers.
 | `team host consent withdraw` |  |  | y | #1054 | 319d6b443dd6 |  | unread |  |
 | `team host doctor` |  |  | y | #1054 | aa82c82192bd |  | unread |  |
 | `team host hosts` |  |  | y | #1054 | 7b461a6b953c |  | unread |  |
-| `team host import` |  |  | y | #1054 | c564401be1b6 |  | unread |  |
+| `team host import` |  |  | y | #1054 | d27dab1a365b |  | unread |  |
 | `team host issue` |  |  | y | #1054 | f8b7df6900ef |  | unread |  |
 | `team host join` |  |  | y | #1054 | 4e1b2bce75d7 |  | unread |  |
 | `team host leave` |  |  | y | #1054 | c6197b4b01ee |  | unread |  |
@@ -758,7 +758,7 @@ section between the markers.
 | `team worker served-prompt` |  |  | y | #1054 | cef4050f2b2d |  | unread |  |
 | `team worker set-boot-prompt` |  |  | y | #1054 | 2f8f3dadb332 |  | unread |  |
 | `team worker set-reports-to` |  |  | y | #1054 | 67b78fd168a1 |  | unread |  |
-| `team worker terminal-title` |  |  | y | #1054 | 1186014a3d75 |  | unread |  |
+| `team worker terminal-title` |  |  | y | #1054 | 8bd71953ad94 |  | unread |  |
 | `team worker update` |  |  | y | #1054 | 52fb0dbb3ba0 |  | unread |  |
 <!-- group:1054 end -->
 
@@ -778,13 +778,13 @@ section between the markers.
 | `coding pr withdraw` |  |  | y | #1055 | 95f805fe271e |  | unread |  |
 | `coding preflight` |  |  | n | #1055 | 6c90a4e09523 |  | unread |  |
 | `coding preflight create` | add |  | y | #1055 | 80a06e32f8aa |  | unread |  |
-| `coding preflight lint` | check, validate |  | y | #1055 | f2f3c71585b3 |  | unread |  |
-| `coding preflight list` | ls |  | y | #1055 | 14a6725a6c56 |  | unread |  |
+| `coding preflight lint` | check, validate |  | y | #1055 | 9bda3e556624 |  | unread |  |
+| `coding preflight list` | ls |  | y | #1055 | ccb671077531 |  | unread |  |
 | `coding preflight route` |  |  | y | #1055 | f132f975dcf3 |  | unread |  |
 | `coding review` |  |  | n | #1055 | 1c7ddaaba2fb |  | unread |  |
 | `coding review create` | add |  | y | #1055 | 42f0896ee070 |  | unread |  |
-| `coding review lint` | check, validate |  | y | #1055 | f6e33e8d1a0c |  | unread |  |
-| `coding review list` | ls |  | y | #1055 | b2c53afb342a |  | unread |  |
+| `coding review lint` | check, validate |  | y | #1055 | 1ecceeb7adcf |  | unread |  |
+| `coding review list` | ls |  | y | #1055 | 47e117b6cf35 |  | unread |  |
 | `coding review run` |  |  | y | #1055 | 94f59ac597c1 |  | unread |  |
 | `scope` | scopes, lens |  | n | #1055 | 26fc1e34158e |  | unread |  |
 | `scope create` |  |  | y | #1055 | dd19bf9d4287 |  | unread |  |
@@ -796,37 +796,37 @@ section between the markers.
 | `scope update` |  |  | y | #1055 | b04559108fbc |  | unread |  |
 | `skill` | skills |  | n | #1055 | 19a5fca32880 |  | unread |  |
 | `skill export` |  |  | y | #1055 | 37fd8aefb146 |  | unread |  |
-| `skill lint` |  |  | y | #1055 | 2ad371ee3903 |  | unread |  |
+| `skill lint` |  |  | y | #1055 | 59515f68c2b0 |  | unread |  |
 | `skill plugin` |  |  | y | #1055 | 5b793a50b17b |  | unread |  |
-| `skill status` |  |  | y | #1055 | d432e3b9cef3 |  | unread |  |
+| `skill status` |  |  | y | #1055 | de1dbb613fab |  | unread |  |
 | `spec` | specs |  | n | #1055 | d2102d2843a5 |  | unread |  |
 | `spec backlinks` |  |  | y | #1055 | cca881f1e39b |  | unread |  |
-| `spec check-tools` |  |  | y | #1055 | 07269d15758a |  | unread |  |
-| `spec citations` | check-citations |  | y | #1055 | c553975842fe |  | unread |  |
-| `spec describe` | desc |  | y | #1055 | 5ae96307840d |  | unread |  |
+| `spec check-tools` |  |  | y | #1055 | 25cb6e2864cf |  | unread |  |
+| `spec citations` | check-citations |  | y | #1055 | b42340cafc37 |  | unread |  |
+| `spec describe` | desc |  | y | #1055 | e6e23367de1d |  | unread |  |
 | `spec document` |  |  | y | #1055 | 359622031f7b |  | unread |  |
 | `spec edit` |  |  | y | #1055 | ffecd87ec5db |  | unread |  |
 | `spec extract` |  |  | y | #1055 | 356fb6f86ea3 |  | unread |  |
 | `spec find` |  |  | y | #1055 | 33a27a63afe9 |  | unread |  |
 | `spec get` |  |  | y | #1055 | c2c18b936926 |  | unread |  |
-| `spec grep` |  |  | y | #1055 | 2037575ae14d |  | unread |  |
+| `spec grep` |  |  | y | #1055 | dc17641b85cd |  | unread |  |
 | `spec import` |  |  | n | #1055 | 7b4c4ce550f2 |  | unread |  |
 | `spec import code` |  |  | n | #1055 | a9f8ed19e6c5 |  | unread |  |
 | `spec import spec-kit` |  |  | n | #1055 | 9826ed901b73 |  | unread |  |
 | `spec label-report` |  |  | y | #1055 | 19efeecfd75f |  | unread |  |
-| `spec ledger` |  |  | y | #1055 | 52a43b632858 |  | unread |  |
+| `spec ledger` |  |  | y | #1055 | 9cdb4013d76b |  | unread |  |
 | `spec link` |  |  | y | #1055 | 8ac6679d4fbf |  | unread |  |
-| `spec lint` | check, validate |  | y | #1055 | 302c2b9c32e6 |  | unread |  |
+| `spec lint` | check, validate |  | y | #1055 | 45c5472e8c06 |  | unread |  |
 | `spec list` | ls |  | y | #1055 | dc9c7ed6fdfa |  | unread |  |
-| `spec new` | scaffold |  | y | #1055 | 534a0ae37913 |  | unread |  |
+| `spec new` | scaffold |  | y | #1055 | fd4402ae12ea |  | unread |  |
 | `spec register` | reg |  | y | #1055 | c475680412b0 |  | unread |  |
 | `spec renumber` |  |  | y | #1055 | 700013b0422f |  | unread |  |
-| `spec replace` |  |  | y | #1055 | a4c6362b075a |  | unread |  |
+| `spec replace` |  |  | y | #1055 | 31e7e7855a29 |  | unread |  |
 | `spec rescind` |  |  | y | #1055 | fa6198c119ed |  | unread |  |
 | `spec reserve` |  |  | y | #1055 | 86a934296990 |  | unread |  |
 | `spec supersede` |  |  | y | #1055 | 0020879b3953 |  | unread |  |
 | `spec unresolved` |  |  | y | #1055 | 20f5d003c8f2 |  | unread |  |
-| `spec use` | set-active |  | y | #1055 | a49a02cef216 |  | unread |  |
+| `spec use` | set-active |  | y | #1055 | cd9d8233a1a1 |  | unread |  |
 <!-- group:1055 end -->
 
 ## Group: root help and utility commands (#1056)

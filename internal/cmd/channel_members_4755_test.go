@@ -131,7 +131,7 @@ func TestChannelMembershipWithoutItsChannelIsNotNotAMember4755(t *testing.T) {
 		t.Fatalf("want member false and unreadable true: %v %s", e, r.out)
 	}
 	text := run4755(t, respond, "membership", "room")
-	if !strings.Contains(text.out, "without its Channel") || strings.Contains(text.out, "not a member") && !strings.Contains(text.out, "not the same as not being a member") {
+	if !strings.Contains(text.out, "without its Channel") || (strings.Contains(text.out, "not a member") && !strings.Contains(text.out, "not the same as not being a member")) {
 		t.Errorf("the text must not read it as not a member: %q", text.out)
 	}
 }
@@ -146,7 +146,7 @@ func TestChannelMemberListLabelsTheMembershipIDColumn4755(t *testing.T) {
 
 // Items 3 and 7: an unresolvable ref is exit 4 with ONE wording, in membership and member list.
 func TestChannelUnknownRefIsExit4WithOneWording4755(t *testing.T) {
-	notFound := `{"errors":[{"message":"Channel nope not found","extensions":{"code":"NOT_FOUND"}}]}`
+	notFound := `{"errors":[{"message":"Channel not found","extensions":{"code":"CHANNEL_NOT_FOUND"}}]}`
 	m := run4755(t, func(string, int) string { return notFound }, "membership", "nope-ref")
 	l := run4755(t, func(string, int) string { return `{"data":{"channel":null}}` }, "member", "list", "nope-ref")
 	for name, r := range map[string]run4755Result{"membership": m, "member list": l} {
