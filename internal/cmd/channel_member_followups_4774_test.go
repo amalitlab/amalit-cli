@@ -85,7 +85,7 @@ func TestChannelMemberWritesCheckSaysRowsWereSkipped4774(t *testing.T) {
 
 // Item 6, red on main: the leave JSON sentence is said once in agentic-usage, and `member update`'s Use line lists --channel.
 func TestChannelMemberDocsHaveNoDuplicateAndUseListsChannel4774(t *testing.T) {
-	if n := strings.Count(agentic.Doc(), "`leave` prints `{\"ref\":<channel>,\"status\":\"left\"}`"); n != 1 {
+	if n := strings.Count(agentic.Doc(), `"status":"left"`); n != 1 {
 		t.Errorf("the leave JSON sentence appears %d times in the contract, want once", n)
 	}
 	if h := channelHelp4762(t, "member", "update"); !strings.Contains(h, "[--channel <id|address>]") {
