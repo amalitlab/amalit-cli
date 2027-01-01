@@ -238839,8 +238839,8 @@ mutation RemoveChannelMember ($memberId: ID!) {
 }
 `
 
-// Remove a member row by its id. false is not a success. A member id that belongs to another Channel, or to nobody,
-// is the server's refusal; the CLI does not guess.
+// Remove a member row by its id. false is not a success. The id alone selects the row, in whichever Channel it
+// belongs to (the request names no Channel); the server refuses an unknown id or a row the caller may not change.
 func RemoveChannelMember(
 	ctx_ context.Context,
 	client_ graphql.Client,
