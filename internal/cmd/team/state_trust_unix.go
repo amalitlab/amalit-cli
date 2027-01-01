@@ -119,3 +119,27 @@ func readTrustedPlainBinding(dir string, strict bool) ([]byte, error) {
 	}
 	return io.ReadAll(f)
 }
+
+// readBindingRegular reads a worktree's binding file, and refuses, rather than waits on, anything that is not a regular file: it
+// is opened O_NONBLOCK and judged from the descriptor, so a FIFO at the binding path of the git dir cannot hang a command (cli#4769).
+// This is NOT a security boundary: the git dir is the same user's and git guards it. A link is followed and a missing file is
+// os.ErrNotExist, as os.ReadFile did.
+func readBindingRegular(path string) ([]byte, error) {
+	fd, err := unix.Open(path, unix.O_RDONLY|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
+	if err != nil {
+		if err == unix.ENOENT { //nolint:errorlint // unix.Open returns the bare Errno
+			return nil, os.ErrNotExist
+		}
+		return nil, &os.PathError{Op: "open", Path: path, Err: err}
+	}
+	f := os.NewFile(uintptr(fd), path) // #nosec G115 — a descriptor open just returned
+	defer func() { _ = f.Close() }()
+	var st unix.Stat_t
+	if err := unix.Fstat(fd, &st); err != nil {
+		return nil, err
+	}
+	if st.Mode&unix.S_IFMT != unix.S_IFREG {
+		return nil, fmt.Errorf("%s is not a regular file", path)
+	}
+	return io.ReadAll(f)
+}
