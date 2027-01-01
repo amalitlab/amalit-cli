@@ -365,10 +365,14 @@ mutation SetQuestionLogDeciders(
 # @genqlient(for: "QuestionRefInput.ref", omitempty: true)
 # @genqlient(for: "QuestionRefInput.spec", omitempty: true)
 mutation AskQuestion(
-  $logRef: ID!,
+  # Exactly one of logRef and appRef (amalit-server#9706; cli#4731): the other is omitted, not sent as null.
+  # @genqlient(pointer: true, omitempty: true)
+  $logRef: ID,
+  # @genqlient(pointer: true, omitempty: true)
+  $appRef: ID,
   $input: AskQuestionInput!
 ) {
-  askQuestion(logRef: $logRef, input: $input) { ...QuestionFields }
+  askQuestion(logRef: $logRef, appRef: $appRef, input: $input) { ...QuestionFields }
 }
 
 # options, blocks, sources, specsTouched and specsMustChange carry NO omitempty on purpose:

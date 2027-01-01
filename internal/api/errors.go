@@ -673,6 +673,20 @@ func OnlyErrorCodesAtField(err error, field string, codes ...string) bool {
 	return true
 }
 
+// ErrorCodeExtensionValue is extensions[key] of the first error whose code is code, as decoded (an array stays an array), for a
+// refusal that carries structure (cli#4731: the logs QUESTION_LOG_AMBIGUOUS lists).
+func ErrorCodeExtensionValue(err error, code, key string) (any, bool) {
+	for _, e := range graphQLErrors(err) {
+		if extensionCode(e) != code {
+			continue
+		}
+		if v, ok := e.Extensions[key]; ok {
+			return v, true
+		}
+	}
+	return nil, false
+}
+
 // ErrorCodeExtension reads a named string extension off the GraphQL error
 // carrying code — the typed-error contract: a client reads extensions,
 // never the message text. ok is false when no error carries the code, or
@@ -1676,7 +1690,11 @@ func codeForExtension(code string) int {
 	// the question group, and stay on the default until measured there. (S2 removed
 	// QUESTION_PART_RENUMBER, QUESTION_SUPERSEDED and QUESTION_ANSWERED_DECIDED.)
 	case code == "QUESTION_LOG_EXISTS" || code == "QUESTION_ANSWER_IMMUTABLE" ||
-		code == "QUESTION_WITHDRAWN" || code == "QUESTION_NOT_ANSWERED" || code == "QUESTION_ANSWERED":
+		code == "QUESTION_WITHDRAWN" || code == "QUESTION_NOT_ANSWERED" || code == "QUESTION_ANSWERED" ||
+		// cli#4731 (amalit-server#9706), an ask by App: the App has no default deciders and none could be chosen, or no shared
+		// memory for its log. Each waits on a manager of the App, so retrying blind will not help: 5. (QUESTION_LOG_AMBIGUOUS, the
+		// third new one, is Usage already, by the _AMBIGUOUS suffix rule below: the caller names the log.)
+		code == "QUESTION_NO_DECIDERS" || code == "QUESTION_APP_NO_SHARED_MEMORY":
 		return exitcode.Conflict
 	// Task integrations (cli#1524, hadron-server#3125; plan
 	// plans:1524-find-untracked §4). Literal rows, ahead of the suffix rules:

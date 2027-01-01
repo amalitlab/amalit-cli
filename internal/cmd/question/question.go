@@ -540,13 +540,19 @@ func (in *inputFlags) fileData(cmd *cobra.Command, f *cmdutil.Factory) ([]byte, 
 
 func newCmdAsk(f *cmdutil.Factory) *cobra.Command {
 	var in inputFlags
+	var app string
 	cmd := &cobra.Command{
-		Use:   "ask <log> --input-file <path|-> [--title <t>] [--background <b>] [--priority <p>] [--tier <tier>] [--assignee <user>]",
-		Short: "Ask a question in a question log",
-		Long: `Ask a question. The server issues its code (the log prefix plus the next
-letters) and prints the question; question get <code> --log <log> reads it back
-later. --input-file is a JSON object with the fields of the server's
-AskQuestionInput, passed through unchanged:
+		Use:   "ask (<log> | --app <app>) --input-file <path|-> [--title <t>] [--background <b>] [--priority <p>] [--tier <tier>] [--assignee <user>]",
+		Short: "Ask a question in a question log, or in an App's own log",
+		Long: `Ask a question. Name the log to ask in (<log>), or give --app <app> to ask in the
+App's own log: the log at "questions" in the App's shared memory. Give exactly one
+of the two. The first question asked by App makes that log, named Questions, and,
+when the App has no default deciders yet, sets them (a person's App: its owner; an
+organization's App: its owner-role members); a refusal leaves nothing behind.
+The server issues its code (the log prefix plus the next letters) and prints the
+question; question get <code> --log <log> reads it back later. --input-file is a
+JSON object with the fields of the server's AskQuestionInput, passed through
+unchanged:
 
   title (required)  the question, one line
   background        why it matters, in markdown (--background)
@@ -600,6 +606,13 @@ at https://github.com/amalitlab/amalit-cli/blob/main/schema/schema.graphql.
 The server validates the object (QUESTION_INVALID names each bad field by JSON
 pointer) and decides who may ask: any writer of the log's Memory.
 
+Asking by App can also be refused with QUESTION_NO_DECIDERS (the App has no
+default deciders and none could be chosen: a manager sets them with amalit
+question deciders set, exit 5), QUESTION_LOG_AMBIGUOUS (the App has other logs
+and none at "questions": the logs are listed, name one as <log>, exit 2) and
+QUESTION_APP_NO_SHARED_MEMORY (the App has no shared memory for its log, exit 5).
+Each is followed by a line saying what to run; nothing was asked.
+
 On success the question prints as question get shows it, prefixed "✓ asked";
 --json prints the same question as one object.
 
@@ -612,12 +625,31 @@ next code, so asking again can create a second question.
 		Example: `  cat > ask.json <<'EOF'
 {"title":"Pick a database","options":[{"key":"pg","label":"Postgres","whyChoose":"we run it"},{"key":"my","label":"MySQL"}],"recommendation":{"key":"pg","reason":"we run it already"}}
 EOF
-  amalit question ask hrn:node:acme.com:eng:questions --input-file ask.json --priority HIGH`,
-		Args: cobra.ExactArgs(1),
+  amalit question ask hrn:node:acme.com:eng:questions --input-file ask.json --priority HIGH
+  amalit question ask --app hrn:app:acme.com:ops --input-file ask.json`,
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			logRef, err := refArg("log", args[0])
-			if err != nil {
-				return err
+			// Exactly one of the log and --app, refused before anything is read or called (cli#4731).
+			fl := cmd.Flags()
+			switch {
+			case len(args) == 1 && fl.Changed("app"):
+				return exitcode.Newf(exitcode.Usage, "give a <log> or --app <app>, not both")
+			case len(args) == 0 && !fl.Changed("app"):
+				return exitcode.Newf(exitcode.Usage, "give a <log> or --app <app>")
+			}
+			var logRef, appRef *string
+			if fl.Changed("app") {
+				a, err := refArg("app", app)
+				if err != nil {
+					return err
+				}
+				appRef = &a
+			} else {
+				l, err := refArg("log", args[0])
+				if err != nil {
+					return err
+				}
+				logRef = &l
 			}
 			if err := requireFlag(cmd, "input-file"); err != nil {
 				return err
@@ -664,9 +696,16 @@ EOF
 				return err
 			}
 			readBack := AskReadBack("<log>")
-			resp, err := gen.AskQuestion(cmd.Context(), client, logRef, &input)
+			if appRef != nil {
+				readBack = AskReadBackApp()
+			}
+			resp, err := gen.AskQuestion(cmd.Context(), client, logRef, appRef, &input)
 			if err != nil {
-				return questionWriteError(err, "askQuestion", "ask", readBack, resp != nil && resp.AskQuestion != nil)
+				werr := questionWriteError(err, "askQuestion", "ask", readBack, resp != nil && resp.AskQuestion != nil)
+				if appRef != nil {
+					return withAskByAppHint(werr, err)
+				}
+				return werr
 			}
 			if resp == nil || resp.AskQuestion == nil {
 				return questionWriteNotConfirmed("ask", readBack, "the server returned no question", nil)
@@ -675,6 +714,7 @@ EOF
 		},
 	}
 	addInputFlags(cmd, &in)
+	cmd.Flags().StringVar(&app, "app", "", "ask in this App's own log (by ID or URN), instead of naming a <log>; the first question makes the log")
 	return cmd
 }
 
@@ -1625,7 +1665,17 @@ func helpWords(text string) []string {
 // differently. logRef is the log as it should appear in the command: the placeholder <log>, in the
 // error and in the help, never the ref typed (#2898 policy).
 func AskReadBack(logRef string) string {
-	return "list the log with `amalit question list --log " + logRef + " --json` and look for the title you sent, matching askedBy and askedAt when titles repeat (the listing is paged: use --limit and --offset) before asking again"
+	return askReadBackIn("the log", "--log "+logRef)
+}
+
+// AskReadBackApp is AskReadBack for an ask by App (cli#4731): the asker does not know which log took the question (the first
+// ask makes it), so the listing is the App's. The placeholder <app>, never the ref typed (#2898 policy).
+func AskReadBackApp() string {
+	return askReadBackIn("the App's questions", "--app <app>")
+}
+
+func askReadBackIn(what, scope string) string {
+	return "list " + what + " with `amalit question list " + scope + " --json` and look for the title you sent, matching askedBy and askedAt when titles repeat (the listing is paged: use --limit and --offset) before asking again"
 }
 
 // questionWriteError maps a failed question write (ask, amend, answer, retract, withdraw,
