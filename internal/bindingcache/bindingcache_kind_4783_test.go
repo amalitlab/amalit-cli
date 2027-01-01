@@ -58,6 +58,15 @@ func TestUntrustedCodesFromRealPlantedFiles4783(t *testing.T) {
 			_ = os.Remove(filepath.Join(cache, FileName))
 			_ = os.Symlink("/etc/hostname", filepath.Join(cache, FileName))
 		}), "link"},
+		"plain: link dir": {func(t *testing.T) error {
+			real := plant(t, 0o700, 0o600, "x")
+			link := filepath.Join(t.TempDir(), PlainDirName)
+			if err := os.Symlink(real, link); err != nil {
+				t.Fatal(err)
+			}
+			_, err := Reader{}.ReadPlain(link, FileName, true, 64)
+			return err
+		}, "link"},
 		"plain: fifo": {plain(0o700, 0o600, "x", func(t *testing.T, cache string) {
 			_ = os.Remove(filepath.Join(cache, FileName))
 			_ = syscall.Mkfifo(filepath.Join(cache, FileName), 0o600)

@@ -17,7 +17,6 @@ package bindingcache
 import (
 	"errors"
 	"fmt"
-	"strings"
 )
 
 // FileName is the session binding's file name; PlainDirName is a plain directory's cache directory, in the working
@@ -58,21 +57,17 @@ func (e *Untrusted) Error() string {
 }
 
 // Code is why the file was not believed, as a fixed code that names neither a path nor any content, for the places that may
-// say a reason and nothing else: foreign_owner, loose_mode, link, not_regular, oversize, or untrusted (anything else).
+// say a reason and nothing else: foreign_owner, loose_mode, link, not_regular, oversize, open_failed, or untrusted (no kind:
+// anything else, such as an owner that could not be read). It reads the Kind set where the error was built, never the words of
+// Why, so rewording a reason cannot change a code (cli#4783).
 func (e *Untrusted) Code() string {
-	switch {
-	case e.FileUID >= 0:
-		return "foreign_owner"
-	case strings.Contains(e.Why, "written by group or others"):
-		return "loose_mode"
-	case strings.Contains(e.Why, "symbolic link"):
-		return "link"
-	case strings.Contains(e.Why, "not a regular") || strings.Contains(e.Why, "not a directory"):
-		return "not_regular"
-	case strings.Contains(e.Why, "larger than"):
-		return "oversize"
+	if e.FileUID >= 0 {
+		return string(KindForeignOwner)
 	}
-	return "untrusted"
+	if e.Kind == "" {
+		return "untrusted"
+	}
+	return string(e.Kind)
 }
 
 // IsUntrusted reports whether err is, or wraps, an *Untrusted.
@@ -84,8 +79,8 @@ func IsUntrusted(err error) (*Untrusted, bool) {
 	return nil, false
 }
 
-func untrusted(path, why string) error {
-	return &Untrusted{Path: path, Why: why, FileUID: -1, ReaderUID: -1}
+func untrusted(path string, kind Kind, why string) error {
+	return &Untrusted{Path: path, Kind: kind, Why: why, FileUID: -1, ReaderUID: -1}
 }
 
 // Reader reads with a uid to compare owners with; the zero Reader uses the process's effective uid. A test builds one with a
