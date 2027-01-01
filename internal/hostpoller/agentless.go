@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"syscall"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
 )
@@ -26,8 +27,20 @@ type absenceProof struct {
 	// Found is true when the census itself saw an agent (as opposed to being
 	// unable to say).
 	Found bool
-	// Detail is the census result, for the report's reason and the log.
+	// Detail is the census result, for the report's reason: names and typed codes, never a path (cli#4801, as #4577). It is
+	// reported to the server, so no worktree directory and no error text (which can carry one) may be composed into it.
 	Detail string
+	// Local is the same result with the worktree's directory and the probe's error, for this host's own log only. It is never
+	// reported.
+	Local string
+}
+
+// local is the host-only text: Local when the proof has one, else Detail (the early returns carry no path).
+func (a absenceProof) local() string {
+	if a.Local != "" {
+		return a.Local
+	}
+	return a.Detail
 }
 
 // proveAgentAbsent runs the strict census over each worktree dir. Every dir
@@ -48,23 +61,37 @@ func (p *Poller) proveAgentAbsent(ctx context.Context, probe func(context.Contex
 		obs, err := retryCensusProbe(ctx, probe, hostrelaunch.Target{Worktree: dir})
 		switch {
 		case err != nil:
-			return absenceProof{Detail: fmt.Sprintf("the strict census could not prove no agent runs in %s: %v", dir, err)}
+			return absenceProof{
+				Detail: "the strict census could not prove no agent runs in this worker's worktree (census_error)",
+				Local:  fmt.Sprintf("the strict census could not prove no agent runs in %s: %v", dir, err),
+			}
 		case !obs.Proven:
-			return absenceProof{Detail: fmt.Sprintf("the strict census did not prove no agent runs in %s", dir)}
+			return absenceProof{
+				Detail: "the strict census did not prove no agent runs in this worker's worktree (census_unproven)",
+				Local:  fmt.Sprintf("the strict census did not prove no agent runs in %s", dir),
+			}
 		case len(obs.PIDs) > 0:
 			pids := make([]string, len(obs.PIDs))
 			for i, pid := range obs.PIDs {
 				pids[i] = strconv.Itoa(pid)
 			}
-			return absenceProof{Found: true, Detail: fmt.Sprintf("the strict census found an agent process in %s (pid %s)", dir, strings.Join(pids, ", "))}
+			pidList := strings.Join(pids, ", ")
+			return absenceProof{
+				Found:  true,
+				Detail: fmt.Sprintf("the strict census found an agent process in this worker's worktree (agent_found, pid %s)", pidList),
+				Local:  fmt.Sprintf("the strict census found an agent process in %s (pid %s)", dir, pidList),
+			}
 		}
 		skipped += obs.ForeignUIDSkipped
 	}
-	detail := fmt.Sprintf("the strict census proved no agent process runs in %s", strings.Join(dirs, ", "))
+	detail := "the strict census proved no agent process runs in this worker's worktree"
+	local := fmt.Sprintf("the strict census proved no agent process runs in %s", strings.Join(dirs, ", "))
 	if skipped > 0 {
-		detail += " (" + strconv.Itoa(skipped) + " foreign-uid process(es) excluded)"
+		excluded := " (" + strconv.Itoa(skipped) + " foreign-uid process(es) excluded)"
+		detail += excluded
+		local += excluded
 	}
-	return absenceProof{Absent: true, Detail: detail}
+	return absenceProof{Absent: true, Detail: detail, Local: local}
 }
 
 // AgentlessEnd names the session a host asks the server to end on its own proof
@@ -182,4 +209,14 @@ func (p *Poller) sweepAgentlessEnd(ctx context.Context, d *RelaunchDependencies,
 		return finish("SKIPPED", agentlessAlreadyEnded, "the session had already ended; nothing was written")
 	}
 	return finish("APPLIED", AgentAbsent, "asked the server to end the session on its census proof: "+proof.Detail)
+}
+
+// errText is an error as the reason reported to the server may carry it: the errno's words when there is one, else a fixed word. A
+// PathError's own text names a path, and a stop's Detail is reported (cli#4801).
+func errText(err error) string {
+	var en syscall.Errno
+	if errors.As(err, &en) {
+		return en.Error()
+	}
+	return "an error"
 }

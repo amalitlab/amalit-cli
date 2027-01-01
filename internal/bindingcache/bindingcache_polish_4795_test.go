@@ -4,6 +4,9 @@ package bindingcache
 
 import (
 	"errors"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
 	"strings"
@@ -107,6 +110,10 @@ func TestAFailedLookAfterENOTDIRKeepsTheLinkLabel4795(t *testing.T) {
 	if u.Kind != KindLink || u.Code() != "link" {
 		t.Errorf("kind %q code %q, want link when the look fails", u.Kind, u.Code())
 	}
+	// cli#4801 item 2: nothing confirmed a link, so the words do not say one; the exact phrase, from the same table.
+	if want := "could not be read as a directory"; u.Why != want || strings.Contains(u.Why, "symbolic") {
+		t.Errorf("a failed look says %q, want exactly %q", u.Why, want)
+	}
 	// With a working look the same file is what it is.
 	fstatat = orig
 	_, err = Reader{}.ReadPlain(cache, FileName, true, 64)
@@ -139,5 +146,75 @@ func TestGitDirReadersAnswerAPathErrorAroundTheErrno4795(t *testing.T) {
 				t.Errorf("the wrapped error is %T %v, want the bare unix.ENAMETOOLONG", pe.Err, pe.Err)
 			}
 		})
+	}
+}
+
+// cli#4801 item 1: every Kind constant in the package is either answered by the open path (a row in openWords) or named here as one
+// the open path never answers. The constants are read from the source, so a new Kind that is neither fails this test.
+func TestEveryKindIsWordedOrNamedNotOpenPath4801(t *testing.T) {
+	notOpenPath := map[Kind]bool{KindForeignOwner: true, KindLooseMode: true, KindOversize: true}
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, "bindingcache.go", nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var kinds []string
+	for _, d := range f.Decls {
+		gd, ok := d.(*ast.GenDecl)
+		if !ok || gd.Tok != token.CONST {
+			continue
+		}
+		for _, sp := range gd.Specs {
+			vs := sp.(*ast.ValueSpec)
+			if id, ok := vs.Type.(*ast.Ident); ok && id.Name == "Kind" {
+				for i := range vs.Names {
+					if lit, ok := vs.Values[i].(*ast.BasicLit); ok {
+						kinds = append(kinds, strings.Trim(lit.Value, `"`))
+					}
+				}
+			}
+		}
+	}
+	if len(kinds) < 6 {
+		t.Fatalf("read only %d Kind constants from bindingcache.go: %v", len(kinds), kinds)
+	}
+	for _, k := range kinds {
+		worded := false
+		for c, w := range openWords {
+			if string(c.kind) == k {
+				worded = true
+				if strings.TrimSpace(w) == "" {
+					t.Errorf("kind %q has an empty phrase", k)
+				}
+			}
+		}
+		if !worded && !notOpenPath[Kind(k)] {
+			t.Errorf("kind %q has no row in openWords and is not listed as a kind the open path never answers", k)
+		}
+		if worded && notOpenPath[Kind(k)] {
+			t.Errorf("kind %q is listed as never answered by the open path, yet has words", k)
+		}
+	}
+}
+
+// cli#4801: whatever errno an open fails with, the words are the row of the kind answered (or the failed-look row), never the
+// fallback's for a kind that has a row of its own; and the fallback itself (a kind with no row) is pinned.
+func TestOpenUntrustedWordsMatchTheKindAnswered4801(t *testing.T) {
+	for _, en := range []unix.Errno{unix.ELOOP, unix.ENOTDIR, unix.EACCES, unix.EIO, unix.EMFILE, unix.ENAMETOOLONG, unix.ENOMEM} {
+		err := openUntrusted(-1, "x", "/p/x", en)
+		u, ok := IsUntrusted(err)
+		if !ok {
+			t.Fatalf("%v: not an Untrusted: %v", en, err)
+		}
+		if u.Why != openWords[openCase{kind: u.Kind}] && u.Why != openWords[openCase{kind: u.Kind, lookFail: true}] {
+			t.Errorf("%v: kind %q with words %q, which are no row of that kind", en, u.Kind, u.Why)
+		}
+	}
+	orig := openWords[openCase{kind: KindLink}]
+	delete(openWords, openCase{kind: KindLink})
+	t.Cleanup(func() { openWords[openCase{kind: KindLink}] = orig })
+	u, _ := IsUntrusted(openUntrusted(-1, "x", "/p/x", unix.ELOOP))
+	if u == nil || u.Why != "could not be opened" {
+		t.Errorf("a kind without words says %v, want the fixed fallback phrase", u)
 	}
 }

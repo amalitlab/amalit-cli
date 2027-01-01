@@ -207,13 +207,28 @@ func readBounded(f *os.File, path string, limit int64) ([]byte, error) {
 // fstatat is openUntrusted's look at the name. A variable only so a test in this package can make the look fail (cli#4795).
 var fstatat = unix.Fstatat
 
-// openWords is the ONE table of the words of an open refusal: a fixed phrase per kind, naming the kind and nothing else: no
-// errno text, no file content, no fragment of a directory (the path is the Untrusted's own field, and Error() puts it first).
-// The errno is what decided the kind, so it is no part of what is said (cli#4795).
-var openWords = map[Kind]string{
-	KindLink:       "is a symbolic link",
-	KindNotRegular: "is not a directory", // ENOTDIR on an O_DIRECTORY open: the name is there and is neither a link nor a directory
-	KindOpenFailed: "could not be opened",
+// openCase is a row key of openWords: the kind, and whether the look that decides it was tried and failed.
+type openCase struct {
+	kind     Kind
+	lookFail bool
+}
+
+// openWords is the ONE table of the words of an open refusal: a fixed phrase per case, naming the kind and nothing else: no
+// errno text, no file content, no fragment of a directory. The errno is what decided the kind, so it is no part of what is said
+// (cli#4795). The phrase is path-free; the Untrusted it lands in is not: Untrusted.Error() still STARTS with the file's path, for
+// the operator's own terminal. A report to the server carries Code() (or these words), never Error() (cli#4801).
+//
+// Every Kind constant is either a row here or named in the test's list of kinds the open path never answers: a test reads the
+// constants from the source and fails on a new one that is neither. {KindNotRegular, lookFail} has no row: the look only fails
+// for an ENOTDIR that could not be told apart, which keeps the label "link". openUntrusted never answers a blank phrase: a kind
+// without a row says "could not be opened", which a test pins.
+var openWords = map[openCase]string{
+	{kind: KindLink}:       "is a symbolic link",
+	{kind: KindNotRegular}: "is not a directory", // ENOTDIR on an O_DIRECTORY open: the name is there and is neither a link nor a directory
+	{kind: KindOpenFailed}: "could not be opened",
+	// ENOTDIR whose look failed: the kind stays "link" (the gate's choice), but nothing confirmed a link here, so the words must not
+	// say "is a symbolic link". This is true whether a link was swapped in or the name is something else.
+	{kind: KindLink, lookFail: true}: "could not be read as a directory",
 }
 
 // openUntrusted is the refusal of an openat that failed for a reason other than "not there". The kind is decided from what is
@@ -221,21 +236,27 @@ var openWords = map[Kind]string{
 // errno alone: ENOTDIR is what O_NOFOLLOW|O_DIRECTORY answers for a link, but it is also what a regular file where the directory
 // should be answers, and that one is "not_regular", as CheckPlain says (cli#4789). A link is "link"; a name that is there and is
 // not a directory is "not_regular"; any other failure (EACCES, EMFILE, EIO, ENAMETOOLONG, ...) is "open_failed", which says
-// nothing about a link. ELOOP needs no look: only a link answers it. The words come from openWords, by kind.
+// nothing about a link. ELOOP needs no look: only a link answers it. The words come from openWords, by case.
 //
 // An ENOTDIR whose look fails keeps the label it had before cli#4790, "link": most likely a link was swapped in between the open
 // and the look, and the label is only a label, the read is refused either way (fails closed, still an error).
 func openUntrusted(dirfd int, name, path string, err error) error {
-	kind := KindOpenFailed
+	kind, lookFail := KindOpenFailed, false
 	switch {
 	case errors.Is(err, unix.ELOOP):
 		kind = KindLink
 	case errors.Is(err, unix.ENOTDIR):
 		kind = KindLink
 		var st unix.Stat_t
-		if fstatat(dirfd, name, &st, unix.AT_SYMLINK_NOFOLLOW) == nil && st.Mode&unix.S_IFMT != unix.S_IFLNK {
+		if fstatat(dirfd, name, &st, unix.AT_SYMLINK_NOFOLLOW) != nil {
+			lookFail = true
+		} else if st.Mode&unix.S_IFMT != unix.S_IFLNK {
 			kind = KindNotRegular
 		}
 	}
-	return untrusted(path, kind, openWords[kind])
+	words := openWords[openCase{kind: kind, lookFail: lookFail}]
+	if words == "" {
+		words = openWords[openCase{kind: KindOpenFailed}] // a kind without words is a bug a test catches; the report never goes blank
+	}
+	return untrusted(path, kind, words)
 }
