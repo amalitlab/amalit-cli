@@ -67,7 +67,20 @@ type AgentStop struct {
 	// Detail names the process (pid and a short redacted argv) and what
 	// happened to it.
 	Detail string
+	// Local is the host-only text (cli#4809); empty means Detail.
+	Local string
 }
+
+// local is the text for this host's own log and terminal: Local when there is one, else Detail.
+func (s AgentStop) local() string {
+	if s.Local != "" {
+		return s.Local
+	}
+	return s.Detail
+}
+
+// reportedProgram is the program name a reported stop detail may carry (cli#4809).
+func reportedProgram(base string) string { return base }
 
 // WorktreeState is what worktree.create and worktree.remove decide on.
 type WorktreeState struct {
