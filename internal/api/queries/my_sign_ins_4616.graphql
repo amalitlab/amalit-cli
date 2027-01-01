@@ -1,0 +1,15 @@
+# cli#4616 (amalit-server#9061, cor:aut:030:01): the caller's own connected sign-in providers. Exactly the fields
+# `amalit auth sign-ins` prints, and nothing else: no email address is returned by the server (hasEmail only), and a
+# test pins that the document selects no field outside the command's DTO.
+query MySignIns {
+  mySignIns {
+    signIns {
+      provider
+      addedAt
+      canDisconnect
+      disconnectBlockedReason
+    }
+    connectable
+    hasEmail
+  }
+}
