@@ -1030,31 +1030,31 @@ type Binding struct {
 // WorktreeBinding reads the worker and session a worktree's session binding
 // names, by the same rules as BoundWorker.
 func WorktreeBinding(worktree string) Binding {
-	worker, session, why, code := boundState(worktree)
-	if worker == unusableBinding {
-		return Binding{Unusable: true, NotTrusted: why, Code: code}
+	st := boundState(worktree)
+	if st.Worker == unusableBinding {
+		return Binding{Unusable: true, NotTrusted: st.Why, Code: st.Code}
 	}
-	return Binding{WorkerID: worker, SessionID: session}
+	return Binding{WorkerID: st.Worker, SessionID: st.Session}
 }
 
 // boundIDs is the worker and session a worktree's binding names: "" for none, unusableBinding for one that exists and cannot be
 // trusted.
 func boundIDs(worktree string) (worker, session string) {
-	worker, session, _, _ = boundState(worktree)
-	return worker, session
+	st := boundState(worktree)
+	return st.Worker, st.Session
 }
 
-// boundState is boundIDs plus, for an unusable binding, why (and its fixed code, cli#4789): the refusal the consumers name (the deliverer's hold, the poller's
-// skip, the relaunch refusal), never "no binding" (cli#4771).
-func boundState(worktree string) (worker, session, why, code string) {
+// boundState is boundIDs plus, for an unusable binding, why (and its fixed code, cli#4789): the refusal the consumers name
+// (the deliverer's hold, the poller's skip, the relaunch refusal), never "no binding" (cli#4771).
+func boundState(worktree string) bindingState {
 	dir, state := bindingDir(worktree)
 	switch state {
 	case bindingDirPlain:
 		return plainBoundState(worktree)
 	case bindingDirNone:
-		return "", "", "", ""
+		return bindingState{}
 	case bindingDirUnusable:
-		return unusableBinding, "", "the worktree's .git pointer cannot be read", codeUnreadable
+		return bindingState{Worker: unusableBinding, Why: "the worktree's .git pointer cannot be read", Code: codeUnreadable}
 	}
 	return readBindingIDs(filepath.Join(dir, bindingFileName))
 }

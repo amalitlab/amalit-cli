@@ -25,20 +25,29 @@ const unusableBinding = "\x00unreadable-binding"
 // read as another uid: nothing outside the package can change whose cache is trusted.
 var cacheReader bindingcache.Reader
 
+// bindingState is what a session binding says of a worktree: the worker and the session it names, and, for an unusable one,
+// why (the free text for the operator's terminal) and its fixed code. Named fields, not four positional strings, so a why and a
+// code cannot be swapped and still compile (cli#4795).
+type bindingState struct {
+	Worker  string
+	Session string
+	Why     string
+	Code    string
+}
+
 // readBindingIDs is the workerId a session binding file names, read from a git dir: "" when the file does not exist,
 // unusableBinding when it exists but is unusable (a FIFO, a file that is too large, not JSON, naming no worker), plus the
 // session id the same file names and, for an unusable file, why (cli#4771). It never waits on a FIFO.
-func readBindingIDs(path string) (worker, session, why, code string) {
+func readBindingIDs(path string) bindingState {
 	b, err := cacheReader.ReadGitFile(path, maxTerminalRecord)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
-			return "", "", "", ""
+			return bindingState{}
 		}
-		return unusableBinding, "", err.Error(), refusalCode(err)
+		return bindingState{Worker: unusableBinding, Why: err.Error(), Code: refusalCode(err)}
 	}
-	worker, session = parseBinding(b)
-	why = whyIfUnusable(worker, path)
-	return worker, session, why, codeIfUnusable(worker)
+	worker, session := parseBinding(b)
+	return bindingState{Worker: worker, Session: session, Why: whyIfUnusable(worker, path), Code: codeIfUnusable(worker)}
 }
 
 // Codes of a refusal that is not an *Untrusted: a file that read fine and is not a binding, and a location or read that failed.
