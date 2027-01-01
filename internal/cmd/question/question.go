@@ -523,7 +523,7 @@ func addInputFlags(cmd *cobra.Command, in *inputFlags) {
 	cmd.Flags().StringVar(&in.background, "background", "", "the background for the deciders, in markdown (overrides the file's)")
 	cmd.Flags().StringVar(&in.tier, "tier", "", "ANSWERED, APPROVED or SIGNED (overrides the file's; the server validates)")
 	cmd.Flags().StringVar(&in.priority, "priority", "", "LOW, NORMAL, HIGH or URGENT (overrides the file's)")
-	cmd.Flags().StringVar(&in.assignee, "assignee", "", "the user the question is routed to, by user ID or hrn:user: URN (overrides the file's; a decider, or any member of the App who can write the log)")
+	cmd.Flags().StringVar(&in.assignee, "assignee", "", "the user the question is routed to, by user ID or hrn:user: URN (overrides the file's; a decider, or any member of the App who can write the log; with --private, exactly one member)")
 }
 
 // fileData reads --input-file once, before any call; nil when it was not given.
@@ -615,19 +615,24 @@ The server validates the object (QUESTION_INVALID names each bad field by JSON
 pointer) and decides who may ask: any writer of the log's Memory.
 
 --private asks one member of the App privately (the file's "private": true does
-the same): name exactly one --assignee and no deciders, and give the App's own log
-(or --app). The question goes to a log at "questions" in that member's personal
-memory in the App, and the member is its only decider. You read that question and
-its answer, may amend it and withdraw it before it is answered, and never answer
-it; the CLI shows no node for it. It prints "Private: yes". Refused before any
-call: --private with no assignee, with more than one, or with deciders. Refused by
-the server, each with nothing made, and a next step printed after its sentence:
+the same; the flag wins over the file, so --private=false asks in the open). Name
+the App's shared log as <log>, never --app, and give exactly one --assignee (a user
+ID; amalit user search finds one) and no deciders. The question goes to a log at
+"questions" in that member's personal memory, which only they and you can read,
+and the member is its only decider.
 
-  QUESTION_PRIVATE_ASKER_REFUSED  an App key, a run or an Agent session cannot
-                                  ask privately: ask as a person or a worker,
-                                  or without --private
-  QUESTION_PRIVATE_UNAVAILABLE    the member's personal memory cannot take it:
-                                  ask without --private, or ask another member
+You read that question and its answer, may amend it, and may withdraw it before it
+is answered; you never answer it. It prints "Private: yes" and has no link to open.
+
+Refused before any call (exit 2): --private with --app, with no assignee, with more
+than one, or with deciders. Refused by the server, each with nothing made, and a
+next step printed after its sentence:
+
+  QUESTION_PRIVATE_ASKER_REFUSED  exit 8: an App key, a run or an Agent session
+                                  cannot ask privately; ask as a person or a
+                                  worker, or without --private
+  QUESTION_PRIVATE_UNAVAILABLE    exit 5: the member's personal memory cannot take
+                                  it; ask without --private, or ask another member
 
 QUESTION_ASSIGNEE_NOT_MEMBER, QUESTION_AUTHORIZING_NOT_ADDRESSABLE,
 QUESTION_LOG_ENCRYPTED and QUESTION_FORBIDDEN apply as for any ask.
@@ -646,7 +651,7 @@ next code, so asking again can create a second question.
 EOF
   amalit question ask hrn:node:acme.com:eng:questions --input-file ask.json --priority HIGH
   amalit question ask --app hrn:app:acme.com:ops --input-file ask.json
-  amalit question ask --app hrn:app:acme.com:ops --input-file ask.json --private --assignee <user-id>`,
+  amalit question ask hrn:node:acme.com:ops:questions --input-file ask.json --private --assignee <user-id>`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var logRef, appRef *string
@@ -710,7 +715,7 @@ EOF
 			if cmd.Flags().Changed("private") {
 				input.Private = &private
 			}
-			if err := checkPrivateAsk(&input); err != nil {
+			if err := checkPrivateAsk(&input, appRef != nil); err != nil {
 				return err
 			}
 			client, err := f.GraphQLClient()
@@ -730,17 +735,19 @@ EOF
 	}
 	addInputFlags(cmd, &in)
 	cmd.Flags().StringVar(&app, "app", "", "ask in the log at \"questions\" in this App's shared memory, by ID or URN (instead of naming a log)")
-	cmd.Flags().BoolVar(&private, "private", false, "ask the one member named by --assignee privately, in their personal memory in the App (no deciders)")
+	cmd.Flags().BoolVar(&private, "private", false, "ask the one --assignee privately, in their personal memory in the App (name the shared <log>, not --app; cannot be combined with deciders)")
 	return cmd
 }
 
 // checkPrivateAsk refuses, before any call, a private ask the server would refuse as QUESTION_INVALID (cli#4732): it needs
 // exactly one assignee and names no deciders. Whatever the file or the flags set is judged once they are merged.
-func checkPrivateAsk(in *gen.AskQuestionInput) error {
+func checkPrivateAsk(in *gen.AskQuestionInput, byApp bool) error {
 	if in.Private == nil || !*in.Private {
 		return nil
 	}
 	switch {
+	case byApp:
+		return exitcode.Newf(exitcode.Usage, "a private question names the App's shared log, not --app: give the <log> argument instead of --app")
 	case in.Assignee == nil || strings.TrimSpace(*in.Assignee) == "":
 		return exitcode.Newf(exitcode.Usage, "a private question needs its one --assignee: name the App member to ask")
 	case strings.ContainsAny(strings.TrimSpace(*in.Assignee), ", \t\n"):

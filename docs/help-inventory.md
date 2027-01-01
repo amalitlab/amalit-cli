@@ -178,9 +178,9 @@ section between the markers.
 | `object get` |  |  | y | #1051 | ffc6d7867961 |  | unread |  |
 | `object update` |  |  | y | #1051 | da69cbca8b5d |  | unread |  |
 | `question` |  |  | n | #1051 | ee55ea227ee0 |  | unread |  |
-| `question amend` |  |  | y | #1051 | dfe1e6bbe993 |  | unread |  |
+| `question amend` |  |  | y | #1051 | 28cfff158067 |  | unread |  |
 | `question answer` |  |  | y | #1051 | 48477a6a01a7 |  | unread |  |
-| `question ask` |  |  | y | #1051 | b0bd8fc1d654 |  | unread |  |
+| `question ask` |  |  | y | #1051 | b1ba155a3d63 |  | unread |  |
 | `question deciders` |  |  | n | #1051 | 23a53efe32b6 |  | unread |  |
 | `question deciders get` |  |  | y | #1051 | 205c258d3aaf |  | unread |  |
 | `question deciders set` |  |  | y | #1051 | 675ddda6a9e6 |  | unread |  |
