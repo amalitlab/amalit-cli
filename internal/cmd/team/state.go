@@ -385,18 +385,29 @@ func readBindingFile(ctx context.Context) (*binding, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
+	b, err := readBindingIn(loc, true)
+	return b, filepath.Join(loc.dir, bindingFileName), err
+}
+
+// plainBindingReader is the descriptor reader of a plain directory's binding (readTrustedPlainBinding). A variable so a test
+// can count the calls: the wiring, not only the helper, is pinned (cli#4765).
+var plainBindingReader = readTrustedPlainBinding
+
+// readBindingIn is THE read of a binding cache: every command that reads the binding goes through it. A plain directory's is
+// read through descriptors opened without following a link and judged from them (owner, type, and when strict the mode), an
+// untrusted one refused as untrustedCacheError; a worktree's is read from its git dir, which git itself guards. strict is the
+// read judgement; a bind passes false and tightens a mode it can repair (secureCacheDir). Nothing else reads the binding file
+// by path (TestBindingCacheIsOnlyReadThroughTheTrustedReader4765 searches the package for it).
+func readBindingIn(loc bindingLoc, strict bool) (*binding, error) {
 	path := filepath.Join(loc.dir, bindingFileName)
-	if loc.plain {
-		// A plain directory's cache is judged on the descriptors it is read from, not on the path looked at a moment before.
-		data, rerr := readTrustedPlainBinding(loc.dir)
-		if rerr != nil && !errors.Is(rerr, os.ErrNotExist) {
-			return nil, path, untrustedCacheError(rerr)
-		}
-		b, derr := decodeBinding(path, data, rerr)
-		return b, path, derr
+	if !loc.plain {
+		return readBindingAt(path)
 	}
-	b, err := readBindingAt(path)
-	return b, path, err
+	data, err := plainBindingReader(loc.dir, strict)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, untrustedCacheError(err)
+	}
+	return decodeBinding(path, data, err)
 }
 
 // readBindingAt reads a binding file, or nil when there is none.
@@ -438,7 +449,7 @@ func readBindingForBind(ctx context.Context) (b *binding, plain bool, err error)
 	// Both kinds of directory read the binding where a bind would write it
 	// and then run the same ended-session note (#914), so a worktree start
 	// and a plain-directory start agree (cli#1969 F5).
-	b, err = readBindingAt(filepath.Join(loc.dir, bindingFileName))
+	b, err = readBindingIn(loc, false)
 	if err == nil && b != nil {
 		noteEndedBinding(ctx, b)
 	}

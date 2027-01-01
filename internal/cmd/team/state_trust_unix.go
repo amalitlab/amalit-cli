@@ -12,16 +12,13 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// cacheEuid is os.Geteuid; a test replaces it to stand for "the cache is owned by someone else", which a non-root test cannot
-// arrange with chown (cli#4763).
+// cacheEuid is os.Geteuid; a test in this package replaces it to stand for "the cache is owned by someone else", which a non-root
+// test cannot arrange with chown (cli#4763). Unexported: nothing outside the package, and no built binary's caller, can change
+// whose cache is trusted (cli#4765).
+//
+// The owner is compared with the EFFECTIVE uid. A process that runs as root, or as a service user other than the worker's own,
+// therefore refuses a worker user's cache: to it the cache is another user's.
 var cacheEuid = os.Geteuid
-
-// SetCacheEuid replaces the uid the cache's owner is compared with, for a test, and returns the function that restores it.
-func SetCacheEuid(f func() int) (restore func()) {
-	prev := cacheEuid
-	cacheEuid = f
-	return func() { cacheEuid = prev }
-}
 
 // checkPlainCacheTrust judges a plain directory's binding cache BEFORE anything in it is believed (cli#4763, conditions of
 // #4763). A git worktree's binding lives in the repository's own git dir, which git itself refuses when another user owns it;
@@ -70,10 +67,10 @@ func checkPlainCacheTrust(dir string, strict bool) error {
 
 // readTrustedPlainBinding reads a plain directory's binding file and judges what it opened, not the path it named: the cache
 // directory and then the file are opened without following a link (openat on the descriptor above), and the owner, type and mode
-// are read from those descriptors, so a replacement swapped in after checkPlainCacheTrust's look is the one judged (cli#4763
+// are read from those descriptors (strict: as for a read; a bind passes false and repairs a mode itself), so a replacement swapped in after checkPlainCacheTrust's look is the one judged (cli#4763
 // reviews). The working directory itself is the anchor, as for secureCacheDir; a swap of that directory is out of reach of any
 // check made from inside it. A file that is not there is os.ErrNotExist, as for a plain read.
-func readTrustedPlainBinding(dir string) ([]byte, error) {
+func readTrustedPlainBinding(dir string, strict bool) ([]byte, error) {
 	euid := uint32(cacheEuid()) // #nosec G115 — an effective uid is never negative
 	pfd, err := unix.Open(filepath.Dir(dir), unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC, 0)
 	if err != nil {
@@ -92,7 +89,7 @@ func readTrustedPlainBinding(dir string) ([]byte, error) {
 		if st.Uid != euid {
 			return fmt.Errorf("%s is owned by another user", what)
 		}
-		if st.Mode&0o022 != 0 {
+		if strict && st.Mode&0o022 != 0 {
 			return fmt.Errorf("%s can be written by group or others", what)
 		}
 		return nil
@@ -108,7 +105,7 @@ func readTrustedPlainBinding(dir string) ([]byte, error) {
 	if err := judge(dfd, dir, true); err != nil {
 		return nil, err
 	}
-	ffd, err := unix.Openat(dfd, bindingFileName, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
+	ffd, err := unix.Openat(dfd, bindingFileName, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
 	if err != nil {
 		if err == unix.ENOENT { //nolint:errorlint // unix.Openat returns the bare Errno
 			return nil, os.ErrNotExist
