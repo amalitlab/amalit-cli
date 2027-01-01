@@ -365,7 +365,7 @@ func TestDriverLaunchLineDropsTheAmbientKeyAndSeedsOnlyTheAmalitAllowList(t *tes
 			Allow []string `json:"allow"`
 		} `json:"permissions"`
 	}
-	if err := json.Unmarshal(b, &st); err != nil || !slices.Equal(st.Permissions.Allow, []string{"Bash(amalit:*)", "Bash(hadron:*)"}) {
+	if err := json.Unmarshal(b, &st); err != nil || !slices.Equal(st.Permissions.Allow, AllowedCommands) {
 		t.Fatalf("allow list %v (%v)", st.Permissions.Allow, err)
 	}
 }
@@ -378,7 +378,39 @@ func TestDriverTimeoutNamesWhatTheAgentDidBecauseTheHomeIsRemoved(t *testing.T) 
 		t.Fatal(err)
 	}
 	_, err := d.Reset(context.Background())
-	if err == nil || !strings.Contains(err.Error(), "in time") || !strings.Contains(err.Error(), "the agent's transcript") {
-		t.Fatalf("the timeout does not carry the transcript's digest: %v", err)
+	if err == nil || !strings.Contains(err.Error(), "in time") || !strings.Contains(err.Error(), "-transcript-digest.txt") {
+		t.Fatalf("the timeout does not name the digest file: %v", err)
+	}
+	if strings.Contains(err.Error(), "reset-context") {
+		t.Fatalf("transcript text is in the error: %v", err)
+	}
+	p := err.Error()[strings.LastIndex(err.Error(), " ")+1:]
+	if st, e := os.Stat(p); e != nil || st.Mode().Perm() != 0o600 {
+		t.Fatalf("digest file %s: %v %v", p, e, st)
+	}
+}
+
+func TestTheAllowListIsOnlyTheResetAndRecoverySteps(t *testing.T) {
+	for _, a := range AllowedCommands {
+		if !strings.HasPrefix(a, "Bash(amalit team session ") && !strings.HasPrefix(a, "Bash(hadron team session ") {
+			t.Errorf("%s is not a session step", a)
+		}
+		if strings.Contains(a, "session start") || strings.Contains(a, "--as") {
+			t.Errorf("%s can bind or act as someone", a)
+		}
+	}
+}
+
+func TestOnlyAClaudeOfThisHomeIsTheAgent(t *testing.T) {
+	cl := []byte("claude\x00--model\x00x\x00")
+	env := []byte("A=1\x00CLAUDE_CONFIG_DIR=/s/home-1/claude\x00")
+	if !IsAgentOfHome(cl, env, "/s/home-1") {
+		t.Error("the run's own agent is not the agent")
+	}
+	if IsAgentOfHome(cl, env, "/s/home-2") {
+		t.Error("another worker's claude read as this run's agent")
+	}
+	if IsAgentOfHome([]byte("vim\x00"), env, "/s/home-1") || IsAgentOfHome(cl, env, "") {
+		t.Error("a process that is not claude, or no home, read as the agent")
 	}
 }

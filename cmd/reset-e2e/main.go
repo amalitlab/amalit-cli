@@ -68,8 +68,12 @@ func driverCmd(args []string, stdout, stderr io.Writer) int {
 			return c.Output()
 		},
 		PidIsAgent: func(pid int) bool {
-			b, err := os.ReadFile(fmt.Sprintf("/proc/%d/cmdline", pid)) // #nosec G304 -- a pid this run recorded
-			return err == nil && strings.Contains(string(b), "claude")
+			cmdline, err := os.ReadFile(fmt.Sprintf("/proc/%d/cmdline", pid)) // #nosec G304 -- a pid this run recorded
+			if err != nil {
+				return false
+			}
+			environ, err := os.ReadFile(fmt.Sprintf("/proc/%d/environ", pid)) // #nosec G304 -- a pid this run recorded
+			return err == nil && resete2e.IsAgentOfHome(cmdline, environ, os.Getenv("RESET_E2E_CONFIG_HOME"))
 		},
 		PidAlive: func(pid int) bool {
 			p, err := os.FindProcess(pid)

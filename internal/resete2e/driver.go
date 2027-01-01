@@ -177,6 +177,34 @@ func (d *Driver) verifyTarget(ctx context.Context) error {
 	return nil
 }
 
+// AllowedCommands are the only commands the agent under test may run without a prompt: the reset and the recovery line's own
+// steps. A prefix rule does not cover a root flag before the subcommand (`amalit --as-me team …`), and `team session start`
+// (which can bind) is not here, so a command outside the list stops at a prompt no one answers.
+var AllowedCommands = []string{
+	"Bash(amalit team session reset-context:*)", "Bash(amalit team session boot-prompt:*)", "Bash(amalit team session recover:*)",
+	"Bash(amalit team session take-checkpoint:*)", "Bash(amalit team session whoami:*)",
+	"Bash(hadron team session reset-context:*)", "Bash(hadron team session boot-prompt:*)", "Bash(hadron team session recover:*)",
+	"Bash(hadron team session take-checkpoint:*)", "Bash(hadron team session whoami:*)",
+}
+
+// IsAgentOfHome reports whether a process (its /proc cmdline and environ, NUL-separated) is a `claude` launched with this run's
+// throwaway config home, so a reused pid that is another worker's agent is not the process a cleanup ends.
+func IsAgentOfHome(cmdline, environ []byte, home string) bool {
+	if home == "" {
+		return false
+	}
+	argv0 := strings.SplitN(string(cmdline), "\x00", 2)[0]
+	if filepath.Base(argv0) != "claude" && !strings.Contains(string(cmdline), "claude") {
+		return false
+	}
+	for _, kv := range strings.Split(string(environ), "\x00") {
+		if kv == "CLAUDE_CONFIG_DIR="+filepath.Join(home, "claude") {
+			return true
+		}
+	}
+	return false
+}
+
 // seedAgentConfig writes the throwaway config home's Claude files so a first launch stops at no dialog: onboarding done, the
 // scratch worktree trusted, `amalit` commands allowed without a prompt, and the API key read at run time by `apiKeyHelper`
 // from its file (this process never reads it).
@@ -196,7 +224,7 @@ func seedAgentConfig(home, worktree, keyFile string) error {
 	})
 	settings, _ := json.Marshal(map[string]any{
 		"apiKeyHelper": "cat " + shq(keyFile),
-		"permissions":  map[string]any{"allow": []string{"Bash(amalit:*)", "Bash(hadron:*)"}},
+		"permissions":  map[string]any{"allow": AllowedCommands},
 	})
 	if err := os.WriteFile(filepath.Join(dir, ".claude.json"), global, 0o600); err != nil {
 		return err
@@ -478,10 +506,12 @@ func contains(l []string, s string) bool {
 	return false
 }
 
-// digestOfNewest is what the agent did in the newest transcript, for the error of a run that failed: the throwaway home is
-// removed at cleanup, and with it the only record of why.
+// digestOfNewest writes what the agent did in the newest transcript to a file beside the throwaway home (mode 0600, in the
+// scratch root) and names the file: the home is removed at cleanup, and with it the only record of why a run failed. The error
+// text, which reaches logs, carries the path and no transcript text.
 func (d *Driver) digestOfNewest() string {
-	ts := transcripts(d.env("RESET_E2E_CONFIG_HOME"))
+	home := d.env("RESET_E2E_CONFIG_HOME")
+	ts := transcripts(home)
 	if len(ts) == 0 {
 		return " (no transcript)"
 	}
@@ -490,5 +520,9 @@ func (d *Driver) digestOfNewest() string {
 		return ""
 	}
 	defer func() { _ = f.Close() }()
-	return "; the agent's transcript:\n" + TranscriptDigest(f)
+	out := filepath.Join(filepath.Dir(home), filepath.Base(home)+"-transcript-digest.txt")
+	if err := os.WriteFile(out, []byte(TranscriptDigest(f)+"\n"), 0o600); err != nil {
+		return ""
+	}
+	return "; what the agent did is in " + out
 }
