@@ -24,3 +24,12 @@ func checkPlainCacheTrust(dir string, _ bool) error {
 	}
 	return nil
 }
+
+// readTrustedPlainBinding on Windows reads the file after checkPlainCacheTrust's link check: there is no owner or mode to judge
+// from a descriptor there (cli#4763).
+func readTrustedPlainBinding(dir string) ([]byte, error) {
+	if err := checkPlainCacheTrust(dir, true); err != nil {
+		return nil, err
+	}
+	return os.ReadFile(dir + string(os.PathSeparator) + bindingFileName) // #nosec G304 — the plain directory's own cache
+}

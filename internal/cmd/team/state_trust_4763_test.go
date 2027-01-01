@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -59,8 +60,24 @@ func TestPlainCacheThatIsNotTrustedIsNeverRead4763(t *testing.T) {
 		plant func(t *testing.T, dir string)
 		want  string
 	}{
-		"directory writable by group":     {func(t *testing.T, dir string) { plantCache4763(t, dir, 0o770, 0o600) }, "can be written by group or others"},
-		"directory writable by others":    {func(t *testing.T, dir string) { plantCache4763(t, dir, 0o777, 0o600) }, "can be written by group or others"},
+		"directory writable by group":          {func(t *testing.T, dir string) { plantCache4763(t, dir, 0o770, 0o600) }, "can be written by group or others"},
+		"directory writable by others":         {func(t *testing.T, dir string) { plantCache4763(t, dir, 0o777, 0o600) }, "can be written by group or others"},
+		"directory writable by others only":    {func(t *testing.T, dir string) { plantCache4763(t, dir, 0o702, 0o600) }, "can be written by group or others"},
+		"binding file writable by others only": {func(t *testing.T, dir string) { plantCache4763(t, dir, 0o700, 0o602) }, "can be written by group or others"},
+		"binding path is a directory": {func(t *testing.T, dir string) {
+			cache := plantCache4763(t, dir, 0o700, 0o600)
+			_ = os.Remove(filepath.Join(cache, BindingFileName))
+			if err := os.Mkdir(filepath.Join(cache, BindingFileName), 0o700); err != nil {
+				t.Fatal(err)
+			}
+		}, "is not a regular file"},
+		"binding path is a FIFO": {func(t *testing.T, dir string) {
+			cache := plantCache4763(t, dir, 0o700, 0o600)
+			_ = os.Remove(filepath.Join(cache, BindingFileName))
+			if err := syscall.Mkfifo(filepath.Join(cache, BindingFileName), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}, "is not a regular file"},
 		"binding file writable by group":  {func(t *testing.T, dir string) { plantCache4763(t, dir, 0o700, 0o660) }, "can be written by group or others"},
 		"binding file writable by others": {func(t *testing.T, dir string) { plantCache4763(t, dir, 0o700, 0o666) }, "can be written by group or others"},
 		"directory is a symbolic link": {func(t *testing.T, dir string) {
@@ -108,6 +125,22 @@ func TestPlainCacheBindRepairsAModeButRefusesALinkOrAnotherOwner4763(t *testing.
 	if _, err := locateBinding(context.Background(), true); err != nil {
 		t.Errorf("a group-writable directory of the caller's own is tightened by the bind, not refused: %v", err)
 	}
+	// The bind's write, through the real writer: the directory is tightened and the binding replaced at 0600, so the next
+	// (strict) read trusts what the bind left, even when the file it found was group-writable (BLIND F1).
+	if err := os.Chmod(filepath.Join(dir, PlainDirCacheName, BindingFileName), 0o660); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := writeBinding(context.Background(), &binding{SessionID: "sess-new", WorkerID: "w-planted", WorkerName: "Planted", PRNumbers: []int{}}); err != nil {
+		t.Fatalf("the bind's write: %v", err)
+	}
+	di, _ := os.Stat(filepath.Join(dir, PlainDirCacheName))
+	fi, _ := os.Stat(filepath.Join(dir, PlainDirCacheName, BindingFileName))
+	if di.Mode().Perm() != 0o700 || fi.Mode().Perm() != 0o600 {
+		t.Errorf("after a bind the directory is 0700 and the binding 0600, got %v and %v", di.Mode().Perm(), fi.Mode().Perm())
+	}
+	if b, err := readOutcome4763(t); err != nil || b == nil || b.SessionID != "sess-new" {
+		t.Errorf("the strict read must trust what a bind left: %+v %v", b, err)
+	}
 	dir2 := plainDir1391(t)
 	plantCache4763(t, dir2, 0o700, 0o600)
 	t.Cleanup(SetCacheEuid(func() int { return os.Geteuid() + 1 }))
@@ -144,16 +177,60 @@ func TestClearWorktreeInAPlainDirectoryIsTheDirectory4763(t *testing.T) {
 
 // A git failure that is NOT "not a git repository" stays the error it was: a real checkout is never read as a plain directory.
 func TestClearWorktreeKeepsAnyOtherGitFailure4763(t *testing.T) {
-	fakeGit(t, "fatal: detected dubious ownership in repository at '/x'")
 	t.Chdir(t.TempDir())
-	t.Setenv("PATH", t.TempDir())
-	// no git binary on PATH makes even this look plain; use a git shim that fails with the other message instead
 	bin := t.TempDir()
 	if err := os.WriteFile(filepath.Join(bin, "git"), []byte("#!/bin/sh\necho \"fatal: detected dubious ownership\" >&2\nexit 128\n"), 0o700); err != nil { // #nosec G306 — a test shim must be executable
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin)
-	if got, err := clearWorktree(context.Background()); err == nil {
+	t.Setenv(GitDirEnv, "")
+	got, err := clearWorktree(context.Background())
+	if err == nil {
 		t.Fatalf("a git failure other than 'not a git repository' must stay an error, got %q", got)
+	}
+}
+
+// The descriptor read judges what it opened: the same refusals as the path check, so a swap after the check is still caught.
+func TestReadTrustedPlainBindingJudgesWhatItOpened4763(t *testing.T) {
+	cases := map[string]struct {
+		plant func(t *testing.T, dir string)
+		want  string
+	}{
+		"trusted":            {func(t *testing.T, dir string) { plantCache4763(t, dir, 0o700, 0o600) }, ""},
+		"file writable":      {func(t *testing.T, dir string) { plantCache4763(t, dir, 0o700, 0o660) }, "written by group or others"},
+		"directory writable": {func(t *testing.T, dir string) { plantCache4763(t, dir, 0o770, 0o600) }, "written by group or others"},
+		"file is a link": {func(t *testing.T, dir string) {
+			cache := plantCache4763(t, dir, 0o700, 0o600)
+			_ = os.Remove(filepath.Join(cache, BindingFileName))
+			_ = os.Symlink("/etc/hostname", filepath.Join(cache, BindingFileName))
+		}, "symbolic link"},
+		"directory is a link": {func(t *testing.T, dir string) {
+			elsewhere := t.TempDir()
+			plantCache4763(t, elsewhere, 0o700, 0o600)
+			_ = os.Symlink(filepath.Join(elsewhere, PlainDirCacheName), filepath.Join(dir, PlainDirCacheName))
+		}, "symbolic link"},
+		"another owner": {func(t *testing.T, dir string) {
+			plantCache4763(t, dir, 0o700, 0o600)
+			t.Cleanup(SetCacheEuid(func() int { return os.Geteuid() + 1 }))
+		}, "owned by another user"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			c.plant(t, dir)
+			data, err := readTrustedPlainBinding(filepath.Join(dir, PlainDirCacheName))
+			if c.want == "" {
+				if err != nil || !strings.Contains(string(data), "sess-planted") {
+					t.Fatalf("a trusted cache is read: %v", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("want a refusal naming %q, got %v", c.want, err)
+			}
+		})
+	}
+	if _, err := readTrustedPlainBinding(filepath.Join(t.TempDir(), PlainDirCacheName)); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("no cache is os.ErrNotExist, got %v", err)
 	}
 }

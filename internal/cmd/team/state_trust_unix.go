@@ -4,8 +4,12 @@ package team
 
 import (
 	"fmt"
+	"io"
 	"os"
+	"path/filepath"
 	"syscall"
+
+	"golang.org/x/sys/unix"
 )
 
 // cacheEuid is os.Geteuid; a test replaces it to stand for "the cache is owned by someone else", which a non-root test cannot
@@ -50,7 +54,11 @@ func checkPlainCacheTrust(dir string, strict bool) error {
 		if !p.dir && !st.Mode().IsRegular() {
 			return fmt.Errorf("%s is not a regular file", p.path)
 		}
-		if sys, ok := st.Sys().(*syscall.Stat_t); ok && sys.Uid != euid {
+		sys, ok := st.Sys().(*syscall.Stat_t)
+		if !ok {
+			return fmt.Errorf("%s: its owner cannot be read, so it is not trusted", p.path) // fails closed, never open
+		}
+		if sys.Uid != euid {
 			return fmt.Errorf("%s is owned by another user", p.path)
 		}
 		if strict && st.Mode().Perm()&0o022 != 0 {
@@ -58,4 +66,59 @@ func checkPlainCacheTrust(dir string, strict bool) error {
 		}
 	}
 	return nil
+}
+
+// readTrustedPlainBinding reads a plain directory's binding file and judges what it opened, not the path it named: the cache
+// directory and then the file are opened without following a link (openat on the descriptor above), and the owner, type and mode
+// are read from those descriptors, so a replacement swapped in after checkPlainCacheTrust's look is the one judged (cli#4763
+// reviews). The working directory itself is the anchor, as for secureCacheDir; a swap of that directory is out of reach of any
+// check made from inside it. A file that is not there is os.ErrNotExist, as for a plain read.
+func readTrustedPlainBinding(dir string) ([]byte, error) {
+	euid := uint32(cacheEuid()) // #nosec G115 — an effective uid is never negative
+	pfd, err := unix.Open(filepath.Dir(dir), unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC, 0)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = unix.Close(pfd) }()
+	judge := func(fd int, what string, wantDir bool) error {
+		var st unix.Stat_t
+		if err := unix.Fstat(fd, &st); err != nil {
+			return err
+		}
+		isDir := st.Mode&unix.S_IFMT == unix.S_IFDIR
+		if isDir != wantDir || (!wantDir && st.Mode&unix.S_IFMT != unix.S_IFREG) {
+			return fmt.Errorf("%s is not a regular %s", what, map[bool]string{true: "directory", false: "file"}[wantDir])
+		}
+		if st.Uid != euid {
+			return fmt.Errorf("%s is owned by another user", what)
+		}
+		if st.Mode&0o022 != 0 {
+			return fmt.Errorf("%s can be written by group or others", what)
+		}
+		return nil
+	}
+	dfd, err := unix.Openat(pfd, filepath.Base(dir), unix.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
+	if err != nil {
+		if err == unix.ENOENT { //nolint:errorlint // unix.Openat returns the bare Errno
+			return nil, os.ErrNotExist
+		}
+		return nil, fmt.Errorf("%s is a symbolic link or cannot be opened: %w", dir, err)
+	}
+	defer func() { _ = unix.Close(dfd) }()
+	if err := judge(dfd, dir, true); err != nil {
+		return nil, err
+	}
+	ffd, err := unix.Openat(dfd, bindingFileName, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
+	if err != nil {
+		if err == unix.ENOENT { //nolint:errorlint // unix.Openat returns the bare Errno
+			return nil, os.ErrNotExist
+		}
+		return nil, fmt.Errorf("%s is a symbolic link or cannot be opened: %w", filepath.Join(dir, bindingFileName), err)
+	}
+	f := os.NewFile(uintptr(ffd), filepath.Join(dir, bindingFileName)) // #nosec G115 — a descriptor openat just returned
+	defer func() { _ = f.Close() }()
+	if err := judge(ffd, filepath.Join(dir, bindingFileName), false); err != nil {
+		return nil, err
+	}
+	return io.ReadAll(f)
 }

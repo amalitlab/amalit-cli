@@ -828,8 +828,9 @@ BEFORE YOU START:
   1. Sign in (` + "`amalit auth login`" + `, or AMALIT_TOKEN) and work in a directory of
      your own — one directory per worker. A worker that writes no code needs
      no git: a plain directory works, and the binding is cached in its
-     .hadron-team/ (yours alone: a cache another user owns or can write is not
-     read), where another worker's start is refused. A worker that writes
+     .hadron-team/ (yours alone: where the system has file owners and modes, a
+     cache another user owns or can write is not read), where another
+     worker's start is refused. A worker that writes
      code works in a git worktree of its own instead (below); there the
      binding is kept in the worktree's git dir.
   2. Ask the server whether this worktree is already bound:

@@ -21,7 +21,7 @@ func TestSessionStartHelpLeadsWithThePlainDirectory4763(t *testing.T) {
 	help := strings.Join(strings.Fields(out.String()), " ")
 	const want = "1. Sign in (`amalit auth login`, or AMALIT_TOKEN) and work in a directory of your own — one directory per worker. " +
 		"A worker that writes no code needs no git: a plain directory works, and the binding is cached in its .hadron-team/ " +
-		"(yours alone: a cache another user owns or can write is not read), where another worker's start is refused. " +
+		"(yours alone: where the system has file owners and modes, a cache another user owns or can write is not read), where another worker's start is refused. " +
 		"A worker that writes code works in a git worktree of its own instead (below); there the binding is kept in the worktree's git dir."
 	if !strings.Contains(help, want) {
 		t.Errorf("the start help's first step changed:\nwant: %s\n\ngot help: %s", want, help)
@@ -53,5 +53,37 @@ func TestPlainDirPostWithNoBindingNamesTheCauseAndTheFix4763(t *testing.T) {
 	}
 	if _, posted := captured["CreateTeamChatMessage"]; posted {
 		t.Fatal("nothing may be sent")
+	}
+}
+
+// Gate condition 3 without --app (the usual call: the App comes from the binding): the error names the cause and the fix in a plain
+// directory, and does not send the worker looking for a git worktree (LOCAL P2).
+func TestPlainDirCommandsWithNoBindingNameTheCauseAndTheFixWithoutAnApp4763(t *testing.T) {
+	for name, args := range map[string][]string{
+		"chat post":               {"team", "chat", "post", "hi"},
+		"chat read --mentions-me": {"team", "chat", "read", "--mentions-me"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			plainDir1391(t)
+			gql, captured := captureGraphQL(t, map[string]string{"CreateTeamChatMessage": `{"data":{"createTeamChatMessage":` + teamChatHumanMsgJSON + `}}`})
+			f, _ := testFactory(t)
+			root := NewRootCmd(f)
+			root.SetArgs(append(args, "--server", gql.URL))
+			err := root.Execute()
+			if err == nil {
+				t.Fatal("must refuse")
+			}
+			for _, want := range []string{"no worker session is bound in this directory", "amalit team session start"} {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("the refusal must say %q: %v", want, err)
+				}
+			}
+			if strings.Contains(err.Error(), "not inside a git worktree") || strings.Contains(err.Error(), "a team session binds to one") {
+				t.Errorf("a plain directory must not be sent looking for a git worktree: %v", err)
+			}
+			if _, posted := captured["CreateTeamChatMessage"]; posted {
+				t.Fatal("nothing may be sent")
+			}
+		})
 	}
 }
