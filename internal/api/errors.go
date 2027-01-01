@@ -1667,7 +1667,9 @@ func codeForExtension(code string) int {
 		code == "QUESTION_DECIDER_NOT_ELIGIBLE" || code == "QUESTION_RECOMMENDATION_MISSING" ||
 		code == "QUESTION_UNKNOWN_OPTION" || code == "QUESTION_ASSIGNEE_NOT_DECIDER" || code == "QUESTION_LOG_ENCRYPTED" ||
 		code == "QUESTION_LOG_MIRRORED" || code == "QUESTION_LOG_SYSTEM_MEMORY" ||
-		code == "QUESTION_LOG_ANONYMOUS_MEMORY" || code == "QUESTION_LOG_TOO_LARGE_FOR_FILTER":
+		code == "QUESTION_LOG_ANONYMOUS_MEMORY" || code == "QUESTION_LOG_TOO_LARGE_FOR_FILTER" ||
+		// cli#4731 (amalit-server#9675): an ask by App whose App has other logs and none at "questions": the caller names one.
+		code == "QUESTION_LOG_AMBIGUOUS":
 		return exitcode.Usage
 	// The question's or log's state forbids the change until something else
 	// changes (already answered, withdrawn, no answer to take back; a log already
@@ -1675,7 +1677,10 @@ func codeForExtension(code string) int {
 	// QUESTION_[LOG_]NOT_APPROVABLE come from node delete/move/approve, not from
 	// the question group, and stay on the default until measured there. (S2 removed
 	// QUESTION_PART_RENUMBER, QUESTION_SUPERSEDED and QUESTION_ANSWERED_DECIDED.)
-	case code == "QUESTION_LOG_EXISTS" || code == "QUESTION_ANSWER_IMMUTABLE" ||
+	// cli#4731: an ask by App the App's own state refuses (no deciders to default to, no shared memory): a manager changes
+	// the App, not the caller's input, so 5.
+	case code == "QUESTION_NO_DECIDERS" || code == "QUESTION_APP_NO_SHARED_MEMORY" ||
+		code == "QUESTION_LOG_EXISTS" || code == "QUESTION_ANSWER_IMMUTABLE" ||
 		code == "QUESTION_WITHDRAWN" || code == "QUESTION_NOT_ANSWERED" || code == "QUESTION_ANSWERED":
 		return exitcode.Conflict
 	// Task integrations (cli#1524, hadron-server#3125; plan

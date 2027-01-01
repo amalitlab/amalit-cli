@@ -38418,7 +38418,7 @@ func (v *AskQuestionAskQuestion) __premarshalJSON() (*__premarshalAskQuestionAsk
 
 // #4426 — one question per node. Give options or yesno (or neither, for a free-text question), and then a recommendation or noRecommendation.
 type AskQuestionInput struct {
-	// Who the question is routed to: a user id or an hrn:user: URN (anything else is URN_NOT_QUALIFIED). #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:05): a person who is a member of the App and can write the log's memory may be named whether or not the log's lists name them; they become the assignee and one of the deciders, beside the App's default deciders. Refused with no question made: QUESTION_ASSIGNEE_NOT_MEMBER (not a person who is a member of the App: a worker, an Agent, an App key or a person outside it), QUESTION_ASSIGNEE_CANNOT_WRITE (named only to a caller who manages the App; any other log writer gets QUESTION_ASSIGNEE_NOT_MEMBER for it, so a user id cannot be probed for membership), and QUESTION_AUTHORIZING_NOT_ADDRESSABLE (authorizes: true, for a member who is not a default decider). None names the user.
+	// Who the question is routed to: a user id or an hrn:user: URN (anything else is URN_NOT_QUALIFIED). #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:05): a person who is a member of the App and can write the log's memory may be named whether or not the log's lists name them; they become the assignee and one of the deciders, beside the App's default deciders. Refused with no question made: QUESTION_ASSIGNEE_NOT_MEMBER (not a person who is a member of the App: a worker, an Agent, an App key or a person outside it; its message, 'A question can be addressed only to a member of the App who can write the question log's memory.', is the same for everyone, a caller who manages the App included, and also answers a member who cannot write when the caller does not manage the App), QUESTION_ASSIGNEE_CANNOT_WRITE (named only to a caller who manages the App; any other log writer gets QUESTION_ASSIGNEE_NOT_MEMBER for it, so a user id cannot be probed for membership), and QUESTION_AUTHORIZING_NOT_ADDRESSABLE (authorizes: true, for a member who is not a default decider). None names the user.
 	Assignee   *string             `json:"assignee,omitempty"`
 	Authorizes *bool               `json:"authorizes,omitempty"`
 	Background *string             `json:"background,omitempty"`
@@ -38520,6 +38520,12 @@ type AskQuestionResponse struct {
 	// #1641 — ask a question in a log: the server issues the next code using the log prefix (QA, QB, … with default Q) and renders the
 	// content. Any writer of the log's memory, agents included, outside impersonation. Refusals: QUESTION_INVALID (with JSON
 	// pointers), QUESTION_RECOMMENDATION_MISSING, QUESTION_TIER_TOO_LOW, QUESTION_ASSIGNEE_NOT_DECIDER, QUESTION_DECIDER_NOT_ELIGIBLE.
+	// #9675 (hrn:node:hadronmemory.com:specs:cor:dmo:140:01) — give exactly one of logRef and appRef. With appRef the question goes to the log at "questions" in the App's
+	// shared memory, and the log named Questions is made there with the first question, in the same transaction, when the App has no log: the App's list of default
+	// deciders is set at the same time if it has none (a person's App: its owner; an organization's App: its owner-role members, at most 20, earliest first, else its
+	// creator while a live member); the asker cannot change them here. A refusal leaves nothing behind. The refusals are: QUESTION_NO_DECIDERS, QUESTION_APP_NO_SHARED_MEMORY, QUESTION_LOG_AMBIGUOUS
+	// (the App has other logs and none at "questions"; the error lists them), QUESTION_LOG_EXISTS (something else at "questions"), QUESTION_LOG_ENCRYPTED, QUESTION_LOG_MIRRORED, QUESTION_LOG_SYSTEM_MEMORY,
+	// QUESTION_LOG_ANONYMOUS_MEMORY and QUESTION_LOG_NOT_FOUND for an App the caller cannot see.
 	AskQuestion *AskQuestionAskQuestion `json:"askQuestion"`
 }
 
@@ -40567,10 +40573,11 @@ type BatchOutEdge struct {
 	// share a priority, fall back to insertion order.
 	Priority int `json:"priority"`
 	// JSONLogic gating expression. Null = always fires. Validated against
-	// the v1 operator subset and the FOUR variable scopes — memory.*, chat.*,
-	// agent.*, message.data.* (VALID_SCOPE_PREFIXES; anything else is
-	// UNKNOWN_SCOPE). The time builtins now() and today() are a SEPARATE
-	// constant, not a fifth scope: they are whole references rather than
+	// the v1 operator subset and the EIGHT variable scopes — memory.*, chat.*,
+	// agent.*, message.data.*, and (#6332) the chatbot's saved values app.*,
+	// task.*, channel.*, user.*, which read only in a chat's turn and are
+	// empty elsewhere (VALID_SCOPE_PREFIXES; anything else is UNKNOWN_SCOPE). The time builtins now() and today() are a SEPARATE
+	// constant, not a ninth scope: they are whole references rather than
 	// prefixes, and the evaluator pre-resolves them from the request clock.
 	// Until #1246 this said "five variable scopes" and listed the builtins as
 	// one of them — a count and a category error in one sentence.
@@ -49471,7 +49478,7 @@ type CommentActorFields struct {
 	Name *string `json:"name"`
 	// Users only.
 	Handle *string `json:"handle"`
-	// Workers, agents and Apps: the canonical URN, when it can be composed.
+	// The canonical URN, when it can be composed. A worker, an agent or an App: its own. A person (#9745): the user URN built from the handle this ref returns; null for a handle that cannot form one and for an erased person.
 	Urn *string `json:"urn"`
 }
 
@@ -65374,10 +65381,14 @@ type DeleteUserResponse struct {
 	// value) and soft-deleted; a deleted account can no longer authenticate.
 	//
 	// Passkey confirmation (#6560, hrn:node:hadronmemory.com:specs:cor:aut:040): where passkey signing and registration
-	// are both on, the deletion is never done in the call. A person acting as themselves is refused PASSKEY_CONFIRMATION_REQUIRED
+	// are both on, a person who has a passkey is refused PASSKEY_CONFIRMATION_REQUIRED
 	// with extensions.requestId and extensions.ceremonyUrl, a server page link to copy verbatim; the act happens only when
-	// they complete that page with their own passkey, and nothing else changes. A person with no registered passkey is
-	// refused PASSKEY_REGISTRATION_REQUIRED and nothing is staged. A worker session, an App key, a run or an impersonated
+	// they complete that page with their own passkey, and nothing else changes. A person whose only passkeys are still in a
+	// first passkey's cooling-off window is refused PASSKEY_COOLING_OFF (extensions.windowEndsAt) and nothing is staged.
+	// A person with no live passkey (none registered, or every one revoked) who deletes their OWN account is deleted in the
+	// call, on the fresh sign-in alone, with nothing staged (amalit-server#9719, hrn:node:hadronmemory.com:specs:cor:aut:020:03);
+	// if a passkey is registered before the deletion takes effect, they are asked for it as above. An administrator with no
+	// live passkey who names another account is refused PASSKEY_REGISTRATION_REQUIRED and nothing is staged. A worker session, an App key, a run or an impersonated
 	// session never reaches this confirmation here: FRESH_SIGN_IN_REQUIRED refuses it first (an impersonated session is
 	// refused IMPERSONATION_READ_ONLY before this door runs, as every mutation of one is). More than five open requests of one person
 	// are refused ACT_CONFIRMATION_LIMIT.
@@ -97076,10 +97087,11 @@ type NodeBatchNodeBatchNodeBatchResultNodesNodeOutgoingEdgesEdge struct {
 	// share a priority, fall back to insertion order.
 	Priority int `json:"priority"`
 	// JSONLogic gating expression. Null = always fires. Validated against
-	// the v1 operator subset and the FOUR variable scopes — memory.*, chat.*,
-	// agent.*, message.data.* (VALID_SCOPE_PREFIXES; anything else is
-	// UNKNOWN_SCOPE). The time builtins now() and today() are a SEPARATE
-	// constant, not a fifth scope: they are whole references rather than
+	// the v1 operator subset and the EIGHT variable scopes — memory.*, chat.*,
+	// agent.*, message.data.*, and (#6332) the chatbot's saved values app.*,
+	// task.*, channel.*, user.*, which read only in a chat's turn and are
+	// empty elsewhere (VALID_SCOPE_PREFIXES; anything else is UNKNOWN_SCOPE). The time builtins now() and today() are a SEPARATE
+	// constant, not a ninth scope: they are whole references rather than
 	// prefixes, and the evaluator pre-resolves them from the request clock.
 	// Until #1246 this said "five variable scopes" and listed the builtins as
 	// one of them — a count and a category error in one sentence.
@@ -107626,7 +107638,7 @@ type QuestionActorRefFields struct {
 	Name *string `json:"name"`
 	// Users only.
 	Handle *string `json:"handle"`
-	// Workers, agents and Apps: the canonical URN, when it can be composed.
+	// The canonical URN, when it can be composed. A worker, an agent or an App: its own. A person (#9745): the user URN built from the handle this ref returns; null for a handle that cannot form one and for an erased person.
 	Urn *string `json:"urn"`
 }
 
@@ -129542,8 +129554,8 @@ func (v *SetAppPropertiesSetAppPropertiesApp) GetProperties() *json.RawMessage {
 // SetAppQuestionDecidersResponse is returned by SetAppQuestionDeciders on success.
 type SetAppQuestionDecidersResponse struct {
 	// #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:01) — replace the App's ONE list of default question deciders: 1 to 20 live people, each once, as a recorded change
-	// (who, before, after, why). Whoever manages the App; never under impersonation. Questions already asked keep their deciders.
-	// Refusals: QUESTION_FORBIDDEN (also for an unknown App), QUESTION_INVALID, QUESTION_DECIDER_NOT_ELIGIBLE.
+	// (who, before, after, why). Whoever manages the App, acting as a person: never under impersonation (QUESTION_IMPERSONATION_REFUSED) and never a worker or agent session, an App key or a run. Questions already asked keep their deciders.
+	// Refusals: QUESTION_FORBIDDEN (also for an unknown App, and for a worker or agent session, an App key or a run, even one acting for a manager), QUESTION_INVALID, QUESTION_DECIDER_NOT_ELIGIBLE.
 	SetAppQuestionDeciders *SetAppQuestionDecidersSetAppQuestionDeciders `json:"setAppQuestionDeciders"`
 }
 
@@ -179633,12 +179645,16 @@ func (v *__AppsInput) GetOffset() *int { return v.Offset }
 
 // __AskQuestionInput is used internally by genqlient
 type __AskQuestionInput struct {
-	LogRef string            `json:"logRef"`
+	LogRef *string           `json:"logRef,omitempty"`
+	AppRef *string           `json:"appRef,omitempty"`
 	Input  *AskQuestionInput `json:"input,omitempty"`
 }
 
 // GetLogRef returns __AskQuestionInput.LogRef, and is useful for accessing the field via an interface.
-func (v *__AskQuestionInput) GetLogRef() string { return v.LogRef }
+func (v *__AskQuestionInput) GetLogRef() *string { return v.LogRef }
+
+// GetAppRef returns __AskQuestionInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__AskQuestionInput) GetAppRef() *string { return v.AppRef }
 
 // GetInput returns __AskQuestionInput.Input, and is useful for accessing the field via an interface.
 func (v *__AskQuestionInput) GetInput() *AskQuestionInput { return v.Input }
@@ -209636,8 +209652,8 @@ func Apps(
 
 // The mutation executed by AskQuestion.
 const AskQuestion_Operation = `
-mutation AskQuestion ($logRef: ID!, $input: AskQuestionInput!) {
-	askQuestion(logRef: $logRef, input: $input) {
+mutation AskQuestion ($logRef: ID, $appRef: ID, $input: AskQuestionInput!) {
+	askQuestion(logRef: $logRef, appRef: $appRef, input: $input) {
 		... QuestionFields
 	}
 }
@@ -209787,10 +209803,14 @@ fragment QuestionRefFields on QuestionRef {
 
 // deciders carries NO omitempty: null means the log's defaults, while an explicit
 // [] is the caller's own (refused) request, so it must reach the server as sent.
+//
+// Exactly one of logRef and appRef is sent (cli#4731, amalit-server#9675): each carries omitempty,
+// so the one not given is omitted, never sent as null. The command refuses both and neither first.
 func AskQuestion(
 	ctx_ context.Context,
 	client_ graphql.Client,
-	logRef string,
+	logRef *string,
+	appRef *string,
 	input *AskQuestionInput,
 ) (data_ *AskQuestionResponse, err_ error) {
 	req_ := &graphql.Request{
@@ -209798,6 +209818,7 @@ func AskQuestion(
 		Query:  AskQuestion_Operation,
 		Variables: &__AskQuestionInput{
 			LogRef: logRef,
+			AppRef: appRef,
 			Input:  input,
 		},
 	}

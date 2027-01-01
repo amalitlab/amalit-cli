@@ -364,11 +364,17 @@ mutation SetQuestionLogDeciders(
 # @genqlient(for: "QuestionRefInput.node", omitempty: true)
 # @genqlient(for: "QuestionRefInput.ref", omitempty: true)
 # @genqlient(for: "QuestionRefInput.spec", omitempty: true)
+#
+# Exactly one of logRef and appRef is sent (cli#4731, amalit-server#9675): each carries omitempty,
+# so the one not given is omitted, never sent as null. The command refuses both and neither first.
 mutation AskQuestion(
-  $logRef: ID!,
+  # @genqlient(omitempty: true)
+  $logRef: ID,
+  # @genqlient(omitempty: true)
+  $appRef: ID,
   $input: AskQuestionInput!
 ) {
-  askQuestion(logRef: $logRef, input: $input) { ...QuestionFields }
+  askQuestion(logRef: $logRef, appRef: $appRef, input: $input) { ...QuestionFields }
 }
 
 # options, blocks, sources, specsTouched and specsMustChange carry NO omitempty on purpose:
