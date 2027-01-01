@@ -551,10 +551,14 @@ the two) to ask in the log at "questions" in the App's shared memory. If the App
 has no log there and no other, the first ask makes it, named "Questions", and, when
 the App has no default deciders yet, sets them (the App's owner, or an
 organization's owner-role members) until a manager sets others with question
-deciders set. Refused with nothing made: QUESTION_NO_DECIDERS (no one to set as
-deciders: set them first), QUESTION_LOG_AMBIGUOUS (the App has other logs and none
-at "questions": the refusal lists them, ask in one by name) and
-QUESTION_APP_NO_SHARED_MEMORY (the App has no shared memory). --input-file is a JSON object with the fields of the server's
+deciders set. Refused with nothing made:
+
+  QUESTION_NO_DECIDERS           no one to set as deciders: set them first
+  QUESTION_LOG_AMBIGUOUS         the App has other logs and none at "questions":
+                                 the refusal lists them, ask in one by name
+  QUESTION_APP_NO_SHARED_MEMORY  the App has no shared memory
+
+--input-file is a JSON object with the fields of the server's
 AskQuestionInput, passed through unchanged:
 
   title (required)  the question, one line
@@ -709,13 +713,15 @@ func askAppHint(mapped, raw error) error {
 	var hint string
 	switch {
 	case api.HasErrorCode(raw, "QUESTION_NO_DECIDERS"):
-		hint = "set the App's default deciders with `amalit question deciders set <app> --decider <user-id> --reason <text>`, then ask again"
+		hint = "Next: set the App's default deciders with `amalit question deciders set <app> --decider <user-id> --reason <text>`, then ask again."
 	case api.HasErrorCode(raw, "QUESTION_LOG_AMBIGUOUS"):
-		hint = "ask in one of those logs with `amalit question ask <log> --input-file <path>`"
+		hint = "Next: ask in one of those logs with `amalit question ask <log> --input-file <path>`."
+	case api.HasErrorCode(raw, "QUESTION_APP_NO_SHARED_MEMORY"):
+		hint = "Next: ask a manager of the App to give it a shared memory."
 	default:
 		return mapped
 	}
-	return api.WithServerCode(exitcode.New(exitcode.FromError(mapped), fmt.Errorf("%s; %s", mapped.Error(), hint)), raw)
+	return api.WithServerCode(exitcode.New(exitcode.FromError(mapped), fmt.Errorf("%s\n%s", strings.TrimSpace(mapped.Error()), hint)), raw)
 }
 
 func newCmdAmend(f *cmdutil.Factory) *cobra.Command {

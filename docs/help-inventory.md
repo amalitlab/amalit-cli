@@ -180,7 +180,7 @@ section between the markers.
 | `question` |  |  | n | #1051 | ee55ea227ee0 |  | unread |  |
 | `question amend` |  |  | y | #1051 | dfe1e6bbe993 |  | unread |  |
 | `question answer` |  |  | y | #1051 | 48477a6a01a7 |  | unread |  |
-| `question ask` |  |  | y | #1051 | cf72fd556987 |  | unread |  |
+| `question ask` |  |  | y | #1051 | 7a37f32dc903 |  | unread |  |
 | `question deciders` |  |  | n | #1051 | 23a53efe32b6 |  | unread |  |
 | `question deciders get` |  |  | y | #1051 | 205c258d3aaf |  | unread |  |
 | `question deciders set` |  |  | y | #1051 | 675ddda6a9e6 |  | unread |  |

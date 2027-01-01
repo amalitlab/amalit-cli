@@ -1667,9 +1667,7 @@ func codeForExtension(code string) int {
 		code == "QUESTION_DECIDER_NOT_ELIGIBLE" || code == "QUESTION_RECOMMENDATION_MISSING" ||
 		code == "QUESTION_UNKNOWN_OPTION" || code == "QUESTION_ASSIGNEE_NOT_DECIDER" || code == "QUESTION_LOG_ENCRYPTED" ||
 		code == "QUESTION_LOG_MIRRORED" || code == "QUESTION_LOG_SYSTEM_MEMORY" ||
-		code == "QUESTION_LOG_ANONYMOUS_MEMORY" || code == "QUESTION_LOG_TOO_LARGE_FOR_FILTER" ||
-		// cli#4731 (amalit-server#9675): an ask by App whose App has other logs and none at "questions": the caller names one.
-		code == "QUESTION_LOG_AMBIGUOUS":
+		code == "QUESTION_LOG_ANONYMOUS_MEMORY" || code == "QUESTION_LOG_TOO_LARGE_FOR_FILTER":
 		return exitcode.Usage
 	// The question's or log's state forbids the change until something else
 	// changes (already answered, withdrawn, no answer to take back; a log already

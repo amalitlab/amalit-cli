@@ -83,7 +83,7 @@ func TestAskByAppNewRefusals4731(t *testing.T) {
 	}{
 		"no deciders": {"QUESTION_NO_DECIDERS", "The App has no deciders.", "amalit question deciders set", exitcode.Conflict},
 		"ambiguous":   {"QUESTION_LOG_AMBIGUOUS", "The App has other logs: Decisions (decisions), Ops (ops).", "amalit question ask <log>", exitcode.Usage},
-		"no shared":   {"QUESTION_APP_NO_SHARED_MEMORY", "The App has no shared memory.", "", exitcode.Conflict},
+		"no shared":   {"QUESTION_APP_NO_SHARED_MEMORY", "The App has no shared memory.", "ask a manager of the App", exitcode.Conflict},
 	} {
 		t.Run(name, func(t *testing.T) {
 			body := `{"data":{"askQuestion":null},"errors":[{"message":` + jsonStr1525(c.message) + `,"path":["askQuestion"],"extensions":{"code":"` + c.code + `"}}]}`
@@ -95,8 +95,12 @@ func TestAskByAppNewRefusals4731(t *testing.T) {
 			if !strings.Contains(text, c.message) {
 				t.Errorf("the server's sentence is shown as worded: %q", text)
 			}
-			if c.hint != "" && !strings.Contains(text, c.hint) {
+			if !strings.Contains(text, c.hint) {
 				t.Errorf("no hint %q in %q", c.hint, text)
+			}
+			// The sentence ends at its own full stop: the hint is a sentence of its own, never joined with ";" (cli#4731 UX).
+			if strings.Contains(text, ".;") || !strings.Contains(text, c.message+"\nNext: ") {
+				t.Errorf("the hint must follow the sentence on its own line: %q", text)
 			}
 			if got := exitCodeFor(err); got != c.exit {
 				t.Errorf("exit = %d, want %d", got, c.exit)
