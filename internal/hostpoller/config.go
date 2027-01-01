@@ -164,6 +164,10 @@ func validateOrcaWorker(c *Config, ref string, w WorkerConfig) []string {
 		// used to be ignored without a word. Load still succeeds: it is a warning, said once by `host run`.
 		c.Warnings = append(c.Warnings, fmt.Sprintf("worker %q: launch is ignored by worker.start, which launches from launcher_profile; remove the launch line", ref))
 	}
+	if w.LegacyResetOnStart {
+		// cli#4631: the switch is the host record's resetWorktreeOnStart; a host run from a file never resets.
+		c.Warnings = append(c.Warnings, fmt.Sprintf("worker %q: reset_on_start is retired and ignored; the reset at start is a setting on the host's platform record, which a host run with --config does not read, so this worker is not reset", ref))
+	}
 	a, ok := c.Accounts[w.Profile.Account]
 	if !ok {
 		errs = append(errs, fmt.Sprintf("worker %q: launcher_profile account %q is not in account_profiles", ref, w.Profile.Account))
@@ -247,9 +251,13 @@ type WorkerConfig struct {
 	// a clean base before it launches the agent (hadron-cli#2057 C2b; G6: part of
 	// starting, no new operation type): a dirty tree or a HEAD on no remote branch
 	// refuses the start, a worker without Git starts with no reset. Default off.
-	// TRANSITIONAL like stop_on_end: it is meant for a short-lived worker, and
-	// goes with host.yaml when the worker's lifecycle reaches the host (S3).
-	ResetOnStart bool `yaml:"reset_on_start"`
+	// It is set only from the host's platform record (resetWorktreeOnStart,
+	// amalit-server#9345; cli#4631) by BuildPlatformConfig, never from a file.
+	ResetOnStart bool `yaml:"-"`
+	// LegacyResetOnStart is the retired host.yaml key reset_on_start. It is parsed so a
+	// config that still carries it loads (the decoder refuses unknown keys) and is
+	// never read: the host record decides (cli#4631).
+	LegacyResetOnStart bool `yaml:"reset_on_start"`
 	// StopWait bounds how long a stopping worker.end gives a delivered end
 	// prompt before it stops the process (default 60s). With no end prompt,
 	// or one that failed, there is nothing to wait for and the stop is

@@ -42,6 +42,15 @@ type PlatformSettings struct {
 	DeliveryEnabled     *bool
 }
 
+// ApplyResetWorktreeOnStart sets the reset-at-start switch on every worker from the host record's setting
+// (nil, an unreadable value, is off). It is the only way the switch gets turned on.
+func (c *Config) ApplyResetWorktreeOnStart(on *bool) {
+	for ref, w := range c.Workers {
+		w.ResetOnStart = on != nil && *on
+		c.Workers[ref] = w
+	}
+}
+
 // PlatformFacts is what this machine has, read at the poll (hostfacts).
 type PlatformFacts struct {
 	Accounts  hostfacts.Accounts
