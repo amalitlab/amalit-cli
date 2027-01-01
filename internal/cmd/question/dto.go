@@ -386,3 +386,13 @@ func questionLogFrom(l *gen.QuestionLogFields) questionLogDTO {
 	}
 	return out
 }
+
+// appDecidersDTO is the App's one list of default deciders. Chosen is false, with empty lists, when the server answered null (no
+// list chosen yet, or an App the caller cannot read).
+type appDecidersDTO struct {
+	AppRef     string        `json:"appRef"`
+	AppID      string        `json:"appId"`
+	Chosen     bool          `json:"chosen"`
+	DeciderIDs []string      `json:"deciderIds"`
+	Deciders   []actorRefDTO `json:"deciders"`
+}

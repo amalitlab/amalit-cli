@@ -128,7 +128,7 @@ func TestListJSONCarriesAssignedToOthers4727(t *testing.T) {
 // --- 2. the narrower awaiting-me is a behaviour change the help and the release note say ---
 
 func TestAwaitingMeHelpSaysTheCountShrank4727(t *testing.T) {
-	_, out, _, _ := runQuestionRoot4727(t, "question", "list", "--help")
+	out, _ := runQuestionRoot4727(t, "question", "list", "--help")
 	for _, want := range []string{"assigned to someone else", "--assigned-to-others", "shrank"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("list --help lacks %q:\n%s", want, out)
@@ -148,24 +148,22 @@ func TestAwaitingMeReleaseNoteExists4727(t *testing.T) {
 	}
 }
 
-func runQuestionRoot4727(t *testing.T, args ...string) (*questionCall, string, string, error) {
+func runQuestionRoot4727(t *testing.T, args ...string) (string, error) {
 	t.Helper()
 	gql, _ := captureGraphQLFunc(t, func(string) string { return "" })
 	f, out := testFactory(t)
-	var errOut strings.Builder
-	f.IOStreams.ErrOut = &errOut
 	root := NewRootCmd(f)
 	root.SetOut(out)
 	root.SetArgs(append(args, "--server", gql.URL))
 	err := root.Execute()
-	return nil, out.String(), errOut.String(), err
+	return out.String(), err
 }
 
 // --- 3. an assignee who is any App member who can write the log ---
 
 func TestAskAssigneeHelpNamesMembersAndTheThreeCodes4727(t *testing.T) {
 	for _, cmd := range []string{"ask", "amend"} {
-		_, out, _, _ := runQuestionRoot4727(t, "question", cmd, "--help")
+		out, _ := runQuestionRoot4727(t, "question", cmd, "--help")
 		if strings.Contains(out, "must be one of its deciders") {
 			t.Errorf("%s --help still says the assignee must be a decider:\n%s", cmd, out)
 		}
@@ -173,7 +171,7 @@ func TestAskAssigneeHelpNamesMembersAndTheThreeCodes4727(t *testing.T) {
 			t.Errorf("%s --help does not say a member of the App may be named:\n%s", cmd, out)
 		}
 	}
-	_, out, _, _ := runQuestionRoot4727(t, "question", "ask", "--help")
+	out, _ := runQuestionRoot4727(t, "question", "ask", "--help")
 	for _, code := range []string{"QUESTION_ASSIGNEE_NOT_MEMBER", "QUESTION_ASSIGNEE_CANNOT_WRITE", "QUESTION_AUTHORIZING_NOT_ADDRESSABLE"} {
 		if !strings.Contains(out, code) {
 			t.Errorf("ask --help does not name %s", code)
@@ -282,7 +280,7 @@ func TestAppWideRefusalIsShownAsTheServerWordsIt4727(t *testing.T) {
 	if err == nil || !strings.Contains(errOut+"\n"+err.Error(), sentence) {
 		t.Errorf("the server's sentence is shown: %v %q", err, errOut)
 	}
-	_, out, _, _ := runQuestionRoot4727(t, "question", "log", "set-deciders", "--help")
+	out, _ := runQuestionRoot4727(t, "question", "log", "set-deciders", "--help")
 	if !strings.Contains(out, "question deciders set") {
 		t.Errorf("set-deciders --help points to the App-wide list:\n%s", out)
 	}

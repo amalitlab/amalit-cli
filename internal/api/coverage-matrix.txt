@@ -28,7 +28,7 @@
 # reached list query's filter input. A gap here is not a claim of full parity: while any line
 # says gap, the CLI does not cover the platform.
 
-[Query] 298: 262 command, 7 gap, 29 excluded
+[Query] 298: 263 command, 6 gap, 29 excluded
 accountLogins  command team usage login list
 accountUsageAccounts  command team usage accounts
 accountUsageProjection  command team usage project
@@ -84,7 +84,7 @@ appMemoryScope  command app memories
 appNodes  excluded not-a-capability: appNodesPage returns the same rows under the same admission, filters and refusals, paged (SDL); cor:api:120:04; equivalent-form precedent cor:api:240:02; Proposed class unruled under #1334 (33-row review)
 appNodesPage  command app nodes
 appPiiAccessList  command team session record-pii-access
-appQuestionDeciders  gap #4727: new in the server snapshot cli#4736 refreshed to, no command yet
+appQuestionDeciders  command question deciders get
 appRoleLists  command team role-lists get
 appRun  command run get
 appRuns  command run list
@@ -328,7 +328,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 420: 392 command, 11 gap, 17 excluded
+[Mutation] 420: 394 command, 9 gap, 17 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -575,7 +575,7 @@ removeEdge  command edge rm
 removeMemoryFromAgent  command agent memory rm
 removeMemoryMember  command memory member rm
 removeOrgMember  command org member rm
-renameQuestionLog  gap #4727: new in the server snapshot cli#4736 refreshed to, no command yet
+renameQuestionLog  command question log rename
 renameWorker  command team worker rename
 renumberSpec  command spec renumber
 reopenCommentThread  command comment resolve
@@ -642,7 +642,7 @@ setAppMainAgent  command app agent set-main
 setAppModelGroup  command app model-group set
 setAppPiiAccessList  command app pii set
 setAppProperties  command app properties set
-setAppQuestionDeciders  gap #4727: new in the server snapshot cli#4736 refreshed to, no command yet
+setAppQuestionDeciders  command question deciders set
 setAppRoleList  command team role-lists set
 setAppSecurityReviewers  command app pii reviewers set
 setAppSweepMode  command team app sweep-mode
@@ -750,7 +750,7 @@ withdrawReviewVerdict  command coding pr withdraw
 withdrawSecretChangeRequest  command secret change withdraw
 withdrawSigningRequest  command node signing-request withdraw
 
-[Arguments] 24: 5 gap, 19 excluded
+[Arguments] 23: 4 gap, 19 excluded
 Mutation.createApp(aiApiKey)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiModel)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
 Mutation.createApp(aiProvider)  excluded deprecated: legacy shim; ai-config create/update reach the App's AI config; Proposed class unruled under #1334 (33-row review)
@@ -773,7 +773,6 @@ Query.appKeysPage(offset)  excluded not-a-capability: offset is the server's exc
 Query.exchangeMessages(filter)  excluded deprecated: the server says raw provider filters are gone and only unreadOnly translates; `email messages --unread` reaches that; Proposed class unruled under #1334 (33-row review)
 Query.myUserApiKeysPage(offset)  excluded not-a-capability: offset is the server's exclusive alternative to the after cursor (never combined with it); the CLI pages by the opaque cursor only (cli#3985); Proposed class unruled under #1334 (33-row review)
 Query.node(memoryRef)  excluded not-a-capability: the CLI composes -m and a bare loc into the full node URN, which the SDL documents as the equivalent address (the one case memoryRef adds, forcing loc reading of an unprefixed 3+-segment ref, the hrn:node: form already removes); Proposed class unruled under #1334 (33-row review)
-Query.questions(assignedToOthers)  gap #4727: new in the server snapshot cli#4736 refreshed to, no command yet
 Query.webPollsPage(offset)  excluded not-a-capability: offset is the server's exclusive alternative to the after cursor (never combined with it); the CLI pages by the opaque cursor only (cli#2032); Proposed class unruled under #1334 (33-row review)
 
 [Filters] 80: 72 flag, 8 excluded

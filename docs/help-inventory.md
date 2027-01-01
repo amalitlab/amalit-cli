@@ -177,17 +177,21 @@ section between the markers.
 | `object find` | list, ls |  | y | #1051 | 0e10c2711e33 |  | unread |  |
 | `object get` |  |  | y | #1051 | ffc6d7867961 |  | unread |  |
 | `object update` |  |  | y | #1051 | da69cbca8b5d |  | unread |  |
-| `question` |  |  | n | #1051 | ab686ba0788e |  | unread |  |
-| `question amend` |  |  | y | #1051 | 2f6a26dc218a |  | unread |  |
+| `question` |  |  | n | #1051 | 248c1f688c2b |  | unread |  |
+| `question amend` |  |  | y | #1051 | b8a33ae43cae |  | unread |  |
 | `question answer` |  |  | y | #1051 | 48477a6a01a7 |  | unread |  |
-| `question ask` |  |  | y | #1051 | f9b6fe6694fd |  | unread |  |
+| `question ask` |  |  | y | #1051 | aa386f83362a |  | unread |  |
+| `question deciders` |  |  | n | #1051 | 23a53efe32b6 |  | unread |  |
+| `question deciders get` |  |  | y | #1051 | aa8b6d1ad076 |  | unread |  |
+| `question deciders set` |  |  | y | #1051 | 17c1f50c2cbc |  | unread |  |
 | `question get` |  |  | y | #1051 | d361ab197a88 |  | unread |  |
-| `question list` | ls |  | y | #1051 | 391000cd5da9 |  | unread |  |
-| `question log` |  |  | n | #1051 | 9a9e0030bcfc |  | unread |  |
-| `question log create` |  |  | y | #1051 | c3b9723c966b |  | unread |  |
+| `question list` | ls |  | y | #1051 | eba4e42e3e63 |  | unread |  |
+| `question log` |  |  | n | #1051 | c29f4cb767c1 |  | unread |  |
+| `question log create` |  |  | y | #1051 | ddb8dfad30ee |  | unread |  |
 | `question log get` |  |  | y | #1051 | 691fb6738ba0 |  | unread |  |
 | `question log list` | ls |  | y | #1051 | bd3321160b7f |  | unread |  |
-| `question log set-deciders` |  |  | y | #1051 | 894063353dbf |  | unread |  |
+| `question log rename` |  |  | y | #1051 | 522d00a063e2 |  | unread |  |
+| `question log set-deciders` |  |  | y | #1051 | e28ea98459a7 |  | unread |  |
 | `question purge` |  |  | y | #1051 | 325cbe97db1f |  | unread |  |
 | `question retract` |  |  | y | #1051 | a661f03e6ff6 |  | unread |  |
 | `question verify` |  |  | y | #1051 | d53b44c17491 |  | unread |  |

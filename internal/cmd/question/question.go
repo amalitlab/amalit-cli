@@ -49,6 +49,7 @@ This group replaces amalit decision, which was renamed.`,
 	}
 	cmd.AddCommand(
 		newCmdLog(f),
+		newCmdDeciders(f),
 		newCmdAsk(f),
 		newCmdGet(f),
 		newCmdList(f),
@@ -65,9 +66,9 @@ This group replaces amalit decision, which was renamed.`,
 func newCmdLog(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "log",
-		Short: "Create a question log, find the logs of an App, read one, or change its deciders",
+		Short: "Create a question log, find the logs of an App, read one, rename it, or change its deciders",
 	}
-	cmd.AddCommand(newCmdLogCreate(f), newCmdLogList(f), newCmdLogGet(f), newCmdLogSetDeciders(f))
+	cmd.AddCommand(newCmdLogCreate(f), newCmdLogList(f), newCmdLogGet(f), newCmdLogSetDeciders(f), newCmdLogRename(f))
 	return cmd
 }
 
@@ -112,11 +113,14 @@ func newCmdLogCreate(f *cmdutil.Factory) *cobra.Command {
 	var loc, name, prefix string
 	var deciders, eligible []string
 	cmd := &cobra.Command{
-		Use:   "create <memory> --loc <loc> --decider <user-id>... [--eligible <user-id>...] [--name <name>] [--prefix <prefix>]",
+		Use:   "create <memory> --loc <loc> [--decider <user-id>...] [--eligible <user-id>...] [--name <name>] [--prefix <prefix>]",
 		Short: "Create a question log in a Memory",
 		Long: `Create a question log at --loc in a Memory. --decider names the default
 deciders by user ID (amalit user search lists them; repeat it or separate with
-commas); each must be a user who can write the Memory. --eligible names who else a question may name as a
+commas); each must be a user who can write the Memory. Left out, the log takes
+the App's default deciders (amalit question deciders get shows them), and the
+server refuses if the App has none, in its own words; naming a list that differs from the App's is refused
+(QUESTION_DECIDERS_ARE_APP_WIDE). --eligible names who else a question may name as a
 decider; omitted, only the default deciders are eligible. --prefix sets the code prefix (Q gives QA, QB, …);
 omitted, the server uses Q.
 
@@ -133,8 +137,8 @@ anonymous Memories.`,
 			if err := requireFlag(cmd, "loc"); err != nil {
 				return err
 			}
-			if len(deciders) == 0 {
-				return exitcode.Newf(exitcode.Usage, "--decider is required (at least one default decider)")
+			if cmd.Flags().Changed("decider") && len(deciders) == 0 {
+				return exitcode.Newf(exitcode.Usage, "--decider is empty: give a user id, or leave --decider out to take the App's default deciders")
 			}
 			var eligiblePtr []string
 			if cmd.Flags().Changed("eligible") {
@@ -156,7 +160,7 @@ anonymous Memories.`,
 		},
 	}
 	cmd.Flags().StringVar(&loc, "loc", "", "the log's loc in the Memory (required)")
-	cmd.Flags().StringSliceVar(&deciders, "decider", nil, "a default decider, by user ID (required; repeat or comma-separate)")
+	cmd.Flags().StringSliceVar(&deciders, "decider", nil, "a default decider, by user ID (omitted: the App's default deciders; repeat or comma-separate)")
 	cmd.Flags().StringSliceVar(&eligible, "eligible", nil, "another eligible decider, by user ID (repeat or comma-separate)")
 	cmd.Flags().StringVar(&name, "name", "", "the log's name (omitted: the server default)")
 	cmd.Flags().StringVar(&prefix, "prefix", "", "the code prefix (omitted: Q)")
@@ -269,7 +273,12 @@ deciders), by user ID (amalit user search lists them), as an audited revision of
 their deciders. Without --eligible the other eligible deciders are kept;
 --eligible "" clears them. --expected-revision is the revision you read
 (question log get shows it); a different current revision is refused and
-nothing changes.`,
+nothing changes.
+
+Once the App has one list of default deciders, a log cannot name defaults of its
+own: a list that differs from the App's is refused (QUESTION_DECIDERS_ARE_APP_WIDE,
+as the server words it), and naming the same people is no change. Change the
+App's list with amalit question deciders set.`,
 		Example: `  amalit question log set-deciders hrn:node:acme.com:eng:questions --decider u_123 --expected-revision 4 --reason "Ada took over"`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -311,6 +320,183 @@ nothing changes.`,
 	return cmd
 }
 
+func newCmdLogRename(f *cmdutil.Factory) *cobra.Command {
+	var name, reason string
+	var expected int
+	cmd := &cobra.Command{
+		Use:   "rename <log> --name <name> --expected-revision <n> --reason <text>",
+		Short: "Rename a question log",
+		Long: `Rename a question log as an audited revision of the log. Its loc, its codes and
+its questions stay, so an old link and an old code still open the same question.
+--expected-revision is the revision you read (question log get shows it); a
+different current revision is refused and nothing changes. The server decides who
+may: whoever may change the log's deciders, never under impersonation.`,
+		Example: `  amalit question log rename hrn:node:acme.com:eng:questions --name "Questions for Holger" --expected-revision 4 --reason "one log for the team"`,
+		Args:    cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			logRef, err := refArg("log", args[0])
+			if err != nil {
+				return err
+			}
+			if err := requireFlag(cmd, "name"); err != nil {
+				return err
+			}
+			if strings.TrimSpace(name) == "" {
+				return exitcode.Newf(exitcode.Usage, "--name is empty")
+			}
+			if err := requireFlag(cmd, "expected-revision"); err != nil {
+				return err
+			}
+			if err := requireReason(cmd, reason); err != nil {
+				return err
+			}
+			client, err := f.GraphQLClient()
+			if err != nil {
+				return err
+			}
+			resp, err := gen.RenameQuestionLog(cmd.Context(), client, logRef, name, expected, reason)
+			if err != nil {
+				return api.MapError(err)
+			}
+			if resp.RenameQuestionLog == nil {
+				return exitcode.Newf(exitcode.Error, "server returned no question log")
+			}
+			return writeLog(f, questionLogFrom(&resp.RenameQuestionLog.QuestionLogFields), "✓ renamed")
+		},
+	}
+	cmd.Flags().StringVar(&name, "name", "", "the log's new name (required)")
+	cmd.Flags().IntVar(&expected, "expected-revision", 0, "the log revision you read (required)")
+	cmd.Flags().StringVar(&reason, "reason", "", "why the log is renamed (required)")
+	return cmd
+}
+
+// --- question deciders (the App's one list of default deciders) ---
+
+func newCmdDeciders(f *cmdutil.Factory) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "deciders",
+		Short: "Read or replace an App's default question deciders",
+		Long: `An App has one list of default question deciders (1 to 20 people): a setting of
+the App, not of a log. A question asked without naming deciders goes to them, and a
+log cannot name defaults of its own once the App has a list
+(QUESTION_DECIDERS_ARE_APP_WIDE). Questions already asked keep their deciders.`,
+	}
+	cmd.AddCommand(newCmdDecidersGet(f), newCmdDecidersSet(f))
+	return cmd
+}
+
+func decidersFrom(appRef, appID string, ids []string, refs []*gen.QuestionActorRefFields, chosen bool) appDecidersDTO {
+	return appDecidersDTO{
+		AppRef: appRef, AppID: appID, Chosen: chosen,
+		DeciderIDs: append([]string{}, ids...),
+		Deciders:   actorRefs(refs, func(x *gen.QuestionActorRefFields) *gen.QuestionActorRefFields { return x }),
+	}
+}
+
+func writeDeciders(f *cmdutil.Factory, d appDecidersDTO, verb string) error {
+	return output.Write(f.IOStreams, f.JSON, d, func(w io.Writer) error {
+		if !d.Chosen {
+			_, err := fmt.Fprintf(w, "no default deciders are chosen for %s yet (each log keeps its own), or the App is not one you can read\n", output.SafeCell(d.AppRef))
+			return err
+		}
+		if verb != "" {
+			verb += " "
+		}
+		_, err := fmt.Fprintf(w, "%sdefault deciders of %s: %s\n", verb, output.SafeCell(d.AppRef), actorNames(d.Deciders))
+		return err
+	})
+}
+
+func newCmdDecidersGet(f *cmdutil.Factory) *cobra.Command {
+	return &cobra.Command{
+		Use:   "get <app>",
+		Short: "Show an App's default question deciders",
+		Long: `Show the App's one list of default question deciders. "chosen" is false, with
+empty lists, when its managers have not chosen a list yet (each log then keeps its
+own) and also for an App you cannot read: the server answers both the same way.`,
+		Example: `  amalit question deciders get hrn:app:acme.com:ops`,
+		Args:    cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			appRef, err := refArg("app", args[0])
+			if err != nil {
+				return err
+			}
+			client, err := f.GraphQLClient()
+			if err != nil {
+				return err
+			}
+			resp, err := gen.AppQuestionDeciders(cmd.Context(), client, appRef)
+			if err != nil {
+				return api.MapError(err)
+			}
+			if resp.AppQuestionDeciders == nil {
+				return writeDeciders(f, decidersFrom(appRef, "", nil, nil, false), "")
+			}
+			r := resp.AppQuestionDeciders
+			refs := make([]*gen.QuestionActorRefFields, 0, len(r.Deciders))
+			for _, d := range r.Deciders {
+				if d != nil {
+					refs = append(refs, &d.QuestionActorRefFields)
+				}
+			}
+			return writeDeciders(f, decidersFrom(appRef, r.AppId, r.DeciderIds, refs, true), "")
+		},
+	}
+}
+
+func newCmdDecidersSet(f *cmdutil.Factory) *cobra.Command {
+	var deciders []string
+	var reason string
+	cmd := &cobra.Command{
+		Use:   "set <app> --decider <user-id>... --reason <text>",
+		Short: "Replace an App's default question deciders",
+		Long: `Replace the App's one list of default question deciders, by user ID (amalit user
+search lists them): 1 to 20 live people, each once, recorded with who changed it, the
+list before and after, and your reason. This decides who may answer the App's
+questions from now on, so the whole list is given every time, not a change to it.
+Questions already asked keep their deciders. The server lets whoever manages the
+App do this, as themselves: a worker or agent session, an App key or a run is
+refused (QUESTION_FORBIDDEN), and so is a decider who cannot be one
+(QUESTION_DECIDER_NOT_ELIGIBLE).`,
+		Example: `  amalit question deciders set hrn:app:acme.com:ops --decider u_123,u_456 --reason "Ada took over"`,
+		Args:    cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			appRef, err := refArg("app", args[0])
+			if err != nil {
+				return err
+			}
+			if len(deciders) == 0 {
+				return exitcode.Newf(exitcode.Usage, "--decider is required (at least one default decider)")
+			}
+			if err := requireReason(cmd, reason); err != nil {
+				return err
+			}
+			client, err := f.GraphQLClient()
+			if err != nil {
+				return err
+			}
+			resp, err := gen.SetAppQuestionDeciders(cmd.Context(), client, appRef, deciders, reason)
+			if err != nil {
+				return api.MapError(err)
+			}
+			if resp.SetAppQuestionDeciders == nil {
+				return exitcode.Newf(exitcode.Error, "server returned no deciders")
+			}
+			r := resp.SetAppQuestionDeciders
+			refs := make([]*gen.QuestionActorRefFields, 0, len(r.Deciders))
+			for _, d := range r.Deciders {
+				if d != nil {
+					refs = append(refs, &d.QuestionActorRefFields)
+				}
+			}
+			return writeDeciders(f, decidersFrom(appRef, r.AppId, r.DeciderIds, refs, true), "✓ set")
+		},
+	}
+	cmd.Flags().StringSliceVar(&deciders, "decider", nil, "a default decider, by user ID (required; repeat or comma-separate); the whole list, not a change to it")
+	cmd.Flags().StringVar(&reason, "reason", "", "why the deciders change (required)")
+	return cmd
+}
+
 // --- question ask | amend ---
 
 // inputFlags are the shared ask/amend field flags; each, when given, sets the
@@ -325,7 +511,7 @@ func addInputFlags(cmd *cobra.Command, in *inputFlags) {
 	cmd.Flags().StringVar(&in.background, "background", "", "the background for the deciders, in markdown (overrides the file's)")
 	cmd.Flags().StringVar(&in.tier, "tier", "", "ANSWERED, APPROVED or SIGNED (overrides the file's; the server validates)")
 	cmd.Flags().StringVar(&in.priority, "priority", "", "LOW, NORMAL, HIGH or URGENT (overrides the file's)")
-	cmd.Flags().StringVar(&in.assignee, "assignee", "", "the user the question is routed to, by user ID (overrides the file's; must be one of its deciders)")
+	cmd.Flags().StringVar(&in.assignee, "assignee", "", "the user the question is routed to, by user ID or hrn:user: URN (overrides the file's; a decider, or any member of the App who can write the log)")
 }
 
 // fileData reads --input-file once, before any call; nil when it was not given.
@@ -365,8 +551,17 @@ AskQuestionInput, passed through unchanged:
   deciders          decider user IDs (amalit user search lists them); narrows
                     the log's default deciders, never widens past its
                     eligible set
-  assignee          a decider the question is routed to (--assignee); routing
-                    only: any decider may answer
+  assignee          who the question is routed to (--assignee): a decider, or any
+                    member of the App who can write the log's Memory, who then also
+                    becomes a decider beside the defaults. Routing only: any decider
+                    may answer. Refused with no question made: the person is not a
+                    member of the App (QUESTION_ASSIGNEE_NOT_MEMBER, which is also
+                    what a worker, an Agent, an App key or an outsider gets),
+                    cannot write the log (QUESTION_ASSIGNEE_CANNOT_WRITE, told only
+                    to someone who manages the App), or the question authorizes
+                    and the member is not a default decider
+                    (QUESTION_AUTHORIZING_NOT_ADDRESSABLE). The text is the
+                    server's sentence, as worded
   tier              ANSWERED (the default: a decider's answer alone settles
                     it), APPROVED (it counts once a decider has approved the
                     answered question) or SIGNED (a decider's passkey signature;
@@ -493,7 +688,9 @@ that value; leaving a key out keeps it. A null on any other key changes nothing 
 is refused (exit 2) naming the key. Answers never change here (question answer and question retract do that).
 Keys are exact and case-sensitive, and a key given twice is refused.
 --title, --background, --tier, --priority and --assignee set that field
-(overriding the file).
+(overriding the file). An --assignee is checked as ask checks it: a decider or a
+member of the App who can write the log (see amalit question ask --help for the
+refusals).
 
 --expected-revision is the revision you read (question get shows it). If the
 question changed since, the amend is refused (NODE_WRITE_CONFLICT, exit 5): read
