@@ -745,7 +745,7 @@ section between the markers.
 | `team worker cast` |  |  | y | #1054 | a9556016c60b |  | unread |  |
 | `team worker change-agent` |  |  | y | #1054 | 8dff652713df |  | unread |  |
 | `team worker compile` |  |  | y | #1054 | a48f435959e1 |  | unread |  |
-| `team worker find-filtered` |  |  | y | #1054 | 3cd53f4ee44e |  | unread |  |
+| `team worker find-filtered` |  |  | y | #1054 | c11fc07d5acd |  | unread |  |
 | `team worker get` |  |  | y | #1054 | 194953e1a4a2 |  | unread |  |
 | `team worker held` |  |  | y | #1054 | 9546f4f923ce |  | unread |  |
 | `team worker leave-alone` |  |  | y | #1054 | 309952b6811d |  | unread |  |

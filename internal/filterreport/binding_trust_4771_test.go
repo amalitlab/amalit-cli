@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
-	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -163,12 +162,14 @@ func TestReadNearestBindingSaysAParentPlainCacheIsNotRead4771(t *testing.T) {
 	}
 }
 
-// A terminal's handle and worktree path are the terminal's own text: the refused-binding row scrubs control characters.
+// A terminal's handle and worktree path are the terminal's own text: the refused-binding row scrubs control characters. A
+// control character becomes one space, and the rest of the text is kept as it is.
 func TestScanScrubsTheRefusedRow4771(t *testing.T) {
-	root := filepath.Join(t.TempDir(), "w\x1b[2Jx")
+	base := t.TempDir()
+	root := filepath.Join(base, "w\x1b[2Jx")
 	p := filepath.Join(root, ".hadron-team", "hadron-team-session.json")
 	write(t, p, full4771)
-	if err := os.Chmod(p, 0o666); err != nil {
+	if err := os.Chmod(p, 0o666); err != nil { // #nosec G302 -- a fixture: a binding writable by others is what the test plants
 		t.Fatal(err)
 	}
 	// The listing rejects a control character in a handle, so the terminals are built directly: Scan must still scrub both.
@@ -178,9 +179,87 @@ func TestScanScrubsTheRefusedRow4771(t *testing.T) {
 	if err != nil || len(rows) != 1 {
 		t.Fatalf("%v %+v", err, rows)
 	}
-	for name, f := range map[string]string{"worktree": rows[0].Worktree, "terminal handle": rows[0].Terminal} {
-		if f == "" || strings.ContainsRune(f, 0x1b) {
-			t.Errorf("%s: a control character reached the row, or it is empty: %q", name, f)
+	if want := filepath.Join(base, "w [2Jx"); rows[0].Worktree != want {
+		t.Errorf("worktree: the control character is one space, the rest kept:\n got %q\nwant %q", rows[0].Worktree, want)
+	}
+	if want := "t [31m1"; rows[0].Terminal != want {
+		t.Errorf("terminal handle: got %q, want %q", rows[0].Terminal, want)
+	}
+}
+
+// The path-only case, through the listing: a plain path and handle reach the refused row unchanged.
+func TestScanKeepsAPlainRefusedRowAsListed4793(t *testing.T) {
+	root := t.TempDir()
+	p := filepath.Join(root, ".hadron-team", "hadron-team-session.json")
+	write(t, p, full4771)
+	if err := os.Chmod(p, 0o666); err != nil { // #nosec G302 -- a fixture: a binding writable by others is what the test plants
+		t.Fatal(err)
+	}
+	c := orcaterm.NewReadOnlyClient(func(context.Context, []string) orcaterm.Result {
+		return orcaterm.Result{Stdout: `{"ok":true,"result":{"terminals":[{"handle":"term-1","worktreePath":` + strconv.Quote(root) + `}]}}`}
+	})
+	terms, err := c.List(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := Scan(context.Background(), c, terms, nil, "https://test", t.TempDir(), os.Getuid())
+	if err != nil || len(rows) != 1 || rows[0].Worktree != root || rows[0].Terminal != "term-1" {
+		t.Fatalf("a plain path and handle are kept exactly: %v %+v", err, rows)
+	}
+}
+
+// The scan says whether a refused terminal was seen, so the caller does not infer it from the rows' display fields.
+func TestScanReportSaysWhetherARefusedTerminalWasSeen4793(t *testing.T) {
+	c := orcaterm.NewReadOnlyClient(func(context.Context, []string) orcaterm.Result { return orcaterm.Result{} })
+	planted := t.TempDir()
+	p := filepath.Join(planted, ".hadron-team", "hadron-team-session.json")
+	write(t, p, full4771)
+	if err := os.Chmod(p, 0o666); err != nil { // #nosec G302 -- a fixture: a binding writable by others is what the test plants
+		t.Fatal(err)
+	}
+	for name, tc := range map[string]struct {
+		terms []orcaterm.Terminal
+		want  bool
+	}{
+		"a planted binding":  {[]orcaterm.Terminal{{Handle: "t1", WorktreePath: planted}}, true},
+		"no binding at all":  {[]orcaterm.Terminal{{Handle: "t1", WorktreePath: t.TempDir()}}, false},
+		"no terminal":        {nil, false},
+		"a terminal, no dir": {[]orcaterm.Terminal{{Handle: "t1"}}, false},
+	} {
+		rep, err := ScanReport(context.Background(), c, tc.terms, nil, "https://test", t.TempDir(), os.Getuid())
+		if err != nil || rep.UntrustedSeen != tc.want {
+			t.Errorf("%s: want UntrustedSeen=%v, got %v (%v)", name, tc.want, rep.UntrustedSeen, err)
 		}
+		if tc.want && (len(rep.Rows) != 1 || rep.Rows[0].UntrustedSeen) {
+			t.Errorf("%s: the refused row is its own row, and not the flagged one: %+v", name, rep.Rows)
+		}
+	}
+}
+
+// A .git that is a FIFO or a link is the pointer, not a binding: the read never waits on it, and reads "unreadable" (no trust is
+// judged there), where a binding file that is a FIFO or a link is "not trusted".
+func TestReadBindingNeverWaitsOnAFifoOrLinkGitPointer4793(t *testing.T) {
+	for name, mk := range map[string]func(t *testing.T, p string){
+		"FIFO": func(t *testing.T, p string) {
+			if err := syscall.Mkfifo(p, 0o600); err != nil {
+				t.Fatal(err)
+			}
+		},
+		"link": func(t *testing.T, p string) {
+			real := filepath.Join(t.TempDir(), "real")
+			write(t, real, "gitdir: /nowhere\n")
+			if err := os.Symlink(real, p); err != nil {
+				t.Fatal(err)
+			}
+		},
+	} {
+		tree := t.TempDir()
+		mk(t, filepath.Join(tree, ".git"))
+		within4771(t, func() {
+			_, err := ReadBinding(tree)
+			if err == nil || errors.Is(err, ErrBindingNotTrusted) || err.Error() != "binding_unreadable" {
+				t.Errorf("%s .git: want binding_unreadable, never waited and never not-trusted, got %v", name, err)
+			}
+		})
 	}
 }
