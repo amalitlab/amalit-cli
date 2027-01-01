@@ -53,10 +53,11 @@ fields and, for BLOCKED, only the provider-route footer specified by the gate.
 One optional seventh field, `untrusted_binding_seen` (boolean, omitted unless true), appears only on a
 named worker's `no_terminal` row when the scan also saw a terminal whose binding was found and not
 believed (cli#4785). That terminal's worker is unknown, so it is a flag only: no path, handle or
-content. It is scan-wide, not about that worker's own binding; `filterreport.ScanReport` returns the fact
-beside the rows (cli#4793), and the command's help says so. The JSON key is unchanged. Every other row's JSON is byte-identical to before. The text view appends prose to that one
-row's note ("a terminal with an untrusted binding was seen, not necessarily this worker's"); the JSON
-note stays a fixed code.
+content. It is scan-wide, not about that worker's own binding; `filterreport.ScanReport` returns the
+fact beside the rows (cli#4793), and the command's help says so. The JSON key is unchanged. Every
+other row's JSON is byte-identical to before. The text view appends prose to that one row's note
+("a terminal with an untrusted binding was seen, not necessarily this worker's"); the JSON note
+stays a fixed code.
 
 ## Validation and independent seats
 
