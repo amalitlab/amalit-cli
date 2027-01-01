@@ -138,6 +138,9 @@ const (
 // still reads the same worker, session, reason and APPLY. The server checks
 // the rest again (a task opened meanwhile refuses WORKER_HAS_OPEN_TASK).
 func (p *Poller) sweepAgentlessEnd(ctx context.Context, d *RelaunchDependencies, initial RelaunchSnapshot, row RelaunchWorker) (string, string) {
+	// The agentless end's event carries proof.Detail, the path-free text, and keeps the directory nowhere: the event is the sweep's one
+	// record of the end, so it is held to the same no-path promise as the report (cli#4806, pinned). The directory appears only in the
+	// worker.end path's own agent-absent log lines, which carry proof.local().
 	finish := func(outcome, code, detail string) (string, string) {
 		if p.emit != nil {
 			p.emit(Event{Time: p.now().UTC(), Kind: "agentless-end", Type: "session.end", Outcome: outcome, Detail: detail, WorkerID: row.WorkerID, SessionID: row.SessionID, Reason: code})
