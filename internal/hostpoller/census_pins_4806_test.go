@@ -44,7 +44,8 @@ func leaksOf4806(asked []string, errText string) []string {
 
 // Item 1: the sweep's agentless end reports through proof.Detail at three sites (agentlessPresent, agentlessCensusUnproven and the
 // APPLIED line). Each outcome runs the sweep and the event's detail holds no directory and no error text, so a site switched to local()
-// turns its row red.
+// turns its row red. The agentless end keeps no directory even in the host's own log: the event is the host's own line for the end
+// (there is no separate local one), so the directory appears only on the worker.end path's agent-absent lines (pinned below).
 func TestAgentlessSweepEventDetailIsPathFree4806(t *testing.T) {
 	want := map[string]struct{ outcome, reason string }{
 		"proved empty":     {"APPLIED", AgentAbsent},
@@ -140,7 +141,7 @@ func TestWorkerEndLogsLocalAndReportsDetail4806(t *testing.T) {
 				t.Fatalf("no %q log line among %+v", kind, logged)
 			}
 			if !strings.Contains(seen.Detail, dir) {
-				t.Errorf("the host's own %q line %q keeps the directory %q", kind, seen.Detail, dir)
+				t.Errorf("the host's own %q line %q must keep the directory %q", kind, seen.Detail, dir)
 			}
 			if len(census.asked) == 0 {
 				t.Fatal("the census was never asked, so the leak check below checks nothing")
