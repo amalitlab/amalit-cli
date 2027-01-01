@@ -19,10 +19,13 @@ func TestAThrowawayHomeLivesInsideTheScratchRootAndIsRemoved(t *testing.T) {
 		t.Fatal(err)
 	}
 	env := strings.Join(h.Env(), "\n")
-	for _, k := range []string{"CLAUDE_CONFIG_DIR=", "CODEX_HOME=", "XDG_CONFIG_HOME="} {
+	for _, k := range []string{"CLAUDE_CONFIG_DIR=", "CODEX_HOME="} {
 		if !strings.Contains(env, k+h.Root) {
 			t.Errorf("%s is not inside the throwaway home %s:\n%s", k, h.Root, env)
 		}
+	}
+	if strings.Contains(env, "XDG_CONFIG_HOME") {
+		t.Errorf("the amalit login lives under XDG_CONFIG_HOME; the agent must keep it:\n%s", env)
 	}
 	if !strings.HasPrefix(h.Root, scratch+string(filepath.Separator)) {
 		t.Fatalf("the home %s is outside the scratch root %s", h.Root, scratch)

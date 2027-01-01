@@ -241,7 +241,6 @@ func (d *Driver) Start(ctx context.Context) error {
 	// The key is read by the agent's apiKeyHelper from its file (seedAgentConfig); it is never in this process or in a log of it.
 	line := "cd " + shq(wt) + " && env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u CLAUDE_CODE_OAUTH_TOKEN" +
 		" CLAUDE_CONFIG_DIR=" + shq(filepath.Join(home, "claude")) +
-		" XDG_CONFIG_HOME=" + shq(filepath.Join(home, "xdg")) +
 		" CODEX_HOME=" + shq(filepath.Join(home, "codex")) +
 		" PATH=" + shq(bin) + ":\"$PATH\"" +
 		" " + PlanEnv + "=" + shq(d.env(PlanEnv)) +
@@ -345,7 +344,7 @@ func (d *Driver) Reset(ctx context.Context) (Evidence, error) {
 			break
 		}
 		if time.Now().After(deadline) {
-			return Evidence{}, errors.New("driver: the reset did not finish in time")
+			return Evidence{}, errors.New("driver: the reset did not finish in time" + d.digestOfNewest())
 		}
 	}
 	_ = d.idle(ctx) // the recovered conversation finishes its recovery, or the wait times out and the judge sees what ran
@@ -477,4 +476,19 @@ func contains(l []string, s string) bool {
 		}
 	}
 	return false
+}
+
+// digestOfNewest is what the agent did in the newest transcript, for the error of a run that failed: the throwaway home is
+// removed at cleanup, and with it the only record of why.
+func (d *Driver) digestOfNewest() string {
+	ts := transcripts(d.env("RESET_E2E_CONFIG_HOME"))
+	if len(ts) == 0 {
+		return " (no transcript)"
+	}
+	f, err := os.Open(ts[len(ts)-1]) // #nosec G304 -- a transcript under the run's own throwaway config home
+	if err != nil {
+		return ""
+	}
+	defer func() { _ = f.Close() }()
+	return "; the agent's transcript:\n" + TranscriptDigest(f)
 }

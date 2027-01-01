@@ -16,7 +16,7 @@ Design as built. The harness judges a context reset on a **disposable** worker f
 
 ## The re-gate's conditions (Xan, 2026-12-28 08:00Z)
 
-- **Throwaway config home** (`confighome.go`): every run gets `home-*` inside the scratch root with `CLAUDE_CONFIG_DIR`, `CODEX_HOME` and `XDG_CONFIG_HOME` pointing into it, removed at cleanup; the driver is given it. `RealConfigPaths` names the operator's own `CLAUDE.md`, `AGENTS.md` and settings files; a run that changes, creates or deletes one fails with `real-config-touched` (digests taken before and after).
+- **Throwaway config home** (`confighome.go`): every run gets `home-*` inside the scratch root with `CLAUDE_CONFIG_DIR` and `CODEX_HOME` pointing into it (`XDG_CONFIG_HOME` is not redirected: amalit finds the host login there, and an agent that cannot run amalit cannot reset; the two live runs showed it), removed at cleanup; the driver is given it. `RealConfigPaths` names the operator's own `CLAUDE.md`, `AGENTS.md` and settings files; a run that changes, creates or deletes one fails with `real-config-touched` (digests taken before and after).
 - **Versions**: `claude`, `codex`, `orca` and `amalit` versions are read each run and kept in `--state-file`; a change from the last run is posted once, pass or fail.
 - **Cost and cap**: 12 of the 19 cases have the agent take turns (`Case.ModelUse`), so one run of every case is 12 agent sessions for each shape (48 across the four shapes) for one tool. `--daily-cap` (default 60 model-using runs per UTC day, 0 for none) is kept in the state file; a run over it is reported as `daily-cap-reached`, never silently skipped. The cost of one session is not measured: no live run has been made.
 

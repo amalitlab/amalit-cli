@@ -113,3 +113,65 @@ func commandSeparator(tok string) bool {
 	}
 	return strings.HasSuffix(tok, ";")
 }
+
+// TranscriptDigest is a short account of what the agent did in a transcript: each typed prompt, each Bash command it ran and the
+// start of what came back, each piece of text it said, every one cut to 200 characters and at most 40 lines. It is for a failed
+// run, where the throwaway home (and its transcript) is removed and the person reading the failure needs to see why.
+func TranscriptDigest(r io.Reader) string {
+	var out []string
+	add := func(kind, s string) {
+		s = strings.Join(strings.Fields(s), " ")
+		if len(s) > 200 {
+			s = s[:200] + "…"
+		}
+		if s != "" && len(out) < 40 {
+			out = append(out, kind+": "+s)
+		}
+	}
+	sc := bufio.NewScanner(r)
+	sc.Buffer(make([]byte, 0, 1<<20), 64<<20)
+	for sc.Scan() {
+		var line struct {
+			Type    string `json:"type"`
+			Message struct {
+				Content json.RawMessage `json:"content"`
+			} `json:"message"`
+			IsSidechain bool `json:"isSidechain"`
+		}
+		if json.Unmarshal(sc.Bytes(), &line) != nil || line.IsSidechain {
+			continue
+		}
+		var text string
+		if json.Unmarshal(line.Message.Content, &text) == nil {
+			add("prompt", text)
+			continue
+		}
+		var blocks []struct {
+			Type  string `json:"type"`
+			Text  string `json:"text"`
+			Name  string `json:"name"`
+			Input struct {
+				Command string `json:"command"`
+			} `json:"input"`
+			Content json.RawMessage `json:"content"`
+		}
+		if json.Unmarshal(line.Message.Content, &blocks) != nil {
+			continue
+		}
+		for _, b := range blocks {
+			switch b.Type {
+			case "text":
+				add("said", b.Text)
+			case "tool_use":
+				add("ran "+b.Name, b.Input.Command)
+			case "tool_result":
+				var s string
+				if json.Unmarshal(b.Content, &s) != nil {
+					s = string(b.Content)
+				}
+				add("result", s)
+			}
+		}
+	}
+	return strings.Join(out, "\n")
+}

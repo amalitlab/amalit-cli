@@ -77,3 +77,20 @@ func TestCommandNameRefusesLookalikes(t *testing.T) {
 		t.Error("a command after && is not found")
 	}
 }
+
+func TestTranscriptDigestShowsWhatTheAgentRanAndWhatCameBack(t *testing.T) {
+	in := `{"type":"user","message":{"content":"Run the reset"}}
+{"type":"assistant","message":{"content":[{"type":"text","text":"Running it"},{"type":"tool_use","name":"Bash","input":{"command":"amalit team session reset-context --json"}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","content":"amalit: not logged in"}]}}
+{"type":"assistant","isSidechain":true,"message":{"content":"hidden"}}
+`
+	d := TranscriptDigest(strings.NewReader(in))
+	for _, want := range []string{"prompt: Run the reset", "said: Running it", "ran Bash: amalit team session reset-context --json", "result: amalit: not logged in"} {
+		if !strings.Contains(d, want) {
+			t.Errorf("digest lacks %q:\n%s", want, d)
+		}
+	}
+	if strings.Contains(d, "hidden") {
+		t.Error("a sidechain line is in the digest")
+	}
+}

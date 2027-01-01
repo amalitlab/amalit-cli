@@ -369,3 +369,16 @@ func TestDriverLaunchLineDropsTheAmbientKeyAndSeedsOnlyTheAmalitAllowList(t *tes
 		t.Fatalf("allow list %v (%v)", st.Permissions.Allow, err)
 	}
 }
+
+func TestDriverTimeoutNamesWhatTheAgentDidBecauseTheHomeIsRemoved(t *testing.T) {
+	d, f, _ := newDriver(t)
+	f.status = []string{`{"outcome":"none"}`}
+	d.Wait = 20 * time.Millisecond
+	if err := d.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	_, err := d.Reset(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "in time") || !strings.Contains(err.Error(), "the agent's transcript") {
+		t.Fatalf("the timeout does not carry the transcript's digest: %v", err)
+	}
+}
