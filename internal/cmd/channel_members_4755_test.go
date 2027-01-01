@@ -95,7 +95,7 @@ func TestChannelMineCountsAndNotesRowsLeftOut4755(t *testing.T) {
 	if !strings.Contains(r.errOut, "2 membership(s) left out") {
 		t.Errorf("the note must name the count: %q", r.errOut)
 	}
-	// Nothing left out: no field, no note (the old shape, byte for byte).
+	// Nothing left out: no field, no note (the shape before #4755).
 	clean := run4755(t, func(string, int) string { return `{"data":{"myChannels":` + page4615(good, "", false) + `}}` }, "mine", "--json")
 	if strings.Contains(clean.out, "skipped") || clean.errOut != "" {
 		t.Errorf("nothing was left out, so nothing is added: out=%s err=%q", clean.out, clean.errOut)
