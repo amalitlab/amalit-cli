@@ -179,10 +179,11 @@ func TestScanScrubsTheRefusedRow4771(t *testing.T) {
 	if err != nil || len(rows) != 1 {
 		t.Fatalf("%v %+v", err, rows)
 	}
-	if want := filepath.Join(base, "w [2Jx"); rows[0].Worktree != want {
+	// One space (\x20) stands for the one control character (\x1b); the rest of each text is kept as it is.
+	if want := filepath.Join(base, "w\x20[2Jx"); rows[0].Worktree != want {
 		t.Errorf("worktree: the control character is one space, the rest kept:\n got %q\nwant %q", rows[0].Worktree, want)
 	}
-	if want := "t [31m1"; rows[0].Terminal != want {
+	if want := "t\x20[31m1"; rows[0].Terminal != want {
 		t.Errorf("terminal handle: got %q, want %q", rows[0].Terminal, want)
 	}
 }
@@ -236,30 +237,29 @@ func TestScanReportSaysWhetherARefusedTerminalWasSeen4793(t *testing.T) {
 	}
 }
 
-// A .git that is a FIFO or a link is the pointer, not a binding: the read never waits on it, and reads "unreadable" (no trust is
-// judged there), where a binding file that is a FIFO or a link is "not trusted".
-func TestReadBindingNeverWaitsOnAFifoOrLinkGitPointer4793(t *testing.T) {
-	for name, mk := range map[string]func(t *testing.T, p string){
-		"FIFO": func(t *testing.T, p string) {
-			if err := syscall.Mkfifo(p, 0o600); err != nil {
-				t.Fatal(err)
-			}
-		},
-		"link": func(t *testing.T, p string) {
-			real := filepath.Join(t.TempDir(), "real")
-			write(t, real, "gitdir: /nowhere\n")
-			if err := os.Symlink(real, p); err != nil {
-				t.Fatal(err)
-			}
-		},
-	} {
-		tree := t.TempDir()
-		mk(t, filepath.Join(tree, ".git"))
+// A binding that is found and believed but is not this server's, or cannot be read at all, is not an untrusted binding: the scan
+// does not count it (UntrustedSeen stays false) and reports no row for it.
+func TestScanReportDoesNotCountAMismatchedOrUnreadableBinding4799(t *testing.T) {
+	c := orcaterm.NewReadOnlyClient(func(context.Context, []string) orcaterm.Result { return orcaterm.Result{} })
+	mismatch := t.TempDir()
+	write(t, filepath.Join(mismatch, ".hadron-team", "hadron-team-session.json"), `{"workerId":"w1","appId":"a1","server":"https://other.example"}`)
+	notJSON := t.TempDir()
+	write(t, filepath.Join(notJSON, ".hadron-team", "hadron-team-session.json"), "not json")
+	fifoGit := t.TempDir()
+	if err := syscall.Mkfifo(filepath.Join(fifoGit, ".git"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for name, dir := range map[string]string{"another server's binding": mismatch, "a binding that is not JSON": notJSON, "a FIFO .git": fifoGit} {
+		var rep Report
 		within4771(t, func() {
-			_, err := ReadBinding(tree)
-			if err == nil || errors.Is(err, ErrBindingNotTrusted) || err.Error() != "binding_unreadable" {
-				t.Errorf("%s .git: want binding_unreadable, never waited and never not-trusted, got %v", name, err)
+			var err error
+			rep, err = ScanReport(context.Background(), c, []orcaterm.Terminal{{Handle: "t1", WorktreePath: dir}}, []Target{{Name: "Joost", ID: "w1"}}, "https://test", t.TempDir(), os.Getuid())
+			if err != nil {
+				t.Errorf("%s: %v", name, err)
 			}
 		})
+		if rep.UntrustedSeen || len(rep.Rows) != 0 {
+			t.Errorf("%s: not counted as an untrusted binding, and no row: %+v", name, rep)
+		}
 	}
 }

@@ -43,6 +43,8 @@ type Target struct{ Name, ID string }
 // Scan joins local bindings to an authoritative team roster. Missing/unreadable
 // bindings are never guessed from terminal titles or agentIdentity. One worker
 // with several terminals is explicitly ambiguous rather than picked by luck.
+//
+// Scan is the rows-only entry point the tests use; the command calls ScanReport, which also returns the scan-wide fact.
 func Scan(ctx context.Context, c *orcaterm.Client, terms []orcaterm.Terminal, targets []Target, server, procRoot string, uid int) ([]Row, error) {
 	r, err := ScanReport(ctx, c, terms, targets, server, procRoot, uid)
 	return r.Rows, err

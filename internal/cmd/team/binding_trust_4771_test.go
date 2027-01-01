@@ -257,7 +257,8 @@ func TestUntrustedSeenIsTheScansFactNotTheRowsAppearance4793(t *testing.T) {
 	}
 }
 
-// The DTO is keyed, so a reorder of the struct's fields changes nothing in the JSON: every field lands under its own key.
+// The DTO literal is keyed, so a positional mix-up of same-typed fields cannot compile into the wrong key: every field lands under its own
+// key. (encoding/json emits the struct's field order, and the expected string pins it; the test guards the literal, not the order.)
 func TestFilteredDTOFieldsLandUnderTheirOwnKeys4793(t *testing.T) {
 	b, err := json.Marshal(filteredDTO(filterreport.Row{Worker: "W", Worktree: "WT", Terminal: "T", Classification: "C", AgentTree: "A", Note: "N", UntrustedSeen: true}))
 	if err != nil {
