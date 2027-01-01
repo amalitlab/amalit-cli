@@ -28,16 +28,40 @@ var cacheReader bindingcache.Reader
 // readBindingIDs is the workerId a session binding file names, read from a git dir: "" when the file does not exist,
 // unusableBinding when it exists but is unusable (a FIFO, a file that is too large, not JSON, naming no worker), plus the
 // session id the same file names and, for an unusable file, why (cli#4771). It never waits on a FIFO.
-func readBindingIDs(path string) (worker, session, why string) {
+func readBindingIDs(path string) (worker, session, why, code string) {
 	b, err := cacheReader.ReadGitFile(path, maxTerminalRecord)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
-			return "", "", ""
+			return "", "", "", ""
 		}
-		return unusableBinding, "", err.Error()
+		return unusableBinding, "", err.Error(), refusalCode(err)
 	}
 	worker, session = parseBinding(b)
-	return worker, session, whyIfUnusable(worker, path)
+	why = whyIfUnusable(worker, path)
+	return worker, session, why, codeIfUnusable(worker)
+}
+
+// Codes of a refusal that is not an *Untrusted: a file that read fine and is not a binding, and a location or read that failed.
+const (
+	codeNotABinding = "not_a_binding"
+	codeUnreadable  = "unreadable"
+)
+
+// refusalCode is the fixed code of a read that failed and was not ErrNotExist: the bindingcache code of an *Untrusted, else
+// "unreadable". It names no path and no errno, so it may leave the host in a report (cli#4789).
+func refusalCode(err error) string {
+	if u, ok := bindingcache.IsUntrusted(err); ok {
+		return u.Code()
+	}
+	return codeUnreadable
+}
+
+// codeIfUnusable is the code of a binding file that read fine and is not a binding ("" when it is usable).
+func codeIfUnusable(worker string) string {
+	if worker == unusableBinding {
+		return codeNotABinding
+	}
+	return ""
 }
 
 // whyIfUnusable says why a parsed binding is unusable ("" when it is usable).

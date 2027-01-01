@@ -299,7 +299,7 @@ section between the markers.
 | `ticket list` | ls |  | y | #1052 | 2cb256c71c4d |  | unread |  |
 | `ticket mint` |  |  | y | #1052 | bf24e023508a |  | unread |  |
 | `user` | users |  | y | #1052 | d6f9ac54c64f |  | unread |  |
-| `user delete` |  |  | y | #1052 | 5836ced2d0d2 |  | unread |  |
+| `user delete` |  |  | y | #1052 | 374f29e7b3f0 |  | unread |  |
 | `user get` |  |  | y | #1052 | 3a71f95cc050 |  | unread |  |
 | `user invite` |  |  | y | #1052 | b5654a2672a8 |  | unread |  |
 | `user merge` |  |  | y | #1052 | fe4a79664b16 |  | unread |  |
@@ -670,7 +670,7 @@ section between the markers.
 | `team session recover` |  |  | y | #1054 | 80d66804a966 |  | unread |  |
 | `team session redeem-relaunch` |  |  | y | #1054 | 3a5a2983ad53 |  | unread |  |
 | `team session reissue-credential` |  |  | y | #1054 | f1d85701f71f |  | unread |  |
-| `team session reset-context` |  |  | y | #1054 | 60c9d5032649 |  | unread |  |
+| `team session reset-context` |  |  | y | #1054 | 9aa9817f2fdc |  | unread |  |
 | `team session restart` |  |  | y | #1054 | 8a06ebbf67a3 |  | unread |  |
 | `team session resume-claim` |  |  | y | #1054 | 1857342e0d7c |  | unread |  |
 | `team session served-prompts` |  |  | y | #1054 | fc07a255202a |  | unread |  |

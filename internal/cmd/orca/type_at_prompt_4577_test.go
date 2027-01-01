@@ -108,6 +108,14 @@ func TestTheInputResultNeverMarshalsTheUnmatchedLine4577(t *testing.T) {
 	if res.Reason == nil || *res.Reason != tp.Unrecognized || res.Unmatched == "" || res.Unmatched != orcaterm.UnmatchedLine(screen, "claude") {
 		t.Fatalf("an unrecognized read names the line for the local record: %+v (unmatched %q)", res, res.Unmatched)
 	}
+	// cli#4786: the same read places the line, from the same screen, and the place holds none of its text.
+	if want := orcaterm.UnmatchedWhere(screen, "claude"); want == "" || res.UnmatchedWhere != want || strings.Contains(res.UnmatchedWhere, "XYZZY") {
+		t.Fatalf("the place: %q, want %q and no screen text", res.UnmatchedWhere, want)
+	}
+	// No screen read: no line, no place, and no panic.
+	if none := buildInput(probed{now: time.Now()}); none.UnmatchedWhere != "" || none.Unmatched != "" {
+		t.Fatalf("no screen names no place: %+v", none)
+	}
 }
 
 func intp4577(n int) *int { return &n }

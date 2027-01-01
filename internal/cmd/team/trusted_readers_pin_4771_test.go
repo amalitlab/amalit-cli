@@ -11,7 +11,10 @@ import (
 
 // trustedReaders4771 are the functions that read a worker's binding for something that ACTS on it or labels by it: each goes
 // through internal/bindingcache and reads no file by path of its own. A path read put back (os.ReadFile, os.Open, os.OpenFile,
-// readHostFile, smallFile) is red here, whatever the file it names. Keyed path-relative-to-internal|Func.
+// ioutil.ReadFile, readHostFile) is red here, whatever the file it names. smallFile is deliberately NOT in the list: the .git pointer
+// read in filterreport.ReadBinding uses it (a pointer is not a binding). A smallFile put back in place of the binding read is caught
+// by the behavioural tests, TestReadBindingIsRefusedNotTrustedWhenPlanted4771 (a planted file must be "not trusted"). Keyed
+// path-relative-to-internal|Func.
 var trustedReaders4771 = []string{
 	"delivery/plaindir.go|plainBoundState",
 	"delivery/plaindir.go|readTerminalRecordRefused",

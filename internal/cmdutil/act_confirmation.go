@@ -13,6 +13,10 @@ import (
 // cli#3936 (hadron-server#6560): where the server's passkey switches are on, creating an API token, deleting an
 // account and granting the organization OWNER role are not done in the call. The server stages a request and refuses
 // with a code; the person completes the act on a server page with their passkey. These are the codes of that answer.
+// A person with no live passkey is not asked for one to delete their own account (amalit-server#9724, cor:aut:020:03): the
+// server neither stages nor refuses that deletion. From the CLI a server at 0.132.0 or later still answers
+// FRESH_SIGN_IN_REQUIRED for it, own account or --user (cli#4489), so a staged deletion is what a server older than 0.132.0
+// answers; the other acts (an API token, an OWNER grant) are staged as described.
 const (
 	// codeConfirmationRequired carries extensions.requestId and extensions.ceremonyUrl when a person acting as themselves
 	// asked: the act is staged. An answer with no request id is not a staged act and offers nothing (cli#4141).

@@ -376,11 +376,16 @@ func agentAlive(a Agent) bool {
 	return ok && a != nil && l.Alive()
 }
 
-// untrustedWhy is ": <why>" for a binding that was found and not believed (a link, a FIFO, another owner with both uids, a
-// loose mode), "" otherwise: the refusal is named, never read as "no binding" or a free worktree (cli#4771).
+// untrustedWhy is ": <code>" for a binding that was found and not believed (a link, a FIFO, another owner, a loose mode, an
+// open that failed), "" otherwise: the refusal is named, never read as "no binding" or a free worktree (cli#4771). It is the
+// fixed code and not NotTrusted's text, because these reasons are reported to the server (Poller.report) and that text carries
+// the worktree's path and, for an open failure, the errno (cli#4789). A refusal that has no code says "untrusted".
 func untrustedWhy(b delivery.Binding) string {
-	if b.NotTrusted == "" {
+	if b.NotTrusted == "" && b.Code == "" {
 		return ""
 	}
-	return ": " + b.NotTrusted
+	if b.Code == "" {
+		return ": untrusted"
+	}
+	return ": " + b.Code
 }
