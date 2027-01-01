@@ -5633,6 +5633,18 @@ registered worktree, or no session named is never "absent".
   the report is as before, with the census result in the reason, and never
   leads with `AGENT_ABSENT`. A worker without `stop_on_end: always` is never
   reported absent.
+  **Codes a reported census sentence can carry** (cli#4808; names and codes,
+  never a path or an error's text; the server reads none of them, so they are
+  opaque words, and a reader treats one it does not know as a generic
+  refusal): `census_error` (an error the bounded retry passes through, such as
+  the host's own context ending), `census_unavailable` (no complete census
+  could be taken; a probe that failed on every try ends here),
+  `census_unproven` (the census answered and did not prove), `agent_found`.
+  A binding that is found and not believed adds `: <code>` to the reason, one
+  of `foreign_owner`, `loose_mode`, `link` (a look confirmed a link),
+  `not_regular`, `oversize`, `open_failed`, `look_failed` (the look at the name
+  failed, so nothing confirmed a link), `not_a_binding`, `unreadable`. An old
+  code keeps its meaning; a new cause gets a new code.
 - the periodic pass of `host run` (Linux, APPLY only): a row
   that reads desired STOPPED, reason NO_OPEN_TASK, with an open session and
   exactly one worktree, is censused; empty, and a fresh desired-state read
