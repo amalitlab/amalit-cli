@@ -30,6 +30,24 @@ func runNext1009(t *testing.T, response string, args ...string) (string, string,
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Error(err)
 		}
+		if body.OperationName == "NodeEdgesLegacy" { // cli#4633: the edges ride the NextNode stub
+			vars, _ := json.Marshal(body.Variables)
+			d, _ := legacyNodeEdgesFromStubs(func(op string) string {
+				if op == "NextNode" {
+					return response
+				}
+				return ""
+			}, vars)
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(d))
+			return
+		}
+		if body.OperationName == "PageFieldsProbe" { // cli#4633: an older server; the node's edges ride NextNode
+			w.Header().Set("Content-Type", "application/json")
+			d, _ := unstubbedDefault(body.OperationName)
+			_, _ = w.Write([]byte(d))
+			return
+		}
 		mu.Lock()
 		calls = append(calls, nextCall1009{body.OperationName, body.Variables})
 		mu.Unlock()

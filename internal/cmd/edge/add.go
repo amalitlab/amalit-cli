@@ -112,6 +112,9 @@ older than the type field --type is refused; leave it off there.`,
 			// endpoint is a bare loc: two URN endpoints name their own nodes, so -m (and a
 			// fault reading it) must not affect them. After this the memory is a URN and the
 			// two ResolveNodeRef calls below read nothing.
+			// Bare --from/--to locs take the saved active memory when -m is absent (cli#1236); two
+			// qualified endpoints name their own nodes, so the default is neither used nor announced.
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, from, to)
 			if cmdutil.ComposesWithMemory(from) || cmdutil.ComposesWithMemory(to) {
 				if memory, err = cmdutil.ResolveMemoryRefForNodes(cmd, client, memory); err != nil {
 					return err
@@ -150,18 +153,18 @@ older than the type field --type is refused; leave it off there.`,
 			if e == nil {
 				return exitcode.Newf(exitcode.Error, "createEdge returned no edge")
 			}
-			dto := edgeAddDTO{edgeDTO: edgeDTOFrom(e), Warnings: edgeWarningsFor(sink, createEdgeField)}
+			dto := edgeAddDTO{edgeDTO: edgeDTOFrom(e), Warnings: ownWarnings(sink, createEdgeField)}
 			err = output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				t := output.NewTable(w)
 				t.Row("✓ created", output.SafeCell(dto.SourceLoc+" → "+dto.TargetLoc), output.SafeCell("("+cmdutil.EdgeDisplay(e.Name, e.Loc)+")"), output.SafeCell(dto.ID))
 				return t.Flush()
 			})
 			// After the receipt, in both modes, and even when writing it failed: the edge is already created.
-			writeEdgeWarnings(f, dto.Warnings)
+			cmdutil.WriteWarnings(f, dto.Warnings)
 			return err
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "a memory ID or URN (hrn:mem:<root>:<slug>) to resolve bare --from/--to locs against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "a memory ID or URN (hrn:mem:<root>:<slug>) to resolve bare --from/--to locs against; defaults to the active memory (memory set-active)")
 	cmd.Flags().StringVar(&from, "from", "", "the node the link starts from: a node URN, or a bare loc with -m (required)")
 	cmd.Flags().StringVar(&to, "to", "", "the node the link points to: a node URN, or a bare loc with -m (required)")
 	cmd.Flags().StringVar(&name, "name", "", "relationship name, for example routes-to (required)")

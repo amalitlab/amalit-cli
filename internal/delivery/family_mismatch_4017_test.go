@@ -79,7 +79,7 @@ func TestFamilyMismatchKeepsTheNoScreenEpisode4017(t *testing.T) {
 		return e
 	}
 	t.Run("alone", func(t *testing.T) {
-		var fires []NoScreenEpisode
+		var fires []HoldEpisode
 		tr := newTracker(&fires)
 		for m := 0; m <= 15; m++ {
 			tr.Observe(mismatch(m))
@@ -89,7 +89,7 @@ func TestFamilyMismatchKeepsTheNoScreenEpisode4017(t *testing.T) {
 		}
 	})
 	t.Run("continuing a screen-unknown run", func(t *testing.T) {
-		var fires []NoScreenEpisode
+		var fires []HoldEpisode
 		tr := newTracker(&fires)
 		cycles(tr, t0, 0, 7, "ticks:1")
 		for m := 8; m <= 15; m++ {
@@ -100,7 +100,7 @@ func TestFamilyMismatchKeepsTheNoScreenEpisode4017(t *testing.T) {
 		}
 	})
 	t.Run("turning into screen-unknown", func(t *testing.T) {
-		var fires []NoScreenEpisode
+		var fires []HoldEpisode
 		tr := newTracker(&fires)
 		for m := 0; m < 8; m++ {
 			tr.Observe(mismatch(m))

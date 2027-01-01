@@ -13,7 +13,7 @@ import (
 // the attribution of each call is pinned where it can go wrong: reads carry no
 // session, a write is the person's unless --instruction claims the holder's.
 
-const assignmentJSON2080 = `{"id":"a1","hostId":"orca1","workerId":"wkr1","worker":{"name":"Jonas"},
+const assignmentJSON2080 = `{"id":"a1","hostId":"orca1","workerId":"wkr1","worker":{"name":"Jonas","displayName":"Jonas"},
 	"workdir":"jonas-3","family":"claude","model":"opus-5.5",
 	"createdAt":"2026-11-15T10:00:00Z","updatedAt":"2026-11-15T10:00:00Z"}`
 

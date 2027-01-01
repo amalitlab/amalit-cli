@@ -6,6 +6,8 @@ import (
 	"errors"
 	"slices"
 	"strconv"
+	"strings"
+	"time"
 )
 
 // Terminal is one `orca terminal list` row.
@@ -254,7 +256,26 @@ type Receipt struct {
 	Stages      []string
 	// ErrCode is Orca's error code when not accepted.
 	ErrCode string
+	// Class says how the call ended (cli#4576); ReplyClass* below. Elapsed is how long the call (the retry included) took.
+	Class   string
+	Elapsed time.Duration
+	// ExitCode is the exit status of the `orca` process that answered (the retry's, when there was one); nil when the call
+	// was killed or never ran, so it never exited (cli#4577).
+	ExitCode *int
 }
+
+// How a send's call ended. Only ReplyRefused is an explicit answer that nothing was typed; a killed or malformed reply says
+// nothing about whether the text arrived (ReplyLost), and an exec that never started says it did not (ReplyExecFailed).
+const (
+	ReplyAccepted   = "accepted"
+	ReplyRefused    = "refused"
+	ReplyKilled     = "killed"
+	ReplyExecFailed = "exec_failed"
+	ReplyMalformed  = "malformed"
+)
+
+// ReplyLost: the call ended with no readable answer, so whether the text reached the terminal is unknown.
+func (r Receipt) ReplyLost() bool { return r.Class == ReplyKilled || r.Class == ReplyMalformed }
 
 // SendOptions shape one send.
 type SendOptions struct {
@@ -298,12 +319,23 @@ func (c *Client) Send(ctx context.Context, handle, text string, o SendOptions) R
 		argv = append(argv, "--wait-submit", strconv.Itoa(SubmitWait))
 	}
 	argv = append(argv, "--json")
-	rc, retryID := readReceipt(c.run(ctx, argv))
-	if rc.Accepted || retryID == "" || !observed {
-		return rc
+	started := time.Now()
+	rc, retryID := readSend(c.run(ctx, argv))
+	if !rc.Accepted && retryID != "" && observed {
+		rc, _ = readSend(c.run(ctx, append(argv, "--retry-request", retryID)))
 	}
-	rc, _ = readReceipt(c.run(ctx, append(argv, "--retry-request", retryID)))
+	rc.Elapsed = time.Since(started)
 	return rc
+}
+
+// readSend is readReceipt plus the process's exit status, which only a process that exited has.
+func readSend(res Result) (Receipt, string) {
+	rc, id := readReceipt(res)
+	if !res.Killed && !res.ExecFailed {
+		code := res.Code
+		rc.ExitCode = &code
+	}
+	return rc, id
 }
 
 func readReceipt(res Result) (Receipt, string) {
@@ -321,12 +353,22 @@ func readReceipt(res Result) (Receipt, string) {
 			Code string `json:"code"`
 		} `json:"error"`
 	}
+	switch {
+	case res.Killed:
+		return Receipt{ErrCode: "unparsable", Class: ReplyKilled}, ""
+	case res.ExecFailed:
+		return Receipt{ErrCode: "unparsable", Class: ReplyExecFailed}, ""
+	case res.Code != 0 && strings.TrimSpace(res.Stdout) == "":
+		// Orca exited non-zero with nothing on stdout (an unknown flag, a runtime that is down, a version mismatch): it ran
+		// and sent nothing. Only output that arrived and cannot be read, or a call killed at its bound, is a lost reply.
+		return Receipt{ErrCode: "unparsable", Class: ReplyExecFailed}, ""
+	}
 	if json.Unmarshal([]byte(res.Stdout), &raw) != nil {
-		return Receipt{ErrCode: "unparsable"}, ""
+		return Receipt{ErrCode: "unparsable", Class: ReplyMalformed}, ""
 	}
 	if raw.OK && raw.Result.Send.Accepted {
 		stages := raw.Result.Send.Prompt.Stages
-		return Receipt{Accepted: true, Stages: stages, TurnStarted: slices.Contains(stages, "turn_started")}, ""
+		return Receipt{Accepted: true, Class: ReplyAccepted, Stages: stages, TurnStarted: slices.Contains(stages, "turn_started")}, ""
 	}
 	var generic any
 	_ = json.Unmarshal([]byte(res.Stdout), &generic)
@@ -334,7 +376,7 @@ func readReceipt(res Result) (Receipt, string) {
 	if raw.Error != nil && raw.Error.Code != "" {
 		code = raw.Error.Code
 	}
-	return Receipt{ErrCode: code}, findRequestID(generic)
+	return Receipt{ErrCode: code, Class: ReplyRefused}, findRequestID(generic)
 }
 
 // findRequestID is the first `requestId` anywhere in a receipt.

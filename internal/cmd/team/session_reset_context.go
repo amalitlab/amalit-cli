@@ -96,7 +96,7 @@ a terminal that cannot be typed into or a screen that cannot be read: no_termina
 orca_unreachable, no_binding (the binding cannot be read), clear_unsupported (this
 platform cannot start the helper), probe_failed (the read failed some other way) or
 any other unknown reason of that command. A refusal exits 5 with nothing written
-and nothing ended; wait, or ask the person. With no terminal to type into, run
+but its line in the reset log (below) and nothing ended; wait, or ask the person. With no terminal to type into, run
 ` + "`session shed`" + ` and type /clear yourself. --no-terminal-check skips only the
 reading of the box, never the finding of the terminal; use it only when sure
 nobody is there. A busy screen with an empty box is the ordinary self-reset and
@@ -124,18 +124,29 @@ context run ` + "`session take-checkpoint --discard`" + ` once), none (nothing w
 registered).
 "clear-pending" is NOT success, and READ STDERR before you end your turn: a helper that could not start says so there ("type /clear yourself"), while this receipt still says clear-pending. The helper's outcome is the record
 hadron-team-reset-status.json beside the session binding (mode 0600; version 1;
-outcome cleared, blocked_dialog, clear_not_started, trigger_not_started,
+outcome cleared, clear_unconfirmed, trigger_unconfirmed, blocked_dialog, clear_not_started, trigger_not_started,
 terminal_mismatch, timeout, draft or helper_not_started; the checkpoint and,
-when Orca refused a send, its error code; no screen or prompt text), which
+when Orca refused a send, its error code; how the clear's call ended
+(clearReply accepted|refused|killed|exec_failed|malformed, clearStages, clearMs);
+the last step reached; no screen or prompt text), which
 --status reads: ` + "`session reset-context --status [--json]`" + ` prints
 {"outcome":"none|pending|<an outcome above>","sessionId","checkpoint","startedAt",
-"finishedAt","orcaCode"} and writes and sends nothing ("pending": the helper
+"finishedAt","orcaCode","clearReply","clearStages","clearMs","step","logFile"}
+(step: turn_end, clear, recovery_line or recovery) and writes and sends nothing ("pending": the helper
 runs, or died; it never outlives 15 minutes). A receipt that cannot be written
 starts no helper, and a helper that cannot start is said on stderr: type /clear
 yourself, then run ` + "`session boot-prompt`" + `. This path is not built for Windows.
 Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5).
 
---status  print what became of the last clear-based reset, and nothing else.`,
+--status  print what became of the last clear-based reset, and nothing else.
+
+The reset log: every reset, and every refusal of the terminal check, leaves one
+line in hadron-team-reset-log.jsonl beside the session binding (mode 0600; the
+newest 200 within 90 days): the step it reached, its outcome and reason, how
+each Orca send ended, the agent and CLI versions. It holds no screen or prompt
+text. A screen line the check could not match is kept apart, in
+hadron-team-reset-unmatched.jsonl (0600, the newest 20); it is never printed.
+` + "`amalit team host reset-report`" + ` counts the logs of this host's worktrees.`,
 		Example: `  # reset with your own narrative carried into the checkpoint
   amalit team session reset-context --note-file reset-notes.md --json`,
 		Args: func(cmd *cobra.Command, args []string) error {
@@ -178,8 +189,11 @@ Exit 0 unless the command line is wrong (exit 2) or the reset is refused (exit 5
 			// The reset is the agent's own clear, typed into its own Orca terminal (cor:agt:050:27 part 3): it needs a
 			// terminal to type into and no proof of how the agent was launched. When none can be found it refuses
 			// HERE, before a checkpoint or a claim is written (hadron-cli#4418).
-			handle, reason := clearTerminal(cmd.Context(), f, noTerminalCheck)
+			handle, reason, unmatched := clearTerminal(cmd.Context(), f, noTerminalCheck)
 			if reason != "" {
+				// cli#4578: a refusal waiting cannot cure is said once to whoever this worker reports to.
+				noteUncurableRefusal(cmd.Context(), f, reason)
+				logRefusal(cmd.Context(), reason, unmatched, time.Now())
 				return refuseResetContext(reason)
 			}
 			o.clearHandle = handle

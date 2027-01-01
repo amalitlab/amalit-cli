@@ -105,7 +105,7 @@ func NewCmdPR(f *cmdutil.Factory) *cobra.Command {
 				if pollInterval <= 0 {
 					return exitcode.Newf(exitcode.Usage, "--poll-interval must be more than 0")
 				}
-				task, err := qualifyTaskRef(f, task)
+				task, err := qualifyTaskRefFromBinding(cmd.Context(), f, task)
 				if err != nil {
 					return err
 				}
@@ -165,17 +165,15 @@ func NewCmdPR(f *cmdutil.Factory) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			// --app reaches every verb's task ref (it was ignored, cli#3037); readiness, a read, also
-			// qualifies a bare handle from the worktree binding. The writes resolve through the worker
-			// session they send and make no extra request.
-			if verb == "readiness" {
-				task, err = qualifyTaskRefFromBinding(cmd.Context(), f, task)
-			} else {
-				task, err = qualifyTaskRef(f, task)
-			}
+			// --app reaches every verb's task ref (cli#3037), and every verb qualifies a bare handle from the worktree
+			// binding when there is no --app (cli#4650: the writes did not, so a builder's bare handle reached the
+			// server without its App and was refused TASK_HANDLE_QUALIFY).
+			bare := task
+			task, err = qualifyTaskRefFromBinding(cmd.Context(), f, task)
 			if err != nil {
 				return err
 			}
+			mapErr := func(e error) error { return mapPRErrorFor(e, verb, bare) }
 			client, err := f.GraphQLClient()
 			if err != nil {
 				return err
@@ -183,7 +181,7 @@ func NewCmdPR(f *cmdutil.Factory) *cobra.Command {
 			if verb == "readiness" {
 				r, e := gen.PRReadiness(cmd.Context(), client, task, head)
 				if e != nil {
-					return mapPRError(e)
+					return mapErr(e)
 				}
 				if r == nil || r.PullRequestReadiness == nil {
 					return exitcode.Newf(exitcode.NotFound, "task not found or not readable")
@@ -276,7 +274,7 @@ func NewCmdPR(f *cmdutil.Factory) *cobra.Command {
 				}
 			}
 			if err != nil {
-				return mapPRError(err)
+				return mapErr(err)
 			}
 			if result == nil || result.Task == nil || result.Action == nil || result.Task.Id == "" || result.Action.Code == "" || result.Action.State == "" {
 				return exitcode.Newf(exitcode.Unavailable, "server returned no PR receipt; inspect task/events before repeating the command")
@@ -395,11 +393,18 @@ func prCell(value *string) string {
 
 // Protocol conflicts carry typed slots; ordinary task refusals retain the
 // task mapper's terminal-safe code prefix and their JSON serverCode.
-func mapPRError(err error) error {
+// mapPRErrorFor maps a PR-protocol refusal; for a verb that was given a task, when the server refuses a bare handle with
+// TASK_HANDLE_QUALIFY (the caller is in several Apps and the worktree binding could not name one), the refusal ends
+// with the command to rerun (cli#4650). The sentence is ours; the handle the person typed is not echoed (the #2898 policy).
+func mapPRErrorFor(err error, verb, task string) error {
 	mapped := api.MapPRProtocolError(err)
 	var protocol interface{ PRReadinessSlots() []api.PRSlotFailure }
 	if errors.As(mapped, &protocol) {
 		return mapped
+	}
+	if verb != "" && bareTaskHandleRe.MatchString(task) {
+		hint := fmt.Sprintf("rerun with the App named: amalit coding pr %s --app <app> <task> ... (<app> is the App's URN, hrn:app:<root>:<slug>, or its id; <task> the handle you gave)", verb)
+		return api.WithServerCode(mapTaskErrorHint(err, "TASK_HANDLE_QUALIFY", hint), err)
 	}
 	return api.WithServerCode(mapTaskError(err), err)
 }

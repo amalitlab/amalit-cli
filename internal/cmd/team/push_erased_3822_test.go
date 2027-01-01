@@ -134,7 +134,7 @@ func newRig3822(t *testing.T) *rig3822 {
 			if q.Variables["ref"] == "sender" {
 				id = "sender"
 			}
-			_, _ = fmt.Fprintf(w, `{"data":{"worker":{"id":%q,"appId":"app","name":"Iris","retiredAt":null}}}`, id)
+			_, _ = fmt.Fprintf(w, `{"data":{"worker":{"id":%q,"appId":"app","name":"Iris","displayName":"Iris","retiredAt":null}}}`, id)
 		default:
 			t.Errorf("unexpected operation %s", q.OperationName)
 		}

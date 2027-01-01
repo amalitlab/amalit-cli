@@ -144,9 +144,13 @@ func compositionFromGen(c *gen.TeamCompositionTeamComposition) compositionDTO {
 	return dto
 }
 
+// partyLabel is what to call a party: its name, else its URN (a nameless Worker, cli#4532), else its id.
 func partyLabel(p taskPartyDTO) string {
 	if p.Name != nil && *p.Name != "" {
 		return output.SafeCell(*p.Name)
+	}
+	if p.Urn != nil && *p.Urn != "" {
+		return output.SafeCell(*p.Urn)
 	}
 	return output.SafeCell(p.ID)
 }

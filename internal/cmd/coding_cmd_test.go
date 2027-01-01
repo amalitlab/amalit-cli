@@ -52,6 +52,24 @@ func queueGraphQL(t *testing.T, responses map[string][]string) (*httptest.Server
 				queue, ok = []string{d}, true
 			}
 		}
+		if !ok && body.OperationName == "NodeEdgesLegacy" {
+			// cli#4633: the edges ride the node stub the test queued; the call count of that op picks the entry.
+			d, _ := legacyNodeEdgesFromStubs(func(op string) string {
+				q := responses[op]
+				if len(q) == 0 {
+					return ""
+				}
+				i := calls[op] - 1
+				if i < 0 {
+					i = 0
+				}
+				if i >= len(q) {
+					i = len(q) - 1
+				}
+				return q[i]
+			}, body.Variables)
+			queue, ok = []string{d}, true
+		}
 		if !ok || len(queue) == 0 {
 			t.Errorf("unexpected operation %q", body.OperationName)
 			queue = []string{`{"errors":[{"message":"unexpected operation"}]}`}

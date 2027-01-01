@@ -506,9 +506,13 @@ func embeddedEdgeIDs(ctx context.Context, client graphql.Client, nodeID string) 
 	if resp.Node == nil {
 		return landed, nil // readable-back failure is reported as "nothing landed"
 	}
-	for _, e := range resp.Node.OutgoingEdges {
+	edges, err := api.ReadNodeEdges(ctx, client, nodeID)
+	if err != nil {
+		return nil, api.MapError(err)
+	}
+	for _, e := range edges.Outgoing {
 		if e != nil && e.Target != nil {
-			landed[e.Target.Id] = e.Id
+			landed[e.Target.ID] = e.ID
 		}
 	}
 	return landed, nil

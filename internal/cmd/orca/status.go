@@ -6,13 +6,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
+	"io/fs"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
+	"github.com/amalitlab/amalit-cli/v2/internal/bindingcache"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
@@ -24,21 +25,50 @@ import (
 
 // bindingFileName is the worker-session binding `amalit team session start`
 // writes into a worktree's git directory.
-const bindingFileName = "hadron-team-session.json"
+const bindingFileName = bindingcache.FileName
 
 // Bound is the worker a worktree's session binding names.
 type Bound struct {
 	WorkerID   string
 	WorkerName string
 	AppID      string
+	// NotTrusted is why a binding that was found was not believed (a link, a FIFO, oversize); empty for a trusted or absent one.
+	NotTrusted string
+}
+
+// cacheReader is the reader of a binding cache file here; a variable so a test can read as another uid.
+var cacheReader bindingcache.Reader
+
+// boundLimit bounds a binding file read.
+const boundLimit = 64 << 10
+
+// orcaSendTimeout bounds a call of a client that can send: `terminal send --wait-submit 30` can legitimately outlast 15
+// seconds, and a call killed at the bound returns an empty reply that reads as a lost one (cli#4576, cause 1).
+const orcaSendTimeout = orcaterm.CallTimeout
+
+// sendRunner is the runner a sending client is built on: a `terminal send` call goes to OrcaSend (the floor), every other
+// verb (list, read, wait) stays on Orca's own 15 s bound, so a hung read still costs one short call (cli#4576).
+func (e Env) sendRunner() orcaterm.Runner {
+	if e.OrcaSend == nil {
+		return e.Orca
+	}
+	return func(ctx context.Context, argv []string) orcaterm.Result {
+		if len(argv) >= 2 && argv[0] == "terminal" && argv[1] == "send" {
+			return e.OrcaSend(ctx, argv)
+		}
+		return e.Orca(ctx, argv)
+	}
 }
 
 // Env is everything the command touches outside itself: tests inject fakes.
 type Env struct {
-	Orca    orcaterm.Runner
-	Now     func() time.Time
-	Reads   func(ctx context.Context, app string) (Reads, error)
-	BoundAt func(ctx context.Context, worktree string) (Bound, bool)
+	Orca orcaterm.Runner
+	// OrcaSend is the runner for a client that can send (cli#4576): its bound is orcaSendTimeout, never below the send's own
+	// wait. Nil means Orca (a test's fake has one runner).
+	OrcaSend orcaterm.Runner
+	Now      func() time.Time
+	Reads    func(ctx context.Context, app string) (Reads, error)
+	BoundAt  func(ctx context.Context, worktree string) (Bound, bool)
 	// OrcaExec builds the runner for an Orca binary named by --config
 	// (delivery.orca_bin, or "orca" for PATH). Nil means the real one.
 	OrcaExec func(bin string) orcaterm.Runner
@@ -49,8 +79,9 @@ type Env struct {
 
 func defaultEnv(f *cmdutil.Factory) Env {
 	return Env{
-		Orca: orcaterm.Exec("orca", 15*time.Second),
-		Now:  time.Now,
+		Orca:     orcaterm.Exec("orca", 15*time.Second),
+		OrcaSend: orcaterm.Exec("orca", orcaSendTimeout),
+		Now:      time.Now,
 		Reads: func(ctx context.Context, app string) (Reads, error) {
 			client, err := f.GraphQLClient()
 			if err != nil {
@@ -62,9 +93,10 @@ func defaultEnv(f *cmdutil.Factory) Env {
 	}
 }
 
-// BoundAt reads the binding in worktree's git directory. Exported for the
-// team health sweep (#2027), which must never touch a worktree whose worker
-// has no binding.
+// BoundAt reads the binding in worktree's git directory, through the one trusted reader (internal/bindingcache): bounded, never
+// waited on (a FIFO is refused), a regular file. Exported for the team health sweep (#2027), which must never touch a worktree
+// whose worker has no binding. A binding that is found and not believed answers (Bound{NotTrusted: why}, false): every caller
+// that compares the worker skips it, and the status names it "not trusted" rather than "no binding" (cli#4771).
 func BoundAt(ctx context.Context, worktree string) (Bound, bool) {
 	if !filepath.IsAbs(worktree) {
 		return Bound{}, false
@@ -73,9 +105,12 @@ func BoundAt(ctx context.Context, worktree string) (Bound, bool) {
 	if err != nil {
 		return Bound{}, false
 	}
-	data, err := os.ReadFile(filepath.Join(strings.TrimSpace(string(raw)), bindingFileName)) // #nosec G304 — the worktree's own git dir
+	data, err := cacheReader.ReadGitFile(filepath.Join(strings.TrimSpace(string(raw)), bindingcache.FileName), boundLimit)
 	if err != nil {
-		return Bound{}, false
+		if errors.Is(err, fs.ErrNotExist) {
+			return Bound{}, false
+		}
+		return Bound{NotTrusted: err.Error()}, false
 	}
 	var b struct {
 		WorkerID   string `json:"workerId"`
@@ -138,8 +173,10 @@ contract:
 
   status  busy   a turn is running
           idle   an empty prompt, safe to push one line
-          locked an identifiable block (reason menu_or_question, or rate_limited
-                 for a usage-limit screen: waiting on a reset, see resetAt),
+          locked an identifiable block (reason menu_or_question; one of
+                 Claude Code's own dialogs: login_required, trust_folder,
+                 permission_prompt; or rate_limited for a usage-limit screen:
+                 waiting on a reset, see resetAt),
                  Claude Code in plan mode with no turn running (plan_mode:
                  delivery holds on purpose), no rendered screen from Orca
                  (no_screen), several agent terminals bound to one worker
@@ -389,18 +426,24 @@ type bindings struct {
 	terms []orcaterm.Terminal
 	read  map[string]bool  // handle -> its binding was read
 	got   map[string]Bound // handle -> binding, for the bound ones
+	// untrusted is handle -> why, for a terminal whose worktree holds a binding that was found and not believed: it is not "no
+	// binding", and a worker's terminal may be among these (cli#4771).
+	untrusted map[string]string
 }
 
 func newBindings(ctx context.Context, env Env, terms []orcaterm.Terminal) *bindings {
-	return &bindings{ctx: ctx, env: env, terms: terms, read: map[string]bool{}, got: map[string]Bound{}}
+	return &bindings{ctx: ctx, env: env, terms: terms, read: map[string]bool{}, got: map[string]Bound{}, untrusted: map[string]string{}}
 }
 
 // of is t's binding, reading it if it was not read yet.
 func (b *bindings) of(t orcaterm.Terminal) (Bound, bool) {
 	if !b.read[t.Handle] {
 		b.read[t.Handle] = true
-		if bd, ok := b.env.BoundAt(b.ctx, t.WorktreePath); ok {
+		bd, ok := b.env.BoundAt(b.ctx, t.WorktreePath)
+		if ok {
 			b.got[t.Handle] = bd
+		} else if bd.NotTrusted != "" {
+			b.untrusted[t.Handle] = bd.NotTrusted
 		}
 	}
 	bd, ok := b.got[t.Handle]
@@ -508,6 +551,16 @@ func observe(ctx context.Context, client *orcaterm.Client, env Env, terms []orca
 	}
 	if len(own) == 0 {
 		res.Status, res.Reason = ts.Dark, reasonPtr(ts.NoTerminal)
+		// A worktree's binding that was found and not believed may be this worker's: say so rather than leave "no terminal" to read
+		// as a free host (cli#4771).
+		for _, t := range terms {
+			if _, ok := bound.of(t); !ok {
+				if why := bound.untrusted[t.Handle]; why != "" {
+					res.Detail = "a terminal's session binding is not trusted, so it is not matched to any worker: " + why
+					break
+				}
+			}
+		}
 		return res
 	}
 	pick, multiple := readOwn(ctx, client, now, own)

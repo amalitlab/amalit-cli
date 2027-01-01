@@ -176,7 +176,7 @@ func runWorkerCompileBatch(cmd *cobra.Command, f *cmdutil.Factory, opts bootcomp
 	plan := []batchPlanItem{}
 	exit := exitcode.OK
 	for _, w := range roster {
-		t := compileBatchTargetDTO{Name: w.Name, ID: w.Id, URN: strPtr(w.Urn)}
+		t := compileBatchTargetDTO{Name: w.DisplayName, ID: w.Id, URN: strPtr(w.Urn)}
 		ref := strPtr(w.BootPromptRef)
 		if ref != "" {
 			t.CompiledNodeRef = &ref
@@ -372,7 +372,9 @@ func scanBootPointers(ctx context.Context, client graphql.Client, appRef string)
 			break
 		}
 	}
-	sort.SliceStable(rows, func(i, j int) bool { return strings.ToLower(rows[i].Name) < strings.ToLower(rows[j].Name) })
+	sort.SliceStable(rows, func(i, j int) bool {
+		return strings.ToLower(rows[i].DisplayName) < strings.ToLower(rows[j].DisplayName)
+	})
 	return rows, nil
 }
 
@@ -392,7 +394,7 @@ func filterOnlyNoting(rows []batchWorkerRow, only []string, nothingDone string) 
 	for i, want := range only {
 		found := false
 		for _, w := range rows {
-			if strings.EqualFold(w.Name, want) || w.Id == want || strings.EqualFold(strPtr(w.Urn), want) {
+			if strings.EqualFold(w.DisplayName, want) || w.Id == want || strings.EqualFold(strPtr(w.Urn), want) {
 				found = true
 				if !seen[w.Id] {
 					seen[w.Id] = true
@@ -407,7 +409,9 @@ func filterOnlyNoting(rows []batchWorkerRow, only []string, nothingDone string) 
 	if len(missing) > 0 {
 		return nil, exitcode.Newf(exitcode.NotFound, "not a live worker in the App: --only value(s) %s, counted from 1 (the refs given are not shown; %s)", strings.Join(missing, ", "), nothingDone)
 	}
-	sort.SliceStable(kept, func(i, j int) bool { return strings.ToLower(kept[i].Name) < strings.ToLower(kept[j].Name) })
+	sort.SliceStable(kept, func(i, j int) bool {
+		return strings.ToLower(kept[i].DisplayName) < strings.ToLower(kept[j].DisplayName)
+	})
 	return kept, nil
 }
 

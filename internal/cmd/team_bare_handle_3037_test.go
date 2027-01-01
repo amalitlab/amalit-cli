@@ -198,15 +198,16 @@ func TestPRVerbsHonorAppFlag3037(t *testing.T) {
 	})
 }
 
-// The pr WRITES keep resolving through the bound worker session: from a bound worktree with no --app the bare
-// handle is sent as given and no extra App lookup is made (the lookup is for the two reads only).
-func TestPRWritesWithABindingAreUnchanged3037(t *testing.T) {
+// cli#4650 supersedes the cli#3037 rule that the pr WRITES send a bare handle as given: from a bound worktree with
+// no --app the handle is qualified from the binding like the reads, with one App lookup (every verb is pinned in
+// team_pr_bare_handle_4650_test.go).
+func TestPRWritesWithABindingQualifyFromIt4650(t *testing.T) {
 	calls, out, _ := runBound3037(t, true, map[string]string{"TeamAppIdentity": identity3037(bound3037AppID, bound3037URN)}, "coding", "pr", "freeze", "AT0.7", sha3037)
 	vars, n := opVars3037(calls, "PRFreeze")
-	if n != 1 || vars["taskRef"] != "AT0.7" {
-		t.Fatalf("a write sends the bare handle as given: %d %v\n%s", n, vars, out)
+	if n != 1 || vars["taskRef"] != bound3037Hnd {
+		t.Fatalf("a write sends the handle qualified from the binding: %d %v\n%s", n, vars, out)
 	}
-	if _, lookups := opVars3037(calls, "TeamAppIdentity"); lookups != 0 {
-		t.Errorf("a write makes no App lookup, got %d", lookups)
+	if _, lookups := opVars3037(calls, "TeamAppIdentity"); lookups != 1 {
+		t.Errorf("one App lookup, got %d", lookups)
 	}
 }

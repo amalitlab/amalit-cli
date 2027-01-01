@@ -33,7 +33,7 @@ A register entry also has an event code URN,
 hrn:eventcode:<root>:<agent-slug>:<code>, which names the same node and is
 accepted anywhere a node URN is (it needs no -m):
 
-  amalit node get hrn:eventcode:us.amalit.ai:team-agent:task.finish.open-children
+  amalit node get hrn:eventcode:hadronmemory.com:team-agent:task.finish.open-children
 
 A node URN is hrn:node:<root>:<memory>:<loc>. The hrn:node: prefix is required
 because a loc has colons of its own. The legacy <org>::<memory>::<loc> form is
@@ -105,13 +105,17 @@ you add --unlock <memory-ref> (a global flag; see amalit memory encrypt), which
 asks for that memory's passphrase for this one invocation.
 
 ` + installReadDetails() + ``,
-		Example: `  amalit node get hrn:node:us.amalit.ai:dev:start-here
-  amalit node get start-here -m hrn:mem:us.amalit.ai:dev --json
-  amalit node get start-here preflight instructions -m hrn:mem:us.amalit.ai:dev --json
-  amalit node get --prefix findings: -m hrn:mem:us.amalit.ai:dev --json
-  amalit node get tasks:start-worker-session -m hrn:mem:us.amalit.ai:core --raw --json
-  amalit node get tasks:start-worker-session -m hrn:mem:us.amalit.ai:core --body-only > body.md`,
+		Example: `  amalit node get hrn:node:hadronmemory.com:dev:start-here
+  amalit node get start-here -m hrn:mem:hadronmemory.com:dev --json
+  amalit node get start-here preflight instructions -m hrn:mem:hadronmemory.com:dev --json
+  amalit node get --prefix findings: -m hrn:mem:hadronmemory.com:dev --json
+  amalit node get tasks:start-worker-session -m hrn:mem:hadronmemory.com:core --raw --json
+  amalit node get tasks:start-worker-session -m hrn:mem:hadronmemory.com:core --body-only > body.md`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			// --install names the memory itself, so the saved memory never competes with it.
+			if !cmd.Flags().Changed("install") {
+				memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
+			}
 			if bodyOnly && wantsLintWarnings(cmd) {
 				return exitcode.Newf(exitcode.Usage, "--lint-warnings cannot be combined with --body-only")
 			}
@@ -236,6 +240,9 @@ asks for that memory's passphrase for this one invocation.
 							return nil, err
 						}
 						dto = detailDTO(node)
+						if err := attachEdges(cmd, client, &dto); err != nil {
+							return nil, err
+						}
 						if f.JSON {
 							dto.EdgeSetSeq = edgeSetSeqField{read: true, seq: seqs[node.Id]}
 						}
@@ -347,7 +354,7 @@ asks for that memory's passphrase for this one invocation.
 		},
 	}
 	cmd.Flags().StringVar(&install, "install", "", installFlagHelp)
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "a memory ID or URN (hrn:mem:<root>:<slug>) to resolve a bare <loc> against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "a memory ID or URN (hrn:mem:<root>:<slug>) to resolve a bare <loc> against; defaults to the active memory (memory set-active)")
 	cmd.Flags().StringVar(&locPrefix, "prefix", "", "read every node under this loc prefix in one call (needs -m; empty means the whole memory)")
 	cmd.Flags().BoolVar(&raw, "raw", false, "return the stored body with {{…}} placeholders intact, not the rendered one (to edit content, use --body-only)")
 	cmd.Flags().BoolVar(&bodyOnly, "body-only", false, "print only the stored body of one node, byte for byte — the read to edit from (implies --raw; alias: --content-only)")
@@ -561,6 +568,36 @@ func edgeRefOf(edgeID string, name *string, edgeLoc string, isRunnable *bool, pr
 	}
 }
 
+// attachEdges fills a node DTO's edge lists from the page fields, to the last
+// edge (cli#4633, cor:api:120:04): a node read no longer carries its edges
+// inline, so a node with more edges than one page lists every one.
+func attachEdges(cmd *cobra.Command, client graphql.Client, dto *nodeDetailDTO) error {
+	edges, err := api.ReadNodeEdges(cmd.Context(), client, dto.ID)
+	if err != nil {
+		return api.MapError(err)
+	}
+	dto.OutgoingEdges = make([]edgeRefDTO, 0, len(edges.Outgoing))
+	for _, e := range edges.Outgoing {
+		// #781: target/source is null when its memory is unreadable to the
+		// caller (a cross-memory edge's far endpoint) — surface a blank ref
+		// rather than dereferencing nil.
+		var far api.EdgeEnd
+		if e.Target != nil {
+			far = *e.Target
+		}
+		dto.OutgoingEdges = append(dto.OutgoingEdges, edgeRefOf(e.ID, e.Name, e.Loc, e.IsRunnable, e.Priority, e.Type, e.Data, far.ID, far.Loc, far.MemoryID))
+	}
+	dto.IncomingEdges = make([]edgeRefDTO, 0, len(edges.Incoming))
+	for _, e := range edges.Incoming {
+		var far api.EdgeEnd
+		if e.Source != nil {
+			far = *e.Source
+		}
+		dto.IncomingEdges = append(dto.IncomingEdges, edgeRefOf(e.ID, e.Name, e.Loc, e.IsRunnable, e.Priority, e.Type, e.Data, far.ID, far.Loc, far.MemoryID))
+	}
+	return nil
+}
+
 func detailDTO(n *gen.GetNodeNode) nodeDetailDTO {
 	dto := nodeDetailDTO{
 		nodeDTO: nodeDTO{
@@ -591,25 +628,6 @@ func detailDTO(n *gen.GetNodeNode) nodeDetailDTO {
 		CreatedAt:          n.CreatedAt,
 		OutgoingEdges:      []edgeRefDTO{},
 		IncomingEdges:      []edgeRefDTO{},
-	}
-	for _, e := range n.OutgoingEdges {
-		// #781: target/source is null when its memory is unreadable to the
-		// caller (a cross-memory edge's far endpoint) — surface a blank ref
-		// rather than dereferencing nil.
-		tid, tloc, tmem := "", "", ""
-		if e.Target != nil {
-			tid, tloc, tmem = e.Target.Id, e.Target.Loc, e.Target.MemoryId
-		}
-		dto.OutgoingEdges = append(dto.OutgoingEdges,
-			edgeRefOf(e.Id, e.Name, e.Loc, e.IsRunnable, e.Priority, e.Type, e.Data, tid, tloc, tmem))
-	}
-	for _, e := range n.IncomingEdges {
-		sid, sloc, smem := "", "", ""
-		if e.Source != nil {
-			sid, sloc, smem = e.Source.Id, e.Source.Loc, e.Source.MemoryId
-		}
-		dto.IncomingEdges = append(dto.IncomingEdges,
-			edgeRefOf(e.Id, e.Name, e.Loc, e.IsRunnable, e.Priority, e.Type, e.Data, sid, sloc, smem))
 	}
 	if u := n.CreatedByUser; u != nil {
 		dto.CreatedByUser = cmdutil.NewAttribution(u.Handle, u.Urn)

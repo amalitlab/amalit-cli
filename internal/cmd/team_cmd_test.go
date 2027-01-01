@@ -20,8 +20,8 @@ import (
 )
 
 const irisWorkerJSON = `{"id":"wkr1","urn":"ama:worker:acme.com:eng-team:iris","slug":"iris",
-	"appId":"capp100000000000000000000","agentId":"agt1","name":"Iris","role":"backend-engineer",
-	"prompt":"You are Iris.","promptOverride":null,"memoryId":"mw1","retiredAt":null,"retiredBy":null,
+	"appId":"capp100000000000000000000","agentId":"agt1","name":"Iris","displayName":"Iris","role":"backend-engineer",
+	"prompt":"You are Iris.","promptOverride":null,"memoryId":"mw1","stateNoteUrn":"ama:node:acme.com:iris-work:state","retiredAt":null,"retiredBy":null,
 	"createdAt":"2026-08-14T00:00:00Z","createdBy":"u-holger"}`
 
 // withLiveness stamps DERIVED LIVENESS onto a worker fixture — the fact
@@ -74,7 +74,7 @@ func withLiveness(worker, live string) string {
 // A retired casting on the same staff page: hidden by default, listed with
 // --include-retired (its name stays reserved forever).
 const retiredWorkerJSON = `{"id":"wkr2","urn":"ama:worker:acme.com:eng-team:uma","slug":"uma",
-	"appId":"capp100000000000000000000","agentId":"agt1","name":"Uma","role":"qa",
+	"appId":"capp100000000000000000000","agentId":"agt1","name":"Uma","displayName":"Uma","role":"qa",
 	"prompt":null,"promptOverride":null,"memoryId":null,"retiredAt":"2026-08-13T00:00:00Z","retiredBy":"u-holger",
 	"createdAt":"2026-08-12T00:00:00Z","createdBy":null}`
 
@@ -82,7 +82,7 @@ const staffJSON = `{"data":{"workers":{"total":2,"items":[` + irisWorkerJSON + `
 
 // The readable identity of the team App (#458) — what turns the `capp100000000000000000000` the
 // ambient resolution hands back into something a reader can act on.
-const teamAppIdentityJSON = `{"data":{"app":{"id":"capp100000000000000000000","urn":"ama:app:acme.com:eng-team","name":"Eng Team"}}}`
+const teamAppIdentityJSON = `{"data":{"app":{"id":"capp100000000000000000000","urn":"ama:app:acme.com:eng-team","name":"Eng Team","displayName":"Eng Team"}}}`
 
 func TestTeamWorkerCast(t *testing.T) {
 	gql, captured := captureGraphQL(t, map[string]string{
@@ -838,8 +838,9 @@ func TestTeamWorkerRetire(t *testing.T) {
 	// output must name that escape and must not make any of the over-broad
 	// versions of it listed in retireOverpromises.
 	got := out.String()
-	if !strings.Contains(got, "stays bound") || !strings.Contains(got, "worker rm") {
-		t.Errorf("retire output should state the name stays bound and name the rm escape: %s", got)
+	// cli#4592: a retired worker's name is free again (amalit-server#8884), so the line must not say it stays bound.
+	if !strings.Contains(got, "name is free again") || !strings.Contains(got, "worker rm") || staleReservedName4592.MatchString(got) {
+		t.Errorf("retire output should say the name is free again, name the rm escape and not say it stays bound: %s", got)
 	}
 	for _, bad := range retireOverpromises {
 		if strings.Contains(got, bad) {
@@ -883,6 +884,9 @@ func TestTeamWorkerRetireWordingNamesRmEscape(t *testing.T) {
 	}
 	if !strings.Contains(prompt, "worker rm") {
 		t.Errorf("retire prompt should name the rm escape: %s", prompt)
+	}
+	if staleReservedName4592.MatchString(prompt) || !strings.Contains(prompt, "name is free again") {
+		t.Errorf("retire prompt must say the name is free again, not that it is kept: %s", prompt)
 	}
 }
 
@@ -935,12 +939,12 @@ func TestTeamWorkerRmInUseIsConflict(t *testing.T) {
 // warning fires for it, while `qa` (defined, no installed agent) fires the
 // forward warning.
 const engTeamRosterJSON = `{"data":{"app":{"id":"capp100000000000000000000","urn":"ama:app:acme.com:eng-team","name":"Eng Team","agents":[
-	{"id":"agt1","urn":"ama:agent:acme.com:backend","name":"backend-engineer","description":null,"visibility":"ORGANIZATION","organizationId":"o1","personaRole":"backend-engineer","createdAt":"2026-08-11T00:00:00Z"},
-	{"id":"agt7","urn":"ama:agent:acme.com:ios","name":"iOS App Engineer","description":null,"visibility":"ORGANIZATION","organizationId":"o1","personaRole":"ios-app-engineer","createdAt":"2026-08-11T00:00:00Z"}],"appAgents":[{"agent":{"id":"agt1"},"bootPromptRef":null,"bootPromptTargetDeleted":null},{"agent":{"id":"agt7"},"bootPromptRef":null,"bootPromptTargetDeleted":null}]}}}`
+	{"id":"agt1","urn":"ama:agent:acme.com:backend","name":"backend-engineer","displayName":"backend-engineer","description":null,"visibility":"ORGANIZATION","organizationId":"o1","personaRole":"backend-engineer","createdAt":"2026-08-11T00:00:00Z"},
+	{"id":"agt7","urn":"ama:agent:acme.com:ios","name":"iOS App Engineer","displayName":"iOS App Engineer","description":null,"visibility":"ORGANIZATION","organizationId":"o1","personaRole":"ios-app-engineer","createdAt":"2026-08-11T00:00:00Z"}],"appAgents":[{"agent":{"id":"agt1"},"bootPromptRef":null,"bootPromptTargetDeleted":null},{"agent":{"id":"agt7"},"bootPromptRef":null,"bootPromptTargetDeleted":null}]}}}`
 
 const teamRolesJSON = `{"data":{"teamRoles":{"total":2,"items":[
 	{"role":"backend-engineer","loc":"roles:backend-engineer","nodeId":"n-be","description":"Backend role",
-	 "roleAgent":{"id":"agt1","urn":"ama:agent:acme.com:backend","name":"backend-engineer","personaRole":"backend-engineer"},
+	 "roleAgent":{"id":"agt1","urn":"ama:agent:acme.com:backend","name":"backend-engineer","displayName":"backend-engineer","personaRole":"backend-engineer"},
 	 "hasNamePlaceholder":true},
 	{"role":"qa","loc":"roles:qa","nodeId":"n-qa","description":null,
 	 "roleAgent":null,"hasNamePlaceholder":false}]}}}`
@@ -1329,7 +1333,7 @@ func TestTeamWorkerCastDryRun(t *testing.T) {
 			t.Errorf("unset %q must be omitted, got %v", k, vars[k])
 		}
 	}
-	for _, want := range []string{"would cast Joe", "You are Joe.", "NOT reserved"} {
+	for _, want := range []string{"would cast Joe", "You are Joe.", "NOT held for you"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("dry-run output must carry %q: %s", want, out.String())
 		}
@@ -1407,7 +1411,7 @@ func TestTeamWorkerCastDryRunRefusalIsTheAnswer(t *testing.T) {
 // on stderr, pointing at the reads that DO answer per-App questions.
 func TestAppFlagOnListingsPrintsScopeNote(t *testing.T) {
 	gql, _ := captureGraphQL(t, map[string]string{
-		"Agents": `{"data":{"agents":{"total":1,"items":[{"id":"agt1","urn":"ama:agent:acme.com:iris","name":"Iris",
+		"Agents": `{"data":{"agents":{"total":1,"items":[{"id":"agt1","urn":"ama:agent:acme.com:iris","name":"Iris","displayName":"Iris",
 			"description":null,"type":"ASSISTANT","visibility":"ORGANIZATION","organizationId":"o1",
 			"surfaces":[],"systemMemoryId":null,"systemPrompt":null,"aiProvider":null,"aiModel":null,
 			"hasAiApiKey":false,"personaRole":null,"createdAt":"2026-08-11T00:00:00Z"}]}}}`,
@@ -1441,19 +1445,19 @@ func TestAppFlagOnListingsPrintsScopeNote(t *testing.T) {
 }
 
 const activeSessionJSON = `{"id":"s-old","agentId":"agt1","workerId":"wkr1",
-	"worker":{"id":"wkr1","name":"Iris","role":"backend-engineer"},"userId":"u-holger","type":"DEVELOPER",
+	"worker":{"id":"wkr1","name":"Iris","displayName":"Iris","role":"backend-engineer"},"userId":"u-holger","type":"DEVELOPER",
 	"repo":"amalitlab/hadron-cli","branch":null,"prNumber":null,
 	"startedAt":"2026-08-11T09:00:00Z","endedAt":null,"host":"mac1","tool":"claude-code",
 	"transcriptPath":null,"llmModel":null}`
 
 const endedSessionJSON = `{"id":"s-done","agentId":"agt1","workerId":"wkr1",
-	"worker":{"id":"wkr1","name":"Iris","role":"backend-engineer"},"userId":"u-holger","type":"DEVELOPER",
+	"worker":{"id":"wkr1","name":"Iris","displayName":"Iris","role":"backend-engineer"},"userId":"u-holger","type":"DEVELOPER",
 	"repo":"amalitlab/hadron-cli","branch":null,"prNumber":42,
 	"startedAt":"2026-08-10T09:00:00Z","endedAt":"2026-08-10T18:00:00Z","host":"mac1",
 	"tool":"claude-code","transcriptPath":null,"llmModel":null}`
 
 const startedSessionJSON = `{"id":"s-new","agentId":"agt1","workerId":"wkr1",
-	"worker":{"id":"wkr1","name":"Iris","role":"backend-engineer"},"userId":"u-holger","type":"DEVELOPER",
+	"worker":{"id":"wkr1","name":"Iris","displayName":"Iris","role":"backend-engineer"},"userId":"u-holger","type":"DEVELOPER",
 	"repo":null,"branch":null,"prNumber":null,"startedAt":"2026-08-11T10:00:00Z","endedAt":null,
 	"host":"mac1","tool":"claude-code","transcriptPath":"/tmp/t.jsonl","llmModel":null}`
 
@@ -2257,7 +2261,7 @@ func jsonStrOrNull(s string) string {
 // because `me` answers null for a rejected token and for a valid App key
 // alike — see TestTeamSessionWhoamiRejectedCredentialSaysSo.
 const whoamiAuthJSON = `{"data":{"authContext":{"principalType":"USER","appId":null,"agentId":null,
-	"user":{"id":"u-me","name":"Me","email":"me@x.com","handle":"me","githubUsername":null,"roles":[]},
+	"user":{"id":"u-me","name":"Me","displayName":"Me","email":"me@x.com","handle":"me","githubUsername":null,"roles":[]},
 	"apiKey":null}}}`
 
 // A valid APP KEY: authenticated, but carrying no user identity.
@@ -2438,7 +2442,7 @@ func whoamiCheckSession(ended, autoExpired string) string {
 		return `"` + s + `"`
 	}
 	return `{"data":{"session":{"id":"s-new","agentId":"agt1","workerId":"wkr1",
-		"worker":{"id":"wkr1","name":"Iris","role":"backend-engineer"},"userId":"u-me",
+		"worker":{"id":"wkr1","name":"Iris","displayName":"Iris","role":"backend-engineer"},"userId":"u-me",
 		"type":"developer","repo":"r","branch":null,"prNumber":null,
 		"startedAt":"2026-08-11T10:00:00Z","endedAt":` + q(ended) + `,
 		"autoExpiredAt":` + q(autoExpired) + `,"host":"h","tool":"claude-code",
@@ -2993,7 +2997,7 @@ func TestTeamChatReadWatermarkOnlyRecordsWhatItCanClaim(t *testing.T) {
 			// Resolves to a DIFFERENT id than the binding's capp100000000000000000000 — the whole
 			// question the guard asks. A fixture that resolved everything to
 			// capp100000000000000000000 would pass no matter what the guard did.
-			"TeamAppIdentity": `{"data":{"app":{"id":"capp200000000000000000000","urn":"ama:app:acme.com:other-team","name":"Other Team"}}}`,
+			"TeamAppIdentity": `{"data":{"app":{"id":"capp200000000000000000000","urn":"ama:app:acme.com:other-team","name":"Other Team","displayName":"Other Team"}}}`,
 		}, "--app", "capp200000000000000000000")
 		if got := watermark(t, path); got != -1 {
 			t.Errorf("capp200000000000000000000's seq must not land in capp100000000000000000000's binding, got %d", got)
@@ -4416,7 +4420,7 @@ func TestTeamInitAppPath(t *testing.T) {
 		"GetAppSharedMemory": `{"data":{"app":{"id":"capp100000000000000000000","availableMemberRoles":[],"sharedMemory":null}}}`,
 		"UpdateTeamCollections": `{"data":{"updateTeamCollections":{"memoryId":"m9",
 			"collections":["worklog"],"changed":true}}}`,
-		"GetMemory": `{"data":{"memory":{"id":"m9","urn":"ama:mem:acme.com:eng-team","name":"Eng Team",
+		"GetMemory": `{"data":{"memory":{"id":"m9","urn":"ama:mem:acme.com:eng-team","name":"Eng Team","displayName":"Eng Team",
 			"shortDescription":null,"description":null,"class":"app","visibility":"ORGANIZATION",
 			"organizationId":"o1","isEncrypted":false,"tags":[],"source":null,"syncStatus":"NONE",
 			"vectorIndexEnabled":false,"maxRevCount":10,"data":null,"schema":null,
@@ -5172,7 +5176,7 @@ func TestTeamInitReportsWhereTheDeclarationLanded(t *testing.T) {
 			// Only the -m-named memory is fetched (the class check); the
 			// status pre-read and the target URN come from App.sharedMemory,
 			// so no readback round trip is needed.
-			_, _ = w.Write([]byte(`{"data":{"memory":{"id":"m-other","urn":"ama:mem:acme.com:other-app-mem","name":"M",
+			_, _ = w.Write([]byte(`{"data":{"memory":{"id":"m-other","urn":"ama:mem:acme.com:other-app-mem","name":"M","displayName":"M",
 				"shortDescription":null,"description":null,"class":"app","visibility":"ORGANIZATION",
 				"organizationId":"o1","isEncrypted":false,"tags":[],"source":null,"syncStatus":"NONE",
 				"vectorIndexEnabled":false,"maxRevCount":10,"data":null,"schema":null,
@@ -5314,7 +5318,7 @@ func TestTeamRoleListTeamAgentDoesForwardNotReverse(t *testing.T) {
 // on stderr, at the moment the divergence is created. --json stdout is clean.
 func TestTeamWorkerCastNotesMissingRoleDefinition(t *testing.T) {
 	undefined := `{"id":"wkr2","urn":"ama:worker:acme.com:eng-team:vera","slug":"vera",
-		"appId":"capp100000000000000000000","agentId":"agt7","name":"Vera","role":"specs-engineer",
+		"appId":"capp100000000000000000000","agentId":"agt7","name":"Vera","displayName":"Vera","role":"specs-engineer",
 		"prompt":"You are Vera.","promptOverride":null,"memoryId":"mw2","retiredAt":null,"retiredBy":null,
 		"createdAt":"2026-08-14T00:00:00Z","createdBy":"u-holger"}`
 	gql, _ := captureGraphQL(t, map[string]string{

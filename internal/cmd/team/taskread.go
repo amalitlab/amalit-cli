@@ -18,6 +18,7 @@ import (
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/lists"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
@@ -42,16 +43,14 @@ var taskStatuses = map[string]bool{
 	"CANCELLED": true,
 }
 
-// partyCell renders a party for a table cell: the name when there is one,
-// else the id. Never empty enough to look like a bug.
+// partyCell renders a party for a table cell: the name when there is one, else the URN, else the id. A Worker may
+// have no name (amalit-server#8876), and the platform then shows its URN as what to call it (Worker.displayName), so a
+// party read the same way. Never empty enough to look like a bug.
 func partyCell(p *taskPartyDTO) string {
 	if p == nil {
 		return "—"
 	}
-	if p.Name != nil && *p.Name != "" {
-		return output.SafeCell(*p.Name)
-	}
-	return output.SafeCell(p.ID)
+	return partyLabel(*p)
 }
 
 // reservedNoProjectParent reports whether a parented task's parent is the
@@ -1651,7 +1650,7 @@ complete, original values.`,
 			if err != nil {
 				return err
 			}
-			resp, err := gen.AgentTaskTree(ctx, client, rootId)
+			resp, err := lists.AgentTaskTree(ctx, client, rootId)
 			if err != nil {
 				return mapTaskError(err)
 			}

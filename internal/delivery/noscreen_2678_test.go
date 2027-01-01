@@ -20,18 +20,18 @@ func held(at time.Time, worker, span string) Event {
 }
 
 // cycles feeds one screen-unknown hold per minute for worker w, minutes from..to after t0.
-func cycles(tr *NoScreenTracker, t0 time.Time, from, to int, spans ...string) {
+func cycles(tr *HoldTracker, t0 time.Time, from, to int, spans ...string) {
 	for m := from; m <= to; m++ {
 		tr.Observe(held(t0.Add(time.Duration(m)*time.Minute), "w", spans[m%len(spans)]))
 	}
 }
 
-func newTracker(fires *[]NoScreenEpisode) *NoScreenTracker {
-	return &NoScreenTracker{Fire: func(e NoScreenEpisode) error { *fires = append(*fires, e); return nil }}
+func newTracker(fires *[]HoldEpisode) *HoldTracker {
+	return &HoldTracker{Fire: func(e HoldEpisode) error { *fires = append(*fires, e); return nil }}
 }
 
 func TestNoScreenFiresOncePerEpisodeAfterTheThreshold2678(t *testing.T) {
-	var fires []NoScreenEpisode
+	var fires []HoldEpisode
 	tr := newTracker(&fires)
 	t0 := time.Date(2026, 11, 21, 12, 0, 0, 0, time.UTC)
 	for m := 0; m < 15; m++ { // 0..14 minutes: under the threshold
@@ -53,7 +53,7 @@ func TestNoScreenFiresOncePerEpisodeAfterTheThreshold2678(t *testing.T) {
 }
 
 func TestNoScreenCountsDistinctPendingWakes2678(t *testing.T) {
-	var fires []NoScreenEpisode
+	var fires []HoldEpisode
 	tr := newTracker(&fires)
 	t0 := time.Date(2026, 11, 21, 12, 0, 0, 0, time.UTC)
 	cycles(tr, t0, 0, 15, "ticks:1", "tasks:2") // two different wakes, alternating
@@ -69,7 +69,7 @@ func TestNoScreenScreenComingBackEndsTheEpisode2678(t *testing.T) {
 		{Kind: Deferred, WorkerID: "id-w"},
 		{Kind: Held, Reason: HoldDraft, WorkerID: "id-w"}, // a screen was read: today's rules apply
 	} {
-		var fires []NoScreenEpisode
+		var fires []HoldEpisode
 		tr := newTracker(&fires)
 		t0 := time.Date(2026, 11, 21, 12, 0, 0, 0, time.UTC)
 		cycles(tr, t0, 0, 10, "ticks:1")
@@ -88,7 +88,7 @@ func TestNoScreenScreenComingBackEndsTheEpisode2678(t *testing.T) {
 }
 
 func TestNoScreenWorkersAreSeparateAndAGapEndsAnEpisode2678(t *testing.T) {
-	var fires []NoScreenEpisode
+	var fires []HoldEpisode
 	tr := newTracker(&fires)
 	t0 := time.Date(2026, 11, 21, 12, 0, 0, 0, time.UTC)
 	tr.Observe(held(t0, "a", "ticks:1"))
@@ -105,7 +105,7 @@ func TestNoScreenWorkersAreSeparateAndAGapEndsAnEpisode2678(t *testing.T) {
 
 func TestNoScreenFailedReportRetriesNextHoldThenStops2678(t *testing.T) {
 	calls := 0
-	tr := &NoScreenTracker{Fire: func(NoScreenEpisode) error {
+	tr := &HoldTracker{Fire: func(HoldEpisode) error {
 		calls++
 		if calls == 1 {
 			return errors.New("server down")
@@ -120,7 +120,7 @@ func TestNoScreenFailedReportRetriesNextHoldThenStops2678(t *testing.T) {
 }
 
 func TestNoScreenIgnoresEventsWithoutAWorker2678(t *testing.T) {
-	var fires []NoScreenEpisode
+	var fires []HoldEpisode
 	tr := newTracker(&fires)
 	t0 := time.Date(2026, 11, 21, 12, 0, 0, 0, time.UTC)
 	tr.Observe(Event{Time: t0, Kind: Held, Reason: HoldScreenUnknown})
@@ -136,8 +136,8 @@ func TestNoScreenIgnoresEventsWithoutAWorker2678(t *testing.T) {
 // screen-unknown, and the tracker fed from the same Emit seam fires exactly once.
 func TestNoScreenIncidentNeverTypesAndFiresOnce2678(t *testing.T) {
 	h := newHarness(t)
-	var fires []NoScreenEpisode
-	tr := &NoScreenTracker{Fire: func(e NoScreenEpisode) error { fires = append(fires, e); return nil }}
+	var fires []HoldEpisode
+	tr := &HoldTracker{Fire: func(e HoldEpisode) error { fires = append(fires, e); return nil }}
 	h.d.Emit = func(e Event) { h.events = append(h.events, e); tr.Observe(e) }
 	h.orca.screens["term_j"] = []*orcaterm.Screen{{Source: orcaterm.SourceScreenUnavailable}}
 	for m := 0; m < 66; m++ {
@@ -167,7 +167,7 @@ func TestNoScreenConcurrentObserveFiresOnce2678(t *testing.T) {
 	release := make(chan struct{})
 	var mu sync.Mutex
 	calls := 0
-	tr := &NoScreenTracker{Fire: func(NoScreenEpisode) error {
+	tr := &HoldTracker{Fire: func(HoldEpisode) error {
 		mu.Lock()
 		calls++
 		mu.Unlock()
@@ -197,8 +197,8 @@ func TestNoScreenConcurrentObserveFiresOnce2678(t *testing.T) {
 // A failed report waits NoScreenRetry, not one cycle.
 func TestNoScreenFailedReportBacksOff2678(t *testing.T) {
 	var at []int
-	tr := &NoScreenTracker{}
-	tr.Fire = func(e NoScreenEpisode) error { at = append(at, len(at)); return errors.New("refused") }
+	tr := &HoldTracker{}
+	tr.Fire = func(e HoldEpisode) error { at = append(at, len(at)); return errors.New("refused") }
 	t0 := time.Date(2026, 11, 21, 12, 0, 0, 0, time.UTC)
 	var tried []int
 	for m := 0; m <= 30; m++ {
@@ -216,8 +216,8 @@ func TestNoScreenFailedReportBacksOff2678(t *testing.T) {
 
 // After a recorded episode, each later hold refreshes the count through Active.
 func TestNoScreenActiveRefreshesThePendingCount2678(t *testing.T) {
-	var fires, active []NoScreenEpisode
-	tr := &NoScreenTracker{Fire: func(e NoScreenEpisode) error { fires = append(fires, e); return nil }, Active: func(e NoScreenEpisode) { active = append(active, e) }}
+	var fires, active []HoldEpisode
+	tr := &HoldTracker{Fire: func(e HoldEpisode) error { fires = append(fires, e); return nil }, Active: func(e HoldEpisode) { active = append(active, e) }}
 	t0 := time.Date(2026, 11, 21, 12, 0, 0, 0, time.UTC)
 	cycles(tr, t0, 0, 15, "ticks:1")
 	tr.Observe(held(t0.Add(16*time.Minute), "w", "tasks:9")) // a second wake joins
@@ -232,7 +232,7 @@ func TestNoScreenActiveRefreshesThePendingCount2678(t *testing.T) {
 // A skipped or failed event says nothing about the screen: the episode goes on.
 func TestNoScreenSkippedAndFailedDoNotEndTheEpisode2678(t *testing.T) {
 	for _, k := range []Kind{Skipped, Failed} {
-		var fires []NoScreenEpisode
+		var fires []HoldEpisode
 		tr := newTracker(&fires)
 		t0 := time.Date(2026, 11, 21, 12, 0, 0, 0, time.UTC)
 		cycles(tr, t0, 0, 10, "ticks:1")
@@ -246,7 +246,7 @@ func TestNoScreenSkippedAndFailedDoNotEndTheEpisode2678(t *testing.T) {
 
 // After the silent gap the new episode still fires on schedule.
 func TestNoScreenANewEpisodeAfterAGapFiresOnSchedule2678(t *testing.T) {
-	var fires []NoScreenEpisode
+	var fires []HoldEpisode
 	tr := newTracker(&fires)
 	t0 := time.Date(2026, 11, 21, 12, 0, 0, 0, time.UTC)
 	tr.Observe(held(t0, "w", "ticks:1"))
@@ -268,7 +268,7 @@ func TestNoScreenStatusClearsByTheSameRule2678(t *testing.T) {
 	for k, ended := range ends {
 		b := NewStatusBook(t.TempDir())
 		b.Observe(held(t0, "w", "ticks:1"))
-		b.NoScreen(NoScreenEpisode{WorkerID: "id-w", Terminal: "term_1", HeldSince: t0, Pending: 1})
+		b.NoScreen(HoldEpisode{WorkerID: "id-w", Terminal: "term_1", HeldSince: t0, Pending: 1})
 		b.Observe(Event{Time: t0.Add(time.Minute), Worker: "w", WorkerID: "id-w", Kind: k})
 		if got := b.st.Workers["id-w"].NoScreen == nil; got != ended {
 			t.Errorf("%s: cleared = %v, want %v", k, got, ended)
@@ -276,12 +276,12 @@ func TestNoScreenStatusClearsByTheSameRule2678(t *testing.T) {
 	}
 	b := NewStatusBook(t.TempDir())
 	b.Observe(held(t0, "w", "ticks:1"))
-	b.NoScreen(NoScreenEpisode{WorkerID: "id-w", HeldSince: t0, Pending: 1})
+	b.NoScreen(HoldEpisode{WorkerID: "id-w", HeldSince: t0, Pending: 1})
 	b.Observe(Event{Time: t0.Add(time.Minute), Worker: "w", WorkerID: "id-w", Kind: Held, Reason: HoldDraft})
 	if b.st.Workers["id-w"].NoScreen != nil {
 		t.Error("a hold of another reason did not clear the episode")
 	}
-	b.NoScreen(NoScreenEpisode{WorkerID: "id-w", HeldSince: t0, Pending: 1})
+	b.NoScreen(HoldEpisode{WorkerID: "id-w", HeldSince: t0, Pending: 1})
 	b.Observe(held(t0.Add(2*time.Minute), "w", "ticks:1"))
 	if b.st.Workers["id-w"].NoScreen == nil {
 		t.Error("a further screen-unknown hold cleared the episode")

@@ -155,7 +155,7 @@ func TestHostStatusShowsTheNoScreenEpisode2678(t *testing.T) {
 	book.Observe(delivery.Event{Time: since, Worker: "Wolfgang", WorkerID: "wkr1", Span: "ticks:tk1", Kind: delivery.Held, Reason: delivery.HoldScreenUnknown, Terminal: "term_wolf", Wake: true})
 	book.Observe(delivery.Event{Time: now.Add(-10 * time.Second), Worker: "Wolfgang", WorkerID: "wkr1", Span: "ticks:tk1", Kind: delivery.Held, Reason: delivery.HoldScreenUnknown, Terminal: "term_wolf", Wake: true})
 	book.Observe(delivery.Event{Time: now.Add(-10 * time.Second), Worker: "Iris", WorkerID: "wkr2", Kind: delivery.Held, Reason: delivery.HoldDraft, Wake: true})
-	book.NoScreen(delivery.NoScreenEpisode{Worker: "Wolfgang", WorkerID: "wkr1", Terminal: "term_wolf", HeldSince: since, Pending: 2})
+	book.NoScreen(delivery.HoldEpisode{Worker: "Wolfgang", WorkerID: "wkr1", Terminal: "term_wolf", HeldSince: since, Pending: 2})
 	if err := book.Step(now, delivery.StepRead); err != nil {
 		t.Fatal(err)
 	}
@@ -207,7 +207,7 @@ func TestHostStatusHidesAStaleNoScreenEpisode2678(t *testing.T) {
 	book := delivery.NewStatusBook(cfg.DeliveryStateDir())
 	last := now.Add(-delivery.NoScreenGap - time.Minute)
 	book.Observe(delivery.Event{Time: last, Worker: "Wolfgang", WorkerID: "wkr1", Span: "ticks:tk1", Kind: delivery.Held, Reason: delivery.HoldScreenUnknown, Terminal: "term_wolf", Wake: true})
-	book.NoScreen(delivery.NoScreenEpisode{Worker: "Wolfgang", WorkerID: "wkr1", Terminal: "term_wolf", HeldSince: last.Add(-20 * time.Minute), Pending: 1})
+	book.NoScreen(delivery.HoldEpisode{Worker: "Wolfgang", WorkerID: "wkr1", Terminal: "term_wolf", HeldSince: last.Add(-20 * time.Minute), Pending: 1})
 	if err := book.Step(now, delivery.StepRead); err != nil {
 		t.Fatal(err)
 	}
@@ -249,7 +249,7 @@ func TestNoScreenStaleRefusalIsSupersededOtherRefusalRetries2678(t *testing.T) {
 // withheld on both surfaces that print it, never echoed.
 func TestNoScreenHostileTerminalHandleIsWithheld2678(t *testing.T) {
 	hostile := "term\x1b[31m BAD\nhandle"
-	ev := noScreenEvent(delivery.NoScreenEpisode{Worker: "Wolfgang", WorkerID: "wkr1", Terminal: hostile, HeldSince: time.Date(2026, 11, 21, 12, 0, 0, 0, time.UTC), Pending: 1}, deliveryNow)
+	ev := noScreenEvent(delivery.HoldEpisode{Worker: "Wolfgang", WorkerID: "wkr1", Terminal: hostile, HeldSince: time.Date(2026, 11, 21, 12, 0, 0, 0, time.UTC), Pending: 1}, deliveryNow)
 	if strings.Contains(ev.Detail, "BAD") || !strings.Contains(ev.Detail, "terminal withheld") {
 		t.Errorf("event line echoes a hostile handle: %q", ev.Detail)
 	}
@@ -258,7 +258,7 @@ func TestNoScreenHostileTerminalHandleIsWithheld2678(t *testing.T) {
 	now := time.Date(2026, 11, 21, 13, 0, 0, 0, time.UTC)
 	book := delivery.NewStatusBook(cfg.DeliveryStateDir())
 	book.Observe(delivery.Event{Time: now.Add(-time.Minute), Worker: "Wolfgang", WorkerID: "wkr1", Span: "ticks:tk1", Kind: delivery.Held, Reason: delivery.HoldScreenUnknown, Terminal: hostile, Wake: true})
-	book.NoScreen(delivery.NoScreenEpisode{Worker: "Wolfgang", WorkerID: "wkr1", Terminal: hostile, HeldSince: now.Add(-20 * time.Minute), Pending: 1})
+	book.NoScreen(delivery.HoldEpisode{Worker: "Wolfgang", WorkerID: "wkr1", Terminal: hostile, HeldSince: now.Add(-20 * time.Minute), Pending: 1})
 	if err := book.Step(now, delivery.StepRead); err != nil {
 		t.Fatal(err)
 	}

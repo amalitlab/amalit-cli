@@ -16,6 +16,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/contextsize"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
@@ -135,12 +136,6 @@ func decodeHealthStatus(raw []byte) ([]healthReport, []healthRefusal, error) {
 	out := []healthReport{}
 	invalid := []healthRefusal{}
 	for _, r := range wire {
-		// The server's reason enum has no plan_mode yet (cli#3880), and a value
-		// outside it cannot be sent: the roster gets what it got before.
-		if r.Reason != nil && *r.Reason == string(terminalstatus.PlanMode) {
-			unrecognized := string(terminalstatus.Unrecognized)
-			r.Reason = &unrecognized
-		}
 		code := ""
 		switch {
 		case !healthEnum(gen.AllWorkerTerminalState, r.Status):
@@ -172,6 +167,28 @@ func decodeHealthStatus(raw []byte) ([]healthReport, []healthRefusal, error) {
 		out = append(out, healthReport{Worker: r.Worker, Status: r.Status, Prompt: r.Prompt, Reason: r.Reason, LastTurnAt: r.LastTurnAt, CheckedAt: r.CheckedAt})
 	}
 	return out, invalid, nil
+}
+
+// healthNow is the sweep's clock for the draft-hold episode: a test replaces it.
+var healthNow = func() time.Time { return time.Now().UTC() }
+
+// healthDraftHeld reports whether a classified row is a held draft whose
+// delivery episode has lasted the delivery limit: locked, prompt not_empty,
+// reason unrecognized (what the classifier says for a composer holding a draft)
+// and an open episode in the store delivery writes (cli#3782). Any other row is
+// left exactly as classified.
+func healthDraftHeld(r healthReport, drafts *delivery.DraftView, workerID string) bool {
+	return r.Status == string(gen.WorkerTerminalStateLocked) && r.Prompt == string(gen.WorkerTerminalPromptNotEmpty) &&
+		r.Reason != nil && *r.Reason == string(terminalstatus.Unrecognized) && drafts.Open(workerID)
+}
+
+func healthSendsDraftHeld(inputs []*gen.WorkerTerminalReportInput) bool {
+	for _, in := range inputs {
+		if in.Reason != nil && *in.Reason == gen.WorkerTerminalReasonDraftHeld {
+			return true
+		}
+	}
+	return false
 }
 
 func newCmdTeamHealth(f *cmdutil.Factory) *cobra.Command {
@@ -318,19 +335,19 @@ phase; never screen text. A report in this list is not a storage receipt.`,
 						live = reg.Live
 						ids := map[string]bool{}
 						for _, w := range reg.Workers {
-							if w == nil || w.WorkerId == "" || w.Worker == nil || w.Worker.Id != w.WorkerId || strings.TrimSpace(w.Worker.Name) == "" || ids[w.WorkerId] {
+							if w == nil || w.WorkerId == "" || w.Worker == nil || w.Worker.Id != w.WorkerId || strings.TrimSpace(w.Worker.DisplayName) == "" || ids[w.WorkerId] {
 								return exitcode.Newf(exitcode.Error, "cannot resolve registered worker; nothing written")
 							}
-							if _, duplicate := names[w.Worker.Name]; duplicate {
+							if _, duplicate := names[w.Worker.DisplayName]; duplicate {
 								return exitcode.Newf(exitcode.Error, "ambiguous registered worker name; nothing written")
 							}
 							ids[w.WorkerId] = true
-							names[w.Worker.Name] = w.WorkerId
+							names[w.Worker.DisplayName] = w.WorkerId
 							urn := ""
 							if w.Worker.Urn != nil {
 								urn = *w.Worker.Urn
 							}
-							dupesWorkers = append(dupesWorkers, dupeWorker{workerID: w.WorkerId, workerName: w.Worker.Name, urn: urn})
+							dupesWorkers = append(dupesWorkers, dupeWorker{workerID: w.WorkerId, workerName: w.Worker.DisplayName, urn: urn})
 						}
 					}
 				}
@@ -365,11 +382,20 @@ phase; never screen text. A report in this list is not a storage receipt.`,
 			matched := map[string]bool{}
 			display := map[string]string{}
 			contextMeasurer := &contextsize.Measurer{}
+			drafts := &delivery.DraftHolds{Dir: cfg.DeliveryStateDir()}
+			// One read of the store for the whole sweep (cli#4619), not one per row.
+			draftView := drafts.Snapshot(healthNow())
 			for _, r := range rows {
 				if id, ok := names[r.Worker]; ok {
 					display[id] = r.Worker
 					matched[id] = true
 					r.Worker = id
+					// cli#3782: a composer holding a draft, whose delivery has held
+					// a draft for the delivery limit, is draft_held, not unrecognized.
+					if healthDraftHeld(r, draftView, id) && !draftView.Unsupported() {
+						held := string(terminalstatus.DraftHeld)
+						r.Reason = &held
+					}
 					if m := healthContext(cfg, state, id, display[id], contextMeasurer); m != nil {
 						tokens, at := m.Tokens, m.MeasuredAt.Format(time.RFC3339Nano)
 						r.ContextTokens, r.ContextMeasuredAt = &tokens, &at
@@ -433,6 +459,29 @@ phase; never screen text. A report in this list is not a storage receipt.`,
 						}
 						resp, err = gen.HealthSweepSetTerminals(c.Context(), server.client, &gen.SetHostWorkerTerminalsInput{AppRef: cfg.App, Reports: inputs})
 					}
+				}
+				if err != nil && healthSendsDraftHeld(inputs) &&
+					(api.IsUnknownEnumValue(err, "WorkerTerminalReason", string(gen.WorkerTerminalReasonDraftHeld)) || api.IsConcealedVariableInput(err)) {
+					// A server from before hadron-server#6402 refuses the whole batch
+					// at validation for the value (pre-execution: nothing was stored).
+					// Never send it where it is refused: remember the refusal (delivery
+					// reads it too, so an old server is asked about once an hour) and
+					// send the same reports with draft_held read as unrecognized, once
+					// (cli#3782).
+					drafts.MarkUnsupported(healthNow())
+					unrecognized := gen.WorkerTerminalReason(terminalstatus.Unrecognized)
+					for _, in := range inputs {
+						if in.Reason != nil && *in.Reason == gen.WorkerTerminalReasonDraftHeld {
+							in.Reason = &unrecognized
+						}
+					}
+					for i := range dto.Reports {
+						if dto.Reports[i].Reason != nil && *dto.Reports[i].Reason == string(terminalstatus.DraftHeld) {
+							u := string(terminalstatus.Unrecognized)
+							dto.Reports[i].Reason = &u
+						}
+					}
+					resp, err = gen.HealthSweepSetTerminals(c.Context(), server.client, &gen.SetHostWorkerTerminalsInput{AppRef: cfg.App, Reports: inputs})
 				}
 				if err != nil {
 					return healthSafeError(healthStepStoreTerminals, err)

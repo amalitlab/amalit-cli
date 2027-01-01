@@ -12,6 +12,7 @@ import "encoding/json"
 // reasoning as NodeWhereInput's operands.
 type AgentTaskStallScheduleInput struct {
 	AssignmentMinutes        json.RawMessage `json:"assignmentMinutes,omitempty"`
+	EscalationWaitMinutes    json.RawMessage `json:"escalationWaitMinutes,omitempty"`
 	HostLapseCheckIns        json.RawMessage `json:"hostLapseCheckIns,omitempty"`
 	HostReportTimeoutMinutes json.RawMessage `json:"hostReportTimeoutMinutes,omitempty"`
 	NoProgressMinutes        json.RawMessage `json:"noProgressMinutes,omitempty"`

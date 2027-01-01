@@ -15,9 +15,9 @@ import (
 // cli#3694: one odd row must never discard the other workers' reports. Three
 // registered workers (Iris w1, Juno w2, Kai w3) on this host.
 const health3694Registrations = `{"data":{"hostRegistrations":[{"hostId":"own","live":true,"workers":[` +
-	`{"workerId":"w1","worker":{"id":"w1","name":"Iris","urn":"hrn:worker:test:team:iris"},"worktrees":["iris"]},` +
-	`{"workerId":"w2","worker":{"id":"w2","name":"Juno","urn":"hrn:worker:test:team:juno"},"worktrees":["juno"]},` +
-	`{"workerId":"w3","worker":{"id":"w3","name":"Kai","urn":"hrn:worker:test:team:kai"},"worktrees":["kai"]}]}]}}`
+	`{"workerId":"w1","worker":{"id":"w1","name":"Iris","displayName":"Iris","urn":"hrn:worker:test:team:iris"},"worktrees":["iris"]},` +
+	`{"workerId":"w2","worker":{"id":"w2","name":"Juno","displayName":"Juno","urn":"hrn:worker:test:team:juno"},"worktrees":["juno"]},` +
+	`{"workerId":"w3","worker":{"id":"w3","name":"Kai","displayName":"Kai","urn":"hrn:worker:test:team:kai"},"worktrees":["kai"]}]}]}}`
 
 func health3694Row(worker, status, prompt, reason string) string {
 	r := "null"

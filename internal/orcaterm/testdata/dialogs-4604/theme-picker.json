@@ -1,0 +1,171 @@
+{
+  "id": "scratch",
+  "ok": true,
+  "result": {
+    "terminal": {
+      "handle": "term_00000000-0000-0000-0000-000000000000",
+      "status": "running",
+      "tail": [
+        "orca@team2:~/scratch$ claude --model haiku",
+        "Welcome to Claude Code v2.1.358",
+        "..........................................................",
+        "            ░░░░░░",
+        "    ░░░   ░░░░░░░░░░",
+        "   ░░░░░░░░░░░░░░░░░░░",
+        "                           ░░░░                     ██",
+        "                         ░░░░░░░░░░               ██▒▒██",
+        "                                            ▒▒      ██   ▒",
+        "       █████████                          ▒▒░░▒▒      ▒ ▒▒",
+        "      ██▄█████▄██                           ▒▒         ▒▒",
+        "       █████████                           ░          ▒",
+        ".......█ █   █ █..........................░..........▒....",
+        " Let's get started.",
+        " Choose the text style that looks best with your terminal",
+        " To change this later, run /theme",
+        " ❯ ✔ Auto (match terminal)",
+        "     Dark mode",
+        "     Light mode",
+        "     Dark mode (colorblind-friendly)",
+        "     Light mode (colorblind-friendly)",
+        "     Dark mode (ANSI colors only)",
+        "     Light mode (ANSI colors only)",
+        " ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+        "  1  function greet() {",
+        "  2 -  console.log(\"Hello, World!\");",
+        "  2 +  console.log(\"Hello, Claude!\");",
+        "  3  }",
+        " ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+        " ↑/↓ to navigate · enter to continue · ctrl+t to disable highlighting"
+      ],
+      "truncated": false,
+      "limited": false,
+      "oldestCursor": "0",
+      "nextCursor": "41",
+      "latestCursor": "41",
+      "returnedLineCount": 30,
+      "tailRows": [
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 1
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 81
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 80
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        },
+        {
+          "wrapped": false,
+          "trailingSpaces": 0
+        }
+      ],
+      "source": "screen"
+    }
+  }
+}

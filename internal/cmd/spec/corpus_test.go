@@ -84,7 +84,7 @@ func TestDraftReadsDoNotHideOtherErrors(t *testing.T) {
 // A placeholder's detail carries the marker and ONE lint finding — the rules
 // an empty body would trip are not run on an unwritten spec.
 func TestSpecDetailOfAPlaceholder(t *testing.T) {
-	n := &gen.GetNodeNode{Loc: "pas:010:04", Name: "pas:010:04", NodeType: "info"}
+	n := &specGot{GetNodeNode: &gen.GetNodeNode{Loc: "pas:010:04", Name: "pas:010:04", NodeType: "info"}}
 	d := specDetailFromNode(n, true, nil, "", corpusInfo{ScansPlaceholders: true, Placeholders: map[string]bool{"pas:010:04": true}})
 	if !d.Placeholder || len(d.Lint) != 1 || d.Lint[0].Rule != "placeholder" {
 		t.Errorf("want the placeholder marker and exactly the placeholder finding, got %+v", d)

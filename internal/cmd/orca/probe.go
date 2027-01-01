@@ -176,17 +176,19 @@ func (p probed) unreadable(strict bool) *tp.Reason {
 		return r(tp.Unrecognized)
 	}
 	if strict {
-		switch p.obs.Reason {
-		case ts.RateLimited:
+		switch {
+		case p.obs.Reason == ts.RateLimited:
 			return r(tp.RateLimited)
-		case ts.MenuOrQuestion:
+		case p.obs.Reason.Dialog():
+			// A named dialog (cli#4604) is a menu to every caller that types: the
+			// probe contracts keep menu_or_question.
 			return r(tp.MenuOrQuestion)
 		}
 	}
 	// Orca's identity alone is not a screen the probe recognizes: a fact is
-	// read only from a screen that draws the agent, or from a menu or
-	// question, which is a recognized screen of its own.
-	if p.shown == "" && p.obs.Reason != ts.MenuOrQuestion {
+	// read only from a screen that draws the agent, or from a menu, question
+	// or named dialog, which is a recognized screen of its own.
+	if p.shown == "" && !p.obs.Reason.Dialog() {
 		return r(tp.Unrecognized)
 	}
 	return nil
@@ -336,8 +338,18 @@ func buildInput(p probed) tp.InputResult {
 		res.Input = tp.InputMenu
 	default:
 		res.Reason = reasonPtr(tp.Unrecognized)
+		res.Unmatched = unmatchedOf(p)
 	}
 	return res
+}
+
+// unmatchedOf is the line the classifier could not place on this screen, "" when none stands out (cli#4577). Screen
+// text: for a local record only.
+func unmatchedOf(p probed) string {
+	if p.sc == nil {
+		return ""
+	}
+	return orcaterm.UnmatchedLine(p.sc.Tail, p.family)
 }
 
 func newCmdLastTurn(f *cmdutil.Factory, env Env) *cobra.Command {

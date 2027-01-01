@@ -38,6 +38,11 @@ const (
 	TypeNotStarted TypeOutcome = "not_started"
 	// TypeTimeout: the deadline passed before the terminal was idle at an empty prompt.
 	TypeTimeout TypeOutcome = "timeout"
+	// TypeRefused: a Narrow step with NoWait read the box and was refused at once (TypeResult.Reason says why).
+	TypeRefused TypeOutcome = "refused"
+	// TypeUnconfirmed: the call's reply was lost (killed at its bound, or unreadable), so whether the text reached the terminal
+	// is unknown (cli#4576). Only an explicit refusal says it did not, and that stays TypeNotStarted.
+	TypeUnconfirmed TypeOutcome = "sent_unconfirmed"
 )
 
 // TypeStep is one line to type.
@@ -51,6 +56,24 @@ type TypeStep struct {
 	Text func(family string) (string, bool)
 	// NeedTurn also requires that Orca saw a turn start.
 	NeedTurn bool
+	// Narrow reads the terminal as cli#4578 part 3 does (orcaterm.ReadForReset): the prompt box, the agent and the
+	// terminal, nothing above the box. Only `team session reset-context` sets it; every other caller keeps the full
+	// idle proof. A step that is not Narrow behaves exactly as before.
+	Narrow bool
+	// TurnEnded, for a Narrow step, says whether the agent's turn has ended from a source other than the screen (the
+	// session hook's stamps): known=false means the source cannot settle it, and the screen's own idle proof then judges
+	// the turn, as a step that is not Narrow does. When it says ended, a screen that shows the agent waiting for a
+	// background subagent still holds. Ignored when not Narrow.
+	TurnEnded func() (ended, known bool)
+	// SkipTurn, for a Narrow step, asks no turn question: a fresh conversation with no prompt submitted has no turn
+	// running, and the caller knows it from the session hook. Ignored when not Narrow.
+	SkipTurn bool
+	// NoWait, for a Narrow step, refuses at once on a box that holds a draft or a dialog, or a screen that is not
+	// ready, instead of waiting for it to clear: used where nothing may be typed late (the recovery line).
+	NoWait bool
+	// AfterClear reads the screen as that of an agent the caller has just cleared (orcaterm.ClassifyAfterClear, cli#4576):
+	// the startup notices Claude Code draws under its logo are chrome. Everything else that holds a typing back still does.
+	AfterClear bool
 }
 
 // TypeResult is the outcome, the family and process the step saw, and Orca's error code for TypeNotStarted.
@@ -59,6 +82,17 @@ type TypeResult struct {
 	Family      string
 	Incarnation string
 	OrcaCode    string
+	// Reason is why a Narrow NoWait step was refused (an orcaterm.ResetReading), "" otherwise.
+	Reason string
+	// Reply is how the send's call ended (orcaterm.Reply*), its stages and how long it took; zero when nothing was sent.
+	Reply   string
+	Stages  []string
+	Elapsed time.Duration
+	// ExitCode is the send's `orca` exit status; nil when nothing was sent, or the call was killed or never ran (cli#4577).
+	ExitCode *int
+	// Unmatched is the last screen line that kept a look from reading idle (orcaterm.UnmatchedLine), "" when none did.
+	// Screen text, for the reset's local record only (cli#4577).
+	Unmatched string
 }
 
 // TypeClock is the step's time: its poll, its deadline and the seams a test replaces.
@@ -70,8 +104,10 @@ type TypeClock struct {
 }
 
 // NewTypingClient is the Orca client a typing helper uses: list, read, wait and send, nothing else.
-func NewTypingClient(f *cmdutil.Factory) *orcaterm.Client {
-	return orcaterm.NewClient(orcaterm.Guard(defaultEnv(f).Orca))
+func NewTypingClient(f *cmdutil.Factory) *orcaterm.Client { return newTypingClient(defaultEnv(f)) }
+
+func newTypingClient(env Env) *orcaterm.Client {
+	return orcaterm.NewClient(orcaterm.Guard(env.sendRunner()))
 }
 
 // TypeAtEmptyPrompt waits for the terminal to be idle at an empty prompt, checks again on a fresh read, and types.
@@ -97,9 +133,12 @@ func TypeAtEmptyPrompt(ctx context.Context, client *orcaterm.Client, s TypeStep,
 		if first.incarnation != "" {
 			res.Incarnation = first.incarnation
 		}
+		if first.verdict == lookWait {
+			res.Unmatched = first.unmatched // the latest look's line: a screen that moved on to busy clears it
+		}
 		switch first.verdict {
 		case lookStop:
-			res.Outcome = first.outcome
+			res.Outcome, res.Reason, res.Unmatched = first.outcome, first.reason, first.unmatched
 			return res
 		case lookWait:
 			sawDraft = first.draft
@@ -107,7 +146,7 @@ func TypeAtEmptyPrompt(ctx context.Context, client *orcaterm.Client, s TypeStep,
 			second := lookAt(ctx, client, s, res.Incarnation, c.Now())
 			switch {
 			case second.verdict == lookStop:
-				res.Outcome = second.outcome
+				res.Outcome, res.Reason = second.outcome, second.reason
 				return res
 			case second.verdict == lookReady && second.family == first.family:
 				res.Family = first.family
@@ -136,6 +175,8 @@ type lookResult struct {
 	family      string
 	incarnation string
 	draft       bool
+	reason      string // a Narrow refusal's reading
+	unmatched   string // the line an unrecognized screen could not place (cli#4577)
 }
 
 // lookAt reads the terminal once: a fresh list for the handle (worktree and process must be the expected ones),
@@ -156,8 +197,15 @@ func lookAt(ctx context.Context, client *orcaterm.Client, s TypeStep, wantInc st
 		}
 	}
 	sc := client.ReadScreen(ctx, t.Handle)
+	if s.Narrow {
+		return narrowLook(*t, sc, s, now)
+	}
 	p := probed{now: now}
-	p.read(*t, sc, orcaterm.Classify(*t, sc, now))
+	classify := orcaterm.Classify
+	if s.AfterClear {
+		classify = orcaterm.ClassifyAfterClear
+	}
+	p.read(*t, sc, classify(*t, sc, now))
 	out := lookResult{incarnation: t.IncarnationID, family: p.family}
 	r := resetRefusal(p)
 	if r == nil {
@@ -171,6 +219,8 @@ func lookAt(ctx context.Context, client *orcaterm.Client, s TypeStep, wantInc st
 		out.verdict, out.outcome = lookStop, TypeMismatch
 	case tp.Draft:
 		out.verdict, out.draft = lookWait, true
+	case tp.Unrecognized:
+		out.verdict, out.unmatched = lookWait, unmatchedOf(p)
 	default: // busy, a usage limit, a screen not yet readable
 		out.verdict = lookWait
 	}
@@ -185,7 +235,10 @@ func typeNow(ctx context.Context, client *orcaterm.Client, s TypeStep, res TypeR
 		return res
 	}
 	rc := client.Send(ctx, s.Handle, text, orcaterm.SendOptions{})
+	res.Reply, res.Stages, res.Elapsed, res.ExitCode = rc.Class, rc.Stages, rc.Elapsed, rc.ExitCode
 	switch {
+	case rc.ReplyLost():
+		res.Outcome = TypeUnconfirmed // no Orca code: it never answered; Reply says how the call ended
 	case !rc.Accepted:
 		res.Outcome, res.OrcaCode = TypeNotStarted, rc.ErrCode
 	case s.NeedTurn && !rc.TurnStarted:
@@ -205,4 +258,68 @@ func samePath(a, b string) bool {
 	ra, errA := filepath.EvalSymlinks(a)
 	rb, errB := filepath.EvalSymlinks(b)
 	return errA == nil && errB == nil && ra == rb
+}
+
+// narrowLook is lookAt's reading for a Narrow step (cli#4578 part 3): the prompt box and the terminal, never the rows
+// above the box. Where the turn has ended is the step's own question: the hook's stamps when it has them, else the
+// screen's full idle proof (the unchanged resetRefusal).
+func narrowLook(t orcaterm.Terminal, sc *orcaterm.Screen, s TypeStep, now time.Time) lookResult {
+	family, r := orcaterm.ReadForReset(t, sc, now)
+	out := lookResult{incarnation: t.IncarnationID, family: family, reason: string(r)}
+	if r != orcaterm.ResetReady {
+		out.reason = string(r)
+		if r == orcaterm.ResetUnrecognized {
+			// The line the reader could not place is kept for the log as in the full check (cli#4577).
+			out.unmatched = orcaterm.UnmatchedLine(sc.Tail, family)
+		}
+		switch {
+		case r == orcaterm.ResetNoAgent || r == orcaterm.ResetBareShell:
+			out.verdict, out.outcome = lookStop, TypeMismatch
+		case s.NoWait:
+			out.verdict, out.outcome = lookStop, TypeRefused
+		case r == orcaterm.ResetMenu:
+			out.verdict, out.outcome = lookStop, TypeBlockedDialog
+		case r == orcaterm.ResetDraft:
+			out.verdict, out.draft = lookWait, true
+		default:
+			out.verdict = lookWait
+		}
+		return out
+	}
+	if s.SkipTurn {
+		// No turn question at all (the recovery line, on the hook's signal): the box is the whole answer.
+		out.verdict, out.reason = lookReady, ""
+		return out
+	}
+	if s.TurnEnded != nil {
+		if ended, known := s.TurnEnded(); known {
+			if !ended {
+				out.verdict = lookWait
+				return out
+			}
+			// A stamp that says the turn stopped does not say a background subagent is done: a Stop can be stamped
+			// while one still runs, and the clear would cut its work off. The screen's waiting row holds the reset
+			// whatever the stamps say (cor:agt:070:01; #4572, #4574).
+			if live, why := orcaterm.IdleProof(sc.Tail, family); live == orcaterm.Busy && why == orcaterm.WaitingForAgentReason {
+				out.verdict, out.reason = lookWait, why
+				return out
+			}
+			out.verdict, out.reason = lookReady, ""
+			return out
+		}
+	}
+	// The screen judges the turn: the unchanged full check.
+	p := probed{now: now}
+	p.read(t, sc, orcaterm.Classify(t, sc, now))
+	if full := resetRefusal(p); full != nil {
+		out.verdict = lookWait
+		out.draft = *full == tp.Draft
+		out.reason = string(*full)
+		if *full == tp.Unrecognized {
+			out.unmatched = unmatchedOf(p)
+		}
+		return out
+	}
+	out.verdict, out.reason = lookReady, ""
+	return out
 }

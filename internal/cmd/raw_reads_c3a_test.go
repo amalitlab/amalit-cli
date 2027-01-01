@@ -3,6 +3,7 @@ package cmd
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -50,7 +51,12 @@ func rawAwareGraphQL(t *testing.T, respond func(op, content string) (string, boo
 			Query         string        `json:"query"`
 			Variables     findNodesVars `json:"variables"`
 		}
-		_ = json.NewDecoder(r.Body).Decode(&body)
+		var rawVars struct {
+			Variables json.RawMessage `json:"variables"`
+		}
+		raw, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(raw, &body)
+		_ = json.Unmarshal(raw, &rawVars)
 		mu.Lock()
 		queries[body.OperationName] = body.Query
 		mu.Unlock()
@@ -60,7 +66,10 @@ func rawAwareGraphQL(t *testing.T, respond func(op, content string) (string, boo
 		}
 		resp, ok := respond(body.OperationName, content)
 		if !ok {
-			resp, ok = unstubbedDefault(body.OperationName)
+			resp, ok = edgeReadFallback(body.OperationName, rawVars.Variables, func(op string) string {
+				s, _ := respond(op, c3aResolved)
+				return s
+			})
 		}
 		if !ok {
 			t.Errorf("unexpected operation %q", body.OperationName)

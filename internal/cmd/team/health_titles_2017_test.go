@@ -27,8 +27,8 @@ const title2017Status = `[{"contract":"terminal-status@1","worker":"Iris","statu
 
 func title2017Regs(irisName string) string {
 	return `{"data":{"hostRegistrations":[{"hostId":"own","live":true,"workers":[` +
-		`{"workerId":"w1","worker":{"id":"w1","name":"` + irisName + `","urn":"hrn:worker:test:team:iris"},"worktrees":["iris"]},` +
-		`{"workerId":"w2","worker":{"id":"w2","name":"Otto","urn":"hrn:worker:test:team:otto"},"worktrees":["otto"]}]}]}}`
+		`{"workerId":"w1","worker":{"id":"w1","name":"` + irisName + `","displayName":"` + irisName + `","urn":"hrn:worker:test:team:iris"},"worktrees":["iris"]},` +
+		`{"workerId":"w2","worker":{"id":"w2","name":"Otto","displayName":"Otto","urn":"hrn:worker:test:team:otto"},"worktrees":["otto"]}]}]}}`
 }
 
 // fakeOrca2017 is a stateful Orca: list reports the current titles, rename

@@ -23,3 +23,13 @@ mutation TeamStallScheduleSetInstructedNoWaiting($appRef: ID!, $input: AgentTask
     relaunchAlarmMinutes
   }
 }
+
+# cli#4658: the instructed write with escalationWaitMinutes (see TeamStallScheduleSetEscalation).
+mutation TeamStallScheduleSetInstructedEscalation($appRef: ID!, $input: AgentTaskStallScheduleInput!, $instruction: ActInstructionInput!) {
+  setAgentTaskStallSchedule(appRef: $appRef, input: $input, instruction: $instruction) {
+    ...AgentTaskStallScheduleFields
+    relaunchAlarmMinutes
+    waitingMaxMinutes
+    escalationWaitMinutes
+  }
+}

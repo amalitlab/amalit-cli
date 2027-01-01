@@ -14,7 +14,7 @@
 # retired-worker refusal — but that is this client's choice, not the surface's
 # contract.
 
-fragment WorkerReportingRefFields on Worker { id name urn }
+fragment WorkerReportingRefFields on Worker { id displayName urn }
 
 # #2138 experiment: server-derived checking status, not local activity inference.
 fragment ChannelCheckFields on WorkerCheckStatus {
@@ -44,7 +44,7 @@ fragment WorkerFields on Worker {
   slug
   appId
   agentId
-  name
+  displayName
   reportsTo { ...WorkerReportingRefFields }
   reportsToRetired
   # cli#933: the recorded reporting CHOICE. REPORTS_TO / NO_TEAM / UNSET are
@@ -270,9 +270,10 @@ mutation ReleaseWorker(
   }
 }
 
-# Idempotent; the name stays reserved forever (cor:agt:020:02 — PR trailers
-# and chat archives reference it). The retired worker stops authoring and
-# takes no new sessions.
+# Idempotent; the slug and URN stay with the worker (cor:agt:020:02 — PR
+# trailers and chat archives reference them) and the name is free again
+# (amalit-server#8884). The retired worker stops authoring and takes no new
+# sessions.
 mutation RetireWorker($workerRef: ID!) {
   retireWorker(workerRef: $workerRef) {
     ...WorkerFields
@@ -322,6 +323,17 @@ query GetWorker($ref: ID!) {
   }
 }
 
+# cli#4532 (amalit-server#8882, W8): where the worker's state note is, so `team session shed` writes its checkpoint under
+# the right prefix. Deliberately a separate operation from GetWorker, like GetWorkerProfile and GetWorkerContinuity: a
+# server that predates Worker.stateNoteUrn rejects a document selecting it before execution, and the ordinary lookup
+# (used by about ten commands) must still bind there. Null: no working memory yet, or the caller may not read it.
+query GetWorkerStateNote($ref: ID!) {
+  worker(ref: $ref) {
+    id
+    stateNoteUrn
+  }
+}
+
 # cli#2062: `team session recover` needs only the worker's identity, and
 # WorkerFields carries the whole served boot prompt (thousands of words) that a
 # recovery read must not pull on every call.
@@ -329,11 +341,15 @@ query RecoverWorker($ref: ID!) {
   worker(ref: $ref) {
     id
     urn
-    name
+    displayName
     role
     appId
     # The worker's working memory (null until provisioned, or withheld).
     memoryId
+    # cli#4532 (amalit-server#8882, W8): where the state note is, whether or not it exists yet. A Worker of the App's main
+    # Agent works in the App's shared memory, so the note is NOT at `state` in memoryId: read it here. Null when there is
+    # no working memory yet or the caller may not read it (the same gate as memoryId).
+    stateNoteUrn
     # cli#3584: the platform's one derivation of the worker's last activity (null: never bound, or masked).
     lastActiveAt
   }
@@ -507,7 +523,7 @@ fragment WorkerRosterFields on Worker {
   slug
   appId
   agentId
-  name
+  displayName
   reportsTo { ...WorkerReportingRefFields }
   reportsToRetired
   # cli#933: same field and same null-means-withheld semantics as WorkerFields.
@@ -576,7 +592,7 @@ query WorkersRoster(
 fragment WorkerLookupFields on Worker {
   id
   urn
-  name
+  displayName
   retiredAt
 }
 
@@ -724,7 +740,7 @@ fragment TeamSessionFields on Session {
   # every session row.
   worker {
     id
-    name
+    displayName
     role
     hasLiveSession
     reportsTo { ...WorkerReportingRefFields }
@@ -803,6 +819,10 @@ mutation StartTeamSession(
 ) {
   startSession(input: $input) {
     ...TeamSessionFields
+    # cli#4537: the session credential, returned ONCE on the answer that binds a worker the caller holds, and whether the
+    # server accepts session credentials now (amalit-server#8996). Kept by internal/sessioncred, never printed.
+    credential
+    credentialAccepted
     # cli#947: the briefing to print, read off the bind's own response. The
     # pre-bind worker read was rendered while the PREVIOUS session was the
     # newest open one, so {{session.llmModel}} named the old model. This is
@@ -921,6 +941,8 @@ mutation CreateResumeClaim($sessionId: ID!) {
 # @genqlient(for: "ResumeSessionInput.force", omitempty: true)
 # cli#4517: the driver shown by the refusal, sent only with the force retry (or --expected-driven-from); omitted when unset, never null.
 # @genqlient(for: "ResumeSessionInput.expectedDrivenFrom", omitempty: true)
+# cli#4628: sent (true) only with --credential-lost; omitted otherwise, which the server reads as a plain resume (never null).
+# @genqlient(for: "ResumeSessionInput.credentialLost", omitempty: true)
 mutation ResumeTeamSession(
   $input: ResumeSessionInput!
 ) {
@@ -928,6 +950,9 @@ mutation ResumeTeamSession(
     outcome
     session {
       ...TeamSessionFields
+      # cli#4537: as on startSession; the credential is answered only when the resume STARTED a session of a worker held.
+      credential
+      credentialAccepted
     }
     candidates {
       sessionId
@@ -936,6 +961,35 @@ mutation ResumeTeamSession(
       description
       source
       expiresAt
+    }
+  }
+}
+
+# cli#4628 slice 2 (amalit-server#8997): a host-relaunched agent redeems the relaunch grant for its session's new credential. No
+# bearer: the grant (from the environment only) is the only credential, so this runs only through a client built without a token,
+# over a secure URL. The App of the session's worker rides in the answer so the credential is kept without a second request.
+mutation RedeemRelaunchGrant($input: RedeemRelaunchGrantInput!) {
+  redeemRelaunchGrant(input: $input) {
+    ...TeamSessionFields
+    credential
+    credentialAccepted
+    sessionWorker: worker {
+      appId
+    }
+  }
+}
+
+# cli#4628 over amalit-server#8997: issue your own open worker session's lost credential again, by a rotation. A person act: the
+# caller sends the person's own login, never the session credential. The credential is answered once, on Session.credential.
+mutation ReissueSessionCredential($sessionId: ID!) {
+  reissueSessionCredential(sessionId: $sessionId) {
+    ...TeamSessionFields
+    credential
+    credentialAccepted
+    # The App of the session's worker, in the same answer: the credential store keys a record by it, and the credential is
+    # answered once, so it is read here and not by a second request that could fail after the rotation.
+    sessionWorker: worker {
+      appId
     }
   }
 }
@@ -2127,4 +2181,36 @@ mutation RegisterSessionCheckpoint(
 # registration in one guarded update; null when nothing is registered or it was already taken.
 mutation TakeSessionCheckpoint($sessionId: ID!) {
   takeSessionCheckpoint(sessionId: $sessionId)
+}
+
+# cli#4537 (amalit-server#8996, S5 of #1880): a host-launched agent's start with NO bearer. The launch grant is the only
+# credential; input.hostId names the host that runs the start. The answer carries the session credential once. The caller must
+# send no Authorization header at all (the server refuses any bearer with REDEEM_TAKES_NO_BEARER), so it is run only through
+# a client built without a token, over a secure URL.
+# @genqlient(for: "RedeemLaunchGrantInput.accountLabel", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.branch", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.effort", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.family", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.host", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.language", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.llmModel", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.plan", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.prNumber", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.repo", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.startSettingsApplied", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.tool", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.transcriptPath", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.type", omitempty: true)
+# @genqlient(for: "RedeemLaunchGrantInput.workerRef", omitempty: true)
+mutation RedeemLaunchGrant(
+  $input: RedeemLaunchGrantInput!
+) {
+  redeemLaunchGrant(input: $input) {
+    ...TeamSessionFields
+    credential
+    credentialAccepted
+    boundWorker: worker {
+      prompt
+    }
+  }
 }

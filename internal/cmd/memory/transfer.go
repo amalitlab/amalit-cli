@@ -85,6 +85,9 @@ without asking, for scripts. The server checks again when it applies, and if
 anything changed since the preview (the new URN, for example) it refuses and
 transfers nothing: preview again.
 
+A transfer turns the memory's authored remote images off, whatever their
+old value and the target class; the new manager can turn them on again. The preview lists this as the "Remote images" row.
+
 Personal and private memories may transfer only to an organization you
 administer. Crossing a user/org boundary requires an explicit --class. Group
 members block transfer unless --reset-group-members is given; that flag
@@ -230,6 +233,15 @@ func writeTransferTable(w io.Writer, p transferDTO) error {
 		}
 		if err := t.Flush(); err != nil {
 			return err
+		}
+	}
+	for _, dep := range p.Dependents {
+		// cor:dmo:060:01, amalit-server#9197: the server counts 0 when the switch is already off.
+		if strings.EqualFold(dep.Kind, "Remote images") && dep.Count > 0 {
+			if _, err := io.WriteString(w, "Authored remote images in this memory will be turned off; the new manager can turn them on again.\n"); err != nil {
+				return err
+			}
+			break
 		}
 	}
 	if len(p.Blockers) > 0 {

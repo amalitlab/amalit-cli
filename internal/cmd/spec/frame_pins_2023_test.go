@@ -44,7 +44,7 @@ func TestFrameTemplateCacheIsPerInvocation2023(t *testing.T) {
 	second.Loc = "cor:acl:140:06"
 	reads := 0
 	client := corpusReadClient(func(req *graphql.Request, resp *graphql.Response) error {
-		if ref := frameRef2023(t, req); ref != "ama:node:us.amalit.ai:specs-engineer-system:authoring:rule:template" {
+		if ref := frameRef2023(t, req); ref != "ama:node:hadronmemory.com:specs-engineer-system:authoring:rule:template" {
 			t.Fatalf("unexpected ref %s", ref)
 		}
 		reads++
@@ -103,7 +103,7 @@ func TestFrameTemplateKindMustMatchRole2023(t *testing.T) {
 	source = strings.Replace(source, "# Rule Spec:", "# Flow Spec:", 1)
 	reads := 0
 	client := corpusReadClient(func(req *graphql.Request, resp *graphql.Response) error {
-		if ref := frameRef2023(t, req); ref != "ama:node:us.amalit.ai:specs-engineer-system:authoring:rule:template" {
+		if ref := frameRef2023(t, req); ref != "ama:node:hadronmemory.com:specs-engineer-system:authoring:rule:template" {
 			t.Fatalf("unexpected ref %s", ref)
 		}
 		reads++
@@ -167,7 +167,7 @@ func TestFrameLegacyBoundaryAndEmptyDate2023(t *testing.T) {
 			}
 			reads := 0
 			client := corpusReadClient(func(req *graphql.Request, resp *graphql.Response) error {
-				if ref := frameRef2023(t, req); ref != "ama:node:us.amalit.ai:specs-engineer-system:authoring:rule:template" {
+				if ref := frameRef2023(t, req); ref != "ama:node:hadronmemory.com:specs-engineer-system:authoring:rule:template" {
 					t.Fatalf("unexpected ref %s", ref)
 				}
 				reads++
@@ -199,7 +199,7 @@ func TestFrameBasicsExactlyOnceAcrossMemoryKinds2023(t *testing.T) {
 		t.Run(mem, func(t *testing.T) {
 			reads := 0
 			client := corpusReadClient(func(req *graphql.Request, resp *graphql.Response) error {
-				if ref := frameRef2023(t, req); ref != "ama:node:us.amalit.ai:specs-engineer-system:authoring:rule:template" {
+				if ref := frameRef2023(t, req); ref != "ama:node:hadronmemory.com:specs-engineer-system:authoring:rule:template" {
 					t.Fatalf("unexpected ref %s", ref)
 				}
 				reads++

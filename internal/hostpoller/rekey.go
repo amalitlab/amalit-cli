@@ -87,7 +87,7 @@ func rekeyCandidates(sent []RegisteredWorker, ans RegisteredHost) []rekeyPair {
 		}
 		var refs []string
 		for _, s := range sent {
-			if refMatches(s.Worker, w.WorkerID, w.URN, w.Name) {
+			if answersTo(s.Worker, w) {
 				refs = append(refs, s.Worker)
 			}
 		}
@@ -341,8 +341,8 @@ func keyEdit(raw []byte, starts []int, key *yaml.Node, p rekeyPair) (yamlEdit, b
 }
 
 // rekeySayUnmatched says, once, of each configured reference that no accepted worker of the answer is (and the server did not
-// refuse by name): it is left as written. An old name of a renamed Worker is such a reference; the exact match is by id, URN or
-// the Worker's current name, the one refFor uses.
+// refuse by name): it is left as written. An old name of a renamed Worker is such a reference; the match is the one refFor uses: the
+// server's own ref when it gave one (cli#4565), else the id, URN or the Worker's current name.
 func (p *Poller) rekeySayUnmatched(sent []RegisteredWorker, ans RegisteredHost) {
 	refused := map[string]bool{}
 	for _, r := range ans.Refused {
@@ -354,7 +354,7 @@ func (p *Poller) rekeySayUnmatched(sent []RegisteredWorker, ans RegisteredHost) 
 		}
 		matched := false
 		for _, w := range ans.Workers {
-			if refMatches(s.Worker, w.WorkerID, w.URN, w.Name) {
+			if answersTo(s.Worker, w) {
 				matched = true
 			}
 		}

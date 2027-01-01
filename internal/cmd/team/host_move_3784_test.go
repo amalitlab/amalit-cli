@@ -55,6 +55,9 @@ type movePlatform struct {
 	loseAssigns int
 	// refuseUnassign: the server refuses every unassign.
 	refuseUnassign bool
+	// nameless: the worker has no name, so its displayName is its URN
+	// (amalit-server#8876, cli#4592).
+	nameless bool
 
 	// joined: orca1 runs from the platform (cli#3790), so the only reports it
 	// sends for the worker are the ones the move itself sends.
@@ -247,7 +250,10 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 			at := time.Now().UTC().Add(time.Duration(p.reports) * time.Second).Format(time.RFC3339)
 			data = fmt.Sprintf(`{"worker":{"terminal":{"host":{"id":%q,"label":%q},"status":%q,"prompt":"unknown","reason":%s,"lastTurnAt":null,"checkedAt":%q,"reportedAt":%q}}}`, host, host, status, reason, at, at)
 		case "GetWorker":
-			data = `{"worker":{"id":"wkr1","urn":"` + moveWorkerURN + `","name":"Iris","slug":"iris","appId":"app1","agentId":"a1"}}`
+			data = `{"worker":{"id":"wkr1","urn":"` + moveWorkerURN + `","name":"Iris","displayName":"Iris","slug":"iris","appId":"app1","agentId":"a1"}}`
+			if p.nameless {
+				data = `{"worker":{"id":"wkr1","urn":"` + moveWorkerURN + `","name":null,"displayName":"` + moveWorkerURN + `","slug":"wkr1","appId":"app1","agentId":"a1"}}`
+			}
 		case "TeamHostSetupWithProfile":
 			if host == "" && p.failAllHosts {
 				w.Header().Set("Content-Type", "application/json")
@@ -442,7 +448,7 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 				_, _ = io.WriteString(w, `{"errors":[{"message":"the reply was lost"}]}`)
 				return
 			}
-			data = `{"assignHostWorker":{"id":"as","hostId":"m1","workerId":"wkr1","worker":{"name":"Iris"},"workdir":"repo/iris","family":"claude","model":"opus","effort":"high","accountProfile":"acct","createdAt":"x","updatedAt":"x"}}`
+			data = `{"assignHostWorker":{"id":"as","hostId":"m1","workerId":"wkr1","worker":{"name":"Iris","displayName":"Iris"},"workdir":"repo/iris","family":"claude","model":"opus","effort":"high","accountProfile":"acct","createdAt":"x","updatedAt":"x"}}`
 		case "HostDesiredState":
 			if p.refuseHostKey && r.Header.Get("Authorization") == "Bearer hdr_app_joinedhostkey" {
 				w.WriteHeader(http.StatusUnauthorized)
@@ -450,9 +456,9 @@ func (p *movePlatform) serve(t *testing.T) *httptest.Server {
 			}
 			rows := "[]"
 			if p.assigned[host] {
-				rows = `[{"workerId":"wkr1","name":"Iris","desired":"RUNNING","reason":"LONG_LIVED","worktrees":["repo/iris"]}]`
+				rows = `[{"workerId":"wkr1","name":"Iris","displayName":"Iris","desired":"RUNNING","reason":"LONG_LIVED","worktrees":["repo/iris"]}]`
 				if p.held && !p.ignoresHold {
-					rows = `[{"workerId":"wkr1","name":"Iris","desired":null,"reason":"LEAVE_ALONE","worktrees":["repo/iris"]}]`
+					rows = `[{"workerId":"wkr1","name":"Iris","displayName":"Iris","desired":null,"reason":"LEAVE_ALONE","worktrees":["repo/iris"]}]`
 				}
 			}
 			data = fmt.Sprintf(`{"hostDesiredState":{"hostId":%q,"sweepMode":"APPLY","workers":%s}}`, host, rows)

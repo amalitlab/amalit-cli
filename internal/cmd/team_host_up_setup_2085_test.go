@@ -18,7 +18,7 @@ import (
 func assignment2085(workdir, family string) string {
 	const name = "Jonas"
 	const workerID = "wkr-jonas"
-	return `{"id":"a-` + workerID + `","hostId":"orca1","workerId":"` + workerID + `","worker":{"name":"` + name + `"},"workdir":"` + workdir + `","family":"` + family + `","model":null,"createdAt":"2026-11-15T10:00:00Z","updatedAt":"2026-11-15T10:00:00Z"}`
+	return `{"id":"a-` + workerID + `","hostId":"orca1","workerId":"` + workerID + `","worker":{"name":"` + name + `","displayName":"` + name + `"},"workdir":"` + workdir + `","family":"` + family + `","model":null,"createdAt":"2026-11-15T10:00:00Z","updatedAt":"2026-11-15T10:00:00Z"}`
 }
 
 func (fx *hostUpFixture1389) setup2085(source string, assignments ...string) {
@@ -335,7 +335,7 @@ func TestTeamHostUpAssignedFamilyAndBranchAreTokens2085(t *testing.T) {
 	// A worker name that cannot be a branch token gets no created worktree.
 	fx = newHostUpFixture1389(t)
 	fx.serverState("APPLY", serverWorker1389("wkr-jonas", "Jo nas", "RUNNING", "LONG_LIVED", ""))
-	fx.setup2085("SERVER", `{"id":"a1","hostId":"orca1","workerId":"wkr-jonas","worker":{"name":"Jo nas"},"workdir":"hadron-cli/jonas","family":"claude","model":null,"createdAt":"2026-11-15T10:00:00Z","updatedAt":"2026-11-15T10:00:00Z"}`)
+	fx.setup2085("SERVER", `{"id":"a1","hostId":"orca1","workerId":"wkr-jonas","worker":{"name":"Jo nas","displayName":"Jo nas"},"workdir":"hadron-cli/jonas","family":"claude","model":null,"createdAt":"2026-11-15T10:00:00Z","updatedAt":"2026-11-15T10:00:00Z"}`)
 	fx.repos = map[string][]string{"wkr-jonas": {"amalitlab/hadron-cli"}}
 	dto, raw, err = fx.run("--apply")
 	if err != nil {

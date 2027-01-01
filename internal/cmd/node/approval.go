@@ -105,10 +105,11 @@ and App it refuses (exit 2) and sends no approval. The grant does not cover
 signing: where an organisation has switched on signing of compiled boot
 prompts (its own setting, not the passkey switch), a person still signs each
 compiled prompt.`,
-		Example: `  amalit node approve hrn:node:us.amalit.ai:dev:instructions --revision 14
-  amalit node approve instructions -m hrn:mem:us.amalit.ai:dev --json`,
+		Example: `  amalit node approve hrn:node:hadronmemory.com:dev:instructions --revision 14
+  amalit node approve instructions -m hrn:mem:hadronmemory.com:dev --json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			if cmd.Flags().Changed("revision") && revision < 1 {
 				return exitcode.Newf(exitcode.Usage, "--revision must be a positive node revision")
 			}
@@ -163,7 +164,7 @@ compiled prompt.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory to resolve a bare node loc against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory to resolve a bare node loc against; defaults to the active memory (memory set-active)")
 	cmd.Flags().IntVar(&revision, "revision", 0, "approve only this previously read node revision")
 	cmd.Flags().BoolVar(&asWorker, "as-worker", false, cmdutil.AsWorkerFlagUsage)
 	enableLintWarnings(cmd)
@@ -186,6 +187,7 @@ NOT_APPROVED means no approval exists. The command exits 5 for every state
 other than INTACT, after printing the result.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			client, err := f.GraphQLClient()
 			if err != nil {
 				return err
@@ -228,7 +230,7 @@ other than INTACT, after printing the result.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory to resolve a bare node loc against")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory to resolve a bare node loc against; defaults to the active memory (memory set-active)")
 	return cmd
 }
 

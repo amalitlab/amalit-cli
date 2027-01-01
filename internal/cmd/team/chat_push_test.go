@@ -92,7 +92,7 @@ func runPushWith(t *testing.T, args []string, mentions []string, kind map[string
 	posts := 0
 	twin, twinWorker := "Mary Jane", ""
 	if twinNames {
-		twinWorker = `,{"workerId":"wkr3","worker":{"id":"wkr3","name":"Mary-Jane","urn":"hrn:worker:test:team:mary-jane-2"},"worktrees":["tree3"]}`
+		twinWorker = `,{"workerId":"wkr3","worker":{"id":"wkr3","name":"Mary-Jane","displayName":"Mary-Jane","urn":"hrn:worker:test:team:mary-jane-2"},"worktrees":["tree3"]}`
 	}
 	streams, out, stderr := output.Test()
 	ms, _ := json.Marshal(mentions)
@@ -111,9 +111,9 @@ func runPushWith(t *testing.T, args []string, mentions []string, kind map[string
 		w.Header().Set("Content-Type", "application/json")
 		switch q.OperationName {
 		case "TeamAppIdentity":
-			_, _ = io.WriteString(w, `{"data":{"app":{"id":"canonical-app","urn":"hrn:app:test:team","name":"Team"}}}`)
+			_, _ = io.WriteString(w, `{"data":{"app":{"id":"canonical-app","urn":"hrn:app:test:team","name":"Team","displayName":"Team"}}}`)
 		case "HostRegistrations":
-			_, _ = io.WriteString(w, `{"data":{"hostRegistrations":[{"hostId":"own","live":true,"workers":[{"workerId":"wkr1","worker":{"id":"wkr1","name":"`+pushWkr1Name+`","urn":"hrn:worker:test:team:one"},"worktrees":["tree1"]},{"workerId":"wkr2","worker":{"id":"wkr2","name":"`+twin+`","urn":"hrn:worker:test:team:mary-jane"},"worktrees":["tree2"]}`+twinWorker+`]}]}}`)
+			_, _ = io.WriteString(w, `{"data":{"hostRegistrations":[{"hostId":"own","live":true,"workers":[{"workerId":"wkr1","worker":{"id":"wkr1","name":"`+pushWkr1Name+`","displayName":"`+pushWkr1Name+`","urn":"hrn:worker:test:team:one"},"worktrees":["tree1"]},{"workerId":"wkr2","worker":{"id":"wkr2","name":"`+twin+`","displayName":"`+twin+`","urn":"hrn:worker:test:team:mary-jane"},"worktrees":["tree2"]}`+twinWorker+`]}]}}`)
 		case "DeliveryBatches":
 			if failBatchesAfterPost && posts > 0 {
 				_, _ = io.WriteString(w, `{"errors":[{"message":"PRIVATE","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`)

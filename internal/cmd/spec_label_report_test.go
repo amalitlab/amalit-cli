@@ -40,7 +40,7 @@ func TestSpecLabelReportPagesAndSpilloverReadOnly(t *testing.T) {
 		t.Fatal(calls)
 	}
 	for op := range calls {
-		if op != "ResolveUrn" && op != "FindNodes" && op != "NodeBatch" {
+		if op != "ResolveUrn" && op != "FindNodes" && op != "NodeBatch" && op != "PageFieldsProbe" {
 			t.Fatal("unexpected operation", op)
 		}
 	}
@@ -137,7 +137,7 @@ func TestSpecLabelReportUnavailableSemantics(t *testing.T) {
 				t.Fatal("hidden endpoint/history/mutation read", calls)
 			}
 			for op := range calls {
-				if op != "FindNodes" && op != "NodeBatch" && op != "ResolveUrn" {
+				if op != "FindNodes" && op != "NodeBatch" && op != "ResolveUrn" && op != "PageFieldsProbe" {
 					t.Fatal("unexpected op", op)
 				}
 			}
@@ -206,7 +206,7 @@ func TestSpecLabelReportExcludesVisibleNonDirectSources(t *testing.T) {
 				}
 			}
 			for op := range calls {
-				if op != "FindNodes" && op != "NodeBatch" {
+				if op != "FindNodes" && op != "NodeBatch" && op != "PageFieldsProbe" {
 					t.Fatal("unexpected hidden read", op)
 				}
 			}

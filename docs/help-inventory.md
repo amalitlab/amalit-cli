@@ -44,153 +44,157 @@ section between the markers.
 <!-- group:1051 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `asset` | assets |  | y | #1051 | b2d9a6e803f1 |  | unread |  |
-| `asset get` | download |  | y | #1051 | 947f037ced57 |  | unread |  |
-| `asset link` |  |  | y | #1051 | 0349c253c790 |  | unread |  |
-| `asset list` | ls |  | y | #1051 | 964f06258f6f |  | unread |  |
-| `asset public-link` |  |  | y | #1051 | 9ace1f2b5416 |  | unread |  |
-| `asset restore` |  |  | y | #1051 | 552214d2cefa |  | unread |  |
-| `asset rm` | delete |  | y | #1051 | 6f51a8f21020 |  | unread |  |
-| `asset upload` |  |  | y | #1051 | 798e2b5f8e67 |  | unread |  |
-| `asset url` |  |  | y | #1051 | 5dcd500536a3 |  | unread |  |
-| `comment` |  |  | y | #1051 | 69732be8a413 |  | unread |  |
-| `comment add` |  |  | y | #1051 | 1d23425edc35 |  | unread |  |
-| `comment create` |  |  | y | #1051 | 4bad7655e09c |  | unread |  |
-| `comment delete` |  |  | y | #1051 | 10907ecc6aee |  | unread |  |
-| `comment edit` |  |  | y | #1051 | 7ea78590fe8b |  | unread |  |
-| `comment get` |  |  | y | #1051 | 057a7f94dd9c |  | unread |  |
-| `comment list` | ls |  | y | #1051 | e1f5f62e3f14 |  | unread |  |
-| `comment reply` |  |  | y | #1051 | 570b52891470 |  | unread |  |
-| `comment resolve` |  |  | y | #1051 | 64eab8b56d5b |  | unread |  |
-| `decision` |  |  | n | #1051 | f0f42dc8b1cf |  | unread |  |
-| `edge` | edges |  | y | #1051 | d7f814a34ea9 |  | unread |  |
-| `edge create` | add |  | y | #1051 | a4645f3db3ab |  | unread |  |
-| `edge get` |  |  | y | #1051 | 10ca19b439f5 |  | unread |  |
-| `edge list` | ls |  | y | #1051 | 546be6b58839 |  | unread |  |
-| `edge rm` | delete |  | y | #1051 | d5af2409793e |  | unread |  |
-| `edge update` |  |  | y | #1051 | 3a1bd8f232a2 |  | unread |  |
-| `find` |  |  | y | #1051 | c244045f20c8 |  | unread |  |
-| `memory` | memories |  | y | #1051 | 300476f1d416 |  | unread |  |
-| `memory approve-all` |  |  | y | #1051 | 525638ef3a9c |  | unread |  |
-| `memory attach` |  |  | y | #1051 | 6328f859e0ab |  | unread |  |
-| `memory attachments` |  |  | y | #1051 | 469969e37c3a |  | unread |  |
-| `memory clone` | cp |  | y | #1051 | a1db8282a673 |  | unread |  |
-| `memory config` |  |  | y | #1051 | 1912e7c075f5 |  | unread |  |
-| `memory config get` |  |  | y | #1051 | 740e4ad90aa8 |  | unread |  |
-| `memory config rule` |  |  | y | #1051 | 9af8f1b8d605 |  | unread |  |
-| `memory config rule add` |  |  | y | #1051 | f4b1d55459db |  | unread |  |
-| `memory config rule rm` | remove |  | y | #1051 | 4cfa1a1ea427 |  | unread |  |
-| `memory config rule unlock` |  |  | y | #1051 | ee54db9c51db |  | unread |  |
-| `memory config rule update` |  |  | y | #1051 | b484bd88df2f |  | unread |  |
-| `memory config template` |  |  | y | #1051 | f1eeb71a7f89 |  | unread |  |
-| `memory config template apply` |  |  | y | #1051 | ab9aa15cd91e |  | unread |  |
-| `memory config template create` |  |  | y | #1051 | 15b15f220022 |  | unread |  |
-| `memory config template get` |  |  | y | #1051 | 1d1efeb74c9c |  | unread |  |
-| `memory config template list` | ls |  | y | #1051 | a41ea240f998 |  | unread |  |
-| `memory config template rm` | remove |  | y | #1051 | 51b1a40b8222 |  | unread |  |
-| `memory config template update` |  |  | y | #1051 | 0462c432ebf7 |  | unread |  |
-| `memory detach` |  |  | y | #1051 | a21f2c7d2da4 |  | unread |  |
-| `memory encrypt` |  |  | y | #1051 | 4c2e2b859df1 |  | unread |  |
-| `memory export` |  |  | y | #1051 | 4bac2fd1afe6 |  | unread |  |
-| `memory extract` |  |  | y | #1051 | 8f923efda7b5 |  | unread |  |
-| `memory get` |  |  | y | #1051 | 5cb46e9e59c7 |  | unread |  |
-| `memory link-user` |  |  | y | #1051 | b484c19d3346 |  | unread |  |
-| `memory list` | ls |  | y | #1051 | d1c9b3a93067 |  | unread |  |
-| `memory loc-segments` |  |  | y | #1051 | a5d23426c6f9 |  | unread |  |
-| `memory member` | members |  | y | #1051 | eeecf1b7d06b |  | unread |  |
-| `memory member add` |  |  | y | #1051 | cf8c6653554e |  | unread |  |
-| `memory member list` | ls |  | y | #1051 | daa1bc1d65a7 |  | unread |  |
-| `memory member rm` | remove |  | y | #1051 | 2830d2a8bd08 |  | unread |  |
-| `memory member set-role` |  |  | y | #1051 | cd93ffcbcc74 |  | unread |  |
-| `memory merge` |  |  | y | #1051 | 420591d447cc |  | unread |  |
-| `memory reembed-failed` |  |  | y | #1051 | b6eb45d9315f |  | unread |  |
-| `memory rm` | delete |  | y | #1051 | 25e100d26864 |  | unread |  |
-| `memory set` | create, new, add |  | y | #1051 | 505c2eb84e57 |  | unread |  |
-| `memory set-active` | use |  | y | #1051 | 2528b4a6f897 |  | unread |  |
-| `memory share` | shares |  | y | #1051 | 71abb1275d51 |  | unread |  |
-| `memory share create` |  |  | y | #1051 | 0bec432b34c5 |  | unread |  |
-| `memory share list` | ls |  | y | #1051 | 4a82583ae818 |  | unread |  |
-| `memory share rm` | revoke, delete |  | y | #1051 | 5808b5ea5e7f |  | unread |  |
-| `memory share set-role` |  |  | y | #1051 | fced1e286ebb |  | unread |  |
-| `memory subscription` | subscriptions, sub |  | y | #1051 | e25a8ffbdd59 |  | unread |  |
-| `memory subscription create` |  |  | y | #1051 | f0a3459866b6 |  | unread |  |
-| `memory subscription list` | ls |  | y | #1051 | 1a1eb06eaf64 |  | unread |  |
-| `memory subscription rm` | delete, unsubscribe |  | y | #1051 | 6f4f4f252747 |  | unread |  |
-| `memory subscription set-role` |  |  | y | #1051 | 12cfc767242b |  | unread |  |
-| `memory sync` |  |  | n | #1051 | f9bc783c6759 |  | unread |  |
-| `memory sync pull` |  |  | y | #1051 | 598719bf35a0 |  | unread |  |
-| `memory sync push` |  |  | y | #1051 | 655f0f3c82ac |  | unread |  |
-| `memory sync set-token` |  |  | y | #1051 | dc3d4b21094b |  | unread |  |
-| `memory transfer` |  |  | y | #1051 | 8f271e00ed8b |  | unread |  |
-| `memory usage` |  |  | y | #1051 | 5132a57a4a05 |  | unread |  |
-| `memory validate` | audit, check |  | y | #1051 | f1c5aedb8512 |  | unread |  |
-| `memory verify` |  |  | y | #1051 | 0ea6b0b6fce4 |  | unread |  |
-| `node` | nodes |  | y | #1051 | cfa85d0dd0fb |  | unread |  |
-| `node approve` |  |  | y | #1051 | 5a6c0b33ae64 |  | unread |  |
-| `node authoring-check` |  |  | y | #1051 | 80c9a37f9b85 |  | unread |  |
-| `node check-schema` |  |  | y | #1051 | f4e1a7819a2a |  | unread |  |
-| `node clone` |  |  | y | #1051 | d0cd0c3d9c0b |  | unread |  |
-| `node create` | add |  | y | #1051 | 067fdd464a8d |  | unread |  |
-| `node delete` | rm |  | y | #1051 | 4f12875edb7d |  | unread |  |
-| `node edge-removals` |  |  | y | #1051 | 5eba4a0f9322 |  | unread |  |
-| `node export` |  |  | y | #1051 | 599ef516c556 |  | unread |  |
-| `node get` |  |  | y | #1051 | 54b4507df686 |  | unread |  |
-| `node import` |  |  | y | #1051 | ed5379fa8b3b |  | unread |  |
-| `node list` | ls |  | y | #1051 | a522bd69bffe |  | unread |  |
-| `node match-paths` |  |  | y | #1051 | 14e634671a7e |  | unread |  |
-| `node merge` |  |  | y | #1051 | 7bce21614aa4 |  | unread |  |
-| `node move` | mv |  | y | #1051 | f51f44da3419 |  | unread |  |
-| `node next` |  |  | y | #1051 | 4fae652f4b0a |  | unread |  |
-| `node open` |  |  | y | #1051 | b9f500d9c3a6 |  | unread |  |
-| `node provenance` |  |  | y | #1051 | 44fb25570ce2 |  | unread |  |
-| `node recovery` |  |  | y | #1051 | 3b167e2ed599 |  | unread |  |
-| `node recovery get` |  |  | y | #1051 | ef5bb1e40d48 |  | unread |  |
-| `node recovery graph` |  |  | y | #1051 | 053983747353 |  | unread |  |
-| `node recovery list` | ls |  | y | #1051 | d2a4f6c33d94 |  | unread |  |
-| `node restore` |  |  | y | #1051 | cd44686e992b |  | unread |  |
-| `node revision` | revisions, rev |  | y | #1051 | 2b5a74c30f18 |  | unread |  |
-| `node revision clear` |  |  | y | #1051 | bf9fd7e171df |  | unread |  |
-| `node revision delete` | rm |  | y | #1051 | 95654f93b043 |  | unread |  |
-| `node revision get` | show |  | y | #1051 | f702fc8e2b2d |  | unread |  |
-| `node revision label` |  |  | y | #1051 | 6912f54f2412 |  | unread |  |
-| `node revision list` | ls |  | y | #1051 | bf0ea96d466d |  | unread |  |
-| `node revision restore` |  |  | y | #1051 | 09b0762e82a4 |  | unread |  |
-| `node set-properties` |  |  | y | #1051 | c256eb1da152 |  | unread |  |
-| `node sign` |  |  | y | #1051 | a2d2c09a55db |  | unread |  |
-| `node signatures` |  |  | y | #1051 | edc118553b01 |  | unread |  |
-| `node signing-request` | signing-requests |  | n | #1051 | 928e558308c0 |  | unread |  |
-| `node signing-request get` |  |  | y | #1051 | be759e254a84 |  | unread |  |
-| `node signing-request list` | ls |  | y | #1051 | dca04d3f6b63 |  | unread |  |
-| `node signing-request withdraw` |  |  | n | #1051 | 0a746e018aa0 |  | unread |  |
-| `node update` |  |  | y | #1051 | 5becc97d74e5 |  | unread |  |
-| `node update-batch` |  |  | y | #1051 | 9a98338e3e09 |  | unread |  |
-| `node validation` |  |  | n | #1051 | 650411e30d2c |  | unread |  |
-| `node validation record` |  |  | y | #1051 | 62f4b6b31550 |  | unread |  |
-| `node verify` |  |  | n | #1051 | dd710856ed5b |  | unread |  |
-| `object` | objects, obj |  | y | #1051 | 470b195897a7 |  | unread |  |
-| `object create` |  |  | y | #1051 | d86c2fa1fcfe |  | unread |  |
-| `object delete` | rm |  | y | #1051 | a5e1480112f5 |  | unread |  |
-| `object find` | list, ls |  | y | #1051 | 74601804f54c |  | unread |  |
-| `object get` |  |  | y | #1051 | 358f93e1a30a |  | unread |  |
-| `object update` |  |  | y | #1051 | d68da3761b74 |  | unread |  |
-| `question` |  |  | n | #1051 | cedc3c34281e |  | unread |  |
-| `question amend` |  |  | y | #1051 | 61c43b65e4af |  | unread |  |
-| `question answer` |  |  | y | #1051 | 5dc22638cb55 |  | unread |  |
-| `question ask` |  |  | y | #1051 | 18683e047bc0 |  | unread |  |
-| `question get` |  |  | y | #1051 | fba8b44d3207 |  | unread |  |
-| `question list` | ls |  | y | #1051 | dd71a65576bc |  | unread |  |
-| `question log` |  |  | n | #1051 | bd3aedcd5926 |  | unread |  |
-| `question log create` |  |  | y | #1051 | a1d0f07f69e4 |  | unread |  |
-| `question log get` |  |  | y | #1051 | 34223d90dc22 |  | unread |  |
-| `question log list` | ls |  | y | #1051 | ba7069357251 |  | unread |  |
-| `question log set-deciders` |  |  | y | #1051 | 9c240c5c007a |  | unread |  |
-| `question purge` |  |  | y | #1051 | e2c592415503 |  | unread |  |
-| `question retract` |  |  | y | #1051 | 29a5a58cc9aa |  | unread |  |
-| `question verify` |  |  | y | #1051 | 4411ae8ec5fa |  | unread |  |
-| `question withdraw` |  |  | y | #1051 | beed71bcfe76 |  | unread |  |
-| `replace` |  |  | y | #1051 | f4068f25b8ae |  | unread |  |
-| `replace text` |  |  | y | #1051 | 195fba9561bb |  | unread |  |
-| `search` |  |  | y | #1051 | 7b1d8bdbd593 |  | unread |  |
+| `asset` | assets |  | y | #1051 | 7182e21efeb2 |  | unread |  |
+| `asset get` | download |  | y | #1051 | 0e9adc847fed |  | unread |  |
+| `asset link` |  |  | y | #1051 | 2f3b9e444198 |  | unread |  |
+| `asset list` | ls |  | y | #1051 | 7b532b0d9f96 |  | unread |  |
+| `asset public-link` |  |  | y | #1051 | 330773d75343 |  | unread |  |
+| `asset restore` |  |  | y | #1051 | 1fe5135fe3fc |  | unread |  |
+| `asset rm` | delete |  | y | #1051 | babfe6b37fee |  | unread |  |
+| `asset upload` |  |  | y | #1051 | 36caaefe7551 |  | unread |  |
+| `asset url` |  |  | y | #1051 | 8312e36b7f76 |  | unread |  |
+| `comment` |  |  | y | #1051 | ce80d741a958 |  | unread |  |
+| `comment add` |  |  | y | #1051 | 1156cdeedd0e |  | unread |  |
+| `comment create` |  |  | y | #1051 | 990efd35e915 |  | unread |  |
+| `comment delete` |  |  | y | #1051 | 3817948cac45 |  | unread |  |
+| `comment edit` |  |  | y | #1051 | 2d7b265b4919 |  | unread |  |
+| `comment get` |  |  | y | #1051 | 7574cd9f38bb |  | unread |  |
+| `comment list` | ls |  | y | #1051 | 1f59d186b575 |  | unread |  |
+| `comment reply` |  |  | y | #1051 | 5a0355d9d671 |  | unread |  |
+| `comment resolve` |  |  | y | #1051 | 4f818f40108c |  | unread |  |
+| `decision` |  |  | n | #1051 | 45a64b052074 |  | unread |  |
+| `edge` | edges |  | y | #1051 | 9cfa85288c76 |  | unread |  |
+| `edge create` | add |  | y | #1051 | efb2bcb2f65d |  | unread |  |
+| `edge get` |  |  | y | #1051 | f09718954381 |  | unread |  |
+| `edge list` | ls |  | y | #1051 | a4b93298a70b |  | unread |  |
+| `edge rm` | delete |  | y | #1051 | b80301317a92 |  | unread |  |
+| `edge update` |  |  | y | #1051 | 2418951fc2b1 |  | unread |  |
+| `find` |  |  | y | #1051 | bfa0c5c1d156 |  | unread |  |
+| `memory` | memories |  | y | #1051 | f35f5a95ca60 |  | unread |  |
+| `memory approve-all` |  |  | y | #1051 | a7100f5617d8 |  | unread |  |
+| `memory attach` |  |  | y | #1051 | 02bb889e2315 |  | unread |  |
+| `memory attachments` |  |  | y | #1051 | 345edc4fbc05 |  | unread |  |
+| `memory clone` | cp |  | y | #1051 | 9cc52a69d951 |  | unread |  |
+| `memory config` |  |  | y | #1051 | 4dbcb4d204f1 |  | unread |  |
+| `memory config get` |  |  | y | #1051 | 7858428e79a7 |  | unread |  |
+| `memory config rule` |  |  | y | #1051 | 2c1080243f97 |  | unread |  |
+| `memory config rule add` |  |  | y | #1051 | 9ad43b1f6bed |  | unread |  |
+| `memory config rule rm` | remove |  | y | #1051 | 311e829b41f8 |  | unread |  |
+| `memory config rule unlock` |  |  | y | #1051 | fe3d01fc0947 |  | unread |  |
+| `memory config rule update` |  |  | y | #1051 | 5cc1a95d70ed |  | unread |  |
+| `memory config template` |  |  | y | #1051 | 8b39a58df47b |  | unread |  |
+| `memory config template apply` |  |  | y | #1051 | b01b32c25743 |  | unread |  |
+| `memory config template create` |  |  | y | #1051 | d4c9e0b2724c |  | unread |  |
+| `memory config template get` |  |  | y | #1051 | 8311ce7c23b7 |  | unread |  |
+| `memory config template list` | ls |  | y | #1051 | 4c78126af4ae |  | unread |  |
+| `memory config template rm` | remove |  | y | #1051 | e5573bb36ab4 |  | unread |  |
+| `memory config template update` |  |  | y | #1051 | c9197dbba6df |  | unread |  |
+| `memory detach` |  |  | y | #1051 | 9da127ce10f1 |  | unread |  |
+| `memory encrypt` |  |  | y | #1051 | 996d07626799 |  | unread |  |
+| `memory export` |  |  | y | #1051 | 2f5f881d67ca |  | unread |  |
+| `memory extract` |  |  | y | #1051 | e488095a3dcb |  | unread |  |
+| `memory get` |  |  | y | #1051 | 5293cef5793f |  | unread |  |
+| `memory link-user` |  |  | y | #1051 | 9f66c143ed64 |  | unread |  |
+| `memory list` | ls |  | y | #1051 | bd7dad5b4a46 |  | unread |  |
+| `memory loc-segments` |  |  | y | #1051 | eab9aebbc1c7 |  | unread |  |
+| `memory member` | members |  | y | #1051 | c189864dfec3 |  | unread |  |
+| `memory member add` |  |  | y | #1051 | 22ec9fb716a1 |  | unread |  |
+| `memory member list` | ls |  | y | #1051 | c40eea20018e |  | unread |  |
+| `memory member rm` | remove |  | y | #1051 | c9a9eedd4857 |  | unread |  |
+| `memory member set-role` |  |  | y | #1051 | 1e1696c56803 |  | unread |  |
+| `memory merge` |  |  | y | #1051 | 6a0f6c5ad2d4 |  | unread |  |
+| `memory reembed-failed` |  |  | y | #1051 | 64d18181c6b0 |  | unread |  |
+| `memory remote-images` |  |  | y | #1051 | d2356851c6a1 |  | unread |  |
+| `memory remote-images get` |  |  | y | #1051 | 2d21e922ef13 |  | unread |  |
+| `memory remote-images set` |  |  | y | #1051 | 40eb45beda43 |  | unread |  |
+| `memory rm` | delete |  | y | #1051 | 45b955c75f6f |  | unread |  |
+| `memory set` | create, new, add |  | y | #1051 | bda7605d3d9a |  | unread |  |
+| `memory set-active` | use |  | y | #1051 | e7036a47f2f0 |  | unread |  |
+| `memory share` | shares |  | y | #1051 | d67d957d3ffd |  | unread |  |
+| `memory share create` |  |  | y | #1051 | 37350940a55b |  | unread |  |
+| `memory share list` | ls |  | y | #1051 | aea1bfcbd2cb |  | unread |  |
+| `memory share rm` | revoke, delete |  | y | #1051 | be1a4857c111 |  | unread |  |
+| `memory share set-role` |  |  | y | #1051 | d0dff5064a93 |  | unread |  |
+| `memory subscription` | subscriptions, sub |  | y | #1051 | ca4e756bbce3 |  | unread |  |
+| `memory subscription create` |  |  | y | #1051 | 7fd9121750d5 |  | unread |  |
+| `memory subscription list` | ls |  | y | #1051 | c1a5ff3738e3 |  | unread |  |
+| `memory subscription rm` | delete, unsubscribe |  | y | #1051 | 355b5754771f |  | unread |  |
+| `memory subscription set-role` |  |  | y | #1051 | a264f88bcac2 |  | unread |  |
+| `memory sync` |  |  | n | #1051 | c876e0d46cfb |  | unread |  |
+| `memory sync pull` |  |  | y | #1051 | 7aba47217c22 |  | unread |  |
+| `memory sync push` |  |  | y | #1051 | 9f7c6c850f2f |  | unread |  |
+| `memory sync set-token` |  |  | y | #1051 | a9e945d9f6d4 |  | unread |  |
+| `memory transfer` |  |  | y | #1051 | 661611025fae |  | unread |  |
+| `memory usage` |  |  | y | #1051 | 3eaed6595866 |  | unread |  |
+| `memory validate` | audit, check |  | y | #1051 | bdff7d33445d |  | unread |  |
+| `memory verify` |  |  | y | #1051 | e04cbe367d3d |  | unread |  |
+| `node` | nodes |  | y | #1051 | 0fd09dd7f7a0 |  | unread |  |
+| `node approve` |  |  | y | #1051 | 4dfe2a868cd2 |  | unread |  |
+| `node authoring-check` |  |  | y | #1051 | 1e9aa43cb59d |  | unread |  |
+| `node check-schema` |  |  | y | #1051 | b3e28ce80dfc |  | unread |  |
+| `node clone` |  |  | y | #1051 | 047ecf62604a |  | unread |  |
+| `node compiled-changes` |  |  | y | #1051 | 85718eb3bb62 |  | unread |  |
+| `node create` | add |  | y | #1051 | 723037df9259 |  | unread |  |
+| `node delete` | rm |  | y | #1051 | bc8bc8cf9ea6 |  | unread |  |
+| `node edge-removals` |  |  | y | #1051 | 3c666c209b4c |  | unread |  |
+| `node export` |  |  | y | #1051 | b7ce3b147fb9 |  | unread |  |
+| `node get` |  |  | y | #1051 | 189ec5399c1f |  | unread |  |
+| `node import` |  |  | y | #1051 | c2e13bd6c076 |  | unread |  |
+| `node list` | ls |  | y | #1051 | cf9295a1cf05 |  | unread |  |
+| `node match-paths` |  |  | y | #1051 | 7b12bd057f43 |  | unread |  |
+| `node merge` |  |  | y | #1051 | 8b61f4b52120 |  | unread |  |
+| `node move` | mv |  | y | #1051 | 01f0086f1963 |  | unread |  |
+| `node next` |  |  | y | #1051 | bbacb0284957 |  | unread |  |
+| `node open` |  |  | y | #1051 | 90f0207ec949 |  | unread |  |
+| `node provenance` |  |  | y | #1051 | 5ae47b44b58f |  | unread |  |
+| `node recovery` |  |  | y | #1051 | f91f0dc29a59 |  | unread |  |
+| `node recovery get` |  |  | y | #1051 | e2cb4dfbbcbc |  | unread |  |
+| `node recovery graph` |  |  | y | #1051 | ed9f33d4af2a |  | unread |  |
+| `node recovery list` | ls |  | y | #1051 | e5e8e11ef8cc |  | unread |  |
+| `node restore` |  |  | y | #1051 | 62efb935ed83 |  | unread |  |
+| `node revision` | revisions, rev |  | y | #1051 | 8d1a1d5312f5 |  | unread |  |
+| `node revision clear` |  |  | y | #1051 | 3aea32ef34d8 |  | unread |  |
+| `node revision delete` | rm |  | y | #1051 | b7dcc93732eb |  | unread |  |
+| `node revision get` | show |  | y | #1051 | be09adeb310d |  | unread |  |
+| `node revision label` |  |  | y | #1051 | faa7a11d15df |  | unread |  |
+| `node revision list` | ls |  | y | #1051 | dffc8e10b6f4 |  | unread |  |
+| `node revision restore` |  |  | y | #1051 | c4f45b362ed3 |  | unread |  |
+| `node set-properties` |  |  | y | #1051 | e9151badf0c0 |  | unread |  |
+| `node sign` |  |  | y | #1051 | 6133feca8365 |  | unread |  |
+| `node signatures` |  |  | y | #1051 | e8ae0b83b7cb |  | unread |  |
+| `node signing-request` | signing-requests |  | n | #1051 | b84bac974be1 |  | unread |  |
+| `node signing-request get` |  |  | y | #1051 | 70e29c4a21a0 |  | unread |  |
+| `node signing-request list` | ls |  | y | #1051 | 9397a2f3e9eb |  | unread |  |
+| `node signing-request withdraw` |  |  | n | #1051 | 41f05ca3abdf |  | unread |  |
+| `node update` |  |  | y | #1051 | 5e2bd4202f19 |  | unread |  |
+| `node update-batch` |  |  | y | #1051 | a81637305f8c |  | unread |  |
+| `node validation` |  |  | n | #1051 | 5212bb228d6b |  | unread |  |
+| `node validation record` |  |  | y | #1051 | 72206fe9835b |  | unread |  |
+| `node verify` |  |  | n | #1051 | 21749fec1ddf |  | unread |  |
+| `object` | objects, obj |  | y | #1051 | 7ce61cbc8a1e |  | unread |  |
+| `object create` |  |  | y | #1051 | 4f93b0e3c232 |  | unread |  |
+| `object delete` | rm |  | y | #1051 | 7dc220b77ec5 |  | unread |  |
+| `object find` | list, ls |  | y | #1051 | 0e10c2711e33 |  | unread |  |
+| `object get` |  |  | y | #1051 | ffc6d7867961 |  | unread |  |
+| `object update` |  |  | y | #1051 | da69cbca8b5d |  | unread |  |
+| `question` |  |  | n | #1051 | ab686ba0788e |  | unread |  |
+| `question amend` |  |  | y | #1051 | 2f6a26dc218a |  | unread |  |
+| `question answer` |  |  | y | #1051 | 48477a6a01a7 |  | unread |  |
+| `question ask` |  |  | y | #1051 | f9b6fe6694fd |  | unread |  |
+| `question get` |  |  | y | #1051 | d361ab197a88 |  | unread |  |
+| `question list` | ls |  | y | #1051 | 391000cd5da9 |  | unread |  |
+| `question log` |  |  | n | #1051 | 9a9e0030bcfc |  | unread |  |
+| `question log create` |  |  | y | #1051 | c3b9723c966b |  | unread |  |
+| `question log get` |  |  | y | #1051 | 691fb6738ba0 |  | unread |  |
+| `question log list` | ls |  | y | #1051 | bd3321160b7f |  | unread |  |
+| `question log set-deciders` |  |  | y | #1051 | 894063353dbf |  | unread |  |
+| `question purge` |  |  | y | #1051 | 325cbe97db1f |  | unread |  |
+| `question retract` |  |  | y | #1051 | a661f03e6ff6 |  | unread |  |
+| `question verify` |  |  | y | #1051 | d53b44c17491 |  | unread |  |
+| `question withdraw` |  |  | y | #1051 | 712cc796a9da |  | unread |  |
+| `replace` |  |  | y | #1051 | 597adb28cf87 |  | unread |  |
+| `replace text` |  |  | y | #1051 | ecd4e9156f4f |  | unread |  |
+| `search` |  |  | y | #1051 | ccba93da540e |  | unread |  |
 <!-- group:1051 end -->
 
 ## Group: identity and access commands (#1052)
@@ -198,104 +202,105 @@ section between the markers.
 <!-- group:1052 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `access` |  |  | y | #1052 | ed9bdc945783 |  | unread |  |
-| `access audit` |  |  | y | #1052 | ae436da3ea4f |  | unread |  |
-| `access check` |  |  | y | #1052 | 62d21618e44d |  | unread |  |
-| `admin` |  |  | y | #1052 | 4b97cd292a07 |  | unread |  |
-| `admin impersonation` |  |  | n | #1052 | 2ef40da5f08a |  | unread |  |
-| `admin impersonation get` |  |  | y | #1052 | 8e78050368ca |  | unread |  |
-| `admin impersonation list` | ls |  | y | #1052 | 53dad8c88822 |  | unread |  |
-| `admin purge-tombstones` |  |  | y | #1052 | db56f4bc2d1a |  | unread |  |
-| `auth` |  |  | n | #1052 | 441dc359a4af |  | unread |  |
-| `auth grants` |  |  | y | #1052 | 7cd79f7104b7 |  | unread |  |
-| `auth impersonate` |  |  | y | #1052 | bbb3be68d6d4 |  | unread |  |
-| `auth login` |  |  | y | #1052 | 9e78775e2ecf |  | unread | Examples NOT example-verified as written, verified with --server (Refs #1309): Holger ran all three on https://api-us.amalit.ai, token in the keychain, `auth status` reads credential authenticated (exit 0) after each. 1 (`auth login --server ...`): login exit 0, Signed in, `auth whoami` exit 0. 2 (`--provider google`): Google sign-in page seen (private window), authorize URL carried login_provider=google, Signed in; the login exit code was not captured. 3 (`--server ... auth login`): login exit 0, no login_provider. The bare default (no --server, as examples 1 and 2 are printed) fails: the default server is dead and discovery 404s, [#4582](https://github.com/amalitlab/amalit-cli/issues/4582). The wording has no evaluator since the help hash changed, so result stays unread |
-| `auth logout` |  |  | y | #1052 | 4f38ce173138 |  | unread |  |
-| `auth passkey` |  |  | n | #1052 | 8d5450e3ec51 |  | unread |  |
-| `auth passkey list` | ls |  | y | #1052 | 7d9555ecf455 |  | unread |  |
-| `auth passkey revoke-page` |  |  | y | #1052 | 4c52f9db0145 |  | unread |  |
-| `auth status` |  |  | y | #1052 | 2834054c3322 |  | unread |  |
-| `auth token` |  |  | n | #1052 | 0dfc70209d50 |  | unread |  |
-| `auth token create` |  |  | y | #1052 | c9781fab3c1b |  | unread |  |
-| `auth token delete` |  |  | y | #1052 | 4dabae30ac85 |  | unread |  |
-| `auth token hide` |  |  | y | #1052 | 7e2ca70e7d6c |  | unread |  |
-| `auth token list` | ls |  | y | #1052 | b43133a021ef |  | unread |  |
-| `auth token revoke` |  |  | y | #1052 | f035659b3086 |  | unread |  |
-| `auth token unhide` |  |  | y | #1052 | 2900856add21 |  | unread |  |
-| `auth token validate` |  |  | y | #1052 | 31db3e1b4c1f |  | unread |  |
-| `auth whoami` |  |  | y | #1052 | 2f327bb3872d |  | unread |  |
-| `grant` | grants |  | y | #1052 | 5592f3cfc139 |  | unread |  |
-| `grant create` |  |  | y | #1052 | 12a092d9a4c3 |  | unread |  |
-| `grant get` |  |  | y | #1052 | ef1fea9a766f |  | unread |  |
-| `grant list` | ls |  | y | #1052 | 904abefff0d3 |  | unread |  |
-| `grant revoke` | rm |  | y | #1052 | 4f1bfd383969 |  | unread |  |
-| `org` | orgs, organization |  | y | #1052 | 61507dd19653 |  | unread |  |
-| `org create` |  |  | y | #1052 | bb12db54843b |  | unread |  |
-| `org get` |  |  | y | #1052 | 0130c60c1cd7 |  | unread |  |
-| `org github` |  |  | y | #1052 | 857a71806e52 |  | unread |  |
-| `org github link` |  |  | y | #1052 | e9c671a1bb91 |  | unread |  |
-| `org github set-app` |  |  | y | #1052 | 4ce3c5559efc |  | unread |  |
-| `org github unlink` |  |  | y | #1052 | 9901c7dfbc0f |  | unread |  |
-| `org invite` | invitation, invitations |  | y | #1052 | c3de64ddd23c |  | unread |  |
-| `org invite accept` |  |  | y | #1052 | c3b63b430ab7 |  | unread |  |
-| `org invite create` |  |  | y | #1052 | 396a5b275c5d |  | unread |  |
-| `org invite show` | get |  | y | #1052 | 0154770b78aa |  | unread |  |
-| `org list` | ls |  | y | #1052 | 583219cb2fc6 |  | unread |  |
-| `org member` | members |  | y | #1052 | 984edc5fbaf8 |  | unread |  |
-| `org member add` |  |  | y | #1052 | 51ff89fd00af |  | unread |  |
-| `org member list` | ls |  | y | #1052 | dd65b2f95b8a |  | unread |  |
-| `org member rm` | remove |  | y | #1052 | 6d364504686f |  | unread |  |
-| `org member set-role` |  |  | y | #1052 | 765c874a8953 |  | unread |  |
-| `org public` | discover |  | y | #1052 | bf281881d8e1 |  | unread |  |
-| `org resend-sender` |  |  | y | #1052 | c6b5835e8368 |  | unread |  |
-| `org resend-sender create` |  |  | y | #1052 | 4d4f3e92183c |  | unread |  |
-| `org resend-sender get` |  |  | y | #1052 | f3507fdcb202 |  | unread |  |
-| `org resend-sender list` | ls |  | y | #1052 | 33b0a995a73a |  | unread |  |
-| `org resend-sender rm` | delete |  | y | #1052 | 4b7007d824e9 |  | unread |  |
-| `org resend-sender update` |  |  | y | #1052 | b5af3946eb6b |  | unread |  |
-| `org rm` | delete |  | y | #1052 | 74cd42b11f92 |  | unread |  |
-| `org set-active` | use |  | y | #1052 | fb8cb9ef8967 |  | unread |  |
-| `org signing` |  |  | y | #1052 | 6b26e970553e |  | unread |  |
-| `org signing get` |  |  | y | #1052 | dd2123817b82 |  | unread |  |
-| `org signing off` |  |  | y | #1052 | 046ca06ecafa |  | unread |  |
-| `org signing on` |  |  | y | #1052 | d2ee0f836653 |  | unread |  |
-| `org signing preview` |  |  | y | #1052 | a0e6b7eacdf0 |  | unread |  |
-| `org update` |  |  | y | #1052 | 4e8bc3cd1e6e |  | unread |  |
-| `policy` |  |  | y | #1052 | 84f89c803d38 |  | unread |  |
-| `policy explain` |  |  | y | #1052 | 8a912ae223a6 |  | unread |  |
-| `policy set` |  |  | y | #1052 | 1acee8c7c1f3 |  | unread |  |
-| `profile` | me |  | y | #1052 | 496913fa2136 |  | unread |  |
-| `profile set` |  |  | y | #1052 | 0f1a36b5d261 |  | unread |  |
-| `secret` | secrets |  | y | #1052 | 76e8cf4d687b |  | unread |  |
-| `secret change` |  |  | n | #1052 | c17b5ab79034 |  | unread |  |
-| `secret change get` |  |  | y | #1052 | 4d4d8f4c71db |  | unread |  |
-| `secret change list` | ls |  | y | #1052 | 9c61fcbe39a2 |  | unread |  |
-| `secret change withdraw` |  |  | y | #1052 | 386f7a9e8d9f |  | unread |  |
-| `secret client` |  |  | n | #1052 | 486bc0508939 |  | unread |  |
-| `secret client issue` |  |  | y | #1052 | a0f939b4542b |  | unread |  |
-| `secret client list` | ls |  | y | #1052 | b10c2b23c56d |  | unread |  |
-| `secret client revoke` |  |  | y | #1052 | ff409ee32997 |  | unread |  |
-| `secret create` |  |  | y | #1052 | 94d568059e3e |  | unread |  |
-| `secret events` |  |  | y | #1052 | 4ab866dc06d5 |  | unread |  |
-| `secret exec` |  |  | y | #1052 | 1e222d9cb208 |  | unread |  |
-| `secret get` |  |  | y | #1052 | 62c29651b2f6 |  | unread |  |
-| `secret list` | ls |  | y | #1052 | efc84a228cac |  | unread |  |
-| `secret protect` |  |  | y | #1052 | 15758a023de2 |  | unread |  |
-| `secret reveal` |  |  | y | #1052 | ca118bdb46fe |  | unread |  |
-| `secret rm` | delete |  | y | #1052 | 9cb6d15be81b |  | unread |  |
-| `secret set` |  |  | y | #1052 | 979225885135 |  | unread |  |
-| `secret update` |  |  | y | #1052 | f7ef4b113333 |  | unread |  |
-| `secret versions` |  |  | y | #1052 | a88b476d30c3 |  | unread |  |
-| `ticket` | tickets |  | y | #1052 | 1dcbbe242d49 |  | unread |  |
-| `ticket list` | ls |  | y | #1052 | 45dd54926caf |  | unread |  |
-| `ticket mint` |  |  | y | #1052 | e25b2bf3810b |  | unread |  |
-| `user` | users |  | y | #1052 | 5c3b8ec36fa0 |  | unread |  |
-| `user delete` |  |  | y | #1052 | eeed62928390 |  | unread |  |
-| `user get` |  |  | y | #1052 | 66670888eac0 |  | unread |  |
-| `user invite` |  |  | y | #1052 | bcfdd623e61c |  | unread |  |
-| `user merge` |  |  | y | #1052 | b8eb99974d2b |  | unread |  |
-| `user search` | ls, list |  | y | #1052 | 327af461b60a |  | unread |  |
-| `user set-roles` |  |  | y | #1052 | 6df3e7b7adf3 |  | unread |  |
+| `access` |  |  | y | #1052 | f7b8bf475f4a |  | unread |  |
+| `access audit` |  |  | y | #1052 | 37b37ccf12a3 |  | unread |  |
+| `access check` |  |  | y | #1052 | c3f366f3d869 |  | unread |  |
+| `admin` |  |  | y | #1052 | 952c3cb9b901 |  | unread |  |
+| `admin impersonation` |  |  | n | #1052 | 5a2e8d2c1218 |  | unread |  |
+| `admin impersonation get` |  |  | y | #1052 | b3307ad1fdc7 |  | unread |  |
+| `admin impersonation list` | ls |  | y | #1052 | 60ce8c1f41cd |  | unread |  |
+| `admin purge-tombstones` |  |  | y | #1052 | b0fca5bf0dfd |  | unread |  |
+| `auth` |  |  | n | #1052 | 87c77504f5b6 |  | unread |  |
+| `auth grants` |  |  | y | #1052 | 9ba9f9fd5ae6 |  | unread |  |
+| `auth impersonate` |  |  | y | #1052 | a4ab35381a31 |  | unread |  |
+| `auth login` |  |  | y | #1052 | c7076d2937b0 |  | unread |  |
+| `auth logout` |  |  | y | #1052 | 305a28a0527b |  | unread |  |
+| `auth passkey` |  |  | n | #1052 | 5e226cd66486 |  | unread |  |
+| `auth passkey list` | ls |  | y | #1052 | 75417227d78f |  | unread |  |
+| `auth passkey revoke-page` |  |  | y | #1052 | 28bde2e20cc2 |  | unread |  |
+| `auth sign-ins` |  |  | y | #1052 | c266d3d4466d |  | unread |  |
+| `auth status` |  |  | y | #1052 | d8755153cbc3 |  | unread |  |
+| `auth token` |  |  | n | #1052 | e4c2fbef52a3 |  | unread |  |
+| `auth token create` |  |  | y | #1052 | 6eb583a56f95 |  | unread |  |
+| `auth token delete` |  |  | y | #1052 | 930d729eeef6 |  | unread |  |
+| `auth token hide` |  |  | y | #1052 | b882457425b2 |  | unread |  |
+| `auth token list` | ls |  | y | #1052 | 6843ee7cbe5e |  | unread |  |
+| `auth token revoke` |  |  | y | #1052 | 2aa57645b1ba |  | unread |  |
+| `auth token unhide` |  |  | y | #1052 | b444e70bc79d |  | unread |  |
+| `auth token validate` |  |  | y | #1052 | d46b0d274bb9 |  | unread |  |
+| `auth whoami` |  |  | y | #1052 | 9d26ad2f4aab |  | unread |  |
+| `grant` | grants |  | y | #1052 | 98d7ff9ba8ce |  | unread |  |
+| `grant create` |  |  | y | #1052 | ee95ad5e2f3b |  | unread |  |
+| `grant get` |  |  | y | #1052 | c6a33b6ee464 |  | unread |  |
+| `grant list` | ls |  | y | #1052 | 1015e9920b1b |  | unread |  |
+| `grant revoke` | rm |  | y | #1052 | 5e873913f565 |  | unread |  |
+| `org` | orgs, organization |  | y | #1052 | 15bd991ecd24 |  | unread |  |
+| `org create` |  |  | y | #1052 | 0d525449895a |  | unread |  |
+| `org get` |  |  | y | #1052 | 6f180329f5d3 |  | unread |  |
+| `org github` |  |  | y | #1052 | b3e126591d30 |  | unread |  |
+| `org github link` |  |  | y | #1052 | 4dca3c3d20da |  | unread |  |
+| `org github set-app` |  |  | y | #1052 | 3efe0a119d3a |  | unread |  |
+| `org github unlink` |  |  | y | #1052 | 37dc988ac1c3 |  | unread |  |
+| `org invite` | invitation, invitations |  | y | #1052 | 2950cad56d05 |  | unread |  |
+| `org invite accept` |  |  | y | #1052 | db560f73cfba |  | unread |  |
+| `org invite create` |  |  | y | #1052 | bf2e234e1e70 |  | unread |  |
+| `org invite show` | get |  | y | #1052 | 8fd24874e75f |  | unread |  |
+| `org list` | ls |  | y | #1052 | 5a2a11fc79ad |  | unread |  |
+| `org member` | members |  | y | #1052 | 93b1ef97dfcc |  | unread |  |
+| `org member add` |  |  | y | #1052 | 954dd5ab4cb3 |  | unread |  |
+| `org member list` | ls |  | y | #1052 | 80172c160287 |  | unread |  |
+| `org member rm` | remove |  | y | #1052 | b43e1b8d92a2 |  | unread |  |
+| `org member set-role` |  |  | y | #1052 | 8172e4b2cdde |  | unread |  |
+| `org public` | discover |  | y | #1052 | 6b291491a6d1 |  | unread |  |
+| `org resend-sender` |  |  | y | #1052 | 100e64cf8eba |  | unread |  |
+| `org resend-sender create` |  |  | y | #1052 | 8d83514b95ab |  | unread |  |
+| `org resend-sender get` |  |  | y | #1052 | cbb9549753dc |  | unread |  |
+| `org resend-sender list` | ls |  | y | #1052 | 6c2e000b3536 |  | unread |  |
+| `org resend-sender rm` | delete |  | y | #1052 | 7c66ceab4149 |  | unread |  |
+| `org resend-sender update` |  |  | y | #1052 | e7cb0c6b0d00 |  | unread |  |
+| `org rm` | delete |  | y | #1052 | db7dc2aa1b20 |  | unread |  |
+| `org set-active` | use |  | y | #1052 | 5222adbcc4d5 |  | unread |  |
+| `org signing` |  |  | y | #1052 | 3a6d06afd348 |  | unread |  |
+| `org signing get` |  |  | y | #1052 | fc70e7c173e0 |  | unread |  |
+| `org signing off` |  |  | y | #1052 | e3ebd0ba9825 |  | unread |  |
+| `org signing on` |  |  | y | #1052 | 8957a6e7e915 |  | unread |  |
+| `org signing preview` |  |  | y | #1052 | 7262999bca5a |  | unread |  |
+| `org update` |  |  | y | #1052 | 0325fe8fd9be |  | unread |  |
+| `policy` |  |  | y | #1052 | 7281487f6172 |  | unread |  |
+| `policy explain` |  |  | y | #1052 | 68826526d28a |  | unread |  |
+| `policy set` |  |  | y | #1052 | 7c527f7bc9fb |  | unread |  |
+| `profile` | me |  | y | #1052 | 42087f276edf |  | unread |  |
+| `profile set` |  |  | y | #1052 | 465adcbb44cc |  | unread |  |
+| `secret` | secrets |  | y | #1052 | c2a47b2349a6 |  | unread |  |
+| `secret change` |  |  | n | #1052 | 87c484dfb0a1 |  | unread |  |
+| `secret change get` |  |  | y | #1052 | c05b6b41a427 |  | unread |  |
+| `secret change list` | ls |  | y | #1052 | ad36bef9a613 |  | unread |  |
+| `secret change withdraw` |  |  | y | #1052 | 2e2eea5f57e8 |  | unread |  |
+| `secret client` |  |  | n | #1052 | be9c9fa393c6 |  | unread |  |
+| `secret client issue` |  |  | y | #1052 | ccbdb91fce34 |  | unread |  |
+| `secret client list` | ls |  | y | #1052 | 1c3edf01b68d |  | unread |  |
+| `secret client revoke` |  |  | y | #1052 | 43a91758ee0a |  | unread |  |
+| `secret create` |  |  | y | #1052 | 179040265ca9 |  | unread |  |
+| `secret events` |  |  | y | #1052 | 5dd993a2b2d7 |  | unread |  |
+| `secret exec` |  |  | y | #1052 | 9ff9afa16fb3 |  | unread |  |
+| `secret get` |  |  | y | #1052 | e1aef8c0960e |  | unread |  |
+| `secret list` | ls |  | y | #1052 | 4b3aa1c5a83f |  | unread |  |
+| `secret protect` |  |  | y | #1052 | e975f81ba865 |  | unread |  |
+| `secret reveal` |  |  | y | #1052 | a41558ea5bac |  | unread |  |
+| `secret rm` | delete |  | y | #1052 | 985941c02e12 |  | unread |  |
+| `secret set` |  |  | y | #1052 | 458b2b72f77e |  | unread |  |
+| `secret update` |  |  | y | #1052 | 70aaf93d0e00 |  | unread |  |
+| `secret versions` |  |  | y | #1052 | c81310c47536 |  | unread |  |
+| `ticket` | tickets |  | y | #1052 | 8fe2e26cc91c |  | unread |  |
+| `ticket list` | ls |  | y | #1052 | 2cb256c71c4d |  | unread |  |
+| `ticket mint` |  |  | y | #1052 | bf24e023508a |  | unread |  |
+| `user` | users |  | y | #1052 | d6f9ac54c64f |  | unread |  |
+| `user delete` |  |  | y | #1052 | 5836ced2d0d2 |  | unread |  |
+| `user get` |  |  | y | #1052 | 3a71f95cc050 |  | unread |  |
+| `user invite` |  |  | y | #1052 | b5654a2672a8 |  | unread |  |
+| `user merge` |  |  | y | #1052 | fe4a79664b16 |  | unread |  |
+| `user search` | ls, list |  | y | #1052 | 188f9031ea86 |  | unread |  |
+| `user set-roles` |  |  | y | #1052 | 888fae1033fe |  | unread |  |
 <!-- group:1052 end -->
 
 ## Group: App and automation commands (#1053)
@@ -303,188 +308,188 @@ section between the markers.
 <!-- group:1053 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `agent` | agents |  | n | #1053 | c755a3ce3d05 |  | unread |  |
-| `agent ai-config` |  |  | n | #1053 | e960775bb83a |  | unread |  |
-| `agent ai-config clear` |  |  | y | #1053 | df4fca098f37 |  | unread |  |
-| `agent boot-prompt` |  |  | y | #1053 | 3a3ee051714a |  | unread |  |
-| `agent clone` |  |  | n | #1053 | 2da6030ff5ef |  | unread |  |
-| `agent compile` |  |  | y | #1053 | 6c2f8d04bd7d |  | unread |  |
-| `agent create` |  |  | y | #1053 | 1723d9db3fa5 |  | unread |  |
-| `agent get` |  |  | y | #1053 | e731be71cdb6 |  | unread |  |
-| `agent import` |  |  | n | #1053 | e5b49a71ab71 |  | unread |  |
-| `agent import publish` |  |  | y | #1053 | b5a166709c94 |  | unread |  |
-| `agent import rm` | remove |  | y | #1053 | 81b9a4e6de33 |  | unread |  |
-| `agent instructions` |  |  | y | #1053 | e67f09ad979b |  | unread |  |
-| `agent list` | ls |  | n | #1053 | 9d8ef951542d |  | unread |  |
-| `agent lock` |  |  | n | #1053 | 79f6715f6a20 |  | unread |  |
-| `agent lock acquire` |  |  | y | #1053 | 13cb4325bcac |  | unread |  |
-| `agent lock release` |  |  | y | #1053 | 25d2a636bfa8 |  | unread |  |
-| `agent memory` |  |  | n | #1053 | 5bd64e0586ca |  | unread |  |
-| `agent memory add` |  |  | y | #1053 | 552aaaef0520 |  | unread |  |
-| `agent memory rm` | remove |  | y | #1053 | 4280d39b2374 |  | unread |  |
-| `agent memory set-role` |  |  | y | #1053 | 157070844882 |  | unread |  |
-| `agent model-group` | model-groups |  | n | #1053 | f9df839f44ce |  | unread |  |
-| `agent model-group delete` | rm |  | y | #1053 | e0849a77733c |  | unread |  |
-| `agent model-group list` | ls |  | y | #1053 | 555016c4bb4c |  | unread |  |
-| `agent model-group set` |  |  | y | #1053 | daa1fc89fbb6 |  | unread |  |
-| `agent processes` |  |  | n | #1053 | a935bbb1e196 |  | unread |  |
-| `agent processes list` | ls |  | y | #1053 | f8de736d4ccb |  | unread |  |
-| `agent repair-system-memory` |  |  | y | #1053 | 7f83499c2468 |  | unread |  |
-| `agent revision` |  |  | n | #1053 | 309430124d34 |  | unread |  |
-| `agent revision create` |  |  | y | #1053 | bf8fbbcf2e91 |  | unread |  |
-| `agent revision list` | ls |  | y | #1053 | 3256b3b05a1f |  | unread |  |
-| `agent revision publish` |  |  | y | #1053 | 3c5a7b05117b |  | unread |  |
-| `agent revision restore` |  |  | y | #1053 | fea73f203111 |  | unread |  |
-| `agent revision rm` |  |  | y | #1053 | 099f3eb3f7e9 |  | unread |  |
-| `agent rm` | delete |  | y | #1053 | 827de47a47ea |  | unread |  |
-| `agent session` |  |  | n | #1053 | 64ee6837606c |  | unread |  |
-| `agent session end` |  |  | y | #1053 | 9ab352bc2cdd |  | unread |  |
-| `agent session start` |  |  | y | #1053 | 18ae4f09d17c |  | unread |  |
-| `agent set-base` |  |  | n | #1053 | f5cdf7702776 |  | unread |  |
-| `agent set-boot-prompt` |  |  | y | #1053 | 6e594f602b6d |  | unread |  |
-| `agent subscription` |  |  | n | #1053 | 9460689f1a06 |  | unread |  |
-| `agent subscription add` |  |  | y | #1053 | 6e49aadda22b |  | unread |  |
-| `agent subscription list` | ls |  | y | #1053 | 9b14c93a36fe |  | unread |  |
-| `agent subscription revoke` |  |  | y | #1053 | f68314e7a4a9 |  | unread |  |
-| `agent tasks` |  |  | n | #1053 | f2b4fe8476e2 |  | unread |  |
-| `agent tasks create` |  |  | y | #1053 | d308a2c7ce63 |  | unread |  |
-| `agent tasks lint` |  |  | y | #1053 | eae4234e5534 |  | unread |  |
-| `agent tasks list` | ls |  | y | #1053 | 59fc69265bf5 |  | unread |  |
-| `agent ticker-subscriptions` | ticker-subscription |  | n | #1053 | 0d679ab37c5b |  | unread |  |
-| `agent ticker-subscriptions add` |  |  | y | #1053 | 801cbc5b39fa |  | unread |  |
-| `agent ticker-subscriptions list` | ls |  | y | #1053 | 58d5c841d4d3 |  | unread |  |
-| `agent ticker-subscriptions remove` | rm |  | y | #1053 | 49d812591537 |  | unread |  |
-| `agent ticker-templates` | ticker-template |  | n | #1053 | ed5a964100db |  | unread |  |
-| `agent ticker-templates create` |  |  | y | #1053 | 0fe94aa3e3f5 |  | unread |  |
-| `agent ticker-templates delete` |  |  | y | #1053 | 3b98fee7c2e8 |  | unread |  |
-| `agent ticker-templates list` | ls |  | y | #1053 | 5380630a0bba |  | unread |  |
-| `agent ticker-templates update` |  |  | y | #1053 | 144193149a14 |  | unread |  |
-| `agent update` |  |  | y | #1053 | bb50b1ae5ab7 |  | unread |  |
-| `ai-config` | ai-configs |  | n | #1053 | 580deea221cc |  | unread |  |
-| `ai-config create` |  |  | y | #1053 | 8b97ee7a3fb3 |  | unread |  |
-| `ai-config endpoints` |  |  | n | #1053 | a8c813b2cb71 |  | unread |  |
-| `ai-config get` |  |  | y | #1053 | eea0ce062e3d |  | unread |  |
-| `ai-config list` | ls |  | y | #1053 | 1928264b5cd9 |  | unread |  |
-| `ai-config rm` | delete |  | y | #1053 | 814284442f8e |  | unread |  |
-| `ai-config test` |  |  | y | #1053 | 229cd60eefee |  | unread |  |
-| `ai-config tool-choice` |  |  | y | #1053 | 65e3897e03be |  | unread |  |
-| `ai-config update` |  |  | y | #1053 | a69216a01f73 |  | unread |  |
-| `app` | apps |  | n | #1053 | 992cb9dbce70 |  | unread |  |
-| `app action` |  |  | n | #1053 | fb016a19bfb2 |  | unread |  |
-| `app action record` |  |  | y | #1053 | d29751000fc7 |  | unread |  |
-| `app agent` | agents |  | n | #1053 | df33348b395b |  | unread |  |
-| `app agent add` | install |  | y | #1053 | 3b646840e694 |  | unread |  |
-| `app agent compile` |  |  | y | #1053 | 037735c7a79b |  | unread |  |
-| `app agent customize` |  |  | y | #1053 | ffe9f9eac854 |  | unread |  |
-| `app agent list` | ls |  | y | #1053 | b84019bcaa57 |  | unread |  |
-| `app agent remove` | rm, uninstall |  | y | #1053 | 25f9bcbc9226 |  | unread |  |
-| `app agent set-boot-prompt` |  |  | y | #1053 | d0ffd16513fd |  | unread |  |
-| `app agent set-main` |  |  | y | #1053 | 6c2ba369ed63 |  | unread |  |
-| `app ai-config` |  |  | n | #1053 | 507d1fdff772 |  | unread |  |
-| `app ai-config clear` |  |  | y | #1053 | da3d4a4bf594 |  | unread |  |
-| `app asset-upload` |  |  | n | #1053 | 8ffb9bd6379b |  | unread |  |
-| `app asset-upload disable` |  |  | y | #1053 | 944380ba6dbf |  | unread |  |
-| `app asset-upload enable` |  |  | y | #1053 | 9f1a13673515 |  | unread |  |
-| `app attachable-memories` |  |  | y | #1053 | 36607f316ef5 |  | unread |  |
-| `app chatbot-ai-config` |  |  | n | #1053 | 4f3c984d8f68 |  | unread |  |
-| `app chatbot-ai-config clear` |  |  | y | #1053 | 1b730b1d70ac |  | unread |  |
-| `app chatbot-ai-config get` |  |  | y | #1053 | a8e1ab0de1ad |  | unread |  |
-| `app chatbot-ai-config list` | ls |  | y | #1053 | 48951ec7d489 |  | unread |  |
-| `app chatbot-ai-config set` |  |  | y | #1053 | 74dd1d5501b7 |  | unread |  |
-| `app delete` | rm |  | y | #1053 | bd2054ac5ae9 |  | unread |  |
-| `app get` |  |  | y | #1053 | 765f5bf9f17e |  | unread |  |
-| `app install` |  |  | y | #1053 | 20929e917deb |  | unread |  |
-| `app join` |  |  | y | #1053 | f911c135bcc7 |  | unread |  |
-| `app key` |  |  | n | #1053 | ba4a75666690 |  | unread |  |
-| `app key create` |  |  | y | #1053 | 88ef81130f52 |  | unread |  |
-| `app key list` | ls |  | y | #1053 | 86c15ad4ad3f |  | unread |  |
-| `app key revoke` |  |  | y | #1053 | b0586d4da884 |  | unread |  |
-| `app key rotate` |  |  | y | #1053 | 2c2f8945e5c6 |  | unread |  |
-| `app key scope` |  |  | n | #1053 | 25dd491b0184 |  | unread |  |
-| `app key scope catalogue` |  |  | y | #1053 | 3306a70b2a95 |  | unread |  |
-| `app key scope grant` |  |  | y | #1053 | 239104a79acd |  | unread |  |
-| `app key scope revoke` |  |  | y | #1053 | a5881c0e9136 |  | unread |  |
-| `app leave` |  |  | y | #1053 | b4e45ea68107 |  | unread |  |
-| `app list` | ls |  | y | #1053 | 4a5c3c042f36 |  | unread |  |
-| `app member` | members |  | n | #1053 | 5ce191c5ab7d |  | unread |  |
-| `app member add` |  |  | y | #1053 | 706302a4012a |  | unread |  |
-| `app member list` | ls |  | y | #1053 | 2fae469e7c8f |  | unread |  |
-| `app member remove` | rm |  | y | #1053 | 65e11031178d |  | unread |  |
-| `app member roles` |  |  | y | #1053 | cac0220d69d4 |  | unread |  |
-| `app memories` |  |  | y | #1053 | 1ed7207463bc |  | unread |  |
-| `app model-group` | model-groups |  | n | #1053 | 246b76ca8bf6 |  | unread |  |
-| `app model-group clear` |  |  | y | #1053 | 3f1e12ef030c |  | unread |  |
-| `app model-group list` | ls |  | y | #1053 | 31640e3bd0a7 |  | unread |  |
-| `app model-group set` |  |  | y | #1053 | e9dead3399f4 |  | unread |  |
-| `app nodes` |  |  | y | #1053 | 8668881779f7 |  | unread |  |
-| `app pii` |  |  | n | #1053 | c5c0eb643f24 |  | unread |  |
-| `app pii deleted` |  |  | y | #1053 | 62e1193083a0 |  | unread |  |
-| `app pii list` | ls |  | y | #1053 | 3568aa69b5d6 |  | unread |  |
-| `app pii record` |  |  | y | #1053 | f24f75a8952b |  | unread |  |
-| `app pii reviewers` |  |  | n | #1053 | 5484f8daabc7 |  | unread |  |
-| `app pii reviewers list` | ls |  | y | #1053 | dab3154a7f50 |  | unread |  |
-| `app pii reviewers set` |  |  | y | #1053 | 47bc917edb7a |  | unread |  |
-| `app pii set` |  |  | y | #1053 | 36a4b3235a88 |  | unread |  |
-| `app properties` |  |  | n | #1053 | 7220173554a8 |  | unread |  |
-| `app properties clear` |  |  | y | #1053 | 6061867cfcb3 |  | unread |  |
-| `app properties get` |  |  | y | #1053 | 7d80745d3fd0 |  | unread |  |
-| `app properties set` |  |  | y | #1053 | e582508a1a3a |  | unread |  |
-| `app reinstall` |  |  | y | #1053 | f8558a2f2583 |  | unread |  |
-| `app set-active` | use |  | y | #1053 | 93ff6e6bbdc7 |  | unread |  |
-| `app uninstall` |  |  | y | #1053 | 2de669eaa459 |  | unread |  |
-| `app update` |  |  | y | #1053 | da56ff9b9982 |  | unread |  |
-| `app user` |  |  | n | #1053 | 4d8bb5882c06 |  | unread |  |
-| `app user create` |  |  | y | #1053 | e5e5beb3667d |  | unread |  |
-| `app whoami` |  |  | y | #1053 | 9ed5c78a339f |  | unread |  |
-| `connection` | connections, conn |  | n | #1053 | 1a2ce56a2aa6 |  | unread |  |
-| `connection connect` |  |  | y | #1053 | dc9c301d2626 |  | unread |  |
-| `connection flow` |  |  | y | #1053 | fafff7dbc145 |  | unread |  |
-| `connection grant` | grants |  | n | #1053 | 0883c416e046 |  | unread |  |
-| `connection grant create` |  |  | y | #1053 | bee78de94211 |  | unread |  |
-| `connection grant get` |  |  | y | #1053 | 5350c4ef7013 |  | unread |  |
-| `connection grant list` | ls |  | y | #1053 | 0e0b17ed78d8 |  | unread |  |
-| `connection grant revoke` | rm |  | y | #1053 | edce0dc0bf95 |  | unread |  |
-| `mcp-server` | mcp-servers |  | n | #1053 | 4a555317dff3 |  | unread |  |
-| `mcp-server create` |  |  | y | #1053 | 82163d009e7f |  | unread |  |
-| `mcp-server delete` | rm |  | y | #1053 | 47035535225b |  | unread |  |
-| `mcp-server get` | show |  | y | #1053 | 16d23bbaec16 |  | unread |  |
-| `mcp-server list` | ls |  | y | #1053 | 06b713c2b2cb |  | unread |  |
-| `mcp-server tools` |  |  | y | #1053 | a60d1ed4f3ab |  | unread |  |
-| `mcp-server update` |  |  | y | #1053 | 88d118f3d263 |  | unread |  |
-| `run` |  |  | n | #1053 | 053bd521ba15 |  | unread |  |
-| `run cancel` |  |  | y | #1053 | 96817faa9d3b |  | unread |  |
-| `run get` |  |  | y | #1053 | f74808a84fd2 |  | unread |  |
-| `run latest` |  |  | y | #1053 | ddaeaf6466b8 |  | unread |  |
-| `run list` | ls |  | y | #1053 | fc1474ff9b54 |  | unread |  |
-| `run served-prompt` |  |  | y | #1053 | 15d5f7cee069 |  | unread |  |
-| `run trigger` |  |  | y | #1053 | 8cdfac08c845 |  | unread |  |
-| `schedule` |  |  | n | #1053 | ba5a2f7c56e2 |  | unread |  |
-| `schedule create` |  |  | y | #1053 | 49fa5afc57e3 |  | unread |  |
-| `schedule list` | ls |  | y | #1053 | d3fbad477be8 |  | unread |  |
-| `schedule preview` |  |  | y | #1053 | 4519bbebfbf8 |  | unread |  |
-| `schedule rm` | delete |  | y | #1053 | 51e2318a053e |  | unread |  |
-| `schedule update` |  |  | y | #1053 | 233a63ea7f49 |  | unread |  |
-| `task` |  |  | n | #1053 | e89c17dfe1bf |  | unread |  |
-| `task render` |  |  | y | #1053 | c8905b8ba640 |  | unread |  |
-| `task run` |  |  | y | #1053 | 14957a7524e0 |  | unread |  |
-| `task use` |  |  | y | #1053 | 8dad07ac5745 |  | unread |  |
-| `ticker` |  |  | n | #1053 | 27d2ccab4369 |  | unread |  |
-| `ticker apply-templates` |  |  | y | #1053 | 62fa9fef9199 |  | unread |  |
-| `ticker create` |  |  | y | #1053 | a476fc227482 |  | unread |  |
-| `ticker delete` |  |  | n | #1053 | a3a94a396ee6 |  | unread |  |
-| `ticker get` |  |  | y | #1053 | 5af69a3899a3 |  | unread |  |
-| `ticker list` | ls |  | y | #1053 | 7287fe5fe584 |  | unread |  |
-| `ticker subscribe` |  |  | y | #1053 | d06cda129f58 |  | unread |  |
-| `ticker unsubscribe` |  |  | y | #1053 | e020e8d20441 |  | unread |  |
-| `ticker update` |  |  | y | #1053 | 34fc9a1b3f3b |  | unread |  |
-| `web-poll` | web-polls |  | n | #1053 | d580a580ffc8 |  | unread |  |
-| `web-poll cancel` |  |  | y | #1053 | e132f86a2b4a |  | unread |  |
-| `web-poll list` | ls |  | y | #1053 | 53ffb6844faa |  | unread |  |
-| `webhook` |  |  | n | #1053 | 03b38d94c7e3 |  | unread |  |
-| `webhook create` |  |  | y | #1053 | 90129939f326 |  | unread |  |
-| `webhook list` | ls |  | y | #1053 | d26ca92d362c |  | unread |  |
-| `webhook rm` | delete |  | y | #1053 | db3e18618d64 |  | unread |  |
-| `webhook rotate` |  |  | y | #1053 | 1a914072967d |  | unread |  |
+| `agent` | agents |  | n | #1053 | 677ecd98c939 |  | unread |  |
+| `agent ai-config` |  |  | n | #1053 | 8360aff10e8e |  | unread |  |
+| `agent ai-config clear` |  |  | y | #1053 | 33398a45a709 |  | unread |  |
+| `agent boot-prompt` |  |  | y | #1053 | f4d674c9125c |  | unread |  |
+| `agent clone` |  |  | n | #1053 | 4657b8af55b9 |  | unread |  |
+| `agent compile` |  |  | y | #1053 | fd472c50f27f |  | unread |  |
+| `agent create` |  |  | y | #1053 | 979395a64de6 |  | unread |  |
+| `agent get` |  |  | y | #1053 | 21c8327779ff |  | unread |  |
+| `agent import` |  |  | n | #1053 | 5512b47dfcd8 |  | unread |  |
+| `agent import publish` |  |  | y | #1053 | a96c4ab6a9ee |  | unread |  |
+| `agent import rm` | remove |  | y | #1053 | 3b71c2fa168a |  | unread |  |
+| `agent instructions` |  |  | y | #1053 | 380d3095172b |  | unread |  |
+| `agent list` | ls |  | n | #1053 | 3c5adc619183 |  | unread |  |
+| `agent lock` |  |  | n | #1053 | 95283e2eadf7 |  | unread |  |
+| `agent lock acquire` |  |  | y | #1053 | 2f7a6e38c9a6 |  | unread |  |
+| `agent lock release` |  |  | y | #1053 | 06a1c38f0b09 |  | unread |  |
+| `agent memory` |  |  | n | #1053 | bd57f8baa914 |  | unread |  |
+| `agent memory add` |  |  | y | #1053 | 7c13ac6f25f4 |  | unread |  |
+| `agent memory rm` | remove |  | y | #1053 | 6bb91ddf779d |  | unread |  |
+| `agent memory set-role` |  |  | y | #1053 | 8b258a6146d5 |  | unread |  |
+| `agent model-group` | model-groups |  | n | #1053 | 0c6e422d0a12 |  | unread |  |
+| `agent model-group delete` | rm |  | y | #1053 | 6f7b1b6cc3b3 |  | unread |  |
+| `agent model-group list` | ls |  | y | #1053 | 4e591afa6d4e |  | unread |  |
+| `agent model-group set` |  |  | y | #1053 | 2125122cd0a8 |  | unread |  |
+| `agent processes` |  |  | n | #1053 | b9c7c0a9bdb2 |  | unread |  |
+| `agent processes list` | ls |  | y | #1053 | cd9dba7f0b31 |  | unread |  |
+| `agent repair-system-memory` |  |  | y | #1053 | df3f813f6983 |  | unread |  |
+| `agent revision` |  |  | n | #1053 | 74eaf375a0b3 |  | unread |  |
+| `agent revision create` |  |  | y | #1053 | 70b18ba54413 |  | unread |  |
+| `agent revision list` | ls |  | y | #1053 | 002c8ec19d72 |  | unread |  |
+| `agent revision publish` |  |  | y | #1053 | 8c9d13883849 |  | unread |  |
+| `agent revision restore` |  |  | y | #1053 | dee17e13483d |  | unread |  |
+| `agent revision rm` |  |  | y | #1053 | 619a108c0934 |  | unread |  |
+| `agent rm` | delete |  | y | #1053 | 94859f1a3d8c |  | unread |  |
+| `agent session` |  |  | n | #1053 | 20dd21449350 |  | unread |  |
+| `agent session end` |  |  | y | #1053 | e5af0bed7216 |  | unread |  |
+| `agent session start` |  |  | y | #1053 | e87d90d3b2d3 |  | unread |  |
+| `agent set-base` |  |  | n | #1053 | 7f452fc4da0c |  | unread |  |
+| `agent set-boot-prompt` |  |  | y | #1053 | bb0e98219f0e |  | unread |  |
+| `agent subscription` |  |  | n | #1053 | 633e5ae475d9 |  | unread |  |
+| `agent subscription add` |  |  | y | #1053 | b3f32ce993e3 |  | unread |  |
+| `agent subscription list` | ls |  | y | #1053 | aea5a4b2cba1 |  | unread |  |
+| `agent subscription revoke` |  |  | y | #1053 | 913f68fef9db |  | unread |  |
+| `agent tasks` |  |  | n | #1053 | f5f1a25b0881 |  | unread |  |
+| `agent tasks create` |  |  | y | #1053 | ab90684b1c39 |  | unread |  |
+| `agent tasks lint` |  |  | y | #1053 | 615733b3e4e7 |  | unread |  |
+| `agent tasks list` | ls |  | y | #1053 | 0b5d66faac02 |  | unread |  |
+| `agent ticker-subscriptions` | ticker-subscription |  | n | #1053 | 78f2078492f9 |  | unread |  |
+| `agent ticker-subscriptions add` |  |  | y | #1053 | 33e28f0ff196 |  | unread |  |
+| `agent ticker-subscriptions list` | ls |  | y | #1053 | d9d35830819e |  | unread |  |
+| `agent ticker-subscriptions remove` | rm |  | y | #1053 | 0c7f17ecd501 |  | unread |  |
+| `agent ticker-templates` | ticker-template |  | n | #1053 | 2928f869662a |  | unread |  |
+| `agent ticker-templates create` |  |  | y | #1053 | bfecec4f9963 |  | unread |  |
+| `agent ticker-templates delete` |  |  | y | #1053 | 9df76d5dedd6 |  | unread |  |
+| `agent ticker-templates list` | ls |  | y | #1053 | a68161420b90 |  | unread |  |
+| `agent ticker-templates update` |  |  | y | #1053 | d763960846d2 |  | unread |  |
+| `agent update` |  |  | y | #1053 | 2b3bf2410761 |  | unread |  |
+| `ai-config` | ai-configs |  | n | #1053 | eb9db3c8444b |  | unread |  |
+| `ai-config create` |  |  | y | #1053 | 4464c91e6b9a |  | unread |  |
+| `ai-config endpoints` |  |  | n | #1053 | b15533da4809 |  | unread |  |
+| `ai-config get` |  |  | y | #1053 | bbdd8cfacedb |  | unread |  |
+| `ai-config list` | ls |  | y | #1053 | 7b06a33b1338 |  | unread |  |
+| `ai-config rm` | delete |  | y | #1053 | 64e1c6d2cb3f |  | unread |  |
+| `ai-config test` |  |  | y | #1053 | 748ec6176ce1 |  | unread |  |
+| `ai-config tool-choice` |  |  | y | #1053 | deb8bfd81e99 |  | unread |  |
+| `ai-config update` |  |  | y | #1053 | 550a4d080dfb |  | unread |  |
+| `app` | apps |  | n | #1053 | 4df9a1864fe9 |  | unread |  |
+| `app action` |  |  | n | #1053 | 8ce4a08e2802 |  | unread |  |
+| `app action record` |  |  | y | #1053 | eec46314f813 |  | unread |  |
+| `app agent` | agents |  | n | #1053 | 04ec387ed5f1 |  | unread |  |
+| `app agent add` | install |  | y | #1053 | fe3bf5d40833 |  | unread |  |
+| `app agent compile` |  |  | y | #1053 | 3034aec1c3b7 |  | unread |  |
+| `app agent customize` |  |  | y | #1053 | 9b86a1f869c4 |  | unread |  |
+| `app agent list` | ls |  | y | #1053 | 85d123c8fd58 |  | unread |  |
+| `app agent remove` | rm, uninstall |  | y | #1053 | 65ce1dfad504 |  | unread |  |
+| `app agent set-boot-prompt` |  |  | y | #1053 | 2a25d4f49298 |  | unread |  |
+| `app agent set-main` |  |  | y | #1053 | c12bc88aa4e5 |  | unread |  |
+| `app ai-config` |  |  | n | #1053 | e99208837f16 |  | unread |  |
+| `app ai-config clear` |  |  | y | #1053 | f450ca42d3bf |  | unread |  |
+| `app asset-upload` |  |  | n | #1053 | 8d979de36d60 |  | unread |  |
+| `app asset-upload disable` |  |  | y | #1053 | 87bba5865067 |  | unread |  |
+| `app asset-upload enable` |  |  | y | #1053 | 521f8d9e8fe0 |  | unread |  |
+| `app attachable-memories` |  |  | y | #1053 | f251f716744f |  | unread |  |
+| `app chatbot-ai-config` |  |  | n | #1053 | 30aa8e5e73a3 |  | unread |  |
+| `app chatbot-ai-config clear` |  |  | y | #1053 | 33edb2a27362 |  | unread |  |
+| `app chatbot-ai-config get` |  |  | y | #1053 | c1319042d0f4 |  | unread |  |
+| `app chatbot-ai-config list` | ls |  | y | #1053 | 5eaa04046089 |  | unread |  |
+| `app chatbot-ai-config set` |  |  | y | #1053 | bc4826160009 |  | unread |  |
+| `app delete` | rm |  | y | #1053 | eb6a70f6d3dc |  | unread |  |
+| `app get` |  |  | y | #1053 | 4678ded316e9 |  | unread |  |
+| `app install` |  |  | y | #1053 | aa6e7735ee43 |  | unread |  |
+| `app join` |  |  | y | #1053 | 9e399e356097 |  | unread |  |
+| `app key` |  |  | n | #1053 | 3ce4a4ab5ca6 |  | unread |  |
+| `app key create` |  |  | y | #1053 | 13572dc07964 |  | unread |  |
+| `app key list` | ls |  | y | #1053 | b82a8c3b5461 |  | unread |  |
+| `app key revoke` |  |  | y | #1053 | 2d966d50068d |  | unread |  |
+| `app key rotate` |  |  | y | #1053 | 0b189cc6d508 |  | unread |  |
+| `app key scope` |  |  | n | #1053 | eecd225df864 |  | unread |  |
+| `app key scope catalogue` |  |  | y | #1053 | e89db383a64b |  | unread |  |
+| `app key scope grant` |  |  | y | #1053 | 59fb73481536 |  | unread |  |
+| `app key scope revoke` |  |  | y | #1053 | 80a9d16c70d9 |  | unread |  |
+| `app leave` |  |  | y | #1053 | 3916505a646b |  | unread |  |
+| `app list` | ls |  | y | #1053 | 162014677a3b |  | unread |  |
+| `app member` | members |  | n | #1053 | f5f8875adc39 |  | unread |  |
+| `app member add` |  |  | y | #1053 | 118ea3991777 |  | unread |  |
+| `app member list` | ls |  | y | #1053 | 24914adbcd73 |  | unread |  |
+| `app member remove` | rm |  | y | #1053 | f3608179f3b8 |  | unread |  |
+| `app member roles` |  |  | y | #1053 | 92fe5aa4ace9 |  | unread |  |
+| `app memories` |  |  | y | #1053 | 05208996a504 |  | unread |  |
+| `app model-group` | model-groups |  | n | #1053 | 5294d778e514 |  | unread |  |
+| `app model-group clear` |  |  | y | #1053 | 2e8402e4953b |  | unread |  |
+| `app model-group list` | ls |  | y | #1053 | abf8c5a42384 |  | unread |  |
+| `app model-group set` |  |  | y | #1053 | bf7c8a9fd84a |  | unread |  |
+| `app nodes` |  |  | y | #1053 | c8ae2d33bf50 |  | unread |  |
+| `app pii` |  |  | n | #1053 | 364a0fd6e661 |  | unread |  |
+| `app pii deleted` |  |  | y | #1053 | 7cf49fa43ba8 |  | unread |  |
+| `app pii list` | ls |  | y | #1053 | d58ea258e664 |  | unread |  |
+| `app pii record` |  |  | y | #1053 | 9509d012a783 |  | unread |  |
+| `app pii reviewers` |  |  | n | #1053 | e09f70922fd8 |  | unread |  |
+| `app pii reviewers list` | ls |  | y | #1053 | f06cbad82984 |  | unread |  |
+| `app pii reviewers set` |  |  | y | #1053 | 940b552e10e5 |  | unread |  |
+| `app pii set` |  |  | y | #1053 | f1be1609c82e |  | unread |  |
+| `app properties` |  |  | n | #1053 | 71f51b6e7954 |  | unread |  |
+| `app properties clear` |  |  | y | #1053 | 6cf9d7389dc5 |  | unread |  |
+| `app properties get` |  |  | y | #1053 | f33d7dbec030 |  | unread |  |
+| `app properties set` |  |  | y | #1053 | e06dd75209d4 |  | unread |  |
+| `app reinstall` |  |  | y | #1053 | ae306be6f28c |  | unread |  |
+| `app set-active` | use |  | y | #1053 | 7d7413cb59f0 |  | unread |  |
+| `app uninstall` |  |  | y | #1053 | 98194e582475 |  | unread |  |
+| `app update` |  |  | y | #1053 | 353fa65d265c |  | unread |  |
+| `app user` |  |  | n | #1053 | fb6657ce2376 |  | unread |  |
+| `app user create` |  |  | y | #1053 | 41f9d56b87d8 |  | unread |  |
+| `app whoami` |  |  | y | #1053 | f248037de32f |  | unread |  |
+| `connection` | connections, conn |  | n | #1053 | 275a0c5849f6 |  | unread |  |
+| `connection connect` |  |  | y | #1053 | c4ef88e338c4 |  | unread |  |
+| `connection flow` |  |  | y | #1053 | 0933c196c1a5 |  | unread |  |
+| `connection grant` | grants |  | n | #1053 | a5010171f775 |  | unread |  |
+| `connection grant create` |  |  | y | #1053 | a38361f5260f |  | unread |  |
+| `connection grant get` |  |  | y | #1053 | e76eae669b26 |  | unread |  |
+| `connection grant list` | ls |  | y | #1053 | 0b6534d03a30 |  | unread |  |
+| `connection grant revoke` | rm |  | y | #1053 | 38d2ebd4a430 |  | unread |  |
+| `mcp-server` | mcp-servers |  | n | #1053 | 948058d4063e |  | unread |  |
+| `mcp-server create` |  |  | y | #1053 | 3b5ccce3d9b2 |  | unread |  |
+| `mcp-server delete` | rm |  | y | #1053 | 70199b8c2296 |  | unread |  |
+| `mcp-server get` | show |  | y | #1053 | a3783fb01ca8 |  | unread |  |
+| `mcp-server list` | ls |  | y | #1053 | 09662f64d381 |  | unread |  |
+| `mcp-server tools` |  |  | y | #1053 | cb679c2dad1d |  | unread |  |
+| `mcp-server update` |  |  | y | #1053 | df2d4662d41c |  | unread |  |
+| `run` |  |  | n | #1053 | b9ef2ac7d6a5 |  | unread |  |
+| `run cancel` |  |  | y | #1053 | 03038acf3b19 |  | unread |  |
+| `run get` |  |  | y | #1053 | bb5607e939e6 |  | unread |  |
+| `run latest` |  |  | y | #1053 | e51f1f1b0459 |  | unread |  |
+| `run list` | ls |  | y | #1053 | 0c93e7bf6ef9 |  | unread |  |
+| `run served-prompt` |  |  | y | #1053 | 28b9299a7efb |  | unread |  |
+| `run trigger` |  |  | y | #1053 | 62af3a59663f |  | unread |  |
+| `schedule` |  |  | n | #1053 | a706eb2b594a |  | unread |  |
+| `schedule create` |  |  | y | #1053 | 1a59c4bef7af |  | unread |  |
+| `schedule list` | ls |  | y | #1053 | de6b864e1492 |  | unread |  |
+| `schedule preview` |  |  | y | #1053 | 9f285022ead5 |  | unread |  |
+| `schedule rm` | delete |  | y | #1053 | bc39b3369519 |  | unread |  |
+| `schedule update` |  |  | y | #1053 | 77ff42941652 |  | unread |  |
+| `task` |  |  | n | #1053 | 4e49ea84024e |  | unread |  |
+| `task render` |  |  | y | #1053 | 93a34f819abf |  | unread |  |
+| `task run` |  |  | y | #1053 | 3109d3bbe16d |  | unread |  |
+| `task use` |  |  | y | #1053 | ca73417563f5 |  | unread |  |
+| `ticker` |  |  | n | #1053 | 3a6ccec3eafe |  | unread |  |
+| `ticker apply-templates` |  |  | y | #1053 | 1d9a4eac615f |  | unread |  |
+| `ticker create` |  |  | y | #1053 | 636399d49c40 |  | unread |  |
+| `ticker delete` |  |  | n | #1053 | 80eb45180253 |  | unread |  |
+| `ticker get` |  |  | y | #1053 | 4e49516e069a |  | unread |  |
+| `ticker list` | ls |  | y | #1053 | 86abf390fdbb |  | unread |  |
+| `ticker subscribe` |  |  | y | #1053 | 789029e7156b |  | unread |  |
+| `ticker unsubscribe` |  |  | y | #1053 | f87048013178 |  | unread |  |
+| `ticker update` |  |  | y | #1053 | 7a69d8d1cbd4 |  | unread |  |
+| `web-poll` | web-polls |  | n | #1053 | 53abd7e0b5c3 |  | unread |  |
+| `web-poll cancel` |  |  | y | #1053 | abbdcba9e2d0 |  | unread |  |
+| `web-poll list` | ls |  | y | #1053 | 57eed2f51d24 |  | unread |  |
+| `webhook` |  |  | n | #1053 | 2ace8abc26c2 |  | unread |  |
+| `webhook create` |  |  | y | #1053 | 559d4fa24f18 |  | unread |  |
+| `webhook list` | ls |  | y | #1053 | a83e436196a6 |  | unread |  |
+| `webhook rm` | delete |  | y | #1053 | eda9e59d400b |  | unread |  |
+| `webhook rotate` |  |  | y | #1053 | 7fc49a84b91f |  | unread |  |
 <!-- group:1053 end -->
 
 ## Group: team coordination commands (#1054)
@@ -492,254 +497,272 @@ section between the markers.
 <!-- group:1054 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `channel` | channels |  | n | #1054 | 5cad40257aaf |  | unread |  |
-| `channel create` |  |  | y | #1054 | 7a97557c4a77 |  | unread |  |
-| `channel get` |  |  | y | #1054 | f3fcb56ff772 |  | unread |  |
-| `channel list` | ls |  | y | #1054 | 58cc0d49b05a |  | unread |  |
-| `channel mark-read` |  |  | y | #1054 | d14118032499 |  | unread |  |
+| `channel` | channels |  | n | #1054 | 2c173ca26905 |  | unread |  |
+| `channel create` |  |  | y | #1054 | 758d3863abcc |  | unread |  |
+| `channel get` |  |  | y | #1054 | cc621a2e39c0 |  | unread |  |
+| `channel join` |  |  | y | #1054 | 47c8a3eb4974 |  | unread |  |
+| `channel leave` |  |  | y | #1054 | 85b3e4d603a9 |  | unread |  |
+| `channel list` | ls |  | y | #1054 | e089154a16b9 |  | unread |  |
+| `channel mark-read` |  |  | y | #1054 | 5540e478a09d |  | unread |  |
+| `channel member` |  |  | n | #1054 | b6304c2aeaf4 |  | unread |  |
+| `channel member add` |  |  | y | #1054 | ecac6d5a418b |  | unread |  |
+| `channel member list` | ls |  | y | #1054 | 0225fa01568d |  | unread |  |
+| `channel member rm` |  |  | y | #1054 | 67c0a1093912 |  | unread |  |
+| `channel member update` |  |  | y | #1054 | e7db5bef0053 |  | unread |  |
+| `channel membership` |  |  | y | #1054 | cbdde6368cf7 |  | unread |  |
+| `channel mine` |  |  | y | #1054 | 08fa52e52259 |  | unread |  |
 | `channel post` |  |  | y | #1054 | 4e5ad12c1266 |  | unread |  |
-| `channel read` |  |  | y | #1054 | 40243b7cced7 |  | unread |  |
-| `channel read-state` |  |  | y | #1054 | e89aca7242f8 |  | unread |  |
-| `channel register` |  |  | n | #1054 | 7df2392420dd |  | unread |  |
-| `channel register add` |  |  | y | #1054 | b3e3fc6e3df0 |  | unread |  |
-| `channel register list` | ls |  | y | #1054 | 93e776e2653f |  | unread |  |
-| `channel register rm` | delete |  | y | #1054 | ec533a80e7a7 |  | unread |  |
-| `channel register set` |  |  | y | #1054 | d1070096d60e |  | unread |  |
-| `channel rm` | delete |  | y | #1054 | def36450eedf |  | unread |  |
-| `channel search` |  |  | y | #1054 | 27085f4430df |  | unread |  |
-| `channel update` |  |  | y | #1054 | f9c135c4af3b |  | unread |  |
-| `chat` |  |  | n | #1054 | 043af188e6ea |  | unread |  |
-| `chat config` |  |  | n | #1054 | e4d5a53516bd |  | unread |  |
-| `chat config set` |  |  | y | #1054 | a65c30bbe2a3 |  | unread |  |
-| `chat config show` |  |  | y | #1054 | 55eb032b00aa |  | unread |  |
-| `chat doctor` |  |  | y | #1054 | dbab4b933545 |  | unread |  |
-| `chat judge` |  |  | y | #1054 | 585e50da7ec9 |  | unread |  |
-| `chat post` |  |  | y | #1054 | d74b4cd76c0e |  | unread |  |
-| `chat read` | pull |  | y | #1054 | 220d5aa43bb8 |  | unread |  |
-| `chat served-prompts` |  |  | y | #1054 | 97368a8cc7a2 |  | unread |  |
-| `chat tool-choice` |  |  | y | #1054 | f3cfed289967 |  | unread |  |
-| `chat turn` |  |  | y | #1054 | 62192bf9df91 |  | unread |  |
-| `conversation` |  |  | n | #1054 | 37faeab7425b |  | unread |  |
-| `conversation history` |  |  | y | #1054 | 7d8b7d37d2a2 |  | unread |  |
-| `conversation list` | ls |  | y | #1054 | 9d8410ba3241 |  | unread |  |
-| `team` |  |  | n | #1054 | 826813556487 |  | unread |  |
-| `team alarm` |  |  | y | #1054 | 07fadcd6f490 |  | unread |  |
-| `team alarm ack` |  |  | y | #1054 | aa62e804c2f3 |  | unread |  |
-| `team alarms` |  |  | y | #1054 | 4e9efdd80f24 |  | unread |  |
-| `team app` |  |  | n | #1054 | d7f83ebb2a1e |  | unread |  |
-| `team app sweep-mode` |  |  | y | #1054 | 1523dae54dbd |  | unread |  |
-| `team attention` |  |  | n | #1054 | 8f4e4076d694 |  | unread |  |
-| `team attention switchover` |  |  | n | #1054 | 3234306e09e5 |  | unread |  |
-| `team attention switchover apply` |  |  | n | #1054 | ca485505ed99 |  | unread |  |
-| `team attention switchover preview` |  |  | n | #1054 | 12fd9166ac40 |  | unread |  |
-| `team availability` |  |  | n | #1054 | 1ace4fbca12e |  | unread |  |
-| `team availability get` |  |  | n | #1054 | 2a430fd6f79b |  | unread |  |
-| `team availability set` |  |  | y | #1054 | a8e33387f221 |  | unread |  |
-| `team channel` |  |  | y | #1054 | a05bbf440277 |  | unread |  |
-| `team chat` |  |  | n | #1054 | cf2405571a05 |  | unread |  |
-| `team chat check` |  |  | n | #1054 | 1883a4c356c8 |  | unread |  |
-| `team chat inbox` |  |  | n | #1054 | 1e23b1d16a4c |  | unread |  |
-| `team chat mark-read` |  |  | y | #1054 | bd9333a0b32d |  | unread |  |
+| `channel read` |  |  | y | #1054 | 335887337084 |  | unread |  |
+| `channel read-state` |  |  | y | #1054 | 8a54835cc790 |  | unread |  |
+| `channel register` |  |  | n | #1054 | 8addb2ca6bba |  | unread |  |
+| `channel register add` |  |  | y | #1054 | 70bbbe325198 |  | unread |  |
+| `channel register list` | ls |  | y | #1054 | e4b1e2daf8f3 |  | unread |  |
+| `channel register rm` | delete |  | y | #1054 | 2fadcb61dbc5 |  | unread |  |
+| `channel register set` |  |  | y | #1054 | 057d0cf446f0 |  | unread |  |
+| `channel rm` | delete |  | y | #1054 | ac8a4db21e22 |  | unread |  |
+| `channel search` |  |  | y | #1054 | 4cf6d19e85bf |  | unread |  |
+| `channel update` |  |  | y | #1054 | c3ff6cc38f3d |  | unread |  |
+| `chat` |  |  | n | #1054 | 2e96122111ef |  | unread |  |
+| `chat config` |  |  | n | #1054 | 41e4d3dbe56f |  | unread |  |
+| `chat config set` |  |  | y | #1054 | ac061c241709 |  | unread |  |
+| `chat config show` |  |  | y | #1054 | ce44f9e29192 |  | unread |  |
+| `chat doctor` |  |  | y | #1054 | 8abc76ff42eb |  | unread |  |
+| `chat judge` |  |  | y | #1054 | 34986849ba4d |  | unread |  |
+| `chat post` |  |  | y | #1054 | b396664cb3ab |  | unread |  |
+| `chat read` | pull |  | y | #1054 | 33ff78531be6 |  | unread |  |
+| `chat served-prompts` |  |  | y | #1054 | db8b4804a660 |  | unread |  |
+| `chat tool-choice` |  |  | y | #1054 | a136f8dbef96 |  | unread |  |
+| `chat turn` |  |  | y | #1054 | 3708994aa5d7 |  | unread |  |
+| `conversation` |  |  | n | #1054 | 4968074767d2 |  | unread |  |
+| `conversation history` |  |  | y | #1054 | 20ddb7628512 |  | unread |  |
+| `conversation list` | ls |  | y | #1054 | aeccb59a43cf |  | unread |  |
+| `team` |  |  | n | #1054 | 9d9e486f3e2a |  | unread |  |
+| `team alarm` |  |  | y | #1054 | 82aec3f4bc25 |  | unread |  |
+| `team alarm ack` |  |  | y | #1054 | 907d9fcb08b3 |  | unread |  |
+| `team alarms` |  |  | y | #1054 | 9f98b9d157dc |  | unread |  |
+| `team app` |  |  | n | #1054 | bc4b590e89e4 |  | unread |  |
+| `team app sweep-mode` |  |  | y | #1054 | 63dd85dfab0f |  | unread |  |
+| `team attention` |  |  | n | #1054 | ff68034ded38 |  | unread |  |
+| `team attention switchover` |  |  | n | #1054 | 87a2cd5c260d |  | unread |  |
+| `team attention switchover apply` |  |  | n | #1054 | 85407926f88a |  | unread |  |
+| `team attention switchover preview` |  |  | n | #1054 | fbfce190e608 |  | unread |  |
+| `team availability` |  |  | n | #1054 | 3d68fc5a63c3 |  | unread |  |
+| `team availability get` |  |  | n | #1054 | 419dd965b444 |  | unread |  |
+| `team availability set` |  |  | y | #1054 | 8545fbb80da7 |  | unread |  |
+| `team channel` |  |  | y | #1054 | 3324ae89f6d0 |  | unread |  |
+| `team chat` |  |  | n | #1054 | 9438c053ff63 |  | unread |  |
+| `team chat check` |  |  | n | #1054 | c2bd7f7214a4 |  | unread |  |
+| `team chat inbox` |  |  | n | #1054 | 1f5883c9293b |  | unread |  |
+| `team chat mark-read` |  |  | y | #1054 | 5262d49b384d |  | unread |  |
 | `team chat post` |  |  | y | #1054 | c63409dcc25e |  | unread |  |
-| `team chat read` | pull |  | y | #1054 | 7e8d508354e3 |  | unread |  |
-| `team chat search` |  |  | y | #1054 | edba1b7797c8 |  | unread |  |
-| `team composition` |  |  | n | #1054 | 50abb9f120ce |  | unread |  |
-| `team dark` |  |  | y | #1054 | e3c55e171b82 |  | unread |  |
-| `team delivery-settings` |  |  | n | #1054 | e419388fa4c9 |  | unread |  |
-| `team delivery-settings get` |  |  | n | #1054 | 54d1e986019a |  | unread |  |
-| `team delivery-settings set` |  |  | y | #1054 | 8f1d95b003b7 |  | unread |  |
-| `team events` |  |  | n | #1054 | 5222c00e5968 |  | unread |  |
-| `team external-tasks` |  |  | n | #1054 | 15c8678984c9 |  | unread |  |
-| `team external-tasks report` |  |  | y | #1054 | 446349fc6878 |  | unread |  |
-| `team grant` |  |  | n | #1054 | 2602fa3a8a40 |  | unread |  |
-| `team grant action` |  |  | y | #1054 | 26cb07fdda15 |  | unread |  |
-| `team grant actions` |  |  | y | #1054 | fcbacc76e2c7 |  | unread |  |
-| `team grant add` |  |  | y | #1054 | aaf5a27e170b |  | unread |  |
-| `team grant app-list` |  |  | y | #1054 | 359dff4713f3 |  | unread |  |
-| `team grant app-worker-list` |  |  | y | #1054 | a7be98cbe3ae |  | unread |  |
-| `team grant blank-use-note` |  |  | y | #1054 | 63a73e2be2e5 |  | unread |  |
-| `team grant create` |  |  | y | #1054 | 9f13e359a407 |  | unread |  |
-| `team grant get` |  |  | y | #1054 | 11ef503b7d5f |  | unread |  |
-| `team grant list` | ls |  | y | #1054 | 5783fdc5f370 |  | unread |  |
-| `team grant request` |  |  | y | #1054 | eb416b7ad742 |  | unread |  |
-| `team grant request-selection-signature` |  |  | y | #1054 | 24d145b410a6 |  | unread |  |
-| `team grant request-signature` |  |  | y | #1054 | 122424d22d3d |  | unread |  |
-| `team grant revoke` |  |  | y | #1054 | 23aa06123976 |  | unread |  |
-| `team grant rm` |  |  | y | #1054 | 8497f67f276d |  | unread |  |
-| `team grant signing-request` |  |  | n | #1054 | 6afe5bb69e0a |  | unread |  |
-| `team grant signing-request get` |  |  | y | #1054 | d55080558f49 |  | unread |  |
-| `team grant signing-request get-selection` |  |  | y | #1054 | 898bc0177580 |  | unread |  |
-| `team grant signing-request withdraw` |  |  | y | #1054 | da52dc369d09 |  | unread |  |
-| `team grant signing-request withdraw-selection` |  |  | y | #1054 | 7c434db0aae1 |  | unread |  |
-| `team grant use` |  |  | y | #1054 | a46f6bc7fc98 |  | unread |  |
-| `team grant uses` |  |  | y | #1054 | 82b13a822791 |  | unread |  |
-| `team grant withdraw` |  |  | y | #1054 | de94631f59d9 |  | unread |  |
-| `team health` |  |  | n | #1054 | 156fcfaae30b |  | unread |  |
-| `team health install` |  |  | y | #1054 | c8322ca1fc1c |  | unread |  |
-| `team health status` |  |  | y | #1054 | 84b1bd7eff21 |  | unread |  |
-| `team health sweep` |  |  | y | #1054 | f212d52bb882 |  | unread |  |
-| `team health uninstall` |  |  | y | #1054 | cc570d3982f7 |  | unread |  |
-| `team host` |  |  | n | #1054 | 625269778f01 |  | unread |  |
-| `team host assign` |  |  | y | #1054 | f67391e83315 |  | unread |  |
-| `team host availability` |  |  | y | #1054 | 171633375ecf |  | unread |  |
-| `team host doctor` |  |  | y | #1054 | 073fc655721c |  | unread |  |
-| `team host hosts` |  |  | y | #1054 | 4455882192a1 |  | unread |  |
-| `team host import` |  |  | y | #1054 | bc4a2a9d37f2 |  | unread |  |
-| `team host issue` |  |  | y | #1054 | e2d07d636678 |  | unread |  |
-| `team host join` |  |  | y | #1054 | 6e22a593bf87 |  | unread |  |
-| `team host leave` |  |  | y | #1054 | 107478b19f63 |  | unread |  |
-| `team host list` | ls |  | y | #1054 | 521498e29a2c |  | unread |  |
-| `team host move` |  |  | y | #1054 | 9346e1f2fb4d |  | unread |  |
-| `team host ops` |  |  | y | #1054 | 572e7b1ca4b2 |  | unread |  |
-| `team host remove` |  |  | y | #1054 | 8c3921b495c2 |  | unread |  |
-| `team host report-stops` |  |  | y | #1054 | 6f1f37417107 |  | unread |  |
-| `team host run` |  |  | y | #1054 | 496befc7ab0f |  | unread |  |
-| `team host set` |  |  | y | #1054 | 383a53f7c1f9 |  | unread |  |
-| `team host settings-check` |  |  | y | #1054 | 560f7d9958ca |  | unread |  |
-| `team host setup` |  |  | y | #1054 | ae56e81085d6 |  | unread |  |
-| `team host show` |  |  | y | #1054 | 7da6521f72bf |  | unread |  |
-| `team host status` |  |  | y | #1054 | 39af85299a30 |  | unread |  |
-| `team host sweep` |  |  | y | #1054 | 9a958c013fde |  | unread |  |
-| `team host sweep install` |  |  | y | #1054 | de83106d84d8 |  | unread |  |
-| `team host sweep status` |  |  | y | #1054 | f91477e4286f |  | unread |  |
-| `team host sweep uninstall` |  |  | y | #1054 | 8338dae32b09 |  | unread |  |
-| `team host sweep-runs` |  |  | y | #1054 | 621090bb7c40 |  | unread |  |
-| `team host unassign` |  |  | y | #1054 | 3bdcfe449261 |  | unread |  |
-| `team host up` |  |  | y | #1054 | f6d980a8fff4 |  | unread |  |
-| `team host workers` |  |  | y | #1054 | 97e183f1a7b5 |  | unread |  |
-| `team init` |  |  | y | #1054 | 21cec8331a1b |  | unread |  |
-| `team metrics` |  |  | y | #1054 | e3b36a52203f |  | unread |  |
-| `team pause` |  |  | y | #1054 | b43bfe9065f8 |  | unread |  |
-| `team push` |  |  | y | #1054 | 46c4a426f6d3 |  | unread |  |
-| `team register` |  |  | y | #1054 | 51c54a601673 |  | unread |  |
-| `team register attendee` |  |  | y | #1054 | e4bdec779c88 |  | unread |  |
-| `team register candidates` |  |  | y | #1054 | 4c3e9a076fc6 |  | unread |  |
-| `team register pick` |  |  | y | #1054 | ac4c041a2247 |  | unread |  |
-| `team resume` |  |  | y | #1054 | 6cf7755224ba |  | unread |  |
-| `team review-stats` |  |  | y | #1054 | b9244d6c8347 |  | unread |  |
-| `team role` | roles |  | n | #1054 | 455185852aca |  | unread |  |
-| `team role create` |  |  | y | #1054 | 7163ff37abb7 |  | unread |  |
-| `team role get` |  |  | y | #1054 | 1f9a21f73db5 |  | unread |  |
-| `team role list` | ls |  | y | #1054 | 1f556a0b3a3c |  | unread |  |
-| `team role rm` | delete |  | y | #1054 | 73ca70b690d6 |  | unread |  |
-| `team role update` |  |  | y | #1054 | 435624eedeac |  | unread |  |
-| `team role-lists` |  |  | n | #1054 | 0c7f0dd95e92 |  | unread |  |
-| `team role-lists get` |  |  | n | #1054 | 597cadeefddb |  | unread |  |
-| `team role-lists set` |  |  | y | #1054 | cc78ce3fd11c |  | unread |  |
-| `team roster` |  |  | n | #1054 | adfba0ac011a |  | unread |  |
-| `team router` |  |  | n | #1054 | 99eb70e590bf |  | unread |  |
-| `team router loop` |  |  | n | #1054 | c315b5c7097a |  | unread |  |
-| `team router poll` |  |  | n | #1054 | 2e3cb0a7ff69 |  | unread |  |
-| `team router status` |  |  | n | #1054 | d64d958f5b6f |  | unread |  |
-| `team saturation-wake-roles` |  |  | n | #1054 | bb64b0f3d0b8 |  | unread |  |
-| `team saturation-wake-roles get` |  |  | n | #1054 | 6d1fdbac5902 |  | unread |  |
-| `team saturation-wake-roles set` |  |  | y | #1054 | d0524eddc0e6 |  | unread |  |
-| `team session` | sessions |  | n | #1054 | f59a30b2417b |  | unread |  |
-| `team session boot-prompt` |  |  | y | #1054 | 1a7c24486a28 |  | unread |  |
-| `team session end` |  |  | y | #1054 | 1e73e1cbb18c |  | unread |  |
-| `team session install-pii-hook` |  |  | y | #1054 | 76cc7ea7ee2c |  | unread |  |
-| `team session list` | ls |  | y | #1054 | 69ff85ab14ea |  | unread |  |
-| `team session log` |  |  | y | #1054 | 3221cbbf6c47 |  | unread |  |
-| `team session outcome` |  |  | y | #1054 | 1ba775f471c2 |  | unread |  |
-| `team session record-pii-access` |  |  | y | #1054 | 7a8e1b3f35d4 |  | unread |  |
-| `team session recover` |  |  | y | #1054 | f663a7afe82d |  | unread |  |
-| `team session reset-context` |  |  | y | #1054 | a55e55ffb5b8 |  | unread |  |
-| `team session restart` |  |  | y | #1054 | ccf83a99cb17 |  | unread |  |
-| `team session resume-claim` |  |  | y | #1054 | a70cd5c7a29e |  | unread |  |
-| `team session served-prompts` |  |  | y | #1054 | 817dde6e54e5 |  | unread |  |
-| `team session set-model` |  |  | y | #1054 | 4bb88b4aa69a |  | unread |  |
-| `team session shed` |  |  | y | #1054 | 848d421cc07c |  | unread |  |
-| `team session start` |  |  | y | #1054 | 756315770341 |  | unread |  |
-| `team session sync-model` |  |  | y | #1054 | 7eaa9d75fb83 |  | unread |  |
-| `team session take-checkpoint` |  |  | y | #1054 | 9c0200ac85c2 |  | unread |  |
-| `team session whoami` |  |  | y | #1054 | da3ed2cc22bf |  | unread |  |
-| `team session work-items` |  |  | y | #1054 | 825d856b777e |  | unread |  |
-| `team stall-schedule` |  |  | n | #1054 | fdfe8becb9a3 |  | unread |  |
-| `team stall-schedule get` |  |  | n | #1054 | 654be85cb069 |  | unread |  |
-| `team stall-schedule set` |  |  | n | #1054 | 3a8a303f2e57 |  | unread |  |
-| `team stop` |  |  | y | #1054 | b53a97e73b37 |  | unread |  |
-| `team stop lift` |  |  | n | #1054 | a7e1132cbd47 |  | unread |  |
-| `team stop list` | ls |  | n | #1054 | 6a0cddc5a188 |  | unread |  |
-| `team stop set` |  |  | y | #1054 | 05a8388e8b00 |  | unread |  |
-| `team task` |  |  | n | #1054 | 5ea5cfc2c7bf |  | unread |  |
-| `team task add-blocker` |  |  | y | #1054 | 0fc8bbc09ddf |  | unread |  |
-| `team task assign` |  |  | y | #1054 | aef6946c213c |  | unread |  |
-| `team task cancel` |  |  | y | #1054 | 6dd0bc2558a5 |  | unread |  |
-| `team task clear-waiting` |  |  | y | #1054 | 7c8311300b05 |  | unread |  |
-| `team task clone` |  |  | y | #1054 | 727815ea8c6e |  | unread |  |
-| `team task create` |  |  | y | #1054 | a33f3e54222c |  | unread |  |
-| `team task dependencies` |  |  | y | #1054 | 9a869f1c0ff2 |  | unread |  |
-| `team task dispose-finding` |  |  | y | #1054 | 2c592af0bbcb |  | unread |  |
-| `team task find-untracked` |  |  | y | #1054 | fbf319bc8ce7 |  | unread |  |
-| `team task finding-dispositions` |  |  | y | #1054 | 42de88c16ac8 |  | unread |  |
-| `team task findings` |  |  | y | #1054 | 33fca6cf6643 |  | unread |  |
-| `team task finish` |  |  | y | #1054 | 760bcf53d674 |  | unread |  |
-| `team task get` |  |  | y | #1054 | 08ea0a3589aa |  | unread |  |
-| `team task hand-back` |  |  | y | #1054 | 9d9ddd9da222 |  | unread |  |
-| `team task link-defect` |  |  | y | #1054 | 495506fcca90 |  | unread |  |
-| `team task list` | ls |  | y | #1054 | 2d7e93bebe11 |  | unread |  |
-| `team task mine` |  |  | y | #1054 | 0be486405a7a |  | unread |  |
-| `team task park` |  |  | y | #1054 | b4939298dfbd |  | unread |  |
-| `team task progress` |  |  | y | #1054 | 9db5689bc74e |  | unread |  |
-| `team task ready` |  |  | y | #1054 | c3958f75a383 |  | unread |  |
-| `team task reassign` |  |  | y | #1054 | c7c3ba226649 |  | unread |  |
-| `team task reject` |  |  | y | #1054 | aabca48d5f6c |  | unread |  |
-| `team task release` |  |  | y | #1054 | dacf492e9be1 |  | unread |  |
-| `team task remove-blocker` |  |  | y | #1054 | 86cb9914156a |  | unread |  |
-| `team task set-priority` |  |  | y | #1054 | 1603dc4a2159 |  | unread |  |
-| `team task set-waiting` |  |  | y | #1054 | 1645ec21ec9f |  | unread |  |
-| `team task start` |  |  | y | #1054 | 596cd89ace90 |  | unread |  |
-| `team task tree` |  |  | y | #1054 | af6fec69de26 |  | unread |  |
-| `team task update` |  |  | y | #1054 | 8b7632e7d58e |  | unread |  |
-| `team task weight` |  |  | y | #1054 | 7d57e9bd9e9a |  | unread |  |
-| `team ticker` |  |  | n | #1054 | ffc3a65d50a9 |  | unread |  |
-| `team ticker settings` |  |  | n | #1054 | 7ede12ad9a5c |  | unread |  |
-| `team ticker settings get` |  |  | y | #1054 | 0481271ecee6 |  | unread |  |
-| `team ticker settings set` |  |  | y | #1054 | 26b16d7d20ed |  | unread |  |
-| `team usage` |  |  | y | #1054 | 27b50c5dcf17 |  | unread |  |
-| `team usage accounts` |  |  | y | #1054 | 4f869f57381f |  | unread |  |
-| `team usage collect` |  |  | y | #1054 | 1619839de21d |  | unread |  |
-| `team usage install` |  |  | y | #1054 | 14c55766b449 |  | unread |  |
-| `team usage login` |  |  | y | #1054 | ba74786d4801 |  | unread |  |
-| `team usage login list` | ls |  | y | #1054 | bc4095edd6b3 |  | unread |  |
-| `team usage login rm` |  |  | y | #1054 | 0349615a5455 |  | unread |  |
-| `team usage owner` |  |  | y | #1054 | 8f5a47511b91 |  | unread |  |
-| `team usage owner clear` |  |  | y | #1054 | 5e578a0ca2b0 |  | unread |  |
-| `team usage owner set` |  |  | y | #1054 | f798b3500cc1 |  | unread |  |
-| `team usage project` |  |  | y | #1054 | d22b1497caaa |  | unread |  |
-| `team usage show` |  |  | y | #1054 | 97ef8a796c24 |  | unread |  |
-| `team usage status` |  |  | y | #1054 | d710201569e7 |  | unread |  |
-| `team usage uninstall` |  |  | y | #1054 | 4d3edd4acd98 |  | unread |  |
-| `team utilization` |  |  | y | #1054 | afcfdf79fcd4 |  | unread |  |
-| `team wake-settings` |  |  | n | #1054 | a7a3b656f75a |  | unread |  |
-| `team wake-settings get` |  |  | y | #1054 | a3b174d6f1a6 |  | unread |  |
-| `team wake-settings set` |  |  | y | #1054 | ba91f7cc5f49 |  | unread |  |
-| `team wakes` |  |  | n | #1054 | c79079e180a1 |  | unread |  |
-| `team wakes ack` |  |  | y | #1054 | 9f58d578ac23 |  | unread |  |
-| `team wakes due` |  |  | y | #1054 | 9eeff0baddb3 |  | unread |  |
-| `team worker` | workers, staff |  | n | #1054 | d0eaa0fdaddb |  | unread |  |
-| `team worker approve` |  |  | y | #1054 | 43d6c0f318e3 |  | unread |  |
-| `team worker cast` |  |  | y | #1054 | b54141ae6fa0 |  | unread |  |
-| `team worker change-agent` |  |  | y | #1054 | 0bfb776387b7 |  | unread |  |
-| `team worker compile` |  |  | y | #1054 | 70e2cf305797 |  | unread |  |
-| `team worker find-filtered` |  |  | y | #1054 | 83c4a5edbce8 |  | unread |  |
-| `team worker get` |  |  | y | #1054 | 5b10fb8b5de0 |  | unread |  |
-| `team worker held` |  |  | y | #1054 | 6fbc16839e5c |  | unread |  |
-| `team worker leave-alone` |  |  | y | #1054 | adad16e9a2af |  | unread |  |
-| `team worker lifecycle` |  |  | y | #1054 | 9982d98a41d7 |  | unread |  |
-| `team worker limit` |  |  | y | #1054 | a94686a53498 |  | unread |  |
-| `team worker list` | ls |  | y | #1054 | 71da2d9d48bf |  | unread |  |
-| `team worker load` |  |  | y | #1054 | a332f6c81937 |  | unread |  |
-| `team worker onboard` |  |  | y | #1054 | c78449a3345e |  | unread |  |
-| `team worker release` |  |  | y | #1054 | 542875cfc17c |  | unread |  |
-| `team worker rename` |  |  | y | #1054 | 8f327b465b7b |  | unread |  |
-| `team worker retire` |  |  | y | #1054 | 058b32a42260 |  | unread |  |
-| `team worker rm` | delete |  | y | #1054 | 69d1535b7575 |  | unread |  |
-| `team worker served-prompt` |  |  | y | #1054 | e8ab7a7679da |  | unread |  |
-| `team worker set-boot-prompt` |  |  | y | #1054 | ecec4dfda458 |  | unread |  |
-| `team worker set-reports-to` |  |  | y | #1054 | 3be345e65aec |  | unread |  |
-| `team worker terminal-title` |  |  | y | #1054 | 9058ca1025a6 |  | unread |  |
-| `team worker update` |  |  | y | #1054 | 11a7e7a8b1dc |  | unread |  |
+| `team chat read` | pull |  | y | #1054 | f054466c8188 |  | unread |  |
+| `team chat search` |  |  | y | #1054 | 80608b6aab1e |  | unread |  |
+| `team composition` |  |  | n | #1054 | 6bdd4a0f439a |  | unread |  |
+| `team dark` |  |  | y | #1054 | d80b72a5d484 |  | unread |  |
+| `team delivery-settings` |  |  | n | #1054 | cb9ab0c8555e |  | unread |  |
+| `team delivery-settings get` |  |  | n | #1054 | 2cbd21c203a9 |  | unread |  |
+| `team delivery-settings set` |  |  | y | #1054 | f707f9c2b52b |  | unread |  |
+| `team events` |  |  | n | #1054 | 68af0530e695 |  | unread |  |
+| `team external-tasks` |  |  | n | #1054 | 61e6869d0c0b |  | unread |  |
+| `team external-tasks report` |  |  | y | #1054 | 61a92aaa7f43 |  | unread |  |
+| `team grant` |  |  | n | #1054 | 243d7f6092cf |  | unread |  |
+| `team grant action` |  |  | y | #1054 | 0d3322cbc1c5 |  | unread |  |
+| `team grant actions` |  |  | y | #1054 | 626a7ca4397a |  | unread |  |
+| `team grant add` |  |  | y | #1054 | 9159d5067987 |  | unread |  |
+| `team grant app-list` |  |  | y | #1054 | 560d1b998fdd |  | unread |  |
+| `team grant app-worker-list` |  |  | y | #1054 | 19a60eed1ba0 |  | unread |  |
+| `team grant blank-use-note` |  |  | y | #1054 | 837b49d4c0ac |  | unread |  |
+| `team grant create` |  |  | y | #1054 | 648ee8d1c375 |  | unread |  |
+| `team grant get` |  |  | y | #1054 | 881f3f335f5d |  | unread |  |
+| `team grant list` | ls |  | y | #1054 | 471e902c2a75 |  | unread |  |
+| `team grant request` |  |  | y | #1054 | be4b934a0ebd |  | unread |  |
+| `team grant request-selection-signature` |  |  | y | #1054 | af75ada5c0b2 |  | unread |  |
+| `team grant request-signature` |  |  | y | #1054 | 6b06ac3f39bf |  | unread |  |
+| `team grant revoke` |  |  | y | #1054 | 639de1617490 |  | unread |  |
+| `team grant rm` |  |  | y | #1054 | 3f6541577d9f |  | unread |  |
+| `team grant signing-request` |  |  | n | #1054 | 71c0c10ecfb5 |  | unread |  |
+| `team grant signing-request get` |  |  | y | #1054 | 4305ace64fb3 |  | unread |  |
+| `team grant signing-request get-selection` |  |  | y | #1054 | 8c761b047cde |  | unread |  |
+| `team grant signing-request withdraw` |  |  | y | #1054 | 670b048bd8c9 |  | unread |  |
+| `team grant signing-request withdraw-selection` |  |  | y | #1054 | 972a5e3c5a82 |  | unread |  |
+| `team grant use` |  |  | y | #1054 | 04d8cb119d7c |  | unread |  |
+| `team grant uses` |  |  | y | #1054 | ce5cf2fe901d |  | unread |  |
+| `team grant withdraw` |  |  | y | #1054 | fa2474b07020 |  | unread |  |
+| `team health` |  |  | n | #1054 | 6031cc321ab0 |  | unread |  |
+| `team health install` |  |  | y | #1054 | cef967ab7dcf |  | unread |  |
+| `team health status` |  |  | y | #1054 | 9cf20253aa08 |  | unread |  |
+| `team health sweep` |  |  | y | #1054 | 5b45114c1ce1 |  | unread |  |
+| `team health uninstall` |  |  | y | #1054 | 0a9e91d417d0 |  | unread |  |
+| `team host` |  |  | n | #1054 | ef8c62c78ce1 |  | unread |  |
+| `team host assign` |  |  | y | #1054 | d275a526fd54 |  | unread |  |
+| `team host availability` |  |  | y | #1054 | 893d347dd30e |  | unread |  |
+| `team host consent` |  |  | n | #1054 | ef0ec6444b49 |  | unread |  |
+| `team host consent give` |  |  | y | #1054 | f8fe2374bfda |  | unread |  |
+| `team host consent list` | ls |  | y | #1054 | beb666baaeff |  | unread |  |
+| `team host consent withdraw` |  |  | y | #1054 | 319d6b443dd6 |  | unread |  |
+| `team host doctor` |  |  | y | #1054 | aa82c82192bd |  | unread |  |
+| `team host hosts` |  |  | y | #1054 | 7b461a6b953c |  | unread |  |
+| `team host import` |  |  | y | #1054 | d27dab1a365b |  | unread |  |
+| `team host issue` |  |  | y | #1054 | f8b7df6900ef |  | unread |  |
+| `team host join` |  |  | y | #1054 | 4e1b2bce75d7 |  | unread |  |
+| `team host leave` |  |  | y | #1054 | c6197b4b01ee |  | unread |  |
+| `team host list` | ls |  | y | #1054 | ad3b8922f510 |  | unread |  |
+| `team host move` |  |  | y | #1054 | dba5ab1f8703 |  | unread |  |
+| `team host ops` |  |  | y | #1054 | b86de5cc4e85 |  | unread |  |
+| `team host remove` |  |  | y | #1054 | b009cf0eb8a9 |  | unread |  |
+| `team host report-stops` |  |  | y | #1054 | 22f68d4ab02f |  | unread |  |
+| `team host reset-opt-in` |  |  | y | #1054 | 60a4a383727d |  | unread |  |
+| `team host reset-report` |  |  | y | #1054 | edf98c952aa0 |  | unread |  |
+| `team host run` |  |  | y | #1054 | c65044b1051d |  | unread |  |
+| `team host set` |  |  | y | #1054 | 78658397fb92 |  | unread |  |
+| `team host settings-check` |  |  | y | #1054 | 3944f5bf69a4 |  | unread |  |
+| `team host setup` |  |  | y | #1054 | 08ffc9403941 |  | unread |  |
+| `team host show` |  |  | y | #1054 | 26fe2c0b6062 |  | unread |  |
+| `team host status` |  |  | y | #1054 | 1b733bf026ea |  | unread |  |
+| `team host sweep` |  |  | y | #1054 | 1f5aa9460100 |  | unread |  |
+| `team host sweep install` |  |  | y | #1054 | 7288583997da |  | unread |  |
+| `team host sweep status` |  |  | y | #1054 | 3a07d26f2b11 |  | unread |  |
+| `team host sweep uninstall` |  |  | y | #1054 | f69d8083c8cc |  | unread |  |
+| `team host sweep-runs` |  |  | y | #1054 | 69bc1a83ff4c |  | unread |  |
+| `team host unassign` |  |  | y | #1054 | 01aac94335a8 |  | unread |  |
+| `team host up` |  |  | y | #1054 | f9da363d61a4 |  | unread |  |
+| `team host workers` |  |  | y | #1054 | 1f7a4768c260 |  | unread |  |
+| `team init` |  |  | y | #1054 | 451e698f5e87 |  | unread |  |
+| `team metrics` |  |  | y | #1054 | 3d860c08b00c |  | unread |  |
+| `team pause` |  |  | y | #1054 | b6f1f6d23c43 |  | unread |  |
+| `team push` |  |  | y | #1054 | fa084d8d01c8 |  | unread |  |
+| `team register` |  |  | y | #1054 | 442cfc51ad79 |  | unread |  |
+| `team register attendee` |  |  | y | #1054 | 931492915608 |  | unread |  |
+| `team register candidates` |  |  | y | #1054 | db6315a4bbe7 |  | unread |  |
+| `team register pick` |  |  | y | #1054 | cba3aff6d10f |  | unread |  |
+| `team resume` |  |  | y | #1054 | 37c51f4d3595 |  | unread |  |
+| `team review-stats` |  |  | y | #1054 | de57dbb90e32 |  | unread |  |
+| `team role` | roles |  | n | #1054 | a44714c460e9 |  | unread |  |
+| `team role create` |  |  | y | #1054 | a4404d459fc9 |  | unread |  |
+| `team role get` |  |  | y | #1054 | 031b748d02fe |  | unread |  |
+| `team role list` | ls |  | y | #1054 | a472c41c034f |  | unread |  |
+| `team role rm` | delete |  | y | #1054 | 5750433cc69a |  | unread |  |
+| `team role update` |  |  | y | #1054 | 1b558937b52a |  | unread |  |
+| `team role-lists` |  |  | n | #1054 | a9d5ce55587a |  | unread |  |
+| `team role-lists get` |  |  | n | #1054 | fb655c441dc9 |  | unread |  |
+| `team role-lists set` |  |  | y | #1054 | 7a77ea6f752b |  | unread |  |
+| `team roster` |  |  | n | #1054 | b655ce223a6a |  | unread |  |
+| `team router` |  |  | n | #1054 | ae76ea337923 |  | unread |  |
+| `team router loop` |  |  | n | #1054 | dfc68040ce12 |  | unread |  |
+| `team router poll` |  |  | n | #1054 | d1f95759def8 |  | unread |  |
+| `team router status` |  |  | n | #1054 | a365dff47ae5 |  | unread |  |
+| `team saturation-wake-roles` |  |  | n | #1054 | 9ca0593124f1 |  | unread |  |
+| `team saturation-wake-roles get` |  |  | n | #1054 | 7bc0630f7816 |  | unread |  |
+| `team saturation-wake-roles set` |  |  | y | #1054 | b90606a588ff |  | unread |  |
+| `team session` | sessions |  | n | #1054 | df9814ca5556 |  | unread |  |
+| `team session boot-prompt` |  |  | y | #1054 | 42442fcd9d2a |  | unread |  |
+| `team session end` |  |  | y | #1054 | 024ab35f9a6b |  | unread |  |
+| `team session hook` |  |  | y | #1054 | 5327dadc8830 |  | unread |  |
+| `team session install-pii-hook` |  |  | y | #1054 | f9fcd00a90a1 |  | unread |  |
+| `team session list` | ls |  | y | #1054 | 0d43a1ff52a7 |  | unread |  |
+| `team session log` |  |  | y | #1054 | ff1deff469ee |  | unread |  |
+| `team session outcome` |  |  | y | #1054 | 11fda91b099c |  | unread |  |
+| `team session record-pii-access` |  |  | y | #1054 | ab7241ac24d6 |  | unread |  |
+| `team session recover` |  |  | y | #1054 | 80d66804a966 |  | unread |  |
+| `team session redeem-relaunch` |  |  | y | #1054 | 3a5a2983ad53 |  | unread |  |
+| `team session reissue-credential` |  |  | y | #1054 | f1d85701f71f |  | unread |  |
+| `team session reset-context` |  |  | y | #1054 | 60c9d5032649 |  | unread |  |
+| `team session restart` |  |  | y | #1054 | 8a06ebbf67a3 |  | unread |  |
+| `team session resume-claim` |  |  | y | #1054 | 1857342e0d7c |  | unread |  |
+| `team session served-prompts` |  |  | y | #1054 | fc07a255202a |  | unread |  |
+| `team session set-model` |  |  | y | #1054 | 41626ab3b906 |  | unread |  |
+| `team session shed` |  |  | y | #1054 | 748bd317758f |  | unread |  |
+| `team session start` |  |  | y | #1054 | 6c322922e035 |  | unread |  |
+| `team session sync-model` |  |  | y | #1054 | 2cbb93a1a8c4 |  | unread |  |
+| `team session take-checkpoint` |  |  | y | #1054 | b7d61783f5b7 |  | unread |  |
+| `team session whoami` |  |  | y | #1054 | c5ed09ffadf4 |  | unread |  |
+| `team session work-items` |  |  | y | #1054 | 458e0c16a53d |  | unread |  |
+| `team stall-schedule` |  |  | n | #1054 | bbcfebe742f2 |  | unread |  |
+| `team stall-schedule get` |  |  | n | #1054 | 64ba1a44414d |  | unread |  |
+| `team stall-schedule set` |  |  | n | #1054 | 736f1e07b805 |  | unread |  |
+| `team stop` |  |  | y | #1054 | 143617d1a786 |  | unread |  |
+| `team stop lift` |  |  | n | #1054 | 090f4659341f |  | unread |  |
+| `team stop list` | ls |  | n | #1054 | c6f96c10f37c |  | unread |  |
+| `team stop set` |  |  | y | #1054 | d67fab53426d |  | unread |  |
+| `team task` |  |  | n | #1054 | a7e18468dd3a |  | unread |  |
+| `team task add-blocker` |  |  | y | #1054 | c2f440ba0c13 |  | unread |  |
+| `team task assign` |  |  | y | #1054 | 85c41e07b515 |  | unread |  |
+| `team task cancel` |  |  | y | #1054 | c141130b5dc1 |  | unread |  |
+| `team task clear-waiting` |  |  | y | #1054 | ee31bab77feb |  | unread |  |
+| `team task clone` |  |  | y | #1054 | 864866578b9f |  | unread |  |
+| `team task create` |  |  | y | #1054 | effecbbed5c8 |  | unread |  |
+| `team task dependencies` |  |  | y | #1054 | 7e1b1d99b0b3 |  | unread |  |
+| `team task dispose-finding` |  |  | y | #1054 | 0a08a3e93e75 |  | unread |  |
+| `team task find-untracked` |  |  | y | #1054 | 2d1d98245a87 |  | unread |  |
+| `team task finding-dispositions` |  |  | y | #1054 | a0a457aa83c2 |  | unread |  |
+| `team task findings` |  |  | y | #1054 | d130bfa82674 |  | unread |  |
+| `team task finish` |  |  | y | #1054 | 037760385b6a |  | unread |  |
+| `team task get` |  |  | y | #1054 | d3ddab0810fb |  | unread |  |
+| `team task hand-back` |  |  | y | #1054 | b3c934f24080 |  | unread |  |
+| `team task link-defect` |  |  | y | #1054 | 7f5e00f443e0 |  | unread |  |
+| `team task list` | ls |  | y | #1054 | d3f3dc2d68e4 |  | unread |  |
+| `team task mine` |  |  | y | #1054 | 2f88a95b7a66 |  | unread |  |
+| `team task park` |  |  | y | #1054 | 1dc9e5299997 |  | unread |  |
+| `team task progress` |  |  | y | #1054 | 56ead17db7ff |  | unread |  |
+| `team task ready` |  |  | y | #1054 | c7912d2a8981 |  | unread |  |
+| `team task reassign` |  |  | y | #1054 | 0f3af9f616cb |  | unread |  |
+| `team task reject` |  |  | y | #1054 | 09eb03310d0a |  | unread |  |
+| `team task release` |  |  | y | #1054 | 65f54992eba6 |  | unread |  |
+| `team task remove-blocker` |  |  | y | #1054 | 6ad56adadf7c |  | unread |  |
+| `team task set-priority` |  |  | y | #1054 | 6cb7296c3182 |  | unread |  |
+| `team task set-waiting` |  |  | y | #1054 | e3c1cba1ded2 |  | unread |  |
+| `team task start` |  |  | y | #1054 | 9af3d0ed6d30 |  | unread |  |
+| `team task tree` |  |  | y | #1054 | cddd1e53142e |  | unread |  |
+| `team task update` |  |  | y | #1054 | 8a5c4d45ca09 |  | unread |  |
+| `team task weight` |  |  | y | #1054 | 4877f8215ed3 |  | unread |  |
+| `team ticker` |  |  | n | #1054 | b0f3ae304d02 |  | unread |  |
+| `team ticker settings` |  |  | n | #1054 | a034f0298c06 |  | unread |  |
+| `team ticker settings get` |  |  | y | #1054 | c3008f8ea62d |  | unread |  |
+| `team ticker settings set` |  |  | y | #1054 | 0e5b510f2b9a |  | unread |  |
+| `team usage` |  |  | y | #1054 | 2e860a791b09 |  | unread |  |
+| `team usage accounts` |  |  | y | #1054 | 0423407c2db8 |  | unread |  |
+| `team usage collect` |  |  | y | #1054 | afb67e879b4e |  | unread |  |
+| `team usage install` |  |  | y | #1054 | 511b717b026d |  | unread |  |
+| `team usage login` |  |  | y | #1054 | c83c977ed994 |  | unread |  |
+| `team usage login list` | ls |  | y | #1054 | f983305db269 |  | unread |  |
+| `team usage login rm` |  |  | y | #1054 | c24bd891d469 |  | unread |  |
+| `team usage owner` |  |  | y | #1054 | fc11f75b0133 |  | unread |  |
+| `team usage owner clear` |  |  | y | #1054 | cfef1b4a5c00 |  | unread |  |
+| `team usage owner set` |  |  | y | #1054 | 1477901868be |  | unread |  |
+| `team usage project` |  |  | y | #1054 | 31ef0233fa14 |  | unread |  |
+| `team usage show` |  |  | y | #1054 | 50bf203d5c4d |  | unread |  |
+| `team usage status` |  |  | y | #1054 | 444fdce2c61f |  | unread |  |
+| `team usage uninstall` |  |  | y | #1054 | 5fa1d03a80af |  | unread |  |
+| `team utilization` |  |  | y | #1054 | 016ce112163a |  | unread |  |
+| `team wake-settings` |  |  | n | #1054 | 44c005b68f10 |  | unread |  |
+| `team wake-settings get` |  |  | y | #1054 | c04a334d49f7 |  | unread |  |
+| `team wake-settings set` |  |  | y | #1054 | cad9c0e8fede |  | unread |  |
+| `team wakes` |  |  | n | #1054 | 04629a747f61 |  | unread |  |
+| `team wakes ack` |  |  | y | #1054 | f370e7f9d118 |  | unread |  |
+| `team wakes due` |  |  | y | #1054 | 86a098a7a0fa |  | unread |  |
+| `team worker` | workers, staff |  | n | #1054 | 35e00f539bae |  | unread |  |
+| `team worker approve` |  |  | y | #1054 | 9114cde73011 |  | unread |  |
+| `team worker cast` |  |  | y | #1054 | a9556016c60b |  | unread |  |
+| `team worker change-agent` |  |  | y | #1054 | 8dff652713df |  | unread |  |
+| `team worker compile` |  |  | y | #1054 | a48f435959e1 |  | unread |  |
+| `team worker find-filtered` |  |  | y | #1054 | 3cd53f4ee44e |  | unread |  |
+| `team worker get` |  |  | y | #1054 | 194953e1a4a2 |  | unread |  |
+| `team worker held` |  |  | y | #1054 | 9546f4f923ce |  | unread |  |
+| `team worker leave-alone` |  |  | y | #1054 | 309952b6811d |  | unread |  |
+| `team worker lifecycle` |  |  | y | #1054 | 0bd304152381 |  | unread |  |
+| `team worker limit` |  |  | y | #1054 | 45edf001f878 |  | unread |  |
+| `team worker list` | ls |  | y | #1054 | 59303d9d128d |  | unread |  |
+| `team worker load` |  |  | y | #1054 | 6c32b48e145e |  | unread |  |
+| `team worker onboard` |  |  | y | #1054 | 3fab61f6ac0a |  | unread |  |
+| `team worker release` |  |  | y | #1054 | fdf2965c8a01 |  | unread |  |
+| `team worker rename` |  |  | y | #1054 | ee868a5a4de0 |  | unread |  |
+| `team worker retire` |  |  | y | #1054 | 455922fdc9a0 |  | unread |  |
+| `team worker rm` | delete |  | y | #1054 | ebda5c43fc8f |  | unread |  |
+| `team worker served-prompt` |  |  | y | #1054 | cef4050f2b2d |  | unread |  |
+| `team worker set-boot-prompt` |  |  | y | #1054 | 2f8f3dadb332 |  | unread |  |
+| `team worker set-reports-to` |  |  | y | #1054 | 67b78fd168a1 |  | unread |  |
+| `team worker terminal-title` |  |  | y | #1054 | 8bd71953ad94 |  | unread |  |
+| `team worker update` |  |  | y | #1054 | 52fb0dbb3ba0 |  | unread |  |
 <!-- group:1054 end -->
 
 ## Group: maintenance commands (#1055)
@@ -747,66 +770,66 @@ section between the markers.
 <!-- group:1055 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `coding` |  |  | n | #1055 | 602cf126096e |  | unread |  |
-| `coding pr` |  |  | y | #1055 | 417611b0a4ee |  | unread |  |
-| `coding pr freeze` |  |  | y | #1055 | 3929b896822b |  | unread |  |
-| `coding pr readiness` |  |  | y | #1055 | 33a33168b0e7 |  | unread |  |
-| `coding pr ready` |  |  | y | #1055 | 7171335ced04 |  | unread |  |
-| `coding pr schedule` |  |  | y | #1055 | abf3dc14a9a3 |  | unread |  |
-| `coding pr seat` |  |  | y | #1055 | 00eecf660be8 |  | unread |  |
-| `coding pr verdict` |  |  | y | #1055 | cf6b4c3f6580 |  | unread |  |
-| `coding pr withdraw` |  |  | y | #1055 | 3c696bc5bb64 |  | unread |  |
-| `coding preflight` |  |  | n | #1055 | c02bd63c73fc |  | unread |  |
-| `coding preflight create` | add |  | y | #1055 | b4be8fe650c3 |  | unread |  |
-| `coding preflight lint` | check, validate |  | y | #1055 | e6dae375fed0 |  | unread |  |
-| `coding preflight list` | ls |  | y | #1055 | e0c9f3c57d1b |  | unread |  |
-| `coding preflight route` |  |  | y | #1055 | 8ead367caca2 |  | unread |  |
-| `coding review` |  |  | n | #1055 | 0bb72c2da3c1 |  | unread |  |
-| `coding review create` | add |  | y | #1055 | 185b5c7957d9 |  | unread |  |
-| `coding review lint` | check, validate |  | y | #1055 | f6b22e35a419 |  | unread |  |
-| `coding review list` | ls |  | y | #1055 | 8e5c186c8202 |  | unread |  |
-| `coding review run` |  |  | y | #1055 | 047a54f5cbdc |  | unread |  |
-| `scope` | scopes, lens |  | n | #1055 | 2f513e430e3f |  | unread |  |
-| `scope create` |  |  | y | #1055 | b2b8254f2c85 |  | unread |  |
-| `scope explain` |  |  | y | #1055 | 282bea66f8c9 |  | unread |  |
-| `scope get` |  |  | y | #1055 | b6cb73504971 |  | unread |  |
-| `scope list` | ls |  | y | #1055 | 7ea74ca20f29 |  | unread |  |
-| `scope rm` | delete |  | y | #1055 | 11b836c2c969 |  | unread |  |
-| `scope set-active` | use |  | y | #1055 | ad2dfda43250 |  | unread |  |
-| `scope update` |  |  | y | #1055 | 011507a35ca3 |  | unread |  |
-| `skill` | skills |  | n | #1055 | 6a717ef024a8 |  | unread |  |
-| `skill export` |  |  | y | #1055 | 5d3c9be2bb40 |  | unread |  |
-| `skill lint` |  |  | y | #1055 | a90c2ed9b6ea |  | unread |  |
-| `skill plugin` |  |  | y | #1055 | 4e9f1a18aa9e |  | unread |  |
-| `skill status` |  |  | y | #1055 | 438ef546833f |  | unread |  |
-| `spec` | specs |  | n | #1055 | 397a60492367 |  | unread |  |
-| `spec backlinks` |  |  | y | #1055 | 55d805cdc232 |  | unread |  |
-| `spec check-tools` |  |  | y | #1055 | c14e70d85f8f |  | unread |  |
-| `spec citations` | check-citations |  | y | #1055 | 5d52f0ecb663 |  | unread |  |
-| `spec describe` | desc |  | y | #1055 | aa1b45b515ea |  | unread |  |
-| `spec document` |  |  | y | #1055 | 962b25ced71b |  | unread |  |
-| `spec edit` |  |  | y | #1055 | 9febfc0bd5aa |  | unread |  |
-| `spec extract` |  |  | y | #1055 | aabccd320b66 |  | unread |  |
-| `spec find` |  |  | y | #1055 | db38bae94051 |  | unread |  |
-| `spec get` |  |  | y | #1055 | 50136ae4e3fa |  | unread |  |
-| `spec grep` |  |  | y | #1055 | 5028679caf90 |  | unread |  |
-| `spec import` |  |  | n | #1055 | 0acd4c1e93e9 |  | unread |  |
-| `spec import code` |  |  | n | #1055 | 33a16acec0d7 |  | unread |  |
-| `spec import spec-kit` |  |  | n | #1055 | e3fcb5efb1e8 |  | unread |  |
-| `spec label-report` |  |  | y | #1055 | c291352456ba |  | unread |  |
-| `spec ledger` |  |  | y | #1055 | 247ed4284638 |  | unread |  |
-| `spec link` |  |  | y | #1055 | 0b45280dd418 |  | unread |  |
-| `spec lint` | check, validate |  | y | #1055 | 038009c26f91 |  | unread |  |
-| `spec list` | ls |  | y | #1055 | 165dcb6ad8a5 |  | unread |  |
-| `spec new` | scaffold |  | y | #1055 | 4c25d01cf8fe |  | unread |  |
-| `spec register` | reg |  | y | #1055 | 6cecb6a7ef5a |  | unread |  |
-| `spec renumber` |  |  | y | #1055 | a2c55c58eb23 |  | unread |  |
-| `spec replace` |  |  | y | #1055 | abe1d965b027 |  | unread |  |
-| `spec rescind` |  |  | y | #1055 | 434de5750091 |  | unread |  |
-| `spec reserve` |  |  | y | #1055 | 379aeb91a68a |  | unread |  |
-| `spec supersede` |  |  | y | #1055 | 0972764110dd |  | unread |  |
-| `spec unresolved` |  |  | y | #1055 | 10ff8d551247 |  | unread |  |
-| `spec use` | set-active |  | y | #1055 | 14ca736a3b11 |  | unread |  |
+| `coding` |  |  | n | #1055 | e8d6665f3be8 |  | unread |  |
+| `coding pr` |  |  | y | #1055 | abfb8e6e8ab1 |  | unread |  |
+| `coding pr freeze` |  |  | y | #1055 | 54b643c859ab |  | unread |  |
+| `coding pr readiness` |  |  | y | #1055 | 9d62cf2cd54c |  | unread |  |
+| `coding pr ready` |  |  | y | #1055 | 1080b6b29bd1 |  | unread |  |
+| `coding pr schedule` |  |  | y | #1055 | 6069e478a0b7 |  | unread |  |
+| `coding pr seat` |  |  | y | #1055 | df775be1574a |  | unread |  |
+| `coding pr verdict` |  |  | y | #1055 | 84b7b54accb7 |  | unread |  |
+| `coding pr withdraw` |  |  | y | #1055 | 95f805fe271e |  | unread |  |
+| `coding preflight` |  |  | n | #1055 | 6c90a4e09523 |  | unread |  |
+| `coding preflight create` | add |  | y | #1055 | 80a06e32f8aa |  | unread |  |
+| `coding preflight lint` | check, validate |  | y | #1055 | 9bda3e556624 |  | unread |  |
+| `coding preflight list` | ls |  | y | #1055 | ccb671077531 |  | unread |  |
+| `coding preflight route` |  |  | y | #1055 | f132f975dcf3 |  | unread |  |
+| `coding review` |  |  | n | #1055 | 1c7ddaaba2fb |  | unread |  |
+| `coding review create` | add |  | y | #1055 | 42f0896ee070 |  | unread |  |
+| `coding review lint` | check, validate |  | y | #1055 | 1ecceeb7adcf |  | unread |  |
+| `coding review list` | ls |  | y | #1055 | 47e117b6cf35 |  | unread |  |
+| `coding review run` |  |  | y | #1055 | 94f59ac597c1 |  | unread |  |
+| `scope` | scopes, lens |  | n | #1055 | 26fc1e34158e |  | unread |  |
+| `scope create` |  |  | y | #1055 | dd19bf9d4287 |  | unread |  |
+| `scope explain` |  |  | y | #1055 | 6161227f3631 |  | unread |  |
+| `scope get` |  |  | y | #1055 | ca0a16b56761 |  | unread |  |
+| `scope list` | ls |  | y | #1055 | a35974316ce9 |  | unread |  |
+| `scope rm` | delete |  | y | #1055 | f63cf01f4ff1 |  | unread |  |
+| `scope set-active` | use |  | y | #1055 | 2fdbb6c1bde0 |  | unread |  |
+| `scope update` |  |  | y | #1055 | b04559108fbc |  | unread |  |
+| `skill` | skills |  | n | #1055 | 19a5fca32880 |  | unread |  |
+| `skill export` |  |  | y | #1055 | 37fd8aefb146 |  | unread |  |
+| `skill lint` |  |  | y | #1055 | 59515f68c2b0 |  | unread |  |
+| `skill plugin` |  |  | y | #1055 | 5b793a50b17b |  | unread |  |
+| `skill status` |  |  | y | #1055 | de1dbb613fab |  | unread |  |
+| `spec` | specs |  | n | #1055 | d2102d2843a5 |  | unread |  |
+| `spec backlinks` |  |  | y | #1055 | cca881f1e39b |  | unread |  |
+| `spec check-tools` |  |  | y | #1055 | 25cb6e2864cf |  | unread |  |
+| `spec citations` | check-citations |  | y | #1055 | b42340cafc37 |  | unread |  |
+| `spec describe` | desc |  | y | #1055 | e6e23367de1d |  | unread |  |
+| `spec document` |  |  | y | #1055 | 359622031f7b |  | unread |  |
+| `spec edit` |  |  | y | #1055 | ffecd87ec5db |  | unread |  |
+| `spec extract` |  |  | y | #1055 | 356fb6f86ea3 |  | unread |  |
+| `spec find` |  |  | y | #1055 | 33a27a63afe9 |  | unread |  |
+| `spec get` |  |  | y | #1055 | c2c18b936926 |  | unread |  |
+| `spec grep` |  |  | y | #1055 | dc17641b85cd |  | unread |  |
+| `spec import` |  |  | n | #1055 | 7b4c4ce550f2 |  | unread |  |
+| `spec import code` |  |  | n | #1055 | a9f8ed19e6c5 |  | unread |  |
+| `spec import spec-kit` |  |  | n | #1055 | 9826ed901b73 |  | unread |  |
+| `spec label-report` |  |  | y | #1055 | 19efeecfd75f |  | unread |  |
+| `spec ledger` |  |  | y | #1055 | 9cdb4013d76b |  | unread |  |
+| `spec link` |  |  | y | #1055 | 8ac6679d4fbf |  | unread |  |
+| `spec lint` | check, validate |  | y | #1055 | 45c5472e8c06 |  | unread |  |
+| `spec list` | ls |  | y | #1055 | dc9c7ed6fdfa |  | unread |  |
+| `spec new` | scaffold |  | y | #1055 | fd4402ae12ea |  | unread |  |
+| `spec register` | reg |  | y | #1055 | c475680412b0 |  | unread |  |
+| `spec renumber` |  |  | y | #1055 | 700013b0422f |  | unread |  |
+| `spec replace` |  |  | y | #1055 | 31e7e7855a29 |  | unread |  |
+| `spec rescind` |  |  | y | #1055 | fa6198c119ed |  | unread |  |
+| `spec reserve` |  |  | y | #1055 | 86a934296990 |  | unread |  |
+| `spec supersede` |  |  | y | #1055 | 0020879b3953 |  | unread |  |
+| `spec unresolved` |  |  | y | #1055 | 20f5d003c8f2 |  | unread |  |
+| `spec use` | set-active |  | y | #1055 | cd9d8233a1a1 |  | unread |  |
 <!-- group:1055 end -->
 
 ## Group: root help and utility commands (#1056)
@@ -814,25 +837,25 @@ section between the markers.
 <!-- group:1056 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `(root)` |  |  | n | #1056 | dbd56aae535b |  | unread |  |
-| `agentic-usage` |  |  | y | #1056 | 0a03c477fde4 |  | unread |  |
-| `api` |  |  | y | #1056 | b72eacfbd34c |  | unread |  |
-| `completion` |  | generated | n | #1056 | c7793609e2a9 |  | unread |  |
-| `config` |  |  | n | #1056 | 06f22572910b |  | unread |  |
-| `config get` |  |  | y | #1056 | 630aacbd7aa2 |  | unread |  |
-| `config list` | ls |  | y | #1056 | 5a04322e8c68 |  | unread |  |
-| `config set` |  |  | y | #1056 | 33afd8b236de |  | unread |  |
-| `context` |  |  | n | #1056 | fc5ad01ec3cc |  | unread |  |
-| `context add` |  |  | y | #1056 | 6c41c79b77f1 |  | unread |  |
-| `context list` | ls |  | y | #1056 | ee202753c6ce |  | unread |  |
-| `context rm` |  |  | y | #1056 | 2d8d8330ef0d |  | unread |  |
-| `context show` |  |  | y | #1056 | a2e9013d64a1 |  | unread |  |
-| `context unset` |  |  | y | #1056 | 72f587ea7499 |  | unread |  |
-| `context use` |  |  | y | #1056 | deb8ce9dcdf2 |  | unread |  |
-| `help` |  | generated | y | #1056 | c8e6698a27cc |  | unread |  |
-| `server-info` | serverinfo |  | y | #1056 | 3dcb113ffc2f |  | unread |  |
-| `upgrade` |  |  | y | #1056 | 4c06ca2cd8c0 |  | unread |  |
-| `version` |  |  | y | #1056 | 9563534ebf3a |  | unread |  |
+| `(root)` |  |  | n | #1056 | 28431a890e6d |  | unread |  |
+| `agentic-usage` |  |  | y | #1056 | 0b81b433d0bf |  | unread |  |
+| `api` |  |  | y | #1056 | 9b211b6c649f |  | unread |  |
+| `completion` |  | generated | n | #1056 | e70ad06ae49a |  | unread |  |
+| `config` |  |  | n | #1056 | cb3a5fe34225 |  | unread |  |
+| `config get` |  |  | y | #1056 | 24f7b32db399 |  | unread |  |
+| `config list` | ls |  | y | #1056 | 1adad4e41952 |  | unread |  |
+| `config set` |  |  | y | #1056 | c1d1392f017e |  | unread |  |
+| `context` |  |  | n | #1056 | 3040fb336d96 |  | unread |  |
+| `context add` |  |  | y | #1056 | 4f927945448e |  | unread |  |
+| `context list` | ls |  | y | #1056 | 3311b60edb33 |  | unread |  |
+| `context rm` |  |  | y | #1056 | d001e5d4df18 |  | unread |  |
+| `context show` |  |  | y | #1056 | 0cb404eb149b |  | unread |  |
+| `context unset` |  |  | y | #1056 | c5c2aed6a285 |  | unread |  |
+| `context use` |  |  | y | #1056 | b28a9d8c9ff3 |  | unread |  |
+| `help` |  | generated | y | #1056 | 56431ad7f151 |  | unread |  |
+| `server-info` | serverinfo |  | y | #1056 | 9423081f6668 |  | unread |  |
+| `upgrade` |  |  | y | #1056 | ebec7161ded7 |  | unread |  |
+| `version` |  |  | y | #1056 | a13882ac40b2 |  | unread |  |
 <!-- group:1056 end -->
 
 ## Group: integration and account commands (#1184)
@@ -840,79 +863,79 @@ section between the markers.
 <!-- group:1184 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `automation` | automations |  | n | #1184 | 223a29d5cdad |  | unread |  |
-| `automation approval` |  |  | y | #1184 | 005ca88afa1e |  | unread |  |
-| `automation approve` |  |  | y | #1184 | cfcf539d2efb |  | unread |  |
-| `automation decline` |  |  | y | #1184 | 860d1605daae |  | unread |  |
-| `automation list` | ls |  | y | #1184 | 85244d2a3e8c |  | unread |  |
-| `automation preview` |  |  | n | #1184 | ebdabf364f87 |  | unread |  |
-| `automation re-adopt` |  |  | n | #1184 | 6ff3b08e35e5 |  | unread |  |
-| `automation team-snapshot-grant` |  |  | n | #1184 | 2903894e836e |  | unread |  |
-| `automation team-snapshot-grant list` | ls |  | y | #1184 | 12418f622a60 |  | unread |  |
-| `automation team-snapshot-grant revoke` |  |  | y | #1184 | aece8e74fcee |  | unread |  |
-| `automation team-snapshot-grant set` |  |  | y | #1184 | 8620efa88471 |  | unread |  |
-| `billing` |  |  | y | #1184 | 1b298e13ec1a |  | unread |  |
-| `billing adjust` |  |  | y | #1184 | 31a3d6c76ea9 |  | unread |  |
-| `billing balance` |  |  | y | #1184 | 7ed14706d177 |  | unread |  |
-| `billing correct-costs` |  |  | y | #1184 | 744b78e37de0 |  | unread |  |
-| `billing grant` |  |  | y | #1184 | 12e4d3fd324a |  | unread |  |
-| `billing ledger` |  |  | y | #1184 | 188026b284b3 |  | unread |  |
-| `billing limits` |  |  | y | #1184 | 4c76af5dc90c |  | unread |  |
-| `billing limits clear` |  |  | y | #1184 | 5b53fad9fe31 |  | unread |  |
-| `billing limits set` |  |  | y | #1184 | d87a72691318 |  | unread |  |
-| `billing prices` |  |  | y | #1184 | a3bc32bc823f |  | unread |  |
-| `billing prices get` |  |  | y | #1184 | 94ab64f977ce |  | unread |  |
-| `billing prices set` |  |  | y | #1184 | f714cda0aa8c |  | unread |  |
-| `billing spend` |  |  | y | #1184 | 2319b71b3999 |  | unread |  |
-| `calendar` |  |  | y | #1184 | 2bf35711bb95 |  | unread |  |
-| `calendar event` |  |  | n | #1184 | 55941c77d887 |  | unread |  |
-| `calendar event create` |  |  | y | #1184 | 3db90e8a7177 |  | unread |  |
-| `calendar event delete` | rm |  | y | #1184 | 38b35b5f5756 |  | unread |  |
-| `calendar event get` |  |  | y | #1184 | 53869c5991ef |  | unread |  |
-| `calendar event respond` |  |  | y | #1184 | bf056494ce70 |  | unread |  |
-| `calendar event update` |  |  | y | #1184 | a748a9455bd8 |  | unread |  |
-| `calendar events` |  |  | y | #1184 | decdf1f7f475 |  | unread |  |
-| `calendar freebusy` |  |  | y | #1184 | 606aa8b9a214 |  | unread |  |
-| `calendar list` | ls |  | y | #1184 | 8a406e6890dd |  | unread |  |
-| `drive` |  |  | y | #1184 | 817a702a9f97 |  | unread |  |
-| `drive create-doc` |  |  | y | #1184 | cd2066533829 |  | unread |  |
-| `drive export` |  |  | y | #1184 | 169ce978442a |  | unread |  |
-| `drive get` |  |  | y | #1184 | b9a41ffef650 |  | unread |  |
-| `drive list` | ls |  | y | #1184 | 97c741fa5684 |  | unread |  |
-| `email` |  |  | y | #1184 | db108374e39d |  | unread |  |
-| `email categorize` |  |  | y | #1184 | bc65c367c453 |  | unread |  |
-| `email connections` |  |  | y | #1184 | b2670e065445 |  | unread |  |
-| `email delete` |  |  | y | #1184 | f2ccff0c4cb3 |  | unread |  |
-| `email disconnect` |  |  | y | #1184 | 2b919e3091f5 |  | unread |  |
-| `email draft` |  |  | n | #1184 | 7315190e03bc |  | unread |  |
-| `email draft save` |  |  | y | #1184 | 60a32b30f448 |  | unread |  |
-| `email draft send` |  |  | y | #1184 | a4b49cc29e9a |  | unread |  |
-| `email draft update` |  |  | y | #1184 | 01eb007e6122 |  | unread |  |
-| `email flag` |  |  | y | #1184 | d46fe78f494f |  | unread |  |
-| `email folders` |  |  | y | #1184 | 2313187dae41 |  | unread |  |
-| `email mark-read` |  |  | y | #1184 | 669f4faee406 |  | unread |  |
-| `email messages` |  |  | y | #1184 | 2e1cd1b6619a |  | unread |  |
-| `email move` |  |  | y | #1184 | e635cdd71d7d |  | unread |  |
-| `email reply` |  |  | y | #1184 | 21583df7b8c4 |  | unread |  |
-| `email test` |  |  | y | #1184 | 7d493267c791 |  | unread |  |
-| `ha` |  |  | y | #1184 | 774ef7c2c192 |  | unread |  |
-| `ha create` |  |  | y | #1184 | 448f755eef15 |  | unread |  |
-| `ha get` | show |  | y | #1184 | 52eabadcda53 |  | unread |  |
-| `ha list` | ls |  | y | #1184 | 65cff9f948ee |  | unread |  |
-| `ha ops` |  |  | y | #1184 | 7a432f744d9d |  | unread |  |
-| `ha rm` | delete |  | y | #1184 | 41c920747555 |  | unread |  |
-| `ha update` |  |  | y | #1184 | b112e88e5c94 |  | unread |  |
-| `marketplace` |  |  | y | #1184 | ef7ac86bb350 |  | unread |  |
-| `marketplace agents` |  |  | n | #1184 | 31cd428883f6 |  | unread |  |
-| `marketplace memories` |  |  | n | #1184 | 43ae14ae774b |  | unread |  |
-| `marketplace orgs` | organizations |  | n | #1184 | 20516b8b0c3b |  | unread |  |
-| `quota` | quotas |  | y | #1184 | a5a3b7d3b1d9 |  | unread |  |
-| `quota list` | ls |  | y | #1184 | c8e15506fb5c |  | unread |  |
-| `quota set` |  |  | y | #1184 | 2a70e63bf588 |  | unread |  |
-| `usage` |  |  | y | #1184 | b6593b62c1e3 |  | unread |  |
-| `usage activity` |  |  | y | #1184 | 793f79980534 |  | unread |  |
-| `usage events` |  |  | y | #1184 | 1e00ce15e4d5 |  | unread |  |
-| `usage record` |  |  | y | #1184 | 26bc77d000f1 |  | unread |  |
+| `automation` | automations |  | n | #1184 | 976c15d7503f |  | unread |  |
+| `automation approval` |  |  | y | #1184 | a13c6043497c |  | unread |  |
+| `automation approve` |  |  | y | #1184 | b41ca78f0dfa |  | unread |  |
+| `automation decline` |  |  | y | #1184 | 5ead74e7e43e |  | unread |  |
+| `automation list` | ls |  | y | #1184 | 5c32168e1238 |  | unread |  |
+| `automation preview` |  |  | n | #1184 | 0360f7ec4d36 |  | unread |  |
+| `automation re-adopt` |  |  | n | #1184 | a7cc736021b4 |  | unread |  |
+| `automation team-snapshot-grant` |  |  | n | #1184 | e7566b7f9b82 |  | unread |  |
+| `automation team-snapshot-grant list` | ls |  | y | #1184 | 68cfaa8d35dc |  | unread |  |
+| `automation team-snapshot-grant revoke` |  |  | y | #1184 | 84316ef529d8 |  | unread |  |
+| `automation team-snapshot-grant set` |  |  | y | #1184 | 3851d252884f |  | unread |  |
+| `billing` |  |  | y | #1184 | ee3d26601e13 |  | unread |  |
+| `billing adjust` |  |  | y | #1184 | 0d8b092e1cb6 |  | unread |  |
+| `billing balance` |  |  | y | #1184 | d5c8cf02e4a1 |  | unread |  |
+| `billing correct-costs` |  |  | y | #1184 | 16147f672b55 |  | unread |  |
+| `billing grant` |  |  | y | #1184 | e5564668c489 |  | unread |  |
+| `billing ledger` |  |  | y | #1184 | 33ef14623d29 |  | unread |  |
+| `billing limits` |  |  | y | #1184 | 87d0f7b97a76 |  | unread |  |
+| `billing limits clear` |  |  | y | #1184 | 881bbb429dbb |  | unread |  |
+| `billing limits set` |  |  | y | #1184 | 93bc4557772f |  | unread |  |
+| `billing prices` |  |  | y | #1184 | a6a2a6218e6c |  | unread |  |
+| `billing prices get` |  |  | y | #1184 | 9ca77ad1aeb7 |  | unread |  |
+| `billing prices set` |  |  | y | #1184 | 268298a79f7e |  | unread |  |
+| `billing spend` |  |  | y | #1184 | 0e2c4bc4b3a3 |  | unread |  |
+| `calendar` |  |  | y | #1184 | daacaa987c52 |  | unread |  |
+| `calendar event` |  |  | n | #1184 | 43f2c65d9148 |  | unread |  |
+| `calendar event create` |  |  | y | #1184 | 54bc246531f8 |  | unread |  |
+| `calendar event delete` | rm |  | y | #1184 | 9fabdc2624e1 |  | unread |  |
+| `calendar event get` |  |  | y | #1184 | f69774c74dd9 |  | unread |  |
+| `calendar event respond` |  |  | y | #1184 | e493f11326eb |  | unread |  |
+| `calendar event update` |  |  | y | #1184 | 5c592c7a7baf |  | unread |  |
+| `calendar events` |  |  | y | #1184 | 96c9872b2769 |  | unread |  |
+| `calendar freebusy` |  |  | y | #1184 | 9d906728ad87 |  | unread |  |
+| `calendar list` | ls |  | y | #1184 | d4616297af5e |  | unread |  |
+| `drive` |  |  | y | #1184 | 7cd0facf8e8c |  | unread |  |
+| `drive create-doc` |  |  | y | #1184 | c13bebe66cce |  | unread |  |
+| `drive export` |  |  | y | #1184 | 7709b03e41c8 |  | unread |  |
+| `drive get` |  |  | y | #1184 | 151d67eff0c2 |  | unread |  |
+| `drive list` | ls |  | y | #1184 | bd9681efecf0 |  | unread |  |
+| `email` |  |  | y | #1184 | 6bf1fc0ab046 |  | unread |  |
+| `email categorize` |  |  | y | #1184 | 16167be5daa2 |  | unread |  |
+| `email connections` |  |  | y | #1184 | fda68f138987 |  | unread |  |
+| `email delete` |  |  | y | #1184 | 832e714f3536 |  | unread |  |
+| `email disconnect` |  |  | y | #1184 | e0871c19b314 |  | unread |  |
+| `email draft` |  |  | n | #1184 | 10cd0c11fb15 |  | unread |  |
+| `email draft save` |  |  | y | #1184 | db020e22d030 |  | unread |  |
+| `email draft send` |  |  | y | #1184 | bd3a3fc60b23 |  | unread |  |
+| `email draft update` |  |  | y | #1184 | 010a46ce81d7 |  | unread |  |
+| `email flag` |  |  | y | #1184 | 2609adb85581 |  | unread |  |
+| `email folders` |  |  | y | #1184 | d6b462c4d23f |  | unread |  |
+| `email mark-read` |  |  | y | #1184 | 9c060358df2a |  | unread |  |
+| `email messages` |  |  | y | #1184 | 0cb96d2e3206 |  | unread |  |
+| `email move` |  |  | y | #1184 | 044cdf9cc821 |  | unread |  |
+| `email reply` |  |  | y | #1184 | a8d55a09f49f |  | unread |  |
+| `email test` |  |  | y | #1184 | faa1712b3bd0 |  | unread |  |
+| `ha` |  |  | y | #1184 | 47ddb119bfc6 |  | unread |  |
+| `ha create` |  |  | y | #1184 | 16bba740c1ea |  | unread |  |
+| `ha get` | show |  | y | #1184 | 8f7f435068dd |  | unread |  |
+| `ha list` | ls |  | y | #1184 | 207088fb9f5a |  | unread |  |
+| `ha ops` |  |  | y | #1184 | 1c9defa795b2 |  | unread |  |
+| `ha rm` | delete |  | y | #1184 | c164f89a4b3e |  | unread |  |
+| `ha update` |  |  | y | #1184 | ed3c85528104 |  | unread |  |
+| `marketplace` |  |  | y | #1184 | 2f318d5aeb76 |  | unread |  |
+| `marketplace agents` |  |  | n | #1184 | e9f4ee6f5c19 |  | unread |  |
+| `marketplace memories` |  |  | n | #1184 | f2912601e68e |  | unread |  |
+| `marketplace orgs` | organizations |  | n | #1184 | 47035ab455c6 |  | unread |  |
+| `quota` | quotas |  | y | #1184 | ffe347fb3499 |  | unread |  |
+| `quota list` | ls |  | y | #1184 | 48454ee9f915 |  | unread |  |
+| `quota set` |  |  | y | #1184 | f7f158ade3ff |  | unread |  |
+| `usage` |  |  | y | #1184 | b530aa24b6bd |  | unread |  |
+| `usage activity` |  |  | y | #1184 | 5facede3b017 |  | unread |  |
+| `usage events` |  |  | y | #1184 | 8854da6bc6b1 |  | unread |  |
+| `usage record` |  |  | y | #1184 | 0a3e3a7f8601 |  | unread |  |
 <!-- group:1184 end -->
 
 ## Group: host and chat integration commands (#1396)
@@ -920,24 +943,24 @@ section between the markers.
 <!-- group:1396 start -->
 | path | aliases | generated | has-examples | child | help-hash | evaluator | result | finding |
 |---|---|---|---|---|---|---|---|---|
-| `orca` |  |  | n | #1396 | aa3e35273701 |  | unread |  |
-| `orca host` |  |  | n | #1396 | 17f19e397575 |  | unread |  |
-| `orca host plan` |  |  | n | #1396 | 440edc87bc06 |  | unread |  |
-| `orca terminal` |  |  | n | #1396 | 50f2a8cc1d7b |  | unread |  |
-| `orca terminal context` |  |  | y | #1396 | c45d7ede47dd |  | unread |  |
-| `orca terminal context reset` |  |  | y | #1396 | f71986ca561c |  | unread |  |
-| `orca terminal input` |  |  | y | #1396 | 0ac68be69078 |  | unread |  |
-| `orca terminal last-turn` |  |  | y | #1396 | eaac3cc8fa88 |  | unread |  |
-| `orca terminal model-family` |  |  | y | #1396 | 0a116249ab65 |  | unread |  |
-| `orca terminal status` |  |  | y | #1396 | 22ab76b4871c |  | unread |  |
-| `slack` |  |  | y | #1396 | dfa20d6f5bdb |  | unread |  |
-| `slack connect` |  |  | y | #1396 | 5456e43d23d1 |  | unread |  |
-| `slack disconnect` |  |  | y | #1396 | a35d58b4d70a |  | unread |  |
-| `slack get` |  |  | y | #1396 | 19d7178232f0 |  | unread |  |
-| `slack status` |  |  | y | #1396 | fd0dad5fd6df |  | unread |  |
-| `telegram` |  |  | y | #1396 | be32d9fa30ff |  | unread |  |
-| `telegram connect` |  |  | y | #1396 | 4a1d57c14b82 |  | unread |  |
-| `telegram disconnect` |  |  | y | #1396 | b31ddc0fee7a |  | unread |  |
-| `telegram get` |  |  | y | #1396 | 393129de618d |  | unread |  |
-| `telegram status` |  |  | y | #1396 | e20d228c9bd9 |  | unread |  |
+| `orca` |  |  | n | #1396 | b9ac8fa10f81 |  | unread |  |
+| `orca host` |  |  | n | #1396 | 681e1c210fc4 |  | unread |  |
+| `orca host plan` |  |  | n | #1396 | cf124a528171 |  | unread |  |
+| `orca terminal` |  |  | n | #1396 | 2271b1a4131a |  | unread |  |
+| `orca terminal context` |  |  | y | #1396 | b6aea2503993 |  | unread |  |
+| `orca terminal context reset` |  |  | y | #1396 | 1dc79bcd11f8 |  | unread |  |
+| `orca terminal input` |  |  | y | #1396 | 3d95b20137b4 |  | unread |  |
+| `orca terminal last-turn` |  |  | y | #1396 | 185fb27f37ca |  | unread |  |
+| `orca terminal model-family` |  |  | y | #1396 | 4cef80d0d896 |  | unread |  |
+| `orca terminal status` |  |  | y | #1396 | fab6b65eaa3d |  | unread |  |
+| `slack` |  |  | y | #1396 | 9757d6a6be0d |  | unread |  |
+| `slack connect` |  |  | y | #1396 | 54e4f0f2cd77 |  | unread |  |
+| `slack disconnect` |  |  | y | #1396 | 62ad9af041ab |  | unread |  |
+| `slack get` |  |  | y | #1396 | 0f38834fb44c |  | unread |  |
+| `slack status` |  |  | y | #1396 | 1ee4e3838961 |  | unread |  |
+| `telegram` |  |  | y | #1396 | 4241afd6d73e |  | unread |  |
+| `telegram connect` |  |  | y | #1396 | 60e6a20036f8 |  | unread |  |
+| `telegram disconnect` |  |  | y | #1396 | bd150d3ecebf |  | unread |  |
+| `telegram get` |  |  | y | #1396 | fa18c0b399af |  | unread |  |
+| `telegram status` |  |  | y | #1396 | 65e228bea8b5 |  | unread |  |
 <!-- group:1396 end -->

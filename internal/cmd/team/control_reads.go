@@ -7,6 +7,7 @@ import (
 
 	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/api/gen"
+	"github.com/amalitlab/amalit-cli/v2/internal/api/lists"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
@@ -78,7 +79,7 @@ not its availability. Text mode prints one row per held worker.`, Example: "  am
 		d := heldWorkerPageDTO{Items: []heldWorkerDTO{}, Total: r.HeldWorkers.Total}
 		for _, v := range r.HeldWorkers.Items {
 			if v != nil {
-				d.Items = append(d.Items, heldWorkerDTO{v.Id, v.Urn, v.Name, v.AppId, v.AppUrn, v.AppName, v.Role, v.HeldAt, v.RetiredAt, v.HasLiveSession})
+				d.Items = append(d.Items, heldWorkerDTO{v.Id, v.Urn, v.DisplayName, v.AppId, v.AppUrn, v.AppName, v.Role, v.HeldAt, v.RetiredAt, v.HasLiveSession})
 			}
 		}
 		return output.Write(f.IOStreams, f.JSON, d, func(w io.Writer) error {
@@ -262,7 +263,7 @@ or delivery is performed.
 		if e != nil {
 			return e
 		}
-		r, e := gen.TeamAttendeeRegister(cmd.Context(), client, s.Ref, optStr(agent), optStr(worker))
+		r, e := lists.TeamAttendeeRegister(cmd.Context(), client, s.Ref, optStr(agent), optStr(worker))
 		if e != nil {
 			return api.MapError(e)
 		}

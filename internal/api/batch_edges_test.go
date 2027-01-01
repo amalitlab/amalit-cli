@@ -17,6 +17,9 @@ import (
 type batchClient1210 func(context.Context, *graphql.Request, *graphql.Response) error
 
 func (f batchClient1210) MakeRequest(ctx context.Context, q *graphql.Request, r *graphql.Response) error {
+	if q.OpName == "PageFieldsProbe" { // cli#4633: these tests model a server without the page fields, the old read
+		return validation4633()
+	}
 	return f(ctx, q, r)
 }
 func capErr1210() error {

@@ -199,7 +199,7 @@ func TestTaskAppQualify1831EverySite(t *testing.T) {
 		refs map[string]string
 	}{
 		{"get", []string{"get", "AT0.5"}, "AgentTaskGet", map[string]string{"id": at5}},
-		{"tree", []string{"tree", "AT0.5"}, "AgentTaskTree", map[string]string{"root": at5}},
+		{"tree", []string{"tree", "AT0.5"}, "AgentTaskTreePage", map[string]string{"root": at5}},
 		{"update", []string{"update", "AT0.5", "--title", "x"}, "AgentTaskUpdate", map[string]string{"taskId": at5}},
 		{"start", []string{"start", "AT0.5"}, "AgentTaskStart", map[string]string{"taskId": at5}},
 		{"progress", []string{"progress", "AT0.5"}, "AgentTaskProgress", map[string]string{"taskId": at5}},

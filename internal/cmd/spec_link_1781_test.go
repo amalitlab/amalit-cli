@@ -47,8 +47,10 @@ func runLink1781(t *testing.T, fromGoverned, toGoverned bool, mode string, jsonO
 	t.Helper()
 	gql, captured := queueGraphQL(t, map[string][]string{
 		"ResolveUrn": {resolveSpecJSON},
-		"GetNode":    {link1781Fixture(fromGoverned, mode == "already"), link1781Fixture(toGoverned, false)},
-		"CreateEdge": {linkEdgeResp},
+		"GetNode":    {link1781Fixture(fromGoverned, false), link1781Fixture(toGoverned, false)},
+		// cli#4633: the source's edges are their own read.
+		"NodeEdgesLegacy": {link1781Fixture(fromGoverned, mode == "already")},
+		"CreateEdge":      {linkEdgeResp},
 	})
 	f, out := testFactory(t)
 	var errOut strings.Builder
@@ -132,9 +134,10 @@ func TestSpecLinkWarnsOnUngovernedEnds1781(t *testing.T) {
 // The race path renders its own result; it must warn the same way.
 func TestSpecLinkLostRaceStillWarns1781(t *testing.T) {
 	gql, _ := queueGraphQL(t, map[string][]string{
-		"ResolveUrn": {resolveSpecJSON},
-		"GetNode":    {linkSpecDetail, linkSpecDetail, link1781Fixture(false, true)},
-		"CreateEdge": {`{"errors":[{"message":"Unexpected error.","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`},
+		"ResolveUrn":      {resolveSpecJSON},
+		"GetNode":         {linkSpecDetail, linkSpecDetail},
+		"NodeEdgesLegacy": {linkSpecDetail, link1781Fixture(false, true)},
+		"CreateEdge":      {`{"errors":[{"message":"Unexpected error.","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`},
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)

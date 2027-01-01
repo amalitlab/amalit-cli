@@ -14,10 +14,10 @@ import (
 // their delivery (acknowledgeWakes, cor:agt:080:16). Both run as the person:
 // the server refuses a worker's session for either.
 
-const c1279TickWake = `{"proof":"prf-tick-1","worker":{"id":"wkr1","name":"Iris"},"tickText":"Tick: standup.","unread":3,"unreadMentions":1,` +
+const c1279TickWake = `{"proof":"prf-tick-1","worker":{"id":"wkr1","name":"Iris","displayName":"Iris"},"tickText":"Tick: standup.","unread":3,"unreadMentions":1,` +
 	`"anchorAt":"2026-10-30T09:00:00Z","deliverAfter":"2026-10-30T09:01:00Z","busyDeadline":"2026-10-30T09:10:00Z",` +
 	`"channels":[{"channel":{"id":"ch1","loc":"chats:team"},"fromSeq":40,"throughSeq":42,"latestMentionSeq":41}],` +
-	`"reasons":[{"kind":"TICK","tickDueAt":"2026-10-30T09:00:00Z","ticker":{"id":"tkr1","name":"standup"},"task":null,"stop":null},` +
+	`"reasons":[{"kind":"TICK","tickDueAt":"2026-10-30T09:00:00Z","ticker":{"id":"tkr1","name":"standup","displayName":"standup"},"task":null,"stop":null},` +
 	`{"kind":"TASK","tickDueAt":null,"ticker":null,"task":{"id":"t1","handle":"AT1.4","title":"Fix login","event":"ASSIGNED","chainIndex":0,"eventId":"ev1"},"stop":null}]}`
 
 func c1279Page(status string, withheld int, wakes string) string {
@@ -207,7 +207,7 @@ func TestC1279DuePaginationRefusesBadArgs(t *testing.T) {
 
 // A STOP reason keeps every field of its payload in --json.
 func TestC1279DueStopReasonJSON(t *testing.T) {
-	stopWake := `{"proof":"prf-stop-1","worker":{"id":"wkr1","name":"Iris"},"tickText":null,"unread":0,"unreadMentions":0,` +
+	stopWake := `{"proof":"prf-stop-1","worker":{"id":"wkr1","name":"Iris","displayName":"Iris"},"tickText":null,"unread":0,"unreadMentions":0,` +
 		`"anchorAt":"2026-10-30T09:00:00Z","deliverAfter":"2026-10-30T09:00:00Z","busyDeadline":null,"channels":[],` +
 		`"reasons":[{"kind":"STOP","tickDueAt":null,"ticker":null,"task":null,"stop":{"eventId":"ev-s1","signalId":"sig-1","level":"HALT","notice":"STOP","interrupt":true}}]}`
 	_, out, err := runTeamTask(t, c1279Responses(c1279Page("OK", 0, stopWake)), "team", "wakes", "due", "--accept-stop", "--json")

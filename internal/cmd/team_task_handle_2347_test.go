@@ -30,7 +30,7 @@ func TestTaskGetMalformedAT0HandleKeepsTheRawParent2347(t *testing.T) {
 func TestTaskTreeRealProjectRowNestsItsChild2347(t *testing.T) {
 	project := strings.NewReplacer(`"id":"at0id"`, `"id":"proj1"`, `"handle":"AT0"`, `"handle":"AT1"`, `"title":"No project"`, `"title":"Calendar"`).Replace(at0ProjectFieldsJSON1320)
 	responses := taskResponses()
-	responses["AgentTaskTree"] = `{"data":{"agentTaskTree":[` + project + `,` + realProjectChildFieldsJSON1320 + `]}}`
+	responses["AgentTaskTreePage"] = treePage4632(project + `,` + realProjectChildFieldsJSON1320)
 	_, out, err := runTeamTask(t, responses, "team", "task", "tree", "AT1.2")
 	if err != nil {
 		t.Fatal(err)
@@ -44,7 +44,7 @@ func TestTaskTreeRealProjectRowNestsItsChild2347(t *testing.T) {
 func TestTaskTreeHoistedChildKeepsItsSubtask2347(t *testing.T) {
 	task5 := strings.NewReplacer(`"id":"task7"`, `"id":"task5"`, `"handle":"AT0.7"`, `"handle":"AT0.5"`).Replace(at0ChildFieldsJSON1320)
 	responses := taskResponses()
-	responses["AgentTaskTree"] = `{"data":{"agentTaskTree":[` + at0ProjectFieldsJSON1320 + `,` + task5 + `,` + at0SubtaskFieldsJSON1320 + `]}}`
+	responses["AgentTaskTreePage"] = treePage4632(at0ProjectFieldsJSON1320 + `,` + task5 + `,` + at0SubtaskFieldsJSON1320)
 	_, out, err := runTeamTask(t, responses, "team", "task", "tree", "AT0.5")
 	if err != nil {
 		t.Fatal(err)

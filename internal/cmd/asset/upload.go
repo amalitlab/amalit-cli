@@ -74,6 +74,7 @@ intent AGENT_REQUEST) and sends the id of that request with it.`,
   amalit asset upload ./data -m hrn:mem:acme.com:kb --mime application/json --name data.json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory)
 			if memory == "" {
 				return exitcode.Newf(exitcode.Usage, "-m/--memory is required — an asset is uploaded into a memory")
 			}
@@ -167,7 +168,7 @@ intent AGENT_REQUEST) and sends the id of that request with it.`,
 			})
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN (required)")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory ID or fully-qualified URN; defaults to the active memory (memory set-active)")
 	cmd.Flags().StringVar(&description, "description", "", "a description stored with the asset")
 	cmd.Flags().StringVar(&mimeFlag, "mime", "", "MIME type (default: derived from the extension, else sniffed)")
 	cmd.Flags().StringVar(&nameFlag, "name", "", "store under this filename (default: the file's own name)")

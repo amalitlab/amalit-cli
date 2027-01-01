@@ -100,7 +100,7 @@ func hostRegistrationDTOFrom(r *pagedHostRegistration) hostRegistrationDTO {
 		}
 		hw := hostWorkerDTO{WorkerID: w.WorkerId, Family: w.Family, Worktrees: []string{}}
 		if w.Worker != nil {
-			hw.WorkerName = &w.Worker.Name
+			hw.WorkerName = &w.Worker.DisplayName
 		}
 		hw.Worktrees = append(hw.Worktrees, w.Worktrees...)
 		dto.Workers = append(dto.Workers, hw)
@@ -144,7 +144,7 @@ func hostRegistrationDTOFromWhole(r *wholeHostRegistration) hostRegistrationDTO 
 		}
 		hw := hostWorkerDTO{WorkerID: w.WorkerId, Family: w.Family, Worktrees: []string{}}
 		if w.Worker != nil {
-			hw.WorkerName = &w.Worker.Name
+			hw.WorkerName = &w.Worker.DisplayName
 		}
 		hw.Worktrees = append(hw.Worktrees, w.Worktrees...)
 		dto.Workers = append(dto.Workers, hw)
@@ -344,7 +344,7 @@ func hostOperationDTOFrom(o *gen.HostOperationFields) hostOperationDTO {
 		FailureReason:    o.FailureReason,
 	}
 	if o.Worker != nil {
-		dto.WorkerName = &o.Worker.Name
+		dto.WorkerName = &o.Worker.DisplayName
 	}
 	return dto
 }
@@ -406,7 +406,10 @@ with ` + "`amalit app key scope grant <key-id> host:operate --host-id <host>`" +
 	cmd.AddCommand(newCmdTeamHostJoin(f))
 	cmd.AddCommand(newCmdTeamHostLeave(f))
 	cmd.AddCommand(newCmdTeamHostRemove(f))
+	cmd.AddCommand(newCmdTeamHostConsent(f))
 	cmd.AddCommand(newCmdTeamHostSet(f))
+	cmd.AddCommand(newCmdTeamHostResetOptIn(f))
+	cmd.AddCommand(newCmdTeamHostResetReport(f))
 	cmd.AddCommand(newCmdTeamHostHosts(f))
 	cmd.AddCommand(newCmdTeamHostShow(f))
 	cmd.AddCommand(newCmdTeamHostDoctor(f))

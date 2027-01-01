@@ -72,8 +72,8 @@ func refused(t *testing.T, err error, rig *shedRig, signals *int, reason string)
 	if !noTerminal && !strings.Contains(err.Error(), "--no-terminal-check") {
 		t.Fatalf("the refusal names the override for %q: %v", reason, err)
 	}
-	if len(rig.calls) != 0 {
-		t.Fatalf("a refusal writes nothing, but the server was called: %v", rig.calls)
+	if calls := writesOnly(rig.calls); len(calls) != 0 {
+		t.Fatalf("a refusal writes nothing, but the server was called: %v", calls)
 	}
 	if _, serr := os.Stat(filepath.Join(os.Getenv(team.GitDirEnv), delivery.RelaunchStampFile)); !os.IsNotExist(serr) {
 		t.Fatalf("a refusal writes no relaunch stamp (stat: %v)", serr)

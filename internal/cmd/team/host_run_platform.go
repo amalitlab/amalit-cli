@@ -612,6 +612,12 @@ func readPlatform(ctx context.Context, h platformHost) (*gen.HostRunPlatformResp
 		if api.IsSchemaSkew(err) || api.IsFrameworkValidationOnlyFor(err, "agentTeamHost") {
 			return nil, exitcode.Newf(exitcode.Error, "%s", platformNeedsV1)
 		}
+		// cli#4692: a suspended account is exit 8 like any refusal, but it ends when the suspension is lifted: the
+		// start waits (and Run, past the start, waits too) instead of ending the host. The chain stays on the
+		// error so the poller reads it through this wrapper.
+		if api.IsAccountSuspended(err) {
+			return nil, errTransientStart{fmt.Errorf("%s: reading the host's platform settings: %w", h.who(), api.MapError(err))}
+		}
 		code := exitcode.FromError(api.MapError(err))
 		switch code {
 		case exitcode.AuthRequired, exitcode.Forbidden, exitcode.NotFound, exitcode.Usage, exitcode.Conflict:
@@ -670,7 +676,7 @@ func platformConfig(ctx context.Context, r *gen.HostRunPlatformResponse, e hostc
 		}
 		x := hostpoller.Assignment{WorkerID: a.WorkerId, Workdir: a.Workdir, Family: a.Family}
 		if a.Worker != nil {
-			x.WorkerName = a.Worker.Name
+			x.WorkerName = a.Worker.DisplayName
 		}
 		if a.Model != nil {
 			x.Model = *a.Model
@@ -790,14 +796,16 @@ func runPollers(ctx context.Context, slots []*hostSlot, once bool, restart func(
 // neither a poller nor an error.
 func retryStart(ctx context.Context, s *hostSlot, restart func(context.Context, *hostSlot) (platformHost, *hostpoller.Poller, error)) (platformHost, *hostpoller.Poller, error) {
 	s.emit(hostpoller.Event{Kind: "host-start-retrying", Outcome: "", Detail: s.err.Error() + "; retrying the start with backoff"})
+	last := s.err
 	for n := 1; ; n++ {
 		select {
 		case <-ctx.Done():
 			return s.host, nil, nil
-		case <-time.After(platformStartBackoff(n)):
+		case <-time.After(platformStartBackoffFor(n, last)):
 		}
 		h, p, err := restart(ctx, s)
 		h.entry = s.entry
+		last = err
 		switch {
 		case err == nil:
 			s.emit(hostpoller.Event{Kind: "host-started", Detail: fmt.Sprintf("%s started after %d retry(ies)", h.who(), n)})
@@ -808,4 +816,18 @@ func retryStart(ctx context.Context, s *hostSlot, restart func(context.Context, 
 			return h, nil, err
 		}
 	}
+}
+
+// suspendedStartFloor is the poller's floor; a variable so a test can shorten it.
+var suspendedStartFloor = hostpoller.SuspendedPollFloor
+
+// platformStartBackoffFor is the wait before retry n of a start that failed with err: platformStartBackoff, but
+// never under the poller's suspended floor when the failure is a suspended account (cli#4692), for every call is
+// refused until the lift and a 5-second look only costs the server answers.
+func platformStartBackoffFor(n int, err error) time.Duration {
+	d := platformStartBackoff(n)
+	if api.IsAccountSuspended(err) {
+		d = max(d, suspendedStartFloor)
+	}
+	return d
 }

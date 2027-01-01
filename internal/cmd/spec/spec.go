@@ -992,6 +992,27 @@ func fetchSpecNode(cmd *cobra.Command, client graphql.Client, memoryURN, loc str
 	return resp.Node, nil
 }
 
+// specGot is a node read with its edges, which are read through the page
+// fields to the last edge and no longer ride the node read (cli#4633).
+type specGot struct {
+	*gen.GetNodeNode
+	Out []*api.Edge
+	In  []*api.Edge
+}
+
+// fetchSpecNodeEdges is fetchSpecNode plus the node's complete edge lists.
+func fetchSpecNodeEdges(cmd *cobra.Command, client graphql.Client, memoryURN, loc string) (*specGot, error) {
+	n, err := fetchSpecNode(cmd, client, memoryURN, loc)
+	if err != nil {
+		return nil, err
+	}
+	edges, err := api.ReadNodeEdges(cmd.Context(), client, n.Id)
+	if err != nil {
+		return nil, api.MapError(err)
+	}
+	return &specGot{GetNodeNode: n, Out: edges.Outgoing, In: edges.Incoming}, nil
+}
+
 // ---- spec addressing (#708) ----
 
 // validateSpecLoc is the ONLY shape check a spec address gets: the generic node
@@ -1110,12 +1131,12 @@ func isTagOnlySpec(tags []string, role *string) bool {
 // fetchSpecTaggedNode validates an address, reads the node, and requires it to
 // be part of the spec corpus (isSpec). Lint and register intentionally use the
 // generic fetchSpecNode path because they validate malformed or advisory nodes.
-func fetchSpecTaggedNode(cmd *cobra.Command, client graphql.Client, memoryURN, loc string) (*gen.GetNodeNode, error) {
+func fetchSpecTaggedNode(cmd *cobra.Command, client graphql.Client, memoryURN, loc string) (*specGot, error) {
 	loc, err := validateSpecLoc(loc)
 	if err != nil {
 		return nil, err
 	}
-	n, err := fetchSpecNode(cmd, client, memoryURN, loc)
+	n, err := fetchSpecNodeEdges(cmd, client, memoryURN, loc)
 	if err != nil {
 		return nil, err
 	}
@@ -1385,7 +1406,7 @@ type specNode struct {
 	OutEdges  []specEdge
 }
 
-func nodeFromGQL(n *gen.GetNodeNode) specNode {
+func nodeFromGQL(n *specGot) specNode {
 	sn := specNode{
 		ID:                 n.Id,
 		Loc:                n.Loc,
@@ -1407,11 +1428,11 @@ func nodeFromGQL(n *gen.GetNodeNode) specNode {
 			sn.DataVersion = d.Version
 		}
 	}
-	for _, e := range n.OutgoingEdges {
+	for _, e := range n.Out {
 		if e == nil || e.Target == nil {
 			continue
 		}
-		sn.OutEdges = append(sn.OutEdges, specEdge{Name: edgeNameStr(e.Name), Loc: e.Target.Loc, TargetMemoryID: e.Target.MemoryId})
+		sn.OutEdges = append(sn.OutEdges, specEdge{Name: edgeNameStr(e.Name), Loc: e.Target.Loc, TargetMemoryID: e.Target.MemoryID})
 	}
 	return sn
 }

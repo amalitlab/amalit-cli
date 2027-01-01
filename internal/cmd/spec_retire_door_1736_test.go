@@ -106,6 +106,26 @@ func (s *door1736) serve() *httptest.Server {
 				return
 			}
 			_, _ = w.Write([]byte(`{"data":{"resolveUrn":{"id":"` + id + `","kind":"node","memoryId":"mem1"}}}`))
+		case "PageFieldsProbe": // cli#4633: an older server; the edge read is the legacy one
+			d, _ := unstubbedDefault(op)
+			_, _ = w.Write([]byte(d))
+		case "NodeEdgesLegacy": // the edges ride the retire-state stub (as the inline edges did)
+			spec := s.state
+			if spec == "" {
+				spec = spec1736("sp1", door1736Old, "mem1", 7, string(tags), abstract, "")
+			}
+			successor := s.successor
+			if successor == "" {
+				successor = spec1736("sp3", door1736By, "mem1", 1, `["spec"]`, "null", "")
+			}
+			vars, _ := json.Marshal(body.Variables)
+			d, _ := legacyNodeEdgesFromStubs(func(op string) string {
+				if op == "GetSpecRetireState" {
+					return `{"data":{"spec":` + spec + `,"successor":` + successor + `}}`
+				}
+				return ""
+			}, vars)
+			_, _ = w.Write([]byte(d))
 		case "GetSpecNodeForEdit":
 			if s.preReadReply != "" {
 				if s.preReadStatus != 0 {

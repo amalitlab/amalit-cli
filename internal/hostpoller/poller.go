@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/api"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
@@ -107,6 +108,10 @@ type RegisteredHostWorker struct {
 	WorkerID string
 	URN      string
 	Name     string
+	// Ref is the configured reference the server says it resolved to this worker, exactly as
+	// the host sent it (hadron-server#9059, cli#4565). Empty when the server did not say (one
+	// without #9059, or a read of a registration): that is "not told", never "matched nothing".
+	Ref string
 }
 
 // Server is the host's four server calls, made with the host key.
@@ -420,20 +425,42 @@ func (p *Poller) config() *Config {
 // for when it needs the workers as they are now (cli#2623).
 func (p *Poller) Current() *Config { return p.config() }
 
+// SuspendedPollFloor is the shortest wait between two check-ins while the server answers ACCOUNT_SUSPENDED
+// (cli#4692): every call is refused until the lift, so looking faster only costs the server answers. A longer
+// poll interval of the host's own is kept.
+const SuspendedPollFloor = time.Minute
+
 // Run polls until ctx ends, then waits for operations in flight.
 func (p *Poller) Run(ctx context.Context) error {
+	suspended := false
 	for {
-		if err := p.Step(ctx); err != nil {
+		err := p.Step(ctx)
+		switch {
+		case err != nil && api.IsAccountSuspended(err):
+			// cli#4692: the server refuses every call of a suspended account, and exit 8 would end the run (a
+			// refused key does not heal). A suspension does: it waits, says so once, and relaunches and reports
+			// nothing (Step ends before its relaunch and delivery passes on this error).
+			if !suspended {
+				suspended = true
+				p.log("account-suspended", "", "", "", "the account is suspended on this server; this host waits, looking again no faster than once a minute, and carries on by itself once the suspension is lifted")
+			}
+		case err != nil:
 			p.log("error", "", "", "", err.Error())
 			if p.Fatal != nil && p.Fatal(err) {
 				p.cancelRelaunch()
 				p.wg.Wait()
 				return err
 			}
+		case suspended:
+			suspended = false
+			p.log("account-resumed", "", "", "", "the suspension is lifted: this host is back at its own poll interval")
 		}
 		// Read after every Step: a platform host's interval is its platform row's, which the Step just read,
 		// so a change applies at the next cycle (hadron-cli#3237); a file's is read only at start.
 		interval := time.Duration(p.config().PollIntervalSeconds) * time.Second
+		if suspended {
+			interval = max(interval, SuspendedPollFloor)
+		}
 		if err := p.pause(ctx, interval); err != nil {
 			p.wg.Wait()
 			return nil
@@ -622,10 +649,22 @@ func renamedURNHint(ref string) string {
 }
 
 // refFor matches a registered worker back to the configured reference it
-// came from: by id, URN or name (names are unique per App case-insensitively,
-// cor:agt:020:02). An unmatched worker gets no operations here, rather than a
-// guess.
+// came from. When the server says which ref it resolved to this worker (w.Ref,
+// hadron-server#9059), that is the answer and the only one: it is used alone, with no
+// comparing of names, so a Worker renamed after the host file was written is still the one
+// the old text named, and a ref the host did not send is no match (cli#4565). Without it (an
+// older server) the match is by id, URN or name as before (names are unique per App
+// case-insensitively, cor:agt:020:02). An unmatched worker gets no operations here, rather
+// than a guess.
 func refFor(w RegisteredHostWorker, sent []RegisteredWorker) string {
+	if w.Ref != "" {
+		for _, s := range sent {
+			if s.Worker == w.Ref {
+				return s.Worker
+			}
+		}
+		return ""
+	}
 	for _, s := range sent {
 		if refMatches(s.Worker, w.WorkerID, w.URN, w.Name) {
 			return s.Worker
@@ -634,6 +673,18 @@ func refFor(w RegisteredHostWorker, sent []RegisteredWorker) string {
 	return ""
 }
 
+// answersTo reports whether the configured reference ref is the one the registration resolved to w:
+// the server's own ref alone when it said (cli#4565), else the id, URN or name match refFor falls back to.
+func answersTo(ref string, w RegisteredHostWorker) bool {
+	if w.Ref != "" {
+		return ref == w.Ref
+	}
+	return refMatches(ref, w.WorkerID, w.URN, w.Name)
+}
+
+// refMatches is the id, URN or name match. The poller uses it only as the fallback when the server sent no ref (refFor,
+// answersTo); Config.RefFor uses it as its whole rule, for delivery and the other callers without a registration (see
+// RefFor, cli#4637).
 func refMatches(ref, id, urn, name string) bool {
 	return ref == id || (urn != "" && ref == urn) || strings.EqualFold(ref, name)
 }

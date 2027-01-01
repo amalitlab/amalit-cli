@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/bindingcache"
 	"github.com/amalitlab/amalit-cli/v2/internal/config"
 	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
@@ -118,7 +119,7 @@ type taskUse struct {
 	Revision int    `json:"revision"`
 }
 
-const bindingFileName = "hadron-team-session.json"
+const bindingFileName = bindingcache.FileName
 
 // BindingFileName is bindingFileName for the command package's tests, so they
 // name the file this package owns (cli#1969 F10).
@@ -154,6 +155,10 @@ func gitDirOrPlain(ctx context.Context) (dir string, plain bool, err error) {
 		// a real checkout, which must stay the hard error (Rico's §10 P3,
 		// #1968). The C locale in runGitDir keeps this wording stable.
 		plain = errors.Is(err, exec.ErrNotFound) || strings.Contains(strings.ToLower(detail), "not a git repository (or any of the parent directories)")
+		if plain {
+			// A plain directory is not an error of git's: the worker needs to bind a session here, not to find a worktree.
+			return "", plain, exitcode.Newf(exitcode.Usage, "%w; run `amalit team session start` here to bind one", noBindingHere{})
+		}
 		return "", plain, exitcode.Newf(exitcode.Usage, "%w — a team session binds to one (%s)", errNoWorktree, detail)
 	}
 	d, err := filepath.Abs(strings.TrimSpace(string(out)))
@@ -220,7 +225,7 @@ var beforeCacheCreate = func(string) {}
 // directory the command runs from, holding the same binding and lock files a
 // worktree keeps in its git dir. The CURRENT directory only — never a parent —
 // so a command can never pick up the binding of a directory above it.
-const plainDirCacheName = ".hadron-team"
+const plainDirCacheName = bindingcache.PlainDirName
 
 // PlainDirCacheName is plainDirCacheName for the command package's tests, so
 // they name the directory this package owns rather than a second spelling
@@ -273,6 +278,15 @@ func locateBinding(ctx context.Context, writable bool) (bindingLoc, error) {
 		return bindingLoc{}, werr
 	}
 	loc := bindingLoc{dir: filepath.Join(cwd, plainDirCacheName), plain: true}
+	// The working directory itself is the anchor and is not judged here: a bind or read in a directory someone else can write can
+	// only be made to REFUSE (a replacement .hadron-team is a link or another user's), never to supply an identity, and an existing
+	// binding file's mode is not judged on a bind (the write replaces it at 0600) (cli#4763).
+	// A cache another user owns or can write, or one that is a link, is never believed for an identity (cli#4763). It reads as
+	// no binding here (errNoWorktree, so a reader's own fallbacks and the unbound-write refusal apply, never the planted
+	// worker), and says why. A bind only refuses what it cannot repair itself: the mode, which secureCacheDir tightens.
+	if terr := checkPlainCacheTrust(loc.dir, !writable); terr != nil {
+		return bindingLoc{}, untrustedCacheError(terr)
+	}
 	if writable {
 		return loc, nil
 	}
@@ -281,6 +295,21 @@ func locateBinding(ctx context.Context, writable bool) (bindingLoc, error) {
 	}
 	return loc, nil
 }
+
+// untrustedCacheError is the refusal of a plain directory's cache that is not trusted: it reads as no binding (errNoWorktree for
+// errors.Is, so a reader's own fallbacks apply), and says why and what to do (cli#4763).
+func untrustedCacheError(reason error) error {
+	return exitcode.Newf(exitcode.Usage, "%w: this directory's session binding cache %s is not trusted and is not read (%v). If it is yours, make it yours alone (chmod go-w, or remove it) and bind again with `amalit team session start`; otherwise use a directory of your own", noBindingHere{}, plainDirCacheName, reason)
+}
+
+// noBindingHere is errNoWorktree for a PLAIN directory, worded for the worker in it: there is no git checkout to point at and no
+// git to install, just a session to bind (cli#4763, gate condition 3). errors.Is(err, errNoWorktree) still holds.
+type noBindingHere struct{}
+
+func (noBindingHere) Error() string {
+	return "no worker session is bound in this directory (it is not a git checkout)"
+}
+func (noBindingHere) Is(target error) bool { return target == errNoWorktree }
 
 // getwd is os.Getwd. Tests replace it to model macOS, where it does not fail
 // for a deleted working directory (hadron-cli#3860).
@@ -353,17 +382,38 @@ func readBinding(ctx context.Context) (*binding, string, error) {
 // it without consuming it, such as AuthoredWriteContext's per-request look,
 // which checks only when it actually attaches the session.
 func readBindingFile(ctx context.Context) (*binding, string, error) {
-	path, err := bindingPath(ctx)
+	loc, err := locateBinding(ctx, false)
 	if err != nil {
 		return nil, "", err
 	}
-	b, err := readBindingAt(path)
-	return b, path, err
+	b, err := readBindingIn(loc, true)
+	return b, filepath.Join(loc.dir, bindingFileName), err
+}
+
+// plainBindingReader is the descriptor reader of a plain directory's binding (readTrustedPlainBinding). A variable so a test
+// can count the calls: the wiring, not only the helper, is pinned (cli#4765).
+var plainBindingReader = readTrustedPlainBinding
+
+// readBindingIn is THE read of a binding cache: every command that reads the binding goes through it. A plain directory's is
+// read through descriptors opened without following a link and judged from them (owner, type, and when strict the mode), an
+// untrusted one refused as untrustedCacheError; a worktree's is read from its git dir, which git itself guards. strict is the
+// read judgement; a bind passes false and tightens a mode it can repair (secureCacheDir). Nothing else reads the binding file
+// by path (TestBindingCacheIsOnlyReadThroughTheTrustedReader4765 searches the package for it).
+func readBindingIn(loc bindingLoc, strict bool) (*binding, error) {
+	path := filepath.Join(loc.dir, bindingFileName)
+	if !loc.plain {
+		return readBindingAt(path)
+	}
+	data, err := plainBindingReader(loc.dir, strict)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, untrustedCacheError(err)
+	}
+	return decodeBinding(path, data, err)
 }
 
 // readBindingAt reads a binding file, or nil when there is none.
 func readBindingAt(path string) (*binding, error) {
-	data, err := os.ReadFile(path) // #nosec G304 — path is derived from the worktree's git dir or the plain directory's cache
+	data, err := readBindingRegular(path) // refuses a FIFO instead of waiting on it (cli#4769)
 	return decodeBinding(path, data, err)
 }
 
@@ -400,7 +450,11 @@ func readBindingForBind(ctx context.Context) (b *binding, plain bool, err error)
 	// Both kinds of directory read the binding where a bind would write it
 	// and then run the same ended-session note (#914), so a worktree start
 	// and a plain-directory start agree (cli#1969 F5).
-	b, err = readBindingAt(filepath.Join(loc.dir, bindingFileName))
+	// Non-strict on purpose: a bind repairs a mode of the caller's own cache (secureCacheDir), so it must not refuse one; a link, a
+	// type or another owner is still refused. The one thing believed before the rewrite is the recorded session id, which
+	// noteEndedBinding only asks the server about and prints a note for (cli#4765, accepted); pinned by
+	// TestBindReadOfARepairableCacheIsNonStrict4765.
+	b, err = readBindingIn(loc, false)
 	if err == nil && b != nil {
 		noteEndedBinding(ctx, b)
 	}

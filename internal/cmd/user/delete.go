@@ -15,6 +15,10 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
+// codePasskeyStateChanged is the server's answer (amalit-server#9754) when the account's passkeys changed while a
+// confirmable act was running: nothing is deleted or staged, and the same call sent again is judged afresh.
+const codePasskeyStateChanged = "PASSKEY_STATE_CHANGED"
+
 // userDeleteDTO is the stable --json shape for `user delete`. user is the
 // ref the caller named, or null for the caller's own account.
 type userDeleteDTO struct {
@@ -38,7 +42,8 @@ recent portal sign-in, so from the CLI this command answers with a pointer and
 deletes nothing: delete your own account from the account page in the portal
 after signing in again. It exits 8 with the server code FRESH_SIGN_IN_REQUIRED
 in --json's serverCode. Naming a user with --user needs the same fresh portal
-sign-in by the admin, and the portal has no page for admin deletion yet. A
+sign-in by the admin: delete another account on the admin user page in the
+portal, /app/user/<id>; your own stays on the account page, /app/account. A
 server older than 0.132.0 still deletes as described below.
 
 Delete a user account for good. With no --user it deletes YOUR OWN account,
@@ -73,7 +78,13 @@ act carries serverCode, requestId and ceremonyUrl;
 PASSKEY_CONFIRMATION_UNAVAILABLE carries serverCode and, if sent, reason.
 A confirmation-required refusal with no request id exits 2 (an older
 server answers a caller who can never confirm this way). PASSKEY_COOLING_OFF
-exits 8 and ACT_CONFIRMATION_LIMIT exits 5; nothing is staged for either.`,
+exits 8 and ACT_CONFIRMATION_LIMIT exits 5; nothing is staged for either.
+
+PASSKEY_STATE_CHANGED means your passkeys changed while the request was running
+and nothing was deleted or staged: for your own account the command says so on
+stderr and sends the same request once more, without asking again, and treats
+the answer as a first call's. A second PASSKEY_STATE_CHANGED is reported (exit 1,
+serverCode in --json) and nothing more is sent. With --user it is never retried.`,
 		Example: `  amalit user delete --yes                                   # your own account
   amalit user delete --user @old-handle --reason "GDPR erasure request" --yes`,
 		Args: cobra.NoArgs,
@@ -106,6 +117,18 @@ exits 8 and ACT_CONFIRMATION_LIMIT exits 5; nothing is staged for either.`,
 				return err
 			}
 			resp, err := gen.DeleteUser(cmd.Context(), client, reasonArg, refArg)
+			// cli#4746 (amalit-server#9754): PASSKEY_STATE_CHANGED says the account's passkeys changed while the request was
+			// running and that nothing was deleted or staged; the same request sent again is judged afresh. So it is sent
+			// once more, for the caller's own account only (the server answers the code only for that), keyed on the code
+			// alone at the root of the answer. The person is not asked again; the answer of the second call goes through the
+			// path below exactly as a first call's would (a pending passkey act, FRESH_SIGN_IN_REQUIRED, PASSKEY_COOLING_OFF).
+			if err != nil && !named && api.OnlyErrorCodesAtRoot(err, codePasskeyStateChanged) {
+				fmt.Fprintln(f.IOStreams.ErrOut, "your passkeys changed while the request was running; nothing was deleted; sending the same request once more.")
+				resp, err = gen.DeleteUser(cmd.Context(), client, reasonArg, refArg)
+				if err != nil && api.OnlyErrorCodesAtRoot(err, codePasskeyStateChanged) {
+					return api.WithServerCode(exitcode.Newf(exitcode.Error, "your passkeys changed again while the request was running; nothing was deleted and nothing more was sent: run the command again"), err)
+				}
+			}
 			if err != nil {
 				if api.OnlyErrorCodesAtRoot(err, "FRESH_SIGN_IN_REQUIRED") {
 					return freshSignInPointer(err, named)
@@ -134,12 +157,12 @@ exits 8 and ACT_CONFIRMATION_LIMIT exits 5; nothing is staged for either.`,
 
 // freshSignInPointer answers the server's FRESH_SIGN_IN_REQUIRED (cli#4489, server 0.132.0): deleting an account needs a
 // person on a portal sign-in at most ten minutes old, which an API key or a CLI token never is. The command stays as a pointer:
-// one plain line naming where it is done, never the raw error. The admin path (--user) has no portal page of its own, and
-// the line says so rather than naming a page that does not exist. The server's code stays in --json's serverCode.
+// one plain line naming where it is done, never the raw error. The admin path (--user) is the portal's admin user page,
+// /app/user/<id> (amalit-portal#3646, delivered by #3721; cli#4492); your own account stays on /app/account. The server's code stays in --json's serverCode.
 func freshSignInPointer(raw error, named bool) error {
 	msg := "account deletion needs a fresh sign-in in the portal (a recent one), so it cannot be done from the CLI: sign in to the portal again and delete your account from the account page in the portal. Nothing was deleted."
 	if named {
-		msg = "deleting an account by naming it with --user needs a fresh sign-in in the portal by the admin (a recent one), so it cannot be done from the CLI, and there is no portal page for admin deletion yet. To delete your own account, omit --user and use the account page in the portal. Nothing was deleted."
+		msg = "deleting an account by naming it with --user needs a fresh sign-in in the portal by the admin (a recent one), so it cannot be done from the CLI: sign in to the portal again and delete that account on the admin user page, /app/user/<id>. To delete your own account, omit --user and use the account page in the portal, /app/account. Nothing was deleted."
 	}
 	return api.WithServerCode(exitcode.Newf(exitcode.Forbidden, "%s", msg), raw)
 }

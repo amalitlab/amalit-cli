@@ -53,6 +53,14 @@ func hostServerFake(t *testing.T, responses map[string]string) (*httptest.Server
 			}
 		}
 		_, stubbed := responses[recorded]
+		// cli#4565: the registration asks for each worker's `ref` first. A test that does not stub
+		// RegisterHostWithRef is a server without it (a schema-skew refusal): the refusal is answered
+		// without being recorded, so the call log keeps the older registration it asserts on.
+		if recorded == "RegisterHostWithRef" && !stubbed {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"errors":[{"message":"Cannot query field \"ref\" on type \"HostRegistrationWorker\".","extensions":{"code":"GRAPHQL_VALIDATION_FAILED"}}]}`))
+			return
+		}
 		if recorded != "HostRelaunchSnapshot" || stubbed {
 			// A test that does not stub the relaunch snapshot (every host run reads it now, cli#2914) is
 			// not asserting on it: it is answered below without being recorded.
@@ -126,11 +134,11 @@ workers:
 
 const hostRegistrationAnswer = `{"data":{"registerHost":{"hostId":"h1","label":"box1","pollIntervalSeconds":30,
 	"registeredAt":"2026-10-14T12:00:00Z","refreshedAt":"2026-10-14T12:00:00Z","live":true,
-	"workers":[{"workerId":"wkr1","worker":{"id":"wkr1","urn":"hrn:worker:acme.com:eng-team:iris","name":"Iris"},"family":"claude","worktrees":[]}]}}}`
+	"workers":[{"workerId":"wkr1","worker":{"id":"wkr1","urn":"hrn:worker:acme.com:eng-team:iris","name":"Iris","displayName":"Iris"},"family":"claude","worktrees":[]}]}}}`
 
 func polledOpJSON(id, typ, status string) string {
 	return `{"id":"` + id + `","appId":"app1","hostId":"h1","type":"` + typ + `","args":{},"workerId":"wkr1",
-		"worker":{"id":"wkr1","name":"Iris"},"status":"` + status + `","issuedBy":"USER","issuedByUserId":"u1",
+		"worker":{"id":"wkr1","name":"Iris","displayName":"Iris"},"status":"` + status + `","issuedBy":"USER","issuedByUserId":"u1",
 		"issuedByWorkerId":null,"issuedAt":"2026-10-14T12:00:00Z","collectedAt":"2026-10-14T12:00:01Z",
 		"finishedAt":null,"result":null,"failureReason":null}`
 }
@@ -287,7 +295,7 @@ func TestTeamHostStatusShowsConfigAndRegistration(t *testing.T) {
 	srv, calls := hostServerFake(t, map[string]string{
 		"HostRegistrations": `{"data":{"hostRegistrations":[{"hostId":"h1","label":"box1","pollIntervalSeconds":30,
 			"registeredAt":"2026-10-14T12:00:00Z","refreshedAt":"2026-10-14T12:05:00Z","live":true,
-			"workers":[{"workerId":"wkr1","worker":{"id":"wkr1","name":"Iris"},"family":"claude","worktrees":["repo/iris"]}]},
+			"workers":[{"workerId":"wkr1","worker":{"id":"wkr1","name":"Iris","displayName":"Iris"},"family":"claude","worktrees":["repo/iris"]}]},
 			{"hostId":"h2","label":"box1","pollIntervalSeconds":30,"registeredAt":"2026-10-14T12:00:00Z","refreshedAt":"2026-10-14T12:05:00Z","live":false,"workers":[]}]}}`,
 	})
 	f, out := testFactory(t)

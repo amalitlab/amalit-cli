@@ -13,7 +13,7 @@ fragment HostOperationFields on HostOperation {
   workerId
   worker {
     id
-    name
+    displayName
   }
   status
   issuedBy
@@ -39,7 +39,7 @@ query HostRegistrations($appRef: String!) {
       worker {
         id
         urn
-        name
+        displayName
       }
       family
       worktrees
@@ -69,7 +69,7 @@ query HostRegistrationsPage($appRef: String!, $limit: Int!, $offset: Int!) {
         worker {
           id
           urn
-          name
+          displayName
         }
         family
         worktrees
@@ -183,7 +183,7 @@ fragment HostRegistrationFields on HostRegistration {
     worker {
       id
       urn
-      name
+      displayName
     }
     family
     worktrees
@@ -220,6 +220,31 @@ mutation RegisterHostWithRefused(
     refusedWorkers {
       worker
       code
+    }
+  }
+}
+
+# cli#4565 / hadron-server#9059: the same registration, also asking each accepted worker for
+# `ref`, the text the host listed it by, exactly as written. It is how the poller matches a
+# registered worker back to its configured ref by identity, not by a name a rename can change.
+# A SEPARATE document again: a server without #9059 refuses any query naming the field, which
+# would take every host poller down. The poller tries this one first and on a schema-skew
+# refusal falls back to RegisterHostWithRefused, then RegisterHost (hostServer.registerHost).
+# Never widen RegisterHost, RegisterHostWithRefused or HostRegistrationFields with the field.
+# @genqlient(for: "RegisterHostInput.workers", omitempty: false)
+# @genqlient(for: "RegisterHostInput.capabilities", omitempty: true)
+mutation RegisterHostWithRef(
+  $input: RegisterHostInput!
+) {
+  registerHost(input: $input) {
+    ...HostRegistrationFields
+    refusedWorkers {
+      worker
+      code
+    }
+    workers {
+      workerId
+      ref
     }
   }
 }

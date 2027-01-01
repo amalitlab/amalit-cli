@@ -97,6 +97,8 @@ holds nothing), so it has nothing to release.`,
 	}
 	cmd.AddCommand(newCmdSessionStart(f))
 	cmd.AddCommand(newCmdSessionRestart(f))
+	cmd.AddCommand(newCmdSessionReissueCredential(f))
+	cmd.AddCommand(newCmdSessionRedeemRelaunch(f))
 	cmd.AddCommand(newCmdSessionWhoami(f))
 	cmd.AddCommand(newCmdSessionRecover(f))
 	cmd.AddCommand(newCmdSessionBootPrompt(f))
@@ -106,6 +108,7 @@ holds nothing), so it has nothing to release.`,
 	cmd.AddCommand(newCmdSessionResumeClaim(f))
 	cmd.AddCommand(newCmdSessionShed(f))
 	cmd.AddCommand(newCmdSessionResetContext(f))
+	cmd.AddCommand(newCmdSessionHook(f))
 	cmd.AddCommand(newCmdSessionList(f))
 	cmd.AddCommand(newCmdSessionWorkItems(f))
 	cmd.AddCommand(newCmdSessionOutcome(f))
@@ -203,7 +206,7 @@ func sessionDTOFromFields(s gen.TeamSessionFields, fallbackName *string) session
 	name := fallbackName
 	var role *string
 	if s.Worker != nil {
-		name = &s.Worker.Name
+		name = &s.Worker.DisplayName
 		// No fallback for the role: unlike the name, nothing else on the wire
 		// carries it, so absent stays absent rather than being inferred.
 		role = s.Worker.Role
@@ -725,7 +728,7 @@ func warnRepoAffinity(ctx context.Context, f *cmdutil.Factory, client graphql.Cl
 		return
 	}
 	fmt.Fprintf(f.IOStreams.ErrOut, "! %s%s normally works in %s, but --repo is %s\n",
-		w.Name, roleSuffix(w.Role), strings.Join(w.Repos, ", "), repo)
+		w.DisplayName, roleSuffix(w.Role), strings.Join(w.Repos, ", "), repo)
 	// The suggestion is the part that makes this actionable rather than
 	// merely correct, and it is deliberately only offered when it is
 	// UNAMBIGUOUS: exactly one non-retired teammate claims this repo. Two
@@ -771,7 +774,7 @@ func soleWorkerForRepo(ctx context.Context, client graphql.Client, bound gen.Wor
 		if found != "" {
 			return "" // ambiguous: name the mismatch, suggest nothing
 		}
-		found = cand.Name + roleSuffix(cand.Role)
+		found = cand.DisplayName + roleSuffix(cand.Role)
 	}
 	return found
 }
@@ -814,7 +817,7 @@ func heldRefusal(workerID, holder string, heldAt *string) error {
 
 func newCmdSessionStart(f *cmdutil.Factory) *cobra.Command {
 	var as, repo, branch, transcript, host, tool, model, teamMemory, reportsTo, launchGrantFlag, pick, accountLabel, expectedDrivenFrom string
-	var force bool
+	var force, credentialLost, asPersonFlag bool
 	var extra sessionStartInputs
 	cmd := &cobra.Command{
 		Use:   "start [--as <worker> | --launch-grant <grant> | --session <id>] [--transcript <path>] [--tool <t>] [--force]",
@@ -822,10 +825,16 @@ func newCmdSessionStart(f *cmdutil.Factory) *cobra.Command {
 		Long: `Start a worker session: bind this worktree to a worker and print its briefing.
 
 BEFORE YOU START:
-  1. Sign in (` + "`amalit auth login`" + `, or AMALIT_TOKEN) and work in a git worktree of
-     your own — one worktree per worker (below). A worker that writes no code
-     may use a plain directory of its own instead: the binding is cached in
-     its .hadron-team/, and another worker's start there is refused.
+  1. Sign in (` + "`amalit auth login`" + `, or AMALIT_TOKEN) and work in a directory of
+     your own — one directory per worker. A worker that writes no code needs
+     no git: a plain directory works, and the binding is cached in its
+     .hadron-team/ (yours alone: where the system has file owners and modes, a
+     cache another user owns or can write is not read; the owner is
+     compared with the effective user, so a process run as root or another
+     service user refuses yours), where another
+     worker's start is refused. A worker that writes
+     code works in a git worktree of its own instead (below); there the
+     binding is kept in the worktree's git dir.
   2. Ask the server whether this worktree is already bound:
      ` + "`amalit team session whoami --check`" + `.
        server: still open   you are already that worker, even after a
@@ -869,7 +878,7 @@ when redemption starts a new session, never replaces an open session's plan.
 
 The session is recorded server-side
 (with the provenance fields: repo, branch, host, tool, transcript path,
-model) and the binding is written under this worktree's git dir so
+model) and the binding is written under this worktree's git dir (or, in a plain directory, its .hadron-team/) so
 ` + "`whoami`" + ` can recover it. The session binds the WORKER;
 the server stamps the role-agent and the worker's App itself, so every
 worker session is App-bound. On success the worker's resolved boot
@@ -973,12 +982,42 @@ settings its start named (for example a worker whose command is fixed), it
 also sets AMALIT_START_SETTINGS_APPLIED=false; with a grant, this command then
 tells the server (startSettingsApplied: false) so the bind records none of
 those settings as run, and it does not send --model either, since that may
-name the model the start asked for. Any other value sends nothing. Redeem
-it with the HOLDER's own token: an App key, the host's own included, never
-redeems one (exit 8, LAUNCH_GRANT_INVALID, also for an unknown, expired or
-used grant). A changed hold or a worker that is already live refuses the
+name the model the start asked for. Any other value sends nothing. A host
+that also sets AMALIT_HOST_ID (its own id) has the grant REDEEMED with no
+token at all: the grant and that id are the only credentials sent, never over
+plain http, and the session's own credential comes back once and is kept (see
+SESSION CREDENTIAL). Only a server that says redeeming is not available yet
+(LAUNCH_REDEEM_UNAVAILABLE, or no such operation) sends the start with the
+HOLDER's own token instead, with one stderr line saying so; any other refusal
+(NO_HOST_PERMISSION, LAUNCH_GRANT_INVALID, LAUNCH_REFUSED) ends the start with
+its reason and tries nothing else, and an answer that never arrived is an
+unknown outcome (exit 7): the grant may be spent, so nothing is sent again.
+With no AMALIT_HOST_ID, redeem it with the HOLDER's own token: an App key, the
+host's own included, never redeems one (exit 8, LAUNCH_GRANT_INVALID, also for
+an unknown, expired or used grant). A changed hold or a worker that is already live refuses the
 bind and fails the start (exit 5, LAUNCH_REFUSED). --force never applies to
 a launch: nothing overrides a refused one.
+
+SESSION CREDENTIAL. A bind that returns the session's own credential keeps it
+(per session and server, in the CLI's state directory, mode 0600, outside the
+worktree) and prints, never the credential, one stderr line saying which mode
+the session runs in. While the server accepts session credentials, every
+command in a worktree bound to that session, or in a process the host handed
+that session to (AMALIT_SESSION_ID with AMALIT_SESSION_CREDENTIAL), sends the
+credential instead of your token; add --as-me to a command that is your own act.
+While it does not accept them, the credential is kept but not used and commands
+run on your token as before (bind again once the server accepts them). A
+selector that names two different workers' sessions is refused with nothing
+sent; the directory never decides on its own. Ending the session drops the kept
+credential; a record unused for 60 days is removed at the next bind that keeps one, and a session idle that
+long runs its commands on your token, like one that never had a credential (a host-handed environment pair counts
+only while its record exists). A bind itself always runs as you.
+
+A LOST CREDENTIAL. The credential is answered once. If it was lost (the answer never arrived, or the process that
+kept it no longer has it), a person issues it again: ` + "`amalit team session reissue-credential`" + ` for a session that is
+still bound, or --credential-lost on the resume form of this command (no worker named, no grant). The old credential is
+refused from then on; the new one is kept and never shown. It is a person's own act, refused before anything is sent in a
+directory bound to a worker, or in a process that runs as one, unless --as-person says that you, the person, are acting.
 
 --reports-to optionally names the worker this worker reports to (name, URN or
 id). The server sets it at bind; omit the flag to preserve the existing relation.
@@ -1058,6 +1097,9 @@ ends the recovered session: run start again to pick it up.`,
 			// an ended one is replaced), and it IS the rebind the #914 notice
 			// recommends, so the notice would only repeat it.
 			suppressEndedBindingCheck()
+			// cli#4537: a bind is the holder's act, the one that ISSUES a session's credential; it never runs on the credential of
+			// the session it replaces. (A redeem sends no bearer at all, below.)
+			f.AsMe = true
 			if cmd.Flags().Changed("reports-to") && strings.TrimSpace(reportsTo) == "" {
 				return exitcode.Newf(exitcode.Usage, "--reports-to must name a worker; omit it to preserve the relation")
 			}
@@ -1092,9 +1134,22 @@ ends the recovered session: run start again to pick it up.`,
 				}
 				expectDriver = &v
 			}
+			if credentialLost && (grant != "" || strings.TrimSpace(as) != "") {
+				return exitcode.Newf(exitcode.Usage, "--credential-lost applies to a resume (start with no worker named); it does not apply with --as or a launch grant")
+			}
+			if asPersonFlag && !credentialLost {
+				return exitcode.Newf(exitcode.Usage, "--as-person applies only with --credential-lost (a bind itself always runs as you)")
+			}
+			if credentialLost {
+				// cli#4628: a person's own act, refused before anything is sent in a worker's directory unless --as-person says so.
+				if err := requirePersonForCredential(cmd, f, asPersonFlag); err != nil {
+					return err
+				}
+			}
 			if grant == "" && strings.TrimSpace(as) == "" {
 				// hadron-cli#842: no worker named and no grant is a RESUME.
 				return runSessionResume(cmd, f, resumeFlags{
+					credentialLost:     credentialLost,
 					accountLabel:       acctLabel,
 					expectedDrivenFrom: expectDriver,
 					force:              force,
@@ -1166,14 +1221,19 @@ ends the recovered session: run start again to pick it up.`,
 			if existing != nil && !force {
 				// w is set only if the plain-directory check above resolved it,
 				// and that check has proved it is the bound worker.
-				lapsedBinding, err = checkExistingBinding(ctx, f, existing, w.Name)
+				lapsedBinding, err = checkExistingBinding(ctx, f, existing, w.DisplayName)
 				if err != nil {
 					return err
 				}
 			}
 			if client == nil {
 				if client, err = f.GraphQLClient(); err != nil {
-					return err
+					// cli#4537: a host-launched agent may hold no login at all: the redeem needs none. Until it succeeds the
+					// client answers every call with this same sign-in error, so nothing that needs a token ever goes without one.
+					if !canRedeemWithoutLogin(grant, w.Id, err) {
+						return err
+					}
+					client = deniedClient{err: err}
 				}
 			}
 			userLabel := sessionUserLabeller(ctx, client)
@@ -1212,7 +1272,7 @@ ends the recovered session: run start again to pick it up.`,
 			}
 			if w.Id != "" && w.RetiredAt != nil {
 				return exitcode.Newf(exitcode.Usage,
-					"worker %s retired %s — a retired worker takes no new sessions (cast a new worker for the role)", w.Name, *w.RetiredAt)
+					"worker %s retired %s — a retired worker takes no new sessions (cast a new worker for the role)", w.DisplayName, *w.RetiredAt)
 			}
 			// A launch skips the pre-flight below: the server decides a launched
 			// bind atomically (LAUNCH_REFUSED for a changed hold or a live
@@ -1268,13 +1328,13 @@ ends the recovered session: run start again to pick it up.`,
 						// sentence. The bind is refused, not attempted.
 						return exitcode.New(exitcode.FromError(aerr), fmt.Errorf(
 							"could not read who is driving worker %s, so --force cannot say whom it takes over from (cor:agt:020:03). Retry: %w",
-							w.Name, aerr))
+							w.DisplayName, aerr))
 					}
 					// No claim about what happens next: this note is printed on
 					// paths that go on to refuse as well as ones that bind, so
 					// promising that the server decides would be false on the first
 					// (@copilot).
-					fmt.Fprintf(f.IOStreams.ErrOut, "note: could not read %s's session detail (%v) — continuing; the bind does not depend on it\n", w.Name, aerr)
+					fmt.Fprintf(f.IOStreams.ErrOut, "note: could not read %s's session detail (%v) — continuing; the bind does not depend on it\n", w.DisplayName, aerr)
 				}
 				last, active := narr.last, narr.active
 				// TAKEN is DERIVED liveness, never an open session row (#550).
@@ -1355,10 +1415,10 @@ ends the recovered session: run start again to pick it up.`,
 				}
 				switch {
 				case live == liveYes && forceHeldBy != "":
-					fmt.Fprintf(f.IOStreams.ErrOut, "worker %s is live — being driven by %s — and the name is held by %s; this CLI could not read your own identity to tell whether that is you, so the server decides: it takes over if the hold is yours and refuses if it is not (a held name is not forceable, cor:agt:020:09)\n", w.Name, drivenBy(narr, live, describe), forceHeldBy)
+					fmt.Fprintf(f.IOStreams.ErrOut, "worker %s is live — being driven by %s — and the name is held by %s; this CLI could not read your own identity to tell whether that is you, so the server decides: it takes over if the hold is yours and refuses if it is not (a held name is not forceable, cor:agt:020:09)\n", w.DisplayName, drivenBy(narr, live, describe), forceHeldBy)
 				case live == liveYes:
 					// Reached only under --force: the gate above refuses otherwise.
-					fmt.Fprintf(f.IOStreams.ErrOut, "taking over worker %s from %s\n", w.Name, drivenBy(narr, live, describe))
+					fmt.Fprintf(f.IOStreams.ErrOut, "taking over worker %s from %s\n", w.DisplayName, drivenBy(narr, live, describe))
 				case live == liveNo && active != nil:
 					// The ordinary post-#1114 shape, and worth naming rather than
 					// calling a takeover: the name is free, and the open row is
@@ -1368,14 +1428,14 @@ ends the recovered session: run start again to pick it up.`,
 					// This response cannot show whether the row is the caller's, and
 					// the bind has not happened yet, so the line names both outcomes
 					// and claims neither as done.
-					fmt.Fprintf(f.IOStreams.ErrOut, "worker %s is not live; an earlier session is open (%s). A successful bind supersedes it if it is your own (it then takes no handoff); another driver's session is left open for them\n", w.Name, describe(active))
+					fmt.Fprintf(f.IOStreams.ErrOut, "worker %s is not live; an earlier session is open (%s). A successful bind supersedes it if it is your own (it then takes no handoff); another driver's session is left open for them\n", w.DisplayName, describe(active))
 				case active != nil:
 					// live == liveUnknown. State the row, claim nothing about it:
 					// "not live" would be a fact the server declined to show us.
-					fmt.Fprintf(f.IOStreams.ErrOut, "worker %s has an open session (%s); whether the name is live is not visible to you, so the server decides at bind\n", w.Name, describe(active))
+					fmt.Fprintf(f.IOStreams.ErrOut, "worker %s has an open session (%s); whether the name is live is not visible to you, so the server decides at bind\n", w.DisplayName, describe(active))
 				case last != nil:
 					// Informational, not a conflict: the last stint ended.
-					fmt.Fprintf(f.IOStreams.ErrOut, "worker %s was last driven by %s\n", w.Name, describe(last))
+					fmt.Fprintf(f.IOStreams.ErrOut, "worker %s was last driven by %s\n", w.DisplayName, describe(last))
 				}
 			}
 			if host == "" {
@@ -1429,7 +1489,21 @@ ends the recovered session: run start again to pick it up.`,
 				input.Force = &force
 			}
 			extra.apply(cmd, input)
-			resp, err := gen.StartTeamSession(ctx, client, input)
+			// cli#4537: a launched agent with its host's id redeems the grant with no bearer; everything else starts as it did.
+			resp, err := redeemLaunchStart(ctx, f, grant, input)
+			if err == nil && resp != nil {
+				// the redeemed session's own credential carries the rest of this bind (the worker read, the briefing, a rollback)
+				sc, serr := sessionClientAfterRedeem(f, resp, client)
+				if serr != nil {
+					return serr
+				}
+				client = sc
+			}
+			if err == nil && resp == nil {
+				resp, err = gen.StartTeamSession(ctx, withCredentialFieldFallback(f, client), input)
+			} else if err != nil {
+				return err
+			}
 			if err != nil {
 				// The race the pre-flight can't close: the worker was free a
 				// moment ago and another driver bound it first. Render the
@@ -1504,7 +1578,7 @@ ends the recovered session: run start again to pick it up.`,
 				if bw := resp.StartSession.BoundWorker; bw != nil && bw.Prompt != nil {
 					w.Prompt = bw.Prompt
 				} else {
-					fmt.Fprintf(f.IOStreams.ErrOut, "note: the briefing below was read before this bind and may show the previous session's model; `amalit team worker get %s` shows the current one\n", w.Name)
+					fmt.Fprintf(f.IOStreams.ErrOut, "note: the briefing below was read before this bind and may show the previous session's model; `amalit team worker get %s` shows the current one\n", w.DisplayName)
 				}
 			}
 			server, _ := f.Server()
@@ -1520,7 +1594,7 @@ ends the recovered session: run start again to pick it up.`,
 				AppBound:   true, // a worker session is always App-bound (cor:agt:020:03)
 				SessionID:  s.Id,
 				WorkerID:   w.Id,
-				WorkerName: w.Name,
+				WorkerName: w.DisplayName,
 				WorkerRole: strOrEmpty(w.Role),
 				AgentID:    w.AgentId,
 				AppID:      w.AppId,
@@ -1573,8 +1647,11 @@ ends the recovered session: run start again to pick it up.`,
 				return fmt.Errorf("%w (session %s was rolled back. Ending a session never clears a name HOLD, "+
 					"so if this bind claimed one it is still yours — `amalit team worker get %s` shows the "+
 					"current holder, and `worker release` gives the name up if that is what you want.)",
-					err, s.Id, w.Name)
+					err, s.Id, w.DisplayName)
 			}
+			// cli#4537: the bind answered the session credential once; keep it, say the mode, drop the one this bind replaced.
+			dropReplacedCredential(f, server, existing, s.Id, w.Id)
+			keepSessionCredential(f, server, s.Id, w.Id, w.AppId, resp.StartSession.Credential, resp.StartSession.CredentialAccepted)
 			return finishBind(cmd, f, client, s, w, path, lapsedBinding, existing, live, repo, nil, tool)
 		},
 	}
@@ -1587,6 +1664,8 @@ ends the recovered session: run start again to pick it up.`,
 	// repo's review:sweep-the-subject-not-the-removed-rule was written for.
 	cmd.Flags().BoolVar(&force, "force", false, "the informed override. With --as: take over a worker with a LIVE session (never a name HELD by someone else), replacing this worktree's binding and ending its session first (best-effort). With no worker named (a resume): take over a live session another host last drove, after showing who; ends nothing and replaces no binding")
 	cmd.Flags().StringVar(&expectedDrivenFrom, "expected-driven-from", "", "on a resume: the host a SESSION_DRIVEN_ELSEWHERE refusal showed (its drivenFrom); the resume is refused if another host drives the session now. --force sends the shown host by itself")
+	cmd.Flags().BoolVar(&credentialLost, "credential-lost", false, "on a resume: issue the session credential again, because it was lost (a person's own act: see A LOST CREDENTIAL below)")
+	cmd.Flags().BoolVar(&asPersonFlag, "as-person", false, "with --credential-lost, from a directory bound to a worker: say that you, the person, are acting (a statement, not a check)")
 	cmd.Flags().StringVar(&repo, "repo", "", "repository the session works on, e.g. owner/repo")
 	cmd.Flags().StringVar(&branch, "branch", "", "branch the session works on")
 	cmd.Flags().StringVar(&transcript, "transcript", "", "path of the driving tool's transcript on this host")
@@ -1608,6 +1687,8 @@ ends the recovered session: run start again to pick it up.`,
 func finishBind(cmd *cobra.Command, f *cmdutil.Factory, client graphql.Client, s gen.TeamSessionFields, w gen.WorkerFields,
 	path string, lapsedBinding bool, existing *binding, live liveness, repo string, resumeOutcome *string, tool string) error {
 	ctx := cmd.Context()
+	// cli#4578: the reset's session hook goes in beside the bind, for Claude Code. Best effort: the reset works without it.
+	installSessionHookAtStart(ctx, f, tool)
 	// Read the handoff AFTER the bind. With --force, ending the old
 	// worktree session above may be the event that makes its handoff
 	// MISSING, so a pre-bind worker projection could be stale. Keep this
@@ -1669,7 +1750,7 @@ func finishBind(cmd *cobra.Command, f *cmdutil.Factory, client graphql.Client, s
 		// redeemed a resume claim or the caller's one live session (start
 		// with no worker named), null on an ordinary or launched bind.
 		ResumeOutcome *string `json:"resumeOutcome"`
-	}{sessionDTOFromFields(s, &w.Name), sessionStartWorkerDTO(w), path, continuity, tookOver(live), resumeOutcome}
+	}{sessionDTOFromFields(s, &w.DisplayName), sessionStartWorkerDTO(w), path, continuity, tookOver(live), resumeOutcome}
 	if err := output.Write(f.IOStreams, f.JSON, result, func(out io.Writer) error {
 		verb := "started session"
 		switch {
@@ -1678,7 +1759,7 @@ func finishBind(cmd *cobra.Command, f *cmdutil.Factory, client graphql.Client, s
 		case resumeOutcome != nil:
 			verb = "started the next session"
 		}
-		if _, err := fmt.Fprintf(out, "✓ %s %s as %s%s\n  binding: %s\n", verb, s.Id, w.Name, roleSuffix(w.Role), path); err != nil {
+		if _, err := fmt.Fprintf(out, "✓ %s %s as %s%s\n  binding: %s\n", verb, s.Id, w.DisplayName, roleSuffix(w.Role), path); err != nil {
 			return err
 		}
 		// The worker's portal link, at the bind (#510, beyond that
@@ -3385,6 +3466,10 @@ nothing ends. For a SHED, which keeps the session open, use
 					text: text, src: src, sessionID: id, summary: summary,
 					answered: api.EndRefusedBeforeCommit(err),
 				}, api.MapError(err))
+			}
+			// cli#4537: the session is over, and so is its credential: the kept record is of no use to anyone.
+			if srv, serr := f.Server(); serr == nil {
+				dropSessionCredential(f, srv, id)
 			}
 			// Clear the binding when it names the session we just ended.
 			if b != nil && b.SessionID == id {

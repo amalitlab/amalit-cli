@@ -98,7 +98,7 @@ func TestHostAvailabilityHelpQuotesThePrintedLine2617(t *testing.T) {
 // The sweep-runs page names the columns the table prints, in order.
 func TestSweepRunsHelpNamesThePrintedColumns2617(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, `{"data":{"hostSweepRuns":[{"id":"1","hostId":"orca1","runId":"run-1","startedAt":"2026-11-20T09:00:00Z","endedAt":"2026-11-20T09:00:05Z","mode":"APPLY","planned":3,"applied":2,"skipped":1,"failed":0,"recordedAt":"2026-11-20T09:00:06Z","lines":[]}]}}`)
+		fmt.Fprint(w, `{"data":{"hostSweepRunsPage":{"hasMore":false,"total":1,"items":[{"id":"1","hostId":"orca1","runId":"run-1","startedAt":"2026-11-20T09:00:00Z","endedAt":"2026-11-20T09:00:05Z","mode":"APPLY","planned":3,"applied":2,"skipped":1,"failed":0,"recordedAt":"2026-11-20T09:00:06Z","lines":[]}]}}}`)
 	}))
 	defer srv.Close()
 	io, out, _ := output.Test()

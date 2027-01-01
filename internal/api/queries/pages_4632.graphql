@@ -1,0 +1,224 @@
+# cli#4632: the page siblings (amalit-server#9357, S5 of #2213, cor:api:120:04) of top-level lists. Each
+# <field>Page(limit, offset) answers { items, total, hasMore }: default 20, at most 200, limit 0 = the count only, never a
+# size refusal. The old fields are unchanged, so each caller loops the page to hasMore false (api.ListPaged) and falls
+# back to the old operation only when the page field is unknown (an older server; never decided by a message string).
+# Every page operation selects EXACTLY what the old one does, so a row is the same row either way (api.Reshape).
+
+query AgentTeamHostsPage($appRef: String!, $limit: Int, $offset: Int) {
+  agentTeamHostsPage(appRef: $appRef, limit: $limit, offset: $offset) {
+    hasMore
+    total
+    items { ...AgentTeamHostFields }
+  }
+}
+
+query HostSweepRunsPage($appRef: String!, $hostId: String!, $limit: Int, $offset: Int) {
+  hostSweepRunsPage(appRef: $appRef, hostId: $hostId, limit: $limit, offset: $offset) {
+    hasMore
+    total
+    items {
+      id hostId runId startedAt endedAt mode planned applied skipped failed recordedAt
+      lines { worker outcome reason }
+    }
+  }
+}
+
+query AgentTaskTreePage($root: ID!, $limit: Int, $offset: Int) {
+  agentTaskTreePage(root: $root, limit: $limit, offset: $offset) {
+    hasMore
+    total
+    items { ...AgentTaskFields }
+  }
+}
+
+query AgentTaskIndexListPage($ref: ID!, $limit: Int, $offset: Int) {
+  agentTaskListPage(ref: $ref, limit: $limit, offset: $offset) {
+    hasMore
+    total
+    items {
+      node {
+        id
+        urn
+        name
+        inheritedFrom {
+          agentId
+          agentUrn
+        }
+      }
+      trigger
+    }
+  }
+}
+
+query AgentProcessIndexListPage($ref: ID!, $limit: Int, $offset: Int) {
+  agentProcessListPage(ref: $ref, limit: $limit, offset: $offset) {
+    hasMore
+    total
+    items {
+      node {
+        id
+        urn
+        name
+        inheritedFrom {
+          agentId
+          agentUrn
+        }
+      }
+      kind
+      trigger
+    }
+  }
+}
+
+query RouterRegisterPage($workerRef: ID!, $appRef: ID!, $limit: Int, $offset: Int) {
+  attendeeRegisterPage(workerRef: $workerRef, appRef: $appRef, limit: $limit, offset: $offset) {
+    hasMore
+    total
+    items {
+      namedBy
+      channel {
+        id
+      }
+      entry {
+        mentionOnly
+      }
+    }
+  }
+}
+
+query EffectiveModelGroupsPage($appRef: ID!, $limit: Int, $offset: Int) {
+  effectiveModelGroupsPage(appRef: $appRef, limit: $limit, offset: $offset) {
+    hasMore
+    total
+    items {
+      name
+      patterns
+      origin
+    }
+  }
+}
+
+query AgentModelGroupsPage($agentRef: ID!, $limit: Int, $offset: Int) {
+  agentModelGroupsPage(agentRef: $agentRef, limit: $limit, offset: $offset) {
+    hasMore
+    total
+    items {
+      name
+      patterns
+      updatedAt
+    }
+  }
+}
+
+query AgentTickerSubscriptionsPage($agentRef: String!, $limit: Int, $offset: Int) {
+  agentTickerSubscriptionsPage(agentRef: $agentRef, limit: $limit, offset: $offset) {
+    hasMore
+    total
+    items {
+      id
+      name
+    }
+  }
+}
+
+query QuestionLogsPage(
+  # @genqlient(omitempty: true)
+  $appRef: ID,
+  # @genqlient(omitempty: true)
+  $memoryRef: ID,
+  $limit: Int,
+  $offset: Int
+) {
+  questionLogsPage(appRef: $appRef, memoryRef: $memoryRef, limit: $limit, offset: $offset) {
+    hasMore
+    total
+    items { ...QuestionLogFields }
+  }
+}
+
+query MemoryUsageSummaryPage($memoryRef: ID!, $limit: Int, $offset: Int) {
+  memoryUsageSummaryPage(memoryRef: $memoryRef, limit: $limit, offset: $offset) {
+    hasMore
+    total
+    items { nodeLoc type count }
+  }
+}
+
+query SecretChangeRequestsPage($limit: Int, $offset: Int) {
+  secretChangeRequestsPage(limit: $limit, offset: $offset) {
+    hasMore
+    total
+    items {
+      id
+      state
+      operation
+      createdAt
+      expiresAt
+    }
+  }
+}
+
+query MyHostLaunchConsentsPage($limit: Int, $offset: Int) {
+  myHostLaunchConsentsPage(limit: $limit, offset: $offset) {
+    hasMore
+    total
+    items { ...HostLaunchConsentFields }
+  }
+}
+
+query MyPasskeysPage($limit: Int, $offset: Int) {
+  myPasskeysPage(limit: $limit, offset: $offset) {
+    hasMore
+    total
+    items {
+      id
+      label
+      transports
+      backupEligible
+      backedUp
+      registeredAt
+      lastUsedAt
+      revokedAt
+      window {
+        endsAt
+        endedAt
+        outcome
+        registrationMethod
+      }
+      cancel {
+        at
+      }
+    }
+  }
+}
+
+query ChatAiConfigChoicesPage($appRef: ID!, $limit: Int, $offset: Int) {
+  chatAiConfigChoicesPage(appRef: $appRef, limit: $limit, offset: $offset) {
+    hasMore
+    total
+    items {
+      value
+      name
+      isDefault
+      isAppChatbotConfig
+      provider
+      model
+    }
+  }
+}
+
+query TeamAttendeeRegisterPage(
+  $appRef: ID!
+  # @genqlient(omitempty: true)
+  $agentRef: ID
+  # @genqlient(omitempty: true)
+  $workerRef: ID
+  $limit: Int
+  $offset: Int
+) {
+  attendeeRegisterPage(appRef: $appRef, agentRef: $agentRef, workerRef: $workerRef, limit: $limit, offset: $offset) {
+    hasMore
+    total
+    items { attendeeUrn namedBy canRead canPost lastSeenSeq channel { id name loc } }
+  }
+}

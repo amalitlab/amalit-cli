@@ -71,8 +71,7 @@ func (p *Poller) EnableRelaunch(d RelaunchDependencies) error {
 	}
 	if d.Binding == nil {
 		d.Binding = func(t hostrelaunch.Target) (hostrelaunch.Binding, error) {
-			b := delivery.WorktreeBindingIdentity(t.Worktree)
-			return hostrelaunch.Binding{AppID: b.AppID, WorkerID: b.WorkerID, SessionID: b.SessionID, Server: strings.TrimRight(b.Server, "/"), Usable: b.Usable}, nil
+			return worktreeRelaunchBinding(t.Worktree)
 		}
 	}
 	if d.Probe == nil {
@@ -407,7 +406,7 @@ func (p *Poller) relaunchRunner(d *RelaunchDependencies, initial RelaunchSnapsho
 			}
 			return hostrelaunch.Prepared{Fingerprint: p.relaunchEpoch + ":" + string(fingerprint), Launch: func(ctx context.Context) (hostrelaunch.Agent, error) {
 				launchedTool = account.Tool
-				spec, e := orcaProfileLaunchSpec(ref, launchedFor{WorkerID: t.WorkerID, Server: t.Server}, w, t.Worktree, "", "", profile, account, Bind{})
+				spec, e := orcaProfileLaunchSpec(ref, launchedFor{WorkerID: t.WorkerID, Server: t.Server, SessionID: t.SessionID}, w, t.Worktree, "", "", profile, account, Bind{})
 				if e != nil {
 					return nil, e
 				}
@@ -758,4 +757,14 @@ func (p *Poller) backOffOutageReport() {
 	const first, ceiling = time.Minute, 30 * time.Minute
 	p.outageDelay = min(max(p.outageDelay*2, first), ceiling)
 	p.outageRetryAfter = p.now().Add(p.outageDelay)
+}
+
+// worktreeRelaunchBinding is the binding a relaunch acts as. A binding that was found and not believed (a link, a FIFO, another
+// owner with both uids, a loose mode) is a refusal with the reason, never read as no binding (cli#4771).
+func worktreeRelaunchBinding(worktree string) (hostrelaunch.Binding, error) {
+	b := delivery.WorktreeBindingIdentity(worktree)
+	if b.NotTrusted != "" {
+		return hostrelaunch.Binding{}, fmt.Errorf("the worktree's session binding is not trusted: %s", b.NotTrusted)
+	}
+	return hostrelaunch.Binding{AppID: b.AppID, WorkerID: b.WorkerID, SessionID: b.SessionID, Server: strings.TrimRight(b.Server, "/"), Usable: b.Usable}, nil
 }

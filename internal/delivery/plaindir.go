@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/bindingcache"
 	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
@@ -26,7 +27,7 @@ const terminalRecordName = "terminal.json"
 
 // plainCacheName is the plain directory's binding-cache home; the same name
 // `amalit team session start` uses (internal/cmd/team/state.go).
-const plainCacheName = ".hadron-team"
+const plainCacheName = bindingcache.PlainDirName
 
 // maxTerminalRecord bounds the read: the file is worker-writable.
 const maxTerminalRecord = 64 << 10
@@ -58,17 +59,24 @@ func plainBoundWorker(dir string) string {
 
 // plainBoundIDs is plainBoundWorker plus the session id the same file names.
 func plainBoundIDs(dir string) (worker, session string) {
+	worker, session, _ = plainBoundState(dir)
+	return worker, session
+}
+
+// plainBoundState reads the plain directory's binding through the trusted reader (owner, type and mode judged from the opened
+// descriptors). Absent is "no binding"; present and not trusted (a link, a FIFO, oversize, another owner, a loose mode) is
+// unusable with the reason, never absent (cli#4771).
+func plainBoundState(dir string) (worker, session, why string) {
 	path := filepath.Join(dir, plainCacheName, bindingFileName)
-	b, ok := readSmallRegular(path)
-	if !ok {
-		// Absent is "no binding"; present but not a bounded regular file
-		// (a link, a FIFO, oversized) is unusable, never absent.
-		if _, err := os.Lstat(path); errors.Is(err, fs.ErrNotExist) {
-			return "", ""
+	b, err := cacheReader.ReadPlain(filepath.Join(dir, plainCacheName), bindingFileName, true, maxTerminalRecord)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return "", "", ""
 		}
-		return unusableBinding, ""
+		return unusableBinding, "", err.Error()
 	}
-	return parseBinding(b)
+	worker, session = parseBinding(b)
+	return worker, session, whyIfUnusable(worker, path)
 }
 
 // terminalRecord is what <dir>/.hadron-team/terminal.json holds that the
@@ -82,16 +90,25 @@ type terminalRecord struct {
 // the record is usable. Anything but a bounded regular file holding a JSON
 // object with a non-empty handle is "no record".
 func readTerminalRecord(dir string) (terminalRecord, bool) {
-	b, ok := readSmallRegular(filepath.Join(dir, plainCacheName, terminalRecordName))
-	if !ok {
-		return terminalRecord{}, false
+	rec, ok, _ := readTerminalRecordRefused(dir)
+	return rec, ok
+}
+
+// readTerminalRecordRefused is readTerminalRecord that also says whether the file was FOUND and not believed (a link, a FIFO,
+// another owner, a loose mode, oversize): for another worker's record that is a claim that cannot be judged, never no claim.
+func readTerminalRecordRefused(dir string) (rec terminalRecord, ok bool, refused string) {
+	b, err := cacheReader.ReadPlain(filepath.Join(dir, plainCacheName), terminalRecordName, true, maxTerminalRecord)
+	if err != nil {
+		if u, found := bindingcache.IsUntrusted(err); found {
+			refused = u.Code()
+		}
+		return terminalRecord{}, false, refused
 	}
-	var rec terminalRecord
 	if json.Unmarshal(b, &rec) != nil {
-		return terminalRecord{}, false
+		return terminalRecord{}, false, ""
 	}
 	rec.Handle = strings.TrimSpace(rec.Handle)
-	return rec, rec.Handle != ""
+	return rec, rec.Handle != "", ""
 }
 
 // readTerminalHandle is the handle of readTerminalRecord.
@@ -130,9 +147,9 @@ type claims struct {
 // whether they could be built at all. Without a Registered source the other
 // workers' claims are unknowable, so checks (b) and (c) cannot be judged and
 // the caller holds: never a silent narrowing to the recipient alone.
-func (d *Deliverer) claims(r Recipient) (claims, bool) {
+func (d *Deliverer) claims(r Recipient) (claims, string, bool) {
 	if d.Registered == nil {
-		return claims{}, false
+		return claims{}, "", false
 	}
 	// A copy: the source's map is never written, and the recipient is always
 	// among the registered even if the source omits it.
@@ -156,7 +173,12 @@ func (d *Deliverer) claims(r Recipient) (claims, bool) {
 			if !isPlainDir(dir) {
 				continue
 			}
-			rec, ok := readTerminalRecord(dir)
+			rec, ok, refused := readTerminalRecordRefused(dir)
+			if refused != "" && name != r.Name {
+				// Another worker's record that was found and not believed may name the recipient's handle: the claims cannot
+				// be judged, so the caller holds (cli#4771), as it does with no view of the other workers.
+				return claims{}, name + " record " + refused, false
+			}
 			// Another worker's record is a claim only while its wrapper
 			// may be alive; the recipient's own is judged by (a)-(c).
 			if ok && (name == r.Name || d.claimLive(rec.WrapperPID)) {
@@ -164,7 +186,7 @@ func (d *Deliverer) claims(r Recipient) (claims, bool) {
 			}
 		}
 	}
-	return c, true
+	return c, "", true
 }
 
 // othersThan reports whether any worker besides name is in set.

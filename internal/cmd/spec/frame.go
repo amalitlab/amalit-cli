@@ -15,7 +15,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 )
 
-const platformTemplates = "ama:mem:us.amalit.ai:specs-engineer-system"
+const platformTemplates = "ama:mem:hadronmemory.com:specs-engineer-system"
 
 var frameH1 = regexp.MustCompile(`(?m)^# ([A-Za-z]+) Spec: (.+)\r?$`)
 var frameHeading = regexp.MustCompile(`(?m)^## (.+?)\r?$`)

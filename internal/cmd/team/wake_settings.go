@@ -73,7 +73,7 @@ func wakeSettingsDTOFrom(s *gen.WorkerWakeSettingsFields) wakeSettingsDTO {
 		Dormant:                 s.Dormant,
 	}
 	if s.Worker != nil {
-		n := s.Worker.Name
+		n := s.Worker.DisplayName
 		dto.Worker = taskPartyDTO{ID: s.Worker.Id, Kind: "WORKER", Name: &n, Urn: s.Worker.Urn}
 	}
 	for _, sub := range s.Subscriptions {
@@ -308,10 +308,7 @@ manages the App.`,
 }
 
 func renderWakeSettings(w io.Writer, d wakeSettingsDTO) error {
-	name := "(unnamed)"
-	if d.Worker.Name != nil {
-		name = output.SafeCell(*d.Worker.Name)
-	}
+	name := partyLabel(d.Worker) // a nameless Worker shows its URN (cli#4532)
 	line := func(k, v string) error { _, err := fmt.Fprintf(w, "%-24s %s\n", k+":", v); return err }
 	cadence := "none"
 	if d.EffectiveCadenceSeconds != nil {

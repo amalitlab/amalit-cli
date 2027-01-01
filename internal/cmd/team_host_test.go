@@ -16,20 +16,20 @@ import (
 
 const hostOpJSON = `{"id":"hop1","appId":"capp100000000000000000000","hostId":"orca1",
 	"type":"worktree.create","args":{"workerId":"wkr1","repo":"hadron-cli","baseBranch":"main","branchName":"jonas/871","label":"jonas-3"},
-	"workerId":"wkr1","worker":{"id":"wkr1","name":"Jonas"},"status":"SUCCEEDED","issuedBy":"WORKER",
+	"workerId":"wkr1","worker":{"id":"wkr1","name":"Jonas","displayName":"Jonas"},"status":"SUCCEEDED","issuedBy":"WORKER",
 	"issuedByUserId":"u1","issuedByWorkerId":"wkr2","issuedAt":"2026-10-14T01:00:00Z",
 	"collectedAt":"2026-10-14T01:00:30Z","finishedAt":"2026-10-14T01:01:00Z",
 	"result":{"worktree":"jonas-3"},"failureReason":null}`
 
 const issuedHostOpJSON = `{"id":"hop2","appId":"capp100000000000000000000","hostId":"orca1",
 	"type":"worktree.remove","args":{"workerId":"wkr1","worktree":"jonas-3"},
-	"workerId":"wkr1","worker":{"id":"wkr1","name":"Jonas"},"status":"ISSUED","issuedBy":"USER",
+	"workerId":"wkr1","worker":{"id":"wkr1","name":"Jonas","displayName":"Jonas"},"status":"ISSUED","issuedBy":"USER",
 	"issuedByUserId":"u1","issuedByWorkerId":null,"issuedAt":"2026-10-14T02:00:00Z",
 	"collectedAt":null,"finishedAt":null,"result":null,"failureReason":null}`
 
 const hostRegJSON = `{"hostId":"orca1","label":"Orca box 1","pollIntervalSeconds":30,
 	"registeredAt":"2026-10-14T00:00:00Z","refreshedAt":"2026-10-14T01:00:00Z","live":true,
-	"workers":[{"workerId":"wkr1","worker":{"id":"wkr1","name":"Jonas"},"family":"claude","worktrees":["jonas-2","jonas-3"]}]}`
+	"workers":[{"workerId":"wkr1","worker":{"id":"wkr1","name":"Jonas","displayName":"Jonas"},"family":"claude","worktrees":["jonas-2","jonas-3"]}]}`
 
 const appKeyScopesJSON = `{"id":"key1","appId":"capp100000000000000000000","label":"orca1 host","revokedAt":null,
 	"scopes":[{"scope":"host:operate","hostId":"orca1","grantedAt":"2026-10-14T00:00:00Z","grantedBy":"u1"}]}`
@@ -233,7 +233,7 @@ func TestTeamHostIssueBoundIsTheWorkers(t *testing.T) {
 	r := hostResponses()
 	r["IssueHostOperation"] = `{"data":{"issueHostOperation":{"id":"hop3","appId":"capp100000000000000000000","hostId":"orca1",
 		"type":"worktree.create","args":{"workerId":"wkr1","repo":"hadron-cli","baseBranch":"main","branchName":"jonas/871","label":"jonas-3"},
-		"workerId":"wkr1","worker":{"id":"wkr1","name":"Jonas"},"status":"ISSUED","issuedBy":"WORKER",
+		"workerId":"wkr1","worker":{"id":"wkr1","name":"Jonas","displayName":"Jonas"},"status":"ISSUED","issuedBy":"WORKER",
 		"issuedByUserId":"u1","issuedByWorkerId":"wkr2","issuedAt":"2026-10-14T02:00:00Z",
 		"collectedAt":null,"finishedAt":null,"result":null,"failureReason":null}}}`
 	calls, out, err := runTeamTask(t, r, "team", "host", "issue", "worktree.create",

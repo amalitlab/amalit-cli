@@ -86,6 +86,7 @@ func NewRootCmd(f *cmdutil.Factory) *cobra.Command {
 	f.WorkerWriteSession = teamcmd.WorkerWriteSession(f)
 	f.WorkerSessionIfBound = teamcmd.WorkerSessionIfBound(f)
 	f.BindingSnapshot = teamcmd.BindingSnapshot(f)
+	f.SessionBinding = teamcmd.SessionCredentialBinding()
 	f.TaskUseClaim = teamcmd.TaskUseClaim(f)
 	f.NoteApprovingAsPerson = teamcmd.ApprovalAsPersonNote(f)
 	f.InstructedContext = teamcmd.CredentialInstructionContext(f)
@@ -113,11 +114,17 @@ Which server, App and memory a command uses: by default the hosted server
 (https://api-us.amalit.ai) and no App. A setting saved with
 'amalit config set' (or 'app set-active', 'memory set-active', 'org use',
 'scope use') applies to every later command until you change it, including
-the saved org and search scope; 'amalit config list' shows them. The
---server and --app flags override the saved setting for one command; the
-AMALIT_SERVER environment variable overrides the saved server too. To work
-with several servers, save one 'amalit context' per server and pick it with
---context, AMALIT_CONTEXT or 'amalit context use'.
+the saved org and search scope; 'amalit config list' shows them. The --server
+and --app flags override the saved setting for one command; the AMALIT_SERVER
+environment variable overrides the saved server too. To work with several
+servers, save one 'amalit context' per server and pick it with --context,
+AMALIT_CONTEXT or 'amalit context use'.
+
+The saved memory ('memory set-active') fills in -m for the node, edge,
+comment, object and asset upload commands that take -m to name the memory of
+a bare loc (a node's path inside its memory) or of a write. spec and coding
+commands use it too, after their own settings ('spec use', the repository's
+coding config). List commands, search and the rest ignore it.
 
 --json prints machine-readable JSON instead of text on commands that have a
 JSON form (most do); 'amalit agentic-usage' documents every shape. -v and
@@ -153,6 +160,14 @@ never ran that command, this does not apply to you.`,
 				}
 				cmd.SetContext(ctx)
 			}
+			// cli#4537: --as-me (this root's, or a command's own of that name) is the person's explicit "this command is mine":
+			// the worker session's credential is not sent for it.
+			// --as-person (team host issue/consent, worker onboard) is the same statement under its older name.
+			for _, name := range []string{"as-me", "as-person"} {
+				if fl := cmd.Flags().Lookup(name); fl != nil && fl.Value.String() == "true" {
+					f.AsMe = true
+				}
+			}
 			teamcmd.InstallEndedBindingCheck(f)
 			return nil
 		},
@@ -163,15 +178,16 @@ never ran that command, this does not apply to you.`,
 		// Go/OS/arch); this is the quick spelling. Output routes through the
 		// factory streams (SetOut/SetErr below) so it is not written straight
 		// to os.Stdout.
-		Version: build.Version,
+		Version: build.Display().Version,
 	}
-	root.SetVersionTemplate("amalit {{.Version}} (" + build.Commit + ", " + build.Date + ")\n")
+	root.SetVersionTemplate(versionTemplate(build.Display()))
 	root.SetOut(f.IOStreams.Out)
 	root.SetErr(f.IOStreams.ErrOut)
 
 	root.PersistentFlags().BoolVar(&f.JSON, "json", false, "output JSON instead of text")
 	root.PersistentFlags().StringVar(&f.ServerFlag, "server", "", "Hadron server base URL (overrides config)")
 	root.PersistentFlags().StringVar(&f.ContextFlag, "context", "", "named context to use for this invocation (see 'amalit context'; AMALIT_CONTEXT also selects one)")
+	root.PersistentFlags().Bool("as-me", false, "run this command as yourself, with your own token, even in a worktree bound to a worker session (the session's credential is not sent)")
 	root.PersistentFlags().StringVar(&f.AppFlag, "app", "", "App context for this invocation: hrn:app:<root>:<slug>, <root>:<slug>, or an App id (overrides config)")
 	// hadron-cli#1234, ruling 0129: no flag takes the passphrase itself.
 	root.PersistentFlags().StringArrayVar(&unlock.Memories, "unlock", nil, "read an encrypted memory you own for this invocation (repeatable, up to 8); the passphrase is prompted, never an argument")
@@ -548,6 +564,7 @@ func renderError(f *cmdutil.Factory, err error) int {
 	err = withoutEchoedCommand(err)
 	code := exitCodeFor(err)
 	err = withStoredCredentialHint(f, code, err)
+	err = withSessionCredentialHint(f, code, err)
 
 	if !errors.Is(err, exitcode.ErrSilent) {
 		message := err.Error()
@@ -844,6 +861,22 @@ func withStoredCredentialHint(f *cmdutil.Factory, code int, err error) error {
 	return fmt.Errorf("%w — %s", err, storedCredentialHint)
 }
 
+// withSessionCredentialHint adds the session credential's remedy to a refusal of a request that carried it (cli#4537): an
+// ended or rotated credential and a person-only act are both the session's refusals, and the way out is the person's own
+// token for that command or a new bind, never a quiet retry on the person's token. Only when every credential sent was the
+// session's, like the stored-login hint.
+func withSessionCredentialHint(f *cmdutil.Factory, code int, err error) error {
+	if (code != exitcode.AuthRequired && code != exitcode.Forbidden) || errors.Is(err, exitcode.ErrSilent) ||
+		strings.Contains(err.Error(), "--as-me") || strings.Contains(err.Error(), cmdutil.SessionCredentialHintPrefix) || !f.Credentials().Only(api.CredentialSession) {
+		return err
+	}
+	hint := cmdutil.SessionCredentialHintFor(err.Error())
+	if api.OutputCarriesGuarded(err, err.Error()+" — "+hint) {
+		return err
+	}
+	return fmt.Errorf("%w — %s", err, hint)
+}
+
 // exitCodeFor is THE mapping from a command error to the process exit code, and
 // it is extracted so a test can measure what a user actually gets
 // (hadron-cli#533).
@@ -973,4 +1006,11 @@ func neutraliseReflect(v reflect.Value, depth int) reflect.Value {
 		return r
 	}
 	return v
+}
+
+// versionTemplate is the line -v and --version print: the same one
+// `amalit version` prints (cli#4625). It is a literal, not a template over
+// {{.Version}}, because the line carries the install marker too.
+func versionTemplate(info build.Info) string {
+	return "amalit " + info.Line() + "\n"
 }

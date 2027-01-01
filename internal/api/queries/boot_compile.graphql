@@ -43,7 +43,7 @@ query WorkersBootPointers(
     items {
       id
       urn
-      name
+      displayName
       retiredAt
       bootPromptRef
       bootPromptTargetDeleted

@@ -69,7 +69,7 @@ func health1181RunMode(t *testing.T, wire string, statusCode int, jsonMode bool)
 // disk (an empty string writes an empty one, which #1181 already pins).
 const health1383MissingState = "\x00no-state-file"
 
-const health1181Registrations = `{"data":{"hostRegistrations":[{"hostId":"own","live":true,"workers":[{"workerId":"w1","worker":{"id":"w1","name":"Iris","urn":"hrn:worker:test:team:iris"},"worktrees":["iris"]}]}]}}`
+const health1181Registrations = `{"data":{"hostRegistrations":[{"hostId":"own","live":true,"workers":[{"workerId":"w1","worker":{"id":"w1","name":"Iris","displayName":"Iris","urn":"hrn:worker:test:team:iris"},"worktrees":["iris"]}]}]}}`
 
 // health1181WorkerExtra is extra YAML lines for the fixture worker (tests set and reset it).
 var health1181WorkerExtra string
@@ -116,6 +116,33 @@ func health1181RunFixture(t *testing.T, wire string, statusCode int, jsonMode bo
 					return
 				}
 				_, _ = io.WriteString(w, `{"data":{"setHostWorkerTerminals":{"stored":[{"id":"w1","urn":"u"}],"refused":[]}}}`)
+				return
+			}
+			if wire == "ENUMOLD_RESEND_FAILS" {
+				// cli#4619: draft_held is refused as by a pre-#6402 server, and the
+				// resend without it fails with a coded internal error.
+				raw, _ := json.Marshal(q.Variables)
+				if strings.Contains(string(raw), "draft_held") {
+					_, _ = io.WriteString(w, `{"errors":[{"message":"Variable \"$input\" got invalid value \"draft_held\" at \"input.reports[0].reason\"; Value \"draft_held\" does not exist in \"WorkerTerminalReason\" enum.","extensions":{"code":"BAD_USER_INPUT"}}]}`)
+					return
+				}
+				_, _ = io.WriteString(w, `{"errors":[{"message":"SECRET-INTERNAL-DETAIL","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`)
+				return
+			}
+			if wire == "ENUMOLD" || wire == "ENUMOLD_CONCEALED" {
+				// A server from before hadron-server#6402: draft_held is not in its
+				// WorkerTerminalReason enum, so the variables fail coercion (cli#3782).
+				raw, _ := json.Marshal(q.Variables)
+				if strings.Contains(string(raw), "draft_held") && wire == "ENUMOLD_CONCEALED" {
+					// The real server's answer (formatGraphQLError): fixed message, no detail.
+					_, _ = io.WriteString(w, `{"errors":[{"message":"Invalid GraphQL variable input.","extensions":{"code":"BAD_USER_INPUT"}}],"data":null}`)
+					return
+				}
+				if strings.Contains(string(raw), "draft_held") {
+					_, _ = io.WriteString(w, `{"errors":[{"message":"Variable \"$input\" got invalid value \"draft_held\" at \"input.reports[0].reason\"; Value \"draft_held\" does not exist in \"WorkerTerminalReason\" enum.","extensions":{"code":"BAD_USER_INPUT"}}]}`)
+					return
+				}
+				_, _ = io.WriteString(w, `{"data":{"setHostWorkerTerminals":{"stored":[{"id":"w1"},{"id":"w2"},{"id":"w3"}],"refused":[]}}}`)
 				return
 			}
 			if wire == "OLDSERVER" || wire == "OLDSERVER_ALWAYS" {
@@ -333,7 +360,7 @@ func TestHealth1181RegistrationRefusals(t *testing.T) {
 		code                               int
 		diagnostic                         string
 	}{
-		{"worker null", strings.Replace(health1181Registrations, `{"id":"w1","name":"Iris","urn":"hrn:worker:test:team:iris"}`, `null`, 1), health1181Status, `{"hostId":"own"}`, 1, "cannot resolve registered worker; nothing written"},
+		{"worker null", strings.Replace(health1181Registrations, `{"id":"w1","name":"Iris","displayName":"Iris","urn":"hrn:worker:test:team:iris"}`, `null`, 1), health1181Status, `{"hostId":"own"}`, 1, "cannot resolve registered worker; nothing written"},
 		{"worker mismatched", strings.Replace(health1181Registrations, `"id":"w1"`, `"id":"w2"`, 1), health1181Status, `{"hostId":"own"}`, 1, "cannot resolve registered worker; nothing written"},
 		{"missing status", "", `[]`, `{"hostId":"own"}`, 1, "terminal status did not report every registered worker; nothing written"},
 		{"non-live", strings.Replace(health1181Registrations, `"live":true`, `"live":false`, 1), health1181Status, `{"hostId":"own"}`, 8, "host registration is not live; nothing written"},
@@ -390,10 +417,12 @@ func TestHealth1181LargeAndAmbiguousRegistration(t *testing.T) {
 	for i := 0; i < 201; i++ {
 		id := fmt.Sprintf("w%d", i)
 		name := fmt.Sprintf("Worker%d", i)
-		workers = append(workers, map[string]any{"workerId": id, "worker": map[string]any{"id": id, "name": name}})
+		// displayName is what the sweep keys by (cli#4592): without it every
+		// row below would be refused as unresolvable, for the wrong reason.
+		workers = append(workers, map[string]any{"workerId": id, "worker": map[string]any{"id": id, "name": name, "displayName": name}})
 		rows = append(rows, map[string]any{"contract": "terminal-status@1", "worker": name, "status": "dark", "prompt": "unknown", "reason": "no_terminal", "lastTurnAt": nil, "checkedAt": "2026-10-31T02:00:00Z"})
 	}
-	check := func(workers, rows []any) {
+	check := func(workers, rows []any, diagnostic string) {
 		t.Helper()
 		reg, _ := json.Marshal(map[string]any{"data": map[string]any{"hostRegistrations": []any{map[string]any{"hostId": "own", "live": true, "workers": workers}}}})
 		status, _ := json.Marshal(rows)
@@ -401,14 +430,20 @@ func TestHealth1181LargeAndAmbiguousRegistration(t *testing.T) {
 		if n != 0 || exitcode.FromError(err) != 1 {
 			t.Fatalf("writes %d err %v", n, err)
 		}
+		if err == nil || !strings.Contains(err.Error(), diagnostic) {
+			t.Fatalf("refused for the wrong reason: %v, want %q", err, diagnostic)
+		}
 	}
-	check(workers, rows)
+	check(workers, rows, "")
 	workers = workers[:2]
 	rows = rows[:2]
-	workers[1].(map[string]any)["worker"].(map[string]any)["name"] = "Worker0"
-	check(workers, rows)
+	// Two registered workers that read the same display name: the batch is
+	// ambiguous and nothing is written (the duplicate-name check).
+	workers[1].(map[string]any)["worker"].(map[string]any)["displayName"] = "Worker0"
+	check(workers, rows, "ambiguous registered worker name; nothing written")
+	// The same worker registered twice is unresolvable, not a name clash.
 	workers[1] = workers[0]
-	check(workers, rows)
+	check(workers, rows, "cannot resolve registered worker; nothing written")
 }
 
 func TestHealth1181IgnoresOtherHostsStatusRows(t *testing.T) {
@@ -420,5 +455,29 @@ func TestHealth1181IgnoresOtherHostsStatusRows(t *testing.T) {
 	wire, _ := json.Marshal(sent)
 	if strings.Contains(out+string(wire), "OtherHostWorker") {
 		t.Fatal("foreign worker retained")
+	}
+}
+
+// cli#4592 item 8: the sweep keys a worker by its displayName, which for a
+// nameless worker is its URN (amalit-server#8876), so a host that reports it
+// under its URN is matched, and one that reports it under a config ref is not
+// silently attached to another worker.
+func TestHealthSweepKeysANamelessWorkerByItsURN4592(t *testing.T) {
+	const urn = "hrn:worker:test:team:iris"
+	nameless := strings.Replace(health1181Registrations, `"name":"Iris","displayName":"Iris"`, `"name":null,"displayName":"`+urn+`"`, 1)
+	if nameless == health1181Registrations {
+		t.Fatal("the nameless fixture edit matched nothing: health1181Registrations changed shape")
+	}
+	status := strings.Replace(health1181Status, `"worker":"Iris"`, `"worker":"`+urn+`"`, 1)
+	if status == health1181Status {
+		t.Fatal("the status fixture edit matched nothing")
+	}
+	ok := `{"data":{"setHostWorkerTerminals":{"stored":[{"id":"w1"}],"refused":[]}}}`
+	if _, n, sent, err := health1181RunFixture(t, ok, 0, true, nameless, status, `{"hostId":"own"}`); err != nil || n != 1 {
+		t.Fatalf("a row reported under the worker's URN was not matched: writes %d, err %v, sent %v", n, err, sent)
+	}
+	// Reported under the old name, the row matches no registered worker.
+	if _, n, _, err := health1181RunFixture(t, ok, 0, true, nameless, health1181Status, `{"hostId":"own"}`); n != 0 {
+		t.Fatalf("a row under another label was attached to the nameless worker: writes %d, err %v", n, err)
 	}
 }

@@ -1,0 +1,30 @@
+# Host launch permission (amalit-cli#4588, amalit-server#8996): a person lets one host of one App start the workers they
+# hold with no personal token on that host. give / list / withdraw only; redeemLaunchGrant is #4537.
+
+fragment HostLaunchConsentFields on HostLaunchConsent {
+  id
+  appId
+  appUrn
+  hostId
+  givenAt
+  withdrawnAt
+  withdrawnReason
+}
+
+mutation GiveHostLaunchConsent($appRef: String!, $hostId: String!) {
+  giveHostLaunchConsent(input: {appRef: $appRef, hostId: $hostId}) {
+    ...HostLaunchConsentFields
+  }
+}
+
+mutation WithdrawHostLaunchConsent($id: ID!) {
+  withdrawHostLaunchConsent(id: $id) {
+    ...HostLaunchConsentFields
+  }
+}
+
+query MyHostLaunchConsents($limit: Int) {
+  myHostLaunchConsents(limit: $limit) {
+    ...HostLaunchConsentFields
+  }
+}

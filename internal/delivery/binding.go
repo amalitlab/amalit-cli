@@ -4,8 +4,9 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
-	"os"
 	"strings"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/bindingcache"
 )
 
 // trimGitdir reads a linked worktree's `.git` file: "gitdir: <path>".
@@ -20,18 +21,31 @@ func trimGitdir(s string) string {
 // delay, typing into another worker's terminal breaches the floor.
 const unusableBinding = "\x00unreadable-binding"
 
-// readBindingIDs is the workerId a session binding file names — "" when the
-// file does not exist, unusableBinding when it exists but is unusable — plus the session id the same file names ("" when
-// the worker is "" or unusableBinding, or the file names no session).
-func readBindingIDs(path string) (worker, session string) {
-	b, err := os.ReadFile(path)
+// cacheReader is the reader of every binding cache file here (internal/bindingcache). A variable so a test in this package can
+// read as another uid: nothing outside the package can change whose cache is trusted.
+var cacheReader bindingcache.Reader
+
+// readBindingIDs is the workerId a session binding file names, read from a git dir: "" when the file does not exist,
+// unusableBinding when it exists but is unusable (a FIFO, a file that is too large, not JSON, naming no worker), plus the
+// session id the same file names and, for an unusable file, why (cli#4771). It never waits on a FIFO.
+func readBindingIDs(path string) (worker, session, why string) {
+	b, err := cacheReader.ReadGitFile(path, maxTerminalRecord)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
-			return "", ""
+			return "", "", ""
 		}
-		return unusableBinding, ""
+		return unusableBinding, "", err.Error()
 	}
-	return parseBinding(b)
+	worker, session = parseBinding(b)
+	return worker, session, whyIfUnusable(worker, path)
+}
+
+// whyIfUnusable says why a parsed binding is unusable ("" when it is usable).
+func whyIfUnusable(worker, path string) string {
+	if worker == unusableBinding {
+		return path + " is not a session binding (not JSON, or it names no worker)"
+	}
+	return ""
 }
 
 // parseBinding reads a binding file's worker and session ids: unusableBinding

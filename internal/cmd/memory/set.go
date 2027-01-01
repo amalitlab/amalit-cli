@@ -58,7 +58,7 @@ The output shows the new URN, class and visibility:
   amalit memory set --org acme.com --name "Project KB"
 
 To work in it, pass that URN with -m (node create -m hrn:mem:acme.com:project-kb
-...). memory set-active saves it as the default for spec and coding commands.
+...). memory set-active saves it as the default for the commands that take -m to name a memory, so you can leave -m out.
 
 To change a memory, name it first; only the fields you pass change. --slug on
 a change renames the memory, so its URN and the URN of every node in it change,
@@ -74,7 +74,10 @@ the memory is created (memory transfer can change it later):
              anyone read it, and your organization's writers write it.
   group      a team's notes, for the members you add with memory member add.
   personal   your own notes; memory share gives one person access.
-  private    only you, ever. The only class that can be encrypted.
+  private    only you, ever. Both can be encrypted (memory encrypt); an
+             encrypted memory is not shared, and an encrypted personal memory
+             takes no Git mirror binding (--git-source, --read-branch,
+             --write-branch are refused: reason MEMORY_ENCRYPTED (exit 2)).
   app        a memory that belongs to an App (see Apps below).
 --owner-me instead of --org creates a personal (the default) or private memory
 that belongs to you rather than an organization; its URN is

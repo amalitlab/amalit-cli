@@ -46,16 +46,17 @@ func newCmdWorkerRename(f *cmdutil.Factory) *cobra.Command {
 changes, and so does the worker's URN: it is reissued from the new name and
 the old URN text stops resolving. The id never changes, so name the worker by
 id wherever a reference must survive a rename. Chat
-messages and work records already written keep the old name, and the old name
-stays reserved for this worker forever: nobody else can take it, and this
-worker can take it back.
+messages and work records already written keep the old name. The old name is
+free for another worker to cast or rename to; until one does, a lookup or a
+mention of it still reaches this worker, and this worker can take it back. A
+worker with no name gets its first one here.
 
 Before anything is written it prints to stderr how many sessions, chat messages
 and work records the worker has (also with --yes and --json). The numbers never
 refuse a rename; if they cannot be read, nothing is renamed. On a terminal it
 then asks; without one, --yes is required (exit 2 otherwise).
 
-The server applies the cast's name rules: a name another worker has or had, or
+The server applies the cast's name rules: a name another live worker has, or
 one too close to it (exit 5), and a blank or reserved name (exit 2), each shown
 with its code. A retired worker is refused (exit 5).
 
@@ -119,9 +120,22 @@ historyCounts {sessions, chatMessages, workRecords} and status "renamed", or
 				return err
 			}
 			newName := args[1]
-			fmt.Fprintf(f.IOStreams.ErrOut, "Worker %s has this history, which keeps the old name:\n  sessions: %d\n  chat messages: %d\n  work records: %d\n",
-				w.Name, counts.Sessions, counts.ChatMessages, counts.WorkRecords)
-			if err := cmdutil.Confirm(f.IOStreams, yes, fmt.Sprintf("Rename worker %s (%s) to %q?", w.Name, w.Id, newName)); err != nil {
+			// cli#4592 item 4: a nameless worker's displayName is its URN
+			// (amalit-server#8876), which is no old name; the server says it
+			// "gets its first name here", and so does this.
+			nameless := workerIsNameless(w.DisplayName, w.Urn)
+			if nameless {
+				fmt.Fprintf(f.IOStreams.ErrOut, "Worker %s has no name yet and this history:\n  sessions: %d\n  chat messages: %d\n  work records: %d\n",
+					w.Id, counts.Sessions, counts.ChatMessages, counts.WorkRecords)
+			} else {
+				fmt.Fprintf(f.IOStreams.ErrOut, "Worker %s has this history, which keeps the old name:\n  sessions: %d\n  chat messages: %d\n  work records: %d\n",
+					w.DisplayName, counts.Sessions, counts.ChatMessages, counts.WorkRecords)
+			}
+			question := fmt.Sprintf("Rename worker %s (%s) to %q?", w.DisplayName, w.Id, newName)
+			if nameless {
+				question = fmt.Sprintf("Give worker %s its first name, %q?", w.Id, newName)
+			}
+			if err := cmdutil.Confirm(f.IOStreams, yes, question); err != nil {
 				return err
 			}
 
@@ -156,8 +170,8 @@ historyCounts {sessions, chatMessages, workRecords} and status "renamed", or
 				return exitcode.Newf(exitcode.Error, "the server did not return the renamed worker; outcome unknown, inspect the worker (`amalit team worker get %s`) before retrying", w.Id)
 			}
 
-			dto := workerRenameDTO{workerDTO: workerDTOFromFields(*renamed), PreviousName: w.Name, HistoryCounts: counts, Status: "renamed"}
-			if renamed.Name == w.Name {
+			dto := workerRenameDTO{workerDTO: workerDTOFromFields(*renamed), PreviousName: w.DisplayName, HistoryCounts: counts, Status: "renamed"}
+			if renamed.DisplayName == w.DisplayName {
 				dto.Status = "unchanged"
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(out io.Writer) error {
@@ -169,8 +183,13 @@ historyCounts {sessions, chatMessages, workRecords} and status "renamed", or
 				if dto.URN != nil {
 					urn = *dto.URN + unchangedMark(w.Urn != nil && *w.Urn == *dto.URN)
 				}
-				_, err := fmt.Fprintf(out, "✓ renamed worker %s to %s (%s)\n  slug: %s%s\n  urn:  %s\nChat messages and work records already written keep the old name, and %q stays reserved for this worker.\n",
-					w.Name, dto.Name, dto.ID, dto.Slug, unchangedMark(dto.Slug == w.Slug), urn, w.Name)
+				if nameless {
+					_, err := fmt.Fprintf(out, "✓ gave worker %s its first name, %s\n  slug: %s%s\n  urn:  %s\n",
+						dto.ID, dto.Name, dto.Slug, unchangedMark(dto.Slug == w.Slug), urn)
+					return err
+				}
+				_, err := fmt.Fprintf(out, "✓ renamed worker %s to %s (%s)\n  slug: %s%s\n  urn:  %s\nChat messages and work records already written keep the old name. %q is free for another worker; until one takes it, a lookup of it still reaches this worker.\n",
+					w.DisplayName, dto.Name, dto.ID, dto.Slug, unchangedMark(dto.Slug == w.Slug), urn, w.DisplayName)
 				return err
 			})
 		},
@@ -178,6 +197,13 @@ historyCounts {sessions, chatMessages, workRecords} and status "renamed", or
 	cmd.Flags().BoolVar(&yes, "yes", false, "skip the confirmation prompt (the counts are still printed)")
 	cmd.Flags().StringVar(&instructionRaw, "instruction", "", instructionFlagUsage)
 	return cmd
+}
+
+// workerIsNameless reports a worker with no name: the server answers its
+// displayName with its URN (amalit-server#8876), so the two are equal. A URN is
+// a label here, never a name and never an identifier (cli#4592).
+func workerIsNameless(displayName string, urn *string) bool {
+	return urn != nil && *urn != "" && displayName == *urn
 }
 
 func unchangedMark(same bool) string {

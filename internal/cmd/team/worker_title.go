@@ -45,8 +45,8 @@ func terminalTitleElement(raw string) string {
 
 func terminalTitleFromWorker(w gen.WorkerFields) terminalTitleDTO {
 	dto := terminalTitleDTO{
-		Worker:      terminalTitleWorkerDTO{ID: w.Id, Name: w.Name, URN: w.Urn},
-		Parts:       terminalTitlePartsDTO{Name: w.Name, Role: w.Role, Model: w.Model, Family: w.Family},
+		Worker:      terminalTitleWorkerDTO{ID: w.Id, Name: w.DisplayName, URN: w.Urn},
+		Parts:       terminalTitlePartsDTO{Name: w.DisplayName, Role: w.Role, Model: w.Model, Family: w.Family},
 		ModelSource: "none", TeamPlacement: placementString(w.TeamPlacement), ReportsToRetired: w.ReportsToRetired,
 	}
 	if terminalTitleElement(titleRaw(w.Model)) != "" {
@@ -55,9 +55,9 @@ func terminalTitleFromWorker(w gen.WorkerFields) terminalTitleDTO {
 		dto.ModelSource = "family-fallback"
 	}
 	if w.ReportsTo != nil {
-		dto.Parts.ReportsTo = &terminalTitleWorkerDTO{ID: w.ReportsTo.Id, Name: w.ReportsTo.Name, URN: w.ReportsTo.Urn}
+		dto.Parts.ReportsTo = &terminalTitleWorkerDTO{ID: w.ReportsTo.Id, Name: w.ReportsTo.DisplayName, URN: w.ReportsTo.Urn}
 	}
-	dto.Title = capTerminalTitle(terminalTitleName(w.Name))
+	dto.Title = capTerminalTitle(terminalTitleName(w.DisplayName))
 	return dto
 }
 
@@ -104,7 +104,7 @@ titles: host callers apply its output separately (the health sweep does, on a
 timer). The title is a display label, not a parseable identity: nothing may
 identify a worker by its tab title. Requires the existing Worker.model server
 field; an older provider's schema refusal is returned, with no fallback query.`,
-		Example: "  amalit team worker terminal-title Jane --app us.amalit.ai:hadron-dev-team",
+		Example: "  amalit team worker terminal-title Jane --app hadronmemory.com:hadron-dev-team",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			var w gen.WorkerFields

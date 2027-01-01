@@ -1,0 +1,33 @@
+# cli#4618: a memory's authored remote-images switch (cor:dmo:060:01, hadron-server#9155).
+#
+# MemoryRemoteImagesRead is the value in effect and whether anyone set it. A null
+# `authoredRemoteImages` is a surface that cannot read it: the command prints it as
+# unreadable, never as off.
+query MemoryRemoteImagesRead($ref: ID!) {
+  memory(ref: $ref) {
+    id
+    urn
+    authoredRemoteImages {
+      enabled
+      isSet
+    }
+  }
+}
+
+# SetMemoryAuthoredRemoteImages: `enabled` MUST NOT carry `omitempty`, here or in any
+# regenerated client. The server reads an explicit null as "put the class default back"
+# (`memory remote-images set <memory> default`) and an OMITTED argument as a refusal
+# (BAD_USER_INPUT): the opposite of the usual rule in nodes.graphql, where omitted
+# preserves and null clears. A nil *bool must therefore go out as `"enabled": null`.
+# TestSetRemoteImagesVariables4618 pins all three words on the wire, so a client
+# refresh that adds omitempty turns it red.
+mutation SetMemoryAuthoredRemoteImages($ref: ID!, $enabled: Boolean) {
+  setMemoryAuthoredRemoteImages(ref: $ref, enabled: $enabled) {
+    id
+    urn
+    authoredRemoteImages {
+      enabled
+      isSet
+    }
+  }
+}

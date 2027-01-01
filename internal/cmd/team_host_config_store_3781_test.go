@@ -57,7 +57,7 @@ func srv3781(t *testing.T, apps map[string]string) (*httptest.Server, func() []c
 			if urn := apps[strings.TrimPrefix(auth, "Bearer ")]; urn != "" {
 				resp = `{"data":{"myApp":{"id":"` + app3781 + `","urn":"` + urn + `","name":"eng","appType":"TEAM","description":null}}}`
 			}
-		case "RegisterHost", "RegisterHostWithRefused":
+		case "RegisterHost", "RegisterHostWithRefused", "RegisterHostWithRef":
 			resp = hostRegistrationAnswer
 			if body.OperationName == "RegisterHostWithRefused" {
 				resp = withEmptyRefused(resp)

@@ -146,7 +146,7 @@ func (p *postHostPass) recipients(ctx context.Context) (map[string]delivery.Reci
 			if w.Worker.Urn != nil {
 				urn = *w.Worker.Urn
 			}
-			ref := p.cfg.RefFor(w.WorkerId, urn, w.Worker.Name)
+			ref := p.cfg.RefFor(w.WorkerId, urn, w.Worker.DisplayName)
 			if ref == "" {
 				continue
 			}
@@ -168,7 +168,7 @@ func (p *postHostPass) recipients(ctx context.Context) (map[string]delivery.Reci
 			}
 			candidate.Worktrees = trees
 			out[w.WorkerId] = candidate
-			p.names[w.WorkerId] = w.Worker.Name
+			p.names[w.WorkerId] = w.Worker.DisplayName
 		}
 		return out, nil
 	}

@@ -328,7 +328,7 @@ func dueWakesFrom(p *gen.DueWakesPageFields) dueWakesDTO {
 		if d == nil || d.Worker == nil {
 			continue
 		}
-		dto.Dormant = append(dto.Dormant, dormantWakeDTO{WorkerID: d.Worker.Id, WorkerName: d.Worker.Name, Mentions: d.Mentions})
+		dto.Dormant = append(dto.Dormant, dormantWakeDTO{WorkerID: d.Worker.Id, WorkerName: d.Worker.DisplayName, Mentions: d.Mentions})
 	}
 	for _, w := range p.Wakes {
 		if w == nil {
@@ -346,7 +346,7 @@ func dueWakeFrom(w *dueWake) dueWakeDTO {
 		Channels: []dueWakeChannelDTO{}, Reasons: []dueWakeReasonDTO{},
 	}
 	if w.Worker != nil {
-		out.WorkerID, out.WorkerName = w.Worker.Id, w.Worker.Name
+		out.WorkerID, out.WorkerName = w.Worker.Id, w.Worker.DisplayName
 	}
 	for _, c := range w.Channels {
 		if c == nil {

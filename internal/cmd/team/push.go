@@ -217,7 +217,8 @@ memory only, so killing the process can lose it.`, Example: `  amalit team push 
 			if o.Poll > o.Wait {
 				o.Poll = o.Wait
 			}
-			r = e.Run(parent, guardedpush.Request{Sender: sender.Worker.Name, Message: message, Attempt: hex.EncodeToString(nonce), Seq: seq}, o)
+			// Sender is a label in the message header, not an identifier: a nameless worker's displayName is its URN, which is safe text (cli#4592).
+			r = e.Run(parent, guardedpush.Request{Sender: sender.Worker.DisplayName, Message: message, Attempt: hex.EncodeToString(nonce), Seq: seq}, o)
 		}
 		dto := struct {
 			guardedpush.Result
@@ -285,15 +286,12 @@ func pushBinding(ctx context.Context, dir string) (*binding, error) {
 	if err != nil {
 		return nil, errPushUnknown
 	}
-	data, err := os.ReadFile(filepath.Join(strings.TrimSpace(string(raw)), bindingFileName))
-	if err != nil {
+	// A git worktree's own git dir (git named it): read as every binding is, through readBindingIn.
+	b, err := readBindingIn(bindingLoc{dir: strings.TrimSpace(string(raw))}, true)
+	if err != nil || b == nil {
 		return nil, errPushUnknown
 	}
-	var b binding
-	if json.Unmarshal(data, &b) != nil {
-		return nil, errPushUnknown
-	}
-	return &b, nil
+	return b, nil
 }
 
 // Terminal metadata and binding/session authority are freshly read on EVERY observation.

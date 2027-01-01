@@ -40,6 +40,7 @@ fields are null because this command does not fetch those separate snapshots.`,
 		Example: "  amalit node next guides -m hrn:mem:acme.com:kb\n  amalit node next hrn:node:acme.com:kb:guides --after hrn:node:acme.com:kb:guides:intro --raw --json",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
 			if cmd.Flags().Changed("memory") && strings.TrimSpace(memory) == "" {
 				return exitcode.Newf(exitcode.Usage, "-m/--memory must not be empty")
 			}
@@ -70,6 +71,9 @@ fields are null because this command does not fetch those separate snapshots.`,
 				return output.Write(f.IOStreams, f.JSON, nil, func(w io.Writer) error { _, err := fmt.Fprintln(w, "end of sibling chain"); return err })
 			}
 			dto := detailDTO(resp.NextNode)
+			if err := attachEdges(cmd, client, &dto); err != nil {
+				return err
+			}
 			if dto.Tags == nil {
 				dto.Tags = []string{}
 			}
@@ -77,7 +81,7 @@ fields are null because this command does not fetch those separate snapshots.`,
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error { return renderNodeDetail(w, dto) })
 		},
 	}
-	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory for bare parent/current locs")
+	cmd.Flags().StringVarP(&memory, "memory", "m", "", "memory for bare parent/current locs; defaults to the active memory (memory set-active)")
 	cmd.Flags().StringVar(&after, "after", "", "current direct child; omit to read the first child")
 	cmd.Flags().BoolVar(&raw, "raw", false, "read stored content instead of rendered content")
 	return cmd

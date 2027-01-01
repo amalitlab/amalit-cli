@@ -12,6 +12,15 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
+// writtenNodeDTO is the --json shape of a node write that can carry server advice
+// (node update, node merge; cli#4533): the node as before, plus the warnings the
+// server filed on the write; the key is absent when there is none (an older server
+// included), so a write the server did not warn about prints exactly what it did.
+type writtenNodeDTO struct {
+	nodeDTO
+	Warnings []cmdutil.WarningDTO `json:"warnings,omitempty"`
+}
+
 // nodeDTO is the stable --json shape for a node in list output.
 //
 // URN is the fully-qualified node URN the server composes. It's omitempty
@@ -274,6 +283,7 @@ Maintainers
 	cmd.AddCommand(newCmdImport(f))
 	cmd.AddCommand(newCmdRevision(f))
 	cmd.AddCommand(newCmdProvenance(f))
+	cmd.AddCommand(newCmdCompiledChanges(f))
 	cmd.AddCommand(newCmdRecovery(f))
 	cmd.AddCommand(newCmdRestore(f))
 	cmd.AddCommand(newCmdApprove(f))

@@ -415,7 +415,7 @@ func runHostMove(cmd *cobra.Command, f *cmdutil.Factory, workerRef string, o hos
 		}
 	}
 	m.confirm = func(context.Context) error {
-		return cmdutil.Confirm(f.IOStreams, o.yes, fmt.Sprintf("Move %s from %s to %s: %s?", output.SafeLine(row.Name, 64), o.from, o.to, half))
+		return cmdutil.Confirm(f.IOStreams, o.yes, fmt.Sprintf("Move %s from %s to %s: %s?", output.SafeLine(row.DisplayName, 64), o.from, o.to, half))
 	}
 	// Nobody to ask: refuse now rather than after the checks and their waits.
 	if !o.yes && !f.IOStreams.IsInputTerminal() {
@@ -534,7 +534,7 @@ func readMoveReceipt(v string) (hostmove.Receipt, error) {
 // configWorker is the host.yaml entry that names this worker.
 func configWorker(cfg *hostpoller.Config, row gen.WorkerFields) (string, hostpoller.WorkerConfig, bool) {
 	for ref, w := range cfg.Workers {
-		if ref == row.Id || strings.EqualFold(ref, row.Name) || (row.Urn != nil && strings.EqualFold(ref, *row.Urn)) {
+		if ref == row.Id || strings.EqualFold(ref, row.DisplayName) || (row.Urn != nil && strings.EqualFold(ref, *row.Urn)) {
 			return ref, w, true
 		}
 	}
@@ -699,6 +699,9 @@ func (m *hostMover) sourceDeps() hostmove.SourceDeps {
 				}
 			}
 			b := delivery.WorktreeBindingIdentity(dir)
+			if err := untrustedMoveBinding("source", dir, b); err != nil {
+				return hostmove.Binding{}, err
+			}
 			return hostmove.Binding{Dir: dir, WorkerID: b.WorkerID, SessionID: b.SessionID}, nil
 		},
 		Session:        m.session,
@@ -916,6 +919,14 @@ func (m *hostMover) preflight(ctx context.Context) error {
 		if !m.targetHasTree && strings.TrimSpace(m.o.repo) == "" {
 			return m.missingTree()
 		}
+		// A worktree the move will create needs a branch: refuse now, before
+		// the first write, rather than at the creation step after the target
+		// has been assigned (cli#4592).
+		if !m.targetHasTree {
+			if _, err := m.worktreeBranch(path.Base(m.o.workdir)); err != nil {
+				return err
+			}
+		}
 		if !joined {
 			return m.sourceReports(ctx)
 		}
@@ -1019,6 +1030,22 @@ func checksIn(seconds int) string {
 	return fmt.Sprintf("it checks in every %d s", seconds)
 }
 
+// worktreeBranch is the branch a created worktree gets: --branch, else the
+// default built from the worker's name. A nameless worker's displayName is its
+// URN, which is no git ref, so there is no default for it: the move refuses
+// asking for --branch (cli#4584) — and preflight asks the same question before
+// the first write, so it never fails mid-move (cli#4592).
+func (m *hostMover) worktreeBranch(label string) (string, error) {
+	if branch := strings.TrimSpace(m.o.branch); branch != "" {
+		return branch, nil
+	}
+	branch, ok := defaultWorktreeBranch(m.row.DisplayName, label)
+	if !ok {
+		return "", exitcode.Newf(exitcode.Usage, "no default branch can be built from the worker name %q (a nameless worker shows as its URN, and a name with spaces is no git branch either); give the branch with --branch <name>; nothing was changed", m.row.DisplayName)
+	}
+	return branch, nil
+}
+
 // issueWorktree has the target host create the worktree, and waits for it.
 func (m *hostMover) issueWorktree(ctx context.Context) error {
 	repo, label := strings.TrimSpace(m.o.repo), path.Base(m.o.workdir)
@@ -1027,9 +1054,9 @@ func (m *hostMover) issueWorktree(ctx context.Context) error {
 	if m.o.workdir != path.Base(repo)+"/"+label && m.o.workdir != repo+"/"+label {
 		return exitcode.Newf(exitcode.Usage, "--workdir must be <repo name>/<name> for the repo given by --repo")
 	}
-	branch := strings.TrimSpace(m.o.branch)
-	if branch == "" {
-		branch = strings.ToLower(m.row.Name) + "/" + label
+	branch, err := m.worktreeBranch(label)
+	if err != nil {
+		return err
 	}
 	raw, err := json.Marshal(map[string]string{"repo": repo, "baseBranch": m.o.baseBranch, "branchName": branch, "label": label})
 	if err != nil {
@@ -1349,6 +1376,9 @@ func (m *hostMover) targetDeps() hostmove.TargetDeps {
 				return "", nil, exitcode.Newf(exitcode.NotFound, "the target worktree %s is not on this machine; %s. If this is not the --to host, run this there with its own --config. If it is, the worktree is missing: after this host's next check-in run the source step again with --repo <owner/name>, which creates it, and then this step with the new receipt", tree, left)
 			}
 			b := delivery.WorktreeBindingIdentity(dir)
+			if err := untrustedMoveBinding("target", dir, b); err != nil {
+				return "", nil, err
+			}
 			if b.WorkerID == "" && b.SessionID == "" {
 				return dir, nil, nil
 			}
@@ -1371,18 +1401,7 @@ func (m *hostMover) targetDeps() hostmove.TargetDeps {
 			return nil
 		},
 		AwaitBinding: func(ctx context.Context, dir, sessionID string) error {
-			ctx, cancel := context.WithTimeout(ctx, m.o.bindTimeout)
-			defer cancel()
-			for {
-				if b := delivery.WorktreeBindingIdentity(dir); b.SessionID == sessionID && b.WorkerID == m.row.Id {
-					return nil
-				}
-				select {
-				case <-ctx.Done():
-					return exitcode.New(exitcode.Conflict, errors.New(hostMoveBindTimeoutMessage(sessionID, m.o.bindTimeout)))
-				case <-time.After(hostMovePoll):
-				}
-			}
+			return awaitMoveBinding(ctx, dir, sessionID, m.row.Id, m.o.bindTimeout, hostMovePoll, delivery.WorktreeBindingIdentity)
 		},
 	}
 	m.takeOverDeps(&d)
@@ -1407,6 +1426,31 @@ func (m *hostMover) targetTree(ctx context.Context) (string, error) {
 	return platformTree(m.cfg, m.assignment.workdir)
 }
 
+// awaitMoveBinding waits for dir's binding to name the worker and the resumed session. A binding that is found and not believed
+// (it was trusted, or absent, when the move began and turned loose, foreign or a link while it waited) ends the wait at once with
+// the same typed refusal the move gives at its start, naming the reason; the bind timeout message is for a binding that never
+// appears or never names the session (cli#4780).
+func awaitMoveBinding(ctx context.Context, dir, sessionID, workerID string, timeout, poll time.Duration, read func(string) delivery.LaunchBindingIdentity) error {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	for {
+		b := read(dir)
+		if b.NotTrusted != "" {
+			// Same refusal type as the start of the move (Conflict); the agent is already launched, so the wording says what the
+			// move can no longer confirm rather than that nothing was moved.
+			return exitcode.Newf(exitcode.Conflict, "the launched agent's worktree %s has a session binding that is not trusted, so the move cannot confirm session %s resumed: %s; read its terminal", dir, sessionID, b.NotTrusted)
+		}
+		if b.SessionID == sessionID && b.WorkerID == workerID {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return exitcode.New(exitcode.Conflict, errors.New(hostMoveBindTimeoutMessage(sessionID, timeout)))
+		case <-time.After(poll):
+		}
+	}
+}
+
 // hostMoveBindTimeoutMessage is what the move says when the launched agent did not resume the session in time. Two
 // routes, never mixed: a session that is no longer live needs a claim and a plain start; a session that is still live
 // needs no claim, only --force, because the source host was its last driver (cli#4475, cli#4504).
@@ -1414,4 +1458,26 @@ func hostMoveBindTimeoutMessage(sessionID string, timeout time.Duration) string 
 	return fmt.Sprintf("the agent was launched but has not resumed session %s within %s: read its terminal. "+
 		"If the session is no longer live, write a claim (`amalit team session resume-claim --session %s`) and have it run `amalit team session start`. "+
 		"If it is still live, it needs no claim: have it run `amalit team session start --force`", sessionID, timeout, sessionID)
+}
+
+// defaultWorktreeBranch is the branch a move creates when --branch is not
+// given: the worker's lowercase name and the label. A nameless worker's
+// displayName is its URN (amalit-server#8876), whose colons make an invalid git
+// ref, so there is no default for it (cli#4584).
+func defaultWorktreeBranch(displayName, label string) (string, bool) {
+	name := strings.ToLower(strings.TrimSpace(displayName))
+	if name == "" || strings.ContainsAny(name, ":~^?*[\\ \t") {
+		return "", false
+	}
+	return name + "/" + label, true
+}
+
+// untrustedMoveBinding is the refusal of a `team host move` side whose binding was found and not believed (a link, a FIFO,
+// another owner with both uids, a loose mode): a move never reads it as no binding or as a free target (cli#4771). nil when the
+// binding is trusted or absent.
+func untrustedMoveBinding(side, dir string, b delivery.LaunchBindingIdentity) error {
+	if b.NotTrusted == "" {
+		return nil
+	}
+	return exitcode.Newf(exitcode.Conflict, "the %s worktree %s has a session binding that is not trusted, so nothing was moved or treated as free: %s", side, dir, b.NotTrusted)
 }

@@ -69,38 +69,5 @@ query NextNode(
       omittedChunks
     }
     updatedAt
-    outgoingEdges {
-      # cli#3919: the edge type; GetNodeNode is one Go type across these reads.
-      type
-      id
-      name
-      loc
-      isRunnable
-      priority
-      # cli#2736: the route marker lives in the edge data (crossMemory).
-      data
-      target {
-        id
-        name
-        loc
-        memoryId
-      }
-    }
-    incomingEdges {
-      # cli#3919: the edge type; GetNodeNode is one Go type across these reads.
-      type
-      id
-      name
-      loc
-      isRunnable
-      priority
-      # cli#2736: the route marker lives in the edge data (crossMemory).
-      data
-      source {
-        id
-        loc
-        memoryId
-      }
-    }
   }
 }

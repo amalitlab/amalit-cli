@@ -54,9 +54,9 @@ func TestHostSet3288InstructionCarriesTheSessionOnThatPathOnly(t *testing.T) {
 
 // F14: `team host hosts` with rows, in both renderings, and set's human output.
 func TestHostHostsAndSet3288Rows(t *testing.T) {
-	two := `{"data":{"agentTeamHosts":[` + hostRow3239 + `,{"id":"ath2","hostId":"box2","label":"Box two","pollIntervalSeconds":60,"deliveryEnabled":false,"createdAt":"2026-11-27T00:00:00Z","updatedAt":"2026-11-27T01:00:00Z"}]}}`
+	two := `{"data":{"agentTeamHostsPage":{"hasMore":false,"total":2,"items":[` + hostRow3239 + `,{"id":"ath2","hostId":"box2","label":"Box two","pollIntervalSeconds":60,"deliveryEnabled":false,"createdAt":"2026-11-27T00:00:00Z","updatedAt":"2026-11-27T01:00:00Z"}]}}}`
 	s := newSrv3239(t, func(op string, _ map[string]any) string {
-		if op == "AgentTeamHosts" {
+		if op == "AgentTeamHostsPage" {
 			return two
 		}
 		return ""

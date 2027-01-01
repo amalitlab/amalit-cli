@@ -99,6 +99,34 @@ func attnServerHook(t *testing.T, responses map[string]string, onOp func(op stri
 			_, _ = w.Write([]byte(resp))
 			return
 		}
+		// cli#4632: a list read goes to its page field first. An unstaged page operation is answered as an older server
+		// answers it, unrecorded, so the CLI reads the old field these tests stage and pin.
+		if field := pageSiblingFields[body.OperationName]; field != "" {
+			attnRespMu.RLock()
+			_, staged := responses[body.OperationName]
+			attnRespMu.RUnlock()
+			if !staged {
+				resp, _ := unstubbedDefault(body.OperationName)
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = w.Write([]byte(resp))
+				return
+			}
+		}
+		// cli#4658: the stall-schedule ladder's newest rung (escalationWaitMinutes). An unstaged one is answered as a server
+		// without the field answers it, unrecorded, so the older rungs these tests stage and pin are the ones that run.
+		// Tests of the new rung stage it (see team_stall_escalation_4658_test.go).
+		if escalationRungOps4658[body.OperationName] {
+			attnRespMu.RLock()
+			_, staged := responses[body.OperationName]
+			attnRespMu.RUnlock()
+			if !staged {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = w.Write([]byte(escalationSkew4658))
+				return
+			}
+		}
 		// #914's ended-binding read is answered (open) but not recorded: these
 		// tests pin their command's own request order, and the notice's read
 		// is pinned by team_ended_binding_test.go.
@@ -131,7 +159,7 @@ func attnServerHook(t *testing.T, responses map[string]string, onOp func(op stri
 			resp, ok = teamReadHeadFixture(responses["TeamChatMessages"]), true
 		}
 		attnRespMu.RUnlock()
-		if !ok && (body.OperationName == "NodeEdgeSetSeqs" || body.OperationName == "GetAgentLifecycle" || body.OperationName == "GetAgentChatTurnLimits" || body.OperationName == "GetAppChatTurnLimits" || body.OperationName == "GetAgentContextCap" || body.OperationName == "GetAgentOpenTaskLimit" || body.OperationName == "GetAgentMayEditAnyTask" || body.OperationName == "GetAgentWaitingTaskWeight" || body.OperationName == "GetAgentWeightExpression" || body.OperationName == "GetAgentMemoryItems" || body.OperationName == "ChannelReadState" || body.OperationName == "GetBoundSessionEnd" || body.OperationName == "GetWorkerProfile" || body.OperationName == "GetWorkerTerminal" || body.OperationName == "GetWorkerOpenTaskLimit" || body.OperationName == "AgentTaskWeight" || body.OperationName == "GetWorkerModelGroups" || body.OperationName == "GetWorkerRendered" || body.OperationName == "GetWorkerSignatureLint" || body.OperationName == "GetWorkerPromptLint" || body.OperationName == "WorkerServedPromptLint" || body.OperationName == "GetWorkerAvailability" || body.OperationName == "GetWorkerBootPromptServe" || body.OperationName == "AppAgentEffectiveRoster" || body.OperationName == "GetWorkerRetireAdvisory" || body.OperationName == "TeamHostSetup" || body.OperationName == "TeamRosterPeople" || body.OperationName == "HostRegistrations" || body.OperationName == "HostSweepRuns" || body.OperationName == "GetAppSweepMode") {
+		if !ok && (body.OperationName == "PageFieldsProbe" || body.OperationName == "NodeEdgeSetSeqs" || body.OperationName == "GetAgentLifecycle" || body.OperationName == "GetAgentChatTurnLimits" || body.OperationName == "GetAppChatTurnLimits" || body.OperationName == "GetAgentContextCap" || body.OperationName == "GetAgentOpenTaskLimit" || body.OperationName == "GetAgentMayEditAnyTask" || body.OperationName == "GetAgentWaitingTaskWeight" || body.OperationName == "GetAgentWeightExpression" || body.OperationName == "GetAgentMemoryItems" || body.OperationName == "ChannelReadState" || body.OperationName == "GetBoundSessionEnd" || body.OperationName == "GetWorkerProfile" || body.OperationName == "GetWorkerTerminal" || body.OperationName == "GetWorkerOpenTaskLimit" || body.OperationName == "AgentTaskWeight" || body.OperationName == "GetWorkerModelGroups" || body.OperationName == "GetWorkerRendered" || body.OperationName == "GetWorkerSignatureLint" || body.OperationName == "GetWorkerPromptLint" || body.OperationName == "WorkerServedPromptLint" || body.OperationName == "GetWorkerAvailability" || body.OperationName == "GetWorkerBootPromptServe" || body.OperationName == "AppAgentEffectiveRoster" || body.OperationName == "GetWorkerRetireAdvisory" || body.OperationName == "TeamHostSetup" || body.OperationName == "TeamRosterPeople" || body.OperationName == "HostRegistrations" || body.OperationName == "HostSweepRuns" || body.OperationName == "GetAppSweepMode") {
 			resp, ok = unstubbedDefault(body.OperationName)
 		}
 		if !ok {

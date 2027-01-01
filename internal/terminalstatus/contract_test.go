@@ -104,3 +104,28 @@ func TestNoScreenAndMultipleTerminalsAreOnTheClosedList2677(t *testing.T) {
 		t.Errorf("wire values changed: %q %q %q", NoScreen, MultipleTerminals, Contract)
 	}
 }
+
+// cli#3782: hadron-server#6402 added draft_held to the closed list.
+func TestDraftHeldIsOnTheClosedList3782(t *testing.T) {
+	if !DraftHeld.Valid() || string(DraftHeld) != "draft_held" {
+		t.Errorf("draft_held must be on the closed list, got %q valid=%v", DraftHeld, DraftHeld.Valid())
+	}
+}
+
+// cli#4604: the three dialogs named from captured screens are on the closed list and count as dialogs, as
+// menu_or_question does; account_mismatch (no capture yet) is not emitted, so it is not on the list.
+func TestNamedDialogReasons4604(t *testing.T) {
+	for r, s := range map[Reason]string{LoginRequired: "login_required", PermissionPrompt: "permission_prompt", TrustFolder: "trust_folder", MenuOrQuestion: "menu_or_question"} {
+		if string(r) != s || !r.Valid() || !r.Dialog() {
+			t.Errorf("%s: valid %v dialog %v", r, r.Valid(), r.Dialog())
+		}
+	}
+	for _, r := range []Reason{Unrecognized, RateLimited, PlanMode, DraftHeld, NoScreen, BareShell, Reason("account_mismatch")} {
+		if r.Dialog() {
+			t.Errorf("%s must not count as a dialog", r)
+		}
+	}
+	if Reason("account_mismatch").Valid() {
+		t.Error("account_mismatch is not emitted until a screen is captured")
+	}
+}

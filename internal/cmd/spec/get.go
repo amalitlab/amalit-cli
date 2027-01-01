@@ -233,7 +233,7 @@ func edgeNameStr(s *string) string {
 //
 // Only the LINT projection sees the raw body. The rendered detail keeps the
 // compiled one, because that is what a reader of `spec get` asked for.
-func specDetailFromNode(n *gen.GetNodeNode, includeContent bool, rawBody *string, memURN string, corpus corpusInfo) specDetailDTO {
+func specDetailFromNode(n *specGot, includeContent bool, rawBody *string, memURN string, corpus corpusInfo) specDetailDTO {
 	sn := nodeFromGQL(n)
 	if rawBody != nil {
 		sn.Content = rawBody
@@ -265,14 +265,14 @@ func specDetailFromNode(n *gen.GetNodeNode, includeContent bool, rawBody *string
 	if includeContent {
 		dto.Content = n.Content
 	}
-	for _, e := range n.OutgoingEdges {
+	for _, e := range n.Out {
 		if e != nil && e.Target != nil {
-			dto.Edges = append(dto.Edges, specEdgeDTO{Direction: "out", Name: edgeNameStr(e.Name), Loc: e.Target.Loc, MemoryID: e.Target.MemoryId})
+			dto.Edges = append(dto.Edges, specEdgeDTO{Direction: "out", Name: edgeNameStr(e.Name), Loc: e.Target.Loc, MemoryID: e.Target.MemoryID})
 		}
 	}
-	for _, e := range n.IncomingEdges {
+	for _, e := range n.In {
 		if e != nil && e.Source != nil {
-			dto.Edges = append(dto.Edges, specEdgeDTO{Direction: "in", Name: edgeNameStr(e.Name), Loc: e.Source.Loc, MemoryID: e.Source.MemoryId})
+			dto.Edges = append(dto.Edges, specEdgeDTO{Direction: "in", Name: edgeNameStr(e.Name), Loc: e.Source.Loc, MemoryID: e.Source.MemoryID})
 		}
 	}
 	return dto
@@ -283,8 +283,8 @@ func specDetailFromNode(n *gen.GetNodeNode, includeContent bool, rawBody *string
 // either fetch path. Only the fields those builders read are carried over —
 // scalars, data (for data.version), and both edge directions with target/source
 // loc + memoryId; everything else stays zero.
-func nodeByIDFromBatch(b *gen.NodeBatchNodeBatchNodeBatchResultNodesNode) *gen.GetNodeNode {
-	n := &gen.GetNodeNode{
+func nodeByIDFromBatch(b *gen.NodeBatchNodeBatchNodeBatchResultNodesNode) *specGot {
+	g := &gen.GetNodeNode{
 		Id:                 b.Id,
 		MemoryId:           b.MemoryId,
 		Loc:                b.Loc,
@@ -298,26 +298,29 @@ func nodeByIDFromBatch(b *gen.NodeBatchNodeBatchNodeBatchResultNodesNode) *gen.G
 		Data:               b.Data,
 		UpdatedAt:          b.UpdatedAt,
 	}
+	n := &specGot{GetNodeNode: g}
+	// The batch read still carries its edges inline (a nodeBatch edge budget
+	// bounds it); only the single-node reads moved to the page fields.
 	for _, e := range b.OutgoingEdges {
 		if e == nil || e.Target == nil {
 			continue
 		}
-		n.OutgoingEdges = append(n.OutgoingEdges, &gen.GetNodeNodeOutgoingEdgesEdge{
+		n.Out = append(n.Out, &api.Edge{
 			Name:       e.Name,
 			Loc:        e.Loc,
 			IsRunnable: e.IsRunnable,
-			Target:     &gen.GetNodeNodeOutgoingEdgesEdgeTargetNode{Id: e.Target.Id, Loc: e.Target.Loc, MemoryId: e.Target.MemoryId},
+			Target:     &api.EdgeEnd{ID: e.Target.Id, Loc: e.Target.Loc, MemoryID: e.Target.MemoryId},
 		})
 	}
 	for _, e := range b.IncomingEdges {
 		if e == nil || e.Source == nil {
 			continue
 		}
-		n.IncomingEdges = append(n.IncomingEdges, &gen.GetNodeNodeIncomingEdgesEdge{
+		n.In = append(n.In, &api.Edge{
 			Name:       e.Name,
 			Loc:        e.Loc,
 			IsRunnable: e.IsRunnable,
-			Source:     &gen.GetNodeNodeIncomingEdgesEdgeSourceNode{Id: e.Source.Id, Loc: e.Source.Loc, MemoryId: e.Source.MemoryId},
+			Source:     &api.EdgeEnd{ID: e.Source.Id, Loc: e.Source.Loc, MemoryID: e.Source.MemoryId},
 		})
 	}
 	return n

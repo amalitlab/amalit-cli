@@ -100,8 +100,10 @@ func TestSpecLinkLostRaceReportsTheExistingEdge(t *testing.T) {
 	// the edge exists, so the link is reported, not the error.
 	gql, captured := queueGraphQL(t, map[string][]string{
 		"ResolveUrn": {resolveSpecJSON},
-		"GetNode":    {linkSpecDetail, linkSpecDetail, linkedSpecDetail("le9", defaultNodeLinkLabel)},
-		"CreateEdge": {`{"errors":[{"message":"Unexpected error.","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`},
+		"GetNode":    {linkSpecDetail, linkSpecDetail},
+		// cli#4633: the edges are their own read; the second is the re-read after the failed write.
+		"NodeEdgesLegacy": {linkSpecDetail, linkedSpecDetail("le9", defaultNodeLinkLabel)},
+		"CreateEdge":      {`{"errors":[{"message":"Unexpected error.","extensions":{"code":"INTERNAL_SERVER_ERROR"}}]}`},
 	})
 	f, out := testFactory(t)
 	root := NewRootCmd(f)
@@ -109,8 +111,8 @@ func TestSpecLinkLostRaceReportsTheExistingEdge(t *testing.T) {
 	if err := root.Execute(); err != nil {
 		t.Fatalf("the edge exists after the race, so the link should succeed: %v", err)
 	}
-	if len(captured["GetNode"]) != 3 {
-		t.Errorf("want a re-read after the failed write, got %d GetNode calls", len(captured["GetNode"]))
+	if len(captured["NodeEdgesLegacy"]) != 2 {
+		t.Errorf("want a re-read after the failed write, got %d edge reads", len(captured["NodeEdgesLegacy"]))
 	}
 	var dto linkDTO687
 	_ = json.Unmarshal([]byte(out.String()), &dto)

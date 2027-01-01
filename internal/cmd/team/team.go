@@ -141,7 +141,7 @@ type workerRefDTO struct {
 }
 
 func reportingRef(w gen.WorkerReportingRefFields) *workerRefDTO {
-	return &workerRefDTO{ID: w.Id, Name: w.Name, URN: w.Urn}
+	return &workerRefDTO{ID: w.Id, Name: w.DisplayName, URN: w.Urn}
 }
 
 func reportsToLabel(ref *workerRefDTO, retired bool, known bool) string {
@@ -246,7 +246,7 @@ type workerDTO struct {
 	CreatedAt    string           `json:"createdAt"`
 	CreatedBy    *string          `json:"createdBy"`
 	// Retired is the convenience read of retiredAt — a retired worker stops
-	// authoring and takes no new sessions; its name stays reserved forever.
+	// authoring and takes no new sessions; its name is free again, its slug stays.
 	// (Contrast HeldByUserID above, which gets no such convenience and says
 	// why: retiredAt is never masked, so its absence is unambiguous.)
 	Retired bool `json:"retired"`
@@ -255,7 +255,7 @@ type workerDTO struct {
 func workerDTOFromFields(w gen.WorkerFields) workerDTO {
 	dto := workerDTO{
 		ID: w.Id, URN: w.Urn, PortalURL: w.PortalUrl, Slug: w.Slug, AppID: w.AppId, AgentID: w.AgentId,
-		Name: w.Name, Role: w.Role,
+		Name: w.DisplayName, Role: w.Role,
 		Prompt:    w.Prompt,
 		Signature: w.Signature, Trailer: w.Trailer,
 		BootPromptRef: w.BootPromptRef, BootPromptTargetDeleted: w.BootPromptTargetDeleted,
@@ -334,7 +334,7 @@ type workerRosterDTO struct {
 func workerRosterDTOFromFields(w gen.WorkerRosterFields) workerRosterDTO {
 	dto := workerRosterDTO{
 		ID: w.Id, URN: w.Urn, PortalURL: w.PortalUrl, Slug: w.Slug, AppID: w.AppId, AgentID: w.AgentId,
-		Name: w.Name, Role: w.Role,
+		Name: w.DisplayName, Role: w.Role,
 		Repos:          nonNilRepos(w.Repos),
 		MemoryID:       w.MemoryId,
 		Family:         w.Family,
