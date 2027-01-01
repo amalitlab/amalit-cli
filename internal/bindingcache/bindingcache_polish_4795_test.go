@@ -246,17 +246,16 @@ func TestOpenUntrustedWordsMatchTheKindAnswered4801(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = unix.Close(fd) })
 	rows := []struct {
-		name   string
-		dirfd  int
-		entry  string
-		errno  unix.Errno
-		kind   Kind
-		lookOK bool
+		name  string
+		dirfd int
+		entry string
+		errno unix.Errno
+		kind  Kind
 	}{
-		{"a regular file where a directory should be: the look succeeds", fd, "file", unix.ENOTDIR, KindNotRegular, true},
-		{"a link swapped in: the look succeeds and finds it", fd, "link", unix.ENOTDIR, KindLink, true},
-		{"ELOOP needs no look", fd, "link", unix.ELOOP, KindLink, true},
-		{"the look fails on a bad descriptor", -1, "file", unix.ENOTDIR, KindLink, false},
+		{"a regular file where a directory should be: the look succeeds", fd, "file", unix.ENOTDIR, KindNotRegular},
+		{"a link swapped in: the look succeeds and finds it", fd, "link", unix.ENOTDIR, KindLink},
+		{"ELOOP needs no look", fd, "link", unix.ELOOP, KindLink},
+		{"the look fails on a bad descriptor", -1, "file", unix.ENOTDIR, KindLookFailed},
 	}
 	for _, r := range rows {
 		err := openUntrusted(r.dirfd, r.entry, "/p/"+r.entry, r.errno)
@@ -267,11 +266,7 @@ func TestOpenUntrustedWordsMatchTheKindAnswered4801(t *testing.T) {
 		if u.Kind != r.kind {
 			t.Errorf("%s: kind %q, want %q", r.name, u.Kind, r.kind)
 		}
-		want := openWords[openCase{kind: r.kind}]
-		if r.errno == unix.ENOTDIR && !r.lookOK {
-			want = openWords[openCase{kind: r.kind, lookFail: true}]
-		}
-		if u.Why != want {
+		if want := openWords[r.kind]; u.Why != want {
 			t.Errorf("%s: words %q, want %q", r.name, u.Why, want)
 		}
 	}

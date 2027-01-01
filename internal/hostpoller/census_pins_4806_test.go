@@ -29,7 +29,7 @@ var censusOutcomes4806 = []struct {
 	{"not proven", func() *censusStub { return &censusStub{obs: hostrelaunch.Observation{PIDs: []int{}}} }, "census_unproven", ""},
 	{"the probe failed", func() *censusStub {
 		return &censusStub{err: errors.New("open /srv/secret/tree/cwd: permission denied")}
-	}, "census_error", "permission denied"},
+	}, "census_unavailable", "permission denied"},
 }
 
 // leaksOf4806 are the strings a reported text must not hold: every directory the census actually received, the error's text, and the
