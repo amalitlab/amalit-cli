@@ -60,9 +60,9 @@ removal recorded while you page moves the later entries, so a repeat or a gap
 is possible between pages. Needs a server that has the nodeEdgeRemovalsPage
 field; an older one refuses it. --limit 0 asks for no entries and
 reports only the total; the server caps a page at 200.`,
-		Example: `  amalit node edge-removals hrn:node:us.amalit.ai:dev:start-here
-  amalit node edge-removals start-here -m hrn:mem:us.amalit.ai:dev --limit 5 --json
-  amalit node edge-removals hrn:node:us.amalit.ai:dev:start-here --offset 20`,
+		Example: `  amalit node edge-removals hrn:node:hadronmemory.com:dev:start-here
+  amalit node edge-removals start-here -m hrn:mem:hadronmemory.com:dev --limit 5 --json
+  amalit node edge-removals hrn:node:hadronmemory.com:dev:start-here --offset 20`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			memory = cmdutil.MemoryOrActive(f, cmd, memory, args...)
