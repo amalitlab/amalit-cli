@@ -71,12 +71,14 @@ func (p *Poller) proveAgentAbsent(ctx context.Context, probe func(context.Contex
 		obs, err := retryCensusProbe(ctx, probe, hostrelaunch.Target{Worktree: dir})
 		switch {
 		case err != nil:
-			code := censusCodeError
+			// Two causes, two sentences: one the operator reads as "try again" (no complete census could be taken), the other as "the host
+			// itself stopped" (cli#4814). The codes are unchanged.
+			code, words := censusCodeError, "the strict census was cut short by the host's own work ending, so it did not prove no agent runs in this worker's worktree"
 			if errors.Is(err, hostrelaunch.ErrCensusUnavailable) {
-				code = censusCodeUnavailable
+				code, words = censusCodeUnavailable, "the strict census could not be completed, so it could not prove no agent runs in this worker's worktree"
 			}
 			return absenceProof{
-				Detail: "the strict census could not prove no agent runs in this worker's worktree (" + code + ")",
+				Detail: words + " (" + code + ")",
 				Local:  fmt.Sprintf("the strict census could not prove no agent runs in %s: %v", dir, err),
 			}
 		case !obs.Proven:

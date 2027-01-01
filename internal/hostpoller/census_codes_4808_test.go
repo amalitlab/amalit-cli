@@ -48,3 +48,25 @@ func TestEachCensusCauseHasItsOwnCode4808(t *testing.T) {
 		})
 	}
 }
+
+// cli#4814: the two causes read differently to an operator who sees only the words, the codes being unchanged.
+func TestCensusErrorAndUnavailableReadDifferently4814(t *testing.T) {
+	p := &Poller{}
+	detail := func(ctx context.Context, err error) string {
+		probe := func(context.Context, hostrelaunch.Target) (hostrelaunch.Observation, error) {
+			return hostrelaunch.Observation{}, err
+		}
+		return p.proveAgentAbsent(ctx, probe, []string{"/home/w/tree"}).Detail
+	}
+	c, cancel := context.WithCancel(context.Background())
+	cancel()
+	asError := detail(c, context.Canceled)
+	asUnavailable := detail(context.Background(), hostrelaunch.ErrCensusUnavailable)
+	strip := func(s, code string) string { return strings.ReplaceAll(s, "("+code+")", "") }
+	if strip(asError, "census_error") == strip(asUnavailable, "census_unavailable") {
+		t.Errorf("the words alone do not tell the two apart: %q / %q", asError, asUnavailable)
+	}
+	if !strings.HasSuffix(asError, "(census_error)") || !strings.HasSuffix(asUnavailable, "(census_unavailable)") {
+		t.Errorf("the codes must be unchanged: %q / %q", asError, asUnavailable)
+	}
+}
