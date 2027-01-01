@@ -324,6 +324,7 @@ func wireDelivery(p *hostpoller.Poller, cfg *hostpoller.Config, srv *hostServer,
 // span built from S1's channel ids. Printed only in their plain shape, else
 // withheld (Rodolfo's §10 P2 on #939: no upstream free text in a log).
 var (
+	safeCause    = regexp.MustCompile(`^[A-Za-z0-9_. -]{1,80} record (foreign_owner|loose_mode|link|not_regular|oversize|untrusted)$`)
 	safeTerminal = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,128}$`)
 	safeSpan     = regexp.MustCompile(`^[A-Za-z0-9_.:#,=-]+$`)
 	safeID       = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,128}$`)
@@ -373,6 +374,10 @@ func deliveryEvent(e delivery.Event) hostpoller.Event {
 	detail := e.Worker + " " + shaped(safeSpan, e.Span)
 	if e.Terminal != "" {
 		detail += " in " + shaped(safeTerminal, e.Terminal)
+	}
+	if e.Cause != "" {
+		// Another worker's refused terminal record: its name and a fixed code, never a path (cli#4780).
+		detail += ", " + shaped(safeCause, e.Cause)
 	}
 	if e.Unreported {
 		detail += ", unreported: no server hold, alarm or escalation"

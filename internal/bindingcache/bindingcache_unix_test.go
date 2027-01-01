@@ -240,3 +240,22 @@ func TestReadGitFileJudgesTheFileItOpened(t *testing.T) {
 		t.Errorf("another owner names both uids: %+v %v", u, err)
 	}
 }
+
+func TestUntrustedCodeIsFixedAndPathFree4780(t *testing.T) {
+	for _, c := range []struct {
+		u    *Untrusted
+		code string
+	}{
+		{&Untrusted{Path: "/secret/a", FileUID: 1001, ReaderUID: 1000}, "foreign_owner"},
+		{&Untrusted{Path: "/secret/a", Why: "can be written by group or others", FileUID: -1}, "loose_mode"},
+		{&Untrusted{Path: "/secret/a", Why: "is a symbolic link", FileUID: -1}, "link"},
+		{&Untrusted{Path: "/secret/a", Why: "is not a regular file", FileUID: -1}, "not_regular"},
+		{&Untrusted{Path: "/secret/a", Why: "is not a directory", FileUID: -1}, "not_regular"},
+		{&Untrusted{Path: "/secret/a", Why: "is larger than 5 bytes", FileUID: -1}, "oversize"},
+		{&Untrusted{Path: "/secret/a", Why: "owner cannot be read, so it is not trusted", FileUID: -1}, "untrusted"},
+	} {
+		if got := c.u.Code(); got != c.code || strings.Contains(got, "/") {
+			t.Errorf("%+v: code %q, want %q", c.u, got, c.code)
+		}
+	}
+}

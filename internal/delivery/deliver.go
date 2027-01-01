@@ -3,7 +3,6 @@ package delivery
 import (
 	"context"
 	"errors"
-	"github.com/amalitlab/amalit-cli/v2/internal/bindingcache"
 	"os"
 	"path/filepath"
 	"slices"
@@ -12,6 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/bindingcache"
 	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
@@ -53,6 +53,9 @@ type Recipient struct {
 
 	// resolvedBy is set by Deliver once the terminal is found (Event).
 	resolvedBy string
+	// claimCause is set when check (b)'s claims could not be judged because another registered worker's terminal record was
+	// found and not believed: that worker's name and a fixed code, never a path or content (cli#4780). Read by emit.
+	claimCause string
 	// mismatchedFamily is the terminal's family when it is not TUI, set just
 	// before the family-mismatch hold that reports it (cli#4017).
 	mismatchedFamily string
@@ -167,6 +170,10 @@ type Event struct {
 	// Code: the server's error code behind a failed ack, a KnownCode or
 	// empty; never message text (cli#3300).
 	Code string
+	// Cause is set on a terminal-claimed hold whose claims could not be judged because another worker's terminal record was
+	// found and not believed: that worker's name and a fixed code (foreign_owner, loose_mode, link, not_regular, oversize),
+	// never a path or file content (cli#4780).
+	Cause string
 	// TerminalFamily and ConfigFamily are set on a family-mismatch hold only
 	// (cli#4017): what the terminal runs, and what the config's tui says.
 	// LaunchedFamily is the poller's last launch tool when that, not the
@@ -326,7 +333,7 @@ func New(server Server, orca Terminals, stateDir string) *Deliverer {
 
 func (d *Deliverer) emit(b Batch, r Recipient, o Outcome) Outcome {
 	if d.Emit != nil {
-		d.Emit(Event{Time: d.Now().UTC(), Worker: r.Name, WorkerID: r.WorkerID, Span: b.Span(), Kind: o.Kind, Reason: o.Reason, Terminal: o.Terminal, ResolvedBy: r.resolvedBy, Unreported: o.Unreported, Code: o.Code, TerminalFamily: r.terminalFamily(o), ConfigFamily: r.configFamily(o), LaunchedFamily: r.launchedFamily(o)})
+		d.Emit(Event{Time: d.Now().UTC(), Worker: r.Name, WorkerID: r.WorkerID, Span: b.Span(), Kind: o.Kind, Reason: o.Reason, Terminal: o.Terminal, ResolvedBy: r.resolvedBy, Unreported: o.Unreported, Code: o.Code, Cause: r.causeFor(o), TerminalFamily: r.terminalFamily(o), ConfigFamily: r.configFamily(o), LaunchedFamily: r.launchedFamily(o)})
 	}
 	return o
 }
@@ -336,6 +343,14 @@ func batchKey(b Batch) string {
 		return b.BatchKey
 	}
 	return recordName(b.Ranges)
+}
+
+// causeFor is the claim cause of a terminal-claimed hold, and "" for every other outcome.
+func (r Recipient) causeFor(o Outcome) string {
+	if o.Reason == HoldTerminalClaimed && o.Kind == Held {
+		return r.claimCause
+	}
+	return ""
 }
 
 // hold reports a hold once per (batch, reason) change. A server without the
@@ -859,8 +874,9 @@ func (d *Deliverer) recipientTerminal(ctx context.Context, l line, r *Recipient,
 		}
 	}
 	if len(plains) > 0 {
-		c, ok := d.claims(*r)
+		c, cause, ok := d.claims(*r)
 		if !ok {
+			r.claimCause = cause
 			// No view of the other workers: neither (b) nor (c) can be
 			// judged, so nothing is typed.
 			return none, nil, "", l.hold(HoldTerminalClaimed, ""), false

@@ -3,12 +3,12 @@ package delivery
 import (
 	"encoding/json"
 	"errors"
-	"github.com/amalitlab/amalit-cli/v2/internal/bindingcache"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/bindingcache"
 	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
@@ -96,17 +96,19 @@ func readTerminalRecord(dir string) (terminalRecord, bool) {
 
 // readTerminalRecordRefused is readTerminalRecord that also says whether the file was FOUND and not believed (a link, a FIFO,
 // another owner, a loose mode, oversize): for another worker's record that is a claim that cannot be judged, never no claim.
-func readTerminalRecordRefused(dir string) (rec terminalRecord, ok, refused bool) {
+func readTerminalRecordRefused(dir string) (rec terminalRecord, ok bool, refused string) {
 	b, err := cacheReader.ReadPlain(filepath.Join(dir, plainCacheName), terminalRecordName, true, maxTerminalRecord)
 	if err != nil {
-		_, refused = bindingcache.IsUntrusted(err)
+		if u, found := bindingcache.IsUntrusted(err); found {
+			refused = u.Code()
+		}
 		return terminalRecord{}, false, refused
 	}
 	if json.Unmarshal(b, &rec) != nil {
-		return terminalRecord{}, false, false
+		return terminalRecord{}, false, ""
 	}
 	rec.Handle = strings.TrimSpace(rec.Handle)
-	return rec, rec.Handle != "", false
+	return rec, rec.Handle != "", ""
 }
 
 // readTerminalHandle is the handle of readTerminalRecord.
@@ -145,9 +147,9 @@ type claims struct {
 // whether they could be built at all. Without a Registered source the other
 // workers' claims are unknowable, so checks (b) and (c) cannot be judged and
 // the caller holds: never a silent narrowing to the recipient alone.
-func (d *Deliverer) claims(r Recipient) (claims, bool) {
+func (d *Deliverer) claims(r Recipient) (claims, string, bool) {
 	if d.Registered == nil {
-		return claims{}, false
+		return claims{}, "", false
 	}
 	// A copy: the source's map is never written, and the recipient is always
 	// among the registered even if the source omits it.
@@ -172,10 +174,10 @@ func (d *Deliverer) claims(r Recipient) (claims, bool) {
 				continue
 			}
 			rec, ok, refused := readTerminalRecordRefused(dir)
-			if refused && name != r.Name {
+			if refused != "" && name != r.Name {
 				// Another worker's record that was found and not believed may name the recipient's handle: the claims cannot
 				// be judged, so the caller holds (cli#4771), as it does with no view of the other workers.
-				return claims{}, false
+				return claims{}, name + " record " + refused, false
 			}
 			// Another worker's record is a claim only while its wrapper
 			// may be alive; the recipient's own is judged by (a)-(c).
@@ -184,7 +186,7 @@ func (d *Deliverer) claims(r Recipient) (claims, bool) {
 			}
 		}
 	}
-	return c, true
+	return c, "", true
 }
 
 // othersThan reports whether any worker besides name is in set.

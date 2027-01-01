@@ -82,7 +82,7 @@ func (r Reader) ReadPlain(cacheDir, name string, strict bool, limit int64) ([]by
 		}
 		isDir := st.Mode&unix.S_IFMT == unix.S_IFDIR
 		if isDir != wantDir || (!wantDir && st.Mode&unix.S_IFMT != unix.S_IFREG) {
-			return untrusted(what, "is not a regular "+map[bool]string{true: "directory", false: "file"}[wantDir])
+			return untrusted(what, "is not a "+map[bool]string{true: "directory", false: "regular file"}[wantDir])
 		}
 		if st.Uid != euid {
 			return &Untrusted{Path: what, FileUID: int(st.Uid), ReaderUID: int(euid)}
