@@ -864,20 +864,27 @@ prints is the --expected-revision of the next amend, answer, retract or withdraw
 func newCmdList(f *cmdutil.Factory) *cobra.Command {
 	var app, logRef, tier, sort, assignee, askedByWorker, askedByApp, answeredSince, search string
 	var states, priorities []string
-	var awaitingMe, authorizes, answered, unassigned, askedByMe bool
+	var awaitingMe, assignedToOthers, authorizes, answered, unassigned, askedByMe bool
 	var limit, offset int
 	cmd := &cobra.Command{
-		Use:     "list (--app <app> | --log <log> | --awaiting-me) [--answered[=false]] [--state <s>...] [--priority <p>...] [--tier <t>] [--assignee <user>] [--unassigned] [--asked-by-me] [--asked-by-worker <worker-ref>] [--asked-by-app <app-ref>] [--answered-since <time>] [--authorizes[=false]] [--search <text>] [--sort <s>] [--limit <n>] [--offset <n>]",
+		Use:     "list (--app <app> | --log <log> | --awaiting-me) [--answered[=false]] [--state <s>...] [--priority <p>...] [--tier <t>] [--assignee <user>] [--unassigned] [--assigned-to-others] [--asked-by-me] [--asked-by-worker <worker-ref>] [--asked-by-app <app-ref>] [--answered-since <time>] [--authorizes[=false]] [--search <text>] [--sort <s>] [--limit <n>] [--offset <n>]",
 		Aliases: []string{"ls"},
 		Short:   "List the questions of an App or a log, or those awaiting you",
 		Long: `List the questions of one App (--app: every question in the Memories of that App
 that you can read), of one log (--log), or with --awaiting-me the open questions
-you decide across every Memory you can read. Give at least one of the three (--awaiting-me
+you decide across every Memory you can read and that are not assigned to someone
+else. Give at least one of the three (--awaiting-me
 may stand alone or sit beside --app or --log), and not --app with --log. One page per call: --limit (server default 20) and --offset page
 through; total counts every match. The server derives each state before
 filtering; a list above 5000 candidates refuses a filter
 (QUESTION_LOG_TOO_LARGE_FOR_FILTER). --search is a filter too, so it does not
 get around that limit: a scope over 5000 questions is refused however few match.
+
+--awaiting-me leaves out a question whose effective assignee is someone else, so its
+list and total are shorter than they were before the server's change (the count of
+what awaits you shrank). The page says how many were left out ("N assigned to
+others" on stderr; assignedToOthers in --json), and --awaiting-me --assigned-to-others
+lists those instead. --assigned-to-others is refused without --awaiting-me.
 
 --app, --log and --awaiting-me are the SCOPE; everything below is a filter on it.
 Every filter is sent only when its flag was given:
@@ -907,6 +914,7 @@ ASSIGNEE is the effective assignee: the explicit one, else the holder of the wor
 asked (so it can be inferred, not named by the asker), else a dash.`,
 		Example: `  amalit question list --app hrn:app:acme.com:ops --answered=false --priority HIGH,URGENT
   amalit question list --awaiting-me --json
+  amalit question list --awaiting-me --assigned-to-others
   amalit question list --app hrn:app:acme.com:ops --search "rotate key" --answered=false
   amalit question list --log hrn:node:acme.com:eng:questions --asked-by-me --answered-since 2026-11-01T00:00:00Z`,
 		Args: cobra.NoArgs,
@@ -918,6 +926,10 @@ asked (so it can be inferred, not named by the asker), else a dash.`,
 			case !fl.Changed("app") && !fl.Changed("log") && (!fl.Changed("awaiting-me") || !awaitingMe):
 				// --awaiting-me=false names no scope: it would send a request with none.
 				return exitcode.Newf(exitcode.Usage, "give --app <app>, --log <log> or --awaiting-me (--awaiting-me=false is no scope)")
+			}
+			if fl.Changed("assigned-to-others") && (!fl.Changed("awaiting-me") || !awaitingMe) {
+				// The server reads assignedToOthers only beside awaitingMe: true; without it the flag would do nothing, in silence.
+				return exitcode.Newf(exitcode.Usage, "--assigned-to-others lists what --awaiting-me leaves out: give --awaiting-me with it")
 			}
 			for _, s := range []struct{ name, val string }{{"app", app}, {"log", logRef}} {
 				if fl.Changed(s.name) {
@@ -979,12 +991,12 @@ asked (so it can be inferred, not named by the asker), else a dash.`,
 			}
 			// Without --search the plain Questions document goes out: it does not
 			// name `search`, so a server that lacks the argument still lists (#3989).
-			var total int
+			var total, others int
 			var found []*gen.QuestionFields
 			if fl.Changed("search") {
 				resp, err := gen.QuestionsSearch(cmd.Context(), client, search,
 					optString(cmd, "app", app), optString(cmd, "log", logRef),
-					boolFlag("awaiting-me", &awaitingMe), boolFlag("authorizes", &authorizes), boolFlag("answered", &answered),
+					boolFlag("awaiting-me", &awaitingMe), boolFlag("assigned-to-others", &assignedToOthers), boolFlag("authorizes", &authorizes), boolFlag("answered", &answered),
 					sinceVar, boolFlag("asked-by-me", &askedByMe),
 					optString(cmd, "asked-by-worker", askedByWorker), optString(cmd, "asked-by-app", askedByApp),
 					optString(cmd, "assignee", assignee), boolFlag("unassigned", &unassigned),
@@ -998,7 +1010,7 @@ asked (so it can be inferred, not named by the asker), else a dash.`,
 				if resp.Questions == nil {
 					return exitcode.Newf(exitcode.Error, "server returned no question page")
 				}
-				total = resp.Questions.Total
+				total, others = resp.Questions.Total, resp.Questions.AssignedToOthers
 				for _, it := range resp.Questions.Items {
 					if it != nil {
 						found = append(found, &it.QuestionFields)
@@ -1007,7 +1019,7 @@ asked (so it can be inferred, not named by the asker), else a dash.`,
 			} else {
 				resp, err := gen.Questions(cmd.Context(), client,
 					optString(cmd, "app", app), optString(cmd, "log", logRef),
-					boolFlag("awaiting-me", &awaitingMe), boolFlag("authorizes", &authorizes), boolFlag("answered", &answered),
+					boolFlag("awaiting-me", &awaitingMe), boolFlag("assigned-to-others", &assignedToOthers), boolFlag("authorizes", &authorizes), boolFlag("answered", &answered),
 					sinceVar, boolFlag("asked-by-me", &askedByMe),
 					optString(cmd, "asked-by-worker", askedByWorker), optString(cmd, "asked-by-app", askedByApp),
 					optString(cmd, "assignee", assignee), boolFlag("unassigned", &unassigned),
@@ -1018,14 +1030,14 @@ asked (so it can be inferred, not named by the asker), else a dash.`,
 				if resp.Questions == nil {
 					return exitcode.Newf(exitcode.Error, "server returned no question page")
 				}
-				total = resp.Questions.Total
+				total, others = resp.Questions.Total, resp.Questions.AssignedToOthers
 				for _, it := range resp.Questions.Items {
 					if it != nil {
 						found = append(found, &it.QuestionFields)
 					}
 				}
 			}
-			page := questionPageDTO{Total: total, Items: []questionDTO{}}
+			page := questionPageDTO{Total: total, AssignedToOthers: others, Items: []questionDTO{}}
 			for _, qf := range found {
 				page.Items = append(page.Items, questionFrom(qf))
 			}
@@ -1044,15 +1056,22 @@ asked (so it can be inferred, not named by the asker), else a dash.`,
 				if err := t.Flush(); err != nil {
 					return err
 				}
-				_, err := fmt.Fprintf(f.IOStreams.ErrOut, "%d of %d\n", len(page.Items), page.Total)
-				return err
+				if _, err := fmt.Fprintf(f.IOStreams.ErrOut, "%d of %d\n", len(page.Items), page.Total); err != nil {
+					return err
+				}
+				if page.AssignedToOthers > 0 {
+					_, err := fmt.Fprintf(f.IOStreams.ErrOut, "%d assigned to others, left out of this list (amalit question list --awaiting-me --assigned-to-others shows them)\n", page.AssignedToOthers)
+					return err
+				}
+				return nil
 			})
 		},
 	}
 	fl := cmd.Flags()
 	fl.StringVar(&app, "app", "", "every question in the Memories of this App that you can read, by ID or URN")
 	fl.StringVar(&logRef, "log", "", "the question log, by ID or URN")
-	fl.BoolVar(&awaitingMe, "awaiting-me", false, "open questions you decide, across every Memory you can read")
+	fl.BoolVar(&awaitingMe, "awaiting-me", false, "open questions you decide and that are not assigned to someone else, across every Memory you can read")
+	fl.BoolVar(&assignedToOthers, "assigned-to-others", false, "with --awaiting-me: list the open questions you decide that are assigned to someone else, which --awaiting-me alone leaves out")
 	fl.BoolVar(&answered, "answered", false, "keep answered questions (=false keeps the pending ones)")
 	fl.StringSliceVar(&states, "state", nil, "keep these states: OPEN, ANSWERED_UNCONFIRMED, DECIDED, STALE, WITHDRAWN, TAMPERED, UNVERIFIABLE")
 	fl.StringVar(&tier, "tier", "", "keep this tier: ANSWERED, APPROVED or SIGNED")

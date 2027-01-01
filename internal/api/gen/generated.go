@@ -35580,6 +35580,119 @@ type AppPropertiesGetResponse struct {
 // GetApp returns AppPropertiesGetResponse.App, and is useful for accessing the field via an interface.
 func (v *AppPropertiesGetResponse) GetApp() *AppPropertiesGetApp { return v.App }
 
+// AppQuestionDecidersAppQuestionDeciders includes the requested fields of the GraphQL type AppQuestionDeciders.
+// The GraphQL type's documentation follows.
+//
+// #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:01) — the App's one list of default question deciders: a setting of the App, not of a log.
+type AppQuestionDecidersAppQuestionDeciders struct {
+	AppId      string                                                           `json:"appId"`
+	DeciderIds []string                                                         `json:"deciderIds"`
+	Deciders   []*AppQuestionDecidersAppQuestionDecidersDecidersCommentActorRef `json:"deciders"`
+}
+
+// GetAppId returns AppQuestionDecidersAppQuestionDeciders.AppId, and is useful for accessing the field via an interface.
+func (v *AppQuestionDecidersAppQuestionDeciders) GetAppId() string { return v.AppId }
+
+// GetDeciderIds returns AppQuestionDecidersAppQuestionDeciders.DeciderIds, and is useful for accessing the field via an interface.
+func (v *AppQuestionDecidersAppQuestionDeciders) GetDeciderIds() []string { return v.DeciderIds }
+
+// GetDeciders returns AppQuestionDecidersAppQuestionDeciders.Deciders, and is useful for accessing the field via an interface.
+func (v *AppQuestionDecidersAppQuestionDeciders) GetDeciders() []*AppQuestionDecidersAppQuestionDecidersDecidersCommentActorRef {
+	return v.Deciders
+}
+
+// AppQuestionDecidersAppQuestionDecidersDecidersCommentActorRef includes the requested fields of the GraphQL type CommentActorRef.
+// The GraphQL type's documentation follows.
+//
+// #1606 — a public projection of a comment's author, resolver or provenance user. Never the full User/Worker/Agent/App object (#552).
+type AppQuestionDecidersAppQuestionDecidersDecidersCommentActorRef struct {
+	QuestionActorRefFields `json:"-"`
+}
+
+// GetId returns AppQuestionDecidersAppQuestionDecidersDecidersCommentActorRef.Id, and is useful for accessing the field via an interface.
+func (v *AppQuestionDecidersAppQuestionDecidersDecidersCommentActorRef) GetId() string {
+	return v.QuestionActorRefFields.Id
+}
+
+// GetName returns AppQuestionDecidersAppQuestionDecidersDecidersCommentActorRef.Name, and is useful for accessing the field via an interface.
+func (v *AppQuestionDecidersAppQuestionDecidersDecidersCommentActorRef) GetName() *string {
+	return v.QuestionActorRefFields.Name
+}
+
+// GetHandle returns AppQuestionDecidersAppQuestionDecidersDecidersCommentActorRef.Handle, and is useful for accessing the field via an interface.
+func (v *AppQuestionDecidersAppQuestionDecidersDecidersCommentActorRef) GetHandle() *string {
+	return v.QuestionActorRefFields.Handle
+}
+
+// GetUrn returns AppQuestionDecidersAppQuestionDecidersDecidersCommentActorRef.Urn, and is useful for accessing the field via an interface.
+func (v *AppQuestionDecidersAppQuestionDecidersDecidersCommentActorRef) GetUrn() *string {
+	return v.QuestionActorRefFields.Urn
+}
+
+func (v *AppQuestionDecidersAppQuestionDecidersDecidersCommentActorRef) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*AppQuestionDecidersAppQuestionDecidersDecidersCommentActorRef
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.AppQuestionDecidersAppQuestionDecidersDecidersCommentActorRef = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.QuestionActorRefFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalAppQuestionDecidersAppQuestionDecidersDecidersCommentActorRef struct {
+	Id string `json:"id"`
+
+	Name *string `json:"name"`
+
+	Handle *string `json:"handle"`
+
+	Urn *string `json:"urn"`
+}
+
+func (v *AppQuestionDecidersAppQuestionDecidersDecidersCommentActorRef) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *AppQuestionDecidersAppQuestionDecidersDecidersCommentActorRef) __premarshalJSON() (*__premarshalAppQuestionDecidersAppQuestionDecidersDecidersCommentActorRef, error) {
+	var retval __premarshalAppQuestionDecidersAppQuestionDecidersDecidersCommentActorRef
+
+	retval.Id = v.QuestionActorRefFields.Id
+	retval.Name = v.QuestionActorRefFields.Name
+	retval.Handle = v.QuestionActorRefFields.Handle
+	retval.Urn = v.QuestionActorRefFields.Urn
+	return &retval, nil
+}
+
+// AppQuestionDecidersResponse is returned by AppQuestionDeciders on success.
+type AppQuestionDecidersResponse struct {
+	// #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:01) — the App's one list of default question deciders. null: an unknown or unreadable App, or one whose managers have not chosen a list yet (each log then keeps its own).
+	AppQuestionDeciders *AppQuestionDecidersAppQuestionDeciders `json:"appQuestionDeciders"`
+}
+
+// GetAppQuestionDeciders returns AppQuestionDecidersResponse.AppQuestionDeciders, and is useful for accessing the field via an interface.
+func (v *AppQuestionDecidersResponse) GetAppQuestionDeciders() *AppQuestionDecidersAppQuestionDeciders {
+	return v.AppQuestionDeciders
+}
+
 // AppRoleListFields includes the GraphQL fields of AppRoleList requested by the fragment AppRoleListFields.
 // The GraphQL type's documentation follows.
 //
@@ -110864,12 +110977,17 @@ var AllQuestionTier = []QuestionTier{
 // QuestionsQuestionsQuestionPage includes the requested fields of the GraphQL type QuestionPage.
 type QuestionsQuestionsQuestionPage struct {
 	// Matching questions before paging.
-	Total int                                            `json:"total"`
-	Items []*QuestionsQuestionsQuestionPageItemsQuestion `json:"items"`
+	Total int `json:"total"`
+	// #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:09): with awaitingMe, how many open questions the caller decides are assigned to someone else. They are left out of items; assignedToOthers: true lists them. 0 otherwise.
+	AssignedToOthers int                                            `json:"assignedToOthers"`
+	Items            []*QuestionsQuestionsQuestionPageItemsQuestion `json:"items"`
 }
 
 // GetTotal returns QuestionsQuestionsQuestionPage.Total, and is useful for accessing the field via an interface.
 func (v *QuestionsQuestionsQuestionPage) GetTotal() int { return v.Total }
+
+// GetAssignedToOthers returns QuestionsQuestionsQuestionPage.AssignedToOthers, and is useful for accessing the field via an interface.
+func (v *QuestionsQuestionsQuestionPage) GetAssignedToOthers() int { return v.AssignedToOthers }
 
 // GetItems returns QuestionsQuestionsQuestionPage.Items, and is useful for accessing the field via an interface.
 func (v *QuestionsQuestionsQuestionPage) GetItems() []*QuestionsQuestionsQuestionPageItemsQuestion {
@@ -111259,12 +111377,17 @@ func (v *QuestionsResponse) GetQuestions() *QuestionsQuestionsQuestionPage { ret
 // QuestionsSearchQuestionsQuestionPage includes the requested fields of the GraphQL type QuestionPage.
 type QuestionsSearchQuestionsQuestionPage struct {
 	// Matching questions before paging.
-	Total int                                                  `json:"total"`
-	Items []*QuestionsSearchQuestionsQuestionPageItemsQuestion `json:"items"`
+	Total int `json:"total"`
+	// #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:09): with awaitingMe, how many open questions the caller decides are assigned to someone else. They are left out of items; assignedToOthers: true lists them. 0 otherwise.
+	AssignedToOthers int                                                  `json:"assignedToOthers"`
+	Items            []*QuestionsSearchQuestionsQuestionPageItemsQuestion `json:"items"`
 }
 
 // GetTotal returns QuestionsSearchQuestionsQuestionPage.Total, and is useful for accessing the field via an interface.
 func (v *QuestionsSearchQuestionsQuestionPage) GetTotal() int { return v.Total }
+
+// GetAssignedToOthers returns QuestionsSearchQuestionsQuestionPage.AssignedToOthers, and is useful for accessing the field via an interface.
+func (v *QuestionsSearchQuestionsQuestionPage) GetAssignedToOthers() int { return v.AssignedToOthers }
 
 // GetItems returns QuestionsSearchQuestionsQuestionPage.Items, and is useful for accessing the field via an interface.
 func (v *QuestionsSearchQuestionsQuestionPage) GetItems() []*QuestionsSearchQuestionsQuestionPageItemsQuestion {
@@ -115957,6 +116080,173 @@ type RemoveOrgMemberResponse struct {
 
 // GetRemoveOrgMember returns RemoveOrgMemberResponse.RemoveOrgMember, and is useful for accessing the field via an interface.
 func (v *RemoveOrgMemberResponse) GetRemoveOrgMember() bool { return v.RemoveOrgMember }
+
+// RenameQuestionLogRenameQuestionLog includes the requested fields of the GraphQL type QuestionLog.
+// The GraphQL type's documentation follows.
+//
+// #1641 — a question log's settings (never a question, never approved).
+type RenameQuestionLogRenameQuestionLog struct {
+	QuestionLogFields `json:"-"`
+}
+
+// GetId returns RenameQuestionLogRenameQuestionLog.Id, and is useful for accessing the field via an interface.
+func (v *RenameQuestionLogRenameQuestionLog) GetId() string { return v.QuestionLogFields.Id }
+
+// GetUrn returns RenameQuestionLogRenameQuestionLog.Urn, and is useful for accessing the field via an interface.
+func (v *RenameQuestionLogRenameQuestionLog) GetUrn() string { return v.QuestionLogFields.Urn }
+
+// GetLoc returns RenameQuestionLogRenameQuestionLog.Loc, and is useful for accessing the field via an interface.
+func (v *RenameQuestionLogRenameQuestionLog) GetLoc() string { return v.QuestionLogFields.Loc }
+
+// GetName returns RenameQuestionLogRenameQuestionLog.Name, and is useful for accessing the field via an interface.
+func (v *RenameQuestionLogRenameQuestionLog) GetName() string { return v.QuestionLogFields.Name }
+
+// GetPrefix returns RenameQuestionLogRenameQuestionLog.Prefix, and is useful for accessing the field via an interface.
+func (v *RenameQuestionLogRenameQuestionLog) GetPrefix() string { return v.QuestionLogFields.Prefix }
+
+// GetLastCode returns RenameQuestionLogRenameQuestionLog.LastCode, and is useful for accessing the field via an interface.
+func (v *RenameQuestionLogRenameQuestionLog) GetLastCode() int { return v.QuestionLogFields.LastCode }
+
+// GetRevSeq returns RenameQuestionLogRenameQuestionLog.RevSeq, and is useful for accessing the field via an interface.
+func (v *RenameQuestionLogRenameQuestionLog) GetRevSeq() int { return v.QuestionLogFields.RevSeq }
+
+// GetPortalUrl returns RenameQuestionLogRenameQuestionLog.PortalUrl, and is useful for accessing the field via an interface.
+func (v *RenameQuestionLogRenameQuestionLog) GetPortalUrl() *string {
+	return v.QuestionLogFields.PortalUrl
+}
+
+// GetMemoryId returns RenameQuestionLogRenameQuestionLog.MemoryId, and is useful for accessing the field via an interface.
+func (v *RenameQuestionLogRenameQuestionLog) GetMemoryId() string {
+	return v.QuestionLogFields.MemoryId
+}
+
+// GetDefaultDeciderIds returns RenameQuestionLogRenameQuestionLog.DefaultDeciderIds, and is useful for accessing the field via an interface.
+func (v *RenameQuestionLogRenameQuestionLog) GetDefaultDeciderIds() []string {
+	return v.QuestionLogFields.DefaultDeciderIds
+}
+
+// GetDefaultDeciders returns RenameQuestionLogRenameQuestionLog.DefaultDeciders, and is useful for accessing the field via an interface.
+func (v *RenameQuestionLogRenameQuestionLog) GetDefaultDeciders() []*QuestionLogFieldsDefaultDecidersCommentActorRef {
+	return v.QuestionLogFields.DefaultDeciders
+}
+
+// GetEligibleDeciderIds returns RenameQuestionLogRenameQuestionLog.EligibleDeciderIds, and is useful for accessing the field via an interface.
+func (v *RenameQuestionLogRenameQuestionLog) GetEligibleDeciderIds() []string {
+	return v.QuestionLogFields.EligibleDeciderIds
+}
+
+// GetEligibleDeciders returns RenameQuestionLogRenameQuestionLog.EligibleDeciders, and is useful for accessing the field via an interface.
+func (v *RenameQuestionLogRenameQuestionLog) GetEligibleDeciders() []*QuestionLogFieldsEligibleDecidersCommentActorRef {
+	return v.QuestionLogFields.EligibleDeciders
+}
+
+// GetIdentityMerges returns RenameQuestionLogRenameQuestionLog.IdentityMerges, and is useful for accessing the field via an interface.
+func (v *RenameQuestionLogRenameQuestionLog) GetIdentityMerges() []*QuestionLogFieldsIdentityMergesQuestionIdentityMerge {
+	return v.QuestionLogFields.IdentityMerges
+}
+
+// GetPurges returns RenameQuestionLogRenameQuestionLog.Purges, and is useful for accessing the field via an interface.
+func (v *RenameQuestionLogRenameQuestionLog) GetPurges() []*QuestionLogFieldsPurgesQuestionPurge {
+	return v.QuestionLogFields.Purges
+}
+
+func (v *RenameQuestionLogRenameQuestionLog) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*RenameQuestionLogRenameQuestionLog
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.RenameQuestionLogRenameQuestionLog = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.QuestionLogFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalRenameQuestionLogRenameQuestionLog struct {
+	Id string `json:"id"`
+
+	Urn string `json:"urn"`
+
+	Loc string `json:"loc"`
+
+	Name string `json:"name"`
+
+	Prefix string `json:"prefix"`
+
+	LastCode int `json:"lastCode"`
+
+	RevSeq int `json:"revSeq"`
+
+	PortalUrl *string `json:"portalUrl"`
+
+	MemoryId string `json:"memoryId"`
+
+	DefaultDeciderIds []string `json:"defaultDeciderIds"`
+
+	DefaultDeciders []*QuestionLogFieldsDefaultDecidersCommentActorRef `json:"defaultDeciders"`
+
+	EligibleDeciderIds []string `json:"eligibleDeciderIds"`
+
+	EligibleDeciders []*QuestionLogFieldsEligibleDecidersCommentActorRef `json:"eligibleDeciders"`
+
+	IdentityMerges []*QuestionLogFieldsIdentityMergesQuestionIdentityMerge `json:"identityMerges"`
+
+	Purges []*QuestionLogFieldsPurgesQuestionPurge `json:"purges"`
+}
+
+func (v *RenameQuestionLogRenameQuestionLog) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *RenameQuestionLogRenameQuestionLog) __premarshalJSON() (*__premarshalRenameQuestionLogRenameQuestionLog, error) {
+	var retval __premarshalRenameQuestionLogRenameQuestionLog
+
+	retval.Id = v.QuestionLogFields.Id
+	retval.Urn = v.QuestionLogFields.Urn
+	retval.Loc = v.QuestionLogFields.Loc
+	retval.Name = v.QuestionLogFields.Name
+	retval.Prefix = v.QuestionLogFields.Prefix
+	retval.LastCode = v.QuestionLogFields.LastCode
+	retval.RevSeq = v.QuestionLogFields.RevSeq
+	retval.PortalUrl = v.QuestionLogFields.PortalUrl
+	retval.MemoryId = v.QuestionLogFields.MemoryId
+	retval.DefaultDeciderIds = v.QuestionLogFields.DefaultDeciderIds
+	retval.DefaultDeciders = v.QuestionLogFields.DefaultDeciders
+	retval.EligibleDeciderIds = v.QuestionLogFields.EligibleDeciderIds
+	retval.EligibleDeciders = v.QuestionLogFields.EligibleDeciders
+	retval.IdentityMerges = v.QuestionLogFields.IdentityMerges
+	retval.Purges = v.QuestionLogFields.Purges
+	return &retval, nil
+}
+
+// RenameQuestionLogResponse is returned by RenameQuestionLog on success.
+type RenameQuestionLogResponse struct {
+	// #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:01) — rename a question log as a revision of the log. Its loc, codes and
+	// questions stay, so an old link and an old code still open the same question. Whoever may change a log's deciders; never under impersonation.
+	RenameQuestionLog *RenameQuestionLogRenameQuestionLog `json:"renameQuestionLog"`
+}
+
+// GetRenameQuestionLog returns RenameQuestionLogResponse.RenameQuestionLog, and is useful for accessing the field via an interface.
+func (v *RenameQuestionLogResponse) GetRenameQuestionLog() *RenameQuestionLogRenameQuestionLog {
+	return v.RenameQuestionLog
+}
 
 // RenameWorkerInstructedRenameWorker includes the requested fields of the GraphQL type Worker.
 // The GraphQL type's documentation follows.
@@ -129248,6 +129538,121 @@ func (v *SetAppPropertiesSetAppPropertiesApp) GetPropertiesRevision() *int {
 
 // GetProperties returns SetAppPropertiesSetAppPropertiesApp.Properties, and is useful for accessing the field via an interface.
 func (v *SetAppPropertiesSetAppPropertiesApp) GetProperties() *json.RawMessage { return v.Properties }
+
+// SetAppQuestionDecidersResponse is returned by SetAppQuestionDeciders on success.
+type SetAppQuestionDecidersResponse struct {
+	// #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:01) — replace the App's ONE list of default question deciders: 1 to 20 live people, each once, as a recorded change
+	// (who, before, after, why). Whoever manages the App; never under impersonation. Questions already asked keep their deciders.
+	// Refusals: QUESTION_FORBIDDEN (also for an unknown App), QUESTION_INVALID, QUESTION_DECIDER_NOT_ELIGIBLE.
+	SetAppQuestionDeciders *SetAppQuestionDecidersSetAppQuestionDeciders `json:"setAppQuestionDeciders"`
+}
+
+// GetSetAppQuestionDeciders returns SetAppQuestionDecidersResponse.SetAppQuestionDeciders, and is useful for accessing the field via an interface.
+func (v *SetAppQuestionDecidersResponse) GetSetAppQuestionDeciders() *SetAppQuestionDecidersSetAppQuestionDeciders {
+	return v.SetAppQuestionDeciders
+}
+
+// SetAppQuestionDecidersSetAppQuestionDeciders includes the requested fields of the GraphQL type AppQuestionDeciders.
+// The GraphQL type's documentation follows.
+//
+// #9576 (hrn:node:hadronmemory.com:specs:cor:dmo:140:01) — the App's one list of default question deciders: a setting of the App, not of a log.
+type SetAppQuestionDecidersSetAppQuestionDeciders struct {
+	AppId      string                                                                 `json:"appId"`
+	DeciderIds []string                                                               `json:"deciderIds"`
+	Deciders   []*SetAppQuestionDecidersSetAppQuestionDecidersDecidersCommentActorRef `json:"deciders"`
+}
+
+// GetAppId returns SetAppQuestionDecidersSetAppQuestionDeciders.AppId, and is useful for accessing the field via an interface.
+func (v *SetAppQuestionDecidersSetAppQuestionDeciders) GetAppId() string { return v.AppId }
+
+// GetDeciderIds returns SetAppQuestionDecidersSetAppQuestionDeciders.DeciderIds, and is useful for accessing the field via an interface.
+func (v *SetAppQuestionDecidersSetAppQuestionDeciders) GetDeciderIds() []string { return v.DeciderIds }
+
+// GetDeciders returns SetAppQuestionDecidersSetAppQuestionDeciders.Deciders, and is useful for accessing the field via an interface.
+func (v *SetAppQuestionDecidersSetAppQuestionDeciders) GetDeciders() []*SetAppQuestionDecidersSetAppQuestionDecidersDecidersCommentActorRef {
+	return v.Deciders
+}
+
+// SetAppQuestionDecidersSetAppQuestionDecidersDecidersCommentActorRef includes the requested fields of the GraphQL type CommentActorRef.
+// The GraphQL type's documentation follows.
+//
+// #1606 — a public projection of a comment's author, resolver or provenance user. Never the full User/Worker/Agent/App object (#552).
+type SetAppQuestionDecidersSetAppQuestionDecidersDecidersCommentActorRef struct {
+	QuestionActorRefFields `json:"-"`
+}
+
+// GetId returns SetAppQuestionDecidersSetAppQuestionDecidersDecidersCommentActorRef.Id, and is useful for accessing the field via an interface.
+func (v *SetAppQuestionDecidersSetAppQuestionDecidersDecidersCommentActorRef) GetId() string {
+	return v.QuestionActorRefFields.Id
+}
+
+// GetName returns SetAppQuestionDecidersSetAppQuestionDecidersDecidersCommentActorRef.Name, and is useful for accessing the field via an interface.
+func (v *SetAppQuestionDecidersSetAppQuestionDecidersDecidersCommentActorRef) GetName() *string {
+	return v.QuestionActorRefFields.Name
+}
+
+// GetHandle returns SetAppQuestionDecidersSetAppQuestionDecidersDecidersCommentActorRef.Handle, and is useful for accessing the field via an interface.
+func (v *SetAppQuestionDecidersSetAppQuestionDecidersDecidersCommentActorRef) GetHandle() *string {
+	return v.QuestionActorRefFields.Handle
+}
+
+// GetUrn returns SetAppQuestionDecidersSetAppQuestionDecidersDecidersCommentActorRef.Urn, and is useful for accessing the field via an interface.
+func (v *SetAppQuestionDecidersSetAppQuestionDecidersDecidersCommentActorRef) GetUrn() *string {
+	return v.QuestionActorRefFields.Urn
+}
+
+func (v *SetAppQuestionDecidersSetAppQuestionDecidersDecidersCommentActorRef) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*SetAppQuestionDecidersSetAppQuestionDecidersDecidersCommentActorRef
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.SetAppQuestionDecidersSetAppQuestionDecidersDecidersCommentActorRef = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.QuestionActorRefFields)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalSetAppQuestionDecidersSetAppQuestionDecidersDecidersCommentActorRef struct {
+	Id string `json:"id"`
+
+	Name *string `json:"name"`
+
+	Handle *string `json:"handle"`
+
+	Urn *string `json:"urn"`
+}
+
+func (v *SetAppQuestionDecidersSetAppQuestionDecidersDecidersCommentActorRef) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *SetAppQuestionDecidersSetAppQuestionDecidersDecidersCommentActorRef) __premarshalJSON() (*__premarshalSetAppQuestionDecidersSetAppQuestionDecidersDecidersCommentActorRef, error) {
+	var retval __premarshalSetAppQuestionDecidersSetAppQuestionDecidersDecidersCommentActorRef
+
+	retval.Id = v.QuestionActorRefFields.Id
+	retval.Name = v.QuestionActorRefFields.Name
+	retval.Handle = v.QuestionActorRefFields.Handle
+	retval.Urn = v.QuestionActorRefFields.Urn
+	return &retval, nil
+}
 
 // SetAppSecurityReviewersResponse is returned by SetAppSecurityReviewers on success.
 type SetAppSecurityReviewersResponse struct {
@@ -179032,6 +179437,14 @@ type __AppPropertiesGetInput struct {
 // GetRef returns __AppPropertiesGetInput.Ref, and is useful for accessing the field via an interface.
 func (v *__AppPropertiesGetInput) GetRef() string { return v.Ref }
 
+// __AppQuestionDecidersInput is used internally by genqlient
+type __AppQuestionDecidersInput struct {
+	AppRef string `json:"appRef"`
+}
+
+// GetAppRef returns __AppQuestionDecidersInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__AppQuestionDecidersInput) GetAppRef() string { return v.AppRef }
+
 // __AppRunInput is used internally by genqlient
 type __AppRunInput struct {
 	Ref string `json:"ref"`
@@ -182582,7 +182995,7 @@ type __CreateQuestionLogInput struct {
 	Loc              string   `json:"loc"`
 	Name             *string  `json:"name,omitempty"`
 	Prefix           *string  `json:"prefix,omitempty"`
-	DefaultDeciders  []string `json:"defaultDeciders"`
+	DefaultDeciders  []string `json:"defaultDeciders,omitempty"`
 	EligibleDeciders []string `json:"eligibleDeciders,omitempty"`
 }
 
@@ -187281,6 +187694,7 @@ type __QuestionsInput struct {
 	AppRef           *string            `json:"appRef,omitempty"`
 	LogRef           *string            `json:"logRef,omitempty"`
 	AwaitingMe       *bool              `json:"awaitingMe,omitempty"`
+	AssignedToOthers *bool              `json:"assignedToOthers,omitempty"`
 	Authorizes       *bool              `json:"authorizes,omitempty"`
 	Answered         *bool              `json:"answered,omitempty"`
 	AnsweredSince    *string            `json:"answeredSince,omitempty"`
@@ -187305,6 +187719,9 @@ func (v *__QuestionsInput) GetLogRef() *string { return v.LogRef }
 
 // GetAwaitingMe returns __QuestionsInput.AwaitingMe, and is useful for accessing the field via an interface.
 func (v *__QuestionsInput) GetAwaitingMe() *bool { return v.AwaitingMe }
+
+// GetAssignedToOthers returns __QuestionsInput.AssignedToOthers, and is useful for accessing the field via an interface.
+func (v *__QuestionsInput) GetAssignedToOthers() *bool { return v.AssignedToOthers }
 
 // GetAuthorizes returns __QuestionsInput.Authorizes, and is useful for accessing the field via an interface.
 func (v *__QuestionsInput) GetAuthorizes() *bool { return v.Authorizes }
@@ -187354,6 +187771,7 @@ type __QuestionsSearchInput struct {
 	AppRef           *string            `json:"appRef,omitempty"`
 	LogRef           *string            `json:"logRef,omitempty"`
 	AwaitingMe       *bool              `json:"awaitingMe,omitempty"`
+	AssignedToOthers *bool              `json:"assignedToOthers,omitempty"`
 	Authorizes       *bool              `json:"authorizes,omitempty"`
 	Answered         *bool              `json:"answered,omitempty"`
 	AnsweredSince    *string            `json:"answeredSince,omitempty"`
@@ -187381,6 +187799,9 @@ func (v *__QuestionsSearchInput) GetLogRef() *string { return v.LogRef }
 
 // GetAwaitingMe returns __QuestionsSearchInput.AwaitingMe, and is useful for accessing the field via an interface.
 func (v *__QuestionsSearchInput) GetAwaitingMe() *bool { return v.AwaitingMe }
+
+// GetAssignedToOthers returns __QuestionsSearchInput.AssignedToOthers, and is useful for accessing the field via an interface.
+func (v *__QuestionsSearchInput) GetAssignedToOthers() *bool { return v.AssignedToOthers }
 
 // GetAuthorizes returns __QuestionsSearchInput.Authorizes, and is useful for accessing the field via an interface.
 func (v *__QuestionsSearchInput) GetAuthorizes() *bool { return v.Authorizes }
@@ -187947,6 +188368,26 @@ func (v *__RemoveOrgMemberInput) GetOrgRef() string { return v.OrgRef }
 
 // GetUserRef returns __RemoveOrgMemberInput.UserRef, and is useful for accessing the field via an interface.
 func (v *__RemoveOrgMemberInput) GetUserRef() string { return v.UserRef }
+
+// __RenameQuestionLogInput is used internally by genqlient
+type __RenameQuestionLogInput struct {
+	LogRef           string `json:"logRef"`
+	Name             string `json:"name"`
+	ExpectedRevision int    `json:"expectedRevision"`
+	Reason           string `json:"reason"`
+}
+
+// GetLogRef returns __RenameQuestionLogInput.LogRef, and is useful for accessing the field via an interface.
+func (v *__RenameQuestionLogInput) GetLogRef() string { return v.LogRef }
+
+// GetName returns __RenameQuestionLogInput.Name, and is useful for accessing the field via an interface.
+func (v *__RenameQuestionLogInput) GetName() string { return v.Name }
+
+// GetExpectedRevision returns __RenameQuestionLogInput.ExpectedRevision, and is useful for accessing the field via an interface.
+func (v *__RenameQuestionLogInput) GetExpectedRevision() int { return v.ExpectedRevision }
+
+// GetReason returns __RenameQuestionLogInput.Reason, and is useful for accessing the field via an interface.
+func (v *__RenameQuestionLogInput) GetReason() string { return v.Reason }
 
 // __RenameWorkerInput is used internally by genqlient
 type __RenameWorkerInput struct {
@@ -189217,6 +189658,22 @@ func (v *__SetAppPropertiesInstructedInput) GetExpectedRevision() *int { return 
 func (v *__SetAppPropertiesInstructedInput) GetInstruction() *ActInstructionInput {
 	return v.Instruction
 }
+
+// __SetAppQuestionDecidersInput is used internally by genqlient
+type __SetAppQuestionDecidersInput struct {
+	AppRef   string   `json:"appRef"`
+	Deciders []string `json:"deciders"`
+	Reason   string   `json:"reason"`
+}
+
+// GetAppRef returns __SetAppQuestionDecidersInput.AppRef, and is useful for accessing the field via an interface.
+func (v *__SetAppQuestionDecidersInput) GetAppRef() string { return v.AppRef }
+
+// GetDeciders returns __SetAppQuestionDecidersInput.Deciders, and is useful for accessing the field via an interface.
+func (v *__SetAppQuestionDecidersInput) GetDeciders() []string { return v.Deciders }
+
+// GetReason returns __SetAppQuestionDecidersInput.Reason, and is useful for accessing the field via an interface.
+func (v *__SetAppQuestionDecidersInput) GetReason() string { return v.Reason }
 
 // __SetAppSecurityReviewersInput is used internally by genqlient
 type __SetAppSecurityReviewersInput struct {
@@ -208317,6 +208774,51 @@ func AppPropertiesGet(
 	return data_, err_
 }
 
+// The query executed by AppQuestionDeciders.
+const AppQuestionDeciders_Operation = `
+query AppQuestionDeciders ($appRef: ID!) {
+	appQuestionDeciders(appRef: $appRef) {
+		appId
+		deciderIds
+		deciders {
+			... QuestionActorRefFields
+		}
+	}
+}
+fragment QuestionActorRefFields on CommentActorRef {
+	id
+	name
+	handle
+	urn
+}
+`
+
+// The App's one list of default deciders (hadron-server#9576, cli#4727). null: no list chosen yet, or an App the caller cannot read.
+func AppQuestionDeciders(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+) (data_ *AppQuestionDecidersResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "AppQuestionDeciders",
+		Query:  AppQuestionDeciders_Operation,
+		Variables: &__AppQuestionDecidersInput{
+			AppRef: appRef,
+		},
+	}
+
+	data_ = &AppQuestionDecidersResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by AppRun.
 const AppRun_Operation = `
 query AppRun ($ref: ID!) {
@@ -217523,7 +218025,7 @@ func CreatePrincipalGrant(
 
 // The mutation executed by CreateQuestionLog.
 const CreateQuestionLog_Operation = `
-mutation CreateQuestionLog ($memoryRef: ID!, $loc: String!, $name: String, $prefix: String, $defaultDeciders: [ID!]!, $eligibleDeciders: [ID!]) {
+mutation CreateQuestionLog ($memoryRef: ID!, $loc: String!, $name: String, $prefix: String, $defaultDeciders: [ID!], $eligibleDeciders: [ID!]) {
 	createQuestionLog(memoryRef: $memoryRef, loc: $loc, name: $name, prefix: $prefix, defaultDeciders: $defaultDeciders, eligibleDeciders: $eligibleDeciders) {
 		... QuestionLogFields
 	}
@@ -236634,9 +237136,10 @@ func QuestionLogsPage(
 
 // The query executed by Questions.
 const Questions_Operation = `
-query Questions ($appRef: ID, $logRef: ID, $awaitingMe: Boolean, $authorizes: Boolean, $answered: Boolean, $answeredSince: DateTime, $askedByMe: Boolean, $askedByWorkerRef: ID, $askedByAppRef: ID, $assigneeRef: ID, $unassigned: Boolean, $state: [QuestionState!], $tier: QuestionTier, $priority: [QuestionPriority!], $sort: QuestionSort, $limit: Int, $offset: Int) {
-	questions(appRef: $appRef, logRef: $logRef, awaitingMe: $awaitingMe, authorizes: $authorizes, answered: $answered, answeredSince: $answeredSince, askedByMe: $askedByMe, askedByWorkerRef: $askedByWorkerRef, askedByAppRef: $askedByAppRef, assigneeRef: $assigneeRef, unassigned: $unassigned, state: $state, tier: $tier, priority: $priority, sort: $sort, limit: $limit, offset: $offset) {
+query Questions ($appRef: ID, $logRef: ID, $awaitingMe: Boolean, $assignedToOthers: Boolean, $authorizes: Boolean, $answered: Boolean, $answeredSince: DateTime, $askedByMe: Boolean, $askedByWorkerRef: ID, $askedByAppRef: ID, $assigneeRef: ID, $unassigned: Boolean, $state: [QuestionState!], $tier: QuestionTier, $priority: [QuestionPriority!], $sort: QuestionSort, $limit: Int, $offset: Int) {
+	questions(appRef: $appRef, logRef: $logRef, awaitingMe: $awaitingMe, assignedToOthers: $assignedToOthers, authorizes: $authorizes, answered: $answered, answeredSince: $answeredSince, askedByMe: $askedByMe, askedByWorkerRef: $askedByWorkerRef, askedByAppRef: $askedByAppRef, assigneeRef: $assigneeRef, unassigned: $unassigned, state: $state, tier: $tier, priority: $priority, sort: $sort, limit: $limit, offset: $offset) {
 		total
+		assignedToOthers
 		items {
 			... QuestionFields
 		}
@@ -236795,6 +237298,7 @@ func Questions(
 	appRef *string,
 	logRef *string,
 	awaitingMe *bool,
+	assignedToOthers *bool,
 	authorizes *bool,
 	answered *bool,
 	answeredSince *string,
@@ -236817,6 +237321,7 @@ func Questions(
 			AppRef:           appRef,
 			LogRef:           logRef,
 			AwaitingMe:       awaitingMe,
+			AssignedToOthers: assignedToOthers,
 			Authorizes:       authorizes,
 			Answered:         answered,
 			AnsweredSince:    answeredSince,
@@ -236848,9 +237353,10 @@ func Questions(
 
 // The query executed by QuestionsSearch.
 const QuestionsSearch_Operation = `
-query QuestionsSearch ($search: String!, $appRef: ID, $logRef: ID, $awaitingMe: Boolean, $authorizes: Boolean, $answered: Boolean, $answeredSince: DateTime, $askedByMe: Boolean, $askedByWorkerRef: ID, $askedByAppRef: ID, $assigneeRef: ID, $unassigned: Boolean, $state: [QuestionState!], $tier: QuestionTier, $priority: [QuestionPriority!], $sort: QuestionSort, $limit: Int, $offset: Int) {
-	questions(search: $search, appRef: $appRef, logRef: $logRef, awaitingMe: $awaitingMe, authorizes: $authorizes, answered: $answered, answeredSince: $answeredSince, askedByMe: $askedByMe, askedByWorkerRef: $askedByWorkerRef, askedByAppRef: $askedByAppRef, assigneeRef: $assigneeRef, unassigned: $unassigned, state: $state, tier: $tier, priority: $priority, sort: $sort, limit: $limit, offset: $offset) {
+query QuestionsSearch ($search: String!, $appRef: ID, $logRef: ID, $awaitingMe: Boolean, $assignedToOthers: Boolean, $authorizes: Boolean, $answered: Boolean, $answeredSince: DateTime, $askedByMe: Boolean, $askedByWorkerRef: ID, $askedByAppRef: ID, $assigneeRef: ID, $unassigned: Boolean, $state: [QuestionState!], $tier: QuestionTier, $priority: [QuestionPriority!], $sort: QuestionSort, $limit: Int, $offset: Int) {
+	questions(search: $search, appRef: $appRef, logRef: $logRef, awaitingMe: $awaitingMe, assignedToOthers: $assignedToOthers, authorizes: $authorizes, answered: $answered, answeredSince: $answeredSince, askedByMe: $askedByMe, askedByWorkerRef: $askedByWorkerRef, askedByAppRef: $askedByAppRef, assigneeRef: $assigneeRef, unassigned: $unassigned, state: $state, tier: $tier, priority: $priority, sort: $sort, limit: $limit, offset: $offset) {
 		total
+		assignedToOthers
 		items {
 			... QuestionFields
 		}
@@ -237011,6 +237517,7 @@ func QuestionsSearch(
 	appRef *string,
 	logRef *string,
 	awaitingMe *bool,
+	assignedToOthers *bool,
 	authorizes *bool,
 	answered *bool,
 	answeredSince *string,
@@ -237034,6 +237541,7 @@ func QuestionsSearch(
 			AppRef:           appRef,
 			LogRef:           logRef,
 			AwaitingMe:       awaitingMe,
+			AssignedToOthers: assignedToOthers,
 			Authorizes:       authorizes,
 			Answered:         answered,
 			AnsweredSince:    answeredSince,
@@ -239030,6 +239538,96 @@ func RemoveOrgMember(
 	}
 
 	data_ = &RemoveOrgMemberResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by RenameQuestionLog.
+const RenameQuestionLog_Operation = `
+mutation RenameQuestionLog ($logRef: ID!, $name: String!, $expectedRevision: Int!, $reason: String!) {
+	renameQuestionLog(logRef: $logRef, name: $name, expectedRevision: $expectedRevision, reason: $reason) {
+		... QuestionLogFields
+	}
+}
+fragment QuestionLogFields on QuestionLog {
+	id
+	urn
+	loc
+	name
+	prefix
+	lastCode
+	revSeq
+	portalUrl
+	memoryId
+	defaultDeciderIds
+	defaultDeciders {
+		... QuestionActorRefFields
+	}
+	eligibleDeciderIds
+	eligibleDeciders {
+		... QuestionActorRefFields
+	}
+	identityMerges {
+		... QuestionIdentityMergeFields
+	}
+	purges {
+		code
+		at
+		reason
+		contentHash
+		byUserId
+		by {
+			... QuestionActorRefFields
+		}
+	}
+}
+fragment QuestionActorRefFields on CommentActorRef {
+	id
+	name
+	handle
+	urn
+}
+fragment QuestionIdentityMergeFields on QuestionIdentityMerge {
+	fromUserId
+	from {
+		... QuestionActorRefFields
+	}
+	toUserId
+	to {
+		... QuestionActorRefFields
+	}
+	mergedAt
+}
+`
+
+// Rename a log as a revision of the log; its loc, codes and questions stay (hadron-server#9576, cli#4727).
+func RenameQuestionLog(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	logRef string,
+	name string,
+	expectedRevision int,
+	reason string,
+) (data_ *RenameQuestionLogResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "RenameQuestionLog",
+		Query:  RenameQuestionLog_Operation,
+		Variables: &__RenameQuestionLogInput{
+			LogRef:           logRef,
+			Name:             name,
+			ExpectedRevision: expectedRevision,
+			Reason:           reason,
+		},
+	}
+
+	data_ = &RenameQuestionLogResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -244266,6 +244864,54 @@ func SetAppPropertiesInstructed(
 	}
 
 	data_ = &SetAppPropertiesInstructedResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The mutation executed by SetAppQuestionDeciders.
+const SetAppQuestionDeciders_Operation = `
+mutation SetAppQuestionDeciders ($appRef: ID!, $deciders: [ID!]!, $reason: String!) {
+	setAppQuestionDeciders(appRef: $appRef, deciders: $deciders, reason: $reason) {
+		appId
+		deciderIds
+		deciders {
+			... QuestionActorRefFields
+		}
+	}
+}
+fragment QuestionActorRefFields on CommentActorRef {
+	id
+	name
+	handle
+	urn
+}
+`
+
+func SetAppQuestionDeciders(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	appRef string,
+	deciders []string,
+	reason string,
+) (data_ *SetAppQuestionDecidersResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "SetAppQuestionDeciders",
+		Query:  SetAppQuestionDeciders_Operation,
+		Variables: &__SetAppQuestionDecidersInput{
+			AppRef:   appRef,
+			Deciders: deciders,
+			Reason:   reason,
+		},
+	}
+
+	data_ = &SetAppQuestionDecidersResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

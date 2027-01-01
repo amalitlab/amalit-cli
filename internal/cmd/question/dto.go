@@ -166,8 +166,11 @@ type questionLogDTO struct {
 }
 
 type questionPageDTO struct {
-	Total int           `json:"total"`
-	Items []questionDTO `json:"items"`
+	Total int `json:"total"`
+	// AssignedToOthers is, with awaitingMe, how many open questions the caller decides were left out because they are assigned to
+	// someone else (0 otherwise). It is additive (cli#4727).
+	AssignedToOthers int           `json:"assignedToOthers"`
+	Items            []questionDTO `json:"items"`
 }
 
 type verificationDTO struct {
