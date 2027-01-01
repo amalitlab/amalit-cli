@@ -108,9 +108,13 @@ func TestChannelMemberAddPrintsTheRowWithItsID4615(t *testing.T) {
 }
 
 func TestChannelMemberAddNullAnswerIsAnError4615(t *testing.T) {
-	_, _, err := run4615(t, func(string, int) string { return `{"data":{"addChannelMember":null}}` }, "member", "add", "room", "--user", "a")
-	if err == nil {
-		t.Error("a null answer must not print as an add")
+	out, _, err := run4615(t, func(string, int) string { return `{"data":{"addChannelMember":null}}` }, "member", "add", "room", "--user", "a")
+	if err == nil || exitCodeFor(err) != exitcode.Error || strings.Contains(out, "added") {
+		t.Errorf("a null answer must not print as an add: exit %v err %v out %q", exitCodeFor(err), err, out)
+	}
+	out, _, err = run4615(t, func(string, int) string { return `{"data":{"updateChannelMember":null}}` }, "member", "update", "m1", "--active")
+	if err == nil || exitCodeFor(err) != exitcode.Error || strings.Contains(out, "updated") {
+		t.Errorf("a null answer must not print as an update: exit %v err %v out %q", exitCodeFor(err), err, out)
 	}
 }
 
@@ -221,6 +225,15 @@ func TestChannelMemberUpdatePrintsTheRow4615(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	var keys map[string]json.RawMessage
+	if e := json.Unmarshal([]byte(out), &keys); e != nil {
+		t.Fatal(e)
+	}
+	for _, k := range []string{"notify", "lastSeenSeq"} {
+		if string(keys[k]) != "null" {
+			t.Errorf("%s must be present and null on another person's row, got %q", k, keys[k])
+		}
+	}
 	var got struct {
 		ID          string  `json:"id"`
 		Active      bool    `json:"active"`
@@ -254,8 +267,8 @@ func TestChannelMemberWritesDryRunSendNothing4615(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: a dry run needs no --yes and exits 0: %v", tc.op, err)
 		}
-		if writeCount4615(counts) != 0 {
-			t.Errorf("%s: a dry run sends no mutation: %v", tc.op, counts)
+		if writeCount4615(counts) != 0 || len(counts) != 0 {
+			t.Errorf("%s: a dry run sends no request at all: %v", tc.op, counts)
 		}
 		var got struct {
 			DryRun    bool           `json:"dryRun"`
@@ -282,5 +295,133 @@ func TestChannelMemberDryRunStillRefusesBadUsage4615(t *testing.T) {
 	_, _, err = run4615(t, func(op string, n int) string { counts[op]++; return "{}" }, "member", "update", "m1", "--dry-run")
 	if err == nil || exitCodeFor(err) != exitcode.Usage || len(counts) != 0 {
 		t.Errorf("update with no flag under --dry-run: %v %v", err, counts)
+	}
+}
+
+// A write that went out is never reported as a failure because the answer had no Channel (BLIND P2-1).
+func TestChannelMemberWriteWithoutItsChannelStillReportsTheRow4615(t *testing.T) {
+	for _, tc := range []struct {
+		op, key string
+		args    []string
+	}{
+		{"AddChannelMember", "addChannelMember", []string{"member", "add", "room", "--user", "holger"}},
+		{"UpdateChannelMember", "updateChannelMember", []string{"member", "update", "m1", "--active=false"}},
+	} {
+		resp := func(string, int) string { return `{"data":{"` + tc.key + `":` + mine4615 + `,"channel":null}}}` }
+		out, _, err := run4615(t, resp, append(append([]string{}, tc.args...), "--json")...)
+		if err != nil {
+			t.Fatalf("%s: the write was accepted, so exit 0: %v", tc.op, err)
+		}
+		var got struct {
+			ID         string          `json:"id"`
+			Channel    json.RawMessage `json:"channel"`
+			Unreadable bool            `json:"channelUnreadable"`
+		}
+		if e := json.Unmarshal([]byte(out), &got); e != nil || got.ID != "m1" || string(got.Channel) != "null" || !got.Unreadable {
+			t.Errorf("%s: the row keeps its id and says the Channel is not shown: %v %s", tc.op, e, out)
+		}
+		text, _, err := run4615(t, resp, tc.args...)
+		if err != nil || !strings.Contains(text, "m1") || !strings.Contains(text, "not shown") {
+			t.Errorf("%s text: %v %q", tc.op, err, text)
+		}
+	}
+}
+
+// Text carries every field --json carries (gate condition 8; BLIND P2-3).
+func TestChannelMemberWriteTextCarriesTheJSONFields4615(t *testing.T) {
+	text, _, err := run4615(t, func(string, int) string { return added4615() }, "member", "add", "room", "--user", "holger")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"m1", "c1", "team", "hrn:node:acme.com:team-shared:chats:team", "Holger", "user", "mentions", "7", "2026-12-01T00:00:00Z", "active", "can post", "notify", "last seen", "created"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("text lacks %q: %s", want, text)
+		}
+	}
+}
+
+func TestChannelMemberTextShowsPausedAndCannotPost4615(t *testing.T) {
+	paused := strings.Replace(strings.Replace(mine4615, `"active":true`, `"active":false`, 1), `"canPost":true`, `"canPost":false`, 1)
+	text, _, err := run4615(t, func(string, int) string {
+		return `{"data":{"updateChannelMember":` + paused + `,"channel":` + chRef4615 + `}}}`
+	}, "member", "update", "m1", "--active=false")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fields := strings.Join(strings.Fields(text), " ")
+	if !strings.Contains(fields, "active no") || !strings.Contains(fields, "can post no") {
+		t.Errorf("a paused member that cannot post says so in the table: %q", text)
+	}
+}
+
+// A control character in a name or an id must not reach the terminal (SafeCell).
+func TestChannelMemberTextIsTerminalSafe4615(t *testing.T) {
+	evil := strings.Replace(mine4615, `"displayName":"Holger"`, `"displayName":"Hol\u001b[31mger"`, 1)
+	text, _, err := run4615(t, func(string, int) string {
+		return `{"data":{"addChannelMember":` + evil + `,"channel":` + chRef4615 + `}}}`
+	}, "member", "add", "room", "--user", "holger")
+	if err != nil || strings.ContainsRune(text, 0x1b) {
+		t.Errorf("escape in output: %v %q", err, text)
+	}
+}
+
+// A blank positional (an unset variable) is usage, and nothing is sent, under --dry-run too (BLIND P3-4).
+func TestChannelMemberBlankPositionalsAreUsage4615(t *testing.T) {
+	for _, args := range [][]string{
+		{"member", "add", "", "--user", "a"},
+		{"member", "add", "  ", "--user", "a", "--dry-run"},
+		{"member", "rm", "", "--yes"},
+		{"member", "rm", "", "--dry-run"},
+		{"member", "update", "", "--active"},
+		{"member", "update", "", "--active", "--dry-run"},
+	} {
+		counts := map[string]int{}
+		_, _, err := run4615(t, func(op string, n int) string { counts[op]++; return "{}" }, args...)
+		if err == nil || exitCodeFor(err) != exitcode.Usage || len(counts) != 0 {
+			t.Errorf("%q: want usage (2) and no request (err %v, counts %v)", args, err, counts)
+		}
+	}
+}
+
+// What --dry-run prints is what the real call sends (BLIND P3-6).
+func TestChannelMemberDryRunMatchesTheRealRequest4615(t *testing.T) {
+	upd := `{"data":{"updateChannelMember":` + mine4615 + `,"channel":` + chRef4615 + `}}}`
+	for _, tc := range []struct {
+		op, key string
+		args    []string
+		resp    string
+	}{
+		{"AddChannelMember", "addChannelMember", []string{"member", "add", "room", "--worker", "dara", "--can-post=false", "--notify", "all"}, added4615()},
+		{"AddChannelMember", "addChannelMember", []string{"member", "add", "room", "--user", "holger"}, added4615()},
+		{"UpdateChannelMember", "updateChannelMember", []string{"member", "update", "m1", "--active=false", "--notify", "none"}, upd},
+		{"RemoveChannelMember", "removeChannelMember", []string{"member", "rm", "m1", "--yes"}, `{"data":{"removeChannelMember":true}}`},
+	} {
+		_, captured, err := run4615(t, func(string, int) string { return tc.resp }, tc.args...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		real := vars4615(t, captured[tc.op])
+		dry, _, err := run4615(t, func(string, int) string { return "{}" }, append(append([]string{}, tc.args...), "--dry-run", "--json")...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got struct {
+			Variables map[string]any `json:"variables"`
+		}
+		if e := json.Unmarshal([]byte(dry), &got); e != nil || len(got.Variables) != len(real) {
+			t.Errorf("%s: dry-run variables %v differ from the request %v (%v)", tc.op, got.Variables, real, e)
+		}
+		for k, v := range real {
+			if got.Variables[k] != v {
+				t.Errorf("%s: %s dry-run %v, request %v", tc.op, k, got.Variables[k], v)
+			}
+		}
+	}
+}
+
+func TestChannelMemberRmFalseMessageIsPlain4615(t *testing.T) {
+	_, _, err := run4615(t, func(string, int) string { return `{"data":{"removeChannelMember":false}}` }, "member", "rm", "m1", "--yes")
+	if err == nil || !strings.Contains(err.Error(), "reported that nothing was removed") {
+		t.Errorf("%v", err)
 	}
 }

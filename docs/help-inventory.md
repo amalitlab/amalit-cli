@@ -505,10 +505,10 @@ section between the markers.
 | `channel list` | ls |  | y | #1054 | e089154a16b9 |  | unread |  |
 | `channel mark-read` |  |  | y | #1054 | 5540e478a09d |  | unread |  |
 | `channel member` |  |  | n | #1054 | b6304c2aeaf4 |  | unread |  |
-| `channel member add` |  |  | y | #1054 | 993e1735e9bd |  | unread |  |
+| `channel member add` |  |  | y | #1054 | cb57ee9bb439 |  | unread |  |
 | `channel member list` | ls |  | y | #1054 | 7f99cd8069e6 |  | unread |  |
-| `channel member rm` |  |  | y | #1054 | 99f65cdead63 |  | unread |  |
-| `channel member update` |  |  | y | #1054 | e739404d82eb |  | unread |  |
+| `channel member rm` |  |  | y | #1054 | d2e985a7720f |  | unread |  |
+| `channel member update` |  |  | y | #1054 | 92f8fadbd07c |  | unread |  |
 | `channel membership` |  |  | y | #1054 | 47b454f0cb3e |  | unread |  |
 | `channel mine` |  |  | y | #1054 | ff8e63e3cc31 |  | unread |  |
 | `channel post` |  |  | y | #1054 | 4e5ad12c1266 |  | unread |  |

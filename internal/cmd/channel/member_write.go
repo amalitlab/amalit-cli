@@ -15,9 +15,10 @@ import (
 )
 
 // Adding, removing and changing another member's row (cli#4615 slice C; spec cor:dmo:090:00). The CLI decides
-// nothing about who may: the server answers, and every refusal goes through api.MapError. A member id that
-// belongs to another Channel, or to nobody, is the server's refusal, never a CLI guess. A person or Worker ref is
-// passed through unexamined (an email is the server's URN_NOT_QUALIFIED).
+// nothing about who may: the server answers, and every refusal goes through api.MapError. rm and update send the
+// member id alone, with no Channel, so the id selects its row in whichever Channel it belongs to: the server
+// refuses an unknown id or a row the caller may not change, and cannot tell a pasted id from the one meant. A
+// person or Worker ref is passed through unexamined (an email is the server's URN_NOT_QUALIFIED).
 
 // parseNotify turns --notify into the wire enum, loudly: an unknown word is a usage error, never a guess.
 func parseNotify(s string) (*gen.ChannelNotify, error) {
@@ -51,41 +52,78 @@ func notifyFlag(cmd *cobra.Command, v string) (*gen.ChannelNotify, error) {
 	return parseNotify(v)
 }
 
-// writeVars are the variables a write would send, by the names the server uses, for --dry-run. Only the fields
-// that would go on the wire are in it.
-func writeVars(kv ...any) map[string]any {
-	m := map[string]any{}
-	for i := 0; i+1 < len(kv); i += 2 {
-		switch v := kv[i+1].(type) {
-		case *bool:
-			if v != nil {
-				m[kv[i].(string)] = *v
-			}
-		case *gen.ChannelNotify:
-			if v != nil {
-				m[kv[i].(string)] = string(*v)
-			}
-		case string:
-			if v != "" {
-				m[kv[i].(string)] = v
-			}
-		}
-	}
-	return m
+// writtenDTO is the row a write answers with. Channel is null, and channelUnreadable true, when the server
+// answered the row without its Channel (someone who lost read access): the write was accepted and the member id is
+// still printed, never reported as a failure (the same case as "channel membership"'s unreadable).
+type writtenDTO struct {
+	memberDTO
+	Channel           *channelRefDTO `json:"channel"`
+	ChannelUnreadable bool           `json:"channelUnreadable,omitempty"`
 }
 
-func printMemberRow(f *cmdutil.Factory, row membershipDTO, verb string) error {
+func writtenRow(m gen.ChannelMemberCore, ch *channelRefDTO) writtenDTO {
+	return writtenDTO{memberDTO: memberFrom(m), Channel: ch, ChannelUnreadable: ch == nil}
+}
+
+// printMemberRow prints every field --json carries (gate condition 8); notify and lastSeenSeq are blank when null.
+func printMemberRow(f *cmdutil.Factory, row writtenDTO, verb string) error {
 	return output.Write(f.IOStreams, f.JSON, row, func(w io.Writer) error {
-		note := ""
-		if !row.Active {
-			note += ", paused"
+		if _, err := fmt.Fprintf(w, "✓ %s member %s\n", verb, output.SafeCell(row.ID)); err != nil {
+			return err
 		}
-		if !row.CanPost {
-			note += ", cannot post"
+		t := output.NewTable(w, "FIELD", "VALUE")
+		if row.Channel != nil {
+			t.Row("channel", output.SafeCell(row.Channel.Name))
+			t.Row("channel id", output.SafeCell(row.Channel.ID))
+			t.Row("address", addressCell(row.Channel.Address))
+		} else {
+			t.Row("channel", "not shown: the server answered the row without its Channel")
 		}
-		_, err := fmt.Fprintf(w, "✓ %s %s in channel %s (member id %s%s)\n", verb, row.Member.cell(), output.SafeCell(row.Channel.Name), output.SafeCell(row.ID), note)
-		return err
+		t.Row("member id", output.SafeCell(row.ID))
+		t.Row("member", row.Member.cell())
+		t.Row("kind", row.Member.Kind)
+		if row.Member.ID != nil {
+			t.Row("worker id", output.SafeCell(*row.Member.ID))
+		}
+		t.Row("active", yesNo(row.Active))
+		t.Row("can post", yesNo(row.CanPost))
+		t.Row("notify", blankIfNil(row.Notify))
+		seen := ""
+		if row.LastSeenSeq != nil {
+			seen = fmt.Sprint(*row.LastSeenSeq)
+		}
+		t.Row("last seen", seen)
+		t.Row("created", output.SafeCell(row.CreatedAt))
+		return t.Flush()
 	})
+}
+
+func channelOf(id, name string, addr *string, ok bool) *channelRefDTO {
+	if !ok {
+		return nil
+	}
+	c := channelRef(id, name, addr)
+	return &c
+}
+
+// needRef refuses a blank positional (an unset shell variable) as usage, before anything is sent.
+func needRef(what, v string) error {
+	if strings.TrimSpace(v) == "" {
+		return exitcode.Newf(exitcode.Usage, "%s is empty (is a variable unset?)", what)
+	}
+	return nil
+}
+
+func putBool(m map[string]any, k string, v *bool) {
+	if v != nil {
+		m[k] = *v
+	}
+}
+
+func putNotify(m map[string]any, k string, v *gen.ChannelNotify) {
+	if v != nil {
+		m[k] = string(*v)
+	}
 }
 
 func newCmdMemberAdd(f *cmdutil.Factory) *cobra.Command {
@@ -112,7 +150,8 @@ owner, may be added. Adding a member whose row was removed restores it.
 A busy or racing server answers CHANNEL_MEMBER_BUSY or CHANNEL_MEMBER_RESTORE_RACE
 (exit 7): nothing was written, and running the command again is safe.
 
---dry-run prints the operation and variables it would send and sends nothing.`,
+--dry-run prints the operation and variables it would send and sends nothing; refs are
+shown as typed and are not checked, so a dry run cannot tell you a ref would not resolve.`,
 		Example: `  amalit channel member add hrn:node:acme.com:team-shared:chats:team --user holger
   amalit channel member add 01a0a702033c7099b23cbd358cd0c269 --worker dara --notify mentions
   amalit channel member add hrn:node:acme.com:team-shared:chats:team --user holger --can-post=false --dry-run`,
@@ -131,8 +170,19 @@ A busy or racing server answers CHANNEL_MEMBER_BUSY or CHANNEL_MEMBER_RESTORE_RA
 			if err != nil {
 				return err
 			}
+			if err := needRef("the channel", args[0]); err != nil {
+				return err
+			}
 			cp := triState(cmd, "can-post", canPost)
-			vars := writeVars("channelRef", args[0], "userRef", user, "workerRef", worker, "canPost", cp, "notify", n)
+			// The dry run prints exactly what the real call below sends: one set of variables, built once.
+			vars := map[string]any{"channelRef": args[0]}
+			if uSet {
+				vars["userRef"] = user
+			} else {
+				vars["workerRef"] = worker
+			}
+			putBool(vars, "canPost", cp)
+			putNotify(vars, "notify", n)
 			if dryRun {
 				return printDryRun(f, "addChannelMember", vars)
 			}
@@ -144,12 +194,15 @@ A busy or racing server answers CHANNEL_MEMBER_BUSY or CHANNEL_MEMBER_RESTORE_RA
 			if err != nil {
 				return api.MapError(err)
 			}
-			if resp == nil || resp.AddChannelMember == nil || resp.AddChannelMember.Channel == nil {
+			if resp == nil || resp.AddChannelMember == nil {
 				return exitcode.Newf(exitcode.Error, "the server returned no membership for addChannelMember; not reporting an add")
 			}
 			m := resp.AddChannelMember
-			row := membershipDTO{memberDTO: memberFrom(m.ChannelMemberCore), Channel: channelRef(m.Channel.Id, m.Channel.Name, m.Channel.ChatRootUrn)}
-			return printMemberRow(f, row, "added")
+			var ch *channelRefDTO
+			if m.Channel != nil {
+				ch = channelOf(m.Channel.Id, m.Channel.Name, m.Channel.ChatRootUrn, true)
+			}
+			return printMemberRow(f, writtenRow(m.ChannelMemberCore, ch), "added")
 		},
 	}
 	cmd.Flags().StringVar(&user, "user", "", "the person to add: user id, handle or hrn:user:<handle>")
@@ -177,18 +230,24 @@ own row, or anyone's if you can write the host memory. The row keeps its read ma
 adding or joining again restores it.
 
 Removing is reversible, so it asks for confirmation on a terminal and needs --yes anywhere
-else (exit 2, nothing sent). A member id from another Channel, or one that does not exist,
-is the server's refusal, not a CLI guess. A server answer of false is exit 4, never a
-success.
+else (exit 2, nothing sent). The member id alone selects the row, in whichever Channel it
+belongs to: the request names no Channel, so a wrongly pasted id is a valid target if you
+may change that row. Take the id from "member list" or "member add" of the Channel you mean.
+The server refuses an id that does not exist or a row you may not change. A server answer of
+false is exit 4, never a success.
 
 A busy server answers CHANNEL_MEMBER_BUSY (exit 7): nothing was written, and running the
 command again is safe.
 
---dry-run prints the operation and variables it would send, sends nothing, and needs no --yes.`,
+--dry-run prints the operation and variables it would send, sends nothing, and needs no
+--yes; the id is shown as typed and is not checked.`,
 		Example: `  amalit channel member rm 01a0a702033c7099b23cbd358cd0c269 --yes
   amalit channel member rm 01a0a702033c7099b23cbd358cd0c269 --dry-run`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := needRef("the member id", args[0]); err != nil {
+				return err
+			}
 			if dryRun {
 				return printDryRun(f, "removeChannelMember", map[string]any{"memberId": args[0]})
 			}
@@ -204,7 +263,7 @@ command again is safe.
 				return api.MapError(err)
 			}
 			if resp == nil || !resp.RemoveChannelMember {
-				return exitcode.Newf(exitcode.NotFound, "nothing was removed: no such member row (the id given is not shown)")
+				return exitcode.Newf(exitcode.NotFound, "the server reported that nothing was removed (the id given is not shown)")
 			}
 			dto := map[string]string{"ref": args[0], "status": "removed"}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
@@ -229,8 +288,8 @@ func newCmdMemberUpdate(f *cmdutil.Factory) *cobra.Command {
 preserved, so --active=false and --can-post=false are sent as false, not dropped.
 
 --active=false pauses the member. Who may end a pause is the server's rule, and the CLI
-makes no claim about it: the server decides, and a refusal (CHANNEL_MEMBER_PAUSED, exit 5)
-leaves the row as it was. Leaving and joining again keeps a pause.
+makes no claim about it: the server decides, and a CHANNEL_MEMBER_PAUSED refusal (exit 5)
+leaves the row as it was.
 
 Who may change a row is the server's rule too: the member on their own row, or anyone who
 can write the host memory; a person who cannot write it cannot give themselves --can-post.
@@ -239,7 +298,8 @@ notify and lastSeenSeq are blank on anyone else's row.
 A busy server answers CHANNEL_MEMBER_BUSY (exit 7): nothing was written, and running the
 command again is safe.
 
---dry-run prints the operation and variables it would send and sends nothing.`,
+--dry-run prints the operation and variables it would send and sends nothing; refs are
+shown as typed and are not checked, so a dry run cannot tell you a ref would not resolve.`,
 		Example: `  amalit channel member update 01a0a702033c7099b23cbd358cd0c269 --active=false
   amalit channel member update 01a0a702033c7099b23cbd358cd0c269 --can-post --notify mentions
   amalit channel member update 01a0a702033c7099b23cbd358cd0c269 --notify none --dry-run`,
@@ -249,13 +309,18 @@ command again is safe.
 			if err != nil {
 				return err
 			}
+			if err := needRef("the member id", args[0]); err != nil {
+				return err
+			}
 			a, cp := triState(cmd, "active", active), triState(cmd, "can-post", canPost)
 			if a == nil && cp == nil && n == nil {
 				return exitcode.Newf(exitcode.Usage, "give at least one of --active, --can-post and --notify")
 			}
+			vars := map[string]any{"memberId": args[0]}
+			putBool(vars, "active", a)
+			putBool(vars, "canPost", cp)
+			putNotify(vars, "notify", n)
 			if dryRun {
-				vars := writeVars("active", a, "canPost", cp, "notify", n)
-				vars["memberId"] = args[0]
 				return printDryRun(f, "updateChannelMember", vars)
 			}
 			client, err := f.GraphQLClient()
@@ -266,12 +331,15 @@ command again is safe.
 			if err != nil {
 				return api.MapError(err)
 			}
-			if resp == nil || resp.UpdateChannelMember == nil || resp.UpdateChannelMember.Channel == nil {
+			if resp == nil || resp.UpdateChannelMember == nil {
 				return exitcode.Newf(exitcode.Error, "the server returned no membership for updateChannelMember; not reporting an update")
 			}
 			m := resp.UpdateChannelMember
-			row := membershipDTO{memberDTO: memberFrom(m.ChannelMemberCore), Channel: channelRef(m.Channel.Id, m.Channel.Name, m.Channel.ChatRootUrn)}
-			return printMemberRow(f, row, "updated")
+			var ch *channelRefDTO
+			if m.Channel != nil {
+				ch = channelOf(m.Channel.Id, m.Channel.Name, m.Channel.ChatRootUrn, true)
+			}
+			return printMemberRow(f, writtenRow(m.ChannelMemberCore, ch), "updated")
 		},
 	}
 	cmd.Flags().BoolVar(&active, "active", false, "set the member active (--active=false pauses them; the server decides who may end a pause)")
