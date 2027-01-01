@@ -662,7 +662,9 @@ func renderError(f *cmdutil.Factory, err error) int {
 			failure["ceremonyUrl"] = output.ExactJSONString(url)
 		}
 		// cli#3936: an act (an API token, an account deletion, an OWNER grant) the server staged for a passkey
-		// confirmation. Same two keys and the same exactness; the two kinds never occur together.
+		// confirmation (a person with no live passkey is not asked for one to delete their own account, amalit-server#9724,
+		// and from the CLI a server at 0.132.0 or later answers FRESH_SIGN_IN_REQUIRED for a deletion, cli#4489).
+		// Same two keys and the same exactness; the two kinds never occur together.
 		var stagedAct interface{ StagedActConfirmation() (string, string) }
 		if errors.As(err, &stagedAct) {
 			id, url := stagedAct.StagedActConfirmation()
