@@ -5,7 +5,9 @@ import (
 	"testing"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/cmd/agentic"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // cli#4774: the seven P3 follow-ups of the --channel check (#4773). Item 1 is the one behaviour change; item 5 changes a
@@ -121,5 +123,15 @@ func TestChannelMissingErrorScrubsTheMemberID4774(t *testing.T) {
 	}
 	if !strings.Contains(r.err.Error(), "m1") {
 		t.Errorf("the error still names the member: %v", r.err)
+	}
+}
+
+// cli#4778: `member rm` refuses off a terminal with the very text and code `cmdutil.Confirm` gives, from the one shared rule.
+func TestChannelMemberRmRefusalIsConfirmsRefusal4778(t *testing.T) {
+	off, _, _ := output.Test()
+	want := cmdutil.Confirm(off, false, "Proceed?")
+	r := run4755(t, respond4770(membersOf4770(row4770("m1"), "", false)), "member", "rm", "m1", "--channel", "room")
+	if r.err == nil || want == nil || r.err.Error() != want.Error() || exitCodeFor(r.err) != exitcode.Usage {
+		t.Errorf("member rm: want %v (exit 2), got %d: %v", want, exitCodeFor(r.err), r.err)
 	}
 }
