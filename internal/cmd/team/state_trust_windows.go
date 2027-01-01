@@ -33,3 +33,8 @@ func readTrustedPlainBinding(dir string, strict bool) ([]byte, error) {
 	}
 	return os.ReadFile(dir + string(os.PathSeparator) + bindingFileName) // #nosec G304 — the plain directory's own cache
 }
+
+// readBindingRegular on Windows reads the file as os.ReadFile does: there is no FIFO to wait on there (cli#4769).
+func readBindingRegular(path string) ([]byte, error) {
+	return os.ReadFile(path) // #nosec G304 -- a worktree's git dir binding
+}
