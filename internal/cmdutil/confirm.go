@@ -20,6 +20,24 @@ func showPrompt(io *output.IOStreams, format string, args ...any) error {
 	return nil
 }
 
+// ProceedRefusal is the text of the non-interactive refusal of a write that asks for confirmation (Confirm, and commands that
+// check before their own prompt); a deletion says its own (deleteRefusal).
+const ProceedRefusal = "refusing to proceed without --yes in non-interactive mode"
+
+const deleteRefusal = "refusing to delete without --yes in non-interactive mode (the target given is not shown)"
+
+// RequireYes is the one rule of the non-interactive refusal: with --yes, or with a terminal on stdin to ask on, it is nil;
+// otherwise it is a Usage error (exit 2) carrying text, and nothing has been sent. Confirm, ConfirmDeletion and a command that
+// checks before its own prompt (`channel member rm`) all go through it, so the condition and the exit code cannot drift (cli#4778).
+// The prompt is answered on stdin (and rendered on stderr), so stdin is what must be interactive: a redirected stdout does not
+// preclude asking.
+func RequireYes(io *output.IOStreams, yes bool, text string) error {
+	if yes || io.IsInputTerminal() {
+		return nil
+	}
+	return exitcode.Newf(exitcode.Usage, "%s", text)
+}
+
 // ConfirmDeletion gates destructive commands. --yes skips the prompt;
 // otherwise an interactive terminal asks y/N, and a non-interactive
 // caller (scripts, agents) is refused with a Usage error so deletions
@@ -28,11 +46,8 @@ func ConfirmDeletion(io *output.IOStreams, yes bool, what string) error {
 	if yes {
 		return nil
 	}
-	// The prompt is answered on stdin (and rendered on stderr), so
-	// stdin is what must be interactive — a redirected stdout doesn't
-	// preclude asking.
-	if !io.IsInputTerminal() {
-		return exitcode.Newf(exitcode.Usage, "refusing to delete without --yes in non-interactive mode (the target given is not shown)")
+	if err := RequireYes(io, yes, deleteRefusal); err != nil {
+		return err
 	}
 	if err := showPrompt(io, "Delete %s? This cannot be undone. (y/N) ", what); err != nil {
 		return err
@@ -61,8 +76,8 @@ func Confirm(io *output.IOStreams, yes bool, prompt string) error {
 	if yes {
 		return nil
 	}
-	if !io.IsInputTerminal() {
-		return exitcode.Newf(exitcode.Usage, "refusing to proceed without --yes in non-interactive mode")
+	if err := RequireYes(io, yes, ProceedRefusal); err != nil {
+		return err
 	}
 	if err := showPrompt(io, "%s (y/N) ", prompt); err != nil {
 		return err

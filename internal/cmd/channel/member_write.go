@@ -126,10 +126,10 @@ func putNotify(m map[string]any, k string, v *gen.ChannelNotify) {
 // dry run, it is exit 2 with nothing sent (cli#4774). It runs BEFORE the --channel read, so the help's "nothing sent" is true;
 // on a terminal the prompt itself still comes after the check, so a doomed write does not ask first.
 func needYesOffTerminal(f *cmdutil.Factory, yes, dryRun bool) error {
-	if yes || dryRun || f.IOStreams.IsInputTerminal() {
+	if dryRun {
 		return nil
 	}
-	return exitcode.Newf(exitcode.Usage, "refusing to proceed without --yes in non-interactive mode")
+	return cmdutil.RequireYes(f.IOStreams, yes, cmdutil.ProceedRefusal)
 }
 
 // channelCheck runs the optional --channel check (cli#4770) when the flag was given, before the dry run and before any
