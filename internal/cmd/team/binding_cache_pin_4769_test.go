@@ -49,7 +49,7 @@ var bindingCacheUsers4769 = map[string]string{
 	"delivery/deliver.go|boundState":                       "reads through internal/bindingcache (cli#4771 slice A): owner, type and mode judged from the opened descriptors; the constants alias its names",
 	"delivery/plaindir.go|<package>":                       "reads through internal/bindingcache (cli#4771 slice A): owner, type and mode judged from the opened descriptors; the constants alias its names",
 	"delivery/plaindir.go|plainBoundState":                 "reads through internal/bindingcache (cli#4771 slice A): owner, type and mode judged from the opened descriptors; the constants alias its names",
-	"delivery/plaindir.go|readTerminalRecord":              "reads through internal/bindingcache (cli#4771 slice A): owner, type and mode judged from the opened descriptors; the constants alias its names",
+	"delivery/plaindir.go|readTerminalRecordRefused":       "reads through internal/bindingcache (cli#4771 slice A): owner, type and mode judged from the opened descriptors; the constants alias its names",
 	"delivery/relaunch_binding.go|WorktreeBindingIdentity": "reads through internal/bindingcache (cli#4771 slice A): owner, type and mode judged from the opened descriptors; the constants alias its names",
 	"filterreport/binding.go|ReadBinding":                  "a HOST-SIDE reader of another worker's binding by its own spelling, not through the trusted reader: slice B of cli#4771",
 	"filterreport/binding.go|ReadNearestBinding":           "a HOST-SIDE reader of another worker's binding by its own spelling, not through the trusted reader: slice B of cli#4771",

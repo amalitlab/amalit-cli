@@ -18,6 +18,13 @@ import (
 // who may: the server answers (a Worker never joins by itself, a private memory admits only its owner, a person
 // who cannot write the host memory is refused), and every refusal goes through api.MapError.
 
+// memberStatusDTO is what `member rm` and `leave` print on success: the ref as typed and what became of it (cli#4770; it
+// prints the same JSON the map of the same two keys did).
+type memberStatusDTO struct {
+	Ref    string `json:"ref"`
+	Status string `json:"status"`
+}
+
 // dryRunDTO is what a --dry-run prints in place of sending a write: the operation and the variables it would
 // have sent. Nothing is requested, so there is no answer to show.
 type dryRunDTO struct {
@@ -147,7 +154,7 @@ needs no --yes.`,
 			if resp == nil || !resp.LeaveChannel {
 				return exitcode.Newf(exitcode.NotFound, "nothing was left: you are not a member of this Channel, or it is not readable (the id or address given is not shown)")
 			}
-			dto := map[string]string{"ref": args[0], "status": "left"}
+			dto := memberStatusDTO{Ref: args[0], Status: "left"}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				_, err := fmt.Fprintf(w, "✓ left channel %s\n", output.SafeCell(args[0]))
 				return err
