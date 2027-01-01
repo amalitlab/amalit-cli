@@ -123,7 +123,7 @@ func TestChannelMemberCheckSaysWhenRowsWereSkipped4774(t *testing.T) {
 
 // Item 6: the leave JSON sentence is said once, and `member update`'s Use line lists --channel.
 func TestChannelMemberDocsAreConsistent4774(t *testing.T) {
-	if n := strings.Count(agentic.Doc(), `{"ref":<channel>,"status":"left"}`); n != 1 {
+	if n := strings.Count(agentic.Doc(), `"status":"left"`); n != 1 {
 		t.Errorf("the leave JSON sentence appears %d times in agentic-usage.md, want once", n)
 	}
 	f, out := testFactory(t)

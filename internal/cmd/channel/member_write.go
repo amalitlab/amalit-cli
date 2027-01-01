@@ -55,9 +55,12 @@ func notifyFlag(cmd *cobra.Command, v string) (*gen.ChannelNotify, error) {
 // channelFlagUsage is the help of --channel on `member rm` and `member update` (cli#4770).
 const channelFlagUsage = "advisory check: refuse (exit 4, nothing written) unless the member id is listed in this Channel (id or address); the server stays the authority"
 
+// dryRunUsage is the help of --dry-run on `member rm` and `member update`: with --channel the one read still runs (cli#4774).
+const dryRunUsage = "print the operation and variables it would send, and write nothing (with --channel, its one read still runs)"
+
 // writtenDTO is the row a write answers with. The server refuses a write in a Channel the caller cannot read (the same
 // not-found as a missing one, amalit-server#9905), so a row answered without its Channel is not a case a real server
-// produces; it is an error (channelWritten), not a row with a missing Channel (cli#4770).
+// produces; it is an error (channelMissing), not a row with a missing Channel (cli#4770).
 type writtenDTO struct {
 	memberDTO
 	Channel channelRefDTO `json:"channel"`
@@ -258,7 +261,7 @@ false is exit 4, never a success.
 A busy server answers CHANNEL_MEMBER_BUSY (exit 7): nothing was written, and running the
 command again is safe.
 
---dry-run prints the operation and variables it would send, sends nothing, and needs no
+--dry-run prints the operation and variables it would send, writes nothing, and needs no
 --yes; the id is shown as typed and is not checked, except that --channel still runs its read
 (a read is not a write).`,
 		Example: `  amalit channel member rm 01a0a702033c7099b23cbd358cd0c269 --yes
@@ -268,6 +271,13 @@ command again is safe.
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := needRef("the member id", args[0]); err != nil {
 				return err
+			}
+			// The usage refusal comes first: a script without --yes exits 2 with nothing sent, the --channel read included
+			// (a dry run needs no --yes, so it goes on to its check). cli#4774.
+			if !dryRun {
+				if err := cmdutil.RequireYesOffTerminal(f.IOStreams, yes); err != nil {
+					return err
+				}
 			}
 			if err := channelCheck(cmd, f, channelFlag, args[0]); err != nil {
 				return err
@@ -298,7 +308,7 @@ command again is safe.
 	}
 	cmd.Flags().BoolVar(&yes, "yes", false, "skip the confirmation prompt")
 	cmd.Flags().StringVar(&channelFlag, "channel", "", channelFlagUsage)
-	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "print the operation and variables it would send, and send nothing")
+	cmd.Flags().BoolVar(&dryRun, "dry-run", false, dryRunUsage)
 	return cmd
 }
 
@@ -306,7 +316,7 @@ func newCmdMemberUpdate(f *cmdutil.Factory) *cobra.Command {
 	var notify, channelFlag string
 	var active, canPost, dryRun bool
 	cmd := &cobra.Command{
-		Use:   "update <member-id> [--active[=false]] [--can-post[=false]] [--notify all|mentions|none]",
+		Use:   "update <member-id> [--active[=false]] [--can-post[=false]] [--notify all|mentions|none] [--channel <id|address>]",
 		Short: "Change a member's row: pause, posting, notifications",
 		Long: `Change a member row by its member id and print the row as it stands. At least one of
 --active, --can-post and --notify (exit 2 otherwise, nothing sent); a flag left out is
@@ -329,7 +339,7 @@ written; a failed read is reported as it is and nothing is written. The server s
 authority, and the list leaves out removed members and a Worker whose Agent is not installed and
 licensed. Without the flag nothing is read.
 
---dry-run prints the operation and variables it would send and sends nothing; refs are
+--dry-run prints the operation and variables it would send and writes nothing; refs are
 shown as typed and are not checked (so a dry run cannot tell you a ref would not resolve),
 except that --channel still runs its read.`,
 		Example: `  amalit channel member update 01a0a702033c7099b23cbd358cd0c269 --active=false
@@ -381,6 +391,6 @@ except that --channel still runs its read.`,
 	cmd.Flags().BoolVar(&canPost, "can-post", false, "set whether they may post (--can-post=false to say no)")
 	cmd.Flags().StringVar(&notify, "notify", "", "what notifies them: all, mentions or none")
 	cmd.Flags().StringVar(&channelFlag, "channel", "", channelFlagUsage)
-	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "print the operation and variables it would send, and send nothing")
+	cmd.Flags().BoolVar(&dryRun, "dry-run", false, dryRunUsage)
 	return cmd
 }

@@ -2,6 +2,7 @@ package channel
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/Khan/genqlient/graphql"
 
@@ -59,8 +60,8 @@ func readChannelMembers(ctx context.Context, client graphql.Client, ref string) 
 // is refused here though the server might have taken it, which is why it is a flag and never the default. It reads the members
 // of the Channel, paged to exhaustion; an id that is not among them is exit 4 and nothing is written; a failed read is
 // reported as it is (an encrypted host that is closed, no access) and nothing is written.
-func checkMemberInChannel(ctx context.Context, client graphql.Client, channelRef, memberID string) error {
-	_, members, _, err := readChannelMembers(ctx, client, channelRef)
+func checkMemberInChannel(ctx context.Context, client graphql.Client, channel, memberID string) error {
+	_, members, skipped, err := readChannelMembers(ctx, client, channel)
 	if err != nil {
 		return err
 	}
@@ -69,5 +70,10 @@ func checkMemberInChannel(ctx context.Context, client graphql.Client, channelRef
 			return nil
 		}
 	}
-	return exitcode.Newf(exitcode.NotFound, "member %s is not listed in that Channel, so nothing was changed. Check the id against `amalit channel member list`; the list leaves out removed members and a Worker whose Agent is not installed and licensed in its App", output.SafeLine(memberID, 128))
+	note := ""
+	if skipped > 0 {
+		// The server answered null for some rows: the id may have been one of them, so say so rather than call it unlisted.
+		note = fmt.Sprintf(" (%d empty row(s) in that list were skipped: the id may be one of them)", skipped)
+	}
+	return exitcode.Newf(exitcode.NotFound, "member %s is not listed in that Channel%s, so nothing was changed. Check the id against `amalit channel member list`; the list leaves out removed members and a Worker whose Agent is not installed and licensed in its App", output.SafeLine(memberID, 128), note)
 }

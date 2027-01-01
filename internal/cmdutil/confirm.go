@@ -52,17 +52,26 @@ func ConfirmDeletion(io *output.IOStreams, yes bool, what string) error {
 	return nil
 }
 
+// RequireYesOffTerminal is the non-interactive half of Confirm, for a command that must refuse before it does anything else
+// (cli#4774): nil when --yes was given or stdin is a terminal (where Confirm will ask), the Usage refusal otherwise.
+func RequireYesOffTerminal(io *output.IOStreams, yes bool) error {
+	if yes || io.IsInputTerminal() {
+		return nil
+	}
+	return exitcode.Newf(exitcode.Usage, "refusing to proceed without --yes in non-interactive mode")
+}
+
 // Confirm gates a significant but non-deletion action behind the same
 // rule as ConfirmDeletion: --yes skips the prompt, an interactive terminal
 // is asked y/N, and a non-interactive caller without --yes is refused with
 // a Usage error so the action is always explicit. `prompt` is the full
 // question, without the trailing " (y/N)".
 func Confirm(io *output.IOStreams, yes bool, prompt string) error {
+	if err := RequireYesOffTerminal(io, yes); err != nil {
+		return err
+	}
 	if yes {
 		return nil
-	}
-	if !io.IsInputTerminal() {
-		return exitcode.Newf(exitcode.Usage, "refusing to proceed without --yes in non-interactive mode")
 	}
 	if err := showPrompt(io, "%s (y/N) ", prompt); err != nil {
 		return err
