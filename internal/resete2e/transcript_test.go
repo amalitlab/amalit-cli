@@ -63,6 +63,16 @@ func TestCommandNameRefusesLookalikes(t *testing.T) {
 			t.Errorf("%q named %q", c, n)
 		}
 	}
+	for _, c := range []string{"cd x\namalit team session boot-prompt", "FOO=1 amalit team session boot-prompt", "A=1 B=2 hadron team session boot-prompt --json"} {
+		if commandName(c) != CmdBootPrompt {
+			t.Errorf("%q: the command is not found", c)
+		}
+	}
+	for _, c := range []string{"echo a\necho amalit team session boot-prompt", "FOO=1 echo amalit team session boot-prompt"} {
+		if n := commandName(c); n != "" {
+			t.Errorf("%q named %q", c, n)
+		}
+	}
 	if commandName("cd x && hadron team session boot-prompt --json") != CmdBootPrompt {
 		t.Error("a command after && is not found")
 	}

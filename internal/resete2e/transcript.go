@@ -73,11 +73,12 @@ func ParseClaudeTranscript(r io.Reader, resetID string) (Conversation, error) {
 // commandName names the recovery command a shell line runs: `amalit team session boot-prompt` or `take-checkpoint` (the binary
 // may be `amalit` or `hadron`, with flags after).
 func commandName(cmd string) string {
-	f := strings.Fields(cmd)
+	// A newline ends a command as `;` does, and a leading NAME=value is an environment prefix, not the command word.
+	f := strings.Fields(strings.NewReplacer("\n", " ; ", "\r", " ; ").Replace(cmd))
 	for i := 0; i+3 < len(f); i++ {
-		// The binary must be the command word: first, or right after a separator. `echo amalit team session boot-prompt` and a
-		// commented line are not the command.
-		if i > 0 && !commandSeparator(f[i-1]) {
+		// The binary must be the command word: first, right after a separator, or after environment assignments. `echo amalit
+		// team session boot-prompt` and a commented line are not the command.
+		if i > 0 && !commandSeparator(f[i-1]) && (!isAssignment(f[i-1]) || !atCommandStart(f, i-1)) {
 			continue
 		}
 		if (f[i] == "amalit" || f[i] == "hadron" || strings.HasSuffix(f[i], "/amalit") || strings.HasSuffix(f[i], "/hadron")) && f[i+1] == "team" && f[i+2] == "session" {
@@ -90,6 +91,19 @@ func commandName(cmd string) string {
 		}
 	}
 	return ""
+}
+
+func isAssignment(tok string) bool {
+	k, _, ok := strings.Cut(tok, "=")
+	return ok && k != "" && !strings.ContainsAny(k, "/-. \t\"'$")
+}
+
+// atCommandStart: the token at i begins a command (first, or after a separator or another assignment).
+func atCommandStart(f []string, i int) bool {
+	for i > 0 && isAssignment(f[i-1]) {
+		i--
+	}
+	return i == 0 || commandSeparator(f[i-1])
 }
 
 func commandSeparator(tok string) bool {

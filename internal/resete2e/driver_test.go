@@ -2,9 +2,11 @@ package resete2e
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -20,11 +22,14 @@ type fakeHost struct {
 	who    string   // the worker whoami names
 	appID  string   // the App whoami names
 	killed []string // pids the driver killed
+	noIdle bool     // the terminal never goes idle
 }
 
 func (f *fakeHost) run(_ context.Context, _ string, _ []string, name string, args ...string) ([]byte, error) {
 	f.calls = append(f.calls, name+" "+strings.Join(args, " "))
 	switch {
+	case name == "orca" && args[1] == "wait" && f.noIdle:
+		return nil, errors.New("never idle")
 	case name == "which":
 		return []byte("/usr/bin/orca\n"), nil
 	case name == "orca" && args[1] == "send" && strings.Contains(strings.Join(args, " "), "echo $$"):
@@ -265,5 +270,102 @@ func TestDriverDoesNotTakeAnEarlierRecordForThisResetWhenTheFirstReadFailed(t *t
 	}
 	if ev.ResetID != "r1" {
 		t.Fatalf("took the earlier record %q for this reset", ev.ResetID)
+	}
+}
+
+func TestDriverSupportsNeedsNoEnvironmentButTheCaseToolAndShape(t *testing.T) {
+	env := map[string]string{CaseEnv: "reply-dropped", ToolEnv: "claude", ShapeEnv: "host-orca"}
+	d := &Driver{Getenv: func(k string) string { return env[k] }}
+	if err := d.Supports(); !errors.Is(err, ErrUnsupported) {
+		t.Fatalf("an unsupported case with no config home set read as supported: %v", err)
+	}
+	env[CaseEnv] = "normal"
+	if err := d.Supports(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestDriverCleanupEndsAnAgentWhoseStartFailedAfterTheLaunch(t *testing.T) {
+	d, f, _ := newDriver(t)
+	f.noIdle = true
+	if err := d.Start(context.Background()); err == nil {
+		t.Fatal("a start that never went idle succeeded")
+	}
+	d.PidAlive = func(int) bool { return len(f.killed) == 0 }
+	if err := d.Cleanup(context.Background()); err != nil || len(f.killed) != 1 || f.killed[0] != "4242" {
+		t.Fatalf("cleanup: %v killed %v", err, f.killed)
+	}
+}
+
+func TestDriverCleanupFailsWhenItLaunchedAndCannotFindThePid(t *testing.T) {
+	d, f, env := newDriver(t)
+	if err := os.WriteFile(filepath.Join(env["RESET_E2E_CONFIG_HOME"], launchedFile), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Cleanup(context.Background()); err == nil || len(f.killed) != 0 {
+		t.Fatalf("a launched agent with no pid: %v killed %v", err, f.killed)
+	}
+}
+
+func TestDriverCleanupDoesNotKillAPidThatIsNotTheAgent(t *testing.T) {
+	d, f, _ := newDriver(t)
+	if err := d.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	d.PidIsAgent = func(int) bool { return false }
+	if err := d.Cleanup(context.Background()); err == nil || len(f.killed) != 0 {
+		t.Fatalf("a reused pid was killed: %v %v", err, f.killed)
+	}
+}
+
+func TestDriverCleanupAndResetRefuseAWrongTargetBeforeDoingAnything(t *testing.T) {
+	for _, entry := range []string{"reset", "cleanup"} {
+		d, f, _ := newDriver(t)
+		if err := d.Start(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		f.who = "hugo"
+		f.calls, f.killed = nil, nil
+		var err error
+		if entry == "reset" {
+			_, err = d.Reset(context.Background())
+		} else {
+			err = d.Cleanup(context.Background())
+		}
+		if err == nil || !strings.Contains(err.Error(), string(ReasonNotDisposable)) {
+			t.Errorf("%s: %v", entry, err)
+		}
+		for _, c := range f.calls {
+			if strings.Contains(c, "orca terminal send") || strings.HasPrefix(c, "kill") {
+				t.Errorf("%s acted on a wrong target: %s", entry, c)
+			}
+		}
+	}
+}
+
+func TestDriverLaunchLineDropsTheAmbientKeyAndSeedsOnlyTheAmalitAllowList(t *testing.T) {
+	d, f, env := newDriver(t)
+	if err := d.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	launch := ""
+	for _, c := range f.calls {
+		if strings.Contains(c, "echo $$") {
+			launch = c
+		}
+	}
+	for _, v := range []string{"ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"} {
+		if !strings.Contains(launch, "-u "+v) {
+			t.Errorf("the launch line does not unset %s: %s", v, launch)
+		}
+	}
+	b, _ := os.ReadFile(filepath.Join(env["RESET_E2E_CONFIG_HOME"], "claude", "settings.json"))
+	var st struct {
+		Permissions struct {
+			Allow []string `json:"allow"`
+		} `json:"permissions"`
+	}
+	if err := json.Unmarshal(b, &st); err != nil || !slices.Equal(st.Permissions.Allow, []string{"Bash(amalit:*)", "Bash(hadron:*)"}) {
+		t.Fatalf("allow list %v (%v)", st.Permissions.Allow, err)
 	}
 }

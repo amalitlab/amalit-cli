@@ -33,11 +33,7 @@ var ErrUnsupported = errors.New("unsupported by this driver")
 
 // Supports is nil when the driver can run the case, shape and tool in its environment.
 func (d *Driver) Supports() error {
-	err := d.checkScope()
-	if errors.Is(err, ErrUnsupported) {
-		return err
-	}
-	return nil
+	return d.checkSupported()
 }
 
 // Runner runs a command and returns its stdout. Tests inject one.
@@ -51,6 +47,8 @@ type Driver struct {
 	Now    func() time.Time
 	// PidAlive reports whether the process is the agent still running; tests replace it.
 	PidAlive func(pid int) bool
+	// PidIsAgent reports whether the process is the agent this run launched (its command line), so a reused pid is not killed.
+	PidIsAgent func(pid int) bool
 	// Poll and Wait bound how long a verb waits for the reset to finish and the agent to idle.
 	Poll, Wait time.Duration
 }
@@ -62,6 +60,8 @@ type driverState struct {
 	Worktree string   `json:"worktree"`
 	Before   []string `json:"transcriptsBefore"`
 }
+
+const launchedFile = "agent.launched"
 
 const stateFile = "driver-state.json"
 
@@ -76,13 +76,8 @@ func (d *Driver) need(keys ...string) error {
 	return nil
 }
 
-func (d *Driver) checkScope() error {
-	if err := d.need("RESET_E2E_TERMINAL", "RESET_E2E_KEY_FILE", "RESET_E2E_CONFIG_HOME", "RESET_E2E_WORKTREE", "RESET_E2E_WORKER"); err != nil {
-		return err
-	}
-	if !strings.HasPrefix(d.env("RESET_E2E_WORKER"), DisposablePrefix) {
-		return fmt.Errorf("%s: the driver touches only a worker named %s…", ReasonNotDisposable, DisposablePrefix)
-	}
+// checkSupported is the part of the scope that needs no environment but the case, the tool and the shape.
+func (d *Driver) checkSupported() error {
 	if c := d.env(CaseEnv); c != "normal" {
 		return fmt.Errorf("%w: the case %q (this driver fills the evidence of the normal case only)", ErrUnsupported, c)
 	}
@@ -91,6 +86,19 @@ func (d *Driver) checkScope() error {
 	}
 	if s := d.env(ShapeEnv); s != string(ShapeHostOrca) && s != string(ShapeHandStarted) {
 		return fmt.Errorf("%w: the shape %q (host-orca, hand-started)", ErrUnsupported, s)
+	}
+	return nil
+}
+
+func (d *Driver) checkScope() error {
+	if err := d.checkSupported(); err != nil {
+		return err
+	}
+	if err := d.need("RESET_E2E_TERMINAL", "RESET_E2E_KEY_FILE", "RESET_E2E_CONFIG_HOME", "RESET_E2E_WORKTREE", "RESET_E2E_WORKER"); err != nil {
+		return err
+	}
+	if !strings.HasPrefix(d.env("RESET_E2E_WORKER"), DisposablePrefix) {
+		return fmt.Errorf("%s: the driver touches only a worker named %s…", ReasonNotDisposable, DisposablePrefix)
 	}
 	return nil
 }
@@ -177,9 +185,14 @@ func seedAgentConfig(home, worktree, keyFile string) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
+	trust := map[string]any{"hasTrustDialogAccepted": true, "hasCompletedProjectOnboarding": true}
+	projects := map[string]any{worktree: trust}
+	if real, err := filepath.EvalSymlinks(worktree); err == nil {
+		projects[real] = trust
+	}
 	global, _ := json.Marshal(map[string]any{
 		"hasCompletedOnboarding": true, "theme": "dark",
-		"projects": map[string]any{worktree: map[string]any{"hasTrustDialogAccepted": true, "hasCompletedProjectOnboarding": true}},
+		"projects": projects,
 	})
 	settings, _ := json.Marshal(map[string]any{
 		"apiKeyHelper": "cat " + shq(keyFile),
@@ -226,7 +239,7 @@ func (d *Driver) Start(ctx context.Context) error {
 		model = "claude-haiku-5-5"
 	}
 	// The key is read by the agent's apiKeyHelper from its file (seedAgentConfig); it is never in this process or in a log of it.
-	line := "cd " + shq(wt) + " && env" +
+	line := "cd " + shq(wt) + " && env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u CLAUDE_CODE_OAUTH_TOKEN" +
 		" CLAUDE_CONFIG_DIR=" + shq(filepath.Join(home, "claude")) +
 		" XDG_CONFIG_HOME=" + shq(filepath.Join(home, "xdg")) +
 		" CODEX_HOME=" + shq(filepath.Join(home, "codex")) +
@@ -236,6 +249,10 @@ func (d *Driver) Start(ctx context.Context) error {
 		" " + RealOrcaEnv + "=" + shq(strings.TrimSpace(string(realOrca))) +
 		" " + CallLogEnv + "=" + shq(filepath.Join(home, "orca-calls.log")) +
 		" sh -c " + shq("echo $$ > "+shq(pidFile)+"; exec claude --model "+shq(model))
+	// Marked before anything is typed: a Start that fails after the launch must still be cleaned up by pid.
+	if err := os.WriteFile(filepath.Join(home, launchedFile), nil, 0o600); err != nil {
+		return err
+	}
 	if err := d.send(ctx, line); err != nil {
 		return fmt.Errorf("driver: launch: %w", err)
 	}
@@ -382,22 +399,38 @@ func (d *Driver) Cleanup(ctx context.Context) error {
 		return err
 	}
 	_ = os.Remove(filepath.Join(d.env("RESET_E2E_WORKTREE"), ".amalit", "recover.md"))
-	raw, err := os.ReadFile(filepath.Join(d.env("RESET_E2E_CONFIG_HOME"), stateFile)) // #nosec G304 -- the run's own home
-	if err != nil {
-		return nil // nothing was started
+	home := d.env("RESET_E2E_CONFIG_HOME")
+	if _, err := os.Stat(filepath.Join(home, launchedFile)); err != nil {
+		return nil // nothing was launched
 	}
-	var st driverState
-	if json.Unmarshal(raw, &st) != nil || st.Pid <= 0 {
+	// The pid: the run's state if Start got that far, else the file the launch line wrote.
+	pid := 0
+	if raw, err := os.ReadFile(filepath.Join(home, stateFile)); err == nil { // #nosec G304 -- the run's own home
+		var st driverState
+		if json.Unmarshal(raw, &st) == nil {
+			pid = st.Pid
+		}
+	}
+	if pid <= 0 {
+		pid, _ = readPid(filepath.Join(home, "agent.pid"))
+	}
+	if pid <= 0 {
+		return errors.New("driver: the agent was launched but its pid is unknown; end it by hand")
+	}
+	if !d.PidAlive(pid) {
 		return nil
 	}
-	// An interrupt does not end the agent: end the process the launch line recorded, then see it gone, so the next case does not
-	// type into a live agent.
-	_, _ = d.Run(ctx, "", nil, "kill", strconv.Itoa(st.Pid))
-	for i := 0; i < 50 && d.PidAlive(st.Pid); i++ {
+	// An interrupt does not end the agent: end the process the launch line recorded, if it is still the agent (a reused pid
+	// is somebody else's), then see it gone, so the next case does not type into a live agent.
+	if d.PidIsAgent != nil && !d.PidIsAgent(pid) {
+		return fmt.Errorf("driver: pid %d is alive but is not the agent; not killing it", pid)
+	}
+	_, _ = d.Run(ctx, "", nil, "kill", strconv.Itoa(pid))
+	for i := 0; i < 50 && d.PidAlive(pid); i++ {
 		d.Sleep(200 * time.Millisecond)
 	}
-	if d.PidAlive(st.Pid) {
-		return fmt.Errorf("driver: the agent (pid %d) is still running after cleanup", st.Pid)
+	if d.PidAlive(pid) {
+		return fmt.Errorf("driver: the agent (pid %d) is still running after cleanup", pid)
 	}
 	return nil
 }

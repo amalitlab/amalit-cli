@@ -67,6 +67,10 @@ func driverCmd(args []string, stdout, stderr io.Writer) int {
 			c.Env = append(os.Environ(), env...)
 			return c.Output()
 		},
+		PidIsAgent: func(pid int) bool {
+			b, err := os.ReadFile(fmt.Sprintf("/proc/%d/cmdline", pid)) // #nosec G304 -- a pid this run recorded
+			return err == nil && strings.Contains(string(b), "claude")
+		},
 		PidAlive: func(pid int) bool {
 			p, err := os.FindProcess(pid)
 			return err == nil && p.Signal(syscall.Signal(0)) == nil
