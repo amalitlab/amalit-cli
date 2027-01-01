@@ -123,15 +123,15 @@ func TestHostMoveDoesNotTakeAnUnreadableBindingLocationAsFree4771(t *testing.T) 
 // A worker-less row (a terminal whose binding was refused) never stands in for the named worker's own answer.
 func TestNamedWorkerStillGetsItsRowBesideAnUntrustedOne4771(t *testing.T) {
 	untrusted := filterreport.Row{Worktree: "/w", Terminal: "t1", Classification: "UNREADABLE", Note: "binding_not_trusted"}
-	rows := withNamedWorkerRow([]filterreport.Row{untrusted}, "Joost")
-	if len(rows) != 2 || rows[1].Worker != "Joost" || rows[1].Note != "no_terminal" {
+	rows := withNamedWorkerRow([]filterreport.Row{untrusted}, "Joost", true)
+	if len(rows) != 2 || rows[1].Worker != "Joost" || rows[1].Note != filterreport.NoteNoTerminal {
 		t.Fatalf("the named worker's no_terminal row is added beside the refused row: %+v", rows)
 	}
 	own := []filterreport.Row{{Worker: "Joost", Classification: "OK"}, untrusted}
-	if got := withNamedWorkerRow(own, "Joost"); len(got) != 2 {
+	if got := withNamedWorkerRow(own, "Joost", true); len(got) != 2 {
 		t.Errorf("a worker with its own row gets no extra one: %+v", got)
 	}
-	if got := withNamedWorkerRow(nil, "Joost"); len(got) != 1 || got[0].Note != "no_terminal" {
+	if got := withNamedWorkerRow(nil, "Joost", false); len(got) != 1 || got[0].Note != filterreport.NoteNoTerminal {
 		t.Errorf("no rows at all still says no_terminal: %+v", got)
 	}
 }
@@ -210,17 +210,17 @@ func TestDeliveryEventNamesTheClaimCauseNotAPath4780(t *testing.T) {
 // nothing else changes: an ordinary row's JSON is byte-identical, and the flag carries no path, handle or content.
 func TestNamedWorkerRowFlagsASeenUntrustedTerminalAndNothingElse4785(t *testing.T) {
 	untrusted := filterreport.Row{Worktree: "/secret/wt", Terminal: "term-secret", Classification: "UNREADABLE", Note: filterreport.NoteBindingNotTrusted}
-	seen := withNamedWorkerRow([]filterreport.Row{untrusted}, "Joost")
+	seen := withNamedWorkerRow([]filterreport.Row{untrusted}, "Joost", true)
 	if len(seen) != 2 || !seen[1].UntrustedSeen || seen[1].Worktree != "" || seen[1].Terminal != "" {
 		t.Fatalf("the named worker's row carries the flag and no path or handle: %+v", seen)
 	}
 	if seen[0].UntrustedSeen {
 		t.Errorf("the unattributed row is unchanged: %+v", seen[0])
 	}
-	if none := withNamedWorkerRow(nil, "Joost"); len(none) != 1 || none[0].UntrustedSeen {
+	if none := withNamedWorkerRow(nil, "Joost", false); len(none) != 1 || none[0].UntrustedSeen {
 		t.Errorf("a worker with no refused terminal has no flag: %+v", none)
 	}
-	if own := withNamedWorkerRow([]filterreport.Row{{Worker: "Joost", Classification: "OK"}, untrusted}, "Joost"); own[0].UntrustedSeen || len(own) != 2 {
+	if own := withNamedWorkerRow([]filterreport.Row{{Worker: "Joost", Classification: "OK"}, untrusted}, "Joost", true); own[0].UntrustedSeen || len(own) != 2 {
 		t.Errorf("a worker with its own row is unchanged: %+v", own)
 	}
 	marshal := func(r filterreport.Row) string {
@@ -239,21 +239,33 @@ func TestNamedWorkerRowFlagsASeenUntrustedTerminalAndNothingElse4785(t *testing.
 	}
 }
 
-// The flag's trigger is exactly "a row with no worker and the refused note": nothing wider sets it.
-func TestUntrustedSeenTriggerIsExact4785(t *testing.T) {
-	for name, rows := range map[string][]filterreport.Row{
-		"no worker, another note":    {{Classification: "UNREADABLE", Note: "no_terminal"}},
-		"a worker, the refused note": {{Worker: "Other", Note: filterreport.NoteBindingNotTrusted}},
-	} {
-		if got := withNamedWorkerRow(rows, "Joost"); got[len(got)-1].UntrustedSeen {
-			t.Errorf("%s must not set the flag: %+v", name, got)
-		}
+// The flag is what the scan reported, not inferred from the rows: rows that look like a refused terminal set nothing by themselves,
+// and the scan's fact is on the named worker's added row only.
+func TestUntrustedSeenIsTheScansFactNotTheRowsAppearance4793(t *testing.T) {
+	lookalike := []filterreport.Row{{Classification: "UNREADABLE", Note: filterreport.NoteBindingNotTrusted}}
+	if got := withNamedWorkerRow(lookalike, "Joost", false); got[len(got)-1].UntrustedSeen {
+		t.Errorf("a row that looks like a refused terminal does not set the flag when the scan did not report one: %+v", got)
+	}
+	if got := withNamedWorkerRow(nil, "Joost", true); len(got) != 1 || !got[0].UntrustedSeen {
+		t.Errorf("the scan's fact reaches the named worker's added row: %+v", got)
 	}
 	if n := filteredNoteText(filterreport.Row{Note: "no_terminal", UntrustedSeen: true}); !strings.Contains(n, "no_terminal") || !strings.Contains(n, "not necessarily this worker's") {
 		t.Errorf("the text note on a flagged row: %q", n)
 	}
 	if n := filteredNoteText(filterreport.Row{Note: "no_terminal"}); n != "no_terminal" {
 		t.Errorf("an ordinary row's note is unchanged: %q", n)
+	}
+}
+
+// The DTO is keyed, so a reorder of the struct's fields changes nothing in the JSON: every field lands under its own key.
+func TestFilteredDTOFieldsLandUnderTheirOwnKeys4793(t *testing.T) {
+	b, err := json.Marshal(filteredDTO(filterreport.Row{Worker: "W", Worktree: "WT", Terminal: "T", Classification: "C", AgentTree: "A", Note: "N", UntrustedSeen: true}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const want = `{"worker":"W","worktree":"WT","terminal":"T","classification":"C","agent_tree":"A","note":"N","untrusted_binding_seen":true}`
+	if string(b) != want {
+		t.Errorf("each field under its own key:\n got %s\nwant %s", b, want)
 	}
 }
 
@@ -270,7 +282,7 @@ func TestFindFilteredCommandFlagsTheNamedWorkerRow4785(t *testing.T) {
 	if err := os.WriteFile(p, []byte(`{"workerId":"other","appId":"a","server":"https://x"}`), 0o600); err != nil { // #nosec G306 -- a fixture
 		t.Fatal(err)
 	}
-	if err := os.Chmod(p, 0o666); err != nil {
+	if err := os.Chmod(p, 0o666); err != nil { // #nosec G302 -- a fixture: a binding writable by others is what the test plants
 		t.Fatal(err)
 	}
 	run := func(t *testing.T, worktree string, jsonOut bool) string {
@@ -310,9 +322,16 @@ func TestFindFilteredCommandFlagsTheNamedWorkerRow4785(t *testing.T) {
 	if txt := run(t, planted, false); !strings.Contains(txt, "not necessarily this worker's") {
 		t.Errorf("the text view says so: %s", txt)
 	}
-	clean := t.TempDir()
-	if j := run(t, clean, true); strings.Contains(j, "untrusted_binding_seen") {
-		t.Errorf("no refused terminal, no flag: %s", j)
+	var cleanRows []map[string]any
+	clean := run(t, t.TempDir(), true)
+	if err := json.Unmarshal([]byte(clean), &cleanRows); err != nil {
+		t.Fatal(err)
+	}
+	if len(cleanRows) != 1 || cleanRows[0]["worker"] != "Joost" || cleanRows[0]["note"] != "no_terminal" || cleanRows[0]["classification"] != "UNREADABLE" {
+		t.Errorf("no refused terminal: exactly the named worker's no_terminal row: %s", clean)
+	}
+	if strings.Contains(clean, "untrusted_binding_seen") {
+		t.Errorf("no refused terminal, no flag: %s", clean)
 	}
 }
 

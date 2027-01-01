@@ -28,15 +28,31 @@ type Row struct {
 // NoteBindingNotTrusted is the note of a row for a terminal whose binding was found and not believed (no worker is attributed).
 const NoteBindingNotTrusted = "binding_not_trusted"
 
+// NoteNoTerminal is the note of the row that says no terminal was scanned for a named worker.
+const NoteNoTerminal = "no_terminal"
+
+// Report is a scan's rows and the one fact about them a row cannot carry: whether any terminal's binding was found and not
+// believed (so it is in the rows with no worker), which the named-worker view states on the worker's own row.
+type Report struct {
+	Rows          []Row
+	UntrustedSeen bool
+}
+
 type Target struct{ Name, ID string }
 
 // Scan joins local bindings to an authoritative team roster. Missing/unreadable
 // bindings are never guessed from terminal titles or agentIdentity. One worker
 // with several terminals is explicitly ambiguous rather than picked by luck.
 func Scan(ctx context.Context, c *orcaterm.Client, terms []orcaterm.Terminal, targets []Target, server, procRoot string, uid int) ([]Row, error) {
+	r, err := ScanReport(ctx, c, terms, targets, server, procRoot, uid)
+	return r.Rows, err
+}
+
+// ScanReport is Scan with the scan-wide fact the rows alone would make a caller infer from their display fields.
+func ScanReport(ctx context.Context, c *orcaterm.Client, terms []orcaterm.Terminal, targets []Target, server, procRoot string, uid int) (Report, error) {
 	processes, err := readProcesses(procRoot, uid)
 	if err != nil {
-		return nil, err
+		return Report{}, err
 	}
 	candidates := map[string][]orcaterm.Terminal{}
 	untrusted := []Row{}
@@ -94,7 +110,7 @@ func Scan(ctx context.Context, c *orcaterm.Client, terms []orcaterm.Terminal, ta
 	sort.Slice(untrusted, func(i, j int) bool { return untrusted[i].Terminal < untrusted[j].Terminal })
 	rows = append(rows, untrusted...)
 	sort.SliceStable(rows, func(i, j int) bool { return rows[i].Worker < rows[j].Worker })
-	return rows, nil
+	return Report{Rows: rows, UntrustedSeen: len(untrusted) > 0}, nil
 }
 
 // serverOriginEqual is the conservative binding↔server match: scheme and

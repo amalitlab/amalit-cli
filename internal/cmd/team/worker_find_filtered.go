@@ -90,7 +90,10 @@ is guessed. Exit 0 means the scan ran, including when BLOCKED rows exist; an
 unreachable or refusing Orca refuses with exit 2, a failed scan 1 — including
 a malformed terminal-list answer.
 --json returns an array of worker/worktree/terminal/classification/agent_tree/note
-objects, including an empty array when there are no local workers.`,
+objects, including an empty array when there are no local workers. A named
+worker's no_terminal row also carries untrusted_binding_seen: true when any
+terminal on this computer has a session binding that is not trusted: the flag is
+about the whole scan, not about that worker, and the text view says so.`,
 		Example: "  amalit team worker find-filtered --app acme.com:eng-team\n  amalit team worker find-filtered Iris --json",
 		Args:    cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -150,12 +153,13 @@ objects, including an empty array when there are no local workers.`,
 			if err != nil {
 				return exitcode.Newf(exitcode.Error, "server_context_unreadable")
 			}
-			rows, err := filterreport.Scan(cmd.Context(), client, terms, targets, server, source.procRoot, os.Getuid())
+			report, err := filterreport.ScanReport(cmd.Context(), client, terms, targets, server, source.procRoot, os.Getuid())
 			if err != nil {
 				return exitcode.Newf(exitcode.Error, "filter_scan_failed")
 			}
+			rows := report.Rows
 			if len(args) > 0 {
-				rows = withNamedWorkerRow(rows, targets[0].Name)
+				rows = withNamedWorkerRow(rows, targets[0].Name, report.UntrustedSeen)
 			}
 			dto := []filteredWorkerDTO{}
 			for _, r := range rows {
@@ -296,27 +300,23 @@ func findFilteredTargets(ctx context.Context, f *cmdutil.Factory, app string, ar
 // withNamedWorkerRow makes sure the answer about the named worker is there: when no row carries its name, the row says no terminal
 // was scanned for it, so no tree state is claimed (cli#2483 F9). A row that names no worker (a terminal whose binding was found and
 // not believed) is about some other terminal and does not answer for the worker (cli#4771).
-func withNamedWorkerRow(rows []filterreport.Row, name string) []filterreport.Row {
+func withNamedWorkerRow(rows []filterreport.Row, name string, untrustedSeen bool) []filterreport.Row {
 	safe := output.SafeLine(name, 256)
 	for _, r := range rows {
 		if r.Worker == safe {
 			return rows
 		}
 	}
-	row := filterreport.Row{Worker: safe, Classification: "UNREADABLE", Note: "no_terminal"}
-	for _, r := range rows {
-		if r.Worker == "" && r.Note == filterreport.NoteBindingNotTrusted {
-			// Whose terminal it is cannot be known (its binding was not believed): only that one was seen, as a flag.
-			row.UntrustedSeen = true
-			break
-		}
-	}
-	return append(rows, row)
+	// Whose refused terminal it is cannot be known (its binding was not believed): only that one was seen, as the scan's flag.
+	return append(rows, filterreport.Row{Worker: safe, Classification: "UNREADABLE", Note: filterreport.NoteNoTerminal, UntrustedSeen: untrustedSeen})
 }
 
 // filteredDTO is one report row as its JSON shape; the command and its tests share it.
 func filteredDTO(r filterreport.Row) filteredWorkerDTO {
-	return filteredWorkerDTO{r.Worker, r.Worktree, r.Terminal, r.Classification, r.AgentTree, r.Note, r.UntrustedSeen}
+	return filteredWorkerDTO{
+		Worker: r.Worker, Worktree: r.Worktree, Terminal: r.Terminal, Classification: r.Classification,
+		AgentTree: r.AgentTree, Note: r.Note, UntrustedSeen: r.UntrustedSeen,
+	}
 }
 
 // filteredNoteText is a row's note as the text view shows it: the note code, and on a flagged row that a terminal with an
