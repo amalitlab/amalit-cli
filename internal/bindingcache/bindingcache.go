@@ -34,9 +34,11 @@ const (
 	KindForeignOwner Kind = "foreign_owner"
 	KindLooseMode    Kind = "loose_mode"
 	KindLink         Kind = "link"
-	KindNotRegular   Kind = "not_regular"
-	KindOversize     Kind = "oversize"
-	KindOpenFailed   Kind = "open_failed"
+	// KindLookFailed is an ENOTDIR whose look at the name failed: nothing confirmed a link, so it is not "link" (cli#4808).
+	KindLookFailed Kind = "look_failed"
+	KindNotRegular Kind = "not_regular"
+	KindOversize   Kind = "oversize"
+	KindOpenFailed Kind = "open_failed"
 )
 
 // Untrusted is a file, or the directory it is in, that was found and is not believed. Why names the check that failed, in the

@@ -93,7 +93,7 @@ func TestOpenRefusalWordsAreOneFixedPhrasePerKind4795(t *testing.T) {
 
 // cli#4795 item 2: an ENOTDIR whose look fails keeps the label it had before #4790, "link" (most likely a link swapped in between
 // the open and the look; the label is only a label and the read is refused either way). The look is forced to fail here.
-func TestAFailedLookAfterENOTDIRKeepsTheLinkLabel4795(t *testing.T) {
+func TestAFailedLookAfterENOTDIRIsItsOwnCode4808(t *testing.T) {
 	root := t.TempDir()
 	cache := filepath.Join(root, PlainDirName)
 	if err := os.WriteFile(cache, []byte("x"), 0o600); err != nil { // #nosec G306 -- a fixture
@@ -107,8 +107,8 @@ func TestAFailedLookAfterENOTDIRKeepsTheLinkLabel4795(t *testing.T) {
 	if !ok {
 		t.Fatalf("a failed look is still a refusal, not an open: %v", err)
 	}
-	if u.Kind != KindLink || u.Code() != "link" {
-		t.Errorf("kind %q code %q, want link when the look fails", u.Kind, u.Code())
+	if u.Kind != KindLookFailed || u.Code() != "look_failed" {
+		t.Errorf("kind %q code %q, want look_failed when the look fails (never link: nothing confirmed one, cli#4808)", u.Kind, u.Code())
 	}
 	// cli#4801 item 2: nothing confirmed a link, so the words do not say one; the exact phrase, from the same table.
 	if want := "could not be read as a directory"; u.Why != want || strings.Contains(u.Why, "symbolic") {
@@ -180,7 +180,7 @@ func TestEveryKindIsWordedOrNamedNotOpenPath4801(t *testing.T) {
 	for _, k := range kinds {
 		worded := false
 		for c, w := range openWords {
-			if string(c.kind) == k {
+			if string(c) == k {
 				worded = true
 				if strings.TrimSpace(w) == "" {
 					t.Errorf("kind %q has an empty phrase", k)
@@ -281,13 +281,13 @@ func TestOpenUntrustedWordsMatchTheKindAnswered4801(t *testing.T) {
 		if !ok {
 			t.Fatalf("%v: not an Untrusted: %v", en, err)
 		}
-		if u.Why != openWords[openCase{kind: u.Kind}] && u.Why != openWords[openCase{kind: u.Kind, lookFail: true}] {
+		if u.Why != openWords[u.Kind] {
 			t.Errorf("%v: kind %q with words %q, which are no row of that kind", en, u.Kind, u.Why)
 		}
 	}
-	orig := openWords[openCase{kind: KindLink}]
-	delete(openWords, openCase{kind: KindLink})
-	t.Cleanup(func() { openWords[openCase{kind: KindLink}] = orig })
+	orig := openWords[KindLink]
+	delete(openWords, KindLink)
+	t.Cleanup(func() { openWords[KindLink] = orig })
 	u, _ := IsUntrusted(openUntrusted(-1, "x", "/p/x", unix.ELOOP))
 	if u == nil || u.Why != "could not be opened" {
 		t.Errorf("a kind without words says %v, want the fixed fallback phrase", u)
