@@ -32,6 +32,7 @@ var lockUserFiles2327 = map[string]string{
 	"internal/cmd/team/chat_attribution.go":     "chat",     // bindingIsSession
 	"internal/hostpoller/ops.go":                "poller",   // p.lockBinding (delivery.LockBinding)
 	"internal/hostpoller/relaunch_loop.go":      "poller",   // delivery.LockBinding
+	"internal/hostpoller/relaunch_op.go":        "poller",   // p.lockBinding: worker.relaunch (#4628)
 	"internal/hostpoller/relaunch_terminals.go": "poller",   // delivery.LockBinding
 	"internal/hostpoller/poller.go":             "poller",   // lockBinding: delivery.LockBinding
 }

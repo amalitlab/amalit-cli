@@ -19,7 +19,8 @@ import (
 )
 
 // amalit-cli#4628 slice 3: the host carries out worker.relaunch. The design is issue comment 8287330131, the gate's
-// conditions (a)-(g) are comment 8287374…'s CHECKED stamp, and Victor's four changes are comment 8287493767.
+// conditions (a)-(g) are the CHECKED stamp, comment 8287389831, and Victor's four changes, conditions (h)-(l), are
+// comments 8287493767 and 8287536567.
 
 const (
 	grant4628   = "rg_planted_relaunch_grant_4628_do_not_leak"
