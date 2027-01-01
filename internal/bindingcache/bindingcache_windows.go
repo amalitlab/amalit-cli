@@ -20,7 +20,7 @@ func (r Reader) CheckPlain(cacheDir string, _ bool) error {
 			return err
 		}
 		if st.Mode()&os.ModeSymlink != 0 {
-			return untrusted(p, "is a symbolic link")
+			return untrusted(p, KindLink, "is a symbolic link")
 		}
 	}
 	return nil
@@ -37,7 +37,7 @@ func (r Reader) ReadPlain(cacheDir, name string, strict bool, limit int64) ([]by
 // ReadRegular on Windows reads a regular file bounded; there is no FIFO to wait on there.
 func ReadRegular(path string, limit int64, noFollow bool) ([]byte, error) {
 	if st, err := os.Lstat(path); err == nil && noFollow && st.Mode()&os.ModeSymlink != 0 {
-		return nil, untrusted(path, "is a symbolic link")
+		return nil, untrusted(path, KindLink, "is a symbolic link")
 	}
 	return readBounded(path, limit)
 }
@@ -58,14 +58,14 @@ func readBounded(path string, limit int64) ([]byte, error) {
 		return nil, err
 	}
 	if !st.Mode().IsRegular() {
-		return nil, untrusted(path, "is not a regular file")
+		return nil, untrusted(path, KindNotRegular, "is not a regular file")
 	}
 	b, err := io.ReadAll(io.LimitReader(f, limit+1))
 	if err != nil {
 		return nil, err
 	}
 	if int64(len(b)) > limit {
-		return nil, untrusted(path, "is larger than the limit")
+		return nil, untrusted(path, KindOversize, "is larger than the limit")
 	}
 	return b, nil
 }

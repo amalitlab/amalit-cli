@@ -1430,6 +1430,11 @@ func (m *hostMover) targetTree(ctx context.Context) (string, error) {
 // (it was trusted, or absent, when the move began and turned loose, foreign or a link while it waited) ends the wait at once with
 // the same typed refusal the move gives at its start, naming the reason; the bind timeout message is for a binding that never
 // appears or never names the session (cli#4780).
+//
+// The stop is on NotTrusted being set at all, so it also fires on the two cases that are not a planted file: a binding that is
+// not valid JSON, and a .git pointer that cannot be read (both set NotTrusted). That is right while the binding is written
+// atomically (cacheHandle.writeAtomic, state.go: a temp file and a rename, so a reader never sees a half-written one), so a non-JSON binding is a damaged one and not one about to be
+// completed; a writer that stopped being atomic would end this wait early on a file a moment from being valid (cli#4783).
 func awaitMoveBinding(ctx context.Context, dir, sessionID, workerID string, timeout, poll time.Duration, read func(string) delivery.LaunchBindingIdentity) error {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
