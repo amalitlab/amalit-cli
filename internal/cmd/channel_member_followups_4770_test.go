@@ -135,7 +135,7 @@ func respond4770(pages ...string) func(string, int) string {
 		case "RemoveChannelMember":
 			return `{"data":{"removeChannelMember":true}}`
 		case "UpdateChannelMember":
-			return `{"data":{"updateChannelMember":` + member4615 + `,"channel":` + chRef4615 + `}}}`
+			return `{"data":{"updateChannelMember":` + mine4615 + `,"channel":` + chRef4615 + `}}}`
 		}
 		return `{"errors":[{"message":"unexpected ` + op + `"}]}`
 	}

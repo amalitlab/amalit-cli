@@ -298,35 +298,6 @@ func TestChannelMemberDryRunStillRefusesBadUsage4615(t *testing.T) {
 	}
 }
 
-// A write that went out is never reported as a failure because the answer had no Channel (BLIND P2-1).
-func TestChannelMemberWriteWithoutItsChannelStillReportsTheRow4615(t *testing.T) {
-	for _, tc := range []struct {
-		op, key string
-		args    []string
-	}{
-		{"AddChannelMember", "addChannelMember", []string{"member", "add", "room", "--user", "holger"}},
-		{"UpdateChannelMember", "updateChannelMember", []string{"member", "update", "m1", "--active=false"}},
-	} {
-		resp := func(string, int) string { return `{"data":{"` + tc.key + `":` + mine4615 + `,"channel":null}}}` }
-		out, _, err := run4615(t, resp, append(append([]string{}, tc.args...), "--json")...)
-		if err != nil {
-			t.Fatalf("%s: the write was accepted, so exit 0: %v", tc.op, err)
-		}
-		var got struct {
-			ID         string          `json:"id"`
-			Channel    json.RawMessage `json:"channel"`
-			Unreadable bool            `json:"channelUnreadable"`
-		}
-		if e := json.Unmarshal([]byte(out), &got); e != nil || got.ID != "m1" || string(got.Channel) != "null" || !got.Unreadable {
-			t.Errorf("%s: the row keeps its id and says the Channel is not shown: %v %s", tc.op, e, out)
-		}
-		text, _, err := run4615(t, resp, tc.args...)
-		if err != nil || !strings.Contains(text, "m1") || !strings.Contains(text, "not shown") {
-			t.Errorf("%s text: %v %q", tc.op, err, text)
-		}
-	}
-}
-
 // Text carries every field --json carries (gate condition 8; BLIND P2-3).
 func TestChannelMemberWriteTextCarriesTheJSONFields4615(t *testing.T) {
 	text, _, err := run4615(t, func(string, int) string { return added4615() }, "member", "add", "room", "--user", "holger")

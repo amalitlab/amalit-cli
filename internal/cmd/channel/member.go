@@ -360,42 +360,9 @@ prints an empty list as if the Channel had no members.`,
 			if err != nil {
 				return err
 			}
-			first := memberPageSize
-			members := []memberDTO{}
-			skipped := 0
-			var ch channelRefDTO
-			var after *string
-			for page := 0; ; page++ {
-				if page >= maxMemberPages {
-					return exitcode.Newf(exitcode.Error, "too many pages of members; stopping")
-				}
-				resp, err := gen.ChannelMembers(cmd.Context(), client, args[0], after, &first)
-				if err != nil {
-					return api.MapError(err)
-				}
-				if resp == nil || resp.Channel == nil {
-					return unknownChannel()
-				}
-				if resp.Channel.Members == nil {
-					// A null with no error is not "no members": say so rather than print an empty list.
-					return exitcode.Newf(exitcode.Error, "the server returned no member list for this Channel (no error was given); not showing an empty list")
-				}
-				ch = channelRef(resp.Channel.Id, resp.Channel.Name, resp.Channel.ChatRootUrn)
-				for _, it := range resp.Channel.Members.Items {
-					if it == nil {
-						skipped++ // counted and noted below, never dropped silently (cli#4755)
-						continue
-					}
-					members = append(members, memberFrom(it.ChannelMemberCore))
-				}
-				next, more, err := nextCursor(resp.Channel.Members.HasNextPage, resp.Channel.Members.EndCursor, after)
-				if err != nil {
-					return err
-				}
-				if !more {
-					break
-				}
-				after = next
+			ch, members, skipped, err := readChannelMembers(cmd.Context(), client, args[0])
+			if err != nil {
+				return err
 			}
 			skippedNote(f.IOStreams.ErrOut, skipped, "empty member row(s)", "the server answered null for them")
 			kinds := make([]string, 0, len(members))

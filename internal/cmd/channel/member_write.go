@@ -52,17 +52,19 @@ func notifyFlag(cmd *cobra.Command, v string) (*gen.ChannelNotify, error) {
 	return parseNotify(v)
 }
 
-// writtenDTO is the row a write answers with. Channel is null, and channelUnreadable true, when the server
-// answered the row without its Channel (someone who lost read access): the write was accepted and the member id is
-// still printed, never reported as a failure (the same case as "channel membership"'s unreadable).
+// channelFlagUsage is the help of --channel on `member rm` and `member update` (cli#4770).
+const channelFlagUsage = "advisory check: refuse (exit 4, nothing written) unless the member id is listed in this Channel (id or address); the server stays the authority"
+
+// writtenDTO is the row a write answers with. The server refuses a write in a Channel the caller cannot read (the same
+// not-found as a missing one, amalit-server#9905), so a row answered without its Channel is not a case a real server
+// produces; it is an error (channelWritten), not a row with a missing Channel (cli#4770).
 type writtenDTO struct {
 	memberDTO
-	Channel           *channelRefDTO `json:"channel"`
-	ChannelUnreadable bool           `json:"channelUnreadable,omitempty"`
+	Channel channelRefDTO `json:"channel"`
 }
 
-func writtenRow(m gen.ChannelMemberCore, ch *channelRefDTO) writtenDTO {
-	return writtenDTO{memberDTO: memberFrom(m), Channel: ch, ChannelUnreadable: ch == nil}
+func writtenRow(m gen.ChannelMemberCore, ch channelRefDTO) writtenDTO {
+	return writtenDTO{memberDTO: memberFrom(m), Channel: ch}
 }
 
 // printMemberRow prints every field --json carries (gate condition 8); notify and lastSeenSeq are blank when null.
@@ -72,13 +74,9 @@ func printMemberRow(f *cmdutil.Factory, row writtenDTO, verb string) error {
 			return err
 		}
 		t := output.NewTable(w, "FIELD", "VALUE")
-		if row.Channel != nil {
-			t.Row("channel", output.SafeCell(row.Channel.Name))
-			t.Row("channel id", output.SafeCell(row.Channel.ID))
-			t.Row("address", addressCell(row.Channel.Address))
-		} else {
-			t.Row("channel", "not shown: the server answered the row without its Channel")
-		}
+		t.Row("channel", output.SafeCell(row.Channel.Name))
+		t.Row("channel id", output.SafeCell(row.Channel.ID))
+		t.Row("address", addressCell(row.Channel.Address))
 		t.Row("member id", output.SafeCell(row.ID))
 		t.Row("member", row.Member.cell())
 		t.Row("kind", row.Member.Kind)
@@ -98,12 +96,10 @@ func printMemberRow(f *cmdutil.Factory, row writtenDTO, verb string) error {
 	})
 }
 
-func channelOf(id, name string, addr *string, ok bool) *channelRefDTO {
-	if !ok {
-		return nil
-	}
-	c := channelRef(id, name, addr)
-	return &c
+// channelMissing is the error for a write answered without its Channel: the write may have been applied, so it names the
+// member id and says where to look the row up (cli#4770).
+func channelMissing(op, memberID string) error {
+	return exitcode.Newf(exitcode.Error, "the server answered %s for member %s without its Channel, so the row is not shown; the write may have been applied: look it up with `amalit channel member list`", op, output.SafeLine(memberID, 128))
 }
 
 // needRef refuses a blank positional (an unset shell variable) as usage, before anything is sent.
@@ -124,6 +120,23 @@ func putNotify(m map[string]any, k string, v *gen.ChannelNotify) {
 	if v != nil {
 		m[k] = string(*v)
 	}
+}
+
+// channelCheck runs the optional --channel check (cli#4770) when the flag was given, before the dry run and before any
+// confirmation, so a doomed write does not ask first. Changed, not != "": --channel="$UNSET" is passed-and-empty, and must
+// not read as absent.
+func channelCheck(cmd *cobra.Command, f *cmdutil.Factory, channelFlag, memberID string) error {
+	if !cmd.Flags().Changed("channel") {
+		return nil
+	}
+	if err := needRef("the --channel value", channelFlag); err != nil {
+		return err
+	}
+	client, err := f.GraphQLClient()
+	if err != nil {
+		return err
+	}
+	return checkMemberInChannel(cmd.Context(), client, channelFlag, memberID)
 }
 
 func newCmdMemberAdd(f *cmdutil.Factory) *cobra.Command {
@@ -198,11 +211,10 @@ shown as typed and are not checked, so a dry run cannot tell you a ref would not
 				return exitcode.Newf(exitcode.Error, "the server returned no membership for addChannelMember; not reporting an add")
 			}
 			m := resp.AddChannelMember
-			var ch *channelRefDTO
-			if m.Channel != nil {
-				ch = channelOf(m.Channel.Id, m.Channel.Name, m.Channel.ChatRootUrn, true)
+			if m.Channel == nil {
+				return channelMissing("addChannelMember", m.Id)
 			}
-			return printMemberRow(f, writtenRow(m.ChannelMemberCore, ch), "added")
+			return printMemberRow(f, writtenRow(m.ChannelMemberCore, channelRef(m.Channel.Id, m.Channel.Name, m.Channel.ChatRootUrn)), "added")
 		},
 	}
 	cmd.Flags().StringVar(&user, "user", "", "the person to add: user id, handle or hrn:user:<handle>")
@@ -221,6 +233,7 @@ func nilIfEmpty(s string) *string {
 }
 
 func newCmdMemberRm(f *cmdutil.Factory) *cobra.Command {
+	var channelFlag string
 	var yes, dryRun bool
 	cmd := &cobra.Command{
 		Use:   "rm <member-id>",
@@ -232,7 +245,13 @@ adding or joining again restores it.
 Removing is reversible, so it asks for confirmation on a terminal and needs --yes anywhere
 else (exit 2, nothing sent). The member id alone selects the row, in whichever Channel it
 belongs to: the request names no Channel, so a wrongly pasted id is a valid target if you
-may change that row. Take the id from "member list" or "member add" of the Channel you mean.
+may change that row. Take the id from "member list" or "member add" of the Channel you mean,
+or pass --channel <id|address>: the members of that Channel are read first (every page), and an
+id that is not listed there is exit 4 with nothing written. It is advisory: the server stays the
+authority, and the list leaves out removed members and a Worker whose Agent is not installed and
+licensed, so an id it does not show may still be valid for the server. A failed read (an
+encrypted host that is closed, no access) is reported as it is and nothing is written.
+Without the flag nothing is read.
 The server refuses an id that does not exist or a row you may not change. A server answer of
 false is exit 4, never a success.
 
@@ -240,12 +259,17 @@ A busy server answers CHANNEL_MEMBER_BUSY (exit 7): nothing was written, and run
 command again is safe.
 
 --dry-run prints the operation and variables it would send, sends nothing, and needs no
---yes; the id is shown as typed and is not checked.`,
+--yes; the id is shown as typed and is not checked, except that --channel still runs its read
+(a read is not a write).`,
 		Example: `  amalit channel member rm 01a0a702033c7099b23cbd358cd0c269 --yes
-  amalit channel member rm 01a0a702033c7099b23cbd358cd0c269 --dry-run`,
+  amalit channel member rm 01a0a702033c7099b23cbd358cd0c269 --dry-run
+  amalit channel member rm 01a0a702033c7099b23cbd358cd0c269 --channel hrn:node:acme.com:team-shared:chats:team --yes`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := needRef("the member id", args[0]); err != nil {
+				return err
+			}
+			if err := channelCheck(cmd, f, channelFlag, args[0]); err != nil {
 				return err
 			}
 			if dryRun {
@@ -265,7 +289,7 @@ command again is safe.
 			if resp == nil || !resp.RemoveChannelMember {
 				return exitcode.Newf(exitcode.NotFound, "the server reported that nothing was removed (the id given is not shown)")
 			}
-			dto := map[string]string{"ref": args[0], "status": "removed"}
+			dto := memberStatusDTO{Ref: args[0], Status: "removed"}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				_, err := fmt.Fprintf(w, "✓ removed member %s\n", output.SafeCell(args[0]))
 				return err
@@ -273,12 +297,13 @@ command again is safe.
 		},
 	}
 	cmd.Flags().BoolVar(&yes, "yes", false, "skip the confirmation prompt")
+	cmd.Flags().StringVar(&channelFlag, "channel", "", channelFlagUsage)
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "print the operation and variables it would send, and send nothing")
 	return cmd
 }
 
 func newCmdMemberUpdate(f *cmdutil.Factory) *cobra.Command {
-	var notify string
+	var notify, channelFlag string
 	var active, canPost, dryRun bool
 	cmd := &cobra.Command{
 		Use:   "update <member-id> [--active[=false]] [--can-post[=false]] [--notify all|mentions|none]",
@@ -298,11 +323,19 @@ notify and lastSeenSeq are blank on anyone else's row.
 A busy server answers CHANNEL_MEMBER_BUSY (exit 7): nothing was written, and running the
 command again is safe.
 
+--channel <id|address> is an advisory check for a wrongly pasted member id: the members of that
+Channel are read first (every page), and an id that is not listed there is exit 4 with nothing
+written; a failed read is reported as it is and nothing is written. The server stays the
+authority, and the list leaves out removed members and a Worker whose Agent is not installed and
+licensed. Without the flag nothing is read.
+
 --dry-run prints the operation and variables it would send and sends nothing; refs are
-shown as typed and are not checked, so a dry run cannot tell you a ref would not resolve.`,
+shown as typed and are not checked (so a dry run cannot tell you a ref would not resolve),
+except that --channel still runs its read.`,
 		Example: `  amalit channel member update 01a0a702033c7099b23cbd358cd0c269 --active=false
   amalit channel member update 01a0a702033c7099b23cbd358cd0c269 --can-post --notify mentions
-  amalit channel member update 01a0a702033c7099b23cbd358cd0c269 --notify none --dry-run`,
+  amalit channel member update 01a0a702033c7099b23cbd358cd0c269 --notify none --dry-run
+  amalit channel member update 01a0a702033c7099b23cbd358cd0c269 --active=false --channel hrn:node:acme.com:team-shared:chats:team`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			n, err := notifyFlag(cmd, notify)
@@ -320,6 +353,9 @@ shown as typed and are not checked, so a dry run cannot tell you a ref would not
 			putBool(vars, "active", a)
 			putBool(vars, "canPost", cp)
 			putNotify(vars, "notify", n)
+			if err := channelCheck(cmd, f, channelFlag, args[0]); err != nil {
+				return err
+			}
 			if dryRun {
 				return printDryRun(f, "updateChannelMember", vars)
 			}
@@ -335,16 +371,16 @@ shown as typed and are not checked, so a dry run cannot tell you a ref would not
 				return exitcode.Newf(exitcode.Error, "the server returned no membership for updateChannelMember; not reporting an update")
 			}
 			m := resp.UpdateChannelMember
-			var ch *channelRefDTO
-			if m.Channel != nil {
-				ch = channelOf(m.Channel.Id, m.Channel.Name, m.Channel.ChatRootUrn, true)
+			if m.Channel == nil {
+				return channelMissing("updateChannelMember", m.Id)
 			}
-			return printMemberRow(f, writtenRow(m.ChannelMemberCore, ch), "updated")
+			return printMemberRow(f, writtenRow(m.ChannelMemberCore, channelRef(m.Channel.Id, m.Channel.Name, m.Channel.ChatRootUrn)), "updated")
 		},
 	}
 	cmd.Flags().BoolVar(&active, "active", false, "set the member active (--active=false pauses them; the server decides who may end a pause)")
 	cmd.Flags().BoolVar(&canPost, "can-post", false, "set whether they may post (--can-post=false to say no)")
 	cmd.Flags().StringVar(&notify, "notify", "", "what notifies them: all, mentions or none")
+	cmd.Flags().StringVar(&channelFlag, "channel", "", channelFlagUsage)
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "print the operation and variables it would send, and send nothing")
 	return cmd
 }
