@@ -202,6 +202,9 @@ func readBounded(f *os.File, path string, limit int64) ([]byte, error) {
 	return b, nil
 }
 
+// fstatat is openUntrusted's look at the name. A variable only so a test in this package can make the look fail (cli#4795).
+var fstatat = unix.Fstatat
+
 // openUntrusted is the refusal of an openat that failed for a reason other than "not there". The words are the ones it has
 // always had; the kind is decided from what is actually at the name (an Fstatat that does not follow a link, relative to the
 // directory the open was made in), never from the errno alone: ENOTDIR is what O_NOFOLLOW|O_DIRECTORY answers for a link, but it
@@ -216,7 +219,7 @@ func openUntrusted(dirfd int, name, path string, err error) error {
 		kind = KindLink
 	case errors.Is(err, unix.ENOTDIR):
 		var st unix.Stat_t
-		if unix.Fstatat(dirfd, name, &st, unix.AT_SYMLINK_NOFOLLOW) == nil {
+		if fstatat(dirfd, name, &st, unix.AT_SYMLINK_NOFOLLOW) == nil {
 			if st.Mode&unix.S_IFMT == unix.S_IFLNK {
 				kind = KindLink
 			} else {
