@@ -540,12 +540,25 @@ func (in *inputFlags) fileData(cmd *cobra.Command, f *cmdutil.Factory) ([]byte, 
 
 func newCmdAsk(f *cmdutil.Factory) *cobra.Command {
 	var in inputFlags
+	var app string
 	cmd := &cobra.Command{
-		Use:   "ask <log> --input-file <path|-> [--title <t>] [--background <b>] [--priority <p>] [--tier <tier>] [--assignee <user>]",
-		Short: "Ask a question in a question log",
+		Use:   "ask (<log> | --app <app>) --input-file <path|-> [--title <t>] [--background <b>] [--priority <p>] [--tier <tier>] [--assignee <user>]",
+		Short: "Ask a question in a question log, or in an App's",
 		Long: `Ask a question. The server issues its code (the log prefix plus the next
 letters) and prints the question; question get <code> --log <log> reads it back
-later. --input-file is a JSON object with the fields of the server's
+later. Name the log as the argument, or give --app <app> instead (exactly one of
+the two) to ask in the log at "questions" in the App's shared memory. If the App
+has no log there and no other, the first ask makes it, named "Questions", and, when
+the App has no default deciders yet, sets them (the App's owner, or an
+organization's owner-role members) until a manager sets others with question
+deciders set. Refused with nothing made:
+
+  QUESTION_NO_DECIDERS           no one to set as deciders: set them first
+  QUESTION_LOG_AMBIGUOUS         the App has other logs and none at "questions":
+                                 the refusal lists them, ask in one by name
+  QUESTION_APP_NO_SHARED_MEMORY  the App has no shared memory
+
+--input-file is a JSON object with the fields of the server's
 AskQuestionInput, passed through unchanged:
 
   title (required)  the question, one line
@@ -612,12 +625,27 @@ next code, so asking again can create a second question.
 		Example: `  cat > ask.json <<'EOF'
 {"title":"Pick a database","options":[{"key":"pg","label":"Postgres","whyChoose":"we run it"},{"key":"my","label":"MySQL"}],"recommendation":{"key":"pg","reason":"we run it already"}}
 EOF
-  amalit question ask hrn:node:acme.com:eng:questions --input-file ask.json --priority HIGH`,
-		Args: cobra.ExactArgs(1),
+  amalit question ask hrn:node:acme.com:eng:questions --input-file ask.json --priority HIGH
+  amalit question ask --app hrn:app:acme.com:ops --input-file ask.json`,
+		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			logRef, err := refArg("log", args[0])
-			if err != nil {
-				return err
+			var logRef, appRef *string
+			switch byApp := cmd.Flags().Changed("app"); {
+			case byApp && len(args) == 1:
+				return exitcode.Newf(exitcode.Usage, "give a log or --app, not both")
+			case byApp:
+				if strings.TrimSpace(app) == "" {
+					return exitcode.Newf(exitcode.Usage, "--app is empty: give an App ID or URN")
+				}
+				appRef = &app
+			case len(args) == 1:
+				l, err := refArg("log", args[0])
+				if err != nil {
+					return err
+				}
+				logRef = &l
+			default:
+				return exitcode.Newf(exitcode.Usage, "name the log to ask in (the <log> argument) or give --app <app>")
 			}
 			if err := requireFlag(cmd, "input-file"); err != nil {
 				return err
@@ -664,9 +692,9 @@ EOF
 				return err
 			}
 			readBack := AskReadBack("<log>")
-			resp, err := gen.AskQuestion(cmd.Context(), client, logRef, &input)
+			resp, err := gen.AskQuestion(cmd.Context(), client, logRef, appRef, &input)
 			if err != nil {
-				return questionWriteError(err, "askQuestion", "ask", readBack, resp != nil && resp.AskQuestion != nil)
+				return askAppHint(questionWriteError(err, "askQuestion", "ask", readBack, resp != nil && resp.AskQuestion != nil), err)
 			}
 			if resp == nil || resp.AskQuestion == nil {
 				return questionWriteNotConfirmed("ask", readBack, "the server returned no question", nil)
@@ -675,7 +703,25 @@ EOF
 		},
 	}
 	addInputFlags(cmd, &in)
+	cmd.Flags().StringVar(&app, "app", "", "ask in the log at \"questions\" in this App's shared memory, by ID or URN (instead of naming a log)")
 	return cmd
+}
+
+// askAppHint adds the next step the CLI can name to the refusals an ask by App can get that the server words for its own
+// surface (cli#4731): the server's sentence stays as worded, and the hint follows it.
+func askAppHint(mapped, raw error) error {
+	var hint string
+	switch {
+	case api.HasErrorCode(raw, "QUESTION_NO_DECIDERS"):
+		hint = "Next: set the App's default deciders with `amalit question deciders set <app> --decider <user-id> --reason <text>`, then ask again."
+	case api.HasErrorCode(raw, "QUESTION_LOG_AMBIGUOUS"):
+		hint = "Next: ask in one of those logs with `amalit question ask <log> --input-file <path>`."
+	case api.HasErrorCode(raw, "QUESTION_APP_NO_SHARED_MEMORY"):
+		hint = "Next: ask a manager of the App to give it a shared memory."
+	default:
+		return mapped
+	}
+	return api.WithServerCode(exitcode.New(exitcode.FromError(mapped), fmt.Errorf("%s\n%s", strings.TrimSpace(mapped.Error()), hint)), raw)
 }
 
 func newCmdAmend(f *cmdutil.Factory) *cobra.Command {
