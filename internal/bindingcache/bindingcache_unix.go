@@ -47,7 +47,10 @@ func (r Reader) CheckPlain(cacheDir string, strict bool) error {
 		}
 		sys, ok := st.Sys().(*syscall.Stat_t)
 		if !ok {
-			return untrusted(p.path, "", "owner cannot be read, so it is not trusted") // fails closed, never open
+			// Fails closed, never open. On unix an Lstat result always carries a *syscall.Stat_t, so this is not reached today; it is
+			// kept so a platform or a filesystem shim that cannot name an owner refuses rather than trusts, and it is the one
+			// refusal with no kind: its code is "untrusted" (pinned in TestUntrustedCodeDoesNotReadWhy4783) (cli#4789).
+			return untrusted(p.path, "", "owner cannot be read, so it is not trusted")
 		}
 		if sys.Uid != euid {
 			return &Untrusted{Path: p.path, FileUID: int(sys.Uid), ReaderUID: int(euid)}
@@ -98,7 +101,7 @@ func (r Reader) ReadPlain(cacheDir, name string, strict bool, limit int64) ([]by
 		if err == unix.ENOENT { //nolint:errorlint // unix.Openat returns the bare Errno
 			return nil, os.ErrNotExist
 		}
-		return nil, openUntrusted(cacheDir, err)
+		return nil, openUntrusted(pfd, filepath.Base(cacheDir), cacheDir, err)
 	}
 	defer func() { _ = unix.Close(dfd) }()
 	if err := judge(dfd, cacheDir, true); err != nil {
@@ -110,7 +113,7 @@ func (r Reader) ReadPlain(cacheDir, name string, strict bool, limit int64) ([]by
 		if err == unix.ENOENT { //nolint:errorlint // unix.Openat returns the bare Errno
 			return nil, os.ErrNotExist
 		}
-		return nil, openUntrusted(path, err)
+		return nil, openUntrusted(dfd, name, path, err)
 	}
 	f := os.NewFile(uintptr(ffd), path) // #nosec G115 — a descriptor openat just returned
 	defer func() { _ = f.Close() }()
@@ -123,6 +126,9 @@ func (r Reader) ReadPlain(cacheDir, name string, strict bool, limit int64) ([]by
 // ReadRegular reads a file of a git dir (the binding, or the .git pointer): opened non-blocking and judged from the descriptor,
 // so a FIFO there is refused, not waited on; at most limit bytes (a larger file is untrusted). noFollow refuses a link. The
 // git dir is the same user's and git guards it, so this is NOT a security boundary. A missing file is os.ErrNotExist.
+//
+// The open_failed code covers the plain reader (ReadPlain) only: an open that fails here other than ENOENT (and ELOOP, when
+// noFollow) is the bare *os.PathError, not an *Untrusted, because the callers answer the two differently (cli#4789).
 func ReadRegular(path string, limit int64, noFollow bool) ([]byte, error) {
 	flags := unix.O_RDONLY | unix.O_NONBLOCK | unix.O_CLOEXEC
 	if noFollow {
@@ -154,6 +160,8 @@ func ReadRegular(path string, limit int64, noFollow bool) ([]byte, error) {
 // without following a link, non-blocking (a FIFO is refused, not waited on), and judged from the descriptor: a regular file owned
 // by the reader and not writable by group or others, at most limit bytes. A missing file is os.ErrNotExist. `session start`
 // writes the binding 0600 as the worker's user, so a file that fails this was not written by it.
+//
+// As ReadRegular: an open that fails other than ENOENT or ELOOP is the bare *os.PathError, not open_failed (cli#4789).
 func (r Reader) ReadGitFile(path string, limit int64) ([]byte, error) {
 	euid := r.euid()
 	fd, err := unix.Open(path, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
@@ -195,12 +203,26 @@ func readBounded(f *os.File, path string, limit int64) ([]byte, error) {
 }
 
 // openUntrusted is the refusal of an openat that failed for a reason other than "not there". The words are the ones it has
-// always had; the kind is the errno's class: ELOOP and ENOTDIR are what O_NOFOLLOW (with O_DIRECTORY) answers for a link, so
-// they stay "link"; any other errno (EACCES, EMFILE, EIO, ...) is "open_failed", which says nothing about a link (cli#4783).
-func openUntrusted(path string, err error) error {
+// always had; the kind is decided from what is actually at the name (an Fstatat that does not follow a link, relative to the
+// directory the open was made in), never from the errno alone: ENOTDIR is what O_NOFOLLOW|O_DIRECTORY answers for a link, but it
+// is also what a regular file where the directory should be answers, and that one is "not_regular", as CheckPlain says (cli#4789).
+// A link is "link"; a name that is there and is not a directory is "not_regular"; any other failure (EACCES, EMFILE, EIO,
+// ENAMETOOLONG, ...) is "open_failed", which says nothing about a link. ELOOP needs no look: only a link answers it. A look that
+// itself fails leaves the errno's class: ELOOP "link", everything else "open_failed" (fails closed, still an error).
+func openUntrusted(dirfd int, name, path string, err error) error {
 	kind := KindOpenFailed
-	if errors.Is(err, unix.ELOOP) || errors.Is(err, unix.ENOTDIR) {
+	switch {
+	case errors.Is(err, unix.ELOOP):
 		kind = KindLink
+	case errors.Is(err, unix.ENOTDIR):
+		var st unix.Stat_t
+		if unix.Fstatat(dirfd, name, &st, unix.AT_SYMLINK_NOFOLLOW) == nil {
+			if st.Mode&unix.S_IFMT == unix.S_IFLNK {
+				kind = KindLink
+			} else {
+				kind = KindNotRegular
+			}
+		}
 	}
 	return untrusted(path, kind, "is a symbolic link or cannot be opened: "+err.Error())
 }
