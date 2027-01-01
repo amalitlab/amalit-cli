@@ -1871,6 +1871,18 @@ func codeForExtension(code string) int {
 	// again. The read-access refusals (#2434) carry FORBIDDEN.
 	case code == "AUTOMATION_CHANGED" || code == "AUTOMATION_UNADOPTED":
 		return exitcode.Conflict
+	// cli#4615 slice B (amalit-server#8888, cor:dmo:090:00): the refusals joinChannel and leaveChannel raise. Literal
+	// rows, ahead of the suffix rules: CHANNEL_MEMBER_WRITE_REQUIRED would ride _REQUIRED into usage (2), though
+	// no argument answers it. Who-may refusals are 8; a leave by a non-member is 4 (the Channel is readable, the
+	// row is not there). BUSY and RESTORE_RACE carry extensions.retryable and the server wrote nothing, so a retry
+	// is safe: 7, as TEAM_READ_BUSY. The CLI never retries for the caller. CHANNEL_NOT_FOUND rides _NOT_FOUND (4).
+	case code == "CHANNEL_MEMBER_WRITE_REQUIRED" || code == "CHANNEL_MEMBER_PRIVATE_MEMORY" ||
+		code == "CHANNEL_MEMBER_WORKER_CANNOT_JOIN":
+		return exitcode.Forbidden
+	case code == "NOT_CHANNEL_MEMBER":
+		return exitcode.NotFound
+	case code == "CHANNEL_MEMBER_BUSY" || code == "CHANNEL_MEMBER_RESTORE_RACE":
+		return exitcode.Unavailable
 	case code == "UNAUTHENTICATED":
 		return exitcode.AuthRequired
 	case code == "NOT_FOUND" || strings.HasSuffix(code, "_NOT_FOUND") || code == "AiServiceConfigNotFoundError":

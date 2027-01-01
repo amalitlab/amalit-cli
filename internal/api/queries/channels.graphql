@@ -532,3 +532,20 @@ query ChannelMembers(
     }
   }
 }
+
+# Join a Channel yourself (server#8888). The answer is the row as it stands; a join again is a no-op that returns it.
+mutation JoinChannel($channelRef: ID!) {
+  joinChannel(channelRef: $channelRef) {
+    ...ChannelMemberCore
+    channel {
+      id
+      name
+      chatRootUrn
+    }
+  }
+}
+
+# Leave a Channel. false is not a success (NOT_CHANNEL_MEMBER is the server's own refusal of a non-member).
+mutation LeaveChannel($channelRef: ID!) {
+  leaveChannel(channelRef: $channelRef)
+}

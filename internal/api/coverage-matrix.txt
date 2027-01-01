@@ -328,7 +328,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 420: 387 command, 16 gap, 17 excluded
+[Mutation] 420: 389 command, 14 gap, 17 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -512,11 +512,11 @@ issueHostOperation  command team host issue
 issueSecretReadClient  command secret client issue
 joinAgentTeamHost  command team host join
 joinApp  command app join
-joinChannel  gap #4615
+joinChannel  command channel join
 joinWaitingList  excluded not-a-capability: a public website form (waiting list, contact), not a platform capability
 judgeChatReply  command chat judge
 leaveApp  command app leave
-leaveChannel  gap #4615
+leaveChannel  command channel leave
 liftTeamStopSignal  command team stop lift
 linkDefectToPullRequest  command team task link-defect
 linkGithubApp  command org github link
