@@ -3,6 +3,8 @@
 package team
 
 import (
+	"context"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,10 +13,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
 	"github.com/amalitlab/amalit-cli/v2/internal/filterreport"
 	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // `team host move` never reads a binding that was found and not believed as no binding or as a free target (cli#4771).
@@ -198,6 +203,116 @@ func TestDeliveryEventNamesTheClaimCauseNotAPath4780(t *testing.T) {
 	e.Cause = "Ruin record /home/secret/.hadron-team/terminal.json"
 	if ev := deliveryEvent(e); strings.Contains(ev.Detail, "secret") || !strings.Contains(ev.Detail, "withheld") {
 		t.Errorf("a cause that is not a worker and a fixed code is withheld, never a path: %q", ev.Detail)
+	}
+}
+
+// cli#4785: the named worker's no_terminal row says, as a flag and nothing else, that a terminal with an untrusted binding was seen;
+// nothing else changes: an ordinary row's JSON is byte-identical, and the flag carries no path, handle or content.
+func TestNamedWorkerRowFlagsASeenUntrustedTerminalAndNothingElse4785(t *testing.T) {
+	untrusted := filterreport.Row{Worktree: "/secret/wt", Terminal: "term-secret", Classification: "UNREADABLE", Note: filterreport.NoteBindingNotTrusted}
+	seen := withNamedWorkerRow([]filterreport.Row{untrusted}, "Joost")
+	if len(seen) != 2 || !seen[1].UntrustedSeen || seen[1].Worktree != "" || seen[1].Terminal != "" {
+		t.Fatalf("the named worker's row carries the flag and no path or handle: %+v", seen)
+	}
+	if seen[0].UntrustedSeen {
+		t.Errorf("the unattributed row is unchanged: %+v", seen[0])
+	}
+	if none := withNamedWorkerRow(nil, "Joost"); len(none) != 1 || none[0].UntrustedSeen {
+		t.Errorf("a worker with no refused terminal has no flag: %+v", none)
+	}
+	if own := withNamedWorkerRow([]filterreport.Row{{Worker: "Joost", Classification: "OK"}, untrusted}, "Joost"); own[0].UntrustedSeen || len(own) != 2 {
+		t.Errorf("a worker with its own row is unchanged: %+v", own)
+	}
+	marshal := func(r filterreport.Row) string {
+		b, err := json.Marshal(filteredDTO(r))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	const ordinary = `{"worker":"Joost","worktree":"/w","terminal":"t1","classification":"OK","agent_tree":"tree","note":""}`
+	if got := marshal(filterreport.Row{Worker: "Joost", Worktree: "/w", Terminal: "t1", Classification: "OK", AgentTree: "tree"}); got != ordinary {
+		t.Errorf("an ordinary row's JSON is byte-identical:\n got %s\nwant %s", got, ordinary)
+	}
+	if got := marshal(seen[1]); !strings.Contains(got, `"untrusted_binding_seen":true`) || strings.Contains(got, "secret") {
+		t.Errorf("the flag, and no path or handle: %s", got)
+	}
+}
+
+// The flag's trigger is exactly "a row with no worker and the refused note": nothing wider sets it.
+func TestUntrustedSeenTriggerIsExact4785(t *testing.T) {
+	for name, rows := range map[string][]filterreport.Row{
+		"no worker, another note":    {{Classification: "UNREADABLE", Note: "no_terminal"}},
+		"a worker, the refused note": {{Worker: "Other", Note: filterreport.NoteBindingNotTrusted}},
+	} {
+		if got := withNamedWorkerRow(rows, "Joost"); got[len(got)-1].UntrustedSeen {
+			t.Errorf("%s must not set the flag: %+v", name, got)
+		}
+	}
+	if n := filteredNoteText(filterreport.Row{Note: "no_terminal", UntrustedSeen: true}); !strings.Contains(n, "no_terminal") || !strings.Contains(n, "not necessarily this worker's") {
+		t.Errorf("the text note on a flagged row: %q", n)
+	}
+	if n := filteredNoteText(filterreport.Row{Note: "no_terminal"}); n != "no_terminal" {
+		t.Errorf("an ordinary row's note is unchanged: %q", n)
+	}
+}
+
+// End to end through the command: a planted terminal yields the flag on the named worker's row in the JSON, and the text view says
+// so; a scan with no refused terminal has neither.
+func TestFindFilteredCommandFlagsTheNamedWorkerRow4785(t *testing.T) {
+	t.Setenv("AMALIT_TOKEN", "fake4785")
+	planted := t.TempDir()
+	cache := filepath.Join(planted, ".hadron-team")
+	if err := os.Mkdir(cache, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	p := filepath.Join(cache, "hadron-team-session.json")
+	if err := os.WriteFile(p, []byte(`{"workerId":"other","appId":"a","server":"https://x"}`), 0o600); err != nil { // #nosec G306 -- a fixture
+		t.Fatal(err)
+	}
+	if err := os.Chmod(p, 0o666); err != nil {
+		t.Fatal(err)
+	}
+	run := func(t *testing.T, worktree string, jsonOut bool) string {
+		t.Helper()
+		listing, _ := json.Marshal(map[string]any{"ok": true, "result": map[string]any{"terminals": []map[string]string{{"handle": "t1", "worktreePath": worktree}}}})
+		streams, out, _ := output.Test()
+		f := cmdutil.NewFactory()
+		f.IOStreams, f.JSON, f.ServerFlag, f.AppFlag = streams, jsonOut, "https://x", "test.com:team"
+		source := filterSources{procRoot: t.TempDir(), targets: func(context.Context, string, []string) ([]filterreport.Target, error) {
+			return []filterreport.Target{{Name: "Joost", ID: "w1"}}, nil
+		}, runner: func() (orcaterm.Runner, bool) {
+			return func(context.Context, []string) orcaterm.Result { return orcaterm.Result{Stdout: string(listing)} }, true
+		}}
+		cmd := newCmdWorkerFindFilteredWithSources(f, source)
+		cmd.SetArgs([]string{"urn:worker:test.com:team:joost"})
+		if err := cmd.Execute(); err != nil {
+			t.Fatal(err)
+		}
+		return out.String()
+	}
+	var rows []map[string]any
+	if err := json.Unmarshal([]byte(run(t, planted, true)), &rows); err != nil {
+		t.Fatal(err)
+	}
+	flagged := 0
+	for _, r := range rows {
+		if v, ok := r["untrusted_binding_seen"]; ok {
+			flagged++
+			if v != true || r["worker"] != "Joost" || r["note"] != "no_terminal" || r["worktree"] != "" || r["terminal"] != "" {
+				t.Errorf("the flag is on the named worker's no_terminal row only, with no path or handle: %+v", r)
+			}
+		}
+	}
+	if len(rows) != 2 || flagged != 1 {
+		t.Errorf("the refused terminal's own row plus the named worker's flagged row: %+v", rows)
+	}
+	if txt := run(t, planted, false); !strings.Contains(txt, "not necessarily this worker's") {
+		t.Errorf("the text view says so: %s", txt)
+	}
+	clean := t.TempDir()
+	if j := run(t, clean, true); strings.Contains(j, "untrusted_binding_seen") {
+		t.Errorf("no refused terminal, no flag: %s", j)
 	}
 }
 

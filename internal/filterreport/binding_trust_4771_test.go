@@ -4,7 +4,6 @@ package filterreport
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -147,7 +146,7 @@ func TestScanNamesAnUntrustedBindingNeverDropsIt4771(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(rows) != 1 || rows[0].Note != "binding_not_trusted" || rows[0].Classification != "UNREADABLE" || rows[0].Worker != "" || rows[0].Terminal != "term1" {
+	if len(rows) != 1 || rows[0].UntrustedSeen || rows[0].Note != NoteBindingNotTrusted || rows[0].Classification != "UNREADABLE" || rows[0].Worker != "" || rows[0].Terminal != "term1" {
 		t.Fatalf("a planted binding is named, with no worker: %+v", rows)
 	}
 }
@@ -172,21 +171,16 @@ func TestScanScrubsTheRefusedRow4771(t *testing.T) {
 	if err := os.Chmod(p, 0o666); err != nil {
 		t.Fatal(err)
 	}
-	quoted, _ := json.Marshal(root)
-	c := orcaterm.NewReadOnlyClient(func(context.Context, []string) orcaterm.Result {
-		return orcaterm.Result{Stdout: `{"ok":true,"result":{"terminals":[{"handle":"t1","worktreePath":` + string(quoted) + `}]}}`}
-	})
-	terms, err := c.List(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
+	// The listing rejects a control character in a handle, so the terminals are built directly: Scan must still scrub both.
+	c := orcaterm.NewReadOnlyClient(func(context.Context, []string) orcaterm.Result { return orcaterm.Result{} })
+	terms := []orcaterm.Terminal{{Handle: "t\x1b[31m1", WorktreePath: root}}
 	rows, err := Scan(context.Background(), c, terms, nil, "https://test", t.TempDir(), os.Getuid())
 	if err != nil || len(rows) != 1 {
 		t.Fatalf("%v %+v", err, rows)
 	}
-	for _, f := range []string{rows[0].Worktree} {
-		if strings.ContainsRune(f, 0x1b) {
-			t.Errorf("a control character reached the row: %q", f)
+	for name, f := range map[string]string{"worktree": rows[0].Worktree, "terminal handle": rows[0].Terminal} {
+		if f == "" || strings.ContainsRune(f, 0x1b) {
+			t.Errorf("%s: a control character reached the row, or it is empty: %q", name, f)
 		}
 	}
 }

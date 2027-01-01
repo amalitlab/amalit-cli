@@ -66,6 +66,9 @@ func ReadBinding(worktree string) (Binding, error) {
 		return b, errors.New("binding_unreadable")
 	case info.IsDir():
 	case info.Mode().IsRegular():
+		// A .git that is a regular file is the pointer. One that is a FIFO or a link falls to the default below and reads as
+		// "unreadable", not "not trusted": it is the pointer, not a binding, so no trust is judged there and it is never waited
+		// on (smallFile and the default never open a FIFO blocking); failing closed is the same either way.
 		data, e := smallFile(home)
 		if e != nil || !strings.HasPrefix(string(data), "gitdir: ") {
 			return b, errors.New("binding_unreadable")

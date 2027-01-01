@@ -35,6 +35,9 @@ type filteredWorkerDTO struct {
 	Classification string `json:"classification"`
 	AgentTree      string `json:"agent_tree"`
 	Note           string `json:"note"`
+	// UntrustedSeen is additive: present (true) only on a named worker's no_terminal row when a terminal with an untrusted binding
+	// was seen; every other row's JSON is unchanged.
+	UntrustedSeen bool `json:"untrusted_binding_seen,omitempty"`
 }
 
 type filterSources struct {
@@ -156,13 +159,13 @@ objects, including an empty array when there are no local workers.`,
 			}
 			dto := []filteredWorkerDTO{}
 			for _, r := range rows {
-				dto = append(dto, filteredWorkerDTO{r.Worker, r.Worktree, r.Terminal, r.Classification, r.AgentTree, r.Note})
+				dto = append(dto, filteredDTO(r))
 			}
 			return output.Write(f.IOStreams, f.JSON, dto, func(w io.Writer) error {
 				table := output.NewTable(w, "WORKER", "WORKTREE", "TERMINAL", "CLASSIFICATION", "AGENT TREE", "NOTE")
 				blocked := false
 				for _, r := range rows {
-					table.Row(r.Worker, r.Worktree, r.Terminal, r.Classification, r.AgentTree, r.Note)
+					table.Row(r.Worker, r.Worktree, r.Terminal, r.Classification, r.AgentTree, filteredNoteText(r))
 					blocked = blocked || r.Classification == "BLOCKED"
 				}
 				if err := table.Flush(); err != nil {
@@ -300,5 +303,27 @@ func withNamedWorkerRow(rows []filterreport.Row, name string) []filterreport.Row
 			return rows
 		}
 	}
-	return append(rows, filterreport.Row{Worker: safe, Classification: "UNREADABLE", Note: "no_terminal"})
+	row := filterreport.Row{Worker: safe, Classification: "UNREADABLE", Note: "no_terminal"}
+	for _, r := range rows {
+		if r.Worker == "" && r.Note == filterreport.NoteBindingNotTrusted {
+			// Whose terminal it is cannot be known (its binding was not believed): only that one was seen, as a flag.
+			row.UntrustedSeen = true
+			break
+		}
+	}
+	return append(rows, row)
+}
+
+// filteredDTO is one report row as its JSON shape; the command and its tests share it.
+func filteredDTO(r filterreport.Row) filteredWorkerDTO {
+	return filteredWorkerDTO{r.Worker, r.Worktree, r.Terminal, r.Classification, r.AgentTree, r.Note, r.UntrustedSeen}
+}
+
+// filteredNoteText is a row's note as the text view shows it: the note code, and on a flagged row that a terminal with an
+// untrusted binding was seen, which is not necessarily this worker's (its worker is unknown).
+func filteredNoteText(r filterreport.Row) string {
+	if r.UntrustedSeen {
+		return r.Note + " (a terminal with an untrusted binding was seen, not necessarily this worker's)"
+	}
+	return r.Note
 }
