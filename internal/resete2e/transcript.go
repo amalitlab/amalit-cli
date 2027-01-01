@@ -115,14 +115,18 @@ func commandSeparator(tok string) bool {
 }
 
 // TranscriptDigest is a short account of what the agent did in a transcript: each typed prompt, each Bash command it ran and the
-// start of what came back, each piece of text it said, every one cut to 200 characters and at most 40 lines. It is for a failed
+// start of what came back, each piece of text it said, every one cut to 200 characters (a command's answer to 1200) and at most 40 lines. It is for a failed
 // run, where the throwaway home (and its transcript) is removed and the person reading the failure needs to see why.
 func TranscriptDigest(r io.Reader) string {
 	var out []string
 	add := func(kind, s string) {
 		s = strings.Join(strings.Fields(s), " ")
-		if len(s) > 200 {
-			s = s[:200] + "…"
+		limit := 200
+		if kind == "result" {
+			limit = 1200 // a command's answer is what says why; the digest is a 0600 file, not a log line
+		}
+		if len(s) > limit {
+			s = s[:limit] + "…"
 		}
 		if s != "" && len(out) < 40 {
 			out = append(out, kind+": "+s)

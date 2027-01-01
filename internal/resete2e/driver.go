@@ -372,7 +372,7 @@ func (d *Driver) Reset(ctx context.Context) (Evidence, error) {
 			break
 		}
 		if time.Now().After(deadline) {
-			return Evidence{}, errors.New("driver: the reset did not finish in time" + d.digestOfNewest())
+			return Evidence{}, errors.New("driver: the reset did not finish in time" + d.digestOfNewest(ctx))
 		}
 	}
 	_ = d.idle(ctx) // the recovered conversation finishes its recovery, or the wait times out and the judge sees what ran
@@ -509,7 +509,7 @@ func contains(l []string, s string) bool {
 // digestOfNewest writes what the agent did in the newest transcript to a file beside the throwaway home (mode 0600, in the
 // scratch root) and names the file: the home is removed at cleanup, and with it the only record of why a run failed. The error
 // text, which reaches logs, carries the path and no transcript text.
-func (d *Driver) digestOfNewest() string {
+func (d *Driver) digestOfNewest(ctx context.Context) string {
 	home := d.env("RESET_E2E_CONFIG_HOME")
 	ts := transcripts(home)
 	if len(ts) == 0 {
@@ -521,7 +521,16 @@ func (d *Driver) digestOfNewest() string {
 	}
 	defer func() { _ = f.Close() }()
 	out := filepath.Join(filepath.Dir(home), filepath.Base(home)+"-transcript-digest.txt")
-	if err := os.WriteFile(out, []byte(TranscriptDigest(f)+"\n"), 0o600); err != nil {
+	text := TranscriptDigest(f) + "\n"
+	// What the reset had reached, and what the terminal showed (for the person reading the failure only: the screen is never
+	// judged and never leaves this 0600 file).
+	if st, err := d.Run(ctx, d.env("RESET_E2E_WORKTREE"), nil, "amalit", "team", "session", "reset-context", "--status", "--json"); err == nil {
+		text += "\n--- reset-context --status --json ---\n" + string(st) + "\n"
+	}
+	if scr, err := d.orca(ctx, "read", "--terminal", d.env("RESET_E2E_TERMINAL"), "--screen"); err == nil {
+		text += "\n--- the terminal screen now (diagnosis only) ---\n" + string(scr) + "\n"
+	}
+	if err := os.WriteFile(out, []byte(text), 0o600); err != nil {
 		return ""
 	}
 	return "; what the agent did is in " + out
