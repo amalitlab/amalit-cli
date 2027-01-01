@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/amalitlab/amalit-cli/v2/internal/bindingcache"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -118,7 +119,7 @@ type taskUse struct {
 	Revision int    `json:"revision"`
 }
 
-const bindingFileName = "hadron-team-session.json"
+const bindingFileName = bindingcache.FileName
 
 // BindingFileName is bindingFileName for the command package's tests, so they
 // name the file this package owns (cli#1969 F10).
@@ -224,7 +225,7 @@ var beforeCacheCreate = func(string) {}
 // directory the command runs from, holding the same binding and lock files a
 // worktree keeps in its git dir. The CURRENT directory only — never a parent —
 // so a command can never pick up the binding of a directory above it.
-const plainDirCacheName = ".hadron-team"
+const plainDirCacheName = bindingcache.PlainDirName
 
 // PlainDirCacheName is plainDirCacheName for the command package's tests, so
 // they name the directory this package owns rather than a second spelling

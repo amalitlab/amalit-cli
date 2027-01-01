@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 	ts "github.com/amalitlab/amalit-cli/v2/internal/terminalstatus"
 )
@@ -199,7 +200,7 @@ func (p *Poller) endBinding(dir, workerID, session string) (bool, string) {
 	b := p.bound(dir)
 	switch {
 	case b.Unusable:
-		return false, "the worktree's session binding cannot be read"
+		return false, "the worktree's session binding cannot be read or is not trusted" + untrustedWhy(b)
 	case b.WorkerID == "":
 		return false, "the worktree is bound to no worker, so the terminal could not be tied to this one"
 	case b.WorkerID != workerID:
@@ -373,4 +374,13 @@ type aliveAgent interface{ Alive() bool }
 func agentAlive(a Agent) bool {
 	l, ok := a.(aliveAgent)
 	return ok && a != nil && l.Alive()
+}
+
+// untrustedWhy is ": <why>" for a binding that was found and not believed (a link, a FIFO, another owner with both uids, a
+// loose mode), "" otherwise: the refusal is named, never read as "no binding" or a free worktree (cli#4771).
+func untrustedWhy(b delivery.Binding) string {
+	if b.NotTrusted == "" {
+		return ""
+	}
+	return ": " + b.NotTrusted
 }

@@ -3,6 +3,7 @@ package delivery
 import (
 	"context"
 	"errors"
+	"github.com/amalitlab/amalit-cli/v2/internal/bindingcache"
 	"os"
 	"path/filepath"
 	"slices"
@@ -984,7 +985,7 @@ func canonical(p string) string {
 
 // bindingFileName is the worktree session binding `amalit team session
 // start` writes into the worktree's git directory.
-const bindingFileName = "hadron-team-session.json"
+const bindingFileName = bindingcache.FileName
 
 // BoundWorker is the worker id a worktree's session binding names, "" when
 // it has none (the file does not exist), or unusableBinding when it has one
@@ -1003,27 +1004,38 @@ type Binding struct {
 	// Unusable is a binding file that exists but cannot be trusted
 	// (unreadable, not JSON, naming no worker): never the same as none.
 	Unusable bool
+	// NotTrusted is why, for an Unusable binding: the file or directory that failed, and the uids of an owner mismatch.
+	NotTrusted string
 }
 
 // WorktreeBinding reads the worker and session a worktree's session binding
 // names, by the same rules as BoundWorker.
 func WorktreeBinding(worktree string) Binding {
-	worker, session := boundIDs(worktree)
+	worker, session, why := boundState(worktree)
 	if worker == unusableBinding {
-		return Binding{Unusable: true}
+		return Binding{Unusable: true, NotTrusted: why}
 	}
 	return Binding{WorkerID: worker, SessionID: session}
 }
 
+// boundIDs is the worker and session a worktree's binding names: "" for none, unusableBinding for one that exists and cannot be
+// trusted.
 func boundIDs(worktree string) (worker, session string) {
+	worker, session, _ = boundState(worktree)
+	return worker, session
+}
+
+// boundState is boundIDs plus, for an unusable binding, why: the refusal the consumers name (the deliverer's hold, the poller's
+// skip, the relaunch refusal), never "no binding" (cli#4771).
+func boundState(worktree string) (worker, session, why string) {
 	dir, state := bindingDir(worktree)
 	switch state {
 	case bindingDirPlain:
-		return plainBoundIDs(worktree)
+		return plainBoundState(worktree)
 	case bindingDirNone:
-		return "", ""
+		return "", "", ""
 	case bindingDirUnusable:
-		return unusableBinding, ""
+		return unusableBinding, "", "the worktree's .git pointer cannot be read"
 	}
 	return readBindingIDs(filepath.Join(dir, bindingFileName))
 }
@@ -1050,7 +1062,8 @@ func bindingDir(worktree string) (string, bindingDirState) {
 		return "", bindingDirNone
 	}
 	if !info.IsDir() {
-		b, err := os.ReadFile(gitDir)
+		// A `.git` pointer file: bounded and never waited on (a FIFO there is refused).
+		b, err := bindingcache.ReadRegular(gitDir, maxTerminalRecord, false)
 		if err != nil {
 			return "", bindingDirUnusable
 		}
