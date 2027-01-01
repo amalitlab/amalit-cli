@@ -67,6 +67,20 @@ func TestUnmatchedWhereNamesTheLineNotItsText4786(t *testing.T) {
 	if got := UnmatchedWhere(long, "claude"); got != "below_composer, row 1 from the bottom, 200 characters" {
 		t.Errorf("a long line: %q", got)
 	}
+	// A text that appears twice: the place is the line UnmatchedLine chose (the first odd one under the box), not a later twin.
+	twin := []string{"⏺ Done.", rule, "❯ ", rule, claudeHint, "  odd row", "  odd row"}
+	if got := UnmatchedWhere(twin, "claude"); got != "below_composer, row 2 from the bottom, 7 characters" {
+		t.Errorf("a repeated line: %q", got)
+	}
+	// Above the box the lowest twin is the one the idle proof judged.
+	twinAbove := []string{"  odd chrome", "  odd chrome", rule, "❯ ", rule, claudeHint}
+	if at, line := unmatchedIndex(twinAbove, "claude"); at != 1 || line != "odd chrome" {
+		t.Errorf("above the box, a repeated line: index %d, want the lower one", at)
+	}
+	// Inside the box and with no box at all: the place is above_composer, or none when nothing is placed.
+	if got := UnmatchedWhere([]string{"⏺ Done.", "  some line"}, "claude"); got != "" {
+		t.Errorf("no composer box places nothing: %q", got)
+	}
 	// No line stands out on a screen that reads idle.
 	if got := UnmatchedWhere([]string{"⏺ Done.", rule, "❯ ", rule, claudeHint}, "claude"); got != "" {
 		t.Errorf("an idle screen names no line: %q", got)

@@ -130,7 +130,7 @@ func refuseResetContextAt(reason, where string) error {
 	}
 	place := ""
 	if where != "" && reason == string(tp.Unrecognized) {
-		place = " The line it could not read: " + where + " (its text is not printed; the reset log keeps it locally)."
+		place = " The line it could not read: " + where + " (its text is not printed)."
 	}
 	return exitcode.Newf(exitcode.Conflict, "reset-context refused (%s): this worker's terminal %s.%s Nothing was written but the reset log's line, and nothing was ended. %s", reason, refusalWhy(reason), place, hint)
 }

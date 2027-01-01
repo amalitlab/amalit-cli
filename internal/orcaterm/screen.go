@@ -135,38 +135,51 @@ func isClaudeFooterRow(l string) bool {
 // that the idle read could not place. "" when nothing specific stands out. The
 // text is screen content: it must never be marshalled or logged off-host.
 func UnmatchedLine(lines []string, family string) string {
+	_, line := unmatchedIndex(lines, family)
+	return line
+}
+
+// unmatchedIndex is the index in lines of the line UnmatchedLine names, and its clipped text; (-1, "") when none stands out.
+// Under the box it is the first line that is neither the footer nor a notice. Above the box it is the line idleProof judged: the
+// last non-blank line of its window, so a text that appears twice there is the lower one (the one idleProof chose).
+func unmatchedIndex(lines []string, family string) (int, string) {
 	if family == "claude" {
 		if rules := ruleIndexes(lines); len(rules) >= 2 {
-			for _, l := range lines[rules[len(rules)-1]+1:] {
-				if s := squash(l); s != "" && !isClaudeFooterRow(l) && !claudeBelowNotice.MatchString(s) {
-					return clip(s)
+			for i := rules[len(rules)-1] + 1; i < len(lines); i++ {
+				if s := squash(lines[i]); s != "" && !isClaudeFooterRow(lines[i]) && !claudeBelowNotice.MatchString(s) {
+					return i, clip(s)
 				}
 			}
 		}
 	}
 	if _, reason, line := idleProof(lines, family); reason == "unrecognized-chrome" {
-		return clip(line)
+		// idleProof looked at the lines above the composer (the prompt line's box, or Codex's prompt): the lowest one with this text.
+		top := len(lines)
+		if family == "claude" {
+			if rules := ruleIndexes(lines); len(rules) >= 2 {
+				top = rules[len(rules)-2]
+			}
+		} else if at := lastPromptLine(lines); at >= 0 {
+			top = at
+		}
+		for i := top - 1; i >= max(0, top-16); i-- {
+			if squash(lines[i]) == line {
+				return i, clip(line)
+			}
+		}
+		return -1, clip(line)
 	}
-	return ""
+	return -1, ""
 }
 
 // UnmatchedWhere places the line UnmatchedLine names, and says nothing of its text: a fixed code (below_composer: under the
-// composer box, above_composer: anywhere else), the row counted from the bottom of the screen (1 is the last line), and the
-// line's length in characters, e.g. "below_composer, row 2 from the bottom, 27 characters" (cli#4786). "" when no line stands
-// out. Safe to print and to log: a screen line can hold typed text or a secret, so none of it is here.
+// composer box; above_composer: anywhere else, which includes a screen with no composer box), the row counted from the bottom of
+// the screen (1 is the last line), and the line's length in characters, e.g. "below_composer, row 2 from the bottom, 27
+// characters" (cli#4786). "" when no line stands out. It holds no screen text; the row and the length are the only things it
+// says about the line, which the gate allows (a length is a small signal about a line, not its content).
 func UnmatchedWhere(lines []string, family string) string {
-	line := UnmatchedLine(lines, family)
-	if line == "" {
-		return ""
-	}
-	at := -1
-	for i := len(lines) - 1; i >= 0; i-- {
-		if s := squash(lines[i]); s == line || clip(s) == line {
-			at = i
-			break
-		}
-	}
-	if at < 0 {
+	at, line := unmatchedIndex(lines, family)
+	if line == "" || at < 0 {
 		return ""
 	}
 	code := "above_composer"
