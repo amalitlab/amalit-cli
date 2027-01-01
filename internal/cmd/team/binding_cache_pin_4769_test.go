@@ -21,7 +21,7 @@ import (
 // BindingFileName and PlainDirCacheName stay exported: the command package's tests name the file and directory this package owns
 // rather than a second spelling (cli#1969 F10), and are inside the pin like the unexported ones.
 var bindingCacheUsers4769 = map[string]string{
-	"cmd/orca/host_inventory.go|discoverHostInventory":     "a HOST-SIDE reader of another worker's binding by its own spelling, not through the trusted reader: slice B of cli#4771",
+	"cmd/orca/host_inventory.go|discoverHostInventory":     "reads through internal/bindingcache (cli#4771 slice B): the trusted reader, no path read of its own (TestTrustedReadersDoNotReadByPath4771)",
 	"cmd/orca/status.go|<package>":                         "reads through internal/bindingcache (cli#4771 slice A): the trusted reader; the constant aliases its name",
 	"cmd/orca/status.go|BoundAt":                           "reads through internal/bindingcache (cli#4771 slice A): the trusted reader; the constant aliases its name",
 	"cmd/team/host_reset_report.go|bindingWorkerName":      "the reset report labels a worktree by its cache, through readBindingIn and the trust check",
@@ -51,8 +51,8 @@ var bindingCacheUsers4769 = map[string]string{
 	"delivery/plaindir.go|plainBoundState":                 "reads through internal/bindingcache (cli#4771 slice A): owner, type and mode judged from the opened descriptors; the constants alias its names",
 	"delivery/plaindir.go|readTerminalRecordRefused":       "reads through internal/bindingcache (cli#4771 slice A): owner, type and mode judged from the opened descriptors; the constants alias its names",
 	"delivery/relaunch_binding.go|WorktreeBindingIdentity": "reads through internal/bindingcache (cli#4771 slice A): owner, type and mode judged from the opened descriptors; the constants alias its names",
-	"filterreport/binding.go|ReadBinding":                  "a HOST-SIDE reader of another worker's binding by its own spelling, not through the trusted reader: slice B of cli#4771",
-	"filterreport/binding.go|ReadNearestBinding":           "a HOST-SIDE reader of another worker's binding by its own spelling, not through the trusted reader: slice B of cli#4771",
+	"filterreport/binding.go|ReadBinding":                  "reads through internal/bindingcache (cli#4771 slice B): the trusted reader, no path read of its own (TestTrustedReadersDoNotReadByPath4771)",
+	"filterreport/binding.go|ReadNearestBinding":           "reads through internal/bindingcache (cli#4771 slice B): the trusted reader, no path read of its own (TestTrustedReadersDoNotReadByPath4771)",
 }
 
 var bindingCacheNames4769 = map[string]bool{

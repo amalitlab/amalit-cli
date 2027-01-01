@@ -1655,7 +1655,8 @@ func codeForExtension(code string) int {
 	// QUESTION_LOG_NOT_FOUND ride the _NOT_FOUND suffix rule (4).
 	// Who-may refusals are permissions, so 8:
 	case code == "QUESTION_FORBIDDEN" || code == "QUESTION_NOT_DECIDER" ||
-		code == "QUESTION_NOT_ASKER" || code == "QUESTION_IMPERSONATION_REFUSED":
+		code == "QUESTION_NOT_ASKER" || code == "QUESTION_IMPERSONATION_REFUSED" ||
+		code == "QUESTION_PRIVATE_ASKER_REFUSED":
 		return exitcode.Forbidden
 	// Inputs the caller fixes: the ask/amend payload (QUESTION_INVALID names the
 	// bad field by JSON pointer), a decider outside the log's eligible set, a
@@ -1675,7 +1676,10 @@ func codeForExtension(code string) int {
 	// QUESTION_[LOG_]NOT_APPROVABLE come from node delete/move/approve, not from
 	// the question group, and stay on the default until measured there. (S2 removed
 	// QUESTION_PART_RENUMBER, QUESTION_SUPERSEDED and QUESTION_ANSWERED_DECIDED.)
-	case code == "QUESTION_LOG_EXISTS" || code == "QUESTION_ANSWER_IMMUTABLE" ||
+	// cli#4731: an ask by App the App's own state refuses (no deciders to default to, no shared memory): a manager changes
+	// the App, not the caller's input, so 5.
+	case code == "QUESTION_NO_DECIDERS" || code == "QUESTION_APP_NO_SHARED_MEMORY" || code == "QUESTION_PRIVATE_UNAVAILABLE" ||
+		code == "QUESTION_LOG_EXISTS" || code == "QUESTION_ANSWER_IMMUTABLE" ||
 		code == "QUESTION_WITHDRAWN" || code == "QUESTION_NOT_ANSWERED" || code == "QUESTION_ANSWERED":
 		return exitcode.Conflict
 	// Task integrations (cli#1524, hadron-server#3125; plan

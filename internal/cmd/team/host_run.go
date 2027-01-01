@@ -449,8 +449,9 @@ reports every outcome. One poller per host or container.
                    named), and a start that fails stops what it launched
                    (the Orca terminal's whole scope) and leaves no agents
                    entry in the state file.
-                   With reset_on_start (default off; TRANSITIONAL like
-                   stop_on_end, replaced by the worker's lifecycle) the
+                   When the host's platform record has resetWorktreeOnStart
+                   (default off; null or unreadable is off; a reset_on_start
+                   key left in this file is ignored) the
                    worker's EXISTING worktree is first brought back to a
                    clean base: a dirty or untracked tree
                    refuses the start (WORKTREE_DIRTY), as does a HEAD on no
@@ -459,7 +460,11 @@ reports every outcome. One poller per host or container.
                    are kept as refs/hadron/rescue/<utc>/<branch>; then the
                    tree is fetched from origin and checked out detached at
                    origin's default branch. A directory with no Git starts
-                   with no reset. Nothing is created or removed.
+                   with no reset. Nothing is created or removed. The host
+                   log's "reset" event names the worktree, its branch, the
+                   commit it left and the one it moved to, or says that
+                   nothing changed. Not yet tried on a live host: keep
+                   it off until a run on a disposable host has been recorded.
                    Every worker launches this way (launch_via: orca, or left
                    empty; Linux): from the worker's launcher_profile and
                    fixed per-family templates, always fresh (never --resume),
@@ -669,7 +674,7 @@ The configuration (YAML):
       end_wait: 15m
       stop_on_end: never            # never (default) | manager | always
       stop_wait: 60s                # the wait before a stopping end acts
-      reset_on_start: false         # true: reset the existing worktree at worker.start
+      # reset_on_start is retired: the host record's resetWorktreeOnStart decides
       worktrees: [hadron-cli/jonas-2]
     # A short-lived worker:
     # iris:

@@ -22,7 +22,7 @@ func (v *sessionStartInputs) flags(cmd *cobra.Command) {
 	}{
 		{&v.agent, "agent", "role-Agent reference (id or URN; usually derived from --as)"},
 		{&v.customer, "customer", "customer id recorded on the new session"},
-		{&v.family, "family", "model family token (e.g. codex); also refreshes a resumed session"},
+		{&v.family, "family", "model family token (e.g. codex), sent as typed and checked like set-model --family; overrides the launching tool's model report; also refreshes a resumed session"},
 		{&v.effort, "effort", "effort the session runs at, as the launcher applied it: LOW, MEDIUM, HIGH, XHIGH, MAX, UNSET or NOT_APPLICABLE (a report, never a control)"},
 		{&v.language, "language", "language recorded on the new session"},
 		{&v.parent, "parent-session", "parent session id recorded on the new session"},
@@ -38,6 +38,11 @@ func (v *sessionStartInputs) flags(cmd *cobra.Command) {
 func (v *sessionStartInputs) validate(cmd *cobra.Command, resume bool) error {
 	if cmd.Flags().Changed("effort") && !validEffortLevel(strings.TrimSpace(v.effort)) {
 		return exitcode.Newf(exitcode.Usage, "--effort must be one of LOW, MEDIUM, HIGH, XHIGH, MAX, UNSET or NOT_APPLICABLE")
+	}
+	if cmd.Flags().Changed("family") {
+		if err := validFamilyFlag(v.family); err != nil {
+			return err
+		}
 	}
 	for _, name := range []string{"agent", "customer", "family", "effort", "language", "parent-session", "plan", "previous-session", "type", "description"} {
 		if cmd.Flags().Changed(name) {

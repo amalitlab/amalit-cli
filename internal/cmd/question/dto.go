@@ -105,6 +105,7 @@ type questionDTO struct {
 	Tier                   string             `json:"tier"`
 	Priority               string             `json:"priority"`
 	Answered               bool               `json:"answered"`
+	Private                bool               `json:"private"`
 	NeededBy               *string            `json:"neededBy"`
 	DefaultAction          *string            `json:"defaultAction"`
 	Authorizes             bool               `json:"authorizes"`
@@ -166,8 +167,11 @@ type questionLogDTO struct {
 }
 
 type questionPageDTO struct {
-	Total int           `json:"total"`
-	Items []questionDTO `json:"items"`
+	Total int `json:"total"`
+	// AssignedToOthers is, with awaitingMe, how many open questions the caller decides were left out because they are assigned to
+	// someone else (0 otherwise). It is additive (cli#4727).
+	AssignedToOthers int           `json:"assignedToOthers"`
+	Items            []questionDTO `json:"items"`
 }
 
 type verificationDTO struct {
@@ -279,7 +283,7 @@ func questionFrom(q *gen.QuestionFields) questionDTO {
 	out := questionDTO{
 		ID: q.Id, URN: q.Urn, Code: q.Code, N: q.N, LogID: q.LogId, Title: q.Title,
 		Background: q.Background, WhyNow: q.WhyNow,
-		State: string(q.State), Tier: string(q.Tier), Priority: string(q.Priority), Answered: q.Answered,
+		State: string(q.State), Tier: string(q.Tier), Priority: string(q.Priority), Answered: q.Answered, Private: q.Private,
 		NeededBy: q.NeededBy, DefaultAction: q.DefaultAction,
 		Authorizes: q.Authorizes, Revision: q.RevSeq, PortalURL: q.PortalUrl,
 		ViewerIsDecider: q.ViewerIsDecider, ViewerMayAnswer: q.ViewerMayAnswer, TaskID: q.TaskId,
@@ -382,4 +386,14 @@ func questionLogFrom(l *gen.QuestionLogFields) questionLogDTO {
 		out.Purges = append(out.Purges, r)
 	}
 	return out
+}
+
+// appDecidersDTO is the App's one list of default deciders. Chosen is false, with empty lists, when the server answered null (no
+// list chosen yet, or an App the caller cannot read).
+type appDecidersDTO struct {
+	AppRef     string        `json:"appRef"`
+	AppID      string        `json:"appId"`
+	Chosen     bool          `json:"chosen"`
+	DeciderIDs []string      `json:"deciderIds"`
+	Deciders   []actorRefDTO `json:"deciders"`
 }

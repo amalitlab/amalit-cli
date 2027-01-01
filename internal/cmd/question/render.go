@@ -56,6 +56,9 @@ func writeQuestionBlock(w io.Writer, q questionDTO, verb string) error {
 		b.WriteString("  authorizes")
 	}
 	b.WriteString("\n")
+	if q.Private {
+		b.WriteString("  Private: yes\n")
+	}
 	fmt.Fprintf(&b, "  urn: %s\n", output.SafeCell(q.URN))
 	if q.PortalURL != nil {
 		fmt.Fprintf(&b, "  URL: %s\n", output.SafeCell(*q.PortalURL))

@@ -368,3 +368,65 @@ func TestFindFilteredSelectedAppSources953(t *testing.T) {
 		})
 	}
 }
+
+// cli#4771: the ambient App comes from the nearest binding; a binding found and not believed, and a parent's plain cache that is not
+// read, each say so, never a bare "no team App".
+func TestFindFilteredAmbientBindingRefusalsAreNamed4771(t *testing.T) {
+	t.Setenv("AMALIT_TOKEN", "fake4771")
+	for name, c := range map[string]struct {
+		setup func(t *testing.T, root string) string
+		want  string
+	}{
+		"planted cache": {func(t *testing.T, root string) string {
+			dir := filepath.Join(root, ".hadron-team")
+			if err := os.Mkdir(dir, 0o700); err != nil {
+				t.Fatal(err)
+			}
+			p := filepath.Join(dir, "hadron-team-session.json")
+			if err := os.WriteFile(p, []byte(`{"workerId":"w1","appId":"a","server":"https://x"}`), 0o600); err != nil { // #nosec G306 -- a fixture
+				t.Fatal(err)
+			}
+			if err := os.Chmod(p, 0o666); err != nil {
+				t.Fatal(err)
+			}
+			return root
+		}, "not trusted"},
+		"a parent's plain cache": {func(t *testing.T, root string) string {
+			dir := filepath.Join(root, ".hadron-team")
+			if err := os.Mkdir(dir, 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "hadron-team-session.json"), []byte(`{"workerId":"w1","appId":"a","server":"https://x"}`), 0o600); err != nil { // #nosec G306 -- a fixture
+				t.Fatal(err)
+			}
+			sub := filepath.Join(root, "sub")
+			if err := os.Mkdir(sub, 0o700); err != nil {
+				t.Fatal(err)
+			}
+			return sub
+		}, "enclosing directory's cache"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			t.Chdir(c.setup(t, root))
+			t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "cfg"))
+			streams, _, _ := output.Test()
+			f := cmdutil.NewFactory()
+			f.IOStreams, f.JSON = streams, true
+			source := filterSources{procRoot: t.TempDir(), targets: func(context.Context, string, []string) ([]filterreport.Target, error) {
+				t.Fatal("no App, so no roster read")
+				return nil, nil
+			}, runner: func() (orcaterm.Runner, bool) {
+				return func(context.Context, []string) orcaterm.Result {
+					return orcaterm.Result{Stdout: `{"ok":true,"result":{"terminals":[]}}`}
+				}, true
+			}}
+			cmd := newCmdWorkerFindFilteredWithSources(f, source)
+			cmd.SetArgs([]string{"urn:worker:test.com:team:iris"})
+			err := cmd.Execute()
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Fatalf("want %q, got %v", c.want, err)
+			}
+		})
+	}
+}

@@ -170,11 +170,11 @@ func TestStopAgentGroupDoesNotReportStoppedWhenItCouldNotPinTheProcess(t *testin
 	c := spawnAgent(t, root, "#!/bin/sh\nwhile :; do sleep 1; done\n")
 	a := WorktreeAgent{PID: c.Process.Pid, Display: "claude", StartTicks: 1}
 	deny := func(int) (ProcessHandle, error) { return nil, syscall.EPERM }
-	if s := stopAgentGroupWith(a, root, time.Second, nil, deny); s.Stopped || !strings.Contains(s.Detail, "not touched") {
+	if s := stopAgentGroupWith(a, root, time.Second, nil, deny, LinuxProcessControl{}.Now); s.Stopped || !strings.Contains(s.Detail, "not touched") {
 		t.Fatalf("stop = %+v", s)
 	}
 	gone := func(int) (ProcessHandle, error) { return nil, syscall.ESRCH }
-	if s := stopAgentGroupWith(a, root, time.Second, nil, gone); !s.Stopped {
+	if s := stopAgentGroupWith(a, root, time.Second, nil, gone, LinuxProcessControl{}.Now); !s.Stopped {
 		t.Fatalf("a process that is gone is a stopped one: %+v", s)
 	}
 }

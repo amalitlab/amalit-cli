@@ -2,6 +2,7 @@ package filterreport
 
 import (
 	"context"
+	"errors"
 	"net/url"
 	"sort"
 	"strings"
@@ -19,6 +20,22 @@ type Row struct {
 	Classification string
 	AgentTree      string
 	Note           string
+	// UntrustedSeen is set on a named worker's no_terminal row when a terminal with a binding that was found and not believed was
+	// seen in the same scan: which worker it names is unknown, so this is only a flag, a code with no path or handle (cli#4785).
+	UntrustedSeen bool
+}
+
+// NoteBindingNotTrusted is the note of a row for a terminal whose binding was found and not believed (no worker is attributed).
+const NoteBindingNotTrusted = "binding_not_trusted"
+
+// NoteNoTerminal is the note of the row that says no terminal was scanned for a named worker.
+const NoteNoTerminal = "no_terminal"
+
+// Report is a scan's rows and the one fact about them a row cannot carry: whether any terminal's binding was found and not
+// believed (so it is in the rows with no worker), which the named-worker view states on the worker's own row.
+type Report struct {
+	Rows          []Row
+	UntrustedSeen bool
 }
 
 type Target struct{ Name, ID string }
@@ -26,17 +43,32 @@ type Target struct{ Name, ID string }
 // Scan joins local bindings to an authoritative team roster. Missing/unreadable
 // bindings are never guessed from terminal titles or agentIdentity. One worker
 // with several terminals is explicitly ambiguous rather than picked by luck.
+//
+// Scan is the rows-only entry point the tests use; the command calls ScanReport, which also returns the scan-wide fact.
 func Scan(ctx context.Context, c *orcaterm.Client, terms []orcaterm.Terminal, targets []Target, server, procRoot string, uid int) ([]Row, error) {
+	r, err := ScanReport(ctx, c, terms, targets, server, procRoot, uid)
+	return r.Rows, err
+}
+
+// ScanReport is Scan with the scan-wide fact the rows alone would make a caller infer from their display fields.
+func ScanReport(ctx context.Context, c *orcaterm.Client, terms []orcaterm.Terminal, targets []Target, server, procRoot string, uid int) (Report, error) {
 	processes, err := readProcesses(procRoot, uid)
 	if err != nil {
-		return nil, err
+		return Report{}, err
 	}
 	candidates := map[string][]orcaterm.Terminal{}
+	untrusted := []Row{}
 	for _, t := range terms {
 		if t.WorktreePath == "" {
 			continue
 		}
 		b, e := ReadBinding(t.WorktreePath)
+		if errors.Is(e, ErrBindingNotTrusted) {
+			// Found and not believed: which worker it names is unknown, so the terminal is reported as it is, never as no binding
+			// and never attributed to a worker (cli#4771).
+			untrusted = append(untrusted, Row{Worktree: output.SafeLine(t.WorktreePath, 4096), Terminal: output.SafeLine(t.Handle, 256), Classification: "UNREADABLE", Note: NoteBindingNotTrusted})
+			continue
+		}
 		if e != nil || !serverOriginEqual(b.Server, server) {
 			continue
 		}
@@ -77,8 +109,10 @@ func Scan(ctx context.Context, c *orcaterm.Client, terms []orcaterm.Terminal, ta
 		}
 		rows = append(rows, row)
 	}
-	sort.Slice(rows, func(i, j int) bool { return rows[i].Worker < rows[j].Worker })
-	return rows, nil
+	sort.Slice(untrusted, func(i, j int) bool { return untrusted[i].Terminal < untrusted[j].Terminal })
+	rows = append(rows, untrusted...)
+	sort.SliceStable(rows, func(i, j int) bool { return rows[i].Worker < rows[j].Worker })
+	return Report{Rows: rows, UntrustedSeen: len(untrusted) > 0}, nil
 }
 
 // serverOriginEqual is the conservative binding↔server match: scheme and

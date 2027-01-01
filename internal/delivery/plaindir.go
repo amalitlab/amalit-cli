@@ -59,24 +59,24 @@ func plainBoundWorker(dir string) string {
 
 // plainBoundIDs is plainBoundWorker plus the session id the same file names.
 func plainBoundIDs(dir string) (worker, session string) {
-	worker, session, _ = plainBoundState(dir)
-	return worker, session
+	st := plainBoundState(dir)
+	return st.Worker, st.Session
 }
 
 // plainBoundState reads the plain directory's binding through the trusted reader (owner, type and mode judged from the opened
 // descriptors). Absent is "no binding"; present and not trusted (a link, a FIFO, oversize, another owner, a loose mode) is
 // unusable with the reason, never absent (cli#4771).
-func plainBoundState(dir string) (worker, session, why string) {
+func plainBoundState(dir string) bindingState {
 	path := filepath.Join(dir, plainCacheName, bindingFileName)
 	b, err := cacheReader.ReadPlain(filepath.Join(dir, plainCacheName), bindingFileName, true, maxTerminalRecord)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
-			return "", "", ""
+			return bindingState{}
 		}
-		return unusableBinding, "", err.Error()
+		return bindingState{Worker: unusableBinding, Why: err.Error(), Code: refusalCode(err)}
 	}
-	worker, session = parseBinding(b)
-	return worker, session, whyIfUnusable(worker, path)
+	worker, session := parseBinding(b)
+	return bindingState{Worker: worker, Session: session, Why: whyIfUnusable(worker, path), Code: codeIfUnusable(worker)}
 }
 
 // terminalRecord is what <dir>/.hadron-team/terminal.json holds that the

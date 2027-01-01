@@ -90,6 +90,8 @@ type InputResult struct {
 	// Unmatched is the screen line that kept an unrecognized read from placing the box (orcaterm.UnmatchedLine), for
 	// the reset's local record only (cli#4577). It is screen text: never marshalled, never printed, never sent.
 	Unmatched string `json:"-"`
+	// UnmatchedWhere places that line without its text (orcaterm.UnmatchedWhere): a code, a row and a length. Safe to print.
+	UnmatchedWhere string `json:"-"`
 }
 
 // Turn is the state of the agent's latest turn.

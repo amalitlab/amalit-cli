@@ -12,7 +12,9 @@ import (
 	"testing"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/cmd/team"
+	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	tp "github.com/amalitlab/amalit-cli/v2/internal/terminalprobe"
 )
 
 func TestResetRefusalWithAnUnknownRowIsLoggedAndTheRowKeptApart4577(t *testing.T) {
@@ -85,5 +87,26 @@ func TestResetRefusalWithAnUnknownRowIsLoggedAndTheRowKeptApart4577(t *testing.T
 		if strings.Contains(s, "XYZZY") {
 			t.Errorf("the unmatched row leaked into %s:\n%s", what, s)
 		}
+	}
+}
+
+// cli#4786 condition 4: the refusal says where the unreadable line is (a code, a row, a length) and never what it says.
+func TestResetRefusalNamesTheUnreadLinesPlaceNotItsText4786(t *testing.T) {
+	handStarted4142(t)
+	reason := tp.Unrecognized
+	t.Cleanup(team.SetOwnInputReaderForTest(func(context.Context, *cmdutil.Factory, string, string) (tp.InputResult, error) {
+		return tp.InputResult{Contract: tp.InputContract, Input: tp.InputUnknown, Reason: &reason, Unmatched: unknownRow4577, UnmatchedWhere: "below_composer, row 2 from the bottom, 27 characters"}, nil
+	}))
+	t.Setenv("AI_AGENT", "claude-code_2-1-358_agent")
+	url, _ := shedServer(t, nil)
+	_, _, err := clearRun(t, url, &clearStart4142{}, "--json")
+	if err == nil || exitCodeFor(err) != exitcode.Conflict {
+		t.Fatalf("an unknown screen refuses with exit 5: %v", err)
+	}
+	if !strings.Contains(err.Error(), "below_composer, row 2 from the bottom, 27 characters") {
+		t.Errorf("the refusal names where the line is: %v", err)
+	}
+	if strings.Contains(err.Error(), "XYZZY") || strings.Contains(err.Error(), "nobody taught") {
+		t.Errorf("the refusal carries screen text: %v", err)
 	}
 }

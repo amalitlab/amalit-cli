@@ -183,16 +183,17 @@ func pinGroup(ctrl LinuxProcessControl, pgid int, root string, skip map[int]bool
 // never signalled. When the agent's group is not the worker's alone, only
 // the agent process itself is signalled and the detail says so.
 func stopAgentGroup(a WorktreeAgent, root string, grace time.Duration, authorize Authorize) AgentStop {
-	return stopAgentGroupWith(a, root, grace, authorize, LinuxProcessControl{}.Observe)
+	return stopAgentGroupWith(a, root, grace, authorize, LinuxProcessControl{}.Observe, LinuxProcessControl{}.Now)
 }
 
-// stopAgentGroupWith is stopAgentGroup with the process pin injectable.
-func stopAgentGroupWith(a WorktreeAgent, root string, grace time.Duration, authorize Authorize, observe func(int) (ProcessHandle, error)) AgentStop {
+// stopAgentGroupWith is stopAgentGroup with the process pin and the first boot-clock reading (the one the stop's signal lease starts
+// from; later readings still come from the process control) injectable.
+func stopAgentGroupWith(a WorktreeAgent, root string, grace time.Duration, authorize Authorize, observe func(int) (ProcessHandle, error), bootClock func() (time.Duration, error)) AgentStop {
 	name := fmt.Sprintf("pid %d (%s)", a.PID, a.Display)
 	ctrl := LinuxProcessControl{}
-	t0, err := ctrl.Now()
+	t0, err := bootClock()
 	if err != nil {
-		return AgentStop{PID: a.PID, Detail: fmt.Sprintf("%s was not touched: %v", name, err)}
+		return AgentStop{PID: a.PID, Detail: fmt.Sprintf("%s was not touched: %s", name, errText(err))}
 	}
 	lead, err := observe(a.PID)
 	if err != nil {
@@ -202,7 +203,7 @@ func stopAgentGroupWith(a WorktreeAgent, root string, grace time.Duration, autho
 		if errors.Is(err, syscall.ESRCH) || errors.Is(err, os.ErrNotExist) {
 			return AgentStop{PID: a.PID, Stopped: true, Detail: name + " had already exited"}
 		}
-		return AgentStop{PID: a.PID, Detail: fmt.Sprintf("%s was not touched: it could not be pinned: %v", name, err)}
+		return AgentStop{PID: a.PID, Detail: fmt.Sprintf("%s was not touched: it could not be pinned: %s", name, errText(err))}
 	}
 	if lead.Identity().StartTime != strconv.FormatInt(a.StartTicks, 10) {
 		lead.Close()
@@ -285,7 +286,7 @@ func stopAgentGroupWith(a WorktreeAgent, root string, grace time.Duration, autho
 	if err, declined := signalHeld(syscall.SIGTERM); declined {
 		return AgentStop{PID: a.PID, Detail: name + " was not touched: " + changed}
 	} else if err != nil && !allGone(0) {
-		return AgentStop{PID: a.PID, Detail: fmt.Sprintf("%s could not be stopped: %v", name, err)}
+		return AgentStop{PID: a.PID, Detail: fmt.Sprintf("%s could not be stopped: %s", name, errText(err))}
 	}
 	if allGone(grace) {
 		return AgentStop{PID: a.PID, Stopped: true, Detail: fmt.Sprintf("terminated %s, %s", name, scope)}
@@ -305,7 +306,7 @@ func stopAgentGroupWith(a WorktreeAgent, root string, grace time.Duration, autho
 	if err, declined := signalHeld(syscall.SIGKILL); declined {
 		return AgentStop{PID: a.PID, Detail: name + " ignored SIGTERM for " + grace.String() + " and was not killed: " + changed}
 	} else if err != nil && !allGone(0) {
-		return AgentStop{PID: a.PID, Detail: fmt.Sprintf("%s ignored SIGTERM for %s and SIGKILL failed: %v", name, grace, err)}
+		return AgentStop{PID: a.PID, Detail: fmt.Sprintf("%s ignored SIGTERM for %s and SIGKILL failed: %s", name, grace, errText(err))}
 	}
 	if allGone(postKillWait) {
 		return AgentStop{PID: a.PID, Stopped: true, Detail: fmt.Sprintf("killed %s, %s, after it ignored SIGTERM for %s", name, scope, grace)}

@@ -44,7 +44,9 @@ after signing in again. It exits 8 with the server code FRESH_SIGN_IN_REQUIRED
 in --json's serverCode. Naming a user with --user needs the same fresh portal
 sign-in by the admin: delete another account on the admin user page in the
 portal, /app/user/<id>; your own stays on the account page, /app/account. A
-server older than 0.132.0 still deletes as described below.
+person with no passkey is not asked to register one to delete their own
+account: the recent sign-in is enough, and a person with a passkey still
+confirms with it. A server older than 0.132.0 still deletes as described below.
 
 Delete a user account for good. With no --user it deletes YOUR OWN account,
 which needs no role. A platform admin may name another account with --user
@@ -70,8 +72,9 @@ amalit auth logout to clear it. --json prints {"deleted": true, "user": <the
 Where the server's passkey confirmation is on, nothing is deleted in the call:
 the command prints a link and says it is pending, reports no deletion and
 exits 5. Open the link and approve with your passkey; amalit never completes
-it. With no passkey registered it says to register one first (exit 8); a
-worker session, an App key, a run or an impersonation cannot confirm: the
+it. With no passkey registered it says to register one first (exit 8) when you
+name another user with --user; deleting your own account asks no passkey of a
+person who has none. A worker session, an App key, a run or an impersonation cannot confirm: the
 server refuses with PASSKEY_CONFIRMATION_UNAVAILABLE and its reason, nothing
 is staged and no link is offered (exit 8). A pending
 act carries serverCode, requestId and ceremonyUrl;

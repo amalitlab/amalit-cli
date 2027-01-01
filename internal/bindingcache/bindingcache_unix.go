@@ -3,6 +3,7 @@
 package bindingcache
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -36,23 +37,26 @@ func (r Reader) CheckPlain(cacheDir string, strict bool) error {
 			return fmt.Errorf("the session binding cache %s cannot be checked: %w", p.path, err)
 		}
 		if st.Mode()&os.ModeSymlink != 0 {
-			return untrusted(p.path, "is a symbolic link")
+			return untrusted(p.path, KindLink, "is a symbolic link")
 		}
 		if p.dir && !st.IsDir() {
-			return untrusted(p.path, "is not a directory")
+			return untrusted(p.path, KindNotRegular, "is not a directory")
 		}
 		if !p.dir && !st.Mode().IsRegular() {
-			return untrusted(p.path, "is not a regular file")
+			return untrusted(p.path, KindNotRegular, "is not a regular file")
 		}
 		sys, ok := st.Sys().(*syscall.Stat_t)
 		if !ok {
-			return untrusted(p.path, "owner cannot be read, so it is not trusted") // fails closed, never open
+			// Fails closed, never open. On unix an Lstat result always carries a *syscall.Stat_t, so this is not reached today; it is
+			// kept so a platform or a filesystem shim that cannot name an owner refuses rather than trusts, and it is the one
+			// refusal with no kind: its code is "untrusted" (pinned in TestUntrustedCodeDoesNotReadWhy4783) (cli#4789).
+			return untrusted(p.path, "", "owner cannot be read, so it is not trusted")
 		}
 		if sys.Uid != euid {
 			return &Untrusted{Path: p.path, FileUID: int(sys.Uid), ReaderUID: int(euid)}
 		}
 		if strict && st.Mode().Perm()&0o022 != 0 {
-			return untrusted(p.path, "can be written by group or others")
+			return untrusted(p.path, KindLooseMode, "can be written by group or others")
 		}
 	}
 	return nil
@@ -82,13 +86,13 @@ func (r Reader) ReadPlain(cacheDir, name string, strict bool, limit int64) ([]by
 		}
 		isDir := st.Mode&unix.S_IFMT == unix.S_IFDIR
 		if isDir != wantDir || (!wantDir && st.Mode&unix.S_IFMT != unix.S_IFREG) {
-			return untrusted(what, "is not a "+map[bool]string{true: "directory", false: "regular file"}[wantDir])
+			return untrusted(what, KindNotRegular, "is not a "+map[bool]string{true: "directory", false: "regular file"}[wantDir])
 		}
 		if st.Uid != euid {
 			return &Untrusted{Path: what, FileUID: int(st.Uid), ReaderUID: int(euid)}
 		}
 		if strict && st.Mode&0o022 != 0 {
-			return untrusted(what, "can be written by group or others")
+			return untrusted(what, KindLooseMode, "can be written by group or others")
 		}
 		return nil
 	}
@@ -97,7 +101,7 @@ func (r Reader) ReadPlain(cacheDir, name string, strict bool, limit int64) ([]by
 		if err == unix.ENOENT { //nolint:errorlint // unix.Openat returns the bare Errno
 			return nil, os.ErrNotExist
 		}
-		return nil, untrusted(cacheDir, "is a symbolic link or cannot be opened: "+err.Error())
+		return nil, openUntrusted(pfd, filepath.Base(cacheDir), cacheDir, err)
 	}
 	defer func() { _ = unix.Close(dfd) }()
 	if err := judge(dfd, cacheDir, true); err != nil {
@@ -109,7 +113,7 @@ func (r Reader) ReadPlain(cacheDir, name string, strict bool, limit int64) ([]by
 		if err == unix.ENOENT { //nolint:errorlint // unix.Openat returns the bare Errno
 			return nil, os.ErrNotExist
 		}
-		return nil, untrusted(path, "is a symbolic link or cannot be opened: "+err.Error())
+		return nil, openUntrusted(dfd, name, path, err)
 	}
 	f := os.NewFile(uintptr(ffd), path) // #nosec G115 — a descriptor openat just returned
 	defer func() { _ = f.Close() }()
@@ -122,6 +126,10 @@ func (r Reader) ReadPlain(cacheDir, name string, strict bool, limit int64) ([]by
 // ReadRegular reads a file of a git dir (the binding, or the .git pointer): opened non-blocking and judged from the descriptor,
 // so a FIFO there is refused, not waited on; at most limit bytes (a larger file is untrusted). noFollow refuses a link. The
 // git dir is the same user's and git guards it, so this is NOT a security boundary. A missing file is os.ErrNotExist.
+//
+// The open_failed code covers the plain reader (ReadPlain) only: an open that fails here other than ENOENT (and ELOOP, when
+// noFollow) is an *os.PathError (op "open", the path) around the bare unix.Errno, not an *Untrusted, because the callers answer the
+// two differently (cli#4789); both layers are pinned by TestGitDirReadersAnswerAPathErrorAroundTheErrno4795.
 func ReadRegular(path string, limit int64, noFollow bool) ([]byte, error) {
 	flags := unix.O_RDONLY | unix.O_NONBLOCK | unix.O_CLOEXEC
 	if noFollow {
@@ -133,7 +141,7 @@ func ReadRegular(path string, limit int64, noFollow bool) ([]byte, error) {
 			return nil, os.ErrNotExist
 		}
 		if noFollow && err == unix.ELOOP { //nolint:errorlint // the bare Errno
-			return nil, untrusted(path, "is a symbolic link")
+			return nil, untrusted(path, KindLink, "is a symbolic link")
 		}
 		return nil, &os.PathError{Op: "open", Path: path, Err: err}
 	}
@@ -144,7 +152,7 @@ func ReadRegular(path string, limit int64, noFollow bool) ([]byte, error) {
 		return nil, err
 	}
 	if st.Mode&unix.S_IFMT != unix.S_IFREG {
-		return nil, untrusted(path, "is not a regular file")
+		return nil, untrusted(path, KindNotRegular, "is not a regular file")
 	}
 	return readBounded(f, path, limit)
 }
@@ -153,6 +161,9 @@ func ReadRegular(path string, limit int64, noFollow bool) ([]byte, error) {
 // without following a link, non-blocking (a FIFO is refused, not waited on), and judged from the descriptor: a regular file owned
 // by the reader and not writable by group or others, at most limit bytes. A missing file is os.ErrNotExist. `session start`
 // writes the binding 0600 as the worker's user, so a file that fails this was not written by it.
+//
+// As ReadRegular: an open that fails other than ENOENT or ELOOP is an *os.PathError around the bare unix.Errno, not open_failed
+// (cli#4789).
 func (r Reader) ReadGitFile(path string, limit int64) ([]byte, error) {
 	euid := r.euid()
 	fd, err := unix.Open(path, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
@@ -161,7 +172,7 @@ func (r Reader) ReadGitFile(path string, limit int64) ([]byte, error) {
 			return nil, os.ErrNotExist
 		}
 		if err == unix.ELOOP { //nolint:errorlint // the bare Errno
-			return nil, untrusted(path, "is a symbolic link")
+			return nil, untrusted(path, KindLink, "is a symbolic link")
 		}
 		return nil, &os.PathError{Op: "open", Path: path, Err: err}
 	}
@@ -173,11 +184,11 @@ func (r Reader) ReadGitFile(path string, limit int64) ([]byte, error) {
 	}
 	switch {
 	case st.Mode&unix.S_IFMT != unix.S_IFREG:
-		return nil, untrusted(path, "is not a regular file")
+		return nil, untrusted(path, KindNotRegular, "is not a regular file")
 	case st.Uid != euid:
 		return nil, &Untrusted{Path: path, FileUID: int(st.Uid), ReaderUID: int(euid)}
 	case st.Mode&0o022 != 0:
-		return nil, untrusted(path, "can be written by group or others")
+		return nil, untrusted(path, KindLooseMode, "can be written by group or others")
 	}
 	return readBounded(f, path, limit)
 }
@@ -188,7 +199,57 @@ func readBounded(f *os.File, path string, limit int64) ([]byte, error) {
 		return nil, err
 	}
 	if int64(len(b)) > limit {
-		return nil, untrusted(path, fmt.Sprintf("is larger than %d bytes", limit))
+		return nil, untrusted(path, KindOversize, fmt.Sprintf("is larger than %d bytes", limit))
 	}
 	return b, nil
+}
+
+// fstatat is openUntrusted's look at the name. A variable only so a test in this package can make the look fail (cli#4795).
+var fstatat = unix.Fstatat
+
+// openWords is the ONE table of the words of an open refusal: a fixed phrase per kind, naming the kind and nothing else: no
+// errno text, no file content, no fragment of a directory. The errno is what decided the kind, so it is no part of what is said
+// (cli#4795). The phrase is path-free; the Untrusted it lands in is not: Untrusted.Error() still STARTS with the file's path, for
+// the operator's own terminal. A report to the server carries Code() (or these words), never Error() (cli#4801).
+//
+// Every Kind constant is either a row here or named in the test's list of kinds the open path never answers: a test reads the
+// constants from the source and fails on a new one that is neither. openUntrusted never answers a blank phrase: a kind without a
+// row says "could not be opened", which a test pins.
+var openWords = map[Kind]string{
+	KindLink:       "is a symbolic link",
+	KindNotRegular: "is not a directory", // ENOTDIR on an O_DIRECTORY open: the name is there and is neither a link nor a directory
+	KindOpenFailed: "could not be opened",
+	// ENOTDIR whose look failed: nothing confirmed a link, so the kind is its own code and the words do not say "is a symbolic link"
+	// (cli#4808; before it the kind was "link", which a consumer read as a confirmed link).
+	KindLookFailed: "could not be read as a directory",
+}
+
+// openUntrusted is the refusal of an openat that failed for a reason other than "not there". The kind is decided from what is
+// actually at the name (an Fstatat that does not follow a link, relative to the directory the open was made in), never from the
+// errno alone: ENOTDIR is what O_NOFOLLOW|O_DIRECTORY answers for a link, but it is also what a regular file where the directory
+// should be answers, and that one is "not_regular", as CheckPlain says (cli#4789). A link is "link"; a name that is there and is
+// not a directory is "not_regular"; any other failure (EACCES, EMFILE, EIO, ENAMETOOLONG, ...) is "open_failed", which says
+// nothing about a link. ELOOP needs no look: only a link answers it. The words come from openWords, by kind.
+//
+// An ENOTDIR whose look fails is "look_failed" (cli#4808): "link" is reported only when a look confirmed a link. The read is
+// refused either way (fails closed, still an error).
+func openUntrusted(dirfd int, name, path string, err error) error {
+	kind := KindOpenFailed
+	switch {
+	case errors.Is(err, unix.ELOOP):
+		kind = KindLink
+	case errors.Is(err, unix.ENOTDIR):
+		kind = KindLink
+		var st unix.Stat_t
+		if fstatat(dirfd, name, &st, unix.AT_SYMLINK_NOFOLLOW) != nil {
+			kind = KindLookFailed
+		} else if st.Mode&unix.S_IFMT != unix.S_IFLNK {
+			kind = KindNotRegular
+		}
+	}
+	words := openWords[kind]
+	if words == "" {
+		words = openWords[KindOpenFailed] // a kind without words is a bug a test catches; the report never goes blank
+	}
+	return untrusted(path, kind, words)
 }

@@ -177,17 +177,21 @@ section between the markers.
 | `object find` | list, ls |  | y | #1051 | 0e10c2711e33 |  | unread |  |
 | `object get` |  |  | y | #1051 | ffc6d7867961 |  | unread |  |
 | `object update` |  |  | y | #1051 | da69cbca8b5d |  | unread |  |
-| `question` |  |  | n | #1051 | ab686ba0788e |  | unread |  |
-| `question amend` |  |  | y | #1051 | 2f6a26dc218a |  | unread |  |
+| `question` |  |  | n | #1051 | ee55ea227ee0 |  | unread |  |
+| `question amend` |  |  | y | #1051 | 28cfff158067 |  | unread |  |
 | `question answer` |  |  | y | #1051 | 48477a6a01a7 |  | unread |  |
-| `question ask` |  |  | y | #1051 | f9b6fe6694fd |  | unread |  |
+| `question ask` |  |  | y | #1051 | b1ba155a3d63 |  | unread |  |
+| `question deciders` |  |  | n | #1051 | 23a53efe32b6 |  | unread |  |
+| `question deciders get` |  |  | y | #1051 | 205c258d3aaf |  | unread |  |
+| `question deciders set` |  |  | y | #1051 | 675ddda6a9e6 |  | unread |  |
 | `question get` |  |  | y | #1051 | d361ab197a88 |  | unread |  |
-| `question list` | ls |  | y | #1051 | 391000cd5da9 |  | unread |  |
-| `question log` |  |  | n | #1051 | 9a9e0030bcfc |  | unread |  |
-| `question log create` |  |  | y | #1051 | c3b9723c966b |  | unread |  |
+| `question list` | ls |  | y | #1051 | 1ca3ca93f91f |  | unread |  |
+| `question log` |  |  | n | #1051 | c29f4cb767c1 |  | unread |  |
+| `question log create` |  |  | y | #1051 | bfbdc9b7371e |  | unread |  |
 | `question log get` |  |  | y | #1051 | 691fb6738ba0 |  | unread |  |
 | `question log list` | ls |  | y | #1051 | bd3321160b7f |  | unread |  |
-| `question log set-deciders` |  |  | y | #1051 | 894063353dbf |  | unread |  |
+| `question log rename` |  |  | y | #1051 | 9af21a2495c2 |  | unread |  |
+| `question log set-deciders` |  |  | y | #1051 | 04b2346fe541 |  | unread |  |
 | `question purge` |  |  | y | #1051 | 325cbe97db1f |  | unread |  |
 | `question retract` |  |  | y | #1051 | a661f03e6ff6 |  | unread |  |
 | `question verify` |  |  | y | #1051 | d53b44c17491 |  | unread |  |
@@ -295,7 +299,7 @@ section between the markers.
 | `ticket list` | ls |  | y | #1052 | 2cb256c71c4d |  | unread |  |
 | `ticket mint` |  |  | y | #1052 | bf24e023508a |  | unread |  |
 | `user` | users |  | y | #1052 | d6f9ac54c64f |  | unread |  |
-| `user delete` |  |  | y | #1052 | 5836ced2d0d2 |  | unread |  |
+| `user delete` |  |  | y | #1052 | 374f29e7b3f0 |  | unread |  |
 | `user get` |  |  | y | #1052 | 3a71f95cc050 |  | unread |  |
 | `user invite` |  |  | y | #1052 | b5654a2672a8 |  | unread |  |
 | `user merge` |  |  | y | #1052 | fe4a79664b16 |  | unread |  |
@@ -613,7 +617,7 @@ section between the markers.
 | `team host report-stops` |  |  | y | #1054 | 22f68d4ab02f |  | unread |  |
 | `team host reset-opt-in` |  |  | y | #1054 | 60a4a383727d |  | unread |  |
 | `team host reset-report` |  |  | y | #1054 | edf98c952aa0 |  | unread |  |
-| `team host run` |  |  | y | #1054 | c65044b1051d |  | unread |  |
+| `team host run` |  |  | y | #1054 | afea8da87d99 |  | unread |  |
 | `team host set` |  |  | y | #1054 | 78658397fb92 |  | unread |  |
 | `team host settings-check` |  |  | y | #1054 | 3944f5bf69a4 |  | unread |  |
 | `team host setup` |  |  | y | #1054 | 08ffc9403941 |  | unread |  |
@@ -666,13 +670,13 @@ section between the markers.
 | `team session recover` |  |  | y | #1054 | 80d66804a966 |  | unread |  |
 | `team session redeem-relaunch` |  |  | y | #1054 | 3a5a2983ad53 |  | unread |  |
 | `team session reissue-credential` |  |  | y | #1054 | f1d85701f71f |  | unread |  |
-| `team session reset-context` |  |  | y | #1054 | 60c9d5032649 |  | unread |  |
+| `team session reset-context` |  |  | y | #1054 | 9aa9817f2fdc |  | unread |  |
 | `team session restart` |  |  | y | #1054 | 8a06ebbf67a3 |  | unread |  |
 | `team session resume-claim` |  |  | y | #1054 | 1857342e0d7c |  | unread |  |
 | `team session served-prompts` |  |  | y | #1054 | fc07a255202a |  | unread |  |
 | `team session set-model` |  |  | y | #1054 | 41626ab3b906 |  | unread |  |
 | `team session shed` |  |  | y | #1054 | 748bd317758f |  | unread |  |
-| `team session start` |  |  | y | #1054 | 6c322922e035 |  | unread |  |
+| `team session start` |  |  | y | #1054 | 7ddda731d7d5 |  | unread |  |
 | `team session sync-model` |  |  | y | #1054 | 2cbb93a1a8c4 |  | unread |  |
 | `team session take-checkpoint` |  |  | y | #1054 | b7d61783f5b7 |  | unread |  |
 | `team session whoami` |  |  | y | #1054 | c5ed09ffadf4 |  | unread |  |
@@ -745,7 +749,7 @@ section between the markers.
 | `team worker cast` |  |  | y | #1054 | a9556016c60b |  | unread |  |
 | `team worker change-agent` |  |  | y | #1054 | 8dff652713df |  | unread |  |
 | `team worker compile` |  |  | y | #1054 | a48f435959e1 |  | unread |  |
-| `team worker find-filtered` |  |  | y | #1054 | 3cd53f4ee44e |  | unread |  |
+| `team worker find-filtered` |  |  | y | #1054 | c11fc07d5acd |  | unread |  |
 | `team worker get` |  |  | y | #1054 | 194953e1a4a2 |  | unread |  |
 | `team worker held` |  |  | y | #1054 | 9546f4f923ce |  | unread |  |
 | `team worker leave-alone` |  |  | y | #1054 | 309952b6811d |  | unread |  |

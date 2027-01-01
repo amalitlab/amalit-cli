@@ -171,7 +171,7 @@ type Event struct {
 	// empty; never message text (cli#3300).
 	Code string
 	// Cause is set on a terminal-claimed hold whose claims could not be judged because another worker's terminal record was
-	// found and not believed: that worker's name and a fixed code (foreign_owner, loose_mode, link, not_regular, oversize),
+	// found and not believed: that worker's name and a fixed code (foreign_owner, loose_mode, link, not_regular, oversize, open_failed, look_failed),
 	// never a path or file content (cli#4780).
 	Cause string
 	// TerminalFamily and ConfigFamily are set on a family-mismatch hold only
@@ -1022,36 +1022,39 @@ type Binding struct {
 	Unusable bool
 	// NotTrusted is why, for an Unusable binding: the file or directory that failed, and the uids of an owner mismatch.
 	NotTrusted string
+	// Code is the fixed code of the refusal (a bindingcache code, not_a_binding or unreadable), with no path and no errno: what a
+	// report that leaves the host may say instead of NotTrusted (cli#4789). "" unless Unusable.
+	Code string
 }
 
 // WorktreeBinding reads the worker and session a worktree's session binding
 // names, by the same rules as BoundWorker.
 func WorktreeBinding(worktree string) Binding {
-	worker, session, why := boundState(worktree)
-	if worker == unusableBinding {
-		return Binding{Unusable: true, NotTrusted: why}
+	st := boundState(worktree)
+	if st.Worker == unusableBinding {
+		return Binding{Unusable: true, NotTrusted: st.Why, Code: st.Code}
 	}
-	return Binding{WorkerID: worker, SessionID: session}
+	return Binding{WorkerID: st.Worker, SessionID: st.Session}
 }
 
 // boundIDs is the worker and session a worktree's binding names: "" for none, unusableBinding for one that exists and cannot be
 // trusted.
 func boundIDs(worktree string) (worker, session string) {
-	worker, session, _ = boundState(worktree)
-	return worker, session
+	st := boundState(worktree)
+	return st.Worker, st.Session
 }
 
-// boundState is boundIDs plus, for an unusable binding, why: the refusal the consumers name (the deliverer's hold, the poller's
-// skip, the relaunch refusal), never "no binding" (cli#4771).
-func boundState(worktree string) (worker, session, why string) {
+// boundState is boundIDs plus, for an unusable binding, why (and its fixed code, cli#4789): the refusal the consumers name
+// (the deliverer's hold, the poller's skip, the relaunch refusal), never "no binding" (cli#4771).
+func boundState(worktree string) bindingState {
 	dir, state := bindingDir(worktree)
 	switch state {
 	case bindingDirPlain:
 		return plainBoundState(worktree)
 	case bindingDirNone:
-		return "", "", ""
+		return bindingState{}
 	case bindingDirUnusable:
-		return unusableBinding, "", "the worktree's .git pointer cannot be read"
+		return bindingState{Worker: unusableBinding, Why: "the worktree's .git pointer cannot be read", Code: codeUnreadable}
 	}
 	return readBindingIDs(filepath.Join(dir, bindingFileName))
 }

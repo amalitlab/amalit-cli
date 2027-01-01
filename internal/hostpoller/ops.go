@@ -337,7 +337,10 @@ func (p *Poller) workerStart(ctx context.Context, op Operation) {
 			p.finish(ctx, op, Failed, "", reason)
 			return
 		case out.Reset:
-			detail := fmt.Sprintf("reset %s to %s", token, out.Base)
+			detail := out.Summary()
+			if out.Path == "" { // a host that names no path (a test double)
+				detail = fmt.Sprintf("reset %s to %s", token, out.Base)
+			}
 			if len(out.Rescued) > 0 {
 				detail += "; rescue refs: " + strings.Join(out.Rescued, ", ")
 			}
@@ -704,10 +707,10 @@ func (p *Poller) workerEnd(ctx context.Context, op Operation) {
 		if proof.Absent {
 			absent = true
 			reason = AgentAbsent + ": " + proof.Detail + "; " + reason
-			p.log("agent-absent", op.ID, op.Type, "", proof.Detail)
+			p.log("agent-absent", op.ID, op.Type, "", proof.local())
 		} else {
 			reason += "; " + proof.Detail
-			p.log("agent-absent-unproven", op.ID, op.Type, "", proof.Detail)
+			p.log("agent-absent-unproven", op.ID, op.Type, "", proof.local())
 		}
 	}
 	if stop && !absent {
@@ -877,6 +880,12 @@ func (p *Poller) stopWorkerProcess(ctx context.Context, op Operation, ref string
 		p.log(kind, op.ID, op.Type, "", text)
 		parts = append(parts, text)
 	}
+	// sayLocal is say for a clause whose error text can name a path (an EvalSymlinks PathError names the worktree's directory): the
+	// reason reported to the server gets the path-free words, the host's own log the full ones (cli#4801).
+	sayLocal := func(kind, reported, local string) {
+		p.log(kind, op.ID, op.Type, "", local)
+		parts = append(parts, reported)
+	}
 	for _, t := range trees {
 		if ok, why := allowed(t); !ok {
 			say("stop-skipped", why)
@@ -885,7 +894,9 @@ func (p *Poller) stopWorkerProcess(ctx context.Context, op Operation, ref string
 		}
 		stops, err := p.host.StopAgents(ctx, c.WorktreePath(t), p.authorizeStop(t, func() bool { ok, _ := allowed(t); return ok }, op))
 		if err != nil {
-			say("stop-skipped", fmt.Sprintf("this host could not look for agent processes in worktree %s, so none was touched: %v", t, err))
+			sayLocal("stop-skipped",
+				fmt.Sprintf("this host could not look for agent processes in worktree %s, so none was touched (stop_unavailable)", t),
+				fmt.Sprintf("this host could not look for agent processes in worktree %s, so none was touched: %v", t, err))
 			unstopped++
 			continue
 		}

@@ -345,10 +345,10 @@ func startLockedHost(ctx context.Context, h platformHost, deps platformDeps, fac
 		return h, nil, err
 	}
 	last := &lastFacts{}
-	build := func(r *gen.HostRunPlatformResponse) *hostpoller.Config {
-		return platformConfig(ctx, r, e, facts, orcaBin, dir, emit, last)
+	build := func(ctx context.Context, r *gen.HostRunPlatformResponse) *hostpoller.Config {
+		return platformConfigWithReset(ctx, h, r, e, facts, orcaBin, dir, emit, last)
 	}
-	cfg := build(resp)
+	cfg := build(ctx, resp)
 	state, err := hostpoller.LoadState(cfg.StateFile)
 	if err != nil {
 		return h, nil, exitcode.Newf(exitcode.Error, "reading host state %s: %v", cfg.StateFile, err)
@@ -364,7 +364,7 @@ func startLockedHost(ctx context.Context, h platformHost, deps platformDeps, fac
 		if r.HostSetup.Source != gen.HostSetupSourceServer {
 			return nil, hostpoller.ErrSetupSourceHost
 		}
-		return build(r), nil
+		return build(ctx, r), nil
 	})
 	profiles := hostpoller.AssignmentProfiles{Get: p.Current, Lookup: hostpoller.PlatformAccountLookup(facts)}
 	if deliveryOnlyHost(deps.goos) {
@@ -633,6 +633,42 @@ func readPlatform(ctx context.Context, h platformHost) (*gen.HostRunPlatformResp
 	return resp, nil
 }
 
+// readResetSetting is the host record's resetWorktreeOnStart (amalit-server#9345, cli#4631), read apart from
+// the platform read so a server without the field loses only the reset. Every failure, a skew answer
+// included, and a null are OFF: the reset is opt-in, so an unreadable setting never turns it on.
+func readResetSetting(ctx context.Context, h platformHost) (*bool, error) {
+	resp, err := gen.HostResetSetting(api.WithoutSession(ctx), h.client, h.entry.AppID, h.entry.HostID)
+	return resetSettingFrom(resp, err), err
+}
+
+// It runs on every platform poll (the start's build and the refresh callback), so it costs one extra small
+// HostResetSetting query per poll; it is called from the poller's single refresh goroutine, like the facts
+// state in last, so resetReadDown needs no lock.
+//
+// platformConfigWithReset is one poll's Config with the host record's reset setting applied: the line that
+// connects the read to the workers. A failed read is off and said once per outage, by its exit code only.
+func platformConfigWithReset(ctx context.Context, h platformHost, r *gen.HostRunPlatformResponse, e hostcred.Entry, facts *hostfacts.Facts, orcaBin, dir string, emit func(hostpoller.Event), last *lastFacts) *hostpoller.Config {
+	c := platformConfig(ctx, r, e, facts, orcaBin, dir, emit, last)
+	on, err := readResetSetting(ctx, h)
+	switch {
+	case err != nil && !last.resetReadDown:
+		last.resetReadDown = true
+		emit(hostpoller.Event{Time: time.Now().UTC(), Kind: "reset-setting-unreadable", Detail: fmt.Sprintf("the host's reset-at-start setting could not be read (exit code %d; a server older than amalit-server#9345 has no such setting); it counts as off, so no worker is reset until it reads again", exitcode.FromError(api.MapError(err)))})
+	case err == nil && last.resetReadDown:
+		last.resetReadDown = false
+		emit(hostpoller.Event{Time: time.Now().UTC(), Kind: "reset-setting-readable", Detail: "the host's reset-at-start setting reads again"})
+	}
+	c.ApplyResetWorktreeOnStart(on)
+	return c
+}
+
+func resetSettingFrom(resp *gen.HostResetSettingResponse, err error) *bool {
+	if err != nil || resp == nil || resp.AgentTeamHost == nil {
+		return nil
+	}
+	return resp.AgentTeamHost.ResetWorktreeOnStart
+}
+
 // failureClassPlatform is the fixed text of a refused platform read: a host key that is revoked or the host
 // removed reads as not found or not permitted; the fix is to join again.
 func failureClassPlatform(code int) string {
@@ -649,6 +685,7 @@ func failureClassPlatform(code int) string {
 type lastFacts struct {
 	ok            bool
 	down          bool
+	resetReadDown bool // the reset setting could not be read: said once per outage (cli#4631)
 	accountsError string
 	repos         []hostfacts.Repo
 	trees         []hostfacts.Worktree

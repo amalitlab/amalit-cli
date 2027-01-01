@@ -339,6 +339,9 @@ func buildInput(p probed) tp.InputResult {
 	default:
 		res.Reason = reasonPtr(tp.Unrecognized)
 		res.Unmatched = unmatchedOf(p)
+		if p.sc != nil {
+			res.UnmatchedWhere = orcaterm.UnmatchedWhere(p.sc.Tail, p.family)
+		}
 	}
 	return res
 }

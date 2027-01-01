@@ -217,7 +217,8 @@ func TestQuestionListSearchJSONKeepsShapeAndServerTotal3989(t *testing.T) {
 	if err := json.Unmarshal([]byte(out.String()), &got); err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 2 || string(got["total"]) != "7" || string(got["items"]) != "[]" {
-		t.Errorf("want exactly total 7 and items [], got %s", out.String())
+	// cli#4727 added assignedToOthers (0 here: the empty page names none); nothing else joined the page.
+	if len(got) != 3 || string(got["total"]) != "7" || string(got["items"]) != "[]" || string(got["assignedToOthers"]) != "0" {
+		t.Errorf("want exactly total 7, assignedToOthers 0 and items [], got %s", out.String())
 	}
 }
