@@ -352,3 +352,11 @@ func TestDecidersGetNullTextSaysNoneChosen4727(t *testing.T) {
 		t.Errorf("text: %v %q", err, out)
 	}
 }
+
+// QA P3: on the assigned-to-others list itself the stderr line does not say they were left out of it.
+func TestAssignedToOthersListDoesNotSayLeftOut4727(t *testing.T) {
+	_, _, errOut, err := runQuestionBoth4727(t, map[string]string{"Questions": pageWith4727(1)}, "list", "--awaiting-me", "--assigned-to-others")
+	if err != nil || !strings.Contains(errOut, "1 assigned to others") || strings.Contains(errOut, "left out") {
+		t.Errorf("stderr: %v %q", err, errOut)
+	}
+}

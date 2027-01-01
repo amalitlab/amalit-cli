@@ -574,7 +574,8 @@ AskQuestionInput, passed through unchanged:
                     QUESTION_ASSIGNEE_NOT_MEMBER, so a user id cannot be probed),
                     or the question authorizes and the member is not a default
                     decider (QUESTION_AUTHORIZING_NOT_ADDRESSABLE). The text is the
-                    server's sentence, as worded, and each refusal exits 1
+                    server's sentence, as worded (the code itself is not printed), and each
+                    refusal exits 1
   tier              ANSWERED (the default: a decider's answer alone settles
                     it), APPROVED (it counts once a decider has approved the
                     answered question) or SIGNED (a decider's passkey signature;
@@ -1269,6 +1270,10 @@ asked (so it can be inferred, not named by the asker), else a dash.`,
 					return err
 				}
 				if _, err := fmt.Fprintf(f.IOStreams.ErrOut, "%d of %d\n", len(page.Items), page.Total); err != nil {
+					return err
+				}
+				if page.AssignedToOthers > 0 && assignedToOthers {
+					_, err := fmt.Fprintf(f.IOStreams.ErrOut, "%d assigned to others (this is that list)\n", page.AssignedToOthers)
 					return err
 				}
 				if page.AssignedToOthers > 0 {
