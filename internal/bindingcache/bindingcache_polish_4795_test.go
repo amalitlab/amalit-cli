@@ -149,34 +149,33 @@ func TestGitDirReadersAnswerAPathErrorAroundTheErrno4795(t *testing.T) {
 	}
 }
 
-// cli#4801 item 1: every Kind constant in the package is either answered by the open path (a row in openWords) or named here as one
-// the open path never answers. The constants are read from the source, so a new Kind that is neither fails this test.
+// cli#4801 item 1 (and cli#4806 item 5): every Kind constant in the package is either answered by the open path (a row in openWords) or
+// named here as one the open path never answers. The constants are read from every non-test source file of the package, so a Kind
+// declared anywhere in it, not only in bindingcache.go, that is neither fails this test.
 func TestEveryKindIsWordedOrNamedNotOpenPath4801(t *testing.T) {
 	notOpenPath := map[Kind]bool{KindForeignOwner: true, KindLooseMode: true, KindOversize: true}
-	fset := token.NewFileSet()
-	f, err := parser.ParseFile(fset, "bindingcache.go", nil, 0)
+	files, err := filepath.Glob("*.go")
 	if err != nil {
 		t.Fatal(err)
 	}
 	var kinds []string
-	for _, d := range f.Decls {
-		gd, ok := d.(*ast.GenDecl)
-		if !ok || gd.Tok != token.CONST {
+	read := 0
+	for _, name := range files {
+		if strings.HasSuffix(name, "_test.go") {
 			continue
 		}
-		for _, sp := range gd.Specs {
-			vs := sp.(*ast.ValueSpec)
-			if id, ok := vs.Type.(*ast.Ident); ok && id.Name == "Kind" {
-				for i := range vs.Names {
-					if lit, ok := vs.Values[i].(*ast.BasicLit); ok {
-						kinds = append(kinds, strings.Trim(lit.Value, `"`))
-					}
-				}
-			}
+		read++
+		f, err := parser.ParseFile(token.NewFileSet(), name, nil, 0)
+		if err != nil {
+			t.Fatal(err)
 		}
+		kinds = append(kinds, kindConstsOf4806(f)...)
+	}
+	if read < 2 {
+		t.Fatalf("read %d source files; the test must read every file of the package", read)
 	}
 	if len(kinds) < 6 {
-		t.Fatalf("read only %d Kind constants from bindingcache.go: %v", len(kinds), kinds)
+		t.Fatalf("read only %d Kind constants from %d files: %v", len(kinds), read, kinds)
 	}
 	for _, k := range kinds {
 		worded := false
@@ -197,9 +196,80 @@ func TestEveryKindIsWordedOrNamedNotOpenPath4801(t *testing.T) {
 	}
 }
 
+// kindConstsOf4806 is the string value of every constant of type Kind the file declares.
+func kindConstsOf4806(f *ast.File) []string {
+	var kinds []string
+	for _, d := range f.Decls {
+		gd, ok := d.(*ast.GenDecl)
+		if !ok || gd.Tok != token.CONST {
+			continue
+		}
+		for _, sp := range gd.Specs {
+			vs := sp.(*ast.ValueSpec)
+			if id, ok := vs.Type.(*ast.Ident); ok && id.Name == "Kind" {
+				for i := range vs.Names {
+					if lit, ok := vs.Values[i].(*ast.BasicLit); ok {
+						kinds = append(kinds, strings.Trim(lit.Value, `"`))
+					}
+				}
+			}
+		}
+	}
+	return kinds
+}
+
+// cli#4806 item 5: a Kind declared in a second source file is found by the reader above, so the test reaches what it claims.
+func TestKindReaderSeesAKindInAnyFile4806(t *testing.T) {
+	f, err := parser.ParseFile(token.NewFileSet(), "other.go", "package bindingcache\nconst KindNew Kind = \"brand_new\"\n", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := kindConstsOf4806(f); len(got) != 1 || got[0] != "brand_new" {
+		t.Errorf("kindConstsOf = %v, want [brand_new]", got)
+	}
+}
+
 // cli#4801: whatever errno an open fails with, the words are the row of the kind answered (or the failed-look row), never the
-// fallback's for a kind that has a row of its own; and the fallback itself (a kind with no row) is pinned.
+// fallback's for a kind that has a row of its own; and the fallback itself (a kind with no row) is pinned. cli#4806 item 5: the look
+// runs on a real directory descriptor too, so it succeeds (a regular file, a link) as well as fails.
 func TestOpenUntrustedWordsMatchTheKindAnswered4801(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "file"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("file", filepath.Join(dir, "link")); err != nil {
+		t.Fatal(err)
+	}
+	fd, err := unix.Open(dir, unix.O_RDONLY|unix.O_DIRECTORY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = unix.Close(fd) })
+	rows := []struct {
+		name  string
+		dirfd int
+		entry string
+		errno unix.Errno
+		kind  Kind
+	}{
+		{"a regular file where a directory should be: the look succeeds", fd, "file", unix.ENOTDIR, KindNotRegular},
+		{"a link swapped in: the look succeeds and finds it", fd, "link", unix.ENOTDIR, KindLink},
+		{"ELOOP needs no look", fd, "link", unix.ELOOP, KindLink},
+		{"the look fails on a bad descriptor", -1, "file", unix.ENOTDIR, KindLookFailed},
+	}
+	for _, r := range rows {
+		err := openUntrusted(r.dirfd, r.entry, "/p/"+r.entry, r.errno)
+		u, ok := IsUntrusted(err)
+		if !ok {
+			t.Fatalf("%s: not an Untrusted: %v", r.name, err)
+		}
+		if u.Kind != r.kind {
+			t.Errorf("%s: kind %q, want %q", r.name, u.Kind, r.kind)
+		}
+		if want := openWords[r.kind]; u.Why != want {
+			t.Errorf("%s: words %q, want %q", r.name, u.Why, want)
+		}
+	}
 	for _, en := range []unix.Errno{unix.ELOOP, unix.ENOTDIR, unix.EACCES, unix.EIO, unix.EMFILE, unix.ENAMETOOLONG, unix.ENOMEM} {
 		err := openUntrusted(-1, "x", "/p/x", en)
 		u, ok := IsUntrusted(err)

@@ -186,11 +186,14 @@ func stopAgentGroup(a WorktreeAgent, root string, grace time.Duration, authorize
 	return stopAgentGroupWith(a, root, grace, authorize, LinuxProcessControl{}.Observe)
 }
 
+// stopBootClock is the reading a stop's signal lease is measured from. A variable only so a test can make the clock fail (cli#4806).
+var stopBootClock = LinuxProcessControl{}.Now
+
 // stopAgentGroupWith is stopAgentGroup with the process pin injectable.
 func stopAgentGroupWith(a WorktreeAgent, root string, grace time.Duration, authorize Authorize, observe func(int) (ProcessHandle, error)) AgentStop {
 	name := fmt.Sprintf("pid %d (%s)", a.PID, a.Display)
 	ctrl := LinuxProcessControl{}
-	t0, err := ctrl.Now()
+	t0, err := stopBootClock()
 	if err != nil {
 		return AgentStop{PID: a.PID, Detail: fmt.Sprintf("%s was not touched: %s", name, errText(err))}
 	}
