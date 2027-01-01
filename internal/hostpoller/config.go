@@ -95,6 +95,20 @@ type ResetContextConfig struct {
 	OrcaBin string `yaml:"orca_bin"`
 }
 
+// CapabilityRelaunch is the capability a host declares to be issued worker.relaunch (amalit-cli#4628 slice 3). It is
+// off unless the host file lists it; nothing infers it.
+const CapabilityRelaunch = OpWorkerRelaunch
+
+// DeclaresRelaunch reports whether the host file declares worker.relaunch.
+func (c *Config) DeclaresRelaunch() bool {
+	for _, capability := range c.Capabilities {
+		if capability == CapabilityRelaunch {
+			return true
+		}
+	}
+	return false
+}
+
 // declaresResetContext reports the operator's explicit capability declaration.
 func (c *Config) declaresResetContext() bool {
 	for _, capability := range c.Capabilities {
