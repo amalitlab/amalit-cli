@@ -7,25 +7,33 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 )
 
+// leaks4795 is everything a reason that leaves the host must not carry of a refused binding (cli#4795 item 6): the full path, the
+// errno, the absolute worktree directory, a fragment of the path (the binding's file name, the git dir, the user's home) and the
+// words the operator's text opens with.
+func leaks4795(path, errno, dir string) []string {
+	return []string{path, errno, dir, "hadron-team-session.json", ".git", "/home", "is a symbolic link or cannot be opened", "could not be opened"}
+}
+
 // cli#4789: the end and stop reasons are reported to the server, so a refused binding is named there by its fixed code, never by
 // the path or the errno text NotTrusted carries for the operator's terminal.
 func TestEndBindingReasonNamesTheCodeNotThePathOrErrno4789(t *testing.T) {
-	const path, errno = "/home/worker/work/tree/.git/hadron-team-session.json", "permission denied"
+	const dir, errno = "/home/worker/work/tree", "permission denied"
+	const path = dir + "/.git/hadron-team-session.json"
+	b := delivery.Binding{Unusable: true, NotTrusted: path + " is a symbolic link or cannot be opened: " + errno, Code: "open_failed"}
 	p := &Poller{}
-	p.bound = func(string) delivery.Binding {
-		return delivery.Binding{Unusable: true, NotTrusted: path + " is a symbolic link or cannot be opened: " + errno, Code: "open_failed"}
-	}
-	ok, why := p.endBinding("/home/worker/work/tree", "w", "s")
+	p.bound = func(string) delivery.Binding { return b }
+	ok, why := p.endBinding(dir, "w", "s")
 	if ok {
 		t.Fatal("an unusable binding is not an association")
 	}
-	for _, leak := range []string{path, errno, "/home"} {
+	for _, leak := range leaks4795(path, errno, dir) {
 		if strings.Contains(why, leak) {
 			t.Errorf("the reason %q must not carry %q", why, leak)
 		}
 	}
-	if !strings.Contains(why, "open_failed") {
-		t.Errorf("the reason %q names the code", why)
+	// Equality, not Contains: the reason is the fixed sentence and untrustedWhy's answer, which is ": open_failed".
+	if want := "the worktree's session binding cannot be read or is not trusted" + untrustedWhy(b); why != want || !strings.HasSuffix(why, ": open_failed") {
+		t.Errorf("the reason is %q, want exactly %q", why, want)
 	}
 }
 
@@ -45,25 +53,30 @@ func TestUntrustedWhyIsTheCodeOnlyAndEmptyWhenTrusted4789(t *testing.T) {
 // cli#4789 (LOCAL P2): the stop path builds its reason with untrustedWhy too, and that reason is reported to the server, so it
 // is pinned on its own: the code is there, the path and the errno are not.
 func TestStopReasonNamesTheCodeNotThePathOrErrno4789(t *testing.T) {
-	const path, errno = "/home/worker/work/iris/.git/hadron-team-session.json", "permission denied"
+	const errno = "permission denied"
 	p, srv, host := testPoller(t)
 	withStop(p, StopOnEndAlways)
-	p.bound = func(string) delivery.Binding {
-		return delivery.Binding{Unusable: true, NotTrusted: path + " is a symbolic link or cannot be opened: " + errno, Code: "open_failed"}
-	}
+	dir := p.startCfg.WorktreePath("repo/iris")
+	path := dir + "/.git/hadron-team-session.json"
+	b := delivery.Binding{Unusable: true, NotTrusted: path + " is a symbolic link or cannot be opened: " + errno, Code: "open_failed"}
+	p.bound = func(string) delivery.Binding { return b }
 	srv.batches = [][]Operation{{stopOp(IssuedByUser)}}
 	step(t, p)
 	if len(host.stopped) != 0 {
 		t.Fatal("an unusable binding touches nothing")
 	}
 	r := only(t, srv)
-	// (The reason carries other text of its own, such as the test's tree path from the census; only the binding's is in question.)
-	for _, leak := range []string{path, errno} {
-		if strings.Contains(r.reason, leak) {
-			t.Errorf("the reported stop reason %q must not carry %q", r.reason, leak)
-		}
+	// Equality against the fixed sentence ops.go builds (the tree's name, not its directory, and untrustedWhy's answer). The reason
+	// also opens with the census's own sentence, which names the worktree's directory (not the binding's text, and not changed
+	// by cli#4795): only the binding's part is in question, so the leak check reads that part.
+	want := "worktree repo/iris has a session binding that cannot be read or is not trusted" + untrustedWhy(b) + ", so its processes were not touched"
+	i := strings.Index(r.reason, "worktree repo/iris has a session binding")
+	if i < 0 || r.reason[i:] != want {
+		t.Fatalf("the binding's part of the reported stop reason is %q, want exactly %q", r.reason[max(i, 0):], want)
 	}
-	if !strings.Contains(r.reason, "open_failed") {
-		t.Errorf("the reported stop reason %q names the code", r.reason)
+	for _, leak := range leaks4795(path, errno, dir) {
+		if strings.Contains(r.reason[i:], leak) {
+			t.Errorf("the binding's part of the stop reason %q must not carry %q", r.reason[i:], leak)
+		}
 	}
 }

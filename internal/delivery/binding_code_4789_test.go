@@ -5,7 +5,6 @@ package delivery
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
@@ -26,9 +25,7 @@ func TestWorktreeBindingNamesARefusedBindingByACode4789(t *testing.T) {
 			d := plainWith4771(t, bindingFileName, goodBinding4771, 0o700, 0o600)
 			p := filepath.Join(d, plainCacheName, bindingFileName)
 			_ = os.Remove(p)
-			if err := mkfifo4789(p); err != nil {
-				t.Skip(err)
-			}
+			mkfifoOrSkip4795(t, p)
 			return d
 		}, "not_regular"},
 		"git: not JSON": {func(t *testing.T) string {
@@ -50,7 +47,8 @@ func TestWorktreeBindingNamesARefusedBindingByACode4789(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(d, ".git", bindingFileName), []byte(goodBinding4771), 0o600); err != nil { // #nosec G306 -- a fixture
 				t.Fatal(err)
 			}
-			if err := os.Chmod(filepath.Join(d, ".git", bindingFileName), 0o666); err != nil {
+			// 0o666 on purpose: the row is a file any user can write, which the reader must refuse (gosec G302 wants 0600 or tighter).
+			if err := os.Chmod(filepath.Join(d, ".git", bindingFileName), 0o666); err != nil { // #nosec G302 -- the loose mode is the fixture
 				t.Fatal(err)
 			}
 			return d
@@ -77,8 +75,10 @@ func TestWorktreeBindingNamesARefusedBindingByACode4789(t *testing.T) {
 			if b.NotTrusted == "" {
 				t.Error("the free text stays for the operator's terminal")
 			}
-			if strings.ContainsAny(b.Code, "/: ") {
-				t.Errorf("a code names no path or errno: %q", b.Code)
+			// A fixed code names no path, no errno and no part of the worktree's directory (cli#4795 item 4: the closed set, not a
+			// character check).
+			if !closedCodes4795[b.Code] {
+				t.Errorf("code %q is not in the closed set", b.Code)
 			}
 		})
 	}
