@@ -149,7 +149,7 @@ func sameDir(a, b string) bool {
 }
 
 // tokenPrefix is the shell text, inside the agent's own launch shell, that exports AMALIT_TOKEN from a key file named by
-// RESET_E2E_AMALIT_KEY_FILE (a key Hugo minted for the test App, Xan's ruling on condition 2): the file is read by that shell,
+// RESET_E2E_AMALIT_KEY_FILE (a dedicated App key of the test App, Xan's ruling on condition 2): the file is read by that shell,
 // never by this process, and the value is in no argument list, since it is expanded inside the quoted script.
 func tokenPrefix(keyFile string) string {
 	if keyFile == "" {
