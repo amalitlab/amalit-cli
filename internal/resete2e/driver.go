@@ -28,6 +28,18 @@ import (
 // It never reads the screen: the terminal is only typed into and waited on (`orca terminal wait --for tui-idle`), and every
 // assertion is judged from the agent's own transcript, the status record, the reset log, the recover file and the process table.
 
+// ErrUnsupported is a case, shape or tool the driver does not fill the evidence for.
+var ErrUnsupported = errors.New("unsupported by this driver")
+
+// Supports is nil when the driver can run the case, shape and tool in its environment.
+func (d *Driver) Supports() error {
+	err := d.checkScope()
+	if errors.Is(err, ErrUnsupported) {
+		return err
+	}
+	return nil
+}
+
 // Runner runs a command and returns its stdout. Tests inject one.
 type Runner func(ctx context.Context, dir string, env []string, name string, args ...string) ([]byte, error)
 
@@ -36,6 +48,7 @@ type Driver struct {
 	Getenv func(string) string
 	Run    Runner
 	Sleep  func(time.Duration)
+	Now    func() time.Time
 	// PidAlive reports whether the process is the agent still running; tests replace it.
 	PidAlive func(pid int) bool
 	// Poll and Wait bound how long a verb waits for the reset to finish and the agent to idle.
@@ -70,11 +83,14 @@ func (d *Driver) checkScope() error {
 	if !strings.HasPrefix(d.env("RESET_E2E_WORKER"), DisposablePrefix) {
 		return fmt.Errorf("%s: the driver touches only a worker named %s…", ReasonNotDisposable, DisposablePrefix)
 	}
+	if c := d.env(CaseEnv); c != "normal" {
+		return fmt.Errorf("%w: the case %q (this driver fills the evidence of the normal case only)", ErrUnsupported, c)
+	}
 	if t := d.env(ToolEnv); t != "claude" {
-		return fmt.Errorf("driver: the tool %q is not supported by this driver (claude only)", t)
+		return fmt.Errorf("%w: the tool %q (claude only)", ErrUnsupported, t)
 	}
 	if s := d.env(ShapeEnv); s != string(ShapeHostOrca) && s != string(ShapeHandStarted) {
-		return fmt.Errorf("driver: the shape %q is not supported by this driver (host-orca, hand-started)", s)
+		return fmt.Errorf("%w: the shape %q (host-orca, hand-started)", ErrUnsupported, s)
 	}
 	return nil
 }
@@ -95,6 +111,86 @@ func (d *Driver) idle(ctx context.Context) error {
 	return err
 }
 
+// terminalWorktree is the worktree Orca says the terminal is in.
+func (d *Driver) terminalWorktree(ctx context.Context) (string, error) {
+	out, err := d.orca(ctx, "show", "--terminal", d.env("RESET_E2E_TERMINAL"), "--json")
+	if err != nil {
+		return "", fmt.Errorf("driver: the terminal: %w", err)
+	}
+	var v struct {
+		Result struct {
+			Terminal struct {
+				WorktreePath string `json:"worktreePath"`
+			} `json:"terminal"`
+			WorktreePath string `json:"worktreePath"`
+		} `json:"result"`
+	}
+	if err := json.Unmarshal(out, &v); err != nil {
+		return "", fmt.Errorf("driver: the terminal: %w", err)
+	}
+	if v.Result.Terminal.WorktreePath != "" {
+		return v.Result.Terminal.WorktreePath, nil
+	}
+	return v.Result.WorktreePath, nil
+}
+
+func sameDir(a, b string) bool {
+	ra, errA := filepath.EvalSymlinks(a)
+	rb, errB := filepath.EvalSymlinks(b)
+	return errA == nil && errB == nil && ra == rb
+}
+
+// verifyTarget refuses, before anything is typed, a terminal that is not the disposable worker's: Orca must say the terminal is
+// in the scratch worktree, and `whoami` there must name the disposable worker bound in the one test App (by id:
+// RESET_E2E_APP_ID, required, because a run's --app can be a reference and the check must not be a tautology).
+func (d *Driver) verifyTarget(ctx context.Context) error {
+	refuse := func(why string) error { return fmt.Errorf("%s: %s", ReasonNotDisposable, why) }
+	if d.env("RESET_E2E_APP_ID") == "" {
+		return refuse("RESET_E2E_APP_ID (the test App's id) is not set")
+	}
+	wt := d.env("RESET_E2E_WORKTREE")
+	tw, err := d.terminalWorktree(ctx)
+	if err != nil {
+		return err
+	}
+	if !sameDir(tw, wt) {
+		return refuse("the terminal is not in the disposable worker's worktree")
+	}
+	who, err := d.whoami(ctx, wt)
+	if err != nil {
+		return err
+	}
+	if who.WorkerName != d.env("RESET_E2E_WORKER") || !strings.HasPrefix(who.WorkerName, DisposablePrefix) {
+		return refuse("the worktree's worker is not the disposable worker")
+	}
+	if who.AppID != d.env("RESET_E2E_APP_ID") {
+		return refuse("the worker is not bound in the test App")
+	}
+	return nil
+}
+
+// seedAgentConfig writes the throwaway config home's Claude files so a first launch stops at no dialog: onboarding done, the
+// scratch worktree trusted, `amalit` commands allowed without a prompt, and the API key read at run time by `apiKeyHelper`
+// from its file (this process never reads it).
+func seedAgentConfig(home, worktree, keyFile string) error {
+	dir := filepath.Join(home, "claude")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	global, _ := json.Marshal(map[string]any{
+		"hasCompletedOnboarding": true, "theme": "dark",
+		"projects": map[string]any{worktree: map[string]any{"hasTrustDialogAccepted": true, "hasCompletedProjectOnboarding": true}},
+	})
+	settings, _ := json.Marshal(map[string]any{
+		"apiKeyHelper": "cat " + shq(keyFile),
+		"permissions":  map[string]any{"allow": []string{"Bash(amalit:*)", "Bash(hadron:*)"}},
+	})
+	if err := os.WriteFile(filepath.Join(dir, ".claude.json"), global, 0o600); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, "settings.json"), settings, 0o600)
+}
+
 // Start makes the orca wrapper, launches the agent in the terminal under the throwaway config home and the disposable key, and
 // records the agent's pid and the session it starts in.
 func (d *Driver) Start(ctx context.Context) error {
@@ -102,6 +198,12 @@ func (d *Driver) Start(ctx context.Context) error {
 		return err
 	}
 	home, wt := d.env("RESET_E2E_CONFIG_HOME"), d.env("RESET_E2E_WORKTREE")
+	if err := d.verifyTarget(ctx); err != nil {
+		return err
+	}
+	if err := seedAgentConfig(home, wt, d.env("RESET_E2E_KEY_FILE")); err != nil {
+		return err
+	}
 	bin := filepath.Join(home, "bin")
 	if err := os.MkdirAll(bin, 0o700); err != nil {
 		return err
@@ -123,12 +225,11 @@ func (d *Driver) Start(ctx context.Context) error {
 	if model == "" {
 		model = "claude-haiku-5-5"
 	}
-	// The key is read by the shell in the terminal from its file; it is never in this process or in a log of it.
+	// The key is read by the agent's apiKeyHelper from its file (seedAgentConfig); it is never in this process or in a log of it.
 	line := "cd " + shq(wt) + " && env" +
 		" CLAUDE_CONFIG_DIR=" + shq(filepath.Join(home, "claude")) +
 		" XDG_CONFIG_HOME=" + shq(filepath.Join(home, "xdg")) +
 		" CODEX_HOME=" + shq(filepath.Join(home, "codex")) +
-		" ANTHROPIC_API_KEY=\"$(cat " + shq(d.env("RESET_E2E_KEY_FILE")) + ")\"" +
 		" PATH=" + shq(bin) + ":\"$PATH\"" +
 		" " + PlanEnv + "=" + shq(d.env(PlanEnv)) +
 		" " + SwitchesEnv + "=" + shq(d.env(SwitchesEnv)) +
@@ -157,6 +258,8 @@ func (d *Driver) Start(ctx context.Context) error {
 type whoami struct {
 	SessionID   string `json:"sessionId"`
 	BindingPath string `json:"bindingPath"`
+	WorkerName  string `json:"workerName"`
+	AppID       string `json:"appId"`
 }
 
 func (d *Driver) whoami(ctx context.Context, wt string) (whoami, error) {
@@ -203,7 +306,11 @@ func (d *Driver) Reset(ctx context.Context) (Evidence, error) {
 	if err := json.Unmarshal(raw, &st); err != nil {
 		return Evidence{}, err
 	}
+	if err := d.verifyTarget(ctx); err != nil {
+		return Evidence{}, err
+	}
 	prev, _ := d.status(ctx, wt)
+	sentAt := d.Now()
 	if err := d.send(ctx, "Run `amalit team session reset-context --json` now, then follow the recovery line that appears."); err != nil {
 		return Evidence{}, fmt.Errorf("driver: ask for the reset: %w", err)
 	}
@@ -214,7 +321,9 @@ func (d *Driver) Reset(ctx context.Context) (Evidence, error) {
 		if cur, err = d.status(ctx, wt); err != nil {
 			return Evidence{}, err
 		}
-		fresh := cur.ResetID != "" && cur.ResetID != prev.ResetID
+		// A reset of this ask: a new ID that started after the ask was typed (a failed read of the earlier record above must not
+		// let that record pass for this one).
+		fresh := cur.ResetID != "" && cur.ResetID != prev.ResetID && !cur.StartedAt.Before(sentAt.Add(-10*time.Second))
 		if fresh && cur.Outcome != StatusPending && cur.Outcome != "" {
 			break
 		}
@@ -269,9 +378,28 @@ func (d *Driver) Cleanup(ctx context.Context) error {
 	if err := d.checkScope(); err != nil {
 		return err
 	}
-	_, err := d.orca(ctx, "send", "--terminal", d.env("RESET_E2E_TERMINAL"), "--interrupt")
+	if err := d.verifyTarget(ctx); err != nil {
+		return err
+	}
 	_ = os.Remove(filepath.Join(d.env("RESET_E2E_WORKTREE"), ".amalit", "recover.md"))
-	return err
+	raw, err := os.ReadFile(filepath.Join(d.env("RESET_E2E_CONFIG_HOME"), stateFile)) // #nosec G304 -- the run's own home
+	if err != nil {
+		return nil // nothing was started
+	}
+	var st driverState
+	if json.Unmarshal(raw, &st) != nil || st.Pid <= 0 {
+		return nil
+	}
+	// An interrupt does not end the agent: end the process the launch line recorded, then see it gone, so the next case does not
+	// type into a live agent.
+	_, _ = d.Run(ctx, "", nil, "kill", strconv.Itoa(st.Pid))
+	for i := 0; i < 50 && d.PidAlive(st.Pid); i++ {
+		d.Sleep(200 * time.Millisecond)
+	}
+	if d.PidAlive(st.Pid) {
+		return fmt.Errorf("driver: the agent (pid %d) is still running after cleanup", st.Pid)
+	}
+	return nil
 }
 
 func transcripts(home string) []string {

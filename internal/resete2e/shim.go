@@ -74,6 +74,9 @@ type Shim struct {
 	Real  func(argv []string) (code int, stdout, stderr string)
 	Sleep func(time.Duration)
 	Log   []CallLog
+	// Count returns how many calls matched rule i so far, this one included. The default counts in this process; RunShim
+	// counts in a file, because every `orca` call is a process of its own and "the Nth call" must span them.
+	Count func(i int) int
 
 	seen map[int]int
 }
@@ -88,12 +91,15 @@ func (s *Shim) Handle(argv []string) (int, string, string) {
 	if s.seen == nil {
 		s.seen = map[int]int{}
 	}
+	count := s.Count
+	if count == nil {
+		count = func(i int) int { s.seen[i]++; return s.seen[i] }
+	}
 	for i, r := range s.Plan.Rules {
 		if !hasPrefix(argv, r.Match) {
 			continue
 		}
-		s.seen[i]++
-		if r.Nth != 0 && s.seen[i] != r.Nth {
+		if n := count(i); r.Nth != 0 && n != r.Nth {
 			continue
 		}
 		s.Log = append(s.Log, CallLog{Verb: verb, Fault: r.Fault})

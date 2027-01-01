@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -73,6 +74,17 @@ type execRun struct {
 	tool Tool
 }
 
+// SupportedExit is the driver's exit code for "this case, shape or tool is not one I can run" (EX_USAGE-like, not a failure).
+const SupportedExit = 64
+
+// Supports asks the driver (`<driver> supports`): exit 0 yes, SupportedExit no. Any other failure counts as supported, so the
+// run itself reports it.
+func (e *ExecEnv) Supports(c Case, s Shape, tool Tool) bool {
+	_, err := e.run(context.Background(), c, s, tool, "supports")
+	var x *exec.ExitError
+	return !errors.As(err, &x) || x.ExitCode() != SupportedExit
+}
+
 // Start runs `<driver> start`.
 func (e *ExecEnv) Start(c Case, s Shape, tool Tool) error {
 	e.cur = execRun{c, s, tool}
@@ -140,6 +152,9 @@ func RunShim(getenv func(string) string, argv []string, stdout, stderr io.Writer
 		}
 		return 0, o.String(), e.String()
 	}}
+	if path := getenv(CallLogEnv); path != "" {
+		s.Count = fileCounter(path + ".count")
+	}
 	code, out, errOut := s.Handle(argv)
 	if path := getenv(CallLogEnv); path != "" {
 		if f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600); err == nil {
@@ -152,4 +167,33 @@ func RunShim(getenv func(string) string, argv []string, stdout, stderr io.Writer
 	_, _ = io.WriteString(stdout, out)
 	_, _ = io.WriteString(stderr, errOut)
 	return code
+}
+
+// fileCounter counts matches per rule in a file, under a lock file, so the Nth call of a rule is counted across the `orca`
+// processes one run starts. A count that cannot be kept faults nothing: it returns a number no Nth equals.
+func fileCounter(path string) func(int) int {
+	return func(i int) int {
+		lock := path + ".lock"
+		for try := 0; ; try++ {
+			f, err := os.OpenFile(lock, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+			if err == nil {
+				_ = f.Close()
+				break
+			}
+			if try >= 500 {
+				return -1
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		defer func() { _ = os.Remove(lock) }()
+		counts := map[int]int{}
+		if b, err := os.ReadFile(path); err == nil { // #nosec G304 -- beside the run's own call log
+			_ = json.Unmarshal(b, &counts)
+		}
+		counts[i]++
+		if b, err := json.Marshal(counts); err == nil {
+			_ = os.WriteFile(path, b, 0o600)
+		}
+		return counts[i]
+	}
 }

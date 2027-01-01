@@ -2,6 +2,7 @@ package resete2e
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,6 +16,10 @@ type fakeHost struct {
 	status []string // the --status answers, in order
 	home   string
 	wt     string
+	termWT string   // the worktree Orca says the terminal is in
+	who    string   // the worker whoami names
+	appID  string   // the App whoami names
+	killed []string // pids the driver killed
 }
 
 func (f *fakeHost) run(_ context.Context, _ string, _ []string, name string, args ...string) ([]byte, error) {
@@ -32,8 +37,12 @@ func (f *fakeHost) run(_ context.Context, _ string, _ []string, name string, arg
 		dir := filepath.Join(f.home, "claude", "projects", "p")
 		_ = os.WriteFile(filepath.Join(dir, "s-new.jsonl"), []byte(tsNew), 0o600)
 		_ = os.Chtimes(filepath.Join(dir, "s-new.jsonl"), time.Now().Add(time.Minute), time.Now().Add(time.Minute))
+	case name == "orca" && args[1] == "show":
+		return []byte(`{"result":{"terminal":{"worktreePath":"` + f.termWT + `"}}}`), nil
+	case name == "kill":
+		f.killed = append(f.killed, args[0])
 	case name == "amalit" && args[2] == "whoami":
-		return []byte(`{"sessionId":"sess-1","bindingPath":"/b/binding.json"}`), nil
+		return []byte(`{"sessionId":"sess-1","bindingPath":"/b/binding.json","workerName":"` + f.who + `","appId":"` + f.appID + `"}`), nil
 	case name == "amalit" && args[2] == "reset-context":
 		if len(f.status) == 0 {
 			return []byte(`{"outcome":"none"}`), nil
@@ -42,6 +51,9 @@ func (f *fakeHost) run(_ context.Context, _ string, _ []string, name string, arg
 		if len(f.status) > 1 {
 			f.status = f.status[1:]
 		}
+		if s == "ERR" {
+			return nil, errors.New("status unavailable")
+		}
 		return []byte(s), nil
 	}
 	return nil, nil
@@ -49,18 +61,19 @@ func (f *fakeHost) run(_ context.Context, _ string, _ []string, name string, arg
 
 func newDriver(t *testing.T) (*Driver, *fakeHost, map[string]string) {
 	home, wt := t.TempDir(), t.TempDir()
-	f := &fakeHost{t: t, home: home, wt: wt, status: []string{
+	f := &fakeHost{t: t, home: home, wt: wt, termWT: wt, who: "e2e-disposable-01", appID: "app-test", status: []string{
 		`{"outcome":"none"}`,
-		`{"resetId":"r1","outcome":"pending"}`,
-		`{"resetId":"r1","outcome":"cleared","finishedAt":"2027-01-01T10:00:09Z","logFile":""}`,
+		`{"resetId":"r1","outcome":"pending","startedAt":"2027-01-01T10:00:00Z"}`,
+		`{"resetId":"r1","outcome":"cleared","startedAt":"2027-01-01T10:00:00Z","finishedAt":"2027-01-01T10:00:09Z","logFile":""}`,
 	}}
 	env := map[string]string{
 		"RESET_E2E_TERMINAL": "term_x", "RESET_E2E_KEY_FILE": "/keys/e2e.key", "RESET_E2E_CONFIG_HOME": home,
 		"RESET_E2E_WORKTREE": wt, "RESET_E2E_WORKER": "e2e-disposable-01", ToolEnv: "claude", ShapeEnv: string(ShapeHostOrca),
-		PlanEnv: "", SwitchesEnv: "", "RESET_E2E_BIN": "/opt/reset-e2e",
+		PlanEnv: "", SwitchesEnv: "", "RESET_E2E_BIN": "/opt/reset-e2e", CaseEnv: "normal", "RESET_E2E_APP_ID": "app-test",
 	}
 	d := &Driver{
 		Getenv: func(k string) string { return env[k] }, Run: f.run, Sleep: func(time.Duration) {},
+		Now:      func() time.Time { return time.Date(2027, 1, 1, 10, 0, 0, 0, time.UTC) },
 		PidAlive: func(pid int) bool { return pid == 4242 }, Poll: time.Millisecond, Wait: time.Second,
 	}
 	return d, f, env
@@ -77,7 +90,7 @@ func TestDriverStartLaunchesUnderTheThrowawayHomeAndNeverReadsTheKey(t *testing.
 			launch = c
 		}
 	}
-	for _, want := range []string{"CLAUDE_CONFIG_DIR='" + filepath.Join(env["RESET_E2E_CONFIG_HOME"], "claude") + "'", `ANTHROPIC_API_KEY="$(cat '/keys/e2e.key')"`, "exec claude --model", "cd '" + env["RESET_E2E_WORKTREE"] + "'"} {
+	for _, want := range []string{"CLAUDE_CONFIG_DIR='" + filepath.Join(env["RESET_E2E_CONFIG_HOME"], "claude") + "'", "exec claude --model", "cd '" + env["RESET_E2E_WORKTREE"] + "'"} {
 		if !strings.Contains(launch, want) {
 			t.Errorf("launch line lacks %q:\n%s", want, launch)
 		}
@@ -137,6 +150,7 @@ func TestDriverRefusesWhatItCannotFill(t *testing.T) {
 		"other tool":     func(e map[string]string) { e[ToolEnv] = "codex" },
 		"other shape":    func(e map[string]string) { e[ShapeEnv] = string(ShapeSupervise) },
 		"no terminal":    func(e map[string]string) { e["RESET_E2E_TERMINAL"] = "" },
+		"other case":     func(e map[string]string) { e[CaseEnv] = "clear-refused" },
 	} {
 		d, f, env := newDriver(t)
 		mut(env)
@@ -154,9 +168,9 @@ func TestDriverRefusesWhatItCannotFill(t *testing.T) {
 func TestDriverWaitsForTheNewResetNotAnEarlierOnesRecord(t *testing.T) {
 	d, f, _ := newDriver(t)
 	f.status = []string{
-		`{"resetId":"r0","outcome":"cleared"}`, // the earlier reset, read before asking
-		`{"resetId":"r0","outcome":"cleared"}`, // still the earlier one: not this reset's answer
-		`{"resetId":"r1","outcome":"cleared"}`,
+		`{"resetId":"r0","outcome":"cleared","startedAt":"2027-01-01T09:00:00Z"}`, // the earlier reset, read before asking
+		`{"resetId":"r0","outcome":"cleared","startedAt":"2027-01-01T09:00:00Z"}`, // still the earlier one: not this reset's answer
+		`{"resetId":"r1","outcome":"cleared","startedAt":"2027-01-01T10:00:01Z"}`,
 	}
 	if err := d.Start(context.Background()); err != nil {
 		t.Fatal(err)
@@ -167,5 +181,89 @@ func TestDriverWaitsForTheNewResetNotAnEarlierOnesRecord(t *testing.T) {
 	}
 	if ev.ResetID != "r1" {
 		t.Fatalf("judged the earlier reset %q", ev.ResetID)
+	}
+}
+
+func TestDriverRefusesATerminalThatIsNotTheDisposableWorkersBeforeTyping(t *testing.T) {
+	for name, mut := range map[string]func(*fakeHost, map[string]string){
+		"terminal in another worktree": func(f *fakeHost, _ map[string]string) { f.termWT = t.TempDir() },
+		"another worker":               func(f *fakeHost, _ map[string]string) { f.who = "hugo" },
+		"another App":                  func(f *fakeHost, _ map[string]string) { f.appID = "production" },
+		"no App id given":              func(_ *fakeHost, e map[string]string) { e["RESET_E2E_APP_ID"] = "" },
+	} {
+		d, f, env := newDriver(t)
+		mut(f, env)
+		err := d.Start(context.Background())
+		if err == nil || !strings.Contains(err.Error(), string(ReasonNotDisposable)) {
+			t.Errorf("%s: %v", name, err)
+		}
+		for _, c := range f.calls {
+			if strings.Contains(c, " send ") {
+				t.Errorf("%s: typed before the check: %s", name, c)
+			}
+		}
+	}
+}
+
+func TestDriverSeedsTheThrowawayAgentConfigWithoutReadingTheKey(t *testing.T) {
+	d, _, env := newDriver(t)
+	if err := d.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(env["RESET_E2E_CONFIG_HOME"], "claude")
+	g, _ := os.ReadFile(filepath.Join(dir, ".claude.json"))
+	s, _ := os.ReadFile(filepath.Join(dir, "settings.json"))
+	if !strings.Contains(string(g), `"hasCompletedOnboarding":true`) || !strings.Contains(string(g), env["RESET_E2E_WORKTREE"]) {
+		t.Fatalf(".claude.json: %s", g)
+	}
+	if !strings.Contains(string(s), "apiKeyHelper") || !strings.Contains(string(s), "/keys/e2e.key") {
+		t.Fatalf("settings.json: %s", s)
+	}
+}
+
+func TestDriverCleanupEndsTheAgentAndSaysSoWhenItDoesNotEnd(t *testing.T) {
+	d, f, _ := newDriver(t)
+	if err := d.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	alive := true
+	d.PidAlive = func(int) bool { a := alive; alive = false; return a }
+	if err := d.Cleanup(context.Background()); err != nil || len(f.killed) != 1 || f.killed[0] != "4242" {
+		t.Fatalf("cleanup: %v killed %v", err, f.killed)
+	}
+	d.PidAlive = func(int) bool { return true }
+	if err := d.Cleanup(context.Background()); err == nil {
+		t.Fatal("an agent that survives cleanup was not reported")
+	}
+}
+
+func TestDriverSaysUnsupportedForACaseItDoesNotFill(t *testing.T) {
+	d, _, env := newDriver(t)
+	env[CaseEnv] = "reply-dropped"
+	if err := d.Supports(); !errors.Is(err, ErrUnsupported) {
+		t.Fatalf("supports: %v", err)
+	}
+	env[CaseEnv] = "normal"
+	if err := d.Supports(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestDriverDoesNotTakeAnEarlierRecordForThisResetWhenTheFirstReadFailed(t *testing.T) {
+	d, f, _ := newDriver(t)
+	f.status = []string{
+		"ERR", // the read before asking fails: the earlier reset's ID is unknown
+		`{"resetId":"r0","outcome":"cleared","startedAt":"2027-01-01T09:00:00Z"}`, // an old record, a different ID
+		`{"resetId":"r1","outcome":"cleared","startedAt":"2027-01-01T10:00:01Z"}`,
+	}
+	if err := d.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	ev, err := d.Reset(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ev.ResetID != "r1" {
+		t.Fatalf("took the earlier record %q for this reset", ev.ResetID)
 	}
 }

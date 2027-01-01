@@ -40,5 +40,11 @@ func (t Target) Check() error {
 	if !strings.HasPrefix(t.Worktree, root+string(filepath.Separator)) {
 		return refuse("the worktree is not inside the scratch root")
 	}
+	// A symlink must not carry the worktree out of the scratch root: when both exist, compare the real paths.
+	if rw, err := filepath.EvalSymlinks(t.Worktree); err == nil {
+		if rr, err := filepath.EvalSymlinks(root); err == nil && !strings.HasPrefix(rw, rr+string(filepath.Separator)) {
+			return refuse("the worktree resolves outside the scratch root")
+		}
+	}
 	return nil
 }

@@ -5,7 +5,7 @@
 //	reset-e2e run --driver <path> --worker e2e-disposable-… --test-app <app> --scratch-root <dir> --worktree <dir> [--shapes …] [--cases …]
 //	reset-e2e orca-shim -- <orca arguments>      (the `orca` a run puts first in PATH to inject faults)
 //	reset-e2e cases                              (the case table)
-//	reset-e2e driver start|reset|cleanup         (the host driver for a host with Orca and Claude Code; scripts/reset-e2e-driver calls it)
+//	reset-e2e driver supports|start|reset|cleanup         (the host driver for a host with Orca and Claude Code; scripts/reset-e2e-driver calls it)
 //
 // Failure posts one line each (the case, the shape and a reason code) to team chat when --chat-app is given.
 package main
@@ -56,11 +56,11 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 func driverCmd(args []string, stdout, stderr io.Writer) int {
 	if len(args) != 1 {
-		fmt.Fprintln(stderr, "usage: reset-e2e driver start|reset|cleanup")
+		fmt.Fprintln(stderr, "usage: reset-e2e driver supports|start|reset|cleanup")
 		return 2
 	}
 	d := &resete2e.Driver{
-		Getenv: os.Getenv, Sleep: time.Sleep, Poll: 2 * time.Second, Wait: 5 * time.Minute,
+		Getenv: os.Getenv, Sleep: time.Sleep, Now: time.Now, Poll: 2 * time.Second, Wait: 5 * time.Minute,
 		Run: func(ctx context.Context, dir string, env []string, name string, a ...string) ([]byte, error) {
 			c := exec.CommandContext(ctx, name, a...)
 			c.Dir = dir
@@ -74,6 +74,11 @@ func driverCmd(args []string, stdout, stderr io.Writer) int {
 	}
 	ctx := context.Background()
 	switch args[0] {
+	case "supports":
+		if err := d.Supports(); err != nil {
+			fmt.Fprintln(stderr, "reset-e2e driver:", err)
+			return resete2e.SupportedExit
+		}
 	case "start":
 		if err := d.Start(ctx); err != nil {
 			fmt.Fprintln(stderr, "reset-e2e driver:", err)
@@ -94,7 +99,7 @@ func driverCmd(args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 	default:
-		fmt.Fprintln(stderr, "usage: reset-e2e driver start|reset|cleanup")
+		fmt.Fprintln(stderr, "usage: reset-e2e driver supports|start|reset|cleanup")
 		return 2
 	}
 	return 0
@@ -114,7 +119,7 @@ func runCmd(args []string, stdout, stderr io.Writer) int {
 	tool := fs.String("tool", "claude", "the agent: claude, codex, glm or kimi")
 	chatApp := fs.String("chat-app", "", "post each failure to this App's team chat")
 	stateFile := fs.String("state-file", "", "where the host keeps the tool versions last seen and the day's model-using runs")
-	dailyCap := fs.Int("daily-cap", 60, "the most model-using runs in one UTC day (0 sets no cap); each case that has the agent take turns counts one per shape")
+	dailyCap := fs.Int("daily-cap", 60, "the most model-using runs in one UTC day (0 sets no cap); every started run counts one")
 	realHome := fs.String("real-home", os.Getenv("HOME"), "the operator's home: its CLAUDE.md, AGENTS.md and settings must be byte-identical after a run")
 	timeout := fs.Duration("driver-timeout", 10*time.Minute, "how long one driver call may take")
 	if err := fs.Parse(args); err != nil {
@@ -170,7 +175,8 @@ func runCmd(args []string, stdout, stderr io.Writer) int {
 		Env:   &resete2e.ExecEnv{Driver: *driver, Tgt: t, Timeout: *timeout, Stderr: stderr},
 		Cases: sel, Shapes: shs, Tool: resete2e.Tool(*tool), Post: post,
 		RealPaths: real, Versions: st.Versions, PrevVersions: prev,
-		Allow: func(c resete2e.Case) bool { return !c.ModelUse || st.Allow(time.Now(), *dailyCap) },
+		// Every started run launches the agent, whatever the case does after, so every run counts against the cap.
+		Allow: func(resete2e.Case) bool { return st.Allow(time.Now(), *dailyCap) },
 	})
 	if *stateFile != "" {
 		if err := resete2e.SaveState(*stateFile, st); err != nil {

@@ -18,6 +18,13 @@ type Env interface {
 	Cleanup()
 }
 
+// Supporter is an Env that can say a case, shape and tool is not one its host can run. Run skips such a combination: it is
+// counted as skipped, costs nothing against the cap and posts nothing, so a driver that fills only some cases is not a wall of
+// false failures.
+type Supporter interface {
+	Supports(c Case, s Shape, tool Tool) bool
+}
+
 // RunOptions is one harness run: every case in Cases for every shape in Shapes.
 type RunOptions struct {
 	Env    Env
@@ -44,6 +51,7 @@ type Result struct {
 // RunResult is a whole run.
 type RunResult struct {
 	Passed, Failed int
+	Skipped        int // combinations the Env does not support (Supporter)
 	Results        []Result
 }
 
@@ -78,6 +86,10 @@ func Run(o RunOptions) RunResult {
 	for _, c := range o.Cases {
 		for _, s := range o.Shapes {
 			func() {
+				if sp, ok := o.Env.(Supporter); ok && !sp.Supports(c, s, o.Tool) {
+					out.Skipped++
+					return
+				}
 				if err := o.Env.Target().Check(); err != nil {
 					record(c, s, []Reason{ReasonNotDisposable}, false)
 					return
