@@ -75,6 +75,11 @@ func ParseClaudeTranscript(r io.Reader, resetID string) (Conversation, error) {
 func commandName(cmd string) string {
 	f := strings.Fields(cmd)
 	for i := 0; i+3 < len(f); i++ {
+		// The binary must be the command word: first, or right after a separator. `echo amalit team session boot-prompt` and a
+		// commented line are not the command.
+		if i > 0 && !commandSeparator(f[i-1]) {
+			continue
+		}
 		if (f[i] == "amalit" || f[i] == "hadron" || strings.HasSuffix(f[i], "/amalit") || strings.HasSuffix(f[i], "/hadron")) && f[i+1] == "team" && f[i+2] == "session" {
 			switch f[i+3] {
 			case "boot-prompt":
@@ -85,4 +90,12 @@ func commandName(cmd string) string {
 		}
 	}
 	return ""
+}
+
+func commandSeparator(tok string) bool {
+	switch tok {
+	case "&&", "||", ";", "|", "(", "$(", "`", "then", "do", "else":
+		return true
+	}
+	return strings.HasSuffix(tok, ";")
 }

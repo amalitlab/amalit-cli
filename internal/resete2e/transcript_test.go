@@ -58,7 +58,7 @@ func TestParseClaudeTranscriptOldConversationHasNoRecoveryLine(t *testing.T) {
 }
 
 func TestCommandNameRefusesLookalikes(t *testing.T) {
-	for _, c := range []string{"echo amalit team session boot-prompt-x", "amalit team session shed", "amalit team boot-prompt", "cat boot-prompt", ""} {
+	for _, c := range []string{"echo amalit team session boot-prompt-x", "amalit team session shed", "amalit team boot-prompt", "cat boot-prompt", "", "echo amalit team session boot-prompt", "# amalit team session boot-prompt"} {
 		if n := commandName(c); n != "" {
 			t.Errorf("%q named %q", c, n)
 		}
