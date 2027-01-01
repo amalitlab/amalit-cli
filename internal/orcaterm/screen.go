@@ -9,6 +9,7 @@ package orcaterm
 // R2 composer verdict.
 
 import (
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -147,6 +148,32 @@ func UnmatchedLine(lines []string, family string) string {
 		return clip(line)
 	}
 	return ""
+}
+
+// UnmatchedWhere places the line UnmatchedLine names, and says nothing of its text: a fixed code (below_composer: under the
+// composer box, above_composer: anywhere else), the row counted from the bottom of the screen (1 is the last line), and the
+// line's length in characters, e.g. "below_composer, row 2 from the bottom, 27 characters" (cli#4786). "" when no line stands
+// out. Safe to print and to log: a screen line can hold typed text or a secret, so none of it is here.
+func UnmatchedWhere(lines []string, family string) string {
+	line := UnmatchedLine(lines, family)
+	if line == "" {
+		return ""
+	}
+	at := -1
+	for i := len(lines) - 1; i >= 0; i-- {
+		if s := squash(lines[i]); s == line || clip(s) == line {
+			at = i
+			break
+		}
+	}
+	if at < 0 {
+		return ""
+	}
+	code := "above_composer"
+	if rules := ruleIndexes(lines); len(rules) >= 2 && at > rules[len(rules)-1] {
+		code = "below_composer"
+	}
+	return fmt.Sprintf("%s, row %d from the bottom, %d characters", code, len(lines)-at, len([]rune(squash(lines[at]))))
 }
 
 func clip(s string) string {

@@ -48,17 +48,17 @@ func SetOwnInputReaderForTest(fn func(ctx context.Context, f *cmdutil.Factory, w
 // the one terminal the worker's binding has on this host. How the agent was launched (a host with a pid, a host
 // relaunch without one, a hand start in a pane) is no part of the answer: only whether a terminal can be typed into.
 // noCheck skips the judgement of the prompt box (a draft, a menu), never the finding of the terminal.
-func clearTerminal(ctx context.Context, f *cmdutil.Factory, noCheck bool) (handle, reason, unmatched string) {
+func clearTerminal(ctx context.Context, f *cmdutil.Factory, noCheck bool) (handle, reason, unmatched, where string) {
 	if !clearSupported {
-		return "", refusalUnsupported, ""
+		return "", refusalUnsupported, "", ""
 	}
 	env := orcaHandle()
 	if noCheck && env != "" {
-		return env, "", ""
+		return env, "", "", ""
 	}
 	b, _, err := readBindingFile(ctx)
 	if err != nil || b == nil || b.WorkerID == "" {
-		return "", refusalNoBinding, ""
+		return "", refusalNoBinding, "", ""
 	}
 	target := env
 	if target == "" {
@@ -68,35 +68,35 @@ func clearTerminal(ctx context.Context, f *cmdutil.Factory, noCheck bool) (handl
 	if err != nil {
 		switch exitcode.FromError(err) {
 		case exitcode.NotFound:
-			return "", refusalNoTerminal, ""
+			return "", refusalNoTerminal, "", ""
 		case exitcode.OrcaUnreachable:
-			return "", refusalOrca, ""
+			return "", refusalOrca, "", ""
 		}
-		return "", refusalProbe, ""
+		return "", refusalProbe, "", ""
 	}
 	if !noCheck {
 		switch res.Input {
 		case tp.InputEmpty:
 		case tp.InputDraft:
-			return "", refusalDraft, ""
+			return "", refusalDraft, "", ""
 		case tp.InputMenu:
-			return "", refusalMenu, ""
+			return "", refusalMenu, "", ""
 		default:
 			if res.Reason != nil && *res.Reason != "" {
 				// The reason is the probe's, and the log's "no screen text" promise rests on this check (cli#4670): one
 				// source for the log and the refusal message.
-				return "", codeOrUnknown(string(*res.Reason)), res.Unmatched
+				return "", codeOrUnknown(string(*res.Reason)), res.Unmatched, res.UnmatchedWhere
 			}
-			return "", string(tp.Unrecognized), res.Unmatched // an unknown screen with no (or an empty) reason still refuses
+			return "", string(tp.Unrecognized), res.Unmatched, res.UnmatchedWhere // an unknown screen with no (or an empty) reason still refuses
 		}
 	}
 	if env != "" {
-		return env, "", ""
+		return env, "", "", ""
 	}
 	if res.Terminal == nil || *res.Terminal == "" {
-		return "", refusalNoTerminal, ""
+		return "", refusalNoTerminal, "", ""
 	}
-	return *res.Terminal, "", ""
+	return *res.Terminal, "", "", ""
 }
 
 // logRefusal writes the refusal's log entry before anything else is written (cli#4577): step check, its reason, and
@@ -116,7 +116,11 @@ func logRefusal(ctx context.Context, reason, unmatched string, now time.Time) {
 }
 
 // refuseResetContext is the refusal as an error: exit 5, with the reason and the way past it.
-func refuseResetContext(reason string) error {
+func refuseResetContext(reason string) error { return refuseResetContextAt(reason, "") }
+
+// refuseResetContextAt is the refusal with the place of the screen line the check could not read (orcaterm.UnmatchedWhere): a
+// code, a row and a length, never the line's text (cli#4786). Only an unreadable screen (unrecognized) carries it.
+func refuseResetContextAt(reason, where string) error {
 	hint := "Wait, or ask the person; pass --no-terminal-check only when sure nobody is there"
 	switch reason {
 	case refusalNoTerminal, refusalUnsupported, refusalNoBinding:
@@ -124,7 +128,11 @@ func refuseResetContext(reason string) error {
 	case refusalOrca:
 		hint = "Start or reach Orca and retry, or run `amalit team session shed` and clear by hand"
 	}
-	return exitcode.Newf(exitcode.Conflict, "reset-context refused (%s): this worker's terminal %s. Nothing was written but the reset log's line, and nothing was ended. %s", reason, refusalWhy(reason), hint)
+	place := ""
+	if where != "" && reason == string(tp.Unrecognized) {
+		place = " The line it could not read: " + where + " (its text is not printed; the reset log keeps it locally)."
+	}
+	return exitcode.Newf(exitcode.Conflict, "reset-context refused (%s): this worker's terminal %s.%s Nothing was written but the reset log's line, and nothing was ended. %s", reason, refusalWhy(reason), place, hint)
 }
 
 func refusalWhy(reason string) string {
