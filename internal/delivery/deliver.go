@@ -171,7 +171,7 @@ type Event struct {
 	// empty; never message text (cli#3300).
 	Code string
 	// Cause is set on a terminal-claimed hold whose claims could not be judged because another worker's terminal record was
-	// found and not believed: that worker's name and a fixed code (foreign_owner, loose_mode, link, not_regular, oversize, open_failed),
+	// found and not believed: that worker's name and a fixed code (foreign_owner, loose_mode, link, not_regular, oversize, open_failed, look_failed),
 	// never a path or file content (cli#4780).
 	Cause string
 	// TerminalFamily and ConfigFamily are set on a family-mismatch hold only

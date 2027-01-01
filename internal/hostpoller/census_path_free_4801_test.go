@@ -23,7 +23,7 @@ func TestReportedCensusReasonIsPathFree4801(t *testing.T) {
 		"census errored":     {err: errors.New("open /proc/123/cwd: permission denied")},
 		"census unavailable": {err: hostrelaunch.ErrCensusUnavailable},
 	}
-	wantCode := map[string]string{"an agent found": "agent_found", "not proven": "census_unproven", "census errored": "census_error"}
+	wantCode := map[string]string{"an agent found": "agent_found", "not proven": "census_unproven", "census errored": "census_unavailable", "census unavailable": "census_unavailable"}
 	for name, census := range cases {
 		for _, stop := range []bool{false, true} {
 			p, srv, _ := agentlessEndPoller(t, census)

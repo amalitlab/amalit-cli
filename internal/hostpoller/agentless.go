@@ -18,6 +18,16 @@ import (
 // (hrn:node:us.amalit.ai:specs:cor:agt:050:10, Proposed).
 const AgentAbsent = "AGENT_ABSENT"
 
+// The codes of a census result reported to the server: the ONE table, and the only place the strings are written (cli#4808, as
+// #4577: names and codes, never a path or an error's text). One code per distinct cause; an existing code keeps its meaning and is
+// never reused for a new cause. The server reads none of them: they are opaque words in a reason.
+const (
+	censusCodeError       = "census_error"       // an error the bounded retry passes through (the host's own context ended), not a census result
+	censusCodeUnavailable = "census_unavailable" // hostrelaunch.ErrCensusUnavailable: no complete census could be taken (a probe that failed on every try ends here)
+	censusCodeUnproven    = "census_unproven"    // the census answered and did not prove
+	censusCodeAgentFound  = "agent_found"        // the census saw an agent
+)
+
 // absenceProof is what the strict census says about one worker's worktrees.
 // Absent is true only when EVERY worktree was censused completely and held no
 // agent: an error, an unproven observation, an agent, or no worktree to look
@@ -61,13 +71,17 @@ func (p *Poller) proveAgentAbsent(ctx context.Context, probe func(context.Contex
 		obs, err := retryCensusProbe(ctx, probe, hostrelaunch.Target{Worktree: dir})
 		switch {
 		case err != nil:
+			code := censusCodeError
+			if errors.Is(err, hostrelaunch.ErrCensusUnavailable) {
+				code = censusCodeUnavailable
+			}
 			return absenceProof{
-				Detail: "the strict census could not prove no agent runs in this worker's worktree (census_error)",
+				Detail: "the strict census could not prove no agent runs in this worker's worktree (" + code + ")",
 				Local:  fmt.Sprintf("the strict census could not prove no agent runs in %s: %v", dir, err),
 			}
 		case !obs.Proven:
 			return absenceProof{
-				Detail: "the strict census did not prove no agent runs in this worker's worktree (census_unproven)",
+				Detail: "the strict census did not prove no agent runs in this worker's worktree (" + censusCodeUnproven + ")",
 				Local:  fmt.Sprintf("the strict census did not prove no agent runs in %s", dir),
 			}
 		case len(obs.PIDs) > 0:
@@ -78,7 +92,7 @@ func (p *Poller) proveAgentAbsent(ctx context.Context, probe func(context.Contex
 			pidList := strings.Join(pids, ", ")
 			return absenceProof{
 				Found:  true,
-				Detail: fmt.Sprintf("the strict census found an agent process in this worker's worktree (agent_found, pid %s)", pidList),
+				Detail: fmt.Sprintf("the strict census found an agent process in this worker's worktree ("+censusCodeAgentFound+", pid %s)", pidList),
 				Local:  fmt.Sprintf("the strict census found an agent process in %s (pid %s)", dir, pidList),
 			}
 		}
