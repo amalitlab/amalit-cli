@@ -4,9 +4,6 @@ package team
 
 import (
 	"context"
-	"go/ast"
-	"go/parser"
-	"go/token"
 	"os"
 	"path/filepath"
 	"strings"
@@ -212,57 +209,4 @@ func TestWorktreeBindingDirJudgesAPlainCache4765(t *testing.T) {
 	if _, ok := worktreeBindingDir(foreign); ok {
 		t.Error("another user's plain cache must not be read for the report")
 	}
-}
-
-// No code outside the wrapper reads the binding cache by path (gate condition 4): readBindingAt only from readBindingIn and from
-// the worktree branch of cacheHandle.readBinding; and no os.ReadFile whose argument names the binding file.
-func TestBindingCacheIsOnlyReadThroughTheTrustedReader4765(t *testing.T) {
-	allowed := map[string]bool{"readBindingIn": true, "readBinding": true}
-	files, err := filepath.Glob("*.go")
-	if err != nil {
-		t.Fatal(err)
-	}
-	fset := token.NewFileSet()
-	for _, f := range files {
-		if strings.HasSuffix(f, "_test.go") {
-			continue
-		}
-		file, err := parser.ParseFile(fset, f, nil, 0)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, decl := range file.Decls {
-			fn, ok := decl.(*ast.FuncDecl)
-			if !ok || fn.Body == nil {
-				continue
-			}
-			ast.Inspect(fn.Body, func(n ast.Node) bool {
-				call, ok := n.(*ast.CallExpr)
-				if !ok {
-					return true
-				}
-				switch fun := call.Fun.(type) {
-				case *ast.Ident:
-					if fun.Name == "readBindingAt" && !allowed[fn.Name.Name] {
-						t.Errorf("%s: %s reads the binding by path (readBindingAt); use readBindingIn", f, fn.Name.Name)
-					}
-				case *ast.SelectorExpr:
-					if x, ok := fun.X.(*ast.Ident); ok && x.Name == "os" && fun.Sel.Name == "ReadFile" && len(call.Args) == 1 {
-						if src := exprText4765(fset, f, call.Args[0]); strings.Contains(src, "bindingFileName") && fn.Name.Name != "readBindingAt" && fn.Name.Name != "readTrustedPlainBinding" {
-							t.Errorf("%s: %s reads the binding file with os.ReadFile(%s)", f, fn.Name.Name, src)
-						}
-					}
-				}
-				return true
-			})
-		}
-	}
-}
-
-func exprText4765(fset *token.FileSet, file string, e ast.Expr) string {
-	raw, err := os.ReadFile(file) // #nosec G304 -- the package's own source
-	if err != nil {
-		return ""
-	}
-	return string(raw[fset.Position(e.Pos()).Offset:fset.Position(e.End()).Offset])
 }

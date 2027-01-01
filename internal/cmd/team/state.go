@@ -412,7 +412,7 @@ func readBindingIn(loc bindingLoc, strict bool) (*binding, error) {
 
 // readBindingAt reads a binding file, or nil when there is none.
 func readBindingAt(path string) (*binding, error) {
-	data, err := os.ReadFile(path) // #nosec G304 — path is derived from the worktree's git dir or the plain directory's cache
+	data, err := readBindingRegular(path) // refuses a FIFO instead of waiting on it (cli#4769)
 	return decodeBinding(path, data, err)
 }
 
