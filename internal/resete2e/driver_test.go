@@ -22,7 +22,8 @@ type fakeHost struct {
 	who    string   // the worker whoami names
 	appID  string   // the App whoami names
 	killed []string // pids the driver killed
-	noIdle bool     // the terminal never goes idle
+	server string
+	noIdle bool // the terminal never goes idle
 }
 
 func (f *fakeHost) run(_ context.Context, _ string, _ []string, name string, args ...string) ([]byte, error) {
@@ -47,7 +48,7 @@ func (f *fakeHost) run(_ context.Context, _ string, _ []string, name string, arg
 	case name == "kill":
 		f.killed = append(f.killed, args[0])
 	case name == "amalit" && args[2] == "whoami":
-		return []byte(`{"sessionId":"sess-1","bindingPath":"/b/binding.json","workerName":"` + f.who + `","appId":"` + f.appID + `"}`), nil
+		return []byte(`{"sessionId":"sess-1","bindingPath":"/b/binding.json","workerName":"` + f.who + `","appId":"` + f.appID + `","server":"` + f.server + `"}`), nil
 	case name == "amalit" && args[2] == "reset-context":
 		if len(f.status) == 0 {
 			return []byte(`{"outcome":"none"}`), nil
@@ -415,5 +416,46 @@ func TestOnlyAClaudeOfThisHomeIsTheAgent(t *testing.T) {
 	}
 	if IsAgentOfHome([]byte("vim\x00"), env, "/s/home-1") || IsAgentOfHome(cl, env, "") {
 		t.Error("a process that is not claude, or no home, read as the agent")
+	}
+}
+
+func TestTheAgentsAmalitConfigHoldsNoCredentialAndAsMeIsDenied(t *testing.T) {
+	d, f, env := newDriver(t)
+	f.server = "https://api.example.test"
+	if err := d.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	home := env["RESET_E2E_CONFIG_HOME"]
+	var files []string
+	_ = filepath.WalkDir(filepath.Join(home, "xdg"), func(p string, e os.DirEntry, _ error) error {
+		if !e.IsDir() {
+			files = append(files, p)
+		}
+		return nil
+	})
+	if len(files) != 1 || filepath.Base(files[0]) != "config.toml" {
+		t.Fatalf("the throwaway amalit config holds %v (only config.toml)", files)
+	}
+	b, _ := os.ReadFile(files[0])
+	for _, bad := range []string{"token", "credential", "secret", "key"} {
+		if strings.Contains(strings.ToLower(string(b)), bad) {
+			t.Errorf("the throwaway config mentions %q:\n%s", bad, b)
+		}
+	}
+	if !strings.Contains(string(b), "https://api.example.test") || !strings.Contains(string(b), "app-test") {
+		t.Errorf("the config names neither server nor App:\n%s", b)
+	}
+	s, _ := os.ReadFile(filepath.Join(home, "claude", "settings.json"))
+	if !strings.Contains(string(s), "--as-me") {
+		t.Errorf("--as-me is not denied:\n%s", s)
+	}
+	launch := ""
+	for _, c := range f.calls {
+		if strings.Contains(c, "echo $$") {
+			launch = c
+		}
+	}
+	if !strings.Contains(launch, "XDG_CONFIG_HOME="+shq(filepath.Join(home, "xdg"))) || !strings.Contains(launch, "-u AMALIT_TOKEN") || strings.Contains(launch, "XDG_STATE_HOME") {
+		t.Errorf("launch line: %s", launch)
 	}
 }

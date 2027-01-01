@@ -151,22 +151,22 @@ func sameDir(a, b string) bool {
 // verifyTarget refuses, before anything is typed, a terminal that is not the disposable worker's: Orca must say the terminal is
 // in the scratch worktree, and `whoami` there must name the disposable worker bound in the one test App (by id:
 // RESET_E2E_APP_ID, required, because a run's --app can be a reference and the check must not be a tautology).
-func (d *Driver) verifyTarget(ctx context.Context) error {
-	refuse := func(why string) error { return fmt.Errorf("%s: %s", ReasonNotDisposable, why) }
+func (d *Driver) verifyTarget(ctx context.Context) (whoami, error) {
+	refuse := func(why string) (whoami, error) { return whoami{}, fmt.Errorf("%s: %s", ReasonNotDisposable, why) }
 	if d.env("RESET_E2E_APP_ID") == "" {
 		return refuse("RESET_E2E_APP_ID (the test App's id) is not set")
 	}
 	wt := d.env("RESET_E2E_WORKTREE")
 	tw, err := d.terminalWorktree(ctx)
 	if err != nil {
-		return err
+		return whoami{}, err
 	}
 	if !sameDir(tw, wt) {
 		return refuse("the terminal is not in the disposable worker's worktree")
 	}
 	who, err := d.whoami(ctx, wt)
 	if err != nil {
-		return err
+		return whoami{}, err
 	}
 	if who.WorkerName != d.env("RESET_E2E_WORKER") || !strings.HasPrefix(who.WorkerName, DisposablePrefix) {
 		return refuse("the worktree's worker is not the disposable worker")
@@ -174,7 +174,7 @@ func (d *Driver) verifyTarget(ctx context.Context) error {
 	if who.AppID != d.env("RESET_E2E_APP_ID") {
 		return refuse("the worker is not bound in the test App")
 	}
-	return nil
+	return who, nil
 }
 
 // AllowedCommands are the only commands the agent under test may run without a prompt: the reset and the recovery line's own
@@ -186,6 +186,9 @@ var AllowedCommands = []string{
 	"Bash(hadron team session reset-context:*)", "Bash(hadron team session boot-prompt:*)", "Bash(hadron team session recover:*)",
 	"Bash(hadron team session take-checkpoint:*)", "Bash(hadron team session whoami:*)",
 }
+
+// DeniedCommands are refused outright: acting as the person is not the agent's to do (`--as-me`), wherever the flag stands.
+var DeniedCommands = []string{"Bash(*--as-me*)", "Bash(*auth login*)", "Bash(*AMALIT_TOKEN*)"}
 
 // IsAgentOfHome reports whether a process (its /proc cmdline and environ, NUL-separated) is a `claude` launched with this run's
 // throwaway config home, so a reused pid that is another worker's agent is not the process a cleanup ends.
@@ -208,7 +211,7 @@ func IsAgentOfHome(cmdline, environ []byte, home string) bool {
 // seedAgentConfig writes the throwaway config home's Claude files so a first launch stops at no dialog: onboarding done, the
 // scratch worktree trusted, `amalit` commands allowed without a prompt, and the API key read at run time by `apiKeyHelper`
 // from its file (this process never reads it).
-func seedAgentConfig(home, worktree, keyFile string) error {
+func seedAgentConfig(home, worktree, keyFile, server, appID string) error {
 	dir := filepath.Join(home, "claude")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
@@ -224,8 +227,24 @@ func seedAgentConfig(home, worktree, keyFile string) error {
 	})
 	settings, _ := json.Marshal(map[string]any{
 		"apiKeyHelper": "cat " + shq(keyFile),
-		"permissions":  map[string]any{"allow": AllowedCommands},
+		"permissions":  map[string]any{"allow": AllowedCommands, "deny": DeniedCommands},
 	})
+	// The amalit config the agent sees: which server and App, and nothing else; no login is copied here (the worker session's
+	// own credential is found under the state directory, which is not redirected).
+	cfgDir := filepath.Join(home, "xdg", "amalit")
+	if err := os.MkdirAll(cfgDir, 0o700); err != nil {
+		return err
+	}
+	var cfg strings.Builder
+	if server != "" {
+		cfg.WriteString("server = " + strconv.Quote(server) + "\n")
+	}
+	if appID != "" {
+		cfg.WriteString("app = " + strconv.Quote(appID) + "\n")
+	}
+	if err := os.WriteFile(filepath.Join(cfgDir, "config.toml"), []byte(cfg.String()), 0o600); err != nil {
+		return err
+	}
 	if err := os.WriteFile(filepath.Join(dir, ".claude.json"), global, 0o600); err != nil {
 		return err
 	}
@@ -239,10 +258,11 @@ func (d *Driver) Start(ctx context.Context) error {
 		return err
 	}
 	home, wt := d.env("RESET_E2E_CONFIG_HOME"), d.env("RESET_E2E_WORKTREE")
-	if err := d.verifyTarget(ctx); err != nil {
+	who0, err := d.verifyTarget(ctx)
+	if err != nil {
 		return err
 	}
-	if err := seedAgentConfig(home, wt, d.env("RESET_E2E_KEY_FILE")); err != nil {
+	if err := seedAgentConfig(home, wt, d.env("RESET_E2E_KEY_FILE"), who0.Server, who0.AppID); err != nil {
 		return err
 	}
 	bin := filepath.Join(home, "bin")
@@ -267,7 +287,8 @@ func (d *Driver) Start(ctx context.Context) error {
 		model = "claude-haiku-5-5"
 	}
 	// The key is read by the agent's apiKeyHelper from its file (seedAgentConfig); it is never in this process or in a log of it.
-	line := "cd " + shq(wt) + " && env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u CLAUDE_CODE_OAUTH_TOKEN" +
+	line := "cd " + shq(wt) + " && env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u CLAUDE_CODE_OAUTH_TOKEN -u AMALIT_TOKEN" +
+		" XDG_CONFIG_HOME=" + shq(filepath.Join(home, "xdg")) +
 		" CLAUDE_CONFIG_DIR=" + shq(filepath.Join(home, "claude")) +
 		" CODEX_HOME=" + shq(filepath.Join(home, "codex")) +
 		" PATH=" + shq(bin) + ":\"$PATH\"" +
@@ -304,6 +325,7 @@ type whoami struct {
 	BindingPath string `json:"bindingPath"`
 	WorkerName  string `json:"workerName"`
 	AppID       string `json:"appId"`
+	Server      string `json:"server"`
 }
 
 func (d *Driver) whoami(ctx context.Context, wt string) (whoami, error) {
@@ -350,7 +372,7 @@ func (d *Driver) Reset(ctx context.Context) (Evidence, error) {
 	if err := json.Unmarshal(raw, &st); err != nil {
 		return Evidence{}, err
 	}
-	if err := d.verifyTarget(ctx); err != nil {
+	if _, err := d.verifyTarget(ctx); err != nil {
 		return Evidence{}, err
 	}
 	prev, _ := d.status(ctx, wt)
@@ -422,7 +444,7 @@ func (d *Driver) Cleanup(ctx context.Context) error {
 	if err := d.checkScope(); err != nil {
 		return err
 	}
-	if err := d.verifyTarget(ctx); err != nil {
+	if _, err := d.verifyTarget(ctx); err != nil {
 		return err
 	}
 	_ = os.Remove(filepath.Join(d.env("RESET_E2E_WORKTREE"), ".amalit", "recover.md"))

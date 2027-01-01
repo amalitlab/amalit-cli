@@ -26,7 +26,7 @@ func NewConfigHome(scratchRoot string) (*ConfigHome, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, d := range []string{"claude", "codex"} {
+	for _, d := range []string{"claude", "codex", "xdg"} {
 		if err := os.Mkdir(filepath.Join(root, d), 0o700); err != nil {
 			_ = os.RemoveAll(root)
 			return nil, err
@@ -40,8 +40,9 @@ func (h *ConfigHome) Env() []string {
 	return []string{
 		"CLAUDE_CONFIG_DIR=" + filepath.Join(h.Root, "claude"),
 		"CODEX_HOME=" + filepath.Join(h.Root, "codex"),
-		// XDG_CONFIG_HOME is not redirected: the amalit CLI finds the host's login there, and an agent that cannot run amalit
-		// cannot reset (the first live runs, cli#4579). The files the agents write are the two redirected homes.
+		// The person's amalit login (auth.json) lives under XDG_CONFIG_HOME; the worker session's own credential lives under
+		// XDG_STATE_HOME, which is not redirected. So the agent sees a config home that holds no credential (Xan, #223102).
+		"XDG_CONFIG_HOME=" + filepath.Join(h.Root, "xdg"),
 		"RESET_E2E_CONFIG_HOME=" + h.Root,
 	}
 }
@@ -59,6 +60,8 @@ func RealConfigPaths(home string) []string {
 		filepath.Join(home, ".codex", "AGENTS.md"),
 		filepath.Join(home, ".codex", "config.toml"),
 		filepath.Join(home, ".codex", "hooks.json"),
+		filepath.Join(home, ".config", "amalit", "auth.json"),
+		filepath.Join(home, ".config", "amalit", "config.toml"),
 	}
 }
 
