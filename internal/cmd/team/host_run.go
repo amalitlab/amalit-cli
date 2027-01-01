@@ -695,7 +695,7 @@ issue the relaunch; then turn the automatic restart back on with
 ` + "`amalit team worker leave-alone <worker> --off`" + `.
 A refused relaunch is reported FAILED with one of these codes and a fixed
 sentence (the detail goes only to this host's log): RELAUNCH_NOT_DECLARED,
-HOST_DELIVERY_ONLY:, RELAUNCH_WORKER_NOT_HERE, RELAUNCH_SESSION_MISMATCH,
+HOST_DELIVERY_ONLY, RELAUNCH_WORKER_NOT_HERE, RELAUNCH_SESSION_MISMATCH,
 RELAUNCH_WORKTREE_GONE, RELAUNCH_MOVE_IN_PROGRESS,
 RELAUNCH_MOVE_LOCK_UNREADABLE, RELAUNCH_LAUNCH_BUSY, RELAUNCH_AGENT_LIVE,
 RELAUNCH_OCCUPANCY_UNKNOWN, RELAUNCH_NO_GRANT, RELAUNCH_NO_LAUNCHER_PROFILE,
