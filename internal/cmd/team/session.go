@@ -862,6 +862,16 @@ BEFORE YOU START:
   4. Start: ` + "`--as <worker> --tool <tool>`" + `, plus --repo owner/repo and --branch
      if you want ` + "`session log`" + ` to accept bare refs (a bare number, a sha, a branch name).
      Neither is guessed from git: omitted, nothing is recorded.
+  5. The model FAMILY decides whether the matcher can place the worker (a
+     session with none reads NO_FAMILY on the roster). The server derives it
+     from the model the bind reports, so a start with --tool claude-code (or
+     codex), run from inside that tool, reports the model the tool's own
+     transcript records. --family <token> states it outright and is sent as
+     typed (the server owns which families exist and refuses another with its
+     list); it overrides the tool's report. With neither, the start says so on
+     stderr and records nothing: it never guesses from the worker's name, the
+     host or the tool's name. Repair a bound session with
+     ` + "`amalit team session set-model <model> --family <family>`" + `.
 
 THREE DIFFERENT STARTS — pick one:
   first bind / ordinary start   start --as <worker>
@@ -1446,6 +1456,8 @@ ends the recovered session: run start again to pick it up.`,
 			// here, after every local refusal above, so those refusals never
 			// print the note.
 			model = bindModel(f.IOStreams.ErrOut, model, startSettingsNotApplied(grant, os.Getenv(hostpoller.StartSettingsAppliedEnvVar)) != nil)
+			// cli#4804: a by-hand bind reports the launching tool's own model, so the session has a family to place the worker by.
+			model = bindOwnModel(f.IOStreams.ErrOut, model, tool, cmd.Flags().Changed("family"), grant != "")
 			transcript = bindTranscript(f.IOStreams.ErrOut, transcript, cmd.Flags().Changed("transcript"))
 			input := &gen.SessionInput{
 				Id:          newSessionID(),

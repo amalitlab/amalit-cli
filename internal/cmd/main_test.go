@@ -44,6 +44,13 @@ func TestMain(m *testing.M) {
 	for _, v := range team.AgentEnvMarks() {
 		_ = os.Unsetenv(v)
 	}
+	// cli#4804: a by-hand `session start --tool claude-code` reports the model of the tool session it runs inside, so a suite run
+	// from inside one would send that model in every start test. No test depends on the runner's own tool session; the ones that
+	// need one stand it up (claudeTool4804).
+	// (AMALIT_RECORD_TRANSCRIPT is the host launch's mark of the same kind: a test that wants one sets it.)
+	for _, v := range []string{"CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID", "AMALIT_RECORD_TRANSCRIPT"} {
+		_ = os.Unsetenv(v)
+	}
 	// cli#3516: no test may signal the agent running the suite. Refuse to run
 	// rather than run with the agent's pid in reach.
 	if err := testagentpid.Clear(); err != nil {
