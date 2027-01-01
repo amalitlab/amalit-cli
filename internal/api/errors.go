@@ -1881,6 +1881,11 @@ func codeForExtension(code string) int {
 		return exitcode.Forbidden
 	case code == "NOT_CHANNEL_MEMBER":
 		return exitcode.NotFound
+	// cli#4615 slice C (cor:dmo:090:00, server#9212): updateChannelMember refuses a member who tries to end a pause
+	// someone else made. The row is as it was and only another person who may write the host memory can end it, so
+	// repeating the same call never helps: a state conflict (5), not a who-may refusal (8) and not retryable (7).
+	case code == "CHANNEL_MEMBER_PAUSED":
+		return exitcode.Conflict
 	case code == "CHANNEL_MEMBER_BUSY" || code == "CHANNEL_MEMBER_RESTORE_RACE":
 		return exitcode.Unavailable
 	case code == "UNAUTHENTICATED":

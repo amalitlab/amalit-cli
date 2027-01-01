@@ -317,6 +317,9 @@ func newCmdMember(f *cmdutil.Factory) *cobra.Command {
 display name; a Worker as its name. Membership never grants reading or writing.`,
 	}
 	cmd.AddCommand(newCmdMemberList(f))
+	cmd.AddCommand(newCmdMemberAdd(f))
+	cmd.AddCommand(newCmdMemberRm(f))
+	cmd.AddCommand(newCmdMemberUpdate(f))
 	return cmd
 }
 

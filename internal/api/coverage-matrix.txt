@@ -328,7 +328,7 @@ workerHistoryCounts  command team worker rename
 workerWakeSettings  command team wake-settings get
 workers  command team worker get
 
-[Mutation] 420: 389 command, 14 gap, 17 excluded
+[Mutation] 420: 392 command, 11 gap, 17 excluded
 acceptInvitation  command org invite accept
 acknowledgeAlarm  command team alarm ack
 acknowledgeDeliveryBatches  command team chat inbox
@@ -338,7 +338,7 @@ addAgentTaskBlocker  command team task add-blocker
 addAgentTickerSubscription  command agent ticker-subscriptions add
 addAgentToApp  excluded deprecated: @deprecated: Use installAgentIntoApp (spec 023-app-shape US1). Returns Payload type with the AppAgent row.
 addAgentToAppWithGrantReport  excluded deprecated: the successor of the deprecated addAgentToApp; `app agent add` reaches installAgentIntoApp, which already returns the grant-request report (cli#3377)
-addChannelMember  gap #4615
+addChannelMember  command channel member add
 addMemoryMember  command memory member add
 addMemoryToAgent  command agent memory add
 addOrgMember  command org member add
@@ -570,7 +570,7 @@ removeAgentTaskBlocker  command team task add-blocker
 removeAgentTeamHost  command team host leave
 removeAgentTickerSubscription  command agent ticker-subscriptions remove
 removeAppMember  command app member remove
-removeChannelMember  gap #4615
+removeChannelMember  command channel member rm
 removeEdge  command edge rm
 removeMemoryFromAgent  command agent memory rm
 removeMemoryMember  command memory member rm
@@ -705,7 +705,7 @@ updateAgentTickerTemplate  command agent ticker-templates update
 updateAiServiceConfig  command ai-config update
 updateApp  command app update
 updateChannel  command channel update
-updateChannelMember  gap #4615
+updateChannelMember  command channel member update
 updateChatTitle  gap #64
 updateDashboardWidgetPreset  excluded graphical: saved display settings for a portal dashboard widget type
 updateEdge  command edge update

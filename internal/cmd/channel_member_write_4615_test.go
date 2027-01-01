@@ -72,6 +72,8 @@ func TestChannelMemberAddNeedsExactlyOneOfUserAndWorker4615(t *testing.T) {
 		{"member", "add", "room", "--user", "a", "--worker", "b"},
 		{"member", "add", "--user", "a"},
 		{"member", "add", "room", "--user", ""},
+		{"member", "add", "room", "--user", "", "--worker", "dara"},
+		{"member", "add", "room", "--worker", "  "},
 		{"member", "add", "room", "--user", "a", "--notify", "loud"},
 	} {
 		counts := map[string]int{}

@@ -25,6 +25,9 @@ func TestMapErrorChannelMembershipRefusals4615(t *testing.T) {
 		// Retryable: nothing was written, and calling again is safe. 7, as TEAM_READ_BUSY.
 		{"CHANNEL_MEMBER_BUSY", exitcode.Unavailable},
 		{"CHANNEL_MEMBER_RESTORE_RACE", exitcode.Unavailable},
+		// Slice C: updateChannelMember refuses a member ending a pause someone else made. Nothing is written and
+		// repeating the same call never helps, so a state conflict (5), not who-may (8) and not retryable (7).
+		{"CHANNEL_MEMBER_PAUSED", exitcode.Conflict},
 	}
 	for _, tt := range tests {
 		t.Run(tt.code, func(t *testing.T) {
