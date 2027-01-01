@@ -316,8 +316,8 @@ this one.`,
 				model = &args[0]
 			}
 			if familyGiven {
-				if !modelreport.ValidModel(family) {
-					return exitcode.Newf(exitcode.Usage, "--family must be 1–128 printable characters with no surrounding space (an empty value does not clear it)")
+				if err := validFamilyFlag(family); err != nil {
+					return err
 				}
 				fam = &family
 			}
