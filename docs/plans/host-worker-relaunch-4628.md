@@ -49,7 +49,7 @@ sentence with no path, pid, argv or worktree name. The detail goes only to the h
 | Code | When |
 |---|---|
 | `RELAUNCH_NOT_DECLARED` | the host file does not declare the capability (the refresh race) |
-| `HOST_DELIVERY_ONLY:` | a delivery-only host |
+| `HOST_DELIVERY_ONLY` | a delivery-only host (the code `worker.start` reports, so its sentence follows a space, not `: `) |
 | `RELAUNCH_WORKER_NOT_HERE` | the worker is not configured here |
 | `RELAUNCH_SESSION_MISMATCH` | not exactly one trusted matching binding, or it changed before the lock |
 | `RELAUNCH_WORKTREE_GONE` | the bound tree does not exist, cannot be inspected, or does not resolve |

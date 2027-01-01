@@ -745,3 +745,60 @@ func TestRelaunchWaitCountsFromTheCollectRequest4628(t *testing.T) {
 		t.Errorf("the host asked %d times: it counted the grant's lifetime from the collect's answer, not its request", s.asks)
 	}
 }
+
+// Review P3s at b9f1d0fa (BLIND P3-1, SECURITY): the first ask's "launch on nothing but NOT_DONE" guard had no pin of its
+// own (the unclear-answer test above covers only the wait loop).
+func TestRelaunchUnclearFirstAnswerLaunchesNothing4628(t *testing.T) {
+	f := newRelaunch4628(t)
+	s := &scriptServer4628{fakeServer: f.srv, answers: []error{errors.New("connection reset")}}
+	f.p.server = s
+	f.p.workerRelaunch(context.Background(), relaunchOp4628(grant4628))
+	if len(f.launches()) != 0 {
+		t.Fatalf("an unclear first answer launched: %d", len(f.launches()))
+	}
+	if s.fails != 0 || len(f.srv.finalReports()) != 0 {
+		t.Fatalf("an unclear first answer reported: fails=%d %+v", s.fails, f.srv.finalReports())
+	}
+}
+
+// Review P3s at b9f1d0fa (BLIND P3-2, SECURITY): a launch error that echoes the grant (Orca repeating the environment
+// back) reaches the host's log scrubbed. relaunchCause scrubs only the host key, so this is relaunchLocal's own pin.
+func TestRelaunchLaunchErrorEchoingTheGrantIsScrubbed4628(t *testing.T) {
+	f := newRelaunch4628(t)
+	f.srv.notDone["r1"] = 1
+	f.host.launchErr = errors.New("orca: env AMALIT_LAUNCH_GRANT=" + grant4628 + " refused")
+	f.p.workerRelaunch(context.Background(), relaunchOp4628(grant4628))
+	r := only(t, f.srv)
+	if r.outcome != Failed || !strings.HasPrefix(r.reason, RelaunchLaunchFailed+": ") {
+		t.Fatalf("report = %+v", r)
+	}
+	f.leaks()
+	f.mu.Lock()
+	evs := fmt.Sprintf("%+v", f.events)
+	f.mu.Unlock()
+	if !strings.Contains(evs, "[redacted]") {
+		t.Fatalf("the launch error's detail did not reach the log scrubbed: %s", evs)
+	}
+}
+
+// Review P3s at b9f1d0fa (LOCAL F1, BLIND P3-3): with the operation's worker column empty, the args' worker id is the
+// one every step uses, so a stopped, unredeemed agent leaves no record behind under it.
+func TestRelaunchWithoutAWorkerColumnForgetsTheStoppedAgent4628(t *testing.T) {
+	f := newRelaunch4628(t)
+	f.host.agent = &fakeAgent{done: make(chan struct{})}
+	close(f.host.agent.done)
+	f.srv.notDone["r1"] = 99
+	op := relaunchOp4628(grant4628)
+	op.WorkerID = ""
+	f.p.workerRelaunch(context.Background(), op)
+	if r := only(t, f.srv); r.outcome != Failed || r.reason != relaunchReason(RelaunchNotRedeemed) {
+		t.Fatalf("report = %+v", r)
+	}
+	f.p.mu.Lock()
+	_, agent := f.p.agents[worker4628]
+	_, session := f.p.agentSessions[worker4628]
+	f.p.mu.Unlock()
+	if agent || session {
+		t.Fatalf("the stopped agent's records stayed under the args' worker id: agent=%v session=%v", agent, session)
+	}
+}

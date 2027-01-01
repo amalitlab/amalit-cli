@@ -108,7 +108,7 @@ func (p *Poller) relaunchFail(ctx context.Context, op Operation, reason string) 
 	}
 }
 
-// relaunchTarget is the one worktree a worker.relaunch acts on: among the worker's registered trees on this host, the
+// relaunchWorktree is the one worktree a worker.relaunch acts on: among the worker's registered trees on this host, the
 // only one whose trusted binding equals the operation's App, worker and session and this host's server. Any untrusted
 // binding among them refuses: the host cannot then tell that exactly one matches. detail is for the local log.
 func (p *Poller) relaunchWorktree(c *Config, op Operation, ref string, w WorkerConfig, workerID, session string) (token, dir, detail string) {
@@ -174,10 +174,12 @@ func (p *Poller) workerRelaunch(ctx context.Context, op Operation) {
 		p.relaunchFail(ctx, op, relaunchReason(RelaunchWorkerNotHere))
 		return
 	}
-	workerID := op.WorkerID
-	if workerID == "" {
-		workerID = argString(op, "workerId")
+	// One worker id for every step: the stop and forget paths (stopLaunchedAgent, forgetAgent) key on op.WorkerID, so
+	// the args fallback is written back into op rather than kept beside it.
+	if op.WorkerID == "" {
+		op.WorkerID = argString(op, "workerId")
 	}
+	workerID := op.WorkerID
 	session := argString(op, "sessionId")
 	token, dir, detail := p.relaunchWorktree(c, op, ref, w, workerID, session)
 	if token == "" {
