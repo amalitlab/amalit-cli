@@ -1022,14 +1022,17 @@ type Binding struct {
 	Unusable bool
 	// NotTrusted is why, for an Unusable binding: the file or directory that failed, and the uids of an owner mismatch.
 	NotTrusted string
+	// Code is the fixed code of the refusal (a bindingcache code, not_a_binding or unreadable), with no path and no errno: what a
+	// report that leaves the host may say instead of NotTrusted (cli#4789). "" unless Unusable.
+	Code string
 }
 
 // WorktreeBinding reads the worker and session a worktree's session binding
 // names, by the same rules as BoundWorker.
 func WorktreeBinding(worktree string) Binding {
-	worker, session, why := boundState(worktree)
+	worker, session, why, code := boundState(worktree)
 	if worker == unusableBinding {
-		return Binding{Unusable: true, NotTrusted: why}
+		return Binding{Unusable: true, NotTrusted: why, Code: code}
 	}
 	return Binding{WorkerID: worker, SessionID: session}
 }
@@ -1037,21 +1040,21 @@ func WorktreeBinding(worktree string) Binding {
 // boundIDs is the worker and session a worktree's binding names: "" for none, unusableBinding for one that exists and cannot be
 // trusted.
 func boundIDs(worktree string) (worker, session string) {
-	worker, session, _ = boundState(worktree)
+	worker, session, _, _ = boundState(worktree)
 	return worker, session
 }
 
-// boundState is boundIDs plus, for an unusable binding, why: the refusal the consumers name (the deliverer's hold, the poller's
+// boundState is boundIDs plus, for an unusable binding, why (and its fixed code, cli#4789): the refusal the consumers name (the deliverer's hold, the poller's
 // skip, the relaunch refusal), never "no binding" (cli#4771).
-func boundState(worktree string) (worker, session, why string) {
+func boundState(worktree string) (worker, session, why, code string) {
 	dir, state := bindingDir(worktree)
 	switch state {
 	case bindingDirPlain:
 		return plainBoundState(worktree)
 	case bindingDirNone:
-		return "", "", ""
+		return "", "", "", ""
 	case bindingDirUnusable:
-		return unusableBinding, "", "the worktree's .git pointer cannot be read"
+		return unusableBinding, "", "the worktree's .git pointer cannot be read", codeUnreadable
 	}
 	return readBindingIDs(filepath.Join(dir, bindingFileName))
 }

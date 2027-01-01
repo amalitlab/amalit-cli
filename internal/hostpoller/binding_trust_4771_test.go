@@ -35,8 +35,9 @@ func TestEndCheckRefusesAnUntrustedBindingWithTheReason4771(t *testing.T) {
 	loose := plantedPlain4771(t, 0o660)
 	p := &Poller{bound: delivery.WorktreeBinding}
 	ok, why := p.endBinding(loose, "w1", "s1")
-	if ok || !strings.Contains(why, "not trusted") || !strings.Contains(why, "can be written by group or others") {
-		t.Fatalf("a loose-mode binding naming the worker must not associate the terminal, and must say why: %v %q", ok, why)
+	// The reason is reported to the server, so it names the fixed code and not the path or the words (cli#4789).
+	if ok || !strings.Contains(why, "not trusted") || !strings.Contains(why, "loose_mode") || strings.Contains(why, loose) {
+		t.Fatalf("a loose-mode binding naming the worker must not associate the terminal, and must say why by its code: %v %q", ok, why)
 	}
 	if strings.Contains(why, "bound to no worker") {
 		t.Errorf("an untrusted binding is never read as no binding: %q", why)
