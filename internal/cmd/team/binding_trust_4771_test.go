@@ -130,3 +130,73 @@ func TestNamedWorkerStillGetsItsRowBesideAnUntrustedOne4771(t *testing.T) {
 		t.Errorf("no rows at all still says no_terminal: %+v", got)
 	}
 }
+
+// cli#4780: a binding that turns untrusted while the move waits ends the wait at once, naming the reason, with the move's own
+// refusal type (Conflict); the bind timeout message is only for a binding that never names the session.
+func TestAwaitMoveBindingNamesAnUntrustedBindingMidWait4780(t *testing.T) {
+	const worker, session = "w1", "s1"
+	dir := t.TempDir()
+	cache := filepath.Join(dir, ".hadron-team")
+	if err := os.Mkdir(cache, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(cache, "hadron-team-session.json")
+	write := func(body string, mode os.FileMode) {
+		t.Helper()
+		if err := os.WriteFile(file, []byte(body), 0o600); err != nil { // #nosec G306 -- a fixture
+			t.Fatal(err)
+		}
+		if err := os.Chmod(file, mode); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// another session is bound at first; the file turns loose on the 3rd poll.
+	write(`{"workerId":"w1","sessionId":"old","appId":"a","server":"https://x"}`, 0o600)
+	polls := 0
+	read := func(d string) delivery.LaunchBindingIdentity {
+		polls++
+		if polls == 3 {
+			_ = os.Chmod(file, 0o666)
+		}
+		return delivery.WorktreeBindingIdentity(d)
+	}
+	done := make(chan error, 1)
+	go func() {
+		done <- awaitMoveBinding(t.Context(), dir, session, worker, 30*time.Second, 5*time.Millisecond, read)
+	}()
+	select {
+	case err := <-done:
+		if err == nil || !strings.Contains(err.Error(), "not trusted") || !strings.Contains(err.Error(), "can be written by group or others") {
+			t.Fatalf("the wait names the reason: %v", err)
+		}
+		if strings.Contains(err.Error(), "has not resumed session") {
+			t.Errorf("not the bind timeout message: %v", err)
+		}
+		if exitcode.FromError(err) != exitcode.Conflict {
+			t.Errorf("exit code %d, want Conflict", exitcode.FromError(err))
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the wait did not end on an untrusted binding (it runs to the bind timeout)")
+	}
+	// no binding at all still times out with the timeout message; a matching binding returns.
+	empty := t.TempDir()
+	if err := awaitMoveBinding(t.Context(), empty, session, worker, 40*time.Millisecond, 5*time.Millisecond, delivery.WorktreeBindingIdentity); err == nil || !strings.Contains(err.Error(), "has not resumed session") {
+		t.Errorf("no binding: the bind timeout message: %v", err)
+	}
+	write(`{"workerId":"w1","sessionId":"s1","appId":"a","server":"https://x"}`, 0o600)
+	if err := awaitMoveBinding(t.Context(), dir, session, worker, time.Second, 5*time.Millisecond, delivery.WorktreeBindingIdentity); err != nil {
+		t.Errorf("a trusted matching binding returns: %v", err)
+	}
+}
+
+// cli#4780: the host event line of a terminal-claimed hold names the refused worker and the code, and never a path.
+func TestDeliveryEventNamesTheClaimCauseNotAPath4780(t *testing.T) {
+	e := delivery.Event{Worker: "Joshua", Span: "1-2", Kind: delivery.Held, Reason: delivery.HoldTerminalClaimed, Cause: "Ruin record loose_mode"}
+	if ev := deliveryEvent(e); !strings.Contains(ev.Detail, "Ruin record loose_mode") {
+		t.Errorf("the cause is in the detail: %q", ev.Detail)
+	}
+	e.Cause = "Ruin record /home/secret/.hadron-team/terminal.json"
+	if ev := deliveryEvent(e); strings.Contains(ev.Detail, "secret") || !strings.Contains(ev.Detail, "withheld") {
+		t.Errorf("a cause that is not a worker and a fixed code is withheld, never a path: %q", ev.Detail)
+	}
+}
