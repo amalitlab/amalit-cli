@@ -21,6 +21,7 @@ default one, or the one --server names.
   Automation / CI:    amalit auth token create, then AMALIT_TOKEN or
                       amalit auth login --with-token
   Your grants:        amalit auth grants (across Apps, as the person)
+  Your sign-ins:      amalit auth sign-ins (Apple, GitHub, Google connected)
   Your passkeys:      amalit auth passkey list, and
                       amalit auth passkey revoke-page (where to remove one)
   Support (admins):   amalit auth impersonate <user> --org <org>, and
@@ -37,6 +38,7 @@ server (OS keychain, or ~/.config/amalit/auth.json without one).`,
 	cmd.AddCommand(newCmdStatus(f))
 	cmd.AddCommand(newCmdToken(f))
 	cmd.AddCommand(newCmdPasskey(f))
+	cmd.AddCommand(newCmdSignIns(f))
 	cmd.AddCommand(newCmdImpersonate(f))
 	return cmd
 }
