@@ -449,6 +449,10 @@ func readBindingForBind(ctx context.Context) (b *binding, plain bool, err error)
 	// Both kinds of directory read the binding where a bind would write it
 	// and then run the same ended-session note (#914), so a worktree start
 	// and a plain-directory start agree (cli#1969 F5).
+	// Non-strict on purpose: a bind repairs a mode of the caller's own cache (secureCacheDir), so it must not refuse one; a link, a
+	// type or another owner is still refused. The one thing believed before the rewrite is the recorded session id, which
+	// noteEndedBinding only asks the server about and prints a note for (cli#4765, accepted); pinned by
+	// TestBindReadOfARepairableCacheIsNonStrict4765.
 	b, err = readBindingIn(loc, false)
 	if err == nil && b != nil {
 		noteEndedBinding(ctx, b)

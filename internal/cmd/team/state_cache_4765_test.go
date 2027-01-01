@@ -166,6 +166,32 @@ func TestPathJudgeModeCheck4765(t *testing.T) {
 	if err := checkPlainCacheTrust(cache, false); err != nil {
 		t.Errorf("not strict (a bind): a mode it repairs is not a refusal: %v", err)
 	}
+	// Others-write alone, on the directory and on the file (the group bit is not what refuses).
+	for name, modes := range map[string][2]os.FileMode{"directory": {0o702, 0o600}, "file": {0o700, 0o602}} {
+		d := t.TempDir()
+		c := plantCache4763(t, d, modes[0], modes[1])
+		if err := checkPlainCacheTrust(c, true); err == nil || !strings.Contains(err.Error(), "written by group or others") {
+			t.Errorf("strict: a %s writable by others only is refused: %v", name, err)
+		}
+	}
+}
+
+// The bind's read is non-strict: over a cache of the caller's own whose directory and binding file are group-writable, the bind
+// reads the binding (it is what start and resume replace; the write then tightens the modes). A strict read there would refuse the bind
+// (LOCAL F2, BLIND F1, SECURITY F1).
+func TestBindReadOfARepairableCacheIsNonStrict4765(t *testing.T) {
+	ctx := context.Background()
+	dir := plainDir1391(t)
+	plantCache4763(t, dir, 0o770, 0o660)
+	b, plain, err := readBindingForBind(ctx)
+	if err != nil || !plain || b == nil || b.SessionID != "sess-planted" {
+		t.Fatalf("the bind reads a cache whose modes it can repair: %+v plain=%v %v", b, plain, err)
+	}
+	// A link or another owner is still refused at a bind.
+	setEuid4765(t, os.Geteuid()+1)
+	if _, _, err := readBindingForBind(ctx); err == nil {
+		t.Error("a bind must still refuse another user's cache")
+	}
 }
 
 // The reset report names a worktree by its cache only when the cache is trusted (it reads another worktree's cache for a label).
