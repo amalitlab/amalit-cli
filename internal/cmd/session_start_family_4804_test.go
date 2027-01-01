@@ -21,14 +21,17 @@ const (
 )
 
 // claudeTool4804 stands the test process up as a Claude Code session whose transcript names model4804.
-func claudeTool4804(t *testing.T) {
+func claudeTool4804(t *testing.T) { claudeToolModel4804(t, model4804) }
+
+// claudeToolModel4804 is claudeTool4804 for a transcript that names model.
+func claudeToolModel4804(t *testing.T, model string) {
 	t.Helper()
 	cfg := t.TempDir()
 	dir := filepath.Join(cfg, "projects", "-work")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	line := `{"type":"assistant","sessionId":"` + nativeID4804 + `","message":{"model":"` + model4804 + `","role":"assistant"}}` + "\n"
+	line := `{"type":"assistant","sessionId":"` + nativeID4804 + `","message":{"model":"` + model + `","role":"assistant"}}` + "\n"
 	if err := os.WriteFile(filepath.Join(dir, nativeID4804+".jsonl"), []byte(line), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -267,4 +270,19 @@ func filesUnder4804(t *testing.T, dir string) int {
 		return nil
 	})
 	return n
+}
+
+// A transcript that records an alias (not a full model id) is not a model report: nothing is sent and the start says so.
+func TestByHandStartRefusesAnAliasFromTheTranscript4804(t *testing.T) {
+	claudeToolModel4804(t, "sonnet")
+	got := byHandStart4804(t, nil, "--tool", "claude-code")
+	if got.err != nil {
+		t.Fatalf("start: %v\n%s", got.err, got.errOut)
+	}
+	if v, sent := got.vars["llmModel"]; sent {
+		t.Errorf("an alias %v was sent as the model", v)
+	}
+	if !strings.Contains(got.errOut, "family not recorded") {
+		t.Errorf("no note for an unusable report:\n%s", got.errOut)
+	}
 }
