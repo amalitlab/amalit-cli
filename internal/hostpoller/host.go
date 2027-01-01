@@ -84,27 +84,40 @@ func (s AgentStop) HostText() string {
 // maxProgramName bounds the program name a reported stop detail carries.
 const maxProgramName = 32
 
-// reportedProgram is the program's name as a reported stop detail may carry it (cli#4809): the executable's base name, never a path
-// and never an argument, with control characters dropped and the length bounded. A name that leaves nothing reads "unnamed".
+// isProgramNameChar reports whether r may appear in a reported program name: a letter, a digit, or one of . _ + -.
+func isProgramNameChar(r rune) bool {
+	switch {
+	case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9':
+		return true
+	}
+	return r == '.' || r == '_' || r == '+' || r == '-'
+}
+
+// reportedProgram is the program's name as a reported stop detail may carry it (cli#4809): the executable's base name, and nothing
+// else. The input is a base name (WorktreeAgent.Base, which the scan takes from a closed set), so anything that is not one is not
+// guessed at: a value holding whitespace or a control character (an argument, a path with a space in it) reads "unnamed", as does a
+// value with a character outside letters, digits and . _ + - after its directory part is dropped, or with nothing left. The result is
+// at most maxProgramName bytes.
 func reportedProgram(base string) string {
-	base = strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) {
-			return -1
+	for _, r := range base {
+		if unicode.IsSpace(r) || unicode.IsControl(r) {
+			return "unnamed"
 		}
-		return r
-	}, base)
-	if i := strings.IndexAny(base, " \t"); i >= 0 {
-		base = base[:i]
 	}
 	base = strings.ReplaceAll(base, "\\", "/")
 	if i := strings.LastIndex(base, "/"); i >= 0 {
 		base = base[i+1:]
 	}
-	if len(base) > maxProgramName {
-		base = strings.ToValidUTF8(base[:maxProgramName], "")
-	}
 	if base == "" {
 		return "unnamed"
+	}
+	for _, r := range base {
+		if !isProgramNameChar(r) {
+			return "unnamed"
+		}
+	}
+	if len(base) > maxProgramName {
+		base = base[:maxProgramName]
 	}
 	return base
 }

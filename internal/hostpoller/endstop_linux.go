@@ -191,15 +191,15 @@ func stopAgentGroup(a WorktreeAgent, root string, grace time.Duration, authorize
 func stopAgentGroupWith(a WorktreeAgent, root string, grace time.Duration, authorize Authorize, observe func(int) (ProcessHandle, error), bootClock func() (time.Duration, error)) AgentStop {
 	// The reported text names the process by pid and program name only; the rendered command line is in the host-only text (cli#4809).
 	name := fmt.Sprintf("pid %d (%s)", a.PID, reportedProgram(a.Base))
-	lname := fmt.Sprintf("pid %d (%s)", a.PID, a.Display)
-	// out builds one result: f takes the process's name first, then args. Detail carries name, Local carries lname, and nothing else differs.
-	out := func(stopped bool, f string, args ...any) AgentStop {
-		return AgentStop{PID: a.PID, Stopped: stopped, Detail: fmt.Sprintf(f, append([]any{name}, args...)...), Local: fmt.Sprintf(f, append([]any{lname}, args...)...)}
+	localName := fmt.Sprintf("pid %d (%s)", a.PID, a.Display)
+	// result builds one result: f takes the process's name first, then args. Detail carries name, Local carries localName, and nothing else differs.
+	result := func(stopped bool, f string, args ...any) AgentStop {
+		return AgentStop{PID: a.PID, Stopped: stopped, Detail: fmt.Sprintf(f, append([]any{name}, args...)...), Local: fmt.Sprintf(f, append([]any{localName}, args...)...)}
 	}
 	ctrl := LinuxProcessControl{}
 	t0, err := bootClock()
 	if err != nil {
-		return out(false, "%s was not touched: %s", errText(err))
+		return result(false, "%s was not touched: %s", errText(err))
 	}
 	lead, err := observe(a.PID)
 	if err != nil {
@@ -207,13 +207,13 @@ func stopAgentGroupWith(a WorktreeAgent, root string, grace time.Duration, autho
 		// (another user's process, no free descriptors, an unreadable /proc
 		// entry) means nothing was signalled and nothing is known.
 		if errors.Is(err, syscall.ESRCH) || errors.Is(err, os.ErrNotExist) {
-			return out(true, "%s had already exited")
+			return result(true, "%s had already exited")
 		}
-		return out(false, "%s was not touched: it could not be pinned: %s", errText(err))
+		return result(false, "%s was not touched: it could not be pinned: %s", errText(err))
 	}
 	if lead.Identity().StartTime != strconv.FormatInt(a.StartTicks, 10) {
 		lead.Close()
-		return out(false, "%s was not touched: the process now holding that pid is not the one found in the worktree")
+		return result(false, "%s was not touched: the process now holding that pid is not the one found in the worktree")
 	}
 	targets := []pinned{{pid: a.PID, h: lead}}
 	defer func() {
@@ -224,7 +224,7 @@ func stopAgentGroupWith(a WorktreeAgent, root string, grace time.Duration, autho
 	// The agent may have moved since the census: its CURRENT directory must
 	// still be inside the worktree before it is a signal target.
 	if !withinRoot(a.PID, root) {
-		return out(false, "%s was not touched: it is no longer working inside the worktree")
+		return result(false, "%s was not touched: it is no longer working inside the worktree")
 	}
 	pinnedPIDs := map[int]bool{a.PID: true}
 	scope := "its process group"
@@ -290,12 +290,12 @@ func stopAgentGroupWith(a WorktreeAgent, root string, grace time.Duration, autho
 	}
 	const changed = "the worktree's session binding changed, or could not be locked, while this end was running"
 	if err, declined := signalHeld(syscall.SIGTERM); declined {
-		return out(false, "%s was not touched: %s", changed)
+		return result(false, "%s was not touched: %s", changed)
 	} else if err != nil && !allGone(0) {
-		return out(false, "%s could not be stopped: %s", errText(err))
+		return result(false, "%s could not be stopped: %s", errText(err))
 	}
 	if allGone(grace) {
-		return out(true, "terminated %s, %s", scope)
+		return result(true, "terminated %s, %s", scope)
 	}
 	if whole {
 		// A member forked while the group was being terminated is in the
@@ -310,12 +310,12 @@ func stopAgentGroupWith(a WorktreeAgent, root string, grace time.Duration, autho
 		}
 	}
 	if err, declined := signalHeld(syscall.SIGKILL); declined {
-		return out(false, "%s ignored SIGTERM for %s and was not killed: %s", grace, changed)
+		return result(false, "%s ignored SIGTERM for %s and was not killed: %s", grace, changed)
 	} else if err != nil && !allGone(0) {
-		return out(false, "%s ignored SIGTERM for %s and SIGKILL failed: %s", grace, errText(err))
+		return result(false, "%s ignored SIGTERM for %s and SIGKILL failed: %s", grace, errText(err))
 	}
 	if allGone(postKillWait) {
-		return out(true, "killed %s, %s, after it ignored SIGTERM for %s", scope, grace)
+		return result(true, "killed %s, %s, after it ignored SIGTERM for %s", scope, grace)
 	}
-	return out(false, "%s did not exit within %s of SIGKILL", postKillWait)
+	return result(false, "%s did not exit within %s of SIGKILL", postKillWait)
 }

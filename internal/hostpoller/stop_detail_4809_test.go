@@ -3,6 +3,7 @@
 package hostpoller
 
 import (
+	"context"
 	"strconv"
 	"strings"
 	"syscall"
@@ -30,7 +31,7 @@ func noLeaks4809(t *testing.T, where, text string) {
 	}
 }
 
-// Every outcome of stopAgentGroupWith reports pid and program name only, and keeps the planted command line in Local.
+// Seven outcomes of stopAgentGroupWith (not every one: the boot-clock failure and the failed signals are not driven here) report pid and program name only, and keeps the planted command line in Local.
 func TestReportedStopDetailHoldsNoCommandLine4809(t *testing.T) {
 	patientKillWait(t)
 	root, elsewhere := t.TempDir(), t.TempDir()
@@ -89,24 +90,30 @@ func TestReportedStopDetailHoldsNoCommandLine4809(t *testing.T) {
 	})
 }
 
-// The program name is a base name, never a path or an argument, and is length-bounded.
+// The program name is a base name and nothing else: an argument, a path with a space, a control character or any other character
+// reads "unnamed", and the name is length-bounded.
 func TestReportedProgramIsABoundedBaseName4809(t *testing.T) {
-	long := strings.Repeat("x", 500)
 	for in, want := range map[string]string{
 		"claude":                            "claude",
+		"codex":                             "codex",
 		"/usr/local/bin/claude":             "claude",
-		"claude --token=ghp_PLANTED4809":    "claude",
+		"C:\\Users\\alice\\bin\\claude.exe": "claude.exe",
+		"claude --token=ghp_PLANTED4809":    "unnamed",
+		"claude\t--token=abc":               "unnamed",
+		"claude\n--token=abc":               "unnamed",
+		"claude\x00--token=abc":             "unnamed",
+		"cla\x1b[31mude":                    "unnamed",
+		"/home/alice/My Tools/claude":       "unnamed",
+		"claude=ghp_X":                      "unnamed",
 		"":                                  "unnamed",
 		"/":                                 "unnamed",
-		"cla\nude\x1b[31m":                  "claude[31m",
-		"C:\\Users\\alice\\bin\\claude.exe": "claude.exe",
 	} {
 		if got := reportedProgram(in); got != want {
 			t.Errorf("reportedProgram(%q) = %q, want %q", in, got, want)
 		}
 	}
-	if got := reportedProgram(long); len(got) > 32 {
-		t.Errorf("a %d-byte name was reported at %d bytes, want at most 32", len(long), len(got))
+	if got := reportedProgram(strings.Repeat("x", 500)); len(got) != 32 {
+		t.Errorf("a 500-byte name was reported at %d bytes, want 32", len(got))
 	}
 }
 
@@ -136,25 +143,94 @@ func TestWorkerEndReportsStopWithoutCommandLine4809(t *testing.T) {
 	}
 }
 
-// The agentless end's pid list is bounded in the report and whole in the host's own text.
-func TestAgentlessReportBoundsTheProcessList4809(t *testing.T) {
+// boundedPIDs lists the first 16 ids and counts the rest, exactly.
+func TestBoundedPIDs4809(t *testing.T) {
+	mk := func(n int) []string {
+		out := make([]string, n)
+		for i := range out {
+			out[i] = strconv.Itoa(10000 + i)
+		}
+		return out
+	}
+	if got, want := boundedPIDs(mk(16)), strings.Join(mk(16), ", "); got != want {
+		t.Errorf("16 ids = %q, want them all", got)
+	}
+	if got, want := boundedPIDs(mk(17)), strings.Join(mk(16), ", ")+" and 1 more"; got != want {
+		t.Errorf("17 ids = %q, want %q", got, want)
+	}
+	if got := boundedPIDs(mk(1000)); !strings.HasSuffix(got, " and 984 more") || strings.Contains(got, "10999") || len(got) > 200 {
+		t.Errorf("1000 ids = %q", got)
+	}
+}
+
+// The census proof's reported Detail is bounded and its host-only Local text lists every pid (the worker.end path logs Local).
+func TestAbsenceProofBoundsTheReportedProcessList4809(t *testing.T) {
 	pids := make([]int, 1000)
 	for i := range pids {
 		pids[i] = 10000 + i
 	}
-	f := newAgentlessFixture(t, stoppedRow("still-open"))
-	f.census = &censusStub{obs: hostrelaunch.Observation{Proven: true, PIDs: pids}}
-	f.p.relaunch.Probe = f.census.probe
-	events := eventsOf2816(f.loopFixture2060, "agentless-end")
-	f.sweep(t)
-	if len(*events) != 1 {
-		t.Fatalf("events = %+v", *events)
+	p, _, _ := testPoller(t)
+	census := &censusStub{obs: hostrelaunch.Observation{Proven: true, PIDs: pids}}
+	proof := p.proveAgentAbsent(context.Background(), census.probe, []string{t.TempDir()})
+	if !proof.Found || !strings.Contains(proof.Detail, "and 984 more") || strings.Contains(proof.Detail, "10999") {
+		t.Errorf("the reported detail must list 16 ids and say 984 more: %q", proof.Detail)
 	}
-	d := (*events)[0].Detail
-	if !strings.Contains(d, "10000") || !strings.Contains(d, "more") {
-		t.Errorf("the report must name the first ids and say how many more: %q", d)
+	if !strings.Contains(proof.Local, "10999") || strings.Contains(proof.Local, "more") {
+		t.Errorf("the host-only text must list every pid: %q", proof.Local)
 	}
-	if strings.Contains(d, "10999") || len(d) > 400 {
-		t.Errorf("a thousand pids went into the report (%d bytes): %q", len(d), d)
+}
+
+// worker.end reports at most 16 stopped processes, and the host's own log names every one.
+func TestWorkerEndReportBoundsTheStoppedProcesses4809(t *testing.T) {
+	p, srv, host := testPoller(t)
+	var logs []Event
+	p.emit = func(e Event) { logs = append(logs, e) }
+	withStop(p, StopOnEndAlways)
+	p.bound = func(string) delivery.Binding { return delivery.Binding{WorkerID: "id-iris", SessionID: "sess1"} }
+	for i := 0; i < 20; i++ {
+		pid := 5000 + i
+		host.stops = append(host.stops, AgentStop{PID: pid, Stopped: true, Detail: "terminated pid " + strconv.Itoa(pid) + " (claude)", Local: "terminated pid " + strconv.Itoa(pid) + " (" + plantedArgv4809 + ")"})
+	}
+	srv.batches = [][]Operation{{stopOp(IssuedByPlatform)}}
+	step(t, p)
+	r := only(t, srv)
+	if !strings.Contains(r.reason, "pid 5015 (claude)") || strings.Contains(r.reason, "pid 5016") || !strings.Contains(r.reason, "and 4 more") {
+		t.Errorf("the report must name 16 processes and say 4 more: %q", r.reason)
+	}
+	noLeaks4809(t, "the report", r.reason)
+	omitted := 0
+	for _, e := range logs {
+		if e.Kind == "stop-reported-omitted" && strings.Contains(e.Detail, plantedArgv4809) {
+			omitted++
+		}
+	}
+	if omitted != 4 {
+		t.Errorf("the host's own log names %d of the 4 omitted processes", omitted)
+	}
+}
+
+// The launched agent's stop: the reported text says the close failed and holds none of the reply; the reply is kept for the log.
+func TestOrcaCloseFailureKeepsItsReplyOffTheReport4809(t *testing.T) {
+	const reply = "orca: cannot close terminal in /home/alice/secret-tree: token=ghp_PLANTED4809"
+	for name, authorize := range map[string]Authorize{
+		"no authorize":   nil,
+		"with authorize": func() (func(), bool) { return func() {}, true },
+	} {
+		a := &OrcaAgent{handle: "term-1", pid: 1, done: make(chan struct{}), l: OrcaLauncher{Run: func(context.Context, []string) (int, string, string) { return 1, "", reply }}}
+		stopped, detail := a.TerminateWith(authorize)
+		if stopped {
+			t.Fatalf("%s: a failed close reads as stopped", name)
+		}
+		noLeaks4809(t, name, detail)
+		if strings.Contains(detail, "orca:") || strings.Contains(detail, "token=") {
+			t.Errorf("%s: the reported text %q carries the reply", name, detail)
+		}
+		if a.CloseReply() != reply {
+			t.Errorf("%s: the host's own text lost the reply: %q", name, a.CloseReply())
+		}
+	}
+	unclosed := &OrcaAgent{handle: "term-2", done: make(chan struct{}), unclosed: true, l: OrcaLauncher{Run: func(context.Context, []string) (int, string, string) { return 1, "", reply }}}
+	if _, detail := unclosed.TerminateWith(nil); strings.Contains(detail, "token=") {
+		t.Errorf("the unclosed launch's reported text carries the reply: %q", detail)
 	}
 }

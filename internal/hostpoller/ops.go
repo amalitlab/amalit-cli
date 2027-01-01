@@ -850,6 +850,9 @@ func (p *Poller) stopWorkerProcess(ctx context.Context, op Operation, ref string
 			ok, _ := allowed(t)
 			return ok
 		}, op))
+		if cr, ok := agent.(interface{ CloseReply() string }); ok && cr.CloseReply() != "" {
+			p.log("stop-close-reply", op.ID, op.Type, "", "the reply of the failed Orca terminal close: "+cr.CloseReply())
+		}
 		said = fmt.Sprintf("stopped the agent this host launched (pid %d)", agent.PID())
 		if !stopped {
 			said = fmt.Sprintf("the agent this host launched (pid %d) could not be confirmed stopped and its records are kept", agent.PID())
@@ -876,6 +879,7 @@ func (p *Poller) stopWorkerProcess(ctx context.Context, op Operation, ref string
 	}
 	parts := []string{}
 	found, unstopped := 0, 0
+	reportedStops, extraStops := 0, 0
 	say := func(kind, text string) {
 		p.log(kind, op.ID, op.Type, "", text)
 		parts = append(parts, text)
@@ -905,6 +909,17 @@ func (p *Poller) stopWorkerProcess(ctx context.Context, op Operation, ref string
 			continue
 		}
 		for _, s := range stops {
+			// The report lists at most maxReportedPIDs processes (cli#4809); the host's own log has every one.
+			if reportedStops >= maxReportedPIDs {
+				extraStops++
+				if !s.Stopped {
+					unstopped++
+				}
+				found++
+				p.log("stop-reported-omitted", op.ID, op.Type, "", fmt.Sprintf("in worktree %s: %s", t, s.HostText()))
+				continue
+			}
+			reportedStops++
 			kind := "stopped"
 			found++
 			if !s.Stopped {
@@ -914,6 +929,9 @@ func (p *Poller) stopWorkerProcess(ctx context.Context, op Operation, ref string
 			// The report to the server holds pid and program name; the host's own log keeps the rendered command line (cli#4809).
 			sayLocal(kind, fmt.Sprintf("in worktree %s: %s", t, s.Detail), fmt.Sprintf("in worktree %s: %s", t, s.HostText()))
 		}
+	}
+	if extraStops > 0 {
+		parts = append(parts, fmt.Sprintf("and %d more agent process(es), named in this host's own log", extraStops))
 	}
 	return strings.Join(parts, "; "), found > 0 && unstopped == 0
 }
