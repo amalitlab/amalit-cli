@@ -218,15 +218,17 @@ type openCase struct {
 // (cli#4795). The phrase is path-free; the Untrusted it lands in is not: Untrusted.Error() still STARTS with the file's path, for
 // the operator's own terminal. A report to the server carries Code() (or these words), never Error() (cli#4801).
 //
-// Every kind openUntrusted can answer has a row here, and no row is empty: TestEveryOpenKindHasWords4801 fails on a new kind
-// without one, and openUntrusted refuses an empty phrase by saying the open failed.
+// Every Kind constant is either a row here or named in the test's list of kinds the open path never answers: a test reads the
+// constants from the source and fails on a new one that is neither. {KindNotRegular, lookFail} has no row: the look only fails
+// for an ENOTDIR that could not be told apart, which keeps the label "link". openUntrusted never answers a blank phrase: a kind
+// without a row says "could not be opened", which a test pins.
 var openWords = map[openCase]string{
-	{KindLink, false}:       "is a symbolic link",
-	{KindNotRegular, false}: "is not a directory", // ENOTDIR on an O_DIRECTORY open: the name is there and is neither a link nor a directory
-	{KindOpenFailed, false}: "could not be opened",
+	{kind: KindLink}:       "is a symbolic link",
+	{kind: KindNotRegular}: "is not a directory", // ENOTDIR on an O_DIRECTORY open: the name is there and is neither a link nor a directory
+	{kind: KindOpenFailed}: "could not be opened",
 	// ENOTDIR whose look failed: the kind stays "link" (the gate's choice), but nothing confirmed a link here, so the words must not
 	// say "is a symbolic link". This is true whether a link was swapped in or the name is something else.
-	{KindLink, true}: "could not be read as a directory",
+	{kind: KindLink, lookFail: true}: "could not be read as a directory",
 }
 
 // openUntrusted is the refusal of an openat that failed for a reason other than "not there". The kind is decided from what is
@@ -252,9 +254,9 @@ func openUntrusted(dirfd int, name, path string, err error) error {
 			kind = KindNotRegular
 		}
 	}
-	words := openWords[openCase{kind, lookFail}]
+	words := openWords[openCase{kind: kind, lookFail: lookFail}]
 	if words == "" {
-		words = openWords[openCase{KindOpenFailed, false}] // a kind without words is a bug a test catches; the report never goes blank
+		words = openWords[openCase{kind: KindOpenFailed}] // a kind without words is a bug a test catches; the report never goes blank
 	}
 	return untrusted(path, kind, words)
 }

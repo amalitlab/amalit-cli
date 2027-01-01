@@ -3,7 +3,9 @@ package hostpoller
 import (
 	"context"
 	"errors"
+	"os"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
@@ -56,5 +58,40 @@ func TestCensusProofKeepsTheDirectoryLocally4801(t *testing.T) {
 	proof := p.proveAgentAbsent(context.Background(), probe, []string{"/home/w/tree"})
 	if strings.Contains(proof.Detail, "/home/w/tree") || !strings.Contains(proof.local(), "/home/w/tree") {
 		t.Errorf("detail %q must be path-free and local %q must keep the directory", proof.Detail, proof.local())
+	}
+}
+
+// cli#4801 (LOCAL P2): the clause after the census sentence is reported too. A stop that cannot resolve the worktree answers a
+// PathError naming its directory; the reported reason says a typed word and the host's own log keeps the error.
+func TestReportedStopReasonIsPathFreeWhenTheStopCannotLook4801(t *testing.T) {
+	p, srv, host := agentlessEndPoller(t, &censusStub{obs: hostrelaunch.Observation{Proven: true, PIDs: []int{4242}}})
+	withStop(p, StopOnEndAlways)
+	srv.batches = [][]Operation{{stopOp(IssuedByUser)}}
+	dir := p.startCfg.WorktreePath("repo/iris")
+	host.stopErr = &os.PathError{Op: "lstat", Path: dir, Err: syscall.ENOENT}
+	var logged []string
+	p.emit = func(e Event) { logged = append(logged, e.Detail) }
+	step(t, p)
+	r := only(t, srv)
+	if !strings.Contains(r.reason, "could not look for agent processes") || !strings.Contains(r.reason, "(stop_unavailable)") {
+		t.Fatalf("the stop's own clause is in the reason with its typed code: %q", r.reason)
+	}
+	for _, leak := range []string{dir, "no such file"} {
+		if strings.Contains(r.reason, leak) {
+			t.Errorf("the reported reason %q must not carry %q", r.reason, leak)
+		}
+	}
+	if !strings.Contains(strings.Join(logged, "\n"), dir) {
+		t.Errorf("the host's own log keeps the directory and the error: %q", logged)
+	}
+}
+
+func TestErrTextIsTheErrnoWordsNeverAPath4801(t *testing.T) {
+	pe := &os.PathError{Op: "open", Path: "/home/w/tree/x", Err: syscall.EACCES}
+	if got := errText(pe); got != syscall.EACCES.Error() || strings.Contains(got, "/home") {
+		t.Errorf("errText(PathError) = %q", got)
+	}
+	if got := errText(errors.New("open /home/w/tree: boom")); got != "an error" {
+		t.Errorf("errText(non-errno) = %q", got)
 	}
 }

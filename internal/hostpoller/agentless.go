@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"syscall"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/hostrelaunch"
 )
@@ -208,4 +209,14 @@ func (p *Poller) sweepAgentlessEnd(ctx context.Context, d *RelaunchDependencies,
 		return finish("SKIPPED", agentlessAlreadyEnded, "the session had already ended; nothing was written")
 	}
 	return finish("APPLIED", AgentAbsent, "asked the server to end the session on its census proof: "+proof.Detail)
+}
+
+// errText is an error as the reason reported to the server may carry it: the errno's words when there is one, else a fixed word. A
+// PathError's own text names a path, and a stop's Detail is reported (cli#4801).
+func errText(err error) string {
+	var en syscall.Errno
+	if errors.As(err, &en) {
+		return en.Error()
+	}
+	return "an error"
 }
