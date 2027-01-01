@@ -344,3 +344,11 @@ func TestLogCreateEmptyDeciderIsRefused4727(t *testing.T) {
 		t.Errorf("want usage and no call, got %v %v", err, c.ops)
 	}
 }
+
+// LOCAL P3: the text of a null answer says no list is chosen (and nothing claims a list).
+func TestDecidersGetNullTextSaysNoneChosen4727(t *testing.T) {
+	_, out, _, err := runQuestionBoth4727(t, map[string]string{"AppQuestionDeciders": `{"data":{"appQuestionDeciders":null}}`}, "deciders", "get", "A")
+	if err != nil || !strings.Contains(out, "no default deciders are chosen for A") {
+		t.Errorf("text: %v %q", err, out)
+	}
+}
