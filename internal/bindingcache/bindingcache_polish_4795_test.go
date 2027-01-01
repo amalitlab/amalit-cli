@@ -4,12 +4,14 @@ package bindingcache
 
 import (
 	"errors"
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -199,13 +201,19 @@ func kindConstsInDir(dir string) (kinds []string, read int, err error) {
 		if err != nil {
 			return nil, read, err
 		}
-		kinds = append(kinds, kindConstsOf4806(f)...)
+		got, err := kindConstsOf4806(f)
+		if err != nil {
+			return nil, read, fmt.Errorf("%s: %w", name, err)
+		}
+		kinds = append(kinds, got...)
 	}
 	return kinds, read, nil
 }
 
 // kindConstsOf4806 is the string value of every constant of type Kind the file declares, written `X Kind = "v"` or `X = Kind("v")`.
-func kindConstsOf4806(f *ast.File) []string {
+// A Kind constant whose value is not a string literal (`a+b`, another constant, `Kind(other)`) or whose literal does not unquote is an
+// error, never skipped: a skipped one would leave the exhaustiveness tests checking a shorter list than the package declares.
+func kindConstsOf4806(f *ast.File) ([]string, error) {
 	var kinds []string
 	for _, d := range f.Decls {
 		gd, ok := d.(*ast.GenDecl)
@@ -228,13 +236,22 @@ func kindConstsOf4806(f *ast.File) []string {
 						val, isKind = call.Args[0], true
 					}
 				}
-				if lit, ok := val.(*ast.BasicLit); ok && isKind {
-					kinds = append(kinds, strings.Trim(lit.Value, `"`))
+				if !isKind {
+					continue
 				}
+				lit, ok := val.(*ast.BasicLit)
+				if !ok || lit.Kind != token.STRING {
+					return nil, fmt.Errorf("Kind constant %s has a value that is not a string literal; write it as a literal so the exhaustiveness tests can read it", vs.Names[i].Name)
+				}
+				v, err := strconv.Unquote(lit.Value)
+				if err != nil {
+					return nil, fmt.Errorf("Kind constant %s: %s does not unquote: %w", vs.Names[i].Name, lit.Value, err)
+				}
+				kinds = append(kinds, v)
 			}
 		}
 	}
-	return kinds
+	return kinds, nil
 }
 
 // cli#4806 item 5: the glob, filter and parse loop reads a Kind declared in any non-test file of a directory, in either spelling, and
@@ -319,5 +336,36 @@ func TestOpenUntrustedWordsMatchTheKindAnswered4801(t *testing.T) {
 	u, _ := IsUntrusted(openUntrusted(-1, "x", "/p/x", unix.ELOOP))
 	if u == nil || u.Why != "could not be opened" {
 		t.Errorf("a kind without words says %v, want the fixed fallback phrase", u)
+	}
+}
+
+// cli#4821 F1/F2: a Kind constant the reader cannot read is an error, never skipped; a raw string is decoded, not left with its backticks.
+func TestKindReaderRefusesAKindItCannotReadAndDecodesRawStrings4821(t *testing.T) {
+	read := func(t *testing.T, src string) ([]string, error) {
+		t.Helper()
+		f, err := parser.ParseFile(token.NewFileSet(), "k.go", "package p\n"+src, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return kindConstsOf4806(f)
+	}
+	for name, src := range map[string]string{
+		"a concatenation":       "const A Kind = \"a\" + \"b\"\n",
+		"another constant":      "const base = \"x\"\nconst A Kind = base\n",
+		"a conversion of const": "const base = \"x\"\nconst A = Kind(base)\n",
+		"a non-string literal":  "const A Kind = 7\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got, err := read(t, src); err == nil {
+				t.Errorf("read %v with no error; a Kind const with a non-literal value must fail the reader", got)
+			}
+		})
+	}
+	got, err := read(t, "const A Kind = `raw\\n`\nconst B = Kind(\"q\\u00e9\")\nconst other = base\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{`raw\n`, "q\u00e9"}; strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Errorf("kinds = %q, want %q (raw strings keep no backticks, escapes are decoded)", got, want)
 	}
 }
