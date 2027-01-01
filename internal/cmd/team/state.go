@@ -273,6 +273,12 @@ func locateBinding(ctx context.Context, writable bool) (bindingLoc, error) {
 		return bindingLoc{}, werr
 	}
 	loc := bindingLoc{dir: filepath.Join(cwd, plainDirCacheName), plain: true}
+	// A cache another user owns or can write, or one that is a link, is never believed for an identity (cli#4763). It reads as
+	// no binding here (errNoWorktree, so a reader's own fallbacks and the unbound-write refusal apply, never the planted
+	// worker), and says why. A bind only refuses what it cannot repair itself: the mode, which secureCacheDir tightens.
+	if terr := checkPlainCacheTrust(loc.dir, !writable); terr != nil {
+		return bindingLoc{}, exitcode.Newf(exitcode.Usage, "%w — the directory's session binding cache is not trusted and is not read: %v. Use a directory of your own, or remove %s if it is yours", errNoWorktree, terr, plainDirCacheName)
+	}
 	if writable {
 		return loc, nil
 	}

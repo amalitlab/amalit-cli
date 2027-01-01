@@ -770,9 +770,22 @@ func newResetID() string {
 }
 
 // clearWorktree is this worktree's root with symlinks resolved, the path Orca must report for the terminal.
+//
+// In a directory that is not a git checkout (cli#1391) there is no top level to ask git for: the directory itself, with symlinks
+// resolved, is the worktree, the same directory the binding cache lives in (cli#4763). Only git's own "not a git repository" (or
+// no git binary) makes a directory plain; any other git failure stays the error it was.
 func clearWorktree(ctx context.Context) (string, error) {
 	out, err := exec.CommandContext(ctx, "git", "rev-parse", "--show-toplevel").Output()
 	if err != nil {
+		if os.Getenv(GitDirEnv) == "" {
+			if _, plain, _ := gitDirOrPlain(ctx); plain {
+				cwd, werr := workingDir()
+				if werr != nil {
+					return "", werr
+				}
+				return filepath.EvalSymlinks(cwd)
+			}
+		}
 		return "", err
 	}
 	return filepath.EvalSymlinks(strings.TrimSpace(string(out)))
