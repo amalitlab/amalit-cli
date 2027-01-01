@@ -459,3 +459,34 @@ func TestTheAgentsAmalitConfigHoldsNoCredentialAndAsMeIsDenied(t *testing.T) {
 		t.Errorf("launch line: %s", launch)
 	}
 }
+
+func TestTheAmalitKeyFileIsReadByTheAgentsShellAndNeverByTheDriver(t *testing.T) {
+	d, f, env := newDriver(t)
+	env["RESET_E2E_AMALIT_KEY_FILE"] = "/keys/amalit-e2e.key"
+	if err := d.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	launch := ""
+	for _, c := range f.calls {
+		if strings.Contains(c, "echo $$") {
+			launch = c
+		}
+	}
+	if !strings.Contains(launch, `AMALIT_TOKEN="$(cat `) || !strings.Contains(launch, "/keys/amalit-e2e.key") || !strings.Contains(launch, "export AMALIT_TOKEN") {
+		t.Fatalf("launch line: %s", launch)
+	}
+	for _, c := range f.calls {
+		if strings.HasPrefix(c, "cat ") {
+			t.Errorf("the driver read the key: %s", c)
+		}
+	}
+	d2, f2, _ := newDriver(t)
+	if err := d2.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range f2.calls {
+		if strings.Contains(c, "export AMALIT_TOKEN") {
+			t.Errorf("a token is exported with no key file: %s", c)
+		}
+	}
+}

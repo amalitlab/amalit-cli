@@ -148,6 +148,16 @@ func sameDir(a, b string) bool {
 	return errA == nil && errB == nil && ra == rb
 }
 
+// tokenPrefix is the shell text, inside the agent's own launch shell, that exports AMALIT_TOKEN from a key file named by
+// RESET_E2E_AMALIT_KEY_FILE (a key Hugo minted for the test App, Xan's ruling on condition 2): the file is read by that shell,
+// never by this process, and the value is in no argument list, since it is expanded inside the quoted script.
+func tokenPrefix(keyFile string) string {
+	if keyFile == "" {
+		return ""
+	}
+	return "AMALIT_TOKEN=\"$(cat " + shq(keyFile) + ")\"; export AMALIT_TOKEN; "
+}
+
 // verifyTarget refuses, before anything is typed, a terminal that is not the disposable worker's: Orca must say the terminal is
 // in the scratch worktree, and `whoami` there must name the disposable worker bound in the one test App (by id:
 // RESET_E2E_APP_ID, required, because a run's --app can be a reference and the check must not be a tautology).
@@ -296,7 +306,7 @@ func (d *Driver) Start(ctx context.Context) error {
 		" " + SwitchesEnv + "=" + shq(d.env(SwitchesEnv)) +
 		" " + RealOrcaEnv + "=" + shq(strings.TrimSpace(string(realOrca))) +
 		" " + CallLogEnv + "=" + shq(filepath.Join(home, "orca-calls.log")) +
-		" sh -c " + shq("echo $$ > "+shq(pidFile)+"; exec claude --model "+shq(model))
+		" sh -c " + shq(tokenPrefix(d.env("RESET_E2E_AMALIT_KEY_FILE"))+"echo $$ > "+shq(pidFile)+"; exec claude --model "+shq(model))
 	// Marked before anything is typed: a Start that fails after the launch must still be cleaned up by pid.
 	if err := os.WriteFile(filepath.Join(home, launchedFile), nil, 0o600); err != nil {
 		return err
