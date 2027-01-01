@@ -128,7 +128,8 @@ func (r Reader) ReadPlain(cacheDir, name string, strict bool, limit int64) ([]by
 // git dir is the same user's and git guards it, so this is NOT a security boundary. A missing file is os.ErrNotExist.
 //
 // The open_failed code covers the plain reader (ReadPlain) only: an open that fails here other than ENOENT (and ELOOP, when
-// noFollow) is the bare *os.PathError, not an *Untrusted, because the callers answer the two differently (cli#4789).
+// noFollow) is an *os.PathError (op "open", the path) around the bare unix.Errno, not an *Untrusted, because the callers answer the
+// two differently (cli#4789); both layers are pinned by TestGitDirReadersAnswerAPathErrorAroundTheErrno4795.
 func ReadRegular(path string, limit int64, noFollow bool) ([]byte, error) {
 	flags := unix.O_RDONLY | unix.O_NONBLOCK | unix.O_CLOEXEC
 	if noFollow {
@@ -161,7 +162,8 @@ func ReadRegular(path string, limit int64, noFollow bool) ([]byte, error) {
 // by the reader and not writable by group or others, at most limit bytes. A missing file is os.ErrNotExist. `session start`
 // writes the binding 0600 as the worker's user, so a file that fails this was not written by it.
 //
-// As ReadRegular: an open that fails other than ENOENT or ELOOP is the bare *os.PathError, not open_failed (cli#4789).
+// As ReadRegular: an open that fails other than ENOENT or ELOOP is an *os.PathError around the bare unix.Errno, not open_failed
+// (cli#4789).
 func (r Reader) ReadGitFile(path string, limit int64) ([]byte, error) {
 	euid := r.euid()
 	fd, err := unix.Open(path, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
@@ -205,27 +207,35 @@ func readBounded(f *os.File, path string, limit int64) ([]byte, error) {
 // fstatat is openUntrusted's look at the name. A variable only so a test in this package can make the look fail (cli#4795).
 var fstatat = unix.Fstatat
 
-// openUntrusted is the refusal of an openat that failed for a reason other than "not there". The words are the ones it has
-// always had; the kind is decided from what is actually at the name (an Fstatat that does not follow a link, relative to the
-// directory the open was made in), never from the errno alone: ENOTDIR is what O_NOFOLLOW|O_DIRECTORY answers for a link, but it
-// is also what a regular file where the directory should be answers, and that one is "not_regular", as CheckPlain says (cli#4789).
-// A link is "link"; a name that is there and is not a directory is "not_regular"; any other failure (EACCES, EMFILE, EIO,
-// ENAMETOOLONG, ...) is "open_failed", which says nothing about a link. ELOOP needs no look: only a link answers it. A look that
-// itself fails leaves the errno's class: ELOOP "link", everything else "open_failed" (fails closed, still an error).
+// openWords is the ONE table of the words of an open refusal: a fixed phrase per kind, naming the kind and nothing else: no
+// errno text, no file content, no fragment of a directory (the path is the Untrusted's own field, and Error() puts it first).
+// The errno is what decided the kind, so it is no part of what is said (cli#4795).
+var openWords = map[Kind]string{
+	KindLink:       "is a symbolic link",
+	KindNotRegular: "is not a directory", // ENOTDIR on an O_DIRECTORY open: the name is there and is neither a link nor a directory
+	KindOpenFailed: "could not be opened",
+}
+
+// openUntrusted is the refusal of an openat that failed for a reason other than "not there". The kind is decided from what is
+// actually at the name (an Fstatat that does not follow a link, relative to the directory the open was made in), never from the
+// errno alone: ENOTDIR is what O_NOFOLLOW|O_DIRECTORY answers for a link, but it is also what a regular file where the directory
+// should be answers, and that one is "not_regular", as CheckPlain says (cli#4789). A link is "link"; a name that is there and is
+// not a directory is "not_regular"; any other failure (EACCES, EMFILE, EIO, ENAMETOOLONG, ...) is "open_failed", which says
+// nothing about a link. ELOOP needs no look: only a link answers it. The words come from openWords, by kind.
+//
+// An ENOTDIR whose look fails keeps the label it had before cli#4790, "link": most likely a link was swapped in between the open
+// and the look, and the label is only a label, the read is refused either way (fails closed, still an error).
 func openUntrusted(dirfd int, name, path string, err error) error {
 	kind := KindOpenFailed
 	switch {
 	case errors.Is(err, unix.ELOOP):
 		kind = KindLink
 	case errors.Is(err, unix.ENOTDIR):
+		kind = KindLink
 		var st unix.Stat_t
-		if fstatat(dirfd, name, &st, unix.AT_SYMLINK_NOFOLLOW) == nil {
-			if st.Mode&unix.S_IFMT == unix.S_IFLNK {
-				kind = KindLink
-			} else {
-				kind = KindNotRegular
-			}
+		if fstatat(dirfd, name, &st, unix.AT_SYMLINK_NOFOLLOW) == nil && st.Mode&unix.S_IFMT != unix.S_IFLNK {
+			kind = KindNotRegular
 		}
 	}
-	return untrusted(path, kind, "is a symbolic link or cannot be opened: "+err.Error())
+	return untrusted(path, kind, openWords[kind])
 }
