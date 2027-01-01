@@ -20,7 +20,13 @@ type Row struct {
 	Classification string
 	AgentTree      string
 	Note           string
+	// UntrustedSeen is set on a named worker's no_terminal row when a terminal with a binding that was found and not believed was
+	// seen in the same scan: which worker it names is unknown, so this is only a flag, a code with no path or handle (cli#4785).
+	UntrustedSeen bool
 }
+
+// NoteBindingNotTrusted is the note of a row for a terminal whose binding was found and not believed (no worker is attributed).
+const NoteBindingNotTrusted = "binding_not_trusted"
 
 type Target struct{ Name, ID string }
 
@@ -42,7 +48,7 @@ func Scan(ctx context.Context, c *orcaterm.Client, terms []orcaterm.Terminal, ta
 		if errors.Is(e, ErrBindingNotTrusted) {
 			// Found and not believed: which worker it names is unknown, so the terminal is reported as it is, never as no binding
 			// and never attributed to a worker (cli#4771).
-			untrusted = append(untrusted, Row{Worktree: output.SafeLine(t.WorktreePath, 4096), Terminal: output.SafeLine(t.Handle, 256), Classification: "UNREADABLE", Note: "binding_not_trusted"})
+			untrusted = append(untrusted, Row{Worktree: output.SafeLine(t.WorktreePath, 4096), Terminal: output.SafeLine(t.Handle, 256), Classification: "UNREADABLE", Note: NoteBindingNotTrusted})
 			continue
 		}
 		if e != nil || !serverOriginEqual(b.Server, server) {
