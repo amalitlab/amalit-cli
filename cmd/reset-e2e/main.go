@@ -5,11 +5,14 @@
 //	reset-e2e run --driver <path> --worker e2e-disposable-… --test-app <app> --scratch-root <dir> --worktree <dir> [--shapes …] [--cases …]
 //	reset-e2e orca-shim -- <orca arguments>      (the `orca` a run puts first in PATH to inject faults)
 //	reset-e2e cases                              (the case table)
+//	reset-e2e driver start|reset|cleanup         (the host driver for a host with Orca and Claude Code; scripts/reset-e2e-driver calls it)
 //
 // Failure posts one line each (the case, the shape and a reason code) to team chat when --chat-app is given.
 package main
 
 import (
+	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -17,6 +20,7 @@ import (
 	"os/exec"
 	"slices"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/resete2e"
@@ -26,7 +30,7 @@ func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "usage: reset-e2e run|orca-shim|cases")
+		fmt.Fprintln(stderr, "usage: reset-e2e run|orca-shim|cases|driver")
 		return 2
 	}
 	switch args[0] {
@@ -43,9 +47,57 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	case "run":
 		return runCmd(args[1:], stdout, stderr)
+	case "driver":
+		return driverCmd(args[1:], stdout, stderr)
 	}
 	fmt.Fprintln(stderr, "unknown command", args[0])
 	return 2
+}
+
+func driverCmd(args []string, stdout, stderr io.Writer) int {
+	if len(args) != 1 {
+		fmt.Fprintln(stderr, "usage: reset-e2e driver start|reset|cleanup")
+		return 2
+	}
+	d := &resete2e.Driver{
+		Getenv: os.Getenv, Sleep: time.Sleep, Poll: 2 * time.Second, Wait: 5 * time.Minute,
+		Run: func(ctx context.Context, dir string, env []string, name string, a ...string) ([]byte, error) {
+			c := exec.CommandContext(ctx, name, a...)
+			c.Dir = dir
+			c.Env = append(os.Environ(), env...)
+			return c.Output()
+		},
+		PidAlive: func(pid int) bool {
+			p, err := os.FindProcess(pid)
+			return err == nil && p.Signal(syscall.Signal(0)) == nil
+		},
+	}
+	ctx := context.Background()
+	switch args[0] {
+	case "start":
+		if err := d.Start(ctx); err != nil {
+			fmt.Fprintln(stderr, "reset-e2e driver:", err)
+			return 1
+		}
+	case "reset":
+		ev, err := d.Reset(ctx)
+		if err != nil {
+			fmt.Fprintln(stderr, "reset-e2e driver:", err)
+			return 1
+		}
+		if err := json.NewEncoder(stdout).Encode(ev); err != nil {
+			return 1
+		}
+	case "cleanup":
+		if err := d.Cleanup(ctx); err != nil {
+			fmt.Fprintln(stderr, "reset-e2e driver:", err)
+			return 1
+		}
+	default:
+		fmt.Fprintln(stderr, "usage: reset-e2e driver start|reset|cleanup")
+		return 2
+	}
+	return 0
 }
 
 func runCmd(args []string, stdout, stderr io.Writer) int {

@@ -1,0 +1,319 @@
+package resete2e
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// The host driver for a host with Orca and Claude Code (cli#4579): `reset-e2e driver start|reset|cleanup`, the program
+// ExecEnv calls. It is a first cut: the shapes host-orca and hand-started with the claude agent, and the evidence the five
+// assertions of a passing reset read (the normal case). A case or shape it cannot fill is refused with a clear error, never
+// judged on evidence it did not collect.
+//
+// What it needs in the environment of `reset-e2e run`, besides what ExecEnv sets:
+//
+//	RESET_E2E_TERMINAL   the Orca terminal handle of the disposable worker's idle shell
+//	RESET_E2E_KEY_FILE   the file holding the disposable agent's API key; read by the SHELL in the terminal, never by this process
+//	RESET_E2E_BIN        the reset-e2e binary (the fault runner the orca wrapper calls); default: this program
+//	RESET_E2E_MODEL      the agent's model (default claude-haiku-5-5: the cheapest, the harness judges no answer)
+//
+// It never reads the screen: the terminal is only typed into and waited on (`orca terminal wait --for tui-idle`), and every
+// assertion is judged from the agent's own transcript, the status record, the reset log, the recover file and the process table.
+
+// Runner runs a command and returns its stdout. Tests inject one.
+type Runner func(ctx context.Context, dir string, env []string, name string, args ...string) ([]byte, error)
+
+// Driver is the host driver. Getenv, Run and Sleep are seams for tests.
+type Driver struct {
+	Getenv func(string) string
+	Run    Runner
+	Sleep  func(time.Duration)
+	// PidAlive reports whether the process is the agent still running; tests replace it.
+	PidAlive func(pid int) bool
+	// Poll and Wait bound how long a verb waits for the reset to finish and the agent to idle.
+	Poll, Wait time.Duration
+}
+
+type driverState struct {
+	Pid      int      `json:"pid"`
+	Session  string   `json:"session"`
+	Binding  string   `json:"binding"`
+	Worktree string   `json:"worktree"`
+	Before   []string `json:"transcriptsBefore"`
+}
+
+const stateFile = "driver-state.json"
+
+func (d *Driver) env(k string) string { return d.Getenv(k) }
+
+func (d *Driver) need(keys ...string) error {
+	for _, k := range keys {
+		if d.env(k) == "" {
+			return fmt.Errorf("driver: %s is not set", k)
+		}
+	}
+	return nil
+}
+
+func (d *Driver) checkScope() error {
+	if err := d.need("RESET_E2E_TERMINAL", "RESET_E2E_KEY_FILE", "RESET_E2E_CONFIG_HOME", "RESET_E2E_WORKTREE", "RESET_E2E_WORKER"); err != nil {
+		return err
+	}
+	if !strings.HasPrefix(d.env("RESET_E2E_WORKER"), DisposablePrefix) {
+		return fmt.Errorf("%s: the driver touches only a worker named %s…", ReasonNotDisposable, DisposablePrefix)
+	}
+	if t := d.env(ToolEnv); t != "claude" {
+		return fmt.Errorf("driver: the tool %q is not supported by this driver (claude only)", t)
+	}
+	if s := d.env(ShapeEnv); s != string(ShapeHostOrca) && s != string(ShapeHandStarted) {
+		return fmt.Errorf("driver: the shape %q is not supported by this driver (host-orca, hand-started)", s)
+	}
+	return nil
+}
+
+func shq(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
+
+func (d *Driver) orca(ctx context.Context, args ...string) ([]byte, error) {
+	return d.Run(ctx, "", nil, "orca", append([]string{"terminal"}, args...)...)
+}
+
+func (d *Driver) send(ctx context.Context, text string) error {
+	_, err := d.orca(ctx, "send", "--terminal", d.env("RESET_E2E_TERMINAL"), "--text", text, "--enter")
+	return err
+}
+
+func (d *Driver) idle(ctx context.Context) error {
+	_, err := d.orca(ctx, "wait", "--terminal", d.env("RESET_E2E_TERMINAL"), "--for", "tui-idle", "--timeout-ms", strconv.Itoa(int(d.Wait/time.Millisecond)))
+	return err
+}
+
+// Start makes the orca wrapper, launches the agent in the terminal under the throwaway config home and the disposable key, and
+// records the agent's pid and the session it starts in.
+func (d *Driver) Start(ctx context.Context) error {
+	if err := d.checkScope(); err != nil {
+		return err
+	}
+	home, wt := d.env("RESET_E2E_CONFIG_HOME"), d.env("RESET_E2E_WORKTREE")
+	bin := filepath.Join(home, "bin")
+	if err := os.MkdirAll(bin, 0o700); err != nil {
+		return err
+	}
+	self := d.env("RESET_E2E_BIN")
+	if self == "" {
+		self, _ = os.Executable()
+	}
+	realOrca, err := d.Run(ctx, "", nil, "which", "orca")
+	if err != nil {
+		return fmt.Errorf("driver: no orca on PATH: %w", err)
+	}
+	wrapper := "#!/bin/sh\nexec " + shq(self) + " orca-shim -- \"$@\"\n"
+	if err := os.WriteFile(filepath.Join(bin, "orca"), []byte(wrapper), 0o700); err != nil {
+		return err
+	}
+	pidFile := filepath.Join(home, "agent.pid")
+	model := d.env("RESET_E2E_MODEL")
+	if model == "" {
+		model = "claude-haiku-5-5"
+	}
+	// The key is read by the shell in the terminal from its file; it is never in this process or in a log of it.
+	line := "cd " + shq(wt) + " && env" +
+		" CLAUDE_CONFIG_DIR=" + shq(filepath.Join(home, "claude")) +
+		" XDG_CONFIG_HOME=" + shq(filepath.Join(home, "xdg")) +
+		" CODEX_HOME=" + shq(filepath.Join(home, "codex")) +
+		" ANTHROPIC_API_KEY=\"$(cat " + shq(d.env("RESET_E2E_KEY_FILE")) + ")\"" +
+		" PATH=" + shq(bin) + ":\"$PATH\"" +
+		" " + PlanEnv + "=" + shq(d.env(PlanEnv)) +
+		" " + SwitchesEnv + "=" + shq(d.env(SwitchesEnv)) +
+		" " + RealOrcaEnv + "=" + shq(strings.TrimSpace(string(realOrca))) +
+		" " + CallLogEnv + "=" + shq(filepath.Join(home, "orca-calls.log")) +
+		" sh -c " + shq("echo $$ > "+shq(pidFile)+"; exec claude --model "+shq(model))
+	if err := d.send(ctx, line); err != nil {
+		return fmt.Errorf("driver: launch: %w", err)
+	}
+	if err := d.idle(ctx); err != nil {
+		return fmt.Errorf("driver: the agent did not come up: %w", err)
+	}
+	pid, err := readPid(pidFile)
+	if err != nil {
+		return err
+	}
+	who, err := d.whoami(ctx, wt)
+	if err != nil {
+		return err
+	}
+	st := driverState{Pid: pid, Session: who.SessionID, Binding: who.BindingPath, Worktree: wt, Before: transcripts(home)}
+	b, _ := json.Marshal(st)
+	return os.WriteFile(filepath.Join(home, stateFile), b, 0o600)
+}
+
+type whoami struct {
+	SessionID   string `json:"sessionId"`
+	BindingPath string `json:"bindingPath"`
+}
+
+func (d *Driver) whoami(ctx context.Context, wt string) (whoami, error) {
+	out, err := d.Run(ctx, wt, nil, "amalit", "team", "session", "whoami", "--json")
+	if err != nil {
+		return whoami{}, fmt.Errorf("driver: whoami: %w", err)
+	}
+	var w whoami
+	if err := json.Unmarshal(out, &w); err != nil {
+		return whoami{}, fmt.Errorf("driver: whoami: %w", err)
+	}
+	return w, nil
+}
+
+type statusOut struct {
+	StatusRecord
+	LogFile string `json:"logFile"`
+}
+
+func (d *Driver) status(ctx context.Context, wt string) (statusOut, error) {
+	out, err := d.Run(ctx, wt, nil, "amalit", "team", "session", "reset-context", "--status", "--json")
+	if err != nil {
+		return statusOut{}, fmt.Errorf("driver: --status: %w", err)
+	}
+	var s statusOut
+	if err := json.Unmarshal(out, &s); err != nil {
+		return statusOut{}, fmt.Errorf("driver: --status: %w", err)
+	}
+	return s, nil
+}
+
+// Reset has the agent run `reset-context`, waits for the reset to finish and for the recovered conversation to go idle, and
+// prints the Evidence.
+func (d *Driver) Reset(ctx context.Context) (Evidence, error) {
+	if err := d.checkScope(); err != nil {
+		return Evidence{}, err
+	}
+	home, wt := d.env("RESET_E2E_CONFIG_HOME"), d.env("RESET_E2E_WORKTREE")
+	var st driverState
+	raw, err := os.ReadFile(filepath.Join(home, stateFile))
+	if err != nil {
+		return Evidence{}, fmt.Errorf("driver: no start state: %w", err)
+	}
+	if err := json.Unmarshal(raw, &st); err != nil {
+		return Evidence{}, err
+	}
+	prev, _ := d.status(ctx, wt)
+	if err := d.send(ctx, "Run `amalit team session reset-context --json` now, then follow the recovery line that appears."); err != nil {
+		return Evidence{}, fmt.Errorf("driver: ask for the reset: %w", err)
+	}
+	var cur statusOut
+	deadline := time.Now().Add(d.Wait)
+	for {
+		d.Sleep(d.Poll)
+		if cur, err = d.status(ctx, wt); err != nil {
+			return Evidence{}, err
+		}
+		fresh := cur.ResetID != "" && cur.ResetID != prev.ResetID
+		if fresh && cur.Outcome != StatusPending && cur.Outcome != "" {
+			break
+		}
+		if time.Now().After(deadline) {
+			return Evidence{}, errors.New("driver: the reset did not finish in time")
+		}
+	}
+	_ = d.idle(ctx) // the recovered conversation finishes its recovery, or the wait times out and the judge sees what ran
+	ev := Evidence{}
+	var entry LogEntry
+	var haveLog bool
+	if cur.LogFile != "" {
+		if f, err := os.Open(cur.LogFile); err == nil { // #nosec G304 -- the path the CLI's own --status names
+			entry, haveLog, _ = LogEntryFor(f, cur.ResetID)
+			_ = f.Close()
+		}
+	}
+	FillFromRecords(&ev, cur.StatusRecord, entry, haveLog)
+	files := transcripts(home)
+	var newFiles []string
+	for _, f := range files {
+		if !contains(st.Before, f) {
+			newFiles = append(newFiles, f)
+		}
+	}
+	all := append(append([]string{}, st.Before...), newFiles...)
+	if len(all) > 0 {
+		ev.Old = readConversation(all[0], ev.ResetID)
+	}
+	if len(newFiles) > 0 {
+		ev.New = readConversation(newFiles[len(newFiles)-1], ev.ResetID)
+	} else if len(all) > 1 {
+		ev.New = readConversation(all[len(all)-1], ev.ResetID)
+	}
+	ev.AgentPIDBefore = st.Pid
+	if d.PidAlive(st.Pid) {
+		ev.AgentPIDAfter = st.Pid
+	}
+	ev.WorktreeBefore, ev.WorktreeAfter = st.Worktree, wt
+	ev.SessionBefore, ev.BindingBefore = st.Session, st.Binding
+	if who, err := d.whoami(ctx, wt); err == nil {
+		ev.SessionAfter, ev.BindingAfter = who.SessionID, who.BindingPath
+	}
+	if _, err := os.Stat(filepath.Join(wt, ".amalit", "recover.md")); err == nil {
+		ev.RecoverFilePresent = true
+	}
+	return ev, nil
+}
+
+// Cleanup interrupts and closes the agent in the terminal and removes what the run left in the worktree's recover file.
+func (d *Driver) Cleanup(ctx context.Context) error {
+	if err := d.checkScope(); err != nil {
+		return err
+	}
+	_, err := d.orca(ctx, "send", "--terminal", d.env("RESET_E2E_TERMINAL"), "--interrupt")
+	_ = os.Remove(filepath.Join(d.env("RESET_E2E_WORKTREE"), ".amalit", "recover.md"))
+	return err
+}
+
+func transcripts(home string) []string {
+	m, _ := filepath.Glob(filepath.Join(home, "claude", "projects", "*", "*.jsonl"))
+	sort.Slice(m, func(i, j int) bool {
+		a, _ := os.Stat(m[i])
+		b, _ := os.Stat(m[j])
+		if a == nil || b == nil {
+			return m[i] < m[j]
+		}
+		return a.ModTime().Before(b.ModTime())
+	})
+	return m
+}
+
+func readConversation(path, resetID string) Conversation {
+	f, err := os.Open(path) // #nosec G304 -- a transcript under the run's own throwaway config home
+	if err != nil {
+		return Conversation{}
+	}
+	defer func() { _ = f.Close() }()
+	c, _ := ParseClaudeTranscript(f, resetID)
+	return c
+}
+
+func readPid(path string) (int, error) {
+	b, err := os.ReadFile(path) // #nosec G304 -- the pid file the launch line wrote in the run's home
+	if err != nil {
+		return 0, fmt.Errorf("driver: no agent pid: %w", err)
+	}
+	n, err := strconv.Atoi(strings.TrimSpace(string(b)))
+	if err != nil || n <= 0 {
+		return 0, errors.New("driver: the agent pid file is not a pid")
+	}
+	return n, nil
+}
+
+func contains(l []string, s string) bool {
+	for _, x := range l {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}

@@ -24,13 +24,22 @@ Design as built. The harness judges a context reset on a **disposable** worker f
 
 What touches a live agent is a **driver** the host supplies: `<driver> start|reset|cleanup`, called with the case, shape, tool, fault plan and helper switches in the environment. `reset` prints the `Evidence` as JSON; an unknown field is refused, so a driver cannot hand the judge anything it does not read. Bringing up a disposable worker needs a test App and a worker of its own, which carry no production grant and are the host's to create; the judging does not depend on how.
 
+## The orca1 driver (first cut)
+
+`reset-e2e driver start|reset|cleanup` (`internal/resete2e/driver.go`; `scripts/reset-e2e-driver` is the executable `--driver` names). It needs `RESET_E2E_TERMINAL` (the Orca handle of the disposable worker's idle shell) and `RESET_E2E_KEY_FILE` (the disposable agent's API key; the shell in the terminal reads it with `$(cat …)`, this process never does) in the environment of `reset-e2e run`, besides what the run sets. Host, shapes and tools: a host with Orca and Claude Code, shapes `host-orca` and `hand-started`, the claude agent. Any other shape or tool is refused before anything is typed.
+
+- **start:** writes an `orca` wrapper into the throwaway home's `bin/` that calls `reset-e2e orca-shim` (the fault runner), types one launch line into the terminal (`cd` the scratch worktree, the throwaway config home, the key read by the shell, the wrapper first on `PATH`, the plan and switches), waits for `tui-idle`, and records the agent's pid (the launch line writes `$$` and `exec`s the agent), the worker session and the binding.
+- **reset:** types one instruction asking the agent to run `reset-context`, polls `--status --json` until a reset with a new ID has an outcome, waits for `tui-idle`, and builds the Evidence from the status record, the reset log (`logFile` from `--status`), the agent's transcripts (the run's own throwaway home holds only this run's), the recover file, `whoami` and whether the recorded pid is still the agent. It reads no screen.
+- **cleanup:** interrupts the agent and removes the recover file. The worker, the App and the worktree are Hugo's to retire (`tasks:run-a-short-lived-agent`).
+- Not filled by this cut: the Evidence fields of the fault, draft, clause and hook cases (`HelperCount`, `Overdue`, the draft and dialog fields, the hook table's observations). Those cases need their own driver steps; a normal reset is judged on the five assertions. The first live run (the QA seat on orca1) is the normal case on `host-orca`.
+
 ## Judged from
 
 The agent's own transcript (parsed to event kinds and names, never text), the recover file, `--status`, the status record, the reset log (once cli#4577 exists) and the fault runner's call log.
 
 ## Not here yet
 
-- The driver for orca1 (no disposable worker or test App exists yet), so no live run has been made: not the normal case, not the 2.2.0 reproduction (4 of 24 passed), not a Mac or Linux laptop run.
+- A live run: the test App and the disposable worker exist (QAPX), the driver is written and unit-tested against a fake host, and the first live run (the normal case, `host-orca`) is the QA seat's on orca1. Not yet: the fault, draft, clause and hook cases' driver steps, the 2.2.0 reproduction (4 of 24 passed), a Mac or Linux laptop run.
 - The nightly schedule and the onboarding / version-change triggers (a host's cron or timer calling `reset-e2e run`).
 - The reset log and recover file the cases read arrive with cli#4576 and cli#4577; the case checks read them as `Evidence` fields and need the driver to fill them.
 - The hook table's observed answers (a live run per tool).
