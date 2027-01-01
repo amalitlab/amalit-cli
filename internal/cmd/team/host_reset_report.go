@@ -263,7 +263,8 @@ func buildResetReport(trees []string, cutoff time.Time) resetReportDTO {
 
 // bindingWorkerName is the bound worker's name, "unbound" when no binding names one.
 func bindingWorkerName(dir string) string {
-	if b, err := readBindingAt(filepath.Join(dir, bindingFileName)); err == nil && b != nil && b.WorkerName != "" {
+	// A plain directory's cache is named by its directory: it is read as every plain cache is. (A linked worktree's git dir so named would be read as plain, and refused on mode or owner; this only labels a report.)
+	if b, err := readBindingIn(bindingLoc{dir: dir, plain: filepath.Base(dir) == plainDirCacheName}, true); err == nil && b != nil && b.WorkerName != "" {
 		return b.WorkerName
 	}
 	return "unbound"

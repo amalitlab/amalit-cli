@@ -180,7 +180,7 @@ func piiBinding(ctx context.Context) (dir string, plain bool, b *binding) {
 		return dir, false, nil
 	}
 	plain = loc.plain || os.Getenv(GitDirEnv) != ""
-	b, err = readBindingAt(filepath.Join(loc.dir, bindingFileName))
+	b, err = readBindingIn(loc, true)
 	if err != nil || b == nil || b.SessionID == "" || b.AppID == "" {
 		return loc.dir, plain, nil
 	}

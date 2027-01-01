@@ -286,15 +286,12 @@ func pushBinding(ctx context.Context, dir string) (*binding, error) {
 	if err != nil {
 		return nil, errPushUnknown
 	}
-	data, err := os.ReadFile(filepath.Join(strings.TrimSpace(string(raw)), bindingFileName))
-	if err != nil {
+	// A git worktree's own git dir (git named it): read as every binding is, through readBindingIn.
+	b, err := readBindingIn(bindingLoc{dir: strings.TrimSpace(string(raw))}, true)
+	if err != nil || b == nil {
 		return nil, errPushUnknown
 	}
-	var b binding
-	if json.Unmarshal(data, &b) != nil {
-		return nil, errPushUnknown
-	}
-	return &b, nil
+	return b, nil
 }
 
 // Terminal metadata and binding/session authority are freshly read on EVERY observation.

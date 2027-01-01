@@ -829,7 +829,9 @@ BEFORE YOU START:
      your own — one directory per worker. A worker that writes no code needs
      no git: a plain directory works, and the binding is cached in its
      .hadron-team/ (yours alone: where the system has file owners and modes, a
-     cache another user owns or can write is not read), where another
+     cache another user owns or can write is not read; the owner is
+     compared with the effective user, so a process run as root or another
+     service user refuses yours), where another
      worker's start is refused. A worker that writes
      code works in a git worktree of its own instead (below); there the
      binding is kept in the worktree's git dir.
