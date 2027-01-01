@@ -3,6 +3,7 @@ package hostpoller
 import (
 	"context"
 	"strings"
+	"unicode"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 	"github.com/amalitlab/amalit-cli/v2/internal/modelreport"
@@ -64,23 +65,49 @@ type AgentStop struct {
 	// Stopped is true only when everything that was signalled is observed
 	// gone.
 	Stopped bool
-	// Detail names the process (pid and a short redacted argv) and what
-	// happened to it.
+	// Detail names the process (its pid and its program's name) and what happened to it. It is REPORTED to the server, so it holds
+	// no path, no argument and no command line (cli#4809, QAUJ = B).
 	Detail string
-	// Local is the host-only text (cli#4809); empty means Detail.
+	// Local is the same result with the process's rendered, redacted, bounded command line (#1474), for this host's own log and
+	// terminal only. It is never reported. Empty means Detail.
 	Local string
 }
 
-// local is the text for this host's own log and terminal: Local when there is one, else Detail.
-func (s AgentStop) local() string {
+// HostText is the text for this host's own log and terminal: Local when there is one, else Detail.
+func (s AgentStop) HostText() string {
 	if s.Local != "" {
 		return s.Local
 	}
 	return s.Detail
 }
 
-// reportedProgram is the program name a reported stop detail may carry (cli#4809).
-func reportedProgram(base string) string { return base }
+// maxProgramName bounds the program name a reported stop detail carries.
+const maxProgramName = 32
+
+// reportedProgram is the program's name as a reported stop detail may carry it (cli#4809): the executable's base name, never a path
+// and never an argument, with control characters dropped and the length bounded. A name that leaves nothing reads "unnamed".
+func reportedProgram(base string) string {
+	base = strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return -1
+		}
+		return r
+	}, base)
+	if i := strings.IndexAny(base, " \t"); i >= 0 {
+		base = base[:i]
+	}
+	base = strings.ReplaceAll(base, "\\", "/")
+	if i := strings.LastIndex(base, "/"); i >= 0 {
+		base = base[i+1:]
+	}
+	if len(base) > maxProgramName {
+		base = strings.ToValidUTF8(base[:maxProgramName], "")
+	}
+	if base == "" {
+		return "unnamed"
+	}
+	return base
+}
 
 // WorktreeState is what worktree.create and worktree.remove decide on.
 type WorktreeState struct {

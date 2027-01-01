@@ -93,7 +93,7 @@ var (
 		}
 		for _, s := range stops {
 			if !s.Stopped {
-				return fmt.Errorf("an agent process in the worktree was not stopped: %s", output.SafeLine(s.Detail, 300))
+				return fmt.Errorf("an agent process in the worktree was not stopped: %s", output.SafeLine(s.HostText(), 300))
 			}
 		}
 		return nil

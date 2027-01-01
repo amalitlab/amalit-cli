@@ -51,10 +51,10 @@ func TestReportedStopDetailHoldsNoCommandLine4809(t *testing.T) {
 			t.Errorf("%s: detail %q does not name %q", name, s.Detail, want)
 		}
 		noLeaks4809(t, name, s.Detail)
-		if !strings.Contains(s.local(), plantedArgv4809) {
-			t.Errorf("%s: the host-only text %q must keep the command line", name, s.local())
+		if !strings.Contains(s.HostText(), plantedArgv4809) {
+			t.Errorf("%s: the host-only text %q must keep the command line", name, s.HostText())
 		}
-		if s.Detail == s.local() {
+		if s.Detail == s.HostText() {
 			t.Errorf("%s: the reported and the host-only text are the same, so the command line reached the report", name)
 		}
 	}

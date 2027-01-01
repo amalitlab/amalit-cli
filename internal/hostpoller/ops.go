@@ -911,7 +911,8 @@ func (p *Poller) stopWorkerProcess(ctx context.Context, op Operation, ref string
 				kind = "stop-unconfirmed"
 				unstopped++
 			}
-			say(kind, fmt.Sprintf("in worktree %s: %s", t, s.Detail))
+			// The report to the server holds pid and program name; the host's own log keeps the rendered command line (cli#4809).
+			sayLocal(kind, fmt.Sprintf("in worktree %s: %s", t, s.Detail), fmt.Sprintf("in worktree %s: %s", t, s.HostText()))
 		}
 	}
 	return strings.Join(parts, "; "), found > 0 && unstopped == 0
