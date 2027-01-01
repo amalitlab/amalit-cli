@@ -1,0 +1,9 @@
+# cli#4631 (amalit-server#9345): the host's reset-at-start opt-in. Its own document, apart from HostRunPlatform on
+# purpose: a server older than #9345 lacks AgentTeamHost.resetWorktreeOnStart, and a field the shared document
+# selected would fail the whole platform read (assignments, delivery, poll settings), not just this feature.
+# Read with the host key only, like HostRunPlatform. Any failure of this read counts as OFF.
+query HostResetSetting($appRef: String!, $hostId: String!) {
+  agentTeamHost(appRef: $appRef, hostId: $hostId) {
+    resetWorktreeOnStart
+  }
+}
