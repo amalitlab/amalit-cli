@@ -88,6 +88,18 @@ agent was started, and whether its pid is known, do not matter. The terminal is 
 in ` + OrcaTerminalHandleEnv + ` when that is set, else the one terminal this worker's
 binding has on this host.
 
+On a Mac with no Orca terminal for this worker, an agent that runs in Terminal.app
+or iTerm2 is cleared through that app's own scripting interface, by the same helper
+with the same checks. It needs a one-time macOS Automation grant per app (System
+Settings > Privacy & Security > Automation: allow the entry macOS lists for amalit (expected to be
+the terminal app that runs it) to control Terminal or iTerm2; a person at the Mac does this,
+and amalit does not request it itself). It writes only to the one tab whose tty is this agent's, and only when
+exactly one tab has it. Without the grant the reset refuses before any write
+(reason grant_missing_terminal or grant_missing_iterm2, code -1743, the setup step
+named, a line in ~/Library/Logs/amalit/host-run.log); other reasons of this path:
+terminal_app_not_running, terminal_app_unreadable, tty_not_unique,
+terminal_worktree_mismatch.
+
 Terminal check: before anything is written, the terminal is found and its prompt
 box is read, as ` + "`amalit orca terminal input`" + ` reads it. Text in the box refuses
 (reason draft), an open menu or question refuses (menu_or_question), and so does
@@ -196,6 +208,7 @@ and its length), so a footer the check does not know can be told from a menu.
 				// cli#4578: a refusal waiting cannot cure is said once to whoever this worker reports to.
 				noteUncurableRefusal(cmd.Context(), f, reason)
 				logRefusal(cmd.Context(), reason, unmatched, time.Now())
+				logGrantRefusal(reason, time.Now())
 				return refuseResetContextAt(reason, where)
 			}
 			o.clearHandle = handle

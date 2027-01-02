@@ -27,7 +27,7 @@ const (
 // uncurableRefusal says whether waiting cannot cure a refusal reason.
 func uncurableRefusal(reason string) bool {
 	switch reason {
-	case "unrecognized", refusalProbe, refusalOrca, refusalNoTerminal:
+	case "unrecognized", refusalProbe, refusalOrca, refusalNoTerminal, refusalGrantTerminal, refusalGrantITerm2:
 		return true
 	}
 	return false

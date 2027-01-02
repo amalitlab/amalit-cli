@@ -18,7 +18,6 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/cmd/orca"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
-	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
@@ -65,6 +64,8 @@ const (
 	resetHelperNotStarted   = "helper_not_started"
 	resetPending            = "pending"
 	resetNone               = "none"
+	// resetGrantMissing: the terminal app refused the first read (-1743), so nothing was typed (cli#4431); Reason names the app.
+	resetGrantMissing = "grant_missing"
 )
 
 // clearRequest is what the parent hands the helper, in a 0600 file beside the binding.
@@ -147,9 +148,11 @@ var (
 
 // clearHelperDeps are the helper's seams.
 type clearHelperDeps struct {
-	client *orcaterm.Client
-	clock  orca.TypeClock
-	record func(resetStatus) error
+	client orca.Terminals
+	// grantProblem, for a terminal-app request, answers a refusal code when the app may not be driven (cli#4431); nil for Orca.
+	grantProblem func(context.Context) string
+	clock        orca.TypeClock
+	record       func(resetStatus) error
 	// The session hook's seams (cli#4578). hookFired says the hook has run in this session (until it has, the reset
 	// treats it as absent); markTyped stamps the request with the moment /clear is about to be typed; signal reads the
 	// hook's stamps for this reset. All nil in a test that stands for "no hook".
@@ -241,6 +244,14 @@ func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest
 			return finish(resetTriggerUnconfirmed, "", sendStep)
 		}
 		return finish(resetTimeout, "", waitStep)
+	}
+	// A terminal app whose Automation grant is gone writes nothing: the read that finds it out comes first (cli#4431).
+	if d.grantProblem != nil {
+		if code := d.grantProblem(ctx); code != "" {
+			st.Reason = code
+			logGrantRefusal(code, d.now()) // the host agent's log names it too, beside the reset log's record
+			return finish(resetGrantMissing, "", stepCheck)
+		}
 	}
 	hookOn := d.hookFired != nil && d.signal != nil && req.ResetID != "" && d.hookFired()
 	entry.SessionHook = hookOn
@@ -365,8 +376,15 @@ func (d clearHelperDeps) awaitClearFinished(ctx context.Context) (resetSignal, b
 // clearHelperDepsFor is the helper's real seams: Orca, the clock, and the record written under the binding's lock.
 func clearHelperDepsFor(f *cmdutil.Factory, loc bindingLoc, req clearRequest) clearHelperDeps {
 	now := time.Now
+	var client orca.Terminals = orca.NewTypingClient(f)
+	if mc := macClientFor(req.Handle); mc != nil {
+		client = mc // a terminal app on a Mac with no Orca (cli#4431): the same engine, another surface
+	}
 	return clearHelperDeps{
-		client: orca.NewTypingClient(f),
+		client: client,
+		grantProblem: func(ctx context.Context) string {
+			return macGrantProblem(ctx, req.Handle)
+		},
 		clock: orca.TypeClock{
 			Now: now, Poll: clearHelperPoll, Deadline: now().Add(clearHelperDeadline),
 			Sleep: func(ctx context.Context, d time.Duration) error {
@@ -599,7 +617,7 @@ func SetHelperProcessForTest(alive func(int) bool, token func(int) (string, erro
 // once, so a test never reaches Orca or waits for the helper's deadline. TESTS ONLY.
 func SetClearTypingForTest(typed func(handle string)) func() {
 	old := typeStep
-	typeStep = func(_ context.Context, _ *orcaterm.Client, s orca.TypeStep, _ orca.TypeClock) orca.TypeResult {
+	typeStep = func(_ context.Context, _ orca.Terminals, s orca.TypeStep, _ orca.TypeClock) orca.TypeResult {
 		typed(s.Handle)
 		return orca.TypeResult{Outcome: orca.TypeNotStarted}
 	}

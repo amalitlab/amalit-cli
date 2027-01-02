@@ -19,6 +19,7 @@ func TestOnlyResetContextUsesTheNarrowCheck4578(t *testing.T) {
 		"internal/cmd/orca/reset_input.go":            true,
 		"internal/cmd/team/reset_context_clear.go":    true,
 		"internal/cmd/team/reset_context_terminal.go": true,
+		"internal/cmd/team/reset_context_mac.go":      true, // reset-context's own finder for a terminal app (cli#4431)
 	}
 	root := filepath.Join("..", "..", "..")
 	var bad []string

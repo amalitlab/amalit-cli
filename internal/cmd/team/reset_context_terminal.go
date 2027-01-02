@@ -8,6 +8,7 @@ import (
 	"github.com/amalitlab/amalit-cli/v2/internal/cmd/orca"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/macterm"
 	tp "github.com/amalitlab/amalit-cli/v2/internal/terminalprobe"
 )
 
@@ -42,13 +43,13 @@ func SetOwnInputReaderForTest(fn func(ctx context.Context, f *cmdutil.Factory, w
 	return func() { readOwnInput = old }
 }
 
-// clearTerminal finds the terminal the clear is typed into, or says why there is none. It reads, and writes nothing.
+// clearTerminalOrca finds the Orca terminal the clear is typed into, or says why there is none. It reads, and writes nothing.
 //
 // The terminal is the one Orca opened this agent in (ORCA_TERMINAL_HANDLE) when the environment carries it, else
 // the one terminal the worker's binding has on this host. How the agent was launched (a host with a pid, a host
 // relaunch without one, a hand start in a pane) is no part of the answer: only whether a terminal can be typed into.
 // noCheck skips the judgement of the prompt box (a draft, a menu), never the finding of the terminal.
-func clearTerminal(ctx context.Context, f *cmdutil.Factory, noCheck bool) (handle, reason, unmatched, where string) {
+func clearTerminalOrca(ctx context.Context, f *cmdutil.Factory, noCheck bool) (handle, reason, unmatched, where string) {
 	if !clearSupported {
 		return "", refusalUnsupported, "", ""
 	}
@@ -127,6 +128,10 @@ func refuseResetContextAt(reason, where string) error {
 		hint = "The reset types /clear into this agent's own Orca terminal, and none can be found: run `amalit team session shed` and clear by hand"
 	case refusalOrca:
 		hint = "Start or reach Orca and retry, or run `amalit team session shed` and clear by hand"
+	case refusalGrantTerminal, refusalGrantITerm2:
+		hint = "One-time setup: " + grantSetupStep(grantApp(reason)) + ". Until then run `amalit team session shed` and clear by hand"
+	case refusalAppNotRunning, refusalAppUnreadable, refusalTTYNotUnique, refusalOtherWorktree:
+		hint = "Run `amalit team session shed` and clear by hand"
 	}
 	place := ""
 	if where != "" && reason == string(tp.Unrecognized) {
@@ -151,6 +156,16 @@ func refusalWhy(reason string) string {
 		return "has no readable session binding, so its terminal cannot be looked up"
 	case "plan_mode":
 		return "is in plan mode, where a reset is not typed"
+	case refusalGrantTerminal, refusalGrantITerm2:
+		return "cannot be typed into: macOS Automation is not authorized for " + grantApp(reason) + " (" + macterm.GrantCode + ")"
+	case refusalAppNotRunning:
+		return "runs in a terminal app that is not answering as running"
+	case refusalAppUnreadable:
+		return "cannot be read through its terminal app"
+	case refusalTTYNotUnique:
+		return "is not the only tab of its terminal app with this tty, so which tab to clear cannot be told"
+	case refusalOtherWorktree:
+		return "runs in another worktree than the one being reset, so its terminal cannot be matched"
 	case "multiple_terminals":
 		return "is not the only agent terminal in this worktree, so which one to clear cannot be told"
 	}

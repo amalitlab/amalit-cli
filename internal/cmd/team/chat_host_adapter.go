@@ -106,7 +106,7 @@ func preparePostHostDelivery(f *cmdutil.Factory) postHostDeliveryPreparer {
 // newPostHostDeliverer is the C2 path's deliverer. Registered is required
 // for plain-directory workers' claim checks (cli#1989): without it they hold.
 func newPostHostDeliverer(srv delivery.Server, cfg *hostpoller.Config, state *hostpoller.State) *delivery.Deliverer {
-	d := delivery.New(srv, orcaterm.NewClient(orcaterm.Exec(cfg.Delivery.OrcaBin, orcaterm.CallTimeout)), cfg.DeliveryStateDir())
+	d := delivery.New(srv, deliveryTerminals(orcaterm.NewClient(orcaterm.Exec(cfg.Delivery.OrcaBin, orcaterm.CallTimeout)), cfg.Delivery.OrcaBin, nil), cfg.DeliveryStateDir())
 	d.Registered = func() delivery.Registered { return cfg.Registered(state) }
 	// cli#3902: the unmatched row is the poller's to keep. This one-shot pass
 	// would start a new episode on every post and replace the poller's entry.

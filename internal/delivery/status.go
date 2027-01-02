@@ -113,6 +113,15 @@ type Status struct {
 	// Both are cleared by a wake read that answered.
 	WakeFailures     int        `json:"wakeFailures,omitempty"`
 	WakeFailingSince *time.Time `json:"wakeFailingSince,omitempty"`
+	// Automation: the terminal apps of a Mac (by name) that refused this host's read with macOS's -1743, since when
+	// (cli#4431). Present only while the refusal stands; a list of that app that answers removes it.
+	Automation map[string]AutomationStatus `json:"automation,omitempty"`
+}
+
+// AutomationStatus is one terminal app's missing Automation grant: the code macOS gave and when it was first seen.
+type AutomationStatus struct {
+	Code  string    `json:"code"`
+	Since time.Time `json:"since"`
 }
 
 // ObserveWakes records a step's wake read. It writes nothing: Step does.
@@ -150,6 +159,7 @@ func NewStatusBook(stateDir string) *StatusBook {
 	b := &StatusBook{dir: stateDir, st: Status{Version: 1, Workers: map[string]WorkerStatus{}}}
 	if prev, err := ReadStatus(stateDir); err == nil {
 		b.st.Workers = prev.Workers
+		b.st.Automation = prev.Automation
 	}
 	return b
 }
@@ -197,6 +207,23 @@ func (b *StatusBook) NoScreen(ep HoldEpisode) {
 	}
 	w.NoScreen = &NoScreenStatus{Terminal: ep.Terminal, Since: ep.HeldSince.UTC(), Pending: ep.Pending}
 	b.st.Workers[ep.WorkerID] = w
+}
+
+// Automation records that the terminal app named app refused the host's read for lack of the macOS Automation grant
+// (missing) or answered it (not missing). It writes nothing: Step does. The first time a refusal is seen is kept.
+func (b *StatusBook) Automation(app, code string, missing bool, at time.Time) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if !missing {
+		delete(b.st.Automation, app)
+		return
+	}
+	if b.st.Automation == nil {
+		b.st.Automation = map[string]AutomationStatus{}
+	}
+	if _, ok := b.st.Automation[app]; !ok {
+		b.st.Automation[app] = AutomationStatus{Code: code, Since: at.UTC()}
+	}
 }
 
 // Step records a finished poller step and writes the snapshot: 0600, by
