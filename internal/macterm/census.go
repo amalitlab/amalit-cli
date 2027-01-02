@@ -146,12 +146,26 @@ type Target struct {
 	Family   string
 }
 
-// AppOf names the terminal app an executable belongs to: "" for any other.
+// exeOf is the executable of a command line: everything before the first " -" (an option) or " /" (a path argument). A
+// path with spaces inside a name is kept whole; a program named only inside an argument is not the executable.
+func exeOf(command string) string {
+	c := strings.TrimSpace(command)
+	cut := len(c)
+	for _, sep := range []string{" -", " /"} {
+		if i := strings.Index(c, sep); i >= 0 && i < cut {
+			cut = i
+		}
+	}
+	return c[:cut]
+}
+
+// AppOf names the terminal app an executable belongs to: "" for any other. It reads the executable, never an argument.
 func AppOf(command string) App {
+	exe := exeOf(command)
 	switch {
-	case strings.Contains(command, "/Terminal.app/Contents/MacOS/"):
+	case strings.HasPrefix(exe, "/") && strings.Contains(exe, "/Terminal.app/Contents/MacOS/"):
 		return Terminal
-	case strings.Contains(command, "/iTerm.app/Contents/MacOS/") || strings.Contains(command, "iTermServer"):
+	case strings.HasPrefix(exe, "/") && (strings.Contains(exe, "/iTerm.app/Contents/MacOS/") || strings.Contains(filepath.Base(exe), "iTermServer")):
 		return ITerm2
 	}
 	return ""

@@ -181,6 +181,7 @@ func logGrantRefusal(reason string, now time.Time) {
 		return
 	}
 	defer func() { _ = fh.Close() }()
+	_ = fh.Chmod(0o600) // whatever the umask or an older file's mode: the log is the owner's
 	_, _ = fmt.Fprintf(fh, "%s reset-context refused (%s): code %s; nothing was written. Setup: %s\n", now.UTC().Format(time.RFC3339), reason, macterm.GrantCode, grantSetupStep(grantApp(reason)))
 }
 

@@ -210,7 +210,9 @@ func TestMacPathDoesNotApplyWhereOrcaOrTheMacAreNotInvolved4431(t *testing.T) {
 	if _, reason, _, _ := clearTerminal(context.Background(), nil, false); reason != refusalNoTerminal {
 		t.Fatalf("an Orca ancestor keeps Orca's refusal: %q", reason)
 	}
-	// Another refusal of Orca's is not replaced either (a draft in an Orca terminal stays a draft).
+	// Another refusal of Orca's is not replaced either (a draft in an Orca terminal stays a draft), even where the Mac
+	// path WOULD find the terminal (no Orca ancestor, a tab that reads ready).
+	c.procs[0].Command = macTermApp
 	orcaClearTerminal = func(context.Context, *cmdutil.Factory, bool) (string, string, string, string) {
 		return "", refusalDraft, "", ""
 	}

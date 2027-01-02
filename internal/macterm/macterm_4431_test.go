@@ -409,3 +409,20 @@ func TestSendWritesOnlyWhileTheAgentStillRunsOnItsTTY4431(t *testing.T) {
 		}
 	}
 }
+
+// The app is the executable, never a word inside an argument.
+func TestAppOfReadsTheExecutableOnly4431(t *testing.T) {
+	for cmd, want := range map[string]App{
+		"/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal":                   Terminal,
+		"/Applications/iTerm.app/Contents/MacOS/iTerm2 --server":                                ITerm2,
+		"/Applications/iTerm.app/Contents/MacOS/iTermServer-3.6.0 /var/folders/x":               ITerm2,
+		`/bin/bash -c echo /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal`: "",
+		"/Users/u/bin/claude --add-dir /Applications/iTerm.app/Contents/MacOS/iTerm2":           "",
+		"/usr/bin/grep /Applications/iTerm.app/Contents/MacOS/iTerm2 x":                         "",
+		"Terminal": "",
+	} {
+		if got := AppOf(cmd); got != want {
+			t.Errorf("%q: %q want %q", cmd, got, want)
+		}
+	}
+}
