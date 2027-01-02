@@ -51,6 +51,8 @@ type Driver struct {
 	PidIsAgent func(pid int) bool
 	// Poll and Wait bound how long a verb waits for the reset to finish and the agent to idle.
 	Poll, Wait time.Duration
+
+	early []string // the terminal's screen in the first polls after the ask, for a failure's digest file (diagnosis only)
 }
 
 type driverState struct {
@@ -394,6 +396,12 @@ func (d *Driver) Reset(ctx context.Context) (Evidence, error) {
 	deadline := time.Now().Add(d.Wait)
 	for {
 		d.Sleep(d.Poll)
+		// The reset's own terminal check runs while the agent is mid-turn, and its refusal keeps no line: the screen as it was
+		// then is what names the row it could not read, and the deadline's screen is not that screen.
+		if len(d.early) < 8 {
+			scr, _ := d.orca(ctx, "read", "--terminal", d.env("RESET_E2E_TERMINAL"), "--screen")
+			d.early = append(d.early, fmt.Sprintf("[poll %d]\n%s", len(d.early)+1, scr))
+		}
 		if cur, err = d.status(ctx, wt); err != nil {
 			return Evidence{}, err
 		}
@@ -558,6 +566,9 @@ func (d *Driver) digestOfNewest(ctx context.Context) string {
 	// judged and never leaves this 0600 file).
 	if st, err := d.Run(ctx, d.env("RESET_E2E_WORKTREE"), nil, "amalit", "team", "session", "reset-context", "--status", "--json"); err == nil {
 		text += "\n--- reset-context --status --json ---\n" + string(st) + "\n"
+	}
+	if len(d.early) > 0 {
+		text += "\n--- the terminal screen in the first polls after the ask, mid-turn (diagnosis only) ---\n" + strings.Join(d.early, "\n") + "\n"
 	}
 	if scr, err := d.orca(ctx, "read", "--terminal", d.env("RESET_E2E_TERMINAL"), "--screen"); err == nil {
 		text += "\n--- the terminal screen now (diagnosis only) ---\n" + string(scr) + "\n"

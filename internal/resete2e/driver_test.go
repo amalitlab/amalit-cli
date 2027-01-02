@@ -389,7 +389,7 @@ func TestDriverTimeoutNamesWhatTheAgentDidBecauseTheHomeIsRemoved(t *testing.T) 
 	if st, e := os.Stat(p); e != nil || st.Mode().Perm() != 0o600 {
 		t.Fatalf("digest file %s: %v %v", p, e, st)
 	}
-	if b, _ := os.ReadFile(p); !strings.Contains(string(b), "--status --json") || !strings.Contains(string(b), "the terminal screen now") {
+	if b, _ := os.ReadFile(p); !strings.Contains(string(b), "--status --json") || !strings.Contains(string(b), "the terminal screen now") || !strings.Contains(string(b), "first polls after the ask") {
 		t.Fatalf("the digest file lacks the status and the screen:\n%s", b)
 	}
 }
