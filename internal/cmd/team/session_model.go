@@ -230,7 +230,7 @@ func reportSessionModel(ctx context.Context, f *cmdutil.Factory, client graphql.
 	if resp != nil && resp.UpdateSession != nil {
 		note = resp.UpdateSession.FamilyNote
 	}
-	defer printFamilyNote(f.IOStreams.ErrOut, f.JSON, note)
+	printFamilyNote(f.IOStreams.ErrOut, f.JSON, note)
 	return output.Write(f.IOStreams, f.JSON, modelReportDTO{SessionID: sessionID, Model: model, Family: family, Effort: effortString(effort), Reported: true, FamilyNote: note}, func(w io.Writer) error {
 		var parts []string
 		if model != nil {
