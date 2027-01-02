@@ -3,6 +3,8 @@ package macterm
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -73,11 +75,18 @@ var idleScreen = strings.Join([]string{
 	"  ⏵⏵ auto mode on (shift+tab to cycle)",
 }, "\n")
 
+func appExe(app App) string {
+	if app == ITerm2 {
+		return "/Applications/iTerm.app/Contents/MacOS/iTerm2"
+	}
+	return "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal"
+}
+
 func newPort(app App, m *fakeMac) *Port {
 	clock := time.Date(2027, 1, 2, 12, 0, 0, 0, time.UTC)
 	p := &Port{App: app, Run: m.run, Census: fakeCensus{
 		agents: []Agent{{PID: 80, TTY: "/dev/ttys005", Start: "Sat Jan  2 10:00:00 2027", Family: "claude", Cwd: "/w"}},
-		procs:  []Proc{{PID: 80, PPID: 70, TTY: "/dev/ttys005", Command: "/Users/u/.local/bin/claude"}},
+		procs:  []Proc{{PID: 70, PPID: 1, Command: appExe(app)}, {PID: 80, PPID: 70, TTY: "/dev/ttys005", Command: "/Users/u/.local/bin/claude", Foreground: true}},
 	}}
 	p.Now = func() time.Time { return clock }
 	p.Sleep = func(_ context.Context, d time.Duration) error { clock = clock.Add(d); return nil }
@@ -152,7 +161,7 @@ func TestListFiltersAndMarksWritable4431(t *testing.T) {
 	p.Census = fakeCensus{agents: []Agent{
 		{PID: 80, TTY: "/dev/ttys005", Family: "claude", Cwd: "/w", Start: "s"},
 		{PID: 81, TTY: "/dev/ttys099", Family: "codex", Cwd: "/v", Start: "s"}, // another app's tab: not listed
-	}}
+	}, procs: []Proc{{PID: 70, PPID: 1, Command: appExe(Terminal)}, {PID: 80, PPID: 70, TTY: "/dev/ttys005", Command: "/u/claude", Foreground: true}}}
 	terms, err := p.List(context.Background())
 	if err != nil || len(terms) != 1 {
 		t.Fatalf("one agent tab of this app: %+v %v", terms, err)
@@ -300,9 +309,9 @@ func TestFindTarget4431(t *testing.T) {
 }
 
 func TestParsePS4431(t *testing.T) {
-	out := "  80    75 ttys005 Sat Jan  2 10:00:00 2027 /Users/u/.local/bin/claude --model x\n 1 0 ?? Sat Jan  2 09:00:00 2027 /sbin/launchd\n garbage\n"
+	out := "  80    75 S+ ttys005 Sat Jan  2 10:00:00 2027 /Users/u/.local/bin/claude --model x\n 1 0 Ss ?? Sat Jan  2 09:00:00 2027 /sbin/launchd\n 81 75 T ttys006 Sat Jan  2 10:00:00 2027 /Users/u/.local/bin/claude\n garbage\n"
 	ps := parsePS(out)
-	if len(ps) != 2 || ps[0].TTY != "/dev/ttys005" || ps[0].Start != "Sat Jan 2 10:00:00 2027" || ps[1].TTY != "" || FamilyOf(ps[0].Command) != "claude" {
+	if len(ps) != 3 || !ps[0].Foreground || ps[2].Foreground || ps[0].TTY != "/dev/ttys005" || ps[0].Start != "Sat Jan 2 10:00:00 2027" || ps[1].TTY != "" || FamilyOf(ps[0].Command) != "claude" {
 		t.Fatalf("%+v", ps)
 	}
 }
@@ -321,17 +330,17 @@ func TestTheWriteScriptsArePinnedWhole4431(t *testing.T) {
 			"-e", "set n to 0",
 			"-e", "set busy to false",
 			"-e", `tell application "Terminal"`,
-			"-e", "repeat with w in windows",
-			"-e", "repeat with s in tabs of w",
-			"-e", "if (tty of s) is want then set n to n + 1",
+			"-e", "repeat with wi from 1 to (count of windows)",
+			"-e", "repeat with ti from 1 to (count of tabs of window wi)",
+			"-e", "if (tty of tab ti of window wi) is want then set n to n + 1",
 			"-e", "end repeat",
 			"-e", "end repeat",
 			"-e", "end tell",
 			"-e", `if n is not 1 or busy then return "refused|" & (n as text) & "|" & (busy as text)`,
 			"-e", `tell application "Terminal"`,
-			"-e", "repeat with w in windows",
-			"-e", "repeat with s in tabs of w",
-			"-e", "if (tty of s) is want then do script payload in s",
+			"-e", "repeat with wi from 1 to (count of windows)",
+			"-e", "repeat with ti from 1 to (count of tabs of window wi)",
+			"-e", "if (tty of tab ti of window wi) is want then do script payload in tab ti of window wi",
 			"-e", "end repeat",
 			"-e", "end repeat",
 			"-e", "end tell",
@@ -348,30 +357,30 @@ func TestTheWriteScriptsArePinnedWhole4431(t *testing.T) {
 			"-e", "set n to 0",
 			"-e", "set busy to false",
 			"-e", `tell application "iTerm2"`,
-			"-e", "repeat with w in windows",
-			"-e", "repeat with t in tabs of w",
-			"-e", "repeat with s in sessions of t",
-			"-e", "if (tty of s) is want then set n to n + 1",
+			"-e", "repeat with wi from 1 to (count of windows)",
+			"-e", "repeat with ti from 1 to (count of tabs of window wi)",
+			"-e", "repeat with si from 1 to (count of sessions of tab ti of window wi)",
+			"-e", "if (tty of session si of tab ti of window wi) is want then set n to n + 1",
 			"-e", "end repeat",
 			"-e", "end repeat",
 			"-e", "end repeat",
 			"-e", "end tell",
 			"-e", `tell application "iTerm2"`,
-			"-e", "repeat with w in windows",
-			"-e", "repeat with t in tabs of w",
-			"-e", "repeat with s in sessions of t",
-			"-e", "if (tty of s) is want then set busy to (is processing of s)",
+			"-e", "repeat with wi from 1 to (count of windows)",
+			"-e", "repeat with ti from 1 to (count of tabs of window wi)",
+			"-e", "repeat with si from 1 to (count of sessions of tab ti of window wi)",
+			"-e", "if (tty of session si of tab ti of window wi) is want then set busy to (is processing of session si of tab ti of window wi)",
 			"-e", "end repeat",
 			"-e", "end repeat",
 			"-e", "end repeat",
 			"-e", "end tell",
 			"-e", `if n is not 1 or busy then return "refused|" & (n as text) & "|" & (busy as text)`,
 			"-e", `tell application "iTerm2"`,
-			"-e", "repeat with w in windows",
-			"-e", "repeat with t in tabs of w",
-			"-e", "repeat with s in sessions of t",
-			"-e", "if (tty of s) is want then",
-			"-e", "tell s to write text payload newline yes",
+			"-e", "repeat with wi from 1 to (count of windows)",
+			"-e", "repeat with ti from 1 to (count of tabs of window wi)",
+			"-e", "repeat with si from 1 to (count of sessions of tab ti of window wi)",
+			"-e", "if (tty of session si of tab ti of window wi) is want then",
+			"-e", "tell session si of tab ti of window wi to write text payload newline yes",
 			"-e", "end if",
 			"-e", "end repeat",
 			"-e", "end repeat",
@@ -424,5 +433,51 @@ func TestAppOfReadsTheExecutableOnly4431(t *testing.T) {
 		if got := AppOf(cmd); got != want {
 			t.Errorf("%q: %q want %q", cmd, got, want)
 		}
+	}
+}
+
+// A stopped agent (Ctrl-Z) is a shell's job: a line typed then would run as a shell command. And an app that is not open,
+// or holds none of our agents, is never sent an Apple Event (it would launch it, or make the system ask where it is).
+func TestNoWriteToAStoppedAgentAndNoEventToAClosedApp4431(t *testing.T) {
+	m := &fakeMac{tabs: "/dev/ttys005|-\n", write: "wrote|1\n", read: "1|-\n" + idleScreen}
+	p := newPort(Terminal, m)
+	h := Handle{App: Terminal, TTY: "/dev/ttys005", PID: 80}.String()
+	p.Census = fakeCensus{procs: []Proc{{PID: 70, PPID: 1, Command: appExe(Terminal)}, {PID: 80, PPID: 70, TTY: "/dev/ttys005", Command: "/u/claude", Foreground: false}}}
+	if r := p.Send(context.Background(), h, "wake", orcaterm.SendOptions{}); r.Accepted || m.writes() != 0 {
+		t.Fatalf("a stopped agent is not typed into: %+v writes=%d", r, m.writes())
+	}
+	p.Census = fakeCensus{procs: []Proc{{PID: 80, PPID: 1, TTY: "/dev/ttys005", Command: "/u/claude", Foreground: true}}}
+	m.calls = nil
+	if _, err := p.Tabs(context.Background()); !errors.Is(err, ErrNotRunning) || len(m.calls) != 0 {
+		t.Fatalf("an app that is not open is not asked: %v calls=%d", err, len(m.calls))
+	}
+	if p.Hosts(context.Background()) {
+		t.Fatal("an agent outside the app is not the app's")
+	}
+}
+
+// The worktree an agent is in is the root of its git worktree: a subdirectory, or a symlinked path, is the same one.
+func TestWorktreeRootIsTheGitRootThroughSubdirsAndSymlinks4431(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "a", "b"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".git"), []byte("gitdir: x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(filepath.Join(root, "a", "b"), link); err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range []string{root, filepath.Join(root, "a", "b"), link} {
+		if got := WorktreeRoot(d); got != root {
+			t.Errorf("%s: %s want %s", d, got, root)
+		}
+	}
+	if WorktreeRoot("") != "" {
+		t.Error("empty stays empty")
 	}
 }

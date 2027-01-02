@@ -24,6 +24,10 @@ type Union struct {
 	// OnApp is told, for every app it lists, whether the read was refused for lack of the grant (missing true) or
 	// answered (false). It is not told of other failures. May be nil.
 	OnApp func(app App, missing bool)
+	// OrcaOptional says Orca is not installed here, so its failing to answer is the normal case. Otherwise an Orca that
+	// does not answer fails the list, as it did before the Mac adapters: a partial list would read as "those workers
+	// have no terminal".
+	OrcaOptional bool
 }
 
 func (u *Union) port(app App) *Port {
@@ -40,10 +44,16 @@ func (u *Union) port(app App) *Port {
 func (u *Union) List(ctx context.Context) ([]orcaterm.Terminal, error) {
 	terms, oerr := u.Orca.List(ctx)
 	if oerr != nil {
+		if !u.OrcaOptional {
+			return nil, oerr
+		}
 		terms = nil
 	}
 	added := false
 	for _, p := range u.Ports {
+		if !p.Hosts(ctx) {
+			continue // no agent of ours in this app: it is not asked, and a grant warning for it is not cleared
+		}
 		more, err := p.List(ctx)
 		switch {
 		case errors.Is(err, ErrGrantMissing):

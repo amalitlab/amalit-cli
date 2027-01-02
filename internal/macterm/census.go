@@ -2,6 +2,7 @@ package macterm
 
 import (
 	"context"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
@@ -15,6 +16,9 @@ type Proc struct {
 	TTY       string // "/dev/ttys005", "" when the process has none
 	Start     string // the start time as `ps` prints it, so a reused pid never matches
 	Command   string // the executable and its arguments
+	// Foreground is true when the process is in its tty's foreground process group (ps stat "+"): a stopped or
+	// backgrounded job is not what a typed line reaches.
+	Foreground bool
 }
 
 // Agent is a process that is a known agent, with where it runs.
@@ -50,16 +54,18 @@ func FamilyOf(command string) string {
 type ExecCensus struct{}
 
 func run(ctx context.Context, name string, args ...string) (string, error) {
-	out, err := exec.CommandContext(ctx, name, args...).Output() // #nosec G204 -- fixed binaries and arguments
+	cmd := exec.CommandContext(ctx, name, args...)       // #nosec G204 -- fixed binaries and arguments
+	cmd.Env = append(os.Environ(), "LC_ALL=C", "LANG=C") // lstart and the columns parsed below read the same in any locale
+	out, err := cmd.Output()
 	return string(out), err
 }
 
-// parsePS reads `ps -axo pid=,ppid=,tty=,lstart=,command=`. lstart is five words ("Tue Jan  2 15:04:05 2027").
+// parsePS reads `ps -axo pid=,ppid=,stat=,tty=,lstart=,command=`. lstart is five words ("Tue Jan  2 15:04:05 2027").
 func parsePS(out string) []Proc {
 	var procs []Proc
 	for _, ln := range strings.Split(out, "\n") {
 		f := strings.Fields(ln)
-		if len(f) < 9 {
+		if len(f) < 10 {
 			continue
 		}
 		pid, e1 := strconv.Atoi(f[0])
@@ -68,16 +74,17 @@ func parsePS(out string) []Proc {
 			continue
 		}
 		tty := ""
-		if f[2] != "??" && f[2] != "?" && f[2] != "-" {
-			tty = "/dev/" + strings.TrimPrefix(f[2], "/dev/")
+		if f[3] != "??" && f[3] != "?" && f[3] != "-" {
+			tty = "/dev/" + strings.TrimPrefix(f[3], "/dev/")
 		}
-		procs = append(procs, Proc{PID: pid, PPID: ppid, TTY: tty, Start: strings.Join(f[3:8], " "), Command: strings.Join(f[8:], " ")})
+		procs = append(procs, Proc{PID: pid, PPID: ppid, TTY: tty, Foreground: strings.Contains(f[2], "+") && !strings.Contains(f[2], "T"),
+			Start: strings.Join(f[4:9], " "), Command: strings.Join(f[9:], " ")})
 	}
 	return procs
 }
 
 func (ExecCensus) Procs(ctx context.Context) ([]Proc, error) {
-	out, err := run(ctx, "ps", "-axo", "pid=,ppid=,tty=,lstart=,command=")
+	out, err := run(ctx, "ps", "-axo", "pid=,ppid=,stat=,tty=,lstart=,command=")
 	if err != nil {
 		return nil, err
 	}
@@ -99,7 +106,7 @@ func cwdOf(ctx context.Context, pid int, start string) string {
 	if ok {
 		return v
 	}
-	v = lsofCwd(ctx, pid)
+	v = WorktreeRoot(lsofCwd(ctx, pid))
 	if v != "" {
 		cwdCache.Lock()
 		if len(cwdCache.m) > 256 {
@@ -195,4 +202,26 @@ func FindTarget(procs []Proc, pid int) (Target, bool) {
 		}
 	}
 	return Target{}, false
+}
+
+// WorktreeRoot is the root of the git worktree dir is in, with symlinks resolved: the path the reset compares a terminal's
+// directory with. An agent started in a subdirectory, or through a symlinked path, is still the worktree's. A directory
+// in no worktree is returned resolved, as it is.
+func WorktreeRoot(dir string) string {
+	if dir == "" {
+		return ""
+	}
+	if r, err := filepath.EvalSymlinks(dir); err == nil {
+		dir = r
+	}
+	for d := dir; ; {
+		if _, err := os.Lstat(filepath.Join(d, ".git")); err == nil {
+			return d
+		}
+		parent := filepath.Dir(d)
+		if parent == d {
+			return dir
+		}
+		d = parent
+	}
 }

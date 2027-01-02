@@ -110,7 +110,7 @@ func classify(r Result) error {
 	switch {
 	case strings.Contains(r.Stderr, "(-1743)") || strings.Contains(low, "not authorized to send apple events"):
 		return ErrGrantMissing
-	case strings.Contains(r.Stderr, "(-600)") || strings.Contains(r.Stderr, "(-1728)") || strings.Contains(low, "isn’t running") || strings.Contains(low, "isn't running"):
+	case strings.Contains(r.Stderr, "(-600)") || strings.Contains(low, "isn’t running") || strings.Contains(low, "isn't running"):
 		return ErrNotRunning
 	}
 	return ErrScript
@@ -121,25 +121,34 @@ func classify(r Result) error {
 // Each script takes its arguments from `argv`. A text argument is prefixed by one "x" the script strips, so a text that
 // starts with "-" is never read as an option by osascript.
 
-// tabLoop is the loop over every tab of the app, calling `visit` with a reference to it.
+// loopLines is the loop over every tab of the app, calling the visit lines with @S replaced by a specifier of the tab, written
+// out from the indexes ("tab ti of window wi"). The loop variable is never a reference to a tab: `contents of <variable>` is
+// AppleScript's dereference of the variable, not the tab's property, and the property is what is wanted.
 func loopLines(app App, visit []string) []string {
 	var l []string
-	switch app {
-	case ITerm2:
-		l = append(l, `tell application "iTerm2"`, `repeat with w in windows`, `repeat with t in tabs of w`, `repeat with s in sessions of t`)
-		l = append(l, visit...)
-		l = append(l, `end repeat`, `end repeat`, `end repeat`, `end tell`)
-	default:
-		l = append(l, `tell application "Terminal"`, `repeat with w in windows`, `repeat with s in tabs of w`)
-		l = append(l, visit...)
-		l = append(l, `end repeat`, `end repeat`, `end tell`)
+	spec := "tab ti of window wi"
+	if app == ITerm2 {
+		spec = "session si of tab ti of window wi"
 	}
+	sub := make([]string, len(visit))
+	for k, v := range visit {
+		sub[k] = strings.ReplaceAll(v, "@S", spec)
+	}
+	l = append(l, `tell application "`+string(app)+`"`, `repeat with wi from 1 to (count of windows)`, `repeat with ti from 1 to (count of tabs of window wi)`)
+	if app == ITerm2 {
+		l = append(l, `repeat with si from 1 to (count of sessions of tab ti of window wi)`)
+	}
+	l = append(l, sub...)
+	if app == ITerm2 {
+		l = append(l, `end repeat`)
+	}
+	l = append(l, `end repeat`, `end repeat`, `end tell`)
 	return l
 }
 
 func procExpr(app App) string {
 	if app == ITerm2 {
-		return `(is processing of s) as text`
+		return `(is processing of @S) as text`
 	}
 	return `"-"`
 }
@@ -159,7 +168,7 @@ func script(app App, body ...string) []string {
 // listScript prints one line per tab: "<tty>|<processing>".
 func listScript(app App) []string {
 	body := []string{`on run argv`, `set out to ""`}
-	body = append(body, loopLines(app, []string{`set out to out & (tty of s) & "|" & ` + procExpr(app) + ` & linefeed`})...)
+	body = append(body, loopLines(app, []string{`set out to out & (tty of @S) & "|" & ` + procExpr(app) + ` & linefeed`})...)
 	body = append(body, `return out`, `end run`)
 	return script(app, body...)
 }
@@ -168,9 +177,9 @@ func listScript(app App) []string {
 func readScript(app App, tty string) []string {
 	body := []string{`on run argv`, `set want to text 2 thru -1 of (item 1 of argv)`, `set n to 0`, `set body to ""`, `set proc to "-"`}
 	body = append(body, loopLines(app, []string{
-		`if (tty of s) is want then`,
+		`if (tty of @S) is want then`,
 		`set n to n + 1`,
-		`set body to (contents of s) as text`,
+		`set body to (contents of @S) as text`,
 		`set proc to ` + procExpr(app),
 		`end if`,
 	})...)
@@ -181,21 +190,21 @@ func readScript(app App, tty string) []string {
 // writeScript types text into the tab whose tty is argv item 1, only when exactly one tab has it (and, on iTerm2, it is
 // not processing). Prints "wrote|1" or "refused|<matches>|<processing>". newline false is iTerm2 only.
 func writeScript(app App, tty, text string, newline bool) []string {
-	count := loopLines(app, []string{`if (tty of s) is want then set n to n + 1`})
+	count := loopLines(app, []string{`if (tty of @S) is want then set n to n + 1`})
 	var act []string
 	if app == ITerm2 {
 		nl := "yes"
 		if !newline {
 			nl = "no"
 		}
-		act = loopLines(app, []string{`if (tty of s) is want then`, `tell s to write text payload newline ` + nl, `end if`})
+		act = loopLines(app, []string{`if (tty of @S) is want then`, `tell @S to write text payload newline ` + nl, `end if`})
 	} else {
-		act = loopLines(app, []string{`if (tty of s) is want then do script payload in s`})
+		act = loopLines(app, []string{`if (tty of @S) is want then do script payload in @S`})
 	}
 	// iTerm2 only: whether the matched session is producing output now.
 	busyLines := []string{}
 	if app == ITerm2 {
-		busyLines = loopLines(app, []string{`if (tty of s) is want then set busy to (is processing of s)`})
+		busyLines = loopLines(app, []string{`if (tty of @S) is want then set busy to (is processing of @S)`})
 	}
 	body := []string{`on run argv`, `set want to text 2 thru -1 of (item 1 of argv)`, `set payload to text 2 thru -1 of (item 2 of argv)`, `set n to 0`, `set busy to false`}
 	body = append(body, count...)

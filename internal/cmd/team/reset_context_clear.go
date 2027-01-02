@@ -249,6 +249,7 @@ func runClearHelperWith(ctx context.Context, d clearHelperDeps, req clearRequest
 	if d.grantProblem != nil {
 		if code := d.grantProblem(ctx); code != "" {
 			st.Reason = code
+			logGrantRefusal(code, d.now()) // the host agent's log names it too, beside the reset log's record
 			return finish(resetGrantMissing, "", stepCheck)
 		}
 	}

@@ -40,6 +40,8 @@ func TestMain(m *testing.M) {
 		fmt.Fprintf(os.Stderr, "agent pid sandbox: %v\n", err)
 		os.Exit(1)
 	}
+	// cli#4431: no test may send an Apple Event to the Mac it runs on; one that wants the Mac path installs its own seams.
+	macEnabled = func() bool { return false }
 	runInertSweepOrca2404()
 	failIfPrivateOrca2786()
 	runAmbientTrap2786()

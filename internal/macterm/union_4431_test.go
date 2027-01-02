@@ -53,7 +53,7 @@ func TestUnionRoutesByHandleAndKeepsOrcaWhole4431(t *testing.T) {
 
 func TestUnionWithoutOrcaListsTheTerminalAppsAndSaysNothingElse4431(t *testing.T) {
 	m := &fakeMac{tabs: "/dev/ttys005|-\n"}
-	u := &Union{Orca: &fakeOrca{err: errors.New("orca not running")}, Ports: []*Port{newPort(Terminal, m)}}
+	u := &Union{Orca: &fakeOrca{err: errors.New("orca not running")}, Ports: []*Port{newPort(Terminal, m)}, OrcaOptional: true}
 	terms, err := u.List(context.Background())
 	if err != nil || len(terms) != 1 {
 		t.Fatalf("Orca absent is the normal case on a plain Mac: %+v %v", terms, err)
@@ -61,6 +61,20 @@ func TestUnionWithoutOrcaListsTheTerminalAppsAndSaysNothingElse4431(t *testing.T
 	m.tabs = "/dev/ttys099|-\n" // no agent tab
 	if _, err := u.List(context.Background()); err == nil {
 		t.Fatal("Orca's error is returned when nothing else is listed")
+	}
+	// Where Orca IS installed, its failure to answer is never papered over by the Mac tabs: a partial list would read
+	// as "those workers have no terminal".
+	m.tabs = "/dev/ttys005|-\n"
+	u.OrcaOptional = false
+	if terms, err := u.List(context.Background()); err == nil || len(terms) != 0 {
+		t.Fatalf("an Orca that is installed and does not answer fails the list: %+v %v", terms, err)
+	}
+	// An app that holds none of our agents is never asked for its tabs.
+	u.OrcaOptional = true
+	m.calls = nil
+	u.Ports[0].Census = fakeCensus{procs: []Proc{{PID: 70, PPID: 1, Command: appExe(Terminal)}}}
+	if _, _ = u.List(context.Background()); len(m.calls) != 0 {
+		t.Fatalf("no agent of ours in the app, so no Apple Event: %v", m.calls)
 	}
 }
 
@@ -101,5 +115,18 @@ func TestANotRunningAppIsNeverStartedByARead4431(t *testing.T) {
 	}
 	if err := p.CheckGrant(context.Background()); !errors.Is(err, ErrNotRunning) {
 		t.Fatalf("%v", err)
+	}
+}
+
+// An app that holds none of our agents is not asked, and a grant warning recorded for it is neither set nor cleared by
+// a list that never asked: OnApp is not called for it.
+func TestUnionLeavesAnAppWithNoAgentOfOursAlone4431(t *testing.T) {
+	m := &fakeMac{tabs: "/dev/ttys005|-\n"}
+	p := newPort(Terminal, m)
+	p.Census = fakeCensus{procs: []Proc{{PID: 70, PPID: 1, Command: appExe(Terminal)}}}
+	var told int
+	u := &Union{Orca: &fakeOrca{}, Ports: []*Port{p}, OnApp: func(App, bool) { told++ }}
+	if _, err := u.List(context.Background()); err != nil || told != 0 || len(m.calls) != 0 {
+		t.Fatalf("told=%d calls=%d err=%v", told, len(m.calls), err)
 	}
 }

@@ -130,7 +130,7 @@ func refuseResetContextAt(reason, where string) error {
 		hint = "Start or reach Orca and retry, or run `amalit team session shed` and clear by hand"
 	case refusalGrantTerminal, refusalGrantITerm2:
 		hint = "One-time setup: " + grantSetupStep(grantApp(reason)) + ". Until then run `amalit team session shed` and clear by hand"
-	case refusalAppNotRunning, refusalAppUnreadable, refusalTTYNotUnique:
+	case refusalAppNotRunning, refusalAppUnreadable, refusalTTYNotUnique, refusalOtherWorktree:
 		hint = "Run `amalit team session shed` and clear by hand"
 	}
 	place := ""
@@ -164,6 +164,8 @@ func refusalWhy(reason string) string {
 		return "cannot be read through its terminal app"
 	case refusalTTYNotUnique:
 		return "is not the only tab of its terminal app with this tty, so which tab to clear cannot be told"
+	case refusalOtherWorktree:
+		return "runs in another worktree than the one being reset, so its terminal cannot be matched"
 	case "multiple_terminals":
 		return "is not the only agent terminal in this worktree, so which one to clear cannot be told"
 	}

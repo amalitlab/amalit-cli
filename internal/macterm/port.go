@@ -52,6 +52,22 @@ func (p *Port) sleep(ctx context.Context, d time.Duration) error {
 // Tabs lists the app's tabs. The first Apple Event a port sends is this read, so a missing grant surfaces here, with
 // nothing written.
 func (p *Port) Tabs(ctx context.Context) ([]Tab, error) {
+	// An app that is not open is never sent an Apple Event: the event would launch it, or make the system ask where it is.
+	// The process table says it is open, with none of the app's terms in a script.
+	procs, perr := p.Census.Procs(ctx)
+	if perr != nil {
+		return nil, ErrScript
+	}
+	open := false
+	for _, pr := range procs {
+		if AppOf(pr.Command) == p.App {
+			open = true
+			break
+		}
+	}
+	if !open {
+		return nil, ErrNotRunning
+	}
 	r := p.Run(ctx, listScript(p.App))
 	if err := classify(r); err != nil {
 		return nil, err
@@ -65,10 +81,32 @@ func (p *Port) CheckGrant(ctx context.Context) error {
 	return err
 }
 
+// Hosts says whether an agent of this host runs in a tab of the app, read from the process table alone. The delivery
+// sweep asks an app for its tabs only when it does: an app holding no agent of ours is never sent an Apple Event, so the
+// system's one-time consent question comes only where the agent the grant is for actually runs.
+func (p *Port) Hosts(ctx context.Context) bool {
+	procs, err := p.Census.Procs(ctx)
+	if err != nil {
+		return false
+	}
+	for _, pr := range procs {
+		if pr.TTY == "" || FamilyOf(pr.Command) == "" {
+			continue
+		}
+		if t, ok := FindTarget(procs, pr.PID); ok && t.App == p.App {
+			return true
+		}
+	}
+	return false
+}
+
 // List returns the terminals the callers choose among: every tab whose tty hosts a known agent, and the tabs of agents
 // named by a handle the caller holds. A terminal is Writable only when exactly one tab has its tty and (on iTerm2) it
 // is not producing output.
 func (p *Port) List(ctx context.Context) ([]orcaterm.Terminal, error) {
+	if !p.Hosts(ctx) {
+		return nil, nil
+	}
 	tabs, err := p.Tabs(ctx)
 	if errors.Is(err, ErrNotRunning) {
 		return nil, nil // an app that is not open has no terminal; it is not an error, and it was not started
@@ -217,7 +255,8 @@ func (p *Port) agentRuns(ctx context.Context, h Handle) bool {
 	}
 	for _, pr := range procs {
 		if pr.PID == h.PID {
-			return pr.TTY == h.TTY && FamilyOf(pr.Command) != ""
+			// A stopped agent (Ctrl-Z) is a shell's job, not the tab's foreground: text typed then runs as a shell command.
+			return pr.TTY == h.TTY && FamilyOf(pr.Command) != "" && pr.Foreground
 		}
 	}
 	return false

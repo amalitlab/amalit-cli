@@ -38,6 +38,7 @@ var macIdle = strings.Join([]string{
 }, "\n")
 
 type macCensusFake struct {
+	cwd   string // the agent's directory; "" is this worktree
 	calls int
 	procs []macterm.Proc
 }
@@ -46,8 +47,12 @@ func (c *macCensusFake) Procs(context.Context) ([]macterm.Proc, error) {
 	c.calls++
 	return c.procs, nil
 }
-func (c *macCensusFake) Agents(context.Context) ([]macterm.Agent, error) {
-	return []macterm.Agent{{PID: 80, TTY: "/dev/ttys005", Start: "s", Family: "claude", Cwd: "/w"}}, nil
+func (c *macCensusFake) Agents(ctx context.Context) ([]macterm.Agent, error) {
+	wt, _ := clearWorktree(ctx) // the agent runs in this worktree
+	if c.cwd != "" {
+		wt = c.cwd
+	}
+	return []macterm.Agent{{PID: 80, TTY: "/dev/ttys005", Start: "s", Family: "claude", Cwd: wt}}, nil
 }
 
 type macRun struct {
@@ -88,7 +93,7 @@ func macProcs() []macterm.Proc {
 	return []macterm.Proc{
 		{PID: 60, PPID: 1, Command: macTermApp},
 		{PID: 70, PPID: 60, TTY: "/dev/ttys005", Command: "login -pf u"},
-		{PID: 80, PPID: 70, TTY: "/dev/ttys005", Command: "/Users/u/.local/bin/claude"},
+		{PID: 80, PPID: 70, TTY: "/dev/ttys005", Command: "/Users/u/.local/bin/claude", Foreground: true},
 		{PID: 100, PPID: 80, Command: "amalit team session reset-context"},
 	}
 }
@@ -171,7 +176,7 @@ func TestMacResetRefusesADraftATwinTTYAndAnUnreadableApp4431(t *testing.T) {
 	if h, reason, _, _ := clearTerminal(context.Background(), nil, true); reason != "" || h == "" {
 		t.Fatalf("--no-terminal-check: %q %q", h, reason)
 	}
-	m.read = "1|-\n" + strings.Replace(macIdle, "❯ ", "❯ ", 1)
+	m.read = "1|-\n" + macIdle
 	m.tabs = "/dev/ttys005|-\n/dev/ttys005|-\n"
 	if _, reason, _, _ := clearTerminal(context.Background(), nil, true); reason != refusalTTYNotUnique {
 		t.Fatalf("two tabs with the agent's tty: %q", reason)
@@ -244,6 +249,30 @@ func TestHelperStopsBeforeTypingWhenTheGrantWentAway4431(t *testing.T) {
 	}
 }
 
+// The join the unit tests above do not make: the helper, its real deps builder and a real macterm.Port whose app
+// refuses the read. Nothing is written to the app, the reset record says grant_missing, and the host log has the line.
+func TestHelperThroughThePortRecordsAMissingGrantAndWritesNothing4431(t *testing.T) {
+	m := &macRun{err: macGrantEr}
+	log := filepath.Join(t.TempDir(), "host-run.log")
+	t.Cleanup(SetMacSeamsForTest(true, &macCensusFake{procs: macProcs()}, m.run, 100, log))
+	req := clearRequest{Version: 1, SessionID: "s", WorkerID: "w", Checkpoint: "c", Handle: "mac:Terminal:/dev/ttys005:80", Worktree: "/w", StartedAt: time.Now()}
+	d := clearHelperDepsFor(nil, bindingLoc{}, req)
+	var recorded resetStatus
+	d.record = func(st resetStatus) error { recorded = st; return nil }
+	d.log = nil
+	got := runClearHelperWith(context.Background(), d, req)
+	if got.Outcome != resetGrantMissing || recorded.Outcome != resetGrantMissing || got.Reason != refusalGrantTerminal {
+		t.Fatalf("%+v", got)
+	}
+	if m.wrote() {
+		t.Fatal("nothing was written to the app")
+	}
+	b, err := os.ReadFile(log)
+	if err != nil || !strings.Contains(string(b), "-1743") {
+		t.Fatalf("the host log names it: %q %v", b, err)
+	}
+}
+
 func TestHelperGrantCheckIsSilentForOrcaHandles4431(t *testing.T) {
 	m, _, _ := macSetup(t, "")
 	if code := macGrantProblem(context.Background(), "term_abc"); code != "" || len(m.calls) != 0 {
@@ -258,11 +287,11 @@ func TestHelperGrantCheckIsSilentForOrcaHandles4431(t *testing.T) {
 func TestDeliveryTerminalsIsTheOrcaClientOffAMac4431(t *testing.T) {
 	var orcaOnly macterm.Surface = &macRunFakeSurface{}
 	t.Cleanup(SetMacSeamsForTest(false, &macCensusFake{}, (&macRun{}).run, 1, ""))
-	if got := deliveryTerminals(orcaOnly, nil); got != orcaOnly {
+	if got := deliveryTerminals(orcaOnly, "", nil); got != orcaOnly {
 		t.Fatalf("off a Mac delivery is unchanged: %T", got)
 	}
 	SetMacSeamsForTest(true, &macCensusFake{}, (&macRun{}).run, 1, "")
-	u, ok := deliveryTerminals(orcaOnly, nil).(*macterm.Union)
+	u, ok := deliveryTerminals(orcaOnly, "", nil).(*macterm.Union)
 	if !ok || u.Orca != orcaOnly || len(u.Ports) != len(macterm.Apps) {
 		t.Fatalf("on a Mac: Orca plus both terminal apps: %T", u)
 	}
@@ -278,8 +307,12 @@ func TestHostStatusNamesAMissingAutomationGrant4431(t *testing.T) {
 	now := time.Date(2027, 1, 2, 13, 0, 0, 0, time.UTC)
 	book := delivery.NewStatusBook(cfg.DeliveryStateDir())
 	m := &macRun{err: macGrantEr}
-	t.Cleanup(SetMacSeamsForTest(true, &macCensusFake{procs: macProcs()}, m.run, 1, filepath.Join(dir, "host-run.log")))
-	u, ok := deliveryTerminals(&macRunFakeOrca{}, book).(*macterm.Union)
+	both := append(macProcs(),
+		macterm.Proc{PID: 61, PPID: 1, Command: "/Applications/iTerm.app/Contents/MacOS/iTerm2"},
+		macterm.Proc{PID: 71, PPID: 61, TTY: "/dev/ttys008", Command: "login -pf u"},
+		macterm.Proc{PID: 81, PPID: 71, TTY: "/dev/ttys008", Command: "/Users/u/.local/bin/claude", Foreground: true})
+	t.Cleanup(SetMacSeamsForTest(true, &macCensusFake{procs: both}, m.run, 1, filepath.Join(dir, "host-run.log")))
+	u, ok := deliveryTerminals(&macRunFakeOrca{}, "", book).(*macterm.Union)
 	if !ok {
 		t.Fatal("on a Mac delivery types through the union")
 	}
@@ -326,4 +359,41 @@ func (macRunFakeOrca) List(context.Context) ([]orcaterm.Terminal, error)   { ret
 func (macRunFakeOrca) ReadScreen(context.Context, string) *orcaterm.Screen { return nil }
 func (macRunFakeOrca) Send(context.Context, string, string, orcaterm.SendOptions) orcaterm.Receipt {
 	return orcaterm.Receipt{}
+}
+
+// An agent in another worktree than the one being reset is refused by the parent, before the checkpoint is written, not
+// by the helper after it. A subdirectory or a symlinked path of the same worktree is the same worktree.
+func TestMacResetRefusesAnAgentOfAnotherWorktree4431(t *testing.T) {
+	_, c, _ := macSetup(t, "")
+	c.cwd = "/somewhere/else"
+	_, reason, _, _, tried := clearTerminalMac(context.Background(), false)
+	if !tried || reason != refusalOtherWorktree {
+		t.Fatalf("%q %v", reason, tried)
+	}
+}
+
+// The status file is a local record a person may have edited: an app or a code in it that this path never writes is
+// printed as "withheld", with no control byte, in the DTO and so in both outputs.
+func TestHostStatusWithholdsAnEditedAutomationRecord4431(t *testing.T) {
+	dir := t.TempDir()
+	cfg := &hostpoller.Config{StateFile: filepath.Join(dir, "state.json"), PollIntervalSeconds: 30, Delivery: hostpoller.DeliveryConfig{Enabled: true, OrcaBin: "/bin/true"}}
+	now := time.Date(2027, 1, 2, 13, 0, 0, 0, time.UTC)
+	book := delivery.NewStatusBook(cfg.DeliveryStateDir())
+	book.Automation("evil\x1b[31mapp", "-1\x1b[2Jcode", true, now)
+	if err := book.Step(now, delivery.StepRead); err != nil {
+		t.Fatal(err)
+	}
+	d := hostDeliveryStatus(cfg, now)
+	if len(d.Automation) != 1 {
+		t.Fatalf("%+v", d.Automation)
+	}
+	a := d.Automation[0]
+	for _, v := range []string{a.App, a.Code, a.Setup} {
+		if strings.ContainsRune(v, 0x1b) {
+			t.Fatalf("a control byte reached the output: %q", v)
+		}
+	}
+	if a.App != "withheld" || a.Code != "withheld" || !strings.Contains(a.Setup, "control withheld") {
+		t.Fatalf("%+v", a)
+	}
 }

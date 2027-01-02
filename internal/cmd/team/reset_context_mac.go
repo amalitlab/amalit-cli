@@ -5,8 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"time"
 
@@ -29,6 +31,9 @@ const (
 	refusalAppNotRunning = "terminal_app_not_running"
 	refusalAppUnreadable = "terminal_app_unreadable"
 	refusalTTYNotUnique  = "tty_not_unique"
+	// refusalOtherWorktree: the agent this process belongs to runs in another worktree than the one being reset, so the
+	// helper would stop at its own look after the checkpoint was written.
+	refusalOtherWorktree = "terminal_worktree_mismatch"
 )
 
 // The seams: a test stands in for the Mac.
@@ -118,6 +123,15 @@ func clearTerminalMac(ctx context.Context, noCheck bool) (handle, reason, unmatc
 	if n != 1 {
 		return "", refusalTTYNotUnique, "", "", true // no tab, or more than one, has the agent's tty exactly
 	}
+	if wt, werr := clearWorktree(ctx); werr == nil {
+		if agents, aerr := macCensus.Agents(ctx); aerr == nil {
+			for _, a := range agents {
+				if a.PID == tg.AgentPID && a.Cwd != "" && a.Cwd != wt {
+					return "", refusalOtherWorktree, "", "", true
+				}
+			}
+		}
+	}
 	if noCheck {
 		return h.String(), "", "", "", true
 	}
@@ -155,7 +169,7 @@ func grantApp(reason string) string {
 	return "Terminal"
 }
 
-// isMacRefusal says a refusal is this path's own.
+// isGrantRefusal says a refusal is the missing Automation grant.
 func isGrantRefusal(reason string) bool {
 	return reason == refusalGrantTerminal || reason == refusalGrantITerm2
 }
@@ -169,6 +183,11 @@ func grantSetupStep(app string) string {
 // goes (~/Library/Logs/amalit/host-run.log). Codes only. A log that cannot be written changes nothing: the command's own
 // refusal and the reset log carry the same facts.
 func logGrantRefusal(reason string, now time.Time) {
+	logGrantLine(reason, "reset-context refused", now)
+}
+
+// logGrantLine is one line of the host log: what was refused (op), the code and the setup step.
+func logGrantLine(reason, op string, now time.Time) {
 	path := macLogPath()
 	if path == "" || !isGrantRefusal(reason) {
 		return
@@ -182,7 +201,7 @@ func logGrantRefusal(reason string, now time.Time) {
 	}
 	defer func() { _ = fh.Close() }()
 	_ = fh.Chmod(0o600) // whatever the umask or an older file's mode: the log is the owner's
-	_, _ = fmt.Fprintf(fh, "%s reset-context refused (%s): code %s; nothing was written. Setup: %s\n", now.UTC().Format(time.RFC3339), reason, macterm.GrantCode, grantSetupStep(grantApp(reason)))
+	_, _ = fmt.Fprintf(fh, "%s %s (%s): code %s; nothing was written. Setup: %s\n", now.UTC().Format(time.RFC3339), op, reason, macterm.GrantCode, grantSetupStep(grantApp(reason)))
 }
 
 // macClientFor is the typing surface for a request's handle: the terminal app's port for a handle this package made, else
@@ -225,18 +244,18 @@ func noteMacGrantMissing(app macterm.App, now time.Time) {
 	}
 	macGrantNoted.Unlock()
 	if due {
-		logGrantRefusal(grantReason(app), now)
+		logGrantLine(grantReason(app), "wake delivery to a terminal app refused", now)
 	}
 }
 
 // deliveryTerminals is the surface delivery types through: Orca's client, and on a Mac also the agent tabs of Terminal.app
 // and iTerm2 (cli#4431: a wake reaches a plain-terminal agent by the same adapter and grant as the reset). Off a Mac it is
 // the Orca client alone, as it was.
-func deliveryTerminals(orcaClient macterm.Surface, book *delivery.StatusBook) macterm.Surface {
+func deliveryTerminals(orcaClient macterm.Surface, orcaBin string, book *delivery.StatusBook) macterm.Surface {
 	if !macEnabled() {
 		return orcaClient
 	}
-	u := &macterm.Union{Orca: orcaClient, OnApp: func(app macterm.App, missing bool) {
+	u := &macterm.Union{Orca: orcaClient, OrcaOptional: macOrcaAbsent(orcaBin), OnApp: func(app macterm.App, missing bool) {
 		// The host's status record (`team host status`) says which app refused and the setup step; the host agent's log
 		// gets one line per app per ten minutes.
 		if book != nil {
@@ -259,6 +278,29 @@ func knownMacApp(app string) string {
 		if string(a) == app {
 			return app
 		}
+	}
+	return "withheld"
+}
+
+// macOrcaAbsent says Orca is not installed on this host: the configured binary (else "orca" on the PATH) is not there. An
+// Orca that is installed and does not answer is a failure the list reports, never one the terminal apps hide.
+var macOrcaAbsent = func(bin string) bool {
+	if bin == "" {
+		bin = "orca"
+	}
+	if strings.Contains(bin, "/") {
+		_, err := os.Stat(bin)
+		return err != nil
+	}
+	_, err := exec.LookPath(bin)
+	return err != nil
+}
+
+// knownGrantCode is the code a status file may carry: the one this path records, else "withheld". The file is a local
+// record a person may have edited; nothing in it is printed unchecked.
+func knownGrantCode(code string) string {
+	if code == macterm.GrantCode {
+		return code
 	}
 	return "withheld"
 }

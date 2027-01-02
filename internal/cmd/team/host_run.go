@@ -1227,7 +1227,7 @@ func hostDeliveryStatus(cfg *hostpoller.Config, now time.Time) hostDeliveryDTO {
 	d.WakeReadWarning = st.WakeFailures >= delivery.WakeFailureLimit
 	for _, app := range sortedKeys(st.Automation) {
 		a := st.Automation[app]
-		d.Automation = append(d.Automation, hostAutomationDTO{App: knownMacApp(app), Code: a.Code, Since: a.Since.UTC().Format(time.RFC3339), Setup: grantSetupStep(app)})
+		d.Automation = append(d.Automation, hostAutomationDTO{App: knownMacApp(app), Code: knownGrantCode(a.Code), Since: a.Since.UTC().Format(time.RFC3339), Setup: grantSetupStep(knownMacApp(app))})
 	}
 	recs := &delivery.Records{Dir: filepath.Join(stateDir, "delivery", "records")}
 	wakes := &delivery.WakeRecords{Dir: filepath.Join(stateDir, "delivery", "wakes")}
