@@ -177,10 +177,10 @@ func (p *Port) Send(ctx context.Context, handle, text string, o orcaterm.SendOpt
 		rec.ErrCode = "UNSUPPORTED"
 		return rec
 	}
-	if o.EnterOnly || text == "" {
-		// A bare Return is a write outside the exact ones this path makes, and `text 2 thru -1 of "x"` is an error in
-		// AppleScript: refused up front.
-		rec.ErrCode = "UNSUPPORTED"
+	if o.EnterOnly {
+		text = "" // delivery's own Return, to submit a line it left in the composer
+	} else if text == "" {
+		rec.ErrCode = "UNSUPPORTED" // an empty text is not a line; only EnterOnly is a bare Return
 		return rec
 	}
 	// The write goes to a tab only while the agent this handle names still runs on its tty: a tab whose agent just

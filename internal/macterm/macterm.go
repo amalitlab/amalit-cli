@@ -206,7 +206,7 @@ func writeScript(app App, tty, text string, newline bool) []string {
 	if app == ITerm2 {
 		busyLines = loopLines(app, []string{`if (tty of @S) is want then set busy to (is processing of @S)`})
 	}
-	body := []string{`on run argv`, `set want to text 2 thru -1 of (item 1 of argv)`, `set payload to text 2 thru -1 of (item 2 of argv)`, `set n to 0`, `set busy to false`}
+	body := []string{`on run argv`, `set want to text 2 thru -1 of (item 1 of argv)`, `set payload to ""`, `if (length of (item 2 of argv)) > 1 then set payload to text 2 thru -1 of (item 2 of argv)`, `set n to 0`, `set busy to false`}
 	body = append(body, count...)
 	body = append(body, busyLines...)
 	body = append(body, `if n is not 1 or busy then return "refused|" & (n as text) & "|" & (busy as text)`)

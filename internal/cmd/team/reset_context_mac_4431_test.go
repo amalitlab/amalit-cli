@@ -158,7 +158,7 @@ func TestMacResetMissingGrantRefusesBeforeAnyWriteAndRecordsIt4431(t *testing.T)
 	}
 	logGrantRefusal(reason, time.Date(2027, 1, 2, 12, 0, 0, 0, time.UTC))
 	raw, rerr := os.ReadFile(logPath)
-	if rerr != nil || !strings.Contains(string(raw), "-1743") || !strings.Contains(string(raw), "Terminal") || !strings.Contains(string(raw), "nothing was written") {
+	if rerr != nil || !strings.Contains(string(raw), "-1743") || !strings.Contains(string(raw), "Terminal") || !strings.Contains(string(raw), "nothing was typed") {
 		t.Fatalf("the host agent's log line: %q %v", raw, rerr)
 	}
 	if fi, _ := os.Stat(logPath); fi == nil || fi.Mode().Perm() != 0o600 {

@@ -53,7 +53,7 @@ func TestUnionRoutesByHandleAndKeepsOrcaWhole4431(t *testing.T) {
 
 func TestUnionWithoutOrcaListsTheTerminalAppsAndSaysNothingElse4431(t *testing.T) {
 	m := &fakeMac{tabs: "/dev/ttys005|-\n"}
-	u := &Union{Orca: &fakeOrca{err: errors.New("orca not running")}, Ports: []*Port{newPort(Terminal, m)}, OrcaOptional: true}
+	u := &Union{Orca: &fakeOrca{err: errors.New("orca not running")}, Ports: []*Port{newPort(Terminal, m)}}
 	terms, err := u.List(context.Background())
 	if err != nil || len(terms) != 1 {
 		t.Fatalf("Orca absent is the normal case on a plain Mac: %+v %v", terms, err)
@@ -62,15 +62,14 @@ func TestUnionWithoutOrcaListsTheTerminalAppsAndSaysNothingElse4431(t *testing.T
 	if _, err := u.List(context.Background()); err == nil {
 		t.Fatal("Orca's error is returned when nothing else is listed")
 	}
-	// Where Orca IS installed, its failure to answer is never papered over by the Mac tabs: a partial list would read
-	// as "those workers have no terminal".
+	// An Orca that is installed but closed does not stop the terminal apps' agents from being listed; the host is told.
 	m.tabs = "/dev/ttys005|-\n"
-	u.OrcaOptional = false
-	if terms, err := u.List(context.Background()); err == nil || len(terms) != 0 {
-		t.Fatalf("an Orca that is installed and does not answer fails the list: %+v %v", terms, err)
+	var failed []App
+	u.OnFail = func(a App, _ error) { failed = append(failed, a) }
+	if terms, err := u.List(context.Background()); err != nil || len(terms) != 1 || len(failed) != 1 || failed[0] != "Orca" {
+		t.Fatalf("partial list with Orca marked unanswered: %+v %v %v", terms, err, failed)
 	}
 	// An app that holds none of our agents is never asked for its tabs.
-	u.OrcaOptional = true
 	m.calls = nil
 	u.Ports[0].Census = fakeCensus{procs: []Proc{{PID: 70, PPID: 1, Command: appExe(Terminal)}}}
 	if _, _ = u.List(context.Background()); len(m.calls) != 0 {

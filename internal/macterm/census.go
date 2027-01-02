@@ -54,8 +54,10 @@ func FamilyOf(command string) string {
 type ExecCensus struct{}
 
 func run(ctx context.Context, name string, args ...string) (string, error) {
-	cmd := exec.CommandContext(ctx, name, args...)       // #nosec G204 -- fixed binaries and arguments
-	cmd.Env = append(os.Environ(), "LC_ALL=C", "LANG=C") // lstart and the columns parsed below read the same in any locale
+	cmd := exec.CommandContext(ctx, name, args...) // #nosec G204 -- fixed binaries and arguments
+	if name == "ps" {
+		cmd.Env = append(os.Environ(), "LC_ALL=C", "LANG=C") // lstart reads the same in any locale; lsof keeps the user's, so an accented path is not escaped
+	}
 	out, err := cmd.Output()
 	return string(out), err
 }

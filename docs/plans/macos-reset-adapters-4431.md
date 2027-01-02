@@ -45,3 +45,9 @@ That `do script` and `write text` reach the agent's TUI as typed input and Retur
 - A bare Return, an empty text, and U+2028 / U+2029 are refused; a tab with no tty is skipped; both sides of the worktree comparison are normalised.
 - The setup sentence names "the entry macOS lists for amalit (expected to be the terminal app that runs it)": which entry macOS lists, and whether it asks, is confirmed by the real-Mac run.
 - Not done, with reason: an opt-in gate for the whole mechanism (F3). Every path is fail-closed (no write unless exactly one tab has the tty, the agent still runs in the foreground, and the check passed), and the merge of this PR waits on QA's run on a disposable Mac. A grant warning for an app whose agents have gone stays in `delivery.automation` until a list of that app answers (F11). Each delivery list reads `ps` more than once (F12).
+
+## Fourth round (BLIND at 4a7e034f)
+
+- Orca's failure no longer stops the terminal apps' agents from being listed (an installed but closed Orca made every Mac wake stop). The list is partial, Orca is reported as unanswered to the host log, and a worker missing from a cycle's list is retried the next. This replaces the round-two rule that returned Orca's error whenever it was installed; the two reviewers' concerns pull in opposite directions, and a missing worker is the reversible one.
+- A bare Return (delivery's `EnterOnly`, which submits a line left in the composer) is written again: the script takes an empty payload without `text 2 thru -1` of a one-character argument. An empty text that is not `EnterOnly` stays refused.
+- `LC_ALL=C` is set for `ps` only, so `lsof` reports an accented directory as it is.

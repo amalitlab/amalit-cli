@@ -326,7 +326,8 @@ func TestTheWriteScriptsArePinnedWhole4431(t *testing.T) {
 			"-e", "on run argv",
 			"-e", `if not (application "Terminal" is running) then error "not running" number -600`,
 			"-e", "set want to text 2 thru -1 of (item 1 of argv)",
-			"-e", "set payload to text 2 thru -1 of (item 2 of argv)",
+			"-e", `set payload to ""`,
+			"-e", "if (length of (item 2 of argv)) > 1 then set payload to text 2 thru -1 of (item 2 of argv)",
 			"-e", "set n to 0",
 			"-e", "set busy to false",
 			"-e", `tell application "Terminal"`,
@@ -353,7 +354,8 @@ func TestTheWriteScriptsArePinnedWhole4431(t *testing.T) {
 			"-e", "on run argv",
 			"-e", `if not (application "iTerm2" is running) then error "not running" number -600`,
 			"-e", "set want to text 2 thru -1 of (item 1 of argv)",
-			"-e", "set payload to text 2 thru -1 of (item 2 of argv)",
+			"-e", `set payload to ""`,
+			"-e", "if (length of (item 2 of argv)) > 1 then set payload to text 2 thru -1 of (item 2 of argv)",
 			"-e", "set n to 0",
 			"-e", "set busy to false",
 			"-e", `tell application "iTerm2"`,
@@ -490,12 +492,32 @@ func TestBareReturnSeparatorsAndTtylessTabs4431(t *testing.T) {
 	for name, o := range map[string]struct {
 		text string
 		o    orcaterm.SendOptions
-	}{"enter only": {"", orcaterm.SendOptions{EnterOnly: true}}, "empty": {"", orcaterm.SendOptions{}}, "U+2028": {"a\u2028b", orcaterm.SendOptions{}}, "U+2029": {"a\u2029b", orcaterm.SendOptions{}}} {
+	}{"empty": {"", orcaterm.SendOptions{}}, "U+2028": {"a\u2028b", orcaterm.SendOptions{}}, "U+2029": {"a\u2029b", orcaterm.SendOptions{}}} {
 		if r := p.Send(context.Background(), h, o.text, o.o); r.Accepted || m.writes() != 0 {
 			t.Errorf("%s: %+v", name, r)
 		}
 	}
 	if got := parseTabs("missing value|-\n/dev/ttys005|true\n"); len(got) != 1 || got[0].TTY != "/dev/ttys005" {
 		t.Fatalf("%+v", got)
+	}
+}
+
+// delivery's own Return (EnterOnly) is written as a bare Return: the payload is empty, and the script does not take
+// `text 2 thru -1` of a one-character argument.
+func TestEnterOnlyIsAWritableBareReturn4431(t *testing.T) {
+	m := &fakeMac{tabs: "/dev/ttys005|-\n", write: "wrote|1\n", read: "1|-\n" + idleScreen}
+	p := newPort(Terminal, m)
+	h := Handle{App: Terminal, TTY: "/dev/ttys005", PID: 80}.String()
+	if r := p.Send(context.Background(), h, "ignored", orcaterm.SendOptions{EnterOnly: true}); !r.Accepted || m.writes() != 1 {
+		t.Fatalf("%+v writes=%d", r, m.writes())
+	}
+	found := false
+	for _, c := range m.calls {
+		if c[len(c)-1] == "x" && c[len(c)-2] == "x/dev/ttys005" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("an empty payload is the argument \"x\" alone")
 	}
 }

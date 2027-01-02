@@ -24,10 +24,6 @@ type Union struct {
 	// OnApp is told, for every app it lists, whether the read was refused for lack of the grant (missing true) or
 	// answered (false). It is not told of other failures. May be nil.
 	OnApp func(app App, missing bool)
-	// OrcaOptional says Orca is not installed here, so its failing to answer is the normal case. Otherwise an Orca that
-	// does not answer fails the list, as it did before the Mac adapters: a partial list would read as "those workers
-	// have no terminal".
-	OrcaOptional bool
 	// OnFail is told of an app whose list failed for a reason other than the grant (a timeout, a script error): its tabs
 	// are missing from the list, and the host says so.
 	OnFail func(app App, err error)
@@ -47,10 +43,12 @@ func (u *Union) port(app App) *Port {
 func (u *Union) List(ctx context.Context) ([]orcaterm.Terminal, error) {
 	terms, oerr := u.Orca.List(ctx)
 	if oerr != nil {
-		if !u.OrcaOptional {
-			return nil, oerr
-		}
+		// Orca absent, closed or failing: its workers are missing from this cycle's list and the terminal apps' agents
+		// still are not. A worker absent from the list is retried next cycle; the host is told (OnFail, App "Orca").
 		terms = nil
+		if u.OnFail != nil {
+			u.OnFail(App("Orca"), oerr)
+		}
 	}
 	added := false
 	for _, p := range u.Ports {
