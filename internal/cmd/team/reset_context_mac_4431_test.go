@@ -406,7 +406,11 @@ func TestNoOrcaOnAPlainMacIsNotLoggedAsAFailure4431(t *testing.T) {
 	log := filepath.Join(dir, "host-run.log")
 	t.Cleanup(SetMacSeamsForTest(true, &macCensusFake{procs: macProcs()}, (&macRun{tabs: "/dev/ttys005|-\n"}).run, 1, log))
 	failing := &macRunFailingOrca{}
-	for bin, want := range map[string]bool{filepath.Join(dir, "no-such-orca"): false, "/bin/true": true} {
+	installed := filepath.Join(dir, "orca")
+	if err := os.WriteFile(installed, []byte("#!/bin/sh\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for bin, want := range map[string]bool{filepath.Join(dir, "no-such-orca"): false, installed: true} {
 		_ = os.Remove(log)
 		SetMacSeamsForTest(true, &macCensusFake{procs: macProcs()}, (&macRun{tabs: "/dev/ttys005|-\n"}).run, 1, log)
 		u := deliveryTerminals(failing, bin, nil)
@@ -414,7 +418,7 @@ func TestNoOrcaOnAPlainMacIsNotLoggedAsAFailure4431(t *testing.T) {
 			t.Fatal(err)
 		}
 		b, _ := os.ReadFile(log)
-		if got := strings.Contains(string(b), "Orca could not be listed"); got != want {
+		if got := strings.Contains(string(b), "Orca's terminal list did not answer"); got != want {
 			t.Errorf("%s: logged=%v want %v: %q", bin, got, want, b)
 		}
 	}
@@ -457,3 +461,38 @@ func TestMacResetFinderMatrix4431(t *testing.T) {
 		})
 	}
 }
+
+// The no-Orca gate is about Orca only: a Terminal.app list that fails is reported even where Orca is not installed. And
+// "installed" reads the configured path, else `orca` on the PATH, else the default name.
+func TestNoOrcaGateIsForOrcaOnly4431(t *testing.T) {
+	dir := t.TempDir()
+	log := filepath.Join(dir, "host-run.log")
+	bad := &macRun{tabs: "/dev/ttys005|-\n", err: "execution error: boom (-2700)"}
+	t.Cleanup(SetMacSeamsForTest(true, &macCensusFake{procs: macProcs()}, bad.run, 1, log))
+	u := deliveryTerminals(&macRunOrcaAnswers{}, filepath.Join(dir, "no-such-orca"), nil)
+	if _, err := u.List(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(log); !strings.Contains(string(b), "tabs of Terminal could not be listed") {
+		t.Fatalf("a failing Terminal.app list is logged with no Orca installed: %q", b)
+	}
+	exe := filepath.Join(dir, "orca")
+	if err := os.WriteFile(exe, []byte("#!/bin/sh\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if macOrcaAbsent(exe) || !macOrcaAbsent(filepath.Join(dir, "nope")) {
+		t.Fatal("a path that is there is installed; one that is not, is not")
+	}
+	t.Setenv("PATH", dir)
+	if macOrcaAbsent("") || macOrcaAbsent("orca") {
+		t.Fatal("orca on the PATH is installed, and the default name is orca")
+	}
+	t.Setenv("PATH", t.TempDir())
+	if !macOrcaAbsent("") {
+		t.Fatal("no orca on the PATH")
+	}
+}
+
+type macRunOrcaAnswers struct{ macterm.Surface }
+
+func (macRunOrcaAnswers) List(context.Context) ([]orcaterm.Terminal, error) { return nil, nil }

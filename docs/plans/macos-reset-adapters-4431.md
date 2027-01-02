@@ -55,3 +55,10 @@ That `do script` and `write text` reach the agent's TUI as typed input and Retur
 ## The matrix (Xan's steer on the fifth head)
 
 What a list and the reset's finder can meet is pinned in two tables, so a new cell is a row and not a review round: `TestUnionListMatrix4431` (Orca answering or failing x the terminal app closed, open with none of our agents, open with one x the grant given, missing, the script failing: what is listed, told to the host and sent an Apple Event) and `TestMacResetFinderMatrix4431` (ready, grant missing, app not running, script failing, consent pending, tty on no tab or two, a draft: the named refusal, nothing written). The last head still needs the run on a real disposable Mac before merge (QA seat).
+
+## Sixth head (BLIND at 9b31fdc3)
+
+- A list that fails, for Orca or for a terminal app, gives delivery a partial list and one line per ten minutes in the host log (Orca's worded for Orca); a worker missing from a cycle is retried the next. A host with Orca installed but closed logs that line for as long as it stays closed.
+- Output of the tab list that is not a tab list at all is a failed read (`ErrScript`), not an empty list. A symlinked home still guards a dotfiles repository. The plain non-git subdirectory is its own directory and is refused if it is not the worktree being reset (`terminal_worktree_mismatch`).
+- `lsof` keeps the user's locale (`LC_ALL=C` is for `ps` only); under launchd it may still escape an accented path, which fails closed.
+- Real-Mac checklist, added: a bare Return on Terminal.app and on iTerm2 submits a line left in the composer; text plus Return as one write submits in the TUI; which entry the Automation pane lists for a detached helper.

@@ -566,3 +566,30 @@ func TestBareReturnWritesNothingWhenTheAgentIsGone4431(t *testing.T) {
 		t.Fatalf("%+v writes=%d", r, m.writes())
 	}
 }
+
+// Output that is not a tab list at all is a failed read, not an empty list; a symlinked home still guards the dotfiles repo.
+func TestMalformedTabListIsAnErrorAndASymlinkedHomeStillGuards4431(t *testing.T) {
+	m := &fakeMac{tabs: "garbage without a tty\n"}
+	if _, err := newPort(Terminal, m).Tabs(context.Background()); !errors.Is(err, ErrScript) {
+		t.Fatalf("%v", err)
+	}
+	real, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "home")
+	if err := os.Symlink(real, link); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", link)
+	if err := os.MkdirAll(filepath.Join(real, "Documents"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(real, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	d := filepath.Join(real, "Documents")
+	if got := WorktreeRoot(d); got != d {
+		t.Fatalf("%s want %s", got, d)
+	}
+}

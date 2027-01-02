@@ -193,7 +193,7 @@ func TestUnionListMatrix4431(t *testing.T) {
 					if asked {
 						wantCalls = 1
 					}
-					if len(m.calls) < wantCalls || (!asked && len(m.calls) != 0) {
+					if len(m.calls) != wantCalls {
 						t.Errorf("Apple Events sent: %d, asked=%v", len(m.calls), asked)
 					}
 					var wantTold []string

@@ -72,7 +72,11 @@ func (p *Port) Tabs(ctx context.Context) ([]Tab, error) {
 	if err := classify(r); err != nil {
 		return nil, err
 	}
-	return parseTabs(r.Stdout), nil
+	tabs := parseTabs(r.Stdout)
+	if len(tabs) == 0 && strings.TrimSpace(r.Stdout) != "" {
+		return nil, ErrScript // output that is not a tab list at all is a failed read, not an empty list
+	}
+	return tabs, nil
 }
 
 // CheckGrant says whether the app may be driven: nil, ErrGrantMissing, ErrNotRunning or ErrScript. It writes nothing.

@@ -332,7 +332,11 @@ func noteMacListFailed(app macterm.App, now time.Time) {
 	}
 	defer func() { _ = fh.Close() }()
 	_ = fh.Chmod(0o600)
-	_, _ = fmt.Fprintf(fh, "%s wake delivery: the tabs of %s could not be listed (timeout or script error); its agents are missing from this cycle's list\n", now.UTC().Format(time.RFC3339), app)
+	what := "the tabs of " + string(app) + " could not be listed (timeout or script error)"
+	if app == "Orca" {
+		what = "Orca's terminal list did not answer (installed but not running, or failing)"
+	}
+	_, _ = fmt.Fprintf(fh, "%s wake delivery: %s; its workers are missing from this cycle's list and are retried the next\n", now.UTC().Format(time.RFC3339), what)
 }
 
 // macOrcaAbsent says Orca is not installed on this host: the configured binary (else "orca" on the PATH) is not there.

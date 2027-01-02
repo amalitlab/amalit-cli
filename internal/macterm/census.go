@@ -217,6 +217,9 @@ func WorktreeRoot(dir string) string {
 		dir = r
 	}
 	home, _ := os.UserHomeDir()
+	if r, err := filepath.EvalSymlinks(home); err == nil {
+		home = r // a symlinked home is compared the way dir was
+	}
 	for d := dir; ; {
 		// A home directory holding a dotfiles repository is not the worktree of every directory under it.
 		if _, err := os.Lstat(filepath.Join(d, ".git")); err == nil && (home == "" || d != home) {
