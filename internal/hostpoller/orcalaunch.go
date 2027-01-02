@@ -636,6 +636,8 @@ func (a *OrcaAgent) Terminate() (bool, string) { return a.TerminateWith(nil) }
 func (a *OrcaAgent) TerminateWith(authorize Authorize) (bool, string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	// The reply belongs to this attempt: a later stop that closes cleanly must not leave the last one's reply to be logged (cli#4828).
+	a.closeReply = ""
 	select {
 	case <-a.done:
 		return true, ""

@@ -91,6 +91,8 @@ func (p *Poller) proveAgentAbsent(ctx context.Context, probe func(context.Contex
 			for i, pid := range obs.PIDs {
 				pids[i] = strconv.Itoa(pid)
 			}
+			// The whole list goes to Local, which only the worker.end path logs (as `agent-absent-unproven`, in this host's own log); the
+			// reported Detail, the sweep's event and the server request carry boundedPIDs (cli#4828).
 			pidList := strings.Join(pids, ", ")
 			return absenceProof{
 				Found:  true,
