@@ -3009,7 +3009,7 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   full node URN is listed once, as `WIKILINK`, with the wikilink as `text`);
   `spec unresolved` lists references that reach no written spec (`reason:
   MISSING|PLACEHOLDER`), exit 0 either way. A wikilink written without
-  `ama:node:` whose target you cannot open is listed as `MISSING`, so `MISSING`
+  `hrn:node:` whose target you cannot open is listed as `MISSING`, so `MISSING`
   does not prove nothing is there. Backlinks/unresolved and lint reference enrichment drain 20-row
   pages by served count/hasMore before rendering or deciding; provider order
   and duplicate rows survive. A failed/malformed/later-refused page fails with
