@@ -5546,6 +5546,8 @@ and non-Linux hosts keep it present. The item's `detail` names unknown
 terminals that still count; a leftover shell without proof still holds a start
 (`TERMINAL_WITHOUT_SESSION`) or reads `DUPLICATE_AGENTS` beside an agent.
 
+**What a stop report may hold (cli#4809, cli#4577, cli#4801).** What `team host run` reports to the server about a stop is **worker names, process ids, program names and codes**, and never a command line or a path. The worker.end stop names each stopped process as `pid <n> (<program>)` with the program's base name (at most 32 characters of letters, digits and `. _ + -`; anything else reads `unnamed`) and the outcome in words (an error is given as its errno's words or a fixed phrase, never the error's own text; the reply of a failed Orca terminal close is kept in the host's log as `stop-close-reply`); it lists at most 16 processes, then says how many more. The agentless end gives the census result as a code with a list of pids: the first 16, then "and N more" (its event in the poller's log is that same bounded text; the whole list is in the worker.end path's own log lines). The rendered, redacted, bounded command line (cli#1474), the directory and the probe's error stay on the host, in the poller's own log (the worker.end stop logs every process, and the omitted ones under `stop-reported-omitted`) and on the operator's terminal (`team host move` prints them); a remote diagnosis of a stop that did not confirm therefore takes that log.
+
 The desired state comes from the server by default: `hostDesiredState(appRef,
 hostId)` (S3, hadron-server#4224), read without the worker session. A worker
 whose `desired` is null (`LEAVE_ALONE`, `SWEEP_OFF`) is reported under that
