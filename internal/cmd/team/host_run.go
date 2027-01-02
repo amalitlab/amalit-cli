@@ -532,7 +532,9 @@ reports every outcome. One poller per host or container.
                    the process group, SIGKILL after 5s. Only a process
                    found in the worker's registered worktree whose session
                    binding is not another worker's or session's is touched;
-                   the report names each pid stopped or says none was
+                   the report names each pid stopped, with its program's
+                   name and never its command line (that stays in this
+                   host's own log and terminal), or says none was
                    touched. Each signal is sent holding the worktree's
                    session-binding lock (the one session start writes
                    under), released at once after it: a bind landing
@@ -695,7 +697,7 @@ issue the relaunch; then turn the automatic restart back on with
 ` + "`amalit team worker leave-alone <worker> --off`" + `.
 A refused relaunch is reported FAILED with one of these codes and a fixed
 sentence (the detail goes only to this host's log): RELAUNCH_NOT_DECLARED,
-HOST_DELIVERY_ONLY:, RELAUNCH_WORKER_NOT_HERE, RELAUNCH_SESSION_MISMATCH,
+HOST_DELIVERY_ONLY, RELAUNCH_WORKER_NOT_HERE, RELAUNCH_SESSION_MISMATCH,
 RELAUNCH_WORKTREE_GONE, RELAUNCH_MOVE_IN_PROGRESS,
 RELAUNCH_MOVE_LOCK_UNREADABLE, RELAUNCH_LAUNCH_BUSY, RELAUNCH_AGENT_LIVE,
 RELAUNCH_OCCUPANCY_UNKNOWN, RELAUNCH_NO_GRANT, RELAUNCH_NO_LAUNCHER_PROFILE,

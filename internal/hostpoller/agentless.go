@@ -94,7 +94,7 @@ func (p *Poller) proveAgentAbsent(ctx context.Context, probe func(context.Contex
 			pidList := strings.Join(pids, ", ")
 			return absenceProof{
 				Found:  true,
-				Detail: fmt.Sprintf("the strict census found an agent process in this worker's worktree ("+censusCodeAgentFound+", pid %s)", pidList),
+				Detail: fmt.Sprintf("the strict census found an agent process in this worker's worktree ("+censusCodeAgentFound+", pid %s)", boundedPIDs(pids)),
 				Local:  fmt.Sprintf("the strict census found an agent process in %s (pid %s)", dir, pidList),
 			}
 		}
@@ -228,6 +228,17 @@ func (p *Poller) sweepAgentlessEnd(ctx context.Context, d *RelaunchDependencies,
 		return finish("SKIPPED", agentlessAlreadyEnded, "the session had already ended; nothing was written")
 	}
 	return finish("APPLIED", AgentAbsent, "asked the server to end the session on its census proof: "+proof.Detail)
+}
+
+// maxReportedPIDs bounds the process ids a reported detail lists (cli#4809); the host's own text lists them all.
+const maxReportedPIDs = 16
+
+// boundedPIDs is the reported form of a pid list: the first maxReportedPIDs, then how many more there were.
+func boundedPIDs(pids []string) string {
+	if len(pids) <= maxReportedPIDs {
+		return strings.Join(pids, ", ")
+	}
+	return fmt.Sprintf("%s and %d more", strings.Join(pids[:maxReportedPIDs], ", "), len(pids)-maxReportedPIDs)
 }
 
 // errText is an error as the reason reported to the server may carry it: the errno's words when there is one, else a fixed word. A
