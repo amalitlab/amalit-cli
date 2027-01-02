@@ -555,3 +555,14 @@ func TestNoWriteWhenTheProcessTableCannotBeRead4431(t *testing.T) {
 		t.Fatalf("%+v writes=%d", r, m.writes())
 	}
 }
+
+// A bare Return is a write like any other: into a tab whose agent is gone or stopped it would run the shell's line.
+func TestBareReturnWritesNothingWhenTheAgentIsGone4431(t *testing.T) {
+	m := &fakeMac{tabs: "/dev/ttys005|-\n", write: "wrote|1\n", read: "1|-\n" + idleScreen}
+	p := newPort(Terminal, m)
+	p.Census = fakeCensus{procs: []Proc{{PID: 70, PPID: 1, Command: appExe(Terminal)}, {PID: 80, PPID: 70, TTY: "/dev/ttys005", Command: "/u/claude", Foreground: false}}}
+	h := Handle{App: Terminal, TTY: "/dev/ttys005", PID: 80}.String()
+	if r := p.Send(context.Background(), h, "", orcaterm.SendOptions{EnterOnly: true}); r.Accepted || r.ErrCode != "AGENT_GONE" || m.writes() != 0 {
+		t.Fatalf("%+v writes=%d", r, m.writes())
+	}
+}

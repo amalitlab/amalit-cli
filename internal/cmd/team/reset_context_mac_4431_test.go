@@ -2,6 +2,7 @@ package team
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -396,4 +397,31 @@ func TestHostStatusWithholdsAnEditedAutomationRecord4431(t *testing.T) {
 	if a.App != "withheld" || a.Code != "withheld" || !strings.Contains(a.Setup, "control withheld") {
 		t.Fatalf("%+v", a)
 	}
+}
+
+// A plain Mac with no Orca is not a failure to report: no "Orca could not be listed" line reaches the host log; an Orca
+// that is installed and does not answer is reported.
+func TestNoOrcaOnAPlainMacIsNotLoggedAsAFailure4431(t *testing.T) {
+	dir := t.TempDir()
+	log := filepath.Join(dir, "host-run.log")
+	t.Cleanup(SetMacSeamsForTest(true, &macCensusFake{procs: macProcs()}, (&macRun{tabs: "/dev/ttys005|-\n"}).run, 1, log))
+	failing := &macRunFailingOrca{}
+	for bin, want := range map[string]bool{filepath.Join(dir, "no-such-orca"): false, "/bin/true": true} {
+		_ = os.Remove(log)
+		SetMacSeamsForTest(true, &macCensusFake{procs: macProcs()}, (&macRun{tabs: "/dev/ttys005|-\n"}).run, 1, log)
+		u := deliveryTerminals(failing, bin, nil)
+		if _, err := u.List(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		b, _ := os.ReadFile(log)
+		if got := strings.Contains(string(b), "Orca could not be listed"); got != want {
+			t.Errorf("%s: logged=%v want %v: %q", bin, got, want, b)
+		}
+	}
+}
+
+type macRunFailingOrca struct{ macterm.Surface }
+
+func (macRunFailingOrca) List(context.Context) ([]orcaterm.Terminal, error) {
+	return nil, errors.New("orca failed")
 }

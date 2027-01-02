@@ -5,8 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"time"
 
@@ -58,6 +60,12 @@ func SetMacSeamsForTest(enabled bool, census macterm.Census, run macterm.Runner,
 	macCensus, macRunner, macPID = census, run, func() int { return pid }
 	macLogPath = func() string { return logPath }
 	macPortFor = defaultMacPort
+	macGrantNoted.Lock()
+	macGrantNoted.at = map[string]time.Time{}
+	macGrantNoted.Unlock()
+	macListNoted.Lock()
+	macListNoted.at = map[string]time.Time{}
+	macListNoted.Unlock()
 	return func() { macEnabled, macCensus, macRunner, macPID, macLogPath, macPortFor = oe, oc, or_, op, ol, opf }
 }
 
@@ -251,11 +259,14 @@ func noteMacGrantMissing(app macterm.App, now time.Time) {
 // deliveryTerminals is the surface delivery types through: Orca's client, and on a Mac also the agent tabs of Terminal.app
 // and iTerm2 (cli#4431: a wake reaches a plain-terminal agent by the same adapter and grant as the reset). Off a Mac it is
 // the Orca client alone, as it was.
-func deliveryTerminals(orcaClient macterm.Surface, _ string, book *delivery.StatusBook) macterm.Surface {
+func deliveryTerminals(orcaClient macterm.Surface, orcaBin string, book *delivery.StatusBook) macterm.Surface {
 	if !macEnabled() {
 		return orcaClient
 	}
 	u := &macterm.Union{Orca: orcaClient, OnFail: func(app macterm.App, _ error) {
+		if app == "Orca" && macOrcaAbsent(orcaBin) {
+			return // no Orca here: its not answering is the normal case on a plain Mac, not a failure to report
+		}
 		noteMacListFailed(app, time.Now())
 	}, OnApp: func(app macterm.App, missing bool) {
 		// The host's status record (`team host status`) says which app refused and the setup step; the host agent's log
@@ -322,4 +333,17 @@ func noteMacListFailed(app macterm.App, now time.Time) {
 	defer func() { _ = fh.Close() }()
 	_ = fh.Chmod(0o600)
 	_, _ = fmt.Fprintf(fh, "%s wake delivery: the tabs of %s could not be listed (timeout or script error); its agents are missing from this cycle's list\n", now.UTC().Format(time.RFC3339), app)
+}
+
+// macOrcaAbsent says Orca is not installed on this host: the configured binary (else "orca" on the PATH) is not there.
+var macOrcaAbsent = func(bin string) bool {
+	if bin == "" {
+		bin = "orca"
+	}
+	if strings.Contains(bin, "/") {
+		_, err := os.Stat(bin)
+		return err != nil
+	}
+	_, err := exec.LookPath(bin)
+	return err != nil
 }
