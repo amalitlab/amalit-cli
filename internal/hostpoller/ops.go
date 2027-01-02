@@ -8,8 +8,10 @@ import (
 	"path"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/hostfacts"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // worktree.create: a new worktree for a worker, from a configured repo. Its
@@ -740,6 +742,56 @@ func (p *Poller) workerEnd(ctx context.Context, op Operation) {
 	}
 }
 
+// maxReportedWorktree bounds the worktree name a reported stop carries.
+const maxReportedWorktree = 64
+
+// reportedWorktree is a worktree's token as a reported stop may name it (cli#4828): a name, never a directory. A file host's token is a
+// ValidNameToken already; a platform host's is `<repo displayName>/<basename>` whose display name is free-form, so any character outside
+// the token alphabet reads `_` and the name is length-bounded. A name that is not a token even then reads `unnamed`.
+func reportedWorktree(t string) string {
+	var b strings.Builder
+	for _, r := range t {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', strings.ContainsRune("._/@+-", r):
+			b.WriteRune(r)
+		default:
+			b.WriteByte('_')
+		}
+	}
+	out := b.String()
+	if len(out) > maxReportedWorktree {
+		out = out[:maxReportedWorktree]
+	}
+	if !ValidNameToken(out) {
+		return "unnamed"
+	}
+	return out
+}
+
+// maxLoggedReply bounds a foreign reply written to the host's own log.
+const maxLoggedReply = 256
+
+// boundedLogText is text from outside this process (a reply of `orca`) as the host's log may hold it: control and format characters (bidi overrides, zero-width) read as a space,
+// so it stays one line, and it is length-bounded (cli#4828).
+func boundedLogText(s string) string {
+	out := make([]rune, 0, len(s))
+	for _, r := range s {
+		if output.Neutralised(r) || r == utf8.RuneError {
+			r = ' '
+		}
+		out = append(out, r)
+	}
+	text := strings.TrimSpace(string(out))
+	if len(text) > maxLoggedReply {
+		cut := maxLoggedReply
+		for cut > 0 && !utf8.RuneStart(text[cut]) {
+			cut--
+		}
+		text = text[:cut] + "... (truncated)"
+	}
+	return text
+}
+
 // stopWorkerProcess stops the agent process of the worker a stopping
 // worker.end names and says, for the report and the operator's log, which
 // process was stopped or why none was (#2057 C2a). The agent this poller
@@ -771,16 +823,16 @@ func (p *Poller) stopWorkerProcess(ctx context.Context, op Operation, ref string
 	allowed := func(t string) (bool, string) {
 		dir := c.WorktreePath(t)
 		if dir == "" {
-			return false, fmt.Sprintf("worktree %s did not resolve to a directory on this host at this poll, so its processes were not touched", t)
+			return false, fmt.Sprintf("worktree %s did not resolve to a directory on this host at this poll, so its processes were not touched", reportedWorktree(t))
 		}
 		b := p.bound(dir)
 		switch {
 		case b.Unusable:
-			return false, fmt.Sprintf("worktree %s has a session binding that cannot be read or is not trusted%s, so its processes were not touched", t, untrustedWhy(b))
+			return false, fmt.Sprintf("worktree %s has a session binding that cannot be read or is not trusted%s, so its processes were not touched", reportedWorktree(t), untrustedWhy(b))
 		case b.WorkerID != "" && b.WorkerID != op.WorkerID:
-			return false, fmt.Sprintf("worktree %s is bound to another worker, so its processes were not touched", t)
+			return false, fmt.Sprintf("worktree %s is bound to another worker, so its processes were not touched", reportedWorktree(t))
 		case b.WorkerID != "" && b.SessionID != "" && b.SessionID != session:
-			return false, fmt.Sprintf("worktree %s is bound to another session of this worker than the one being ended, so its processes were not touched", t)
+			return false, fmt.Sprintf("worktree %s is bound to another session of this worker than the one being ended, so its processes were not touched", reportedWorktree(t))
 		}
 		return true, ""
 	}
@@ -851,7 +903,7 @@ func (p *Poller) stopWorkerProcess(ctx context.Context, op Operation, ref string
 			return ok
 		}, op))
 		if cr, ok := agent.(interface{ CloseReply() string }); ok && cr.CloseReply() != "" {
-			p.log("stop-close-reply", op.ID, op.Type, "", "the reply of the failed Orca terminal close: "+cr.CloseReply())
+			p.log("stop-close-reply", op.ID, op.Type, "", "the reply of the failed Orca terminal close: "+boundedLogText(cr.CloseReply()))
 		}
 		said = fmt.Sprintf("stopped the agent this host launched (pid %d)", agent.PID())
 		if !stopped {
@@ -896,16 +948,17 @@ func (p *Poller) stopWorkerProcess(ctx context.Context, op Operation, ref string
 			unstopped++
 			continue
 		}
+		rt := reportedWorktree(t)
 		stops, err := p.host.StopAgents(ctx, c.WorktreePath(t), p.authorizeStop(t, func() bool { ok, _ := allowed(t); return ok }, op))
 		if err != nil {
 			sayLocal("stop-skipped",
-				fmt.Sprintf("this host could not look for agent processes in worktree %s, so none was touched (stop_unavailable)", t),
+				fmt.Sprintf("this host could not look for agent processes in worktree %s, so none was touched (stop_unavailable)", rt),
 				fmt.Sprintf("this host could not look for agent processes in worktree %s, so none was touched: %v", t, err))
 			unstopped++
 			continue
 		}
 		if len(stops) == 0 {
-			say("stop-skipped", fmt.Sprintf("no agent process was found in worktree %s", t))
+			sayLocal("stop-skipped", fmt.Sprintf("no agent process was found in worktree %s", rt), fmt.Sprintf("no agent process was found in worktree %s", t))
 			continue
 		}
 		for _, s := range stops {
@@ -927,7 +980,7 @@ func (p *Poller) stopWorkerProcess(ctx context.Context, op Operation, ref string
 				unstopped++
 			}
 			// The report to the server holds pid and program name; the host's own log keeps the rendered command line (cli#4809).
-			sayLocal(kind, fmt.Sprintf("in worktree %s: %s", t, s.Detail), fmt.Sprintf("in worktree %s: %s", t, s.HostText()))
+			sayLocal(kind, fmt.Sprintf("in worktree %s: %s", rt, s.Detail), fmt.Sprintf("in worktree %s: %s", t, s.HostText()))
 		}
 	}
 	if extraStops > 0 {
