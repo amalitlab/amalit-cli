@@ -8,10 +8,10 @@ import (
 	"path"
 	"strings"
 	"time"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/hostfacts"
+	"github.com/amalitlab/amalit-cli/v2/internal/output"
 )
 
 // worktree.create: a new worktree for a worker, from a configured repo. Its
@@ -771,12 +771,12 @@ func reportedWorktree(t string) string {
 // maxLoggedReply bounds a foreign reply written to the host's own log.
 const maxLoggedReply = 256
 
-// boundedLogText is text from outside this process (a reply of `orca`) as the host's log may hold it: control characters read as a space,
+// boundedLogText is text from outside this process (a reply of `orca`) as the host's log may hold it: control and format characters (bidi overrides, zero-width) read as a space,
 // so it stays one line, and it is length-bounded (cli#4828).
 func boundedLogText(s string) string {
 	out := make([]rune, 0, len(s))
 	for _, r := range s {
-		if unicode.IsControl(r) || r == '\u2028' || r == '\u2029' || r == utf8.RuneError {
+		if output.Neutralised(r) || r == utf8.RuneError {
 			r = ' '
 		}
 		out = append(out, r)
@@ -823,7 +823,7 @@ func (p *Poller) stopWorkerProcess(ctx context.Context, op Operation, ref string
 	allowed := func(t string) (bool, string) {
 		dir := c.WorktreePath(t)
 		if dir == "" {
-			return false, fmt.Sprintf("worktree %s did not resolve to a directory on this host at this poll, so its processes were not touched", t)
+			return false, fmt.Sprintf("worktree %s did not resolve to a directory on this host at this poll, so its processes were not touched", reportedWorktree(t))
 		}
 		b := p.bound(dir)
 		switch {

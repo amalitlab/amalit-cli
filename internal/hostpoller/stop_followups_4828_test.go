@@ -4,6 +4,7 @@ package hostpoller
 
 import (
 	"context"
+	"errors"
 	"strconv"
 	"strings"
 	"sync"
@@ -76,6 +77,9 @@ func TestLoggedCloseReplyIsOneBoundedLine4828(t *testing.T) {
 		if strings.Contains(got, c) {
 			t.Errorf("%q still holds control character %q", got, c)
 		}
+	}
+	if got := boundedLogText("a\u202eb\u200bc"); got != "a b c" {
+		t.Errorf("bidi and zero-width characters survive in %q", got)
 	}
 	long := boundedLogText(strings.Repeat("é", 500))
 	if len(long) > maxLoggedReply+len("... (truncated)") || !strings.HasSuffix(long, "(truncated)") || strings.ContainsRune(long, '\uFFFD') {
@@ -257,9 +261,52 @@ func TestSweepBoundsTheAgentlessPidListItRecords4828(t *testing.T) {
 	if !seen {
 		t.Fatal("the sweep recorded no agentless-end event")
 	}
+	// A skipped sweep writes no report line (its one record is the event above); if a line appears it must not carry the list.
 	for _, l := range f.lines() {
 		if strings.Contains(l.Reason, "10016") || strings.Contains(l.Reason, "10999") {
 			t.Errorf("the sweep report carries the list: %+v", l)
+		}
+	}
+}
+
+// (3) Every arm that reports a worktree by name reports the token, not the raw display name: the refusals, the failed look, and the
+// empty look. Each arm is its own row; the raw name is in none of the reported reasons.
+func TestEveryReportedWorktreeArmSanitizesTheName4828(t *testing.T) {
+	const name = "My Repo\x1b[31m/iris"
+	const want = "My_Repo__31m/iris"
+	arms := map[string]func(p *Poller, host *fakeHost){
+		"binding unusable": func(p *Poller, _ *fakeHost) {
+			p.bound = func(string) delivery.Binding { return delivery.Binding{Unusable: true} }
+		},
+		"bound to another worker": func(p *Poller, _ *fakeHost) {
+			p.bound = func(string) delivery.Binding { return delivery.Binding{WorkerID: "id-other", SessionID: "sess1"} }
+		},
+		"bound to another session": func(p *Poller, _ *fakeHost) {
+			p.bound = func(string) delivery.Binding { return delivery.Binding{WorkerID: "id-iris", SessionID: "other"} }
+		},
+		"directory did not resolve": func(p *Poller, _ *fakeHost) {
+			c := p.config()
+			c.platform, c.paths = true, map[string]string{}
+		},
+		"the look failed": func(_ *Poller, host *fakeHost) { host.stopErr = errors.New("permission denied") },
+		"nothing found":   func(*Poller, *fakeHost) {},
+	}
+	for arm, set := range arms {
+		p, srv, host := testPoller(t)
+		withStop(p, StopOnEndAlways)
+		w := p.startCfg.Workers["iris"]
+		w.Worktrees = []string{name}
+		p.startCfg.Workers["iris"] = w
+		p.bound = func(string) delivery.Binding { return delivery.Binding{WorkerID: "id-iris", SessionID: "sess1"} }
+		set(p, host)
+		srv.batches = [][]Operation{{stopOp(IssuedByPlatform)}}
+		step(t, p)
+		r := only(t, srv)
+		if !strings.Contains(r.reason, want) {
+			t.Errorf("%s: the report must name the worktree as %q: %q", arm, want, r.reason)
+		}
+		if strings.Contains(r.reason, "My Repo") || strings.Contains(r.reason, "\x1b") {
+			t.Errorf("%s: the raw display name reached the report: %q", arm, r.reason)
 		}
 	}
 }
