@@ -1,0 +1,4 @@
+#!/bin/sh
+# The host driver `reset-e2e run --driver` calls (cli#4579): start, reset and cleanup for a host with Orca and Claude Code.
+# RESET_E2E_BIN names the reset-e2e binary (default: reset-e2e on PATH). Needs RESET_E2E_TERMINAL and RESET_E2E_KEY_FILE too.
+exec "${RESET_E2E_BIN:-reset-e2e}" driver "$@"
