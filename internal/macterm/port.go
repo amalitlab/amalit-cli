@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
@@ -134,12 +135,18 @@ func (p *Port) Send(ctx context.Context, handle, text string, o orcaterm.SendOpt
 	start := p.now()
 	rec := orcaterm.Receipt{Class: orcaterm.ReplyRefused}
 	h, ok := ParseHandle(handle)
-	if !ok || h.App != p.App || o.Interrupt || (o.NoEnter && p.App != ITerm2) || strings.ContainsAny(text, "\r\n") {
+	if !ok || h.App != p.App || o.Interrupt || (o.NoEnter && p.App != ITerm2) || hasControl(text) {
 		rec.ErrCode = "UNSUPPORTED"
 		return rec
 	}
 	if o.EnterOnly {
 		text = ""
+	}
+	// The write goes to a tab only while the agent this handle names still runs on its tty: a tab whose agent just
+	// exited is a shell, and typed text would run as a command there.
+	if !p.agentRuns(ctx, h) {
+		rec.ErrCode = "AGENT_GONE"
+		return rec
 	}
 	r := p.Run(ctx, writeScript(p.App, h.TTY, text, !o.NoEnter))
 	rec.Elapsed = p.now().Sub(start)
@@ -190,4 +197,28 @@ func (p *Port) turnStarted(ctx context.Context, handle string) bool {
 			return false
 		}
 	}
+}
+
+// hasControl says text holds a control character (a newline, an escape, a Ctrl-C): none may be typed.
+func hasControl(text string) bool {
+	for _, r := range text {
+		if unicode.IsControl(r) {
+			return true
+		}
+	}
+	return false
+}
+
+// agentRuns says the process h names is still a known agent on h's tty.
+func (p *Port) agentRuns(ctx context.Context, h Handle) bool {
+	procs, err := p.Census.Procs(ctx)
+	if err != nil {
+		return false
+	}
+	for _, pr := range procs {
+		if pr.PID == h.PID {
+			return pr.TTY == h.TTY && FamilyOf(pr.Command) != ""
+		}
+	}
+	return false
 }

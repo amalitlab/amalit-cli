@@ -231,7 +231,7 @@ func wireDelivery(p *hostpoller.Poller, cfg *hostpoller.Config, srv *hostServer,
 	stateDir := cfg.DeliveryStateDir()
 	book := delivery.NewStatusBook(stateDir)
 	// One `orca terminal list` serves every delivery of a cycle (#2181).
-	d := delivery.New(srv, delivery.NewSharedList(deliveryTerminals(orcaterm.NewClient(orcaRunner(cfg.Delivery.OrcaBin))), sharedListWindow, sharedListNow), stateDir)
+	d := delivery.New(srv, delivery.NewSharedList(deliveryTerminals(orcaterm.NewClient(orcaRunner(cfg.Delivery.OrcaBin)), book), sharedListWindow, sharedListNow), stateDir)
 	// cli#2678: a worker held as screen-unknown or family-mismatch for delivery.NoScreenAfter is
 	// surfaced once per episode: one terminal report (locked, no_screen) the
 	// roster alarm can name, and one host event naming the exact terminal. The

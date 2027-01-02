@@ -12,6 +12,7 @@ import (
 
 	"github.com/amalitlab/amalit-cli/v2/internal/cmd/orca"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 	"github.com/amalitlab/amalit-cli/v2/internal/macterm"
 	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
@@ -230,13 +231,33 @@ func noteMacGrantMissing(app macterm.App, now time.Time) {
 // deliveryTerminals is the surface delivery types through: Orca's client, and on a Mac also the agent tabs of Terminal.app
 // and iTerm2 (cli#4431: a wake reaches a plain-terminal agent by the same adapter and grant as the reset). Off a Mac it is
 // the Orca client alone, as it was.
-func deliveryTerminals(orcaClient macterm.Surface) macterm.Surface {
+func deliveryTerminals(orcaClient macterm.Surface, book *delivery.StatusBook) macterm.Surface {
 	if !macEnabled() {
 		return orcaClient
 	}
-	u := &macterm.Union{Orca: orcaClient, OnGrantMissing: func(app macterm.App) { noteMacGrantMissing(app, time.Now()) }}
+	u := &macterm.Union{Orca: orcaClient, OnApp: func(app macterm.App, missing bool) {
+		// The host's status record (`team host status`) says which app refused and the setup step; the host agent's log
+		// gets one line per app per ten minutes.
+		if book != nil {
+			book.Automation(string(app), macterm.GrantCode, missing, time.Now())
+		}
+		if missing {
+			noteMacGrantMissing(app, time.Now())
+		}
+	}}
 	for _, app := range macterm.Apps {
 		u.Ports = append(u.Ports, macPortFor(app))
 	}
 	return u
+}
+
+// knownMacApp is app when it is one of the terminal apps this host drives, else "withheld": a status file is a local
+// record a person may have edited, and nothing it holds is printed unchecked.
+func knownMacApp(app string) string {
+	for _, a := range macterm.Apps {
+		if string(a) == app {
+			return app
+		}
+	}
+	return "withheld"
 }

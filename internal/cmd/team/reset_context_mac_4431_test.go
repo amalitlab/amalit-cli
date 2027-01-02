@@ -11,8 +11,11 @@ import (
 
 	"github.com/amalitlab/amalit-cli/v2/internal/cmd/orca"
 	"github.com/amalitlab/amalit-cli/v2/internal/cmdutil"
+	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 	"github.com/amalitlab/amalit-cli/v2/internal/exitcode"
+	"github.com/amalitlab/amalit-cli/v2/internal/hostpoller"
 	"github.com/amalitlab/amalit-cli/v2/internal/macterm"
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
 )
 
 // amalit-cli#4431 stage A: the reset on a Mac with no Orca, with a fake Mac. Nothing runs osascript or reads a real
@@ -253,14 +256,72 @@ func TestHelperGrantCheckIsSilentForOrcaHandles4431(t *testing.T) {
 func TestDeliveryTerminalsIsTheOrcaClientOffAMac4431(t *testing.T) {
 	var orcaOnly macterm.Surface = &macRunFakeSurface{}
 	t.Cleanup(SetMacSeamsForTest(false, &macCensusFake{}, (&macRun{}).run, 1, ""))
-	if got := deliveryTerminals(orcaOnly); got != orcaOnly {
+	if got := deliveryTerminals(orcaOnly, nil); got != orcaOnly {
 		t.Fatalf("off a Mac delivery is unchanged: %T", got)
 	}
 	SetMacSeamsForTest(true, &macCensusFake{}, (&macRun{}).run, 1, "")
-	u, ok := deliveryTerminals(orcaOnly).(*macterm.Union)
+	u, ok := deliveryTerminals(orcaOnly, nil).(*macterm.Union)
 	if !ok || u.Orca != orcaOnly || len(u.Ports) != len(macterm.Apps) {
 		t.Fatalf("on a Mac: Orca plus both terminal apps: %T", u)
 	}
 }
 
 type macRunFakeSurface struct{ macterm.Surface }
+
+// A host whose terminal app refused the read (-1743) says so in its status record, with the code, since when and the
+// one-time step; `team host status` prints it and --json carries it; a list that answers clears it.
+func TestHostStatusNamesAMissingAutomationGrant4431(t *testing.T) {
+	dir := t.TempDir()
+	cfg := &hostpoller.Config{StateFile: filepath.Join(dir, "state.json"), PollIntervalSeconds: 30, Delivery: hostpoller.DeliveryConfig{Enabled: true, OrcaBin: "/bin/true"}}
+	now := time.Date(2027, 1, 2, 13, 0, 0, 0, time.UTC)
+	book := delivery.NewStatusBook(cfg.DeliveryStateDir())
+	m := &macRun{err: macGrantEr}
+	t.Cleanup(SetMacSeamsForTest(true, &macCensusFake{procs: macProcs()}, m.run, 1, filepath.Join(dir, "host-run.log")))
+	u, ok := deliveryTerminals(&macRunFakeOrca{}, book).(*macterm.Union)
+	if !ok {
+		t.Fatal("on a Mac delivery types through the union")
+	}
+	if _, err := u.List(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if err := book.Step(now, delivery.StepRead); err != nil {
+		t.Fatal(err)
+	}
+	d := hostDeliveryStatus(cfg, now)
+	if len(d.Automation) != 2 {
+		t.Fatalf("both apps refused: %+v", d.Automation)
+	}
+	a := d.Automation[0]
+	if a.App != "Terminal" && a.App != "iTerm2" || a.Code != "-1743" || !strings.Contains(a.Setup, "Privacy & Security > Automation") || a.Since == "" {
+		t.Fatalf("%+v", a)
+	}
+	var buf strings.Builder
+	writeHostDelivery(&buf, d)
+	if !strings.Contains(buf.String(), "macOS Automation is not authorized for Terminal (-1743)") {
+		t.Fatalf("the human status names it:\n%s", buf.String())
+	}
+	if raw, _ := os.ReadFile(filepath.Join(dir, "host-run.log")); !strings.Contains(string(raw), "-1743") {
+		t.Errorf("the host log has its line: %q", raw)
+	}
+	// The grant is given: the next list answers and the record clears.
+	m.err = ""
+	m.tabs = ""
+	if _, err := u.List(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	_ = book.Step(now.Add(time.Minute), delivery.StepRead)
+	if d := hostDeliveryStatus(cfg, now.Add(time.Minute)); len(d.Automation) != 0 {
+		t.Fatalf("an answering app clears it: %+v", d.Automation)
+	}
+	if knownMacApp("<script>") != "withheld" || knownMacApp("iTerm2") != "iTerm2" {
+		t.Error("a status file's app name is checked before it is printed")
+	}
+}
+
+type macRunFakeOrca struct{}
+
+func (macRunFakeOrca) List(context.Context) ([]orcaterm.Terminal, error)   { return nil, nil }
+func (macRunFakeOrca) ReadScreen(context.Context, string) *orcaterm.Screen { return nil }
+func (macRunFakeOrca) Send(context.Context, string, string, orcaterm.SendOptions) orcaterm.Receipt {
+	return orcaterm.Receipt{}
+}

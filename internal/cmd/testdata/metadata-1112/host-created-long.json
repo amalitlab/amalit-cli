@@ -53,6 +53,7 @@
     "wakeReadWarning": false,
     "dormant": 0,
     "withheld": 0,
-    "workers": []
+    "workers": [],
+    "automation": []
   }
 }

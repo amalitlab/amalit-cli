@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 // Proc is one row of the process table.
@@ -83,7 +84,34 @@ func (ExecCensus) Procs(ctx context.Context) ([]Proc, error) {
 	return parsePS(out), nil
 }
 
-func cwdOf(ctx context.Context, pid int) string {
+var cwdCache = struct {
+	sync.Mutex
+	m map[string]string
+}{m: map[string]string{}}
+
+// cwdOf is the process's working directory, read once per process (pid and start time): an agent's own directory does
+// not change, and a list runs every poll cycle.
+func cwdOf(ctx context.Context, pid int, start string) string {
+	key := strconv.Itoa(pid) + "|" + start
+	cwdCache.Lock()
+	v, ok := cwdCache.m[key]
+	cwdCache.Unlock()
+	if ok {
+		return v
+	}
+	v = lsofCwd(ctx, pid)
+	if v != "" {
+		cwdCache.Lock()
+		if len(cwdCache.m) > 256 {
+			cwdCache.m = map[string]string{}
+		}
+		cwdCache.m[key] = v
+		cwdCache.Unlock()
+	}
+	return v
+}
+
+func lsofCwd(ctx context.Context, pid int) string {
 	out, err := run(ctx, "lsof", "-a", "-p", strconv.Itoa(pid), "-d", "cwd", "-Fn")
 	if err != nil {
 		return ""
@@ -104,7 +132,7 @@ func (c ExecCensus) Agents(ctx context.Context) ([]Agent, error) {
 	var out []Agent
 	for _, p := range procs {
 		if fam := FamilyOf(p.Command); fam != "" && p.TTY != "" {
-			out = append(out, Agent{PID: p.PID, TTY: p.TTY, Start: p.Start, Family: fam, Cwd: cwdOf(ctx, p.PID)})
+			out = append(out, Agent{PID: p.PID, TTY: p.TTY, Start: p.Start, Family: fam, Cwd: cwdOf(ctx, p.PID, p.Start)})
 		}
 	}
 	return out, nil

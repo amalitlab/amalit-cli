@@ -21,8 +21,9 @@ type Surface interface {
 type Union struct {
 	Orca  Surface
 	Ports []*Port
-	// OnGrantMissing is told which app refused the read (-1743); may be nil.
-	OnGrantMissing func(App)
+	// OnApp is told, for every app it lists, whether the read was refused for lack of the grant (missing true) or
+	// answered (false). It is not told of other failures. May be nil.
+	OnApp func(app App, missing bool)
 }
 
 func (u *Union) port(app App) *Port {
@@ -46,11 +47,14 @@ func (u *Union) List(ctx context.Context) ([]orcaterm.Terminal, error) {
 		more, err := p.List(ctx)
 		switch {
 		case errors.Is(err, ErrGrantMissing):
-			if u.OnGrantMissing != nil {
-				u.OnGrantMissing(p.App)
+			if u.OnApp != nil {
+				u.OnApp(p.App, true)
 			}
 		case err != nil:
 		default:
+			if u.OnApp != nil {
+				u.OnApp(p.App, false)
+			}
 			added = added || len(more) > 0
 			terms = append(terms, more...)
 		}

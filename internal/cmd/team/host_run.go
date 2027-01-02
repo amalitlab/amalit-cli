@@ -1086,6 +1086,16 @@ type hostDeliveryDTO struct {
 	Dormant          int                     `json:"dormant"`
 	Withheld         int                     `json:"withheld"`
 	Workers          []hostDeliveryWorkerDTO `json:"workers"`
+	// Automation lists the Mac terminal apps whose read macOS refused for lack of the Automation grant (code -1743), with
+	// the one-time step; empty when none (cli#4431).
+	Automation []hostAutomationDTO `json:"automation"`
+}
+
+type hostAutomationDTO struct {
+	App   string `json:"app"`
+	Code  string `json:"code"`
+	Since string `json:"since"`
+	Setup string `json:"setup"`
 }
 
 type hostDeliveryWorkerDTO struct {
@@ -1178,7 +1188,7 @@ const heldTooLong = 30 * time.Minute
 
 // hostDeliveryStatus builds the delivery block from local state only.
 func hostDeliveryStatus(cfg *hostpoller.Config, now time.Time) hostDeliveryDTO {
-	d := hostDeliveryDTO{Enabled: cfg.Delivery.Enabled, AckMixed: cfg.Delivery.AckMixed, Mode: "disabled", OrcaBin: cfg.Delivery.OrcaBin, Workers: []hostDeliveryWorkerDTO{}}
+	d := hostDeliveryDTO{Enabled: cfg.Delivery.Enabled, AckMixed: cfg.Delivery.AckMixed, Mode: "disabled", OrcaBin: cfg.Delivery.OrcaBin, Workers: []hostDeliveryWorkerDTO{}, Automation: []hostAutomationDTO{}}
 	if !d.Enabled {
 		return d
 	}
@@ -1215,6 +1225,10 @@ func hostDeliveryStatus(cfg *hostpoller.Config, now time.Time) hostDeliveryDTO {
 		d.WakeFailingSince = &since
 	}
 	d.WakeReadWarning = st.WakeFailures >= delivery.WakeFailureLimit
+	for _, app := range sortedKeys(st.Automation) {
+		a := st.Automation[app]
+		d.Automation = append(d.Automation, hostAutomationDTO{App: knownMacApp(app), Code: a.Code, Since: a.Since.UTC().Format(time.RFC3339), Setup: grantSetupStep(app)})
+	}
 	recs := &delivery.Records{Dir: filepath.Join(stateDir, "delivery", "records")}
 	wakes := &delivery.WakeRecords{Dir: filepath.Join(stateDir, "delivery", "wakes")}
 	for _, id := range sortedKeys(st.Workers) {
@@ -1299,6 +1313,9 @@ func writeHostDelivery(w io.Writer, d hostDeliveryDTO) {
 			since = *d.WakeFailingSince
 		}
 		fmt.Fprintf(w, "WARNING: %d wake reads in a row have failed since %s; due wakes are waiting and nothing is typed\n", d.WakeFailures, since)
+	}
+	for _, a := range d.Automation {
+		fmt.Fprintf(w, "WARNING: macOS Automation is not authorized for %s (%s) since %s; nothing is typed into it. One-time setup: %s\n", a.App, a.Code, a.Since, a.Setup)
 	}
 	for _, wk := range d.Workers {
 		unreported := ""

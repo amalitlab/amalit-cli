@@ -75,7 +75,10 @@ var idleScreen = strings.Join([]string{
 
 func newPort(app App, m *fakeMac) *Port {
 	clock := time.Date(2027, 1, 2, 12, 0, 0, 0, time.UTC)
-	p := &Port{App: app, Run: m.run, Census: fakeCensus{agents: []Agent{{PID: 80, TTY: "/dev/ttys005", Start: "Sat Jan  2 10:00:00 2027", Family: "claude", Cwd: "/w"}}}}
+	p := &Port{App: app, Run: m.run, Census: fakeCensus{
+		agents: []Agent{{PID: 80, TTY: "/dev/ttys005", Start: "Sat Jan  2 10:00:00 2027", Family: "claude", Cwd: "/w"}},
+		procs:  []Proc{{PID: 80, PPID: 70, TTY: "/dev/ttys005", Command: "/Users/u/.local/bin/claude"}},
+	}}
 	p.Now = func() time.Time { return clock }
 	p.Sleep = func(_ context.Context, d time.Duration) error { clock = clock.Add(d); return nil }
 	return p
@@ -200,6 +203,10 @@ func TestSendRefusesWhatItCannotWriteExactly4431(t *testing.T) {
 		o    orcaterm.SendOptions
 	}{
 		"multi-line":               {"a\nb", orcaterm.SendOptions{}},
+		"escape":                   {"a\x1b[2Jb", orcaterm.SendOptions{}},
+		"ctrl-c":                   {"a\x03", orcaterm.SendOptions{}},
+		"tab":                      {"a\tb", orcaterm.SendOptions{}},
+		"delete":                   {"a\x7f", orcaterm.SendOptions{}},
 		"carriage":                 {"a\rb", orcaterm.SendOptions{}},
 		"interrupt":                {"x", orcaterm.SendOptions{Interrupt: true}},
 		"no-enter on Terminal.app": {"x", orcaterm.SendOptions{NoEnter: true}},
@@ -297,5 +304,108 @@ func TestParsePS4431(t *testing.T) {
 	ps := parsePS(out)
 	if len(ps) != 2 || ps[0].TTY != "/dev/ttys005" || ps[0].Start != "Sat Jan 2 10:00:00 2027" || ps[1].TTY != "" || FamilyOf(ps[0].Command) != "claude" {
 		t.Fatalf("%+v", ps)
+	}
+}
+
+// The write scripts, whole. A test that only looks for a substring leaves "n is not 1 and busy", a dropped tty test in
+// the write loop, or an unstripped payload green (the SECURITY and LOCAL seats of #4832 each found one), and the script is
+// never run here. So the text is pinned line by line: a change to it is a change to this file, read by a person.
+func TestTheWriteScriptsArePinnedWhole4431(t *testing.T) {
+	want := map[App][]string{
+		Terminal: {
+			"osascript",
+			"-e", "on run argv",
+			"-e", `if not (application "Terminal" is running) then error "not running" number -600`,
+			"-e", "set want to text 2 thru -1 of (item 1 of argv)",
+			"-e", "set payload to text 2 thru -1 of (item 2 of argv)",
+			"-e", "set n to 0",
+			"-e", "set busy to false",
+			"-e", `tell application "Terminal"`,
+			"-e", "repeat with w in windows",
+			"-e", "repeat with s in tabs of w",
+			"-e", "if (tty of s) is want then set n to n + 1",
+			"-e", "end repeat",
+			"-e", "end repeat",
+			"-e", "end tell",
+			"-e", `if n is not 1 or busy then return "refused|" & (n as text) & "|" & (busy as text)`,
+			"-e", `tell application "Terminal"`,
+			"-e", "repeat with w in windows",
+			"-e", "repeat with s in tabs of w",
+			"-e", "if (tty of s) is want then do script payload in s",
+			"-e", "end repeat",
+			"-e", "end repeat",
+			"-e", "end tell",
+			"-e", `return "wrote|1"`,
+			"-e", "end run",
+			"x/dev/ttys005", "xhello",
+		},
+		ITerm2: {
+			"osascript",
+			"-e", "on run argv",
+			"-e", `if not (application "iTerm2" is running) then error "not running" number -600`,
+			"-e", "set want to text 2 thru -1 of (item 1 of argv)",
+			"-e", "set payload to text 2 thru -1 of (item 2 of argv)",
+			"-e", "set n to 0",
+			"-e", "set busy to false",
+			"-e", `tell application "iTerm2"`,
+			"-e", "repeat with w in windows",
+			"-e", "repeat with t in tabs of w",
+			"-e", "repeat with s in sessions of t",
+			"-e", "if (tty of s) is want then set n to n + 1",
+			"-e", "end repeat",
+			"-e", "end repeat",
+			"-e", "end repeat",
+			"-e", "end tell",
+			"-e", `tell application "iTerm2"`,
+			"-e", "repeat with w in windows",
+			"-e", "repeat with t in tabs of w",
+			"-e", "repeat with s in sessions of t",
+			"-e", "if (tty of s) is want then set busy to (is processing of s)",
+			"-e", "end repeat",
+			"-e", "end repeat",
+			"-e", "end repeat",
+			"-e", "end tell",
+			"-e", `if n is not 1 or busy then return "refused|" & (n as text) & "|" & (busy as text)`,
+			"-e", `tell application "iTerm2"`,
+			"-e", "repeat with w in windows",
+			"-e", "repeat with t in tabs of w",
+			"-e", "repeat with s in sessions of t",
+			"-e", "if (tty of s) is want then",
+			"-e", "tell s to write text payload newline yes",
+			"-e", "end if",
+			"-e", "end repeat",
+			"-e", "end repeat",
+			"-e", "end repeat",
+			"-e", "end tell",
+			"-e", `return "wrote|1"`,
+			"-e", "end run",
+			"x/dev/ttys005", "xhello",
+		},
+	}
+	for app, lines := range want {
+		got := writeScript(app, "/dev/ttys005", "hello", true)
+		if strings.Join(got, "\x00") != strings.Join(lines, "\x00") {
+			t.Errorf("%s: the write script changed.\n got: %q\nwant: %q", app, got, lines)
+		}
+	}
+	// The same scripts with no Return are the iTerm2 one with "newline no"; Terminal.app has no such write.
+	if got := writeScript(ITerm2, "/dev/ttys005", "hello", false); !strings.Contains(strings.Join(got, "\n"), "write text payload newline no") {
+		t.Errorf("no-Return write: %q", got)
+	}
+}
+
+func TestSendWritesOnlyWhileTheAgentStillRunsOnItsTTY4431(t *testing.T) {
+	h := Handle{App: Terminal, TTY: "/dev/ttys005", PID: 80}.String()
+	for name, procs := range map[string][]Proc{
+		"the agent exited":        {},
+		"its pid is a shell now":  {{PID: 80, TTY: "/dev/ttys005", Command: "-zsh"}},
+		"it moved to another tty": {{PID: 80, TTY: "/dev/ttys006", Command: "/u/claude"}},
+	} {
+		m := &fakeMac{write: "wrote|1\n"}
+		p := newPort(Terminal, m)
+		p.Census = fakeCensus{procs: procs}
+		if r := p.Send(context.Background(), h, "/clear", orcaterm.SendOptions{}); r.Accepted || r.ErrCode != "AGENT_GONE" || m.writes() != 0 {
+			t.Errorf("%s: %+v writes=%d", name, r, m.writes())
+		}
 	}
 }

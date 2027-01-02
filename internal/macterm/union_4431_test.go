@@ -67,7 +67,11 @@ func TestUnionWithoutOrcaListsTheTerminalAppsAndSaysNothingElse4431(t *testing.T
 func TestUnionMissingGrantListsNothingFromThatAppAndSaysSo4431(t *testing.T) {
 	m := &fakeMac{result: func([]string) (Result, bool) { return Result{Code: 1, Stderr: grantErr}, true }}
 	var told []App
-	u := &Union{Orca: &fakeOrca{terms: []orcaterm.Terminal{{Handle: "term_1"}}}, Ports: []*Port{newPort(Terminal, m)}, OnGrantMissing: func(a App) { told = append(told, a) }}
+	u := &Union{Orca: &fakeOrca{terms: []orcaterm.Terminal{{Handle: "term_1"}}}, Ports: []*Port{newPort(Terminal, m)}, OnApp: func(a App, missing bool) {
+		if missing {
+			told = append(told, a)
+		}
+	}}
 	terms, err := u.List(context.Background())
 	if err != nil || len(terms) != 1 || len(told) != 1 || told[0] != Terminal {
 		t.Fatalf("%+v %v %v", terms, err, told)
