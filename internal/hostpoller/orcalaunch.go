@@ -563,6 +563,16 @@ type OrcaAgent struct {
 	// unclosed: an unproven launch whose terminal could not be closed. No
 	// process is pinned; Done stays open until a stop closes the terminal.
 	unclosed bool
+	// closeReply is the raw reply of the last failed `orca terminal close`, for this host's own log only (cli#4809): TerminateWith's
+	// reported text says the close failed and never carries it. Guarded by mu.
+	closeReply string
+}
+
+// CloseReply is the reply of the last failed terminal close, for the host's own log; "" when none failed.
+func (a *OrcaAgent) CloseReply() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.closeReply
 }
 
 // watch closes done once the pinned process is gone: the terminal itself
@@ -626,6 +636,8 @@ func (a *OrcaAgent) Terminate() (bool, string) { return a.TerminateWith(nil) }
 func (a *OrcaAgent) TerminateWith(authorize Authorize) (bool, string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	// The reply belongs to this attempt: a later stop that closes cleanly must not leave the last one's reply to be logged (cli#4828).
+	a.closeReply = ""
 	select {
 	case <-a.done:
 		return true, ""
@@ -642,7 +654,8 @@ func (a *OrcaAgent) TerminateWith(authorize Authorize) (bool, string) {
 			defer release()
 		}
 		if code, _, errOut := a.l.Run(context.Background(), []string{"terminal", "close", "--terminal", a.handle, "--json"}); code != 0 {
-			return false, "closing Orca terminal " + a.handle + " failed again: " + firstNonEmpty(strings.TrimSpace(errOut), "no reply")
+			a.closeReply = firstNonEmpty(strings.TrimSpace(errOut), "no reply")
+			return false, "closing Orca terminal " + a.handle + " failed again (the reply is in this host's own log)"
 		}
 		a.closeOnce.Do(func() { close(a.done) })
 		return true, "closed Orca terminal " + a.handle
@@ -655,10 +668,12 @@ func (a *OrcaAgent) TerminateWith(authorize Authorize) (bool, string) {
 		code, _, errOut := a.l.Run(context.Background(), []string{"terminal", "close", "--terminal", a.handle, "--json"})
 		release()
 		if code != 0 {
-			return false, "closing Orca terminal " + a.handle + " failed: " + firstNonEmpty(strings.TrimSpace(errOut), "no reply")
+			a.closeReply = firstNonEmpty(strings.TrimSpace(errOut), "no reply")
+			return false, "closing Orca terminal " + a.handle + " failed (the reply is in this host's own log)"
 		}
 	} else if code, _, errOut := a.l.Run(context.Background(), []string{"terminal", "close", "--terminal", a.handle, "--json"}); code != 0 {
-		return false, "closing Orca terminal " + a.handle + " failed: " + firstNonEmpty(strings.TrimSpace(errOut), "no reply")
+		a.closeReply = firstNonEmpty(strings.TrimSpace(errOut), "no reply")
+		return false, "closing Orca terminal " + a.handle + " failed (the reply is in this host's own log)"
 	}
 	wait := a.l.StopWait
 	if wait <= 0 {

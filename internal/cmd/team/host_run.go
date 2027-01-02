@@ -532,7 +532,9 @@ reports every outcome. One poller per host or container.
                    the process group, SIGKILL after 5s. Only a process
                    found in the worker's registered worktree whose session
                    binding is not another worker's or session's is touched;
-                   the report names each pid stopped or says none was
+                   the report names each pid stopped, with its program's
+                   name and never its command line (that stays in this
+                   host's own log and terminal), or says none was
                    touched. Each signal is sent holding the worktree's
                    session-binding lock (the one session start writes
                    under), released at once after it: a bind landing

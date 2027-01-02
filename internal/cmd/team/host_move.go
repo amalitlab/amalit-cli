@@ -91,12 +91,7 @@ var (
 		if err != nil {
 			return err
 		}
-		for _, s := range stops {
-			if !s.Stopped {
-				return fmt.Errorf("an agent process in the worktree was not stopped: %s", output.SafeLine(s.Detail, 300))
-			}
-		}
-		return nil
+		return moveStopError(stops)
 	}
 	hostMoveLaunch = func(ctx context.Context, cfg *hostpoller.Config, spec hostpoller.OrcaLaunchSpec) error {
 		_, err := orcaLaunchFunc(cfg)(ctx, spec)
@@ -109,6 +104,17 @@ var (
 	// hostMoveAtShell reports whether only its own shell runs in front in a terminal.
 	hostMoveAtShell = hostpoller.TerminalAtShell
 )
+
+// moveStopError is the error a move's stop returns for the first process that was not stopped. It goes to the operator's own terminal,
+// never to the server, so it carries the host-only text with the rendered command line (cli#4809).
+func moveStopError(stops []hostpoller.AgentStop) error {
+	for _, s := range stops {
+		if !s.Stopped {
+			return fmt.Errorf("an agent process in the worktree was not stopped: %s", output.SafeLine(s.HostText(), 300))
+		}
+	}
+	return nil
+}
 
 // A census is refused when a process starts or ends under it, so a move takes a
 // refused one again before it gives up (hadron-cli#3949): as often, and with the

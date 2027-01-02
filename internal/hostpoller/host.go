@@ -3,6 +3,7 @@ package hostpoller
 import (
 	"context"
 	"strings"
+	"unicode"
 
 	"github.com/amalitlab/amalit-cli/v2/internal/delivery"
 	"github.com/amalitlab/amalit-cli/v2/internal/modelreport"
@@ -64,9 +65,61 @@ type AgentStop struct {
 	// Stopped is true only when everything that was signalled is observed
 	// gone.
 	Stopped bool
-	// Detail names the process (pid and a short redacted argv) and what
-	// happened to it.
+	// Detail names the process (its pid and its program's name) and what happened to it. It is REPORTED to the server, so it holds
+	// no path, no argument and no command line (cli#4809, QAUJ = B).
 	Detail string
+	// Local is the same result with the process's rendered, redacted, bounded command line (#1474), for this host's own log and
+	// terminal only. It is never reported. Empty means Detail.
+	Local string
+}
+
+// HostText is the text for this host's own log and terminal: Local when there is one, else Detail.
+func (s AgentStop) HostText() string {
+	if s.Local != "" {
+		return s.Local
+	}
+	return s.Detail
+}
+
+// maxProgramName bounds the program name a reported stop detail carries.
+const maxProgramName = 32
+
+// isProgramNameChar reports whether r may appear in a reported program name: a letter, a digit, or one of . _ + -.
+func isProgramNameChar(r rune) bool {
+	switch {
+	case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9':
+		return true
+	}
+	return r == '.' || r == '_' || r == '+' || r == '-'
+}
+
+// reportedProgram is the program's name as a reported stop detail may carry it (cli#4809): the executable's base name, and nothing
+// else. The input is a base name (WorktreeAgent.Base, which the scan takes from a closed set), so anything that is not one is not
+// guessed at: a value holding whitespace or a control character (an argument, a path with a space in it) reads "unnamed", as does a
+// value with a character outside letters, digits and . _ + - after its directory part is dropped, or with nothing left. The result is
+// at most maxProgramName bytes.
+func reportedProgram(base string) string {
+	for _, r := range base {
+		if unicode.IsSpace(r) || unicode.IsControl(r) {
+			return "unnamed"
+		}
+	}
+	base = strings.ReplaceAll(base, "\\", "/")
+	if i := strings.LastIndex(base, "/"); i >= 0 {
+		base = base[i+1:]
+	}
+	if base == "" {
+		return "unnamed"
+	}
+	for _, r := range base {
+		if !isProgramNameChar(r) {
+			return "unnamed"
+		}
+	}
+	if len(base) > maxProgramName {
+		base = base[:maxProgramName]
+	}
+	return base
 }
 
 // WorktreeState is what worktree.create and worktree.remove decide on.
