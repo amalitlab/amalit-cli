@@ -38452,7 +38452,7 @@ type AskQuestionInput struct {
 	Options          []*QuestionOptionInput         `json:"options,omitempty"`
 	// Default NORMAL.
 	Priority *QuestionPriority `json:"priority,omitempty"`
-	// #9642 (hrn:node:hadronmemory.com:specs:cor:dmo:140:05): ask the one member named as assignee privately. logRef is the App's shared log, and whoever may ask there may ask privately. The question goes into the log at questions in the member's personal memory in the App (made when missing); the member is its only decider; the asker (the worker that asked, in any of its sessions, and the person it works for; or the person who asked) reads that one question and its answer through the question operations, and nothing else in the memory. Refused, with nothing made: QUESTION_PRIVATE_ASKER_REFUSED (an App key, a run, an Agent session or a session of another App), QUESTION_FORBIDDEN (the asker, or the person its worker works for, is not a member of the App, or cannot ask in the shared log), QUESTION_INVALID (no assignee, deciders named, a taskRef, or a logRef that is itself a log of private questions, which takes no other ask), QUESTION_ASSIGNEE_NOT_MEMBER, QUESTION_AUTHORIZING_NOT_ADDRESSABLE, QUESTION_LOG_ENCRYPTED (the member's personal memory is encrypted) and QUESTION_PRIVATE_UNAVAILABLE.
+	// #9642 (hrn:node:hadronmemory.com:specs:cor:dmo:140:05): ask the one member named as assignee privately. logRef is the App's shared log, and whoever may ask there may ask privately. The question goes into the log at questions in the member's personal memory in the App (made when missing); the member is its only decider; the asker reads that one question and its answer through the question operations, and nothing else in the memory. Only that member and the asker read it. When a worker asks, the asker is that worker and the person it works for at that moment. If the worker later gets a new holder, the new holder can't read it. A person who asks is their own asker. Refused, with nothing made: QUESTION_PRIVATE_ASKER_REFUSED (an App key, a run, an Agent session or a session of another App), QUESTION_FORBIDDEN (the asker, or the person its worker works for, is not a member of the App, or cannot ask in the shared log), QUESTION_INVALID (no assignee, deciders named, a taskRef, or a logRef that is itself a log of private questions, which takes no other ask), QUESTION_ASSIGNEE_NOT_MEMBER, QUESTION_AUTHORIZING_NOT_ADDRESSABLE, QUESTION_LOG_ENCRYPTED (the member's personal memory is encrypted) and QUESTION_PRIVATE_UNAVAILABLE.
 	Private         *bool                        `json:"private,omitempty"`
 	Recommendation  *QuestionRecommendationInput `json:"recommendation,omitempty"`
 	Sources         []*QuestionRefInput          `json:"sources,omitempty"`
@@ -38541,9 +38541,9 @@ type AskQuestionResponse struct {
 	// #9675 (hrn:node:hadronmemory.com:specs:cor:dmo:140:01) — give exactly one of logRef and appRef. With appRef the question goes to the log at "questions" in the App's
 	// shared memory, and the log named Questions is made there with the first question, in the same transaction, when the App has no log: the App's list of default
 	// deciders is set at the same time if it has none (a person's App: its owner; an organization's App: its owner-role members, at most 20, earliest first, else its
-	// creator while a live member); the asker cannot change them here. A refusal leaves nothing behind. The refusals are: QUESTION_NO_DECIDERS, QUESTION_APP_NO_SHARED_MEMORY, QUESTION_LOG_AMBIGUOUS
-	// (the App has other logs and none at "questions"; the error lists them), QUESTION_LOG_EXISTS (something else at "questions"), QUESTION_LOG_ENCRYPTED, QUESTION_LOG_MIRRORED, QUESTION_LOG_SYSTEM_MEMORY,
-	// QUESTION_LOG_ANONYMOUS_MEMORY and QUESTION_LOG_NOT_FOUND for an App the caller cannot see.
+	// creator while a live member), until a manager sets another list; the asker cannot change them here. A refusal leaves nothing behind. The refusals are: QUESTION_NO_DECIDERS, QUESTION_APP_NO_SHARED_MEMORY, QUESTION_LOG_AMBIGUOUS
+	// (the App has other logs and none at "questions"; the error lists them), QUESTION_LOG_EXISTS (something else at "questions"), QUESTION_LOG_ENCRYPTED, QUESTION_LOG_MIRRORED
+	// and QUESTION_LOG_NOT_FOUND for an App the caller cannot see.
 	AskQuestion *AskQuestionAskQuestion `json:"askQuestion"`
 }
 
@@ -49170,11 +49170,11 @@ type CloneMemoryResponse struct {
 	// Authorization: the SOURCE side requires (personal/private →
 	// owner only; knowledge/group → source-org memory.clone grant). The caller must also be a
 	// non-reader member of the target org (any target, the source's own org included);
-	// reusing the URN of a soft-deleted org-owned memory additionally requires memory.create there; a caller without it is refused MEMORY_NAME_UNAVAILABLE, as for any other holder (hadron-internal#254). system/app-class sources and encrypted memories are rejected.
+	// reusing the URN of a soft-deleted org-owned memory additionally requires memory.create there; a caller without it is refused MEMORY_NAME_UNAVAILABLE, as for any other holder (amalit-server#8861). system/app-class sources and encrypted memories are rejected.
 	// A caller who holds the platform ADMIN or OWNER role must also read the source in their own right, or hold memory.clone without the role; the role alone
-	// does not admit it (hadron-internal#157; hrn:node:hadronmemory.com:specs:cor:acl:010:01).
+	// does not admit it (hrn:node:hadronmemory.com:specs:cor:acl:010:01).
 	// A personal or private source that holds a spec refuses SPEC_NOT_ALLOWED_IN_MEMORY, as the clone may hold none (#6248).
-	// A targetUrn a memory already holds refuses MEMORY_NAME_UNAVAILABLE, the same answer whoever holds it and whenever it took the address, naming no URN or slug (hadron-internal#71); a deleted holder the caller may reclaim is reclaimed instead.
+	// A targetUrn a memory already holds refuses MEMORY_NAME_UNAVAILABLE, the same answer whoever holds it and whenever it took the address, naming no URN or slug (amalit-server#8637); a deleted holder the caller may reclaim is reclaimed instead.
 	CloneMemory *CloneMemoryCloneMemory `json:"cloneMemory"`
 }
 
@@ -49496,7 +49496,7 @@ type CommentActorFields struct {
 	Name *string `json:"name"`
 	// Users only.
 	Handle *string `json:"handle"`
-	// The canonical URN, when it can be composed. A worker, an agent or an App: its own. A person (#9745): the user URN built from the handle this ref returns; null for a handle that cannot form one and for an erased person.
+	// The canonical URN, when it can be composed. A worker, an agent or an App: its own. A person: the user URN built from the handle this ref returns, whether or not the caller may see the name; null for a handle that cannot form one, for an erased person and for an account emptied by a merge.
 	Urn *string `json:"urn"`
 }
 
@@ -64070,7 +64070,7 @@ type CreateUserApiKeyResponse struct {
 	// confirmation is on. More than five open requests of one person
 	// are refused ACT_CONFIRMATION_LIMIT.
 	//
-	// A person-only act (hrn:node:hadronmemory.com:specs:cor:dmo:050:12, hadron-internal#127): where passkey confirmation is
+	// A person-only act (hrn:node:hadronmemory.com:specs:cor:dmo:050:12): where passkey confirmation is
 	// off, a worker session or a run is refused FORBIDDEN and nothing is minted; where it is on, the refusal above answers them.
 	CreateUserApiKey *CreateUserApiKeyCreateUserApiKeyUserApiKeyCreateResult `json:"createUserApiKey"`
 }
@@ -65362,7 +65362,7 @@ type DeleteUserResponse struct {
 	// GDPR erasure posture). A caller with no user (an App key) is refused
 	// UNAUTHENTICATED.
 	//
-	// Who may call it (hadron-internal#29, hrn:node:hadronmemory.com:specs:cor:aut:020:03): on the self path and the
+	// Who may call it (hrn:node:hadronmemory.com:specs:cor:aut:020:03): on the self path and the
 	// admin-names-another path alike, only a person on a fresh portal sign-in: the portal's sign-in JWT on /graphql, whose
 	// sign-in (an identity provider or an email link) is no more than ten minutes old by the server clock
 	// (hrn:node:hadronmemory.com:specs:cor:aut:040:09's window). Every other caller is refused FRESH_SIGN_IN_REQUIRED and
@@ -65405,11 +65405,17 @@ type DeleteUserResponse struct {
 	// first passkey's cooling-off window is refused PASSKEY_COOLING_OFF (extensions.windowEndsAt) and nothing is staged.
 	// A person with no live passkey (none registered, or every one revoked) who deletes their OWN account is deleted in the
 	// call, on the fresh sign-in alone, with nothing staged (amalit-server#9719, hrn:node:hadronmemory.com:specs:cor:aut:020:03);
-	// if a passkey is registered before the deletion takes effect, they are asked for it as above. An administrator with no
-	// live passkey who names another account is refused PASSKEY_REGISTRATION_REQUIRED and nothing is staged. A worker session, an App key, a run or an impersonated
-	// session never reaches this confirmation here: FRESH_SIGN_IN_REQUIRED refuses it first (an impersonated session is
-	// refused IMPERSONATION_READ_ONLY before this door runs, as every mutation of one is). More than five open requests of one person
-	// are refused ACT_CONFIRMATION_LIMIT.
+	// if a passkey is registered before the deletion takes effect, they are asked for it as above. If, before they can be
+	// asked for it, that passkey is revoked again or the passkey switches are turned off, the call is refused
+	// PASSKEY_STATE_CHANGED, with nothing deleted or staged; it is retryable: send the same call again, and it is judged
+	// afresh (with the switches off, it deletes) (amalit-server#9748). An administrator with no live passkey who names another
+	// account is refused PASSKEY_REGISTRATION_REQUIRED and nothing is staged. If the passkey switches are turned off while a
+	// call that names another account is being judged, that call is refused PASSKEY_STATE_CHANGED too, with nothing deleted,
+	// staged or audited; it is retryable: sent again, it is judged afresh (with the switches off, it deletes)
+	// (amalit-server#9833). A worker session, an App key, a run or an
+	// impersonated session never reaches this confirmation here: FRESH_SIGN_IN_REQUIRED refuses it first (an impersonated
+	// session is refused IMPERSONATION_READ_ONLY before this door runs, as every mutation of one is). More than five open
+	// requests of one person are refused ACT_CONFIRMATION_LIMIT.
 	// The sole-owner block is judged again when the page completes.
 	DeleteUser bool `json:"deleteUser"`
 }
@@ -70572,14 +70578,14 @@ type ExtractParentNodeToMemoryResponse struct {
 	// NODE_NOT_FOUND). For knowledge/group sources the caller needs the SOURCE
 	// org's memory.clone grant (an export) AND the destination org's memory.create
 	// (plus a non-reader membership for a cross-org drop); a personal/private
-	// extract instead requires the owner to be a non-reader member of the destination org; reusing the URN of a soft-deleted org-owned memory additionally requires memory.create there; a caller without it is refused MEMORY_NAME_UNAVAILABLE, as for any other holder (hadron-internal#254).
+	// extract instead requires the owner to be a non-reader member of the destination org; reusing the URN of a soft-deleted org-owned memory additionally requires memory.create there; a caller without it is refused MEMORY_NAME_UNAVAILABLE, as for any other holder (amalit-server#8861).
 	// 'move' additionally requires source write access and must leave a live
 	// node outside the extracted subtree; otherwise it would empty the source
 	// (clone + deleteMemory instead). The guard uses node membership, not the
 	// source memory's mutable name.
 	// Encrypted and system/app-class sources are rejected.
 	// A caller who holds the platform ADMIN or OWNER role must also read the source in their own right; the role alone
-	// does not admit it (hadron-internal#157; hrn:node:hadronmemory.com:specs:cor:acl:010:01).
+	// does not admit it (hrn:node:hadronmemory.com:specs:cor:acl:010:01).
 	// From a personal or private source, a subtree that holds a spec refuses
 	// SPEC_NOT_ALLOWED_IN_MEMORY, as the new memory may hold none (#6248).
 	//
@@ -70602,7 +70608,7 @@ type ExtractParentNodeToMemoryResponse struct {
 	// unresolved PendingEdges within the subtree are dropped.
 	// A deadlock this call loses answers the retryable MEMORY_WRITE_CONFLICT
 	// (re-run the same call).
-	// A targetUrn a memory already holds refuses MEMORY_NAME_UNAVAILABLE, the same answer whoever holds it and whenever it took the address, naming no URN or slug (hadron-internal#71); a deleted holder the caller may reclaim is reclaimed instead.
+	// A targetUrn a memory already holds refuses MEMORY_NAME_UNAVAILABLE, the same answer whoever holds it and whenever it took the address, naming no URN or slug (amalit-server#8637); a deleted holder the caller may reclaim is reclaimed instead.
 	ExtractParentNodeToMemory *ExtractParentNodeToMemoryExtractParentNodeToMemory `json:"extractParentNodeToMemory"`
 }
 
@@ -93150,8 +93156,19 @@ type MergeMemoriesResponse struct {
 	// committed stay committed (re-running completes the merge). Hard-delete the
 	// tombstone, or recreate a node there so it folds, then re-run.
 	//
+	// A merge of two memories of different Apps (a memory with no App counts as
+	// a different App; two with no App do not) is refused
+	// MERGE_CHAT_VALUES_OF_OTHER_APP while a chat of the source holds data a
+	// chatbot saved in it (its channel. or channel.user. values): moving the
+	// chat would give that data to another App (#9980,
+	// hrn:node:hadronmemory.com:specs:cor:cht:010:02). extensions.chats counts
+	// those chats; no value, chat or App is named. Nothing of such a chat is
+	// moved. It is judged before the first batch commits, and again as each
+	// chat moves, so a value saved mid-merge refuses there, as a partial merge.
+	// Within one App, a chat's values move with it.
+	//
 	// A caller who holds the platform ADMIN or OWNER role must also read the source in their own right; the role alone
-	// does not admit it (hadron-internal#157; hrn:node:hadronmemory.com:specs:cor:acl:010:01). It is asked again in
+	// does not admit it (hrn:node:hadronmemory.com:specs:cor:acl:010:01). It is asked again in
 	// every batch, so a read that ends mid-merge refuses the next batch, as a partial merge.
 	//
 	// The merge commits in batches, and is resumable. A refusal raised after
@@ -94306,8 +94323,10 @@ func (v *MyChannelMembershipMyChannelMembershipChannelMemberChannel) GetChatRoot
 
 // MyChannelMembershipResponse is returned by MyChannelMembership on success.
 type MyChannelMembershipResponse struct {
-	// #8888 (#6382 C4): your own member row in a Channel, or null when you are not a member. A Worker session answers
-	// with its Worker's row. A Channel you cannot read answers as a missing one.
+	// #8888 (#6382 C4): your own member row in a Channel. Null only for a Channel you can read and are not a member of.
+	// A Channel that does not exist and one you cannot read both fail with CHANNEL_NOT_FOUND, identically, so the answer
+	// never tells which it was. A readable Channel whose encrypted host memory is closed fails with SESSION_EXPIRED.
+	// A Worker session answers with its Worker's row.
 	MyChannelMembership *MyChannelMembershipMyChannelMembershipChannelMember `json:"myChannelMembership"`
 }
 
@@ -107684,7 +107703,7 @@ type QuestionActorRefFields struct {
 	Name *string `json:"name"`
 	// Users only.
 	Handle *string `json:"handle"`
-	// The canonical URN, when it can be composed. A worker, an agent or an App: its own. A person (#9745): the user URN built from the handle this ref returns; null for a handle that cannot form one and for an erased person.
+	// The canonical URN, when it can be composed. A worker, an agent or an App: its own. A person: the user URN built from the handle this ref returns, whether or not the caller may see the name; null for a handle that cannot form one, for an erased person and for an account emptied by a merge.
 	Urn *string `json:"urn"`
 }
 
@@ -107875,7 +107894,7 @@ type QuestionFields struct {
 	Priority QuestionPriority `json:"priority"`
 	// True while an answer stands (the last entry is an answer). Derived on every read.
 	Answered bool `json:"answered"`
-	// #9642 (hrn:node:hadronmemory.com:specs:cor:dmo:140:05): asked privately of one member of the App, in their personal memory there. Only the member and the asker read it.
+	// #9642 (hrn:node:hadronmemory.com:specs:cor:dmo:140:05): asked privately of one member of the App, in their personal memory there. Only the member and the asker read it; a worker's new holder does not read what the worker asked before.
 	Private    bool `json:"private"`
 	Authorizes bool `json:"authorizes"`
 	// The node's current revision: the expectedRevision of the next change.
@@ -109577,9 +109596,10 @@ type QuestionLogFields struct {
 	RevSeq    int     `json:"revSeq"`
 	PortalUrl *string `json:"portalUrl"`
 	// #4428 — the memory this log is in.
-	MemoryId          string   `json:"memoryId"`
+	MemoryId string `json:"memoryId"`
+	// The ids of defaultDeciders.
 	DefaultDeciderIds []string `json:"defaultDeciderIds"`
-	// Who decides a question asked without naming deciders: the App's list (#9576, appQuestionDeciders) when it has one, else this log's own.
+	// Who decides a question asked without naming deciders: the App's list (#9576, appQuestionDeciders) when it has one, else this log's own. A log of private questions (#9642) shows its member alone (#9739, hrn:node:hadronmemory.com:specs:cor:dmo:140:05). Only what the log shows: the answer check is unchanged, so an authorizing question is still decided only by someone on the App's list.
 	DefaultDeciders    []*QuestionLogFieldsDefaultDecidersCommentActorRef `json:"defaultDeciders"`
 	EligibleDeciderIds []string                                           `json:"eligibleDeciderIds"`
 	// Who else a question may name as a decider. A question's deciders are narrowed from these, never widened.
@@ -115673,7 +115693,7 @@ type ReleaseWorkerResponse struct {
 	// made. That is a live hazard in this codebase, so a safety precondition does
 	// not lean on it.
 	// A person who force-releases a name and does not own its working memory is refused it by startSession
-	// (WORKER_RELEASED_BY_CALLER, hadron-internal#290) until another person has held it.
+	// (WORKER_RELEASED_BY_CALLER) until another person has held it.
 	ReleaseWorker *ReleaseWorkerReleaseWorkerReleaseWorkerPayload `json:"releaseWorker"`
 }
 
@@ -121996,8 +122016,8 @@ type RevokeUserApiKeyResponse struct {
 	// Returns the named UserApiKey with its revokedAt. Idempotent for
 	// already-revoked keys. NOT_FOUND for both unknown and foreign keys;
 	// UNAUTHENTICATED for AppKey-resolved callers. Only the key's own user, as
-	// themselves (a person-only act, hrn:node:hadronmemory.com:specs:cor:dmo:050:12,
-	// hadron-internal#127): FORBIDDEN from a worker session or a run, judged before
+	// themselves (a person-only act, hrn:node:hadronmemory.com:specs:cor:dmo:050:12):
+	// FORBIDDEN from a worker session or a run, judged before
 	// the key is looked up, so nothing is revoked.
 	RevokeUserApiKey *RevokeUserApiKeyRevokeUserApiKey `json:"revokeUserApiKey"`
 }
@@ -134931,6 +134951,9 @@ type StartTeamSessionStartSession struct {
 	// run their OWN read gates and mask to null on deny (#552), so this nesting
 	// never widens what the session read admits.
 	BoundWorker *StartTeamSessionStartSessionBoundWorker `json:"boundWorker"`
+	// #10032 — for a session whose family is a token the platform does not know: a note saying so and listing the known
+	// families; null when the family is known or the session has none. A constant text: it holds no session's value.
+	FamilyNote *string `json:"familyNote"`
 }
 
 // GetCredential returns StartTeamSessionStartSession.Credential, and is useful for accessing the field via an interface.
@@ -134943,6 +134966,9 @@ func (v *StartTeamSessionStartSession) GetCredentialAccepted() bool { return v.C
 func (v *StartTeamSessionStartSession) GetBoundWorker() *StartTeamSessionStartSessionBoundWorker {
 	return v.BoundWorker
 }
+
+// GetFamilyNote returns StartTeamSessionStartSession.FamilyNote, and is useful for accessing the field via an interface.
+func (v *StartTeamSessionStartSession) GetFamilyNote() *string { return v.FamilyNote }
 
 // GetId returns StartTeamSessionStartSession.Id, and is useful for accessing the field via an interface.
 func (v *StartTeamSessionStartSession) GetId() string { return v.TeamSessionFields.Id }
@@ -135033,6 +135059,8 @@ type __premarshalStartTeamSessionStartSession struct {
 
 	BoundWorker *StartTeamSessionStartSessionBoundWorker `json:"boundWorker"`
 
+	FamilyNote *string `json:"familyNote"`
+
 	Id string `json:"id"`
 
 	AgentId *string `json:"agentId"`
@@ -135082,6 +135110,7 @@ func (v *StartTeamSessionStartSession) __premarshalJSON() (*__premarshalStartTea
 	retval.Credential = v.Credential
 	retval.CredentialAccepted = v.CredentialAccepted
 	retval.BoundWorker = v.BoundWorker
+	retval.FamilyNote = v.FamilyNote
 	retval.Id = v.TeamSessionFields.Id
 	retval.AgentId = v.TeamSessionFields.AgentId
 	retval.WorkerId = v.TeamSessionFields.WorkerId
@@ -158197,7 +158226,7 @@ func (v *TickerFieldsChannelsChannel) GetName() string { return v.Name }
 // TickerFieldsOwnerTickerActorRef includes the requested fields of the GraphQL type TickerActorRef.
 // The GraphQL type's documentation follows.
 //
-// hadron-internal#139 (hrn:node:hadronmemory.com:specs:cor:acl:070:01) — public identity of a Ticker's owner or a subscription's creator. Same as ActorRef, except that a person's name is null unless the reader is that person, a platform admin or someone who shares an organization with them; the id, handle and urn are always returned.
+// hrn:node:hadronmemory.com:specs:cor:acl:070:01 — public identity of a Ticker's owner or a subscription's creator. Same as ActorRef, except that a person's name is null unless the reader is that person, a platform admin or someone who shares an organization with them; the id, handle and urn are always returned.
 type TickerFieldsOwnerTickerActorRef struct {
 	Id string `json:"id"`
 	// A person's name, or null when the reader may not see it: the handle is not put in its place. When the reader may see it but it is unset, the handle is returned. A Worker's name is never withheld.
@@ -158601,7 +158630,7 @@ func (v *TickerSubscriptionFields) GetEndedReason() *TickerSubscriptionEndReason
 // TickerSubscriptionFieldsCreatedByTickerActorRef includes the requested fields of the GraphQL type TickerActorRef.
 // The GraphQL type's documentation follows.
 //
-// hadron-internal#139 (hrn:node:hadronmemory.com:specs:cor:acl:070:01) — public identity of a Ticker's owner or a subscription's creator. Same as ActorRef, except that a person's name is null unless the reader is that person, a platform admin or someone who shares an organization with them; the id, handle and urn are always returned.
+// hrn:node:hadronmemory.com:specs:cor:acl:070:01 — public identity of a Ticker's owner or a subscription's creator. Same as ActorRef, except that a person's name is null unless the reader is that person, a platform admin or someone who shares an organization with them; the id, handle and urn are always returned.
 type TickerSubscriptionFieldsCreatedByTickerActorRef struct {
 	Id string `json:"id"`
 	// A person's name, or null when the reader may not see it: the handle is not put in its place. When the reader may see it but it is unset, the handle is returned. A Worker's name is never withheld.
@@ -165638,7 +165667,7 @@ type UpdateMemoryResponse struct {
 	// The refusal follows the access check, so a caller who may not manage the
 	// memory never receives it. Its display name (`name`) can still be changed.
 	//
-	// A `urn` a memory already holds refuses MEMORY_NAME_UNAVAILABLE, the same answer whoever holds it and whenever it took the address, naming no URN or slug (hadron-internal#71); a deleted holder the caller may reclaim is reclaimed instead.
+	// A `urn` a memory already holds refuses MEMORY_NAME_UNAVAILABLE, the same answer whoever holds it and whenever it took the address, naming no URN or slug (amalit-server#8637); a deleted holder the caller may reclaim is reclaimed instead.
 	//
 	// Spec 033 FR-026: enabling `vectorIndexEnabled` on an `isEncrypted` memory
 	// requires `acknowledgeVectorInversionRisk: true` in the same call. Without
@@ -170125,7 +170154,13 @@ func (v *UpdateTeamSessionResponse) GetUpdateSession() *UpdateTeamSessionUpdateS
 // — that is an **agent chat**, a third concept.
 type UpdateTeamSessionUpdateSession struct {
 	TeamSessionFields `json:"-"`
+	// #10032 — for a session whose family is a token the platform does not know: a note saying so and listing the known
+	// families; null when the family is known or the session has none. A constant text: it holds no session's value.
+	FamilyNote *string `json:"familyNote"`
 }
+
+// GetFamilyNote returns UpdateTeamSessionUpdateSession.FamilyNote, and is useful for accessing the field via an interface.
+func (v *UpdateTeamSessionUpdateSession) GetFamilyNote() *string { return v.FamilyNote }
 
 // GetId returns UpdateTeamSessionUpdateSession.Id, and is useful for accessing the field via an interface.
 func (v *UpdateTeamSessionUpdateSession) GetId() string { return v.TeamSessionFields.Id }
@@ -170210,6 +170245,8 @@ func (v *UpdateTeamSessionUpdateSession) UnmarshalJSON(b []byte) error {
 }
 
 type __premarshalUpdateTeamSessionUpdateSession struct {
+	FamilyNote *string `json:"familyNote"`
+
 	Id string `json:"id"`
 
 	AgentId *string `json:"agentId"`
@@ -170256,6 +170293,7 @@ func (v *UpdateTeamSessionUpdateSession) MarshalJSON() ([]byte, error) {
 func (v *UpdateTeamSessionUpdateSession) __premarshalJSON() (*__premarshalUpdateTeamSessionUpdateSession, error) {
 	var retval __premarshalUpdateTeamSessionUpdateSession
 
+	retval.FamilyNote = v.FamilyNote
 	retval.Id = v.TeamSessionFields.Id
 	retval.AgentId = v.TeamSessionFields.AgentId
 	retval.WorkerId = v.TeamSessionFields.WorkerId
@@ -247190,6 +247228,7 @@ mutation StartTeamSession ($input: SessionInput!) {
 		boundWorker: worker {
 			prompt
 		}
+		familyNote
 	}
 }
 fragment TeamSessionFields on Session {
@@ -259821,6 +259860,7 @@ const UpdateTeamSession_Operation = `
 mutation UpdateTeamSession ($id: ID!, $prNumber: Int, $branch: String, $llmModel: String, $family: String, $effort: EffortLevel) {
 	updateSession(id: $id, prNumber: $prNumber, branch: $branch, llmModel: $llmModel, family: $family, effort: $effort) {
 		... TeamSessionFields
+		familyNote
 	}
 }
 fragment TeamSessionFields on Session {

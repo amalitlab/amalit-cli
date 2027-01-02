@@ -834,6 +834,9 @@ mutation StartTeamSession(
     boundWorker: worker {
       prompt
     }
+    # cli#4827 (amalit-server#10032): the server's note when the model family is not a known one; null otherwise. Printed
+    # as a warning on stderr, never a failure.
+    familyNote
   }
 }
 
@@ -865,6 +868,8 @@ mutation UpdateTeamSession(
 ) {
   updateSession(id: $id, prNumber: $prNumber, branch: $branch, llmModel: $llmModel, family: $family, effort: $effort) {
     ...TeamSessionFields
+    # cli#4827: as on startSession.
+    familyNote
   }
 }
 

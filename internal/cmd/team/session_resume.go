@@ -321,7 +321,7 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 	dropReplacedCredential(f, server, existing, s.Id, w.Id)
 	if !rf.credentialLost {
 		keepSessionCredential(f, server, s.Id, w.Id, w.AppId, r.Session.Credential, r.Session.CredentialAccepted)
-		return finishBind(cmd, f, client, s, w, path, lapsedBinding, existing, live, "", &outcome, tool)
+		return finishBind(cmd, f, client, s, w, path, lapsedBinding, existing, live, "", &outcome, tool, nil)
 	}
 	// cli#4628: the credential was asked for again, so one that cannot be kept is a failure, not a note: it is answered once.
 	// The session stays bound and open (never rolled back); the failure is reported after the briefing.
@@ -329,7 +329,7 @@ func runSessionResume(cmd *cobra.Command, f *cmdutil.Factory, rf resumeFlags) er
 	if kerr == nil && !kept {
 		fmt.Fprintln(f.IOStreams.ErrOut, "note: the server does not accept session credentials, so none was issued; this session runs on your own token")
 	}
-	if ferr := finishBind(cmd, f, client, s, w, path, lapsedBinding, existing, live, "", &outcome, tool); ferr != nil {
+	if ferr := finishBind(cmd, f, client, s, w, path, lapsedBinding, existing, live, "", &outcome, tool, nil); ferr != nil {
 		return ferr
 	}
 	return kerr
