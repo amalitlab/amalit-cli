@@ -177,8 +177,11 @@ func (p *Port) Send(ctx context.Context, handle, text string, o orcaterm.SendOpt
 		rec.ErrCode = "UNSUPPORTED"
 		return rec
 	}
-	if o.EnterOnly {
-		text = ""
+	if o.EnterOnly || text == "" {
+		// A bare Return is a write outside the exact ones this path makes, and `text 2 thru -1 of "x"` is an error in
+		// AppleScript: refused up front.
+		rec.ErrCode = "UNSUPPORTED"
+		return rec
 	}
 	// The write goes to a tab only while the agent this handle names still runs on its tty: a tab whose agent just
 	// exited is a shell, and typed text would run as a command there.
@@ -240,7 +243,7 @@ func (p *Port) turnStarted(ctx context.Context, handle string) bool {
 // hasControl says text holds a control character (a newline, an escape, a Ctrl-C): none may be typed.
 func hasControl(text string) bool {
 	for _, r := range text {
-		if unicode.IsControl(r) {
+		if unicode.IsControl(r) || r == '\u2028' || r == '\u2029' {
 			return true
 		}
 	}

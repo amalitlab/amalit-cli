@@ -38,3 +38,10 @@ That `do script` and `write text` reach the agent's TUI as typed input and Retur
 ## Acceptance rows (#4431)
 
 1, 2 reset on Terminal.app / iTerm2: real-Mac run. 3 wake line on each: `Union` routing and `Send` tests, real-Mac run. 4 refusal with `-1743` and no write, recorded in both places: `TestMacResetMissingGrantRefusesBeforeAnyWriteAndRecordsIt4431`. 5 no write on a busy, dialog or non-empty prompt: `TestMacResetRefusesADraftATwinTTYAndAnUnreadableApp4431` and the helper's existing looks. 6 no write to a tab whose tty does not match exactly: the guard in `writeScript`, `TestTextAndTTYNeverEnterTheScriptSource4431`, `TestSendWhenTheTTYIsNotUniqueOrBusyWritesNothing4431`. 7 Orca path unchanged: `TestMacPathDoesNotApplyWhereOrcaOrTheMacAreNotInvolved4431` and the existing suites.
+
+## Third round (BLIND at e10340d4)
+
+- A terminal app whose list fails for another reason than the grant (timeout, script error) is reported to the host log once per ten minutes, not dropped.
+- A bare Return, an empty text, and U+2028 / U+2029 are refused; a tab with no tty is skipped; both sides of the worktree comparison are normalised.
+- The setup sentence names "the entry macOS lists for amalit (expected to be the terminal app that runs it)": which entry macOS lists, and whether it asks, is confirmed by the real-Mac run.
+- Not done, with reason: an opt-in gate for the whole mechanism (F3). Every path is fail-closed (no write unless exactly one tab has the tty, the agent still runs in the foreground, and the check passed), and the merge of this PR waits on QA's run on a disposable Mac. A grant warning for an app whose agents have gone stays in `delivery.automation` until a list of that app answers (F11). Each delivery list reads `ps` more than once (F12).

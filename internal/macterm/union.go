@@ -28,6 +28,9 @@ type Union struct {
 	// does not answer fails the list, as it did before the Mac adapters: a partial list would read as "those workers
 	// have no terminal".
 	OrcaOptional bool
+	// OnFail is told of an app whose list failed for a reason other than the grant (a timeout, a script error): its tabs
+	// are missing from the list, and the host says so.
+	OnFail func(app App, err error)
 }
 
 func (u *Union) port(app App) *Port {
@@ -61,6 +64,9 @@ func (u *Union) List(ctx context.Context) ([]orcaterm.Terminal, error) {
 				u.OnApp(p.App, true)
 			}
 		case err != nil:
+			if u.OnFail != nil {
+				u.OnFail(p.App, err)
+			}
 		default:
 			if u.OnApp != nil {
 				u.OnApp(p.App, false)

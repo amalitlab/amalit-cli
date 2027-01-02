@@ -130,3 +130,13 @@ func TestUnionLeavesAnAppWithNoAgentOfOursAlone4431(t *testing.T) {
 		t.Fatalf("told=%d calls=%d err=%v", told, len(m.calls), err)
 	}
 }
+
+// An app whose list fails for a reason other than the grant is reported, not dropped: its agents are missing from the list.
+func TestUnionReportsAnAppWhoseListFailed4431(t *testing.T) {
+	m := &fakeMac{result: func([]string) (Result, bool) { return Result{Code: 1, Stderr: "execution error: boom (-2700)"}, true }}
+	var failed []App
+	u := &Union{Orca: &fakeOrca{}, Ports: []*Port{newPort(Terminal, m)}, OnFail: func(a App, _ error) { failed = append(failed, a) }}
+	if _, err := u.List(context.Background()); err != nil || len(failed) != 1 || failed[0] != Terminal {
+		t.Fatalf("%v %v", failed, err)
+	}
+}

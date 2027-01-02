@@ -123,10 +123,12 @@ func clearTerminalMac(ctx context.Context, noCheck bool) (handle, reason, unmatc
 	if n != 1 {
 		return "", refusalTTYNotUnique, "", "", true // no tab, or more than one, has the agent's tty exactly
 	}
+	// Fail-open on purpose: where the worktree or the agents cannot be read this check says nothing, and the helper's own
+	// look at the terminal (its directory against the worktree) still stops a mismatch before anything is typed.
 	if wt, werr := clearWorktree(ctx); werr == nil {
 		if agents, aerr := macCensus.Agents(ctx); aerr == nil {
 			for _, a := range agents {
-				if a.PID == tg.AgentPID && a.Cwd != "" && a.Cwd != wt {
+				if a.PID == tg.AgentPID && a.Cwd != "" && macterm.WorktreeRoot(a.Cwd) != macterm.WorktreeRoot(wt) {
 					return "", refusalOtherWorktree, "", "", true
 				}
 			}
@@ -176,7 +178,7 @@ func isGrantRefusal(reason string) bool {
 
 // grantSetupStep is the one-time step a missing grant needs, named in the refusal.
 func grantSetupStep(app string) string {
-	return fmt.Sprintf("System Settings > Privacy & Security > Automation: allow the amalit program to control %s (a person at the Mac does this once; the reset never asks for it)", app)
+	return fmt.Sprintf("System Settings > Privacy & Security > Automation: allow the entry macOS lists for amalit (expected to be the terminal app that runs it) to control %s (a person at the Mac does this once)", app)
 }
 
 // logGrantRefusal appends one line to the host agent's log, so the host's owner sees it where the host's own output
@@ -255,7 +257,9 @@ func deliveryTerminals(orcaClient macterm.Surface, orcaBin string, book *deliver
 	if !macEnabled() {
 		return orcaClient
 	}
-	u := &macterm.Union{Orca: orcaClient, OrcaOptional: macOrcaAbsent(orcaBin), OnApp: func(app macterm.App, missing bool) {
+	u := &macterm.Union{Orca: orcaClient, OrcaOptional: macOrcaAbsent(orcaBin), OnFail: func(app macterm.App, _ error) {
+		noteMacListFailed(app, time.Now())
+	}, OnApp: func(app macterm.App, missing bool) {
 		// The host's status record (`team host status`) says which app refused and the setup step; the host agent's log
 		// gets one line per app per ten minutes.
 		if book != nil {
@@ -303,4 +307,35 @@ func knownGrantCode(code string) string {
 		return code
 	}
 	return "withheld"
+}
+
+var macListNoted = struct {
+	sync.Mutex
+	at map[string]time.Time
+}{at: map[string]time.Time{}}
+
+// noteMacListFailed puts one line per app per ten minutes in the host log: the app's tabs are missing from the delivery
+// list for a reason other than the grant (a timeout, a script error), so its agents look like they have no terminal.
+func noteMacListFailed(app macterm.App, now time.Time) {
+	macListNoted.Lock()
+	last, seen := macListNoted.at[string(app)]
+	due := !seen || now.Sub(last) >= macGrantNoteEvery
+	if due {
+		macListNoted.at[string(app)] = now
+	}
+	macListNoted.Unlock()
+	path := macLogPath()
+	if !due || path == "" || knownMacApp(string(app)) == "withheld" {
+		return
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return
+	}
+	fh, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600) // #nosec G304 -- the host agent's own log
+	if err != nil {
+		return
+	}
+	defer func() { _ = fh.Close() }()
+	_ = fh.Chmod(0o600)
+	_, _ = fmt.Fprintf(fh, "%s wake delivery: the tabs of %s could not be listed (timeout or script error); its agents are missing from this cycle's list\n", now.UTC().Format(time.RFC3339), app)
 }

@@ -285,7 +285,7 @@ real Claude Code `SessionStart` yet.
 On a Mac where this worker has no Orca terminal, an agent that runs in Terminal.app or iTerm2 resets and is woken
 through that app's own scripting interface, by the same helper and with the same checks as above. It needs one setup
 step per terminal app, done once by the person at the Mac: System Settings > Privacy & Security > Automation, and
-allow the `amalit` program to control Terminal (and, separately, iTerm2). The reset never asks for it. Without it the
+allow the entry macOS lists for `amalit` (expected to be the terminal app that runs it; the real-Mac run confirms which) to control Terminal (and, separately, iTerm2). Amalit does not request it itself. Without it the
 reset refuses before anything is written (`grant_missing_terminal` or `grant_missing_iterm2`, code `-1743`), says
 this step, and adds a line to `~/Library/Logs/amalit/host-run.log`; the agent stays on its full context. For wakes, `amalit team host status` prints a WARNING for each app that refused (and `--json` lists it under `delivery.automation`) until the grant is given. It types only
 into the one tab whose tty is the agent's and only when exactly one tab has it. An upgrade that changes the program's

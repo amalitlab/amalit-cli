@@ -309,9 +309,9 @@ func TestFindTarget4431(t *testing.T) {
 }
 
 func TestParsePS4431(t *testing.T) {
-	out := "  80    75 S+ ttys005 Sat Jan  2 10:00:00 2027 /Users/u/.local/bin/claude --model x\n 1 0 Ss ?? Sat Jan  2 09:00:00 2027 /sbin/launchd\n 81 75 T ttys006 Sat Jan  2 10:00:00 2027 /Users/u/.local/bin/claude\n garbage\n"
+	out := "  80    75 S+ ttys005 Sat Jan  2 10:00:00 2027 /Users/u/.local/bin/claude --model x\n 1 0 Ss ?? Sat Jan  2 09:00:00 2027 /sbin/launchd\n 81 75 T ttys006 Sat Jan  2 10:00:00 2027 /Users/u/.local/bin/claude\n 82 75 T+ ttys007 Sat Jan  2 10:00:00 2027 /Users/u/.local/bin/claude\n garbage\n"
 	ps := parsePS(out)
-	if len(ps) != 3 || !ps[0].Foreground || ps[2].Foreground || ps[0].TTY != "/dev/ttys005" || ps[0].Start != "Sat Jan 2 10:00:00 2027" || ps[1].TTY != "" || FamilyOf(ps[0].Command) != "claude" {
+	if len(ps) != 4 || !ps[0].Foreground || ps[2].Foreground || ps[3].Foreground || ps[0].TTY != "/dev/ttys005" || ps[0].Start != "Sat Jan 2 10:00:00 2027" || ps[1].TTY != "" || FamilyOf(ps[0].Command) != "claude" {
 		t.Fatalf("%+v", ps)
 	}
 }
@@ -479,5 +479,23 @@ func TestWorktreeRootIsTheGitRootThroughSubdirsAndSymlinks4431(t *testing.T) {
 	}
 	if WorktreeRoot("") != "" {
 		t.Error("empty stays empty")
+	}
+}
+
+// A bare Return, a line separator and a tab with no tty are each handled: the first two refused, the last skipped.
+func TestBareReturnSeparatorsAndTtylessTabs4431(t *testing.T) {
+	m := &fakeMac{tabs: "/dev/ttys005|-\n", write: "wrote|1\n", read: "1|-\n" + idleScreen}
+	p := newPort(Terminal, m)
+	h := Handle{App: Terminal, TTY: "/dev/ttys005", PID: 80}.String()
+	for name, o := range map[string]struct {
+		text string
+		o    orcaterm.SendOptions
+	}{"enter only": {"", orcaterm.SendOptions{EnterOnly: true}}, "empty": {"", orcaterm.SendOptions{}}, "U+2028": {"a\u2028b", orcaterm.SendOptions{}}, "U+2029": {"a\u2029b", orcaterm.SendOptions{}}} {
+		if r := p.Send(context.Background(), h, o.text, o.o); r.Accepted || m.writes() != 0 {
+			t.Errorf("%s: %+v", name, r)
+		}
+	}
+	if got := parseTabs("missing value|-\n/dev/ttys005|true\n"); len(got) != 1 || got[0].TTY != "/dev/ttys005" {
+		t.Fatalf("%+v", got)
 	}
 }

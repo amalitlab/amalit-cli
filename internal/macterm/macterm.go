@@ -228,8 +228,8 @@ func parseTabs(out string) []Tab {
 	for _, ln := range strings.Split(out, "\n") {
 		ln = strings.TrimSpace(ln)
 		tty, proc, ok := strings.Cut(ln, "|")
-		if !ok || tty == "" {
-			continue
+		if !ok || !strings.HasPrefix(tty, "/dev/") {
+			continue // a tab with no tty ("missing value") is skipped, not a failure of the whole list
 		}
 		tabs = append(tabs, Tab{TTY: tty, Processing: proc == "true"})
 	}

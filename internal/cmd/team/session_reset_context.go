@@ -91,9 +91,9 @@ binding has on this host.
 On a Mac with no Orca terminal for this worker, an agent that runs in Terminal.app
 or iTerm2 is cleared through that app's own scripting interface, by the same helper
 with the same checks. It needs a one-time macOS Automation grant per app (System
-Settings > Privacy & Security > Automation: allow the amalit program to control
-Terminal or iTerm2; a person at the Mac does this, and the reset never asks for
-it). It writes only to the one tab whose tty is this agent's, and only when
+Settings > Privacy & Security > Automation: allow the entry macOS lists for amalit, the terminal
+app that runs it, to control Terminal or iTerm2; a person at the Mac does this,
+and amalit does not request it itself). It writes only to the one tab whose tty is this agent's, and only when
 exactly one tab has it. Without the grant the reset refuses before any write
 (reason grant_missing_terminal or grant_missing_iterm2, code -1743, the setup step
 named, a line in ~/Library/Logs/amalit/host-run.log); other reasons of this path:
