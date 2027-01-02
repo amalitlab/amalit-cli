@@ -425,3 +425,35 @@ type macRunFailingOrca struct{ macterm.Surface }
 func (macRunFailingOrca) List(context.Context) ([]orcaterm.Terminal, error) {
 	return nil, errors.New("orca failed")
 }
+
+// What the reset's own finder answers for each thing the terminal app can be, in one table: a grant given and an idle
+// prompt finds the handle; every other cell is a named refusal and nothing is written.
+func TestMacResetFinderMatrix4431(t *testing.T) {
+	for name, c := range map[string]struct {
+		err, tabs  string
+		box        string
+		wantReason string
+		wantHandle bool
+	}{
+		"ready":                   {tabs: "/dev/ttys005|-\n", wantHandle: true},
+		"grant missing":           {err: macGrantEr, tabs: "/dev/ttys005|-\n", wantReason: refusalGrantTerminal},
+		"app not running":         {err: "execution error: not running (-600)", wantReason: refusalAppNotRunning},
+		"script fails":            {err: "execution error: boom (-2700)", wantReason: refusalAppUnreadable},
+		"consent pending (-1744)": {err: "execution error: user interaction not allowed (-1744)", wantReason: refusalAppUnreadable},
+		"tty on no tab":           {tabs: "/dev/ttys099|-\n", wantReason: refusalTTYNotUnique},
+		"tty on two tabs":         {tabs: "/dev/ttys005|-\n/dev/ttys005|-\n", wantReason: refusalTTYNotUnique},
+		"draft in the box":        {tabs: "/dev/ttys005|-\n", box: "half-typed", wantReason: refusalDraft},
+	} {
+		t.Run(name, func(t *testing.T) {
+			m, _, _ := macSetup(t, c.box)
+			m.tabs, m.err = c.tabs, c.err
+			h, reason, _, _, tried := clearTerminalMac(context.Background(), false)
+			if !tried || reason != c.wantReason || (h != "") != c.wantHandle {
+				t.Fatalf("handle=%q reason=%q tried=%v; want handle=%v reason=%q", h, reason, tried, c.wantHandle, c.wantReason)
+			}
+			if m.wrote() {
+				t.Fatal("a finder never writes")
+			}
+		})
+	}
+}

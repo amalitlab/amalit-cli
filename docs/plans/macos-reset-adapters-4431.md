@@ -51,3 +51,7 @@ That `do script` and `write text` reach the agent's TUI as typed input and Retur
 - Orca's failure no longer stops the terminal apps' agents from being listed (an installed but closed Orca made every Mac wake stop). The list is partial, Orca is reported as unanswered to the host log, and a worker missing from a cycle's list is retried the next. This replaces the round-two rule that returned Orca's error whenever it was installed; the two reviewers' concerns pull in opposite directions, and a missing worker is the reversible one.
 - A bare Return (delivery's `EnterOnly`, which submits a line left in the composer) is written again: the script takes an empty payload without `text 2 thru -1` of a one-character argument. An empty text that is not `EnterOnly` stays refused.
 - `LC_ALL=C` is set for `ps` only, so `lsof` reports an accented directory as it is.
+
+## The matrix (Xan's steer on the fifth head)
+
+What a list and the reset's finder can meet is pinned in two tables, so a new cell is a row and not a review round: `TestUnionListMatrix4431` (Orca answering or failing x the terminal app closed, open with none of our agents, open with one x the grant given, missing, the script failing: what is listed, told to the host and sent an Apple Event) and `TestMacResetFinderMatrix4431` (ready, grant missing, app not running, script failing, consent pending, tty on no tab or two, a draft: the named refusal, nothing written). The last head still needs the run on a real disposable Mac before merge (QA seat).

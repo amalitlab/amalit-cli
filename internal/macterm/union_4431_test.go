@@ -3,6 +3,7 @@ package macterm
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -137,5 +138,94 @@ func TestUnionReportsAnAppWhoseListFailed4431(t *testing.T) {
 	u := &Union{Orca: &fakeOrca{}, Ports: []*Port{newPort(Terminal, m)}, OnFail: func(a App, _ error) { failed = append(failed, a) }}
 	if _, err := u.List(context.Background()); err != nil || len(failed) != 1 || failed[0] != Terminal {
 		t.Fatalf("%v %v", failed, err)
+	}
+}
+
+// The whole matrix of what a list can meet, in one place (Orca answering, failing; the terminal app closed, open with none of
+// our agents, open with one; the grant given, missing, the script failing), each with what is listed, told and asked. A
+// case nobody thought of is a row to add here, not a fifth review round.
+func TestUnionListMatrix4431(t *testing.T) {
+	type state int
+	const (
+		closed state = iota
+		noAgent
+		withAgent
+	)
+	type grant int
+	const (
+		granted grant = iota
+		missing
+		broken
+	)
+	procs := map[state][]Proc{
+		closed:    {{PID: 80, PPID: 1, TTY: "/dev/ttys005", Command: "/u/claude", Foreground: true}},
+		noAgent:   {{PID: 70, PPID: 1, Command: appExe(Terminal)}},
+		withAgent: {{PID: 70, PPID: 1, Command: appExe(Terminal)}, {PID: 80, PPID: 70, TTY: "/dev/ttys005", Command: "/u/claude", Foreground: true}},
+	}
+	names := map[state]string{closed: "app closed", noAgent: "open, none of our agents", withAgent: "open with our agent"}
+	gnames := map[grant]string{granted: "granted", missing: "grant missing", broken: "script fails"}
+	for _, orcaFails := range []bool{false, true} {
+		for _, st := range []state{closed, noAgent, withAgent} {
+			for _, g := range []grant{granted, missing, broken} {
+				name := fmt.Sprintf("orca fails=%v/%s/%s", orcaFails, names[st], gnames[g])
+				t.Run(name, func(t *testing.T) {
+					m := &fakeMac{tabs: "/dev/ttys005|-\n"}
+					switch g {
+					case missing:
+						m.result = func([]string) (Result, bool) { return Result{Code: 1, Stderr: grantErr}, true }
+					case broken:
+						m.result = func([]string) (Result, bool) { return Result{Code: 1, Stderr: "execution error: boom (-2700)"}, true }
+					}
+					p := newPort(Terminal, m)
+					p.Census = fakeCensus{procs: procs[st], agents: []Agent{{PID: 80, TTY: "/dev/ttys005", Family: "claude", Cwd: "/w", Start: "s"}}}
+					orca := &fakeOrca{terms: []orcaterm.Terminal{{Handle: "term_1"}}}
+					if orcaFails {
+						orca = &fakeOrca{err: errors.New("orca closed")}
+					}
+					var told []string
+					u := &Union{Orca: orca, Ports: []*Port{p},
+						OnApp:  func(a App, missing bool) { told = append(told, fmt.Sprintf("app %s missing=%v", a, missing)) },
+						OnFail: func(a App, _ error) { told = append(told, "fail "+string(a)) }}
+					terms, err := u.List(context.Background())
+
+					asked := st == withAgent // only an app holding one of our agents is sent an Apple Event
+					wantCalls := 0
+					if asked {
+						wantCalls = 1
+					}
+					if len(m.calls) < wantCalls || (!asked && len(m.calls) != 0) {
+						t.Errorf("Apple Events sent: %d, asked=%v", len(m.calls), asked)
+					}
+					var wantTold []string
+					if orcaFails {
+						wantTold = append(wantTold, "fail Orca")
+					}
+					listed := 0
+					if asked {
+						switch g {
+						case granted:
+							wantTold = append(wantTold, "app Terminal missing=false")
+							listed = 1
+						case missing:
+							wantTold = append(wantTold, "app Terminal missing=true")
+						case broken:
+							wantTold = append(wantTold, "fail Terminal")
+						}
+					}
+					if strings.Join(told, ",") != strings.Join(wantTold, ",") {
+						t.Errorf("told %v want %v", told, wantTold)
+					}
+					wantTerms := listed
+					if !orcaFails {
+						wantTerms++
+					}
+					// Orca's error is the list's only when nothing else could be listed.
+					wantErr := orcaFails && listed == 0
+					if (err != nil) != wantErr || (err == nil && len(terms) != wantTerms) {
+						t.Errorf("terms=%d err=%v; want terms=%d err=%v", len(terms), err, wantTerms, wantErr)
+					}
+				})
+			}
+		}
 	}
 }
