@@ -521,3 +521,37 @@ func TestEnterOnlyIsAWritableBareReturn4431(t *testing.T) {
 		t.Fatal("an empty payload is the argument \"x\" alone")
 	}
 }
+
+// A home directory that is itself a git repository (dotfiles) is not the worktree of a directory under it.
+func TestWorktreeRootStopsAtHome4431(t *testing.T) {
+	home, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", home)
+	if err := os.MkdirAll(filepath.Join(home, "Documents", "x"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(home, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	d := filepath.Join(home, "Documents", "x")
+	if got := WorktreeRoot(d); got != d {
+		t.Fatalf("%s want %s", got, d)
+	}
+}
+
+// A process table that cannot be read is not "the agent is still there": nothing is written.
+type failingProcs struct{ fakeCensus }
+
+func (failingProcs) Procs(context.Context) ([]Proc, error) { return nil, errors.New("ps failed") }
+
+func TestNoWriteWhenTheProcessTableCannotBeRead4431(t *testing.T) {
+	m := &fakeMac{tabs: "/dev/ttys005|-\n", write: "wrote|1\n", read: "1|-\n" + idleScreen}
+	p := newPort(Terminal, m)
+	p.Census = failingProcs{}
+	h := Handle{App: Terminal, TTY: "/dev/ttys005", PID: 80}.String()
+	if r := p.Send(context.Background(), h, "wake", orcaterm.SendOptions{}); r.Accepted || r.ErrCode != "AGENT_GONE" || m.writes() != 0 {
+		t.Fatalf("%+v writes=%d", r, m.writes())
+	}
+}
