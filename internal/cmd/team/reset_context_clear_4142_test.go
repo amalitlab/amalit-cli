@@ -21,7 +21,7 @@ func fakeTyping(t *testing.T, results ...orca.TypeResult) *[]orca.TypeStep {
 	t.Helper()
 	var steps []orca.TypeStep
 	old := typeStep
-	typeStep = func(_ context.Context, _ *orcaterm.Client, s orca.TypeStep, _ orca.TypeClock) orca.TypeResult {
+	typeStep = func(_ context.Context, _ orca.Terminals, s orca.TypeStep, _ orca.TypeClock) orca.TypeResult {
 		steps = append(steps, s)
 		if len(steps) > len(results) {
 			t.Errorf("a step was typed that no result was scripted for: %+v", s)

@@ -103,6 +103,15 @@ type TypeClock struct {
 	Deadline time.Time
 }
 
+// Terminals is the surface the typing engine reads and types through. *orcaterm.Client is one (Orca's terminals) and
+// so is macterm.Port (Terminal.app and iTerm2 on a Mac with no Orca, cli#4431): the engine's checks before it types are the
+// same for both.
+type Terminals interface {
+	List(ctx context.Context) ([]orcaterm.Terminal, error)
+	ReadScreen(ctx context.Context, handle string) *orcaterm.Screen
+	Send(ctx context.Context, handle, text string, o orcaterm.SendOptions) orcaterm.Receipt
+}
+
 // NewTypingClient is the Orca client a typing helper uses: list, read, wait and send, nothing else.
 func NewTypingClient(f *cmdutil.Factory) *orcaterm.Client { return newTypingClient(defaultEnv(f)) }
 
@@ -117,7 +126,7 @@ func newTypingClient(env Env) *orcaterm.Client {
 // worktree and process), or wait (busy, a draft, a usage limit, a screen it cannot read). Waiting is bounded by the
 // deadline; after it nothing is typed. The second look must find the same handle, worktree, process and family
 // still ready; a terminal that is merely busy again goes back to waiting, one that changed stops.
-func TypeAtEmptyPrompt(ctx context.Context, client *orcaterm.Client, s TypeStep, c TypeClock) TypeResult {
+func TypeAtEmptyPrompt(ctx context.Context, client Terminals, s TypeStep, c TypeClock) TypeResult {
 	res := TypeResult{Incarnation: s.Incarnation}
 	sawDraft := false
 	for {
@@ -181,7 +190,7 @@ type lookResult struct {
 
 // lookAt reads the terminal once: a fresh list for the handle (worktree and process must be the expected ones),
 // then a fresh screen.
-func lookAt(ctx context.Context, client *orcaterm.Client, s TypeStep, wantInc string, now time.Time) lookResult {
+func lookAt(ctx context.Context, client Terminals, s TypeStep, wantInc string, now time.Time) lookResult {
 	terms, err := client.List(ctx)
 	if err != nil {
 		return lookResult{verdict: lookWait} // Orca not answering is not an answer; the deadline bounds it
@@ -228,7 +237,7 @@ func lookAt(ctx context.Context, client *orcaterm.Client, s TypeStep, wantInc st
 }
 
 // typeNow sends the step's text for the family the two looks agreed on.
-func typeNow(ctx context.Context, client *orcaterm.Client, s TypeStep, res TypeResult) TypeResult {
+func typeNow(ctx context.Context, client Terminals, s TypeStep, res TypeResult) TypeResult {
 	text, ok := s.Text(res.Family)
 	if !ok {
 		res.Outcome = TypeMismatch

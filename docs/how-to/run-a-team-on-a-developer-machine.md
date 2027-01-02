@@ -198,7 +198,8 @@ amalit team session reset-context --status --json
 unrecorded and the next reset has not replaced it), or the helper's last word: `cleared`, `blocked_dialog` (a dialog
 was up: answer it, then reset again), `clear_not_started`, `trigger_not_started`,
 `terminal_mismatch` (another agent terminal shares the worktree, or the terminal
-changed), `timeout`, `draft` (text stayed in the prompt box) or
+changed), `timeout`, `draft` (text stayed in the prompt box),
+`grant_missing` (a Mac terminal app no longer lets amalit control it: see below) or
 `helper_not_started`. The record is the file `hadron-team-reset-status.json`
 beside the session binding (mode 0600; no screen or prompt text).
 
@@ -278,3 +279,14 @@ real Claude Code `SessionStart` yet.
 | `--status` stays `pending` | the helper is running, or died unrecorded. Wait: the record reads `timeout` after 15 minutes and a new reset then works (a second reset inside the window starts no helper, known gap amalit-cli#4173). To go on now, type `/clear` yourself (`/new` for Codex), then run `amalit team session boot-prompt` |
 | `reset-context` exits 5 | text in the prompt box, an open menu, or a screen it could not read; nothing was written |
 | `HOST_DELIVERY_ONLY` | a start or end was sent to a delivery-only host; start the chat by hand |
+
+## A plain Mac terminal (Terminal.app or iTerm2, no Orca)
+
+On a Mac where this worker has no Orca terminal, an agent that runs in Terminal.app or iTerm2 resets and is woken
+through that app's own scripting interface, by the same helper and with the same checks as above. It needs one setup
+step per terminal app, done once by the person at the Mac: System Settings > Privacy & Security > Automation, and
+allow the `amalit` program to control Terminal (and, separately, iTerm2). The reset never asks for it. Without it the
+reset refuses before anything is written (`grant_missing_terminal` or `grant_missing_iterm2`, code `-1743`), says
+this step, and adds a line to `~/Library/Logs/amalit/host-run.log`; the agent stays on its full context. It types only
+into the one tab whose tty is the agent's and only when exactly one tab has it. An upgrade that changes the program's
+code signature can drop the grant; the next reset then refuses again and names the step.

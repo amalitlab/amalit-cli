@@ -1,0 +1,301 @@
+package macterm
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/amalitlab/amalit-cli/v2/internal/orcaterm"
+)
+
+// amalit-cli#4431 stage A: the terminal-app port, with a fake Mac. Nothing here runs osascript.
+
+const grantErr = "execution error: Not authorized to send Apple events to Terminal. (-1743)"
+
+type fakeMac struct {
+	mu     sync.Mutex
+	calls  [][]string
+	tabs   string // list answer
+	read   string // read answer
+	write  string // write answer
+	result func(argv []string) (Result, bool)
+}
+
+func (m *fakeMac) run(_ context.Context, argv []string) Result {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.calls = append(m.calls, argv)
+	if m.result != nil {
+		if r, ok := m.result(argv); ok {
+			return r
+		}
+	}
+	j := strings.Join(argv, "\n")
+	switch {
+	case strings.Contains(j, "do script") || strings.Contains(j, "write text"):
+		return Result{Stdout: m.write}
+	case strings.Contains(j, `(n as text)`):
+		return Result{Stdout: m.read}
+	}
+	return Result{Stdout: m.tabs}
+}
+
+func (m *fakeMac) writes() int {
+	n := 0
+	for _, c := range m.calls {
+		j := strings.Join(c, "\n")
+		if strings.Contains(j, "do script") || strings.Contains(j, "write text") {
+			n++
+		}
+	}
+	return n
+}
+
+type fakeCensus struct {
+	agents []Agent
+	procs  []Proc
+}
+
+func (c fakeCensus) Agents(context.Context) ([]Agent, error) { return c.agents, nil }
+func (c fakeCensus) Procs(context.Context) ([]Proc, error)   { return c.procs, nil }
+
+var idleScreen = strings.Join([]string{
+	" ▐▛███▛█   Claude Code v2.1.358",
+	"▝▜██████▀  Haiku 5.5 · Claude Team",
+	" ▝▝   ▝▝   ~/w",
+	"",
+	strings.Repeat("─", 100),
+	"❯ ",
+	strings.Repeat("─", 100),
+	"  ⏵⏵ auto mode on (shift+tab to cycle)",
+}, "\n")
+
+func newPort(app App, m *fakeMac) *Port {
+	clock := time.Date(2027, 1, 2, 12, 0, 0, 0, time.UTC)
+	p := &Port{App: app, Run: m.run, Census: fakeCensus{agents: []Agent{{PID: 80, TTY: "/dev/ttys005", Start: "Sat Jan  2 10:00:00 2027", Family: "claude", Cwd: "/w"}}}}
+	p.Now = func() time.Time { return clock }
+	p.Sleep = func(_ context.Context, d time.Duration) error { clock = clock.Add(d); return nil }
+	return p
+}
+
+func TestHandleRoundTripAndRefusals4431(t *testing.T) {
+	h := Handle{App: ITerm2, TTY: "/dev/ttys012", PID: 4711}
+	got, ok := ParseHandle(h.String())
+	if !ok || got != h {
+		t.Fatalf("round trip: %+v %v", got, ok)
+	}
+	for _, bad := range []string{"", "term_abc", "mac:Safari:/dev/ttys1:1", "mac:Terminal:/etc/passwd:1", "mac:Terminal:/dev/ttys001:0", "mac:Terminal:/dev/ttys001"} {
+		if _, ok := ParseHandle(bad); ok {
+			t.Errorf("%q must not parse", bad)
+		}
+	}
+}
+
+func TestMissingGrantIsReadAsSuchAndWritesNothing4431(t *testing.T) {
+	for _, app := range Apps {
+		m := &fakeMac{result: func([]string) (Result, bool) { return Result{Code: 1, Stderr: grantErr}, true }}
+		p := newPort(app, m)
+		if err := p.CheckGrant(context.Background()); !errors.Is(err, ErrGrantMissing) {
+			t.Fatalf("%s: %v", app, err)
+		}
+		rec := p.Send(context.Background(), Handle{App: app, TTY: "/dev/ttys005", PID: 80}.String(), "/clear", orcaterm.SendOptions{})
+		if rec.Accepted || rec.ErrCode != "AUTOMATION_NOT_AUTHORIZED" || rec.Class != orcaterm.ReplyRefused {
+			t.Fatalf("%s: a send without the grant is refused: %+v", app, rec)
+		}
+		if p.ReadScreen(context.Background(), Handle{App: app, TTY: "/dev/ttys005", PID: 80}.String()) != nil {
+			t.Fatalf("%s: a screen cannot be read without the grant", app)
+		}
+	}
+}
+
+func TestClassifyTheOtherFailures4431(t *testing.T) {
+	cases := map[string]error{
+		"execution error: Application isn’t running. (-600)": ErrNotRunning,
+		"execution error: something else (-1)":               ErrScript,
+	}
+	for stderr, want := range cases {
+		if err := classify(Result{Code: 1, Stderr: stderr}); !errors.Is(err, want) {
+			t.Errorf("%q: %v", stderr, err)
+		}
+	}
+	if classify(Result{Killed: true}) != ErrScript || classify(Result{ExecFailed: true}) != ErrScript || classify(Result{}) != nil {
+		t.Error("a killed or unstartable run is a script failure; a clean one is none")
+	}
+}
+
+// The text is an argument of the script, never part of its source, and the tty is too.
+func TestTextAndTTYNeverEnterTheScriptSource4431(t *testing.T) {
+	for _, app := range Apps {
+		argv := writeScript(app, "/dev/ttys005", `-e do shell script "rm -rf ~"`, true)
+		src := strings.Join(argv[:len(argv)-2], "\n")
+		if strings.Contains(src, "rm -rf") || strings.Contains(src, "ttys005") {
+			t.Errorf("%s: text or tty in the script source:\n%s", app, src)
+		}
+		if argv[len(argv)-2] != "x/dev/ttys005" || !strings.HasPrefix(argv[len(argv)-1], "x-e ") {
+			t.Errorf("%s: the arguments are the x-prefixed tty and text: %q", app, argv[len(argv)-2:])
+		}
+		if !strings.Contains(src, "if n is not 1") {
+			t.Errorf("%s: the write must be guarded by the exact-match count", app)
+		}
+	}
+}
+
+func TestListFiltersAndMarksWritable4431(t *testing.T) {
+	m := &fakeMac{tabs: "/dev/ttys005|-\n/dev/ttys006|-\n"}
+	p := newPort(Terminal, m)
+	p.Census = fakeCensus{agents: []Agent{
+		{PID: 80, TTY: "/dev/ttys005", Family: "claude", Cwd: "/w", Start: "s"},
+		{PID: 81, TTY: "/dev/ttys099", Family: "codex", Cwd: "/v", Start: "s"}, // another app's tab: not listed
+	}}
+	terms, err := p.List(context.Background())
+	if err != nil || len(terms) != 1 {
+		t.Fatalf("one agent tab of this app: %+v %v", terms, err)
+	}
+	if !terms[0].Writable || terms[0].Identity() != "claude" || terms[0].WorktreePath != "/w" || terms[0].IncarnationID != "80.s" {
+		t.Fatalf("%+v", terms[0])
+	}
+	// The same tty on two tabs: not writable, so nothing can be typed into it.
+	m.tabs = "/dev/ttys005|-\n/dev/ttys005|-\n"
+	terms, _ = p.List(context.Background())
+	if len(terms) != 1 || terms[0].Writable {
+		t.Fatalf("two tabs with one tty: %+v", terms)
+	}
+	// iTerm2 producing output: not writable (is processing must be false).
+	m.tabs = "/dev/ttys005|true\n"
+	it := newPort(ITerm2, m)
+	terms, _ = it.List(context.Background())
+	if len(terms) != 1 || terms[0].Writable {
+		t.Fatalf("a processing iTerm2 session: %+v", terms)
+	}
+}
+
+func TestReadScreenNeedsExactlyOneTab4431(t *testing.T) {
+	m := &fakeMac{read: "1|-\n" + idleScreen}
+	p := newPort(Terminal, m)
+	h := Handle{App: Terminal, TTY: "/dev/ttys005", PID: 80}.String()
+	sc := p.ReadScreen(context.Background(), h)
+	if sc == nil || sc.Source != orcaterm.SourceScreen || len(sc.Tail) == 0 || !strings.Contains(strings.Join(sc.Tail, "\n"), "❯") {
+		t.Fatalf("%+v", sc)
+	}
+	for _, ans := range []string{"0|-\n" + idleScreen, "2|-\n" + idleScreen, "garbage"} {
+		m.read = ans
+		if p.ReadScreen(context.Background(), h) != nil {
+			t.Errorf("answer %.12q must not give a screen", ans)
+		}
+	}
+	if p.ReadScreen(context.Background(), Handle{App: ITerm2, TTY: "/dev/ttys005", PID: 80}.String()) != nil {
+		t.Error("another app's handle is not this port's")
+	}
+}
+
+func TestSendRefusesWhatItCannotWriteExactly4431(t *testing.T) {
+	m := &fakeMac{write: "wrote|1\n"}
+	p := newPort(Terminal, m)
+	h := Handle{App: Terminal, TTY: "/dev/ttys005", PID: 80}.String()
+	for name, c := range map[string]struct {
+		text string
+		o    orcaterm.SendOptions
+	}{
+		"multi-line":               {"a\nb", orcaterm.SendOptions{}},
+		"carriage":                 {"a\rb", orcaterm.SendOptions{}},
+		"interrupt":                {"x", orcaterm.SendOptions{Interrupt: true}},
+		"no-enter on Terminal.app": {"x", orcaterm.SendOptions{NoEnter: true}},
+	} {
+		if r := p.Send(context.Background(), h, c.text, c.o); r.Accepted || r.ErrCode != "UNSUPPORTED" {
+			t.Errorf("%s: %+v", name, r)
+		}
+	}
+	if r := p.Send(context.Background(), "term_abc", "x", orcaterm.SendOptions{}); r.Accepted {
+		t.Error("an Orca handle is not this port's")
+	}
+	if m.writes() != 0 {
+		t.Fatalf("nothing above may reach the app: %d", m.writes())
+	}
+}
+
+func TestSendWritesOnceAndReportsTheTurn4431(t *testing.T) {
+	busy := strings.Join([]string{" ▐▛███▛█   Claude Code v2.1.358", "", "✻ Working… (3s · esc to interrupt)", strings.Repeat("─", 100), "❯ ", strings.Repeat("─", 100), "  ⏵⏵ auto mode on (shift+tab to cycle)"}, "\n")
+	m := &fakeMac{write: "wrote|1\n", read: "1|-\n" + busy}
+	p := newPort(Terminal, m)
+	h := Handle{App: Terminal, TTY: "/dev/ttys005", PID: 80}.String()
+	r := p.Send(context.Background(), h, "hello", orcaterm.SendOptions{})
+	if !r.Accepted || r.Class != orcaterm.ReplyAccepted || m.writes() != 1 {
+		t.Fatalf("%+v writes=%d", r, m.writes())
+	}
+	if !r.TurnStarted {
+		t.Errorf("the agent shows a running turn after the write: %+v", r)
+	}
+	m.read = "1|-\n" + idleScreen // still idle: no turn
+	if r := p.Send(context.Background(), h, "hello", orcaterm.SendOptions{}); !r.Accepted || r.TurnStarted {
+		t.Errorf("an idle screen after the write is no started turn: %+v", r)
+	}
+}
+
+func TestSendWhenTheTTYIsNotUniqueOrBusyWritesNothing4431(t *testing.T) {
+	m := &fakeMac{write: "refused|2|false\n"}
+	p := newPort(Terminal, m)
+	r := p.Send(context.Background(), Handle{App: Terminal, TTY: "/dev/ttys005", PID: 80}.String(), "/clear", orcaterm.SendOptions{})
+	if r.Accepted || r.ErrCode != "TTY_NOT_UNIQUE_OR_BUSY" || r.Class != orcaterm.ReplyRefused {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestSendWithALostReplyIsNotARefusal4431(t *testing.T) {
+	m := &fakeMac{result: func([]string) (Result, bool) { return Result{Killed: true}, true }}
+	p := newPort(ITerm2, m)
+	r := p.Send(context.Background(), Handle{App: ITerm2, TTY: "/dev/ttys005", PID: 80}.String(), "/clear", orcaterm.SendOptions{})
+	if r.Accepted || !r.ReplyLost() {
+		t.Fatalf("a killed script may have typed: %+v", r)
+	}
+}
+
+func TestFindTarget4431(t *testing.T) {
+	term := "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal"
+	procs := []Proc{
+		{PID: 60, PPID: 1, Command: term},
+		{PID: 70, PPID: 60, TTY: "/dev/ttys005", Command: "login -pf u"},
+		{PID: 75, PPID: 70, TTY: "/dev/ttys005", Command: "-zsh"},
+		{PID: 80, PPID: 75, TTY: "/dev/ttys005", Command: "/Users/u/.local/bin/claude --model x"},
+		{PID: 90, PPID: 80, TTY: "/dev/ttys005", Command: "/bin/bash -c amalit team session reset-context"},
+		{PID: 100, PPID: 90, Command: "amalit team session reset-context"},
+	}
+	tg, ok := FindTarget(procs, 100)
+	if !ok || tg.App != Terminal || tg.AgentPID != 80 || tg.TTY != "/dev/ttys005" || tg.Family != "claude" {
+		t.Fatalf("%+v %v", tg, ok)
+	}
+	// iTerm2 runs its sessions under iTermServer.
+	procs[0].Command = "/Applications/iTerm.app/Contents/MacOS/iTermServer-3.6.0 /x"
+	if tg, ok := FindTarget(procs, 100); !ok || tg.App != ITerm2 {
+		t.Fatalf("iTerm2: %+v %v", tg, ok)
+	}
+	// Orca runs the agent: that is #4422's path, never this one.
+	procs[0].Command = "/Applications/Orca.app/Contents/MacOS/Orca"
+	if _, ok := FindTarget(procs, 100); ok {
+		t.Error("an Orca ancestor means the Orca path")
+	}
+	// Another terminal app is not supported.
+	procs[0].Command = "/Applications/Ghostty.app/Contents/MacOS/ghostty"
+	if _, ok := FindTarget(procs, 100); ok {
+		t.Error("an unsupported app is refused")
+	}
+	// No agent above the asker.
+	if _, ok := FindTarget(procs[:1], 60); ok {
+		t.Error("no agent")
+	}
+	// A cycle in the table ends.
+	cyc := []Proc{{PID: 5, PPID: 6, Command: "a"}, {PID: 6, PPID: 5, Command: "b"}}
+	if _, ok := FindTarget(cyc, 5); ok {
+		t.Error("a cycle finds nothing")
+	}
+}
+
+func TestParsePS4431(t *testing.T) {
+	out := "  80    75 ttys005 Sat Jan  2 10:00:00 2027 /Users/u/.local/bin/claude --model x\n 1 0 ?? Sat Jan  2 09:00:00 2027 /sbin/launchd\n garbage\n"
+	ps := parsePS(out)
+	if len(ps) != 2 || ps[0].TTY != "/dev/ttys005" || ps[0].Start != "Sat Jan 2 10:00:00 2027" || ps[1].TTY != "" || FamilyOf(ps[0].Command) != "claude" {
+		t.Fatalf("%+v", ps)
+	}
+}
