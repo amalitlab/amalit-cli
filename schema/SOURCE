@@ -39,11 +39,6 @@
 # tsx= and graphql= are the exporter's tool versions, the single place they live: the
 # schema-drift workflow installs exactly these (scripts/read-tool-pins.sh reads them),
 # because a floating graphql minor can change printSchema bytes. Bump deliberately.
-# PRE-MERGE PIN (amalit-cli#4827, the CLI half of amalit-server#10032): server_sha is the head 7dac5432dbe490e16999902e903ccb18eba8e864
-# of amalit-server PR #10069 (Session.familyNote, Session.familyKnown), which is not on main yet. The export also carries main's SDL
-# drift since the previous pin 321efb450. Exit: once #10069 merges and is served, re-export at the server main SHA carrying it, set
-# server_sha to that and delete this block, before the ready call. If the PR head moves first, re-pin to the new head.
-#
-server_sha=7dac5432dbe490e16999902e903ccb18eba8e864
+server_sha=fb60ddc5b9c7ea084621295b7f0528acb6ba2244
 tsx=4.23.15
 graphql=16.15.0

@@ -119,7 +119,10 @@ type AccountLink {
 
 """
 What the signed-in person may do about taking their account to another server (amalit-server#8931). When 'available' is false,
-'reason' says why: ISLAND, REGISTRY_CLAIM_OPEN, ACCOUNT_SUSPENDED or COPIES_STALE. The list of reasons grows (a client reads one it does not
+'reason' says why: ISLAND, REGISTRY_CLAIM_OPEN, ACCOUNT_SUSPENDED, COPIES_STALE or RECEIPT_REPLACED (the registry has replaced the key
+the account's receipt is signed with). For RECEIPT_REPLACED what to do depends on where the account's home is: where another server is
+its home, link it again from there once that server has its new receipt; where this server is its home and the replacement is still
+running, wait; where this server is its home and the receipt was lost, ask this server's admin. The list of reasons grows (a client reads one it does not
 know as 'not available'), and 'servers' and 'proofs' are empty then.
 """
 type AccountLinkOptions {
@@ -1128,6 +1131,8 @@ type AgentMemoryItem {
   not refuse this caller for this item (hrn:node:hadronmemory.com:specs:cor:dmo:050:09). Read from the same gate the mutation
   checks (the right on the Agent, and the attach gate at read), so the two cannot drift. Only the caller's own capability;
   false, never null, for a caller who can read the item but not change it.
+  A hint for showing or hiding a control, never an authorization: every mutation re-runs the gate, and within one request a later
+  mutation root can read an answer built before an earlier root changed a right.
   """
   viewerMayChange: Boolean!
 }
@@ -14317,6 +14322,17 @@ type Mutation {
   committed stay committed (re-running completes the merge). Hard-delete the
   tombstone, or recreate a node there so it folds, then re-run.
   
+  A merge of two memories of different Apps (a memory with no App counts as
+  a different App; two with no App do not) is refused
+  MERGE_CHAT_VALUES_OF_OTHER_APP while a chat of the source holds data a
+  chatbot saved in it (its channel. or channel.user. values): moving the
+  chat would give that data to another App (#9980,
+  hrn:node:hadronmemory.com:specs:cor:cht:010:02). extensions.chats counts
+  those chats; no value, chat or App is named. Nothing of such a chat is
+  moved. It is judged before the first batch commits, and again as each
+  chat moves, so a value saved mid-merge refuses there, as a partial merge.
+  Within one App, a chat's values move with it.
+  
   A caller who holds the platform ADMIN or OWNER role must also read the source in their own right; the role alone
   does not admit it (hrn:node:hadronmemory.com:specs:cor:acl:010:01). It is asked again in
   every batch, so a read that ends mid-merge refuses the next batch, as a partial merge.
@@ -19102,6 +19118,106 @@ type OrganizationMemoriesPage {
   total: Int!
 }
 
+"""amalit-server#9898: one thing in the way of a rename."""
+type OrganizationRenameBlocker {
+  """1 for the name; for ADDRESS, how many new addresses are taken."""
+  count: Int!
+  reason: OrganizationRenameBlockerReason!
+  subject: OrganizationRenameBlockerSubject!
+}
+
+"""amalit-server#9898: why a rename cannot go ahead."""
+enum OrganizationRenameBlockerReason {
+  """Not a legal organization name."""
+  INVALID
+
+  """
+  Reserved, or held by someone: never which, nor whose (the availability check's word).
+  """
+  TAKEN
+}
+
+"""amalit-server#9898: what a blocker is about."""
+enum OrganizationRenameBlockerSubject {
+  """
+  New addresses of memories, Agents or Apps that another row already holds.
+  """
+  ADDRESS
+
+  """The new name itself."""
+  NAME
+}
+
+"""
+amalit-server#9898: why the preview does not count what still holds the old address.
+"""
+enum OrganizationRenameNotCountedReason {
+  """
+  This server does not count them yet: the counts are those amalit-server#9897 (slice C) defines. The null means unknown,
+  never none: do not plan a rename window on it.
+  """
+  NOT_YET_COUNTED
+}
+
+"""amalit-server#9898: a read-only preview of an organization rename."""
+type OrganizationRenamePreview {
+  """Agents that get a new address."""
+  agents: Int!
+
+  """
+  Alias records the rename writes or refreshes: the organization's own, and one per memory, Agent and App that moves.
+  """
+  aliasesWritten: Int!
+
+  """Apps that get a new address."""
+  apps: Int!
+
+  """
+  Empty when nothing in the preview stops the rename. An INVALID name is the only blocker reported, with no counts.
+  """
+  blockers: [OrganizationRenameBlocker!]!
+  currentUrn: String!
+
+  """Memories that get a new address."""
+  memories: Int!
+  newUrn: String!
+
+  """Says that this is not a guarantee."""
+  notice: String!
+
+  """
+  Why storedAddresses and pinsChanged are null; null when they are counted.
+  """
+  oldAddressNotCountedReason: OrganizationRenameNotCountedReason
+  organizationId: ID!
+
+  """
+  The pins the rename would change. Null when not counted (oldAddressNotCountedReason says why): unknown, never 0.
+  """
+  pinsChanged: Int
+
+  """
+  Private memories addressed under their user's handle: the rename leaves them as they are.
+  """
+  privateMemoriesLeftUnderHandle: Int!
+
+  """
+  Per stored field (schedules, webhooks, polls, detached triggers, runs, boot prompts), the rows that still hold the old
+  address afterwards. Text in pages is not counted. Null when not counted (oldAddressNotCountedReason says why): unknown,
+  never none.
+  """
+  storedAddresses: [OrganizationRenameStoredAddressCount!]
+}
+
+"""
+amalit-server#9898: how many rows of one stored field still hold the old address after the rename (resolved through the alias).
+"""
+type OrganizationRenameStoredAddressCount {
+  count: Int!
+  field: String!
+  table: String!
+}
+
 """
 One page of Organization.subscriptions. 'total' is the whole list subscriptions answers; 'hasMore' is whether rows remain past this page.
 """
@@ -22394,6 +22510,14 @@ type Query {
   'ref' accepts the entity's ID or URN.
   """
   organization(ref: ID!): Organization
+
+  """
+  amalit-server#9898: what renaming the organization to urn would do, without doing it. It writes nothing and takes no lock
+  that delays others. It chooses the rows and the new addresses with the rename's own code. Only someone who may rename the
+  organization (updateOrganization's gate: ADMIN in it) sees it; anyone else gets updateOrganization's refusal. Not a
+  guarantee: the rename checks everything again and rolls back whole if anything is in the way.
+  """
+  organizationRenamePreview(ref: ID!, urn: String!): OrganizationRenamePreview!
 
   """
   Uniform paginated organization list (#473) — replaces organizations +
