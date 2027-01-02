@@ -223,7 +223,7 @@ known, `requestId`, additively; `code` stays the exit code. `amalit api` stays v
 `JSON_KEY_RESERVED` (a `__proto__` key in JSON a memory, node, edge or task write sends; hadron-server#5760) exits 2 and its message names the key's path.
 `SPEC_NOT_ALLOWED_IN_AGENT_MEMORY` (a write that would put a spec in an Agent's own system memory, from any door; hadron-server#6638) exits 2 and prints the server's message. `SPEC_NOT_ALLOWED_IN_MEMORY` (a spec in a memory that is part of an App, or a personal or private one; hadron-server#6780, cli#4011) exits 2 the same way.
 
-`FEDERATION_NOT_SUPPORTED` (a complete URN ending in `@<instance>`, which names another Hadron server; cor:urn:010:02, hadron-server#5993, cli#3615) exits 2 on every command, like `URN_NOT_QUALIFIED`. The CLI prints its own fixed sentence, never the server's: `references to another Hadron server (federated refs, a URN ending in @<instance>) are not supported yet; use a reference to this server`. Under `--json` the failure envelope gains `serverCode` (`"FEDERATION_NOT_SUPPORTED"`). An App ref is pre-checked client-side, so a federated App ref (`hrn:app:<root>:<slug>@<instance>`, the instance a dotted hostname) is refused before any request: exit 2, the same sentence prefixed with the flag or argument that carried it (`--app: …`, `<app-ref>: …`), no `serverCode` (the server was never asked), and the ref is not echoed (cli#3636).
+`FEDERATION_NOT_SUPPORTED` (a complete URN ending in `@<instance>`, which names another Hadron server; cor:urn:010:02, hadron-server#5993, cli#3615) exits 2 on every command, like `URN_NOT_QUALIFIED`. The CLI prints its own fixed sentence, never the server's: `references to another Hadron server (federated refs, a URN ending in @<instance>) are not supported yet; use a reference to this server`. Under `--json` the failure envelope gains `serverCode` (`"FEDERATION_NOT_SUPPORTED"`). An App ref is pre-checked client-side, so a federated App ref (`ama:app:<root>:<slug>@<instance>`, the instance a dotted hostname) is refused before any request: exit 2, the same sentence prefixed with the flag or argument that carried it (`--app: …`, `<app-ref>: …`), no `serverCode` (the server was never asked), and the ref is not echoed (cli#3636).
 
 A typed SESSION_SUPERSEDED error gains serverCode:"SESSION_SUPERSEDED".
 Only when the server supplies both a nonempty string sessionId and a valid
@@ -673,7 +673,7 @@ amalit usage record --type <type> [--node-loc <loc>] [--session <id>] [--model <
 amalit memory loc-segments --memory <id-or-URN> [--memory <id-or-URN> ...] [--parent <loc>] [--types <type,...>] [--limit <n>] [--after <cursor>] [--json]
 # One page of next loc segments (including node-less branches), not a recursive tree. --memory is repeatable without -m and never comma-split; explicit nonempty values and parent go unchanged, with no ambient scope/existence read. Limit and after are omitted unless supplied; positive limit is forwarded (server default20/cap200). Rows keep server order and source memory, including inherited memory ids; equal segment names remain separate. JSON: {items:[{segment,hasNode,memoryId}],hasMore,endCursor}, [] for empty, nullable cursor. Text columns MEMORY ID / SEGMENT / HAS NODE; only hasMore adds stderr `more segments remain — continue with --after <cursor>`, the cursor shell-quoted when it holds anything outside `a-zA-Z0-9:._/@-` (JSON carries it raw). Repeat the same scope with that opaque cursor. No auto-drain or snapshot guarantee. Unreadable/unresolvable/empty scope shares the identical empty answer. Null/missing items, null/empty-identity rows, missing/empty continuation when more, and control-altered cursor refuse before output, no fallback. Typed bool decoding cannot distinguish hasNode:null from false (pinned); no raw decoder. Old-provider unknown-field errors use existing schema-skew mapping.
 
-amalit memory list [--shared-with-me | [--owned-by-me] [--include-agent-system] [--org <ref>] [--visibility ORGANIZATION|GROUP|PUBLIC]] | get <id-or-urn> | set [<id-or-urn>] [--org <ref> | --owner-me | --app <ref> [--agent <ref>]] [--class <c>] [--max-rev-count <n>] [--category0|--category1|--category2|--license|--icon-url|--hero-url|--home-url|--git-source|--read-branch|--write-branch <v>] [--data <json>|--data-file <path>] [--embedding-source abstract|contentChunks|both] [--vector-index|--no-vector-index] [--chunk-tokens <n>] [--chunk-overlap <n>] [--force-fixed-size|--no-force-fixed-size] [--acknowledge-vector-inversion-risk] [--schema <json> | --schema-file <path>] [--listed-on-marketplace[=false]] | attach <memory> --app <ref> [--agent <ref>] | attachments <memory> [--limit N] [--offset N] | detach <memory> (--app <ref> | --handle <handle>) [--yes] | set-active <id-or-urn> | rm <id-or-urn> | clone <id-or-urn> --target-urn hrn:mem:<root>:<slug> | transfer <memoryRef> (--org <ref> | --user <ref>) [--class <c>] [--reset-group-members] [--apply | --yes] | extract <parentRef> <targetUrn> [--move] | export <id-or-urn> [--out <dir>] | member list|add|set-role|rm <memory> --user <id> [--role <r>] | share list|create|set-role|revoke <memory> --grantee <user-ref> [--role <r>] [--ends-at <rfc3339> | --clear-ends-at] | subscription list|create|set-role|rm <memory> --org <id> [--role <r>] | encrypt <memory> (--data-key - | --passphrase-file <file|->) | merge <memoryRef> --into <memoryRef> [--field CONTENT|ABSTRACT|DESCRIPTION|TAGS|DATA|PROPERTIES|EDGES]... [--delete-source] --yes | verify <memoryRef> | link-user <memoryRef> --external-user <id> [--data-key -] --yes | approve-all -m <memory> [--yes] | validate <memoryRef> [--check <kind>]... [--limit N] [--fail-on-findings] | reembed-failed <memoryRef> | config get <memoryRef> | config rule add|update <memoryRef> <role> [--author-task <ref>] [--validation-task <ref>] [--description-node <ref>] [--writers all|admin|owner] [--validate-by agent|platform] [--strict-sub-roles[=false]] [--enabled[=false]] | config rule rm <memoryRef> <role> --yes | config rule unlock <memoryRef> <role> [--yes] | config template list [--owner-server | --owner-org <ref> | --owner-me | --owner-app <ref>] | config template get <templateId> | config template create --file <path> (--owner-server | --owner-org <ref> | --owner-me | --owner-app <ref>) | config template update <templateId> --file <path> [--expected-revision <n>] | config template rm <templateId> --yes | config template apply <templateId> [<memoryRef>...] [--memories-file <path|->] [--dry-run] [--expected-revision <n>] [--yes] | sync pull <memoryRef> [--yes] | sync push <memoryRef> [--yes] | sync set-token <memoryRef> [--token-file <path|->] [--expires-at <rfc3339>] | usage <memoryRef>
+amalit memory list [--shared-with-me | [--owned-by-me] [--include-agent-system] [--org <ref>] [--visibility ORGANIZATION|GROUP|PUBLIC]] | get <id-or-urn> | set [<id-or-urn>] [--org <ref> | --owner-me | --app <ref> [--agent <ref>]] [--class <c>] [--max-rev-count <n>] [--category0|--category1|--category2|--license|--icon-url|--hero-url|--home-url|--git-source|--read-branch|--write-branch <v>] [--data <json>|--data-file <path>] [--embedding-source abstract|contentChunks|both] [--vector-index|--no-vector-index] [--chunk-tokens <n>] [--chunk-overlap <n>] [--force-fixed-size|--no-force-fixed-size] [--acknowledge-vector-inversion-risk] [--schema <json> | --schema-file <path>] [--listed-on-marketplace[=false]] | attach <memory> --app <ref> [--agent <ref>] | attachments <memory> [--limit N] [--offset N] | detach <memory> (--app <ref> | --handle <handle>) [--yes] | set-active <id-or-urn> | rm <id-or-urn> | clone <id-or-urn> --target-urn ama:mem:<root>:<slug> | transfer <memoryRef> (--org <ref> | --user <ref>) [--class <c>] [--reset-group-members] [--apply | --yes] | extract <parentRef> <targetUrn> [--move] | export <id-or-urn> [--out <dir>] | member list|add|set-role|rm <memory> --user <id> [--role <r>] | share list|create|set-role|revoke <memory> --grantee <user-ref> [--role <r>] [--ends-at <rfc3339> | --clear-ends-at] | subscription list|create|set-role|rm <memory> --org <id> [--role <r>] | encrypt <memory> (--data-key - | --passphrase-file <file|->) | merge <memoryRef> --into <memoryRef> [--field CONTENT|ABSTRACT|DESCRIPTION|TAGS|DATA|PROPERTIES|EDGES]... [--delete-source] --yes | verify <memoryRef> | link-user <memoryRef> --external-user <id> [--data-key -] --yes | approve-all -m <memory> [--yes] | validate <memoryRef> [--check <kind>]... [--limit N] [--fail-on-findings] | reembed-failed <memoryRef> | config get <memoryRef> | config rule add|update <memoryRef> <role> [--author-task <ref>] [--validation-task <ref>] [--description-node <ref>] [--writers all|admin|owner] [--validate-by agent|platform] [--strict-sub-roles[=false]] [--enabled[=false]] | config rule rm <memoryRef> <role> --yes | config rule unlock <memoryRef> <role> [--yes] | config template list [--owner-server | --owner-org <ref> | --owner-me | --owner-app <ref>] | config template get <templateId> | config template create --file <path> (--owner-server | --owner-org <ref> | --owner-me | --owner-app <ref>) | config template update <templateId> --file <path> [--expected-revision <n>] | config template rm <templateId> --yes | config template apply <templateId> [<memoryRef>...] [--memories-file <path|->] [--dry-run] [--expected-revision <n>] [--yes] | sync pull <memoryRef> [--yes] | sync push <memoryRef> [--yes] | sync set-token <memoryRef> [--token-file <path|->] [--expires-at <rfc3339>] | usage <memoryRef>
 # notes moved off the `amalit memory` surface line above (cli#3302), by verb: `get`: cli#4022: shows the vector-index health to a manager (`vector index: N indexed, N waiting, N failed`, `last index error: <code> at <time>`, or `not indexed`; `failed` includes nodes the server retries); `--json` adds `vectorIndex` {indexed,waiting,failed,lastError,lastErrorAt,notIndexed} and `vectorIndexStatus` recorded|withheld|unreadable, `vectorIndex` is an explicit null when withheld or unreadable and both are left out by a server without the field; cli#1014: shows the stored last-sync outcome, Memory.lastSyncReport v1 to v7 (cli#3506, #3527, #3961, #4011; v8+ unavailable); `--json` adds `lastSyncedAt`, `syncError` (URL credentials and well-known token formats masked), `syncReport` (the parsed object {version,outcome,recordedAt,entries[{kind,loc,fromLoc?,code}],code?} — the wire version is carried through; v2 adds the `attestation_refused` kind with AUTHORING_ATTESTATION_MISSING, AUTHORING_ATTESTATION_WRONG_TASK, AUTHORING_ATTESTATION_STALE, AUTHOR_TASK_BROKEN, closed per version so v1 refuses that kind; v4 adds `reserved_key` (JSON_KEY_RESERVED, label `reserved key`); v5 adds `instruction_placement` (INSTRUCTION_ROLE_INVALID, INSTRUCTION_NOT_IN_SYSTEM_MEMORY; label `instruction placement`); v6 adds `spec_placement` (SPEC_NOT_ALLOWED_IN_AGENT_MEMORY; label `spec placement`), each refused in earlier versions; v7 adds SPEC_NOT_ALLOWED_IN_MEMORY to `spec_placement`, refused in v6 and earlier; v3 adds the `oversize` kind with NODE_CONTENT_TOO_LARGE (text label `too large`) and the report-level code OWNER_LIMIT_REACHED, both refused in v1 and v2; every entry; unknown kind, code, code belonging to another kind or report-level code makes the whole report unavailable) and `syncReportStatus` recorded|none|unavailable; an unreadable report is `syncReport: null` + `unavailable`, never clean; text prints a `sync:` block only for a memory with a source or sync history, quoting server strings and capping at 50 entries; `--schema-file <path>]`: update only, cli#592: the opt-in marketplace catalogue flag, cor:acl:080:04, advertisement not access; omitted preserves it; `get` shows it as `marketplace: listed|not listed` and `--json` `listedOnMarketplace`, also on a `set` update's receipt; `sync push`: cli#2513: writes the memory's live nodes, data nodes included, to its repository's write branch: the remote changes; one PushMemoryToGit, never retried; no count or commit reported; `--json` {memory,operation:"push",pushed:true}; `sync set-token`: cli#2511: write-only source token read from a file or stdin, never argv; stores only, starts no pull or push; never in output, --json or errors; --json {memory,operation:"set-token",tokenSet,expiresAt}
 # memory share list (cli#3565, hadron-server#5840, cor:dmo:060:08): reads Memory.canSeeShares because Memory.shares answers [] to everyone but the memory's owner. Visible: unchanged (the share array, `[]` when shared with nobody, exit 0). Not visible: exit 8 (Forbidden) and NO share list: text mode writes nothing to stdout and the message `memory share list: only this memory's owner can see who it is shared with (exit 8)` to stderr; `--json` follows the CLI-wide error rule (#334): stderr empty and the standard envelope `{"error":{"code":8,"message":"…"}}` on stdout, never an array — so a script that read the old `[]` as "shared with nobody" now gets a non-zero exit instead. A server without the field fails through the usual GraphQL mapping and is never turned into `[]`. share create|set-role|rm do not read the field and keep the server's own refusals. Needs a server containing hadron-server#5840.
 # memory share end times (cli#3996, hadron-server#6561, cor:dmo:060:08): `--ends-at`/`--clear-ends-at` are on create and set-role only. Neither flag omits endsAt (the stored end time is kept; a new share never ends), --clear-ends-at sends null, --ends-at takes RFC 3339 with a zone and is sent as written; both together, an empty or a non-RFC 3339 value exit 2 before any request. The server refuses a time not in the future (exit 2, BAD_USER_INPUT) and writes nothing. --role stays required, so renewing restates it; a role change alone leaves an ended share ended. Every share in list/create/set-role --json is {role,grantee,endsAt,ended}: endsAt null when it never ends, ended is the server's answer. list text adds an ENDS column (`—`, the time, or the time plus `(ended)`); create/set-role text adds `, ends <time>` or `, ended <time> (no access until the end time is renewed or cleared)`. An ended share stays in the owner's list; the grantee sees nothing. A server without hadron-server#6561 refuses list, create and set-role (exit 2) and writes nothing.
@@ -717,8 +717,8 @@ amalit coding review run [-m <memory>] [--base <ref>] [--head <ref>] [--diff <pa
 amalit app agent set-main <app> <agent> [--json]   # cli#4535: setAppMainAgent, one call; the Agent must be installed in the App by its own installation (else exit 2), an Agent you cannot read and that is not installed is exit 4, a caller who may not install is exit 8, an uninstalled App exit 5 (a conflict), an App that cannot be found or read exit 4; no successor is ever picked, so this is how an App whose main Agent was hard-deleted (its owner's account erased) gets one. The main Agent cannot be uninstalled (cli#4532, amalit-server#9011): `app agent remove` of it is refused, also when it is the App's only Agent, code `MAIN_AGENT_UNINSTALL_REFUSED`, exit 5, nothing changes; the server's sentence is shown as worded and, when it names setAppMainAgent, the CLI adds `amalit app agent set-main <app> <another-agent>` (an uninstalled App's refusal names no way out and gets none); name another main Agent here first, then remove the former one; naming the current one again is accepted. --json = appId, appUrn, appName, mainAgentId, mainAgentUrn, mainAgentName (null when the server withholds the Agent from you, keys always present)
 amalit app get <app-ref> / amalit app agent list [<app-ref>]   # cli#4542: show App.mainAgent (hadron-server#8875). app get adds mainAgentId, mainAgentUrn, mainAgentName (always present, null when there is none or the server withholds the Agent from you: it does not say which; text 'main agent: none, or not visible to you'), read in its own request so an older server still answers (keys null, no line). app agent list reads it in the listing's own request: a 'main agent: <name> (<urn>)' line, a MAIN column, and isMainAgent on every --json row (true only for the row whose id equals the main Agent's id, false for the other listed rows, key absent on a server with no App.mainAgent); the line says 'none' only when you may see every installed Agent, else 'none, or not visible to you'. A server refusing the field gets the same listing without it
 amalit app agent customize <app> <agent>   # read install-memory metadata only, never create it; JSON memory may be null (unavailable/uncreated), not a node read
-amalit app ai-config clear <app-ref> [--yes] [--json]   # cli#4006: one clearAppAIConfig call with the ref as typed (App ID or hrn:app:<root>:<slug>), no App/key/config read. User-owned App: every named configuration; organization App: only `default`. A chatbot selection naming a removed config becomes unset (NOT `app chatbot-ai-config clear`, which removes only the selection). --json {app, cleared}; true also when there was nothing to clear. Off a terminal needs --yes (exit 2). Not found 4, forbidden 8, deleted/uninstalled 5
-amalit app member roles [--app <ref>] | agent compile <app> <agent> [--as-worker] | get <app-ref> | key list <app-ref> [--scopes [--host-uses <n>]] [--instruction <kind>:<ref>] | key create <app-ref> --out <file> [--label <t>] [--force] [--print-key] | key revoke <key-id> [--yes] [--instruction <kind>:<ref>] | key rotate <app-ref> --out <file> [--yes] [--force] [--print-key] | agent list [<app-ref>] (uses --app) | agent add <app> <agent> [--training-mode] | agent remove <app> <agent> --yes | agent set-boot-prompt <app> <agent> (<node-ref> [-m <memory>] | --clear) | list [--org <org> | --owned-by-me] [--agent <agent-id-or-URN>] | install (--org <id> | --owner-me) --agent <ref> --name <n> [--type <t>] [--urn <slug>] [--description <d>] | uninstall <ref> [--yes] | reinstall <ref> (reinstallAppWithGrantReport; reinstallApp only on a server that lacks it: the SAME App, id/keys/members/memories, nothing created; APP_URN_IN_USE exit 5 while another installed App holds the handle; JSON adds grantRequestsStatus reported|unavailable|missing and, only when reported, grantRequests{written,alreadyPending,skipped}; filled only for a person acting as themselves who manages the App — App keys, runs, impersonated sessions, worker sessions and non-managers get empty lists, so empty does not mean nothing was written; the report cannot be fetched again, pending grants are listed by `team grant app-list <app-ref>`) | delete|rm <ref> [--yes] (deleteApp, the old `app uninstall`: no longer serving, kept, no undelete; name an UNINSTALLED App by id, since its former URN may name another installed App; a repeat delete by id is refused APP_DELETED; a URN resolves afresh each call: FORBIDDEN while no installed App holds it, but it names and deletes another App once that App reclaims the handle, so delete and retry by id) — all three: id or URN sent unchanged; org:slug normalized to hrn:app:org:slug, no preflight (for uninstall/reinstall a URN names the installed holder, else the one uninstalled App with it; for delete a URN names only the installed holder, so delete an uninstalled App by id); JSON {app,status} (reinstall also the report fields above) with status the resulting state deleted|uninstalled|installed; APP_DELETED exit 5; --json error envelope carries the server code as serverCode; a missing App and a refused caller get one identical FORBIDDEN (exit 8) | join <app-ref> | leave <app-ref> [--yes] [--instruction <kind>:<ref>] | set-active <ref> | key scope catalogue [--json] | key scope grant <key-id> <scope> [--host-id <host>] | key scope revoke <key-id> <scope> [--instruction <kind>:<ref>] | model-group list <app-ref> | model-group set <app-ref> <name> [--pattern <glob>]… | model-group clear <app-ref> <name> [--yes] | chatbot-ai-config get|list|clear <app-ref> | chatbot-ai-config set <app-ref> <name-or-id> | user create --external-id <id> [--handle <h>] [--name <n>]   # App key details on the indented lines below
+amalit app ai-config clear <app-ref> [--yes] [--json]   # cli#4006: one clearAppAIConfig call with the ref as typed (App ID or ama:app:<root>:<slug>), no App/key/config read. User-owned App: every named configuration; organization App: only `default`. A chatbot selection naming a removed config becomes unset (NOT `app chatbot-ai-config clear`, which removes only the selection). --json {app, cleared}; true also when there was nothing to clear. Off a terminal needs --yes (exit 2). Not found 4, forbidden 8, deleted/uninstalled 5
+amalit app member roles [--app <ref>] | agent compile <app> <agent> [--as-worker] | get <app-ref> | key list <app-ref> [--scopes [--host-uses <n>]] [--instruction <kind>:<ref>] | key create <app-ref> --out <file> [--label <t>] [--force] [--print-key] | key revoke <key-id> [--yes] [--instruction <kind>:<ref>] | key rotate <app-ref> --out <file> [--yes] [--force] [--print-key] | agent list [<app-ref>] (uses --app) | agent add <app> <agent> [--training-mode] | agent remove <app> <agent> --yes | agent set-boot-prompt <app> <agent> (<node-ref> [-m <memory>] | --clear) | list [--org <org> | --owned-by-me] [--agent <agent-id-or-URN>] | install (--org <id> | --owner-me) --agent <ref> --name <n> [--type <t>] [--urn <slug>] [--description <d>] | uninstall <ref> [--yes] | reinstall <ref> (reinstallAppWithGrantReport; reinstallApp only on a server that lacks it: the SAME App, id/keys/members/memories, nothing created; APP_URN_IN_USE exit 5 while another installed App holds the handle; JSON adds grantRequestsStatus reported|unavailable|missing and, only when reported, grantRequests{written,alreadyPending,skipped}; filled only for a person acting as themselves who manages the App — App keys, runs, impersonated sessions, worker sessions and non-managers get empty lists, so empty does not mean nothing was written; the report cannot be fetched again, pending grants are listed by `team grant app-list <app-ref>`) | delete|rm <ref> [--yes] (deleteApp, the old `app uninstall`: no longer serving, kept, no undelete; name an UNINSTALLED App by id, since its former URN may name another installed App; a repeat delete by id is refused APP_DELETED; a URN resolves afresh each call: FORBIDDEN while no installed App holds it, but it names and deletes another App once that App reclaims the handle, so delete and retry by id) — all three: id or URN sent unchanged; org:slug normalized to ama:app:org:slug, no preflight (for uninstall/reinstall a URN names the installed holder, else the one uninstalled App with it; for delete a URN names only the installed holder, so delete an uninstalled App by id); JSON {app,status} (reinstall also the report fields above) with status the resulting state deleted|uninstalled|installed; APP_DELETED exit 5; --json error envelope carries the server code as serverCode; a missing App and a refused caller get one identical FORBIDDEN (exit 8) | join <app-ref> | leave <app-ref> [--yes] [--instruction <kind>:<ref>] | set-active <ref> | key scope catalogue [--json] | key scope grant <key-id> <scope> [--host-id <host>] | key scope revoke <key-id> <scope> [--instruction <kind>:<ref>] | model-group list <app-ref> | model-group set <app-ref> <name> [--pattern <glob>]… | model-group clear <app-ref> <name> [--yes] | chatbot-ai-config get|list|clear <app-ref> | chatbot-ai-config set <app-ref> <name-or-id> | user create --external-id <id> [--handle <h>] [--name <n>]   # App key details on the indented lines below
 # notes moved off the `amalit app` surface line above (cli#3302), by verb: `app member roles`: cli#1226, R211 cor:dmo:050:04: App.availableMemberRoles, the roles `member add --role` accepts — the union of the App's installed Agents' member roles, server order; text one per line, `--json` a bare array, `[]` when none; `uninstall`: cli#1917, BREAKING: no longer deletes; uninstallApp, cor:dmo:050:21: kept read-only, writes refused APP_UNINSTALLED, handle freed; repeat prints the same state; `key scope catalogue`: cli#2823, Query.appKeyScopeCatalogue, cor:aut:010:03: the server's closed list of grantable App key scopes, any signed-in caller; text table SCOPE, NEEDS HOST, WHAT IT PERMITS in server order, `no scopes` when empty; `--json` a bare array of {scope, description, requiresHostId}, `[]` when none; the CLI keeps no copy of the list; `chatbot-ai-config set`: cli#1913, hadron-server#3957, cor:dmo:050:10/:12: the App's chatbot AI config pin, an id of one of the App's OWN configs. `get` and `app get` show `chatbotAiConfigId`, the server-returned `chatbotAiConfigName` and `chatbotAiConfigListed` (JSON; `chatbotAiConfigListed` false when unset or when the pin is not among the App's enabled choices, which the text says and never calls in use, and null when the choices read failed so membership is unknown; a null App is exit 4 and the explicit `get` fails on a server without the field; the name comes from the choices list, never the Agent/Org/Host walk; a server without the field still serves `app get`). `list` = the narrow chatAiConfigChoices (App-own enabled configs + a `default` marker that is not a config and has no id; JSON array of {value,name,isDefault,isAppChatbotConfig,provider,model}), NOT `ai-config list`. `set` matches an exact id, else an exact name, among those choices only; an unmatched value is sent as given and the server refuses missing/foreign/deleted alike; the argument is sent as given (not trimmed); the word `default` (never matched by name, a config so named is set by id), an ambiguous name and an empty value exit 2 with no mutation. `clear` sends an explicit null and removes only the selection. One mutation, never retried; the server owns manager authority; no key, preview or endpoint is ever requested
   App key scopes are server-defined: read them with `key scope catalogue` (the CLI keeps no list); grant is person-only; revoke also admits the manager's held worker with --instruction (cli#1595); host:operate names ONE host, one the App has joined (`team host join`; an unjoined or removed host is exit 4 HOST_NOT_FOUND; exit 5 APP_KEY_SCOPE_HOST_CONFLICT: revoke first); a key that was ever granted host:operate can no longer use MCP tools (HOST_KEY_MCP_REFUSED), also after a revoke: use a separate App key for MCP (a successful host:operate grant prints one `note:` line saying so on stderr; stdout and --json are unchanged); grant:read needs no --host-id and only matters for a named-memories memory.read grant the App holds (`team grant create --holder app`) — an organization-form memory.read grant never reaches a key; scope-write output never carries key material
   App key create: `key create` (cli#1223) writes the raw key to --out (new 0600 file, opened BEFORE the mint: an existing path/symlink is exit 2 and nothing is sent; --force = same-dir temp + rename, symlink replaced not followed;
@@ -791,7 +791,7 @@ amalit team grant create --app <app> --action <name> (--values <json|@file> | --
 # cli#4244 (`act.described`, cor:acl:140:02): a person signs a permission written in plain words, with an end date or a number of uses; Hadron records it and does NOT enforce the act. `--act-file <path|->` (create and request; `-` is standard input) sends `{"act": <the bytes read>}` unchanged: no trimming, a final line feed is part of the words. Exit 2, nothing sent: both `--values` and `--act-file`, neither, `--act-file` with any other action, an unreadable file, a file over 1 MiB, a directory, `--act-file -` with a terminal on standard input (pipe the words or give a path), input that is not valid UTF-8; a read that fails after the input was opened exits 1. Length (1-2,000 characters) and forbidden characters are the server's to judge; a grant with neither end date nor use count is refused by the server and the CLI shows that. Text output of a single grant (create, request, get, revoke, withdraw) prints the `values` line whole for this action (control and format characters shown as spaces; every other action keeps the 256-character cut) and ends with a `note:` line saying Hadron does not enforce the act; a table (list, app-list) may cut the words and prints the same `note:` once under it. `--json` is unchanged: the server's `values`, byte for byte.
 amalit team grant add <holder-ref> <name> [--holder worker|agent] [--reason <text>]
 # notes on `team grant add`: gives one named App grant (a write; its counterpart is `team grant rm <holder> <name> [--holder worker|agent] --yes`); WORKERS_STAFF and APP_MEMBERS make a pending signed grant (need --reason), see "Team App controls" below
-# cli#4115: `--holder agent` takes an Agent id (32 lowercase hex) as it is, with no `agent(ref:)` lookup, so a manager can name an Agent they cannot read; any other ref (a CUID id, `hrn:agent:…` or `<org>:<slug>`) still resolves through `agent(ref:)`, and a not-found answer adds one hint that reads the same whether or not the Agent exists (`rm`: the id is the holder id in `team grant app-list <app>`; `add`: it comes from whoever manages that Agent). The server judges the App's management for every caller, not the Agent's read access; `add` also needs the Agent installed and licensed in the App, else GRANT_HOLDER_NOT_ALLOWED, the same for an id that names no Agent. `--json` unchanged
+# cli#4115: `--holder agent` takes an Agent id (32 lowercase hex) as it is, with no `agent(ref:)` lookup, so a manager can name an Agent they cannot read; any other ref (a CUID id, `ama:agent:…` or `<org>:<slug>`) still resolves through `agent(ref:)`, and a not-found answer adds one hint that reads the same whether or not the Agent exists (`rm`: the id is the holder id in `team grant app-list <app>`; `add`: it comes from whoever manages that Agent). The server judges the App's management for every caller, not the Agent's read access; `add` also needs the Agent installed and licensed in the App, else GRANT_HOLDER_NOT_ALLOWED, the same for an id that names no Agent. `--json` unchanged
 amalit team session work-items --worker <ref> [--sort <field>[:asc|desc]]... [--limit N] [--offset N] | start (--as <worker> | --launch-grant <g>) [-m <team-memory>] [--repo <r>] [--branch <b>] [--transcript <path>] [--host <h>] [--tool <t>] [--model <m>] [--reports-to <worker>] [--force] | start [--session <id>] [--transcript <path>] [--host <h>] [--tool <t>] [--model <m>] | whoami [--check | --signature | --trailer] | recover [--mentions-limit N] | log (--pr | --issue | --commit | --branch) <ref> [--action <a>] [--detail <json>] [--model <m>] [--tool <t>] [-m <team-memory>] | end [--handoff <text> | --handoff-file <path>] [--summary <text>] [--session <id>] [--resume-claim] | resume-claim [--session <id>] | restart <worker> --reason <text> | list [--active] [--as <worker>] [--repo <r>] [--limit N] [--offset N] | list (--pr | --issue | --commit | --branch) <ref> [-m <team-memory>] | sync-model [--hook] | shed [--auto] [--print-prompt] [--offline] [--cooldown <d>] [--transcript <path>] [--note-file <path>] [--authored-with <task> --authored-revision <n> | --authored-with none --authored-reason <text>] | set-model [<model>] [--family <token>] [--effort <level>] | record-pii-access --tool claude|codex | install-pii-hook [--tool claude|codex] [--codex-home <dir>]
 # `team task create --schedule <slot,...>` validates unique colon-separated slot ids before creating the task, then records them with pr schedule; no fixed name list. A failed schedule leaves the task and exits non-zero with its id and a recovery command. JSON retains task fields and adds schedule {recorded, slots, retryCommand, error?}; recorded is true for success, false for refusal, null for an unknown outcome (check task before retry); error carries code and message. Without --schedule the output is unchanged.
 # notes moved off the `amalit team` surface line above (cli#3302), by verb: `start`: no worker named: RESUME, cli#842
@@ -905,7 +905,7 @@ amalit org resend-sender create --org <ref> --from <identity> [--api-key-file <p
 amalit org github link <org> --installation-id N | unlink <org> [--yes] | set-app <org> --app-id <id> [--private-key-file <path|->]   # cli#2512 (gap #60): the org's GitHub App installation and credentials; the server resolves the org ref as typed (id or URN) and checks org ADMIN or platform ADMIN — that is the server's fact, not a CLI rule; the CLI never runs the browser install flow (install the App on GitHub first and pass the installation id it produces); each verb sends exactly ONE mutation, never retried; --installation-id must be a positive integer up to 2147483647 (exit 2, no request); unlink removes ALL GitHub App config (installation + app id + private key), destructive: prompts on a TTY, non-interactive needs --yes (exit 2, no request); set-app sets app id and key together every call: the private key is WRITE-ONLY — --private-key-file takes a path or -, omitted reads piped stdin (a masked prompt is refused: the key is multi-line PEM a single-line prompt would truncate, so on a terminal the flag is required, exit 2), there is NO inline key flag, and the key appears in no stdout, stderr, --json, error text or server-code echo (redacted out of reflected metadata); DTO {id, urn, githubAppId, githubInstallationId, hasGithubAppPrivateKey} (nullable fields null when unset), same for text; FORBIDDEN exit 8, NOT_FOUND exit 4, no follow-up mutation after a refusal
 amalit user invite [--email <email>] [--github-username <name>] [--name <display-name>] [--expires-in-days N] [--max-activations N]   # platform invitation, not org membership; no email sent; deliver the returned acceptance slug privately
 amalit user get <user> | search [query] [--limit N] [--offset N] | set-roles <userRef> --role <r>... --yes | merge <source> --into <target> --yes | delete [--user <ref>] [--reason <text>] --yes
-amalit access check <user> <resource>   # READ ONLY: the server works out one user's effective access to one resource, with the grants that confer it; nothing is changed. <user> is a user id, email, handle or @handle. <resource> is a full URN: hrn:mem:… (memory), hrn:node:…, hrn:app:…, hrn:agent:…, hrn:org:… or hrn:user:…; the legacy hrn:memory:<org>::<slug> spelling is still accepted; a bare id with no colon is read as an AI service config id; a shorthand such as acme.com:kb is refused (exit 2) with the fully-qualified URN form to use instead. You may check your own access to a resource you can read; to check someone else's you need a platform admin role, ADMIN or OWNER in the org that owns the resource, or the owner authority that applies (for a personal or private memory, that memory's owner) — a refused audit exits 8; a memory, node or agent you cannot open exits 4 as if it did not exist, whoever is being checked (your own access included), and an unknown user or resource exits 4 too. Being allowed to check access does not let you change it. Text: the user, the resource and its kind, the effective role, a READ/WRITE/MANAGE/DELETE row of ✓/✗, then the grants as SOURCE, ROLE, VIA — SOURCE says where a grant comes from (PLATFORM_ROLE, ORG_ROLE, MEMORY_PRINCIPAL, MEMORY_MEMBER, MEMORY_SHARE, MEMORY_SUBSCRIPTION, PUBLIC_VISIBILITY, PRINCIPAL_GRANT, NODE_INHERITED, APP_MEMBER, AGENT_SUBSCRIPTION or AICONFIG_OWNER); with no grants it prints "No access — <user> has no grants on this resource." --json = user {id,name,email,handle}, resource {urn,kind}, canRead, canWrite, canManage, canDelete, role, grants [{source,role,via}] (an empty list is [])  # cli#3290: the line itself is the fix — `access check` shipped with no contract line while the group sat behind a prose exemption that passed vacuously
+amalit access check <user> <resource>   # READ ONLY: the server works out one user's effective access to one resource, with the grants that confer it; nothing is changed. <user> is a user id, email, handle or @handle. <resource> is a full URN: ama:mem:… (memory), ama:node:…, ama:app:…, ama:agent:…, hrn:org:… or hrn:user:… (`hrn:mem:`, `hrn:node:`, `hrn:app:` and `hrn:agent:` are still accepted); the legacy hrn:memory:<org>::<slug> spelling is still accepted; a bare id with no colon is read as an AI service config id; a shorthand such as acme.com:kb is refused (exit 2) with the fully-qualified URN form to use instead. You may check your own access to a resource you can read; to check someone else's you need a platform admin role, ADMIN or OWNER in the org that owns the resource, or the owner authority that applies (for a personal or private memory, that memory's owner) — a refused audit exits 8; a memory, node or agent you cannot open exits 4 as if it did not exist, whoever is being checked (your own access included), and an unknown user or resource exits 4 too. Being allowed to check access does not let you change it. Text: the user, the resource and its kind, the effective role, a READ/WRITE/MANAGE/DELETE row of ✓/✗, then the grants as SOURCE, ROLE, VIA — SOURCE says where a grant comes from (PLATFORM_ROLE, ORG_ROLE, MEMORY_PRINCIPAL, MEMORY_MEMBER, MEMORY_SHARE, MEMORY_SUBSCRIPTION, PUBLIC_VISIBILITY, PRINCIPAL_GRANT, NODE_INHERITED, APP_MEMBER, AGENT_SUBSCRIPTION or AICONFIG_OWNER); with no grants it prints "No access — <user> has no grants on this resource." --json = user {id,name,email,handle}, resource {urn,kind}, canRead, canWrite, canManage, canDelete, role, grants [{source,role,via}] (an empty list is [])  # cli#3290: the line itself is the fix — `access check` shipped with no contract line while the group sat behind a prose exemption that passed vacuously
 amalit access audit <resource>... [--user <user>]   # READ ONLY (cli#4516): one user's effective access to each of up to 200 resources in one request (the server's effectiveAccesses); nothing is changed. Without --user the user is you, so any signed-in user can audit their own access; --user takes a user id, email, handle or @handle, as access check does, and an empty --user is exit 2, never read as you; a credential that is not a signed-in user must give --user (exit 2). Each <resource> is a full URN as for access check (a shorthand is refused, exit 2, before anything is sent); no resource, or more than 200, is exit 2 before any request (the CLI does not split the list into batches). Auditing someone else needs what access check needs, judged per resource: a resource the caller cannot open is an unavailable entry and the audit still exits 0, even when every entry is unavailable; only a resource the caller can open but may not audit the user on refuses the whole audit (exit 8, nothing printed); an unknown user exits 4. A resource that does not exist and one the caller cannot open give the same answer, "unavailable" in text and null in --json, so the audit never tells which resources exist; a resource the user has no access to is an entry with role null and grants []. Text: the user, then one row per resource in the order given (repeats answered at each place): RESOURCE (as given, trimmed), ROLE ("none" when the server gives none), READ/WRITE/MANAGE/DELETE as ✓/✗, GRANTS (the grant sources, or "none"); an unavailable row reads "unavailable" with "—" in every other column, and "—" appears in no other row. The text table is for people; scripts read --json, where an unavailable entry is null. A scheme-prefixed ref that is malformed is sent as given and the server decides: an unavailable entry, or a whole-call BAD_USER_INPUT (exit 2, nothing printed), never telling malformed from absent. --json = user {id,name,email,handle}, resources [the refs as given, trimmed (as sent), in order], accesses [one per resource at the same index: {resource {urn,kind}, canRead, canWrite, canManage, canDelete, role, grants [{source,role,via}]} or null]
 amalit admin impersonation list [--org <org>] [--active] [--limit N] [--offset N] | get <id>   # audit reads only (start/stop is `auth impersonate`); the server decides who may read: org ADMIN/OWNER for that org, platform admin for any, else refusal (exit 8); get of a denied or missing id is one exit 4; list drains all pages unless --limit/--offset
 amalit admin purge-tombstones <agent>... [--apply] [--json]   # cli#3557: PLATFORM ADMIN ONLY (anyone else: one FORBIDDEN, exit 8, same whether or not the target exists); permanently removes named soft-deleted Agents + their system memories and URN aliases (hadron-server#5839). 1-50 refs (id or canonical URN), no filter. DRY RUN unless --apply (the only delete path; no --yes). A refused Agent in a dry run: report printed in full, then exit 5; --apply with any refused Agent: nothing removed, AGENT_PURGE_REFUSED exit 5, text names each ref + blockers, --json envelope extensions.refused = the server's list. --json = the server's report unchanged: applied,auditId,leftInPlace[],notes[],targets[{ref,agentId,agentUrn,systemMemoryId,systemMemoryUrn,purgeable,blockers[{kind,count}],removes[{kind,count}]}]. A production run needs its own authorizations-register row; merging authorizes none
@@ -1011,36 +1011,36 @@ Conventions:
     `@handle:slug`.
 - **URN grammar: the CLI emits flat grammar-v2, and accepts every spelling.**
   What it prints back — and what the server hands out — is
-  `hrn:mem:<root>:<slug>` for a memory and `hrn:node:<root>:<slug>:<loc…>` for a
-  node (e.g. `hrn:node:hadronmemory.com:dev:start-here`). Prefer those when
+  `ama:mem:<root>:<slug>` for a memory and `ama:node:<root>:<slug>:<loc…>` for a
+  node (e.g. `ama:node:hadronmemory.com:dev:start-here`). Prefer those when
   composing a reference; every legacy form below stays accepted indefinitely, so
   a URN you captured earlier keeps working.
-- Memory references accept the memory id, the canonical `hrn:mem:<root>:<slug>`
-  URN, the legacy `hrn:memory:<org>::<slug>`, or the short `<org>::<slug>` /
+- Memory references accept the memory id, the canonical `ama:mem:<root>:<slug>`
+  URN (`hrn:mem:<root>:<slug>` is still accepted), the legacy `hrn:memory:<org>::<slug>`, or the short `<org>::<slug>` /
   `<org>:<slug>` forms (all resolve to the same memory) across
   `memory get|set|attach|rm|member|share|export`.
 - App references — the persistent `--app`, every local `--app`,
   `--install-into`, and the `app` group's positionals — accept the App id, the
-  canonical `hrn:app:<root>:<slug>`, or the short `<root>:<slug>` form (the
+  canonical `ama:app:<root>:<slug>`, or the short `<root>:<slug>` form (the
   legacy `<root>::<slug>` separator stays accepted). The ref is shape-checked
   client-side and sent in canonical form: a bare slug (`dev-team`) or anything
   else that cannot name an App is refused (exit 2) before any round trip, in a
   message that names the flag — the server is never asked to reject it.
 - Node references are fully-qualified URNs. Either the canonical flat v2 form
-  `hrn:node:<root>:<slug>:<loc…>`, or the scheme-less
+  `ama:node:<root>:<slug>:<loc…>`, or the scheme-less
   `<org>::<memory>::<loc>` (double-colon between segments), e.g. the legacy
   `hadronmemory.com::dev::start-here` — still accepted, and it may also carry
-  the `hrn:node:` prefix (legacy `urn:node:` too). The prefix is REQUIRED for
+  the `ama:node:` prefix (`hrn:node:` and `urn:node:` are still accepted). The prefix is REQUIRED for
   the flat v2 form. A scheme-less single-colon `<org>:<memory>:<loc>` is invalid
   — **not** a full URN, because a loc itself contains single colons
-  (`services:secureid:user-reporting`), so it's ambiguous; the `hrn:node:` prefix
+  (`services:secureid:user-reporting`), so it's ambiguous; the `ama:node:` prefix
   is what removes that ambiguity for the flat v2 form. A bare loc is rejected
-  (exit 2) *unless* you pass `-m/--memory hrn:mem:<root>:<slug>` (the short
+  (exit 2) *unless* you pass `-m/--memory ama:mem:<root>:<slug>` (the short
   `<org>:<slug>` / `<org>::<slug>` forms also accepted, and so is the memory's
   32-hex ID, see below) to name the memory — then
   `node get|update|move|clone|rm|export` and `edge add|list` take a bare `<loc>`
-  (e.g. `node get start-here -m hrn:mem:hadronmemory.com:dev`; `edge add -m
-  hrn:mem:a:m --from x --to y …` applies the memory to both endpoints). For `node move|clone`, `-m`
+  (e.g. `node get start-here -m ama:mem:hadronmemory.com:dev`; `edge add -m
+  ama:mem:a:m --from x --to y …` applies the memory to both endpoints). For `node move|clone`, `-m`
   scopes only the source `<loc>`; the destination is always the explicit
   `--to-urn`/`--to-memory`.
   Without `-m`, the URN must name the memory — the same loc can exist in
@@ -1220,7 +1220,7 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   "restorable" rather than "permanent". `asset link <ref> --node <new-node-urn>`
   creates a `nodeType: reference` node carrying the asset in `data.asset`, the
   same shape `hadron_store_file` writes. **`--node` is the URN of the node to
-  CREATE, not a parent to append under** — `hrn:node:<root>:<memory>:<loc>`,
+  CREATE, not a parent to append under** — `ama:node:<root>:<memory>:<loc>`,
   where the loc's colon prefix places it in the tree (`:designs:logo-v3` lands
   under `:designs`); naming an existing live node is refused with a loc
   conflict. The asset and the node need not share a memory (READ on the
@@ -1495,7 +1495,7 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   and updates when given one. Free-standing create requires `--org` and
   `--name`. `--owner-me --name <name>` instead creates a user-owned memory with
   no org — owned by you in your own `@handle` namespace, so its URN roots on
-  your handle (`hrn:mem:<handle>:<slug>`). That path is owner-only: `--class
+  your handle (`ama:mem:<handle>:<slug>`). That path is owner-only: `--class
   personal|private` (defaults to personal); knowledge/group still need `--org`.
   The server derives the handle and bare URN — never construct it client-side.
   `--owner-me` with `--slug` is refused (exit 2, cli#1240) before anything is
@@ -1752,8 +1752,8 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   `data` in the text view (and the `data` field in `--json`).
 - `node move` relocates a node and `node clone` copies it. Both name the source
   by URN (or a bare `<loc>` with `-m`) and take **exactly one** destination:
-  `--to-urn hrn:node:<root>:<slug>:<loc>` (a full destination URN — new memory
-  and/or loc) or `--to-memory hrn:mem:<root>:<slug>` (keep the loc, change the memory). `move`
+  `--to-urn ama:node:<root>:<slug>:<loc>` (a full destination URN — new memory
+  and/or loc) or `--to-memory ama:mem:<root>:<slug>` (keep the loc, change the memory). `move`
   relocates the node **together with its whole subtree** (descendants come
   along) and keeps each node's id so edges stay valid; `clone` returns a **new**
   node (fresh id) and copies only the outgoing edges that resolve at the
@@ -2426,9 +2426,9 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
     resolved is listed under `unresolved[]` (its parent edge is dropped). `--json`
     is `{mode:"tree", root, created[], existing[], unresolved[], skipped[],
     collisions[], edgesWired, nodesCreated}`.
-- `memory clone <id-or-urn> --target-urn hrn:mem:<root>:<slug>` deep-copies a memory
+- `memory clone <id-or-urn> --target-urn ama:mem:<root>:<slug>` deep-copies a memory
   (nodes, edges, pending edges) into a new memory named by `--target-urn`
-  (a fully-qualified `hrn:mem:<root>:<slug>` URN) and rewrites references to the source
+  (a fully-qualified `ama:mem:<root>:<slug>` URN) and rewrites references to the source
   memory's URN inside node content and abstracts. The target org MAY differ
   from the source's, cloning into another org — you must be a non-reader
   member of that target org. Version history, shares/subscriptions, assets,
@@ -2456,10 +2456,10 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   conflicts/dependents, 8 for forbidden; not found or concealed exits 4.
 - `memory extract <parentRef> <targetUrn> [--move]` extracts a parent node and
   its loc-subtree into a NEW memory named by `<targetUrn>` (a fully-qualified
-  `hrn:mem:<root>:<slug>` URN, root MAY differ), making the parent the memory's root — locs
+  `ama:mem:<root>:<slug>` URN, root MAY differ), making the parent the memory's root — locs
   are rebased (`findings:auth`→`<slug>`, `findings:auth:oauth`→`<slug>:oauth`).
-  `<parentRef>` is a node id or fully-qualified `hrn:node:<root>:<slug>:<loc>`
-  URN; pass `-m hrn:mem:<root>:<slug>` with a bare loc instead. Default COPIES (source
+  `<parentRef>` is a node id or fully-qualified `ama:node:<root>:<slug>:<loc>`
+  URN; pass `-m ama:mem:<root>:<slug>` with a bare loc instead. Default COPIES (source
   intact); `--move` relocates it, soft-deleting the source subtree (needs
   source write access, cannot target the source root). The new memory preserves
   the source's class. v1 limitation: node content is copied verbatim, so URN
@@ -2846,7 +2846,7 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   nothing. For the platform specs memory (`hadronmemory.com:specs`), `spec lint`
   additionally checks the platform frame; `--frame` opts another memory (or a
   memory id) into the same framework. It reads raw type templates from
-  `hrn:mem:hadronmemory.com:specs-engineer-system` at invocation time. Template
+  `ama:mem:hadronmemory.com:specs-engineer-system` at invocation time. Template
   section order, optionality, defining caps and Built lines are not copied into
   the CLI. Missing, denied or malformed templates fail instead of reporting a
   clean partial check. Frame names/tags/sections/caps, abstracts and corpus
@@ -3005,7 +3005,7 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   full node URN is listed once, as `WIKILINK`, with the wikilink as `text`);
   `spec unresolved` lists references that reach no written spec (`reason:
   MISSING|PLACEHOLDER`), exit 0 either way. A wikilink written without
-  `hrn:node:` whose target you cannot open is listed as `MISSING`, so `MISSING`
+  `ama:node:` whose target you cannot open is listed as `MISSING`, so `MISSING`
   does not prove nothing is there. Backlinks/unresolved and lint reference enrichment drain 20-row
   pages by served count/hasMore before rendering or deciding; provider order
   and duplicate rows survive. A failed/malformed/later-refused page fails with
@@ -3210,7 +3210,7 @@ memory URN or the short `<org>:<slug>` form with `-m`, not an ID.
   literal prompt fields. `agent update <ref> [<field flags>]`
   changes only the fields you pass (`--surface` replaces the set); `agent rm <ref>`
   requires `--yes`. `<ref>` is an agent ID **or** a fully-qualified URN
-  (`hrn:agent:acme.com:support-bot`) — no need to resolve an ID first.
+  (`ama:agent:acme.com:support-bot`) — no need to resolve an ID first.
   `agent create|update --member-roles <role>[,<role>…]` (cli#1226, R211,
   `cor:dmo:050:04`) sets the roles the Agent offers an App's members: omitted
   sends NO `memberRoles` key (create: the server default `owner,member`; update:
@@ -4676,8 +4676,8 @@ withheld or deleted. The URN is read from `Worker.agent.urn`, never composed.
   this resource?" — the authoritative, server-computed effective access plus the
   grants that confer it (no client-side re-derivation). `<user>` is an id, email,
   or handle (resolved via `searchUsers`); `<resource>` is a fully-qualified URN
-  — `hrn:mem:…`, `hrn:node:…`, `hrn:app:…`, `hrn:agent:…` (the legacy
-  `hrn:memory:<org>::<slug>` is also accepted) — or a bare
+  — `ama:mem:…`, `ama:node:…`, `ama:app:…`, `ama:agent:…` (the `hrn:`
+  spellings and the legacy `hrn:memory:<org>::<slug>` are also accepted) — or a bare
   AiServiceConfig id. Output carries `canRead/canWrite/canManage/canDelete`, a
   `role` label, and a `grants[]` array (each `{source, role, via}`); an empty
   `grants[]` is the first-class "no access" answer. Reading it requires audit
@@ -4799,7 +4799,7 @@ withheld or deleted. The URN is read from `Worker.agent.urn`, never composed.
     (self-audit is never gated); org ADMINs pass `--org` for the whole org,
     optionally `--user` to narrow. `grant revoke <id> --yes` soft-deletes;
     takes effect at the next gate check.
-  - Every entry node is a fully-qualified node URN (`hrn:node:<root>:<slug>:<loc>`,
+  - Every entry node is a fully-qualified node URN (`ama:node:<root>:<slug>:<loc>`,
     or the legacy `<org>::<memory>::<loc>`) — a bare loc is rejected (exit 2). `--app`
     defaults to the App context (`amalit app set-active` / `--app`) when omitted.
 
@@ -4856,7 +4856,7 @@ GraphQL against the Hadron API:
 
 ```
 amalit api 'query { me { id email } }'
-amalit api 'query($ref: ID!) { memory(ref: $ref) { urn name } }' -F ref=hrn:mem:acme.com:kb
+amalit api 'query($ref: ID!) { memory(ref: $ref) { urn name } }' -F ref=ama:mem:acme.com:kb
 cat op.graphql | amalit api -
 ```
 
@@ -4906,7 +4906,7 @@ In every `--json` form `values` holds the settings as strings and the server URL
 Some Hadron deployments scope requests to an App. By default the CLI
 sends no App context, which the server treats as fine. Set a default
 with `amalit app set-active <ref>` or override per-invocation with
-`--app <ref>` (an App id, `hrn:app:<root>:<slug>`, or the `<root>:<slug>`
+`--app <ref>` (an App id, `ama:app:<root>:<slug>`, or the `<root>:<slug>`
 short form).
 
 ## Reading an encrypted memory (`--unlock`, cli#1234)
@@ -4936,7 +4936,7 @@ memory, an empty ref or passphrase, a source flag without `--unlock`, stdin
 with a file, a file count that differs from the `--unlock` count, an
 accessible or unreadable file, no source on a non-terminal, or a header over
 the server's 16 KiB. Memory refs are canonicalized (`<root>:<slug>` →
-`hrn:mem:<root>:<slug>`); an id passes through. Only the memory's OWNER can
+`ama:mem:<root>:<slug>`); an id passes through. Only the memory's OWNER can
 unlock it.
 
 The server checks the header before running the operation. Its refusal is
@@ -5005,7 +5005,7 @@ resolved in this order, first hit winning:
 4. the git remote's repository NAME, matched against the memories you can read
 
 Step 4 is an EXACT slug match, never fuzzy: `mm-app` resolves
-`hrn:mem:micromentor.org:mm-app`, and `widget` never resolves `widget-app`. Two
+`ama:mem:micromentor.org:mm-app`, and `widget` never resolves `widget-app`. Two
 matches refuse with the candidates listed rather than picking one, so an
 ambiguous repo costs one `-m`, not a full `memory list`.
 
@@ -5039,27 +5039,27 @@ amalit memory get acme.com:project-memory --json
 amalit memory export acme.com:project-memory --out ./kb --json
 
 # List nodes in a memory
-amalit node list --memory hrn:mem:acme.com:kb --json
+amalit node list --memory ama:mem:acme.com:kb --json
 
 # Read one node's content and edges
-amalit node get hrn:node:acme.com:kb:findings:flaky-ci --json
+amalit node get ama:node:acme.com:kb:findings:flaky-ci --json
 amalit node validation record <node-ref> [-m <memory>] --outcome PASS|FAIL|ERROR [--task <ID-or-listed-URN>] [--run-id <key>] [--json]
 
 # Create a node from stdin
-cat finding.md | amalit node add -m hrn:mem:acme.com:kb --loc findings:flaky-ci \
+cat finding.md | amalit node add -m ama:mem:acme.com:kb --loc findings:flaky-ci \
   --name "Flaky CI" --content -
 
 # Update just the name (other fields preserved)
-amalit node update hrn:node:acme.com:kb:findings:flaky-ci --name "Flaky CI (resolved)"
+amalit node update ama:node:acme.com:kb:findings:flaky-ci --name "Flaky CI (resolved)"
 
 # Author structured storage (#725, the write half of the --where/--object-type
 # query surface). Define a memory's property schema (declared collections +
 # typed fields), then write conforming records — the server validates
 # objectType + properties against the schema. `node get` reads them back.
-amalit memory set hrn:mem:acme.com:research --schema-file schema.json
-amalit node add -m hrn:mem:acme.com:research --loc competitors:acme --name Acme \
+amalit memory set ama:mem:acme.com:research --schema-file schema.json
+amalit node add -m ama:mem:acme.com:research --loc competitors:acme --name Acme \
   --object-type competitor --properties '{"tier":"enterprise","seats":50}'
-amalit node update hrn:node:acme.com:research:competitors:acme --properties '{"tier":"pro","seats":12}'
+amalit node update ama:node:acme.com:research:competitors:acme --properties '{"tier":"pro","seats":12}'
 # --properties REPLACES the bag (like --data, not --data-merge); pass "null" to
 # clear it, --object-type "" to make a node ordinary again. There is no
 # --properties-merge yet (blocked on the server-side updateNodeProperties
@@ -5084,19 +5084,19 @@ amalit node update hrn:node:acme.com:research:competitors:acme --properties '{"t
 # {"f":null} keeps the key with a null value (drop a key by replacing the bag:
 # node update <ref> --properties). A soft delete is
 # undone by `node restore <id|urn>`; --hard is final.
-amalit object create -m hrn:mem:acme.com:research --type competitor \
+amalit object create -m ama:mem:acme.com:research --type competitor \
   --fields '{"name":"Letta","stage":"series-a","fundingUsd":12000000}' --key letta
-amalit object update hrn:node:acme.com:research:competitor:letta --fields '{"stage":"series-b"}'
-amalit object find -m hrn:mem:acme.com:research --type competitor \
+amalit object update ama:node:acme.com:research:competitor:letta --fields '{"stage":"series-b"}'
+amalit object find -m ama:mem:acme.com:research --type competitor \
   --match '{"stage":"series-b"}' --sort '{"fundingUsd":"desc"}' --json
-amalit object get hrn:node:acme.com:research:competitor:letta   # flat { id, type, ...fields }
+amalit object get ama:node:acme.com:research:competitor:letta   # flat { id, type, ...fields }
 
 # Move a node (keeps its id + edges); clone it to a new memory (new id)
-amalit node move hrn:node:acme.com:kb:findings:flaky-ci --to-urn hrn:node:acme.com:kb:archive:flaky-ci
-amalit node clone hrn:node:acme.com:kb:templates:base --to-memory hrn:mem:acme.com:sandbox --json
+amalit node move ama:node:acme.com:kb:findings:flaky-ci --to-urn ama:node:acme.com:kb:archive:flaky-ci
+amalit node clone ama:node:acme.com:kb:templates:base --to-memory ama:mem:acme.com:sandbox --json
 
 # Fold a duplicate node into the canonical one (agents must pass --yes)
-amalit node merge hrn:node:acme.com:kb:findings:dup --into hrn:node:acme.com:kb:findings:canonical \
+amalit node merge ama:node:acme.com:kb:findings:dup --into ama:node:acme.com:kb:findings:canonical \
   --field CONTENT --field EDGES --delete-source --yes
 
 # Bulk search-and-replace across a memory. A real run previews + prompts;
@@ -5109,14 +5109,14 @@ amalit node merge hrn:node:acme.com:kb:findings:dup --into hrn:node:acme.com:kb:
 # Comments, governed nodes (specs, reviews), compiled boot prompts and protected
 # addresses are skipped silently: not scanned, not counted, no skip count shown.
 amalit replace text "old-url.com" "new-url.com" \
-  -m hrn:mem:acme.com:kb --field content --field description --dry-run
+  -m ama:mem:acme.com:kb --field content --field description --dry-run
 
 # Connect two nodes
-amalit edge add --from hrn:node:acme.com:kb:findings:flaky-ci \
-  --to hrn:node:acme.com:kb:start-here --name routes-to
+amalit edge add --from ama:node:acme.com:kb:findings:flaky-ci \
+  --to ama:node:acme.com:kb:start-here --name routes-to
 
 # List a node's edges, delete one (agents must pass --yes)
-amalit edge list hrn:node:acme.com:kb:findings:flaky-ci --json
+amalit edge list ama:node:acme.com:kb:findings:flaky-ci --json
 amalit edge rm <edge-id> --yes
 
 # Delete a node (agents must pass --yes). Soft by default (recoverable from
@@ -5124,20 +5124,20 @@ amalit edge rm <edge-id> --yes
 # irreversibly. Deleting a node that HAS descendants is refused (exit 2,
 # NODE_HAS_DESCENDANTS naming the count) unless you pass --recursive/-r, which
 # deletes the whole subtree under its loc.
-amalit node rm hrn:node:acme.com:kb:findings:flaky-ci --yes
-amalit node rm hrn:node:acme.com:kb:data:stale --hard --yes
-amalit node rm hrn:node:acme.com:kb:findings --recursive --yes    # the branch + all children
+amalit node rm ama:node:acme.com:kb:findings:flaky-ci --yes
+amalit node rm ama:node:acme.com:kb:data:stale --hard --yes
+amalit node rm ama:node:acme.com:kb:findings --recursive --yes    # the branch + all children
 
 # Revision history: list a node's snapshots, then inspect, label, or restore one.
 # restore is undoable by default; --truncate discards newer history (needs --yes).
 # Pass a bare node id to reach a soft-deleted node's history for cleanup.
-amalit node revision list hrn:node:acme.com:kb:findings:flaky-ci --json
+amalit node revision list ama:node:acme.com:kb:findings:flaky-ci --json
 # <revision-id> is a revision id or an hrn:noderev:... URN, sent to the server as nodeRevRef (cli#2904); a server older than hadron-server#4766 refuses it at validation.
 amalit node revision get <revision-id>
 amalit node revision label <revision-id> --label "before the auth refactor"
 amalit node revision restore <revision-id>
 amalit node revision restore <revision-id> --truncate --yes
-amalit node revision clear hrn:node:acme.com:kb:findings:flaky-ci --yes
+amalit node revision clear ama:node:acme.com:kb:findings:flaky-ci --yes
 
 # Hard-delete edge audit (hadron-server#2517, built in #2562): one entry per edge a HARD delete
 # removed from this node, newest first. A nil edgeLoc/targetLoc in --json
@@ -5149,11 +5149,11 @@ amalit node revision clear hrn:node:acme.com:kb:findings:flaky-ci --yes
 # bare array); `--limit 0` asks for no entries and prints only the total on stderr (no continuation), a larger value than 200 is capped by the server. A null page or entry is
 # exit 1. Pages are not a snapshot. Needs a server with nodeEdgeRemovalsPage
 # (hadron-server#8609). A page is the whole trail only when no continuation is named.
-amalit node edge-removals hrn:node:acme.com:kb:findings:flaky-ci --json
-amalit node edge-removals hrn:node:acme.com:kb:findings:flaky-ci --offset 20
+amalit node edge-removals ama:node:acme.com:kb:findings:flaky-ci --json
+amalit node edge-removals ama:node:acme.com:kb:findings:flaky-ci --offset 20
 
 # Ranked search (hybrid semantic+keyword by default; scores + abstracts in --json)
-amalit search "how do users report a bad actor" -m hrn:mem:micromentor.org:mmdata --json
+amalit search "how do users report a bad actor" -m ama:mem:micromentor.org:mmdata --json
 
 # Structured property/attribute queries (parity with the server #719 `where`
 # predicate). --where is a raw-JSON predicate over the node's properties/data
@@ -5163,7 +5163,7 @@ amalit search "how do users report a bad actor" -m hrn:mem:micromentor.org:mmdat
 # BRANCH is {"and"|"or":[...]} or {"not":{...}}. --object-type filters the
 # objectType collection facet; --sort-property orders by a JSON path (overrides
 # relevance/loc sort). Available on both `node list` (browse) and `search` (ranked).
-amalit node list -m hrn:mem:acme.com:kb --object-type insight \
+amalit node list -m ama:mem:acme.com:kb --object-type insight \
   --where '{"and":[{"path":["source"],"eq":"substack"},{"path":["capturedAt"],"as":"datetime","gte":"2026-07-04"}]}' \
   --sort-property '{"path":["capturedAt"],"as":"datetime","direction":"desc"}' --json
 amalit search "pricing" --object-type competitor --where '{"path":["tier"],"eq":"enterprise"}' --json
@@ -5173,12 +5173,12 @@ amalit api 'query($q: String!) { findNodes(query: $q) { hits { node { loc name }
 
 # Drive a headless run: fire an entry node now and wait for the result
 amalit run trigger --app acme.com:ops \
-  --entry hrn:node:acme.com:ops:tasks:nightly-digest --arg topic=security --wait --json
+  --entry ama:node:acme.com:ops:tasks:nightly-digest --arg topic=security --wait --json
 
 # Schedule it nightly (on behalf of you, so it can reach your personal memories)
 amalit schedule create --app acme.com:ops --name nightly-digest \
   --cron '0 6 * * *' --tz America/New_York \
-  --entry hrn:node:acme.com:ops:tasks:nightly-digest --as-self
+  --entry ama:node:acme.com:ops:tasks:nightly-digest --as-self
 
 # Inspect what ran and why (the audit surface)
 amalit run list --app acme.com:ops --status FAILED --json
@@ -6762,7 +6762,7 @@ uses resolved ids.
 
 An App you cannot read is refused exactly like one that does not exist:
 byte-identical text and exit 2, so the refusal is no existence oracle (V58,
-hrn:node:hadronmemory.com:hadron-dev-team-shared:decisions:2026-11-10-vera-rulings-app-refusals;
+ama:node:hadronmemory.com:hadron-dev-team-shared:decisions:2026-11-10-vera-rulings-app-refusals;
 specs cor:agt:050:21 and cor:dmo:050:11, both Proposed, not Decided). The same
 shared guard serves signature/trailer edits, `team grant list|get|request` and
 `team task mine --app`: for those, a pure permission refusal on the App read
@@ -7063,7 +7063,7 @@ the window. These commands do not activate delivery or calculate check state.
 # `team task list` filters (cli#1250): `--tag-any`/`--tag-all` (repeatable; a comma is part of a tag), `--source` (exact), `--external-id` (exact; cli#1524), `--overdue`/`--overdue=false` (tri-state; unset sends nothing; two arms on the server clock — start-by passed and not started, or finish-by passed and not ended; backlog, ended and a task with neither time are never overdue; cli#2509), and inclusive `--created-/--started-/--finished-after|before` bounds taking RFC 3339 with Z or an offset (a date-only or offset-less value is exit 2, nothing sent; a task with no start/finish time never matches a range on it). Filters AND together; none combine with `--team`. With none set the request and `--json` output are unchanged.
 
 # App conversations, read-only (cli#3326, a slice of #64): NOT the team chat (`team chat`, `chat`)
-amalit conversation list <agent> [--limit N] [--offset N] [--json]   # myChatsPage as the person (no worker session). <agent> is an id or hrn:agent: URN. One page, newest first by last update: the conversations you started plus the shared ones of Apps you belong to. --limit 0..200 (default 20; 0 = count only), --offset >=0. JSON {items:[{id,loc,title,conversationName,stageName,homeMemoryUrn,homeMemoryClass,createdBy,createdAt,lastMessageAt,messageCount}],total,hasMore,nextOffset} (items [] when empty; nextOffset only when hasMore). An unknown Agent or nothing readable is an empty page; the server's refusal passes through verbatim with its mapped exit code. Listing is scoped to the caller, but reading by id is gated by the host memory, not by ownership: conversations are not private to their starter.
+amalit conversation list <agent> [--limit N] [--offset N] [--json]   # myChatsPage as the person (no worker session). <agent> is an id or ama:agent: URN. One page, newest first by last update: the conversations you started plus the shared ones of Apps you belong to. --limit 0..200 (default 20; 0 = count only), --offset >=0. JSON {items:[{id,loc,title,conversationName,stageName,homeMemoryUrn,homeMemoryClass,createdBy,createdAt,lastMessageAt,messageCount}],total,hasMore,nextOffset} (items [] when empty; nextOffset only when hasMore). An unknown Agent or nothing readable is an empty page; the server's refusal passes through verbatim with its mapped exit code. Listing is scoped to the caller, but reading by id is gated by the host memory, not by ownership: conversations are not private to their starter.
 amalit conversation history <conversation-id> [--limit N] [--before-seq N] [--json]   # chatHistoryPage as the person (cli#4478; server 0.129.0+, older refuses, exit 2). JSON also carries total (the WHOLE conversation, whatever --before-seq is) and hasMore (false = no older window can be reached, not "you have everything"); no --offset. --limit 1..200 (default 20) is a WINDOW over the newest messages, printed oldest first exactly as returned (never reversed): not a page size or an offset. --before-seq (>=1) takes only messages below that seq and returns the newest N of those; pass the OLDEST seq you hold to read backwards. JSON {chatId,messages:[{seq,role,content,createdAt,sentByApp}],limit,beforeSeq,nextBeforeSeq,total,hasMore} (messages [] on an empty window, a success; seq null on pre-counter messages, which are returned but can never be a cursor; nextBeforeSeq is the oldest seq of the window when hasMore is true, null otherwise). Speakers are not derived: role is what the server returns. The SENT-BY-APP MARK (#4176): a message an organization App's key sent for a person (no one signed in) carries `sentByApp` {appId,forUserId}, passed through as the server returned it, and `null` (present, never absent) on every other message; --json resolves no name. Text output puts the mark on that message's header line, after the time (`[2] user <time> · sent by <App name> for you`; never an indented line, which message text could imitate, #4214; every line of a message body, the first too, is indented two spaces, so a column-0 line is always the CLI's own): `sent by <App name> for you` when forUserId is the caller's own id, `sent by <App name> for someone` otherwise (and when the caller's id cannot be read), and `sent by an App for you|someone` when the App's name cannot be read (app(ref:) with the caller's own credential, name only, once per distinct appId); text never prints an App id, a user id or a person's name. Against a server that predates the field (hadron-server#7206) the command re-reads the same window once without it, prints history exactly as before with `sentByApp` null on every message, writes `this server does not report which messages an App sent; no marks shown` once to stderr and exits 0; any other error is unchanged. No mutation anywhere in the group (startChat, sendChatMessage, deleteChat and the rest stay gaps on #64); no LLM call.
 
 # Chatbot served-prompt history (cli#1280, server#2865)
@@ -7666,7 +7666,7 @@ usual exit codes (FORBIDDEN 8, not found 4, BAD_USER_INPUT 2) with no retry or
 follow-up call. A blank ref is exit 2 with nothing sent. These are an App's
 sessions with its installed Agents for its end users, NOT worker sessions
 (`team session`). They need an App key as the credential (e.g.
-`AMALIT_TOKEN`). `<agent>` is an ID or a fully-qualified `hrn:agent:` URN, sent
+`AMALIT_TOKEN`). `<agent>` is an ID or a fully-qualified `ama:agent:` URN, sent
 as typed (cli#2665; no read in front: the server resolves it). A ref naming no
 Agent installed in the App, including an unknown URN, is the server's one
 FORBIDDEN (exit 8, was 4); a ref the server cannot read as an Agent URN (e.g.
@@ -8048,7 +8048,7 @@ verb, the second argument of `add-blocker`/`remove-blocker`, and
 `create --parent`/`--blocked-by`, `clone --parent`, `list --parent`) goes
 through one rule. With an explicit `--app`, a BARE handle (`^AT\d+(\.\d+)*$`,
 after trimming) is sent as `hrn:agenttask:<root>:<slug>:<handle>`. `--app` must
-then be `hrn:app:<root>:<slug>` or `<root>:<slug>`: an App id cannot be
+then be `ama:app:<root>:<slug>` or `<root>:<slug>`: an App id cannot be
 composed without a read and is refused (exit 2, nothing sent). A qualified ref
 (`hrn:agenttask:<root>:<slug>:…` or the server's
 `hrn:agenttask:hrn:app:<root>:<slug>:…`) naming another App than `--app` is
